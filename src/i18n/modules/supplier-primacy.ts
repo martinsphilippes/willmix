@@ -95,15 +95,15 @@ export const pt = {
 
 export const en = {
   "bookingLots.error.book_supplier_required":
-    "The book needs the Supplier (the book owner) to close and to open an inquiry. The inquiry never goes to the Factory for lack of a Supplier.",
+    "The book needs the Supplier (the book owner) to close and to open a Pre-order. The Pre-order never goes to the Factory for lack of a Supplier.",
   "supplierRequests.error.book_supplier_required":
-    "The book needs the Supplier (the book owner) to close and to open an inquiry. The inquiry never goes to the Factory for lack of a Supplier.",
+    "The book needs the Supplier (the book owner) to close and to open a Pre-order. The Pre-order never goes to the Factory for lack of a Supplier.",
   "quote.error.book_supplier_required":
-    "The book needs the Supplier (the book owner) to close and to open an inquiry. The inquiry never goes to the Factory for lack of a Supplier.",
+    "The book needs the Supplier (the book owner) to close and to open a Pre-order. The Pre-order never goes to the Factory for lack of a Supplier.",
   "strategy.error.book_supplier_required":
-    "The book needs the Supplier (the book owner) to close and to open an inquiry. The inquiry never goes to the Factory for lack of a Supplier.",
+    "The book needs the Supplier (the book owner) to close and to open a Pre-order. The Pre-order never goes to the Factory for lack of a Supplier.",
   "supplierPrimacy.error.book_supplier_required":
-    "The book needs the Supplier (the book owner) to close and to open an inquiry. The inquiry never goes to the Factory for lack of a Supplier.",
+    "The book needs the Supplier (the book owner) to close and to open a Pre-order. The Pre-order never goes to the Factory for lack of a Supplier.",
   "bookingLots.error.book_factory_unauthorized":
     "The book owner is a Factory without Wellmix authorization. Authorize the Factory on this book (or the item) or choose the Supplier.",
   "supplierRequests.error.book_factory_unauthorized":
@@ -151,15 +151,15 @@ export const en = {
   "supplierPrimacy.error.factory_invalid": "This record is not a Factory.",
   "supplierPrimacy.task.title": "Create the login for Supplier {name}",
   "supplierPrimacy.task.detail":
-    "Books no. {books}: without the login, the book does not close and the inquiry is not sent.",
+    "Books no. {books}: without the login, the book does not close and the Pre-order is not sent.",
   "tasks.group.supplier_login": "Supplier login to create",
   "strategy.issue.factory_unauthorized":
     "Factory without Wellmix authorization for this product",
   "supplierPrimacy.settings.label": "Create the Supplier login automatically",
   "supplierPrimacy.settings.hint":
-    "No (default): a Supplier without login blocks closing the book and the inquiry, and the administrator creates the login. Yes: at that moment the portal creates the login from the record's e-mail and sends the e-mail to set the password.",
+    "No (default): a Supplier without login blocks closing the book and the Pre-order, and the administrator creates the login. Yes: at that moment the portal creates the login from the record's e-mail and sends the e-mail to set the password.",
   "supplierPrimacy.alert.noLogin":
-    "The book's Supplier has no portal access: the book does not close and the inquiry is not sent until the login exists.",
+    "The book's Supplier has no portal access: the book does not close and the Pre-order is not sent until the login exists.",
   "supplierPrimacy.alert.noSupplier":
     "Book without a Supplier: it only closes with one. The Supplier acts on the supplier side; the Factory only with authorization.",
   "supplierPrimacy.alert.factoryPartner":
@@ -185,15 +185,15 @@ export const en = {
 
 export const zh = {
   "bookingLots.error.book_supplier_required":
-    "Book 需要供应商（Book 负责人）才能关闭和发起询价。没有供应商时，询价不会转给工厂。",
+    "Book 需要供应商（Book 负责人）才能关闭和发起 Pre-order。没有供应商时，Pre-order 不会转给工厂。",
   "supplierRequests.error.book_supplier_required":
-    "Book 需要供应商（Book 负责人）才能关闭和发起询价。没有供应商时，询价不会转给工厂。",
+    "Book 需要供应商（Book 负责人）才能关闭和发起 Pre-order。没有供应商时，Pre-order 不会转给工厂。",
   "quote.error.book_supplier_required":
-    "Book 需要供应商（Book 负责人）才能关闭和发起询价。没有供应商时，询价不会转给工厂。",
+    "Book 需要供应商（Book 负责人）才能关闭和发起 Pre-order。没有供应商时，Pre-order 不会转给工厂。",
   "strategy.error.book_supplier_required":
-    "Book 需要供应商（Book 负责人）才能关闭和发起询价。没有供应商时，询价不会转给工厂。",
+    "Book 需要供应商（Book 负责人）才能关闭和发起 Pre-order。没有供应商时，Pre-order 不会转给工厂。",
   "supplierPrimacy.error.book_supplier_required":
-    "Book 需要供应商（Book 负责人）才能关闭和发起询价。没有供应商时，询价不会转给工厂。",
+    "Book 需要供应商（Book 负责人）才能关闭和发起 Pre-order。没有供应商时，Pre-order 不会转给工厂。",
   "bookingLots.error.book_factory_unauthorized":
     "Book 负责人是未经 Wellmix 授权的工厂。请在本Book（或该商品）授权工厂，或选择供应商。",
   "supplierRequests.error.book_factory_unauthorized":
@@ -241,14 +241,14 @@ export const zh = {
   "supplierPrimacy.error.factory_invalid": "该档案不是工厂。",
   "supplierPrimacy.task.title": "为供应商 {name} 创建账号",
   "supplierPrimacy.task.detail":
-    "Book  {books}：没有账号，Book 无法关闭，询价也无法发出。",
+    "Book  {books}：没有账号，Book 无法关闭，Pre-order 也无法发出。",
   "tasks.group.supplier_login": "待创建供应商账号",
   "strategy.issue.factory_unauthorized": "工厂未获 Wellmix 对该产品的授权",
   "supplierPrimacy.settings.label": "自动创建供应商账号",
   "supplierPrimacy.settings.hint":
-    "否（默认）：供应商没有账号时，Book 无法关闭、询价无法发出，由管理员创建账号。是：门户届时按档案邮箱自动创建账号，并发送设置密码的邮件。",
+    "否（默认）：供应商没有账号时，Book 无法关闭、Pre-order 无法发出，由管理员创建账号。是：门户届时按档案邮箱自动创建账号，并发送设置密码的邮件。",
   "supplierPrimacy.alert.noLogin":
-    "Book 的供应商没有门户账号：在创建账号之前，Book 无法关闭，询价也无法发出。",
+    "Book 的供应商没有门户账号：在创建账号之前，Book 无法关闭，Pre-order 也无法发出。",
   "supplierPrimacy.alert.noSupplier":
     "Book 没有供应商：必须有供应商才能关闭。供应商一方由供应商操作；工厂需授权。",
   "supplierPrimacy.alert.factoryPartner":

@@ -53,9 +53,7 @@ describe("pedidos da carga do Sankhya ocultos", () => {
     );
 
     process.env.SANKHYA_LOAD_ORDERS = "on";
-    expect((await store.list("orders")).map((o) => o.id)).toContain(
-      "snk-t999",
-    );
+    expect((await store.list("orders")).map((o) => o.id)).toContain("snk-t999");
   });
 
   it("a leitura do próprio pedido e a opção da carga continuam vendo", async () => {

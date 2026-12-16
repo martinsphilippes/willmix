@@ -57,7 +57,7 @@ export const en: Record<keyof typeof pt, string> = {
   "nav.paymentConditions": "Payment terms",
   "nav.sankhya": "Sankhya integration",
   "settingsTabs.label": "Settings subjects",
-  "settingsTabs.tab.book": "Book and inquiry",
+  "settingsTabs.tab.book": "Book and Pre-order",
   "settingsTabs.tab.sales": "Orders and sales",
   "settingsTabs.tab.order": "Purchase order and production",
   "settingsTabs.tab.delivery": "Delivery and containers",
@@ -66,7 +66,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.tab.access": "Access and maintenance",
   "settingsTabs.saveHint": "Saves the settings of every tab.",
   "settingsTabs.group.book": "Book",
-  "settingsTabs.group.inquiry": "Inquiry",
+  "settingsTabs.group.inquiry": "Pre-order",
   "settingsTabs.group.demands": "Customer orders",
   "settingsTabs.group.purchaseQuote": "Purchase quote",
   "settingsTabs.group.sale": "Sale and after-sales",
@@ -101,14 +101,14 @@ export const en: Record<keyof typeof pt, string> = {
   "orderRecheck.settings.moq":
     "Supplier re-confirms MOQ and lead time in the order",
   "orderRecheck.settings.moqHint":
-    "No: the order's MOQ and production lead time close on their own with the supplier's answer in the inquiry. Yes: the supplier confirms them again in the order.",
+    "No: the order's MOQ and production lead time close on their own with the supplier's answer in the Pre-order. Yes: the supplier confirms them again in the order.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
   "nav.paymentConditions": "付款条件",
   "nav.sankhya": "Sankhya 集成",
   "settingsTabs.label": "设置主题",
-  "settingsTabs.tab.book": "Book 与询价",
+  "settingsTabs.tab.book": "Book 与 Pre-order",
   "settingsTabs.tab.sales": "订货与销售",
   "settingsTabs.tab.order": "采购订单与生产",
   "settingsTabs.tab.delivery": "交付与集装箱",
@@ -117,7 +117,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.tab.access": "访问与维护",
   "settingsTabs.saveHint": "保存所有页签的设置。",
   "settingsTabs.group.book": "Book",
-  "settingsTabs.group.inquiry": "询价",
+  "settingsTabs.group.inquiry": "Pre-order",
   "settingsTabs.group.demands": "客户订货",
   "settingsTabs.group.purchaseQuote": "采购报价",
   "settingsTabs.group.sale": "销售与售后",
@@ -149,5 +149,5 @@ export const zh: Record<keyof typeof pt, string> = {
     "否：订单的“NCM 已验证”使用产品从 book 带来的 NCM 自动完成。是：在订单中重新验证 NCM。",
   "orderRecheck.settings.moq": "供应商在订单中重新确认 MOQ 和交期",
   "orderRecheck.settings.moqHint":
-    "否：订单的 MOQ 和生产交期使用供应商在询价中的回复自动完成。是：供应商在订单中再次确认。",
+    "否：订单的 MOQ 和生产交期使用供应商在 Pre-order 中的回复自动完成。是：供应商在订单中再次确认。",
 };

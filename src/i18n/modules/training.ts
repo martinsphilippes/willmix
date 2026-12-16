@@ -181,7 +181,7 @@ export const en: typeof pt = {
   "training.lang.zh": "中文 · Portuguese subtitles",
   "training.hub.title": "Portal courses",
   "training.hub.about":
-    "Videos of the real screens, with practice and quiz: Team (from the Book to the Inquiry), Product registration, Supplier (also in Chinese) and Customs broker.",
+    "Videos of the real screens, with practice and quiz: Team (from the Book to the Pre-order), Product registration, Supplier (also in Chinese) and Customs broker.",
   "training.hub.lang.pt": "Português",
   "training.hub.lang.zh": "中文",
   "training.settings.group": "Portal Training",
@@ -193,9 +193,9 @@ export const en: typeof pt = {
   "training.course.boas-vindas.title": "Welcome to the Wellmix Portal",
   "training.course.boas-vindas.about":
     "For everyone: what the portal is, what it is for, what you gain and how to find your way around.",
-  "training.course.equipe.title": "Team: from the Book to the Inquiry",
+  "training.course.equipe.title": "Team: from the Book to the Pre-order",
   "training.course.equipe.about":
-    "For those who work the book and the inquiry: import, close, select items and follow the inquiry up to the order.",
+    "For those who work the book and the Pre-order: import, close, select items and follow the Pre-order up to the order.",
   "training.course.cadastro.title": "Product registration",
   "training.course.cadastro.about":
     "For the registration team and the buyer: complete the approved product sheet and send it to Sankhya.",
@@ -341,7 +341,7 @@ export const zh: typeof pt = {
   "training.lang.zh": "中文 · 葡萄牙语字幕",
   "training.hub.title": "门户课程",
   "training.hub.about":
-    "真实界面的视频，含练习和测验：团队（从 Book 到询盘）、产品登记、供应商（也有中文版）和报关行。",
+    "真实界面的视频，含练习和测验：团队（从 Book 到 Pre-order）、产品登记、供应商（也有中文版）和报关行。",
   "training.hub.lang.pt": "Português",
   "training.hub.lang.zh": "中文",
   "training.settings.group": "门户培训",
@@ -353,9 +353,9 @@ export const zh: typeof pt = {
   "training.course.boas-vindas.title": "欢迎使用 Wellmix 门户",
   "training.course.boas-vindas.about":
     "面向所有人：门户是什么、有什么用、您能得到什么，以及如何在页面中找到方向。",
-  "training.course.equipe.title": "团队：从 Book 到询盘",
+  "training.course.equipe.title": "团队：从 Book 到 Pre-order",
   "training.course.equipe.about":
-    "适用于处理 Book 和询盘的人员：导入、关闭、选择商品并跟进询盘直至订单。",
+    "适用于处理 Book 和 Pre-order 的人员：导入、关闭、选择商品并跟进 Pre-order 直至订单。",
   "training.course.cadastro.title": "产品登记",
   "training.course.cadastro.about":
     "适用于登记团队和采购员：完善已批准产品的资料并发送到 Sankhya。",

@@ -74,11 +74,11 @@ export const en: typeof pt = {
     "Choose the purchase strategy: quote with the pre-order supplier (already checked) and with other suppliers. Who does it: the Buyer.",
   "repSnk.next.strategyOpen": "Open the Purchase strategy",
   "repSnk.next.inStrategy":
-    "The purchase strategy has been chosen. Follow the quotation up to the Inquiry and the order.",
+    "The purchase strategy has been chosen. Follow the quotation up to the Pre-order and the order.",
   "repSnk.next.inStrategyOpen": "See it in the Purchase strategy",
   "repSnk.next.ordered": "The purchase order has been created.",
   "repSnk.next.flow":
-    "Path: Replenishment → Purchase strategy → Quotation → Inquiry → Order. In Sankhya, the pre-order becomes an order (1101) when the order is created.",
+    "Path: Replenishment → Purchase strategy → Quotation → Pre-order → Order. In Sankhya, the pre-order becomes an order (1101) when the order is created.",
   "repSnk.suppliers.title": "Suppliers",
   "repSnk.suppliers.hint":
     "The pre-order supplier first (the main one); then the suppliers in the product record. They chat about this replenishment without opening this screen.",
@@ -118,13 +118,14 @@ export const zh: typeof pt = {
   "repSnk.preOrder.notRegistered": "未在门户登记",
   "repSnk.next.title": "下一步",
   "repSnk.next.strategy":
-    "选择采购策略：向预订单供应商（已勾选）和其他供应商询价。负责人：采购员。",
+    "选择采购策略：向预订单供应商（已勾选）和其他供应商 Pre-order。负责人：采购员。",
   "repSnk.next.strategyOpen": "打开采购策略",
-  "repSnk.next.inStrategy": "采购策略已选定。请跟进报价，直至询盘和订单。",
+  "repSnk.next.inStrategy":
+    "采购策略已选定。请跟进报价，直至 Pre-order 和订单。",
   "repSnk.next.inStrategyOpen": "在采购策略中查看",
   "repSnk.next.ordered": "采购订单已生成。",
   "repSnk.next.flow":
-    "流程：补货 → 采购策略 → 报价 → 询盘 → 订单。在 Sankhya 中，订单生成后预订单变为订单（1101）。",
+    "流程：补货 → 采购策略 → 报价 → Pre-order → 订单。在 Sankhya 中，订单生成后预订单变为订单（1101）。",
   "repSnk.suppliers.title": "供应商",
   "repSnk.suppliers.hint":
     "先是预订单供应商（主要供应商），然后是产品档案中的供应商。他们可就此补货单沟通，但无法打开本页面。",

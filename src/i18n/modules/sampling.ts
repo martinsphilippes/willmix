@@ -237,8 +237,8 @@ export const zh: typeof pt = {
     "Wellmix 批准样品后才能生成采购订单；产品登记无需等待样品。",
   "sampling.settings.sla": "样品期限（天）",
   "sampling.settings.slaHint":
-    "从询价批准（或样品被驳回）到负责人发送照片和视频。默认：1 天。",
-  "sampling.notify.late.subject": "询价 {n}：样品已逾期",
+    "从 Pre-order 批准（或样品被驳回）到负责人发送照片和视频。默认：1 天。",
+  "sampling.notify.late.subject": "Pre-order {n}：样品已逾期",
   "sampling.notify.late.body":
     "发送 {product} 样品照片和视频的 {days} 天期限已过。",
   "settings.error.sampling_sla_invalid": "样品期限：1 至 30 天。",
@@ -288,7 +288,7 @@ export const zh: typeof pt = {
   "sampling.timeline.approve": "样品已批准",
   "sampling.timeline.reject": "样品被驳回：请重新发送",
   "sampling.history.title": "样品记录",
-  "sampling.history.open": "样品环节开启（询价已批准）",
+  "sampling.history.open": "样品环节开启（Pre-order 已批准）",
   "sampling.history.submit": "样品已提交（{n} 个文件）",
   "sampling.history.approve": "样品已批准",
   "sampling.history.reject": "样品被驳回",
@@ -299,25 +299,26 @@ export const zh: typeof pt = {
   "sampling.notice.rejected": "样品被驳回，已通知负责人重新发送。",
   "sampling.table.col": "样品",
   "sampling.table.open": "样品",
-  "sampling.notify.opened.subject": "询价 {n} 已批准：请上传样品资料",
+  "sampling.notify.opened.subject": "Pre-order {n} 已批准：请上传样品资料",
   "sampling.notify.opened.body":
     "Wellmix 已批准 {product}。请通过门户发送商品样品的照片和视频以供验证。",
-  "sampling.notify.submitted.subject": "询价 {n}：样品待验证",
+  "sampling.notify.submitted.subject": "Pre-order {n}：样品待验证",
   "sampling.notify.submitted.body":
     "负责人发送了 {product} 样品的 {files} 张照片/视频。请检查并批准或驳回。",
-  "sampling.notify.approved.subject": "询价 {n}：样品已批准",
+  "sampling.notify.approved.subject": "Pre-order {n}：样品已批准",
   "sampling.notify.approved.body": "Wellmix 已批准 {product} 的样品。",
-  "sampling.notify.rejected.subject": "询价 {n}：样品被驳回，请重新发送",
+  "sampling.notify.rejected.subject": "Pre-order {n}：样品被驳回，请重新发送",
   "sampling.notify.rejected.body":
     "Wellmix 驳回了 {product} 的样品：{reason}。请通过门户发送新的照片和视频。",
   "tasks.group.supplier.sampling": "上传样品资料",
   "supplierTasks.help.sampling":
     "Wellmix 批准产品后，请发送商品样品的照片和视频；如被驳回，请重新发送。",
-  "supplierTasks.sampling.title": "询价 {n} 的样品：{product}",
+  "supplierTasks.sampling.title": "Pre-order {n} 的样品：{product}",
   "supplierTasks.sampling.detail": "发送商品样品的照片和视频",
   "supplierTasks.sampling.rejected": "Wellmix 驳回了样品：请重新发送",
   "tasks.group.sampling_validate": "验证样品",
-  "supplierRequests.error.sampling_not_open": "询价批准后才开启样品环节。",
+  "supplierRequests.error.sampling_not_open":
+    "Pre-order 批准后才开启样品环节。",
   "supplierRequests.error.sampling_supplier_only":
     "只有 Book 负责人可以发送样品。",
   "supplierRequests.error.sampling_closed":

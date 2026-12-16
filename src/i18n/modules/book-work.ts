@@ -369,7 +369,7 @@ export const en: typeof pt = {
   "settings.error.booking_max_items_invalid":
     "Items per book import: a whole number from 1 to 1000.",
   "sheetImport.error.booking_items_too_many":
-    "The book has too many items for one import: the maximum is {n} (adding up the spreadsheets). Split it into more than one book or ask the administrator to raise it in Settings → Book and inquiry.",
+    "The book has too many items for one import: the maximum is {n} (adding up the spreadsheets). Split it into more than one book or ask the administrator to raise it in Settings → Book and Pre-order.",
   "settings.error.booking_lock_sla_invalid":
     "Locked book deadline: from 0.25 to 240 hours.",
   "bookingLots.col.itemType": "Item type",
@@ -550,7 +550,7 @@ export const zh: typeof pt = {
   "settings.error.booking_max_items_invalid":
     "每次导入 Book 的条目数：1 至 1000 的整数。",
   "sheetImport.error.booking_items_too_many":
-    "该 Book 条目过多，无法一次导入：上限为 {n}（合计所有表格）。请拆分为多个 Book，或请管理员在 设置 → Book 与询价 中调高。",
+    "该 Book 条目过多，无法一次导入：上限为 {n}（合计所有表格）。请拆分为多个 Book，或请管理员在 设置 → Book 与 Pre-order 中调高。",
   "settings.error.booking_lock_sla_invalid":
     "锁定 Book 的期限：0.25 至 240 小时。",
   "bookingLots.col.itemType": "产品类型",

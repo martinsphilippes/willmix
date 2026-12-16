@@ -40,9 +40,9 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "consultaTerms.title": "Change price",
   "consultaTerms.hint":
-    "Until the product enters the inquiry's order, Wellmix can change the price per piece. Each color's schedule and quantity change in the Selection (Review the choice) or in the inquiry's Containers and schedules button.",
+    "Until the product enters the Pre-order's order, Wellmix can change the price per piece. Each color's schedule and quantity change in the Selection (Review the choice) or in the Pre-order's Containers and schedules button.",
   "consultaTerms.hintPacks":
-    "Until the product enters the inquiry's order, Wellmix can change the price per pack. Each color's schedule and quantity change in the Selection (Review the choice) or in the inquiry's Containers and schedules button.",
+    "Until the product enters the Pre-order's order, Wellmix can change the price per pack. Each color's schedule and quantity change in the Selection (Review the choice) or in the Pre-order's Containers and schedules button.",
   "consultaTerms.again":
     "The supplier has already answered. On save, their answer stays in the History and the item goes back to them to answer again (approved items too).",
   "consultaTerms.price": "Price per piece",
@@ -52,31 +52,31 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaTerms.save": "Save and notify the supplier",
   "consultaTerms.saving": "Saving…",
   "consultaTerms.saved": "Price saved. The supplier was notified.",
-  "consultaTerms.notify.subject": "Inquiry #{n}: Wellmix changed the item",
+  "consultaTerms.notify.subject": "Pre-order #{n}: Wellmix changed the item",
   "consultaTerms.notify.body":
-    "Wellmix changed the schedule or the price of item {code} in inquiry #{n}. Please check before answering.",
+    "Wellmix changed the schedule or the price of item {code} in Pre-order #{n}. Please check before answering.",
   "consultaTerms.notify.bodyAgain":
-    "Wellmix changed the schedule or the price of item {code} in inquiry #{n}. Please answer again with your terms for the change.",
+    "Wellmix changed the schedule or the price of item {code} in Pre-order #{n}. Please answer again with your terms for the change.",
   "consultaTerms.selection.notice":
-    "This choice is already in Inquiry #{n}. Saving again updates its items: what changes goes back to the supplier to answer, a changed variation stays in the same item, a combination that leaves without replacement is Cancelled and a new one joins the same inquiry.",
+    "This choice is already in Pre-order #{n}. Saving again updates its items: what changes goes back to the supplier to answer, a changed variation stays in the same item, a combination that leaves without replacement is Cancelled and a new one joins the same Pre-order.",
   "consultaTerms.selection.revised":
-    "Inquiry updated by the Selection review: {updated} item(s) changed, {opened} joined and {cancelled} were cancelled.",
+    "Pre-order updated by the Selection review: {updated} item(s) changed, {opened} joined and {cancelled} were cancelled.",
   "supplierRequests.timeline.terms":
     "Wellmix changed the schedule or the price",
   "supplierRequests.error.supplier_request_terms_ordered":
-    "This product is already in the inquiry's purchase order: the schedule and the price no longer change here.",
+    "This product is already in the Pre-order's purchase order: the schedule and the price no longer change here.",
   "supplierRequests.error.supplier_request_terms_closed":
     "This item is cancelled or declined: the schedule and the price no longer change.",
   "supplierRequests.error.selection_group_ordered":
-    "This choice has already become a purchase order in the inquiry: it can no longer be redone.",
+    "This choice has already become a purchase order in the Pre-order: it can no longer be redone.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
   "consultaTerms.title": "修改价格",
   "consultaTerms.hint":
-    "在产品进入询价的订单之前，Wellmix 可以修改每件价格。每个颜色的交货计划和数量在选品中修改（重新选择），或通过询价的“集装箱和交货计划”按钮修改。",
+    "在产品进入 Pre-order 的订单之前，Wellmix 可以修改每件价格。每个颜色的交货计划和数量在选品中修改（重新选择），或通过 Pre-order 的“集装箱和交货计划”按钮修改。",
   "consultaTerms.hintPacks":
-    "在产品进入询价的订单之前，Wellmix 可以修改每个包装的价格。每个颜色的交货计划和数量在选品中修改（重新选择），或通过询价的“集装箱和交货计划”按钮修改。",
+    "在产品进入 Pre-order 的订单之前，Wellmix 可以修改每个包装的价格。每个颜色的交货计划和数量在选品中修改（重新选择），或通过 Pre-order 的“集装箱和交货计划”按钮修改。",
   "consultaTerms.again":
     "供应商已经回复。保存后，其回复保留在历史中，该项目退回供应商重新回复（已批准的也一样）。",
   "consultaTerms.price": "每件价格",
@@ -86,20 +86,20 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaTerms.save": "保存并通知供应商",
   "consultaTerms.saving": "正在保存…",
   "consultaTerms.saved": "价格已保存，已通知供应商。",
-  "consultaTerms.notify.subject": "询价第 {n} 号：Wellmix 修改了项目",
+  "consultaTerms.notify.subject": "Pre-order 第 {n} 号：Wellmix 修改了项目",
   "consultaTerms.notify.body":
-    "Wellmix 修改了询价第 {n} 号中项目 {code} 的交货计划或价格。回复前请先查看。",
+    "Wellmix 修改了 Pre-order 第 {n} 号中项目 {code} 的交货计划或价格。回复前请先查看。",
   "consultaTerms.notify.bodyAgain":
-    "Wellmix 修改了询价第 {n} 号中项目 {code} 的交货计划或价格。请按修改后的内容重新回复条件。",
+    "Wellmix 修改了 Pre-order 第 {n} 号中项目 {code} 的交货计划或价格。请按修改后的内容重新回复条件。",
   "consultaTerms.selection.notice":
-    "此选择已在询价第 {n} 号中。再次保存会更新其中的项目：有变化的退回供应商回复，更换的款式保留在同一项目中，移除且无替代的组合标为已取消，新的组合加入同一询价。",
+    "此选择已在 Pre-order 第 {n} 号中。再次保存会更新其中的项目：有变化的退回供应商回复，更换的款式保留在同一项目中，移除且无替代的组合标为已取消，新的组合加入同一 Pre-order。",
   "consultaTerms.selection.revised":
-    "询价已按选品复审更新：{updated} 个项目有变化，新增 {opened} 个，取消 {cancelled} 个。",
+    "Pre-order 已按选品复审更新：{updated} 个项目有变化，新增 {opened} 个，取消 {cancelled} 个。",
   "supplierRequests.timeline.terms": "Wellmix 修改了交货计划或价格",
   "supplierRequests.error.supplier_request_terms_ordered":
-    "该产品已进入询价的采购订单：交货计划和价格不能再在这里修改。",
+    "该产品已进入 Pre-order 的采购订单：交货计划和价格不能再在这里修改。",
   "supplierRequests.error.supplier_request_terms_closed":
     "该项目已取消或被拒绝：交货计划和价格不能再修改。",
   "supplierRequests.error.selection_group_ordered":
-    "此选择已在询价中生成采购订单：不能再重做。",
+    "此选择已在 Pre-order 中生成采购订单：不能再重做。",
 };

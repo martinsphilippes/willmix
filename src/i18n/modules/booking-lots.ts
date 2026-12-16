@@ -605,7 +605,7 @@ export const en: typeof pt = {
   "bookingLots.video.missing":
     "This book requires a video for each item: {n} missing. Without them, the book cannot be sent or closed.",
   "bookingLots.error.booking_video_required":
-    "An item is missing its video: this book requires a video for each item (Settings → Book and inquiry).",
+    "An item is missing its video: this book requires a video for each item (Settings → Book and Pre-order).",
   "bookingLots.settings.videoRequired": "Video required on each book item",
   "bookingLots.settings.videoRequiredHint":
     "On: the partner cannot send and Wellmix cannot close the book without a video on every item. Applies only to books uploaded after it is turned on; off, no book requires it.",
@@ -660,7 +660,7 @@ export const en: typeof pt = {
   "bookingLots.partner.title": "Supplier",
   "bookingLots.partner.supplier": "No Supplier",
   "bookingLots.partner.hint":
-    "The Supplier: inquiries for this book's items go to it, and the book only closes with it and its login. The factory only acts with Wellmix authorization.",
+    "The Supplier: Pre-orders for this book's items go to it, and the book only closes with it and its login. The factory only acts with Wellmix authorization.",
   "bookingLots.partner.search": "Type to search the supplier",
   "bookingLots.partner.noMatch": "No supplier found",
   "bookingLots.error.booking_partner_invalid":
@@ -954,7 +954,7 @@ export const zh: typeof pt = {
   "bookingLots.video.missing":
     "此 book 要求每个产品都有视频：还缺 {n} 个。缺少视频时，book 无法发送或关闭。",
   "bookingLots.error.booking_video_required":
-    "有产品缺少视频：此 book 要求每个产品都有视频（设置 → Book 与询价）。",
+    "有产品缺少视频：此 book 要求每个产品都有视频（设置 → Book 与 Pre-order）。",
   "bookingLots.settings.videoRequired": "Book 每个产品必须有视频",
   "bookingLots.settings.videoRequiredHint":
     "开启后，合作方无法发送、Wellmix 无法关闭缺少视频的 book。仅适用于开启后上传的 book；关闭后不要求。",
@@ -1006,7 +1006,7 @@ export const zh: typeof pt = {
   "bookingLots.partner.title": "供应商",
   "bookingLots.partner.supplier": "无供应商",
   "bookingLots.partner.hint":
-    "供应商：此 Book 商品的询价发给它，书册必须有供应商及其账号才能关闭。工厂需 Wellmix 授权才能操作。",
+    "供应商：此 Book 商品的 Pre-order 发给它，书册必须有供应商及其账号才能关闭。工厂需 Wellmix 授权才能操作。",
   "bookingLots.partner.search": "输入以搜索供应商",
   "bookingLots.partner.noMatch": "未找到供应商",
   "bookingLots.error.booking_partner_invalid":

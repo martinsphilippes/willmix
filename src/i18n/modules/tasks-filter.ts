@@ -119,7 +119,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.due.in": "{n} 天后到期",
   "tasks.due.late1": "已逾期 1 天",
   "tasks.due.late": "已逾期 {n} 天",
-  "tasks.group.rfq": "发起询价",
+  "tasks.group.rfq": "发起 Pre-order",
   "tasks.group.quote": "答复报价",
   "tasks.group.select_supplier": "选择供应商",
   "tasks.group.approval": "预成本审批",
@@ -135,7 +135,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.packaging_brief": "包装（刀模与设计稿）",
   "tasks.dieline.title": "刀模 (Die Cut)：{product}",
   "tasks.dieline.detailOrder": "订单 #{n} · 刀模、高清照片、起订量和交期",
-  "tasks.dieline.detailRequest": "询价单 {n} 号 · 刀模、高清照片、起订量和交期",
+  "tasks.dieline.detailRequest":
+    "Pre-order {n} 号 · 刀模、高清照片、起订量和交期",
   "tasks.dieline.detail": "刀模、高清照片、起订量和交期",
   "tasks.col.task": "待办",
   "tasks.col.order": "订单",

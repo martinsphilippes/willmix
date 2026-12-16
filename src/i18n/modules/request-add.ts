@@ -19,10 +19,11 @@ export const en: Record<keyof typeof pt, string> = {
   "reqAdd.title": "Add products to the request",
   "reqAdd.titleNumbered": "Add products to request no. {n}",
   "reqAdd.intro":
-    "The products join this request from {customer}, with the same number. Each one gets its own inquiry and becomes its own order once the down payment is confirmed.",
+    "The products join this request from {customer}, with the same number. Each one gets its own Pre-order and becomes its own order once the down payment is confirmed.",
   "reqAdd.back": "Back to the request",
   "reqAdd.submit": "Add to request",
-  "reqAdd.done": "{n} product(s) added. Open their inquiry to suppliers below.",
+  "reqAdd.done":
+    "{n} product(s) added. Open their Pre-order to suppliers below.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
