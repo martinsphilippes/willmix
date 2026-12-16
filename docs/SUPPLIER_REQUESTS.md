@@ -598,3 +598,12 @@ No quadro de embalagens do item escolhido, o campo **Peças no display** (inteir
 ### Larguras das colunas fixas da lista de Pre-orders (dono, 16/12/2026)
 
 - O título "Nº da Pre-order" fica numa linha (a coluna passou a 8rem; o que não couber vira "…", com o nome inteiro ao passar o mouse, `pinnedHead`), e a Origem ficou do tamanho de "Encomenda" e "Reposição" (5,5rem, antes 7rem), sem o vazio que sobrava.
+
+## Trocar o Incoterm depois do book fechado (dono, 16/12/2026)
+
+O book nº 137 (`631c11d3…`, GUANGDONG YANGS CRAFTS, PORTA CONDIMENTO DE VIDRO) foi fechado e negociado em EXW (valor do EXW RMB 6.500), e a Wellmix pediu FOB sem passar de novo pelas respostas e aprovações das partes.
+
+- **Nota no Histórico, sem reabrir**: a troca entra em cada item vivo da Pre-order como nota da Wellmix (passo `terms`, `side: "wellmix"`) com `incoterm: "FOB"`. As respostas do fornecedor ficam como foram dadas (EXW). `finalConditions` (`src/lib/supplier-requests.ts`) aplica o Incoterm da nota sobre o que já está combinado, sem mudar a situação (aceita, respondida...) nem o preço, o MOQ e o prazo; a nota `terms` sem Incoterm (a de "Mudar preço" e da Seleção) segue sem mudar nada no combinado.
+- **O que mudou nos dados** (16/12/2026, direto no banco, numa transação): o book (`incoterm` FOB, `exwValue` em branco, como o book FOB nasce), os 4 itens do book, os 18 itens vivos da Pre-order nº 2 (lote `5f110afb…`: `item.incoterm`, `supplierIncoterm` e a nota) e as 18 fichas de compra dos produtos já criados (`purchase_sheets` mestre). Os 3 itens cancelados e a cópia de teste só do portal (Pre-order nº 3) ficaram como estavam. Registro em `audit_log` (`booking_lot.incoterm`) e os valores antigos em `backup.incoterm_book137_20261216`.
+- **Efeito no pedido**: a tela de criação do pedido (`/app/supplier-requests/<id>/order`) lê o Incoterm combinado (`agreedConditions`) e passa a mostrar FOB; com FOB, o pedido não leva a comissão nem o plus charge do EXW (docs/INQUIRY_ORDER.md, seção 18.5). O pedido ainda não tinha sido criado, então nada com EXW foi ao Sankhya.
+- Não há tela para essa troca: o book fechado não muda o Incoterm pela capa (`bookingLotEditable`).
