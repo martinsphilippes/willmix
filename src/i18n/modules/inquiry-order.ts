@@ -161,7 +161,7 @@ export const pt = {
   "inquiryOrder.form.draftNotice":
     "Rascunho do pedido salvo. Ele fica na Pre-order até o pedido ser criado.",
   "inquiryOrder.form.saveDraft": "Salvar rascunho",
-  "inquiryOrder.form.buyerCode": "Comprador",
+  "inquiryOrder.form.buyerCode": "Importador",
   "inquiryOrder.form.buyerCodeHint":
     "Quem abriu a tela, pelo código de vendedor da ficha da pessoa (CODVEND). Sem o código, escolha na lista.",
   "inquiryOrder.form.paymentCode": "Tipo de negociação",
@@ -374,7 +374,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.draftNotice":
     "Order draft saved. It stays in the Pre-order until the order is created.",
   "inquiryOrder.form.saveDraft": "Save draft",
-  "inquiryOrder.form.buyerCode": "Buyer",
+  "inquiryOrder.form.buyerCode": "Importer",
   "inquiryOrder.form.buyerCodeHint":
     "Whoever opened the screen, by the seller code on their profile (CODVEND). Without it, pick from the list.",
   "inquiryOrder.form.paymentCode": "Negotiation type",
@@ -583,7 +583,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.draftNotice":
     "订单草稿已保存，在订单创建前保留在咨询单中。",
   "inquiryOrder.form.saveDraft": "保存草稿",
-  "inquiryOrder.form.buyerCode": "采购员",
+  "inquiryOrder.form.buyerCode": "进口商",
   "inquiryOrder.form.buyerCodeHint":
     "打开此页面的人，按其资料中的销售员代码（CODVEND）。没有代码时请从列表中选择。",
   "inquiryOrder.form.paymentCode": "交易类型",
