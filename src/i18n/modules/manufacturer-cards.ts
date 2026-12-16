@@ -48,16 +48,16 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "card.title": "Manufacturer's card",
   "card.hint":
-    "Required to send the inquiry: it shows who makes the product. Only Wellmix sees it; never the customer.",
+    "Required to send the Pre-order: it shows who makes the product. Only Wellmix sees it; never the customer.",
   "card.missing":
-    "Send the manufacturer's card (or choose one already sent) to be able to send the inquiry.",
+    "Send the manufacturer's card (or choose one already sent) to be able to send the Pre-order.",
   "card.add": "Send manufacturer's card",
   "card.adding": "Sending the card…",
-  "card.added": "Card sent and confirmed for this inquiry.",
-  "card.confirmed": "Card confirmed for this inquiry.",
+  "card.added": "Card sent and confirmed for this Pre-order.",
+  "card.confirmed": "Card confirmed for this Pre-order.",
   "card.saved": "Card details saved.",
-  "card.use": "Use this card for this inquiry",
-  "card.current": "Confirmed for this inquiry",
+  "card.use": "Use this card for this Pre-order",
+  "card.current": "Confirmed for this Pre-order",
   "card.factory": "Factory",
   "card.middleman": "Possible middleman (no factory address)",
   "card.unread": "Not read: check the details",
@@ -79,13 +79,13 @@ export const en: Record<keyof typeof pt, string> = {
   "card.edit": "Correct the card details",
   "card.save": "Save card details",
   "card.supplier": "Supplier",
-  "card.quotes": "Confirmed in {n} inquiry(ies)",
+  "card.quotes": "Confirmed in {n} Pre-order(ies)",
   "card.productTitle": "Manufacturer's cards",
   "card.productHint":
-    "Who makes this product, per supplier. The card that comes in the technical-sheet spreadsheet enters the inquiry automatically; the supplier can change it.",
+    "Who makes this product, per supplier. The card that comes in the technical-sheet spreadsheet enters the Pre-order automatically; the supplier can change it.",
   "card.productNone": "No card sent yet.",
   "quoteSheet.error.manufacturer_card_required":
-    "The manufacturer's card is missing: send or choose one in the “Manufacturer's card” box to send the inquiry.",
+    "The manufacturer's card is missing: send or choose one in the “Manufacturer's card” box to send the Pre-order.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {

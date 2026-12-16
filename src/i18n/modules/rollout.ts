@@ -106,9 +106,9 @@ export const en = {
   "rollout.area.books": "Books",
   "rollout.area.books.hint":
     "Books and Item selection; for the supplier, My books and Import book.",
-  "rollout.area.inquiry": "Inquiry",
+  "rollout.area.inquiry": "Pre-order",
   "rollout.area.inquiry.hint":
-    "Inquiries (negotiation, sampling, book invitations) and order creation.",
+    "Pre-orders (negotiation, sampling, book invitations) and order creation.",
   "rollout.area.productRegistration": "Register product",
   "rollout.area.productRegistration.hint":
     "The book product registration, sent to Sankhya.",
@@ -175,8 +175,9 @@ export const zh = {
   "rollout.area.books": "Book",
   "rollout.area.books.hint":
     "Book 和选品；供应商端为“我的 Book”和“导入 Book”。",
-  "rollout.area.inquiry": "询价",
-  "rollout.area.inquiry.hint": "询价（谈判、打样、Book 邀请）以及创建订单。",
+  "rollout.area.inquiry": "Pre-order",
+  "rollout.area.inquiry.hint":
+    "Pre-order（谈判、打样、Book 邀请）以及创建订单。",
   "rollout.area.productRegistration": "产品建档",
   "rollout.area.productRegistration.hint":
     "Book 产品的建档，并发送到 Sankhya。",

@@ -30,7 +30,7 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "nav.rfq": "询价（暂停）",
+  "nav.rfq": "Pre-order（暂停）",
   "rfqStandby.switch.title": "启用或保持暂停",
   "pricing.error.rfq_standby_one":
     "向多家供应商询价的功能已暂停：请只选择一家供应商。",

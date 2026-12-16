@@ -196,7 +196,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "team.screens.default": "按职能默认（{n} 个页面）",
   "team.screens.adminNote": "管理员：可打开所有页面，无需勾选。",
   "team.screens.saveHint": "此人下次打开页面时生效。",
-  "function.desc.buyer": "发起询价、选定供应商、审核资料和图片、跟进生产和收货",
+  "function.desc.buyer":
+    "发起 Pre-order、选定供应商、审核资料和图片、跟进生产和收货",
   "function.desc.product_manager":
     "解除反倾销锁定；负责产品、产品线、橱窗、营销和售后",
   "function.desc.planner": "审批预成本（第一级），跟进 ETD、跟单、集装箱和运费",

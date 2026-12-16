@@ -232,7 +232,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "milestone.none": "不属于里程碑",
   "milestone.sla.title": "按里程碑",
   "milestone.sla.hint":
-    "所选视图的同一批待办和已完成阶段，按订单里程碑分组。供应商询价归入“不属于里程碑”。",
+    "所选视图的同一批待办和已完成阶段，按订单里程碑分组。供应商 Pre-order 归入“不属于里程碑”。",
   "milestone.sla.open": "待办",
   "milestone.sla.late": "已逾期",
   "milestone.sla.partner": "合作方",

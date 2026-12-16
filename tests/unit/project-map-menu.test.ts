@@ -30,9 +30,7 @@ describe("Passos do Mapa no menu", () => {
 
   it("todo passo do Mapa está no de-para, e só eles", () => {
     expect(ids.filter((id) => !MAP_MENU[id])).toEqual([]);
-    expect(Object.keys(MAP_MENU).filter((id) => !ids.includes(id))).toEqual(
-      [],
-    );
+    expect(Object.keys(MAP_MENU).filter((id) => !ids.includes(id))).toEqual([]);
   });
 
   it("todo endereço do de-para é um item do menu do administrador", () => {

@@ -11,7 +11,7 @@ export const pt = {
   "reqInner.yes": "Sim",
   "reqInner.qty": "Peças por inner",
   "reqInner.hint":
-    "Com Sim, a consulta de compra mostra ao fornecedor como exigência do cliente, travada.",
+    "Com Sim, a Pre-order de compra mostra ao fornecedor como exigência do cliente, travada.",
   "reqInner.catalog": "Cadastro do produto: {n} por inner (não marca sozinho).",
   "reqBatch.error.inner_qty_required":
     "Informe as peças por inner do produto em que o cliente exige caixa inner.",
@@ -106,14 +106,14 @@ export const en: Record<keyof typeof pt, string> = {
   "reqInner.yes": "Yes",
   "reqInner.qty": "Pieces per inner box",
   "reqInner.hint":
-    "With Yes, the purchase inquiry shows it to the supplier as a locked customer requirement.",
+    "With Yes, the purchase Pre-order shows it to the supplier as a locked customer requirement.",
   "reqInner.catalog":
     "Product record: {n} per inner box (not selected automatically).",
   "reqBatch.error.inner_qty_required":
     "Enter the pieces per inner box for the product where the customer requires an inner box.",
   "quote.notice.title": "Product sheet update",
   "quote.notice.body":
-    "In this inquiry we are asking again for the technical data to update Wellmix's product information. Enter the product and packaging data that will be supplied.",
+    "In this Pre-order we are asking again for the technical data to update Wellmix's product information. Enter the product and packaging data that will be supplied.",
   "quote.terms.title": "Commercial terms",
   "quote.f.master": "Pieces per master carton",
   "quote.f.code": "Factory code",
@@ -137,7 +137,7 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.material.placeholder": "Search registered materials",
   "quote.material.empty": "No material found.",
   "quote.material.missing":
-    "Can't find the material? Talk to Wellmix in the inquiry chat.",
+    "Can't find the material? Talk to Wellmix in the Pre-order chat.",
   "quote.material.legacy":
     "Material typed before: {text}. Choose from the catalogue.",
   "quote.material.remove": "Remove {name}",
@@ -146,7 +146,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Choose the material from the catalogue list.",
   "quote.error.quote_inner_invalid":
     "Enter the pieces per inner box as a whole number greater than zero.",
-  "quote.error.quote_item_not_found": "Product not found in the inquiry.",
+  "quote.error.quote_item_not_found": "Product not found in the Pre-order.",
   "quote.inner.col": "Required inner box",
   "quote.inner.required": "{n} pieces per inner box (customer requirement)",
   "quote.inner.none": "No requirement",
@@ -169,7 +169,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tasks.group.purchase_quote_inner": "Quote inner box to define",
   "materials.title": "Materials",
   "materials.subtitle":
-    "The list the supplier picks from on the inquiry's technical sheet, with no free text. It is Sankhya's composition list, the same as in Register product: materials are added or corrected in Sankhya.",
+    "The list the supplier picks from on the Pre-order's technical sheet, with no free text. It is Sankhya's composition list, the same as in Register product: materials are added or corrected in Sankhya.",
   "materials.col.code": "Code",
   "materials.col.name": "Material",
   "materials.col.status": "Status",
@@ -188,7 +188,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Only the administrator or the Registration team update the list.",
   "action.materials.manage": "Maintain the materials catalogue",
   "action.desc.materials.manage":
-    "Update from Sankhya the list of materials (compositions) the supplier picks on the inquiry's technical sheet.",
+    "Update from Sankhya the list of materials (compositions) the supplier picks on the Pre-order's technical sheet.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -197,12 +197,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqInner.no": "否",
   "reqInner.yes": "是",
   "reqInner.qty": "每内盒件数",
-  "reqInner.hint": "选“是”后，采购询盘会把它作为客户要求（锁定）显示给供应商。",
+  "reqInner.hint":
+    "选“是”后，采购 Pre-order 会把它作为客户要求（锁定）显示给供应商。",
   "reqInner.catalog": "产品档案：每内盒 {n} 件（不会自动选择）。",
   "reqBatch.error.inner_qty_required": "请为客户要求内盒的产品填写每内盒件数。",
   "quote.notice.title": "产品资料更新",
   "quote.notice.body":
-    "本次询盘我们再次请您提供技术资料，以更新 Wellmix 的产品信息。请填写将要供应的产品和包装数据。",
+    "本次 Pre-order 我们再次请您提供技术资料，以更新 Wellmix 的产品信息。请填写将要供应的产品和包装数据。",
   "quote.terms.title": "商务条款",
   "quote.f.master": "每外箱件数",
   "quote.f.code": "工厂编码",
@@ -223,13 +224,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.sheet.innerPending": "内盒：Wellmix 将确认数量。",
   "quote.material.placeholder": "搜索已登记的材料",
   "quote.material.empty": "未找到材料。",
-  "quote.material.missing": "找不到材料？请通过询盘对话联系 Wellmix。",
+  "quote.material.missing": "找不到材料？请通过 Pre-order 对话联系 Wellmix。",
   "quote.material.legacy": "之前填写的材料：{text}。请从目录中选择。",
   "quote.material.remove": "移除 {name}",
   "quote.material.outside": "不在目录中，需复核",
   "quote.error.material_not_in_catalog": "请从目录列表中选择材料。",
   "quote.error.quote_inner_invalid": "请用大于零的整数填写每内盒件数。",
-  "quote.error.quote_item_not_found": "询盘中未找到该产品。",
+  "quote.error.quote_item_not_found": "Pre-order 中未找到该产品。",
   "quote.inner.col": "要求的内盒",
   "quote.inner.required": "每内盒 {n} 件（客户要求）",
   "quote.inner.none": "无要求",
@@ -246,10 +247,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.inner.setBy": "由 Wellmix 于 {date} 确定。",
   "quote.notice.inner":
     "内盒已确定。供应商已能看到该要求；已报价的供应商可在截止前修改。",
-  "tasks.group.purchase_quote_inner": "询盘内盒待确定",
+  "tasks.group.purchase_quote_inner": "Pre-order 内盒待确定",
   "materials.title": "材料",
   "materials.subtitle":
-    "供应商在询价技术资料中选择的列表，不能自由填写。它就是 Sankhya 的成分列表，与“登记产品”相同：新增或修改材料请在 Sankhya 中进行。",
+    "供应商在 Pre-order 技术资料中选择的列表，不能自由填写。它就是 Sankhya 的成分列表，与“登记产品”相同：新增或修改材料请在 Sankhya 中进行。",
   "materials.col.code": "代码",
   "materials.col.name": "材料",
   "materials.col.status": "状态",
@@ -265,5 +266,5 @@ export const zh: Record<keyof typeof pt, string> = {
     "只有管理员或产品档案岗可以更新列表。",
   "action.materials.manage": "维护材料目录",
   "action.desc.materials.manage":
-    "从 Sankhya 更新供应商在询价技术资料中选择的材料（成分）列表。",
+    "从 Sankhya 更新供应商在 Pre-order 技术资料中选择的材料（成分）列表。",
 };

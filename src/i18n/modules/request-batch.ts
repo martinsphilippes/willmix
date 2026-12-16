@@ -74,7 +74,7 @@ export const pt = {
   "reqBatch.error.invalid_supplier":
     "Um dos fornecedores escolhidos não está cadastrado como fornecedor.",
   "reqBatch.error.invalid_status":
-    "Nenhum produto deste lote está mais em consulta.",
+    "Nenhum produto deste lote está mais em Pre-order.",
   "reqBatch.error.no_products": "Informe ao menos um produto.",
   "reqBatch.error.invalid_input":
     "Confira os produtos: nome, descrição e quantidade são obrigatórios.",
@@ -177,7 +177,7 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.title": "Request with {n} products",
   "reqBatch.count": "{n} products",
   "reqBatch.pageHint":
-    "These products were requested together. Each one has its own inquiry, supplier and order: open a product to see the details.",
+    "These products were requested together. Each one has its own Pre-order, supplier and order: open a product to see the details.",
   "reqBatch.viewBatch": "See the whole batch",
   "reqBatch.selectBatch": "Select the batch products",
   "reqBatch.deleteAll": "Delete the batch",
@@ -340,18 +340,18 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.titleNumbered": "需求编号 {number} · {n} 个产品",
   "reqBatch.quotes": "报价",
   "reqBatch.quotesCount": "{invited} 个中 {answered} 个已回复",
-  "reqBatch.rfqTitle": "为整个批次发起询价",
-  "reqBatch.rfqWholeBatch": "为整个批次（{n} 个产品）发起询价 →",
+  "reqBatch.rfqTitle": "为整个批次发起 Pre-order",
+  "reqBatch.rfqWholeBatch": "为整个批次（{n} 个产品）发起 Pre-order →",
   "reqBatch.rfqHint":
-    "一次性向批次中仍在报价阶段的 {n} 个产品发起询价。每个供应商只收到一条包含所有产品的通知，并逐个产品报价。",
-  "reqBatch.rfqSubmit": "为 {n} 个产品发起询价",
-  "reqBatch.rfqDone": "已为批次中的 {n} 个产品发起询价。",
+    "一次性向批次中仍在报价阶段的 {n} 个产品发起 Pre-order。每个供应商只收到一条包含所有产品的通知，并逐个产品报价。",
+  "reqBatch.rfqSubmit": "为 {n} 个产品发起 Pre-order",
+  "reqBatch.rfqDone": "已为批次中的 {n} 个产品发起 Pre-order。",
   "reqBatch.rfqHintOne":
-    "询价发给批次中唯一仍在报价阶段的产品。每个供应商都会收到通知。",
-  "reqBatch.rfqSubmitOne": "为 1 个产品发起询价",
-  "reqBatch.rfqDoneOne": "已为批次中的 1 个产品发起询价。",
+    "Pre-order 发给批次中唯一仍在报价阶段的产品。每个供应商都会收到通知。",
+  "reqBatch.rfqSubmitOne": "为 1 个产品发起 Pre-order",
+  "reqBatch.rfqDoneOne": "已为批次中的 1 个产品发起 Pre-order。",
   "reqBatch.rfqNoSuppliers":
-    "没有已启用的供应商。请先登记或启用供应商再发起询价。",
+    "没有已启用的供应商。请先登记或启用供应商再发起 Pre-order。",
   "reqBatch.rfqNoSuppliersLink": "查看供应商 →",
   "reqBatch.rfqSupplies": "供应其中 {n} 个产品",
   "reqBatch.rfqInvited": "已邀请全部产品",

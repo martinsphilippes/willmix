@@ -369,8 +369,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "action.group.order": "订单",
   "action.group.logistics": "物流与订单财务",
   "action.group.money": "金额",
-  "action.supplierRequest.decide": "决定供应商询价",
-  "action.desc.supplierRequest.decide": "供应商答复后批准、拒绝或取消询价。",
+  "action.supplierRequest.decide": "决定供应商 Pre-order",
+  "action.desc.supplierRequest.decide":
+    "供应商答复后批准、拒绝或取消 Pre-order。",
   "action.sampling.validate": "验证样品",
   "action.desc.sampling.validate":
     "批准或驳回 Book 负责人发送的样品照片和视频。",

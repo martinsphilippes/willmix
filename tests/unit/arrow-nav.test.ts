@@ -78,7 +78,11 @@ describe("para onde a seta leva", () => {
   });
 
   it("alturas diferentes na mesma linha continuam lado a lado", () => {
-    const row = [box(0, 0, 100, 36), box(110, 4, 100, 28), box(220, 0, 100, 80)];
+    const row = [
+      box(0, 0, 100, 36),
+      box(110, 4, 100, 28),
+      box(220, 0, 100, 80),
+    ];
     expect(pickArrowTarget("ArrowRight", 0, row)).toBe(1);
     expect(pickArrowTarget("ArrowRight", 1, row)).toBe(2);
     expect(pickArrowTarget("ArrowLeft", 2, row)).toBe(1);
@@ -120,10 +124,25 @@ describe("quando a seta sai do campo", () => {
   });
 
   it("listas de seleção e caixas de marcar saem sempre", () => {
-    const select: FieldState = { ...text("", 0), tag: "select", selectionStart: null, selectionEnd: null };
-    for (const key of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] as const)
+    const select: FieldState = {
+      ...text("", 0),
+      tag: "select",
+      selectionStart: null,
+      selectionEnd: null,
+    };
+    for (const key of [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+    ] as const)
       expect(arrowLeavesField(key, select)).toBe(true);
-    const check: FieldState = { ...text("on", 0), type: "checkbox", selectionStart: null, selectionEnd: null };
+    const check: FieldState = {
+      ...text("on", 0),
+      type: "checkbox",
+      selectionStart: null,
+      selectionEnd: null,
+    };
     expect(arrowLeavesField("ArrowDown", check)).toBe(true);
   });
 
@@ -132,18 +151,37 @@ describe("quando a seta sai do campo", () => {
     expect(arrowLeavesField("ArrowDown", combo)).toBe(false);
     expect(arrowLeavesField("ArrowUp", combo)).toBe(false);
     expect(arrowLeavesField("ArrowRight", combo)).toBe(true);
-    expect(arrowLeavesField("ArrowRight", { ...combo, listOpen: true })).toBe(false);
+    expect(arrowLeavesField("ArrowRight", { ...combo, listOpen: true })).toBe(
+      false,
+    );
   });
 
   it("data, hora, faixa e botões de opção ficam com as setas deles", () => {
-    for (const type of ["date", "time", "datetime-local", "range", "radio", "month"])
+    for (const type of [
+      "date",
+      "time",
+      "datetime-local",
+      "range",
+      "radio",
+      "month",
+    ])
       expect(
-        arrowLeavesField("ArrowDown", { ...text("", 0), type, selectionStart: null, selectionEnd: null }),
+        arrowLeavesField("ArrowDown", {
+          ...text("", 0),
+          type,
+          selectionStart: null,
+          selectionEnd: null,
+        }),
       ).toBe(false);
   });
 
   it("e-mail e número (sem posição do cursor): ↑ ↓ saem; ← → só vazios", () => {
-    const email: FieldState = { ...text("a@b.c", 0), type: "email", selectionStart: null, selectionEnd: null };
+    const email: FieldState = {
+      ...text("a@b.c", 0),
+      type: "email",
+      selectionStart: null,
+      selectionEnd: null,
+    };
     expect(arrowLeavesField("ArrowDown", email)).toBe(true);
     expect(arrowLeavesField("ArrowRight", email)).toBe(false);
     expect(arrowLeavesField("ArrowRight", { ...email, value: "" })).toBe(true);

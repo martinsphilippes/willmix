@@ -89,7 +89,5 @@ test("balões do menu: Consultas do Supplier e Consulta da Wellmix", async ({
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
-  expect(await badgeOf(page, "/app/supplier-requests")).toBe(
-    wellmixBefore + 1,
-  );
+  expect(await badgeOf(page, "/app/supplier-requests")).toBe(wellmixBefore + 1);
 });

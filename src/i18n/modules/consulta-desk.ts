@@ -50,21 +50,21 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "consultaDesk.title": "Inquiry management",
-  "consultaDesk.filter": "Inquiry",
-  "consultaDesk.all": "All inquiries",
-  "consultaDesk.consultaN": "Inquiry no. {n}",
+  "consultaDesk.title": "Pre-order management",
+  "consultaDesk.filter": "Pre-order",
+  "consultaDesk.all": "All Pre-orders",
+  "consultaDesk.consultaN": "Pre-order no. {n}",
   "consultaDesk.columns": "Columns",
   "consultaDesk.summary": "{n} product(s) · {cartons} ctn · {cbm} m³",
   "consultaDesk.containersN": "{n} × {type}",
   "consultaDesk.col.group": "Choice",
   "consultaDesk.col.chosen": "Chosen",
   "consultaDesk.byDate": "Containers by date",
-  "consultaDesk.open": "Open the inquiry",
+  "consultaDesk.open": "Open the Pre-order",
   "consultaDesk.pickToAdjust":
-    "Pick an inquiry in the filter to change the date of the 1st schedule and the interval of all its items.",
-  "consultaDesk.empty": "No products in this inquiry.",
-  "consultaDesk.col.consulta": "Inquiry",
+    "Pick a Pre-order in the filter to change the date of the 1st schedule and the interval of all its items.",
+  "consultaDesk.empty": "No products in this Pre-order.",
+  "consultaDesk.col.consulta": "Pre-order",
   "consultaDesk.col.supplier": "Supplier",
   "consultaDesk.col.product": "Product",
   "consultaDesk.col.status": "Status",
@@ -85,7 +85,7 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaSchedule.apply": "Apply",
   "consultaSchedule.applying": "Applying…",
   "consultaSchedule.hint":
-    "Changes the schedule dates of all items of the inquiry, without changing the quantities, so the containers ship together. The supplier is notified, but each item's answer and approval stay; a single-delivery item stays as it is.",
+    "Changes the schedule dates of all items of the Pre-order, without changing the quantities, so the containers ship together. The supplier is notified, but each item's answer and approval stay; a single-delivery item stays as it is.",
   "consultaSchedule.saved":
     "Dates saved: {n} item(s) changed, keeping the answer and approval ({single} single-delivery item(s) stayed as they were).",
   "consultaContainers.share": "% of the container",
@@ -95,21 +95,21 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "consultaDesk.title": "询价管理",
-  "consultaDesk.filter": "询价",
-  "consultaDesk.all": "全部询价",
-  "consultaDesk.consultaN": "询价 {n} 号",
+  "consultaDesk.title": "Pre-order 管理",
+  "consultaDesk.filter": "Pre-order",
+  "consultaDesk.all": "全部 Pre-order",
+  "consultaDesk.consultaN": "Pre-order {n} 号",
   "consultaDesk.columns": "列",
   "consultaDesk.summary": "{n} 个产品 · {cartons} 箱 · {cbm} m³",
   "consultaDesk.containersN": "{n} × {type}",
   "consultaDesk.col.group": "选择",
   "consultaDesk.col.chosen": "已选",
   "consultaDesk.byDate": "按日期的集装箱",
-  "consultaDesk.open": "打开询价",
+  "consultaDesk.open": "打开 Pre-order",
   "consultaDesk.pickToAdjust":
-    "在筛选中选择一个询价，即可修改其所有产品的第 1 次交货日期和交货间隔。",
-  "consultaDesk.empty": "该询价没有产品。",
-  "consultaDesk.col.consulta": "询价",
+    "在筛选中选择一个 Pre-order，即可修改其所有产品的第 1 次交货日期和交货间隔。",
+  "consultaDesk.empty": "该 Pre-order 没有产品。",
+  "consultaDesk.col.consulta": "Pre-order",
   "consultaDesk.col.supplier": "Supplier",
   "consultaDesk.col.product": "产品",
   "consultaDesk.col.status": "状态",
@@ -130,7 +130,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaSchedule.apply": "应用",
   "consultaSchedule.applying": "正在应用…",
   "consultaSchedule.hint":
-    "修改询价中所有产品的交货日期，数量不变，使集装箱一起出货。会通知供应商，但每个产品的答复和批准保持不变；一次交货的产品保持不变。",
+    "修改 Pre-order 中所有产品的交货日期，数量不变，使集装箱一起出货。会通知供应商，但每个产品的答复和批准保持不变；一次交货的产品保持不变。",
   "consultaSchedule.saved":
     "日期已保存：{n} 个产品已修改，答复和批准保持不变（{single} 个一次交货的产品保持不变）。",
   "consultaContainers.share": "集装箱占比 %",

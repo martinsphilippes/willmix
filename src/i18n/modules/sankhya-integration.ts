@@ -452,7 +452,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "parties.stateRegistration": "州税务登记号",
   "sankhyaInt.erp.paymentFromTable": "来自“付款条件”表（单独标签）。",
   "sankhyaInt.erp.topsFromProcess":
-    "TOP：询价 {quote}，订单 {order}，在以下规则中设置：",
+    "TOP：Pre-order {quote}，订单 {order}，在以下规则中设置：",
   "sankhyaInt.erp.volumeFixed": "明细单位：始终为 UN。",
   "sankhyaInt.erp.fixed":
     "固定值：公司 {emp}，性质 {nat}，利润中心 {cr}，项目 {proj}，采购员 {vend}",

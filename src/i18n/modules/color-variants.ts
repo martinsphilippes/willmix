@@ -177,5 +177,5 @@ export const zh: Record<keyof typeof pt, string> = {
   "colors.preview.containers": "集装箱数（{container}）",
   "colors.preview.occupancy": "装载率（1 × {container} 的 %）",
   "purchaseOrder.error.purchase_order_colors_cartons":
-    "有颜色款式的产品数量无法凑成整箱外箱来分配颜色。请使用外箱的倍数，或保留询价单的数量。",
+    "有颜色款式的产品数量无法凑成整箱外箱来分配颜色。请使用外箱的倍数，或保留 Pre-order 的数量。",
 };

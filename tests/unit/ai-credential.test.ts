@@ -58,9 +58,7 @@ describe("credencial da IA", () => {
         string,
         RequestInit,
       ];
-      expect((init.headers as Record<string, string>)["x-api-key"]).toBe(
-        plain,
-      );
+      expect((init.headers as Record<string, string>)["x-api-key"]).toBe(plain);
       expect(JSON.parse(String(init.body)).model).toBe("claude-haiku-5-5");
     } finally {
       vi.unstubAllGlobals();

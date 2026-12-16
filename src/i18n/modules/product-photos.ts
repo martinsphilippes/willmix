@@ -16,7 +16,7 @@ export const pt = {
 export const en = {
   "productPhotos.sheet.title": "Master sheet photos",
   "productPhotos.sheet.hint":
-    "These 5 photos complete the master sheet. Orders and inquiries for this product use the photos from here and do not ask for them again.",
+    "These 5 photos complete the master sheet. Orders and Pre-orders for this product use the photos from here and do not ask for them again.",
   "productPhotos.sheet.status": "{done} of {total} uploaded",
   "productPhotos.sheet.missing": "Not uploaded yet",
   "productSheet.photosLink": "See which are missing",
