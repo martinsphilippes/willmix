@@ -96,9 +96,13 @@ const STATUS_CHIP: Record<BoardStatus, string> = {
   failed: "bg-red-50 text-red-800 ring-red-200",
 };
 
-/** Dias parado a partir dos quais a pessoa entra em "Precisa de atenção". */
-export const TRAINING_IDLE_DAYS = 7;
 const PAGE = 40;
+
+/** Dias sem atividade, sem limite (dono, 16/12/2026): "hoje", 1 dia, N dias. */
+function idleText(L: Record<string, string>, days: number) {
+  if (days <= 0) return L.idleToday;
+  return days === 1 ? L.idleOne : fill(L.idleFor, { n: days });
+}
 
 const fold = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -227,12 +231,7 @@ export function TrainingBoard({
 
   const failed = scoped.filter((r) => r.status === "failed");
   const idle = scoped
-    .filter(
-      (r) =>
-        r.status === "in_progress" &&
-        r.idleDays != null &&
-        r.idleDays >= TRAINING_IDLE_DAYS,
-    )
+    .filter((r) => r.status === "in_progress" && r.idleDays != null)
     .sort((a, b) => (b.idleDays ?? 0) - (a.idleDays ?? 0));
   const notStarted = scoped.filter((r) => r.status === "not_started");
 
@@ -366,12 +365,12 @@ export function TrainingBoard({
             onOpen={setOpenKey}
           />
           <AttentionList
-            title={fill(L.attIdle, { n: TRAINING_IDLE_DAYS })}
+            title={L.attIdle}
             tone="amber"
             rows={idle}
             empty={L.attNone}
             more={L.more}
-            note={(r) => fill(L.idleFor, { n: r.idleDays ?? 0 })}
+            note={(r) => idleText(L, r.idleDays ?? 0)}
             onOpen={setOpenKey}
           />
           <AttentionList
@@ -793,11 +792,9 @@ function PersonRow({
             <span className="mt-1 flex justify-between gap-2 text-[11px] text-zinc-500">
               <span className="truncate">{statusLabel(r.status)}</span>
               <span className="shrink-0">
-                {r.idleDays != null &&
-                r.status === "in_progress" &&
-                r.idleDays >= TRAINING_IDLE_DAYS ? (
+                {r.idleDays != null && r.status === "in_progress" ? (
                   <span className="font-medium text-amber-700">
-                    {fill(L.idleFor, { n: r.idleDays })}
+                    {idleText(L, r.idleDays)}
                   </span>
                 ) : (
                   r.last
