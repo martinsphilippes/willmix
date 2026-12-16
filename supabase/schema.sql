@@ -2512,6 +2512,7 @@ alter table public."supplier_requests" add column if not exists "quoteResponseId
 alter table public."supplier_requests" add column if not exists "demandIds" jsonb;
 alter table public."supplier_requests" add column if not exists "variant" jsonb;
 alter table public."supplier_requests" add column if not exists "registration" jsonb;
+alter table public."supplier_requests" add column if not exists "registrationLock" jsonb;
 alter table public."supplier_requests" add column if not exists "orderDraft" jsonb;
 alter table public."supplier_requests" add column if not exists "registrationChat" jsonb;
 alter table public."supplier_requests" add column if not exists "samplingNeed" text;

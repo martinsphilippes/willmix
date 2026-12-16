@@ -538,6 +538,7 @@ export default async function InquiryOrderPage({
                   <Alert tone="warning">
                     {t(
                       `inquiryOrder.buyer.${view.buyer.reason ?? "not_buyer"}` as DictionaryKey,
+                      { name: view.buyer.registrantName ?? "—" },
                     )}
                   </Alert>
                 </div>

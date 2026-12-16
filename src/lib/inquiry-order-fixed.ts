@@ -89,8 +89,12 @@ export function portFromAnswer(
 /** Quem abriu a tela pode ser o comprador do pedido? */
 export interface BuyerCheck {
   ok: boolean;
-  /** `no_code`: sem código de vendedor; `not_buyer`: não é Comprador. */
-  reason: "no_code" | "not_buyer" | null;
+  /**
+   * `no_code`: sem código de vendedor; `not_buyer`: não é Analista nem
+   * Assistente de compras; `not_registrant`: outra pessoa cadastrou os
+   * produtos da Pre-order (seção 18.4).
+   */
+  reason: "no_code" | "not_buyer" | "not_registrant" | null;
 }
 
 /**
@@ -104,9 +108,15 @@ export function buyerCheck(input: {
   sellerCode: string | null | undefined;
   hasBuyerFunction: boolean;
   codeRequired: boolean;
+  /** Quem cadastrou os produtos da Pre-order (nulo: ninguém ainda). */
+  registrantId?: string | null;
+  userId?: string;
 }): BuyerCheck {
   if (!input.hasBuyerFunction) return { ok: false, reason: "not_buyer" };
   if (input.codeRequired && !String(input.sellerCode ?? "").trim())
     return { ok: false, reason: "no_code" };
+  // Quem cria é quem cadastrou (dono, 16/12/2026; seção 18.4).
+  if (input.registrantId && input.registrantId !== input.userId)
+    return { ok: false, reason: "not_registrant" };
   return { ok: true, reason: null };
 }

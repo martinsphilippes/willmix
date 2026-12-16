@@ -828,6 +828,15 @@ describe("tela Cadastrar produto", () => {
       note: null,
     });
     await requests.decideSupplierRequest(admin, request.id, "approved", null);
+    // Trava da Pre-order no cadastro (dono, 16/12/2026): estes testes cuidam
+    // do cadastro; quem cadastra está com a Pre-order (a trava tem testes
+    // próprios em registration-lock.test.ts).
+    await getStore().update("supplier_requests", request.id, {
+      registrationLock: {
+        userId: admin.id,
+        lockedAt: new Date().toISOString(),
+      },
+    });
     return request;
   }
 
@@ -893,9 +902,14 @@ describe("tela Cadastrar produto", () => {
       state: "to_register",
       factoryCode: "REG-1",
       ncm: "70133700",
-      responsible: { kind: "saved" },
+      // Pre-order travada (dono, 16/12/2026): quem travou cuida, e o prazo
+      // é o das horas por produto.
+      responsible: { kind: "locked" },
       late: false,
     });
+    expect(Date.parse(listed.dueAt!) - Date.parse(listed.sinceAt!)).toBe(
+      4 * 3_600_000,
+    );
     expect(listed.completeness.percent).toBeGreaterThan(0);
     expect(listed.completeness.percent).toBeLessThan(100);
     expect(listed.completeness.missing).not.toContain("descrPt");

@@ -374,7 +374,12 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.waitForURL(/[?&]decided=approved/);
   // Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
   // cadastro fica na tela própria; a busca no catálogo fica nela.
+  // Trava da Pre-order no cadastro (dono, 16/12/2026): o Comprador inicia,
+  // cadastra e, depois, cria o pedido.
+  await login(page, "operador@wellmix.com");
   await page.goto(`/app/product-registration/${requestId}`);
+  await page.click("[data-registration-lock-start]");
+  await page.waitForURL(/[?&]lock=started/);
   await page.fill("[data-request-product-search=pq]", "garrafa");
   await page.press("[data-request-product-search=pq]", "Enter");
   await page.waitForURL(/[?&]pq=garrafa/);
@@ -385,6 +390,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.selectOption("[data-request-product-line]", "linha-brinquedos");
   await page.click("[data-request-product-create]");
   await page.waitForURL(/[?&]product=created/);
+  await login(page, "admin@wellmix.com");
 
   // 5. Gerar pedido (dono, 18/11/2026): a solicitação encerrada fica na aba
   // "Encerradas", com o botão quando todos os produtos estão cadastrados.

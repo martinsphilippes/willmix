@@ -62,6 +62,13 @@ export const DEFAULT_SETTINGS = {
    */
   bookingLockSlaHours: 3,
   /**
+   * Prazo de cada produto da Pre-order travada no Cadastrar produto, em
+   * horas (dono, 16/12/2026; docs/PRODUCT_REGISTRATION.md, "Trava da
+   * Pre-order no cadastro"): contado da trava ou de quando o produto ficou
+   * pronto para cadastro, o que vier depois.
+   */
+  registrationLockSlaHours: 4,
+  /**
    * Itens por importação de book (dono, 05/12/2026; docs/BOOKING.md,
    * "Itens por importação"): o total das planilhas de uma importação. Era
    * fixo em 80 por planilha; o padrão passou a 200.

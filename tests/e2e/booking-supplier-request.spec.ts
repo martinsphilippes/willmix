@@ -719,6 +719,24 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page.locator("[data-booking-item-video-open]").first(),
   ).toBeVisible();
   await page.goto(registrationUrl);
+  // Trava da Pre-order no cadastro (dono, 16/12/2026;
+  // docs/PRODUCT_REGISTRATION.md, "Trava da Pre-order no cadastro"): sem
+  // trava, o formulário é só leitura; o administrador não inicia (não é
+  // Analista nem Assistente de compras). O Comprador do teste inicia e fica
+  // com a Pre-order: ele cadastra e, depois, cria o pedido.
+  await expect(page.locator("[data-registration-lock]")).toHaveAttribute(
+    "data-registration-lock",
+    "free",
+  );
+  await expect(page.locator("[data-registration-lock-start]")).toHaveCount(0);
+  await login(page, "operador@wellmix.com");
+  await page.goto(registrationUrl);
+  await page.click("[data-registration-lock-start]");
+  await page.waitForURL(/[?&]lock=started/);
+  await expect(page.locator("[data-registration-lock]")).toHaveAttribute(
+    "data-registration-lock",
+    "mine",
+  );
   // Rascunho automático (dono, 15/12/2026): o digitado grava sozinho e volta
   // depois de atualizar a página.
   const b2c = page.locator('[name="f.descrSale"]');

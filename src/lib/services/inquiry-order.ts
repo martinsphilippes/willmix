@@ -39,6 +39,7 @@ import {
 import { PURCHASING_FUNCTIONS } from "@/lib/db/schema";
 import { fxRateOf } from "@/lib/fx-convert";
 import { getSettings } from "@/lib/settings";
+import { inquiryRegistrant } from "@/lib/registration-lock";
 import {
   brokerForProducts,
   buyerCheck,
@@ -131,7 +132,12 @@ export interface InquiryOrderView {
   /** Condição, porto e despachante fixos (dono, 16/12/2026; seção 17). */
   fixed: InquiryOrderFixed;
   /** Quem abriu a tela pode ser o comprador do pedido (seção 18)? */
-  buyer: BuyerCheck & { code: string; name: string };
+  buyer: BuyerCheck & {
+    code: string;
+    name: string;
+    /** Quem cadastrou os produtos (e cria o pedido), para o aviso. */
+    registrantName: string | null;
+  };
   /** Nomes dos códigos, para a tela sugerir (o que o portal já tem). */
   options: Record<"buyers" | "payments" | "brokers" | "ports", CodeOption[]>;
 }
@@ -507,6 +513,12 @@ export async function inquiryOrderView(
     answeredPorts: ports,
     lastPortCode: last?.portCode || null,
   });
+  // Quem cria o pedido é quem cadastrou os produtos (a trava do cadastro;
+  // nas antigas, quem cadastrou o primeiro; dono, 16/12/2026, seção 18.4).
+  const registrant = inquiryRegistrant(rows);
+  const registrantName = registrant
+    ? ((await store.get("users", registrant).catch(() => null))?.name ?? null)
+    : null;
   // Nada dos dados do pedido se digita (dono, 16/12/2026; seção 18): o
   // rascunho guarda só os itens marcados e as quantidades.
   const terms = withFixed(base, fixed);
@@ -522,9 +534,12 @@ export async function inquiryOrderView(
           PURCHASING_FUNCTIONS.includes(f),
         ),
         codeRequired: sankhya.on,
+        registrantId: registrant,
+        userId: user.id,
       }),
       code: terms.buyerCode,
       name: options.buyers.find((o) => o.code === terms.buyerCode)?.name ?? "",
+      registrantName,
     },
     options,
     anchor,

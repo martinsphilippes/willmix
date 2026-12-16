@@ -4769,6 +4769,14 @@ export interface SupplierRequest extends BaseRow {
    */
   registration?: SupplierRequestRegistration | null;
   /**
+   * Trava do Cadastrar produto (dono, 16/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Trava da Pre-order no cadastro"): o Analista ou Assistente de compras
+   * que iniciou o cadastro fica com a Pre-order inteira (o mesmo valor em
+   * todos os itens dela) até cadastrar todos os produtos; ele é quem cria o
+   * pedido. Nulo: ninguém iniciou (ou a trava foi liberada).
+   */
+  registrationLock?: RegistrationLock | null;
+  /**
    * Conversa com o Gerente de Produto no Cadastrar produto (dono,
    * 30/11/2026): as dúvidas de quem cadastra e as respostas do GP, em ordem.
    * Nulo antes da primeira mensagem.
@@ -4800,6 +4808,12 @@ export interface RegistrationChatMessage {
   authorName: string;
   body: string;
   at: string;
+}
+
+/** Quem está com o cadastro da Pre-order e desde quando. */
+export interface RegistrationLock {
+  userId: string;
+  lockedAt: string;
 }
 
 export interface SupplierRequestRegistration {
@@ -7954,6 +7968,7 @@ export const TABLES: Record<TableName, TableDef> = {
       demandIds: json(),
       variant: json(),
       registration: jsonLarge(),
+      registrationLock: json(),
       orderDraft: jsonLarge(),
       registrationChat: jsonLarge(),
       samplingNeed: enumOf(YES_NO, false),

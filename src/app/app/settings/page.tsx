@@ -440,6 +440,22 @@ export default async function SettingsPage({
                   data-setting-booking-lock-sla
                 />
               </Field>
+              {/* Trava da Pre-order no Cadastrar produto (dono, 16/12/2026). */}
+              <Field
+                label={t("registrationLock.settings.sla")}
+                hint={t("registrationLock.settings.slaHint")}
+              >
+                <Input
+                  name="registrationLockSlaHours"
+                  type="number"
+                  min={0.25}
+                  max={240}
+                  step="0.25"
+                  required
+                  defaultValue={s.registrationLockSlaHours}
+                  data-setting-registration-lock-sla
+                />
+              </Field>
               <Field
                 label={t("bookWork.settings.maxItems")}
                 hint={t("bookWork.settings.maxItemsHint", {
