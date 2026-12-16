@@ -107,3 +107,41 @@ describe("listas de seleção do banco ou de API", () => {
     expect(dataListsWithoutSearch()).toEqual([]);
   });
 });
+
+/*
+ * O <datalist> do navegador (dono, 04/12/2026 e 16/12/2026) também está fora
+ * do padrão: código escolhido de uma lista vai no `<Select search>` com
+ * "Código - Nome"; texto aberto com sugestões vai no `SuggestInput`.
+ */
+function browserDataLists() {
+  const files = execSync(
+    `grep -rlE "<datalist|\\blist=" src --include=*.tsx || true`,
+  )
+    .toString()
+    .trim()
+    .split("\n")
+    .filter(Boolean);
+  const found: string[] = [];
+  for (const file of files) {
+    // Sem os comentários (o SuggestInput explica o <datalist> no dele).
+    const src = readFileSync(file, "utf8").replace(
+      /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+      (c) => c.replace(/[^\n]/g, " "),
+    );
+    // `list=` de atributo HTML (não `list={list}` de componente, nem
+    // `data-…-list=`): só nas tags de <input>/<Input>.
+    for (const m of src.matchAll(
+      /<datalist\b|<(input|Input)\b[^>]*?\slist=/g,
+    )) {
+      const line = src.slice(0, m.index).split("\n").length;
+      found.push(`${file}:${line}`);
+    }
+  }
+  return found;
+}
+
+describe("sem a lista do navegador (<datalist>)", () => {
+  it("usa <Select search> (código) ou SuggestInput (texto aberto)", () => {
+    expect(browserDataLists()).toEqual([]);
+  });
+});

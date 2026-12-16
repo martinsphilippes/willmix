@@ -80,25 +80,42 @@ async function erpOptions() {
   return { companies: first.data.rows, tops, payment, buyers, currencies };
 }
 
-function Options({
-  id,
+/**
+ * Código do ERP escolhido na lista com busca do portal, "Código - Nome"
+ * (dono, 16/12/2026; regra das listas de 05/12/2026). O formulário manda só
+ * o código; um código gravado fora da lista continua valendo. Sem lista
+ * (conexão falhou), o código digitado, como antes.
+ */
+function CodeField({
+  name,
+  value,
   rows,
   code,
   label,
 }: {
-  id: string;
-  rows: SankhyaRow[];
+  name: string;
+  value: string;
+  rows: SankhyaRow[] | undefined;
   code: string;
   label: string;
 }) {
+  if (!rows?.length)
+    return <Input name={name} inputMode="numeric" defaultValue={value} />;
+  const codes = rows.map((row) => String(row[code] ?? "").trim());
   return (
-    <datalist id={id}>
-      {rows.map((row, i) => (
-        <option key={i} value={String(row[code] ?? "")}>
-          {String(row[label] ?? "").trim()}
-        </option>
-      ))}
-    </datalist>
+    <Select search name={name} defaultValue={value}>
+      <option value="">—</option>
+      {value && !codes.includes(value) ? (
+        <option value={value}>{value}</option>
+      ) : null}
+      {rows.map((row, i) =>
+        codes[i] ? (
+          <option key={`${codes[i]}-${i}`} value={codes[i]}>
+            {`${codes[i]} - ${String(row[label] ?? "").trim()}`}
+          </option>
+        ) : null,
+      )}
+    </Select>
   );
 }
 
@@ -331,34 +348,6 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
             {t("sankhyaInt.erp.missing", { fields: missingErp.join(", ") })}
           </Alert>
         ) : null}
-        {options ? (
-          <>
-            <Options
-              id="sk-companies"
-              rows={options.companies}
-              code="CODEMP"
-              label="NOMEFANTASIA"
-            />
-            <Options
-              id="sk-payment"
-              rows={options.payment}
-              code="CODTIPVENDA"
-              label="DESCRTIPVENDA"
-            />
-            <Options
-              id="sk-buyers"
-              rows={options.buyers}
-              code="CODVEND"
-              label="APELIDO"
-            />
-            <Options
-              id="sk-currencies"
-              rows={options.currencies}
-              code="CODMOEDA"
-              label="NOMEMOEDA"
-            />
-          </>
-        ) : null}
         <form action={saveSankhyaErpAction} className="grid gap-3">
           <div className="grid gap-3 md:grid-cols-2">
             <Field
@@ -374,16 +363,17 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
                   <option value="">—</option>
                   {conditions.map((c) => (
                     <option key={c.id} value={String(c.code)}>
-                      {c.code} · {c.name}
+                      {`${c.code} - ${c.name}`}
                     </option>
                   ))}
                 </Select>
               ) : (
-                <Input
+                <CodeField
                   name="codTipVenda"
-                  inputMode="numeric"
-                  list="sk-payment"
-                  defaultValue={codeValue(erp.codTipVenda)}
+                  value={codeValue(erp.codTipVenda)}
+                  rows={options?.payment}
+                  code="CODTIPVENDA"
+                  label="DESCRTIPVENDA"
                 />
               )}
             </Field>
@@ -409,11 +399,12 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
               label={t("sankhyaInt.erp.codMoeda")}
               hint={t("sankhyaInt.erp.codMoedaHint")}
             >
-              <Input
+              <CodeField
                 name="codMoeda"
-                inputMode="numeric"
-                list="sk-currencies"
-                defaultValue={codeValue(erp.codMoeda)}
+                value={codeValue(erp.codMoeda)}
+                rows={options?.currencies}
+                code="CODMOEDA"
+                label="NOMEMOEDA"
               />
             </Field>
           </div>
@@ -443,19 +434,21 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
             </p>
             <div className="grid gap-3 md:grid-cols-2">
               <Field label={t("sankhyaInt.erp.q1")}>
-                <Input
+                <CodeField
                   name="codEmp"
-                  inputMode="numeric"
-                  list="sk-companies"
-                  defaultValue={codeValue(erp.codEmp)}
+                  value={codeValue(erp.codEmp)}
+                  rows={options?.companies}
+                  code="CODEMP"
+                  label="NOMEFANTASIA"
                 />
               </Field>
               <Field label={t("sankhyaInt.erp.q4vend")}>
-                <Input
+                <CodeField
                   name="codVend"
-                  inputMode="numeric"
-                  list="sk-buyers"
-                  defaultValue={codeValue(erp.codVend)}
+                  value={codeValue(erp.codVend)}
+                  rows={options?.buyers}
+                  code="CODVEND"
+                  label="APELIDO"
                 />
               </Field>
               <Field label={t("sankhyaInt.erp.codNat")}>

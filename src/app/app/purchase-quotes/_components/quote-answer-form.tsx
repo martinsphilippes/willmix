@@ -881,23 +881,8 @@ export function QuoteAnswerForm({
                     id={index === 0 ? `quote-${quoteId}-port` : undefined}
                     maxLength={36}
                     autoComplete="off"
-                    // Lista buscável dos portos do país do fornecedor (cadastro
-                    // do Sankhya); sem portos cadastrados para o país, texto.
-                    list={
-                      portOptions.length ? `quote-${quoteId}-ports` : undefined
-                    }
-                    onBlur={() => {
-                      if (!portOptions.length || !value.trim()) return;
-                      const match = portOptions.find(
-                        (o) =>
-                          o.toLocaleLowerCase() ===
-                          value.trim().toLocaleLowerCase(),
-                      );
-                      // Só os portos da lista: o que não é da lista sai.
-                      setPorts(
-                        ports.map((p, i) => (i === index ? (match ?? "") : p)),
-                      );
-                    }}
+                    // Sem portos cadastrados para o país: texto (com a
+                    // lista, o buscador acima).
                     value={value}
                     aria-label={fill(L.portN, { n: String(index + 1) })}
                     onChange={(e) =>
@@ -934,13 +919,6 @@ export function QuoteAnswerForm({
                 </div>
               ))}
             </div>
-            {portOptions.length ? (
-              <datalist id={`quote-${quoteId}-ports`} data-quote-port-options>
-                {portOptions.map((o) => (
-                  <option key={o} value={o} />
-                ))}
-              </datalist>
-            ) : null}
             {ports.length < MAX_PORTS ? (
               <button
                 type="button"

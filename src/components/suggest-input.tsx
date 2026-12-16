@@ -42,6 +42,7 @@ export function SuggestInput({
     );
   }, [options, value, typed]);
   const list = useRef<HTMLUListElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   useActiveOptionInView(list, active, open);
   // Nada além do próprio valor para sugerir: só texto.
   const hasList = options.some((o) => fold(o) !== fold(defaultValue));
@@ -58,12 +59,18 @@ export function SuggestInput({
     setValue(option);
     setOpen(false);
     setActive(-1);
+    // Avisa o formulário, como a lista do navegador fazia (a busca ao
+    // digitar e os rascunhos escutam o "input").
+    requestAnimationFrame(() =>
+      field.current?.dispatchEvent(new Event("input", { bubbles: true })),
+    );
   };
   const visible = open && shown.length > 0;
   return (
     <div className="relative">
       <Input
         {...props}
+        ref={field}
         className={className}
         value={value}
         autoComplete="off"
