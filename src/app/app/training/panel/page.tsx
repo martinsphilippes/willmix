@@ -4,21 +4,13 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
-  Badge,
   Button,
   Card,
   Empty,
   Field,
   formatDate,
-  Input,
   PageHeader,
-  Progress,
-  rowClass,
   Select,
-  Stat,
-  Table,
-  Td,
-  Th,
 } from "@/components/ui";
 import { functionLabel } from "@/lib/auth/function-access";
 import { ROLES } from "@/lib/db/schema";
@@ -34,15 +26,10 @@ import {
   TRAINING_PATH,
   type TrainingCourseId,
 } from "@/lib/training";
-import {
-  filterTrainingPanel,
-  trainingModuleLines,
-  trainingPanelStats,
-  TRAINING_WATCHED_PERCENT,
-} from "@/lib/training-panel";
+import { trainingModuleLines } from "@/lib/training-panel";
 import { formatTrainingTime } from "@/lib/training-progress";
 import { saveTrainingGrantAction } from "@/app/app/actions/training";
-import { TRAINING_STATUS_TONE } from "../_components/status";
+import { TrainingBoard, type BoardRow } from "./_components/training-board";
 
 /**
  * Painel de acompanhamento do treinamento (dono, 15/12/2026;
@@ -52,7 +39,6 @@ import { TRAINING_STATUS_TONE } from "../_components/status";
  * Well (fora da visão por perfil).
  */
 
-const STATUSES = ["not_started", "in_progress", "passed", "failed"] as const;
 const one = (v: string | string[] | undefined) =>
   typeof v === "string" ? v : undefined;
 
@@ -77,13 +63,9 @@ export default async function TrainingPanelPage({
     trainingGrantOptions(),
     getSettings(),
   ]);
-  const rows = filterTrainingPanel(all, filter);
-  const stats = trainingPanelStats(rows);
-  const query = new URLSearchParams(
-    Object.entries(filter).filter((e): e is [string, string] => !!e[1]),
-  ).toString();
   const courseTitle = (c: string) =>
     t(`training.course.${c}.title` as DictionaryKey);
+  const boardRows = boardRowsOf(all, t);
 
   return (
     <>
@@ -112,174 +94,21 @@ export default async function TrainingPanelPage({
             : t("training.panel.releasedOff")}
         </p>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-          <Stat
-            compact
-            label={t("training.panel.stat.people")}
-            value={stats.people}
-          />
-          <Stat
-            compact
-            label={t("training.panel.stat.done")}
-            value={stats.byStatus.passed}
-          />
-          <Stat
-            compact
-            label={t("training.panel.stat.progress")}
-            value={stats.byStatus.in_progress}
-          />
-          <Stat
-            compact
-            label={t("training.panel.stat.notStarted")}
-            value={stats.byStatus.not_started}
-          />
-          <Stat
-            compact
-            tone={stats.byStatus.failed ? "danger" : "neutral"}
-            label={t("training.panel.stat.failed")}
-            value={stats.byStatus.failed}
-          />
-          <Stat
-            compact
-            label={t("training.panel.stat.avgScore")}
-            value={stats.avgFinal ?? "—"}
-          />
-          <Stat
-            compact
-            label={t("training.panel.stat.avgDays")}
-            value={stats.avgDays ?? "—"}
-          />
-          <Stat
-            compact
-            label={t("training.panel.stat.avgTime")}
-            value={
-              stats.avgSeconds != null
-                ? formatTrainingTime(stats.avgSeconds)
-                : "—"
-            }
-          />
-        </div>
-
-        <Card title={t("training.panel.byCourse")}>
-          <Table tools={false}>
-            <thead>
-              <tr>
-                <Th>{t("training.panel.col.course")}</Th>
-                <Th>{t("training.panel.stat.people")}</Th>
-                <Th>{t("training.panel.stat.done")}</Th>
-                <Th>{t("training.panel.stat.progress")}</Th>
-                <Th>{t("training.panel.stat.notStarted")}</Th>
-                <Th>{t("training.panel.stat.failed")}</Th>
-                <Th>{t("training.panel.stat.avgScore")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {TRAINING_COURSE_IDS.map((c) => {
-                const s = trainingPanelStats(
-                  filterTrainingPanel(all, { ...filter, course: c }),
-                );
-                return (
-                  <tr key={c} className={rowClass} data-training-course-row={c}>
-                    <Td>
-                      <Link
-                        href={`?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(query)), course: c })}`}
-                        className="font-medium text-brand-700 hover:underline"
-                      >
-                        {courseTitle(c)}
-                      </Link>
-                    </Td>
-                    <Td>{s.rows}</Td>
-                    <Td>{s.byStatus.passed}</Td>
-                    <Td>{s.byStatus.in_progress}</Td>
-                    <Td>{s.byStatus.not_started}</Td>
-                    <Td>{s.byStatus.failed}</Td>
-                    <Td>{s.avgFinal ?? "—"}</Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        </Card>
-
-        <Card
-          title={t("training.panel.people")}
-          actions={
-            <a
-              href={`${TRAINING_PATH}/panel/export${query ? `?${query}` : ""}`}
-              className="text-sm font-medium text-brand-700 hover:underline"
-              data-training-csv
-            >
-              {t("training.panel.csv")}
-            </a>
-          }
-        >
-          <form className="mb-3 flex flex-wrap items-end gap-2" method="get">
-            <Field label={t("training.panel.filter.course")}>
-              <Select name="course" defaultValue={filter.course ?? ""}>
-                <option value="">{t("training.panel.filter.all")}</option>
-                {TRAINING_COURSE_IDS.map((c) => (
-                  <option key={c} value={c}>
-                    {courseTitle(c)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={t("training.panel.filter.status")}>
-              <Select name="status" defaultValue={filter.status ?? ""}>
-                <option value="">{t("training.panel.filter.all")}</option>
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {t(`training.status.${s}`)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={t("training.panel.filter.kind")}>
-              <Select name="kind" defaultValue={filter.kind ?? ""}>
-                <option value="">{t("training.panel.filter.all")}</option>
-                <option value="team">{t("training.panel.filter.team")}</option>
-                <option value="external">
-                  {t("training.panel.filter.external")}
-                </option>
-              </Select>
-            </Field>
-            <Field label={t("training.panel.col.person")}>
-              <Input name="q" defaultValue={filter.q ?? ""} />
-            </Field>
-            <Button type="submit">{t("training.panel.filter.apply")}</Button>
-          </form>
-          {rows.length ? (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t("training.panel.col.person")}</Th>
-                  <Th>{t("training.panel.col.company")}</Th>
-                  <Th>{t("training.panel.col.course")}</Th>
-                  <Th>{t("training.panel.col.lang")}</Th>
-                  <Th>{t("training.panel.col.status")}</Th>
-                  <Th>{t("training.panel.col.percent")}</Th>
-                  <Th>{t("training.panel.col.modules")}</Th>
-                  <Th>{t("training.panel.col.watched")}</Th>
-                  <Th>{t("training.panel.col.final")}</Th>
-                  <Th>{t("training.panel.col.quizAvg")}</Th>
-                  <Th>{t("training.panel.col.time")}</Th>
-                  <Th>{t("training.panel.col.started")}</Th>
-                  <Th>{t("training.panel.col.last")}</Th>
-                  <Th>{t("training.panel.col.passed")}</Th>
-                  <Th>{t("training.panel.col.days")}</Th>
-                  <Th>{t("training.panel.detail")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <PanelRow key={`${r.userId}-${r.course}`} row={r} t={t} />
-                ))}
-              </tbody>
-            </Table>
-          ) : (
-            <Empty>{t("training.panel.empty")}</Empty>
-          )}
-        </Card>
+        <TrainingBoard
+          rows={boardRows}
+          courses={TRAINING_COURSE_IDS.map((c) => ({
+            id: c,
+            title: courseTitle(c),
+          }))}
+          labels={boardLabels(t)}
+          initial={{
+            course: filter.course ?? "",
+            status: filter.status ?? "",
+            kind: filter.kind ?? "",
+            q: filter.q ?? "",
+          }}
+          exportPath={`${TRAINING_PATH}/panel/export`}
+        />
 
         <GrantsCard
           options={options}
@@ -294,125 +123,138 @@ export default async function TrainingPanelPage({
 
 type T = Awaited<ReturnType<typeof getT>>;
 
-function PanelRow({ row: r, t }: { row: TrainingPanelRow; t: T }) {
+const DAY = 86_400_000;
+
+function boardRowsOf(rows: readonly TrainingPanelRow[], t: T): BoardRow[] {
+  const now = Date.now();
+  return rows.map((r) => toBoardRow(r, t, now));
+}
+
+/** A linha do painel pronta para a tela (textos, datas e tempos formatados). */
+function toBoardRow(r: TrainingPanelRow, t: T, now: number): BoardRow {
   const s = r.summary;
-  const lines = trainingModuleLines(r.progress);
-  return (
-    <tr className={rowClass} data-training-row={`${r.email}:${r.course}`}>
-      <Td>
-        <div className="font-medium text-zinc-900">{r.name}</div>
-        <div className="text-xs text-zinc-500">
-          {r.email}
-          {r.active ? "" : ` · ${t("training.panel.inactive")}`}
-        </div>
-      </Td>
-      <Td>
-        {r.company ?? t("training.panel.filter.team")}
-        <div className="text-xs text-zinc-500">
-          {t(`role.${r.role}` as DictionaryKey)}
-        </div>
-      </Td>
-      <Td>
-        {t(`training.course.${r.course}.title` as DictionaryKey)}
-        <div className="text-xs text-zinc-500">
-          {r.origin === "grant" ? (
-            <Badge tone="info">{t("training.card.extra")}</Badge>
-          ) : null}{" "}
-          {t(`training.panel.origin.${r.origin}` as DictionaryKey)}
-        </div>
-      </Td>
-      <Td>{r.lang ? t(`training.hub.lang.${r.lang}`) : "—"}</Td>
-      <Td>
-        <Badge tone={TRAINING_STATUS_TONE[s.status]}>
-          {t(`training.status.${s.status}` as DictionaryKey)}
-        </Badge>
-      </Td>
-      <Td>
-        <div className="w-24 space-y-1">
-          <Progress percent={s.percent} />
-          <span className="text-xs text-zinc-600">{s.percent}%</span>
-        </div>
-      </Td>
-      <Td>
-        {s.modulesPassed}/{s.modules}
-      </Td>
-      <Td>
-        {s.modulesWatched}/{s.modules}
-      </Td>
-      <Td>
-        {s.finalBest ?? "—"}
-        {s.finalAttempts ? (
-          <div className="text-xs text-zinc-500">
-            {t("training.panel.col.attempts")}: {s.finalAttempts}
-          </div>
-        ) : null}
-      </Td>
-      <Td>{s.quizAverage ?? "—"}</Td>
-      <Td>{s.activeSeconds ? formatTrainingTime(s.activeSeconds) : "—"}</Td>
-      <Td>{formatDate(s.startedAt, t)}</Td>
-      <Td>{formatDate(s.lastAt, t)}</Td>
-      <Td>{formatDate(s.passedAt, t)}</Td>
-      <Td>{s.daysToPass ?? "—"}</Td>
-      <Td>
-        {r.progress ? (
-          <details className="min-w-64" data-training-detail>
-            <summary className="cursor-pointer text-sm font-medium text-brand-700">
-              {t("training.panel.detail")}
-            </summary>
-            <table className="mt-2 w-full text-xs">
-              <thead>
-                <tr className="text-left text-zinc-500">
-                  <th className="pr-2">{t("training.panel.detail.module")}</th>
-                  <th className="pr-2" title={`≥ ${TRAINING_WATCHED_PERCENT}%`}>
-                    {t("training.panel.detail.video")}
-                  </th>
-                  <th className="pr-2">
-                    {t("training.panel.detail.practice")}
-                  </th>
-                  <th className="pr-2">{t("training.panel.detail.quiz")}</th>
-                  <th>{t("training.panel.detail.passedAt")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((m) => (
-                  <tr key={m.id} className="border-t border-zinc-100">
-                    <td className="py-1 pr-2">{m.title}</td>
-                    <td className="pr-2">
-                      {m.watched != null ? `${m.watched}%` : "—"}
-                    </td>
-                    <td className="pr-2">
-                      {m.practices ? `${m.practicesDone}/${m.practices}` : "—"}
-                    </td>
-                    <td className="pr-2">{m.quizBest ?? "—"}</td>
-                    <td>{formatDate(m.passedAt, t)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {r.progress.finalAttempts.length ? (
-              <ul className="mt-2 space-y-0.5 text-xs text-zinc-600">
-                {r.progress.finalAttempts.map((a) => (
-                  <li key={a.n}>
-                    {t("training.panel.detail.attempt", {
-                      n: a.n,
-                      score: a.score,
-                      correct: a.correct,
-                      total: a.total,
-                      date: formatDate(a.finishedAt, t),
-                    })}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </details>
-        ) : (
-          <span className="text-xs text-zinc-500">
-            {t("training.panel.detail.none")}
-          </span>
-        )}
-      </Td>
-    </tr>
-  );
+  const lastMs = s.lastAt ? new Date(s.lastAt).getTime() : NaN;
+  return {
+    key: `${r.email}:${r.course}`,
+    userId: r.userId,
+    name: r.name,
+    email: r.email,
+    active: r.active,
+    company: r.company ?? t("training.panel.filter.team"),
+    roleLabel: t(`role.${r.role}` as DictionaryKey),
+    team: r.role === "admin" || r.role === "operator",
+    course: r.course,
+    courseTitle: t(`training.course.${r.course}.title` as DictionaryKey),
+    extra: r.origin === "grant",
+    originLabel: t(`training.panel.origin.${r.origin}` as DictionaryKey),
+    langLabel: r.lang ? t(`training.hub.lang.${r.lang}`) : null,
+    status: s.status,
+    percent: s.percent,
+    modules: s.modules,
+    modulesPassed: s.modulesPassed,
+    modulesWatched: s.modulesWatched,
+    finalBest: s.finalBest,
+    finalAttempts: s.finalAttempts,
+    quizAverage: s.quizAverage,
+    activeSeconds: s.activeSeconds,
+    time: s.activeSeconds ? formatTrainingTime(s.activeSeconds) : "—",
+    started: formatDate(s.startedAt, t),
+    last: formatDate(s.lastAt, t),
+    passed: formatDate(s.passedAt, t),
+    lastAt: s.lastAt ?? "",
+    daysToPass: s.daysToPass,
+    idleDays:
+      s.status !== "not_started" && Number.isFinite(lastMs)
+        ? Math.floor((now - lastMs) / DAY)
+        : null,
+    opened: !!r.progress,
+    moduleLines: trainingModuleLines(r.progress).map((m) => ({
+      id: m.id,
+      title: m.title,
+      final: m.final,
+      watched: m.watched,
+      practicesDone: m.practicesDone,
+      practices: m.practices,
+      quizBest: m.quizBest,
+      passedAt: m.passedAt ? formatDate(m.passedAt, t) : null,
+    })),
+    attempts: (r.progress?.finalAttempts ?? []).map((a) =>
+      t("training.panel.detail.attempt", {
+        n: a.n,
+        score: a.score,
+        correct: a.correct,
+        total: a.total,
+        date: formatDate(a.finishedAt, t),
+      }),
+    ),
+  };
+}
+
+/** Os textos do painel interativo, no idioma de quem vê. */
+function boardLabels(t: T): Record<string, string> {
+  const k = (key: string) => t(key as DictionaryKey);
+  return {
+    "status.not_started": k("training.status.not_started"),
+    "status.in_progress": k("training.status.in_progress"),
+    "status.passed": k("training.status.passed"),
+    "status.failed": k("training.status.failed"),
+    "stat.passed": k("training.panel.stat.done"),
+    "stat.in_progress": k("training.panel.stat.progress"),
+    "stat.not_started": k("training.panel.stat.notStarted"),
+    "stat.failed": k("training.panel.stat.failed"),
+    people: k("training.panel.stat.people"),
+    avgScore: k("training.panel.stat.avgScore"),
+    avgDays: k("training.panel.stat.avgDays"),
+    avgTime: k("training.panel.stat.avgTime"),
+    byCourse: k("training.panel.byCourse"),
+    csv: k("training.panel.csv"),
+    empty: k("training.panel.empty"),
+    all: k("training.panel.filter.all"),
+    team: k("training.panel.filter.team"),
+    external: k("training.panel.filter.external"),
+    inactive: k("training.panel.inactive"),
+    extra: k("training.card.extra"),
+    colModules: k("training.panel.col.modules"),
+    colWatched: k("training.panel.col.watched"),
+    colFinal: k("training.panel.col.final"),
+    colAttempts: k("training.panel.col.attempts"),
+    colQuizAvg: k("training.panel.col.quizAvg"),
+    colTime: k("training.panel.col.time"),
+    colStarted: k("training.panel.col.started"),
+    colLast: k("training.panel.col.last"),
+    colPassed: k("training.panel.col.passed"),
+    colDays: k("training.panel.col.days"),
+    video: k("training.panel.detail.video"),
+    practice: k("training.panel.detail.practice"),
+    quiz: k("training.panel.detail.quiz"),
+    notOpened: k("training.panel.detail.none"),
+    doneShare: k("training.board.doneShare"),
+    peopleN: k("training.board.peopleN"),
+    avgScoreShort: k("training.board.avgScoreShort"),
+    attention: k("training.board.attention"),
+    attFailed: k("training.board.attFailed"),
+    attIdle: k("training.board.attIdle"),
+    attNotStarted: k("training.board.attNotStarted"),
+    attNone: k("training.board.attNone"),
+    attempts: k("training.board.attempts"),
+    idleFor: k("training.board.idleFor"),
+    more: k("training.board.more"),
+    peopleTitle: k("training.panel.people"),
+    counts: k("training.board.counts"),
+    search: k("training.board.search"),
+    sort: k("training.board.sort"),
+    sortLast: k("training.board.sortLast"),
+    sortProgress: k("training.board.sortProgress"),
+    sortName: k("training.board.sortName"),
+    clear: k("training.board.clear"),
+    showMore: k("training.board.showMore"),
+    close: k("training.board.close"),
+    timeline: k("training.board.timeline"),
+    passedOn: k("training.board.passedOn"),
+    moduleStarted: k("training.board.moduleStarted"),
+    moduleTodo: k("training.board.moduleTodo"),
+    attemptsTitle: k("training.board.attemptsTitle"),
+  };
 }
 
 function GrantsCard({
