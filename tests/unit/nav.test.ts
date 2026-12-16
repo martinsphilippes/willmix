@@ -94,12 +94,13 @@ const DELIVERY = [
   "/app/freight",
   "/app/freight/tariff",
 ];
+// Venda do Estoque logo abaixo do Trade Sales (dono, 16/12/2026).
 const SALES = [
   "/app/requests",
+  "/app/flow/sales/sale",
   "/app/inventory",
   "/app/flow/sales/samples",
   "/app/flow/sales/offers",
-  "/app/flow/sales/sale",
   "/app/portfolio",
   "/app/portfolio/panel",
   "/app/portfolio/plan",

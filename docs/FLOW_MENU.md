@@ -439,3 +439,7 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 - A tela **Venda** do grupo Vendas (ordens de venda de estoque com a entrega a agendar) ficou como estava (escolha do dono).
 - O lote (`?group=`) e as canceladas e excluídas mostram tudo, nas duas telas. O cliente segue vendo tudo junto em **Encomendas**.
 - Cards de Vendas TS pela etapa da compra (dono, 16/12/2026), no lugar de Abertas e Rascunhos: **Total**, **Em cotação** (Estratégia de compra e cotação com os fornecedores), **Na Pre-order** (negociação, amostragem e criar o pedido), **Pedido criado** e **Atrasadas** (`SALES_TS_SITUATIONS`, `entryPurchaseStage` em `src/lib/services/request-list-cards.ts`; a solicitação de vários produtos conta na etapa do produto mais atrás). Para o "Pedido criado", Vendas TS mostra também a encomenda que virou um pedido ainda em andamento; pedido cancelado ou encerrado sai da tela (`salesTsRequests`).
+
+## Venda do Estoque (dono, 16/12/2026)
+
+- O item "Venda" do grupo Vendas (`/app/flow/sales/sale`, as ordens de venda de estoque com a entrega a agendar) passou a se chamar **Venda do Estoque** (Stock Sale, 库存销售; `flow.step.sales.sale`) e fica logo abaixo do Trade Sales; a tela, o endereço e o contador não mudaram.
