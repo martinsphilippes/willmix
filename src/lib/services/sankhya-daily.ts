@@ -18,6 +18,7 @@ import {
   stopServerLoad,
 } from "@/lib/integrations/sankhya-load-queue";
 import { readSetting, writeSetting } from "@/lib/integrations/sankhya-settings";
+import { sankhyaLoadOrdersHidden } from "@/lib/sankhya-origin";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 
@@ -204,6 +205,22 @@ async function beginCopy(
   now: number,
 ): Promise<SankhyaDailyState> {
   const at = new Date(now).toISOString();
+  // Pedidos do Sankhya fora do portal (dono, 15/12/2026;
+  // src/lib/sankhya-origin.ts): a rodada fecha nos cadastros, sem copiar as
+  // views de compra nem carregar pedidos.
+  if (sankhyaLoadOrdersHidden()) {
+    const done: SankhyaDailyState = {
+      ...state,
+      phase: "done",
+      phaseAt: at,
+      finishedAt: at,
+      lastSuccessAt: at,
+      error: null,
+      lastResult: null,
+    };
+    await writeSetting(SANKHYA_DAILY_KEY, done);
+    return done;
+  }
   const next: SankhyaDailyState = { ...state, phase: "copy", phaseAt: at };
   if (await manualOrdersLoad(now))
     return fail(next, "a carga dos pedidos está rodando pela tela");
@@ -263,7 +280,7 @@ export async function startSankhyaDaily(
   };
   if (!registry) {
     const next = await beginCopy(fresh, user, now);
-    return next.phase === "copy"
+    return next.phase === "copy" || next.phase === "done"
       ? { started: true, phase: "copy" }
       : { started: false, reason: "busy" };
   }

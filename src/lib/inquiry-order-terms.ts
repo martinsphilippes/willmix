@@ -9,10 +9,12 @@
 /** Fixos do pedido de importação (documento do técnico, 01/12/2026). */
 export const IMPORT_ORDER_FIXED = {
   /**
-   * Pedido de compra: nesta etapa o documento é 1101 (dono, 01/12/2026). O
-   * 1100 do passo a passo do técnico era o exemplo de outra etapa.
+   * Pedido de importação: TOP 1100, sem etapa pela TOP (técnico do Sankhya
+   * e dono, 15/12/2026; docs/INQUIRY_ORDER.md, seção 15). A situação do
+   * pedido no Sankhya passou a um campo próprio. De 01/12 a 15/12/2026 era a
+   * 1101.
    */
-  top: 1101,
+  top: 1100,
   /** Pedido de amostras (IMP AMOSTRA; técnico do Sankhya, 02/12/2026). */
   sampleTop: 1003,
   tipMov: "O",

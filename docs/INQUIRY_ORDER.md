@@ -304,3 +304,18 @@ A mesma regra da Nova solicitação (docs/ORDER_TERMS.md, seção 8) vale no ped
 - "Salvar rascunho" grava como está.
 - **No servidor**, `confirmInquiryOrder` refaz a conta (`inquiryOccupancy`, `itemsOccupancy` em `src/lib/services/request-occupancy.ts`) e recusa com `container_occupancy` abaixo de 98%.
 - Para encher os containers, acrescente à consulta itens do mesmo Supplier e família pela Seleção de itens (docs/SUPPLIER_REQUESTS.md, "Consulta conjunta por Supplier e família").
+
+## 15. Pedido de importação na TOP 1100, sem etapa pela TOP (dono e técnico do Sankhya, 15/12/2026; vale por cima)
+
+O Sankhya mudou a estrutura dos pedidos: a etapa não é mais marcada pela TOP (1100 → 1101 → 1102…), e a situação do pedido passa a um campo próprio. O técnico reenviou o passo a passo das APIs do portal (01/12/2026), parte 3:
+
+- o pedido de importação é incluído pelo `CACSP.incluirNota` na **TOP 1100**, um pedido por chamada; os filhos (uma entrega da programação cada) ligados ao pai pelo `AD_NUNOTAPAI`; o pai vai sem o campo;
+- o corpo é o mesmo que o portal já montava (`buildImportNote`, seções 7 e 11): CODEMP 3, CODEMPNEGOC 503, CODNAT 203005, CODCENCUS 101006, CODLOCALORIG 10101, preço do item em `AD_VLRUNITMOEORIG` e `VLRUNIT`/`VLRTOT` zerados, o `TRACK_ID` gerado pelo Sankhya (o portal só lê);
+- o NUNOTA volta em `responseBody.pk.NUNOTA.$`;
+- a amostra segue na TOP 1003 com `AD_TIPOIMPORTACAO` = A; reposição com `AD_REPOSICAO` = S; encomenda e conta e ordem pelo `AD_TIPOIMPORTACAO` (E, C);
+- o `addpedido` do site de desenvolvedores é de venda e não serve para este pedido;
+- o portal chama pelo Gateway (`api.sankhya.com.br/gateway/v1/mgecom/service.sbr`), a "Alternativa pelo Gateway" do passo a passo, com o mesmo token das outras chamadas.
+
+No código, só mudou a TOP do pedido (`IMPORT_ORDER_FIXED.top`, de 1101 para 1100); a tela de criação do pedido mostra a TOP de lá. Pedidos já enviados na 1101 ficam como estão. Se a gravação der erro, o técnico pediu o retorno completo da chamada: a mensagem do Sankhya fica no registro do envio (`process_events`, evento `order:sankhya_send`) e na tela do pedido, com o "Enviar ao Sankhya de novo".
+
+A TOP do pedido de compra das Configurações → Integração Sankhya (`topOrder`, ainda 1101) é a da nota genérica, que o pedido de importação nunca usa (seção 13.3); não mudou.
