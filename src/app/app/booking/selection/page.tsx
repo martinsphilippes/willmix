@@ -102,6 +102,7 @@ import {
 import { RefusedItems } from "./_components/refused-items";
 import { defaultPrompts, effectivePrompts } from "@/lib/ai-references";
 import { getMediaAdapter } from "@/lib/integrations/openai-media";
+import { SuggestInput } from "@/components/suggest-input";
 import {
   BookingItemForecast,
   bookingItemCost,
@@ -1355,23 +1356,17 @@ export default async function BookingSelectionPage({
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-64 flex-1">
                     <Field label={t("supplierRequests.selection.search")}>
-                      <Input
+                      <SuggestInput
                         name="q"
                         type="search"
                         defaultValue={q}
+                        options={suggestions}
                         placeholder={t(
                           "supplierRequests.selection.searchPlaceholder",
                         )}
                         maxLength={200}
-                        list="selection-suggestions"
-                        autoComplete="off"
                       />
                     </Field>
-                    <datalist id="selection-suggestions">
-                      {suggestions.map((v) => (
-                        <option key={v} value={v} />
-                      ))}
-                    </datalist>
                     <LiveSearch />
                   </div>
                   <Field label={t("supplierRequests.selection.filter.period")}>

@@ -30,11 +30,7 @@ import type {
 import { registrationAction } from "../../actions/product-registration";
 import { RequiredWatcher } from "./required-watcher";
 import { RegistrationAutosave } from "./registration-autosave";
-import {
-  FreeTextField,
-  FreeTextOptions,
-  freeTextShown,
-} from "./free-text-field";
+import { FreeTextField, freeTextShown } from "./free-text-field";
 import {
   GroupField,
   LookupField,
@@ -311,18 +307,14 @@ function FieldControl({
   }
   if (field.type === "multi" && field.lookup && field.freeText) {
     const choices = extras.lists[field.lookup as ListKind]?.options ?? [];
-    const listId = `registration-options-${field.id}`;
     return (
-      <>
-        <FreeTextField
-          fieldId={field.id}
-          shown={freeTextShown(values[nameKey(field.id)], value, choices)}
-          listId={choices.length ? listId : null}
-          placeholder={t("productRegistration.freeText.placeholder")}
-          ariaLabel={label}
-        />
-        <FreeTextOptions id={listId} options={choices} />
-      </>
+      <FreeTextField
+        fieldId={field.id}
+        shown={freeTextShown(values[nameKey(field.id)], value, choices)}
+        options={choices}
+        placeholder={t("productRegistration.freeText.placeholder")}
+        ariaLabel={label}
+      />
     );
   }
   if (field.type === "multi" && field.lookup) {

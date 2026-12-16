@@ -17,11 +17,7 @@ import type {
 } from "@/lib/services/sankhya-lookups";
 import { Badge, Card, Input, linkClass } from "@/components/ui";
 import { MultiField } from "./lookup-fields";
-import {
-  FreeTextField,
-  FreeTextOptions,
-  freeTextShown,
-} from "./free-text-field";
+import { FreeTextField, freeTextShown } from "./free-text-field";
 import type { GroupLabels, MultiCreate } from "./lookup-fields";
 
 /*
@@ -55,9 +51,6 @@ const complete = (values: RegistrationValues) =>
       : multiCodes(values[id]).length > 0,
   );
 
-/** As sugestões do Pantone, uma vez para a tabela toda. */
-const PANTONE_LIST_ID = "registration-variant-pantone-options";
-
 function names(values: RegistrationValues, id: string): string {
   return values[nameKey(id)] ?? "";
 }
@@ -90,7 +83,7 @@ function VariantField({
           row.values[fieldId],
           choices,
         )}
-        listId={choices.length ? PANTONE_LIST_ID : null}
+        options={choices}
         placeholder={t("productRegistration.freeText.placeholder")}
         ariaLabel={label}
       />
@@ -308,12 +301,6 @@ export function VariantFamily({
             </Link>
           </p>
         </div>
-        {readOnly ? null : (
-          <FreeTextOptions
-            id={PANTONE_LIST_ID}
-            options={lists.pantone?.options ?? []}
-          />
-        )}
       </Card>
     </div>
   );

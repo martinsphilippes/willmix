@@ -105,21 +105,17 @@ export function BookMetaFields({
           label={t("bookWork.supplierName")}
           hint={inline ? undefined : t("bookWork.supplierNameHint")}
         >
-          <Input
+          {/* Campo aberto com a lista do portal como sugestão (dono,
+              04/12/2026: não a lista do navegador). */}
+          <SuggestInput
             name="supplierName"
             maxLength={160}
             defaultValue={supplierName ?? ""}
-            list={`${listId}-suppliers`}
-            autoComplete="off"
+            options={suppliers}
             placeholder={t("bookWork.supplierSearch")}
             className={fieldClass}
             data-book-supplier-name
           />
-          <datalist id={`${listId}-suppliers`}>
-            {suppliers.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
         </Field>
       ) : null}
       <Field

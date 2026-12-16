@@ -1,4 +1,4 @@
-import { Input } from "@/components/ui";
+import { SuggestInput } from "@/components/suggest-input";
 import {
   MULTI_NAME_SEPARATOR,
   multiCodes,
@@ -25,47 +25,28 @@ export function freeTextShown(
     .join(", ");
 }
 
-/** Sugestões da lista, uma vez por tela (`list` do campo). */
-export function FreeTextOptions({
-  id,
-  options,
-}: {
-  id: string;
-  options: readonly LookupOption[];
-}) {
-  if (!options.length) return null;
-  const names = [...new Set(options.map((o) => o.name.trim()))].filter(Boolean);
-  return (
-    <datalist id={id}>
-      {names.map((name) => (
-        <option key={name} value={name} />
-      ))}
-    </datalist>
-  );
-}
-
 export function FreeTextField({
   fieldId,
   shown,
-  listId,
+  options,
   placeholder,
   ariaLabel,
 }: {
   /** O id do campo (ou `var.<consulta>.<campo>`). */
   fieldId: string;
   shown: string;
-  /** O id do <datalist> das sugestões (sem lista: null). */
-  listId: string | null;
+  /** A lista do Sankhya, só como sugestão (dono, 04/12/2026: lista do
+   * portal, não a do navegador). */
+  options: readonly LookupOption[];
   placeholder: string;
   ariaLabel: string;
 }) {
   return (
-    <Input
+    <SuggestInput
       name={`f.${nameKey(fieldId)}`}
       defaultValue={shown}
+      options={[...new Set(options.map((o) => o.name.trim()))].filter(Boolean)}
       maxLength={300}
-      list={listId ?? undefined}
-      autoComplete="off"
       placeholder={placeholder}
       aria-label={ariaLabel}
       data-registration-free-text={fieldId}
