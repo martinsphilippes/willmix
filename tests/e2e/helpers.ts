@@ -1256,3 +1256,15 @@ export async function approveInspectionSheet(page: Page, orderUrl: string) {
   }
   await expect(page.locator("[data-inspection-sheet-concluded]")).toBeVisible();
 }
+
+/**
+ * Abre as entregas (pedidos filhos) de todo pedido pai na lista de Pedidos
+ * ou de um passo (dono, 17/12/2026: os filhos abrem pelo botão do pai).
+ */
+export async function openChildRows(page: Page) {
+  await page
+    .locator("details[data-children-toggle]")
+    .evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLDetailsElement).open = true)),
+    );
+}
