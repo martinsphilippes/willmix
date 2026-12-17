@@ -1424,6 +1424,17 @@ export const flowPartnerAllFor = cache(
           );
       }
     }
+    // Pedido → Pedidos é a lista dos pedidos do parceiro (dono, 17/12/2026:
+    // a tela do fornecedor ficava vazia sem nada aberto dele no passo, e a
+    // lista antiga de /app/orders saiu): todos os pedidos em andamento que
+    // ele vê, com o que está aberto dele no passo quando há.
+    if (mine.has("order/orders")) {
+      const byOrder = out.get("order/orders") ?? new Map<string, FlowEntity>();
+      for (const order of orders)
+        if (!byOrder.has(order.id))
+          byOrder.set(order.id, { order, items: [], since: null });
+      out.set("order/orders", byOrder);
+    }
     return new Map(
       [...out.entries()].map(([k, byOrder]) => [
         k,

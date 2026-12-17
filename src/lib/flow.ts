@@ -696,3 +696,21 @@ export function partnerStepsOf(role: string): FlowStep[] {
   const ids = PARTNER_FLOW_STEPS[role] ?? [];
   return FLOW_STEPS.filter((s) => ids.includes(stepId(s)));
 }
+
+/*
+ * A lista de pedidos de cada login (dono, 17/12/2026): quem tem o passo
+ * Pedidos no menu (a Wellmix e o fornecedor) vê os pedidos em Pedido →
+ * Pedidos (`/app/flow/order/orders`); a lista antiga (`/app/orders`) segue
+ * só para quem não tem o passo (o cliente e os outros parceiros).
+ */
+export const FLOW_ORDERS_HREF = "/app/flow/order/orders";
+
+export function usesFlowOrders(
+  user: Pick<User, "role">,
+  wellmix: boolean,
+): boolean {
+  return (
+    wellmix ||
+    partnerStepsOf(user.role).some((s) => stepId(s) === "order/orders")
+  );
+}

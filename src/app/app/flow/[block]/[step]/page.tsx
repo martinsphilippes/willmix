@@ -95,7 +95,9 @@ export default async function FlowStepPage({
   // Pedido → Pedidos é a tela de início dos pedidos (dono, 01/12/2026): para
   // a Wellmix abre em "Todos no passo", com o pedido que acabou de nascer;
   // as Pendências ficam a um clique (?tab=pending).
-  const allFirst = isWellmix(user) && stepId(step) === "order/orders";
+  // O fornecedor também (dono, 17/12/2026): Pedidos é a lista dos pedidos
+  // dele, com as pendências a um clique.
+  const allFirst = stepId(step) === "order/orders";
   const showAll = tab === "all" || (allFirst && tab !== "pending");
   // Wellmix: só a página mostrada é lida (com o histórico do Sankhya são
   // milhares de pedidos no passo); na aba Pendências, só a contagem.
@@ -129,7 +131,7 @@ export default async function FlowStepPage({
       ) : null}
       {/* Calendário da programação (dono, 04/12/2026): o passo Pedidos é a
           tela de Pedidos do menu da Wellmix. */}
-      {wellmix && stepId(step) === "order/orders" ? (
+      {stepId(step) === "order/orders" ? (
         <OrdersViewToggle view="list" t={t} listHref={base} />
       ) : null}
     </>
@@ -247,13 +249,6 @@ export default async function FlowStepPage({
         actions={headerActions}
       />
       {tabs}
-      {step.block === "order" && step.key === "orders" ? (
-        <p className="mb-3 text-sm">
-          <TextLink href="/app/orders" data-flow-orders-list>
-            {t("flow.orders.list")}
-          </TextLink>
-        </p>
-      ) : null}
       <nav
         aria-label={t("flow.cases.filter")}
         className="mb-3 flex flex-wrap gap-2 text-sm"
