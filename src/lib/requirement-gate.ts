@@ -38,6 +38,12 @@ export function gateHrefOf(
       href: `/app/flow/production/inspection/${orderId}#inspection-sheet`,
       label: "purchaseSequence.gate.inspectionSheet",
     };
+  // Artwork baixado pelo Supplier (dono, 17/12/2026): o passo Artwork pronto.
+  if (base === LANE_KEYS.artDownloaded)
+    return {
+      href: `/app/flow/order/art/${orderId}`,
+      label: "purchaseSequence.gate.artDownload",
+    };
   const productId = items.find((i) => i.id === itemIdOf(r.key))?.productId;
   if (!productId) return null;
   return base === LANE_KEYS.ncmValidated

@@ -84,3 +84,53 @@ export async function reopenSupplierSignatureAction(form: FormData) {
     return `/app/orders/${id}/purchase-order?reopened=1`;
   });
 }
+
+/**
+ * Contrato assinado e carimbado pela tabela do passo (dono, 17/12/2026;
+ * docs/FLOW_MENU.md, "Contrato antes da Embalagem"): na lista dos pedidos,
+ * quem assina (a Wellmix, o fornecedor do pedido ou o administrador pelo
+ * fornecedor) sobe o arquivo assinado sem abrir a página do contrato. A
+ * versão é a do documento de agora (o PDF baixado da mesma linha); o resto
+ * (quem assina, a ordem, o pedido de amostras) o serviço confere como sempre.
+ */
+export async function uploadSignedContractAction(form: FormData) {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const rawBack = str(form, "back");
+  const back = /^\/app\/flow\/order\/[a-z-]+(\?[A-Za-z0-9=&_.%-]*)?$/.test(
+    rawBack,
+  )
+    ? rawBack
+    : "/app/flow/order/contract?tab=all";
+  await run(back, async () => {
+    assertScreen(user, "orders");
+    const id = z.string().regex(ID).parse(orderId);
+    const {
+      buildOrderDocument,
+      orderDocumentHash,
+      signOrderDocument,
+      OrderSignatureError,
+    } = await import("@/lib/services/order-signature");
+    const { getStore } = await import("@/lib/db");
+    const order = await getStore().get("orders", id);
+    if (!order) throw new OrderSignatureError("order_not_found");
+    const onBehalf = str(form, "onBehalf") === "1";
+    // Pelo fornecedor: o nome de quem assinou é o da empresa dele.
+    const supplierName = onBehalf
+      ? ((await getStore().get("parties", order.supplierId))?.name ?? "")
+      : "";
+    const file = files(form, "signedFile")[0] ?? null;
+    if (!file || !file.size) throw new Error("signature_file_required");
+    await signOrderDocument(user, id, {
+      name: (onBehalf ? supplierName : user.name) || user.name,
+      agree: true,
+      hash: orderDocumentHash(await buildOrderDocument(order)),
+      onBehalfOfSupplier: onBehalf,
+      signedFile: file,
+    });
+    const url = new URL(back, "http://x");
+    url.searchParams.set("signed", id);
+    url.searchParams.delete("error");
+    return url.pathname + url.search;
+  });
+}

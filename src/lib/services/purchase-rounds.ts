@@ -52,6 +52,23 @@ async function preparationDone(orderId: string): Promise<boolean> {
   // arte) prontos = o contrato (marco 5) não aguarda mais nenhum deles.
   const { orderRelease } = await import("./order-milestones");
   const found = await orderRelease(orderId);
+  // Pedido de compra (dono, 17/12/2026: o contrato antes da Embalagem): os
+  // marcos do pai (pedido novo, certificação, Embalagem e Artwork pronto)
+  // concluídos ou sem aplicação.
+  const { contractFirst } = await import("@/lib/milestones");
+  const parent = await getStore().get("orders", orderId);
+  if (parent && contractFirst(parent)) {
+    const { ROUNDS_PARENT_MILESTONES } = await import(
+      "@/lib/milestone-release"
+    );
+    return (
+      !!found &&
+      ROUNDS_PARENT_MILESTONES.every((k) => {
+        const state = found.views.find((v) => v.key === k)?.state;
+        return state === "done" || state === "na";
+      })
+    );
+  }
   const contract = found?.views.find((v) => v.key === "contract");
   return contract?.state === "active" || contract?.state === "done";
 }

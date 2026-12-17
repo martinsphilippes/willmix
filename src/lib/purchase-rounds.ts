@@ -128,10 +128,9 @@ export const isRoundsParent = (order: Pick<Order, "purchaseRounds">): boolean =>
 /**
  * O documento do pedido (o contrato em PDF e em Excel) é só dos pedidos que
  * vão para a produção (dono, 17/12/2026; docs/SAMPLE_ORDER.md, "Pedido de
- * amostras filho do pai"): nunca do pai da programação; dos filhos, o da 1ª
- * entrega e o de amostras desde que nascem, e as outras entregas quando saem
- * da espera (no dia delas, com a Preparação do pai pronta). Pedido sem pai nem
- * filhos: como sempre.
+ * amostras filho do pai"): nunca do pai da programação; de todos os filhos
+ * desde que nascem (o contrato antes da Embalagem, dono, 17/12/2026). Pedido
+ * sem pai nem filhos: como sempre.
  */
 export const contractDocumentReady = (
   order: Pick<
@@ -140,9 +139,9 @@ export const contractDocumentReady = (
   >,
 ): boolean => {
   if (isRoundsParent(order)) return false;
-  if (!order.parentOrderId) return true;
-  if (order.sampleOrder || order.roundIndex === 1) return true;
-  return !order.held;
+  // O contrato vem antes da Embalagem (dono, 17/12/2026): com o pedido feito,
+  // o PDF e o Excel de qualquer pedido filho, também os em espera.
+  return true;
 };
 
 /** Rodadas cujo dia chegou (AAAA-MM-DD ≤ hoje) e que ainda não viraram pedido. */

@@ -26,7 +26,14 @@ export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
     LANE_KEYS.moq,
     LANE_KEYS.leadTime,
   ],
-  "order/art": [LANE_KEYS.art, LANE_KEYS.artReview, LANE_KEYS.artFinal],
+  // Artwork pronto (dono, 17/12/2026): o artwork, a validação (só dos
+  // pedidos antigos), a arte com o selo e o download do Supplier.
+  "order/art": [
+    LANE_KEYS.art,
+    LANE_KEYS.artReview,
+    LANE_KEYS.artFinal,
+    LANE_KEYS.artDownloaded,
+  ],
   "order/certification": [LANE_KEYS.memorial, LANE_KEYS.certificate],
 };
 

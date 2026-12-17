@@ -27,10 +27,12 @@ import { isRoundsParent } from "@/lib/purchase-rounds";
 import {
   isOrderDocumentKey,
   isPurchaseFlow,
+  ORDER_SIGNED_SUPPLIER,
   ROLE_PARTY_FIELD,
 } from "@/lib/workflow/templates";
 import { notify, requesterTarget } from "./notifications";
 import {
+  contractFirst,
   currentMilestone,
   MILESTONE_KEYS,
   milestoneOfRequirement,
@@ -355,6 +357,8 @@ interface SliceSources {
   receivings: Map<string, Receiving[]>;
   lpco: Set<string>;
   milestones: Map<string, OrderMilestone[]>;
+  /** Pai da programação → uma entrega com o contrato assinado (dono, 17/12/2026). */
+  roundsContract?: Map<string, boolean>;
 }
 
 function groupBy<T extends { orderId: string }>(rows: readonly T[]) {
@@ -443,7 +447,9 @@ async function loadSlice(
     safe(store.list("order_milestones", { filter })),
   ]);
   const sampleById = new Map(samples.map((r) => [r.id, r]));
+  const roundsContract = await roundsContractOf(orders);
   return {
+    roundsContract,
     orders,
     stages: groupBy(stages as unknown as Stage[]),
     requirements: groupBy(
@@ -457,8 +463,52 @@ async function loadSlice(
   };
 }
 
+/**
+ * Pais da programação (Master control): alguma entrega (não o pedido de
+ * amostras) com o contrato assinado pelo fornecedor (dono, 17/12/2026: a
+ * Embalagem começa depois do contrato). Só o pedido de compra.
+ */
+async function roundsContractOf(
+  orders: readonly Order[],
+): Promise<Map<string, boolean>> {
+  const out = new Map<string, boolean>();
+  const parents = orders.filter((o) => contractFirst(o) && isRoundsParent(o));
+  if (!parents.length) return out;
+  const store = getStore();
+  const children = (
+    await safe(
+      store.list("orders", {
+        filter: { parentOrderId: parents.map((p) => p.id) },
+      }),
+    )
+  ).filter((o) => !o.sampleOrder && o.status !== "CANCELLED");
+  const signed = children.length
+    ? await safe(
+        store.list("requirements", {
+          filter: {
+            orderId: children.map((o) => o.id),
+            key: ORDER_SIGNED_SUPPLIER,
+            status: "done",
+          },
+        }),
+      )
+    : [];
+  const signedOrders = new Set(signed.map((r) => r.orderId));
+  for (const p of parents)
+    out.set(
+      p.id,
+      children.some(
+        (c) => c.parentOrderId === p.id && signedOrders.has(c.id),
+      ),
+    );
+  return out;
+}
+
 function inputOf(order: Order, src: SliceSources): MilestoneInput {
   return {
+    ...(src.roundsContract?.has(order.id)
+      ? { roundsContractSigned: src.roundsContract.get(order.id) }
+      : {}),
     order,
     legacyStages: src.stages.get(order.id) ?? [],
     requirements: src.requirements.get(order.id) ?? [],
@@ -474,6 +524,7 @@ const viewsByStage = (input: MilestoneInput) =>
   orderMilestones(
     orderSubtasks({ ...input, source: "stages" }),
     input.order.status,
+    contractFirst(input.order),
   );
 
 /**
@@ -481,7 +532,11 @@ const viewsByStage = (input: MilestoneInput) =>
  * (`requirements.step`) e, só sem ele, o de-para pela etapa.
  */
 const viewsNow = (input: MilestoneInput) =>
-  orderMilestones(orderSubtasks(input), input.order.status);
+  orderMilestones(
+    orderSubtasks(input),
+    input.order.status,
+    contractFirst(input.order),
+  );
 
 /**
  * Os marcos pelos campos gravados nos itens (`requirements.step` e
@@ -499,6 +554,7 @@ const viewsByStored = (input: MilestoneInput) =>
           : null,
     }),
     input.order.status,
+    contractFirst(input.order),
   );
 
 export interface SyncResult {
@@ -731,9 +787,14 @@ async function afterTransitions(
     });
   // Pai da programação: o contrato (marco 5) deixou de aguardar = marcos 1
   // a 4 prontos. Contrato e produção são de cada rodada.
+  // Pedido de compra (dono, 17/12/2026): a Preparação do pai (marcos do pai)
+  // pronta, depois do contrato de uma entrega.
   if (
     parent &&
-    (moved.started.includes("contract") || moved.closed.includes("contract"))
+    (contractFirst(order)
+      ? moved.closed.some((k) => ROUNDS_PARENT_MILESTONES.includes(k))
+      : moved.started.includes("contract") ||
+        moved.closed.includes("contract"))
   )
     await guard("rodadas da programação", async () => {
       const { spawnDueRounds } = await import("./purchase-rounds");
