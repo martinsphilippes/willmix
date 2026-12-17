@@ -98,6 +98,15 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       ).not.toHaveCount(0);
       const mine = page.locator(`[data-flow-all-order="${orderId}"]`).first();
       await expect(mine).toBeVisible();
+      // Pedido → Pedidos (dono, 17/12/2026): o fornecedor vê os pedidos dele
+      // em andamento, mesmo sem nada aberto dele no passo, e /app/orders
+      // leva para lá.
+      await page.goto("/app/orders");
+      await expect(page).toHaveURL(/\/app\/flow\/order\/orders$/);
+      await expect(
+        page.locator(`[data-flow-all-order="${orderId}"]`).first(),
+      ).toBeVisible();
+      await page.goto("/app/flow/production/production?tab=all");
       // O login do fornecedor abre o portal em chinês ("下次跟进：DD/MM").
       await expect(mine.locator("[data-flow-all-open]")).toContainText(
         /(Próximo acompanhamento em |下次跟进：)\d{2}\/\d{2}/,
