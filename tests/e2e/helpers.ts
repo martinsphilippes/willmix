@@ -557,6 +557,13 @@ export async function importAndClose(
  */
 export async function setBookFamily(page: Page, code = "20000000") {
   await page.locator("select[data-book-family]").selectOption(code);
+  // Linha de produto (dono, 17/12/2026): sem a lista do Sankhya no modo
+  // memória, o código e o nome digitados.
+  const lineCode = page.locator("[data-book-line-code]");
+  if ((await lineCode.count()) && !(await lineCode.inputValue())) {
+    await lineCode.fill("1");
+    await page.locator("[data-book-line-name]").fill("LINHA TESTE");
+  }
   await page.locator("[data-book-family-save]").click();
   await page.waitForURL(/[?&]family=1/);
   await expect(page.locator("select[data-book-family]")).toHaveValue(code);

@@ -549,3 +549,7 @@ Quem cadastra os produtos de uma Pre-order fica com ela inteira e é quem cria o
 - **Fim**: com todos os produtos aprovados da Pre-order cadastrados, a trava se solta sozinha (`activeLock`), mas quem travou continua sendo quem cria o pedido.
 - **Liberar antes**: "Liberar a trava" para quem travou, o gestor dele (cadeia do "Responde a") e o administrador (`releaseRegistrationLock`).
 - Regras puras em `src/lib/registration-lock.ts`; serviço em `src/lib/services/registration-lock.ts`; ação `registrationLockAction`; testes em `tests/unit/registration-lock.test.ts`.
+
+## Linha de produto vem do book (dono, 17/12/2026)
+
+O campo Cód. Linha (`productLine`, `AD_CODLINHA`) saiu da tela: a linha é escolhida ou criada na capa do book, obrigatória lá (docs/BOOKING.md, "Linha de produto na capa do book"), e o cadastro a leva em toda gravação e no envio (`fromBook`, `withBookLine`).

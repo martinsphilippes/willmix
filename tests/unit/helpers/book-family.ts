@@ -10,6 +10,8 @@
  * Importe depois de `withTempStore()` (o banco é lido só na chamada).
  */
 export const TEST_FAMILY = "20000000";
+/** Linha de produto do book (dono, 17/12/2026): também obrigatória para fechar. */
+export const TEST_LINE = "1";
 
 export async function setTestFamily(lotId: string, code = TEST_FAMILY) {
   const { getStore } = await import("@/lib/db");
@@ -17,6 +19,8 @@ export async function setTestFamily(lotId: string, code = TEST_FAMILY) {
   const lot = await store.get("booking_lots", lotId);
   await store.update("booking_lots", lotId, {
     familyCode: code,
+    productLineCode: lot?.productLineCode ?? TEST_LINE,
+    productLineName: lot?.productLineName ?? "LINHA TESTE",
     ...(lot && !lot.partnerId
       ? { partnerId: await supplierWithLogin(lot.supplierId) }
       : {}),

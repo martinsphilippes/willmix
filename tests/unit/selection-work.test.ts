@@ -109,6 +109,27 @@ describe("Família do produto na capa do book", () => {
     ).rejects.toThrow("family_unknown");
     const saved = await lots.setBookingLotFamily(admin, lot.id, TEST_FAMILY);
     expect(saved.familyCode).toBe(TEST_FAMILY);
+    // Linha de produto também obrigatória (dono, 17/12/2026).
+    await expect(lots.closeBookingLot(admin, lot.id)).rejects.toThrow(
+      "booking_line_required",
+    );
+    await expect(
+      lots.setBookingLotFamily(admin, lot.id, TEST_FAMILY, {
+        code: "abc",
+        name: "X",
+      }),
+    ).rejects.toThrow("line_unknown");
+    const withLine = await lots.setBookingLotFamily(
+      admin,
+      lot.id,
+      TEST_FAMILY,
+      {
+        code: "7",
+        name: "LINHA SETE",
+      },
+    );
+    expect(withLine.productLineCode).toBe("7");
+    expect(withLine.productLineName).toBe("LINHA SETE");
     // Sem o Supplier o book também não fecha (dono, 04/12/2026;
     // docs/SUPPLIER_PRIMACY.md); o fornecedor de demonstração tem login.
     await expect(lots.closeBookingLot(admin, lot.id)).rejects.toThrow(
