@@ -26,24 +26,24 @@ Todos os episódios acompanham a **Jarra de vidro 1,5 L (UTL-001)**. Na gravaç�
 
 ## Estado do negócio que o roteiro respeita
 
-- **RFQ com vários fornecedores está em espera** (docs/RFQ_STANDBY.md): o fornecedor recebe o produto como **análise do Booking**, sem disputa, e a tela diz que "não há outros fornecedores neste produto". Os vídeos não ensinam disputa.
-- **Solicitação ao fornecedor** (docs/SUPPLIER_REQUESTS.md) é o primeiro contato: "você faz isto?". A **cotação** (Análise do Booking) vem depois, quando a Wellmix gera a solicitação do produto.
+- **Dois caminhos até o pedido.** O produto novo vem do **Book**: a Wellmix escolhe o item na Seleção e pergunta ao Supplier do book se ele faz (a solicitação na Pre-order, FOR-02). A **recompra** de produto do catálogo (encomenda do cliente ou reposição) vira **Pre-order de compra** (antes "cotação de compra"), enviada a um ou mais fornecedores; cada um responde sem ver os outros (FOR-03). Os dois caminhos chegam ao mesmo pedido e ao Die Cut (FOR-04). A RFQ e a cotação antigas ("Análise do Booking", `/app/quotes`) saíram em 11/11/2026 (docs/QUOTE_FLOW.md).
+- **"Pre-order" na tela** (docs/QUOTATION.md, seção 10, 16/12/2026): a antiga "Consulta" se chama Pre-order nas telas (menu do fornecedor "Meus books → Pre-orders"); os endereços não mudaram.
 - E-mail e WhatsApp são mock: só o **sino** e a tela **Notificações** avisam de verdade. Não prometa mensagem por e-mail nem por WhatsApp.
 - A assinatura do documento do pedido é um **aceite no portal** (ou o PDF assinado enviado de volta), não um certificado digital (docs/ORDER_SIGNATURE.md).
 - **Etapas do fornecedor (17/12/2026)**: a faixa "Etapas que chegam até você" tem **11 etapas**, do Book à Invoice: Analisar o Book, Responder a solicitação, Carregar a amostragem, Die Cut, Assinar o pedido, Confirmar sinal, Inspeção, Amostra, Transportadora, Carregamento e Invoice. **Ficha de compra** e **Aprovar a arte** saíram (não são passos do fornecedor no mapa; docs/EVOLUTION_PLAN.md, "Pendências do fornecedor: sem Ficha de compra e Aprovar a arte"), e com elas os episódios **FOR-05** e **FOR-06**. O fornecedor não aprova a arte: quem aprova é o Marketing da Wellmix.
-- ⚠ **Antes de gravar, confira as telas destes episódios**, escritos antes de mudanças no portal: FOR-03 (a cotação de compra abre em `/app/purchase-quotes/[id]`, e a pendência é "Cotação de compra nº N", na etapa Responder a solicitação; a linha "Analisar o Booking" não existe mais), FOR-04 (o quadro Die Cut saiu do portal em 17/12/2026; a pendência abre a tela do pedido no passo Embalagem), FOR-08 (a etapa da faixa agora se chama "Inspeção", e o passo é o Relatório de inspeção por produto, docs/INSPECTION_SHEET.md) e FOR-09 (a antiga etapa "Embarque" virou Amostra, Transportadora, Carregamento e Invoice).
+- **Revisão de 17/12/2026:** FOR-03, FOR-04, FOR-08 e FOR-09 foram reescritos pelas telas de hoje (textos copiados dos dicionários e regras do código, com as telas principais conferidas em capturas em zh do teste do caminho principal); o FOR-01 ganhou a faixa de 11 etapas. ⚠ FOR-02, FOR-07 e FOR-10 não foram revistos nessa rodada: confira as telas deles antes de gravar.
 
 | ID     | Episódio                                             | Duração-alvo | Situação     |
 | ------ | ---------------------------------------------------- | ------------ | ------------ |
 | FOR-01 | Seu painel: as pendências por etapa                  | 4:00         | roteirizado  |
 | FOR-02 | Responder à solicitação do Booking                   | 3:30         | roteirizado  |
-| FOR-03 | Responder à cotação (Análise do Booking)             | 4:30         | roteirizado  |
-| FOR-04 | Die Cut (faca da caixa), pedido mínimo e foto em alta | 3:30         | roteirizado  |
+| FOR-03 | Responder à Pre-order de compra (cotação)            | 4:30         | roteirizado (17/12/2026) |
+| FOR-04 | Die Cut: faca da caixa, foto em alta, pedido mínimo e prazo | 3:45   | roteirizado (17/12/2026) |
 | FOR-05 | Ficha de compra                                      | —            | fora da série (17/12/2026) |
 | FOR-06 | Aprovar ou reprovar a arte                           | —            | fora da série (17/12/2026) |
 | FOR-07 | Assinar o documento do pedido                        | 4:00         | roteirizado  |
-| FOR-08 | Produção e inspeção                                  | 4:30         | roteirizado  |
-| FOR-09 | Embarque e documentos                                | 3:30         | roteirizado  |
+| FOR-08 | Produção e relatório de inspeção                     | 5:00         | roteirizado (17/12/2026) |
+| FOR-09 | Amostras, container, carregamento e invoice          | 5:00         | roteirizado (17/12/2026) |
 | FOR-10 | Conta corrente e pagamentos                          | 3:30         | roteirizado  |
 
 Ordem de gravação recomendada: FOR-02 (antes da cotação), FOR-03, FOR-04, FOR-07, FOR-08, FOR-09, FOR-10 e, por último, FOR-01 (o painel só fica bonito com várias pendências). Guarde um ponto de salvamento antes de cada episódio (guia, seção 7.2).
@@ -247,7 +247,7 @@ Ordem de gravação recomendada: FOR-02 (antes da cotação), FOR-03, FOR-04, FO
 | Ponto da jornada      | Etapa 1 de 9: Produto e Booking (solicitação ao fornecedor)                                                                       |
 | Telas e rotas         | `/app/notifications`, `/app/supplier-requests`, `/app/supplier-requests/[id]`                                                     |
 | Dados antes de gravar | A Wellmix subiu a planilha de booking do Shenzhen Supplier A com a jarra (UTL-001), fechou o booking e, na **Seleção de itens**, abriu a solicitação com "O que a Wellmix precisa no produto" (ex.: tampa de bambu) e quantidade 1.200. Ponto `antes-FOR-02` |
-| Depois deste vídeo    | A solicitação fica **Respondida**. A Wellmix aprova (o fornecedor é avisado) ou recusa; aprovada, a Wellmix cria o produto. A cotação vem depois (FOR-03) |
+| Depois deste vídeo    | A solicitação fica **Respondida**. A Wellmix aprova (o fornecedor é avisado) ou recusa; aprovada, a Wellmix cadastra o produto e cria o pedido, e o Die Cut chega em Pendências (FOR-04). A Pre-order de compra (FOR-03) é o caminho da recompra |
 | Antes · Próximo       | FOR-01 · FOR-03                                                                                                                  |
 | Idiomas               | pt (base), en, zh                                                                                                                |
 
@@ -306,13 +306,13 @@ Ordem de gravação recomendada: FOR-02 (antes da cotação), FOR-03, FOR-04, FO
 
 - 🎬 Imagem: abrir o sino depois de a Wellmix aprovar. O aviso "Solicitação nº 1 aprovada" (tipo "Concluído") aparece em "Novidades". Abrir a solicitação: a situação é **Aprovada** e não há mais formulário.
 - 🎙 Narração: "A Wellmix decide: aprova, recusa ou cancela, e você é avisado no sino. Aprovada, os próximos passos chegam pelo portal."
-- 🔤 Na tela: `[PASSO 5/6] Acompanhe pelo sino`; `[DEPOIS]` "A Wellmix aprova e cria o produto. Você recebe a cotação (Análise do Booking) em Cotações e em Pendências."
+- 🔤 Na tela: `[PASSO 5/6] Acompanhe pelo sino`; `[DEPOIS]` "A Wellmix aprova, cadastra o produto e cria o pedido. O Die Cut chega em Pendências (FOR-04)."
 - ✂️ Edição: cartão `[DEPOIS]` em 4 s.
 
 **Cena 9 · 3:20–3:30 · Resumo e próximo vídeo**
 
 - 🎬 Imagem: fundo vermelho com a lista; no fim, miniatura do FOR-03.
-- 🎙 Narração: "Resumindo: abra o aviso, confira o pedido, diga se faz e informe preço, pedido mínimo e prazo. Próximo: a cotação do Booking."
+- 🎙 Narração: "Resumindo: abra o aviso, confira o pedido, diga se faz e informe preço, pedido mínimo e prazo. Próximo: a Pre-order de compra, quando a Wellmix compra de novo."
 - 🔤 Na tela: `[RESUMO]` "1 Abra o aviso · 2 Leia o pedido · 3 Sim, faço ou Não faço · 4 Preço, pedido mínimo, prazo · 5 Mude até a Wellmix decidir"; "Próximo: FOR-03".
 - ✂️ Edição: fade para a vinheta de encerramento.
 
@@ -374,7 +374,7 @@ Ordem de gravação recomendada: FOR-02 (antes da cotação), FOR-03, FOR-04, FO
 | 6 (2:10–2:35)  | If you say you can do it but forget the price, the system warns you: enter the price per piece. Fill it in and send again. |
 | 7 (2:35–3:05)  | Done: the status is now Answered. If you change your mind, edit and send again, until Wellmix decides. If you do not make the item, choose No, I can't: no price needed. |
 | 8 (3:05–3:20)  | Wellmix decides: approves, declines or cancels, and you are notified in the bell. Once approved, the next steps come through the portal. |
-| 9 (3:20–3:30)  | In short: open the notice, check the request, say if you can do it, and give price, minimum order and lead time. Next: the quotation. |
+| 9 (3:20–3:30)  | In short: open the notice, check the request, say if you can do it, and give price, minimum order and lead time. Next: the purchase Pre-order, when Wellmix buys again. |
 
 ### Narração completa em ZH
 
@@ -388,7 +388,7 @@ Ordem de gravação recomendada: FOR-02 (antes da cotação), FOR-03, FOR-04, FO
 | 6 (2:10–2:35)  | 如果选了能生产，却忘了填单价，系统会提示：请填写单价。补上以后再发送一次。 |
 | 7 (2:35–3:05)  | 好了，状态变成"已回复"。如果改变主意，修改后再发一次，直到 Wellmix 作出决定。如果不能生产，选"不可以"，不用填单价。 |
 | 8 (3:05–3:20)  | Wellmix 会批准、拒绝或取消，您在铃铛里会收到通知。批准后，后续步骤会通过门户通知您。 |
-| 9 (3:20–3:30)  | 小结：打开通知，核对要求，说明能不能生产，并填写单价、起订量和交期。下一个视频：Booking 报价。 |
+| 9 (3:20–3:30)  | 小结：打开通知，核对要求，说明能不能生产，并填写单价、起订量和交期。下一个视频：Wellmix 再次采购时的采购 Pre-order。 |
 
 ### Notas de gravação
 
@@ -402,305 +402,494 @@ Ordem de gravação recomendada: FOR-02 (antes da cotação), FOR-03, FOR-04, FO
 ### Pontos a confirmar
 
 - ⚠ O aviso original "Sua vez" **continua não lido** depois de o fornecedor responder (só some ao clicar em "Resolver"). A cena 3 usa o botão de propósito; confirmar com o dono se deve sumir ao responder.
-- ⚠ Por pedido do dono (docs/SUPPLIER_REQUESTS.md), depois da aprovação a Wellmix cria o produto; o que o fornecedor recebe depois (cotação) depende de a Wellmix gerar a solicitação do produto. O tempo entre as duas não é fixo.
+- ⚠ Depois da aprovação, a Wellmix cadastra o produto (Cadastrar produto) e cria o pedido; o Die Cut chega ao fornecedor com o pedido (FOR-04). O tempo entre a aprovação e o pedido não é fixo. A Pre-order de compra (FOR-03) é outro caminho, o da recompra.
 - ⚠ Sem login, a solicitação não chega ao fornecedor: a Wellmix registra a resposta por ele. Este vídeo supõe fornecedor com login.
 
 ---
 
-## FOR-03 · Responder à cotação (Análise do Booking)
+## FOR-03 · Responder à Pre-order de compra (cotação)
 
-> **Promessa:** ao final do vídeo você sabe confirmar o preço desejado pela Wellmix, mandar o seu preço ou dizer que não aceita, e sabe quando precisa preencher a ficha completa.
+> **Promessa:** ao final do vídeo você sabe responder à Pre-order de compra da Wellmix dentro do prazo: moeda e preço, termos comerciais, ficha técnica e envio, e sabe o que fazer quando vier uma contraproposta.
 
-| Ficha                 |                                                                                                                                     |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Série e papel         | Fornecedor                                                                                                                          |
-| Conta de gravação     | `supplier.a@china.com`, tela em **zh** (en: `supplier.b@china.com`)                                                                  |
-| Duração-alvo          | 4:30                                                                                                                                |
-| Ponto da jornada      | Etapa 3 de 9: Cotação                                                                                                               |
-| Telas e rotas         | `/app` (Pendências), `/app/quotes`, `/app/quotes/[id]` (`#offer`, `#negotiation`)                                                     |
-| Dados antes de gravar | Solicitação nascida do **Booking** (Wellmix: fila de produtos → "Gerar solicitação"), produto com preço na ficha (1,25 USD) e fornecedor principal = Shenzhen Supplier A. Ponto `antes-FOR-03` |
-| Depois deste vídeo    | Confirmando ou mandando preço, a cotação fica **Respondida** e a Wellmix é avisada. Se a Wellmix escolher o fornecedor, vêm o Die Cut (FOR-04) e a assinatura do pedido (FOR-07). |
-| Antes · Próximo       | FOR-02 · FOR-04                                                                                                                     |
-| Idiomas               | pt (base), en, zh                                                                                                                   |
+| Ficha                 |                                                                                                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Série e papel         | Fornecedor                                                                                                                                                                                                      |
+| Conta de gravação     | `supplier.a@china.com` (Li Wei), tela em **zh**; versão en com `supplier.b@china.com` (Chen Yu)                                                                                                                  |
+| Duração-alvo          | 4:30                                                                                                                                                                                                            |
+| Ponto da jornada      | Etapa 3 de 9: Cotação (caminho da recompra: encomenda ou reposição de produto do catálogo; o produto novo vem do Book, FOR-02) |
+| Telas e rotas         | `/app` (Pendências), `/app/tasks?type=supplier.request` (etapa "Responder a solicitação"), `/app/notifications`, `/app/supplier-requests` (menu "Pre-orders"), `/app/purchase-quotes/[id]` (lista dos produtos), `/app/purchase-quotes/[id]?item=prod-jarra` (tela do produto) |
+| Dados antes de gravar | (1) `admin@wellmix.com`: no cadastro do Shenzhen Supplier A (`/app/suppliers/fornecedor-a?tab=info`), em "Grupo de produto (família)", marcar UTILIDADES DOMESTICAS (20000000) e "Gravar as famílias" (o mesmo no Guangzhou Supplier B para a versão en). Em Configurações → Preços e fiscal, o câmbio manual de reserva (USD, RMB e EUR), para a conversão da cena 5 ter câmbio mesmo sem a cotação do dia; em Encomendas e vendas, "Prazo da Pre-order de compra (horas)" no padrão, 24. (2) `operador@wellmix.com` (Planner e Comprador): Reposição → "+ Adicionar" → Jarra de vidro 1,5 L (UTL-001), 1.200 peças, "Caixa inner exigida pelo cliente" = Sim, 2 "Peças por inner" → Enviar. (3) Ainda como operador: Estratégia de compra → card da reposição → "Cotar com outros fornecedores", só Shenzhen Supplier A marcado (e B, para gravar en na mesma Pre-order) → "Confirmar o envio". A Pre-order de compra nasce com o convite, o prazo de 24 h e o aviso no sino. Outro caminho: uma encomenda da jarra feita pelo cliente vira Pre-order sozinha (Configurações: "Encomenda vira Pre-order sozinha", `autoQuoteOrders`, padrão Sim) e convida o fornecedor da última compra e os parceiros da família. Pontos de salvamento: `antes-FOR-03` (convite aberto, sem resposta, aviso não lido) e `FOR-03-enviada` (resposta enviada, para a cena 10) |
+| Depois deste vídeo    | A resposta fica **Respondida** e o Comprador é avisado ("nova resposta"). A Wellmix compara, pode devolver com contraproposta ou pedir amostra; o Comprador escolhe a vencedora e a Diretoria de compras aprova. A vencedora recebe "Sua Pre-order nº N foi a escolhida" e o item vira Solicitação em Pre-orders, já com o preço e as condições dela. Depois vêm o Die Cut (FOR-04) e a assinatura do pedido (FOR-07) |
+| Antes · Próximo       | FOR-02 · FOR-04                                                                                                                                                                                                 |
+| Idiomas               | pt (base), en, zh                                                                                                                                                                                               |
 
 ### Roteiro
 
 **Cena 1 · 0:00–0:10 · Gancho · `/app`**
-- 🎬 Imagem: Pendências com a linha "Analisar o Booking: Glass jar 1.5L with bamboo lid" e o botão **Abrir**.
-- 🎙 Narração: "A Wellmix já sabe quanto quer pagar pela jarra. Você só confirma o preço, ou manda o seu."
-- 🔤 Na tela: `[TÍTULO]` "FOR-03 · Responder à cotação"; `[MAPA etapa 3]`.
-- ✂️ Edição: vinheta antes; mapa sai em 8 s.
 
-**Cena 2 · 0:10–0:35 · Abrir e entender a tela · `/app/quotes/[id]`**
-- 🎬 Imagem: **Abrir**. Título "Análise do Booking: …", número da solicitação, situação **Convidado**, aviso azul "Este produto é do seu Booking com a Wellmix… Não há outros fornecedores neste produto." O botão **Conversar com a Wellmix** (zh: "联系 Wellmix") no alto.
-- 🎙 Narração: "Este produto é do seu Booking. Não há outros fornecedores concorrendo: é só você e a Wellmix. Para conversar, use o botão de mensagens no alto."
-- 🔤 Na tela: `[PASSO 1/6] Abra a pendência`; `[BOTÃO] "Abrir"`; `[QUEM VÊ]` "O fornecedor não vê outros fornecedores nem o cliente".
-- ✂️ Edição: `[ZOOM 150 %]` no aviso azul.
+- 🎬 Imagem: a tela **Minhas pendências** de Li Wei com a etapa "Responder a solicitação" em âmbar e o número 1. Na tabela, a linha "Pre-order de compra nº 1" (zh: "第 1 号采购 Pre-order"), detalhe "Jarra de vidro 1,5 L · 1.200 un". O cursor repousa na linha.
+- 🎙 Narração: "A Wellmix quer comprar mais jarras e pede o seu preço. Você tem um prazo em horas: veja como responder sem perder nada."
+- 🔤 Na tela: `[TÍTULO]` "FOR-03 · Responder à Pre-order de compra"; `[ZOOM 150 %]` na etapa acesa.
+- ✂️ Edição: vinheta de 6,8 s antes; música a −28 dB ao começar a voz.
 
-**Cena 3 · 0:35–1:10 · O preço desejado · `#offer`**
-- 🎬 Imagem: o cartão **Preço desejado pela Wellmix**: "Preço por peça US$ 1,25" e "Quantidade 1.200 un". Abaixo, **Prazo de produção (dias)**, **Outro preço por peça (USD)** ("Só se você não vende pelo preço acima.") e **Comentário (opcional)**.
-- 🎙 Narração: "Aqui está o preço que a Wellmix quer pagar e a quantidade. Se vende por esse preço, informe só o prazo de produção. O outro preço é só se não vende por ele."
-- 🔤 Na tela: `[PASSO 2/6] Leia o preço desejado`; `[SETA]` "Obrigatório: prazo de produção"; `[QUEM VÊ]` "Só você vê este preço".
-- ✂️ Edição: `[ZOOM 150 %]` no preço; 2 s parado.
+**Cena 2 · 0:10–0:22 · Onde estou na jornada · `/app`**
 
-**Cena 4 · 1:10–1:55 · Confirmar o preço · `#offer` → `#negotiation`**
-- 🎬 Imagem: digitar 35 em **Prazo de produção (dias)**, um comentário curto e clicar em **Confirmar US$ 1,25**. A tela mostra "Preço confirmado. A cotação está respondida e a Wellmix foi avisada." e o cartão **Negociação** com o histórico (duas linhas).
-- 🎙 Narração: "Digite o prazo e clique em Confirmar. A cotação fica respondida, a Wellmix é avisada, e você não precisa preencher a ficha abaixo."
-- 🔤 Na tela: `[PASSO 3/6] Informe o prazo e confirme`; `[BOTÃO] "Confirmar US$ 1,25"`; `[SETA]` "Histórico da negociação".
-- ✂️ Edição: `[CORTE]` no resultado; cartão `[DEPOIS]` em 3 s: "A Wellmix compara e escolhe".
+- 🎬 Imagem: a mesma tela; o mapa da jornada aparece sobre ela.
+- 🎙 Narração: "Na cotação, a Wellmix pede preço a um ou mais fornecedores. Cada um responde no próprio prazo, sem ver os outros nem o cliente."
+- 🔤 Na tela: `[MAPA etapa 3]` "Cotação" acesa; `[QUEM VÊ]` "Você vê só a sua resposta: nunca os outros convidados, as respostas deles nem o cliente."
+- ✂️ Edição: o mapa sai em 8 s.
 
-**Cena 5 · 1:55–2:45 · Mandar outro preço · `#offer`**
-- 🎬 Imagem: (em outra tomada) digitar o seu preço em **Outro preço por peça (USD)** e clicar em **Enviar outro preço**. Mostrar a faixa vermelha quando falta o preço: "Para enviar outro preço, digite o preço por peça." Depois, o resultado: "Preço enviado. A Wellmix foi avisada e vai responder; use as mensagens para conversar." e o aviso amarelo "O preço do fornecedor … é diferente do desejado pela Wellmix …".
-- 🎙 Narração: "Se não vende pelo preço da Wellmix, digite o seu e clique em Enviar outro preço. A Wellmix é avisada, e vocês conversam pelas mensagens. Sem o preço, o sistema pede para digitar."
-- 🔤 Na tela: `[PASSO 4/6] Mande o seu preço`; `[BOTÃO] "Enviar outro preço"`; `[ERRO COMUM]` "Para enviar outro preço, digite o preço por peça."; `[ATENÇÃO]` "Outro preço igual ao desejado conta como confirmação."
-- ✂️ Edição: tela dividida entre o erro e o resultado.
+**Cena 3 · 0:22–0:42 · Abrir a pendência · `/app/tasks?type=supplier.request` → `/app/purchase-quotes/[id]`**
 
-**Cena 6 · 2:45–3:20 · Não aceitar · `#offer`**
-- 🎬 Imagem: (outra tomada) clicar em **Não aceito este preço** (sem prazo nem preço). Aparece "Registrado: o preço não foi aceito. A Wellmix foi avisada; use as mensagens para conversar." e o aviso amarelo com a data. O cartão continua: depois de conversar, dá para confirmar ou mandar o preço.
-- 🎙 Narração: "Se não aceita, um toque: Não aceito este preço. Não precisa de prazo nem de preço. A Wellmix é avisada e vocês conversam. Depois você ainda pode confirmar ou mandar o seu."
-- 🔤 Na tela: `[PASSO 5/6] Não aceita? Um toque`; `[BOTÃO] "Não aceito este preço"`; `[SETA]` "Botão de mensagens".
-- ✂️ Edição: `[ZOOM 150 %]` no aviso amarelo.
+- 🎬 Imagem: o sino com o aviso "Wellmix: Pre-order de compra nº 1" ("A Wellmix pede o seu preço e a condição de envio. Você tem 24 h para responder."). Voltar às Pendências, tocar na etapa **Responder a solicitação**: a lista filtra e aparece a ajuda da etapa ("…Na Pre-order de compra, responda preço, moeda, ficha técnica e condições até o prazo."). A coluna "Com você desde" mostra a data do convite. Clicar em **Abrir**. Em corte rápido, o menu **Meus books → Pre-orders** com a mesma linha, Tipo "Pre-order de compra", na aba "Em negociação".
+- 🎙 Narração: "O aviso chega no sino e a tarefa acende a etapa Responder a solicitação. Toque na etapa e clique em Abrir. Ela também fica no menu Pre-orders, com o tipo Pre-order de compra."
+- 🔤 Na tela: `[PASSO 1/8] Abra a pendência`; `[BOTÃO] "Responder a solicitação"`; `[BOTÃO] "Abrir"`; `[SETA]` "Com você desde = o dia do convite"; `[DICA]` "Menu Meus books → Pre-orders: convites de book, solicitações e Pre-orders de compra numa tabela só."
+- ✂️ Edição: `[ZOOM 150 %]` no texto de ajuda; `[CORTE]` para o menu Pre-orders (3 s) e de volta.
 
-**Cena 7 · 3:20–4:05 · Sem preço desejado: a ficha completa · `#quote-sheet`**
-- 🎬 Imagem: numa cotação sem preço desejado, a tela traz a ficha: aviso "Para enviar, falta preencher: …", a tabela **Blocos da ficha** (Fornecedor, Produto, Caixa e embalagem, Preço e condições, Fotos), o quadro **Cartão do fabricante** (obrigatório), as fotos (balança, régua, lado, outro ângulo, original), **Prazo de produção (dias)** e **Enviar cotação** / **Salvar rascunho**.
-- 🎙 Narração: "Sem preço desejado, você responde com a ficha completa: preencha o que falta em vermelho, envie o cartão do fabricante e as cinco fotos. Salve o rascunho quando quiser. Só no fim, clique em Enviar cotação."
-- 🔤 Na tela: `[PASSO 6/6] Sem preço desejado: preencha a ficha`; `[BOTÃO] "Enviar cotação"`; `[BOTÃO] "Salvar rascunho"`; `[DICA]` "Se o produto já veio do Booking com foto, as 5 fotos de conferência são opcionais agora."
-- ✂️ Edição: avançar rápido pelos campos.
+**Cena 4 · 0:42–1:02 · O prazo e a lista dos produtos · `/app/purchase-quotes/[id]`**
 
-**Cena 8 · 4:05–4:30 · Depois e resumo**
-- 🎬 Imagem: **Cotações** com as abas "Para responder", "Enviadas", "Escolhidas", "Não escolhidas"; fundo vermelho com o resumo; miniatura do FOR-04.
-- 🎙 Narração: "Enviada a cotação, ela fica em Enviadas até a Wellmix decidir. Próximo vídeo: o Die Cut, quando você é o escolhido."
-- 🔤 Na tela: `[DEPOIS]` "A Wellmix compara e escolhe. Escolhido, você é avisado: 'Sua cotação foi escolhida'."; `[RESUMO]` "1 Abra a pendência · 2 Leia o preço desejado · 3 Confirme, mande outro ou não aceite · 4 Sem preço desejado: ficha completa"; "Próximo: FOR-04".
-- ✂️ Edição: fade para a vinheta de encerramento.
+- 🎬 Imagem: o título **Pre-order de compra nº 1** e o subtítulo "Responda em até 24 h: incoterm, moeda e preço por item, prazo de produção, porto e pedido mínimo." No cartão **Produtos da Pre-order**, a linha da jarra com Situação "Esperando resposta", Status "Aguardando você", Prazo resposta "Faltam 23 h 50 min" e, embaixo, "Vence em … (Brasília) · … (China)"; as colunas de venda ("Valor s/ IPI", "Valor com IPI", "Valor IPI com frete") com "—"; "Sua resposta": "Falta preencher". Clicar no nome do produto.
+- 🎙 Narração: "Cada produto tem uma linha, com o prazo: quanto falta e a hora exata em Brasília e na China. Falta preencher mostra o que ainda espera por você. Clique no produto para abrir a tela dele."
+- 🔤 Na tela: `[PASSO 2/8] Confira o prazo e abra o produto`; `[SETA]` "Hora de Brasília e da China"; `[BOTÃO] "Abrir o produto"`; `[QUEM VÊ]` "Os preços de venda da Wellmix não aparecem para você: ficam '—'."; `[DICA]` "Perto do fim do prazo, o sino lembra uma vez: 'Lembrete: Pre-order de compra nº 1 vence em breve'."
+- ✂️ Edição: `[ZOOM 150 %]` em "Faltam … · Vence em …"; 2 s parado.
+
+**Cena 5 · 1:02–1:32 · Moeda e preço · `/app/purchase-quotes/[id]?item=prod-jarra`**
+
+- 🎬 Imagem: a tela do produto ("Produto 1 de 1"). À esquerda, a jarra, "Quantidade: 1.200 un" e "Programação de entrega"; à direita, fixa, a **Conversa · Jarra de vidro 1,5 L**. No alto do formulário, o aviso **Atualização da ficha do produto**. Em **Moeda**, "Yuan (RMB)" já escolhido; em **Preço unitário**, digitar 9-8-0: o campo mostra "¥ 9.80" (o Yuan usa ponto decimal) e, embaixo, "Digite só os números: 4000 vira 40.00." Numa tomada à parte: trocar para "Dólar (USD)": o preço é convertido, aparece "Convertido de ¥ 9.80 · câmbio de …" e o botão **Manter os valores digitados**; voltar para "Yuan (RMB)" e redigitar 980.
+- 🎙 Narração: "Na tela do produto, a conversa com a Wellmix fica à direita. Primeiro a moeda: o Yuan já vem escolhido. Depois o preço por peça: digite só os números, as casas decimais entram sozinhas. Novecentos e oitenta vira nove e oitenta. Trocou a moeda? O preço é convertido pelo câmbio do dia. Era só a moeda errada? Clique em Manter os valores digitados."
+- 🔤 Na tela: `[PASSO 3/8] Moeda primeiro, depois o preço`; `[SETA]` "Moeda: RMB, USD, EUR ou BRL"; `[SETA]` "980 → 9.80"; `[BOTÃO] "Manter os valores digitados"`; `[DICA]` "A moeda é uma só para todos os produtos da Pre-order."
+- ✂️ Edição: digitação em tempo real, `[ZOOM 150 %]` no campo do preço; a troca de moeda em tela dividida.
+
+**Cena 6 · 1:32–2:02 · Termos comerciais · `?item=prod-jarra`**
+
+- 🎬 Imagem: o bloco **Termos comerciais**: **Incoterm** em "FOB"; **Prazo de produção** 35 (com "dias" dentro do campo); **Pedido mínimo** 600 (com "pçs"); **Porto de embarque** "Shenzhen" e "+ Adicionar porto" com "Guangzhou". Em seguida, trocar o Incoterm para "EXW": abre **Valor do Incoterm (EXW)** com a dica "Quanto custa levar a mercadoria da fábrica até o porto, na moeda da Pre-order."; voltar para "FOB".
+- 🎙 Narração: "Em Termos comerciais, escolha o Incoterm, a regra de entrega: FOB entrega no porto; EXW, na fábrica. No EXW, informe também quanto custa levar até o porto. Depois, o prazo de produção e o pedido mínimo deste produto, e um ou mais portos de embarque."
+- 🔤 Na tela: `[PASSO 4/8] Termos comerciais`; `[SETA]` "Prazo e pedido mínimo: deste produto"; `[BOTÃO] "Adicionar porto"`; `[ATENÇÃO]` "No EXW, o Valor do Incoterm é obrigatório."
+- ✂️ Edição: `[ZOOM 150 %]` no campo do EXW quando ele aparece.
+
+**Cena 7 · 2:02–2:47 · Ficha técnica · `?item=prod-jarra`**
+
+- 🎬 Imagem: o bloco **Ficha técnica** com a dica "Preencha com o produto e a embalagem que vocês vão fornecer." Linha 1: **Código na fábrica** "SZA-JAR15" (ao lado, a caixa "Sem código") e **Peças por caixa master** 6. Linha travada, em azul: **Peças por inner** 2 pçs, selo "Exigência do cliente" e "Não dá para mudar aqui. Se não puder atender, explique na observação." Linha 2: **Peso líquido por peça (kg)** 0,62; **Peso bruto da caixa master (kg)** 4,2 (embaixo, "Peso bruto por peça: 0,7 kg"); a caixa **Sem peso** (marcar e desmarcar: o campo trava, mostra "Peso bruto não informado" e o número volta); **CBM por caixa (m³)** em branco. Linha 3: **Comprimento (cm)** 50, **Largura (cm)** 30, **Altura (cm)** 30 e "Pelas medidas: 0,045 m³." Linha 4: **Material**: buscar "玻璃" e escolher "Vidro"; buscar "竹" e escolher "Bambu" (as duas etiquetas no campo). Embaixo: "Pela sua caixa: 200 caixas master · 9 m³."
+- 🎙 Narração: "Na ficha técnica, informe o código na fábrica, ou marque Sem código, e as peças por caixa master. Se o cliente exigiu caixa inner, ela vem travada: se não atender, explique na observação. Depois, o peso líquido por peça e o peso bruto da caixa. Não sabe o bruto? Marque Sem peso. Ponha as três medidas da caixa, ou só o CBM, o volume dela. O material sai da lista: busque e escolha um ou mais. Embaixo, o portal conta as caixas pela sua caixa."
+- 🔤 Na tela: `[PASSO 5/8] Preencha a ficha técnica`; `[SETA]` "Exigência do cliente: travada"; `[SETA]` "Sem peso: só quando não souber o bruto"; `[SETA]` "Medidas ou CBM"; `[SETA]` "Pela sua caixa: caixas e m³ da programação"; `[DICA]` "A ficha é pedida uma vez por produto. Nas próximas Pre-orders da jarra, só o preço e os termos."
+- ✂️ Edição: acelerar 2× a digitação dos números (nunca cortar); `[ZOOM 150 %]` na linha travada do inner e no "Pela sua caixa".
+
+**Cena 8 · 2:47–3:07 · Foto na balança e quem já vendeu · `?item=prod-jarra`**
+
+- 🎬 Imagem: **Observação** com uma frase curta ("Tampa de bambu natural, sem verniz."). Abaixo, **Foto na balança (opcional)**, "Uma peça na balança, com o peso à vista." → **Enviar foto** → a miniatura da foto aparece ao lado e o botão vira **Trocar a foto**. Em tela dividida, a ficha de um fornecedor que já vendeu o produto: os campos vêm preenchidos, o campo mudado fica amarelo com "Cadastro: …" e o selo "Corrigido", e no fim a caixa **Confirmo os dados deste produto** ("Marque mesmo sem mudar nada: é a sua confirmação.").
+- 🎙 Narração: "A foto na balança é opcional: uma peça com o peso à vista. Se você já vendeu este produto à Wellmix, a ficha vem preenchida: confira, corrija o que mudou e marque Confirmo os dados deste produto."
+- 🔤 Na tela: `[PASSO 6/8] Foto na balança e confirmação`; `[BOTÃO] "Enviar foto"`; `[BOTÃO] "Confirmo os dados deste produto"`; `[QUEM VÊ]` "A foto só abre para a Wellmix e para você."
+- ✂️ Edição: tela dividida para o caso "já vendeu" (ver Notas de gravação).
+
+**Cena 9 · 3:07–3:42 · Rascunho, envio e o erro comum · `?item=prod-jarra` → `/app/purchase-quotes/[id]?answered=1`**
+
+- 🎬 Imagem: ao lado dos botões, "Rascunho salvo às 10:42". Recarregar a página: aparece "Recuperamos o que você tinha digitado (salvo automaticamente). Confira e envie quando estiver pronto." e tudo volta. Apagar o porto e clicar em **Enviar a Pre-order**: o quadro "Para enviar, falta preencher:" fica vermelho com "Porto de embarque", o campo fica vermelho e a tela rola até ele. Preencher e clicar de novo: volta a lista dos produtos com o aviso verde "Pre-order enviada. Você pode corrigir até … (Brasília) · … (China), enquanto a Wellmix não escolher a vencedora.", Situação "Respondida", Status "Aguardando Wellmix" e "Preenchido". Por fim, apontar o botão **Não vou cotar**.
+- 🎙 Narração: "Tudo o que você digita é salvo sozinho: se a página recarregar, volta como estava. Clique em Enviar a Pre-order. Faltou algo? O quadro vermelho diz o quê. Enviada, você ainda corrige até o prazo, enquanto a Wellmix não escolhe. Não vai cotar? Clique em Não vou cotar."
+- 🔤 Na tela: `[PASSO 7/8] Envie a Pre-order`; `[BOTÃO] "Enviar a Pre-order"`; `[ERRO COMUM]` "Para enviar, falta preencher: Porto de embarque"; `[BOTÃO] "Não vou cotar"`; `[ATENÇÃO]` "Passado o prazo, ou escolhida a vencedora, a resposta não muda mais."
+- ✂️ Edição: gravar o erro **antes** do envio certo; `[ZOOM 150 %]` no aviso verde com as duas horas.
+
+**Cena 10 · 3:42–4:12 · Depois: contraproposta, amostra e vencedora · `/app/purchase-quotes/[id]` (ponto `FOR-03-enviada`)**
+
+- 🎬 Imagem: o sino com "Pre-order nº 1: a Wellmix devolveu com contraproposta". Na Pre-order, o cartão **Negociação com a Wellmix** com "Contraproposta da Wellmix para Jarra de vidro 1,5 L", as etiquetas (Incoterm, moeda e preço, MOQ, dias), o comentário e "Corrija a sua resposta abaixo e envie de novo até … (Brasília) · … (China)." Abrir o produto (a contraproposta aparece também no alto da tela dele), mudar o preço e **Enviar a Pre-order** de novo. Em corte, na tela do produto, abaixo do formulário, o cartão **Fotos do produto e amostragem** (só quando a Wellmix marca a amostragem; sem a marca, ele se chama "Fotos do produto" e traz só as fotos de referência): "Sua amostra", **Adicionar foto ou vídeo** e **Enviar para a validação**. No fim, o aviso "Sua Pre-order nº 1 foi a escolhida".
+- 🎙 Narração: "Depois do envio, a Wellmix compara as respostas. Se ela devolver uma contraproposta, você é avisado: corrija a resposta e envie de novo no prazo novo. Se pedir amostra, envie fotos e vídeos em Sua amostra. Escolhida, você recebe o aviso no sino, e o item segue em Pre-orders como Solicitação."
+- 🔤 Na tela: `[PASSO 8/8] Acompanhe a negociação`; `[SETA]` "Contraproposta: prazo novo para corrigir"; `[BOTÃO] "Enviar para a validação"`; `[ATENÇÃO]` "Com a amostragem pedida, só vence quem tem a amostra aprovada (ou já vendeu o produto à Wellmix)."; `[DEPOIS]` "O Comprador escolhe a vencedora e a Diretoria de compras aprova. A escolhida recebe o aviso e a Pre-order vira Solicitação, com o seu preço e as suas condições."
+- ✂️ Edição: três cortes secos (contraproposta, amostra, aviso de vencedora); cartão `[DEPOIS]` em 4 s.
+
+**Cena 11 · 4:12–4:30 · Resumo e próximo vídeo**
+
+- 🎬 Imagem: fundo vermelho com a lista; no fim, a miniatura do FOR-04.
+- 🎙 Narração: "Resumindo: abra a pendência, escolha a moeda e o preço, preencha os termos e a ficha técnica, e envie antes do prazo. Próximo vídeo: o Die Cut."
+- 🔤 Na tela: `[RESUMO]` "1 Abra a pendência · 2 Moeda, depois o preço · 3 Termos comerciais · 4 Ficha técnica · 5 Envie antes do prazo"; chamada "Próximo: FOR-04".
+- ✂️ Edição: fade para a vinheta de encerramento (3 s).
 
 ### Erros comuns
 
-- **Erro:** confirmar sem prazo. "Informe o prazo de produção em dias (número inteiro)." → **Correção:** digite o prazo em dias, inteiro.
-- **Erro:** "Enviar outro preço" sem preço. "Para enviar outro preço, digite o preço por peça." → **Correção:** digite o preço por peça.
-- **Erro:** a tela estava desatualizada. "Esta cotação não tem preço desejado esperando resposta. Atualize a página." → **Correção:** recarregue a página.
-- **Erro:** recusar o mesmo preço duas vezes. "Este preço já foi recusado. Use as mensagens para conversar, ou confirme ou envie outro preço."
-- **Erro:** enviar a ficha sem o cartão do fabricante. "Falta o cartão do fabricante: envie ou escolha um no quadro "Cartão do fabricante" para enviar a cotação."
-- **Erro:** ficha incompleta. "A ficha foi salva, mas ainda está incompleta: preencha os campos com * e todas as fotos para enviar a cotação."
+- **Erro:** enviar com algo faltando. A tela não envia: o quadro "Para enviar, falta preencher:" fica vermelho com a lista por produto ("Jarra de vidro 1,5 L: Preço, Prazo de produção, Pedido mínimo, Medidas ou CBM da caixa master…") e "Porto de embarque"; os campos ficam vermelhos e a tela rola até o primeiro → **Correção:** preencha o que a lista mostra e clique de novo em "Enviar a Pre-order".
+- **Erro:** EXW sem o valor. A lista mostra "Valor do Incoterm (EXW)" → **Correção:** informe quanto custa levar da fábrica ao porto, ou volte para FOB.
+- **Erro:** quem já vendeu o produto e não marcou a confirmação. A lista mostra "Confirmação dos dados" (no servidor: "Marque "Confirmo os dados deste produto" em cada produto.") → **Correção:** marque "Confirmo os dados deste produto", mesmo sem mudar nada.
+- **Erro:** o material não está na lista. A busca mostra "Nenhum material encontrado." e "Não achou o material? Fale com a Wellmix pela conversa da Pre-order." → **Correção:** escreva na conversa do produto; o material não é digitado livre.
+- **Erro:** responder depois do prazo. A tela trava e mostra "A resposta que você enviou" com "O prazo para responder acabou em … (Brasília) · … (China). A Pre-order não aceita mais mudanças." (ou "Você não respondeu esta Pre-order.") → **Correção:** fale com a Wellmix pelas Mensagens.
+- **Aviso (não trava o envio):** "As medidas dão … m³ e o CBM informado é … m³. Confira um dos dois." ou "O peso bruto da caixa é menor que o peso das peças dentro dela (… kg)." → **Correção:** confira a medida ou o peso antes de enviar.
 
 ### Passo a passo em texto
 
-1. Em Pendências, clique em **Abrir** na linha "Analisar o Booking: produto" (ou abra **Pedidos → Cotações** e clique em **Preencher cotação**).
-2. Leia o cartão **Preço desejado pela Wellmix**: preço por peça e quantidade.
-3. Para aceitar: digite o **Prazo de produção (dias)**, escreva um **Comentário** se quiser e clique em **Confirmar {preço}**.
-4. Para propor outro preço: digite o **Outro preço por peça** e clique em **Enviar outro preço**. A Wellmix é avisada e conversa com você pelas mensagens.
-5. Para não aceitar: clique em **Não aceito este preço**. Depois da conversa, você ainda pode confirmar ou mandar o seu.
-6. Sem preço desejado: preencha a ficha, o cartão do fabricante e as fotos, informe o prazo e clique em **Enviar cotação** (ou **Salvar rascunho**).
-7. Até a decisão da Wellmix, dá para corrigir e reenviar pela própria cotação.
+1. Abra o sino e clique em **Resolver** no aviso "Wellmix: Pre-order de compra nº N", ou, em **Pendências**, toque na etapa **Responder a solicitação** e clique em **Abrir**. A mesma Pre-order fica em **Meus books → Pre-orders** (Tipo "Pre-order de compra").
+2. Em **Produtos da Pre-order**, confira o prazo na linha de cada produto ("Faltam … h … min" e "Vence em … (Brasília) · … (China)"; o mesmo aparece no alto da tela do produto) e clique em cada produto com "Falta preencher".
+3. Escolha a **Moeda** (Yuan (RMB) vem escolhido; Dólar, Euro e Real também valem) e digite o **Preço unitário** só com números: 980 vira 9.80. Se trocar a moeda, o preço é convertido pelo câmbio do dia; "Manter os valores digitados" desfaz a conversão.
+4. Em **Termos comerciais**, escolha o **Incoterm** (FOB ou EXW; no EXW, o **Valor do Incoterm (EXW)**), o **Prazo de produção** e o **Pedido mínimo** deste produto e um ou mais **Porto de embarque** ("Adicionar porto").
+5. Na **Ficha técnica**: **Código na fábrica** (ou "Sem código"), **Peças por caixa master**, os pesos (ou "Sem peso" no bruto), as três medidas da caixa master ou o **CBM por caixa (m³)** e o **Material** escolhido na lista. Se aparecer "Exigência do cliente" no inner, ele não muda: se não atender, explique na **Observação**. Quem já vendeu o produto confere, corrige e marca **Confirmo os dados deste produto**.
+6. Se quiser, envie a **Foto na balança (opcional)** em **Enviar foto**.
+7. Clique em **Enviar a Pre-order**. Se faltar algo, a lista "Para enviar, falta preencher:" diz o quê. Tudo o que você digita é salvo sozinho, também se a página recarregar.
+8. Até o prazo, e enquanto a Wellmix não escolher a vencedora, corrija e envie de novo. Para não participar, clique em **Não vou cotar**.
+9. Se vier contraproposta, corrija a resposta no prazo novo e envie de novo. Se a Wellmix pedir amostra, envie fotos e vídeos em **Sua amostra** e clique em **Enviar para a validação**.
 
 ### Legendas na tela em EN e ZH
 
-| Marca                | EN                                              | ZH                                  |
-| -------------------- | ----------------------------------------------- | ----------------------------------- |
-| Título da tela       | Booking review: {product}                       | Booking 分析：{product}             |
-| Selo "convidado"     | Invited                                         | 已邀请                              |
-| Aviso azul           | This product is from your Booking with Wellmix… | 此产品来自您与 Wellmix 的 Booking…  |
-| Cartão               | Price wanted by Wellmix                         | Wellmix 的期望价格                  |
-| Campos               | Price per piece · Quantity                      | 单价 · 数量                         |
-| Prazo                | Production lead time (days)                     | 生产周期（天）                      |
-| Outro preço          | Another price per piece ({currency})            | 其他单价（{currency}）              |
-| Dica do outro preço  | Only if you do not sell at the price above.     | 仅在您不能按上述价格供货时填写。    |
-| Comentário           | Comment (optional)                              | 备注（选填）                        |
-| Botão 1              | Confirm {price}                                 | 确认 {price}                        |
-| Botão 2              | Send another price                              | 发送其他价格                        |
-| Botão 3              | I do not accept this price                      | 不接受此价格                        |
-| Sucesso (confirmar)  | Price confirmed. The quote is answered and Wellmix was notified. | 价格已确认。报价已完成，并已通知 Wellmix。 |
-| Sucesso (outro)      | Price sent. Wellmix was notified and will reply; use the messages to talk. | 价格已发送。已通知 Wellmix，对方会回复；请通过消息沟通。 |
-| Sucesso (não aceito) | Recorded: the price was not accepted. Wellmix was notified; use the messages to talk. | 已登记：未接受该价格。已通知 Wellmix；请通过消息沟通。 |
-| Erro (prazo)         | Enter the production lead time in days (whole number). | 请填写生产周期（天，整数）。 |
-| Erro (outro preço)   | To send another price, type the price per piece. | 如需发送其他价格，请填写单价。     |
-| Histórico            | Negotiation history                             | 议价记录                            |
-| Ficha                | Quotation purchase sheet                        | 报价采购单                          |
-| Botões da ficha      | Send quotation · Save draft                     | 提交报价 · 保存草稿                 |
-| Cartão do fabricante | Manufacturer's card                             | 工厂名片                            |
-| Abas da lista        | To answer · Sent · Selected · Not selected      | 待回复 · 已提交 · 已选中 · 未选中   |
-| PASSO 1/6 a 6/6      | Open the task · Read the wanted price · Enter the lead time and confirm · Send your price · Do not accept? One tap · No wanted price: fill in the sheet | 打开待办 · 看期望价格 · 填交期并确认 · 发送您的价格 · 不接受？点一下 · 没有期望价格：填写采购单 |
+| Marca                      | EN                                                       | ZH                                         |
+| -------------------------- | -------------------------------------------------------- | ------------------------------------------ |
+| Etapa                      | Answer the request                                       | 答复询问                                    |
+| Ajuda da etapa (trecho)    | In a purchase Pre-order, send price, currency, technical sheet and terms before the deadline. | 采购 Pre-order 请在截止前回复价格、币种、技术资料和条件。 |
+| Pendência                  | Purchase Pre-order no. {n}                               | 第 {n} 号采购 Pre-order                     |
+| Aviso do sino (assunto)    | Wellmix: purchase Pre-order no. {n}                      | Wellmix：第 {n} 号采购 Pre-order            |
+| Aviso do sino (texto)      | Wellmix asks for your price and shipping terms. You have {hours} h to answer. | Wellmix 请您提供价格和发货条件。您有 {hours} 小时回复。 |
+| Lembrete                   | Reminder: purchase Pre-order no. {n} is due soon         | 提醒：第 {n} 号采购 Pre-order 即将截止       |
+| Botão da linha             | Open                                                     | 打开                                        |
+| Menu                       | My books → Pre-orders                                    | 我的 Book → Pre-order                       |
+| Tipo na lista              | Purchase Pre-order                                       | 采购 Pre-order                              |
+| Abas da lista              | In negotiation · Closed                                  | 协商中 · 已结束                              |
+| Título da tela             | Purchase Pre-order no. {n}                               | 第 {n} 号采购 Pre-order                     |
+| Subtítulo                  | Answer within {hours} h: incoterm, currency and price per item, production lead time, port and minimum order. | 请在 {hours} 小时内回复：贸易术语、币种和每个商品的价格、生产周期、港口和最小起订量。 |
+| Situação                   | Waiting for an answer · Answered · Declined · No answer in time | 等待回复 · 已回复 · 已拒绝 · 期限内未回复 |
+| Status                     | Waiting for you · Waiting for Wellmix                    | 等待您 · 等待 Wellmix                        |
+| Prazo                      | {h} h {m} min left · Due {br} (Brasília) · {cn} (China)  | 剩余 {h} 小时 {m} 分 · 截止 {br}（巴西利亚）· {cn}（中国） |
+| Cartão                     | Pre-order products                                       | Pre-order 产品                              |
+| Dica do cartão             | Open each product to enter the price and the technical sheet. Then send the Pre-order below. | 打开每个产品填写价格和技术资料，然后在下方发送报价。 |
+| Colunas de venda           | Price w/o IPI · Price with IPI · Price with IPI and freight | 不含 IPI 价 · 含 IPI 价 · 含 IPI 及运费价 |
+| Sua resposta               | Filled in · To fill in                                   | 已填写 · 待填写                              |
+| Abrir o produto            | Open the product                                         | 打开产品                                    |
+| Conversa                   | Conversation · {product}                                 | 对话 · {product}                            |
+| Aviso da ficha             | Product sheet update                                     | 产品资料更新                                |
+| Moeda                      | Currency                                                 | 币种                                        |
+| Opções de moeda            | Yuan (RMB) · Dollar (USD) · Euro (EUR) · Real (BRL)      | 人民币 (RMB) · 美元 (USD) · 欧元 (EUR) · 雷亚尔 (BRL) |
+| Preço                      | Unit price                                               | 单价                                        |
+| Dica do preço              | Type only the digits: 4000 becomes 40.00.                | 只需输入数字：4000 即为 40.00。              |
+| Conversão                  | Converted from {amount} · rate of {day}                  | 由 {amount} 换算 · {day} 汇率               |
+| Botão da conversão         | Keep the typed values                                    | 保留输入的数值                               |
+| Bloco                      | Commercial terms                                         | 商务条款                                    |
+| Campos                     | Incoterm · Production lead time · Minimum order · Port of loading | 贸易术语 · 生产周期 · 最小起订量 · 装运港 |
+| Unidades                   | days · pcs                                               | 天 · 件                                     |
+| Botão do porto             | Add a port                                               | 添加港口                                    |
+| EXW                        | Incoterm value (EXW)                                     | 贸易术语金额 (EXW)                           |
+| Dica do EXW                | Cost to take the goods from the factory to the port, in the Pre-order currency. | 将货物从工厂运到港口的费用，按报价币种。 |
+| Bloco                      | Technical sheet                                          | 技术资料                                    |
+| Dica da ficha              | Fill in with the product and packaging you will supply.  | 请按贵司将要供应的产品和包装填写。            |
+| Campos (linha 1)           | Factory code · No code · Pieces per master carton        | 工厂编码 · 无货号 · 每外箱件数               |
+| Inner                      | Pieces per inner box · Customer requirement              | 每内盒件数 · 客户要求                         |
+| Dica do inner              | It cannot be changed here. If you cannot meet it, explain in the note. | 此处不能修改。如无法满足，请在备注中说明。 |
+| Campos (linha 2)           | Net weight per piece (kg) · Gross weight per master carton (kg) · No weight · CBM per carton (m³) | 单件净重 (kg) · 外箱毛重 (kg) · 无重量 · 每箱体积 (m³) |
+| Peso por peça              | Gross weight per piece: {kg} kg                          | 单件毛重：{kg} kg                            |
+| Sem peso marcado           | Gross weight not provided                                | 未提供毛重                                  |
+| Campos (linha 3)           | Length (cm) · Width (cm) · Height (cm)                   | 长 (cm) · 宽 (cm) · 高 (cm)                  |
+| CBM pelas medidas          | From the dimensions: {cbm} m³.                           | 按尺寸计算：{cbm} m³。                       |
+| Material                   | Material · Search registered materials                   | 材质 · 搜索已登记的材料                       |
+| Material ausente           | Can't find the material? Talk to Wellmix in the Pre-order chat. | 找不到材料？请通过 Pre-order 对话联系 Wellmix。 |
+| Caixas                     | By your carton: {boxes} master cartons · {cbm} m³.       | 按贵司外箱：{boxes} 个外箱 · {cbm} m³。       |
+| Quem já vendeu             | Our records: {value} · Corrected                         | 我们的登记：{value} · 已更正                  |
+| Confirmação                | I confirm the data of this product                       | 我确认此产品的资料                           |
+| Dica da confirmação        | Tick it even if nothing changed: it is your confirmation. | 即使没有修改也请勾选：这是您的确认。          |
+| Observação                 | Notes                                                    | 备注                                        |
+| Foto                       | Photo on the scale (optional) · Send photo · Replace the photo | 称重照片（选填） · 上传照片 · 更换照片     |
+| Dica da foto               | One piece on the scale, with the weight visible.         | 一件产品放在秤上，重量清晰可见。              |
+| Rascunho                   | Everything you type is saved automatically. · Draft saved at {time} | 您输入的内容会自动保存。 · 草稿已于 {time} 保存 |
+| Rascunho recuperado        | We restored what you had typed (saved automatically). Check it and send when ready. | 已恢复您之前输入的内容（自动保存）。请检查后再提交。 |
+| Botões de envio            | Send the Pre-order · I will not quote                    | 提交报价 · 我不报价                          |
+| Falta preencher            | To send, please fill in:                                 | 提交前还需填写：                              |
+| Sucesso                    | Quote sent. You can correct it until {br} (Brasília) · {cn} (China), while Wellmix has not chosen the winner. | 报价已发送。在 {br}（巴西利亚）· {cn}（中国）之前，且 Wellmix 尚未选定中标方时，您可以修改。 |
+| Recusa                     | You declined this Pre-order. If you change your mind, you can answer until {br} (Brasília) · {cn} (China), while Wellmix has not chosen the winner. | 您已拒绝此 Pre-order。如改变主意，可在 {br}（巴西利亚）· {cn}（中国）之前、且 Wellmix 尚未选定中标方时回复。 |
+| Trava do prazo             | The deadline to answer ended on {br} (Brasília) · {cn} (China). The quote no longer accepts changes. | 回复期限已于 {br}（巴西利亚）· {cn}（中国）结束。此 Pre-order 不再接受修改。 |
+| Aviso da contraproposta    | Pre-order no. {n}: Wellmix sent a counterproposal        | Pre-order {n} 号：Wellmix 已还价              |
+| Cartão da negociação       | Negotiation with Wellmix                                 | 与 Wellmix 的谈判                            |
+| Contraproposta             | Wellmix counterproposal for {product}                    | Wellmix 对 {product} 的还价                  |
+| Dica da contraproposta     | Update your answer below and send it again by {br} (Brasília) · {cn} (China). | 请在下方修改您的回复并于 {br}（巴西利亚）· {cn}（中国）前重新发送。 |
+| Amostragem                 | Product photos and sampling · Your sample · Add photo or video · Submit for validation | 产品照片与样品 · 您的样品 · 添加照片或视频 · 提交验证 |
+| Vencedora                  | Your Pre-order no. {n} was chosen                        | 您的第 {n} 号报价已中标                       |
+| Vencedora (texto)          | Wellmix opened the request with the price and terms you quoted. | Wellmix 已按您的报价和条件发起申请。 |
+| Fotos sem amostragem       | Product photos                                           | 产品照片                                    |
+| PASSO 1/8                  | Open the task                                            | 打开待办                                    |
+| PASSO 2/8                  | Check the deadline and open the product                  | 查看期限并打开产品                           |
+| PASSO 3/8                  | Currency first, then the price                           | 先选币种，再填价格                           |
+| PASSO 4/8                  | Commercial terms                                         | 商务条款                                    |
+| PASSO 5/8                  | Fill in the technical sheet                              | 填写技术资料                                 |
+| PASSO 6/8                  | Photo on the scale and confirmation                      | 称重照片和确认                               |
+| PASSO 7/8                  | Send the Pre-order                                       | 提交报价                                    |
+| PASSO 8/8                  | Follow the negotiation                                   | 跟进谈判                                    |
+| RESUMO                     | Open the task · Currency, then price · Commercial terms · Technical sheet · Send before the deadline | 打开待办 · 先币种后价格 · 商务条款 · 技术资料 · 截止前提交 |
 
 ### Narração completa em EN
 
-| Cena (tempo)   | Texto |
-| -------------- | ----- |
-| 1 (0:00–0:10)  | Wellmix already knows what it wants to pay for the jar. You just confirm the price, or send yours. |
-| 2 (0:10–0:35)  | This product is from your Booking. No other suppliers compete: it is just you and Wellmix. To talk, use the messages button at the top. |
-| 3 (0:35–1:10)  | Here is the price Wellmix wants to pay, and the quantity. If you sell at that price, only enter the production lead time. The other price is only if you do not sell at it. |
-| 4 (1:10–1:55)  | Type the lead time and click Confirm. The quote is answered, Wellmix is notified, and you do not need to fill in the sheet below. |
-| 5 (1:55–2:45)  | If you do not sell at Wellmix's price, type yours and click Send another price. Wellmix is notified and you talk through the messages. Without the price, the system asks you to type it. |
-| 6 (2:45–3:20)  | If you do not accept, one tap: I do not accept this price. No lead time or price needed. Wellmix is notified and you talk. Afterwards you can still confirm or send yours. |
-| 7 (3:20–4:05)  | Without a wanted price, you answer with the full sheet: fill in what is red, send the manufacturer's card and the five photos. Save a draft any time. Only at the end, click Send quotation. |
-| 8 (4:05–4:30)  | Once sent, the quote stays under Sent until Wellmix decides. Next video: the Die Cut, when you are the chosen one. |
+| Cena (tempo)    | Texto |
+| --------------- | ----- |
+| 1 (0:00–0:10)   | Wellmix wants more glass jars and asks for your price. The deadline is in hours: here is how to answer it right. |
+| 2 (0:10–0:22)   | In the quotation, Wellmix asks one or more suppliers for a price. Each answers within its own deadline, without seeing the others or the customer. |
+| 3 (0:22–0:42)   | The notice arrives in the bell, and the task lights up the step Answer the request. Tap the step and click Open. It also stays in the Pre-orders menu, with the type Purchase Pre-order. |
+| 4 (0:42–1:02)   | Each product has a row, with the deadline: how much time is left and the exact time in Brasília and in China. To fill in shows what is still waiting for you. Click the product to open its page. |
+| 5 (1:02–1:32)   | On the product page, the conversation with Wellmix is on the right. First the currency: Yuan is already selected. Then the unit price: type only the digits, the decimals come by themselves. Nine eight zero becomes nine point eight zero. Changed the currency? The price is converted at the day's rate. Was only the currency wrong? Click Keep the typed values. |
+| 6 (1:32–2:02)   | Under Commercial terms, choose the Incoterm, the delivery rule: FOB delivers at the port, EXW at the factory. With EXW, also enter what it costs to take the goods to the port. Then the production lead time and the minimum order for this product, and one or more ports of loading. |
+| 7 (2:02–2:47)   | In the technical sheet, enter the factory code, or tick No code, and the pieces per master carton. If the customer requires an inner box, it comes locked: if you cannot meet it, explain in the notes. Then the net weight per piece and the gross weight of the carton. Don't know the gross weight? Tick No weight. Enter the three carton dimensions, or just the CBM, its volume. The material comes from the list: search and pick one or more. Below, the portal counts the cartons by your carton. |
+| 8 (2:47–3:07)   | The photo on the scale is optional: one piece with the weight visible. If you have already sold this product to Wellmix, the sheet comes filled in: check it, correct what changed, and tick I confirm the data of this product. |
+| 9 (3:07–3:42)   | Everything you type is saved automatically: if the page reloads, it comes back as it was. Click Send the Pre-order. Something missing? The red box tells you what. Once sent, you can still correct it until the deadline, while Wellmix has not chosen. Not quoting? Click I will not quote. |
+| 10 (3:42–4:12)  | After you send, Wellmix compares the answers. If it sends back a counterproposal, you are notified: correct your answer and send it again within the new deadline. If it asks for a sample, send photos and videos under Your sample. Once chosen, you get the notice in the bell, and the item stays in Pre-orders as a Request. |
+| 11 (4:12–4:30)  | To sum up: open the task, choose the currency and the price, fill in the terms and the technical sheet, and send before the deadline. Next video: the Die Cut. |
 
 ### Narração completa em ZH
 
-| Cena (tempo)   | Texto |
-| -------------- | ----- |
-| 1 (0:00–0:10)  | Wellmix 已经知道这款玻璃罐想按什么价格采购。您只需确认价格，或者报出自己的价格。 |
-| 2 (0:10–0:35)  | 这个产品来自您的 Booking，没有其他供应商竞争，只有您和 Wellmix。需要沟通，请用页面顶部的消息按钮。 |
-| 3 (0:35–1:10)  | 这里是 Wellmix 想采购的价格和数量。如果您能按这个价格供货，只需填写生产周期。"其他单价"只在您不能按此价供货时填写。 |
-| 4 (1:10–1:55)  | 填好生产周期，点击"确认"。报价随即完成，Wellmix 会收到通知，下方的采购单不用再填。 |
-| 5 (1:55–2:45)  | 如果不能按 Wellmix 的价格供货，填写您的单价，点击"发送其他价格"。Wellmix 会收到通知，双方通过消息沟通。没填单价，系统会提示您填写。 |
-| 6 (2:45–3:20)  | 如果不接受，点一下"不接受此价格"，不用填交期，也不用填单价。Wellmix 会收到通知，双方沟通。之后您仍然可以确认价格，或者发送自己的价格。 |
-| 7 (3:20–4:05)  | 没有期望价格时，请填写完整的采购单：补全标红的内容，上传工厂名片和五张照片。随时可以保存草稿，最后再点击"提交报价"。 |
-| 8 (4:05–4:30)  | 报价提交后，会留在"已提交"里，等待 Wellmix 决定。下一个视频：您被选中以后的刀模环节。 |
+| Cena (tempo)    | Texto |
+| --------------- | ----- |
+| 1 (0:00–0:10)   | Wellmix 想再采购一批玻璃罐，请您报价。回复有小时期限，看看怎样一次答好。 |
+| 2 (0:10–0:22)   | 在报价环节，Wellmix 会向一家或多家供应商询价。每家在自己的期限内回复，看不到其他供应商，也看不到客户。 |
+| 3 (0:22–0:42)   | 通知会出现在铃铛里，待办会点亮"答复询问"环节。点击这个环节，再点"打开"。它也保留在 Pre-order 菜单里，类型是"采购 Pre-order"。 |
+| 4 (0:42–1:02)   | 每个产品一行，显示期限：还剩多少时间，以及巴西利亚和中国的准确时间。"待填写"表示还在等您。点击产品，打开它的页面。 |
+| 5 (1:02–1:32)   | 在产品页面，右边是和 Wellmix 的对话。先选币种，默认是人民币。再填单价：只输入数字，小数点会自动加上，输入 980 就是 9.80。更换币种时，价格会按当天汇率换算。只是币种选错了？点击"保留输入的数值"。 |
+| 6 (1:32–2:02)   | 在"商务条款"里选择贸易术语：FOB 在港口交货，EXW 在工厂交货。选 EXW 时，还要填写从工厂运到港口的费用。然后填写这个产品的生产周期和最小起订量，以及一个或多个装运港。 |
+| 7 (2:02–2:47)   | 在"技术资料"里，填写工厂编码，没有就勾选"无货号"，再填每外箱件数。如果客户要求内盒，这一项已锁定；无法满足请在备注中说明。接着填单件净重和外箱毛重，不知道毛重就勾选"无重量"。填写外箱的长宽高，或者只填体积 CBM。材质从列表中搜索选择，可以选多个。下方会按您的外箱算出箱数和体积。 |
+| 8 (2:47–3:07)   | 称重照片是选填的：一件产品放在秤上，重量清晰可见。如果您以前向 Wellmix 供应过这个产品，资料会预先填好：请核对、更正，并勾选"我确认此产品的资料"。 |
+| 9 (3:07–3:42)   | 您输入的内容会自动保存，页面刷新后也会恢复。点击"提交报价"。缺了什么，红框会告诉您。提交后，在期限内、Wellmix 选定之前，仍可修改。不打算报价？点击"我不报价"。 |
+| 10 (3:42–4:12)  | 提交后，Wellmix 会比较各家的回复。如果收到还价，系统会通知您：请在新的期限内修改回复并重新提交。如果需要样品，请在"您的样品"里上传照片和视频。中标后，铃铛会通知您，这一项会作为询单留在 Pre-order 里。 |
+| 11 (4:12–4:30)  | 小结：打开待办，选好币种和价格，填写商务条款和技术资料，在期限前提交。下一个视频：刀模。 |
 
 ### Notas de gravação
 
-- Grave as três respostas (confirmar, outro preço, não aceitar) em **três cotações diferentes** (ou refaça pelo ponto de salvamento): depois de confirmar, o cartão do preço desejado some.
-- O cartão do preço desejado só aparece quando a solicitação nasce do Booking, a cotação ainda não foi respondida e o fornecedor é o **principal do produto**. Se aparecer só a ficha, a cotação não é do Booking: grave a cena 7 nela.
-- Na cena 7, a captura mostra o texto "Responda a cotação preenchendo a ficha de compra completa…" mesmo com o cartão do preço desejado acima; se atrapalhar, enquadre só o cartão (nota abaixo em Pontos a confirmar).
-- O prazo vem vazio se a Wellmix nunca recebeu prazo desse fornecedor para o produto; se vier preenchido, mostre que dá para corrigir.
+- O FOR-03 é o **caminho da recompra**: a Pre-order de compra nasce de uma encomenda ou de uma reposição de produto do catálogo (e do book enviado pelo próprio parceiro). O item novo que o fornecedor recebe pelo Book (FOR-02) vai direto para a Pre-order, sem a Pre-order de compra. Os dois caminhos chegam ao mesmo pedido e ao Die Cut (FOR-04).
+- Grave a partir do ponto `antes-FOR-03`: Pre-order de compra nº 1 aberta, convite de Li Wei sem resposta e o aviso no sino ainda não lido. Para a cena 10, use o ponto `FOR-03-enviada` e, como `operador@wellmix.com`, na tela do produto da Pre-order (`/app/supplier-requests/<id>?view=item&product=prod-jarra`), "Devolver com contraproposta" para o Shenzhen Supplier A (comentário obrigatório; por exemplo, RMB 9,20 e o mesmo MOQ) e marque "Necessita amostragem" no alto do quadro.
+- A versão en pode usar a **mesma** Pre-order: convide A e B no passo (3) da preparação. Cada um vê só a própria resposta (A não vê B, e vice-versa).
+- Valores da história (sempre os mesmos): RMB 9,80 por peça (digitar 980; o campo mostra "¥ 9.80"), FOB, 35 dias, pedido mínimo 600, portos Shenzhen e Guangzhou, código SZA-JAR15, 6 peças por caixa master, inner 2 (exigência do cliente), 0,62 kg líquido por peça, 4,2 kg brutos na caixa (0,7 kg por peça), caixa 50 × 30 × 30 cm (0,045 m³), materiais Vidro e Bambu. Com 1.200 peças: 200 caixas master e 9 m³.
+- O Yuan e o Dólar usam ponto decimal no campo (¥ 9.80, US$ 1.39); o Real e o Euro, vírgula. O portal usa a cotação do dia (PTAX) e, sem ela, o câmbio manual de reserva das Configurações: com o do teste E2E (USD 5,5 e RMB 0,78), 9.80 RMB vira US$ 1.39 na troca da cena 5. Sem câmbio nenhum, o portal mostra "Sem câmbio para converter: o valor ficou igual.": grave de novo depois de ajustar as Configurações.
+- O nome da jarra na Pre-order é o do cadastro da Wellmix ("Jarra de vidro 1,5 L", UTL-001), não o da planilha do Book; em memória ele não é traduzido na tela zh/en. Diga "a jarra" na narração.
+- Em memória, o **Porto de embarque** é um campo de texto com "+ Adicionar porto" (até 4). Em produção, com os portos da China na carga do Sankhya, ele vira uma lista com busca ("Buscar porto…", e "Não achou o porto? Fale com a Wellmix pela conversa do produto."). Grave a versão que estiver no ar e ajuste a narração ("ponha um ou mais portos" vale para as duas).
+- O material aparece com o nome do catálogo: em memória, em português ("Vidro", "Bambu"); a busca aceita também o nome em chinês e em inglês (玻璃, 竹, Glass, Bamboo). Em produção, a lista é a das composições do Sankhya ("código - DESCRIÇÃO").
+- O quadro "No cadastro da Wellmix" (à esquerda) só aparece quando o cadastro tem caixa, pesos ou material; a jarra da demonstração não tem, então ele não aparece.
+- O aviso "Atualização da ficha do produto" e a ficha técnica só aparecem na primeira Pre-order do par produto × fornecedor. Depois do envio, as próximas mostram "Ficha técnica confirmada em …" e pedem só preço e termos. Para regravar a cena 7, volte ao ponto `antes-FOR-03`.
+- A caixa "Confirmo os dados deste produto" (cena 8) só aparece para quem já tem pedido de compra do produto (ou o vínculo do Sankhya com a última compra) e ainda não tem a ficha do par. Em memória esse caso é difícil de montar: grave a tela dividida quando houver um fornecedor nessa situação ou deixe só o selo e a narração (ver Pontos a confirmar).
+- A lista "Para enviar, falta preencher:" já aparece em cinza antes do clique; ao clicar em "Enviar a Pre-order", ela fica vermelha e a tela rola até o primeiro campo vermelho.
+- "Rascunho salvo às …" usa a hora do computador. Espere aparecer antes de recarregar a página na cena 9.
+- O botão "Não vou cotar" **recusa** a Pre-order. Não clique nele na tomada principal: aponte só. Se gravar a recusa, use outra Pre-order ou volte ao ponto de salvamento (dá para mudar de ideia e responder até o prazo).
+- Não cite datas nem horas na narração: mostre na tela.
 
 ### Pontos a confirmar
 
-- ⚠ A tela mostra, ao mesmo tempo, "Confirmando, a cotação fica respondida: não é preciso preencher a ficha abaixo" e o texto "Responda a cotação preenchendo a ficha de compra completa: … a programação dos lotes e as 5 fotos … o pedido já nasce com a Preparação concluída" (`quoteSheet.intro`). O segundo está desatualizado (a programação saiu da cotação; as fotos são opcionais com foto do Booking). Possível texto a rever.
-- ⚠ A tabela **"Solicitação"** da cotação mostra rótulos em português mesmo na tela zh/en ("COR", "PESO POR UNIDADE", "CAIXA MASTER", "0,62 kg líquido · 0,7 kg bruto", "6 peças · 0,045 m³") e a unidade "un". Verificado em zh. Gravar como está e avisar o dono.
-- ⚠ As cenas 5 e 6 (outro preço e não aceitar) foram escritas pelo código e pelos dicionários; a tela de confirmar e o erro de prazo foram vistos na gravação de teste.
-- ⚠ "Cartão do fabricante" é só da ficha; na resposta pelo cartão do preço desejado ele não é exigido.
+- ⚠ **Nome da tela.** Desde 16/12/2026 (docs/QUOTATION.md, seção 10), a tela diz "Pre-order de compra" (en "Purchase Pre-order", zh "采购 Pre-order"), e não "Cotação de compra". O título do episódio usa o nome da tela e guarda "cotação" entre parênteses, como a etapa 3 do mapa. Confirmar com o dono se o título fica assim e se a etapa 3 do `[MAPA]` continua "Cotação".
+- ⚠ Textos em zh que ainda dizem 报价 no lugar de "Pre-order": o botão "Enviar a Pre-order" é "提交报价", o título do envio é "发送报价" e o aviso de vencedora é "您的第 {n} 号报价已中标". Na versão en, "Quote sent…", "This quote no longer accepts answers." e "The quote no longer accepts changes." também ficaram com "quote". As legendas copiam o dicionário como está; avisar o dono se quiser uniformizar.
+- ⚠ O texto da pendência e do aviso não diz "cotação": "Pre-order de compra nº N". A narração diz "cotação" só para a etapa da jornada; confirmar se o dono prefere "Pre-order" também na fala.
+- ⚠ Quem **não** é escolhido não recebe aviso: a Pre-order só passa para a aba "Encerradas" das Pre-orders dele (`decideWinner` avisa só a vencedora). Confirmar com o dono se é assim mesmo; o vídeo não promete aviso a quem perde.
+- ⚠ O aviso da contraproposta ("Pre-order nº N: a Wellmix devolveu com contraproposta") é gravado com "com quem está" = Wellmix (`actor: "wellmix"` em `proposeQuoteCounter`, `src/lib/services/quote-negotiation.ts`). Em Notificações ele deve sair com "Agora é com a Wellmix" e o botão de abrir, não "Resolver", embora a vez seja do fornecedor. Conferir na gravação e avisar o dono; a cena 10 mostra só o assunto do aviso.
+- ⚠ O caso "já vendeu" (ficha preenchida, "Cadastro: …", "Corrigido" e "Confirmo os dados deste produto") foi escrito pelo código e pelos dicionários (`quote-answer-form.tsx`, `supplier-sheet.ts`); não foi visto numa gravação de teste.
+- ⚠ A conversão de moeda depende do câmbio do dia (`/api/fx`) ou do câmbio manual das Configurações; o texto exato do aviso varia: "Convertido de {amount} · câmbio de {day}" ou "Convertido de {amount} · câmbio manual das Configurações".
+- ⚠ A ajuda "Marque se você não sabe informar o peso bruto." aparece só ao passar o mouse sobre "Sem peso" (dica do campo); o vídeo não a mostra como texto fixo.
+- ⚠ "Caixa inner exigida pelo cliente" na reposição (preparação, passo 2): o campo existe na Nova solicitação (Encomendas, TS e Venda; docs/PURCHASE_DEMAND.md, "Inner do cliente…"); conferir na primeira gravação se ele aparece na tela Venda aberta pela Reposição. Sem ele, grave a linha travada do inner numa Pre-order nascida de uma encomenda com inner.
 
 ---
 
-## FOR-04 · Die Cut (faca da caixa), pedido mínimo e foto em alta
+## FOR-04 · Die Cut: faca da caixa, foto em alta, pedido mínimo e prazo
 
-> **Promessa:** ao final do vídeo você sabe enviar a faca da caixa e a foto em alta, e confirmar o pedido mínimo e o prazo de entrega, para a agência poder fazer a arte.
+> **Promessa:** ao final do vídeo você sabe enviar a faca da caixa (die cut) e a foto em alta da jarra na tela Embalagem, conferir o pedido mínimo e o prazo de produção e corrigir o que já enviou.
 
 | Ficha                 |                                                                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Série e papel         | Fornecedor                                                                                                                     |
-| Conta de gravação     | `supplier.a@china.com`, tela em **zh** (en: `supplier.b@china.com`)                                                             |
-| Duração-alvo          | 3:30                                                                                                                           |
-| Ponto da jornada      | Etapa 5 de 9: Preparação (faca e arte), com a cotação já escolhida                                                              |
-| Telas e rotas         | `/app` (etapa "Die Cut"), `/app/quotes/[id]#die-cut`, `/app/orders/[id]#die-cut`                                                 |
-| Dados antes de gravar | Cotação do Shenzhen Supplier A **escolhida** (ou pedido já criado) e o briefing de embalagem com o die-cut entre os entregáveis. Ponto `antes-FOR-04` |
-| Depois deste vídeo    | Quem faz a arte (agência ou Wellmix) é avisado na hora ("Die-cut enviado. Quem faz a arte já foi avisado."). A Wellmix é avisada quando os quatro itens completam e quando pedido mínimo ou prazo mudam |
+| Conta de gravação     | `supplier.a@china.com` (Li Wei), tela em **zh**; versão en com `supplier.b@china.com` (Chen Yu)                                 |
+| Duração-alvo          | 3:45                                                                                                                           |
+| Ponto da jornada      | Etapa 5 de 9: Preparação (faca, foto em alta, pedido mínimo e prazo; antes da arte e da assinatura)                              |
+| Telas e rotas         | `/app` (etapa "Die Cut" da faixa), `/app/tasks?type=supplier.dieline`, `/app/flow/order/art-material/[pedido]?item=[item do pedido]` (o produto), `/app/flow/order/art-material/[pedido]` (o pedido no passo), `/app/flow/order/art-material` (menu Pedido → Embalagem), `/api/orders/[pedido]/purchase-order` e `/api/orders/[pedido]/purchase-order/xlsx` (contrato). O endereço antigo `/app/orders/[pedido]/die-cut` só leva à tela do passo |
+| Dados antes de gravar | Pedido de compra da jarra criado pela Wellmix na Pre-order ("Criar pedido", docs/INQUIRY_ORDER.md), com o Shenzhen Supplier A, depois da resposta dele (pedido mínimo 1.000 peças, prazo 35 dias; FOR-02, ou FOR-03 na recompra) e do Cadastrar produto. Pedido aberto, ainda sem contrato (a assinatura vem depois da arte, FOR-07). Marco Embalagem em andamento; faca e foto em alta por enviar; pedido mínimo e prazo já **Concluído** pelo portal (Configurações → Pedido e produção → "Fornecedor reconfirma MOQ e prazo no pedido" = Não, o padrão). Arquivos: `faca-jarra.pdf` (menos de 4 MB), `jarra-alta.jpg`, `faca-foto-2.jpg` e `contrato.docx` (para o erro). Ponto `antes-FOR-04` |
+| Depois deste vídeo    | Com a faca na mão, quem faz a arte (a agência do pedido ou o designer da Wellmix) recebe "Pedido #N: faca (die cut) recebida" e começa a arte. Com os quatro itens feitos, a Wellmix recebe "Die Cut completo: produto"; a mudança do pedido mínimo ou do prazo avisa a Wellmix com o valor de antes. A pendência sai da faixa. O Marketing da Wellmix aprova a arte; depois vem o contrato (FOR-07) |
 | Antes · Próximo       | FOR-03 · FOR-07                                                                                                                |
 | Idiomas               | pt (base), en, zh                                                                                                              |
 
 ### Roteiro
 
 **Cena 1 · 0:00–0:10 · Gancho · `/app`**
-- 🎬 Imagem: a faixa com a etapa **Die Cut** em âmbar e a linha "Die Cut: Glass jar 1.5L with bamboo lid", detalhe "Pedido #1 · die-cut, foto em alta, pedido mínimo e prazo de entrega".
-- 🎙 Narração: "Sua cotação foi escolhida. Agora a agência precisa da faca da caixa para fazer a arte. É você quem envia."
-- 🔤 Na tela: `[TÍTULO]` "FOR-04 · Die Cut"; `[MAPA etapa 5]`.
-- ✂️ Edição: vinheta antes; mapa sai em 8 s.
 
-**Cena 2 · 0:10–0:35 · Abrir a etapa · `/app` → `/app/orders/[id]#die-cut`**
-- 🎬 Imagem: clicar em **Abrir**. O cartão **Die Cut** abre com a etiqueta "1/4" e o aviso âmbar "Falta: Die Cut, Foto em alta, Pedido mínimo (MOQ)."
-- 🎙 Narração: "Clique em Abrir. A etapa tem quatro itens: o die-cut, a foto em alta, o pedido mínimo e o prazo de entrega. O aviso mostra o que ainda falta."
-- 🔤 Na tela: `[PASSO 1/5] Abra a etapa Die Cut`; `[BOTÃO] "Abrir"`; `[QUEM VÊ]` "Só o fornecedor da cotação escolhida vê esta etapa".
-- ✂️ Edição: `[ZOOM 150 %]` no aviso "Falta".
+- 🎬 Imagem: Minhas pendências de Li Wei. Na faixa, a etapa **Die Cut** em âmbar; na tabela, a linha "Die Cut: Glass jar 1.5L with bamboo lid", detalhe "Pedido #N · die-cut, foto em alta, pedido mínimo e prazo de entrega". O cursor repousa na etapa.
+- 🎙 Narração: "A Wellmix criou o pedido da jarra. A agência só começa a arte quando a faca da caixa chega. E quem manda é você."
+- 🔤 Na tela: `[TÍTULO]` "FOR-04 · Die Cut: faca, foto em alta, pedido mínimo e prazo"; `[MAPA etapa 5]`.
+- ✂️ Edição: vinheta antes; o mapa sai em 8 s; música a −28 dB ao começar a voz.
 
-**Cena 3 · 0:35–1:10 · 1. Enviar o die-cut · `#die-cut`**
-- 🎬 Imagem: no item "1. Die Cut", clicar em **Escolher arquivo** (PDF, AI, CDR…) ou **Tirar ou escolher foto**. O arquivo sobe sozinho; aparece "Die-cut enviado. Quem faz a arte já foi avisado." e o item vira **Feito**, com o nome do arquivo e "v1".
-- 🎙 Narração: "Primeiro, o die-cut, a faca da caixa. Escolha o arquivo ou tire uma foto. Ele sobe sozinho, e quem faz a arte é avisado na hora. Enviar de novo cria uma nova versão."
-- 🔤 Na tela: `[PASSO 2/5] Envie o die-cut`; `[BOTÃO] "Escolher arquivo"`; `[BOTÃO] "Tirar ou escolher foto"`; `[DICA]` "Enviar de novo cria uma versão nova (v2)."
-- ✂️ Edição: mostrar a barra de envio; 2 s no selo "Feito".
+**Cena 2 · 0:10–0:30 · Abrir a pendência · `/app` → `/app/flow/order/art-material/[pedido]?item=[item]`**
 
-**Cena 4 · 1:10–1:50 · 2. Foto em alta · `#die-cut`**
-- 🎬 Imagem: no item "2. Foto em alta", clicar em **Adicionar foto em alta** e escolher uma ou mais fotos. Aparece "Foto em alta enviada." e o nome do arquivo.
-- 🎙 Narração: "Depois, a foto em alta do produto, a original, sem passar por aplicativo de mensagem. Pode enviar mais de uma."
-- 🔤 Na tela: `[PASSO 3/5] Envie a foto em alta`; `[BOTÃO] "Adicionar foto em alta"`; `[DICA]` "Mande a foto original: aplicativos de mensagem reduzem a qualidade."
-- ✂️ Edição: `[ZOOM 150 %]` na lista de arquivos enviados.
+- 🎬 Imagem: clicar na etapa **Die Cut** (a lista filtra e aparece a ajuda "Envie o die-cut e a foto em alta e confirme o pedido mínimo e o prazo de entrega."). Clicar em **Abrir** na linha. Abre a tela **Embalagem** (subtítulo "Die cut e foto em alta do fornecedor, com pedido mínimo e prazo."), já no produto: "Produto 1: Glass jar 1.5L with bamboo lid". No menu à esquerda, **Pedido → Embalagem** fica aceso.
+- 🎙 Narração: "Estamos na Preparação. Na faixa, toque em Die Cut e clique em Abrir. A tela que abre se chama Embalagem, já no produto: é aqui que você envia tudo."
+- 🔤 Na tela: `[PASSO 1/6] Abra a pendência Die Cut`; `[BOTÃO] "Die Cut"`; `[BOTÃO] "Abrir"`; `[SETA]` "Etapa Die Cut = tela Embalagem"; `[DICA]` "Também pelo menu: Pedido → Embalagem, e o pedido na lista."
+- ✂️ Edição: `[ZOOM 150 %]` no título da tela; `[CORTE]` na abertura.
 
-**Cena 5 · 1:50–2:40 · 3 e 4. Pedido mínimo e prazo · `#die-cut`**
-- 🎬 Imagem: os campos **Pedido mínimo (peças)** (1000) e **Prazo de entrega (dias)** (35) já vêm preenchidos com o que o sistema conhece. Conferir, corrigir se mudou e clicar em **Confirmar pedido mínimo e prazo**. Aparece "Pedido mínimo e prazo de entrega confirmados." e os itens 3 e 4 viram **Feito**.
-- 🎙 Narração: "Por fim, o pedido mínimo e o prazo. Já vêm preenchidos com o que sabemos. Se estão certos, só confirme. Se mudaram, corrija e confirme: a Wellmix é avisada da mudança."
-- 🔤 Na tela: `[PASSO 4/5] Confirme pedido mínimo e prazo`; `[BOTÃO] "Confirmar pedido mínimo e prazo"`; `[ATENÇÃO]` "Mudar pedido mínimo ou prazo avisa a Wellmix, com o valor de antes."
-- ✂️ Edição: `[ZOOM 150 %]` nos dois campos.
+**Cena 3 · 0:30–0:50 · A tela do produto · `?item=`**
 
-**Cena 6 · 2:40–3:05 · Erros comuns · `#die-cut`**
-- 🎬 Imagem: digitar 0 ou texto em **Pedido mínimo** e confirmar: faixa vermelha. Depois, enviar a foto em alta sem escolher arquivo.
-- 🎙 Narração: "Pedido mínimo é um número inteiro de peças, maior que zero. Prazo, de um a setecentos e vinte dias. E a foto precisa de pelo menos um arquivo."
-- 🔤 Na tela: `[ERRO COMUM]` "Pedido mínimo inválido: informe um número inteiro de peças, maior que zero."; `[ERRO COMUM]` "Escolha pelo menos uma foto."
-- ✂️ Edição: tela dividida com os dois erros.
+- 🎬 Imagem: no alto, o cartão "Produto 1: Glass jar 1.5L with bamboo lid" com o link "← Todos os produtos do pedido #N" e, à direita, "Baixar o contrato" (PDF, Excel). No meio, o quadro **Este produto no passo** ("Só o produto da linha que você abriu."), com uma caixa por ação: o nome da ação e "Quem faz: Fornecedor". Na coluna da direita, **Histórico do produto no passo** e **Conversa com a Wellmix**, com o botão "Conversar com a Wellmix sobre este produto".
+- 🎙 Narração: "No meio, as ações deste produto, cada uma com quem faz. À direita, o histórico do passo e a conversa com a Wellmix sobre este produto."
+- 🔤 Na tela: `[SETA]` "Quem faz: Fornecedor"; `[SETA]` "Histórico do produto no passo"; `[QUEM VÊ]` "Você não vê o cliente nem o preço de venda; a conversa é só com a Wellmix."
+- ✂️ Edição: passar o cursor devagar do meio para a direita; 1 s em cada quadro.
 
-**Cena 7 · 3:05–3:30 · Depois e resumo**
-- 🎬 Imagem: o cartão mostra "Os quatro itens estão feitos. Obrigado!" e a etiqueta "Feito"; a pendência some da faixa. Fundo vermelho com o resumo; miniatura do FOR-07.
-- 🎙 Narração: "Com os quatro itens, a etapa está completa e a Wellmix é avisada. Próximo vídeo: assinar o documento do pedido."
-- 🔤 Na tela: `[DEPOIS]` "A agência faz a arte em cima do seu die-cut, e o Marketing da Wellmix aprova. Você não precisa aprovar a arte."; `[RESUMO]` "1 Die-cut · 2 Foto em alta · 3 Pedido mínimo · 4 Prazo de entrega"; "Próximo: FOR-07".
-- ✂️ Edição: fade para a vinheta de encerramento.
+**Cena 4 · 0:50–1:20 · 1. Enviar o die cut · `?item=`**
+
+- 🎬 Imagem: na ação "Faca (die cut) · Glass jar 1.5L with bamboo lid", os botões **Tirar ou escolher foto** e **Escolher arquivo**. Clicar em **Escolher arquivo** e escolher `faca-jarra.pdf`. O botão mostra "Enviando… N%". A página volta com a faixa verde "Salvo."; a ação sai das abertas e aparece na tabela **Já feito** (Ação, Informado, Quem fez, Em), com o link "faca-jarra.pdf (v1)", o seu nome e a data. No histórico, "Enviou: Faca (die cut)".
+- 🎙 Narração: "Primeiro, o die cut, a faca da caixa. Escolha o arquivo, em PDF ou arte, ou tire uma foto. Ele sobe sozinho, sem botão de enviar. A tela diz Salvo, e a faca passa para Já feito. Quem faz a arte é avisado na hora."
+- 🔤 Na tela: `[PASSO 2/6] Envie o die cut`; `[BOTÃO] "Escolher arquivo"`; `[BOTÃO] "Tirar ou escolher foto"`; `[SETA]` "Salvo."; `[QUEM VÊ]` "A faca e a foto em alta ficam com a Wellmix e com quem faz a arte; o cliente não abre."
+- ✂️ Edição: mostrar a porcentagem do envio; 2 s na linha nova do "Já feito".
+
+**Cena 5 · 1:20–1:40 · 2. Foto em alta · `?item=`**
+
+- 🎬 Imagem: na ação "Foto em alta resolução · …", clicar em **Tirar ou escolher foto** e escolher `jarra-alta.jpg`. "Salvo." de novo; a foto aparece em miniatura no **Já feito**.
+- 🎙 Narração: "Depois, a foto em alta do produto. Toque em Tirar ou escolher foto. A foto não segura a arte, mas sem ela o passo não fecha."
+- 🔤 Na tela: `[PASSO 3/6] Envie a foto em alta`; `[BOTÃO] "Tirar ou escolher foto"`; `[SETA]` "A arte espera só a faca; a foto em alta fecha o passo."
+- ✂️ Edição: `[ZOOM 150 %]` na miniatura; tocar nela abre a galeria (1 s).
+
+**Cena 6 · 1:40–2:15 · 3 e 4. Pedido mínimo e prazo · `?item=`**
+
+- 🎬 Imagem: no **Já feito**, as linhas "MOQ confirmado (peças) · …" com "1000" e "Prazo de produção confirmado (dias) · …" com "35". No histórico, "Concluído pelo portal", com o selo "Portal". Clicar no lápis (**Editar**) da linha do pedido mínimo: abre a caixa "Editar: MOQ confirmado (peças) · …", com a dica "O que você enviar agora substitui o que foi informado; o anterior fica no histórico do passo.", o campo com 1000 e o botão **Enviar**. Fechar sem mudar (**Fechar**). Inserção opcional (outra tomada, reconferência ligada): as duas ações abertas, com os campos já preenchidos (1000 e 35) e o botão **Enviar**.
+- 🎙 Narração: "O pedido mínimo e o prazo de produção você já respondeu na Pre-order. Por isso, o portal fecha os dois sozinho, com o combinado. Mudou alguma coisa? Toque no lápis, corrija e envie. A Wellmix é avisada, com o valor de antes. Se a Wellmix pedir reconferência, os dois campos aparecem abertos, já preenchidos: confira e clique em Enviar."
+- 🔤 Na tela: `[PASSO 4/6] Confira o pedido mínimo e o prazo`; `[SETA]` "Concluído pelo portal: veio da sua resposta na Pre-order"; `[BOTÃO] "Editar"`; `[BOTÃO] "Enviar"`; `[ATENÇÃO]` "Mudar o pedido mínimo ou o prazo avisa a Wellmix, com o valor de antes."
+- ✂️ Edição: `[ZOOM 200 %]` no lápis (ícone pequeno); a inserção da reconferência entra com `[CORTE]` e o selo "Só com a reconferência da Wellmix".
+
+**Cena 7 · 2:15–2:40 · Corrigir pelo "Já feito" · `?item=`**
+
+- 🎬 Imagem: a coluna **Ações** do **Já feito**. Na linha da faca, três ícones: **+** (**Acrescentar foto**), lápis (**Editar**) e lixeira (**Limpar**). Clicar em **+** e escolher `faca-foto-2.jpg`: a miniatura passa a mostrar duas fotos e o histórico ganha "Acrescentou foto". Apontar a lixeira e abrir a confirmação ("Limpar "…"? A ação volta para as abertas do passo e o que foi informado sai, arquivos e fotos incluídos."); cancelar. Nas linhas do pedido mínimo e do prazo, só o lápis.
+- 🎙 Narração: "Errou um arquivo? No Já feito, o lápis troca e cria uma versão nova. O mais acrescenta outras fotos. A lixeira limpa a linha, que volta para as ações abertas. Tudo fica no histórico."
+- 🔤 Na tela: `[PASSO 5/6] Corrija pelo Já feito`; `[BOTÃO] "Acrescentar foto"`; `[BOTÃO] "Editar"`; `[BOTÃO] "Limpar"`; `[ATENÇÃO]` "Depois que a arte foi feita com a sua faca, a lixeira some: troque pelo lápis."; `[SETA]` "Histórico: Enviou, Alterou, Acrescentou foto".
+- ✂️ Edição: `[ZOOM 200 %]` nos três ícones; não confirmar a limpeza na gravação.
+
+**Cena 8 · 2:40–3:05 · O pedido inteiro · `/app/flow/order/art-material/[pedido]`**
+
+- 🎬 Imagem: clicar em "← Todos os produtos do pedido #N". O cartão "Pedido #N em Embalagem" com **Baixar o contrato** (**PDF**, **Excel**) no canto. Abaixo, **Como este passo anda**, com a barra "Completude do passo" e os cartões "1. Die cut", "2. Foto em alta", "3. Pedido mínimo", "4. Prazo de produção" ("Faz: Fornecedor", "1 de 1 produtos"). Depois, a tabela **Produtos do pedido neste passo**: Foto, Nº, Produto, Com quem está, Agora, Prazo, uma coluna por item ("Concluído" e o que foi enviado embaixo) e Situação. Marcar a linha: o botão **Preencher** fica ativo no alto das colunas.
+- 🎙 Narração: "Em Todos os produtos do pedido, veja a completude do passo e a tabela dos produtos. Com vários produtos, marque as linhas e use Preencher no alto da coluna: um envio vale para todos os marcados. No alto, baixe o contrato em PDF ou Excel."
+- 🔤 Na tela: `[PASSO 6/6] Veja o pedido inteiro`; `[SETA]` "Completude do passo"; `[BOTÃO] "Preencher"`; `[BOTÃO] "Baixar o contrato"`; `[QUEM VÊ]` "O contrato tem o preço de compra: só a Wellmix e você o baixam."; `[DICA]` "Aqui só se baixa. Assinar é no passo Contrato (FOR-07)."
+- ✂️ Edição: `[ZOOM 150 %]` na barra de completude; não abrir o PDF nesta cena.
+
+**Cena 9 · 3:05–3:25 · Erros comuns · `?item=`**
+
+- 🎬 Imagem: em outra tomada (antes do envio da faca), clicar em **Escolher arquivo** e escolher `contrato.docx`. A tela volta com a faixa vermelha no alto: "Formato de arquivo não aceito: envie PDF, imagem, planilha, ZIP ou arte (AI, PSD, EPS, CDR, TIFF)." Em tela dividida, um arquivo grande demais e a mensagem embaixo do botão: "Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado."
+- 🎙 Narração: "Dois avisos comuns. Arquivo do Word não entra: mande PDF, imagem, ZIP ou arte. E o limite é cinquenta megas: comprima ou mande em PDF compactado."
+- 🔤 Na tela: `[ERRO COMUM]` "Formato de arquivo não aceito: envie PDF, imagem, planilha, ZIP ou arte (AI, PSD, EPS, CDR, TIFF)."; `[ERRO COMUM]` "Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado."
+- ✂️ Edição: tela dividida com as duas mensagens; 2 s em cada.
+
+**Cena 10 · 3:25–3:45 · Depois e resumo**
+
+- 🎬 Imagem: de volta a `/app`: a etapa **Die Cut** fica verde e a linha some. Fundo vermelho com o resumo; no fim, miniatura do FOR-07.
+- 🎙 Narração: "Com os quatro itens feitos, a Wellmix recebe o aviso e a pendência some. A agência faz a arte sobre a sua faca, e o Marketing da Wellmix aprova. Próximo: assinar o pedido."
+- 🔤 Na tela: `[DEPOIS]` "Quem faz a arte recebe 'faca (die cut) recebida' e começa. Com os quatro itens, a Wellmix recebe 'Die Cut completo'. O Marketing da Wellmix aprova a arte; você não aprova."; `[RESUMO]` "1 Abra a etapa Die Cut · 2 Envie a faca · 3 Envie a foto em alta · 4 Confira pedido mínimo e prazo · 5 Corrija pelo Já feito"; chamada "Próximo: FOR-07 · Assinar o documento do pedido".
+- ✂️ Edição: fade para a vinheta de encerramento (3 s).
 
 ### Erros comuns
 
-- **Erro:** pedido mínimo zero ou decimal. "Pedido mínimo inválido: informe um número inteiro de peças, maior que zero."
-- **Erro:** prazo fora do intervalo. "Prazo inválido: informe um número inteiro de dias, de 1 a 720."
-- **Erro:** campos vazios. "Preencha o pedido mínimo e o prazo de entrega para confirmar."
-- **Erro:** enviar a foto em alta sem escolher. "Escolha pelo menos uma foto."
-- **Erro:** arquivo grande. "Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado." → **Correção:** comprima ou mande ZIP/PDF.
-- **Aviso:** formato recusado. "Formato de arquivo não aceito: envie PDF, imagem, planilha, ZIP ou arte (AI, PSD, EPS, CDR, TIFF)."
+- **Erro:** arquivo de um tipo que o portal não guarda (Word, por exemplo). "Formato de arquivo não aceito: envie PDF, imagem, planilha, ZIP ou arte (AI, PSD, EPS, CDR, TIFF)." → **Correção:** salve a faca em PDF (ou AI, CDR, EPS) ou mande tudo num ZIP.
+- **Erro:** arquivo grande. "Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado." No ambiente de demonstração, acima de 4 MB: "Neste ambiente o envio é limitado a 4 MB. Reduza ou envie em PDF compactado." → **Correção:** comprima ou mande o PDF compactado.
+- **Erro:** a conexão caiu no envio. "O envio falhou. Verifique a conexão e tente de novo." (arquivo) ou "Não foi possível enviar a foto. Tente de novo" (foto) → **Correção:** escolha o arquivo de novo.
+- **Erro:** no **Preencher** (em massa), prazo fora do intervalo. "Prazo inválido: informe um número inteiro de dias, de 1 a 720." Pedido mínimo: "Pedido mínimo inválido: informe um número inteiro de peças, maior que zero." → **Correção:** digite um número inteiro dentro do limite.
+- **Aviso:** link antigo ou de outro produto. "O produto do link não tem itens neste passo. Abaixo, tudo do pedido no passo." → **Correção:** abra o produto pela tabela **Produtos do pedido neste passo**.
+- **Aviso:** a lixeira não aparece. Ela some no pedido mínimo e no prazo que o portal fechou com a Pre-order e na faca depois que a arte foi feita com ela → **Correção:** use o lápis (**Editar**) para trocar o valor ou o arquivo.
 
 ### Passo a passo em texto
 
-1. Em Pendências, na etapa **Die Cut**, clique em **Abrir** (ou abra a cotação escolhida ou o pedido, no cartão **Die Cut**).
-2. Item 1: clique em **Escolher arquivo** ou **Tirar ou escolher foto** e envie o die-cut. Enviar de novo cria uma nova versão.
-3. Item 2: clique em **Adicionar foto em alta** e envie a foto original (pode ser mais de uma).
-4. Itens 3 e 4: confira **Pedido mínimo (peças)** e **Prazo de entrega (dias)**, corrija se preciso e clique em **Confirmar pedido mínimo e prazo**.
-5. Quando os quatro itens estão **Feito**, o cartão diz "Os quatro itens estão feitos. Obrigado!".
+1. Em Pendências, toque na etapa **Die Cut** e clique em **Abrir** na linha "Die Cut: produto" (ou, no menu, **Pedido → Embalagem** e o pedido). A tela **Embalagem** abre no produto.
+2. Na ação da faca, clique em **Escolher arquivo** (PDF, AI, CDR, EPS, ZIP…) ou em **Tirar ou escolher foto**. O arquivo sobe sozinho; a tela diz "Salvo." e a faca vai para **Já feito**.
+3. Na ação da foto em alta, clique em **Tirar ou escolher foto** e escolha a foto do produto.
+4. Confira no **Já feito** o pedido mínimo e o prazo de produção, que o portal fechou com a sua resposta na Pre-order. Mudou? Clique no lápis (**Editar**), corrija e clique em **Enviar**. Se aparecerem abertos (reconferência pedida pela Wellmix), confira o número já preenchido e clique em **Enviar**.
+5. Para trocar um arquivo, use o lápis (**Editar**); para mais fotos, o **+** (**Acrescentar foto**); para desfazer, a lixeira (**Limpar**).
+6. Em **← Todos os produtos do pedido #N**, veja **Como este passo anda** e a tabela **Produtos do pedido neste passo**. Com vários produtos, marque as linhas e use **Preencher** no alto da coluna.
+7. Para conferir o pedido, use **Baixar o contrato** (**PDF** ou **Excel**). Assinar é no passo Contrato (FOR-07).
 
 ### Legendas na tela em EN e ZH
 
-| Marca                  | EN                                           | ZH                                  |
-| ---------------------- | -------------------------------------------- | ----------------------------------- |
-| Etapa / título         | Die Cut                                      | 刀模 (Die Cut)                      |
-| Pendência              | Die Cut: {product}                           | 刀模 (Die Cut)：{product}           |
-| Aviso "falta"          | Missing: {list}.                             | 尚缺：{list}。                      |
-| Item 1                 | Die Cut                                      | 刀模 (Die Cut)                      |
-| Item 2                 | High-resolution photo                        | 高清照片                            |
-| Item 3                 | Minimum order (MOQ)                          | 起订量 (MOQ)                        |
-| Item 4                 | Lead time                                    | 交期                                |
-| Estados                | Done · Pending                               | 已完成 · 待处理                     |
-| Botões de arquivo      | Choose file · Take or choose photo           | 选择文件 · 拍照或选择照片           |
-| Botão da foto em alta  | Add high-resolution photo                    | 添加高清照片                        |
-| Campos                 | Minimum order (pieces) · Lead time (days)    | 起订量（件） · 交期（天）           |
-| Botão                  | Confirm minimum order and lead time          | 确认起订量和交期                    |
-| Sucesso 1              | Die-cut sent. Whoever makes the artwork was told. | 刀模已上传，已通知设计方。      |
-| Sucesso 2              | High-resolution photo sent.                  | 高清照片已上传。                    |
-| Sucesso 3              | Minimum order and lead time confirmed.       | 起订量和交期已确认。                |
-| Concluído              | All four items are done. Thank you!          | 四项均已完成，谢谢！                |
-| Erro MOQ               | Invalid minimum order: enter a whole number of pieces, above zero. | 起订量无效：请输入大于零的整数件数。 |
-| Erro prazo             | Invalid lead time: enter a whole number of days, from 1 to 720. | 交期无效：请输入 1 到 720 之间的整数天数。 |
-| Erro foto              | Choose at least one photo.                   | 请至少选择一张照片。                |
-| PASSO 1/5 a 4/5        | Open the Die Cut step · Send the die-cut · Send the high-res photo · Confirm minimum order and lead time | 打开刀模环节 · 上传刀模 · 上传高清照片 · 确认起订量和交期 |
+| Marca                        | EN                                              | ZH                                  |
+| ---------------------------- | ----------------------------------------------- | ----------------------------------- |
+| Etapa da faixa               | Die Cut                                         | 刀模 (Die Cut)                      |
+| Ajuda da etapa               | Send the die-cut and the high-resolution photo and confirm the minimum order and the lead time. | 上传刀模和高清照片，并确认起订量和交期。 |
+| Pendência                    | Die Cut: {product}                              | 刀模 (Die Cut)：{product}           |
+| Detalhe da pendência         | Order #{n} · die-cut, high-resolution photo, minimum order and lead time | 订单 #{n} · 刀模、高清照片、起订量和交期 |
+| Botão da linha               | Open                                            | 打开                                |
+| Título da tela (menu)        | Packaging                                       | 包装                                |
+| Subtítulo da tela            | Supplier die cut and high-res photo, with minimum order and lead time. | 供应商刀模图和高清照片，以及起订量和交期。 |
+| Título do produto            | Product {n}: {name}                             | 产品 {n}：{name}                    |
+| Voltar ao pedido             | ← All products of order #{n}                    | ← 订单 #{n} 的全部产品              |
+| Quadro                       | This product in the step                        | 该产品在本环节的事项                |
+| Dica do quadro               | Only the product from the row you opened.       | 仅显示您打开的那一行的产品。        |
+| Quem faz                     | Done by: Supplier                               | 负责方：供应商                      |
+| Botões de envio              | Take or choose photo · Choose file              | 拍照或选择照片 · 选择文件           |
+| Botão do número              | Send                                            | 提交                                |
+| Sucesso                      | Saved.                                          | 已保存。                            |
+| Tabela                       | Already done                                    | 已完成                              |
+| Colunas                      | Action · Informed · Done by · On · Actions      | 操作 · 已填写 · 完成人 · 时间 · 操作 |
+| Ícones da linha              | Add photo · Edit · Clear                        | 添加照片 · 编辑 · 清除              |
+| Caixa de edição              | Edit: {action}                                  | 编辑：{action}                      |
+| Dica da edição (número)      | What you send now replaces what was informed; the previous value stays in the step history. | 现在提交的内容将替换已填写的内容；原内容保留在本步骤的历史中。 |
+| Dica da edição (arquivo)     | The new file becomes the next version and the main one; the previous one stays in the step history. | 新文件成为下一个版本并作为主文件；原文件保留在本步骤的历史中。 |
+| Confirmação de limpar        | Clear "{action}"? The action goes back to the open ones in the step and what was informed is removed, files and photos included. | 清除“{action}”？该操作将回到本步骤的待办中，已填写的内容（包括文件和照片）将被删除。 |
+| Linha limpa                  | Row cleared: the action is open again in the step. | 已清除：该操作已回到本步骤的待办中。 |
+| Histórico                    | Product history in the step                     | 本步骤中该产品的历史                |
+| Eventos do histórico         | Sent · Changed · Completed by the portal · Added photo | 已提交 · 已修改 · 由门户完成 · 添加了照片 |
+| Lado "portal"                | Portal                                          | 门户                                |
+| Conversa                     | Chat with Wellmix · Chat with Wellmix about this product | 与 Wellmix 对话 · 就此产品与Wellmix对话 |
+| Pedido no passo              | Order #{n} in Packaging                         | 订单 #{n} · 包装                    |
+| Contrato                     | Download the contract · PDF · Excel             | 下载合同 · PDF · Excel              |
+| Como este passo anda         | How this step moves · Step completion · Done by: {who} · {done} of {total} products | 本步骤的流程 · 步骤完成度 · 负责：{who} · {done} / {total} 个产品 |
+| Tabela dos produtos          | Products of the order in this step              | 本步骤中的订单产品                  |
+| Colunas da tabela            | Photo · No. · Product · With whom · Now · Due · Die cut · HD photo · Minimum order · Production lead time · Status | 照片 · 序号 · 产品 · 当前负责方 · 当前 · 期限 · 刀模图 · 高清照片 · 最小起订量 · 生产周期 · 状态 |
+| Situações                    | Done · To do · Waiting for you                  | 已完成 · 待处理 · 等待您处理        |
+| Coluna "Agora"               | Send the die cut · Send the HD photo            | 发送刀模图 · 发送高清照片           |
+| Preenchimento em massa       | Fill · Check all products · Apply to {n} product(s) · Filled in {n} product(s). | 填写 · 勾选全部产品 · 应用到 {n} 个产品 · 已为 {n} 个产品填写。 |
+| Erro de formato              | File format not accepted: send a PDF, image, spreadsheet, ZIP or artwork (AI, PSD, EPS, CDR, TIFF). | 不支持的文件格式：请发送 PDF、图片、表格、ZIP 或设计稿（AI、PSD、EPS、CDR、TIFF）。 |
+| Erro de tamanho              | File too large (max. 50 MB). Reduce it or send a compressed PDF. | 文件过大（最大 50 MB）。请压缩或发送压缩后的 PDF。 |
+| Erro de tamanho (demonstração) | Uploads in this environment are limited to 4 MB. Reduce the file or send a compressed PDF. | 当前环境上传限制为 4 MB。请压缩文件或发送压缩后的 PDF。 |
+| Erro do prazo (Preencher)    | Invalid lead time: enter a whole number of days, from 1 to 720. | 交期无效：请输入 1 到 720 之间的整数天数。 |
+| Erro do pedido mínimo (Preencher) | Invalid minimum order: enter a whole number of pieces, above zero. | 起订量无效：请输入大于零的整数件数。 |
+| Link sem itens               | The product in the link has no items in this step. Below is everything for the order in this step. | 链接中的产品在本环节没有事项。下面是该订单在本环节的全部事项。 |
+| PASSO 1/6                    | Open the Die Cut task                           | 打开刀模待办                        |
+| PASSO 2/6                    | Send the die cut                                | 上传刀模                            |
+| PASSO 3/6                    | Send the high-res photo                         | 上传高清照片                        |
+| PASSO 4/6                    | Check minimum order and lead time               | 核对起订量和生产周期                |
+| PASSO 5/6                    | Fix it in Already done                          | 在“已完成”中修改                    |
+| PASSO 6/6                    | See the whole order                             | 查看整个订单                        |
+| RESUMO                       | Open the Die Cut step · Send the die cut · Send the high-res photo · Check minimum order and lead time · Fix it in Already done | 打开刀模环节 · 上传刀模 · 上传高清照片 · 核对起订量和生产周期 · 在“已完成”中修改 |
+
+Os nomes das ações dentro do quadro ("Faca (die cut)", "Foto em alta resolução", "MOQ confirmado (peças)", "Prazo de produção confirmado (dias)") não têm tradução no dicionário: ver **Pontos a confirmar**.
 
 ### Narração completa em EN
 
-| Cena (tempo)   | Texto |
-| -------------- | ----- |
-| 1 (0:00–0:10)  | Your quote was chosen. Now the agency needs the box die-cut to make the artwork. You are the one who sends it. |
-| 2 (0:10–0:35)  | Click Open. The step has four items: the die-cut, the high-resolution photo, the minimum order and the lead time. The warning shows what is still missing. |
-| 3 (0:35–1:10)  | First, the die-cut, the box template. Choose the file or take a photo. It uploads by itself and whoever makes the artwork is told right away. Sending again creates a new version. |
-| 4 (1:10–1:50)  | Then, the high-resolution photo of the product, the original, not sent through a messaging app. You can send more than one. |
-| 5 (1:50–2:40)  | Finally, the minimum order and the lead time. They come prefilled with what we know. If they are right, just confirm. If they changed, correct and confirm: Wellmix is told about the change. |
-| 6 (2:40–3:05)  | The minimum order is a whole number of pieces, above zero. The lead time, from one to seven hundred twenty days. And the photo needs at least one file. |
-| 7 (3:05–3:30)  | With all four items, the step is complete and Wellmix is notified. Next video: signing the order document. |
+| Cena (tempo)    | Texto |
+| --------------- | ----- |
+| 1 (0:00–0:10)   | Wellmix created the order for the jar. The agency starts the artwork only when the box die cut arrives, and you send it. |
+| 2 (0:10–0:30)   | We are in Preparation. On the strip, tap Die Cut and click Open. The screen that opens is called Packaging, already on the product: this is where you send everything. |
+| 3 (0:30–0:50)   | In the middle, this product's actions, each with who does it. On the right, the step history and the chat with Wellmix about this product. |
+| 4 (0:50–1:20)   | First, the die cut, the box template. Choose the file, as PDF or artwork, or take a photo. It uploads by itself, with no send button. The screen says Saved, and the die cut moves to Already done. Whoever makes the artwork is told right away. |
+| 5 (1:20–1:40)   | Then, the high-resolution photo of the product. Tap Take or choose photo. The photo does not hold the artwork, but without it the step does not close. |
+| 6 (1:40–2:15)   | You already gave the minimum order and the production lead time in the Pre-order. So the portal closes both by itself, with what was agreed. Something changed? Tap the pencil, correct it and send. Wellmix is told, with the previous value. If Wellmix asks for a recheck, the two fields come open and prefilled: check them and click Send. |
+| 7 (2:15–2:40)   | Wrong file? In Already done, the pencil replaces it and creates a new version. The plus adds more photos. The bin clears the row, which goes back to the open actions. Everything stays in the history. |
+| 8 (2:40–3:05)   | In All products of the order, see the step completion and the products table. With several products, check the rows and use Fill at the top of the column: one upload counts for all checked ones. At the top, download the contract as PDF or Excel. |
+| 9 (3:05–3:25)   | Two common warnings. A Word file is not accepted: send PDF, image, ZIP or artwork. And the limit is fifty megabytes: compress it or send a compressed PDF. |
+| 10 (3:25–3:45)  | With all four items done, Wellmix gets the notice and the task disappears. The agency makes the artwork on your die cut, and Wellmix Marketing approves it. Next: signing the order. |
 
 ### Narração completa em ZH
 
-| Cena (tempo)   | Texto |
-| -------------- | ----- |
-| 1 (0:00–0:10)  | 您的报价被选中了。现在设计公司需要包装盒刀模来做设计稿，由您来上传。 |
-| 2 (0:10–0:35)  | 点击"打开"。这个环节有四项：刀模、高清照片、起订量和交期。黄色提示会告诉您还缺什么。 |
-| 3 (0:35–1:10)  | 先传刀模，也就是包装盒的模版。选择文件，或者拍照。文件会自动上传，负责设计稿的一方马上收到通知。再次上传会生成新版本。 |
-| 4 (1:10–1:50)  | 然后是产品的高清照片，要原图，不要通过聊天软件发送。可以上传多张。 |
-| 5 (1:50–2:40)  | 最后是起订量和交期。系统已按现有资料填好。如果正确，直接确认；如果有变化，修改后确认，Wellmix 会收到变更通知。 |
-| 6 (2:40–3:05)  | 起订量必须是大于零的整数件数。交期是一到七百二十天。照片至少要选一个文件。 |
-| 7 (3:05–3:30)  | 四项都完成后，这个环节就完成了，Wellmix 也会收到通知。下一个视频：签署订单文件。 |
+| Cena (tempo)    | Texto |
+| --------------- | ----- |
+| 1 (0:00–0:10)   | Wellmix 已为这款玻璃罐生成订单。设计公司要等包装盒刀模到了才开始做设计稿，刀模由您上传。 |
+| 2 (0:10–0:30)   | 我们现在处于准备阶段。在环节条上点击“刀模 (Die Cut)”，再点“打开”。打开的页面叫“包装”，直接定位到产品：所有资料都在这里上传。 |
+| 3 (0:30–0:50)   | 中间是这个产品的各项操作，每一项都写明负责方。右边是本步骤的历史，以及就此产品与 Wellmix 的对话。 |
+| 4 (0:50–1:20)   | 第一项是刀模，也就是包装盒的模版。选择文件，可以是 PDF 或设计稿，也可以拍照。文件会自动上传，不用再点提交。页面显示“已保存。”，刀模移到“已完成”里。负责设计稿的一方马上会收到通知。 |
+| 5 (1:20–1:40)   | 然后是产品的高清照片。点击“拍照或选择照片”。照片不会耽误设计稿，但没有它，这个步骤就无法完成。 |
+| 6 (1:40–2:15)   | 起订量和生产周期，您已经在 Pre-order 里答复过了，所以门户会按约定自动完成这两项。有变化吗？点铅笔图标，修改后点“提交”，Wellmix 会收到通知，并看到原来的数值。如果 Wellmix 要求重新确认，这两栏会打开并预先填好，核对后点“提交”即可。 |
+| 7 (2:15–2:40)   | 文件传错了？在“已完成”里，铅笔图标可以替换文件，生成新版本；加号可以添加更多照片；垃圾桶会清除这一行，让它回到待办操作。所有记录都保留在历史中。 |
+| 8 (2:40–3:05)   | 点“订单的全部产品”，可以看到本步骤的完成度和产品表。产品多时，勾选几行，再点列顶部的“填写”，一次上传就适用于全部勾选的产品。页面上方还可以下载 PDF 或 Excel 合同。 |
+| 9 (3:05–3:25)   | 两个常见提示：Word 文件不被接受，请发送 PDF、图片、ZIP 或设计稿文件。文件上限是 50 MB，请压缩，或者发送压缩后的 PDF。 |
+| 10 (3:25–3:45)  | 四项都完成后，Wellmix 会收到通知，待办也会消失。设计公司根据您的刀模制作设计稿，由 Wellmix 市场部审批。下一个视频：签署订单。 |
 
 ### Notas de gravação
 
-- O cartão tem um destaque (borda rosada e etiqueta "n/4"). Na captura de teste, o prazo (35) veio já feito pela cotação e o pedido mínimo (1000) veio sugerido; os itens 1 e 2 estavam pendentes.
-- O link da pendência leva a `/app/quotes/[id]#die-cut` (antes do pedido) ou `/app/orders/[id]#die-cut` (com pedido). Grave pelo pedido.
-- O die-cut e a foto em alta são **internos**: o cliente e outros fornecedores não os veem; a agência só baixa o die-cut.
-- Mostre o formato com um PDF de exemplo; evite imagens de terceiros.
+- A faixa chama a etapa de **Die Cut**, e a tela que a pendência abre se chama **Embalagem** (zh "包装", en "Packaging"). Mostre os dois nomes na cena 2, para quem assiste ligar um ao outro.
+- A pendência abre o produto (`?item=`). Com um produto só no pedido, a tela do pedido (sem `?item=`) também mostra as ações embaixo da tabela; com vários, só a tabela e "Escolha um produto na tabela para resolver os itens dele.". Grave as cenas 3 a 7 pelo produto e a cena 8 pelo pedido.
+- Os botões de envio sobem o arquivo ao escolher (não há "Enviar" para foto e arquivo). Espere a faixa "Salvo." antes de mover o cursor.
+- Os ícones **+**, lápis e lixeira do "Já feito" têm 28 px: use `[ZOOM 200 %]`. Não confirme a limpeza na gravação (o histórico registra "Limpou").
+- O histórico mostra data e hora **de Brasília**, não da China. Não comente o horário.
+- Pedido mínimo e prazo: grave com a reconferência desligada (padrão). Para a inserção opcional da cena 6, o administrador liga "Fornecedor reconfirma MOQ e prazo no pedido" (Configurações → Pedido e produção) **antes** de criar um segundo pedido; ligar depois não reabre o que o portal já fechou.
+- Confira antes de gravar que os dois itens já estão "Concluído" na tabela do pedido; se ainda estiverem abertos, a conferência do portal não rodou (ver Pontos a confirmar).
+- Arquivos de exemplo próprios, sem marca de terceiros. No ambiente de demonstração (modo memória) o envio passa de 4 MB só com o armazenamento ligado: use arquivos pequenos e, para a cena 9, grave a mensagem de 50 MB onde houver armazenamento ou use a de 4 MB e troque a legenda.
+- **Baixar o contrato** aparece no pedido de compra. Com programação de compra (pedido pai e entregas), aparecem os documentos das entregas ("Entrega 1:", "Amostras:"), nunca o do pai.
+- A foto da linha da tabela é a "Foto Marketing" da Seleção ou, sem ela, a foto do item do book; o fornecedor não abre as fotos internas do cadastro.
+- O botão "Conversar com a Wellmix sobre este produto" abre a conversa presa ao produto; a mensagem já começa com o nome do passo ("Embalagem: "; zh "包装: ").
+- A família do produto pode acrescentar itens ao checklist do passo; se aparecer uma ação a mais para o fornecedor, grave como está e avise.
+- Para a versão en, repita a preparação com o Guangzhou Supplier B (Pre-order, pedido e arquivos de B); nada do pedido de A aparece para ele.
 
 ### Pontos a confirmar
 
-- ⚠ O texto de ajuda do envio cita "PDF, AI, DXF ou foto" (`packBrief.dieline.hint`) e "PDF, AI, CDR" (`spRfq.dieline.hint`); a lista de tipos aceitos não traz DXF (traz AI, PSD, EPS, CDR, TIFF, ZIP, PDF e imagem). Confirmar se DXF é recusado e, se for, orientar a mandar ZIP.
-- ⚠ A pendência só existe enquanto falta algum dos quatro itens; em pedido que já passou da arte, só cobra o die-cut que faltou.
-- ⚠ Na primeira vez, o prazo costuma vir da cotação (item 4 já "Feito"); o vídeo diz "confirme" para não prometer isso.
-- ⚠ **O quadro Die Cut saiu do portal em 17/12/2026** (docs/FLOW_MENU.md, "O quadro Die Cut saiu"): a pendência abre a tela do pedido no passo **Embalagem** (`/app/flow/order/art-material/[id]`, com o produto em `?item=`), onde se enviam os quatro itens. As cenas 2 a 6 precisam ser refeitas nessa tela antes de gravar.
+- ⚠ **Nomes das ações sem tradução** (confirmado numa captura da tela em zh do teste do caminho principal, 17/12/2026). "Faca (die cut)", "Foto em alta resolução", "MOQ confirmado (peças)" e "Prazo de produção confirmado (dias)" (com " · produto") são o rótulo gravado em português no pedido (`laneRequirements` em `src/lib/purchase-lanes.ts`); `requirementLabel` procura `req.die_cut__<item>`, que não existe no dicionário. Na tela zh e en eles aparecem em português, a não ser que a tradução automática esteja ligada (só no modo api, `autoTranslateScreens`). Aparecem no quadro, no "Já feito" e no histórico. Sugestão antes de gravar: traduzir pela chave-base (`req.die_cut` etc.). As legendas EN/ZH dessas linhas não puderam ser copiadas do dicionário.
+- ⚠ **Foto em alta reduzida no aparelho.** A foto em alta só tem "Tirar ou escolher foto", que passa pela redução do `PhotoInput` (lado maior até 1600 px, JPEG perto de 1,2 MB; na faca, 2400 px). O "Preencher" faz o mesmo. O roteiro não promete "foto original". Confirmar com o dono se a foto em alta deveria subir sem redução.
+- ⚠ **Pedido mínimo e prazo sem validação no envio de um produto.** O campo da tela do passo e o "Editar" (`RequirementForm`, `type="number" step="any"`) aceitam qualquer número; o servidor só confere que é número (`submitRequirement`). As mensagens "Pedido mínimo inválido…" e "Prazo inválido…" só saem no "Preencher". O antigo quadro validava (inteiro maior que zero; 1 a 720 dias). Confirmar se a regra deve voltar no envio de um produto.
+- ⚠ **Quando o portal fecha o pedido mínimo e o prazo.** A conferência (`refreshPurchaseGates`) roda na criação do pedido, nos eventos do pedido e no job diário, e só com o marco liberado e a Pre-order ligada ao pedido com os números. No pedido recém-criado os dois podem aparecer abertos até a próxima conferência. "Quem fez" fica "—" quando roda sem login; com o evento de outra pessoa, mostra o nome dela (e o histórico o lado dela), embora o texto seja "Concluído pelo portal".
+- ⚠ **Número de origem diferente.** O campo aberto vem preenchido com a resposta do fornecedor (`negotiatedTerms`: `supplierMoq`/`supplierLeadTimeDays`); o fechamento automático usa o combinado com a negociação final (`agreedConditions`). Se a negociação mudou o número, os dois podem divergir, e o aviso "mudou" à Wellmix compara com o primeiro.
+- ⚠ **Textos que ainda falam em "confirmar".** O detalhe da pendência ("… pedido mínimo e prazo de entrega") e a ajuda da etapa ("… e confirme o pedido mínimo e o prazo de entrega.") citam os quatro itens mesmo quando o portal já fechou dois. A pendência some só com os quatro feitos.
+- ⚠ **DXF.** A lista de tipos aceita `application/octet-stream`, que é como um DXF costuma chegar; se o sistema marcar o arquivo como `image/vnd.dxf`, ele é recusado. Conferir com um DXF real.
+- ⚠ **Aviso a quem faz a arte "na hora".** "Pedido #N: faca (die cut) recebida" sai quando a arte do produto está liberada (o marco Arte começa com o pedido). Conferir no sino da agência na primeira gravação.
+- ⚠ **Contrato antes da arte.** O PDF e o Excel baixados no passo Embalagem são o documento do pedido antes da arte e do selo. Confirmar com o dono como devem sair nessa fase e se o fornecedor deve baixá-los já aqui.
+- ⚠ **"Pre-order" ou "Consulta".** Os documentos dizem "Consulta"; a tela do fornecedor diz "Pre-orders" (`nav.customerRequests`; zh "Pre-order"). A narração usa "Pre-order", como a tela.
+- ⚠ **"Marco atual".** O cabeçalho do pedido mostra o primeiro marco em andamento, que pode não ser Embalagem (ex.: "Pedido novo"). Não narrar.
 
 ---
 
@@ -847,259 +1036,459 @@ Não gravar. O fornecedor não aprova a arte: quem aprova é o Marketing da Well
 
 ---
 
-## FOR-08 · Produção e inspeção
+## FOR-08 · Produção e relatório de inspeção
 
-> **Promessa:** ao final do vídeo você sabe manter o início e o ETD atualizados, enviar as fotos e o peso do produto pronto e responder a um SKU reprovado.
+> **Promessa:** ao final do vídeo você sabe manter os dados e o ETD da produção, preencher o relatório de inspeção de cada produto, enviar o vídeo e a declaração de conformidade e corrigir uma linha devolvida pela Wellmix.
 
-| Ficha                 |                                                                                                                            |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Série e papel         | Fornecedor                                                                                                                 |
-| Conta de gravação     | `supplier.a@china.com`, tela em **zh** (en: `supplier.b@china.com`)                                                         |
-| Duração-alvo          | 4:30                                                                                                                       |
-| Ponto da jornada      | Etapa 6 de 9: Inspeção                                                                                                      |
-| Telas e rotas         | `/app` (etapa "Produção e inspeção"), `/app/orders/[id]#production`, `/app/orders/[id]` (etapa Inspeção)                    |
-| Dados antes de gravar | Pedido assinado pelos dois; a etapa **Inspeção** aberta. Para a cena 5, um SKU reprovado pela Wellmix. Ponto `antes-FOR-08` |
-| Depois deste vídeo    | Tudo dentro da tolerância: a etapa Inspeção conclui e abre o Embarque. Divergência: a etapa **bloqueia** e a Wellmix revisa |
-| Antes · Próximo       | FOR-07 · FOR-09                                                                                                            |
-| Idiomas               | pt (base), en, zh                                                                                                          |
+| Ficha                 |                                                                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Série e papel         | Fornecedor                                                                                                                                                                                                            |
+| Conta de gravação     | `supplier.a@china.com` (Li Wei), tela em **zh**; versão en com `supplier.b@china.com` (Chen Yu)                                                                                                                         |
+| Duração-alvo          | 5:00                                                                                                                                                                                                                  |
+| Ponto da jornada      | Etapa 6 de 9: Inspeção                                                                                                                                                                                                 |
+| Telas e rotas         | `/app` (etapa "Inspeção" da faixa), `/app/flow/production/pre-production` e `/[id]`, `/app/flow/production/production` e `/[id]`, `/app/flow/production/inspection/[id]` (quadro "Como anda a inspeção deste pedido" e tabela `InspectionSheetCard`), `/app/orders/[id]/inspection-sheet` (a mesma tabela em tela cheia) |
+| Dados antes de gravar | Pedido de compra da jarra assinado pelos dois (FOR-07), com o sinal confirmado e a produção **sem ETD** (aparece em Produção → Pré-produção). Ponto `antes-FOR-08`. Depois da cena 2, a Wellmix aprova a pré-produção e a Inspeção abre. Para a cena 9, a linha da jarra enviada e **devolvida pela Wellmix com o motivo** e, para a parte (b), um produto reprovado na qualidade (ponto sugerido `FOR-08-devolvido`) |
+| Depois deste vídeo    | O envio do relatório avisa a Wellmix; a devolução e a reprovação avisam o fornecedor. Com todos os produtos validados (e, no pedido de compra, o vídeo e a declaração), o passo Inspeção conclui, o cadastro do produto recebe o que o fornecedor informou e o pedido segue para a Amostra (etapa 8 da faixa); o gerente de produto da Wellmix é informado do marco |
+| Antes · Próximo       | FOR-07 · FOR-09                                                                                                                                                                                                        |
+| Idiomas               | pt (base), en, zh                                                                                                                                                                                                      |
 
 ### Roteiro
 
 **Cena 1 · 0:00–0:10 · Gancho · `/app`**
-- 🎬 Imagem: a etapa "Produção e inspeção" em âmbar, com a linha do pedido.
-- 🎙 Narração: "O produto está pronto? Mostre à Wellmix com fotos e o peso medido. É assim que a produção libera o embarque."
-- 🔤 Na tela: `[TÍTULO]` "FOR-08 · Produção e inspeção"; `[MAPA etapa 6]`.
-- ✂️ Edição: vinheta antes.
 
-**Cena 2 · 0:10–1:10 · O cartão Produção · `/app/orders/[id]#production`**
-- 🎬 Imagem: o cartão **Produção**, numa linha: **Fornecedor é** (Fábrica ou Trade), **Início da produção** (automático depois do contrato assinado), **ETD (saída prevista)**, **Fábrica**, **Endereço da fábrica**; botão **Salvar produção**. Mudar o ETD pede **Motivo da mudança do ETD**, e "Primeiro ETD: …" mostra a diferença em dias.
-- 🎙 Narração: "No cartão Produção, diga se você é fábrica ou trade, informe o ETD, a saída prevista, e o endereço da fábrica. Se o ETD mudar, escreva o motivo: a Wellmix é avisada. Mantenha tudo atualizado."
-- 🔤 Na tela: `[PASSO 1/5] Informe fábrica e ETD`; `[BOTÃO] "Salvar produção"`; `[ATENÇÃO]` "Mudar o ETD exige motivo."; `[DICA]` "Trade: informe a fábrica e o endereço onde se inspeciona."
-- ✂️ Edição: `[ZOOM 150 %]` no ETD.
+- 🎬 Imagem: a tela **Minhas pendências** de Li Wei com a etapa **Inspeção** (a 7ª da faixa) em âmbar e, na tabela, as linhas "Vídeo da produção" e "Preencher o relatório de inspeção · pedido #N". O cursor repousa na etapa.
+- 🎙 Narração: "Produção andando e inspeção chegando. Mantenha o ETD em dia e mostre à Wellmix, produto por produto, como a jarra saiu."
+- 🔤 Na tela: `[TÍTULO]` "FOR-08 · Produção e relatório de inspeção"; `[MAPA etapa 6]`; `[ZOOM 150 %]` na etapa "Inspeção".
+- ✂️ Edição: vinheta antes. Grave este trecho com a Inspeção já aberta (depois da cena 2 e da aprovação da pré-produção) e monte-o no início.
 
-**Cena 3 · 1:10–1:50 · Follow e inspeção agendada · `#production`**
-- 🎬 Imagem: a tabela **Follow da produção** (5, 15 e 25 dias: "Ainda não", "Fazer agora", "No prazo", "Atrasado") e **Inspeção** ("Agendada para …"). Quem registra é a Wellmix.
-- 🎙 Narração: "A Wellmix acompanha a produção com follows aos cinco, quinze e vinte e cinco dias, e agenda a inspeção. Você vê tudo aqui e é avisado da data."
-- 🔤 Na tela: `[PASSO 2/5] Acompanhe os follows`; `[QUEM VÊ]` "O follow e a data da inspeção são registrados pela Wellmix."
-- ✂️ Edição: corte seco.
+**Cena 2 · 0:10–0:45 · Pré-produção: dados e ETD · `/app/flow/production/pre-production` → `/[id]`**
 
-**Cena 4 · 1:50–3:20 · Fotos e peso do produto pronto · `/app/orders/[id]` (etapa Inspeção)**
-- 🎬 Imagem: na etapa **Inspeção**: **Foto sem embalagem**, **Foto com embalagem**, **Foto na balança** (botão "Tirar ou escolher foto") e **Peso medido (kg)** (campo numérico + Enviar). Opcionais: peso bruto, comprimento, largura, altura, CBM da caixa master, unidades por caixa master e por inner, material e cor encontrados.
-- 🎙 Narração: "Na etapa Inspeção, envie as fotos do produto sem e com embalagem, a foto na balança e digite o peso medido. Se quiser, informe também medidas, caixa, material e cor. Informe o que encontrou, sem consultar a ficha."
-- 🔤 Na tela: `[PASSO 3/5] Envie fotos e o peso`; `[BOTÃO] "Tirar ou escolher foto"`; `[SETA]` "Peso medido (kg)"; `[QUEM VÊ]` "Inspeção cega: você nunca vê o valor esperado."
-- ✂️ Edição: `[ZOOM 150 %]` nos quatro itens obrigatórios; digitação em tempo real.
+- 🎬 Imagem: no menu, **Produção → Pré-produção**, aba "Pendências": a linha "Pré-produção do pedido #N", com "Sinal pago: dados da produção (fábrica ou trade) e ETD". Clicar em **Resolver**. Abre o pedido no passo, com o bloco "Informar os dados da produção e o ETD" e "Quem faz: Fornecedor", e a linha "Automático: dia do contrato assinado mais N dia(s) (prazo do fornecedor).". Escolher **Fornecedor é** → "Fábrica"; mostrar **Início da produção** desabilitado; preencher **ETD (saída prevista)**; conferir **Fábrica** (dica "Veio do cadastro do fornecedor. Se ele for trade, troque pela fábrica.") e **Endereço da fábrica**; clicar em **Salvar produção**. Aparece "Produção salva." e, em "Já feito", a tabela "Dados da produção".
+- 🎙 Narração: "Pago o sinal, o pedido aparece em Produção, Pré-produção. Clique em Resolver. Diga se você é fábrica ou trade, informe o ETD, a saída prevista, e confira a fábrica e o endereço, onde a inspeção acontece. Se for trade, sem o endereço da fábrica a Wellmix não agenda a inspeção. O início da produção é automático: você não digita. Clique em Salvar produção."
+- 🔤 Na tela: `[PASSO 1/7] Informe os dados e o ETD`; `[BOTÃO] "Resolver"`; `[BOTÃO] "Salvar produção"`; `[DICA]` "Trade: onde o produto é feito (onde inspecionar)"; `[QUEM VÊ]` "Só você e a Wellmix veem a produção deste pedido; o cliente não abre o passo."
+- ✂️ Edição: `[ZOOM 150 %]` no ETD e na linha "Automático…"; corte seco para "Produção salva.".
 
-**Cena 5 · 3:20–4:00 · Divergência e correção · `#production` / etapa Inspeção**
-- 🎬 Imagem: (a) peso muito diferente do esperado: a etapa mostra "Divergência detectada; aguardando revisão da Wellmix." (sem os valores esperados); (b) no cartão, um SKU **Reprovado** com a observação da Wellmix e o campo **O que foi corrigido** + **Enviar correção**; mostrar "Correção enviada à Wellmix."
-- 🎙 Narração: "Se o peso ou as medidas fogem da tolerância, a etapa fica bloqueada até a Wellmix revisar. Nunca mostramos o valor esperado. Se um SKU for reprovado, diga o que corrigiu e envie a correção para uma nova inspeção."
-- 🔤 Na tela: `[PASSO 4/5] Divergência? Aguarde a revisão`; `[PASSO 5/5] SKU reprovado: envie a correção`; `[BOTÃO] "Enviar correção"`; `[ATENÇÃO]` "Nova medição dentro da tolerância libera sozinha."
-- ✂️ Edição: tela dividida (a) e (b).
+**Cena 3 · 0:45–1:10 · Produção: o ETD mudou · `/app/flow/production/production` → `/[id]`**
 
-**Cena 6 · 4:00–4:30 · Depois e resumo**
-- 🎬 Imagem: a etapa Inspeção **Concluída** e o Embarque aberto. Fundo vermelho com o resumo; miniatura do FOR-09.
-- 🎙 Narração: "Aprovada a inspeção, o embarque se abre. Resumindo: mantenha ETD e fábrica, envie fotos e peso e responda às correções. Próximo: embarque e documentos."
-- 🔤 Na tela: `[DEPOIS]` "Dentro da tolerância: a etapa conclui e o embarque abre. Fora: a Wellmix revisa."; `[RESUMO]` "1 ETD e fábrica · 2 Fotos sem e com embalagem · 3 Foto na balança · 4 Peso medido · 5 Correção de SKU"; "Próximo: FOR-09".
+- 🎬 Imagem: **Produção → Produção**, aba "Todos no passo": a linha do pedido com "Próximo acompanhamento em DD/MM". Abrir o pedido. O bloco agora se chama "Atualizar os dados da produção ou o ETD" e tem o campo **Motivo da mudança do ETD (obrigatório ao mudar)**. Trocar a data do ETD, escrever o motivo e clicar em **Salvar produção**. Abaixo do ETD aparece "Primeiro ETD: … (N dias de diferença)"; em "Já feito", abrir "Mudanças do ETD (1)" (De, Para, Quem fez, Em, Motivo) e mostrar "Próximo follow: 5 dias, em …".
+- 🎙 Narração: "Durante a produção, acompanhe em Produção, Produção. A Wellmix faz os follows de cinco, quinze e vinte e cinco dias. Se o ETD mudar, atualize e escreva o motivo: sem ele, não grava. A Wellmix é avisada e o histórico guarda cada mudança."
+- 🔤 Na tela: `[PASSO 2/7] Mudou o ETD? Escreva o motivo`; `[ATENÇÃO]` "Mudar o ETD exige motivo."; `[SETA]` "Follows de 5, 15 e 25 dias: registrados pela Wellmix"; `[SETA]` "Mudanças do ETD: o histórico".
+- ✂️ Edição: `[ZOOM 150 %]` no campo do motivo; segurar 2 s no histórico.
+
+**Cena 4 · 1:10–1:30 · O passo Inspeção · `/app` → `/app/flow/production/inspection/[id]`**
+
+- 🎬 Imagem: em Pendências, clicar em **Abrir** na linha "Preencher o relatório de inspeção · pedido #N" (ou, no menu, **Produção → Inspeção** → **Resolver**). Abre a tela **Inspeção**, subtítulo "Relatório por produto (fotos e dados), vídeo da produção, declaração de conformidade e validação da Wellmix.". No cabeçalho, "Marco atual: 8. Inspeção". O quadro **Como anda a inspeção deste pedido**: "1. Relatório por produto: fotos e dados de cada produto" (0 de 1 · Fornecedor), "2. Vídeo da produção e declaração de conformidade", "3. Validação de cada produto (aprova o SKU)" (0 de 1 · Wellmix). Rolar até o fim: o cartão **Produção** com "Inspeção agendada" e a data.
+- 🎙 Narração: "Quando a inspeção abre, a pendência leva ao passo Inspeção. O quadro mostra a ordem: seu relatório por produto, o vídeo e a declaração, e por fim a validação da Wellmix. Embaixo, a data da inspeção agendada pela Wellmix."
+- 🔤 Na tela: `[BOTÃO] "Abrir"`; `[SETA]` "Como anda a inspeção deste pedido"; `[SETA]` "Inspeção agendada"; `[QUEM VÊ]` "O cliente do pedido não aparece para você: só a Wellmix o vê."
+- ✂️ Edição: `[ZOOM 150 %]` no quadro; corte seco.
+
+**Cena 5 · 1:30–2:15 · As fotos de cada grupo · `/app/flow/production/inspection/[id]#inspection-sheet`**
+
+- 🎬 Imagem: o quadro **Relatório de inspeção**, com "0 de 1 produtos validados · 0 aguardando a Wellmix" e a legenda acima da tabela. A linha da jarra: Foto, Produto, Situação "A preencher". Rolar para as colunas de foto: "Item dentro da embalagem" (Frente, Verso, Laterais), "Item fora da embalagem" (Item fora da embalagem; Sortimento: cada variação (opcional)), "Item na balança" (Sem a embalagem, na balança; Com a embalagem, na balança), "Caixa master na balança, com as marcações" (Caixa master na balança; Marcações da caixa (shipping marks)) e "Item sem fundo (transparente), PNG ou PSD" (Arquivo sem fundo). Cada grupo vazio em amarelo, com "(falta)". Clicar no **+** de "Frente" e escolher a foto: a miniatura aparece e o "(falta)" some. Repetir nos outros grupos; no último, **Enviar PNG ou PSD**.
+- 🎙 Narração: "Cada linha é um produto do pedido. As fotos ficam em cinco colunas, divididas em grupos: a jarra na embalagem, de frente, verso e laterais; fora da embalagem; na balança, sem e com a embalagem; a caixa master na balança e as marcações; e o arquivo sem fundo, em PNG ou PSD. Toque no mais do grupo: a foto grava na hora. Até oito fotos por grupo. O sortimento só é exigido quando o produto tem mais de uma cor. Grupo em amarelo ainda falta."
+- 🔤 Na tela: `[PASSO 3/7] Envie as fotos de cada grupo`; `[BOTÃO] "+"` (Adicionar foto); `[BOTÃO] "Enviar PNG ou PSD"`; `[SETA]` "(falta): grupo obrigatório ainda vazio"; `[DICA]` "Foto errada? O × da miniatura tira a foto do relatório."
+- ✂️ Edição: `[ZOOM 150 %]` no grupo "Frente"; os envios seguintes acelerados 2×.
+
+**Cena 6 · 2:15–2:55 · Os dados: só o que falta, e o medido · `#inspection-sheet`**
+
+- 🎬 Imagem: rolar para as colunas de dado. Células de fundo branco com o dado do portal (por exemplo "Código Wellmix", "Peças do pedido", "Moeda (USD/RMB)", "Preço"); campos amarelos com "Informe" no que falta (por exemplo "Comprimento da embalagem (cm)", "EAN-13 (código de barras)", "Comprimento da caixa master (cm)", "Peso bruto da caixa master (kg)"); "Peças na caixa inner" com "opcional"; "Caixas do pedido" e "CBM total" em cinza (calculados). Abaixo de um dado do portal, o campo pequeno "medido" (dica "Medido, se diferente"): digitar o valor medido. Clicar em **Salvar**: aparece "Dados gravados.".
+- 🎙 Narração: "Agora os dados. Fundo branco é o que o portal já tem: você não digita. Campo amarelo é o que falta: medidas da embalagem e das caixas, EAN, pesos. Caixas do pedido e CBM total são calculados. Mediu diferente do portal? Escreva no campo medido, abaixo do dado. A Wellmix vê o seu medido em vermelho. Clique em Salvar para guardar o rascunho."
+- 🔤 Na tela: `[PASSO 4/7] Informe só o que falta`; `[SETA]` "Fundo branco: o portal já tem"; `[SETA]` "Amarelo: ainda falta"; `[SETA]` "medido: só quando for diferente"; `[BOTÃO] "Salvar"`; `[ATENÇÃO]` "Peso bruto sempre maior que o líquido (peça e caixa master)."; `[QUEM VÊ]` "Moeda e preço: só você e quem na Wellmix vê o preço de compra. O cliente nunca abre o relatório."
+- ✂️ Edição: `[ZOOM 150 %]` no campo "medido"; digitação em tempo real.
+
+**Cena 7 · 2:55–3:20 · Salvar e enviar para validação · `#inspection-sheet`**
+
+- 🎬 Imagem: clicar em **Salvar e enviar para validação** (ao lado, a dica "São enviadas as linhas completas (todas as fotos obrigatórias e todos os dados). Depois de enviada, a linha só muda se a Wellmix devolver."). Aparece "Enviado para a Wellmix validar."; a Situação vira "Enviado: aguardando a Wellmix"; os campos e o "+" saem da linha; "Enviado por" e "Enviado em" se preenchem; no quadro do passo, o item 1 mostra "1 de 1".
+- 🎙 Narração: "Com tudo preenchido, clique em Salvar e enviar para validação. Só vão as linhas completas; as incompletas ficam no rascunho. Enviada, a linha trava: só muda se a Wellmix devolver. A Wellmix é avisada na hora."
+- 🔤 Na tela: `[PASSO 5/7] Salve e envie para validação`; `[BOTÃO] "Salvar e enviar para validação"`; `[ATENÇÃO]` "Enviada, a linha só muda se a Wellmix devolver."; `[DEPOIS]` "A Wellmix recebe: Relatório de inspeção do pedido #N: validar."
+- ✂️ Edição: corte seco na mudança da Situação.
+
+**Cena 8 · 3:20–3:50 · Vídeo da produção e declaração de conformidade · `/app/flow/production/inspection/[id]`**
+
+- 🎬 Imagem: subir até **Como anda a inspeção deste pedido**, item "2. Vídeo da produção e declaração de conformidade": o bloco **Vídeo da produção** ("Quem faz: Fornecedor"), com "Tirar ou escolher foto" e "Escolher arquivo", e abaixo "Mais 1 ação(ões) aparecem quando as anteriores estiverem feitas.". Clicar em **Escolher arquivo**, escolher o vídeo ("Enviando… N%"); o vídeo passa para "Já feito". Aparece o bloco **Produto conforme o pedido (declaração do fornecedor)**: clicar em **Confirmar**.
+- 🎙 Narração: "No pedido de compra, faltam mais duas coisas. Envie o vídeo da produção em Escolher arquivo. Depois, com o relatório enviado e o vídeo, aparece a declaração: Produto conforme o pedido. Clique em Confirmar. Sem a declaração, a Wellmix não consegue validar."
+- 🔤 Na tela: `[PASSO 6/7] Vídeo e declaração`; `[BOTÃO] "Escolher arquivo"`; `[BOTÃO] "Confirmar"`; `[ATENÇÃO]` "Confirme só com o produto pronto e conforme o pedido."
+- ✂️ Edição: envio do vídeo acelerado 2×; `[ZOOM 150 %]` no bloco da declaração.
+
+**Cena 9 · 3:50–4:30 · Devolvido ou reprovado: corrigir e reenviar · `/app/notifications` → `#inspection-sheet`**
+
+- 🎬 Imagem: (a) o sino com "Relatório de inspeção do pedido #N: corrigir" ("A Wellmix devolveu uma linha do relatório de inspeção: …"); em Pendências, "Corrigir o relatório de inspeção · pedido #N" → **Abrir**. A linha com "Devolvido: corrigir" e, em Observação, "Devolvido pela Wellmix: …" em vermelho. Tirar a foto ruim (× → "Tirar esta foto do relatório?"), pôr outra pelo **+** e clicar em **Salvar e enviar para validação**. (b) Num produto reprovado na qualidade: "Produto reprovado (tentativa 1)" e o campo amarelo "O que foi corrigido no produto". Enviar sem escrever mostra o erro; escrever e enviar de novo.
+- 🎙 Narração: "Se a Wellmix devolver, você é avisado. A linha volta para Devolvido: corrigir, com o motivo na Observação. Troque a foto ou o dado e envie de novo. Devolver não conta tentativa. Já um produto reprovado na qualidade conta: o ETD ganha um dia, o vídeo e a declaração voltam a pendentes, e você escreve o que foi corrigido antes de reenviar. Tentativas esgotadas, a Wellmix pode cancelar o pedido."
+- 🔤 Na tela: `[PASSO 7/7] Devolvido? Corrija e reenvie`; `[BOTÃO] "Salvar e enviar para validação"`; `[ERRO COMUM]` "Produto reprovado: escreva o que foi corrigido para reenviar a linha. O que foi digitado ficou gravado."; `[ATENÇÃO]` "Reprovação de qualidade conta tentativa; devolução, não."
+- ✂️ Edição: tela dividida (a) e (b); `[ZOOM 150 %]` na Observação.
+
+**Cena 10 · 4:30–5:00 · Depois e resumo**
+
+- 🎬 Imagem: a linha "Validado" e o aviso "Relatório validado: todos os produtos conferidos pela Wellmix."; no quadro do passo, "1 de 1" verde nos itens 1 e 3; em Pendências, a etapa "Inspeção" verde. Fundo vermelho com o resumo; miniatura do FOR-09.
+- 🎙 Narração: "Com todos os produtos validados, a inspeção conclui e o pedido segue para a amostra. O que você informou vai para o cadastro: no próximo pedido da jarra, não digita de novo. Resumindo: ETD em dia, fotos e dados, vídeo e declaração, correções. Próximo: amostras, container, carregamento e invoice."
+- 🔤 Na tela: `[DEPOIS]` "Tudo validado (com o vídeo e a declaração): a Inspeção conclui, o cadastro do produto recebe o que você informou e o pedido segue para a Amostra."; `[RESUMO]` "1 Dados e ETD em dia · 2 Fotos de cada grupo · 3 Só o que falta, e o medido · 4 Vídeo e declaração · 5 Devolvido: corrija e reenvie"; "Próximo: FOR-09 · Amostras, container, carregamento e invoice".
 - ✂️ Edição: fade para a vinheta de encerramento.
 
 ### Erros comuns
 
-- **Erro:** mudar o ETD sem motivo. "Informe o motivo da mudança do ETD."
-- **Erro:** trade sem fábrica. "Fornecedor trade: informe o endereço da fábrica antes de agendar."
-- **Aviso:** peso fora da tolerância. "Divergência detectada; aguardando revisão da Wellmix."
-- **Erro:** correção em branco. O campo "O que foi corrigido" é obrigatório (a tela não envia vazio).
-- **Erro:** enviar fora da etapa aberta: o sistema recusa; espere a etapa abrir.
+- **Erro:** enviar com foto obrigatória ou dado faltando. "Nenhuma linha está completa: faltam fotos obrigatórias ou dados (marcados em amarelo). O que foi digitado ficou gravado." → **Correção:** complete o que está em amarelo e clique de novo em "Salvar e enviar para validação".
+- **Erro:** peso bruto igual ou menor que o líquido. "O peso bruto precisa ser maior que o peso líquido (peça e caixa master). O que foi digitado ficou gravado." → **Correção:** o bruto é com a embalagem; o líquido, sem.
+- **Erro:** número zero, texto num campo de número ou EAN incompleto. "Valor inválido: use números maiores que zero; EAN-13 com 13 dígitos e DUN-14 com 14." → **Correção:** só números maiores que zero; EAN com 13 dígitos.
+- **Erro:** grupo cheio. "Este grupo já tem o máximo de 8 fotos. Tire uma para enviar outra." → **Correção:** tire uma foto pelo × e envie a nova.
+- **Erro:** mexer numa linha já enviada. "Esta linha já foi enviada. Ela só muda se a Wellmix devolver." → **Correção:** peça a devolução pela "Conversa com a Wellmix", à direita da tela do passo.
+- **Erro:** reenviar um produto reprovado sem dizer o que corrigiu. "Produto reprovado: escreva o que foi corrigido para reenviar a linha. O que foi digitado ficou gravado." → **Correção:** preencha "O que foi corrigido no produto" e envie de novo.
+- **Erro:** mudar o ETD sem motivo. "Informe o motivo da mudança do ETD." → **Correção:** escreva o motivo no campo "Motivo da mudança do ETD (obrigatório ao mudar)" (⚠ ver Pontos a confirmar sobre o texto na tela do passo).
+- **Aviso:** fornecedor trade sem o endereço da fábrica: a Wellmix não consegue agendar a inspeção (ela recebe "Fornecedor trade: informe o endereço da fábrica antes de agendar.") → **Correção:** preencha "Endereço da fábrica" na Pré-produção.
 
 ### Passo a passo em texto
 
-1. Em Pendências, na etapa **Produção e inspeção**, clique em **Abrir**.
-2. No cartão **Produção**, escolha **Fornecedor é** (Fábrica ou Trade), confira **Início da produção**, informe o **ETD (saída prevista)**, **Fábrica** e **Endereço da fábrica** e clique em **Salvar produção**. Se mudar o ETD, escreva o **Motivo da mudança do ETD**.
-3. Acompanhe os follows de 5, 15 e 25 dias e a **Inspeção** agendada (registrados pela Wellmix).
-4. Na etapa **Inspeção**, envie **Foto sem embalagem**, **Foto com embalagem**, **Foto na balança** e **Peso medido (kg)**. Opcionais: medidas, caixa, material e cor encontrados.
-5. Se um SKU for **Reprovado**, escreva **O que foi corrigido** e clique em **Enviar correção**.
-6. Se o sistema avisar de divergência, aguarde a revisão da Wellmix.
+1. Com o sinal pago, abra **Produção → Pré-produção**, aba **Pendências**, e clique em **Resolver** na linha "Pré-produção do pedido #N".
+2. No bloco **Informar os dados da produção e o ETD**, escolha **Fornecedor é** (Fábrica ou Trade (revenda)), informe o **ETD (saída prevista)** e confira **Fábrica** e **Endereço da fábrica** (trade: a fábrica onde o produto é feito, onde se inspeciona). O **Início da produção** é automático. Clique em **Salvar produção**.
+3. Se o ETD mudar, em **Produção → Produção**, troque a data, escreva o **Motivo da mudança do ETD** e clique em **Salvar produção**. A Wellmix é avisada e o histórico fica em **Mudanças do ETD**. Os follows de 5, 15 e 25 dias são registrados pela Wellmix.
+4. Com a inspeção aberta, clique em **Abrir** na pendência **Preencher o relatório de inspeção · pedido #N** (ou **Produção → Inspeção** → **Resolver**).
+5. Na tabela **Relatório de inspeção**, em cada produto, envie as fotos de cada grupo pelo **+** (o arquivo sem fundo, em PNG ou PSD, por **Enviar PNG ou PSD**). Grupo com "(falta)" é obrigatório; o **Sortimento** só quando o item do pedido tem mais de uma cor ou o sortimento informado. Até 8 fotos por grupo; cada foto grava na hora.
+6. Preencha os campos amarelos (**Informe**): o que o portal ainda não tem. Onde o portal já tem o dado e você mediu diferente, escreva no campo **medido**, abaixo dele. Peso bruto sempre maior que o líquido. Clique em **Salvar** para guardar.
+7. Clique em **Salvar e enviar para validação**. Só as linhas completas vão; enviada, a linha só muda se a Wellmix devolver.
+8. No pedido de compra, em **Como anda a inspeção deste pedido**, envie o **Vídeo da produção** (**Escolher arquivo**) e, depois, clique em **Confirmar** em **Produto conforme o pedido (declaração do fornecedor)**.
+9. Linha **Devolvido: corrigir**: leia o motivo na **Observação**, corrija fotos ou dados e envie de novo. Produto reprovado na qualidade: envie de novo o vídeo e a declaração, escreva **O que foi corrigido no produto** e reenvie a linha.
+10. Com todos os produtos em **Validado**, a Inspeção conclui e o pedido segue para a **Amostra**.
 
 ### Legendas na tela em EN e ZH
 
-| Marca                | EN                                              | ZH                                  |
-| -------------------- | ----------------------------------------------- | ----------------------------------- |
-| Etapa                | Production and inspection                       | 生产与验货                          |
-| Cartão               | Production                                      | 生产                                |
-| Campos               | Supplier is · Production start · ETD (estimated departure) | 供应商类型 · 开始生产 · 预计离港日（ETD） |
-| Tipos                | Factory · Trading company                       | 工厂 · 贸易公司                     |
-| Fábrica              | Factory · Factory address                       | 工厂 · 工厂地址                     |
-| Motivo               | Reason for the ETD change (required when changing) | ETD 变更原因（变更时必填）       |
-| Botão                | Save production                                 | 保存生产信息                        |
-| Follow               | Production follow-up · On track · Delayed · Due now · Not yet | 生产跟进 · 按期 · 延误 · 现在跟进 · 未到期 |
-| Inspeção             | Inspection · Scheduled for {date}               | 验货 · 已安排于 {date}              |
-| Itens                | Photo without packaging · Photo with packaging · Photo on the scale · Measured weight (kg) | 无包装照片 · 带包装照片 · 称重照片 · 实测重量（kg） |
-| Botão                | Take or choose photo                            | 拍照或选择照片                      |
-| SKU                  | Inspection per SKU · Approved · Rejected        | 按 SKU 验货 · 通过 · 不通过         |
-| Correção             | What was fixed · Send fix                       | 整改内容 · 提交整改                 |
-| Sucesso              | Fix sent to Wellmix.                            | 整改已提交给 Wellmix。              |
-| Divergência          | Divergence detected; waiting for Wellmix review. | 检测到差异，等待 Wellmix 复核。    |
-| Erro ETD             | Enter the reason for the ETD change.            | 请填写 ETD 变更原因。               |
-| Erro trade           | Trading supplier: enter the factory address before scheduling. | 贸易公司：安排验货前请填写工厂地址。 |
-| Dica                 | Keep the start and ETD up to date; Wellmix is notified when the ETD changes. | 请及时更新开始生产日期和 ETD；ETD 变更会通知 Wellmix。 |
-| PASSO 1/5 a 5/5      | Enter factory and ETD · Follow the follow-ups · Send photos and weight · Divergence? Wait for the review · Rejected SKU: send the fix | 填写工厂和 ETD · 关注跟进 · 上传照片和重量 · 有差异？等待复核 · SKU 不通过：提交整改 |
+| Marca                          | EN                                                                                                   | ZH                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Etapa da faixa (7)             | Inspection                                                                                           | 验货                                                       |
+| Ajuda da etapa                 | Send photos, weight and video of the finished product, declare conformity and fix what was rejected. | 上传成品的照片、重量和视频，声明符合性，并整改被退回的项目。 |
+| Menu (bloco · passos)          | Production · Pre-production · Production · Inspection                                                 | 生产 · 产前 · 生产 · 验货                                  |
+| Abas do passo                  | Pending · All in this step                                                                           | 待处理 · 本环节全部                                        |
+| Caso da pré-produção           | Pre-production for order #{n} · Down payment cleared: production data (factory or trade) and ETD     | 订单 #{n} 产前 · 定金已付：生产信息（工厂或贸易）和 ETD    |
+| Botão da linha (passo)         | Resolve                                                                                              | 处理                                                       |
+| Bloco (1ª vez · depois)        | Enter the production data and the ETD · Update the production data or the ETD                         | 填写生产信息和 ETD · 更新生产信息或 ETD                    |
+| Quem faz                       | Done by: Supplier                                                                                    | 负责方：供应商                                             |
+| Início automático              | Automatic: the day the contract was signed plus {days} day(s) (supplier lead time).                   | 自动：合同签署日加 {days} 天（供应商期限）。               |
+| Campos                         | Supplier is · Production start · ETD (estimated departure) · Factory · Factory address                | 供应商类型 · 开始生产 · 预计离港日（ETD） · 工厂 · 工厂地址 |
+| Opções                         | Factory · Trading company                                                                            | 工厂 · 贸易公司                                            |
+| Dica da fábrica                | Trading: where the product is made (where to inspect)                                                | 贸易公司：产品的生产工厂（验货地点）                       |
+| Fábrica do cadastro            | From the supplier's record. If the supplier is a trading company, replace with the factory.          | 来自供应商档案。如供应商为贸易公司，请改为实际工厂。       |
+| Motivo                         | Reason for the ETD change (required when changing)                                                   | ETD 变更原因（变更时必填）                                 |
+| Botão                          | Save production                                                                                      | 保存生产信息                                               |
+| Aviso                          | Production saved.                                                                                    | 生产信息已保存。                                           |
+| Já feito                       | Already done · Production data · First ETD · ETD changes                                             | 已完成 · 生产信息 · 首次 ETD · ETD 变更记录                |
+| Diferença do ETD               | First ETD: {original} ({days} days apart)                                                            | 首次 ETD：{original}（相差 {days} 天）                     |
+| Follow                         | Next follow-up on {date} · Next follow-up: {day} days, on {date}. · On track · Delayed                | 下次跟进：{date} · 下次跟进：第 {day} 天，{date}。 · 按期 · 延误 |
+| Nota do cartão                 | Keep the start and ETD up to date; Wellmix is notified when the ETD changes.                          | 请及时更新开始生产日期和 ETD；ETD 变更会通知 Wellmix。     |
+| Pendências do relatório        | Fill in the inspection report · order #{n} · Fix the inspection report · order #{n}                    | 填写验货报告 · 订单 #{n} · 修改验货报告 · 订单 #{n}        |
+| Botão da pendência             | Open                                                                                                 | 打开                                                       |
+| Subtítulo do passo             | Report by product (photos and data), production video, conformity statement and Wellmix validation.  | 按产品的报告（照片和数据）、生产视频、符合性声明及 Wellmix 审核。 |
+| Cabeçalho                      | Current milestone                                                                                    | 当前里程碑                                                 |
+| Quadro do passo                | How the inspection of this order is going                                                            | 本订单验货进度                                             |
+| Itens do quadro                | Report by product: photos and data of each product · Production video and conformity statement · Validation of each product (approves the SKU) | 按产品的报告：每个产品的照片和数据 · 生产视频和符合性声明 · 逐个产品审核（批准 SKU） |
+| Quem (quadro)                  | Supplier · Wellmix                                                                                   | 供应商 · Wellmix                                           |
+| Agenda                         | Inspection scheduled · Inspection note                                                               | 已安排验货 · 验货备注                                      |
+| Tabela                         | Inspection report · Open full screen                                                                 | 验货报告 · 全屏打开                                        |
+| Andamento                      | {approved} of {total} products validated · {submitted} waiting for Wellmix                            | 已审核 {approved}/{total} 个产品 · {submitted} 个等待 Wellmix |
+| Colunas fixas                  | Photo · Product · Status · Note · Sent by · Sent on                                                    | 照片 · 产品 · 状态 · 备注 · 提交人 · 提交时间              |
+| Situação da linha              | To fill in · Sent: waiting for Wellmix · Validated · Returned: fix it                                 | 待填写 · 已提交：等待 Wellmix · 已审核 · 已退回：请修改    |
+| Colunas de foto                | The item inside the package · The item outside the package · The item on the scale · Master box on the scale, showing shipping marks · Item without background (transparent), PNG or PSD | 带包装的产品 · 不带包装的产品 · 产品称重 · 外箱称重，显示唛头 · 透明背景产品图，PNG 或 PSD |
+| Grupos de foto                 | Front · Back · Sides · Item out of the package · Assortment: each variation · Without the package, on the scale · With the package, on the scale · Master box on the scale · Shipping marks · File without background | 正面 · 背面 · 侧面 · 拆包产品 · 混装：每个款式 · 不含包装称重 · 含包装称重 · 外箱称重 · 唛头 · 透明背景文件 |
+| Botões de foto                 | + (Add photo) · Upload PNG or PSD · Remove the photo                                                  | + （添加照片） · 上传 PNG 或 PSD · 移除照片                |
+| Confirmação                    | Remove this photo from the report?                                                                   | 从报告中移除这张照片？                                     |
+| Marcas                         | missing · optional · Fill in                                                                         | 缺少 · 可选 · 请填写                                       |
+| Legenda da tabela              | White background: the portal already has the data. Open field: the supplier fills it in. In yellow: still missing. Order cartons and total CBM are calculated. Below the portal data, the supplier fills in the measured value when it is different (in red for Wellmix). | 白色背景：系统已有数据。可输入栏：由供应商填写。黄色：尚缺。订单箱数和总 CBM 自动计算。系统已有的数据下方，供应商可填写不同的实测值（Wellmix 处显示为红色）。 |
+| Dados (exemplos)               | Wellmix Code · Order pieces · Currency (USD/RMB) · Price · Packing length (cm) · EAN-13 (bar code) · Pieces in the inner box · Master carton length (cm) · G.W. master carton (kg) · Order cartons · Total CBM | Wellmix 编码 · 订单件数 · 币种 (USD/RMB) · 单价 · 包装长度 (cm) · EAN-13（条形码） · 每内盒件数 · 外箱长度 (cm) · 外箱毛重 (kg) · 订单箱数 · 总 CBM |
+| Medido                         | Measured, if different · measured · Measured: {value}                                                 | 实测值（如不同） · 实测 · 实测：{value}                    |
+| Botões                         | Save · Save and send for validation                                                                  | 保存 · 保存并提交审核                                      |
+| Dica do envio                  | Complete rows are sent (all required photos and all data). Once sent, a row only changes if Wellmix returns it. | 仅提交填写完整的行（所有必需照片和数据）。提交后，只有 Wellmix 退回时才能修改。 |
+| Avisos                         | Data saved. · Sent for Wellmix to validate.                                                          | 数据已保存。 · 已提交给 Wellmix 审核。                     |
+| Itens do passo 2               | Production video · Product as ordered (supplier statement)                                           | 生产视频 · 产品符合订单（供应商声明）                      |
+| Botões do passo 2              | Take or choose photo · Choose file · Confirm                                                         | 拍照或选择照片 · 选择文件 · 确认                           |
+| Mais ações                     | {n} more action(s) appear once the previous ones are done.                                           | 前面的操作完成后，还会出现 {n} 项操作。                    |
+| Aviso de devolução (sino)      | Inspection report of order #{n}: fix · Wellmix returned a row of the inspection report: {note}        | 订单 #{n} 验货报告：请修改 · Wellmix 退回了验货报告中的一行：{note} |
+| Aviso de reprovação (sino)     | Order #{n}: {item} rejected at inspection · Reason: {note}. Fix it and tell us on the order what was done. | 订单 #{n}：{item} 验货不通过 · 原因：{note}。请整改并在订单中说明处理情况。 |
+| Observação da linha            | Returned by Wellmix: {note} · Product rejected (attempt {n}) · What was fixed in the product          | Wellmix 已退回：{note} · 产品不合格（第 {n} 次） · 产品整改内容 |
+| Concluído                      | Report validated: all products checked by Wellmix.                                                   | 报告已审核：所有产品均已由 Wellmix 核对。                  |
+| Conversa                       | Chat with Wellmix · Chat with Wellmix about this order                                               | 与 Wellmix 对话 · 就此订单与Wellmix对话                    |
+| Erro incompleto                | No row is complete: required photos or data are missing (in yellow). What you typed was saved.        | 没有填写完整的行：缺少必需的照片或数据（黄色标记）。已输入的内容已保存。 |
+| Erro pesos                     | The gross weight must be greater than the net weight (piece and master carton). What you typed was saved. | 毛重必须大于净重（单件和外箱）。已输入的内容已保存。       |
+| Erro valor                     | Invalid value: use numbers greater than zero; EAN-13 with 13 digits and DUN-14 with 14.               | 数值无效：请输入大于零的数字；EAN-13 为 13 位，DUN-14 为 14 位。 |
+| Erro grupo cheio               | This group already has the maximum of 8 photos. Remove one to send another.                          | 该组最多 8 张照片，请先移除一张。                          |
+| Erro linha enviada             | This row was already sent. It only changes if Wellmix returns it.                                    | 该行已提交，只有 Wellmix 退回后才能修改。                  |
+| Erro correção                  | Rejected product: write what was fixed to send the row again. What you typed was saved.               | 产品不合格：请填写整改内容后再重新提交。已输入的内容已保存。 |
+| Erro ETD                       | Enter the reason for the ETD change.                                                                 | 请填写 ETD 变更原因。                                      |
+| PASSO 1/7                      | Enter the data and the ETD                                                                           | 填写生产信息和 ETD                                         |
+| PASSO 2/7                      | ETD changed? Write the reason                                                                        | ETD 变了？写明原因                                         |
+| PASSO 3/7                      | Send the photos of each group                                                                        | 上传每组照片                                               |
+| PASSO 4/7                      | Fill in only what is missing                                                                         | 只填缺少的数据                                             |
+| PASSO 5/7                      | Save and send for validation                                                                         | 保存并提交审核                                             |
+| PASSO 6/7                      | Video and statement                                                                                  | 视频和声明                                                 |
+| PASSO 7/7                      | Returned? Fix and send again                                                                         | 被退回？修改后重新提交                                     |
+| RESUMO                         | Data and ETD up to date · Photos of each group · Only what is missing, and the measured · Video and statement · Returned: fix and send again | 生产信息和 ETD 及时更新 · 每组照片 · 只填缺少的，以及实测值 · 视频和声明 · 被退回：修改后重新提交 |
 
 ### Narração completa em EN
 
 | Cena (tempo)   | Texto |
 | -------------- | ----- |
-| 1 (0:00–0:10)  | Is the product ready? Show Wellmix with photos and the measured weight. That is how production releases shipment. |
-| 2 (0:10–1:10)  | In the Production card, say whether you are a factory or a trading company, enter the ETD, the estimated departure, and the factory address. If the ETD changes, write the reason: Wellmix is notified. Keep everything up to date. |
-| 3 (1:10–1:50)  | Wellmix follows production with follow-ups at five, fifteen and twenty-five days, and schedules the inspection. You see it all here and are told the date. |
-| 4 (1:50–3:20)  | In the Inspection step, send the photos of the product without and with packaging, the photo on the scale, and type the measured weight. If you like, also enter measurements, carton, material and color. Report what you found, without checking the sheet. |
-| 5 (3:20–4:00)  | If the weight or measurements fall outside the tolerance, the step is blocked until Wellmix reviews it. We never show the expected value. If an SKU is rejected, say what you fixed and send the fix for a new inspection. |
-| 6 (4:00–4:30)  | Once inspection is approved, shipment opens. To sum up: keep ETD and factory up to date, send photos and weight and answer the fixes. Next: shipment and documents. |
+| 1 (0:00–0:10)  | Production is running and inspection is coming. Keep the ETD up to date and show Wellmix, product by product, how the jar turned out. |
+| 2 (0:10–0:45)  | Once the down payment clears, the order shows up in Production, Pre-production. Click Resolve. Say whether you are a factory or a trading company, enter the ETD, the estimated departure, and check the factory and its address, where the inspection takes place. If you are a trading company, without the factory address Wellmix cannot schedule the inspection. The production start is automatic: you don't type it. Click Save production. |
+| 3 (0:45–1:10)  | During production, follow it in Production, Production. Wellmix does the five, fifteen and twenty-five-day follow-ups. If the ETD changes, update it and write the reason: without it, nothing is saved. Wellmix is notified and the history keeps every change. |
+| 4 (1:10–1:30)  | When the inspection opens, the task takes you to the Inspection step. The box shows the order: your report by product, the video and the statement, and finally Wellmix's validation. Below, the inspection date scheduled by Wellmix. |
+| 5 (1:30–2:15)  | Each row is a product of the order. The photos sit in five columns, split into groups: the jar inside the package, front, back and sides; out of the package; on the scale, without and with the package; the master box on the scale and the shipping marks; and the file without background, PNG or PSD. Tap the plus in a group: the photo is saved at once. Up to eight photos per group. Assortment is only required when the product has more than one color. A yellow group is still missing. |
+| 6 (2:15–2:55)  | Now the data. A white background is what the portal already has: you don't type it. A yellow field is what is missing: packing and carton measurements, EAN, weights. Order cartons and total CBM are calculated. Measured something different from the portal? Write it in the measured field, below the data. Wellmix sees your measured value in red. Click Save to keep the draft. |
+| 7 (2:55–3:20)  | With everything filled in, click Save and send for validation. Only complete rows go; incomplete ones stay as a draft. Once sent, a row is locked: it only changes if Wellmix returns it. Wellmix is notified right away. |
+| 8 (3:20–3:50)  | On a purchase order, two more things are needed. Send the production video with Choose file. Then, with the report sent and the video in, the statement appears: Product as ordered. Click Confirm. Without the statement, Wellmix cannot validate. |
+| 9 (3:50–4:30)  | If Wellmix returns a row, you are notified. The row goes back to Returned: fix it, with the reason in the Note. Change the photo or the data and send it again. A return does not count as an attempt. A product rejected for quality does: the ETD gets one more day, the video and the statement go back to pending, and you write what was fixed before sending again. With no attempts left, Wellmix may cancel the order. |
+| 10 (4:30–5:00) | With every product validated, the inspection is complete and the order moves on to the sample. What you filled in goes to the product record: on the next order of the jar, you don't type it again. To sum up: ETD up to date, photos and data, video and statement, fixes. Next: samples, container, loading and invoice. |
 
 ### Narração completa em ZH
 
 | Cena (tempo)   | Texto |
 | -------------- | ----- |
-| 1 (0:00–0:10)  | 产品做好了吗？用照片和实测重量告诉 Wellmix。生产就是这样放行装运的。 |
-| 2 (0:10–1:10)  | 在"生产"卡片里，说明您是工厂还是贸易公司，填写预计离港日（ETD）和工厂地址。如果 ETD 有变化，请写明原因，Wellmix 会收到通知。请随时更新。 |
-| 3 (1:10–1:50)  | Wellmix 在第五、十五和二十五天跟进生产，并安排验货。您可以在这里看到全部内容，也会收到验货日期的通知。 |
-| 4 (1:50–3:20)  | 在"验货"环节，上传产品的无包装照片、带包装照片和称重照片，并填写实测重量。需要的话，还可以填写尺寸、外箱、材质和颜色。请填写您实际看到的，不用对照资料表。 |
-| 5 (3:20–4:00)  | 如果重量或尺寸超出容差，环节会被锁定，直到 Wellmix 复核。我们不会显示期望值。如果某个 SKU 不通过，请说明整改内容并提交，等待再次验货。 |
-| 6 (4:00–4:30)  | 验货通过后，装运环节开启。小结：及时更新 ETD 和工厂，上传照片和重量，回复整改。下一个视频：装运和文件。 |
+| 1 (0:00–0:10)  | 生产在进行，验货快到了。请及时更新 ETD，并逐个产品向 Wellmix 展示玻璃罐的成品。 |
+| 2 (0:10–0:45)  | 定金到账后，订单会出现在"生产"下的"产前"。点击"处理"。选择您是工厂还是贸易公司，填写预计离港日 ETD，并核对工厂和工厂地址，也就是验货的地点。如果是贸易公司，没有工厂地址，Wellmix 就无法安排验货。开始生产日期是自动的，不用填写。点击"保存生产信息"。 |
+| 3 (0:45–1:10)  | 生产期间，在"生产"下的"生产"里跟进。Wellmix 会在第五、十五和二十五天跟进。ETD 有变化时，请更新并写明原因，没有原因无法保存。Wellmix 会收到通知，每次变更都留有记录。 |
+| 4 (1:10–1:30)  | 验货开始后，待办会带您进入"验货"环节。这个方框列出顺序：您的按产品报告，生产视频和声明，最后由 Wellmix 审核。下方显示 Wellmix 安排的验货日期。 |
+| 5 (1:30–2:15)  | 每一行是订单里的一个产品。照片分成五栏，每栏再分组：带包装的玻璃罐，正面、背面和侧面；不带包装；称重，不含包装和含包装；外箱称重和唛头；还有透明背景文件，PNG 或 PSD。点击组里的加号，照片立即保存。每组最多八张。只有多种颜色时才需要混装照片。黄色的组表示还缺。 |
+| 6 (2:15–2:55)  | 接下来是数据。白色背景是系统已有的数据，您不用填写。黄色栏是还缺的：包装和箱子尺寸、EAN、重量。订单箱数和总 CBM 自动计算。实测和系统不一样？请在数据下方的"实测"栏填写。Wellmix 会看到红色的实测值。点击"保存"，先存为草稿。 |
+| 7 (2:55–3:20)  | 全部填完后，点击"保存并提交审核"。只提交填写完整的行，不完整的留在草稿里。提交后该行锁定，只有 Wellmix 退回才能修改。Wellmix 会立即收到通知。 |
+| 8 (3:20–3:50)  | 采购订单还需要两项。点击"选择文件"上传生产视频。报告提交、视频上传后，会出现声明："产品符合订单（供应商声明）"。点击"确认"。没有这份声明，Wellmix 无法审核。 |
+| 9 (3:50–4:30)  | 如果 Wellmix 退回某一行，您会收到通知。该行变为"已退回：请修改"，原因写在"备注"里。换掉照片或改好数据，再次提交。退回不计入次数。但产品质量不合格要计次：ETD 顺延一天，视频和声明变回待办，您要先写明整改内容再重新提交。次数用完，Wellmix 可能取消订单。 |
+| 10 (4:30–5:00) | 所有产品审核通过后，验货完成，订单进入样品环节。您填写的数据会写入产品档案，下次订购这款玻璃罐就不用再填。小结：及时更新 ETD，上传照片和数据，提交视频和声明，处理整改。下一个视频：样品、集装箱、装柜和发票。 |
 
 ### Notas de gravação
 
-- Tolerâncias padrão (docs/OPEN_DECISIONS.md): peso 3 %, medidas 5 %, CBM e peso bruto 5 %, unidades por caixa 0 %. Não cite na narração (são configuráveis); mostre só a mensagem.
-- Para a cena 5(a), meça um peso bem diferente do esperado e deixe a etapa bloquear; o "esperado" nunca aparece para o fornecedor.
-- A cena 5(b) precisa de o SKU ter sido reprovado pela Wellmix (cartão Produção).
-- O **Início da produção** é automático depois do contrato assinado (o campo fica desabilitado).
+- Ordem de gravação: a cena 2 primeiro, no ponto `antes-FOR-08` (sinal pago, sem ETD). Depois, fora da câmera, um login da Wellmix com a função de Planner aprova a pré-produção (item "Pré-produção (dados e ETD) aprovada pelo Planner", no passo Pré-produção; ele só aparece depois do ETD do fornecedor) e a Inspeção abre. Grave então a cena 1 (gancho), a cena 3 e as cenas 4 a 8. Para a cena 9, a Wellmix devolve a linha (parte a) e reprova um produto na qualidade (parte b), sempre fora da câmera.
+- A tabela é larga (quase 40 colunas): Foto e Produto ficam fixas à esquerda; role para o lado devagar. "Abrir em tela cheia" mostra a mesma tabela em `/app/orders/[id]/inspection-sheet` (as ações voltam para essa página, não para o passo).
+- Prepare antes as fotos reais da jarra, uma para cada grupo (frente, verso e laterais na embalagem; fora da embalagem; na balança sem e com a embalagem; caixa master na balança; marcações da caixa) e um PNG sem fundo. As fotos são reduzidas no aparelho; o PNG ou PSD sobe como veio. A foto tirada pelo × sai do relatório, mas o arquivo fica no pedido.
+- A jarra tem uma cor só: o grupo "Sortimento: cada variação" aparece como "(opcional)". O sortimento é exigido quando o item do pedido tem mais de uma cor ou a variação informa o sortimento.
+- Sem caixa inner, deixe "Peças na caixa inner" em branco: as medidas da inner só são exigidas com peças na inner.
+- O DUN-14 (master e inner) vem do Sankhya e é só consulta: o fornecedor não digita nem contesta. Track Number, Código Wellmix, Moeda, Preço e Peças do pedido também não se contestam; Caixas do pedido e CBM total são contas.
+- A coluna "Validação" e os botões "Validar", "Devolver" e "Reprovar o produto (qualidade)" são só da Wellmix: não aparecem na conta do fornecedor.
+- A conversa fica à direita da tela do passo ("Conversa com a Wellmix", botão "Conversar com a Wellmix sobre este pedido").
+- Vídeo: use um arquivo curto. Num ambiente com limite aparece "Neste ambiente o envio é limitado a 4 MB…"; o limite geral é o de "Arquivo grande demais (máx. 50 MB)…".
+- Por segurança, suba as fotos antes de digitar os dados, ou clique em "Salvar" antes de subir uma foto (ver Pontos a confirmar).
+- Não cite na narração o número de tentativas nem os prazos: são das Configurações (`purchaseInspectionMaxAttempts`, padrão 3, com o cancelamento a confirmar na 4ª reprovação; `purchaseInspectionMediaSlaDays`, 7; `purchaseInspectionReviewSlaDays`, 2). O "+1 dia" no ETD a cada reprovação é fixo no código.
+- Não use um pedido que o Sankhya já pôs adiante da inspeção: ele mostra "A inspeção deste pedido foi concluída pelo Sankhya…" e a tabela fica só para consulta.
 
 ### Pontos a confirmar
 
-- ⚠ A ordem real na tela do pedido: cartão **Produção** e etapa **Inspeção** são partes diferentes da página; o vídeo as mostra em sequência. Conferir a posição na gravação (a captura de teste mostrou a Produção embaixo da tabela de etapas).
-- ⚠ Não foi possível gravar a etapa Inspeção em zh/en nesta sessão (a sequência até a inspeção não foi percorrida); as frases vêm dos dicionários.
-- ⚠ O botão exato para reenviar o peso medido depois de aprovado e o nome de "nova medição" (`remeasureAction`) não foram verificados em tela.
+- ⚠ Na tela do passo, o erro da mudança do ETD sem motivo é lido só com os prefixos `orders.error` e `dieCut.error` (`src/app/app/flow/[block]/[step]/[order]/page.tsx`); o código `etd_reason_required` está em `production.error`, então a tela deve mostrar "Não foi possível concluir. Verifique os dados. (etd_reason_required)" em vez de "Informe o motivo da mudança do ETD.". Conferir; se acontecer, não mostrar esse erro no vídeo e avisar o dono.
+- ⚠ O texto do início automático diz "dia do contrato assinado mais N dia(s)", mas no pedido de compra a contagem parte do sinal pago, quando ele fecha depois da assinatura (`productionStartFor`). A narração diz só que o início é automático.
+- ⚠ A pré-produção a preencher aparece no menu (balão de Produção → Pré-produção e aba "Pendências" do passo; `flowPreProductionCasesFor` entra só em `flowCasesFor`), não na lista "Minhas pendências"; a decisão 1 de 08/12/2026 em docs/FLOW_MENU.md fala em "nas Pendências". Conferir onde o fornecedor a vê.
+- ⚠ A Inspeção só abre depois da aprovação da pré-produção pelo Planner (`approval_pre_production`); a pendência do relatório só nasce com o marco Inspeção em andamento (`inspectionSheetTasks`). Confirmar que `operador@wellmix.com` (comprador e planner) consegue aprovar.
+- ⚠ A ajuda da etapa na faixa (`supplierTasks.help.inspection`) ainda diz "Envie fotos, peso e vídeo do produto pronto, declare a conformidade e corrija o que for reprovado.", do formato antigo; ela serve, mas o dono pode querer citar o relatório por produto.
+- ⚠ O aviso da reprovação de qualidade ("Pedido #N: … reprovado na inspeção") leva a `/app/orders/[id]#production` (a página do pedido, não o passo); de lá, o link "Relatório de inspeção" do cartão Produção leva à tabela. Conferir o caminho na gravação.
+- ⚠ Ao validar, o fornecedor não recebe aviso (só na devolução e na reprovação): ele vê "Validado" na linha. Confirmar se o dono quer assim.
+- ⚠ O botão dos grupos de foto mostra só o "+"; "Adicionar foto: <grupo>" é o rótulo acessível e pode não aparecer como dica ao passar o mouse. Conferir e, se preciso, usar a `[SETA]` com o nome.
+- ⚠ Não verificado se o que foi digitado e ainda não salvo continua na tela depois de subir uma foto (cada foto é um formulário próprio, que grava e volta para a mesma tela).
+- ⚠ Os textos entre aspas foram copiados dos dicionários (pt, en, zh) e as regras, do código (`src/lib/inspection-sheet.ts`, `src/lib/services/inspection-sheet.ts`, `src/components/inspection-sheet-card.tsx`, `src/components/production-card.tsx`, `src/lib/services/production.ts`). A tela do passo em zh foi conferida numa captura do teste do caminho principal (17/12/2026): o quadro do andamento, a tabela do relatório com "全屏打开" e o cartão Produção embaixo. As colunas de foto e de dado da tabela (com rolagem para o lado) não foram vistas em detalhe: conferir na primeira gravação.
 
 ---
 
-## FOR-09 · Embarque e documentos
+## FOR-09 · Amostras, container, carregamento e invoice
 
-> **Promessa:** ao final do vídeo você sabe quais documentos do embarque são seus (conferir e devolver assinada a invoice e o packing list) e o que você nunca vê.
+> **Promessa:** ao final do vídeo você sabe cuidar das quatro últimas etapas do seu serviço: enviar as amostras e validar a devolução, informar a transportadora e o container vazio, registrar o carregamento com o check list e o packing list e enviar a invoice que o sistema confere com o packing list.
 
-| Ficha                 |                                                                                                                         |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Série e papel         | Fornecedor                                                                                                              |
-| Conta de gravação     | `supplier.a@china.com`, tela em **zh** (en: `supplier.b@china.com`)                                                      |
-| Duração-alvo          | 3:30                                                                                                                    |
-| Ponto da jornada      | Etapa 7 de 9: Embarque e mar                                                                                            |
-| Telas e rotas         | `/app` (etapa "Embarque"), `/app/orders/[id]#import-flow` (cartão "Embarque e desembaraço")                              |
-| Dados antes de gravar | Pedido na Inspeção ou além; o comex enviou "Invoice e packing list". Ponto `antes-FOR-09`                                |
-| Depois deste vídeo    | O comex valida a invoice assinada; depois seguem desembaraço, transporte e entrega, sem ação sua                          |
-| Antes · Próximo       | FOR-08 · FOR-10                                                                                                         |
-| Idiomas               | pt (base), en, zh                                                                                                       |
+| Ficha                 |                                                                                                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Série e papel         | Fornecedor                                                                                                                                                                                                                            |
+| Conta de gravação     | `supplier.a@china.com` (Li Wei), tela em **zh**; versão en com `supplier.b@china.com` (Chen Yu)                                                                                                                                        |
+| Duração-alvo          | 5:00                                                                                                                                                                                                                                  |
+| Ponto da jornada      | Etapa 7 de 9: Embarque e mar (as amostras correm em paralelo, logo depois da Inspeção)                                                                                                                                                 |
+| Telas e rotas         | `/app` e `/app/tasks?type=supplier.sample` (também `supplier.carrier`, `supplier.loading`, `supplier.invoice`); `/app/orders/[id]#samples-flow` (aba **Operação**, cartão **Amostras**); `/app/orders/[id]#container-origin` (cartão **Container na origem**); `/app/orders/[id]/shipping-docs` (`#load`, `#packing_list`, `#invoice`). Mesmo trabalho pelo menu Produção: `/app/flow/production/{sample,logistics,loading,cargo-docs,shipment}/[id]` |
+| Dados antes de gravar | Pedido de compra da jarra (Shenzhen Supplier A) com o contrato assinado pelos dois, o sinal resolvido e a **Inspeção aprovada** (marco Amostras alcançado); **pedido de amostras gerado** pela Wellmix (docs/SAMPLE_ORDER.md); **Booking** (a reserva no navio) enviado pelo agente de carga e validado pela Wellmix; **Incoterm do pedido = EXW** (cartão da Wellmix) para a cena 5; caixa master e pesos por peça no cadastro da jarra. Ponto de salvamento `antes-FOR-09` (e os pontos intermediários das Notas de gravação) |
+| Depois deste vídeo    | Invoice "Conferido": a companhia marítima (sem ela, a Wellmix) é avisada e faz o BL, conferido com a invoice. O embarque só é confirmado com o container lacrado no porto e o BL conferido. Desembaraço, transporte e entrega seguem sem ação do fornecedor |
+| Antes · Próximo       | FOR-08 · FOR-10                                                                                                                                                                                                                       |
+| Idiomas               | pt (base), en, zh                                                                                                                                                                                                                     |
 
 ### Roteiro
 
 **Cena 1 · 0:00–0:10 · Gancho · `/app`**
-- 🎬 Imagem: a etapa "Embarque" em âmbar com a linha "Validar Invoice e packing list: pedido #1".
-- 🎙 Narração: "A carga vai embarcar. Falta só conferir a invoice e o packing list, e devolver assinados."
-- 🔤 Na tela: `[TÍTULO]` "FOR-09 · Embarque e documentos"; `[MAPA etapa 7]`.
-- ✂️ Edição: vinheta antes.
+- 🎬 Imagem: **Minhas pendências** de Li Wei. Na faixa **Etapas que chegam até você**, as quatro últimas etapas acesas em âmbar: "Amostra", "Transportadora", "Carregamento" e "Invoice". O cursor desliza sobre elas, da esquerda para a direita.
+- 🎙 Narração: "O produto passou na inspeção. Agora faltam quatro etapas para o seu serviço terminar: amostra, transportadora, carregamento e invoice."
+- 🔤 Na tela: `[TÍTULO]` "FOR-09 · Amostras, container, carregamento e invoice"; `[ZOOM 150 %]` nas quatro etapas.
+- ✂️ Edição: vinheta antes; música a −28 dB ao começar a voz.
 
-**Cena 2 · 0:10–0:50 · O cartão Embarque e desembaraço · `#import-flow`**
-- 🎬 Imagem: **Abrir**; o cartão **Embarque e desembaraço** mostra só os passos que você vê: **Booking**, **Draft do BL**, **Invoice e packing list**, **Invoice e packing assinados** e **BL (original)**, cada um com situação, "Faz: … · valida: …", valor e arquivo.
-- 🎙 Narração: "O cartão lista os passos do embarque que dizem respeito a você: booking, draft do BL, invoice e packing list, a invoice assinada e o BL original. O resto do desembaraço você nunca vê."
-- 🔤 Na tela: `[PASSO 1/4] Abra o cartão Embarque`; `[QUEM VÊ]` "O fornecedor nunca abre numerário, DI, CE Mercante nem comprovante de importação."; `[SETA]` "Faz · valida".
-- ✂️ Edição: `[ZOOM 150 %]` na coluna "Quem faz / valida".
+**Cena 2 · 0:10–0:30 · Onde estou na jornada · `/app`**
+- 🎬 Imagem: a mesma tela; o mapa da jornada aparece sobre ela. Depois, o cursor para na nota abaixo da faixa ("Na Invoice o seu serviço termina…").
+- 🎙 Narração: "Estamos na etapa sete, embarque. As amostras andam em paralelo, logo depois da inspeção. O container só começa depois da reserva no navio, feita pelo agente de carga. Tudo o que é seu vira pendência na etapa certa."
+- 🔤 Na tela: `[MAPA etapa 7]`; `[SETA]` "Amostras: em paralelo, logo depois da inspeção"; `[SETA]` "Antes do container: a reserva no navio (agente de carga)".
+- ✂️ Edição: o mapa sai em 8 s; `[ZOOM 150 %]` na nota abaixo da faixa nos 4 s finais.
 
-**Cena 3 · 0:50–1:50 · Validar a invoice e o packing list · `#import-flow`**
-- 🎬 Imagem: na linha **Invoice e packing list** (feita pelo comex, validada por você): abrir o arquivo (link **Arquivo**), conferir quantidades, preços, caixas e pesos. Escrever em "Motivo (obrigatório para recusar)" só se recusar. Clicar em **Validar** (ou **Recusar**).
-- 🎙 Narração: "Primeiro, o comex envia a invoice e o packing list. Abra o arquivo e confira quantidade, preço, caixas e pesos. Estando certo, clique em Validar. Se algo está errado, escreva o motivo e clique em Recusar."
-- 🔤 Na tela: `[PASSO 2/4] Confira e valide`; `[BOTÃO] "Validar"`; `[BOTÃO] "Recusar"`; `[ATENÇÃO]` "Para recusar, o motivo é obrigatório."
-- ✂️ Edição: `[ZOOM 150 %]` no arquivo e nos botões.
+**Cena 3 · 0:30–1:15 · Amostra: retirada e envios · `/app/tasks?type=supplier.sample` → `/app/orders/[id]#samples-flow`**
+- 🎬 Imagem: tocar na etapa **Amostra**; abaixo da faixa aparece a ajuda ("Retire as amostras do pedido, envie ao show room no Brasil e à agência de marketing na China e confirme quando a amostra da China voltar."). Na linha "Retirada das amostras: pedido #N", clicar em **Abrir**. O pedido abre na aba **Operação**, no cartão **Amostras**: o texto do cartão e a tabela Produto · Show room (Brasil) · Agência (China) · Total, com a jarra. Na linha "Retirada das amostras (data)", escolher a data e clicar em **Enviar**; aparece "Enviado.". Na linha "Envio ao show room no Brasil (rastreio e comprovante)", digitar o rastreio no campo "Rastreio / AWB", escolher o comprovante e clicar em **Enviar**. Repetir em "Envio à agência de marketing na China (rastreio e comprovante)" (campo "Rastreio / transportadora").
+- 🎙 Narração: "Toque em Amostra e abra a pendência. O cartão Amostras mostra, por produto, quantas peças vão ao show room no Brasil e quantas à agência de marketing na China. Primeiro, informe a data da retirada e clique em Enviar. Depois, registre os dois envios: o número de rastreio e o comprovante, um para o Brasil, outro para a China."
+- 🔤 Na tela: `[PASSO 1/8] Abra a etapa Amostra`; `[BOTÃO] "Abrir"`; `[SETA]` "Peças para o Brasil e para a China"; `[PASSO 2/8] Registre a retirada e os envios`; `[BOTÃO] "Enviar"`; `[QUEM VÊ]` "O cliente final nunca vê as amostras do pedido."
+- ✂️ Edição: `[ZOOM 150 %]` na tabela da divisão (2 s); a digitação do rastreio pode acelerar 2×; `[CORTE]` entre os dois envios.
 
-**Cena 4 · 1:50–2:50 · Devolver a invoice assinada · `#import-flow`**
-- 🎬 Imagem: depois de validar, a linha **Invoice e packing assinados** destrava ("Depois de: Invoice e packing list" some). Escolher o arquivo assinado e clicar em **Enviar** (ou **Enviar de novo** se foi recusado). A situação vira "Enviado, aguardando validação".
-- 🎙 Narração: "Validou? Agora a linha da invoice assinada abre. Assine e carimbe, escolha o arquivo e clique em Enviar. O comex valida em seguida. Se ele recusar, você vê o motivo e envia de novo."
-- 🔤 Na tela: `[PASSO 3/4] Envie a invoice assinada`; `[BOTÃO] "Enviar"`; `[SETA]` "Enviado, aguardando validação"; `[DICA]` "Recusado: o motivo aparece em vermelho; corrija e use Enviar de novo."
-- ✂️ Edição: `[CORTE]` no envio.
+**Cena 4 · 1:15–1:45 · Amostra: validar a devolução · `/app/orders/[id]#samples-flow`**
+- 🎬 Imagem: (depois do ponto `antes-FOR-09-devolucao`) na faixa, a linha "Validar Devolução da amostra à trading: pedido #N"; **Abrir**. No cartão Amostras, as linhas já feitas por outros ("Amostras recebidas pela agência (data)", "Amostras recebidas no show room (conferidas)") e a linha "Amostra devolvida à trading para seguir com o pedido", com "Quem faz: Agência de marketing (China)" e "Quem valida: Fornecedor". O cursor passa pelo campo "Motivo (obrigatório para recusar)" sem digitar e clica em **Validar**; aparece "Validado.".
+- 🎙 Narração: "A agência na China fotografa a amostra e a devolve a você, para seguir no container. Quando ela chegar, confira e clique em Validar. Se não chegou, escreva o motivo e clique em Recusar. Atenção: sem essa devolução validada, o portal não aceita o carregamento."
+- 🔤 Na tela: `[PASSO 3/8] Valide a devolução da amostra`; `[BOTÃO] "Validar"`; `[BOTÃO] "Recusar"`; `[ATENÇÃO]` "Sem a devolução validada, o container não pode ser carregado."; `[QUEM VÊ]` "As fotos reais e a aprovação do marketing são da Wellmix e da agência: você não vê."
+- ✂️ Edição: `[ZOOM 150 %]` nas colunas "Quem faz" e "Quem valida".
 
-**Cena 5 · 2:50–3:30 · Depois e resumo**
-- 🎬 Imagem: o texto "Depois do embarque (desembaraço, transporte e entrega ao cliente) nada depende de você. Para acompanhar, abra Pedidos." Fundo vermelho com o resumo; miniatura do FOR-10.
-- 🎙 Narração: "Com a invoice assinada e validada, o embarque segue. Depois dele, nada mais depende de você. Próximo vídeo: sua conta corrente e os pagamentos."
-- 🔤 Na tela: `[DEPOIS]` "Comex valida; companhia marítima confirma o embarque; desembaraço e entrega são da Wellmix e dos parceiros."; `[RESUMO]` "1 Abra o cartão · 2 Valide invoice e packing list · 3 Devolva assinada · 4 O resto não é seu"; "Próximo: FOR-10".
-- ✂️ Edição: fade para a vinheta de encerramento.
+**Cena 5 · 1:45–2:30 · Transportadora (EXW) e container vazio · `/app/tasks?type=supplier.carrier` → `/app/orders/[id]#container-origin`**
+- 🎬 Imagem: tocar na etapa **Transportadora**; **Abrir** na linha "Transportadora na origem (EXW): pedido #N". O cartão **Container na origem** abre. Em "Transportadora contratada na origem (EXW)", digitar o nome no campo "Nome da transportadora" e **Enviar**. Em "Previsão do container no depósito da fábrica (EXW)", a data e **Enviar**. Em "Custos do transporte na origem (POP): valor, moeda e comprovante", escolher a moeda, digitar o valor, escolher o comprovante e **Enviar**: a situação vira "Enviado, aguardando validação". `[CORTE]` (ponto `antes-FOR-09-container`, custos validados pela Wellmix): em "Container vazio no depósito da fábrica (data)", a data e **Enviar**; em "Fotos e vídeos do container vazio", escolher o vídeo e **Enviar**.
+- 🎙 Narração: "Agora, Transportadora. Na compra EXW, são três passos antes do container: o nome da transportadora contratada, a data prevista do container na fábrica e os custos de origem, com moeda, valor e comprovante. A Wellmix valida os custos. Na compra FOB, esses passos nem aparecem. Depois, informe a data do container vazio na fábrica e envie a foto ou o vídeo dele."
+- 🔤 Na tela: `[PASSO 4/8] EXW: transportadora e custos de origem`; `[SETA]` "Só na compra EXW"; `[QUEM VÊ]` "Custos de origem: só você e a Wellmix."; `[PASSO 5/8] Informe o container vazio`; `[DICA]` "Um arquivo por envio: foto, vídeo ou PDF, até 50 MB."
+- ✂️ Edição: `[ZOOM 150 %]` na moeda e no valor; a espera da validação da Wellmix fica fora, num `[CORTE]`.
+
+**Cena 6 · 2:30–3:30 · Carregamento, check list e packing list · `/app/orders/[id]#container-origin` → `/app/orders/[id]/shipping-docs#load`**
+- 🎬 Imagem: tocar na etapa **Carregamento**; **Abrir** na linha "Carregamento do container: pedido #N". No cartão Container na origem, em "Carregamento: fotos, vídeos e check de carga", escolher o vídeo, digitar o texto no campo "Check de carga (caixas, avarias, observações)" e **Enviar**: "Enviado, aguardando validação" (quem valida: Wellmix). Na mesma aba, clicar em **Documentos do embarque**. A página "Documentos do embarque · pedido #N" abre. No quadro "1. Check list de carga", a tabela Item · Caixas do pedido · Caixas carregadas · Faltam · Subiram agora; digitar as caixas da jarra em "Subiram agora" e clicar em **Registrar as caixas**: "Caixas registradas." e "Faltam" diminui; repetir até "Carga completa: todas as caixas do pedido estão no container.". O quadro "2. Packing list (fornecedor)" abre com as caixas já preenchidas; conferir "Peças", "Peso líquido (kg)" e "Peso bruto (kg)" e clicar em **Enviar o packing list**: "Packing list enviado." e o selo "Conferido".
+- 🎙 Narração: "Na hora de carregar, envie a foto ou o vídeo do carregamento e escreva o check de carga: caixas, avarias, observações. A Wellmix confere. Em seguida, abra os Documentos do embarque. No check list de carga, digite quantas caixas de cada item subiram no container e clique em Registrar as caixas. Repita até a coluna Faltam zerar. Com a carga completa, abre o packing list: as caixas já vêm do check list. Confira as peças e os pesos e clique em Enviar o packing list."
+- 🔤 Na tela: `[PASSO 6/8] Carregamento, check list e packing list`; `[ERRO COMUM]` "O container só é carregado depois que a amostra da China volta à trading (cartão Amostras)." (3 s, sobre a linha do carregamento); `[BOTÃO] "Documentos do embarque"`; `[BOTÃO] "Registrar as caixas"`; `[SETA]` "Faltam = caixas que ainda não subiram"; `[BOTÃO] "Enviar o packing list"`; `[QUEM VÊ]` "Documentos do embarque: só a Wellmix, você e a companhia marítima do pedido."; `[DEPOIS]` "O sino avisa: Pedido #N: faça a invoice."
+- ✂️ Edição: `[ZOOM 150 %]` na coluna "Faltam"; `[CORTE]` entre as rodadas do check list.
+
+**Cena 7 · 3:30–3:55 · Lacre e container no porto · `/app/orders/[id]#container-origin`**
+- 🎬 Imagem: (ponto `antes-FOR-09-lacre`, carregamento validado pela Wellmix) a linha "Carregamento: fotos, vídeos e check de carga" em "Validado". Em "Lacre: foto e número do container", digitar o número no campo "Nº do container", escolher a foto do lacre e **Enviar**. Em "Container lacrado no porto (data)", a data e **Enviar**. A contagem do cartão ("{done} de {total} concluídos") fecha.
+- 🎙 Narração: "Com o carregamento validado pela Wellmix, registre o lacre: o número do container e a foto. Quando o container lacrado chegar ao porto, informe a data. O carregamento termina aqui."
+- 🔤 Na tela: `[PASSO 7/8] Lacre e container no porto`; `[BOTÃO] "Enviar"`; `[SETA]` "N de N concluídos".
+- ✂️ Edição: `[ZOOM 150 %]` no número do container.
+
+**Cena 8 · 3:55–4:40 · Invoice · `/app/tasks?type=supplier.invoice` → `/app/orders/[id]/shipping-docs#invoice`**
+- 🎬 Imagem: tocar na etapa **Invoice**; **Abrir** na linha "Invoice: pedido #N". O quadro "3. Invoice (trading)" vem com Caixas, Peças, Peso líquido (kg), Peso bruto (kg) do packing list e o "Preço por peça (moeda)". Preencher "Nº da invoice", escolher a invoice assinada em "Arquivo do documento" e clicar em **Enviar a invoice**. Primeira tomada com uma peça a menos na jarra, de propósito: o selo vira "Não bateu: refazer" e aparece "Diferenças encontradas" com a linha "…: peças esperado …, informado …". Corrigir o número e clicar de novo em **Enviar a invoice**: "Invoice enviada." e o selo "Conferido".
+- 🎙 Narração: "Última etapa: a invoice. Ela já vem com as caixas, as peças e os pesos do packing list, e o preço por peça. Informe o número da invoice, anexe a invoice assinada e clique em Enviar a invoice. O sistema confere linha a linha com o packing list. Bateu: Conferido. Não bateu: aparece Não bateu, refazer, com cada diferença. Corrija e envie de novo."
+- 🔤 Na tela: `[PASSO 8/8] Envie a invoice`; `[BOTÃO] "Enviar a invoice"`; `[ERRO COMUM]` "Não bateu: refazer" + "Diferenças encontradas"; `[SETA]` "Confere caixas, peças, peso líquido e peso bruto"; `[DEPOIS]` "Conferido: a companhia marítima é avisada para fazer o BL."
+- ✂️ Edição: `[ZOOM 150 %]` no quadro "Diferenças encontradas" (2 s); `[CORTE]` na correção.
+
+**Cena 9 · 4:40–5:00 · Depois, resumo e próximo vídeo**
+- 🎬 Imagem: volta a `/app`: a nota abaixo da faixa ("Na Invoice o seu serviço termina. Depois dela (BL, embarque, desembaraço, transporte e entrega ao cliente) nada depende de você. Para acompanhar, abra Pedidos."). Fundo vermelho com o resumo; miniatura do FOR-10.
+- 🎙 Narração: "Na invoice o seu serviço termina. O BL é da companhia marítima, e o desembaraço, da Wellmix e dos parceiros dela. Para acompanhar, abra Pedidos. Próximo vídeo: sua conta corrente e os pagamentos."
+- 🔤 Na tela: `[DEPOIS]` "Companhia marítima: BL conferido com a invoice. Embarque confirmado com o container no porto e o BL conferido. Desembaraço, transporte e entrega: sem ação sua."; `[QUEM VÊ]` "Numerário, DI, CE Mercante e o resto do desembaraço você nunca vê."; `[RESUMO]` "1 Amostras: retire, envie e valide a devolução · 2 Transportadora: EXW e container vazio · 3 Carregamento: fotos, check list, packing list, lacre e porto · 4 Invoice: igual ao packing list"; "Próximo: FOR-10 · Conta corrente e pagamentos".
+- ✂️ Edição: fade para a vinheta de encerramento (3 s).
 
 ### Erros comuns
 
-- **Erro:** enviar fora de ordem. "Conclua antes o passo anterior."
-- **Erro:** enviar sem arquivo. "Envie o arquivo."
-- **Erro:** recusar sem motivo. "Escreva o motivo para recusar."
-- **Erro:** validar o que você mesmo enviou. "Quem enviou não valida o próprio passo."
-- **Aviso:** passo já validado. "Este passo já foi validado."
-- **Aviso:** pedido encerrado. "Pedido encerrado ou cancelado."
+- **Erro:** registrar o carregamento antes da amostra voltar. "O container só é carregado depois que a amostra da China volta à trading (cartão Amostras)." → **Correção:** espere a agência registrar a devolução e clique em **Validar** na linha "Amostra devolvida à trading para seguir com o pedido". Só vale no pedido com pedido de amostras.
+- **Erro:** caixas a mais no check list. "Mais caixas do que faltam para o item: confira o número." → **Correção:** digite no máximo o número da coluna **Faltam**. Sem nenhum número: "Informe as caixas de ao menos um item."
+- **Erro:** packing list sem peças ou pesos. "Informe peças, peso líquido e peso bruto de todos os itens." → **Correção:** preencha as três colunas em todas as linhas.
+- **Erro:** invoice diferente do packing list. Selo "Não bateu: refazer", quadro "Diferenças encontradas" ("{item}: {field} esperado {expected}, informado {found}") e o aviso "Pedido #{n}: a invoice não bate com o packing list" ("{count} diferença(s) entre a invoice e o packing list. Refaça a invoice.") → **Correção:** corrija a linha e clique de novo em **Enviar a invoice**.
+- **Erro:** invoice sem número ou sem arquivo. "Informe o número do documento." / "Envie o arquivo do documento." → **Correção:** preencha "Nº da invoice" e escolha o arquivo em "Arquivo do documento".
+- **Erro:** passo fora de ordem. "Conclua antes o passo anterior." → **Correção:** veja na coluna **Espera** o que falta antes.
+- **Erro:** recusar a devolução sem motivo. "Escreva o motivo para recusar." → **Correção:** escreva em "Motivo (obrigatório para recusar)".
+- **Aviso:** custos de origem ou carregamento recusados pela Wellmix. A linha fica "Recusado", com o motivo, e chega o aviso "Pedido #{n}: {step} recusado" ("Motivo: {reason}. Corrija e envie de novo.") → **Correção:** corrija e clique em **Enviar de novo**.
+- **Erro:** arquivo errado. "Formato de arquivo não aceito: envie PDF, imagem ou planilha." / "O arquivo passa do tamanho máximo (50 MB)." → **Correção:** envie foto ou PDF (vídeo só no container vazio e no carregamento), até 50 MB.
 
 ### Passo a passo em texto
 
-1. Em Pendências, etapa **Embarque**, clique em **Abrir** (cartão **Embarque e desembaraço**).
-2. Na linha **Invoice e packing list**, abra o **Arquivo** enviado pelo comex, confira e clique em **Validar** (ou **Recusar**, com o motivo).
-3. Na linha **Invoice e packing assinados**, escolha o arquivo assinado e carimbado e clique em **Enviar**.
-4. Se for recusado, leia o motivo, corrija e clique em **Enviar de novo**.
-5. Booking, Draft do BL e BL original você só acompanha.
+1. Em Pendências, toque na etapa **Amostra** e abra "Retirada das amostras: pedido #N". O pedido abre na aba **Operação**, cartão **Amostras**, com as peças de cada produto para o Brasil e para a China.
+2. Em "Retirada das amostras (data)", escolha a data e clique em **Enviar**.
+3. Em "Envio ao show room no Brasil (rastreio e comprovante)", escreva o rastreio, escolha o comprovante e clique em **Enviar**. Faça o mesmo em "Envio à agência de marketing na China (rastreio e comprovante)".
+4. Quando a amostra da China voltar, na linha "Amostra devolvida à trading para seguir com o pedido", clique em **Validar** (ou escreva o motivo e clique em **Recusar**).
+5. Etapa **Transportadora**, só na compra EXW: envie "Transportadora contratada na origem (EXW)" (o nome), "Previsão do container no depósito da fábrica (EXW)" (a data) e "Custos do transporte na origem (POP): valor, moeda e comprovante". A Wellmix valida os custos. Na compra FOB estes três passos não aparecem.
+6. Informe "Container vazio no depósito da fábrica (data)" e envie "Fotos e vídeos do container vazio".
+7. Etapa **Carregamento**: envie "Carregamento: fotos, vídeos e check de carga" (o arquivo e o texto do check). A Wellmix valida.
+8. Clique em **Documentos do embarque**. Em "1. Check list de carga", preencha **Subiram agora** e clique em **Registrar as caixas**, até **Faltam** zerar.
+9. Em "2. Packing list (fornecedor)", confira peças e pesos e clique em **Enviar o packing list**.
+10. Com o carregamento validado, envie "Lacre: foto e número do container" e, no porto, "Container lacrado no porto (data)".
+11. Etapa **Invoice**: em "3. Invoice (trading)", confira as linhas, preencha **Nº da invoice**, escolha a invoice assinada em **Arquivo do documento** e clique em **Enviar a invoice**.
+12. "Não bateu: refazer": leia **Diferenças encontradas**, corrija e envie de novo. "Conferido": o seu serviço terminou; acompanhe o resto em **Pedidos**.
 
 ### Legendas na tela em EN e ZH
 
-| Marca                 | EN                                               | ZH                                  |
-| --------------------- | ------------------------------------------------ | ----------------------------------- |
-| Etapa                 | Shipment                                         | 装运                                |
-| Cartão                | Shipping and customs                             | 装运与清关                          |
-| Passos                | Booking · Draft BL · Invoice and packing list · Signed invoice and packing · BL (original) | 订舱 · 提单草稿 · 发票和装箱单 · 已签署的发票和装箱单 · 提单（正本） |
-| Colunas               | Step · Status · Done / validated by · Entered · Sent by · Action | 步骤 · 状态 · 执行 / 审核 · 已填写 · 提交人 · 操作 |
-| Quem faz              | Done by: {actor} · validated by: {validator}     | 负责：{actor} · 审核：{validator}   |
-| Situações             | Pending · Sent, awaiting validation · Validated · Rejected · Done | 待处理 · 已提交，待审核 · 已审核 · 已退回 · 已完成 |
-| Botões                | Validate · Reject · Send · Send again            | 审核通过 · 退回 · 提交 · 重新提交   |
-| Campo                 | Reason (required to reject)                      | 原因（退回时必填）                  |
-| Arquivo               | File                                             | 文件                                |
-| Espera                | After: {step}                                    | 需先完成：{step}                    |
-| Progresso             | {done} of {total} done                           | 已完成 {done}/{total}               |
-| Sucesso               | Sent. · Validated. · Rejected; the sender was notified. | 已提交。 · 已审核。 · 已退回，已通知提交人。 |
-| Erro (ordem)          | Finish the previous step first.                  | 请先完成上一步。                    |
-| Erro (arquivo)        | Send the file.                                   | 请上传文件。                        |
-| Erro (motivo)         | Write the reason to reject.                      | 退回请填写原因。                    |
-| Erro (próprio passo)  | The sender cannot validate their own step.       | 提交人不能审核自己的步骤。          |
-| Fim                   | After shipment (customs, transport and delivery to the customer) nothing depends on you. To follow up, open Orders. | 装运之后（清关、运输、交付客户）不再需要您处理。如需跟进，请打开"订单"。 |
-| PASSO 1/4 a 3/4       | Open the Shipping card · Check and validate · Send the signed invoice | 打开装运卡片 · 核对并审核 · 提交已签署的发票 |
+| Marca                       | EN                                              | ZH                                |
+| --------------------------- | ----------------------------------------------- | --------------------------------- |
+| Etapas da faixa             | Sample · Carrier · Loading · Invoice            | 样品 · 拖车公司 · 装柜 · 发票       |
+| Ajuda "Amostra"             | Pick up the order samples, send them to the showroom in Brazil and to the marketing agency in China, and confirm when the sample from China comes back. | 提取订单样品，寄往巴西展厅和中国的营销代理，并在中国的样品退回时确认。 |
+| Ajuda "Transportadora"      | On EXW purchases, hire the carrier and record the origin costs; then report the empty container at the factory, with photos and videos. | EXW 采购：委托拖车公司并登记起运地费用；然后报告空柜到达工厂，并上传照片和视频。 |
+| Ajuda "Carregamento"        | Record the loading with photos and videos, tick the load checklist, send the packing list and the seal with the container number, and report the container at the port. | 用照片和视频记录装柜，勾选装柜清单，提交装箱单以及铅封和集装箱号，并报告集装箱到港。 |
+| Ajuda "Invoice"             | Make the invoice with the same cartons, pieces and weights as the packing list (or check the one Wellmix sent) and send the signed invoice. Your service ends here. | 按装箱单的箱数、件数和重量制作发票（或核对 Wellmix 发送的发票），并上传已签署的发票。您的服务到此结束。 |
+| Nota abaixo da faixa        | Your service ends at the Invoice. After it (BL, shipment, customs, transport and delivery to the customer) nothing depends on you. To follow up, open Orders. | 您的服务到发票为止。发票之后（提单、装运、清关、运输、交付客户）不再需要您处理。如需跟进，请打开“订单”。 |
+| Botão da linha              | Open                                            | 打开                              |
+| Aba do pedido               | Operations                                      | 运营                              |
+| Cartão                      | Samples                                         | 样品                              |
+| Texto do cartão Amostras    | With the SKU approved, the trading company picks up the samples, sends 4 × 3 × Nm of each product to the showroom in Brazil and 1 × 3 × Nm to the marketing agency in China. The agency shoots the real photos and videos and returns the sample to the trading company, which ships it with the order. | SKU 通过后，贸易商取样，每个产品寄 4 × 3 × Nm 到巴西展厅，1 × 3 × Nm 到中国营销代理。代理拍摄实物照片和视频后，把样品退回贸易商，随订单一起出运。 |
+| Colunas da divisão          | Product · Showroom (Brazil) · Agency (China) · Total | 产品 · 展厅（巴西） · 代理（中国） · 合计 |
+| Passos das amostras         | Samples picked up (date) · Sent to the showroom in Brazil (tracking and proof) · Sent to the marketing agency in China (tracking and proof) · Samples received by the agency (date) · Samples received at the showroom (checked) · Sample returned to the trading company to ship with the order | 取样（日期） · 寄往巴西展厅（单号和凭证） · 寄往中国营销代理（单号和凭证） · 代理已收到样品（日期） · 展厅已收到样品（已核对） · 样品已退回贸易商，随订单出运 |
+| Campos do rastreio          | Tracking / AWB · Tracking / courier             | 单号 / AWB · 单号 / 快递公司        |
+| Quadro do Brasil            | Showroom receipt (Brazil)                       | 展厅收货（巴西）                  |
+| Colunas da tabela do cartão | Step · Status · Rejection reason · Who does it · Who validates · Waiting for · Informed · Amount · File · Sent by · Sent on · Validated by · Action | 步骤 · 状态 · 退回原因 · 负责方 · 验证方 · 等待 · 已填写 · 金额 · 文件 · 提交人 · 提交时间 · 验证人 · 操作 |
+| Quem faz / valida           | Marketing agency (China) · Supplier · Wellmix   | 营销代理（中国） · 供应商 · Wellmix |
+| Botões dos passos           | Send · Send again · Validate · Reject           | 提交 · 重新提交 · 审核通过 · 退回   |
+| Campo do motivo             | Reason (required to reject)                     | 原因（退回时必填）                |
+| Situações dos passos        | Pending · Sent, awaiting validation · Validated · Rejected · Done | 待处理 · 已提交，待审核 · 已审核 · 已退回 · 已完成 |
+| Avisos do cartão            | Sent. · Validated. · Rejected: {reason}         | 已提交。 · 已审核。 · 退回：{reason} |
+| Cartão                      | Container at origin                             | 起运地集装箱                      |
+| Passos EXW                  | Carrier hired at origin (EXW) · Expected container at the factory depot (EXW) · Origin transport costs (POP): amount, currency and proof | 起运地已委托拖车公司（EXW） · 集装箱预计到达工厂堆场（EXW） · 起运地运输费用（POP）：金额、币种和凭证 |
+| Campos EXW                  | Carrier name · Currency · Amount (R$)           | 拖车公司名称 · 币种 · 金额（雷亚尔） |
+| Passos do container         | Empty container at the factory yard (date) · Photos and videos of the empty container · Loading: photos, videos and load check · Seal: photo and container number · Sealed container at the port (date) | 空柜到达工厂堆场（日期） · 空柜照片和视频 · 装柜：照片、视频和装货检查 · 铅封：照片和柜号 · 已封柜到港（日期） |
+| Campos do container         | Load check (cartons, damage, notes) · Container no. | 装货检查（箱数、破损、备注） · 柜号 |
+| Progresso do cartão         | {done} of {total} done                          | 已完成 {done}/{total}             |
+| Botão no pedido             | Shipping documents                              | 出运单据                          |
+| Título da página            | Shipping documents · order #{n}                 | 出运单据 · 订单 #{n}              |
+| Quadros                     | 1. Load checklist · 2. Packing list (supplier) · 3. Invoice (trading) · 4. BL (shipping line) | 1. 装柜清单 · 2. 装箱单（供应商） · 3. 发票（贸易商） · 4. 提单（船公司） |
+| Colunas do check list       | Item · Ordered cartons · Loaded cartons · Left · Loaded now | 项目 · 订单箱数 · 已装箱数 · 剩余 · 本次装柜 |
+| Botão do check list         | Record the cartons                              | 登记箱数                          |
+| Carga completa              | Load complete: all the order's cartons are in the container. | 装柜完成：订单所有箱子都已装柜。   |
+| Colunas dos documentos      | Cartons · Pieces · Net weight (kg) · Gross weight (kg) · Price per piece | 箱数 · 件数 · 净重（kg） · 毛重（kg） · 单价 |
+| Campos da invoice           | Invoice no. · Document file · File (optional)   | 发票号 · 单据文件 · 文件（可选）    |
+| Botões dos documentos       | Send the packing list · Send the invoice        | 提交装箱单 · 提交发票              |
+| Situações dos documentos    | Waiting · In progress · Checked · Did not match: redo | 等待中 · 进行中 · 已核对 · 不一致：请重做 |
+| Sucesso                     | Cartons recorded. · Packing list sent. · Invoice sent. | 箱数已登记。 · 装箱单已提交。 · 发票已提交。 |
+| Diferenças                  | Differences found · {item}: {field} expected {expected}, entered {found} | 发现的差异 · {item}：{field} 应为 {expected}，填写为 {found} |
+| Erro (amostra)              | The container is only loaded after the China sample is back with the trading company (Samples card). | 中国样品退回贸易商后才能装柜（样品卡片）。 |
+| Erro (check list)           | More cartons than are left for the item: check the number. | 箱数超过该项目剩余数量：请核对。   |
+| Erro (packing list)         | Enter pieces, net and gross weight of every item. | 请填写所有项目的件数、净重和毛重。 |
+| Aviso (invoice)             | Order #{n}: the invoice does not match the packing list | 订单 #{n}：发票与装箱单不一致      |
+| Aviso (fazer a invoice)     | Order #{n}: make the invoice                    | 订单 #{n}：请制作发票              |
+| Menu (DICA)                 | Production → Sample · Logistics · Loading · Cargo documents · Shipment | 生产 → 样品 · 物流 · 装柜 · 货运单据 · 装船 |
+| PASSO 1/8 a 4/8             | Open the Sample step · Record the pickup and the shipments · Validate the sample's return · EXW: carrier and origin costs | 打开"样品"环节 · 登记取样和寄送 · 确认样品退回 · EXW：拖车公司和起运地费用 |
+| PASSO 5/8 a 8/8             | Report the empty container · Loading, checklist and packing list · Seal and container at the port · Send the invoice | 报告空柜 · 装柜、装柜清单和装箱单 · 铅封和集装箱到港 · 提交发票 |
+| QUEM VÊ                     | Origin costs: only you and Wellmix. · Shipping documents: only Wellmix, you and the order's shipping line. · You never see the customs funds (numerário), the import declaration (DI), CE Mercante or the rest of customs. | 起运地费用：仅您和 Wellmix 可见。 · 出运单据：仅 Wellmix、您和该订单的船公司可见。 · 清关备用金、进口报关单（DI）、CE Mercante 等清关资料，您都看不到。 |
+| RESUMO                      | Samples: pick up, send, validate the return · Carrier: EXW and empty container · Loading: photos, checklist, packing list, seal and port · Invoice: same as the packing list | 样品：取样、寄送、确认退回 · 拖车公司：EXW 和空柜 · 装柜：照片、装柜清单、装箱单、铅封和到港 · 发票：与装箱单一致 |
 
 ### Narração completa em EN
 
 | Cena (tempo)   | Texto |
 | -------------- | ----- |
-| 1 (0:00–0:10)  | The cargo is about to ship. You only need to check the invoice and packing list, and send them back signed. |
-| 2 (0:10–0:50)  | The card lists the shipping steps that concern you: booking, draft BL, invoice and packing list, the signed invoice and the original BL. The rest of customs you never see. |
-| 3 (0:50–1:50)  | First, the comex sends the invoice and packing list. Open the file and check quantity, price, cartons and weights. If it is right, click Validate. If something is wrong, write the reason and click Reject. |
-| 4 (1:50–2:50)  | Validated? Now the signed invoice line opens. Sign and stamp it, choose the file and click Send. The comex validates next. If rejected, you see the reason and send again. |
-| 5 (2:50–3:30)  | With the signed invoice validated, shipping goes on. After it, nothing else depends on you. Next video: your account statement and payments. |
+| 1 (0:00–0:10)  | The product passed inspection. Now four steps are left before your service ends: sample, carrier, loading and invoice. |
+| 2 (0:10–0:30)  | We are at step seven, shipment. The samples run in parallel, right after inspection. The container only starts after the ship reservation, made by the freight forwarder. Everything that is yours becomes a task in the right step. |
+| 3 (0:30–1:15)  | Tap Sample and open the task. The Samples card shows, per product, how many pieces go to the showroom in Brazil and how many to the marketing agency in China. First, enter the pickup date and click Send. Then record both shipments: the tracking number and the proof, one for Brazil, one for China. |
+| 4 (1:15–1:45)  | The agency in China photographs the sample and returns it to you, to travel in the container. When it arrives, check it and click Validate. If it hasn't arrived, write the reason and click Reject. Note: without this validated return, the portal does not accept the loading. |
+| 5 (1:45–2:30)  | Now, Carrier. On EXW purchases there are three steps before the container: the name of the carrier you hired, the expected date of the container at the factory, and the origin costs, with currency, amount and proof. Wellmix validates the costs. On FOB purchases these steps don't appear. Then enter the date of the empty container at the factory and send its photo or video. |
+| 6 (2:30–3:30)  | When loading, send the photo or video of the loading and write the load check: cartons, damage, notes. Wellmix checks it. Next, open the Shipping documents. In the load checklist, type how many cartons of each item went into the container and click Record the cartons. Repeat until the Left column reaches zero. With the load complete, the packing list opens: the cartons already come from the checklist. Check the pieces and weights and click Send the packing list. |
+| 7 (3:30–3:55)  | With the loading validated by Wellmix, record the seal: the container number and the photo. When the sealed container reaches the port, enter the date. Loading ends here. |
+| 8 (3:55–4:40)  | Last step: the invoice. It already comes with the cartons, pieces and weights from the packing list, and the price per piece. Enter the invoice number, attach the signed invoice and click Send the invoice. The system checks it line by line against the packing list. Match: Checked. No match: you see Did not match: redo, with each difference. Fix it and send again. |
+| 9 (4:40–5:00)  | Your service ends at the invoice. The BL belongs to the shipping line, and customs to Wellmix and its partners. To follow up, open Orders. Next video: your account statement and payments. |
 
 ### Narração completa em ZH
 
 | Cena (tempo)   | Texto |
 | -------------- | ----- |
-| 1 (0:00–0:10)  | 货物即将装运。您只需核对发票和装箱单，并签署后回传。 |
-| 2 (0:10–0:50)  | 这张卡片列出与您有关的装运步骤：订舱、提单草稿、发票和装箱单、已签署的发票，以及提单正本。清关的其余部分，您看不到。 |
-| 3 (0:50–1:50)  | 首先，Comex 上传发票和装箱单。打开文件，核对数量、单价、箱数和重量。无误就点击"审核通过"；有问题，写明原因并点击"退回"。 |
-| 4 (1:50–2:50)  | 审核通过后，"已签署的发票和装箱单"这一行开启。签字盖章，选择文件，点击"提交"。接着由 Comex 审核。如果被退回，您会看到原因，再重新提交。 |
-| 5 (2:50–3:30)  | 签署的发票审核通过后，装运继续。装运之后，不再需要您处理。下一个视频：往来账和付款。 |
+| 1 (0:00–0:10)  | 产品已通过验货。您的服务结束前，还有四个环节：样品、拖车公司、装柜和发票。 |
+| 2 (0:10–0:30)  | 现在是第七个阶段：装运。样品在验货后同步进行。集装箱要等货代完成订舱后才开始。凡是需要您做的，都会出现在相应的环节里。 |
+| 3 (0:30–1:15)  | 点击"样品"，打开待办。"样品"卡片按产品列出寄往巴西展厅和中国营销代理的件数。先填写取样日期，点击"提交"。然后登记两次寄送：单号和凭证，一份寄巴西，一份寄中国。 |
+| 4 (1:15–1:45)  | 中国的营销代理拍完样品后，会把样品退回给您，随柜出运。收到后请核对，点击"审核通过"。没收到，就写明原因，点击"退回"。注意：样品退回经您确认前，系统不接受装柜。 |
+| 5 (1:45–2:30)  | 接下来是"拖车公司"。EXW 采购在集装箱到厂前有三步：填写委托的拖车公司名称、集装箱预计到厂日期，以及起运地费用的币种、金额和凭证。费用由 Wellmix 审核。FOB 采购不会出现这三步。然后填写空柜到厂日期，并上传空柜的照片或视频。 |
+| 6 (2:30–3:30)  | 装柜时，上传装柜的照片或视频，并填写装货检查：箱数、破损、备注。Wellmix 会核对。接着打开"出运单据"。在装柜清单里，填写每个项目装进集装箱的箱数，点击"登记箱数"。重复操作，直到"剩余"为零。装柜完成后，装箱单开放：箱数直接来自装柜清单。核对件数和重量，点击"提交装箱单"。 |
+| 7 (3:30–3:55)  | 装柜经 Wellmix 审核通过后，登记铅封：柜号和照片。已封柜到港后，填写日期。装柜环节到此完成。 |
+| 8 (3:55–4:40)  | 最后一个环节：发票。发票已带入装箱单的箱数、件数和重量，以及单价。填写发票号，附上已签署的发票，点击"提交发票"。系统会与装箱单逐行核对。一致，显示"已核对"；不一致，显示"不一致：请重做"，并列出每处差异。修改后重新提交。 |
+| 9 (4:40–5:00)  | 您的服务到发票为止。提单由船公司负责，清关由 Wellmix 和合作方负责。如需跟进，请打开"订单"。下一个视频：往来账和付款。 |
 
 ### Notas de gravação
 
-- O fornecedor só enxerga os cinco passos acima (docs/IMPORT_FLOW.md): Booking, Draft do BL, Invoice e packing list, Invoice e packing assinados e BL original. **Numerário, DI, CE Mercante, CI, canal e presença de carga nunca aparecem.**
-- O botão "Gerar invoice e packing list" é do comex (aparece para quem envia o passo); o fornecedor recebe o arquivo pronto.
-- Estas pendências só existem depois que o pedido chega à Inspeção (não antes).
-- Mostre o cartão da conta de um pedido real do ponto `antes-FOR-09` e esconda nomes de pessoas.
+- **Onde se trabalha.** O "Abrir" de cada pendência leva ao lugar certo: as amostras e o container ficam no pedido (`/app/orders/[id]`), aba **Operação**, nos cartões **Amostras** e **Container na origem**; check list, packing list e invoice ficam na página **Documentos do embarque** (`/app/orders/[id]/shipping-docs`), que também abre pelo botão de mesmo nome na aba Operação.
+- **A tabela dos cartões é larga** (uma informação por coluna, até a coluna **Ação**). Grave com o zoom do navegador em 125 % e role a tabela até a coluna Ação antes de cada envio. Se ficar ruim, grave as cenas 3 a 7 pela tela do passo (menu **Produção** → **Amostra**, **Logística**, **Carregamento** e **Embarque**, aba "Todos no passo", **Ver**): as mesmas ações em blocos, cada uma com "Quem faz: … · quem valida: …", e o que já foi feito em "Já feito". Os nomes do menu não são os da faixa: Transportadora = Logística, Invoice = Documentos de carga, e o container no porto fica em Embarque.
+- **Outras pessoas agem entre as cenas.** Grave por pontos de salvamento (guia, seção 7.2) e troque de perfil do Chrome fora da câmera:
+  - `antes-FOR-09`: amostras e Booking prontos (cenas 1 a 3 e começo da 5);
+  - `antes-FOR-09-devolucao`: a Wellmix registrou o recebimento no show room; a agência (ou a Wellmix, sem agência designada) registrou "Amostras recebidas pela agência (data)", enviou as fotos e vídeos reais, o marketing aprovou e a agência registrou a devolução (cena 4);
+  - `antes-FOR-09-container`: custos de origem validados pela Wellmix (fim da cena 5);
+  - `antes-FOR-09-lacre`: carregamento validado pela Wellmix (cena 7).
+- **EXW.** Os três passos da cena 5 só aparecem com o "Incoterm do pedido" em EXW (cartão da Wellmix na aba Operação, que o fornecedor não vê). Na compra FOB, a cena 5 começa direto no container vazio.
+- **Caixa master no cadastro.** Sem ela, o check list mostra "(sem caixa master no cadastro)" e aceita qualquer número de caixas; para a coluna "Faltam" zerar bonito, cadastre a caixa master e os pesos por peça da jarra antes.
+- **Invoice que não bate.** Na primeira tomada da cena 8, digite de propósito uma peça a menos na jarra; depois corrija. O aviso de diferença também chega ao sino. Atenção ao gravar: mesmo quando não bate, o aviso verde do alto diz "Invoice enviada."; o que vale é o selo do quadro ("Não bateu: refazer" ou "Conferido"). Aponte o selo com a `[SETA]`.
+- **Arquivos.** Prepare: foto ou vídeo do container vazio e do carregamento (MP4, MOV ou WebM, até 50 MB), foto do lacre, comprovantes de envio em PDF e uma invoice em PDF assinada e carimbada. Números de rastreio, nome da transportadora e número do container fictícios, sem marca real (guia, seção 7.3).
+- **O que não mostrar.** O fornecedor vê, na mesma aba, o cartão **Embarque e desembaraço** só com "Booking" (a reserva no navio) e "BL (original)", só leitura; não é preciso abri-lo. O rastreio diário do container é interno da Wellmix e não aparece para ele.
+- **Pedido antigo (fora do pedido de compra).** Nele não há amostras, container na origem nem Documentos do embarque: a etapa Invoice mostra "Invoice e packing list" (o comex envia, o fornecedor valida) e "Invoice e packing assinados" (o fornecedor envia, o comex valida), no cartão Embarque e desembaraço. Este episódio não ensina esse caminho.
+- Não cite datas nem valores na narração; mostre só. Moeda sempre antes do valor na tela.
 
 ### Pontos a confirmar
 
-- ⚠ As pendências **"Validar Invoice e packing list: pedido #n"** e **"Invoice assinada: pedido #n"** saem em português mesmo em zh/en (o título não é traduzido em `tasks.ts`). A cena 1 usa o texto como a tela mostra.
-- ⚠ O fornecedor pode abrir `/app/orders/[id]/invoice` pelo endereço (o código permite), mas não há link dele no cartão; o vídeo só mostra o **Arquivo** enviado.
-- ⚠ Nesta sessão o cartão não foi gravado (pedido ainda na Preparação); descrições vêm do código e dos dicionários.
-- ⚠ Reserva no navio: o passo "Booking" do cartão é a reserva no navio (diga "reserva no navio" na narração em pt para não confundir com o Booking da planilha).
+- ⚠ As pendências dos passos das amostras e do container saem **em português** mesmo em zh e en ("Retirada das amostras: pedido #N", "Validar Devolução da amostra à trading: pedido #N", "Transportadora na origem (EXW): pedido #N", "Carregamento do container: pedido #N", "Lacre e número do container: pedido #N" etc.; `IMPORT_STEP_LABEL` em `src/lib/services/tasks.ts`, sem `text`). As do check list, do packing list e da invoice são traduzidas. Conferir na gravação em zh; se aparecer em português, gravar como está e avisar o dono.
+- ⚠ No menu **Produção → Amostra**, o "Resolver" da pendência abre o **Pedido de amostras** (`/app/orders/[id]/samples`, `caseHref` em `src/lib/flow.ts`), que não tem os passos da retirada e dos envios. O vídeo usa o "Abrir" das Pendências. Confirmar com o dono se é o esperado.
+- ⚠ No custo de origem, o campo do valor diz "Valor (R$)" (`importFlow.amount`) mesmo com a moeda USD ou RMB escolhida ao lado.
+- ⚠ A ajuda da Invoice diz "(ou confira a enviada pela Wellmix)". No pedido de compra o fornecedor não valida uma invoice da Wellmix: a Wellmix pode preencher no lugar dele (`canDo` em `src/lib/services/shipping-docs.ts`) e o sistema confere do mesmo jeito. A conferência pelo fornecedor só existe no pedido antigo ("Invoice e packing list"). O episódio não mostra esse caso.
+- ⚠ A conferência da invoice compara caixas, peças, peso líquido e peso bruto (`compareLines`); o **preço por peça não é conferido**. A narração não promete conferência de preço.
+- ⚠ A invoice que não bate volta com o aviso verde "Invoice enviada." (`shippingDocs.done.invoice`) ao lado do selo vermelho "Não bateu: refazer". Pode confundir o fornecedor; avisar o dono.
+- ⚠ Cada passo do cartão aceita **um arquivo por envio** (foto, vídeo ou PDF; também ZIP), até 50 MB; o vídeo só em "Fotos e vídeos do container vazio" e em "Carregamento…". Para várias fotos, confirmar com o dono a orientação (um ZIP, um PDF ou um vídeo).
+- ⚠ Ordem real do carregamento: o check list de carga abre logo depois das fotos do container vazio, antes de o carregamento ser validado; o passo "Carregamento: fotos, vídeos e check de carga" é que espera a amostra voltar. O vídeo segue a ordem da ajuda da etapa; conferir na gravação.
+- ⚠ O mapa da jornada acende só a etapa 7; as amostras aparecem como "em paralelo" numa seta, não como etapa.
+- ⚠ Rótulos e regras vêm do código e dos dicionários. O cartão Amostras (com as colunas "Quem faz" e "Quem valida"), o Container na origem e os Documentos do embarque em zh foram conferidos em capturas do teste do caminho principal (17/12/2026); o resto, conferir na primeira gravação.
+- ⚠ Duração: 5:00, no limite, com as esperas de outros papéis fora da câmera. Se passar de 6:00 na edição, dividir em **FOR-09a · Amostras e container vazio** (cenas 1 a 5, cerca de 2:45) e **FOR-09b · Carregamento e invoice** (cenas 6 a 9 com um gancho novo, cerca de 2:45).
 
 ---
 

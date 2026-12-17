@@ -1079,6 +1079,16 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         expect.objectContaining({ kind: "fill", count: 2 }),
       ]),
     );
+    // Na faixa dele, a pendência acende a etapa "Inspeção" (dono,
+    // 17/12/2026).
+    expect(
+      (await pendingTasksFor(supplierA)).find(
+        (t) => t.orderId === order.id && t.stepKey === "inspection_sheet",
+      ),
+    ).toMatchObject({
+      supplierStep: "inspection",
+      group: "supplier.inspection",
+    });
     // Nada completo: não envia.
     await expect(
       sheet.submitInspectionSheet(supplierA, order.id),
