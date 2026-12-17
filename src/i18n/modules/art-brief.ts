@@ -6,6 +6,7 @@ export const pt = {
   "artBrief.title": "Briefing da arte",
   "artBrief.hint":
     "Tudo o que o artista precisa para a arte deste pedido: o pedido da Wellmix e, por produto, a faca e a foto em alta do fornecedor, medidas, cores, EAN, selo e os prompts da família. Dúvidas pela conversa com a Wellmix.",
+  "artBrief.selection": "Briefing escrito na Seleção de itens",
   "artBrief.request": "Pedido da Wellmix à agência",
   "artBrief.request.empty": "A Wellmix ainda não escreveu o pedido.",
   "artBrief.request.placeholder":
@@ -41,6 +42,7 @@ export const en: Record<keyof typeof pt, string> = {
   "artBrief.title": "Artwork brief",
   "artBrief.hint":
     "Everything the artist needs for this order's artwork: Wellmix's request and, per product, the supplier's die cut and high-resolution photo, sizes, colors, EAN, seal and the family prompts. Questions through the chat with Wellmix.",
+  "artBrief.selection": "Brief written in the Item selection",
   "artBrief.request": "Wellmix's request to the agency",
   "artBrief.request.empty": "Wellmix has not written the request yet.",
   "artBrief.request.placeholder":
@@ -76,6 +78,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "artBrief.title": "设计简报",
   "artBrief.hint":
     "设计师完成本订单设计所需的一切：Wellmix 的要求，以及每个产品的供应商刀模和高清照片、尺寸、颜色、EAN、认证标志和品类提示词。有问题请通过与 Wellmix 的对话沟通。",
+  "artBrief.selection": "在选品中填写的设计简报",
   "artBrief.request": "Wellmix 给设计公司的要求",
   "artBrief.request.empty": "Wellmix 尚未填写要求。",
   "artBrief.request.placeholder":

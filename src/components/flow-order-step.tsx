@@ -1381,9 +1381,8 @@ export async function FlowOrderInStep({
               stepId={id}
               requirements={requirements}
               trading={supplier?.type === "trading"}
-              briefWritten={
-                id === "order/art" ? !!order.artBrief?.text?.trim() : null
-              }
+              // O briefing foi para a Seleção (dono, 17/12/2026).
+              briefWritten={null}
               agencyMissingHref={
                 id === "order/art" && wellmix && !order.agencyId
                   ? orderPartnersHref(order.id)

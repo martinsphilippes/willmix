@@ -214,11 +214,9 @@ export async function stepProductRows(input: {
       now: productNow(lanes, row, all, {
         viewer,
         trading,
-        // Na Arte, o briefing vem antes da arte (dono, 17/12/2026).
-        briefWritten:
-          input.stepId === "order/art"
-            ? !!input.order.artBrief?.text?.trim()
-            : null,
+        // O briefing saiu do passo Embalagem e foi para a Seleção (dono,
+        // 17/12/2026): a arte não espera mais o briefing aqui.
+        briefWritten: null,
       }),
       mine,
       dueAt: due?.dueAt ?? null,

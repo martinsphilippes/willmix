@@ -5001,6 +5001,12 @@ export interface SelectionGroup extends BaseRow {
    * escolha mandou para a Estratégia de compra (uma por combinação).
    */
   demandIds?: string[] | null;
+  /**
+   * Briefing da arte para a agência (dono, 17/12/2026): escrito pela Wellmix
+   * na Seleção, logo abaixo do bloco "Variações" (saiu do passo Embalagem).
+   * A agência lê no quadro do briefing do pedido. Nulo = sem briefing.
+   */
+  artBrief?: string | null;
 }
 
 /** Embalagens e variações gravadas na escolha do grupo. */
@@ -8063,6 +8069,7 @@ export const TABLES: Record<TableName, TableDef> = {
       aiAssets: json(),
       packing: json(),
       supplierRequestIds: json(),
+      artBrief: text(),
       demandIds: json(),
     },
     indexes: [

@@ -15145,6 +15145,13 @@
           "type": "text"
         },
         {
+          "key": "artBrief",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
           "key": "demandIds",
           "required": false,
           "array": false,

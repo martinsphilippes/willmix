@@ -105,6 +105,25 @@ export function ArtBriefCard({
             <Alert tone="success">{t("artBrief.saved")}</Alert>
           </div>
         ) : null}
+        {view.selection.length ? (
+          <section className="mb-4 space-y-2" data-art-brief-selection>
+            <h3 className="text-sm font-semibold text-zinc-900">
+              {t("artBrief.selection")}
+            </h3>
+            {view.selection.map((b, i) => (
+              <div key={i} className="space-y-1">
+                {b.product ? (
+                  <p className="text-xs font-medium text-zinc-600">
+                    {b.product}
+                  </p>
+                ) : null}
+                <p className="whitespace-pre-wrap rounded-lg bg-zinc-50 p-3 text-sm text-zinc-800">
+                  {b.text}
+                </p>
+              </div>
+            ))}
+          </section>
+        ) : null}
         <section className="mb-4 space-y-2" data-art-brief-request>
           <h3 className="text-sm font-semibold text-zinc-900">
             {t("artBrief.request")}
