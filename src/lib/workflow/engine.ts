@@ -734,6 +734,87 @@ export async function clearRequirementDocument(
   await syncMilestones(order.id, { user });
 }
 
+/**
+ * "Limpar" a linha do "Já feito" na tela do passo (dono, 17/12/2026;
+ * docs/FLOW_MENU.md, "Editar e limpar o que já foi feito"): o item volta a
+ * pendente, sem o valor, a observação e os arquivos dele (a foto principal e
+ * as do "+" do Die Cut), e volta para as ações abertas do passo. As mesmas
+ * regras do envio: quem pode enviar, o marco liberado, o pedido sem pausa.
+ * Decisão de aprovação, só a Wellmix desfaz (como refazer a decisão). As
+ * aprovações que conferiam o item voltam a pendentes; com um item já feito
+ * que dependia dele (a arte depois do die cut), recusa.
+ */
+export async function clearRequirement(user: User, requirementId: string) {
+  const store = getStore();
+  const requirement = await store.get("requirements", requirementId);
+  if (!requirement) throw new WorkflowError("requirement_not_found");
+  const order = await store.get("orders", requirement.orderId);
+  if (!order) throw new WorkflowError("order_not_found");
+  if (order.pausedAt) throw new WorkflowError("order_paused");
+  if (!canSubmitRequirement(user, order, requirement))
+    throw new ForbiddenError();
+  const { clearImpact, clearableNow } = await import("@/lib/requirement-clear");
+  const autoMoqLeadTime =
+    isPurchaseFlow(order) && !(await getSettings()).orderRecheckMoqLeadTime;
+  if (!clearableNow(requirement.key, { autoMoqLeadTime }))
+    throw new WorkflowError("not_clearable");
+  if (requirement.status !== "done") throw new WorkflowError("not_done");
+  if (requirement.type === "approval" && !isWellmix(user))
+    throw new WorkflowError("already_decided");
+  queueMilestoneSync(order.id);
+  await assertLaneAssignee(user, order, requirement);
+  await assertReleased(order, requirement);
+  const siblings = await store.list("requirements", {
+    filter: { orderId: order.id },
+  });
+  const impact = clearImpact(requirement.key, siblings);
+  if (impact.blockers.length) throw new WorkflowError("clear_dependent_done");
+  const files =
+    requirement.type === "file" || requirement.type === "photo"
+      ? await store.list("documents", {
+          filter: { requirementId: requirement.id },
+        })
+      : [];
+  const before = {
+    status: requirement.status,
+    value: requirement.value,
+    note: requirement.note,
+    documentId: requirement.documentId,
+    files: files.map((d) => d.name),
+  };
+  await store.update("requirements", requirement.id, {
+    status: "pending",
+    value: null,
+    note: null,
+    documentId: null,
+    submittedByUserId: null,
+    submittedAt: null,
+  });
+  for (const doc of files) {
+    await store.remove("documents", doc.id);
+    await store.removeFile(doc.storageKey).catch((error) => {
+      console.error("clearRequirement: arquivo não apagado", error);
+    });
+  }
+  // Quem conferia o item confere de novo o que vier no lugar.
+  for (const approval of impact.approvals)
+    await store.update("requirements", approval.id, {
+      status: "pending",
+      value: null,
+      note: null,
+    });
+  await audit(
+    user,
+    "requirement.clear",
+    "requirement",
+    requirement.id,
+    `${stepOfItem(requirement) ?? ""}: ${withoutPlaceholder(requirement.label)} (linha limpa)`,
+    before,
+    { status: "pending", value: null },
+  );
+  await syncMilestones(order.id, { user });
+}
+
 /** Aprova ou reprova um requisito do tipo approval (agência, revisão Wellmix). */
 export async function decideRequirement(
   user: User,
