@@ -106,18 +106,25 @@ export default async function InquiryOrderPage({
         .list("requests", { filter: { id: demandIds } })
         .catch(() => [])
     : [];
-  const origin = anchor.bookingLotId
-    ? t("quotation.origin.book")
-    : [
-        demands.some((d) => d.origin !== "replenishment") || !demands.length
-          ? t("quotation.origin.order")
-          : null,
-        demands.some((d) => d.origin === "replenishment")
-          ? t("quotation.origin.replenishment")
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · ");
+  // As origens desta Pre-order, pelo próprio lançamento (Book; ou as
+  // demandas: encomenda e reposição).
+  const originKinds = new Set<"book" | "order" | "replenishment">(
+    anchor.bookingLotId
+      ? ["book"]
+      : [
+          ...(demands.some((d) => d.origin !== "replenishment") ||
+          !demands.length
+            ? (["order"] as const)
+            : []),
+          ...(demands.some((d) => d.origin === "replenishment")
+            ? (["replenishment"] as const)
+            : []),
+        ],
+  );
+  const ORIGIN_KINDS = ["book", "order", "replenishment"] as const;
+  const origin = ORIGIN_KINDS.filter((k) => originKinds.has(k))
+    .map((k) => t(`quotation.origin.${k}`))
+    .join(" · ");
 
   const ready = view.items.filter((i) => i.state === "ready");
   const draft = view.draft;
@@ -597,9 +604,36 @@ export default async function InquiryOrderPage({
                         ? `${terms.currency} · R$ ${terms.fxRate}`
                         : terms.currency,
                     ],
+                    // Origem de Compra no lugar do "É reposição?", com as
+                    // variantes abaixo (dono, 17/12/2026; seção 18.9).
                     [
                       "replenishment",
-                      t(terms.replenishment ? "common.yes" : "common.no"),
+                      <span key="origin" data-inquiry-order-purchase-origin>
+                        {origin || "—"}
+                        <span className="mt-1 flex flex-wrap gap-1">
+                          {ORIGIN_KINDS.map((k) => (
+                            <span
+                              key={k}
+                              data-origin-variant={k}
+                              data-active={originKinds.has(k) ? "" : undefined}
+                              className={
+                                originKinds.has(k)
+                                  ? "rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800"
+                                  : "rounded-full border border-zinc-200 px-2 py-0.5 text-xs font-normal text-zinc-400"
+                              }
+                            >
+                              {t(`quotation.origin.${k}`)}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="mt-1 block text-xs font-normal text-zinc-500">
+                          {t("inquiryOrder.form.replenishmentSankhya", {
+                            value: t(
+                              terms.replenishment ? "common.yes" : "common.no",
+                            ),
+                          })}
+                        </span>
+                      </span>,
                     ],
                     [
                       "importType",

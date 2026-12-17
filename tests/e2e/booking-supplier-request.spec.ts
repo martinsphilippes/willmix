@@ -834,6 +834,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(
     page.locator("[data-inquiry-order-importer-branch]"),
   ).toHaveText("Filial: 3 - WELLMIX - SC · Empresa de negociação: 503");
+  // Origem de Compra: o Book destacado entre as variantes (18.9).
+  await expect(
+    page.locator('[data-inquiry-order-purchase-origin] [data-active]'),
+  ).toHaveText(["Book"]);
   const orderLine = page.locator(`[data-inquiry-order-line="${requestId}"]`);
   await expect(orderLine.locator("input[type=checkbox]")).toBeChecked();
   await expect(orderLine).toContainText(`Copo de vidro ${TAG}`);

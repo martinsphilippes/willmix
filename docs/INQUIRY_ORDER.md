@@ -417,3 +417,7 @@ O técnico do Sankhya confirmou que o pedido de importação não precisa do ven
 ### 18.8 Importador com código e filial (dono, 16/12/2026)
 
 No quadro "Fornecedor e condições" da conferência do pedido, o Importador vem como "código - nome" (o código de parceiro do Sankhya da empresa; com a trading, o código dela, o mesmo de `AD_TRADECHINA`) e, na linha de baixo, menor, a filial e a empresa de negociação com os códigos que o pedido leva (`CODEMP` 3, WELLMIX - SC, e `CODEMPNEGOC` 503, de `IMPORT_ORDER_FIXED`; `inquiryOrder.terms.importerBranch`). Nada muda no envio.
+
+### 18.9 "Origem de Compra" no lugar do "É reposição?" (dono, 17/12/2026)
+
+Nos Dados do pedido da conferência, o campo "É reposição?" virou **Origem de Compra**: a origem pelo próprio lançamento da Pre-order (Book, quando nasceu de um book; senão, pelas demandas: Encomenda e/ou Reposição) e, embaixo, as variantes Book, Encomenda e Reposição, com a(s) do pedido destacada(s). A linha de baixo mostra o que vai ao Sankhya em `AD_REPOSICAO` ("Reposição no Sankhya: Sim/Não"), que não mudou (Sim só com todas as demandas vindas da Reposição).
