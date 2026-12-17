@@ -39,6 +39,8 @@ export const pt = {
     "Cód. Linha do Sankhya dos itens do book. Obrigatória para fechar; o Cadastrar produto usa esta.",
   "bookLine.pending": "a Linha de produto (na capa do book)",
   "bookLine.none": "Lista de linhas do Sankhya indisponível.",
+  "bookLine.code": "Código",
+  "bookLine.name": "Nome da linha",
   "bookingLots.error.booking_line_required":
     "Escolha a Linha de produto na capa do book antes de fechar.",
   "bookingLots.error.line_unknown":
@@ -102,6 +104,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Sankhya line code of the book items. Required to close; Register product uses this one.",
   "bookLine.pending": "the Product line (on the book cover)",
   "bookLine.none": "Sankhya line list unavailable.",
+  "bookLine.code": "Code",
+  "bookLine.name": "Line name",
   "bookingLots.error.booking_line_required":
     "Choose the Product line on the book cover before closing.",
   "bookingLots.error.line_unknown":
@@ -162,6 +166,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "Book 物品的 Sankhya 产品线代码。关闭前必填；登记产品使用此项。",
   "bookLine.pending": "产品线（在 Book 封面）",
   "bookLine.none": "Sankhya 产品线列表不可用。",
+  "bookLine.code": "代码",
+  "bookLine.name": "产品线名称",
   "bookingLots.error.booking_line_required": "关闭前请在 Book 封面选择产品线。",
   "bookingLots.error.line_unknown": "在 Sankhya 列表中未找到该产品线。",
   "bookingLots.error.booking_family_required":

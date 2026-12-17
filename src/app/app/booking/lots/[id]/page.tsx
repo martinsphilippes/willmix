@@ -1392,23 +1392,29 @@ export default async function BookingLotPage({
                       }
                     />
                   ) : (
-                    <>
-                      <input
-                        type="hidden"
+                    // Sem a lista do Sankhya: o código e o nome digitados,
+                    // como no Cadastrar produto.
+                    <div className="flex gap-1.5">
+                      <Input
                         name="f.productLine"
-                        value={lot.productLineCode ?? ""}
+                        defaultValue={lot.productLineCode ?? ""}
+                        inputMode="numeric"
+                        pattern="\d{1,12}"
+                        maxLength={12}
+                        className="w-28"
+                        aria-label={t("bookLine.code")}
+                        placeholder={t("bookLine.code")}
+                        data-book-line-code
                       />
-                      <input
-                        type="hidden"
+                      <Input
                         name="f.productLine:name"
-                        value={lot.productLineName ?? ""}
+                        defaultValue={lot.productLineName ?? ""}
+                        maxLength={160}
+                        aria-label={t("bookLine.name")}
+                        placeholder={t("bookLine.name")}
+                        data-book-line-name
                       />
-                      <p className="text-sm text-zinc-500">
-                        {lot.productLineCode
-                          ? `${lot.productLineName ?? ""} · ${lot.productLineCode}`
-                          : t("bookLine.none")}
-                      </p>
-                    </>
+                    </div>
                   )}
                 </Field>
               </div>
