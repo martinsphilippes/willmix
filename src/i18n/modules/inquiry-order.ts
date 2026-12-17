@@ -185,7 +185,8 @@ export const pt = {
   "inquiryOrder.form.originRate": "Taxa da moeda de origem ({currency})",
   "inquiryOrder.form.originRateHint":
     "Quanto vale uma unidade da moeda do preço negociado na moeda do pedido; 1 se for a mesma.",
-  "inquiryOrder.form.replenishment": "É reposição?",
+  "inquiryOrder.form.replenishment": "Origem de Compra",
+  "inquiryOrder.form.replenishmentSankhya": "Reposição no Sankhya: {value}",
   "inquiryOrder.form.note": "Observação do pedido",
   "inquiryOrder.form.deliveries": "Datas das entregas",
   "inquiryOrder.form.deliveriesHintMany":
@@ -403,7 +404,8 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.originRate": "Origin currency rate ({currency})",
   "inquiryOrder.form.originRateHint":
     "How much one unit of the negotiated price's currency is worth in the order currency; 1 if it is the same.",
-  "inquiryOrder.form.replenishment": "Is it a replenishment?",
+  "inquiryOrder.form.replenishment": "Purchase origin",
+  "inquiryOrder.form.replenishmentSankhya": "Replenishment in Sankhya: {value}",
   "inquiryOrder.form.note": "Order note",
   "inquiryOrder.form.deliveries": "Delivery dates",
   "inquiryOrder.form.deliveriesHintMany":
@@ -616,7 +618,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.originRate": "原币汇率（{currency}）",
   "inquiryOrder.form.originRateHint":
     "一单位议定价格币种折合多少订单币种；相同则为 1。",
-  "inquiryOrder.form.replenishment": "是否补货？",
+  "inquiryOrder.form.replenishment": "采购来源",
+  "inquiryOrder.form.replenishmentSankhya": "Sankhya 中的补货：{value}",
   "inquiryOrder.form.note": "订单备注",
   "inquiryOrder.form.deliveries": "各批日期",
   "inquiryOrder.form.deliveriesHintMany":
