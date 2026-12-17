@@ -33,10 +33,12 @@ export async function OrderRoundsSection({
     return (
       <div className="mb-3" data-order-round-of={parent.id}>
         <Alert tone="info">
-          {t("purchaseRounds.order.childOf", {
-            n: order.roundIndex ?? "—",
-            rounds: parent.purchaseRounds?.length ?? "—",
-          })}
+          {order.sampleOrder
+            ? t("purchaseRounds.order.sampleOf")
+            : t("purchaseRounds.order.childOf", {
+                n: order.roundIndex ?? "—",
+                rounds: parent.purchaseRounds?.length ?? "—",
+              })}
           {" · "}
           <Link
             href={`/app/orders/${parent.id}`}
@@ -54,13 +56,19 @@ export async function OrderRoundsSection({
   const productIds = [
     ...new Set(rounds.flatMap((r) => r.items.map((i) => i.productId))),
   ];
-  const [children, products, prep] = await Promise.all([
+  const [children, products, prep, sampleChild] = await Promise.all([
     childIds.length
       ? store.list("orders", { filter: { id: childIds } })
       : Promise.resolve([] as Order[]),
     store.list("products", { filter: { id: productIds } }),
     // Fase 5g: a Preparação do pai pelos marcos 1 a 4 (sem etapas).
     import("@/lib/services/milestones").then((m) => m.milestonesOf(order)),
+    // O pedido de amostras filho do pai (dono, 17/12/2026).
+    order.samplesApart
+      ? import("@/lib/services/purchase-rounds").then((m) =>
+          m.sampleOrderOf(order.id),
+        )
+      : Promise.resolve(null),
   ]);
   const today = todayIso();
   const preparationDone = prep
@@ -99,6 +107,24 @@ export async function OrderRoundsSection({
           ) : null
         }
       />
+      {order.samplesApart ? (
+        <p className="mt-3 text-sm text-zinc-700" data-order-sample-child>
+          {sampleChild ? (
+            <>
+              {t("purchaseRounds.order.sampleChild")}{" "}
+              <Link
+                href={`/app/orders/${sampleChild.id}`}
+                className="font-medium underline underline-offset-2"
+                data-order-sample-child-link={sampleChild.id}
+              >
+                #{sampleChild.number}
+              </Link>
+            </>
+          ) : (
+            t("purchaseRounds.order.sampleNone")
+          )}
+        </p>
+      ) : null}
     </Card>
   );
 }

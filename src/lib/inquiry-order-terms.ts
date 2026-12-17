@@ -15,8 +15,13 @@ export const IMPORT_ORDER_FIXED = {
    * 1101.
    */
   top: 1100,
-  /** Pedido de amostras (IMP AMOSTRA; técnico do Sankhya, 02/12/2026). */
-  sampleTop: 1003,
+  /**
+   * Pedido de amostras: a mesma TOP do pedido, só com o tipo de importação A
+   * e o AD_NUNOTAPAI do pai (técnico do Sankhya e dono, 17/12/2026: "Não
+   * precisa mais usar a TOP 1003. O tratamento da amostra fica dentro do
+   * Sankhya"). De 02/12 a 17/12/2026 era a 1003.
+   */
+  sampleTop: 1100,
   tipMov: "O",
   codEmp: 3,
   codEmpNegoc: 503,
@@ -73,6 +78,11 @@ export interface InquiryOrderTerms {
    * Ausente nos gravados antes: N.
    */
   importType?: ImportType;
+  /**
+   * Pedido de amostras na criação do pedido (dono, 17/12/2026): ligado, nasce
+   * o pedido filho das amostras ao lado das entregas. Ausente: não pedido.
+   */
+  samples?: boolean;
   /**
    * Comissão (AD_PERCCOMISSAO, AD_VLRCOMISSAO): fixada no Sankhya; em
    * branco, os campos não vão (dono, 02/12/2026).
@@ -367,7 +377,7 @@ export function buildImportNote(input: {
   items: ImportNoteItem[];
   parentNunota: string | null;
   observation: string;
-  /** Pedido de amostras: TOP 1003 e tipo de importação A. */
+  /** Pedido de amostras: a TOP do pedido e o tipo de importação A. */
   sample?: boolean;
 }): ImportNote {
   const { terms, delivery } = input;

@@ -136,6 +136,19 @@ export const pt = {
   "orderSign.status.in_erp": "Pedido gerado no Sankhya: {n}",
   "orderSign.download": "Baixar o documento em PDF",
   "orderSign.downloadXlsx": "Baixar a planilha em Excel",
+  "orderSign.children.parentHint":
+    "O pedido pai não tem documento: o contrato (PDF e Excel) é o de cada pedido filho que vai para a produção. A 1ª entrega e o pedido de amostras têm o documento desde que nascem; as outras entregas, quando saem da espera.",
+  "orderSign.children.heldHint":
+    "O documento desta entrega sai quando ela sair da espera (no dia dela, com a Preparação do pai pronta).",
+  "orderSign.children.title": "Documentos dos pedidos filhos",
+  "orderSign.children.round": "Entrega {n}",
+  "orderSign.children.sample": "Pedido de amostras",
+  "orderSign.children.order": "Pedido #{n}",
+  "orderSign.children.waiting":
+    "Em espera: o documento sai quando a entrega começar",
+  "orderSign.children.open": "Abrir o documento",
+  "orderSign.children.parent": "Ver o pedido pai #{n}",
+  "orderSign.children.none": "Os pedidos filhos ainda não nasceram.",
   "orderSign.sheet.title": "Folha do pedido (modelo Wellmix)",
   "orderSign.sheet.hint":
     "É assim que o documento sai no PDF: o fornecedor baixa, assina no quadro do canto e anexa de volta. Campo em branco é dado que ainda não está no portal.",
@@ -295,6 +308,19 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.status.in_erp": "Order created in Sankhya: {n}",
   "orderSign.download": "Download the document as PDF",
   "orderSign.downloadXlsx": "Download the spreadsheet (Excel)",
+  "orderSign.children.parentHint":
+    "The parent order has no document: the contract (PDF and Excel) is the one of each child order that goes into production. The 1st delivery and the sample order have it from birth; the other deliveries, when they leave the wait.",
+  "orderSign.children.heldHint":
+    "This delivery's document comes out when it leaves the wait (on its date, with the parent's Preparation done).",
+  "orderSign.children.title": "Child order documents",
+  "orderSign.children.round": "Delivery {n}",
+  "orderSign.children.sample": "Sample order",
+  "orderSign.children.order": "Order #{n}",
+  "orderSign.children.waiting":
+    "Waiting: the document comes out when the delivery starts",
+  "orderSign.children.open": "Open the document",
+  "orderSign.children.parent": "See the parent order #{n}",
+  "orderSign.children.none": "The child orders were not created yet.",
   "orderSign.sheet.title": "Order sheet (Wellmix template)",
   "orderSign.sheet.hint":
     "This is how the document looks in the PDF: the supplier downloads it, signs in the corner box and attaches it back. A blank field is data that is not in the portal yet.",
@@ -433,6 +459,18 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderSign.status.in_erp": "订单已在 Sankhya 生成：{n}",
   "orderSign.download": "下载 PDF 文件",
   "orderSign.downloadXlsx": "下载 Excel 表格",
+  "orderSign.children.parentHint":
+    "父订单没有单据：合同（PDF 和 Excel）属于每个进入生产的子订单。第 1 批和样品订单一生成就有单据；其他批次在结束等待时才有。",
+  "orderSign.children.heldHint":
+    "本批次的单据在结束等待时生成（到期日，且父订单的准备完成）。",
+  "orderSign.children.title": "子订单单据",
+  "orderSign.children.round": "第 {n} 批",
+  "orderSign.children.sample": "样品订单",
+  "orderSign.children.order": "订单 #{n}",
+  "orderSign.children.waiting": "等待中：批次开始时生成单据",
+  "orderSign.children.open": "打开单据",
+  "orderSign.children.parent": "查看父订单 #{n}",
+  "orderSign.children.none": "子订单尚未生成。",
   "orderSign.sheet.title": "订单表（Wellmix 模板）",
   "orderSign.sheet.hint":
     "PDF 文件即为此格式：供应商下载后，在右上角方框内签字盖章并上传。空白栏为系统中尚无的数据。",

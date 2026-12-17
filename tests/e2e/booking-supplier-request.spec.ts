@@ -898,7 +898,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.waitForURL(/[?&]created=/);
   const createdNotice = page.locator("[data-inquiry-order-created]");
   await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
-  await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(1);
+  // O pedido nasce pai, com a 1ª entrega e o pedido de amostras (dono,
+  // 17/12/2026; docs/SAMPLE_ORDER.md, "Pedido de amostras filho do pai").
+  await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(3);
   await expect(page.locator("[data-inquiry-order-line]")).toHaveCount(0);
   const createdHref = await createdNotice
     .getByRole("link", { name: "Abrir o pedido" })
@@ -967,6 +969,15 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.goto("/app/orders");
   await page.click('[data-orders-view-option="calendar"]');
   await page.waitForURL(/\/app\/orders\/calendar/);
+  // O pedido é pai (dono, 17/12/2026): no calendário, a entrega aparece
+  // com o pedido dela, a 1ª entrega.
+  await page.goto(orderUrl);
+  const deliveryId = (await page
+    .locator('[data-order-round-child="1"]')
+    .getAttribute("href"))!
+    .split("?")[0]
+    .split("/")
+    .pop()!;
   const calendarAt = `/app/orders/calendar?m=${etd.slice(0, 7)}&k=etd`;
   await page.goto(calendarAt);
   // Dia cheio (dono, 04/12/2026): no máximo 5 na célula; o "+N mais" abre o
@@ -974,7 +985,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // E2E pode ter outros pedidos no mesmo dia).
   const etdDay = page.locator(`[data-calendar-day="${etd}"]`);
   const inCell = etdDay.locator(
-    `a[data-calendar-event][href="/app/orders/${orderId}"]`,
+    `a[data-calendar-event][href="/app/orders/${deliveryId}"]`,
   );
   expect(
     await etdDay.locator("[data-calendar-event]").count(),
@@ -986,7 +997,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
       `dialog[open] [data-calendar-day-list="${etd}"]`,
     );
     await expect(
-      dayList.locator(`a[href="/app/orders/${orderId}"]`),
+      dayList.locator(`a[href="/app/orders/${deliveryId}"]`),
     ).toHaveAttribute("data-calendar-day-item", "etd");
     expect(await dayList.locator("li").count()).toBeGreaterThan(
       await etdDay.locator("[data-calendar-event]").count(),
@@ -1010,7 +1021,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // Na célula ou no modal do dia (os dois ficam dentro do dia).
   await expect(
     page
-      .locator(`[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`)
+      .locator(
+        `[data-calendar-day="${etd}"] a[href="/app/orders/${deliveryId}"]`,
+      )
       .first(),
   ).toBeAttached();
   // As ações dele estão na tela do passo Embalagem, no produto: a faca, a

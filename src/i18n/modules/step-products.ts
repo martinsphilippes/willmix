@@ -112,6 +112,8 @@ export const pt = {
   "bulkFill.error.bulk_lane": "Esta coluna não tem preenchimento em massa.",
   "bulkFill.error.document_required": "Escolha a foto ou o arquivo.",
   "stepContract.download": "Baixar o contrato",
+  "stepContract.round": "Entrega {n}:",
+  "stepContract.sample": "Amostras:",
   "stepContract.pdf": "PDF",
   "stepContract.xlsx": "Excel",
   "stepContract.hint":
@@ -221,6 +223,8 @@ export const en: Record<keyof typeof pt, string> = {
   "bulkFill.error.bulk_lane": "This column has no bulk fill.",
   "bulkFill.error.document_required": "Choose the photo or the file.",
   "stepContract.download": "Download the contract",
+  "stepContract.round": "Delivery {n}:",
+  "stepContract.sample": "Samples:",
   "stepContract.pdf": "PDF",
   "stepContract.xlsx": "Excel",
   "stepContract.hint":
@@ -324,6 +328,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "bulkFill.error.bulk_lane": "此列不支持批量填写。",
   "bulkFill.error.document_required": "请选择照片或文件。",
   "stepContract.download": "下载合同",
+  "stepContract.round": "第 {n} 批：",
+  "stepContract.sample": "样品：",
   "stepContract.pdf": "PDF",
   "stepContract.xlsx": "Excel",
   "stepContract.hint":
