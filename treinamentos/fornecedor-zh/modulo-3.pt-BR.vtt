@@ -25,260 +25,275 @@ Wellmix.
 Primeiro: lançar o book.
 
 6
-00:00:21.585 --> 00:00:23.615
+00:00:21.584 --> 00:00:23.614
 Este é o login de um Trading.
 
 7
-00:00:23.935 --> 00:00:28.245
+00:00:23.934 --> 00:00:28.244
 O tipo aparece aqui embaixo, ao lado do
 nome: "Supplier/Trading".
 
 8
-00:00:28.565 --> 00:00:31.435
+00:00:28.564 --> 00:00:31.434
 Para a Factory e o GP, a tela é a mesma.
 
 9
-00:00:31.788 --> 00:00:34.608
+00:00:31.790 --> 00:00:34.610
 No menu, abra o grupo "Meus books".
 
 10
-00:00:36.014 --> 00:00:37.444
+00:00:35.997 --> 00:00:37.427
 E clique em "Books".
 
 11
-00:00:39.096 --> 00:00:41.136
+00:00:39.105 --> 00:00:41.145
 Ainda não há nenhum book da sua empresa.
 
 12
-00:00:41.456 --> 00:00:44.506
+00:00:41.465 --> 00:00:44.515
 Para lançar o primeiro, use o botão
 "Importar book".
 
 13
-00:00:44.861 --> 00:00:46.191
+00:00:44.868 --> 00:00:46.198
 Clique em "Importar book".
 
 14
-00:00:48.011 --> 00:00:49.531
+00:00:47.942 --> 00:00:49.462
 Não tem o modelo da planilha?
 
 15
-00:00:49.851 --> 00:00:52.111
+00:00:49.782 --> 00:00:52.042
 Baixe em "Baixar o modelo de book".
 
 16
-00:00:52.431 --> 00:00:55.141
+00:00:52.362 --> 00:00:55.072
 O portal lê as colunas desse modelo.
 
 17
-00:00:56.547 --> 00:00:59.247
+00:00:56.433 --> 00:00:59.133
 Em "Arquivo", escolha a planilha do seu
 book.
 
 18
-00:00:59.567 --> 00:01:03.067
+00:00:59.453 --> 00:01:02.953
 Dá para escolher várias de uma vez: elas
 formam um book só.
 
 19
-00:01:04.434 --> 00:01:08.254
+00:01:04.275 --> 00:01:08.095
 Em "FOB ou EXW", escolha a condição de
 entrega.
 
 20
-00:01:08.574 --> 00:01:10.744
+00:01:08.415 --> 00:01:10.585
 Ela vale para todos os itens do book.
 
 21
-00:01:12.055 --> 00:01:14.735
+00:01:11.891 --> 00:01:14.571
 Em "Nº da loja", o número da sua loja.
 
 22
-00:01:16.848 --> 00:01:20.048
+00:01:16.592 --> 00:01:19.792
 Em "Tipo de item", o tipo dos produtos.
 
 23
-00:01:20.368 --> 00:01:23.408
+00:01:20.112 --> 00:01:23.152
 Use o mesmo nome dos seus outros books do
 mesmo tipo.
 
 24
-00:01:25.273 --> 00:01:26.783
+00:01:24.909 --> 00:01:26.419
 Clique em "Carregar planilha".
 
 25
-00:01:28.629 --> 00:01:30.009
+00:01:28.153 --> 00:01:29.533
 A planilha entrou.
 
 26
-00:01:30.329 --> 00:01:35.169
+00:01:29.853 --> 00:01:34.693
 Tudo o que veio dela aparece na tela, para
 você conferir e corrigir.
 
 27
-00:01:35.489 --> 00:01:38.579
+00:01:35.013 --> 00:01:38.103
 Cada campo grava sozinho quando você sai
 dele.
 
 28
-00:01:38.933 --> 00:01:42.493
+00:01:38.454 --> 00:01:42.014
 O portal pinta de amarelo os campos
 obrigatórios em branco.
 
 29
-00:01:42.813 --> 00:01:47.353
-Aqui, faltou o pedido mínimo, o MOQ, nas
-três linhas.
+00:01:42.334 --> 00:01:47.854
+Aqui, faltaram o pedido mínimo, o MOQ, e a
+função ou bateria, nas três linhas.
 
 30
-00:01:47.709 --> 00:01:50.819
+00:01:48.208 --> 00:01:51.318
 Para preencher várias linhas de uma vez,
 use o campo acima da coluna.
 
 31
-00:01:51.139 --> 00:01:52.909
+00:01:51.638 --> 00:01:53.408
 Digite o MOQ:
 
 32
-00:01:54.755 --> 00:01:56.185
+00:01:55.163 --> 00:01:56.593
 e clique em "Carregar".
 
 33
-00:01:56.505 --> 00:02:00.385
+00:01:56.913 --> 00:02:00.793
 Sem nenhuma linha marcada, o valor vai
 para todas.
 
 34
-00:02:00.705 --> 00:02:03.535
+00:02:01.113 --> 00:02:03.943
 Com linhas marcadas, só para elas.
 
 35
-00:02:05.173 --> 00:02:08.393
+00:02:05.398 --> 00:02:08.618
 Pronto: as três linhas receberam o MOQ.
 
 36
-00:02:08.747 --> 00:02:09.927
-Tudo conferido?
+00:02:08.970 --> 00:02:13.540
+A coluna "Função / bateria / 110 / 220"
+também é obrigatória.
 
 37
-00:02:10.247 --> 00:02:13.057
-Clique em "Enviar para Wellmix Conferir".
+00:02:13.892 --> 00:02:19.572
+Item sem energia, como estes de vidro:
+acima da coluna, clique em "N/A"
 
 38
-00:02:14.702 --> 00:02:15.972
-Book enviado.
+00:02:20.975 --> 00:02:22.215
+e em "Carregar".
 
 39
-00:02:16.292 --> 00:02:21.092
+00:02:22.535 --> 00:02:27.085
+Na linha de um item, o mesmo "N/A" fica ao
+lado da célula.
+
+40
+00:02:28.509 --> 00:02:29.689
+Tudo conferido?
+
+41
+00:02:30.009 --> 00:02:32.819
+Clique em "Enviar para Wellmix Conferir".
+
+42
+00:02:34.371 --> 00:02:35.641
+Book enviado.
+
+43
+00:02:35.961 --> 00:02:40.761
 Agora a Wellmix confere e analisa, e você
 passa a só consultar.
 
-40
-00:02:22.396 --> 00:02:23.366
+44
+00:02:42.065 --> 00:02:43.035
 Sua vez.
 
-41
-00:02:23.686 --> 00:02:26.116
+45
+00:02:43.355 --> 00:02:45.785
 Pause o vídeo e lance o seu book.
 
-42
-00:02:27.430 --> 00:02:30.220
+46
+00:02:47.099 --> 00:02:49.889
 Agora: acompanhar o book enviado.
 
-43
-00:02:31.531 --> 00:02:35.741
+47
+00:02:51.199 --> 00:02:55.409
 Em "Meus books", "Books", o seu book
 aparece na lista.
 
-44
-00:02:37.128 --> 00:02:38.108
+48
+00:02:56.777 --> 00:02:57.757
 Clique em "Books".
 
-45
-00:02:40.209 --> 00:02:42.539
+49
+00:02:59.849 --> 00:03:02.179
 Cada book numa linha, com o status.
 
-46
-00:02:42.859 --> 00:02:45.249
+50
+00:03:02.499 --> 00:03:04.889
 Aqui, "Em conferência na Wellmix".
 
-47
-00:02:45.601 --> 00:02:49.851
+51
+00:03:05.242 --> 00:03:09.492
 Com muitos books, use a busca: ela procura
 em qualquer coluna.
 
-48
-00:02:50.204 --> 00:02:54.803
+52
+00:03:09.844 --> 00:03:14.537
 Se a Wellmix se interessar pelos itens, o
 Supplier ou a Trading
 
-49
-00:02:54.823 --> 00:02:59.348
-recebe primeiro a cotação de compra e
+53
+00:03:14.557 --> 00:03:19.324
+recebe primeiro a Pre-order de compra e
 depois a solicitação, em
 
-50
-00:02:59.368 --> 00:03:02.814
-"Consultas" e nas pendências: os Módulos 6
-e 4.
-
-51
-00:03:03.134 --> 00:03:06.973
-O GP só lança e acompanha os books dele:
-consultas,
-
-52
-00:03:06.993 --> 00:03:09.944
-cotações e pedidos não chegam para ele.
-
-53
-00:03:11.264 --> 00:03:12.504
-Para a Factory, é igual.
-
 54
-00:03:12.824 --> 00:03:15.634
-O tipo aparece embaixo do nome: "Factory".
+00:03:19.344 --> 00:03:22.934
+"Pre-orders" e nas pendências: os Módulos
+6 e 4.
 
 55
-00:03:15.990 --> 00:03:20.400
+00:03:23.254 --> 00:03:29.164
+O GP só lança e acompanha os books dele:
+Pre-orders e pedidos não chegam para ele.
+
+56
+00:03:30.468 --> 00:03:31.708
+Para a Factory, é igual.
+
+57
+00:03:32.028 --> 00:03:34.838
+O tipo aparece embaixo do nome: "Factory".
+
+58
+00:03:35.191 --> 00:03:39.601
 O menu é o mesmo: pendências, "Meus
 books", o pedido e a produção.
 
-56
-00:03:20.720 --> 00:03:23.860
+59
+00:03:39.921 --> 00:03:43.061
 Lançar o book é pelo mesmo "Importar
 book".
 
-57
-00:03:24.212 --> 00:03:28.291
-Um cuidado: a Factory só responde a
-consultas, amostras e
+60
+00:03:43.413 --> 00:03:47.268
+Um cuidado: a Factory só responde a Pre-
+orders e amostras
 
-58
-00:03:28.311 --> 00:03:32.482
-cotações quando a Wellmix autoriza, no
-book ou no produto.
+61
+00:03:47.288 --> 00:03:50.563
+quando a Wellmix autoriza, no book ou no
+produto.
 
-59
-00:03:32.802 --> 00:03:37.712
+62
+00:03:50.883 --> 00:03:55.793
 Sem essa autorização, quem trata com a
 Wellmix é o Supplier ou a Trading.
 
-60
-00:03:39.030 --> 00:03:44.263
+63
+00:03:57.101 --> 00:04:02.334
 Resumindo: em "Meus books", "Books", use
 "Importar book", carregue a planilha,
 
-61
-00:03:44.283 --> 00:03:49.200
+64
+00:04:02.354 --> 00:04:07.271
 confira e complete os campos em amarelo, e
 envie para a Wellmix conferir.
 
-62
-00:03:49.550 --> 00:03:52.830
+65
+00:04:07.621 --> 00:04:10.901
 Depois, os itens escolhidos chegam como
 solicitações.
 
-63
-00:03:53.150 --> 00:03:55.890
+66
+00:04:11.221 --> 00:04:13.961
 Agora responda ao quiz deste módulo.
