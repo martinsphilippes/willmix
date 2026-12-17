@@ -1,4 +1,5 @@
 import type { Translate } from "@/i18n";
+import { childKindLabel } from "@/lib/order-kind";
 import { laneTurnRole } from "@/lib/purchase-lanes";
 import { orderMilestoneText } from "@/lib/milestones";
 import { getStore } from "@/lib/db";
@@ -177,9 +178,7 @@ export async function FlowAll({
       <span data-flow-all-number="">#{order.number}</span>
       {child && (order.roundIndex || order.sampleOrder) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
-          {order.roundIndex
-            ? t("flow.list.child", { n: order.roundIndex })
-            : t("flow.list.sample")}
+          {childKindLabel(t, order)}
         </span>
       ) : null}
       {closedBadge(order.status)}

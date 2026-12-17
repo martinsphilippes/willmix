@@ -267,6 +267,12 @@ export const DEFAULT_SETTINGS = {
   orderRecheckNcm: false,
   orderRecheckMoqLeadTime: false,
   /**
+   * Amostras emergenciais (dono, 17/12/2026; docs/SAMPLE_ORDER.md, "Cinco
+   * pedidos de amostra e as amostras emergenciais"): o ETD de cada uma é
+   * hoje + estes dias.
+   */
+  urgentSampleEtdDays: 3,
+  /**
    * Despachante do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
    * seção 17): com um produto cujo nome tem um dos termos (um por linha, sem
    * acento nem caixa), o pedido vai com o despachante da regra; sem nenhum,

@@ -5,6 +5,9 @@
  */
 export const pt = {
   "sampleOrder.title": "Pedido de amostras · pedido #{n}",
+  "sampleOrder.urgent.settingsTitle": "Amostras emergenciais",
+  "sampleOrder.urgent.settingsDays":
+    "ETD das amostras emergenciais (hoje + dias)",
   "sampleOrder.subtitle":
     "Contrato à parte do pedido de compra: amostras para o show room no Brasil e para a agência de marketing na China.",
   "sampleOrder.back": "← Voltar ao pedido",
@@ -68,6 +71,8 @@ export const pt = {
 
 export const en: Record<keyof typeof pt, string> = {
   "sampleOrder.title": "Sample order · order #{n}",
+  "sampleOrder.urgent.settingsTitle": "Emergency samples",
+  "sampleOrder.urgent.settingsDays": "Emergency samples ETD (today + days)",
   "sampleOrder.subtitle":
     "Separate contract from the purchase order: samples for the showroom in Brazil and for the marketing agency in China.",
   "sampleOrder.back": "← Back to the order",
@@ -130,6 +135,8 @@ export const en: Record<keyof typeof pt, string> = {
 
 export const zh: Record<keyof typeof pt, string> = {
   "sampleOrder.title": "样品订单 · 订单 #{n}",
+  "sampleOrder.urgent.settingsTitle": "紧急样品",
+  "sampleOrder.urgent.settingsDays": "紧急样品 ETD（今天 + 天数）",
   "sampleOrder.subtitle":
     "采购订单之外的单独合同：巴西展厅和中国营销代理的样品。",
   "sampleOrder.back": "← 返回订单",

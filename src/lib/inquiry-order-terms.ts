@@ -316,12 +316,28 @@ export function missingTerms(terms: InquiryOrderTerms): TermField[] {
  * não se repete (o número do portal pode voltar, como o #10000003 desfeito),
  * e diz qual documento é: o pedido pai, a entrega N ou o pedido de amostras.
  */
-export type PortalNoteDoc = "parent" | "sample" | number;
+export type PortalNoteDoc = "parent" | "sample" | `sample:${number}` | number;
+
+/**
+ * O documento de cada pedido de amostra (dono, 17/12/2026: cinco, e mais
+ * cinco emergenciais): o 1º (e o antigo, sem nº) segue com a chave "S" de
+ * sempre; os outros, "S2" a "S10".
+ */
+export const sampleNoteDoc = (
+  index: number | null | undefined,
+): PortalNoteDoc => (!index || index <= 1 ? "sample" : `sample:${index}`);
 
 const NOTE_KEY_ID = /^[A-Za-z0-9-]{1,64}$/;
 
 export function portalNoteKey(orderId: string, doc: PortalNoteDoc): string {
-  const suffix = doc === "parent" ? "P" : doc === "sample" ? "S" : `R${doc}`;
+  const suffix =
+    doc === "parent"
+      ? "P"
+      : doc === "sample"
+        ? "S"
+        : typeof doc === "string"
+          ? `S${doc.slice("sample:".length)}`
+          : `R${doc}`;
   return `WMX-${orderId}-${suffix}`;
 }
 
@@ -338,11 +354,13 @@ export function portalNoteDocOf(
   if (!prefix || !observation) return null;
   const at = observation.indexOf(prefix);
   if (at < 0) return null;
-  const hit = /^(P|S|R(\d{1,4}))(?![A-Za-z0-9])/.exec(
+  const hit = /^(P|S(\d{1,3})?|R(\d{1,4}))(?![A-Za-z0-9])/.exec(
     observation.slice(at + prefix.length),
   );
   if (!hit) return null;
-  return hit[1] === "P" ? "parent" : hit[1] === "S" ? "sample" : Number(hit[2]);
+  if (hit[1] === "P") return "parent";
+  if (hit[1].startsWith("S")) return sampleNoteDoc(hit[2] ? Number(hit[2]) : 1);
+  return Number(hit[3]);
 }
 
 export interface ImportNoteItem {

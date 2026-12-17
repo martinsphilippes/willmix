@@ -1,0 +1,33 @@
+import type { Translate } from "@/i18n";
+import type { Order } from "@/lib/db/schema";
+
+/*
+ * Nome do tipo do pedido (dono, 17/12/2026): com pedidos filhos, o pai é o
+ * "Master control"; o filho de uma programação é a "Entrega N" e o de uma
+ * amostra, a "Amostra N" (as emergenciais, "Amostra emergencial N").
+ */
+
+type Kinded = Pick<Order, "roundIndex"> & {
+  sampleOrder?: boolean | null;
+  sampleIndex?: number | null;
+  sampleUrgent?: boolean | null;
+};
+
+/** Ordem dos filhos: as entregas, depois as amostras pelo nº. */
+export const childSortKey = (o: Kinded): number =>
+  o.sampleOrder ? 1e6 + (o.sampleIndex ?? 1) : (o.roundIndex ?? 0);
+
+/** Chave do filho para listas (única entre os filhos do pai). */
+export const childKey = (o: Kinded): string =>
+  o.sampleOrder ? `sample-${o.sampleIndex ?? 1}` : String(o.roundIndex ?? "");
+
+/** "Entrega 2", "Amostra 3", "Amostra emergencial 1". */
+export function childKindLabel(t: Translate, o: Kinded): string {
+  if (o.sampleOrder) {
+    const index = o.sampleIndex ?? 1;
+    return o.sampleUrgent
+      ? t("orderKind.sampleUrgent", { n: index > 5 ? index - 5 : index })
+      : t("orderKind.sample", { n: index });
+  }
+  return t("orderKind.delivery", { n: o.roundIndex ?? "—" });
+}

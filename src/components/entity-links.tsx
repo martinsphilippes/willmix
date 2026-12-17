@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { childKindLabel, childSortKey } from "@/lib/order-kind";
 import type { Translate } from "@/i18n";
 import type { User } from "@/lib/db";
 import { getStore } from "@/lib/db";
@@ -254,9 +255,14 @@ export async function OrderOriginLinks({
   const rootId = parent?.id ?? order.id;
   const [links, children] = await Promise.all([
     linksForOrder(rootId),
-    listColumns(store, "orders", ["number", "roundIndex", "sampleOrder"], {
-      filter: { parentOrderId: rootId },
-    }).catch(() => []),
+    listColumns(
+      store,
+      "orders",
+      ["number", "roundIndex", "sampleOrder", "sampleIndex", "sampleUrgent"],
+      {
+        filter: { parentOrderId: rootId },
+      },
+    ).catch(() => []),
   ]);
   if (!links.lots.length && !links.supplierRequests.length && !parent)
     return null;
@@ -357,15 +363,12 @@ export async function OrderOriginLinks({
   );
   if (children.length) {
     const sorted = [...children].sort(
-      (a, b) =>
-        (a.roundIndex ?? 99) - (b.roundIndex ?? 99) || a.number - b.number,
+      (a, b) => childSortKey(a) - childSortKey(b) || a.number - b.number,
     );
     steps.push(
       <EntityLinkList
         nodes={sorted.map((c) => {
-          const label = c.roundIndex
-            ? t("entityLinks.child", { r: c.roundIndex, n: c.number })
-            : t("entityLinks.sample", { n: c.number });
+          const label = `${childKindLabel(t, c)} #${c.number}`;
           return c.id === order.id ? (
             <span key={c.id}>{current(label, "child-order")}</span>
           ) : (

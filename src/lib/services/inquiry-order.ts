@@ -1,5 +1,6 @@
 import "server-only";
 
+import { childSortKey } from "@/lib/order-kind";
 import { assertCan, can } from "@/lib/auth/function-access";
 import { assertWellmix, isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen, canOpen } from "@/lib/auth/screens";
@@ -33,6 +34,8 @@ import {
   portalNoteDocOf,
   portalNoteKey,
   portalNoteKeyPrefix,
+  deliveryFromEtd,
+  sampleNoteDoc,
   type InquiryOrderDraft,
   type InquiryOrderTerms,
   type PortalNoteDoc,
@@ -621,11 +624,7 @@ export async function inquiryOrderView(
         ...children
           .filter((c) => c.parentOrderId === order.id)
           // O pedido de amostras (dono, 17/12/2026) depois das entregas.
-          .sort(
-            (a, b) =>
-              (a.sampleOrder ? 1e6 : (a.roundIndex ?? 0)) -
-              (b.sampleOrder ? 1e6 : (b.roundIndex ?? 0)),
-          )
+          .sort((a, b) => childSortKey(a) - childSortKey(b))
           .map((child) => ({
             order: child,
             parent: order,
@@ -908,12 +907,15 @@ async function sendNote(
   const deadline = options.deadline ?? Date.now() + SEND_BUDGET_MS;
   // O pedido de amostras filho do pai (dono, 17/12/2026) vai junto, na TOP
   // do pedido (1100) com o tipo de importação A, depois das entregas.
-  const { sampleOrderOf } = await import("./purchase-rounds");
-  const sampleChild = order.samplesApart ? await sampleOrderOf(order.id) : null;
+  // Cinco pedidos de amostra, e mais cinco emergenciais (dono, 17/12/2026).
+  const { sampleOrdersOf } = await import("./purchase-rounds");
+  const sampleChildren = order.samplesApart
+    ? await sampleOrdersOf(order.id)
+    : [];
   const toSend = (o: Order) =>
     !o.sankhyaCode ||
     (o.purchaseRounds ?? []).some((r) => !r.sankhyaCode) ||
-    (!!sampleChild && !sampleChild.sankhyaCode);
+    sampleChildren.some((c) => !c.sankhyaCode);
   const trackless = (o: Order) =>
     (!!o.sankhyaCode && !o.sankhyaTrackId) ||
     (o.purchaseRounds ?? []).some((r) => r.sankhyaCode && !r.sankhyaTrackId);
@@ -1226,10 +1228,13 @@ async function sendNote(
     // 3. O pedido de amostras filho do pai (dono, 17/12/2026): a TOP do
     // pedido (técnico do Sankhya, 17/12/2026: não mais a 1003),
     // tipo de importação A, as peças de amostra e o preço negociado.
-    if (sampleChild && !sampleChild.sankhyaCode) {
+    for (const sampleChild of sampleChildren) {
+      if (sampleChild.sankhyaCode) continue;
+      const sampleDoc = sampleNoteDoc(sampleChild.sampleIndex);
+      const sampleName = `pedido de amostra ${sampleChild.sampleIndex ?? 1}${sampleChild.sampleUrgent ? " (emergencial)" : ""}`;
       if (outOfTime())
         return fail(
-          `o tempo da tela acabou antes do pedido de amostras. Use "Enviar ao Sankhya de novo" para completar.`,
+          `o tempo da tela acabou antes do ${sampleName}. Use "Enviar ao Sankhya de novo" para completar.`,
         );
       const sampleItems = (
         await store.list("order_items", {
@@ -1245,22 +1250,28 @@ async function sendNote(
       if (sampleItems.length) {
         let sent: Awaited<ReturnType<typeof send>>;
         try {
-          sent = await send("sample", () =>
+          sent = await send(sampleDoc, () =>
             buildImportNote({
               ...common,
-              delivery: terms.deliveries[0],
+              // A emergencial sai com o ETD dela (hoje + X dias).
+              delivery: sampleChild.sampleEtd
+                ? deliveryFromEtd(sampleChild.sampleEtd)
+                : terms.deliveries[0],
               items: sampleItems,
               parentNunota,
-              observation: observation("sample", "amostras"),
+              observation: observation(
+                sampleDoc,
+                sampleChild.sampleUrgent ? "amostras emergenciais" : "amostras",
+              ),
               sample: true,
             }),
           );
         } catch (error) {
           if (error instanceof UncertainSend)
             return fail(
-              `${SEND_UNCERTAIN} na inclusão do pedido de amostras (${error.message}). O Sankhya pode ter gravado a nota: aguarde ${SEND_COOLDOWN_MS / 60_000} minutos e use "Enviar ao Sankhya de novo"; o portal confere antes de incluir.`,
+              `${SEND_UNCERTAIN} na inclusão do ${sampleName} (${error.message}). O Sankhya pode ter gravado a nota: aguarde ${SEND_COOLDOWN_MS / 60_000} minutos e use "Enviar ao Sankhya de novo"; o portal confere antes de incluir.`,
             );
-          return fail(`pedido de amostras: ${errorText(error)}`);
+          return fail(`${sampleName}: ${errorText(error)}`);
         }
         await store.update("orders", sampleChild.id, {
           sankhyaCode: sent.nunota,
@@ -1276,7 +1287,7 @@ async function sendNote(
           });
         await log(
           "done",
-          `Sankhya: pedido de amostras ${sent.adopted ? adoptedNote : "incluído"} como ${sent.nunota} (TOP ${IMPORT_ORDER_FIXED.sampleTop}), filho de ${parentNunota}${trackNote(track)}${duplicatesNote(sent)}`,
+          `Sankhya: ${sampleName} ${sent.adopted ? adoptedNote : "incluído"} como ${sent.nunota} (TOP ${IMPORT_ORDER_FIXED.sampleTop}), filho de ${parentNunota}${trackNote(track)}${duplicatesNote(sent)}`,
           sent.nunota,
         );
       }
@@ -1309,10 +1320,10 @@ export async function sendOrderToSankhya(
   // já nasceu fica como está.
   if (order.importTerms && !order.sankhyaCode) {
     try {
-      const { spawnWaitingRounds, spawnSampleOrder } =
+      const { spawnWaitingRounds, spawnSampleOrders } =
         await import("./purchase-rounds");
       await spawnWaitingRounds(user, order.id);
-      if (order.importTerms.samples) await spawnSampleOrder(user, order.id);
+      if (order.importTerms.samples) await spawnSampleOrders(user, order.id);
       order = (await store.get("orders", order.id)) ?? order;
     } catch (error) {
       console.error("[inquiry-order] entregas no reenvio", order.id, error);
@@ -1320,8 +1331,8 @@ export async function sendOrderToSankhya(
   } else if (order.importTerms?.samples && order.samplesApart) {
     // A confirmação cortada depois do pai: o pedido de amostras que faltou.
     try {
-      const { spawnSampleOrder } = await import("./purchase-rounds");
-      await spawnSampleOrder(user, order.id);
+      const { spawnSampleOrders } = await import("./purchase-rounds");
+      await spawnSampleOrders(user, order.id);
     } catch (error) {
       console.error("[inquiry-order] amostras no reenvio", order.id, error);
     }
@@ -1603,7 +1614,7 @@ export async function confirmInquiryOrder(
    */
   options: { samples?: boolean } = {},
 ): Promise<{ order: Order; sankhya: InquirySendResult }> {
-  const withSamples = options.samples ?? true;
+  void options;
   assertWellmix(user);
   assertScreen(user, "orders");
   assertCan(user, "purchaseOrder.generate");
@@ -1648,6 +1659,11 @@ export async function confirmInquiryOrder(
   void terms;
   if (!view.buyer.ok)
     throw new PurchaseOrderError(`inquiry_order_buyer_${view.buyer.reason}`);
+  // Amostras só no pedido de origem book, e sempre nele (dono, 17/12/2026):
+  // cinco pedidos de amostra filhos do pai.
+  const withSamples = view.items.some(
+    (i) => picked.has(i.request.id) && !!i.request.bookingItemId,
+  );
   const merged = { ...withFixed(view.terms, fixed), samples: withSamples };
   if (view.sankhya.on) {
     if (!fixed.payment)
@@ -1675,10 +1691,10 @@ export async function confirmInquiryOrder(
   // Os pedidos filhos nascem no portal já na confirmação (dono, 01/12/2026),
   // em espera até a Preparação do pai; o documento de cada um vai agora.
   // O pedido de amostras nasce junto, como mais um filho (dono, 17/12/2026).
-  const { spawnWaitingRounds, spawnSampleOrder } =
+  const { spawnWaitingRounds, spawnSampleOrders } =
     await import("./purchase-rounds");
   await spawnWaitingRounds(user, order.id);
-  if (withSamples) await spawnSampleOrder(user, order.id);
+  if (withSamples) await spawnSampleOrders(user, order.id);
   // O rascunho virou pedido.
   const first = view.items[0]?.request;
   if (first?.orderDraft)

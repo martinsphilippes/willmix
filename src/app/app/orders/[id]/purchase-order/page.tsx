@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { childKey, childKindLabel, childSortKey } from "@/lib/order-kind";
 import {
   OrderStepChat,
   orderStepChatNames,
@@ -660,11 +661,7 @@ async function ChildrenDocuments({
     await store.list("orders", { filter: { parentOrderId: parentId } })
   )
     .filter((o) => o.status !== "CANCELLED")
-    .sort(
-      (a, b) =>
-        (a.sampleOrder ? 1e6 : (a.roundIndex ?? 0)) -
-        (b.sampleOrder ? 1e6 : (b.roundIndex ?? 0)),
-    );
+    .sort((a, b) => childSortKey(a) - childSortKey(b));
   // O Excel é da Wellmix e do fornecedor do pedido (o despachante só lê).
   const excel = isWellmix(user) || user.role === "supplier";
   return (
@@ -697,18 +694,12 @@ async function ChildrenDocuments({
                 <li
                   key={child.id}
                   className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
-                  data-order-document-child={
-                    child.sampleOrder ? "sample" : String(child.roundIndex)
-                  }
+                  data-order-document-child={childKey(child)}
                   data-ready={ready ? "yes" : "no"}
                 >
                   <span>
                     <span className="font-semibold text-zinc-900">
-                      {child.sampleOrder
-                        ? t("orderSign.children.sample")
-                        : t("orderSign.children.round", {
-                            n: String(child.roundIndex ?? ""),
-                          })}
+                      {childKindLabel(t, child)}
                     </span>
                     {" · "}
                     <Link

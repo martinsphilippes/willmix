@@ -2205,6 +2205,28 @@
           "type": "boolean"
         },
         {
+          "key": "sampleIndex",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "integer"
+        },
+        {
+          "key": "sampleUrgent",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
+        {
+          "key": "sampleEtd",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 10
+        },
+        {
           "key": "samplesApart",
           "required": false,
           "array": false,

@@ -39,3 +39,21 @@ export async function adoptSampleOrderAction(form: FormData) {
     return withQuery(back, "samples", sankhya);
   });
 }
+
+/**
+ * Amostras emergenciais no Master control (dono, 17/12/2026): mais cinco
+ * pedidos de amostra, ETD = hoje + `urgentSampleEtdDays`. O serviço confere
+ * papel, tela, função e se o pedido tem as amostras de origem book.
+ */
+export async function spawnUrgentSamplesAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "orderId");
+  const back = ID.safeParse(raw).success ? `/app/orders/${raw}` : "/app/orders";
+  await run(back, async () => {
+    const orderId = ID.parse(raw);
+    const { spawnUrgentSampleOrders } =
+      await import("@/lib/services/purchase-rounds");
+    const { sankhya } = await spawnUrgentSampleOrders(user, orderId);
+    return withQuery(back, "urgentSamples", sankhya);
+  });
+}

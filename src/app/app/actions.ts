@@ -1567,7 +1567,8 @@ export async function saveSettingsAction(form: FormData) {
         key === "purchaseDownPaymentSlaDays" ||
         key === "purchaseInspectionMediaSlaDays" ||
         key === "purchaseInspectionReviewSlaDays" ||
-        key === "purchaseInspectionMaxAttempts"
+        key === "purchaseInspectionMaxAttempts" ||
+        key === "urgentSampleEtdDays"
       ) {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 365)

@@ -150,7 +150,7 @@ export const pt = {
   "productGallery.source.inspection": "Relatório de inspeção",
   "productGallery.source.realMedia": "Fotos reais",
   "orderSign.children.parentHint":
-    "O pedido pai não tem documento: o contrato (PDF e Excel) é o de cada pedido filho que vai para a produção. A 1ª entrega e o pedido de amostras têm o documento desde que nascem; as outras entregas, quando saem da espera.",
+    "O Master control não tem documento: o contrato (PDF e Excel) é o de cada pedido filho que vai para a produção. A 1ª entrega e o pedido de amostras têm o documento desde que nascem; as outras entregas, quando saem da espera.",
   "orderSign.children.heldHint":
     "O documento desta entrega sai quando ela sair da espera (no dia dela, com a Preparação do pai pronta).",
   "orderSign.children.title": "Documentos dos pedidos filhos",
@@ -160,7 +160,7 @@ export const pt = {
   "orderSign.children.waiting":
     "Em espera: o documento sai quando a entrega começar",
   "orderSign.children.open": "Abrir o documento",
-  "orderSign.children.parent": "Ver o pedido pai #{n}",
+  "orderSign.children.parent": "Ver o Master control #{n}",
   "orderSign.children.none": "Os pedidos filhos ainda não nasceram.",
   "orderSign.sheet.title": "Folha do pedido (modelo Wellmix)",
   "orderSign.sheet.hint":
@@ -335,7 +335,7 @@ export const en: Record<keyof typeof pt, string> = {
   "productGallery.source.inspection": "Inspection report",
   "productGallery.source.realMedia": "Real photos",
   "orderSign.children.parentHint":
-    "The parent order has no document: the contract (PDF and Excel) is the one of each child order that goes into production. The 1st delivery and the sample order have it from birth; the other deliveries, when they leave the wait.",
+    "The Master control has no document: the contract (PDF and Excel) is the one of each child order that goes into production. The 1st delivery and the sample order have it from birth; the other deliveries, when they leave the wait.",
   "orderSign.children.heldHint":
     "This delivery's document comes out when it leaves the wait (on its date, with the parent's Preparation done).",
   "orderSign.children.title": "Child order documents",
@@ -345,7 +345,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.children.waiting":
     "Waiting: the document comes out when the delivery starts",
   "orderSign.children.open": "Open the document",
-  "orderSign.children.parent": "See the parent order #{n}",
+  "orderSign.children.parent": "See the Master control #{n}",
   "orderSign.children.none": "The child orders were not created yet.",
   "orderSign.sheet.title": "Order sheet (Wellmix template)",
   "orderSign.sheet.hint":
@@ -498,16 +498,16 @@ export const zh: Record<keyof typeof pt, string> = {
   "productGallery.source.inspection": "验货报告",
   "productGallery.source.realMedia": "实拍照片",
   "orderSign.children.parentHint":
-    "父订单没有单据：合同（PDF 和 Excel）属于每个进入生产的子订单。第 1 批和样品订单一生成就有单据；其他批次在结束等待时才有。",
+    "Master control没有单据：合同（PDF 和 Excel）属于每个进入生产的子订单。第 1 批和样品订单一生成就有单据；其他批次在结束等待时才有。",
   "orderSign.children.heldHint":
-    "本批次的单据在结束等待时生成（到期日，且父订单的准备完成）。",
+    "本批次的单据在结束等待时生成（到期日，且Master control的准备完成）。",
   "orderSign.children.title": "子订单单据",
   "orderSign.children.round": "第 {n} 批",
   "orderSign.children.sample": "样品订单",
   "orderSign.children.order": "订单 #{n}",
   "orderSign.children.waiting": "等待中：批次开始时生成单据",
   "orderSign.children.open": "打开单据",
-  "orderSign.children.parent": "查看父订单 #{n}",
+  "orderSign.children.parent": "查看Master control #{n}",
   "orderSign.children.none": "子订单尚未生成。",
   "orderSign.sheet.title": "订单表（Wellmix 模板）",
   "orderSign.sheet.hint":
