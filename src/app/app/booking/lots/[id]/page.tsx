@@ -101,7 +101,7 @@ import {
   linksForLot,
   linksOfItem,
 } from "@/lib/services/entity-links";
-import { EntityLinkList, entityLinkNodes } from "@/components/entity-links";
+import { ItemLineage } from "@/components/entity-links";
 import type { NcmSuggestion } from "@/lib/ncm-match";
 import { TableTools } from "@/components/table-tools";
 import {
@@ -937,19 +937,12 @@ export default async function BookingLotPage({
                 className="border-b border-zinc-100 px-2 py-2 align-top text-xs"
                 data-booking-item-links=""
               >
-                <EntityLinkList
-                  className="max-w-48 gap-y-0.5"
-                  nodes={entityLinkNodes({
-                    t,
-                    links: linksOfItem(lotLinks, item.id),
-                    access: linkAccess,
-                    kinds: [
-                      "selection",
-                      "supplierRequests",
-                      "products",
-                      "orders",
-                    ],
-                  })}
+                {/* A linhagem numa linha, um elo por passo (dono,
+                    17/12/2026, como a "Origem do pedido"). */}
+                <ItemLineage
+                  t={t}
+                  links={linksOfItem(lotLinks, item.id)}
+                  access={linkAccess}
                   empty={muted}
                 />
               </td>

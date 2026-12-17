@@ -529,3 +529,11 @@ Na página do pedido (`/app/orders/<id>`):
   (`orders.demandIds`, `supplier_requests.demandIds`). O pedido do book pela
   Consulta sem encomenda, a reposição e a compra para estoque não têm; o
   filho segue o pai.
+- **Coluna Ligação do book** (`/app/booking/lots/<id>`; dono, 17/12/2026): a
+  mesma linhagem numa linha, por item: Seleção → Consulta nº N → Pedido #N,
+  sem os produtos e sem repetir o mesmo destino (`ItemLineage`,
+  `src/components/entity-links.tsx`). A ficha do produto segue com a lista
+  de sempre.
+- **Pausa pela parcela do cliente** (dono, 17/12/2026): o motivo ("parcela
+  do cliente vencida") só para a Wellmix e o cliente; o fornecedor e os
+  outros de fora veem o aviso genérico de pedido pausado.

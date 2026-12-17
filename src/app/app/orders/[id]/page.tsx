@@ -2228,7 +2228,11 @@ export default async function OrderPage({
               {t(
                 (order.pauseReason === "channel_red" ||
                 order.pauseReason === "channel_grey" ||
-                order.pauseReason === "payment_open"
+                // O motivo do pagamento do cliente só para a Wellmix e o
+                // cliente; o fornecedor e os outros de fora veem o aviso
+                // genérico (dono, 17/12/2026).
+                (order.pauseReason === "payment_open" &&
+                  (wellmix || user.role === "customer"))
                   ? `delivery.paused.${order.pauseReason}`
                   : "delivery.paused.other") as DictionaryKey,
                 { date: formatDate(order.pausedAt, t) },

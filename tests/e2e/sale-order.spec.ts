@@ -213,6 +213,11 @@ test("pedido de venda: encomenda do cliente → cotação → Consulta → pedid
     });
   // A Origem do pedido em uma linha, também para ele, sem os produtos.
   await page.goto(orderUrl);
+  // A pausa pela parcela do cliente: ele vê só o aviso genérico, sem o
+  // motivo do pagamento do cliente (dono, 17/12/2026).
+  const paused = page.locator('[data-order-paused="payment_open"]');
+  await expect(paused).toBeVisible();
+  await expect(paused).not.toContainText(/customer|cliente|客户/i);
   const origin = page.locator("[data-order-origin]");
   await expect(origin).toBeVisible();
   await expect(origin.locator('[data-entity-link="product"]')).toHaveCount(0);

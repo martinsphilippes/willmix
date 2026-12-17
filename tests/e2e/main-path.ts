@@ -467,6 +467,24 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(
     page.locator('[data-order-origin] [data-entity-link="book"]').first(),
   ).toBeVisible();
+  // No book, a coluna Ligação com a mesma linhagem numa linha (dono,
+  // 17/12/2026): Seleção → Consulta → Pedido, sem os produtos.
+  const lotHref = await page
+    .locator('[data-order-origin] [data-entity-link="book"]')
+    .first()
+    .getAttribute("href");
+  await page.goto(lotHref!);
+  const lineage = page.locator(
+    `[data-booking-item-links] [data-entity-lineage]:has(a[href="/app/supplier-requests/${requestId}"])`,
+  );
+  await expect(lineage.first()).toBeVisible();
+  await expect(
+    lineage.first().locator(`a[href="${new URL(orderUrl).pathname}"]`),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-booking-item-links] [data-entity-link="product"]'),
+  ).toHaveCount(0);
+  await openOrder(page, orderUrl);
   // Certificação no login responsável (docs/CERTIFICATION.md, seção 13): o
   // memorial e o selo são da certificadora (OCP) do pedido (dono,
   // 14/11/2026); o analista do pedido (quem gerou) não recebe nenhum dos dois.
