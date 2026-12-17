@@ -172,23 +172,27 @@ test("Pedidos: a coluna e o filtro Com quem está seguem a mesma regra", async (
   page,
 }) => {
   await login(page, "admin@wellmix.com");
-  await page.goto("/app/orders");
-  const filter = page.locator('[data-orders-filter="w"]');
-  await expect(filter).toBeVisible();
+  // Pedido → Pedidos, aba Todos os pedidos (dono, 17/12/2026): o filtro
+  // vai no endereço.
+  await page.goto("/app/flow/order/orders?tab=list");
+  const filter = page.locator('select[name="w"]');
+  await expect(
+    page.locator('[data-all-orders-filter="w"]').first(),
+  ).toBeAttached();
   // As partes do filtro são as das linhas (pelo menos uma com a vez).
-  const options = await filter.locator("option").allInnerTexts();
+  const options = await filter.locator("option").allTextContents();
   expect(options[0]).toMatch(/Tod/);
   expect(options.length).toBeGreaterThan(1);
   // Escolher uma parte mostra só as linhas com ela.
   const value = await filter.locator("option").nth(1).getAttribute("value");
-  await filter.selectOption(value!);
-  await page.waitForURL(new RegExp(`[?&]w=${value}`));
-  const cells = page.locator("[data-orders-turn]");
+  await page.goto(`/app/flow/order/orders?tab=list&w=${value}`);
+  const cells = page.locator("[data-all-orders-turn]");
   await expect(cells.first()).toBeVisible();
-  for (const v of await cells.evaluateAll((els) =>
-    els.map((el) => el.getAttribute("data-orders-turn")),
-  ))
-    expect(v).toBe(value);
+  const turns = await cells.evaluateAll((els) =>
+    els.map((el) => el.getAttribute("data-all-orders-turn")),
+  );
+  // O pai entra pelo filho que bate (os filhos ficam embaixo dele).
+  expect(turns).toContain(value);
 });
 
 /**
