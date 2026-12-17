@@ -618,6 +618,26 @@ export async function setRequesterAction(form: FormData) {
 /* Pedidos: requisitos, aprovações, parceiros, pagamentos                    */
 /* ------------------------------------------------------------------------ */
 
+/**
+ * Volta do quadro Die Cut, também no erro: a tela do produto do item (dono,
+ * 17/12/2026: lista e produto em telas separadas). Item de outro pedido ou
+ * que não se acha: a lista do pedido.
+ */
+async function dieCutBack(
+  orderId: string,
+  requirementId: string,
+): Promise<string> {
+  const r = /^[A-Za-z0-9_.-]{1,64}$/.test(requirementId)
+    ? await getStore()
+        .get("requirements", requirementId)
+        .catch(() => null)
+    : null;
+  return dieCutHref(
+    orderId,
+    r && r.orderId === orderId ? itemIdOf(r.key) : null,
+  );
+}
+
 export async function submitRequirementAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
@@ -627,7 +647,10 @@ export async function submitRequirementAction(form: FormData) {
   // Tela do passo do menu (docs/FLOW_MENU.md): volta para ela.
   const flow = flowReturnTo(form);
   const back =
-    flow ?? (dieCut ? dieCutHref(orderId) : `/app/orders/${orderId}`);
+    flow ??
+    (dieCut
+      ? await dieCutBack(orderId, requirementId)
+      : `/app/orders/${orderId}`);
   await run(back, async () => {
     assertScreen(user, "orders");
     const store = getStore();
@@ -753,7 +776,10 @@ export async function clearRequirementDocumentAction(form: FormData) {
   const dieCut = str(form, "returnTo") === "die-cut";
   const flow = flowReturnTo(form);
   const back =
-    flow ?? (dieCut ? dieCutHref(orderId) : `/app/orders/${orderId}`);
+    flow ??
+    (dieCut
+      ? await dieCutBack(orderId, requirementId)
+      : `/app/orders/${orderId}`);
   await run(back, async () => {
     assertScreen(user, "orders");
     const requirement = await getStore().get("requirements", requirementId);

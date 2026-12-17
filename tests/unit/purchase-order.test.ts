@@ -2161,13 +2161,17 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });
-    const href = `/app/orders/${order.id}/die-cut#item-${item.id}`;
+    const href = `/app/orders/${order.id}/die-cut?item=${item.id}`;
     const mine = async () =>
       (await pendingTasksFor(supplierA)).filter((t) => t.orderId === order.id);
 
     // A pendência do fornecedor cai na etapa Die Cut e abre o quadro.
     const tasks = await mine();
     expect(tasks).toHaveLength(1);
+    // No menu, no passo Material de arte (dono, 17/12/2026: caía em
+    // Pedidos, sem os itens).
+    const { flowStepsOf, stepId } = await import("@/lib/flow");
+    expect(flowStepsOf(tasks[0]).map(stepId)).toEqual(["order/art-material"]);
     expect(tasks[0]).toMatchObject({
       group: "supplier.dieline",
       supplierStep: "dieline",

@@ -1,7 +1,12 @@
 import type { FlowCase as Task } from "@/lib/services/flow";
 import type { Translate } from "@/i18n";
 import { getStore } from "@/lib/db";
-import { LANE_KEYS, baseKeyOf, isSampleOrderKey } from "@/lib/purchase-lanes";
+import {
+  LANE_KEYS,
+  baseKeyOf,
+  isSampleOrderKey,
+  itemIdOf,
+} from "@/lib/purchase-lanes";
 import { isOrderDocumentKey } from "@/lib/workflow/templates";
 import { dieCutHref } from "@/lib/die-cut-step";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -67,7 +72,11 @@ export function ownScreenOf(
     };
   }
   if (base === LANE_KEYS.moq || base === LANE_KEYS.leadTime)
-    return { href: dieCutHref(orderId), label: "flow.work.openDieCut" };
+    return {
+      // O produto do item, na tela só dele (dono, 17/12/2026).
+      href: dieCutHref(orderId, itemIdOf(key)),
+      label: "flow.work.openDieCut",
+    };
   if (key === "purchase_sheet")
     return {
       href: `/app/orders/${orderId}/purchase-sheet`,
@@ -162,9 +171,7 @@ export async function FlowSalesWork({
         .catch(() => [])
     : [];
   const caseOrderIds = [
-    ...new Set(
-      caseMedia.map((m) => m.orderId).filter((x): x is string => !!x),
-    ),
+    ...new Set(caseMedia.map((m) => m.orderId).filter((x): x is string => !!x)),
   ];
   const caseOrders = caseOrderIds.length
     ? await getStore().list("orders", { filter: { id: caseOrderIds } })

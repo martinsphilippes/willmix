@@ -79,9 +79,15 @@ export function dieCutProducts<
   return [...byItem.values()];
 }
 
-/** Página do quadro Die Cut do pedido (com a âncora do produto, se houver). */
+/**
+ * Página do quadro Die Cut do pedido; com o produto, a tela só dele
+ * (`?item=`; dono, 17/12/2026: lista e produto em telas separadas, a âncora
+ * `#item-` caía na lista).
+ */
 export const dieCutHref = (orderId: string, itemId?: string | null) =>
-  `/app/orders/${orderId}/die-cut${itemId ? `#item-${itemId}` : ""}`;
+  `/app/orders/${orderId}/die-cut${
+    itemId ? `?item=${encodeURIComponent(itemId)}` : ""
+  }`;
 
 /**
  * Pedido mínimo ou prazo para mostrar, no formato do idioma da tela

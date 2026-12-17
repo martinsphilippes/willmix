@@ -62,7 +62,8 @@ describe("die cut", () => {
 
   it("monta o endereço do quadro e valida os números", () => {
     expect(dieCutHref("o1")).toBe("/app/orders/o1/die-cut");
-    expect(dieCutHref("o1", "i1")).toBe("/app/orders/o1/die-cut#item-i1");
+    // O produto na tela só dele (dono, 17/12/2026).
+    expect(dieCutHref("o1", "i1")).toBe("/app/orders/o1/die-cut?item=i1");
     expect(parseMoq(" 1000 ")).toBe(1000);
     expect(parseMoq("0")).toBeNull();
     expect(parseMoq("1.5")).toBeNull();
