@@ -160,7 +160,7 @@ export async function FlowAll({
           ↳{" "}
         </span>
       ) : null}
-      #{order.number}
+      <span data-flow-all-number="">#{order.number}</span>
       {child && (order.roundIndex || order.sampleOrder) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
           {order.roundIndex

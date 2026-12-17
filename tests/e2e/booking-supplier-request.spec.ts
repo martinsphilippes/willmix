@@ -12,6 +12,7 @@ import {
   setManualFx,
   setOrderRecheck,
   stepItem,
+  openChildRows,
 } from "./helpers";
 
 /*
@@ -931,6 +932,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     /#(\d+)/,
   )?.[1];
   await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
+  await openChildRows(page);
   const stepRow = page.locator(`[data-flow-all-order="${orderId}"]`);
   await expect(stepRow.locator("[data-flow-all-elsewhere]")).toContainText(
     "Cadastros → Produtos",

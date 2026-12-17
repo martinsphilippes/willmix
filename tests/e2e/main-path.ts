@@ -20,6 +20,7 @@ import {
   showOrderRest,
   selectAndOpenSupplierRequest,
   sendInspectionSheet,
+  openChildRows,
 } from "./helpers";
 
 /*
@@ -885,6 +886,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Aba "Todos no passo": todos os pedidos no passo, de qualquer
   // responsável, com o link para o detalhe (docs/FLOW_MENU.md).
   await page.goto("/app/flow/order/art?tab=all");
+  await openChildRows(page);
   const allOrderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
   await expect(
     page.locator('[data-flow-tab="all"][aria-current="page"]'),
@@ -900,7 +902,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-table-search]")).toHaveCount(0);
   const allOrderNumber = (
     await page
-      .locator(`[data-flow-all-order="${allOrderId}"] td`)
+      .locator(`[data-flow-all-order="${allOrderId}"] [data-flow-all-number]`)
       .first()
       .innerText()
   ).trim();
@@ -1576,6 +1578,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator("[data-flow-requirements], [data-flow-production]"),
   ).toHaveCount(0);
   await page.goto("/app/flow/production/inspection?tab=all");
+  await openChildRows(page);
   await page
     .locator(`[data-flow-all-order="${preId}"] [data-flow-all-view]`)
     .first()

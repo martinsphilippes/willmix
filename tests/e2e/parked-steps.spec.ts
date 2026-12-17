@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { login, png } from "./helpers";
+import { login, png, openChildRows } from "./helpers";
 import { walkMainPath } from "./main-path";
 
 /*
@@ -54,6 +54,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       const step = `/app/flow/production/production/${orderId}`;
       await login(page, "admin@wellmix.com");
       await page.goto("/app/flow/production/production?tab=all");
+      await openChildRows(page);
       const row = page.locator(`[data-flow-all-order="${orderId}"]`).first();
       await expect(row).toBeVisible();
       // Decisão 6 (dono, 08/12/2026): o próximo acompanhamento na linha,
@@ -93,6 +94,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       // com o motivo (fica no histórico do ETD).
       await login(page, "supplier.a@china.com");
       await page.goto("/app/flow/production/production?tab=all");
+      await openChildRows(page);
       await expect(
         page.locator('[data-nav-link="/app/flow/production/production"]'),
       ).not.toHaveCount(0);
@@ -109,6 +111,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         page.locator(`[data-flow-all-order="${orderId}"]`).first(),
       ).toBeVisible();
       await page.goto("/app/flow/production/production?tab=all");
+      await openChildRows(page);
       // O login do fornecedor abre o portal em chinês ("下次跟进：DD/MM").
       await expect(mine.locator("[data-flow-all-open]")).toContainText(
         /(Próximo acompanhamento em |下次跟进：)\d{2}\/\d{2}/,
@@ -135,6 +138,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       await login(page, "supplier.b@china.com");
       expect(await statusOf(page, step)).toBe(404);
       await page.goto("/app/flow/production/production?tab=all");
+      await openChildRows(page);
       await expect(
         page.locator(`[data-flow-all-order="${orderId}"]`),
       ).toHaveCount(0);
@@ -266,6 +270,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       };
       for (const key of ["samples", "offers"] as const) {
         await page.goto(`/app/flow/sales/${key}?tab=all`);
+        await openChildRows(page);
         const row = page.locator(`[data-flow-all-order="${orderId}"]`);
         await expect(row).toBeVisible();
         await expect(row.locator("[data-flow-all-open-products]")).toHaveText(
@@ -362,6 +367,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       // passo" do Retorno enquanto o recebimento (RIC, devolução) está aberto,
       // com o selo "Encerrado" (segunda rodada) na linha e no pedido no passo.
       await page.goto("/app/flow/delivery/return?tab=all");
+      await openChildRows(page);
       const closedRow = page.locator(`[data-flow-all-order="${orderId}"]`);
       await expect(closedRow).toBeVisible();
       await expect(closedRow.locator("[data-flow-all-closed]")).toHaveText(
@@ -381,6 +387,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         }),
       ).toBeVisible();
       await page.goto("/app/flow/sales/offers?tab=all");
+      await openChildRows(page);
       const offersRow = page.locator(`[data-flow-all-order="${orderId}"]`);
       if (offersBefore <= 1) await expect(offersRow).toHaveCount(0);
       else
@@ -431,6 +438,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         /^\d+ pedidos? · (1 ordem|\d+ ordens) de venda a agendar$/,
       );
       await page.goto("/app/flow/sales/sale?tab=all");
+      await openChildRows(page);
       const saleRow = page.locator(`[data-flow-all-order="${orderId}"]`);
       await expect(saleRow.locator("[data-flow-all-open-products]")).toHaveText(
         /^[1-9]\d*$/,
