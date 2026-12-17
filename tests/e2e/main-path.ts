@@ -903,21 +903,22 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   const hdRow = () => stepItem(page, /Foto em alta resolução/).first();
   await expect(hdRow()).toHaveAttribute("data-status", "done");
   await expect(
-    hdRow().locator('[data-step-done-file="image"] img'),
+    hdRow().locator('[data-step-done-file="image"] [data-gallery-open] img'),
   ).toBeVisible();
   // A faca segue com o link do PDF e a foto do "+" em miniatura.
   await expect(
     stepItem(page, /Faca \(die cut\)/)
       .first()
-      .locator('[data-step-done-file="file"] img'),
+      .locator('[data-step-done-file="file"] [data-gallery-open] img'),
   ).toBeVisible();
-  // O prazo (o portal fecha com o combinado) só se edita, no Die Cut.
+  // O prazo se edita no Die Cut; com a reconferência ligada (o fornecedor
+  // confirma), também se limpa.
   await expect(
     leadTimeRow.locator(
       `[data-step-done-edit-own][href$="/die-cut?item=${artItemId}"]`,
     ),
   ).toBeVisible();
-  await expect(leadTimeRow.locator("[data-step-done-clear]")).toHaveCount(0);
+  await expect(leadTimeRow.locator("[data-step-done-clear]")).toHaveCount(1);
   const history = page.locator("[data-flow-order-side] [data-step-history]");
   await expect(
     page.locator("[data-flow-order-side] > :first-child [data-step-history]"),
@@ -962,7 +963,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   const artUrl = `/app/flow/order/art/${orderPath.split("/").pop()}?item=${artItemId}`;
   await page.goto(artUrl);
   await expect(
-    page.locator("[data-step-actions] form:has(input[name=requirementId])"),
+    page.locator(
+      '[data-step-actions] [data-step-action="open"] form:has(input[name=requirementId])',
+    ),
   ).not.toHaveCount(0);
   await expect(page.locator("main")).not.toContainText(
     /Material de arte aprovado pelo Comprador/,
