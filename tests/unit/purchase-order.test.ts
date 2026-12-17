@@ -626,9 +626,11 @@ describe("pedido de compra: o que libera na criação (fase 5d)", () => {
     expect(released("art")).toBe(false);
     const art = reqs.find((x) => x.key.startsWith("art__"))!;
     const { blockedBy, baseKeyOf } = await import("@/lib/purchase-lanes");
+    // Embalagem 100% (dono, 17/12/2026): também o prazo.
     expect(blockedBy(art.key, reqs).map(baseKeyOf)).toEqual([
       "die_cut",
       "hd_photo",
+      "lead_time_confirmed",
     ]);
     // A arte final espera o artwork e o certificado do produto.
     const final = reqs.find((x) => x.key.startsWith("art_final__"))!;
@@ -2247,9 +2249,7 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     });
     sent = await notices();
     expect(sent.length).toBeGreaterThan(count);
-    expect(
-      sent.some((n) => /Antes: .*45 dias/.test(n.body)),
-    ).toBe(true);
+    expect(sent.some((n) => /Antes: .*45 dias/.test(n.body))).toBe(true);
   });
 
   it("Preparação na visão do fornecedor: três tarefas por produto e o prazo registrado", async () => {

@@ -497,3 +497,72 @@ describe("passo Embalagem: foto da linha para o fornecedor", () => {
     expect(row.values.die_cut).toBeUndefined();
   });
 });
+
+describe("passo Embalagem: conversa do produto e 1º envio do fornecedor", () => {
+  it("a Agência e o Supplier conversam, a Wellmix lê e escreve; o 1º envio fica com a data mais antiga", async () => {
+    const store = getStore();
+    const { order, items } = await threeProductOrder("PKC");
+    const [a, b] = items.map((i) => i.id);
+    const users = await store.list("users");
+    const agency = users.find((u) => u.email === "agencia@design.com")!;
+    await store.update("orders", order.id, { agencyId: agency.partyId });
+    const fresh = (await store.get("orders", order.id))!;
+    const chat = await import("@/lib/services/product-chat");
+    expect(chat.productChatSideOf(supplierA, fresh)).toBe("supplier");
+    expect(chat.productChatSideOf(agency, fresh)).toBe("agency");
+    expect(chat.productChatSideOf(admin, fresh)).toBe("wellmix");
+    const customer = users.find((u) => u.role === "customer")!;
+    expect(chat.productChatSideOf(customer, fresh)).toBeNull();
+    await expect(chat.productChatView(customer, order.id, a)).rejects.toThrow();
+
+    await chat.postProductChat(supplierA, {
+      orderId: order.id,
+      orderItemId: a,
+      stepId: "order/art-material",
+      body: "Faca enviada, confira as medidas",
+    });
+    await chat.postProductChat(agency, {
+      orderId: order.id,
+      orderItemId: a,
+      stepId: "order/art",
+      body: "Recebido",
+    });
+    await chat.postProductChat(admin, {
+      orderId: order.id,
+      orderItemId: a,
+      stepId: "order/art-material",
+      body: "Ok",
+    });
+    const view = await chat.productChatView(agency, order.id, a);
+    expect(view.messages.map((m) => [m.side, m.body])).toEqual([
+      ["supplier", "Faca enviada, confira as medidas"],
+      ["agency", "Recebido"],
+      ["wellmix", "Ok"],
+    ]);
+    // Cada produto com a sua conversa.
+    expect((await chat.productChatView(admin, order.id, b)).messages).toEqual(
+      [],
+    );
+    // O outro lado é avisado; a Wellmix só assiste.
+    const notes = await store.list("notifications", {
+      filter: { userId: agency.id },
+    });
+    expect(notes.some((n) => n.link?.includes(`?chat=${a}`))).toBe(true);
+    const adminNotes = await store.list("notifications", {
+      filter: { userId: admin.id },
+    });
+    expect(adminNotes.some((n) => n.link?.includes(`?chat=${a}`))).toBe(false);
+
+    // 1º envio do fornecedor: a data do primeiro, mesmo refeito depois.
+    await submit(supplierA, order.id, `lead_time_confirmed__${a}`, {
+      value: "45",
+    });
+    const { firstSupplierFills } = await import("@/lib/services/step-products");
+    const reqs = await store.list("requirements", {
+      filter: { orderId: order.id },
+    });
+    const first = await firstSupplierFills(fresh, "order/art-material", reqs);
+    expect(first.get(a)).toBeTruthy();
+    expect(first.has(b)).toBe(false);
+  });
+});

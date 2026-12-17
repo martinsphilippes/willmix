@@ -631,6 +631,46 @@ export async function notifyLanesOpen(
 }
 
 /**
+ * Aviso de "arte liberada" de um produto, uma vez só (dono, 17/12/2026: a
+ * Embalagem 100% e o marco Arte liberam juntos; os dois caminhos avisam).
+ * Marca na auditoria (`requirement.art_unlocked`).
+ */
+async function notifyArtUnlockedOnce(
+  order: Order,
+  art: Requirement,
+  all: Requirement[],
+): Promise<void> {
+  const store = getStore();
+  const seen = await store
+    .list("audit_log", {
+      filter: {
+        entity: "requirement",
+        entityId: art.id,
+        action: "requirement.art_unlocked",
+      },
+      limit: 1,
+    })
+    .catch(() => []);
+  if (seen.length) return;
+  await audit(
+    null,
+    "requirement.art_unlocked",
+    "requirement",
+    art.id,
+    "Arte liberada: Embalagem 100% do pedido",
+    null,
+    null,
+  ).catch(() => undefined);
+  await send(
+    order,
+    (await laneTarget(order, art.key, all)) ?? art.role,
+    "purchaseSequence.notify.artUnlocked.subject",
+    "purchaseSequence.notify.artUnlocked.body",
+    { product: productOf(art) },
+  );
+}
+
+/**
  * Fase 5d: o marco Arte liberou (Material de arte concluído): quem faz a arte
  * de cada produto é avisado, produto a produto (o mesmo aviso de quando a
  * faca e a foto em alta chegavam).
@@ -642,13 +682,7 @@ export async function notifyArtReleased(order: Order): Promise<void> {
   for (const art of all) {
     if (baseKeyOf(art.key) !== LANE_KEYS.art || art.status === "done") continue;
     if (blockedBy(art.key, all).length) continue;
-    await send(
-      order,
-      (await laneTarget(order, art.key, all)) ?? art.role,
-      "purchaseSequence.notify.artUnlocked.subject",
-      "purchaseSequence.notify.artUnlocked.body",
-      { product: productOf(art) },
-    );
+    await notifyArtUnlockedOnce(order, art, all);
   }
 }
 
@@ -672,36 +706,35 @@ export async function afterLaneStep(
   if (laneOf(key) === "supplier") {
     const { afterDieCutItem } = await import("./die-cut-step");
     await afterDieCutItem(order, key, statusBefore, valueBefore);
-    // Material na mão (o die cut e a foto em alta do produto, dono,
-    // 17/12/2026): quem faz a arte começa. O aviso sai com o último dos dois.
+    // Embalagem 100% (dono, 17/12/2026): com o die cut, a foto em alta e o
+    // prazo de todos os produtos do pedido, quem faz a arte de cada produto
+    // começa. O aviso sai com o último item que faltava no pedido.
     if (
       statusBefore !== "done" &&
-      (base === LANE_KEYS.dieCut || base === LANE_KEYS.hdPhoto)
+      (base === LANE_KEYS.dieCut ||
+        base === LANE_KEYS.hdPhoto ||
+        base === LANE_KEYS.leadTime)
     ) {
       const all = await store.list("requirements", {
         filter: { orderId: order.id },
       });
-      const artKey = laneKey(LANE_KEYS.art, item);
-      const art = all.find((r) => r.key === artKey);
+      const arts = all.filter(
+        (r) =>
+          baseKeyOf(r.key) === LANE_KEYS.art &&
+          r.status !== "done" &&
+          !blockedBy(r.key, all).length,
+      );
       // Com o marco Arte liberado (o aviso da raia também sai quando ele
       // libera, `syncMilestones`).
       const { orderRelease } = await import("./order-milestones");
       const { requirementReleased } = await import("@/lib/milestone-release");
-      const release = art ? (await orderRelease(order.id))?.release : null;
-      if (
-        art &&
-        art.status !== "done" &&
-        !blockedBy(artKey, all).length &&
-        !!release &&
-        requirementReleased(order, art, release)
-      )
-        await send(
-          order,
-          (await laneTarget(order, artKey, all)) ?? art.role,
-          "purchaseSequence.notify.artUnlocked.subject",
-          "purchaseSequence.notify.artUnlocked.body",
-          { product: productOf(art) },
-        );
+      const release = arts.length
+        ? (await orderRelease(order.id))?.release
+        : null;
+      for (const art of arts) {
+        if (!release || !requirementReleased(order, art, release)) continue;
+        await notifyArtUnlockedOnce(order, art, all);
+      }
     }
     return;
   }
