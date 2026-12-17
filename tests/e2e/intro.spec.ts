@@ -74,7 +74,7 @@ test("desktop: primeira vez no dia e F5 na página inicial tocam; navegar não r
   await page.goto("/app/orders");
   await expectNoIntro(page);
   await page.reload();
-  await expect(page).toHaveURL(/\/app\/orders/);
+  await expect(page).toHaveURL(/\/app\/flow\/order\/orders\?tab=list/);
   await expectNoIntro(page);
 });
 

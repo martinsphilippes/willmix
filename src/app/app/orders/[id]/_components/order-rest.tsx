@@ -16,11 +16,7 @@ export function RevealHashTarget() {
       const target = window.document.getElementById(id);
       if (!target) return;
       let opened = false;
-      for (
-        let el: HTMLElement | null = target;
-        el;
-        el = el.parentElement
-      ) {
+      for (let el: HTMLElement | null = target; el; el = el.parentElement) {
         if (el instanceof HTMLDetailsElement && !el.open) {
           el.open = true;
           opened = true;

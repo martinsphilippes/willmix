@@ -28,6 +28,8 @@ import { Alert, Button, Input } from "@/components/ui";
 import { PageHeader, TextLink } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { LiveSearch } from "@/components/live-search";
+import { CreateOrderButton } from "@/components/create-order-button";
+import { OrdersList } from "@/app/app/orders/_list/orders-list";
 
 /*
  * Tela de um passo do fluxo (dono, 14/11/2026; docs/FLOW_MENU.md): o que
@@ -98,7 +100,14 @@ export default async function FlowStepPage({
   // O fornecedor também (dono, 17/12/2026): Pedidos é a lista dos pedidos
   // dele, com as pendências a um clique.
   const allFirst = stepId(step) === "order/orders";
-  const showAll = tab === "all" || (allFirst && tab !== "pending");
+  // Todos os pedidos (dono, 17/12/2026): a lista com os filtros em todas as
+  // colunas (marco, com quem está, produto, cliente, prazo…), também dos
+  // concluídos e cancelados e, para a Wellmix, das solicitações que ainda
+  // não viraram pedido; era a tela antiga /app/orders, que leva para cá.
+  const showList = allFirst && tab === "list";
+  const showAll =
+    !showList && (tab === "all" || (allFirst && tab !== "pending"));
+  const current = showList ? "list" : showAll ? "all" : "pending";
   // Wellmix: só a página mostrada é lida (com o histórico do Sankhya são
   // milhares de pedidos no passo); na aba Pendências, só a contagem.
   const pageNumber =
@@ -146,9 +155,10 @@ export default async function FlowStepPage({
         [
           ["pending", allFirst ? `${base}?tab=pending` : base, all.length],
           ["all", `${base}?tab=all`, allCount],
+          ...(allFirst ? [["list", `${base}?tab=list`, null] as const] : []),
         ] as const
       ).map(([id, href, n]) => {
-        const active = (id === "all") === showAll;
+        const active = id === current;
         return (
           <a
             key={id}
@@ -161,12 +171,36 @@ export default async function FlowStepPage({
                 : "border-transparent text-zinc-600 hover:text-zinc-900"
             }`}
           >
-            {t(id === "all" ? "flow.tab.all" : "flow.tab.pending")} ({n})
+            {t(
+              id === "all"
+                ? "flow.tab.all"
+                : id === "list"
+                  ? "flow.tab.list"
+                  : "flow.tab.pending",
+            )}
+            {n === null ? null : ` (${n})`}
           </a>
         );
       })}
     </nav>
   );
+  if (showList)
+    return (
+      <div data-flow-step={`${block}/${key}`}>
+        <PageHeader
+          title={t(stepLabelKey(step))}
+          subtitle={t(stepHelpKey(step))}
+          actions={
+            <>
+              {headerActions}
+              <CreateOrderButton user={user} t={t} />
+            </>
+          }
+        />
+        {tabs}
+        <OrdersList user={user} params={await searchParams} t={t} />
+      </div>
+    );
   if (showAll)
     return (
       <div data-flow-step={`${block}/${key}`}>
