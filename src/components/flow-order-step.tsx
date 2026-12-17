@@ -25,7 +25,9 @@ import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
 import { StepFlowBar } from "./step-flow-bar";
+import { BulkFillNotice } from "./step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
+import { STEP_BULK_FILL } from "@/lib/step-bulk-fill";
 import { stepProductRows } from "@/lib/services/step-products";
 import { productDues } from "@/lib/services/step-product-dues";
 import { CertAgendaCard } from "./cert-agenda-card";
@@ -156,6 +158,9 @@ export async function FlowOrderInStep({
     certMemorialError?: string | null;
     /** Vendas → Venda: a entrega acabou de ser agendada (?scheduled=1). */
     salesScheduled?: boolean;
+    /** Preenchimento em massa: o resultado e a recusa (?bulk=, ?bulkError=). */
+    bulk?: string | null;
+    bulkError?: string | null;
   };
 }) {
   const store = getStore();
@@ -1107,6 +1112,11 @@ export async function FlowOrderInStep({
           {focus && !focusOn ? (
             <Alert tone="info">{t("flow.order.focus.missing")}</Alert>
           ) : null}
+          <BulkFillNotice
+            t={t}
+            bulk={notices.bulk ?? null}
+            error={notices.bulkError ?? null}
+          />
           {sheet ? (
             <>
               {/* O passo, em ordem: quem faz o quê e como está. */}
@@ -1193,6 +1203,12 @@ export async function FlowOrderInStep({
               rows={productRows}
               lanes={productLanes ?? []}
               current={focusOn ? focus : null}
+              // Preenchimento em massa (dono, 17/12/2026, passo Embalagem).
+              bulk={
+                STEP_BULK_FILL[id] && isOrderOpen(order.status)
+                  ? { stepId: id, orderId: order.id, returnTo }
+                  : null
+              }
             />
           ) : null}
           {focusRow && id === "order/art" ? (

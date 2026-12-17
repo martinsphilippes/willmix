@@ -706,9 +706,13 @@ export async function clearRequirementDocument(
     const doc = await store.get("documents", documentId);
     if (doc && doc.requirementId === requirement.id) {
       await store.remove("documents", doc.id);
-      await store.removeFile(doc.storageKey).catch((error) => {
-        console.error("clearRequirementDocument: arquivo não apagado", error);
-      });
+      // O mesmo arquivo pode valer para outros produtos (preenchimento em
+      // massa): só sai do armazenamento quando ninguém mais usa.
+      const { fileKeyTaken } = await import("@/lib/services/documents");
+      if (!(await fileKeyTaken(doc.storageKey)))
+        await store.removeFile(doc.storageKey).catch((error) => {
+          console.error("clearRequirementDocument: arquivo não apagado", error);
+        });
     }
   }
   // Arte excluída: a aprovação do fornecedor volta a pendente (como no reenvio).
@@ -790,11 +794,15 @@ export async function clearRequirement(user: User, requirementId: string) {
     submittedByUserId: null,
     submittedAt: null,
   });
+  const { fileKeyTaken } = await import("@/lib/services/documents");
   for (const doc of files) {
     await store.remove("documents", doc.id);
-    await store.removeFile(doc.storageKey).catch((error) => {
-      console.error("clearRequirement: arquivo não apagado", error);
-    });
+    // O mesmo arquivo pode valer para outros produtos (preenchimento em
+    // massa): só sai do armazenamento quando ninguém mais usa.
+    if (!(await fileKeyTaken(doc.storageKey)))
+      await store.removeFile(doc.storageKey).catch((error) => {
+        console.error("clearRequirement: arquivo não apagado", error);
+      });
   }
   // Quem conferia o item confere de novo o que vier no lugar.
   for (const approval of impact.approvals)

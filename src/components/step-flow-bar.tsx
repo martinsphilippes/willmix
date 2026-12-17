@@ -4,6 +4,7 @@ import type { Requirement } from "@/lib/db";
 import { LANE_KEYS } from "@/lib/purchase-lanes";
 import { laneRequirements, stepProductLanes } from "@/lib/step-products";
 import { partyOfRole, turnNameKey, type TurnParty } from "@/lib/turn";
+import { PercentBar } from "./flow-entities";
 import { Badge, Card, cx } from "./ui";
 
 /*
@@ -13,6 +14,11 @@ import { Badge, Card, cx } from "./ui";
  * já passaram dela. Na Arte, antes da arte: o material do fornecedor (die
  * cut e foto em alta; mandou, a agência pode começar, sem aprovação) e o
  * briefing da Wellmix (não obrigatório).
+ *
+ * Completude (dono, 17/12/2026): no alto, o % do passo inteiro (os itens
+ * feitos de todos os produtos, só os do passo: sem o material do fornecedor
+ * nem o briefing da Arte) e, em cada cartão, o % daquela parte; os cartões
+ * dividem a largura toda do bloco.
  */
 
 interface Stage {
@@ -92,17 +98,41 @@ export function StepFlowBar({
     });
   }
   if (!stages.length) return null;
+  // O passo inteiro: só as partes do passo, contadas produto a produto.
+  const own = stages.filter((s) => !s.flag && lanes.includes(s.id));
+  const done = own.reduce((n, s) => n + s.done, 0);
+  const total = own.reduce((n, s) => n + s.total, 0);
+  const overall = total ? Math.round((done / total) * 100) : 0;
   return (
-    <Card title={t("stepFlow.title")}>
+    <Card
+      title={t("stepFlow.title")}
+      actions={
+        total ? (
+          <span
+            className="flex w-64 max-w-full items-center gap-2 text-xs text-zinc-600"
+            title={t("stepFlow.overall.hint", {
+              done: String(done),
+              total: String(total),
+            })}
+            data-step-flow-overall={overall}
+          >
+            <span className="whitespace-nowrap">{t("stepFlow.overall")}</span>
+            <PercentBar percent={overall} />
+          </span>
+        ) : null
+      }
+    >
       <p className="mb-3 text-sm text-zinc-600">{t("stepFlow.hint")}</p>
-      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5" data-step-flow>
+      {/* Os cartões dividem a largura toda (dono, 17/12/2026). */}
+      <ol className="flex flex-wrap gap-2" data-step-flow>
         {stages.map((s, i) => {
           const complete = s.done === s.total;
+          const percent = s.total ? Math.round((s.done / s.total) * 100) : 0;
           return (
             <li
               key={s.id}
               className={cx(
-                "rounded-xl border px-3 py-2",
+                "min-w-[11rem] flex-1 basis-0 rounded-xl border px-3 py-2",
                 complete
                   ? "border-emerald-200 bg-emerald-50/50"
                   : "border-zinc-200 bg-white",
@@ -128,12 +158,20 @@ export function StepFlowBar({
                     )}
                   </Badge>
                 ) : (
-                  <Badge tone={complete ? "success" : "neutral"}>
-                    {t("stepFlow.count", {
-                      done: String(s.done),
-                      total: String(s.total),
-                    })}
-                  </Badge>
+                  <>
+                    <Badge tone={complete ? "success" : "neutral"}>
+                      {t("stepFlow.count", {
+                        done: String(s.done),
+                        total: String(s.total),
+                      })}
+                    </Badge>
+                    <div className="mt-1.5">
+                      <PercentBar
+                        percent={percent}
+                        data-step-flow-percent={percent}
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             </li>

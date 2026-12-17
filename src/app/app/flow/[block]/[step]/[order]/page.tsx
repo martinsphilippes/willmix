@@ -117,6 +117,8 @@ export default async function FlowOrderStepPage({
       certMemorialDone: str("certMemorial"),
       certMemorialError: str("error"),
       salesScheduled: str("scheduled") === "1",
+      bulk: str("bulk"),
+      bulkError: str("bulkError"),
     },
   });
   if (!view) notFound();

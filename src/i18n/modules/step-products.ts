@@ -78,6 +78,39 @@ export const pt = {
   "stepFlow.count": "{done} de {total} produtos",
   "stepProducts.material.title": "Material do fornecedor para a arte",
   "stepProducts.material.empty": "Ainda não enviado",
+  // Passo Embalagem (dono, 17/12/2026): completude e preenchimento em
+  // massa.
+  "stepFlow.overall": "Completude do passo",
+  "stepFlow.overall.hint":
+    "{done} de {total} itens feitos em todos os produtos",
+  "bulkFill.button": "Preencher",
+  "bulkFill.buttonHint": "Preencher esta coluna nos produtos marcados",
+  "bulkFill.title": "{n} produto(s)",
+  "bulkFill.close": "Fechar",
+  "bulkFill.applies":
+    "O que você informar aqui vale para os {n} produto(s) marcado(s) que ainda têm esta coluna a fazer.",
+  "bulkFill.skipped":
+    "{n} produto(s) marcado(s) já têm esta coluna feita (ou ela não é sua) e ficam como estão; para corrigir um deles, abra o produto.",
+  "bulkFill.none":
+    "Nenhum dos produtos marcados tem esta coluna a fazer por você.",
+  "bulkFill.apply": "Aplicar nos {n} produto(s)",
+  "bulkFill.number.moq_confirmed": "Pedido mínimo (peças)",
+  "bulkFill.number.lead_time_confirmed": "Prazo de produção (dias)",
+  "bulkFill.selectAll": "Marcar todos os produtos",
+  "bulkFill.select": "Marcar {name}",
+  "bulkFill.selected": "{n} produto(s) marcado(s)",
+  "bulkFill.clear": "Desmarcar todos",
+  "bulkFill.hint":
+    'Marque os produtos e use "Preencher" no alto da coluna para informar uma vez o mesmo valor ou a mesma foto em todos eles.',
+  "bulkFill.done": "Preenchido em {n} produto(s).",
+  "bulkFill.doneSkipped":
+    "{n} já tinha(m) a coluna feita e ficou(aram) como estava(m).",
+  "bulkFill.doneFailed": "{n} não foi(ram) preenchido(s): {reason}",
+  "bulkFill.error.bulk_nothing_open":
+    "Nenhum dos produtos marcados tem esta coluna a fazer por você.",
+  "bulkFill.error.bulk_none_selected": "Marque ao menos um produto.",
+  "bulkFill.error.bulk_lane": "Esta coluna não tem preenchimento em massa.",
+  "bulkFill.error.document_required": "Escolha a foto ou o arquivo.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -152,6 +185,36 @@ export const en: Record<keyof typeof pt, string> = {
   "stepFlow.count": "{done} of {total} products",
   "stepProducts.material.title": "Supplier material for the artwork",
   "stepProducts.material.empty": "Not sent yet",
+  "stepFlow.overall": "Step completion",
+  "stepFlow.overall.hint": "{done} of {total} items done across all products",
+  "bulkFill.button": "Fill",
+  "bulkFill.buttonHint": "Fill this column for the checked products",
+  "bulkFill.title": "{n} product(s)",
+  "bulkFill.close": "Close",
+  "bulkFill.applies":
+    "What you enter here applies to the {n} checked product(s) that still have this column to do.",
+  "bulkFill.skipped":
+    "{n} checked product(s) already have this column done (or it is not yours) and stay as they are; to fix one, open the product.",
+  "bulkFill.none":
+    "None of the checked products has this column for you to do.",
+  "bulkFill.apply": "Apply to {n} product(s)",
+  "bulkFill.number.moq_confirmed": "Minimum order (pieces)",
+  "bulkFill.number.lead_time_confirmed": "Production lead time (days)",
+  "bulkFill.selectAll": "Check all products",
+  "bulkFill.select": "Check {name}",
+  "bulkFill.selected": "{n} product(s) checked",
+  "bulkFill.clear": "Uncheck all",
+  "bulkFill.hint":
+    'Check the products and use "Fill" at the top of the column to enter the same value or photo once for all of them.',
+  "bulkFill.done": "Filled in {n} product(s).",
+  "bulkFill.doneSkipped":
+    "{n} already had the column done and stayed as they were.",
+  "bulkFill.doneFailed": "{n} not filled: {reason}",
+  "bulkFill.error.bulk_nothing_open":
+    "None of the checked products has this column for you to do.",
+  "bulkFill.error.bulk_none_selected": "Check at least one product.",
+  "bulkFill.error.bulk_lane": "This column has no bulk fill.",
+  "bulkFill.error.document_required": "Choose the photo or the file.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -224,4 +287,30 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepFlow.count": "{done} / {total} 个产品",
   "stepProducts.material.title": "供应商提供的设计资料",
   "stepProducts.material.empty": "尚未发送",
+  "stepFlow.overall": "步骤完成度",
+  "stepFlow.overall.hint": "所有产品共 {total} 项，已完成 {done} 项",
+  "bulkFill.button": "填写",
+  "bulkFill.buttonHint": "为勾选的产品填写此列",
+  "bulkFill.title": "{n} 个产品",
+  "bulkFill.close": "关闭",
+  "bulkFill.applies": "此处填写的内容将用于勾选的 {n} 个尚未完成此列的产品。",
+  "bulkFill.skipped":
+    "勾选的 {n} 个产品此列已完成（或不由您负责），保持不变；如需修改，请打开该产品。",
+  "bulkFill.none": "勾选的产品中没有需要您填写此列的。",
+  "bulkFill.apply": "应用到 {n} 个产品",
+  "bulkFill.number.moq_confirmed": "最小起订量（件）",
+  "bulkFill.number.lead_time_confirmed": "生产周期（天）",
+  "bulkFill.selectAll": "勾选全部产品",
+  "bulkFill.select": "勾选 {name}",
+  "bulkFill.selected": "已勾选 {n} 个产品",
+  "bulkFill.clear": "全部取消勾选",
+  "bulkFill.hint":
+    "勾选产品后，点击列顶部的“填写”，一次为所有产品填写相同的数值或照片。",
+  "bulkFill.done": "已为 {n} 个产品填写。",
+  "bulkFill.doneSkipped": "{n} 个产品此列已完成，保持不变。",
+  "bulkFill.doneFailed": "{n} 个产品未填写：{reason}",
+  "bulkFill.error.bulk_nothing_open": "勾选的产品中没有需要您填写此列的。",
+  "bulkFill.error.bulk_none_selected": "请至少勾选一个产品。",
+  "bulkFill.error.bulk_lane": "此列不支持批量填写。",
+  "bulkFill.error.document_required": "请选择照片或文件。",
 };

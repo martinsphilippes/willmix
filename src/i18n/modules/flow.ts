@@ -247,7 +247,7 @@ export const pt = {
   "flow.step.order.certification": "Certificação",
   "flow.help.order.certification":
     "Certificação com o OCP e o selo, quando a linha exige.",
-  "flow.step.order.art-material": "Material de arte",
+  "flow.step.order.art-material": "Embalagem",
   "flow.help.order.art-material":
     "Die cut e foto em alta do fornecedor, com pedido mínimo e prazo.",
   "flow.step.order.art": "Arte",
@@ -612,7 +612,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.order.certification": "Certification",
   "flow.help.order.certification":
     "Certification with the body and seal, when the line requires it.",
-  "flow.step.order.art-material": "Art material",
+  "flow.step.order.art-material": "Packaging",
   "flow.help.order.art-material":
     "Supplier die cut and high-res photo, with minimum order and lead time.",
   "flow.step.order.art": "Artwork",
@@ -965,7 +965,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.help.order.orders": "采购订单：确认、采购排期和订单表。",
   "flow.step.order.certification": "认证",
   "flow.help.order.certification": "产品线需要时，由认证机构认证并加贴标志。",
-  "flow.step.order.art-material": "设计素材",
+  "flow.step.order.art-material": "包装",
   "flow.help.order.art-material": "供应商刀模图和高清照片，以及起订量和交期。",
   "flow.step.order.art": "设计稿",
   "flow.help.order.art": "设计稿、Wellmix 审核和带标志的终稿。",

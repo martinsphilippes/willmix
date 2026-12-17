@@ -142,6 +142,31 @@ export async function fileKeyTaken(fileKey: string): Promise<boolean> {
 }
 
 /**
+ * Outro documento com o mesmo arquivo (preenchimento em massa do passo
+ * Embalagem, dono, 17/12/2026): a foto ou a faca enviada uma vez vale para
+ * cada produto marcado, cada um com o seu documento (versão do item), sem
+ * subir o arquivo de novo. O arquivo só sai do armazenamento quando nenhum
+ * documento aponta mais para ele (`fileKeyTaken`).
+ */
+export async function shareDocumentFile(
+  user: User,
+  source: Pick<Document, "storageKey" | "name" | "mime" | "size">,
+  input: UploadInput,
+): Promise<Document> {
+  return createDocumentRow(
+    user,
+    {
+      key: source.storageKey,
+      name: source.name,
+      mime: source.mime,
+      size: source.size,
+    },
+    input,
+    null,
+  );
+}
+
+/**
  * Documento cujo arquivo o navegador já subiu direto ao armazenamento (token
  * de upload): o servidor só confere que existe, tamanho e tipo, e registra.
  * Assim arquivos grandes (arte da embalagem) não passam pelo limite do corpo

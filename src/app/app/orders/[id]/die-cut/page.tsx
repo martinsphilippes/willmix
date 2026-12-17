@@ -37,6 +37,7 @@ import {
 import { PhotoInput } from "@/components/photo-input";
 import { DieCutTerms } from "./_components/die-cut-terms";
 import { StepProductsTable } from "@/components/step-products-table";
+import { BulkFillNotice } from "@/components/step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
 import { stepProductRows } from "@/lib/services/step-products";
 
@@ -59,7 +60,8 @@ export default async function DieCutPage({
   if (!user) redirect("/login");
   requireScreen(user, "orders");
   const { id } = await params;
-  const { error, saved, fields, at, item } = await searchParams;
+  const { error, saved, fields, at, item, bulk, bulkError } =
+    await searchParams;
   const view = await getDieCutView(user, id);
   if (!view) notFound();
   const t = await getT();
@@ -264,6 +266,11 @@ export default async function DieCutPage({
           token={at}
         />
         {savedText ? <Alert tone="success">{savedText}</Alert> : null}
+        <BulkFillNotice
+          t={t}
+          bulk={typeof bulk === "string" ? bulk : null}
+          error={typeof bulkError === "string" ? bulkError : null}
+        />
         {!view.open ? <Alert tone="info">{t("dieCut.closed")}</Alert> : null}
         {products.length === 0 ? (
           <Alert tone="info">{t("dieCut.empty")}</Alert>
@@ -281,6 +288,16 @@ export default async function DieCutPage({
             rows={productRows}
             lanes={stepProductLanes("order/art-material") ?? []}
             current={focus}
+            // Preenchimento em massa (dono, 17/12/2026): volta para cá.
+            bulk={
+              view.open
+                ? {
+                    stepId: "order/art-material",
+                    orderId: order.id,
+                    returnTo: null,
+                  }
+                : null
+            }
           />
         </div>
       ) : null}
