@@ -1,14 +1,8 @@
 import type { FlowCase as Task } from "@/lib/services/flow";
 import type { Translate } from "@/i18n";
 import { getStore } from "@/lib/db";
-import {
-  LANE_KEYS,
-  baseKeyOf,
-  isSampleOrderKey,
-  itemIdOf,
-} from "@/lib/purchase-lanes";
+import { LANE_KEYS, baseKeyOf, isSampleOrderKey } from "@/lib/purchase-lanes";
 import { isOrderDocumentKey } from "@/lib/workflow/templates";
-import { dieCutHref } from "@/lib/die-cut-step";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { FlowStep } from "@/lib/flow";
 import { taskTextValues } from "@/lib/task-text";
@@ -45,8 +39,9 @@ const pathOf = (step: FlowStep) => `/app/flow/${step.block}/${step.key}`;
 
 /**
  * Itens que têm tela e ação próprias (o envio comum recusa): o documento do
- * pedido e as assinaturas, o pedido de amostras, o pedido mínimo e o prazo
- * (quadro Die Cut) e a ficha de compra. Na tela do passo, o atalho para ela.
+ * pedido e as assinaturas, o pedido de amostras e a ficha de compra. Na
+ * tela do passo, o atalho para ela. O pedido mínimo e o prazo têm o campo na
+ * própria tela do passo (o quadro Die Cut saiu, dono, 17/12/2026).
  */
 export function ownScreenOf(
   key: string,
@@ -71,12 +66,6 @@ export function ownScreenOf(
       label: "flow.work.openMemorial",
     };
   }
-  if (base === LANE_KEYS.moq || base === LANE_KEYS.leadTime)
-    return {
-      // O produto do item, na tela só dele (dono, 17/12/2026).
-      href: dieCutHref(orderId, itemIdOf(key)),
-      label: "flow.work.openDieCut",
-    };
   if (key === "purchase_sheet")
     return {
       href: `/app/orders/${orderId}/purchase-sheet`,

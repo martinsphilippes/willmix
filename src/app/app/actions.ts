@@ -823,6 +823,40 @@ export async function clearRequirementAction(form: FormData) {
   });
 }
 
+/**
+ * "+" da faca e da foto em alta no "Já feito" da tela do passo (pedido do
+ * dono de 14/11/2026, que ficava no quadro Die Cut; o quadro saiu em
+ * 17/12/2026): cada foto escolhida vira um anexo próprio do item, que
+ * continua feito. Volta para a mesma tela.
+ */
+export async function addStepPhotosAction(form: FormData) {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const requirementId = str(form, "requirementId");
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
+    assertScreen(user, "orders");
+    const ID = /^[A-Za-z0-9_-]{1,64}$/;
+    z.string().regex(ID).parse(orderId);
+    z.string().regex(ID).parse(requirementId);
+    const files = form
+      .getAll("file")
+      .filter((f): f is File => f instanceof File && f.size > 0)
+      .slice(0, 20);
+    const uploadedIds = z
+      .array(z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/))
+      .max(20)
+      .parse(
+        form
+          .getAll("uploadedPhotoId")
+          .filter((v): v is string => typeof v === "string" && !!v),
+      );
+    const { addDieCutPhotos } = await import("@/lib/services/die-cut-step");
+    await addDieCutPhotos(user, orderId, requirementId, { files, uploadedIds });
+    return withQuery(flow ?? `/app/orders/${orderId}`, "saved", "1");
+  });
+}
+
 function docTypeForKey(key: string): DocumentType | null {
   const map: Record<string, DocumentType> = {
     dieline: "dieline",

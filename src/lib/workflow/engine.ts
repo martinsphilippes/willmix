@@ -594,7 +594,7 @@ export async function submitRequirement(
   // fazer a arte final com o certificado).
   if (isPurchaseFlow(order) || itemIdOf(requirement.key)) {
     const { afterLaneStep } = await import("@/lib/services/purchase-order");
-    await afterLaneStep(order, requirement.key, before.status);
+    await afterLaneStep(order, requirement.key, before.status, before.value);
   }
 
   // Documento enviado para assinatura: a vez é da Wellmix (assina primeiro).

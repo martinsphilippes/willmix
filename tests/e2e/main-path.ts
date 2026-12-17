@@ -1,4 +1,4 @@
-import { expect, type Page, type Route } from "./fixtures";
+import { expect, type Page } from "./fixtures";
 import {
   approveInspectionSheet,
   stepItem,
@@ -740,11 +740,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     /Arte final|Certificado|Validação da arte/,
   );
   const leadTimeRow = stepItem(page, /Prazo de produção confirmado/);
-  // O prazo e o MOQ se confirmam no quadro do die cut (o atalho do item).
-  // O atalho abre o produto no Die Cut (dono, 17/12/2026).
-  await expect(
-    leadTimeRow.locator(`a[href$="/die-cut?item=${artItemId}"]`),
-  ).toBeVisible();
+  // O pedido mínimo e o prazo têm o campo na própria tela (dono, 17/12/2026:
+  // o quadro Die Cut saiu do portal); nenhum atalho para outra tela.
+  await expect(leadTimeRow.locator("input[name=value]")).toBeVisible();
+  await expect(page.locator('main a[href*="/die-cut"]')).toHaveCount(0);
   // A pendência do Die Cut conta em Material de arte no menu (dono,
   // 17/12/2026: caía em Pedidos) e a aba Pendências do passo mostra o pedido.
   await page.goto("/app/flow/order/art-material");
@@ -759,8 +758,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(
     page.locator(`[data-step-order="${orderPath.split("/").pop()}"]`),
   ).toBeVisible();
-  // A pendência dele cai na etapa "Die Cut" e abre o quadro do pedido, com
-  // os quatro itens do produto: die-cut, foto em alta, pedido mínimo e prazo.
+  // A pendência dele cai na etapa "Die Cut" e abre o produto na tela do
+  // passo, com os quatro itens: die-cut, foto em alta, pedido mínimo e prazo.
   await page.goto("/app/tasks");
   // Certificação e artes não são dele: nenhuma dessas pendências aparece.
   await expect(
@@ -768,174 +767,91 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       `[data-task-row] a[href*="${orderPath}#certification"], [data-task-row] a[href*="${orderPath}#artwork"]`,
     ),
   ).toHaveCount(0);
+  const stepOrderId = orderPath.split("/").pop()!;
   const dieCutTask = page.locator(
-    `[data-task-group="supplier.dieline"]:has(a[href*="${new URL(orderUrl, "http://x").pathname}/die-cut"])`,
+    `[data-task-group="supplier.dieline"]:has(a[href*="/app/flow/order/art-material/${stepOrderId}"])`,
   );
   await expect(dieCutTask).toHaveCount(1);
-  await expect(dieCutTask).toContainText(/Die Cut/);
   await dieCutTask.getByRole("link").first().click();
-  await page.waitForURL(/\/die-cut/);
-  const board = page.locator("[data-die-cut-product]");
-  await expect(board).toHaveAttribute("data-complete", "no");
-  for (const [item, file] of [
-    ["dieline", pdf],
-    ["hd", png],
+  await page.waitForURL(/\/app\/flow\/order\/art-material\//);
+  // O endereço antigo do quadro leva ao mesmo produto na tela do passo.
+  await page.goto(`${orderPath}/die-cut?item=${artItemId}`);
+  await page.waitForURL(
+    new RegExp(
+      `/app/flow/order/art-material/${stepOrderId}\\?item=${artItemId}$`,
+    ),
+  );
+  // Cada envio vai na hora para o "Já feito" (dono, 17/12/2026).
+  const dieRow = () => stepItem(page, /Faca \(die cut\)/).first();
+  const hdRow = () => stepItem(page, /Foto em alta resolução/).first();
+  const moqRow = () => stepItem(page, /MOQ confirmado/).first();
+  for (const [row, file] of [
+    [dieRow, pdf],
+    [hdRow, png],
   ] as const) {
-    await board
-      .locator(`[data-die-cut-item="${item}"] input[type=file]`)
-      .last()
-      .setInputFiles(file);
-    await page.waitForURL(new RegExp(`saved=${item}`));
-    await expect(
-      board.locator(`[data-die-cut-item="${item}"]`),
-    ).toHaveAttribute("data-done", "yes");
+    await expect(row()).toHaveAttribute("data-step-action", "open");
+    await row().locator("input[type=file]").last().setInputFiles(file);
+    await expect(row()).toHaveAttribute("data-step-action", "done");
   }
-  // "+" (dono, 14/11/2026): mais uma foto em cada seção, como anexo próprio;
-  // as duas continuam ao recarregar, a faca (PDF) inclusive. Excluir uma
-  // tira só ela.
-  for (const item of ["dieline", "hd"] as const) {
-    const section = board.locator(`[data-die-cut-item="${item}"]`);
-    const add = section.locator(`[data-die-cut-add="${item}"]`);
-    // Nome acessível do "+" (o fornecedor de teste usa o portal em chinês).
-    await expect(add.locator("input[type=file]")).toHaveAttribute(
-      "aria-label",
-      /^(Adicionar foto|Add photo|添加照片)$/,
-    );
-    await add.locator("input[type=file]").setInputFiles(png);
-    await page.waitForURL(/saved=photo/);
-    await expect(section.locator("[data-die-cut-file]")).toHaveCount(2);
-    await expect(section).toHaveAttribute("data-done", "yes");
-  }
-  await page.reload();
-  await expect(
-    board.locator('[data-die-cut-item="dieline"] [data-die-cut-file]'),
-  ).toHaveCount(2);
-  await expect(
-    board.locator('[data-die-cut-item="dieline"] [data-die-cut-file]').first(),
-  ).toContainText(".pdf");
-  await expect(
-    board.locator('[data-die-cut-item="hd"] [data-die-cut-file] img'),
-  ).toHaveCount(2);
-  // Exclui só a segunda foto em alta.
-  const hdFiles = board.locator('[data-die-cut-item="hd"] [data-die-cut-file]');
-  page.once("dialog", (d) => d.accept());
-  await hdFiles.nth(1).locator("button").click();
-  await expect(hdFiles).toHaveCount(1);
-  await expect(board.locator('[data-die-cut-item="hd"]')).toHaveAttribute(
-    "data-done",
-    "yes",
-  );
-  // O pedido mínimo e o prazo vêm com o negociado; ele corrige o prazo.
-  const termsItem = board.locator('[data-die-cut-item="terms"]');
-  const terms = termsItem.locator("[data-die-cut-terms]");
-  await expect(terms.locator("input[name=moq]")).toHaveValue("2000");
-  await terms.locator("input[name=leadTimeDays]").fill("45");
-  await terms.getByRole("button").click();
-  await page.waitForURL(/saved=terms/);
-  await expect(board).toHaveAttribute("data-complete", "yes");
-  // Confirmado (dono, 13/11/2026): no lugar do formulário, o resumo com o
-  // selo, os valores e quem confirmou, sem o botão de confirmar e sem o
-  // "confira os números". Recarregar mostra o mesmo (vem do registro
-  // salvo). O fornecedor do teste lê em chinês.
-  const termsValues = termsItem.locator("[data-die-cut-terms-values]");
-  const editTerms = termsItem.locator("[data-die-cut-terms-edit]");
-  for (const reload of [false, true]) {
-    if (reload) await page.reload();
-    await expect(terms).toHaveCount(0);
-    await expect(termsItem).toContainText("已确认");
-    await expect(termsValues).toHaveText("2,000 件 · 45 天");
-    await expect(termsItem.locator("[data-die-cut-terms-by]")).toContainText(
-      "Li Wei",
-    );
-    await expect(termsItem).not.toContainText("请核对数字");
-    await expect(editTerms).toBeVisible();
-  }
-  // "Editar" abre o formulário com os valores salvos (foco no primeiro
-  // campo); "Cancelar" volta ao resumo.
-  await editTerms.click();
-  await expect(terms.locator("input[name=moq]")).toBeFocused();
-  await expect(terms.locator("input[name=moq]")).toHaveValue("2000");
-  await expect(terms.locator("input[name=leadTimeDays]")).toHaveValue("45");
-  await terms.locator("[data-die-cut-terms-cancel]").click();
-  await expect(terms).toHaveCount(0);
-  await expect(editTerms).toBeFocused();
-  // Recusa: o que foi digitado fica e o erro aparece junto ao formulário,
-  // sem trocar de tela.
-  await editTerms.click();
-  await terms.locator("input[name=moq]").fill("0");
-  const beforeRefusal = page.url();
-  await terms.locator("button[type=submit]").click();
-  await expect(
-    terms.locator('[data-die-cut-terms-error="invalid_moq"]'),
-  ).toContainText("起订量无效");
-  await expect(terms.locator("input[name=moq]")).toHaveValue("0");
-  await expect(terms.locator("input[name=moq]")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(terms.locator("input[name=leadTimeDays]")).toHaveValue("45");
-  expect(page.url()).toBe(beforeRefusal);
-  // Enquanto envia, o botão fica desativado (sem clique repetido); salvo,
-  // volta o resumo. Mesmos valores: nada muda para a Wellmix.
-  const slowSave = async (route: Route) => {
-    if (route.request().method() === "POST")
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.continue();
-  };
-  await page.route(/\/die-cut/, slowSave);
-  await terms.locator("input[name=moq]").fill("2000");
-  await terms.locator("button[type=submit]").click();
-  await expect(terms.locator("button[type=submit]")).toBeDisabled();
-  await expect(terms).toHaveCount(0);
-  await page.unroute(/\/die-cut/, slowSave);
-  await expect(termsValues).toHaveText("2,000 件 · 45 天");
-  // Nada mais dele no Material de arte: a tela do passo mostra os itens no
-  // "Já feito", a faca com o arquivo e o prazo confirmado, sem o campo.
-  await page.goto(artMaterialUrl);
-  await expect(stepItem(page, /Faca \(die cut\)/).first()).toContainText(
-    /doc\.pdf/,
-  );
+  // O pedido mínimo vem com o combinado na consulta; o prazo, sem prazo na
+  // resposta, vem vazio. Ele confere um e informa o outro.
+  await expect(moqRow().locator("input[name=value]")).toHaveValue("2000");
+  await expect(leadTimeRow.locator("input[name=value]")).toHaveValue("");
+  await moqRow().locator("button[type=submit]").click();
+  await expect(moqRow()).toHaveAttribute("data-step-action", "done");
+  await leadTimeRow.locator("input[name=value]").fill("45");
+  await leadTimeRow.locator("button[type=submit]").click();
+  await expect(leadTimeRow).toHaveAttribute("data-step-action", "done");
+  // Nada mais dele na Embalagem: tudo no "Já feito", a faca com o arquivo e
+  // o prazo informado, sem o campo.
+  await expect(page.locator('[data-step-action="open"]')).toHaveCount(0);
+  await expect(dieRow()).toContainText(/doc\.pdf/);
   await expect(leadTimeRow).toHaveAttribute("data-status", "done");
   await expect(leadTimeRow).toContainText("45");
   await expect(leadTimeRow.locator("input[name=value]")).toHaveCount(0);
   // "Já feito" com a foto em miniatura, Editar e Limpar em cada linha, e o
   // histórico do passo na lateral, acima da conversa (dono, 17/12/2026).
-  const hdRow = () => stepItem(page, /Foto em alta resolução/).first();
-  await expect(hdRow()).toHaveAttribute("data-status", "done");
   await expect(
     hdRow().locator('[data-step-done-file="image"] [data-gallery-open] img'),
   ).toBeVisible();
-  // A faca segue com o link do PDF e a foto do "+" em miniatura.
+  // A faca (PDF) segue com o link do arquivo.
   await expect(
-    stepItem(page, /Faca \(die cut\)/)
-      .first()
-      .locator('[data-step-done-file="file"] [data-gallery-open] img'),
+    dieRow().locator('[data-step-done-file="file"] a[href^="/api/files/"]'),
   ).toBeVisible();
-  // O prazo se edita no Die Cut; com a reconferência ligada (o fornecedor
-  // confirma), também se limpa.
+  // Com a reconferência ligada (o fornecedor confirma), o prazo se edita e
+  // se limpa na própria tela.
   await expect(
-    leadTimeRow.locator(
-      `[data-step-done-edit-own][href$="/die-cut?item=${artItemId}"]`,
-    ),
+    leadTimeRow.locator("button[data-step-done-edit]"),
   ).toBeVisible();
   await expect(leadTimeRow.locator("[data-step-done-clear]")).toHaveCount(1);
   const history = page.locator("[data-flow-order-side] [data-step-history]");
   await expect(
     page.locator("[data-flow-order-side] > :first-child [data-step-history]"),
   ).toBeVisible();
+  for (const item of ["die_cut", "hd_photo", "lead_time_confirmed"])
+    await expect(
+      history.locator(
+        `[data-step-history-entry="submit"][data-step-history-item^="${item}"]`,
+      ),
+    ).toHaveCount(1);
+  // Editar o prazo: o campo vem com o valor; o histórico mostra a mudança.
+  await leadTimeRow.locator("button[data-step-done-edit]").click();
+  const editBox = page.locator("dialog[open]");
+  await expect(editBox.locator("input[name=value]")).toHaveValue("45");
+  await editBox.locator("input[name=value]").fill("50");
+  await editBox.locator("button[type=submit]").click();
+  await expect(leadTimeRow).toContainText("50");
   await expect(
-    history.locator('[data-step-history-entry="photoAdd"]'),
-  ).toHaveCount(2);
-  await expect(
-    history.locator('[data-step-history-entry="photoRemove"]'),
-  ).toHaveCount(1);
-  // Editar: a foto nova vira a principal; o histórico conta a alteração.
+    history.locator(
+      '[data-step-history-entry="edit"][data-step-history-item^="lead_time"]',
+    ),
+  ).toContainText("45");
+  // Editar a foto: a nova vira a principal; o histórico conta a alteração.
   await hdRow().locator("button[data-step-done-edit]").click();
   await page
     .locator("dialog[open] input[type=file]")
     .first()
     .setInputFiles(png);
-  await page.waitForURL(/saved=1/);
   await expect(
     history.locator(
       '[data-step-history-entry="edit"][data-step-history-item^="hd_photo"]',
@@ -951,10 +867,20 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       '[data-step-history-entry="clear"][data-step-history-item^="hd_photo"]',
     ),
   ).toHaveCount(1);
-  // E se envia de novo pela ação aberta.
+  // E se envia de novo pela ação aberta, que volta na hora para o "Já feito".
   await hdRow().locator("input[type=file]").first().setInputFiles(png);
-  await page.waitForURL(/saved=1/);
-  await expect(hdRow()).toHaveAttribute("data-status", "done");
+  await expect(hdRow()).toHaveAttribute("data-step-action", "done");
+  // "+" (pedido de 14/11/2026, que era do quadro Die Cut): mais uma foto no
+  // item, como anexo próprio; a miniatura passa a contar as duas.
+  await hdRow()
+    .locator("[data-step-done-add] input[type=file]")
+    .setInputFiles(png);
+  await expect(
+    history.locator(
+      '[data-step-history-entry="photoAdd"][data-step-history-item^="hd_photo"]',
+    ),
+  ).toHaveCount(1);
+  await expect(hdRow().locator("[data-gallery-open]")).toContainText("2");
   await fillMyRequirements(page, orderUrl);
   // Um processo só (dono, 05/12/2026; docs/ARTWORK.md): com o die cut de
   // cada produto na mão, a agência já tem a arte para enviar, sem a

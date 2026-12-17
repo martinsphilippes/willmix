@@ -26,6 +26,7 @@ export const pt = {
   "stepActions.approved": "Aprovado",
   "stepActions.col.actions": "Ações",
   "stepActions.edit": "Editar",
+  "stepActions.addPhoto": "Acrescentar foto",
   "stepActions.editTitle": "Editar: {action}",
   "stepActions.editHint":
     "O que você enviar agora substitui o que foi informado; o anterior fica no histórico do passo.",
@@ -127,6 +128,7 @@ export const en: Record<keyof typeof pt, string> = {
   "stepActions.approved": "Approved",
   "stepActions.col.actions": "Actions",
   "stepActions.edit": "Edit",
+  "stepActions.addPhoto": "Add photo",
   "stepActions.editTitle": "Edit: {action}",
   "stepActions.editHint":
     "What you send now replaces what was informed; the previous value stays in the step history.",
@@ -226,6 +228,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepActions.approved": "已批准",
   "stepActions.col.actions": "操作",
   "stepActions.edit": "编辑",
+  "stepActions.addPhoto": "添加照片",
   "stepActions.editTitle": "编辑：{action}",
   "stepActions.editHint":
     "现在提交的内容将替换已填写的内容；原内容保留在本步骤的历史中。",

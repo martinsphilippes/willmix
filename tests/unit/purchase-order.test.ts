@@ -2161,7 +2161,9 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });
-    const href = `/app/orders/${order.id}/die-cut?item=${item.id}`;
+    // O quadro Die Cut saiu (dono, 17/12/2026): a pendência abre o produto
+    // na tela do passo Embalagem.
+    const href = `/app/flow/order/art-material/${order.id}?item=${item.id}`;
     const mine = async () =>
       (await pendingTasksFor(supplierA)).filter((t) => t.orderId === order.id);
 

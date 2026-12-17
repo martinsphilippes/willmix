@@ -1013,9 +1013,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
       .locator(`[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`)
       .first(),
   ).toBeAttached();
-  // As ações dele estão na tela do passo Material de arte, no produto: a
-  // faca, a foto em alta e o prazo (que se confirma no quadro do die cut,
-  // com o prazo da resposta já preenchido).
+  // As ações dele estão na tela do passo Embalagem, no produto: a faca, a
+  // foto em alta e o prazo (com o campo ali mesmo e o prazo da resposta já
+  // preenchido).
   const stepUrl = `/app/flow/order/art-material/${orderId}`;
   await page.goto(stepUrl);
   const itemId = await page
@@ -1038,10 +1038,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "data-status",
     "done",
   );
-  // Fechado pelo portal com o combinado, o prazo só se edita (no Die Cut):
-  // limpo, voltaria fechado (dono, 17/12/2026).
+  // Fechado pelo portal com o combinado, o prazo só se edita, na própria
+  // tela (o quadro Die Cut saiu): limpo, voltaria fechado (dono, 17/12/2026).
   await expect(
-    stepItem(page, /^Prazo de produção/).locator("[data-step-done-edit-own]"),
+    stepItem(page, /^Prazo de produção/).locator("button[data-step-done-edit]"),
   ).toBeVisible();
   await expect(
     stepItem(page, /^Prazo de produção/).locator("[data-step-done-clear]"),
