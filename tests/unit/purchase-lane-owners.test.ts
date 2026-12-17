@@ -23,6 +23,7 @@ import { xlsxBytes } from "./xlsx-fixture";
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
 
+const { signPurchaseContract } = await import("./helpers/contract");
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const lots = await import("@/lib/services/booking-lots");
@@ -167,6 +168,23 @@ async function purchaseOrder(
   const owned = await store.update("orders", order.id, {
     ownerUserId: operator.id,
   });
+  // O contrato antes da Embalagem (dono, 17/12/2026).
+  await signPurchaseContract(admin, order.id, supplierA);
+  // Pedido de antes de 17/12/2026: com a validação da arte pela Wellmix (o
+  // pedido novo não a tem; a regra de quem valida segue para os antigos).
+  for (const art of (
+    await store.list("requirements", { filter: { orderId: order.id } })
+  ).filter((r) => r.key.startsWith("art__"))) {
+    const item = art.key.slice("art__".length);
+    await store.create("requirements", {
+      ...art,
+      id: undefined,
+      key: `art_review__${item}`,
+      label: "Validação da arte pela Wellmix",
+      type: "approval",
+      role: "operator",
+    } as never);
+  }
   // O certificado espera o memorial de certificação (dono, 06/12/2026): o
   // responsável pelo pedido envia o memorial, e as raias seguem como antes.
   if (memorial) await sendMemorial(owned);
@@ -359,9 +377,10 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
       "art_review",
       "certificate",
     ]);
-    // O operador abre a arte para validar; o fornecedor e a agência não.
+    // O operador abre a arte para validar; o Supplier baixa o artwork pronto
+    // (dono, 17/12/2026); a agência que não é a do pedido, não.
     expect(await canAccessDocument(operator, artDoc)).toBe(true);
-    expect(await canAccessDocument(supplierA, artDoc)).toBe(false);
+    expect(await canAccessDocument(supplierA, artDoc)).toBe(true);
     expect(await canAccessDocument(agency, artDoc)).toBe(false);
     expect(
       (await noticesOf(operator, order)).some((n) =>

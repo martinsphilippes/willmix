@@ -16,6 +16,7 @@ import { xlsxBytes } from "./xlsx-fixture";
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
 
+const { signPurchaseContract } = await import("./helpers/contract");
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const lots = await import("@/lib/services/booking-lots");
@@ -154,6 +155,19 @@ async function purchaseOrder(sku: string, owner: User): Promise<Order> {
   const order = await po.createPurchaseOrder(admin, [
     { requestId: request.id, quantity: null },
   ]);
+  // Pedido de antes de 17/12/2026: com a validação da arte pela Wellmix (o
+  // pedido novo não a tem; a linha do tempo segue valendo para os antigos).
+  for (const art of (
+    await store.list("requirements", { filter: { orderId: order.id } })
+  ).filter((r) => r.key.startsWith("art__")))
+    await store.create("requirements", {
+      ...art,
+      id: undefined,
+      key: `art_review__${art.key.slice("art__".length)}`,
+      label: "Validação da arte pela Wellmix",
+      type: "approval",
+      role: "operator",
+    } as never);
   return store.update("orders", order.id, { ownerUserId: owner.id });
 }
 
@@ -330,12 +344,13 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       parts: ["sheet"],
       progress: { status: "active", percent: 0, done: 0, total: 3 },
     });
-    // Etapas que não começaram: só o que é dele, em cinza.
+    // O contrato antes da Embalagem (dono, 17/12/2026): o pedido de
+    // amostras já está liberado.
     expect(rows.PACKAGING).toMatchObject({
-      open: [],
-      later: ["sample_order"],
-      progress: { status: "pending" },
+      open: ["sample_order"],
+      later: [],
     });
+    // Etapas que não começaram: só o que é dele, em cinza.
     expect(rows.INSPECTION).toMatchObject({
       later: ["inspection_sheet_approved"],
       progress: { status: "pending" },
@@ -372,6 +387,10 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
   });
 
   it("die cut e foto em alta enviados: a arte fica liberada para o designer do pedido, sem aprovação do material", async () => {
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    await signPurchaseContract(admin, order.id, supplierA);
+    await submit(supplierA, order, "moq_confirmed", "1000");
+    await submit(supplierA, order, "lead_time_confirmed", "30");
     // A arte espera o die cut e a foto em alta do produto (dono,
     // 17/12/2026; antes, 05/12/2026, só o die cut); o MOQ e o prazo não
     // seguram.
@@ -512,6 +531,8 @@ describe("pedido do Administrador, sem parceiros (como os de produção)", () =>
   });
 
   it("sem agência, a arte é da função Designer: em cinza até o material de arte, depois liberada", async () => {
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    await signPurchaseContract(admin, order.id, supplierA);
     expect((await rowsOf(designer, order)).PREPARATION).toMatchObject({
       open: [],
       later: ["art", "art_final"],

@@ -74,7 +74,7 @@ const bases = async (orderId: string) =>
   );
 
 describe("reposição e encomenda sem certificado novo: nenhuma arte", () => {
-  it("linha sem certificação: Material de arte e Arte não se aplicam; o Contrato espera Pedido novo", async () => {
+  it("linha sem certificação: Material de arte e Arte não se aplicam; o Contrato começa com o pedido", async () => {
     const order = await demandOrder("prod-panela");
     const keys = await bases(order.id);
     expect(keys.some((k) => ART_MATERIAL.includes(k))).toBe(false);
@@ -85,10 +85,8 @@ describe("reposição e encomenda sem certificado novo: nenhuma arte", () => {
     const views = await milestonesOf(order);
     expect(view(views, "art-material").state).toBe("na");
     expect(view(views, "art").state).toBe("na");
-    expect(view(views, "contract").state).toBe("waiting");
-    expect(["new-order", "certification"]).toContain(
-      view(views, "contract").waitingFor,
-    );
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    expect(view(views, "contract").state).toBe("active");
   });
 
   it("linha com certificação e certificado válido pelo período: sem arte final e sem a arte com o selo", async () => {
@@ -120,8 +118,10 @@ describe("reposição e encomenda com certificado novo: só a arte final", () =>
     expect(view(views, "art").subtasks.map((s) => baseKeyOf(s.key))).toEqual([
       LANE_KEYS.artFinal,
     ]);
-    // A arte final não espera faca nem validação (não existem no pedido).
-    expect(view(views, "art").state).toBe("active");
+    // A arte final não espera faca nem validação (não existem no pedido),
+    // só o contrato (dono, 17/12/2026).
+    expect(view(views, "art").state).toBe("waiting");
+    expect(view(views, "art").waitingFor).toBe("contract");
     expect(view(views, "certification").subtasks.map((s) => s.key)).toContain(
       "cert_seal_art",
     );
@@ -137,9 +137,10 @@ describe("pedido do Book (sem demanda)", () => {
     expect(keys).toContain(LANE_KEYS.art);
     expect(keys).not.toContain("approval_art_material");
     const views = await milestonesOf(order);
-    expect(view(views, "art-material").state).toBe("active");
-    // Um processo só (dono, 05/12/2026): o marco Arte abre junto; o item da
-    // arte de cada produto espera o die cut (pré-requisito da raia).
-    expect(view(views, "art").state).toBe("active");
+    // O contrato antes da Embalagem e o Artwork pronto depois dela (dono,
+    // 17/12/2026).
+    expect(view(views, "art-material").state).toBe("waiting");
+    expect(view(views, "art-material").waitingFor).toBe("contract");
+    expect(view(views, "art").state).toBe("waiting");
   });
 });

@@ -27,6 +27,7 @@ const { requirementReleased } = await import("@/lib/milestone-release");
 const { approveSample } = await import("./helpers/sampling");
 const gates = await import("./helpers/product-gates");
 
+const { signPurchaseContract } = await import("./helpers/contract");
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const lots = await import("@/lib/services/booking-lots");
@@ -260,7 +261,9 @@ describe("pedido de compra", () => {
           filter: { userId: u.id, channel: "inapp" },
         })
       ).filter((n) => n.link === `/app/orders/${order.id}`);
-    expect(await linked(supplierA)).toHaveLength(1);
+    // O contrato antes da Embalagem (dono, 17/12/2026): o fornecedor é
+    // avisado da Embalagem só com o contrato assinado.
+    expect(await linked(supplierA)).toHaveLength(0);
     // A certificadora só com o memorial enviado: o certificado espera por
     // ele (dono, 06/12/2026).
     expect(await linked(ocp)).toHaveLength(0);
@@ -281,122 +284,11 @@ describe("pedido de compra", () => {
       a.createdAt.localeCompare(b.createdAt),
     );
     const k = (base: string, id: string) => `${base}__${id}`;
-    // NCM e ficha: o sistema confere; ninguém marca à mão.
-    const ncmReq = reqs.find((r) => r.key === k("ncm_validated", itemA.id))!;
+    // O contrato antes da Embalagem (dono, 17/12/2026): o die cut espera as
+    // duas assinaturas.
     await expect(
-      engine.submitRequirement(admin, ncmReq.id, { value: "ok" }),
-    ).rejects.toThrow();
-    // Um processo só (dono, 05/12/2026): a arte de cada produto espera só o
-    // die cut dele; a foto em alta, o MOQ e o prazo não seguram, e não há
-    // aprovação do material de arte.
-    await expect(
-      submit(agency, order.id, k("art", itemA.id), { file: "arte.pdf" }),
-    ).rejects.toThrow("lane_prerequisite");
-    for (const item of [itemA, itemB]) {
-      await submit(supplierA, order.id, k("die_cut", item.id), {
-        file: "faca.pdf",
-      });
-      await submit(supplierA, order.id, k("hd_photo", item.id), {
-        file: "foto.pdf",
-      });
-      await submit(supplierA, order.id, k("moq_confirmed", item.id), {
-        value: "1000",
-      });
-      await submit(supplierA, order.id, k("lead_time_confirmed", item.id), {
-        value: "30",
-      });
-    }
-    // Um aviso por produto, quando o die cut dele chegou.
-    expect(
-      (await linked(agency)).filter((n) =>
-        /die cut e foto em alta/.test(n.subject),
-      ),
-    ).toHaveLength(2);
-
-    // Ordem dentro da raia: sem arte não valida; sem certificado não há arte final.
-    const review = reqs.find((r) => r.key === k("art_review", itemA.id))!;
-    await expect(
-      engine.decideRequirement(admin, review.id, "approve"),
-    ).rejects.toThrow("art_missing");
-    // A validação ainda não é pendência da Wellmix.
-    expect(
-      (await pendingTasksFor(admin)).some((t) =>
-        t.detail.includes("Validação da arte"),
-      ),
-    ).toBe(false);
-    await submit(agency, order.id, k("art", itemA.id), { file: "arte.pdf" });
-    // Devolve: a arte volta para a agência.
-    await engine.decideRequirement(admin, review.id, "reject", "Logo maior");
-    expect(
-      (await requirementsOf(order.id)).find(
-        (r) => r.key === k("art", itemA.id),
-      )!.status,
-    ).toBe("rejected");
-    await submit(agency, order.id, k("art", itemA.id), { file: "arte2.pdf" });
-    await engine.decideRequirement(admin, review.id, "approve");
-    await expect(
-      submit(agency, order.id, k("art_final", itemA.id), { file: "final.pdf" }),
-    ).rejects.toThrow("lane_prerequisite");
-    // O certificado espera o memorial de certificação da Wellmix (dono,
-    // 06/12/2026).
-    await expect(
-      submit(ocp, order.id, k("certificate", itemA.id), { file: "c.pdf" }),
-    ).rejects.toThrow("lane_prerequisite");
-    for (const item of [itemA, itemB]) {
-      const memorial = (await requirementsOf(order.id)).find(
-        (r) => r.key === k("cert_memorial_item", item.id),
-      )!;
-      await engine.submitRequirement(admin, memorial.id, {
-        value: "sent",
-        memorial: true,
-      });
-    }
-    // A certificadora é avisada quando o memorial chega.
-    expect((await linked(ocp)).length).toBeGreaterThan(0);
-    await submit(ocp, order.id, k("certificate", itemA.id), {
-      file: "certificado.pdf",
-    });
-    await submit(agency, order.id, k("art_final", itemA.id), {
-      file: "final.pdf",
-    });
-
-    // Resto das raias: o item B.
-    await submit(agency, order.id, k("art", itemB.id), { file: "b.pdf" });
-    await engine.decideRequirement(
-      admin,
-      reqs.find((r) => r.key === k("art_review", itemB.id))!.id,
-      "approve",
-    );
-    await submit(ocp, order.id, k("certificate", itemB.id), { file: "c.pdf" });
-    await submit(agency, order.id, k("art_final", itemB.id), { file: "f.pdf" });
-
-    // Fornecedor, arte e certificado prontos, mas o contrato espera o
-    // cadastro: NCM validado e ficha completa de cada produto (P9/P14).
-    expect((await store.get("orders", order.id))!.status).toBe("PREPARATION");
-    await gates.validateNcm(admin, itemA.productId!);
-    expect(
-      (await requirementsOf(order.id)).find(
-        (r) => r.key === k("ncm_validated", itemA.id),
-      )!.status,
-    ).toBe("done");
-    await gates.readyOrderProducts(admin, order.id);
-    // Aprovações do mapa no fim dos marcos (docs/MILESTONES.md).
-    await approveMilestones(admin, order.id);
-    // Fase 5d: o contrato espera também os passos da certificação.
-    const sampleReq = (await requirementsOf(order.id)).find(
-      (r) => r.key === "sample_order",
-    )!;
-    await expect(
-      engine.submitRequirement(admin, sampleReq.id, {
-        value: "x",
-        sampleOrder: true,
-      }),
+      submit(supplierA, order.id, k("die_cut", itemA.id), { file: "cedo.pdf" }),
     ).rejects.toThrow("stage_not_active");
-    await completeCertification(admin, order.id);
-
-    // Raias concluídas: o contrato (com a arte final) espera as duas assinaturas.
-    const afterLanes = (await store.get("orders", order.id))!;
-    expect(afterLanes.status).toBe("PACKAGING");
     // Pedido de amostras (P17): a Wellmix decide antes de assinar.
     const before = (await signature.getOrderSignatureView(admin, order.id))!;
     expect(before.samplesPending).toBe(true);
@@ -445,8 +337,8 @@ describe("pedido de compra", () => {
       )!.status,
     ).toBe("done");
     const view = (await signature.getOrderSignatureView(admin, order.id))!;
-    expect(view.document.finalArts).toHaveLength(2);
-    expect(view.document.items.every((i) => i.moq === 1000)).toBe(true);
+    // Assinado antes da Embalagem e do Artwork (dono, 17/12/2026).
+    expect(view.document.finalArts).toHaveLength(0);
     expect(view.canSign).toBe("wellmix");
     // Sem arquivo não assina.
     await expect(
@@ -468,16 +360,95 @@ describe("pedido de compra", () => {
       hash: view.hash,
       signedFile: pdf("contrato-fornecedor.pdf"),
     });
+    expect(await linked(supplierA)).toHaveLength(1);
     // Assinado pelos dois, mas a produção espera o sinal (a condição do
     // fornecedor tem parcela no pedido gerado) ou a conta corrente (P12?).
-    const signed = (await store.get("orders", order.id))!;
-    expect(signed.status).toBe("PACKAGING");
     const downPayment = (await requirementsOf(order.id)).find(
       (r) => r.key === "down_payment",
     )!;
     expect(downPayment.status).toBe("pending");
     const { productionStartFor } = signature;
     expect((await productionStartFor(order.id)).at).toBeNull();
+
+    // NCM e ficha: o sistema confere; ninguém marca à mão.
+    const ncmReq = reqs.find((r) => r.key === k("ncm_validated", itemA.id))!;
+    await expect(
+      engine.submitRequirement(admin, ncmReq.id, { value: "ok" }),
+    ).rejects.toThrow();
+    // Um processo só (dono, 05/12/2026): a arte de cada produto espera só o
+    // die cut dele; a foto em alta, o MOQ e o prazo não seguram, e não há
+    // aprovação do material de arte.
+    await expect(
+      submit(agency, order.id, k("art", itemA.id), { file: "arte.pdf" }),
+    ).rejects.toThrow("lane_prerequisite");
+    for (const item of [itemA, itemB]) {
+      await submit(supplierA, order.id, k("die_cut", item.id), {
+        file: "faca.pdf",
+      });
+      await submit(supplierA, order.id, k("hd_photo", item.id), {
+        file: "foto.pdf",
+      });
+      await submit(supplierA, order.id, k("moq_confirmed", item.id), {
+        value: "1000",
+      });
+      await submit(supplierA, order.id, k("lead_time_confirmed", item.id), {
+        value: "30",
+      });
+    }
+    // Um aviso por produto, quando o die cut dele chegou.
+    expect(
+      (await linked(agency)).filter((n) =>
+        /die cut e foto em alta/.test(n.subject),
+      ),
+    ).toHaveLength(2);
+
+    // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix; sem
+    // certificado não há arte final.
+    expect(reqs.some((r) => r.key.startsWith("art_review__"))).toBe(false);
+    await submit(agency, order.id, k("art", itemA.id), { file: "arte.pdf" });
+    await expect(
+      submit(agency, order.id, k("art_final", itemA.id), { file: "final.pdf" }),
+    ).rejects.toThrow("lane_prerequisite");
+    // O certificado espera o memorial de certificação da Wellmix (dono,
+    // 06/12/2026).
+    await expect(
+      submit(ocp, order.id, k("certificate", itemA.id), { file: "c.pdf" }),
+    ).rejects.toThrow("lane_prerequisite");
+    for (const item of [itemA, itemB]) {
+      const memorial = (await requirementsOf(order.id)).find(
+        (r) => r.key === k("cert_memorial_item", item.id),
+      )!;
+      await engine.submitRequirement(admin, memorial.id, {
+        value: "sent",
+        memorial: true,
+      });
+    }
+    // A certificadora é avisada quando o memorial chega.
+    expect((await linked(ocp)).length).toBeGreaterThan(0);
+    await submit(ocp, order.id, k("certificate", itemA.id), {
+      file: "certificado.pdf",
+    });
+    await submit(agency, order.id, k("art_final", itemA.id), {
+      file: "final.pdf",
+    });
+
+    // Resto das raias: o item B.
+    await submit(agency, order.id, k("art", itemB.id), { file: "b.pdf" });
+    await submit(ocp, order.id, k("certificate", itemB.id), { file: "c.pdf" });
+    await submit(agency, order.id, k("art_final", itemB.id), { file: "f.pdf" });
+
+    // Fornecedor, artwork e certificado prontos: a Pré-produção espera o
+    // cadastro (NCM validado e ficha completa de cada produto, P9/P14).
+    await gates.validateNcm(admin, itemA.productId!);
+    expect(
+      (await requirementsOf(order.id)).find(
+        (r) => r.key === k("ncm_validated", itemA.id),
+      )!.status,
+    ).toBe("done");
+    await gates.readyOrderProducts(admin, order.id);
+    // Aprovações do mapa no fim dos marcos (docs/MILESTONES.md).
+    await approveMilestones(admin, order.id);
+    await completeCertification(admin, order.id);
   });
 
   it("o comprador é o cliente com o CODEMP, nunca o cadastro de fornecedor da mesma empresa", async () => {
@@ -525,6 +496,18 @@ async function supplierStepsOf(order: { number: number }) {
   );
 }
 
+/** O Supplier baixa o artwork pronto de cada produto (Artwork pronto). */
+async function downloadArtworks(orderId: string) {
+  const { noteArtworkDownload } = await import("@/lib/services/art-download");
+  for (const r of await requirementsOf(orderId))
+    if (
+      (r.key.startsWith("art__") || r.key.startsWith("art_final__")) &&
+      r.status === "done" &&
+      r.documentId
+    )
+      await noteArtworkDownload(supplierA, r.documentId);
+}
+
 async function signedPurchaseOrder(
   codes: [string, string],
   lineId: string | null = null,
@@ -541,31 +524,8 @@ async function signedPurchaseOrder(
     filter: { orderId: order.id },
   });
   const k = (base: string, id: string) => `${base}__${id}`;
-  for (const item of items) {
-    await submit(supplierA, order.id, k("die_cut", item.id), { file: "f.pdf" });
-    await submit(supplierA, order.id, k("hd_photo", item.id), {
-      file: "h.pdf",
-    });
-    await submit(supplierA, order.id, k("moq_confirmed", item.id), {
-      value: "1000",
-    });
-    await submit(supplierA, order.id, k("lead_time_confirmed", item.id), {
-      value: "30",
-    });
-  }
-  // Fase 5d: a arte só depois do marco Material de arte (com a aprovação).
-  await approveMilestones(admin, order.id);
-  for (const item of items) {
-    await submit(agency, order.id, k("art", item.id), { file: "a.pdf" });
-    const review = (await requirementsOf(order.id)).find(
-      (r) => r.key === k("art_review", item.id),
-    )!;
-    await engine.decideRequirement(admin, review.id, "approve");
-  }
-  await gates.readyOrderProducts(admin, order.id);
-  // Aprovações do mapa no fim dos marcos (docs/MILESTONES.md).
-  await approveMilestones(admin, order.id);
-  expect((await store.get("orders", order.id))!.status).toBe("PACKAGING");
+  // O contrato antes da Embalagem (dono, 17/12/2026): pedido de amostras e
+  // as duas assinaturas logo com o pedido feito.
   const samples = await import("@/lib/services/sample-order");
   if (samplesStatus === "ordered") {
     const doc = await samples.decideSampleOrder(admin, order.id, {
@@ -608,13 +568,35 @@ async function signedPurchaseOrder(
       hash: view.hash,
       signedFile: pdf(`${name}.pdf`),
     });
+  for (const item of items) {
+    await submit(supplierA, order.id, k("die_cut", item.id), { file: "f.pdf" });
+    await submit(supplierA, order.id, k("hd_photo", item.id), {
+      file: "h.pdf",
+    });
+    await submit(supplierA, order.id, k("moq_confirmed", item.id), {
+      value: "1000",
+    });
+    await submit(supplierA, order.id, k("lead_time_confirmed", item.id), {
+      value: "30",
+    });
+  }
+  // Fase 5d: a arte só depois do marco Material de arte (com a aprovação).
+  await approveMilestones(admin, order.id);
+  // Artwork pronto (dono, 17/12/2026): a agência sobe o artwork, sem a
+  // validação da Wellmix, e o Supplier o baixa.
+  for (const item of items)
+    await submit(agency, order.id, k("art", item.id), { file: "a.pdf" });
+  await downloadArtworks(order.id);
+  await gates.readyOrderProducts(admin, order.id);
+  // Aprovações do mapa no fim dos marcos (docs/MILESTONES.md).
+  await approveMilestones(admin, order.id);
   // Conta corrente: o sinal conclui com as assinaturas; a Diretoria aprova.
   await approveMilestones(admin, order.id);
   return { order, items };
 }
 
 describe("pedido de compra: o que libera na criação (fase 5d)", () => {
-  it("certificado, material de arte e arte liberados; a arte de cada produto espera o die cut e a foto em alta; contrato aguardando", async () => {
+  it("contrato e certificado liberados; Embalagem e Artwork pronto esperam o contrato; a arte de cada produto espera o die cut e a foto em alta", async () => {
     const store = getStore();
     // Pedido de compra de verdade do cenário das raias.
     const [r1] = await approvedProducts(
@@ -634,21 +616,21 @@ describe("pedido de compra: o que libera na criação (fase 5d)", () => {
       return requirementReleased(created, r, found.release);
     };
     expect(released("certificate")).toBe(true);
-    expect(released("die_cut")).toBe(true);
-    // Um processo só (dono, 05/12/2026): o marco Arte abre junto; cada
-    // produto espera o die cut e a foto em alta dele (dono, 17/12/2026).
-    expect(released("art")).toBe(true);
+    // O contrato antes da Embalagem (dono, 17/12/2026): a Embalagem e o
+    // Artwork pronto esperam as duas assinaturas.
+    expect(released("die_cut")).toBe(false);
+    expect(released("art")).toBe(false);
     const art = reqs.find((x) => x.key.startsWith("art__"))!;
     const { blockedBy, baseKeyOf } = await import("@/lib/purchase-lanes");
     expect(blockedBy(art.key, reqs).map(baseKeyOf)).toEqual([
       "die_cut",
       "hd_photo",
     ]);
-    // A arte final espera a validação da arte e o certificado do produto.
+    // A arte final espera o artwork e o certificado do produto.
     const final = reqs.find((x) => x.key.startsWith("art_final__"))!;
     expect(blockedBy(final.key, reqs).length).toBeGreaterThan(0);
     const contract = reqs.find((r) => r.key === "sample_order")!;
-    expect(requirementReleased(created, contract, found.release)).toBe(false);
+    expect(requirementReleased(created, contract, found.release)).toBe(true);
     // Avisos de "liberado" uma vez por marco (auditoria).
     const audits = await store.list("audit_log", {
       filter: {
@@ -661,13 +643,9 @@ describe("pedido de compra: o que libera na criação (fase 5d)", () => {
       (a) => (a.after as { milestone: string }).milestone,
     );
     expect(keys).toEqual(
-      expect.arrayContaining([
-        "new-order",
-        "certification",
-        "art-material",
-        "art",
-      ]),
+      expect.arrayContaining(["new-order", "contract", "certification"]),
     );
+    expect(keys).not.toContain("art-material");
     expect(new Set(keys).size).toBe(keys.length);
   });
 });
@@ -700,7 +678,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const store = getStore();
     const { order } = await signedPurchaseOrder(["SQ-1", "SQ-2"]);
     // Assinado pelos dois: a produção espera o sinal (30% no pedido gerado).
-    expect((await store.get("orders", order.id))!.status).toBe("PACKAGING");
     const finance = await store.list("notifications", {
       filter: { userId: admin.id, channel: "inapp" },
     });
@@ -866,11 +843,14 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     // Agência: a arte entra na fila com o die cut e a foto em alta do
     // produto (dono, 17/12/2026; antes, 05/12/2026, só o die cut).
     expect((await rowsOf(agency, "agency")).art).toHaveLength(0);
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    await signPurchaseContract(admin, order.id, supplierA);
     const k = (base: string) => `${base}__${item.id}`;
     await submit(supplierA, order.id, k("die_cut"), { file: "f.pdf" });
     expect((await rowsOf(agency, "agency")).art).toHaveLength(0);
     await submit(supplierA, order.id, k("hd_photo"), { file: "h.pdf" });
-    expect((await rowsOf(agency, "agency")).art).toHaveLength(1);
+    // O Artwork pronto vem com a Embalagem pronta (dono, 17/12/2026).
+    expect((await rowsOf(agency, "agency")).art).toHaveLength(0);
     await submit(supplierA, order.id, k("moq_confirmed"), { value: "1000" });
     await submit(supplierA, order.id, k("lead_time_confirmed"), {
       value: "30",
@@ -879,10 +859,10 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const art = (await rowsOf(agency, "agency")).art;
     expect(art).toHaveLength(1);
     expect(art[0].dueAt).toBeTruthy();
-    // Marketing: a validação entra quando a arte chega.
-    expect((await rowsOf(admin, "mkt")).artReview).toHaveLength(0);
+    // Artwork pronto sem validação da Wellmix (dono, 17/12/2026): nada entra
+    // na mesa do Marketing.
     await submit(agency, order.id, k("art"), { file: "a.pdf" });
-    expect((await rowsOf(admin, "mkt")).artReview).toHaveLength(1);
+    expect((await rowsOf(admin, "mkt")).artReview).toHaveLength(0);
     expect((await rowsOf(agency, "agency")).art).toHaveLength(0);
     // NCM validado: sai da fila do cadastro.
     await gates.validateNcm(admin, item.productId!);
@@ -2122,6 +2102,8 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     const items = await store.list("order_items", {
       filter: { orderId: order.id },
     });
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    await signPurchaseContract(admin, order.id, tradingUser);
     expect(supplierLaneView(prep, await prepReqs())).toMatchObject({
       status: "active",
       done: 0,
@@ -2177,6 +2159,8 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    await signPurchaseContract(admin, order.id, supplierA);
     // O quadro Die Cut saiu (dono, 17/12/2026): a pendência abre o produto
     // na tela do passo Embalagem.
     const href = `/app/flow/order/art-material/${order.id}?item=${item.id}`;
@@ -2312,6 +2296,8 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     ]);
     expect(reqs.every((r) => r.required && r.status === "pending")).toBe(true);
 
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    await signPurchaseContract(admin, order.id, supplierA);
     // Preencher o campo não confirma nada: a confirmação segue o envio de
     // sempre (o registrado num item, o digitado no outro).
     const k = (base: string, itemId: string) => `${base}__${itemId}`;
@@ -2379,6 +2365,8 @@ describe("pedido de compra: aprovações do mapa no fim dos marcos", () => {
         await req("approval_registration"),
       ),
     ).toBe(false);
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    await signPurchaseContract(admin, order.id, supplierA);
     // A arte espera só o die cut do produto.
     await expect(
       submit(agency, order.id, k("art"), { file: "a.pdf" }),
@@ -2389,17 +2377,12 @@ describe("pedido de compra: aprovações do mapa no fim dos marcos", () => {
     await submit(supplierA, order.id, k("lead_time_confirmed"), {
       value: "30",
     });
-    // Arte validada e cadastro pronto: sem as outras aprovações, segue na
-    // Preparação.
+    // Artwork pronto (sem validação) e cadastro pronto: as aprovações do
+    // mapa concluem com os marcos feitos.
     await submit(agency, order.id, k("art"), { file: "a.pdf" });
-    await engine.decideRequirement(
-      admin,
-      (await req(k("art_review"))).id,
-      "approve",
-    );
     await gates.readyOrderProducts(admin, order.id);
-    expect((await store.get("orders", order.id))!.status).toBe("PREPARATION");
+    expect((await req("approval_registration")).status).not.toBe("done");
     await approveMilestones(admin, order.id);
-    expect((await store.get("orders", order.id))!.status).toBe("PACKAGING");
+    expect((await req("approval_registration")).status).toBe("done");
   });
 });
