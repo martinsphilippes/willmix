@@ -8,6 +8,7 @@ import {
   portalNoteDocOf,
   portalNoteKey,
   portalNoteKeyPrefix,
+  sampleNoteDoc,
 } from "@/lib/inquiry-order-terms";
 
 /*
@@ -269,6 +270,11 @@ describe("chave do portal na nota (docs/INQUIRY_ORDER.md, seção 13)", () => {
     expect(portalNoteKey(id, "sample")).toBe(`WMX-${id}-S`);
     const obs = (doc: Parameters<typeof portalNoteKey>[1]) =>
       `Portal Wellmix: pedido #10000007 (${portalNoteKey(id, doc)}) · consulta nº 3`;
+    // Cinco amostras e as emergenciais (dono, 17/12/2026): S, S2…S10.
+    expect(portalNoteKey(id, sampleNoteDoc(1))).toBe(`WMX-${id}-S`);
+    expect(portalNoteKey(id, sampleNoteDoc(7))).toBe(`WMX-${id}-S7`);
+    expect(portalNoteDocOf(id, `x (WMX-${id}-S7) y`)).toBe("sample:7");
+    expect(portalNoteDocOf(id, `x (WMX-${id}-S) y`)).toBe("sample");
     expect(portalNoteDocOf(id, obs("parent"))).toBe("parent");
     expect(portalNoteDocOf(id, obs(1))).toBe(1);
     expect(portalNoteDocOf(id, obs(12))).toBe(12);
