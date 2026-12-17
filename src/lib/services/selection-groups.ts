@@ -60,6 +60,11 @@ export interface SaveSelectionGroupInput {
   /** Vazio: a quantidade da planilha do item escolhido. */
   quantity: number | null;
   needs: string | null;
+  /**
+   * Briefing da arte para a agência (dono, 17/12/2026). undefined = não veio
+   * no formulário (fica o que estava).
+   */
+  artBrief?: string | null;
   /** Programação de compra (rodadas); com ela, a quantidade é a soma. */
   schedule?: RequestSchedule | null;
   /**
@@ -343,6 +348,10 @@ export async function saveSelectionGroup(
     ...(input.aiPrompts ? { aiPrompts: input.aiPrompts } : {}),
     // Embalagens e variações: o mesmo cuidado.
     ...(packing ? { packing } : {}),
+    // Briefing da arte (dono, 17/12/2026): só quando veio no formulário.
+    ...(input.artBrief !== undefined
+      ? { artBrief: (input.artBrief ?? "").trim().slice(0, 8000) || null }
+      : {}),
   };
   const [reuse, ...rest] = overlapping;
   const group = reuse

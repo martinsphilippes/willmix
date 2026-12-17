@@ -265,6 +265,14 @@ export async function saveSelectionGroupAction(form: FormData) {
       ...input,
       quantity: schedule ? null : number(form, "quantity", true),
       schedule,
+      // Briefing da arte (dono, 17/12/2026): o quadro logo abaixo de
+      // "Variações"; sem o campo no formulário, fica o que estava.
+      ...(form.has("artBrief")
+        ? {
+            artBrief:
+              z.string().max(8000).parse(str(form, "artBrief")) || null,
+          }
+        : {}),
       colors: packing ? undefined : colors,
       colorCartons: packing ? null : colorCartons,
       aiPrompts,

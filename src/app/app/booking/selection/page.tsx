@@ -1094,6 +1094,26 @@ export default async function BookingSelectionPage({
             }}
           />
 
+          {/* Briefing da arte para a agência (dono, 17/12/2026): saiu do
+            passo Embalagem e vem logo abaixo de "Variações". */}
+          <div data-selection-art-brief>
+            <Card title={t("selection.artBrief.title")}>
+              <p className="mb-3 text-sm text-zinc-600">
+                {t("selection.artBrief.hint")}
+              </p>
+              <Textarea
+                name="artBrief"
+                rows={5}
+                maxLength={8000}
+                placeholder={t("selection.artBrief.placeholder")}
+                defaultValue={
+                  restore?.artBrief ?? current?.artBrief ?? undefined
+                }
+                data-selection-art-brief-text
+              />
+            </Card>
+          </div>
+
           {/* A escolha em cima e os prompts de IA logo abaixo: cada cartão ocupa
             a largura toda da área de conteúdo (pedido do dono, 13/11/2026). */}
           <div className="space-y-4" data-selection-choice-cards>
@@ -2239,6 +2259,7 @@ function restoreFromDraft(values: Record<string, string[]>) {
     quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : null,
     schedule,
     needs: one("needs"),
+    artBrief: one("artBrief"),
     packing,
     cartons,
   };

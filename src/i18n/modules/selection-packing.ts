@@ -62,6 +62,10 @@ export const pt = {
   "packing.mixHint":
     "Cores sortidas na mesma embalagem: uma imagem por embalagem. Cada variação continua sendo uma Pre-order.",
   "packing.variation.add": "Variação",
+  "selection.artBrief.title": "Briefing da arte para a agência",
+  "selection.artBrief.hint":
+    "O que a agência precisa saber para desenvolver a arte final deste produto: estilo, referências, textos, selos, o que evitar. A agência lê no passo Embalagem do pedido, junto com o die cut e a foto em alta do fornecedor.",
+  "selection.artBrief.placeholder": "Ex.: arte no padrão da linha, logo Wellmix na frente, foto do produto em uso...",
   "packing.variation.placeholder": "Nome da variação (ex.: Preto fosco)",
   "packing.variation.remove": "Tirar esta variação",
   "packing.variation.custom": "digitada",
@@ -218,6 +222,10 @@ export const en: Record<keyof typeof pt, string> = {
   "packing.mixHint":
     "Assorted colors in the same package: one image per package. Each variation is still a Pre-order.",
   "packing.variation.add": "Variation",
+  "selection.artBrief.title": "Artwork brief for the agency",
+  "selection.artBrief.hint":
+    "What the agency needs to know to develop this product's final artwork: style, references, texts, seals, what to avoid. The agency reads it in the order's Packaging step, together with the supplier's die cut and high-resolution photo.",
+  "selection.artBrief.placeholder": "E.g.: artwork in the line's standard, Wellmix logo on the front, product photo in use...",
   "packing.variation.placeholder": "Variation name (e.g. Matte black)",
   "packing.variation.remove": "Remove this variation",
   "packing.variation.custom": "typed",
@@ -371,6 +379,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "packing.mixHint":
     "同一包装内混合颜色：每个包装一张图片。每个变体仍是一个报价。",
   "packing.variation.add": "变体",
+  "selection.artBrief.title": "给设计公司的设计简报",
+  "selection.artBrief.hint":
+    "设计公司制作本产品最终设计稿需要知道的内容：风格、参考、文字、标志、需避免的事项。设计公司在订单的包装步骤中阅读，并结合供应商的刀模图和高清照片。",
+  "selection.artBrief.placeholder": "例如：按产品线标准设计，正面印 Wellmix 标志，产品使用场景照片……",
   "packing.variation.placeholder": "变体名称（例如：哑光黑）",
   "packing.variation.remove": "删除此变体",
   "packing.variation.custom": "手动输入",

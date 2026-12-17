@@ -291,10 +291,8 @@ export async function StepOrdersTable({
                   // na ordem de cada produto, entre o material do fornecedor
                   // e a arte da agência; o pedido está com quem faz a parte
                   // do produto mais atrasado (a primeira linha).
-                  const briefWritten =
-                    stepId(step) === "order/art"
-                      ? !!order.artBrief?.text?.trim()
-                      : null;
+                  // O briefing saiu daqui para a Seleção (dono, 17/12/2026).
+                  const briefWritten = null;
                   const nows = [
                     ...laneRequirements(stepId(step), reqs).values(),
                   ].map((byLane) =>

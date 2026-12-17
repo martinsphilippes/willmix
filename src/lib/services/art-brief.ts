@@ -55,6 +55,11 @@ export interface ArtBriefProduct {
 }
 
 export interface ArtBriefView {
+  /**
+   * Briefings escritos na Seleção (dono, 17/12/2026), um por escolha do
+   * pedido, com o produto quando se sabe qual é.
+   */
+  selection: Array<{ product: string | null; text: string }>;
   text: string | null;
   updatedAt: string | null;
   updatedBy: string | null;
@@ -131,7 +136,49 @@ export async function artBriefView(
     ? await store.get("users", order.artBrief.updatedByUserId)
     : null;
 
+  // Briefing da Seleção (dono, 17/12/2026): as escolhas das solicitações
+  // deste pedido (o pai e as entregas são do mesmo pedido).
+  const rootId = order.parentOrderId ?? order.id;
+  const requests = await store
+    .list("supplier_requests", { filter: { orderId: rootId } })
+    .catch(() => []);
+  const groupIds = [
+    ...new Set(
+      requests
+        .map((r) => r.variant?.selectionGroupId)
+        .filter((v): v is string => !!v),
+    ),
+  ];
+  const groups = [
+    ...(groupIds.length
+      ? await store
+          .list("selection_groups", { filter: { id: groupIds } })
+          .catch(() => [])
+      : []),
+    ...(requests.length
+      ? await store
+          .list("selection_groups", {
+            filter: { supplierRequestId: requests.map((r) => r.id) },
+          })
+          .catch(() => [])
+      : []),
+  ];
+  const seen = new Set<string>();
+  const selection: ArtBriefView["selection"] = [];
+  for (const g of groups) {
+    const text = g.artBrief?.trim();
+    if (!text || seen.has(g.id)) continue;
+    seen.add(g.id);
+    const req = requests.find(
+      (r) =>
+        r.variant?.selectionGroupId === g.id || g.supplierRequestId === r.id,
+    );
+    const product = req?.productId ? productOf.get(req.productId) : undefined;
+    selection.push({ product: realName(product?.name) ?? null, text });
+  }
+
   return {
+    selection,
     text: order.artBrief?.text ?? null,
     updatedAt: order.artBrief?.updatedAt ?? null,
     updatedBy: updater?.name ?? null,

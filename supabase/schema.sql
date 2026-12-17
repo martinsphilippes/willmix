@@ -2547,6 +2547,7 @@ alter table public."selection_groups" add column if not exists "aiPrompts" jsonb
 alter table public."selection_groups" add column if not exists "aiAssets" jsonb;
 alter table public."selection_groups" add column if not exists "packing" jsonb;
 alter table public."selection_groups" add column if not exists "supplierRequestIds" jsonb;
+alter table public."selection_groups" add column if not exists "artBrief" text;
 alter table public."selection_groups" add column if not exists "demandIds" jsonb;
 create index if not exists "selection_groups_by_status" on public."selection_groups" ("status");
 create index if not exists "selection_groups_by_chosen" on public."selection_groups" ("chosenItemId");
