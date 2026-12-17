@@ -691,9 +691,49 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       expect(items.map((i) => i.quantity)).toEqual([3]);
     }
     expect(await rounds.sampleOrdersOf(parent.id)).toHaveLength(10);
+    // Direto para o Booking (dono, 17/12/2026): fora da espera, e nada dos
+    // marcos antes do Booking fica pendente.
+    const { milestoneOfItem } = await import("@/lib/milestone-release");
+    const { MILESTONE_KEYS } = await import("@/lib/milestones");
+    const before = new Set<string>(
+      MILESTONE_KEYS.slice(0, MILESTONE_KEYS.indexOf("booking")),
+    );
+    for (const o of created) {
+      expect(o.held ?? null).toBeNull();
+      const pending = (await requirementsOf(o.id)).filter(
+        (r) => r.status === "pending" && before.has(milestoneOfItem(r) ?? ""),
+      );
+      expect(pending).toEqual([]);
+    }
     await expect(
       rounds.spawnUrgentSampleOrders(admin, parent.id),
     ).rejects.toThrow("urgent_samples_already");
+  });
+});
+
+describe("origem book do pedido (dono, 17/12/2026)", () => {
+  it("book só na 1ª compra do produto; book e fora de book não se misturam", async () => {
+    const { inquiryOrderOrigin } = await import("@/lib/services/inquiry-order");
+    const store = getStore();
+    const bought = (await store.list("order_items")).find((i) => i.productId)!;
+    const fresh = "prod-never-bought";
+    expect(
+      await inquiryOrderOrigin([{ bookingItemId: "bk1", productId: fresh }]),
+    ).toBe("book");
+    expect(
+      await inquiryOrderOrigin([
+        { bookingItemId: "bk1", productId: bought.productId },
+      ]),
+    ).toBe("other");
+    expect(
+      await inquiryOrderOrigin([{ bookingItemId: "", productId: fresh }]),
+    ).toBe("other");
+    expect(
+      await inquiryOrderOrigin([
+        { bookingItemId: "bk1", productId: fresh },
+        { bookingItemId: "", productId: "x" },
+      ]),
+    ).toBe("mixed");
   });
 });
 

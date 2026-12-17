@@ -23,6 +23,7 @@ import { defaultPicked } from "@/lib/inquiry-order";
 import { PLUS_CHARGE_CURRENCIES } from "@/lib/inquiry-order-fixed";
 import {
   canOrderInquiry,
+  inquiryOrderOrigin,
   inquiryOrderView,
 } from "@/lib/services/inquiry-order";
 import { PURCHASE_ORDER_MAX_ITEMS } from "@/lib/services/purchase-order";
@@ -128,8 +129,10 @@ export default async function InquiryOrderPage({
     .join(" · ");
 
   const ready = view.items.filter((i) => i.state === "ready");
-  // Origem book: o pedido nasce com os cinco pedidos de amostra.
-  const fromBook = ready.some((i) => !!i.request.bookingItemId);
+  // Origem book (só a 1ª compra do produto): o pedido nasce com os cinco
+  // pedidos de amostra; book e fora de book não se misturam (dono, 17/12/2026).
+  const bookOrigin = await inquiryOrderOrigin(ready.map((i) => i.request));
+  const fromBook = bookOrigin === "book";
   const draft = view.draft;
   // Com rascunho, vale o que ele marcou e digitou.
   const picked = new Set(
@@ -762,14 +765,22 @@ export default async function InquiryOrderPage({
                   com 3 peças por variação (docs/SAMPLE_ORDER.md). */}
                 <p
                   className="text-sm text-zinc-800"
-                  data-inquiry-order-samples={fromBook ? "book" : "none"}
+                  data-inquiry-order-samples={
+                    bookOrigin === "mixed"
+                      ? "mixed"
+                      : fromBook
+                        ? "book"
+                        : "none"
+                  }
                 >
                   <span className="font-medium">
                     {t("inquiryOrder.form.samples")}:
                   </span>{" "}
-                  {fromBook
-                    ? t("inquiryOrder.form.samplesBook")
-                    : t("inquiryOrder.form.samplesNone")}
+                  {bookOrigin === "mixed"
+                    ? t("inquiryOrder.error.inquiry_order_mixed_origin")
+                    : fromBook
+                      ? t("inquiryOrder.form.samplesBook")
+                      : t("inquiryOrder.form.samplesNone")}
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
                   <SubmitButton
