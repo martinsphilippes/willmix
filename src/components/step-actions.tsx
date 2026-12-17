@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
-import { Badge, Table, Td, Th, rowClass } from "./ui";
+import { Badge, Table, Td, Th, cx, rowClass } from "./ui";
 
 /*
  * Peças do padrão das telas de passo (dono, 05/12/2026; docs/FLOW_MENU.md,
@@ -131,6 +131,13 @@ export interface StepDoneRow {
 }
 
 /**
+ * A coluna Ações fica presa à direita da tabela: com a conversa e o
+ * histórico ao lado, a tabela rola e os botões continuam à vista.
+ */
+const PINNED_RIGHT =
+  "sticky right-0 z-[1] shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]";
+
+/**
  * "Já feito": Ação | Informado | Quem fez | Em, uma informação por coluna, e
  * Ações (editar e limpar) quando alguma linha tem o que fazer.
  */
@@ -159,7 +166,9 @@ export function StepDoneTable({
             <Th>{t("stepActions.col.by")}</Th>
             <Th>{t("stepActions.col.at")}</Th>
             {withActions ? (
-              <Th className="text-right">{t("stepActions.col.actions")}</Th>
+              <Th className={cx("bg-zinc-50 text-right", PINNED_RIGHT)}>
+                {t("stepActions.col.actions")}
+              </Th>
             ) : null}
           </tr>
         </thead>
@@ -176,7 +185,12 @@ export function StepDoneTable({
               <Td className="whitespace-nowrap">{r.by ?? "—"}</Td>
               <Td className="whitespace-nowrap">{r.at ?? "—"}</Td>
               {withActions ? (
-                <Td className="whitespace-nowrap text-right">
+                <Td
+                  className={cx(
+                    "whitespace-nowrap bg-white text-right",
+                    PINNED_RIGHT,
+                  )}
+                >
                   {r.actions ? (
                     <span
                       className="inline-flex items-center justify-end gap-1.5"

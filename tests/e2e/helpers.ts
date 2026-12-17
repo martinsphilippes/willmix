@@ -715,10 +715,12 @@ export async function fillMyRequirements(
   values: Record<string, string> = {},
   limit = 12,
 ) {
-  // O formulário "Excluir" de um anexo enviado não é um requisito a preencher.
+  // O formulário "Excluir" de um anexo enviado não é um requisito a
+  // preencher, nem o Editar e o Limpar do "Já feito" (dono, 17/12/2026): só
+  // os formulários das ações abertas.
   const formsOf = (p: Page) =>
     p.locator(
-      "[data-step-actions] form:has(input[name=requirementId]):not([data-requirement-clear])",
+      '[data-step-actions] [data-step-action="open"] form:has(input[name=requirementId]):not([data-requirement-clear])',
     );
   for (let guard = 0; guard < limit; guard++) {
     let found = false;

@@ -831,12 +831,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "Confirmar o pedido da Pre-order",
   );
   // Importador com a filial e os códigos na linha de baixo (18.8).
-  await expect(
-    page.locator("[data-inquiry-order-importer-branch]"),
-  ).toHaveText("Filial: 3 - WELLMIX - SC · Empresa de negociação: 503");
+  await expect(page.locator("[data-inquiry-order-importer-branch]")).toHaveText(
+    "Filial: 3 - WELLMIX - SC · Empresa de negociação: 503",
+  );
   // Origem de Compra: o Book destacado entre as variantes (18.9).
   await expect(
-    page.locator('[data-inquiry-order-purchase-origin] [data-active]'),
+    page.locator("[data-inquiry-order-purchase-origin] [data-active]"),
   ).toHaveText(["Book"]);
   const orderLine = page.locator(`[data-inquiry-order-line="${requestId}"]`);
   await expect(orderLine.locator("input[type=checkbox]")).toBeChecked();
@@ -1038,6 +1038,14 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "data-status",
     "done",
   );
+  // Fechado pelo portal com o combinado, o prazo só se edita (no Die Cut):
+  // limpo, voltaria fechado (dono, 17/12/2026).
+  await expect(
+    stepItem(page, /^Prazo de produção/).locator("[data-step-done-edit-own]"),
+  ).toBeVisible();
+  await expect(
+    stepItem(page, /^Prazo de produção/).locator("[data-step-done-clear]"),
+  ).toHaveCount(0);
 });
 
 /*
