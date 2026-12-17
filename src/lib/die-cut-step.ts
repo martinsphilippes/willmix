@@ -80,12 +80,13 @@ export function dieCutProducts<
 }
 
 /**
- * Página do quadro Die Cut do pedido; com o produto, a tela só dele
- * (`?item=`; dono, 17/12/2026: lista e produto em telas separadas, a âncora
- * `#item-` caía na lista).
+ * Onde o fornecedor resolve os quatro itens: a tela do pedido no passo
+ * Embalagem e, com o produto, a tela só dele (`?item=`). O quadro Die Cut
+ * (`/app/orders/<id>/die-cut`) saiu do portal (dono, 17/12/2026: "deve ser
+ * removida definitivamente"); o endereço antigo só leva até aqui.
  */
 export const dieCutHref = (orderId: string, itemId?: string | null) =>
-  `/app/orders/${orderId}/die-cut${
+  `/app/flow/order/art-material/${orderId}${
     itemId ? `?item=${encodeURIComponent(itemId)}` : ""
   }`;
 

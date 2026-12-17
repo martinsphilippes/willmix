@@ -3,7 +3,8 @@ import type { Requirement } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { DateBounds } from "@/lib/workflow/engine";
-import { clearRequirementAction } from "@/app/app/actions";
+import { addStepPhotosAction, clearRequirementAction } from "@/app/app/actions";
+import { PhotoInput } from "./photo-input";
 import { ConfirmDeleteButton } from "./confirm-delete-button";
 import { QuickDialog } from "./quick-dialog";
 import { RequirementForm } from "./requirement-form";
@@ -15,7 +16,9 @@ import { RequirementForm } from "./requirement-form";
  *   valor novo substitui o atual; o arquivo novo vira a versão seguinte); o
  *   item com tela própria (o MOQ e o prazo no Die Cut, o contrato…) leva até
  *   ela;
- * - Limpar volta a ação para as abertas, sem o que foi informado.
+ * - Limpar volta a ação para as abertas, sem o que foi informado;
+ * - "+" (só a faca e a foto em alta) acrescenta fotos ao item, como anexos
+ *   próprios (pedido do dono de 14/11/2026, que ficava no quadro Die Cut).
  * Só aparecem para quem ainda pode refazer a ação (quem fica de fora vê a
  * coluna vazia).
  */
@@ -48,6 +51,7 @@ export function StepDoneActions({
   returnTo,
   edit,
   clear,
+  addPhotos = false,
   dateBounds,
 }: {
   t: Translate;
@@ -63,12 +67,40 @@ export function StepDoneActions({
    */
   edit: "form" | { href: string; label: DictionaryKey } | null;
   clear: boolean;
+  /** "+" de fotos a mais no item (a faca e a foto em alta). */
+  addPhotos?: boolean;
   dateBounds?: DateBounds;
 }) {
-  if (!edit && !clear) return null;
+  if (!edit && !clear && !addPhotos) return null;
   const editText = t("stepActions.edit");
   return (
     <>
+      {addPhotos ? (
+        <form
+          action={addStepPhotosAction}
+          className="inline-flex"
+          data-step-done-add={requirement.key}
+        >
+          <input type="hidden" name="orderId" value={orderId} />
+          <input type="hidden" name="requirementId" value={requirement.id} />
+          <input type="hidden" name="returnTo" value={returnTo} />
+          <PhotoInput
+            name="file"
+            multiple
+            capture={false}
+            maxDimension={requirement.type === "file" ? 2400 : 1600}
+            quality={requirement.type === "file" ? 0.88 : 0.82}
+            autoSubmit
+            compact
+            plus
+            direct
+            label={t("stepActions.addPhoto")}
+            pendingLabel={t("requirement.sending")}
+            uploadingLabel={t("photo.uploading")}
+            failedLabel={t("photo.failed")}
+          />
+        </form>
+      ) : null}
       {edit === "form" ? (
         <QuickDialog
           label={<PencilIcon />}

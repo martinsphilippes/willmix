@@ -61,9 +61,12 @@ describe("die cut", () => {
   });
 
   it("monta o endereço do quadro e valida os números", () => {
-    expect(dieCutHref("o1")).toBe("/app/orders/o1/die-cut");
-    // O produto na tela só dele (dono, 17/12/2026).
-    expect(dieCutHref("o1", "i1")).toBe("/app/orders/o1/die-cut?item=i1");
+    // O quadro Die Cut saiu (dono, 17/12/2026): a tela do pedido no passo
+    // Embalagem e, com o produto, a tela só dele.
+    expect(dieCutHref("o1")).toBe("/app/flow/order/art-material/o1");
+    expect(dieCutHref("o1", "i1")).toBe(
+      "/app/flow/order/art-material/o1?item=i1",
+    );
     expect(parseMoq(" 1000 ")).toBe(1000);
     expect(parseMoq("0")).toBeNull();
     expect(parseMoq("1.5")).toBeNull();

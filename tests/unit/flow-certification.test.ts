@@ -293,9 +293,10 @@ describe("regra pura da Certificação por produto", () => {
         link: "/app/orders/o1#artwork-issue-x",
       }),
     ).toBe("/app/flow/order/art/o1");
-    // Os outros passos não mudam.
+    // Os outros passos não mudam (a Embalagem abre a tela do passo desde
+    // que o quadro Die Cut saiu, dono, 17/12/2026).
     expect(flow.caseHref(ART_MATERIAL, task(["die_cut__i1"]))).toBe(
-      "/app/orders/o1/die-cut",
+      "/app/flow/order/art-material/o1",
     );
     expect(
       flow.caseHref(flow.findStep("production", "cargo-docs")!, {
@@ -422,8 +423,10 @@ describe("pedido com dois produtos na Certificação", () => {
           .map((i) => i.key.split("__")[1]),
       ),
     ).toEqual(new Set(itemIds));
+    // O pedido na tela do passo Embalagem (o quadro Die Cut saiu, dono,
+    // 17/12/2026).
     expect(flow.caseHref(ART_MATERIAL, dieCut[0])).toBe(
-      `/app/orders/${order.id}/die-cut`,
+      `/app/flow/order/art-material/${order.id}`,
     );
   });
 

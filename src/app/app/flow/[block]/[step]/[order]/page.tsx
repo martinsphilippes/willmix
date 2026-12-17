@@ -163,7 +163,10 @@ export default async function FlowOrderStepPage({
       !(block === "sales" && step.key === "sale") ? (
         <div className="mb-3" data-flow-order-error={str("error")}>
           <Alert tone="danger">
-            {errorTextFor(t, str("error")!.slice(0, 60), ["orders.error"])}
+            {errorTextFor(t, str("error")!.slice(0, 60), [
+              "orders.error",
+              "dieCut.error",
+            ])}
           </Alert>
         </div>
       ) : null}

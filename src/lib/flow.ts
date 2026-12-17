@@ -517,7 +517,7 @@ export function countByStep(
 }
 
 /**
- * Onde se resolve o caso: a tela focada do pedido quando ela existe (Die Cut,
+ * Onde se resolve o caso: a tela focada do pedido quando ela existe (Embalagem,
  * documento do pedido, amostras); senão, o atalho da própria pendência.
  */
 export function caseHref(
@@ -532,10 +532,12 @@ export function caseHref(
 ): string {
   const order = task.orderId;
   if (order && task.kind === "requirement") {
+    // Embalagem: a tela do pedido no passo (o quadro Die Cut saiu, dono,
+    // 17/12/2026); a pendência do produto abre o produto.
     if (step.block === "order" && step.key === "art-material")
-      return task.link.includes("/die-cut")
+      return task.link.startsWith(`/app/flow/order/art-material/${order}`)
         ? task.link
-        : `/app/orders/${order}/die-cut`;
+        : `/app/flow/order/art-material/${order}`;
     if (step.block === "order" && step.key === "contract")
       return `/app/orders/${order}/purchase-order`;
   }

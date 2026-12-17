@@ -684,6 +684,27 @@ export async function FlowOrderInStep({
     order.flow === "supplier_request" &&
     !(await (await import("@/lib/settings")).getSettings())
       .orderRecheckMoqLeadTime;
+  // O pedido mínimo e o prazo vêm preenchidos com o combinado na consulta
+  // (dono, 17/12/2026: o campo na própria tela, no lugar do atalho para o
+  // quadro Die Cut, que saiu): quem envia confere e envia.
+  const isTerms = (r: Requirement) =>
+    baseKeyOf(r.key) === LANE_KEYS.moq ||
+    baseKeyOf(r.key) === LANE_KEYS.leadTime;
+  const negotiated =
+    order.flow === "supplier_request" &&
+    mine.some((r) => r.status !== "done" && isTerms(r))
+      ? await (
+          await import("@/lib/services/die-cut-step")
+        )
+          .negotiatedTerms(order)
+          .catch(() => null)
+      : null;
+  const negotiatedOf = (r: Requirement) => {
+    const item = itemIdOf(r.key);
+    const terms = item && isTerms(r) ? negotiated?.get(item) : null;
+    const n = baseKeyOf(r.key) === LANE_KEYS.moq ? terms?.moq : terms?.days;
+    return n != null ? String(n) : undefined;
+  };
   /** Data: os limites das outras datas já informadas do pedido. */
   const boundsOf = (r: Requirement) =>
     r.type === "date"
@@ -706,7 +727,12 @@ export async function FlowOrderInStep({
     const clear =
       clearableNow(r.key, { autoMoqLeadTime }) &&
       clearImpact(r.key, requirements).blockers.length === 0;
-    if (!edit && !clear) return null;
+    // "+" de fotos a mais na faca e na foto em alta (era do quadro Die Cut).
+    const addPhotos =
+      order.flow === "supplier_request" &&
+      (baseKeyOf(r.key) === LANE_KEYS.dieCut ||
+        baseKeyOf(r.key) === LANE_KEYS.hdPhoto);
+    if (!edit && !clear && !addPhotos) return null;
     return (
       <StepDoneActions
         t={t}
@@ -716,6 +742,7 @@ export async function FlowOrderInStep({
         returnTo={formReturnTo}
         edit={edit}
         clear={clear}
+        addPhotos={addPhotos}
         dateBounds={boundsOf(r)}
       />
     );
@@ -815,6 +842,7 @@ export async function FlowOrderInStep({
                     // Datas já informadas (chegada ≥ embarque, entrega ≥
                     // chegada), a mesma regra do pedido.
                     dateBounds={boundsOf(r)}
+                    defaultValue={negotiatedOf(r)}
                   />
                 )
               ) : null}

@@ -634,6 +634,8 @@ export async function afterLaneStep(
   key: string,
   /** Status do item antes do envio (o Die Cut só avisa na primeira vez). */
   statusBefore?: Requirement["status"],
+  /** Valor antes do envio (a mudança do MOQ ou do prazo depois de completo). */
+  valueBefore?: string | null,
 ): Promise<void> {
   const item = itemIdOf(key);
   if (!item) return;
@@ -642,7 +644,7 @@ export async function afterLaneStep(
   // Die Cut: com os quatro itens do produto feitos, a Wellmix é avisada.
   if (laneOf(key) === "supplier") {
     const { afterDieCutItem } = await import("./die-cut-step");
-    await afterDieCutItem(order, key, statusBefore);
+    await afterDieCutItem(order, key, statusBefore, valueBefore);
     // Die cut na mão: quem faz a arte começa (um processo só, dono,
     // 05/12/2026: a arte espera só o die cut do produto).
     if (statusBefore !== "done" && base === LANE_KEYS.dieCut) {
