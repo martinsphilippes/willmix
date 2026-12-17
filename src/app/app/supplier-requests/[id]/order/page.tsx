@@ -1,4 +1,5 @@
 import { IMPORT_ORDER_FIXED } from "@/lib/inquiry-order-terms";
+import { childKindLabel } from "@/lib/order-kind";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -127,6 +128,8 @@ export default async function InquiryOrderPage({
     .join(" · ");
 
   const ready = view.items.filter((i) => i.state === "ready");
+  // Origem book: o pedido nasce com os cinco pedidos de amostra.
+  const fromBook = ready.some((i) => !!i.request.bookingItemId);
   const draft = view.draft;
   // Com rascunho, vale o que ele marcou e digitou.
   const picked = new Set(
@@ -458,14 +461,10 @@ export default async function InquiryOrderPage({
                       )}
                       {parent ? (
                         <span className="block text-xs text-zinc-500">
-                          {order.sampleOrder
-                            ? t("inquiryOrder.orders.sample", {
-                                parent: parent.number,
-                              })
-                            : t("inquiryOrder.orders.round", {
-                                n: order.roundIndex ?? "—",
-                                parent: parent.number,
-                              })}
+                          {t("inquiryOrder.orders.child", {
+                            kind: childKindLabel(t, order),
+                            parent: parent.number,
+                          })}
                           {order.held
                             ? ` · ${t("inquiryOrder.orders.waiting")}`
                             : ""}
@@ -758,28 +757,20 @@ export default async function InquiryOrderPage({
                     tooMany: t("purchaseOrder.error.purchase_order_too_many"),
                   }}
                 />
-                {/* Pedido de amostras filho do pai, nascido junto (dono,
-                  17/12/2026; docs/SAMPLE_ORDER.md). */}
-                <label
-                  className="flex items-start gap-2 text-sm text-zinc-800"
-                  title={t("inquiryOrder.form.samplesHint")}
+                {/* Pedidos de amostra (dono, 17/12/2026): só no pedido de
+                  origem book, e sempre nele; cinco filhos do pai, cada um
+                  com 3 peças por variação (docs/SAMPLE_ORDER.md). */}
+                <p
+                  className="text-sm text-zinc-800"
+                  data-inquiry-order-samples={fromBook ? "book" : "none"}
                 >
-                  <input
-                    type="checkbox"
-                    name="samples"
-                    defaultChecked
-                    className="mt-0.5"
-                    data-inquiry-order-samples
-                  />
-                  <span>
-                    <span className="font-medium">
-                      {t("inquiryOrder.form.samples")}
-                    </span>
-                    <span className="block text-xs text-zinc-500">
-                      {t("inquiryOrder.form.samplesHint")}
-                    </span>
-                  </span>
-                </label>
+                  <span className="font-medium">
+                    {t("inquiryOrder.form.samples")}:
+                  </span>{" "}
+                  {fromBook
+                    ? t("inquiryOrder.form.samplesBook")
+                    : t("inquiryOrder.form.samplesNone")}
+                </p>
                 <div className="flex flex-wrap items-center gap-3">
                   <SubmitButton
                     variant="secondary"

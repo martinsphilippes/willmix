@@ -61,7 +61,7 @@ export const pt = {
   "inquiryOrder.submit": "Criar pedido no Sankhya",
   "inquiryOrder.submitPortal": "Criar pedido",
   "inquiryOrder.submitHint":
-    "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya (com programação, o pedido pai e um pedido filho por entrega, todos agora). O pedido segue no bloco Pedido.",
+    "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya (com programação, o Master control e um pedido filho por entrega, todos agora). O pedido segue no bloco Pedido.",
   "inquiryOrder.submitHintOff":
     "A execução no Sankhya está desligada: o pedido é criado só no portal e pode ser enviado ao Sankhya depois, nesta mesma página.",
   "inquiryOrder.summary.title": "Pedido da Pre-order",
@@ -152,11 +152,13 @@ export const pt = {
   "inquiryOrder.error.inquiry_order_supplier_code":
     "O fornecedor não tem o código do Sankhya (CODPARC): sem ele o pedido não vai ao Sankhya. Confira o cadastro do fornecedor.",
   "inquiryOrder.notice.sankhyaRounds":
-    "É o pedido pai da programação: no Sankhya, cada entrega é um pedido próprio, incluído quando o pedido da entrega nasce.",
-  "inquiryOrder.orders.round": "Programação {n} do pedido pai #{parent}",
-  "inquiryOrder.orders.sample": "Pedido de amostras do pedido pai #{parent}",
+    "É o Master control da programação: no Sankhya, cada entrega é um pedido próprio, incluído quando o pedido da entrega nasce.",
+  "inquiryOrder.orders.round": "Programação {n} do Master control #{parent}",
+  "inquiryOrder.orders.child": "{kind} do Master control #{parent}",
+  "inquiryOrder.orders.sample":
+    "Pedido de amostras do Master control #{parent}",
   "inquiryOrder.orders.byRound":
-    "Pedido pai: um pedido por entrega ({done} de {total} nascidos)",
+    "Master control: um pedido por entrega ({done} de {total} nascidos)",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "Dados do pedido",
   "inquiryOrder.form.hint":
@@ -191,11 +193,15 @@ export const pt = {
   "inquiryOrder.form.note": "Observação do pedido",
   "inquiryOrder.form.deliveries": "Datas das entregas",
   "inquiryOrder.form.deliveriesHintMany":
-    "Cada entrega é um pedido filho do pedido pai no Sankhya, com as datas dela. O pedido pai leva as datas da primeira.",
+    "Cada entrega é um pedido filho do Master control no Sankhya, com as datas dela. O Master control leva as datas da primeira.",
   "inquiryOrder.form.deliveriesHintOne": "Entrega única: as datas do pedido.",
   "inquiryOrder.form.delivery": "Entrega",
   "inquiryOrder.form.single": "Única",
   "inquiryOrder.form.samples": "Pedido de amostras",
+  "inquiryOrder.form.samplesBook":
+    "o pedido vem de book: nascem junto 5 pedidos filhos do tipo Amostra, cada um com 3 peças de cada variação, no preço negociado.",
+  "inquiryOrder.form.samplesNone":
+    "o pedido não vem de book, então não nasce pedido de amostra.",
   "inquiryOrder.form.samplesHint":
     "Ligado, nasce junto mais um pedido filho com as amostras (5 × 3 peças por variação de cada produto, no preço negociado), que vai ao Sankhya como amostra (tipo de importação A) e tem o seu contrato com as duas assinaturas.",
   "inquiryOrder.form.etd": "Embarque (ETD)",
@@ -214,10 +220,10 @@ export const pt = {
   "inquiryOrder.list.draft": "Abrir rascunho do pedido",
   "inquiryOrder.list.orders": "Ver os pedidos",
   "inquiryOrder.orders.waiting":
-    "em espera até a Preparação do pedido pai e o dia da entrega",
+    "em espera até a Preparação do Master control e o dia da entrega",
   "inquiryOrder.form.importType": "Tipo de importação",
   "inquiryOrder.form.importTypeHint":
-    "Vai ao Sankhya no pedido pai e nos filhos; o pedido de amostras vai como Amostra.",
+    "Vai ao Sankhya no Master control e nos filhos; o pedido de amostras vai como Amostra.",
   "inquiryOrder.form.importType.N": "Normal",
   "inquiryOrder.form.importType.E": "Encomenda",
   "inquiryOrder.form.importType.C": "Conta e ordem",
@@ -375,11 +381,12 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.error.inquiry_order_supplier_code":
     "The supplier has no Sankhya code (CODPARC): without it the order cannot go to Sankhya. Check the supplier's record.",
   "inquiryOrder.notice.sankhyaRounds":
-    "This is the parent order of the schedule: in Sankhya each delivery is its own order, added when the delivery's order is created.",
-  "inquiryOrder.orders.round": "Delivery {n} of parent order #{parent}",
-  "inquiryOrder.orders.sample": "Sample order of parent order #{parent}",
+    "This is the Master control of the schedule: in Sankhya each delivery is its own order, added when the delivery's order is created.",
+  "inquiryOrder.orders.round": "Delivery {n} of Master control #{parent}",
+  "inquiryOrder.orders.child": "{kind} of Master control #{parent}",
+  "inquiryOrder.orders.sample": "Sample order of Master control #{parent}",
   "inquiryOrder.orders.byRound":
-    "Parent order: one order per delivery ({done} of {total} created)",
+    "Master control: one order per delivery ({done} of {total} created)",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "Order data",
   "inquiryOrder.form.hint":
@@ -414,12 +421,16 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.note": "Order note",
   "inquiryOrder.form.deliveries": "Delivery dates",
   "inquiryOrder.form.deliveriesHintMany":
-    "Each delivery is a child order of the parent order in Sankhya, with its own dates. The parent order carries the dates of the first one.",
+    "Each delivery is a child order of the Master control in Sankhya, with its own dates. The Master control carries the dates of the first one.",
   "inquiryOrder.form.deliveriesHintOne":
     "Single delivery: the dates of the order.",
   "inquiryOrder.form.delivery": "Delivery",
   "inquiryOrder.form.single": "Single",
   "inquiryOrder.form.samples": "Sample order",
+  "inquiryOrder.form.samplesBook":
+    "the order comes from a book: 5 child orders of type Sample are created with it, each with 3 pieces of each variation, at the negotiated price.",
+  "inquiryOrder.form.samplesNone":
+    "the order does not come from a book, so no sample order is created.",
   "inquiryOrder.form.samplesHint":
     "On: one more child order is created with the samples (5 × 3 pieces per variation of each product, at the negotiated price); it goes to Sankhya as a sample (import type A) and has its own contract with both signatures.",
   "inquiryOrder.form.etd": "Shipment (ETD)",
@@ -438,7 +449,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.list.draft": "Open the order draft",
   "inquiryOrder.list.orders": "See the orders",
   "inquiryOrder.orders.waiting":
-    "waiting for the parent order's Preparation and the delivery date",
+    "waiting for the Master control's Preparation and the delivery date",
   "inquiryOrder.form.importType": "Import type",
   "inquiryOrder.form.importTypeHint":
     "Sent to Sankhya on the parent and child orders; the sample order goes as Sample.",
@@ -593,11 +604,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.error.inquiry_order_supplier_code":
     "供应商没有 Sankhya 代码（CODPARC）：没有它订单无法发送到 Sankhya。请检查供应商档案。",
   "inquiryOrder.notice.sankhyaRounds":
-    "这是采购计划的父订单：在 Sankhya 中每一批都是独立订单，在该批订单生成时写入。",
-  "inquiryOrder.orders.round": "父订单 #{parent} 的第 {n} 批",
-  "inquiryOrder.orders.sample": "父订单 #{parent} 的样品订单",
+    "这是采购计划的Master control：在 Sankhya 中每一批都是独立订单，在该批订单生成时写入。",
+  "inquiryOrder.orders.round": "Master control #{parent} 的第 {n} 批",
+  "inquiryOrder.orders.child": "Master control #{parent} 的{kind}",
+  "inquiryOrder.orders.sample": "Master control #{parent} 的样品订单",
   "inquiryOrder.orders.byRound":
-    "父订单：每批一张订单（已生成 {done}/{total}）",
+    "Master control：每批一张订单（已生成 {done}/{total}）",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "订单信息",
   "inquiryOrder.form.hint":
@@ -632,11 +644,14 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.note": "订单备注",
   "inquiryOrder.form.deliveries": "各批日期",
   "inquiryOrder.form.deliveriesHintMany":
-    "每一批在 Sankhya 中都是父订单下的子订单，使用各自的日期。父订单使用第一批的日期。",
+    "每一批在 Sankhya 中都是Master control下的子订单，使用各自的日期。Master control使用第一批的日期。",
   "inquiryOrder.form.deliveriesHintOne": "单批交货：订单的日期。",
   "inquiryOrder.form.delivery": "批次",
   "inquiryOrder.form.single": "单批",
   "inquiryOrder.form.samples": "样品订单",
+  "inquiryOrder.form.samplesBook":
+    "订单来自 Book：同时生成 5 个样品子订单，每个包含每个款式 3 件，按谈定价格。",
+  "inquiryOrder.form.samplesNone": "订单不是来自 Book，因此不生成样品订单。",
   "inquiryOrder.form.samplesHint":
     "开启时，同时生成一个样品子订单（每个产品每个款式 5 × 3 件，按谈定价格），以样品（进口类型 A）进入 Sankhya，并有双方签署的合同。",
   "inquiryOrder.form.etd": "装运（ETD）",
@@ -654,10 +669,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.supplier_request": "决定供应商的回复",
   "inquiryOrder.list.draft": "打开订单草稿",
   "inquiryOrder.list.orders": "查看订单",
-  "inquiryOrder.orders.waiting": "等待父订单的准备完成及该批日期",
+  "inquiryOrder.orders.waiting": "等待Master control的准备完成及该批日期",
   "inquiryOrder.form.importType": "进口类型",
   "inquiryOrder.form.importTypeHint":
-    "随父订单和子订单发送到 Sankhya；样品订单按“样品”发送。",
+    "随Master control和子订单发送到 Sankhya；样品订单按“样品”发送。",
   "inquiryOrder.form.importType.N": "普通",
   "inquiryOrder.form.importType.E": "客户订货",
   "inquiryOrder.form.importType.C": "代理进口",

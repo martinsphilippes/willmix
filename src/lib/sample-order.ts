@@ -14,6 +14,21 @@ import { createHash } from "node:crypto";
 /** 5 × 3 peças por variante. */
 export const SAMPLES_PER_VARIANT = 5 * 3;
 
+/**
+ * Pedidos de amostra filhos do pai (dono, 17/12/2026; vale por cima do
+ * pedido de amostras único): só no pedido de origem book, sempre cinco
+ * pedidos, cada um com 3 peças de cada variação; as amostras emergenciais
+ * são mais cinco iguais, com o ETD de hoje + `urgentSampleEtdDays`.
+ */
+export const SAMPLE_ORDER_COUNT = 5;
+export const SAMPLE_PIECES_PER_VARIANT = 3;
+
+/** Peças de cada pedido de amostra de um produto com `variants` variações. */
+export function sampleChildQuantity(variants: number): number {
+  const n = Number.isFinite(variants) ? Math.max(1, Math.floor(variants)) : 1;
+  return SAMPLE_PIECES_PER_VARIANT * n;
+}
+
 export interface SampleLine {
   /** Item do pedido de compra. */
   itemId: string;

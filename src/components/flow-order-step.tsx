@@ -1,4 +1,5 @@
 import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
+import { childKey, childKindLabel, childSortKey } from "@/lib/order-kind";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
 import { gateHrefOf } from "@/lib/requirement-gate";
@@ -1069,17 +1070,11 @@ export async function FlowOrderInStep({
               .filter(
                 (o) => o.status !== "CANCELLED" && contractDocumentReady(o),
               )
-              .sort(
-                (a, b) =>
-                  (a.sampleOrder ? 1e6 : (a.roundIndex ?? 0)) -
-                  (b.sampleOrder ? 1e6 : (b.roundIndex ?? 0)),
-              )
+              .sort((a, b) => childSortKey(a) - childSortKey(b))
               .map((o) => ({
                 id: o.id,
-                key: o.sampleOrder ? "sample" : String(o.roundIndex ?? ""),
-                label: o.sampleOrder
-                  ? t("stepContract.sample")
-                  : t("stepContract.round", { n: String(o.roundIndex ?? "") }),
+                key: childKey(o),
+                label: `${childKindLabel(t, o)}:`,
               }))
           : [];
   const contractDownload = contractDocs.length > 0;

@@ -126,7 +126,8 @@ type PurchaseDaysField =
   | "purchaseDownPaymentSlaDays"
   | "purchaseInspectionMediaSlaDays"
   | "purchaseInspectionReviewSlaDays"
-  | "purchaseInspectionMaxAttempts";
+  | "purchaseInspectionMaxAttempts"
+  | "urgentSampleEtdDays";
 
 /** Id do formulário único das Configurações (todas as abas). */
 const FORM_ID = "settings-form";
@@ -734,6 +735,15 @@ export default async function SettingsPage({
           </Group>
           {/* Reconferência no pedido (dono, 15/12/2026): desligada por
               padrão, o que o book e a consulta resolveram fecha sozinho. */}
+          {/* Amostras emergenciais (dono, 17/12/2026): ETD = hoje + X dias. */}
+          <Group title={t("sampleOrder.urgent.settingsTitle")}>
+            <div className={grid}>
+              {days(
+                "urgentSampleEtdDays",
+                t("sampleOrder.urgent.settingsDays"),
+              )}
+            </div>
+          </Group>
           <Group title={t("orderRecheck.settings.title")}>
             <div className={grid}>
               <Field

@@ -10,7 +10,9 @@ import { SubmitButton } from "@/components/submit-button";
 import {
   adoptSampleOrderAction,
   spawnRoundsAction,
+  spawnUrgentSamplesAction,
 } from "../../../actions/purchase-rounds";
+import { childKindLabel } from "@/lib/order-kind";
 
 /*
  * Programação de compra no pedido (docs/PURCHASE_SCHEDULE.md): no pai, as
@@ -37,7 +39,9 @@ export async function OrderRoundsSection({
       <div className="mb-3" data-order-round-of={parent.id}>
         <Alert tone="info">
           {order.sampleOrder
-            ? t("purchaseRounds.order.sampleOf")
+            ? t("purchaseRounds.order.sampleOf", {
+                kind: childKindLabel(t, order),
+              })
             : t("purchaseRounds.order.childOf", {
                 n: order.roundIndex ?? "—",
                 rounds: parent.purchaseRounds?.length ?? "—",
@@ -59,20 +63,29 @@ export async function OrderRoundsSection({
   const productIds = [
     ...new Set(rounds.flatMap((r) => r.items.map((i) => i.productId))),
   ];
-  const [children, products, prep, sampleChild] = await Promise.all([
-    childIds.length
-      ? store.list("orders", { filter: { id: childIds } })
-      : Promise.resolve([] as Order[]),
-    store.list("products", { filter: { id: productIds } }),
-    // Fase 5g: a Preparação do pai pelos marcos 1 a 4 (sem etapas).
-    import("@/lib/services/milestones").then((m) => m.milestonesOf(order)),
-    // O pedido de amostras filho do pai (dono, 17/12/2026).
-    order.samplesApart
-      ? import("@/lib/services/purchase-rounds").then((m) =>
-          m.sampleOrderOf(order.id),
-        )
-      : Promise.resolve(null),
-  ]);
+  const [children, products, prep, sampleChildren, settings] =
+    await Promise.all([
+      childIds.length
+        ? store.list("orders", { filter: { id: childIds } })
+        : Promise.resolve([] as Order[]),
+      store.list("products", { filter: { id: productIds } }),
+      // Fase 5g: a Preparação do pai pelos marcos 1 a 4 (sem etapas).
+      import("@/lib/services/milestones").then((m) => m.milestonesOf(order)),
+      // Os pedidos de amostra filhos do pai (dono, 17/12/2026: cinco, e mais
+      // cinco emergenciais).
+      order.samplesApart
+        ? import("@/lib/services/purchase-rounds").then((m) =>
+            m.sampleOrdersOf(order.id),
+          )
+        : Promise.resolve([] as Order[]),
+      import("@/lib/settings").then((m) => m.getSettings()),
+    ]);
+  const urgentDone = sampleChildren.some((o) => o.sampleUrgent);
+  const canUrgent =
+    wellmix &&
+    order.status !== "CANCELLED" &&
+    sampleChildren.length > 0 &&
+    !urgentDone;
   const today = todayIso();
   const preparationDone = prep
     .slice(0, 4)
@@ -139,18 +152,37 @@ export async function OrderRoundsSection({
         </form>
       ) : null}
       {order.samplesApart ? (
-        <p className="mt-3 text-sm text-zinc-700" data-order-sample-child>
-          {sampleChild ? (
+        <div className="mt-3 text-sm text-zinc-700" data-order-sample-child>
+          {sampleChildren.length ? (
             <>
-              {t("purchaseRounds.order.sampleChild")}{" "}
-              <Link
-                href={`/app/orders/${sampleChild.id}`}
-                className="font-medium underline underline-offset-2"
-                data-order-sample-child-link={sampleChild.id}
-              >
-                #{sampleChild.number}
-              </Link>
-              {order.sankhyaCode && !sampleChild.sankhyaCode ? (
+              <p className="font-medium text-zinc-900">
+                {t("purchaseRounds.order.samplesTitle")}
+              </p>
+              <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                {sampleChildren.map((child) => (
+                  <li key={child.id}>
+                    {childKindLabel(t, child)}:{" "}
+                    <Link
+                      href={`/app/orders/${child.id}`}
+                      className="font-medium underline underline-offset-2"
+                      data-order-sample-child-link={child.id}
+                    >
+                      #{child.number}
+                    </Link>
+                    {child.sampleEtd ? (
+                      <span className="text-xs text-zinc-500">
+                        {" "}
+                        · ETD {child.sampleEtd}
+                      </span>
+                    ) : null}
+                    {order.sankhyaCode && !child.sankhyaCode ? (
+                      <span className="text-xs text-amber-700"> · ERP</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              {order.sankhyaCode &&
+              sampleChildren.some((c) => !c.sankhyaCode) ? (
                 <span className="block text-xs text-amber-700">
                   {t("purchaseRounds.order.sampleNotInErp")}
                 </span>
@@ -159,7 +191,28 @@ export async function OrderRoundsSection({
           ) : (
             t("purchaseRounds.order.sampleNone")
           )}
-        </p>
+          {/* Amostras emergenciais (dono, 17/12/2026). */}
+          {canUrgent ? (
+            <form
+              action={spawnUrgentSamplesAction}
+              className="mt-3 flex flex-wrap items-center gap-3"
+              data-order-urgent-samples
+            >
+              <input type="hidden" name="orderId" value={order.id} />
+              <SubmitButton
+                variant="secondary"
+                pendingText={t("purchaseRounds.order.spawnPending")}
+              >
+                {t("purchaseRounds.order.urgent")}
+              </SubmitButton>
+              <span className="text-xs text-zinc-500">
+                {t("purchaseRounds.order.urgentHint", {
+                  days: settings.urgentSampleEtdDays ?? 3,
+                })}
+              </span>
+            </form>
+          ) : null}
+        </div>
       ) : null}
     </Card>
   );

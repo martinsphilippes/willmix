@@ -1,4 +1,5 @@
 import type { Translate } from "@/i18n";
+import { childKindLabel, childSortKey } from "@/lib/order-kind";
 import type { User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
@@ -62,6 +63,8 @@ type Node = {
   held: boolean;
   roundIndex: number | null;
   sample: boolean;
+  sampleIndex: number | null;
+  sampleUrgent: boolean;
   status: string;
 };
 
@@ -106,7 +109,15 @@ export async function AllOrders({
     ? await listColumns(
         getStore(),
         "orders",
-        ["parentOrderId", "roundIndex", "held", "status", "sampleOrder"],
+        [
+          "parentOrderId",
+          "roundIndex",
+          "held",
+          "status",
+          "sampleOrder",
+          "sampleIndex",
+          "sampleUrgent",
+        ],
         { filter: { id: ids } },
       )
     : [];
@@ -119,6 +130,8 @@ export async function AllOrders({
       held: !!f?.held,
       roundIndex: f?.roundIndex ?? null,
       sample: !!f?.sampleOrder,
+      sampleIndex: f?.sampleIndex ?? null,
+      sampleUrgent: !!f?.sampleUrgent,
       status: f?.status ?? "",
     };
   });
@@ -133,12 +146,17 @@ export async function AllOrders({
       childrenOf.set(parentId, [...(childrenOf.get(parentId) ?? []), n]);
     } else parents.push(n);
   }
+  const kindSort = (n: Node) =>
+    childSortKey({
+      roundIndex: n.roundIndex,
+      sampleOrder: n.sample,
+      sampleIndex: n.sampleIndex,
+    });
   for (const list of childrenOf.values())
     list.sort(
       (a, b) =>
         // As entregas pela ordem; o pedido de amostras por último.
-        (a.roundIndex ?? 99) - (b.roundIndex ?? 99) ||
-        (a.row.number ?? 0) - (b.row.number ?? 0),
+        kindSort(a) - kindSort(b) || (a.row.number ?? 0) - (b.row.number ?? 0),
     );
   parents.sort((a, b) => (b.row.number ?? 0) - (a.row.number ?? 0));
 
@@ -202,9 +220,12 @@ export async function AllOrders({
       <span data-all-orders-number>#{n.row.number ?? "—"}</span>
       {child && (n.roundIndex || n.sample) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
-          {n.roundIndex
-            ? t("flow.list.child", { n: n.roundIndex })
-            : t("flow.list.sample")}
+          {childKindLabel(t, {
+            roundIndex: n.roundIndex,
+            sampleOrder: n.sample,
+            sampleIndex: n.sampleIndex,
+            sampleUrgent: n.sampleUrgent,
+          })}
         </span>
       ) : null}
       {n.held ? (

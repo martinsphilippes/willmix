@@ -1601,6 +1601,15 @@ export interface Order extends BaseRow {
    */
   sampleOrder?: boolean | null;
   /**
+   * Nº do pedido de amostra entre os do pai (dono, 17/12/2026): 1 a 5 os
+   * da criação; 6 a 10 as amostras emergenciais. Nulo: o antigo (um só).
+   */
+  sampleIndex?: number | null;
+  /** Amostra emergencial (dono, 17/12/2026), com o ETD em `sampleEtd`. */
+  sampleUrgent?: boolean | null;
+  /** ETD da amostra emergencial (AAAA-MM-DD): hoje + `urgentSampleEtdDays`. */
+  sampleEtd?: string | null;
+  /**
    * O pedido é do jeito novo das amostras (dono, 17/12/2026): a amostra é um
    * pedido filho à parte, então o pai e as entregas nascem sem os itens
    * "Pedido de amostras definido" e "aceito pelo fornecedor".
@@ -5965,6 +5974,9 @@ export const TABLES: Record<TableName, TableDef> = {
       parentOrderId: id(false),
       roundIndex: int(),
       sampleOrder: bool(),
+      sampleIndex: int(),
+      sampleUrgent: bool(),
+      sampleEtd: str(10),
       samplesApart: bool(),
       held: bool(),
       milestoneKey: str(40),

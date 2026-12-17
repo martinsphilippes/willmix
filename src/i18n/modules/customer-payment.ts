@@ -162,9 +162,9 @@ export const pt = {
   "orders.error.plan_has_charges":
     "Este pedido já tem boleto registrado: a forma de pagamento não muda.",
   "customerPayment.error.plan_child_order":
-    "A rodada da programação segue a forma de pagamento do pedido pai.",
+    "A rodada da programação segue a forma de pagamento do Master control.",
   "orders.error.plan_child_order":
-    "A rodada da programação segue a forma de pagamento do pedido pai.",
+    "A rodada da programação segue a forma de pagamento do Master control.",
   "customerPayment.error.plan_not_pending":
     "Esta forma de pagamento não está em aprovação.",
   "orders.error.plan_not_pending":
@@ -345,9 +345,9 @@ export const en: Record<keyof typeof pt, string> = {
   "orders.error.plan_has_charges":
     "This order already has a boleto recorded: the payment method does not change.",
   "customerPayment.error.plan_child_order":
-    "The schedule round follows the parent order's payment method.",
+    "The schedule round follows the Master control's payment method.",
   "orders.error.plan_child_order":
-    "The schedule round follows the parent order's payment method.",
+    "The schedule round follows the Master control's payment method.",
   "customerPayment.error.plan_not_pending":
     "This payment method is not awaiting approval.",
   "orders.error.plan_not_pending":
@@ -513,8 +513,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "customerPayment.error.plan_has_charges":
     "该订单已登记 boleto：付款方式不能更改。",
   "orders.error.plan_has_charges": "该订单已登记 boleto：付款方式不能更改。",
-  "customerPayment.error.plan_child_order": "计划批次沿用母订单的付款方式。",
-  "orders.error.plan_child_order": "计划批次沿用母订单的付款方式。",
+  "customerPayment.error.plan_child_order":
+    "计划批次沿用Master control的付款方式。",
+  "orders.error.plan_child_order": "计划批次沿用Master control的付款方式。",
   "customerPayment.error.plan_not_pending": "该付款方式不在审批中。",
   "orders.error.plan_not_pending": "该付款方式不在审批中。",
   "customerPayment.error.plan_not_approved": "付款方式尚未批准。",

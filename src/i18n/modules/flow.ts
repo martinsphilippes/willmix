@@ -23,7 +23,7 @@ export const pt = {
   "settings.hint.lpcoNcmPrefixes":
     "Prefixos de NCM separados por vírgula (ex.: 3304, 9503.00). O passo LPCO aparece só no pedido com produto de um desses NCMs; vazio, em nenhum.",
   "flow.all.hint.partner":
-    "Todos os seus pedidos que estão neste passo agora, com o que é seu; o pedido pai abre as entregas que estão no passo. Clique no ícone para abrir o pedido no passo.",
+    "Todos os seus pedidos que estão neste passo agora, com o que é seu; o Master control abre as entregas que estão no passo. Clique no ícone para abrir o pedido no passo.",
   "flow.orders.list": "Lista de todos os pedidos",
   "flow.orders.create": "Criar pedido",
   "flow.order.title": "Pedido #{n} em {step}",
@@ -48,7 +48,7 @@ export const pt = {
   "flow.tab.all": "Todos no passo",
   "flow.tab.list": "Todos os pedidos",
   "flow.list.hint":
-    "Todos os pedidos de compra, em andamento, concluídos e cancelados; os pedidos filhos (entregas) abrem pelo pedido pai. As reposições e encomendas que ainda não viraram pedido ficam nas telas delas.",
+    "Todos os pedidos de compra, em andamento, concluídos e cancelados; os pedidos filhos (entregas) abrem pelo Master control. As reposições e encomendas que ainda não viraram pedido ficam nas telas delas.",
   "flow.list.search": "Buscar: nº do pedido, fornecedor, cliente ou produto",
   "flow.list.found": "{n} de {total} pedido(s)",
   "flow.list.empty": "Nenhum pedido com esses filtros.",
@@ -73,7 +73,7 @@ export const pt = {
   "flow.all.found": "{n} de {total} pedido(s) do passo",
   "flow.all.searchEmpty": "Nenhum pedido do passo com essa busca.",
   "flow.all.hint":
-    "Todos os pedidos que estão neste passo agora, de qualquer responsável; o pedido pai abre as entregas que estão no passo (as de data futura e as que já passaram ficam em Todos os pedidos). Clique no ícone para ver o detalhe.",
+    "Todos os pedidos que estão neste passo agora, de qualquer responsável; o Master control abre as entregas que estão no passo (as de data futura e as que já passaram ficam em Todos os pedidos). Clique no ícone para ver o detalhe.",
   "flow.entities.subtitle":
     "{n} pedido(s) neste bloco agora, {late} atrasado(s); {tasks} pendência(s) esperando ação.",
   "flow.kpi.entities": "Pedidos no bloco",
@@ -400,7 +400,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.hint.lpcoNcmPrefixes":
     "NCM prefixes separated by commas (e.g. 3304, 9503.00). The LPCO step shows only on orders with a product under one of these NCMs; empty, on none.",
   "flow.all.hint.partner":
-    "All your orders in this step right now, with what is yours; the parent order opens the deliveries that are in this step. Click the icon to open the order in the step.",
+    "All your orders in this step right now, with what is yours; the Master control opens the deliveries that are in this step. Click the icon to open the order in the step.",
   "flow.orders.list": "List of all orders",
   "flow.orders.create": "Create order",
   "flow.order.title": "Order #{n} in {step}",
@@ -425,7 +425,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.tab.all": "All in this step",
   "flow.tab.list": "All orders",
   "flow.list.hint":
-    "All purchase orders, in progress, finished and cancelled; child orders (deliveries) open from the parent order. Replenishments and requests that are not orders yet stay in their own screens.",
+    "All purchase orders, in progress, finished and cancelled; child orders (deliveries) open from the Master control. Replenishments and requests that are not orders yet stay in their own screens.",
   "flow.list.search": "Search: order no., supplier, customer or product",
   "flow.list.found": "{n} of {total} order(s)",
   "flow.list.empty": "No orders with these filters.",
@@ -450,7 +450,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.all.found": "{n} of {total} order(s) in the step",
   "flow.all.searchEmpty": "No order in this step matches the search.",
   "flow.all.hint":
-    "Every order in this step right now, whoever is responsible; the parent order opens the deliveries that are in this step (future and past ones are in All orders). Click the icon to see the details.",
+    "Every order in this step right now, whoever is responsible; the Master control opens the deliveries that are in this step (future and past ones are in All orders). Click the icon to see the details.",
   "flow.entities.subtitle":
     "{n} order(s) in this block now, {late} late; {tasks} task(s) waiting for action.",
   "flow.kpi.entities": "Orders in the block",
@@ -776,7 +776,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.hint.lpcoNcmPrefixes":
     "NCM 前缀，用逗号分隔（例如 3304, 9503.00）。只有含这些 NCM 产品的订单才会出现 LPCO 环节；留空则都不出现。",
   "flow.all.hint.partner":
-    "您目前处于本环节的全部订单（只含属于您的事项）；母订单可展开本环节中的各批交货。点击图标在本环节打开订单。",
+    "您目前处于本环节的全部订单（只含属于您的事项）；Master control可展开本环节中的各批交货。点击图标在本环节打开订单。",
   "flow.orders.list": "全部订单列表",
   "flow.orders.create": "创建订单",
   "flow.order.title": "订单 #{n} · {step}",
@@ -800,7 +800,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.tab.all": "本环节全部",
   "flow.tab.list": "全部订单",
   "flow.list.hint":
-    "全部采购订单（进行中、已完成和已取消）；子订单（各批交货）从母订单展开。尚未成为订单的补货和需求在各自页面。",
+    "全部采购订单（进行中、已完成和已取消）；子订单（各批交货）从Master control展开。尚未成为订单的补货和需求在各自页面。",
   "flow.list.search": "搜索：订单号、供应商、客户或产品",
   "flow.list.found": "{total} 个订单中找到 {n} 个",
   "flow.list.empty": "没有符合筛选条件的订单。",
@@ -824,7 +824,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.all.found": "本环节 {total} 个订单中找到 {n} 个",
   "flow.all.searchEmpty": "本环节没有符合搜索的订单。",
   "flow.all.hint":
-    "目前处于本环节的所有订单，不论由谁负责；母订单可展开本环节中的各批交货（未来和已过的交货见“全部订单”）。点击图标查看详情。",
+    "目前处于本环节的所有订单，不论由谁负责；Master control可展开本环节中的各批交货（未来和已过的交货见“全部订单”）。点击图标查看详情。",
   "flow.entities.subtitle":
     "本阶段当前 {n} 个订单，{late} 个延误；{tasks} 项待办等待处理。",
   "flow.kpi.entities": "本阶段订单",
