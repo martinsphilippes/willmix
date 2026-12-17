@@ -100,7 +100,7 @@ export function SelectionAiPrompts({
                         <a
                           href={`/api/files/${asset.documentId}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
                           <img
@@ -113,7 +113,7 @@ export function SelectionAiPrompts({
                         <a
                           href={`/api/files/${asset.documentId}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           className={linkClass}
                         >
                           {t("aiRefs.openSheet")}
@@ -173,7 +173,7 @@ export function RequestAiReferences({
                 <a
                   href={`/api/files/${a.documentId}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
                   <img
@@ -186,7 +186,7 @@ export function RequestAiReferences({
                 <a
                   href={`/api/files/${a.documentId}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener"
                   className={linkClass}
                 >
                   {t("aiRefs.openSheet")}

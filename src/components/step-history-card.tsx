@@ -4,6 +4,8 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { WELLMIX_ROLES } from "@/lib/auth/permissions";
 import type { StepHistoryEntry } from "@/lib/services/step-history";
 import type { StepHistoryKind } from "@/lib/step-history";
+import type { StepTouchEntry } from "@/lib/services/step-touch";
+import { StepTouchHistoryItem } from "./step-touch-history";
 import { isMoneyRequirement, formatMoneyValue } from "@/lib/workflow/money";
 import { Card, cx, formatDate } from "./ui";
 
@@ -40,13 +42,26 @@ function dateTime(value: string, t: Translate) {
   });
 }
 
+type Row =
+  | { type: "item"; at: string; e: StepHistoryEntry }
+  | { type: "touch"; at: string; e: StepTouchEntry };
+
 export function StepHistoryCard({
   t,
   entries,
+  touches = [],
+  itemNames,
   product = false,
 }: {
   t: Translate;
   entries: StepHistoryEntry[];
+  /**
+   * A 1ª vez de cada login na tela do passo e em cada artefato (dono,
+   * 17/12/2026; docs/STEP_TOUCHES.md), no meio dos eventos pela data.
+   */
+  touches?: StepTouchEntry[];
+  /** Nome do produto de cada item (a 1ª vez na tela de um produto). */
+  itemNames?: ReadonlyMap<string, string>;
   /** Produto aberto: o histórico só dele (o título diz). */
   product?: boolean;
 }) {
@@ -65,6 +80,55 @@ export function StepHistoryCard({
     const text = requirementLabel(t, e.requirement);
     return product ? text.replace(/ · .*$/, "") : text;
   };
+  const rows: Row[] = [
+    ...entries.map((e) => ({ type: "item" as const, at: e.at, e })),
+    ...touches.map((e) => ({ type: "touch" as const, at: e.at, e })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const sideOf = (actor: { role: string } | null) =>
+    !actor
+      ? "system"
+      : (WELLMIX_ROLES as readonly string[]).includes(actor.role)
+        ? "wellmix"
+        : "partner";
+  const header = (at: string, actor: { name: string; role: string } | null) => {
+    const side = sideOf(actor);
+    return (
+      <>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <time
+            dateTime={at}
+            className="text-xs font-medium tabular-nums text-zinc-500"
+          >
+            {dateTime(at, t)}
+          </time>
+          <span
+            className={cx(
+              "rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
+              side === "wellmix"
+                ? "bg-sky-100 text-sky-800"
+                : side === "partner"
+                  ? "bg-amber-100 text-amber-900"
+                  : "bg-zinc-100 text-zinc-700",
+            )}
+          >
+            {side === "wellmix"
+              ? t("stepHistory.wellmix")
+              : side === "system"
+                ? t("stepHistory.system")
+                : t(`role.${actor!.role}` as DictionaryKey)}
+          </span>
+        </div>
+        {actor ? (
+          <p
+            className="text-[11px] italic leading-tight text-zinc-500"
+            data-step-history-actor
+          >
+            {actor.name}
+          </p>
+        ) : null}
+      </>
+    );
+  };
   return (
     <Card
       title={
@@ -73,19 +137,28 @@ export function StepHistoryCard({
         </span>
       }
     >
-      {entries.length ? (
+      {rows.length ? (
         <ol
           className="relative ml-2 max-h-[28rem] overflow-y-auto border-l-2 border-zinc-200 pr-1"
           data-step-history
         >
-          {entries.map((e) => {
+          {rows.map((row) => {
+            if (row.type === "touch")
+              return (
+                <StepTouchHistoryItem
+                  key={row.e.id}
+                  t={t}
+                  entry={row.e}
+                  name={
+                    !product && row.e.itemId
+                      ? itemNames?.get(row.e.itemId)
+                      : null
+                  }
+                />
+              );
+            const e = row.e;
             const value = shown(e, e.value);
             const previous = shown(e, e.previous);
-            const side = !e.actor
-              ? "system"
-              : WELLMIX_ROLES.includes(e.actor.role)
-                ? "wellmix"
-                : "partner";
             return (
               <li
                 key={e.id}
@@ -100,38 +173,7 @@ export function StepHistoryCard({
                     DOT[e.kind],
                   )}
                 />
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <time
-                    dateTime={e.at}
-                    className="text-xs font-medium tabular-nums text-zinc-500"
-                  >
-                    {dateTime(e.at, t)}
-                  </time>
-                  <span
-                    className={cx(
-                      "rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
-                      side === "wellmix"
-                        ? "bg-sky-100 text-sky-800"
-                        : side === "partner"
-                          ? "bg-amber-100 text-amber-900"
-                          : "bg-zinc-100 text-zinc-700",
-                    )}
-                  >
-                    {side === "wellmix"
-                      ? t("stepHistory.wellmix")
-                      : side === "system"
-                        ? t("stepHistory.system")
-                        : t(`role.${e.actor!.role}` as DictionaryKey)}
-                  </span>
-                </div>
-                {e.actor ? (
-                  <p
-                    className="text-[11px] italic leading-tight text-zinc-500"
-                    data-step-history-actor
-                  >
-                    {e.actor.name}
-                  </p>
-                ) : null}
+                {header(e.at, e.actor)}
                 <p className="mt-0.5 text-sm text-zinc-900">
                   <span className="font-semibold">
                     {t(`stepHistory.kind.${e.kind}` as DictionaryKey)}

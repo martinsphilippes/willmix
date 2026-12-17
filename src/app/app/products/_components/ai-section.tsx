@@ -331,7 +331,7 @@ export function AiSection({
                       <a
                         href={`/api/files/${s.imageDocumentId}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener"
                         className="shrink-0"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}

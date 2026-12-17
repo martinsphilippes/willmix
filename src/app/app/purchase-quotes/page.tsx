@@ -33,6 +33,8 @@ import {
   orderHeadText,
 } from "@/components/order-standard-cells";
 import { supplierQuotesCbm } from "@/lib/services/supplier-sheets";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * Cotação de compra (mapa B13; dono, 15/11/2026; docs/PURCHASE_DEMAND.md).
@@ -68,6 +70,14 @@ export default async function PurchaseQuotesPage() {
         : Promise.resolve(null),
     ]);
     const supplierName = supplierParty?.name ?? "—";
+    // 1º acesso e 1º download da cotação (dono, 17/12/2026;
+    // docs/STEP_TOUCHES.md): para ele, a 1ª vez da empresa dele.
+    const touches = await stepTouchCells({
+      user,
+      subject: "purchase_quote",
+      subjectIds: rows.map((r) => r.quote.id),
+      stepIds: ["new-product/negotiations"],
+    }).catch(() => null);
     return (
       <div data-quote-list="supplier">
         <PageHeader
@@ -87,6 +97,7 @@ export default async function PurchaseQuotesPage() {
                 <tr data-order-table="supplier-quotes">
                   <Th>{orderHeadText(t, "number")}</Th>
                   <OrderStandardHeads t={t} seeValue />
+                  <StepTouchHeads t={t} />
                   <Th>
                     <span className="sr-only">{t("tasks.open")}</span>
                   </Th>
@@ -187,6 +198,7 @@ export default async function PurchaseQuotesPage() {
                           : "—"}
                       </Td>
                       <Td data-order-col="supplier">{supplierName}</Td>
+                      <StepTouchTds t={t} cells={touches?.get(quote.id)} />
                       <Td>
                         <OpenLink
                           href={`/app/purchase-quotes/${quote.id}`}
@@ -215,6 +227,13 @@ export default async function PurchaseQuotesPage() {
         filter: { quoteId: quotes.map((q) => q.id) },
       })
     : [];
+  // 1º acesso e 1º download de cada cotação: a de quem é de fora.
+  const touches = await stepTouchCells({
+    user,
+    subject: "purchase_quote",
+    subjectIds: quotes.map((q) => q.id),
+    stepIds: ["new-product/negotiations"],
+  }).catch(() => null);
   const stateOf = (q: PurchaseQuote) => {
     const mine = responses.filter((r) => r.quoteId === q.id);
     if (q.status !== "open") return q.status;
@@ -238,6 +257,7 @@ export default async function PurchaseQuotesPage() {
                 <Th>{t("quote.answers")}</Th>
                 <Th>{t("quote.deadline")}</Th>
                 <Th>{t("quote.state")}</Th>
+                <StepTouchHeads t={t} />
                 <Th>
                   <span className="sr-only">{t("tasks.open")}</span>
                 </Th>
@@ -322,6 +342,7 @@ export default async function PurchaseQuotesPage() {
                         </span>
                       ) : null}
                     </Td>
+                    <StepTouchTds t={t} cells={touches?.get(q.id)} />
                     <Td>
                       <OpenLink
                         href={`/app/purchase-quotes/${q.id}`}

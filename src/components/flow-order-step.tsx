@@ -1001,9 +1001,48 @@ export async function FlowOrderInStep({
       console.error("stepHistory", order.id, error);
       return null;
     });
+  // 1º acesso e 1º download de cada login no passo (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): no produto aberto, só os dele.
+  const touches = await (
+    await import("@/lib/services/step-touch")
+  )
+    .stepTouchHistory({
+      user,
+      stepId: id,
+      subject: "order",
+      subjectIds: [order.id],
+      itemId: focusRow ? focusRow.itemId : null,
+    })
+    .catch((error: unknown) => {
+      console.error("stepTouchHistory", order.id, error);
+      return [];
+    });
+  // Na tabela dos produtos, a 1ª vez de cada produto (a tela só dele e os
+  // arquivos dele), pela regra de quem vê.
+  const productTouches =
+    productRows.length && !focusRow
+      ? await (
+          await import("@/lib/services/step-touch")
+        )
+          .stepTouchCells({
+            user,
+            subject: "order",
+            subjectIds: [order.id],
+            stepIds: [id],
+            keyOf: (r) => r.itemId,
+          })
+          .catch(() => null)
+      : null;
   const historyCard =
-    history && (history.length || focusRow || orderSide || chatCards) ? (
-      <StepHistoryCard t={t} entries={history} product={!!focusRow} />
+    history &&
+    (history.length || touches.length || focusRow || orderSide || chatCards) ? (
+      <StepHistoryCard
+        t={t}
+        entries={history}
+        touches={touches}
+        itemNames={new Map(productRows.map((p) => [p.itemId, p.name]))}
+        product={!!focusRow}
+      />
     ) : null;
   // Baixar o contrato (dono, 17/12/2026): no passo Embalagem, para quem
   // abre o documento do pedido e baixa as duas folhas (a Wellmix e o
@@ -1350,6 +1389,7 @@ export async function FlowOrderInStep({
             <StepProductsTable
               t={t}
               rows={productRows}
+              touches={productTouches}
               lanes={productLanes ?? []}
               current={focusOn ? focus : null}
               // Preenchimento em massa (dono, 17/12/2026, passo Embalagem).
@@ -1382,7 +1422,7 @@ export async function FlowOrderInStep({
                         <a
                           href={`/api/files/${doc.id}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           title={doc.name}
                         >
                           {doc.mime?.startsWith("image/") ? (

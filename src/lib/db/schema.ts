@@ -391,6 +391,14 @@ export type ContainerStatus = (typeof CONTAINER_STATUSES)[number];
 export const ACK_EVENTS = ["viewed", "confirmed"] as const;
 export type AckEvent = (typeof ACK_EVENTS)[number];
 
+/**
+ * 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md):
+ * abrir uma tela onde se faz uma atividade do passo e baixar um artefato do
+ * passo. Regras em src/lib/step-touch.ts.
+ */
+export const STEP_TOUCH_KINDS = ["access", "download"] as const;
+export type StepTouchKind = (typeof STEP_TOUCH_KINDS)[number];
+
 /** Cotação de frete da companhia marítima para um pedido. */
 export const FREIGHT_QUOTE_STATUSES = [
   "invited",
@@ -2565,6 +2573,34 @@ export interface TrainingProgress extends BaseRow {
   finalBest: number | null;
   /** Aprovado no quiz final em. */
   passedAt: string | null;
+}
+
+/**
+ * 1ª vez que um login abriu uma tela do passo ou baixou um artefato do
+ * passo (dono, 17/12/2026; docs/STEP_TOUCHES.md). Uma linha por login, por
+ * tela ou artefato, no assunto do passo (o pedido, o book, a consulta…): o
+ * id vem da chave (`stepTouchId`), então a mesma 1ª vez nunca se repete.
+ * Entra no histórico do passo e nas colunas "1º acesso" e "1º download" da
+ * tabela do passo.
+ */
+export interface StepTouch extends BaseRow {
+  kind: StepTouchKind;
+  /** O passo (`<bloco>/<passo>`, ex.: "order/art-material"). */
+  stepId: string;
+  /** O que a linha da tabela do passo é (`STEP_TOUCH_SUBJECTS`). */
+  subject: string;
+  subjectId: string;
+  /** O produto do pedido, o item do book ou da consulta (tela só dele). */
+  itemId: string | null;
+  userId: string;
+  partyId: string | null;
+  /** Login da Wellmix (o lado, para as colunas: a Wellmix vê o de fora). */
+  wellmix: boolean;
+  /** A tela (`screen:<chave>`) ou o artefato (`file:<documento>`, `contract.pdf:<pedido>`…). */
+  target: string;
+  /** Nome do arquivo baixado (o da tela vem da chave). */
+  label: string | null;
+  at: string;
 }
 
 export interface FormDraft extends BaseRow {
@@ -5525,6 +5561,7 @@ export interface Tables {
   order_summaries: OrderSummary;
   kpi_snapshots: KpiSnapshot;
   training_progress: TrainingProgress;
+  step_touches: StepTouch;
 }
 export type TableName = keyof Tables;
 
@@ -8283,6 +8320,25 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_user_course", type: "unique", columns: ["userId", "course"] },
       { key: "by_course", type: "key", columns: ["course"] },
+    ],
+  },
+  step_touches: {
+    label: "1º acesso e 1º download do passo",
+    columns: {
+      kind: enumOf(STEP_TOUCH_KINDS),
+      stepId: str(60, true),
+      subject: str(30, true),
+      subjectId: id(),
+      itemId: id(false),
+      userId: id(),
+      partyId: id(false),
+      wellmix: bool(),
+      target: str(200, true),
+      label: str(255),
+      at: datetime(true),
+    },
+    indexes: [
+      { key: "by_subject", type: "key", columns: ["subject", "subjectId"] },
     ],
   },
 };

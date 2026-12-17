@@ -83,6 +83,8 @@ import {
   ReplenishmentSuppliersCard,
   partnerLoginTexts,
 } from "@/components/replenishment-panels";
+import { stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 export default async function RequestDetailPage({
   params,
@@ -120,23 +122,33 @@ export default async function RequestDetailPage({
     canViewRequest(user, r),
   );
   const wellmix = isWellmix(user);
-  const [customer, documents, customerLogins, sheet, chat] = await Promise.all([
-    store.get("parties", request.customerId),
-    store.list("documents", { filter: { requestId: request.id } }),
-    // Logins deste cliente, para a Wellmix indicar o solicitante.
-    wellmix
-      ? store.list("users", {
-          filter: { role: "customer", partyId: request.customerId },
-          orderBy: "name",
-        })
-      : Promise.resolve([]),
-    /* Só este produto (dono, 23/11/2026): a tela é o detalhamento dele no
+  const [customer, documents, customerLogins, sheet, chat, touchEntries] =
+    await Promise.all([
+      store.get("parties", request.customerId),
+      store.list("documents", { filter: { requestId: request.id } }),
+      // Logins deste cliente, para a Wellmix indicar o solicitante.
+      wellmix
+        ? store.list("users", {
+            filter: { role: "customer", partyId: request.customerId },
+            orderBy: "name",
+          })
+        : Promise.resolve([]),
+      /* Só este produto (dono, 23/11/2026): a tela é o detalhamento dele no
        pedido; os outros produtos ficam na página do pedido. A origem de cada
        dado e as permissões são as da ficha (docs/REQUEST_SHEET.md). */
-    loadRequestSheet(user, request, [], t),
-    // A conversa à vista: as últimas mensagens que o login pode abrir.
-    requestChatPreview(user, request.id).catch(() => null),
-  ]);
+      loadRequestSheet(user, request, [], t),
+      // A conversa à vista: as últimas mensagens que o login pode abrir.
+      requestChatPreview(user, request.id).catch(() => null),
+      // Histórico do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª
+      // vez de cada login neste produto e nos arquivos dele.
+      stepTouchHistory({
+        user,
+        stepId: ["new-product/demands", "new-product/replenishment"],
+        subject: "request",
+        subjectIds: [request.groupId ?? request.id],
+        itemId: request.id,
+      }).catch(() => []),
+    ]);
   const suppliers = replenishment
     ? await replenishmentSuppliers(user, request).catch(() => null)
     : null;
@@ -704,6 +716,7 @@ export default async function RequestDetailPage({
               />
             </div>
           ) : null}
+          <StepTouchHistoryCard t={t} entries={touchEntries} />
         </aside>
       </div>
     </>

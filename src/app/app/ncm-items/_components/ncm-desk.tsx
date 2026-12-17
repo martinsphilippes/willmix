@@ -639,7 +639,7 @@ export function NcmDesk({
                         <a
                           href={`/api/files/${r.photoIds[0]}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           data-ncm-photo
                         >
                           <HoverZoomPhoto
@@ -657,7 +657,7 @@ export function NcmDesk({
                               key={id}
                               href={`/api/files/${id}`}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener"
                             >
                               <HoverZoomPhoto photoId={id} size="h-4 w-4" />
                             </a>

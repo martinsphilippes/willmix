@@ -46,7 +46,7 @@ function CardSummary({ t, card }: { t: Translate; card: ManufacturerCard }) {
       <a
         href={`/api/files/${card.documentId}`}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener"
         className="block shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white"
         title={t("card.view")}
       >

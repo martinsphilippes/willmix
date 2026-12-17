@@ -27,7 +27,14 @@ export function bookingLotsTableLabels(
   cols.loss = t("booking.signal.loss");
   cols.missing = t("booking.signal.missing");
   cols.workedPct = t("bookingLots.col.workedShare");
+  // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
+  cols.firstAccess = t("stepTouch.col.access");
+  cols.firstDownload = t("stepTouch.col.download");
   return {
+    touchHints: {
+      firstAccess: t("stepTouch.col.access.hint"),
+      firstDownload: t("stepTouch.col.download.hint"),
+    },
     lock: t("bookWork.lock"),
     unlock: t("bookWork.unlock"),
     free: t("bookWork.lock.free"),

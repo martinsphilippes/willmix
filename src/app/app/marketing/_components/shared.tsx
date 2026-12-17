@@ -180,7 +180,7 @@ export function KitDocList({
           <a
             href={`/api/files/${doc.id}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener"
             className="block"
           >
             {doc.mime.startsWith("image/") ? (
@@ -197,7 +197,7 @@ export function KitDocList({
           <TextLink
             href={`/api/files/${doc.id}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener"
             className="text-xs"
           >
             {t("common.download")}

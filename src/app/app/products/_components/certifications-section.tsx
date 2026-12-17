@@ -200,7 +200,7 @@ export function CertificationsSection({
                           <a
                             href={`/api/files/${cert.documentId}`}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener"
                             className={linkClass}
                           >
                             {t("catalog.cert.open")}

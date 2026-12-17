@@ -141,7 +141,7 @@ export function PhotoGallery({
           <a
             href={`/api/files/${shown.id}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener"
             title={labels.open}
             className="block"
           >

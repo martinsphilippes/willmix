@@ -159,7 +159,7 @@ export function BookingItemVideoCell({
         <a
           href={`/api/files/${videoDocumentId}`}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener"
           className="text-[12px] font-semibold text-brand-700 underline"
           data-booking-item-video-open={videoDocumentId}
         >

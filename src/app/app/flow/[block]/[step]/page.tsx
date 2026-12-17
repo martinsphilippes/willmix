@@ -247,6 +247,7 @@ export default async function FlowStepPage({
           </form>
         ) : null}
         <FlowAll
+          user={user}
           step={step}
           entities={entities}
           t={t}
@@ -316,6 +317,7 @@ export default async function FlowStepPage({
           em todo passo, uma linha por pedido, como a Consulta; o pedido abre
           os produtos ou os itens dele no passo. */}
       <StepOrdersTable
+        user={user}
         step={step}
         tasks={tasks}
         t={t}

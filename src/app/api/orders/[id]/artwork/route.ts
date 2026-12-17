@@ -6,12 +6,13 @@ import { canOpen } from "@/lib/auth/screens";
 import { artworkDocuments } from "@/lib/services/artwork";
 import { audit } from "@/lib/services/audit";
 import { safeZipNames, zipStream } from "@/lib/zip-stream";
+import { recordStepDownloadLater } from "@/lib/services/step-touch";
 
 export const dynamic = "force-dynamic";
 
 /** Baixar todas as artes do pedido (zip): só o que o usuário pode abrir. */
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext<"/api/orders/[id]/artwork">,
 ) {
   const user = await getCurrentUser();
@@ -47,6 +48,20 @@ export async function GET(
       open: async () => (await store.streamFile(doc.storageKey))?.body ?? null,
     })),
   );
+  // 1º download do passo (docs/STEP_TOUCHES.md): sem a tela de origem, na Arte.
+  recordStepDownloadLater({
+    user,
+    request,
+    target: `artwork.zip:${order.id}`,
+    label: `artes-pedido-${order.number}.zip`,
+    fallback: {
+      stepId: "order/art",
+      subject: "order",
+      subjectId: order.id,
+      itemId: null,
+      screen: "step",
+    },
+  });
   return new NextResponse(body, {
     headers: {
       "Content-Type": "application/zip",

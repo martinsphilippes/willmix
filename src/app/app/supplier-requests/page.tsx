@@ -79,6 +79,8 @@ import { CompletionTd } from "./_components/completion";
 import { pinnedColumns } from "@/components/pinned-columns";
 import type { ReactNode } from "react";
 import { quoteCompletion, requestCompletion } from "@/lib/inquiry-completion";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * Solicitações ao fornecedor (docs/SUPPLIER_REQUESTS.md): a Wellmix vê todas;
@@ -244,6 +246,23 @@ export default async function SupplierRequestsPage({
         ).catch(() => null)
       : null;
   const tabProducts = new Set(requests.flat().map((p) => p.bookingItemId)).size;
+  // 1º acesso e 1º download do passo (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): a cotação de compra pela cotação e a consulta
+  // pelo grupo dela (`batchId || id`).
+  const [quoteTouch, requestTouch] = await Promise.all([
+    stepTouchCells({
+      user,
+      subject: "purchase_quote",
+      subjectIds: tabQuotes.map((q) => q.id),
+      stepIds: ["new-product/negotiations"],
+    }).catch(() => null),
+    stepTouchCells({
+      user,
+      subject: "supplier_request",
+      subjectIds: requests.map((list) => list[0].batchId || list[0].id),
+      stepIds: ["new-product/negotiations"],
+    }).catch(() => null),
+  ]);
   // Pedido de compra (docs/PURCHASE_ORDER.md), só na aba Encerradas: os
   // produtos aprovados de cada fornecedor que ainda não estão em pedido.
 
@@ -579,6 +598,7 @@ export default async function SupplierRequestsPage({
                   {t("supplierRequests.col.purchaseOrder")}
                 </Th>
                 {closedTab ? null : closingHeads}
+                <StepTouchHeads t={t} />
                 <Th>
                   <span className="sr-only">{t("tasks.open")}</span>
                 </Th>
@@ -736,6 +756,7 @@ export default async function SupplierRequestsPage({
                     </Td>
                     <Td>—</Td>
                     {closedTab ? null : quoteClosing}
+                    <StepTouchTds t={t} cells={quoteTouch?.get(q.id)} />
                     <Td>
                       <OpenLink
                         href={href}
@@ -1084,6 +1105,10 @@ export default async function SupplierRequestsPage({
                     {answerCell}
                     {purchaseOrderCell}
                     {closedTab ? null : closingCells}
+                    <StepTouchTds
+                      t={t}
+                      cells={requestTouch?.get(r.batchId || r.id)}
+                    />
                     {openCell}
                   </tr>
                 );

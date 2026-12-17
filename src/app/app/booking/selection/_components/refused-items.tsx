@@ -5,6 +5,8 @@ import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { TableTools } from "@/components/table-tools";
 import { Empty, formatDate, linkClass } from "@/components/ui";
 import { CellText } from "@/components/cell-text";
+import type { StepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * Aba Recusados da Seleção de itens (dono, 08/12/2026;
@@ -19,6 +21,7 @@ export function RefusedItems({
   total,
   userNames,
   filtered,
+  touches,
 }: {
   t: Translate;
   rows: SelectionRow[];
@@ -26,6 +29,11 @@ export function RefusedItems({
   /** Nome de quem recusou, pelo id do login. */
   userNames: Map<string, string>;
   filtered: boolean;
+  /**
+   * 1º acesso e 1º download de cada item no passo Seleção (dono,
+   * 17/12/2026; docs/STEP_TOUCHES.md), pelo id do item.
+   */
+  touches?: Map<string, StepTouchCells> | null;
 }) {
   if (!rows.length)
     return (
@@ -77,6 +85,7 @@ export function RefusedItems({
             <th className={th}>
               <CellText max="">{t("selectionRefuse.col.by")}</CellText>
             </th>
+            <StepTouchHeads t={t} />
             <th className={th}>
               <span className="sr-only">{labels.action}</span>
             </th>
@@ -90,7 +99,7 @@ export function RefusedItems({
                   <a
                     href={`/api/files/${item.photoDocumentId}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
                     <img
@@ -145,6 +154,7 @@ export function RefusedItems({
                   })()}
                 </CellText>
               </td>
+              <StepTouchTds t={t} cells={touches?.get(item.id)} />
               <td className={`${td} text-right`}>
                 <RestoreBookingItemButton
                   itemId={item.id}

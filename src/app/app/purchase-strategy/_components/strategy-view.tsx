@@ -154,7 +154,8 @@ export function StrategyTable({
   children,
   marker,
 }: {
-  heads: string[];
+  /** Títulos (texto, ou o título com a explicação ao parar o mouse). */
+  heads: ReactNode[];
   children: ReactNode;
   marker: string;
 }) {

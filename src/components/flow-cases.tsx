@@ -22,6 +22,8 @@ import {
 } from "./ui";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
+import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
+import type { StepTouchCells } from "@/lib/services/step-touch";
 
 /*
  * Casos de um passo do fluxo (docs/FLOW_MENU.md): o que espera ação do login,
@@ -69,11 +71,18 @@ export function FlowCases({
   now = new Date(),
   suppliers,
   photos,
+  touches,
 }: {
   step: FlowStep;
   tasks: Task[];
   t: Translate;
   now?: Date;
+  /**
+   * 1º acesso e 1º download do passo (dono, 17/12/2026;
+   * docs/STEP_TOUCHES.md): pelo pedido (`<pedido>`) e pelo produto do caso
+   * (`<pedido>|<item>`). Sem o mapa, a tabela fica sem as duas colunas.
+   */
+  touches?: ReadonlyMap<string, StepTouchCells> | null;
   /**
    * Casos por produto (Vendas → Ofertas): a foto do produto na primeira
    * coluna (regra 4 das tabelas dos passos, docs/FLOW_MENU.md), produto →
@@ -96,6 +105,7 @@ export function FlowCases({
           <Th>{t("flow.cases.order")}</Th>
           {suppliers ? <Th>{t("flow.cases.supplier")}</Th> : null}
           <Th>{t("flow.cases.due")}</Th>
+          {touches ? <StepTouchHeads t={t} /> : null}
           <Th>{t("flow.cases.since")}</Th>
           <Th className={cx(PIN, "bg-zinc-50")}>
             <span className="sr-only">{t("common.actions")}</span>
@@ -158,6 +168,18 @@ export function FlowCases({
                   <span className="text-zinc-400">—</span>
                 )}
               </Td>
+              {touches ? (
+                <StepTouchTds
+                  t={t}
+                  cells={
+                    task.orderId
+                      ? (touches.get(
+                          `${task.orderId}|${productOfCase(step, task) ?? ""}`,
+                        ) ?? touches.get(task.orderId))
+                      : null
+                  }
+                />
+              ) : null}
               <Td className="whitespace-nowrap">
                 {days === null ? "—" : t("flow.cases.days", { n: days })}
               </Td>

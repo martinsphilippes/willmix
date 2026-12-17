@@ -132,7 +132,7 @@ export default async function PurchaseOrderPage({
                 <a
                   href={`/api/files/${signature.documentId}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener"
                   className={linkClass}
                   data-signed-file
                 >
@@ -337,7 +337,7 @@ export default async function PurchaseOrderPage({
                   <a
                     href={`/api/files/${a.documentId}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener"
                     className={linkClass}
                   >
                     {productNameText(t, a.name)}

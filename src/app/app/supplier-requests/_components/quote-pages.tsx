@@ -43,6 +43,8 @@ import { ItemImagesCard } from "./item-images";
 import { quoteNeedsSampling, quoteSamplingOf } from "@/lib/quote-sampling";
 import { soldBeforeProducts } from "@/lib/services/supplier-sheets";
 import { reviewQuoteSamplingAction } from "../../actions/quotation";
+import { stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * A cotação de compra dentro da Cotação unificada (dono, 22/11/2026;
@@ -88,13 +90,22 @@ export async function QuotationQuotePage({
   const store = getStore();
   const seesPrice = canSeePurchasePrice(user);
   const canNegotiate = can(user, "purchaseQuote.choose");
-  const [responses, product, photos, refs] = await Promise.all([
+  const [responses, product, photos, refs, touches] = await Promise.all([
     store.list("purchase_quote_responses", { filter: { quoteId: quote.id } }),
     store.get("products", productId).catch(() => null),
     store
       .list("product_photos", { filter: { productId: [productId] } })
       .catch(() => []),
     lastPurchases([productId]).catch(() => null),
+    // 1º acesso e 1º download deste produto na cotação (dono, 17/12/2026;
+    // docs/STEP_TOUCHES.md): o histórico do passo dele.
+    stepTouchHistory({
+      user,
+      stepId: "new-product/negotiations",
+      subject: "purchase_quote",
+      subjectIds: [quote.id],
+      itemId: productId,
+    }).catch(() => []),
   ]);
   const authorIds = [
     ...new Set(
@@ -385,6 +396,9 @@ export async function QuotationQuotePage({
               .join("-")}`}
             t={t}
           />
+          <div data-quote-item-step-history>
+            <StepTouchHistoryCard t={t} entries={touches} />
+          </div>
         </aside>
       </div>
     </div>

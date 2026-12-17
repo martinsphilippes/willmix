@@ -108,6 +108,9 @@ import {
   bookingItemCost,
 } from "@/components/booking-item-forecast";
 import { CellText } from "@/components/cell-text";
+import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Seleção de itens (docs/SUPPLIER_REQUESTS.md): duas abas.
@@ -237,6 +240,28 @@ export default async function BookingSelectionPage({
   // (as abas dos blocos e das solicitações abertas não têm essa tabela).
   const rows =
     tab === "selection" ? groupRows : tab === "items" ? listRows : [];
+  // 1º acesso e 1º download de cada item na Seleção (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): as duas colunas da tabela (Itens, Seleção e
+  // Recusados) e, na aba Seleção, o histórico do passo dos itens do grupo.
+  const touchIds = (tab === "refused" ? listRows : rows).map((r) => r.item.id);
+  const [touches, touchHistory] = await Promise.all([
+    touchIds.length
+      ? stepTouchCells({
+          user,
+          subject: "booking_item",
+          subjectIds: touchIds,
+          stepIds: ["new-product/selection"],
+        }).catch(() => null)
+      : Promise.resolve(null),
+    tab === "selection" && groupRows.length
+      ? stepTouchHistory({
+          user,
+          stepId: "new-product/selection",
+          subject: "booking_item",
+          subjectIds: groupRows.map((r) => r.item.id),
+        }).catch(() => [])
+      : Promise.resolve([]),
+  ]);
   const best = seesPrice ? bestCostItem(rows.map((r) => r.item)) : null;
   const blocks =
     (tab === "blocks" || tab === "requested") && result
@@ -638,6 +663,9 @@ export default async function BookingSelectionPage({
                 </CellText>
               </th>
             ))}
+            {/* 1º acesso e 1º download do item (dono, 17/12/2026;
+                docs/STEP_TOUCHES.md), no fim da tabela. */}
+            <StepTouchHeads t={t} />
           </tr>
         </thead>
         <tbody>
@@ -725,7 +753,7 @@ export default async function BookingSelectionPage({
                     <a
                       href={`/api/files/${item.photoDocumentId}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
                       <img
@@ -947,6 +975,7 @@ export default async function BookingSelectionPage({
                     <span className="text-zinc-400">—</span>
                   )}
                 </td>
+                <StepTouchTds t={t} cells={touches?.get(item.id)} />
               </tr>
             );
           })}
@@ -1580,37 +1609,51 @@ export default async function BookingSelectionPage({
                 </div>
               </div>
             ) : groupIds.length ? (
-              <Card
-                title={t("supplierRequests.selection.group.title", {
-                  n: groupRows.length,
-                  suppliers: new Set(
-                    groupRows.map((r) => r.supplierLabel || r.item.id),
-                  ).size,
-                })}
-              >
-                <div data-selection-group-view={groupRows.length}>
-                  {groupRows.length ? (
-                    comparison(groupRows, false)
-                  ) : (
-                    <Empty>{t("supplierRequests.selection.group.empty")}</Empty>
-                  )}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <Link href={tabHref("items")} className={linkClass}>
-                    {t("supplierRequests.selection.group.back")}
-                  </Link>
-                  {/* Cancelar: o rascunho some e a seleção fica livre. */}
-                  <form action={cancelSelectionDraftAction}>
-                    <SubmitButton
-                      variant="ghost"
-                      title={t("selectionDraft.cancelHint")}
-                      data-selection-draft-cancel-this
-                    >
-                      {t("selectionDraft.cancelThis")}
-                    </SubmitButton>
-                  </form>
-                </div>
-              </Card>
+              <>
+                <Card
+                  title={t("supplierRequests.selection.group.title", {
+                    n: groupRows.length,
+                    suppliers: new Set(
+                      groupRows.map((r) => r.supplierLabel || r.item.id),
+                    ).size,
+                  })}
+                >
+                  <div data-selection-group-view={groupRows.length}>
+                    {groupRows.length ? (
+                      comparison(groupRows, false)
+                    ) : (
+                      <Empty>
+                        {t("supplierRequests.selection.group.empty")}
+                      </Empty>
+                    )}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <Link href={tabHref("items")} className={linkClass}>
+                      {t("supplierRequests.selection.group.back")}
+                    </Link>
+                    {/* Cancelar: o rascunho some e a seleção fica livre. */}
+                    <form action={cancelSelectionDraftAction}>
+                      <SubmitButton
+                        variant="ghost"
+                        title={t("selectionDraft.cancelHint")}
+                        data-selection-draft-cancel-this
+                      >
+                        {t("selectionDraft.cancelThis")}
+                      </SubmitButton>
+                    </form>
+                  </div>
+                </Card>
+                {/* Histórico do passo Seleção (dono, 17/12/2026;
+                  docs/STEP_TOUCHES.md): a 1ª vez de cada login em cada item
+                  do grupo, com o nome do item. */}
+                {groupRows.length ? (
+                  <StepTouchHistoryCard
+                    t={t}
+                    entries={touchHistory}
+                    nameOf={(e) => itemNames[e.subjectId]}
+                  />
+                ) : null}
+              </>
             ) : (
               // Sem grupo aberto: os caminhos para abrir um.
               <div className="space-y-3" data-selection-group-none>
@@ -1912,6 +1955,7 @@ export default async function BookingSelectionPage({
                 total={result.total}
                 userNames={refusedNames}
                 filtered={filtered}
+                touches={touches}
               />
             </Card>
           ) : (

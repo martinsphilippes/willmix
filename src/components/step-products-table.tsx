@@ -16,6 +16,8 @@ import { turnTone, turnWaitingKey } from "@/lib/turn";
 import { pinnedColumns } from "./pinned-columns";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
+import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
+import type { StepTouchCells } from "@/lib/services/step-touch";
 import {
   Badge,
   Card,
@@ -93,7 +95,7 @@ function LaneValueView({
         <a
           href={`/api/files/${value.file.id}`}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener"
           className="truncate text-brand-700 underline"
           title={value.file.name}
         >
@@ -140,9 +142,15 @@ export function StepProductsTable({
   lanes,
   current = null,
   bulk = null,
+  touches = null,
 }: {
   t: Translate;
   rows: StepProductRow[];
+  /**
+   * 1º acesso e 1º download de cada produto no passo (dono, 17/12/2026;
+   * docs/STEP_TOUCHES.md), pelo item do pedido.
+   */
+  touches?: ReadonlyMap<string, StepTouchCells> | null;
   /** Os itens do passo, na ordem das colunas. */
   lanes: readonly string[];
   /** O produto aberto agora (realçado). */
@@ -251,6 +259,7 @@ export function StepProductsTable({
               );
             })}
             <Th className={nowrap}>{t("stepProducts.col.progress")}</Th>
+            <StepTouchHeads t={t} />
             <Th>
               <span className="sr-only">{t("stepProducts.open")}</span>
             </Th>
@@ -390,6 +399,7 @@ export function StepProductsTable({
                     total: String(r.total),
                   })}
                 </Td>
+                <StepTouchTds t={t} cells={touches?.get(r.itemId)} />
                 <Td className="text-right">
                   <OpenLink
                     href={r.href}

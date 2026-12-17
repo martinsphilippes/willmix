@@ -467,7 +467,7 @@ export default async function MarketingKitPage({
                             <a
                               href={`/api/files/${primaryId}`}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener"
                               className="block"
                             >
                               <FileThumb
@@ -490,7 +490,7 @@ export default async function MarketingKitPage({
                               <a
                                 href={`/api/files/${photo.documentId}`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener"
                                 className="block"
                               >
                                 <FileThumb

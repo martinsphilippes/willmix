@@ -139,7 +139,7 @@ export function PartyProfile({
                     <TextLink
                       href={`/api/files/${card.documentId}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                     >
                       {t("partyProfile.cardOpen")}
                     </TextLink>,

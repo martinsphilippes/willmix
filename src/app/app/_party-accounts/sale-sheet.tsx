@@ -477,7 +477,7 @@ export async function PartySaleSheet({
                       <a
                         href={`/api/files/${p.proofDocumentId}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener"
                         className={linkClass}
                       >
                         {S("col.payProof")}
@@ -522,7 +522,7 @@ export async function PartySaleSheet({
                   <a
                     href={`/api/files/${d.id}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener"
                     className={linkClass}
                   >
                     {d.name}

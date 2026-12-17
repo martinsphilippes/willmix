@@ -28,6 +28,8 @@ import {
   submitStockCountAction,
 } from "../../../actions/stock";
 import { stockErrorText } from "../../_errors";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { stepTouchHistory } from "@/lib/services/step-touch";
 
 const STATUS_TONE = {
   pending: "neutral",
@@ -90,6 +92,14 @@ export default async function StockCountPage({
   const num = (n: number | null) =>
     n === null ? "—" : n.toLocaleString(t.intl);
 
+  // Histórico do passo: a 1ª vez de cada login (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md).
+  const touches = await stepTouchHistory({
+    user,
+    stepId: "sales/stock",
+    subject: "stock_count",
+    subjectIds: [count.id],
+  }).catch(() => []);
   return (
     <>
       <PageHeader
@@ -342,6 +352,9 @@ export default async function StockCountPage({
           })}
         </tbody>
       </Table>
+      <div className="mt-4 max-w-xl">
+        <StepTouchHistoryCard t={t} entries={touches} />
+      </div>
     </>
   );
 }

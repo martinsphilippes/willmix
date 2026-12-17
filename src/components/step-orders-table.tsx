@@ -1,6 +1,6 @@
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { getStore, type Order, type Requirement } from "@/lib/db";
+import { getStore, type Order, type Requirement, type User } from "@/lib/db";
 import type { FlowCase as Task } from "@/lib/services/flow";
 import {
   itemsInStep,
@@ -30,6 +30,8 @@ import {
 } from "./order-standard-cells";
 import { pinnedColumns } from "./pinned-columns";
 import { StatusLink } from "./status-link";
+import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
+import { stepTouchCells } from "@/lib/services/step-touch";
 import {
   Badge,
   Card,
@@ -69,6 +71,7 @@ interface OrderRow {
 }
 
 export async function StepOrdersTable({
+  user,
   step,
   tasks,
   t,
@@ -77,6 +80,8 @@ export async function StepOrdersTable({
   seeValue = false,
   now = new Date(),
 }: {
+  /** Quem vê (as colunas do 1º acesso e do 1º download, pela regra dele). */
+  user: User;
   step: FlowStep;
   tasks: Task[];
   t: Translate;
@@ -150,7 +155,7 @@ export async function StepOrdersTable({
   const supplierIds = [
     ...new Set(list.map((r) => r.order.supplierId).filter(Boolean)),
   ];
-  const [parties, cells] = await Promise.all([
+  const [parties, cells, touches] = await Promise.all([
     supplierIds.length
       ? store.list("parties", { filter: { id: supplierIds } })
       : Promise.resolve([]),
@@ -162,6 +167,13 @@ export async function StepOrdersTable({
           })),
         ).catch(() => null)
       : Promise.resolve(null),
+    // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
+    stepTouchCells({
+      user,
+      subject: "order",
+      subjectIds: list.map((r) => r.order.id),
+      stepIds: [stepId(step)],
+    }).catch(() => null),
   ]);
   const partyOf = (id: string) => parties.find((p) => p.id === id) ?? null;
   const pin = pinnedColumns(wellmix ? ["5rem", "12rem"] : ["5rem"]);
@@ -246,6 +258,7 @@ export async function StepOrdersTable({
                       <Th>{t("stepOrders.col.nextAction")}</Th>
                     </>
                   )}
+                  <StepTouchHeads t={t} />
                   <Th className={nowrap}>{t("stepOrders.col.since")}</Th>
                   <Th>
                     <span className="sr-only">{t("stepOrders.open")}</span>
@@ -453,6 +466,7 @@ export async function StepOrdersTable({
                           </Td>
                         </>
                       )}
+                      <StepTouchTds t={t} cells={touches?.get(order.id)} />
                       <Td className={nowrap}>
                         {days === null
                           ? "—"
