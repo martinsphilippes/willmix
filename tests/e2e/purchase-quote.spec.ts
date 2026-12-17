@@ -107,10 +107,11 @@ async function answer(
 ) {
   await login(page, email);
   await page.goto("/app/purchase-quotes");
-  // Tabela padrão (dono, 24/11/2026): as 18 colunas e a de abrir.
+  // Tabela padrão (dono, 24/11/2026): as 18 colunas, o 1º acesso e o 1º
+  // download (dono, 17/12/2026; docs/STEP_TOUCHES.md) e a de abrir.
   await expect(
     page.locator('[data-order-table="supplier-quotes"] th'),
-  ).toHaveCount(19);
+  ).toHaveCount(21);
   await expect(
     page.locator(
       `[data-quote-invite="${quoteId}"] [data-order-col="customerName"]`,
@@ -122,7 +123,8 @@ async function answer(
   // produtos (tabela padrão de itens); o produto abre a tela só dele. O
   // preço dele fica em Incoterm | Moeda | Valor compra, depois da descrição
   // (dono, 09/12/2026; antes, "Seu preço" no fim).
-  await expect(page.locator("[data-order-items-standard] th")).toHaveCount(20);
+  // Mais o 1º acesso e o 1º download (dono, 17/12/2026).
+  await expect(page.locator("[data-order-items-standard] th")).toHaveCount(22);
   const productRow = page.locator('[data-quote-product-row="prod-jarra"]');
   await expect(productRow).toBeVisible();
   await expect(page.locator('[data-quote-item="prod-jarra"]')).toBeHidden();
