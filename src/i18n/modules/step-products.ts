@@ -55,7 +55,8 @@ export const pt = {
   "stepProducts.state.none": "—",
   "stepOrders.col.next": "Próxima ação",
   "stepOrders.brief": "Escrever o briefing para a agência",
-  "stepOrders.noAgency": "Sem agência no pedido: designe em Parceiros do pedido",
+  "stepOrders.noAgency":
+    "Sem agência no pedido: designe em Parceiros do pedido",
   "stepProducts.col.now": "Agora",
   "stepProducts.now.done": "Concluído",
   "stepProducts.now.returned": "Devolvido: refazer",

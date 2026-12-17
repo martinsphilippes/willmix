@@ -371,10 +371,13 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     expect(await rowsOf(otherBuyer, order)).toEqual({});
   });
 
-  it("die cut enviado: a arte fica liberada para o designer do pedido, sem aprovação do material", async () => {
-    // Um processo só (dono, 05/12/2026): a arte espera só o die cut do
-    // produto; a foto em alta, o MOQ e o prazo não seguram.
+  it("die cut e foto em alta enviados: a arte fica liberada para o designer do pedido, sem aprovação do material", async () => {
+    // A arte espera o die cut e a foto em alta do produto (dono,
+    // 17/12/2026; antes, 05/12/2026, só o die cut); o MOQ e o prazo não
+    // seguram.
     await submit(supplierA, order, "die_cut");
+    expect((await rowsOf(designer, order)).PREPARATION?.open ?? []).toEqual([]);
+    await submit(supplierA, order, "hd_photo");
     expect((await rowsOf(designer, order)).PREPARATION).toEqual({
       open: ["art"],
       later: ["art_final"],
