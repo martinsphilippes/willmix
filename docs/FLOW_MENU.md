@@ -489,3 +489,38 @@ A tela Pedido → Pedidos (`/app/flow/order/orders`) do fornecedor ficava vazia:
 - Uma tela só de pedidos (dono, 17/12/2026, mesmo dia: "levar os filtros e tirar"; refeita no padrão no mesmo dia): a aba **Todos os pedidos** de Pedido → Pedidos (`?tab=list`, `AllOrders` em `src/components/all-orders.tsx`) é a mesma tabela de "Todos no passo" (a tabela padrão de pedidos para a Wellmix, a lista curta para o fornecedor), com todos os pedidos de compra (em andamento, concluídos e cancelados), os **pedidos filhos (entregas) embaixo do pedido pai** (`orders.parentOrderId`, na ordem de `roundIndex`, com "Em espera" no filho que espera), **só pedidos** (as reposições e encomendas que ainda não viraram pedido ficam nas telas delas), os filtros no endereço (busca por nº, fornecedor, cliente ou produto; marco; com quem está; situação) e 50 pedidos pai por página; o pedido abre na página dele. As abas ficam Pendências | Todos no passo | Todos os pedidos, para a Wellmix e o fornecedor.
 - **Compra sem venda** (dono, 17/12/2026): o pedido de compra grava como cliente a própria Wellmix (a empresa que emite o pedido no Sankhya, `purchaseOrderCustomer`), cujo cadastro no Sankhya tem o grupo econômico da holding (FHERER PARTICIPACOES). Nas tabelas padrão (`loadOrderCells`), esse "cliente" e o Estoque Wellmix não mostram cliente, grupo, VIP nem valor de venda, e o Tipo de venda é Estoque.
 - `/app/orders` leva quem tem o passo Pedidos (a Wellmix e o fornecedor; `usesFlowOrders`, `FLOW_ORDERS_HREF` em `src/lib/flow.ts`) para essa aba, com os filtros que ela tem (marco, com quem está, situação; nº, produto, cliente e fornecedor viram a busca; ex.: o marco da torre, `?ph=milestone:<marco>`); o link "Lista de todos os pedidos" saiu da aba Pendências, e a "Lista" do calendário volta ao passo. Para quem não tem o passo (o cliente e os outros parceiros), `/app/orders` segue com a mesma lista.
+
+## Pedidos: pai e filhos, e a página do pedido (dono, 17/12/2026)
+
+Em todos os perfis:
+
+- **Todos no passo** (`/app/flow/order/orders?tab=all`): uma linha por pedido
+  pai e, embaixo dele, só as entregas (filhos) que estão no passo agora; as em
+  espera (data futura) e as que já passaram não entram. As entregas abrem e
+  fecham pelo botão do pai ("N entrega(s) no passo"), como as programações na
+  Consulta (`ChildrenToggle`, `src/components/children-toggle.tsx`; CSS
+  `tr[data-child-row]` em `globals.css`). O pai que não está no passo é lido
+  só para a linha dele.
+- **Todos os pedidos** (`?tab=list`): o mesmo, com todos os filhos (também os
+  em espera e o pedido de amostras), abertos de saída quando a busca achou um
+  deles.
+- O "Ver o pedido" virou o ícone padrão de abrir (`OpenLink`).
+
+Na página do pedido (`/app/orders/<id>`):
+
+- **Origem do pedido**: a linhagem numa linha só, um elo por passo (Book →
+  Seleção → Consulta → Pedido pai → entregas), sem os produtos e sem repetir o
+  mesmo destino (a Consulta é uma só, ainda que tenha muitos itens). No filho,
+  a linhagem é a do pai, com o filho marcado. Aparece para a Wellmix e o
+  fornecedor; o fornecedor não abre o book nem a Seleção (ficam em texto) e
+  abre a Consulta e as entregas.
+- **Programação de compra (pedido pai)**: na aba Resumo, abaixo do Resumo do
+  pedido, uma linha por programação (data, peças, pedido filho e "em espera"),
+  sem os produtos e as cores, que estão na aba Produtos; a coluna Produtos só
+  aparece quando as programações não levam os mesmos produtos.
+- **Venda ao cliente** e **Pagamento do cliente** só no pedido que vem de uma
+  venda: solicitação de cliente (Venda, TS, proposta, carrinho ou demanda do
+  cliente; origem `manual`, `proposal`, `cart`, `sourcing_demand`) para um
+  cliente que não é o "Estoque Wellmix" (`orderFromSale`,
+  `src/lib/services/order-origin.ts`). O pedido do book pela Consulta, a
+  reposição e a compra para estoque não têm; o filho segue o pai.

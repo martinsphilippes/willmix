@@ -130,6 +130,10 @@ export const pt = {
   "purchaseRounds.order.waitingPrep":
     "Dia chegou: nasce quando a preparação deste pedido concluir",
   "purchaseRounds.order.child": "Pedido #{n}",
+  "purchaseRounds.order.childHeld": "em espera",
+  "purchaseRounds.order.sameProducts":
+    "Os mesmos {n} produto(s) em todas as programações; os produtos e as cores estão na aba Produtos.",
+  "purchaseRounds.col.products": "Produtos",
   "purchaseRounds.order.childOf": "Programação {n} de {rounds} do pedido pai",
   "purchaseRounds.order.parentLink": "Abrir o pedido pai #{n}",
   "purchaseRounds.order.sampleOf": "Pedido de amostras do pedido pai",
@@ -323,6 +327,10 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.waitingPrep":
     "Day reached: born when this order's preparation is done",
   "purchaseRounds.order.child": "Order #{n}",
+  "purchaseRounds.order.childHeld": "on hold",
+  "purchaseRounds.order.sameProducts":
+    "The same {n} product(s) in every delivery; products and colors are in the Products tab.",
+  "purchaseRounds.col.products": "Products",
   "purchaseRounds.order.childOf": "Round {n} of {rounds} of the parent order",
   "purchaseRounds.order.parentLink": "Open parent order #{n}",
   "purchaseRounds.order.sampleOf": "Sample order of the parent order",
@@ -504,6 +512,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.waiting": "{date} 生成",
   "purchaseRounds.order.waitingPrep": "日期已到：本订单准备完成后生成",
   "purchaseRounds.order.child": "订单 #{n}",
+  "purchaseRounds.order.childHeld": "等待中",
+  "purchaseRounds.order.sameProducts":
+    "每批交货都是相同的 {n} 个产品；产品和颜色见“产品”标签页。",
+  "purchaseRounds.col.products": "产品",
   "purchaseRounds.order.childOf": "父订单第 {n} 批（共 {rounds} 批）",
   "purchaseRounds.order.parentLink": "打开父订单 #{n}",
   "purchaseRounds.order.sampleOf": "父订单的样品订单",
