@@ -88,14 +88,17 @@ export function StepFlowBar({
         who: whoOf(LANE_KEYS.dieCut),
         ...material,
       });
-    stages.push({
-      id: "brief",
-      label: t("stepFlow.brief"),
-      who: "wellmix",
-      done: briefWritten ? 1 : 0,
-      total: 1,
-      flag: true,
-    });
+    // O briefing saiu do passo para a Seleção (dono, 17/12/2026): a parte
+    // só aparece quando quem chama ainda diz se está escrito.
+    if (briefWritten !== null)
+      stages.push({
+        id: "brief",
+        label: t("stepFlow.brief"),
+        who: "wellmix",
+        done: briefWritten ? 1 : 0,
+        total: 1,
+        flag: true,
+      });
   }
   for (const lane of lanes) {
     const c = count([lane]);
