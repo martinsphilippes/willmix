@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import type { StepProductRow } from "@/lib/services/step-products";
+import type { LaneValue, StepProductRow } from "@/lib/services/step-products";
 import { LANE_TONE, type ProductNow } from "@/lib/step-products";
 import { bulkFillKind } from "@/lib/step-bulk-fill";
 import {
@@ -55,6 +55,57 @@ export function NowText({ t, now }: { t: Translate; now: ProductNow }) {
         </span>
       ) : null}
     </span>
+  );
+}
+
+/**
+ * O que foi preenchido na célula concluída (dono, 17/12/2026), embaixo do
+ * "Concluído": a foto em miniatura (a galeria do portal, a principal
+ * primeiro), o arquivo que não é foto (o link) ou o texto.
+ */
+function LaneValueView({
+  t,
+  label,
+  value,
+}: {
+  t: Translate;
+  label: string;
+  value: LaneValue;
+}) {
+  return (
+    <div
+      className="mt-1 flex max-w-[10rem] flex-wrap items-center gap-1 whitespace-normal text-xs text-zinc-700"
+      data-step-product-value={
+        value.images.length ? "image" : value.file ? "file" : "text"
+      }
+    >
+      {value.images.length ? (
+        <PhotoGallery
+          name={label}
+          className="h-9 w-9"
+          {...galleryProps(
+            t,
+            value.images.map((id) => ({ documentId: id, kind: null })),
+          )}
+        />
+      ) : null}
+      {value.file ? (
+        <a
+          href={`/api/files/${value.file.id}`}
+          target="_blank"
+          rel="noreferrer"
+          className="truncate text-brand-700 underline"
+          title={value.file.name}
+        >
+          {value.file.name}
+        </a>
+      ) : null}
+      {value.text ? (
+        <span className="font-medium tabular-nums text-zinc-900">
+          {value.text}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -112,8 +163,14 @@ export function StepProductsTable({
     bulk
       ? shownLanes.flatMap((lane) => {
           const kind = bulkFillKind(bulk.stepId, lane);
+          // A fazer, ou concluída e que quem vê pode refazer (dono,
+          // 17/12/2026: o massivo também altera o que já foi preenchido).
           const ids = rows
-            .filter((r) => r.lanes[lane] === "todo")
+            .filter(
+              (r) =>
+                r.lanes[lane] === "todo" ||
+                (r.lanes[lane] === "done" && r.redo[lane]),
+            )
             .map((r) => r.itemId);
           return kind && ids.length ? [[lane, { kind, ids }] as const] : [];
         })
@@ -317,6 +374,13 @@ export function StepProductsTable({
                           {t(`stepProducts.state.${state}` as DictionaryKey)}
                         </Badge>
                       )}
+                      {state === "done" && r.values[lane] ? (
+                        <LaneValueView
+                          t={t}
+                          label={`${r.name} · ${t(`stepProducts.lane.${lane}` as DictionaryKey)}`}
+                          value={r.values[lane]!}
+                        />
+                      ) : null}
                     </Td>
                   );
                 })}

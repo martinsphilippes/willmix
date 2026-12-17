@@ -368,6 +368,33 @@ export async function FlowOrderInStep({
         waiting: (r) => !!waitingOf(r),
         hrefOf: (itemId) => orderInStepHref(step, order.id, itemId),
         dueOf: await productDues(user, step, order.id),
+        // O que foi preenchido, embaixo do "Concluído" (dono, 17/12/2026):
+        // a foto em miniatura (as do item, a principal primeiro), o arquivo
+        // que não é foto ou o texto; e quem pode refazer, pela regra do
+        // "Editar" do "Já feito" (o preenchimento em massa também altera).
+        cellValueOf: (r) => {
+          const doc = docOf(r.documentId);
+          if (doc) {
+            const images = imagesOf(r).map((d) => d.id);
+            return {
+              text: null,
+              images,
+              file: (doc.mime ?? "").startsWith("image/")
+                ? null
+                : { id: doc.id, name: doc.name },
+            };
+          }
+          if (!r.value || r.type === "approval" || r.type === "confirm")
+            return null;
+          const text =
+            r.type === "date"
+              ? formatDate(r.value, t)
+              : r.type === "number" && Number.isFinite(Number(r.value))
+                ? Number(r.value).toLocaleString(t.intl)
+                : r.value;
+          return { text, images: [], file: null };
+        },
+        redo: mayRedo,
       }).catch(() => [])
     : [];
   const byProduct = productRows.length > 1 && !focusOn;
