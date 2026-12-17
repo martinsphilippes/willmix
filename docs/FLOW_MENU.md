@@ -412,6 +412,15 @@ Ao ver `/app/flow/order/art` (pedido #10000007, cópia de teste: die cut dos 18 
 
 Na tela: a lista do passo põe primeiro o que os produtos mais atrasados esperam, e o **Status** do pedido é o dessa linha (`summarizeNow` pela parte, `ProductNow.stage`; antes, a vez de quem vê vinha primeiro); a linha solta "Escrever o briefing" saiu (o briefing entra pelos produtos que chegaram nele). No pedido, o "Como este passo anda" marca com **Agora** a primeira parte ainda por fazer (`data-step-flow-current`) e o cartão da Arte diz "Faz: Agência".
 
+### Briefing da arte na Seleção (dono, 17/12/2026; vale por cima)
+
+Pedido do dono: "Hoje, na etapa de Embalagem, depois do fornecedor subir o die cut, foto em alta, etc. a wellmix deve carregar o briefing para ajudar a Agencia no desenvolvimento da Arte final. Vamos mover esse passo do briefing desta etapa e colocar na tela de Seleção de Itens > Seleção, logo abaixo do bloco 'Variações'". Vale por cima do item 2 da seção anterior e do item 2 da lista "Material de arte, arte e arte final":
+
+- **Na Seleção** (`/app/booking/selection?tab=selection`): o quadro "Briefing da arte para a agência" logo abaixo do card "Variações" (`data-selection-art-brief`), gravado na escolha com o "Gravar escolha" (`selection_groups.artBrief`, texto até 8000 caracteres) e no rascunho automático da seleção (`restoreFromDraft`). Sem o campo no formulário, a escolha fica com o que tinha.
+- **No passo Embalagem**: o briefing não é mais uma parte do passo. O produto com o die cut e a foto em alta vai direto para a agência (`productNow` sem `briefWritten`), e o "Como este passo anda" não tem mais a parte "Briefing" (`StepFlowBar` só a mostra quando quem chama passa `briefWritten`). A lista do passo e o "Agora" do produto também não esperam o briefing.
+- **O que a agência lê**: o quadro do briefing do pedido (`ArtBriefCard`) mostra no alto "Briefing escrito na Seleção de itens", um por escolha das solicitações do pedido (pelo `variant.selectionGroupId` da solicitação ou pelo `supplierRequestId` da escolha antiga), com o produto quando se sabe (`artBriefView().selection`, `src/lib/services/art-brief.ts`). O pedido da Wellmix à agência no próprio pedido (`orders.artBrief`) continua embaixo, para quem já escreveu ou quer completar.
+- Escolhas gravadas antes de 17/12/2026 não têm briefing; os pedidos delas mostram só o quadro do pedido.
+
 ## Página do pedido (dono, 06/12/2026)
 
 Propostas aprovadas pelo dono ("Aprovo as duas propostas, pode seguir"): a página do pedido (`/app/orders/<id>`) só acompanha; as ações ficam nas telas dos passos.

@@ -144,6 +144,15 @@ test("Alterar, embalagens, variações e uma cotação por combinação", async 
       .locator("[data-selection-color-cartons]"),
   ).toHaveValue("2");
 
+  // Briefing da arte para a agência logo abaixo de "Variações" (dono,
+  // 17/12/2026; saiu do passo Embalagem).
+  const brief = page.locator("[data-selection-art-brief-text]");
+  await expect(brief).toBeVisible();
+  const cardBox = (await card.boundingBox())!;
+  const briefBox = (await brief.boundingBox())!;
+  expect(briefBox.y).toBeGreaterThan(cardBox.y);
+  await brief.fill("Arte no padrão da linha, logo Wellmix na frente.");
+
   // 7. Gravar: book da Wellmix, uma solicitação só com um item por
   // combinação (dono, 26/11/2026), que abre direto.
   await page.click("[data-selection-submit]");

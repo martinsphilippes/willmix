@@ -1050,9 +1050,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     artRow.locator("[data-step-order-open]").click(),
   ]);
   // Como o passo anda (dono, 05/12/2026): a ordem de cada produto, com o
-  // material do fornecedor e o briefing antes da arte.
+  // material do fornecedor antes da arte; o briefing saiu do passo e é
+  // escrito na Seleção (dono, 17/12/2026).
   await expect(page.locator('[data-step-flow-stage="material"]')).toBeVisible();
-  await expect(page.locator('[data-step-flow-stage="brief"]')).toBeVisible();
+  await expect(page.locator('[data-step-flow-stage="brief"]')).toHaveCount(0);
   // No pedido, a tabela dos produtos; o produto abre só o dele.
   const artProduct = page
     .locator("[data-step-products] [data-step-product]")
