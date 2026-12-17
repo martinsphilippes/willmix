@@ -103,7 +103,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       // leva para lá.
       await page.goto("/app/orders");
       await expect(page).toHaveURL(/\/app\/flow\/order\/orders\?tab=list$/);
-      await expect(page.locator("[data-orders-row]").first()).toBeVisible();
+      await expect(page.locator("[data-all-orders-row]").first()).toBeVisible();
       await page.goto("/app/flow/order/orders");
       await expect(
         page.locator(`[data-flow-all-order="${orderId}"]`).first(),
