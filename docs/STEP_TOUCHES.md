@@ -6,8 +6,7 @@ Decisões do dono no mesmo dia:
 
 - **De quem é a data das colunas: "Quem é de fora".** Para a Wellmix, a 1ª vez de quem é de fora (fornecedor, agência, despachante, cliente…), com o nome na dica da data. Para quem é de fora, a 1ª vez da empresa dele. O histórico do passo registra a 1ª vez de cada login, dos dois lados.
 - **Backlog: "Aplicar já no Backlog".** Book, Seleção, Encomendas, Reposição, Estratégia, Consulta e Cadastrar produto entraram nesta mesma entrega.
-
-Leitura (a confirmar com o dono): no passo em que ninguém de fora age (Seleção, Estratégia, Reposição, Cadastrar produto, Revisão, Estoque, Carteira, Plano de ação Trade), a coluna da Wellmix mostra a 1ª vez de qualquer login, porque a de quem é de fora ficaria sempre vazia (`stepHasExternalParties` em `src/lib/step-touch.ts`).
+- **Passo só da Wellmix: "Qualquer pessoa".** No passo em que ninguém de fora age (Seleção, Estratégia, Reposição, Cadastrar produto, Revisão, Estoque, Carteira, Plano de ação Trade), a coluna mostra a 1ª vez de qualquer login (a de quem é de fora ficaria sempre vazia; `stepHasExternalParties` em `src/lib/step-touch.ts`).
 
 ## O que conta
 
