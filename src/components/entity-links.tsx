@@ -102,6 +102,87 @@ export function entityLinkNodes({
   return out;
 }
 
+/**
+ * A linhagem de um item do book numa linha, um elo por passo (dono,
+ * 17/12/2026, como a "Origem do pedido"): Seleção → Consulta → Pedido, sem
+ * os produtos e sem repetir o mesmo destino (os itens da mesma Consulta
+ * abrem a mesma tela: um elo por número).
+ */
+export function ItemLineage({
+  t,
+  links,
+  access,
+  empty = null,
+}: {
+  t: Translate;
+  links: Pick<EntityLinks, "selections" | "supplierRequests" | "orders">;
+  access: EntityLinkAccess;
+  empty?: ReactNode;
+}) {
+  const steps: ReactNode[] = [];
+  if (access.book && links.selections.length)
+    steps.push(
+      <TextLink
+        href={selectionHref(links.selections[0])}
+        data-entity-link="selection"
+      >
+        {t("entityLinks.selection")}
+      </TextLink>,
+    );
+  const consultas = links.supplierRequests.filter(
+    (r, i, all) => all.findIndex((x) => x.number === r.number) === i,
+  );
+  if (access.supplierRequests && consultas.length)
+    steps.push(
+      <EntityLinkList
+        nodes={consultas.map((r) => (
+          <TextLink
+            key={r.id}
+            href={`/app/supplier-requests/${r.id}`}
+            data-entity-link="supplier-request"
+          >
+            {t("entityLinks.consulta", { n: r.number })}
+          </TextLink>
+        ))}
+      />,
+    );
+  const orders = links.orders.filter(
+    (o, i, all) => all.findIndex((x) => x.id === o.id) === i,
+  );
+  if (access.orders && orders.length)
+    steps.push(
+      <EntityLinkList
+        nodes={orders.map((o) => (
+          <TextLink
+            key={o.id}
+            href={`/app/orders/${o.id}`}
+            data-entity-link="order"
+          >
+            {t("orders.number", { number: o.number })}
+          </TextLink>
+        ))}
+      />,
+    );
+  if (!steps.length) return <>{empty}</>;
+  return (
+    <span
+      className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+      data-entity-lineage=""
+    >
+      {steps.map((step, i) => (
+        <span key={i} className="inline-flex items-center gap-x-1.5">
+          {i > 0 ? (
+            <span className="text-zinc-400" aria-hidden>
+              →
+            </span>
+          ) : null}
+          {step}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Os links em linha, separados por "·" (vazio: nada). */
 export function EntityLinkList({
   nodes,
