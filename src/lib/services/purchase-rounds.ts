@@ -412,6 +412,115 @@ export async function spawnUrgentSampleOrders(
   return { created, sankhya };
 }
 
+/**
+ * Pedido de amostras antigo, único (5 × 3 peças por variação), de um pedido
+ * criado antes da regra dos cinco pedidos de amostra (dono, 17/12/2026,
+ * pedido #10000013): ele vira a Amostra 1, com 3 peças por variação (a nota
+ * dele no Sankhya acompanha), e nascem as Amostras 2 a 5 no mesmo estado,
+ * que vão ao Sankhya filhas do pai. Recusa o pai sem esse pedido único.
+ */
+export async function splitLegacySampleOrder(
+  user: User,
+  parentId: string,
+): Promise<{ created: Order[]; sankhya: string }> {
+  assertWellmix(user);
+  assertScreen(user, "orders");
+  const { assertCan } = await import("@/lib/auth/function-access");
+  assertCan(user, "purchaseOrder.generate");
+  const store = getStore();
+  const parent = await store.get("orders", parentId);
+  if (!parent) throw new PurchaseRoundsError("not_found");
+  if (!parent.samplesApart || parent.status === "CANCELLED")
+    throw new PurchaseRoundsError("sample_split_not_applicable");
+  const samples = (await sampleOrdersOf(parent.id)).filter(
+    (o) => !o.sampleUrgent,
+  );
+  const legacy = legacySampleOf(samples);
+  if (!legacy) throw new PurchaseRoundsError("sample_split_not_applicable");
+  const lines = await sampleChildLines(parent.id);
+  if (!lines.length) throw new PurchaseRoundsError("sample_adopt_no_items");
+  // A Amostra 1: 3 peças por variação.
+  const each = new Map(lines.map((l) => [l.productId!, l.quantity]));
+  for (const item of await store.list("order_items", {
+    filter: { orderId: legacy.id },
+  })) {
+    const quantity =
+      (item.productId && each.get(item.productId)) ||
+      Math.max(1, Math.round(item.quantity / SAMPLE_ORDER_COUNT));
+    if (quantity !== item.quantity)
+      await store.update("order_items", item.id, { quantity });
+  }
+  const legacyItems = await store.list("order_items", {
+    filter: { orderId: legacy.id },
+  });
+  const pieces = legacyItems.reduce((sum, i) => sum + i.quantity, 0);
+  await store.update("orders", legacy.id, {
+    sampleIndex: 1,
+    fobTotal: legacyItems.every((i) => i.unitPrice !== null)
+      ? legacyItems.reduce((sum, i) => sum + i.unitPrice! * i.quantity, 0)
+      : null,
+  });
+  if (legacy.requestId)
+    await store
+      .update("requests", legacy.requestId, {
+        quantity: pieces,
+        description: `Pedido de amostra 1 do pedido de compra #${parent.number}`,
+      })
+      .catch(() => null);
+  // As Amostras 2 a 5, no mesmo estado da 1.
+  const created: Order[] = [];
+  for (let index = 2; index <= SAMPLE_ORDER_COUNT; index++) {
+    const child = await createSampleChild(user, parent, lines, {
+      index,
+      urgent: false,
+      etd: null,
+    });
+    created.push(
+      legacy.held
+        ? child
+        : await releaseRoundOrder(
+            user,
+            parent,
+            child,
+            (parent.purchaseRounds ?? []).length,
+          ),
+    );
+  }
+  await audit(
+    user,
+    "order.split_sample_order",
+    "order",
+    parent.id,
+    `Master control #${parent.number}: o pedido de amostras #${legacy.number} virou a Amostra 1 (3 peças por variação) e nasceram as Amostras 2 a 5 (${created
+      .map((o) => `#${o.number}`)
+      .join(", ")})`,
+  );
+  // O Sankhya: a quantidade da nota da Amostra 1 e as Amostras 2 a 5.
+  let sankhya = "off";
+  if (legacy.sankhyaCode && !legacy.portalOnly) {
+    const { getSankhyaErpSettings } =
+      await import("@/lib/integrations/sankhya-settings");
+    const erp = await getSankhyaErpSettings();
+    if (erp.ordersEnabled) {
+      const { syncOrderItems } =
+        await import("@/lib/integrations/sankhya-sync");
+      const fresh = (await store.get("orders", legacy.id)) ?? legacy;
+      const synced = await syncOrderItems(user, fresh, erp);
+      if (synced.status === "error") sankhya = "error";
+    }
+  }
+  if (parent.sankhyaCode) {
+    const { sendOrderToSankhya } = await import("./inquiry-order");
+    const sent = (await sendOrderToSankhya(user, parent.id)).status;
+    if (sankhya !== "error") sankhya = sent;
+  }
+  return { created, sankhya };
+}
+
+/** O pedido de amostras antigo, único (sem nº), se é o único do pai. */
+export const legacySampleOf = (samples: Order[]): Order | null =>
+  samples.length === 1 && !samples[0].sampleIndex ? samples[0] : null;
+
 const URGENT_SKIP_NOTE = "Amostra emergencial: direto para o Booking";
 
 /**

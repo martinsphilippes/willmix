@@ -57,3 +57,20 @@ export async function spawnUrgentSamplesAction(form: FormData) {
     return withQuery(back, "urgentSamples", sankhya);
   });
 }
+
+/**
+ * Pedido de amostras antigo, único: divide em cinco (dono, 17/12/2026). O
+ * serviço confere papel, tela, função e se o pai tem esse pedido único.
+ */
+export async function splitSampleOrderAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "orderId");
+  const back = ID.safeParse(raw).success ? `/app/orders/${raw}` : "/app/orders";
+  await run(back, async () => {
+    const orderId = ID.parse(raw);
+    const { splitLegacySampleOrder } =
+      await import("@/lib/services/purchase-rounds");
+    const { sankhya } = await splitLegacySampleOrder(user, orderId);
+    return withQuery(back, "splitSamples", sankhya);
+  });
+}

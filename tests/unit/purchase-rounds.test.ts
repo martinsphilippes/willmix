@@ -680,6 +680,46 @@ describe("pedido de amostras filho do pai (dono, 17/12/2026)", () => {
   });
 });
 
+describe("dividir o pedido de amostras antigo em cinco (dono, 17/12/2026)", () => {
+  it("o antigo vira a Amostra 1 com 3 por variação e nascem as Amostras 2 a 5", async () => {
+    const store = getStore();
+    const { requests } = await approvedWith(["SPL-1"], [null]);
+    const parent = await po.createPurchaseOrder(
+      admin,
+      [{ requestId: requests[0].id, quantity: 3000 }],
+      { samplesApart: true },
+    );
+    await rounds.spawnWaitingRounds(admin, parent.id);
+    // Monta o jeito antigo: um pedido de amostras só, sem nº, com 15.
+    const [first, ...rest] = await rounds.spawnSampleOrders(admin, parent.id);
+    for (const o of rest)
+      await store.update("orders", o.id, { status: "CANCELLED" });
+    await store.update("orders", first.id, { sampleIndex: null });
+    for (const i of await store.list("order_items", {
+      filter: { orderId: first.id },
+    }))
+      await store.update("order_items", i.id, { quantity: 15 });
+    await expect(
+      rounds.splitLegacySampleOrder(supplierA, parent.id),
+    ).rejects.toThrow();
+    const { created } = await rounds.splitLegacySampleOrder(admin, parent.id);
+    expect(created.map((o) => o.sampleIndex)).toEqual([2, 3, 4, 5]);
+    const samples = await rounds.sampleOrdersOf(parent.id);
+    expect(samples.map((o) => o.sampleIndex)).toEqual([1, 2, 3, 4, 5]);
+    expect(samples[0].id).toBe(first.id);
+    for (const o of samples) {
+      expect(o.held).toBe(true);
+      const items = await store.list("order_items", {
+        filter: { orderId: o.id },
+      });
+      expect(items.map((i) => i.quantity)).toEqual([3]);
+    }
+    await expect(
+      rounds.splitLegacySampleOrder(admin, parent.id),
+    ).rejects.toThrow("sample_split_not_applicable");
+  }, 60_000);
+});
+
 describe("amostras emergenciais (dono, 17/12/2026)", () => {
   it("mais cinco amostras com o ETD de hoje + X dias, uma vez só", async () => {
     const store = getStore();
