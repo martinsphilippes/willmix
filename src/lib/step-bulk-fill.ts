@@ -19,7 +19,6 @@ export const STEP_BULK_FILL: Readonly<
   "order/art-material": {
     [LANE_KEYS.dieCut]: "file",
     [LANE_KEYS.hdPhoto]: "photo",
-    [LANE_KEYS.moq]: "number",
     [LANE_KEYS.leadTime]: "number",
   },
 };

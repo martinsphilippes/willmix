@@ -125,6 +125,29 @@ export const pt = {
   "stepContract.xlsx": "Excel",
   "stepContract.hint":
     "O contrato gerado do pedido, o mesmo do passo Contrato. A assinatura e o envio do contrato assinado são feitos no passo Contrato.",
+  // Conversa do produto entre a Agência e o Supplier e o 1º envio do
+  // fornecedor (dono, 17/12/2026, passo Embalagem).
+  "stepProducts.col.firstFill": "1º envio do fornecedor",
+  "stepProducts.col.firstFill.hint":
+    "Data em que o fornecedor enviou ou preencheu pela primeira vez algo desta linha",
+  "productChat.open": "Conversa do produto (Agência e Supplier)",
+  "productChat.title": "Conversa: {name}",
+  "productChat.hint":
+    "Conversa entre a Agência e o Supplier sobre este produto. A Wellmix acompanha e entra quando precisa.",
+  "productChat.empty": "Nenhuma mensagem ainda.",
+  "productChat.placeholder": "Escreva uma mensagem",
+  "productChat.send": "Enviar",
+  "productChat.sending": "Enviando…",
+  "productChat.close": "Fechar",
+  "productChat.loading": "Carregando…",
+  "productChat.error": "Não foi possível carregar ou enviar. Tente de novo.",
+  "productChat.side.wellmix": "Wellmix",
+  "productChat.side.supplier": "Supplier",
+  "productChat.side.agency": "Agência",
+  "productChat.noAgency":
+    "O pedido ainda não tem a Agência: ela lê a conversa quando for designada.",
+  "productChat.notify.subject": "{name} escreveu na conversa do produto",
+  "productChat.notify.body": "{product}: {text}",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -242,6 +265,27 @@ export const en: Record<keyof typeof pt, string> = {
   "stepContract.xlsx": "Excel",
   "stepContract.hint":
     "The contract generated from the order, the same as in the Contract step. Signing and sending the signed contract happen in the Contract step.",
+  "stepProducts.col.firstFill": "Supplier's 1st submission",
+  "stepProducts.col.firstFill.hint":
+    "Date the supplier first submitted or filled in something on this row",
+  "productChat.open": "Product chat (Agency and Supplier)",
+  "productChat.title": "Chat: {name}",
+  "productChat.hint":
+    "Chat between the Agency and the Supplier about this product. Wellmix follows along and steps in when needed.",
+  "productChat.empty": "No messages yet.",
+  "productChat.placeholder": "Write a message",
+  "productChat.send": "Send",
+  "productChat.sending": "Sending…",
+  "productChat.close": "Close",
+  "productChat.loading": "Loading…",
+  "productChat.error": "Could not load or send. Try again.",
+  "productChat.side.wellmix": "Wellmix",
+  "productChat.side.supplier": "Supplier",
+  "productChat.side.agency": "Agency",
+  "productChat.noAgency":
+    "The order has no Agency yet: it will read the chat once assigned.",
+  "productChat.notify.subject": "{name} wrote in the product chat",
+  "productChat.notify.body": "{product}: {text}",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -353,4 +397,23 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepContract.xlsx": "Excel",
   "stepContract.hint":
     "根据订单生成的合同，与“合同”步骤中的相同。签署和上传已签署的合同在“合同”步骤中进行。",
+  "stepProducts.col.firstFill": "供应商首次提交",
+  "stepProducts.col.firstFill.hint": "供应商首次提交或填写此行内容的日期",
+  "productChat.open": "产品对话（设计公司与供应商）",
+  "productChat.title": "对话：{name}",
+  "productChat.hint":
+    "设计公司与供应商关于此产品的对话。Wellmix 会关注，并在需要时参与。",
+  "productChat.empty": "还没有消息。",
+  "productChat.placeholder": "输入消息",
+  "productChat.send": "发送",
+  "productChat.sending": "发送中…",
+  "productChat.close": "关闭",
+  "productChat.loading": "加载中…",
+  "productChat.error": "无法加载或发送，请重试。",
+  "productChat.side.wellmix": "Wellmix",
+  "productChat.side.supplier": "供应商",
+  "productChat.side.agency": "设计公司",
+  "productChat.noAgency": "订单还没有设计公司：指定后即可阅读对话。",
+  "productChat.notify.subject": "{name} 在产品对话中留言",
+  "productChat.notify.body": "{product}：{text}",
 };
