@@ -232,7 +232,7 @@ Ao lado da busca de produto de cada linha, uma **lupa** abre o seletor (um só n
   - **Cliente**: os campos de transportadora saem da solicitação. Na confirmação, o cliente informa pelo CNPJ a **transportadora do pedido** (`confirmation.carrier`) e, com Sim, a do re-despacho (`confirmation.redispatchCarrier`). Cada CNPJ é buscado na BrasilAPI e cadastrado como Transportadora se ainda não existir.
   - Solicitações antigas (sem `carrierCaller`) seguem como eram: o vendedor escolheu o transportador e o cliente informou o re-despacho.
 - **Previsão de preço ao cliente final**: a ida é a cotação de encomenda V2 do Sankhya (`FN_AD_ENC_COTACAO_V2_WELL`, 71 posições; docs/INTEGRATIONS.md item 8). Ela leva:
-  - o **VIP** pelo formato: WD = 5; Wellmix pelo nível (Pleno 1, Mega 2, Hiper 3, Ultra 5, Evo 1,42857143, Super 4);
+  - o **VIP** pelo formato: WD = 5; Wellmix pelo nível (Pleno 1, Mega 2, Hiper 3, Ultra 5, Evo 1,42857143, Super 4). Regra mantida pelo dono em 17/12/2026, depois da validação do técnico do Sankhya (14/12/2026: no rascunho TS da Hiper Diferente, CJ 5 cortadores 14406, a cotação usou VIP 5 pelo formato WD; o técnico disse que o cliente é VIP 2, preço R$ 2,32). O VIP **não** vem do cadastro do cliente no Sankhya (a view de clientes traz `CLASSIFICACAO`/`COD_CLASSIFICACAO`, por exemplo HIPER = 2, MEGA = 4, PLENO = 6, gravados em `parties.sankhyaCustomer` sem uso na cotação), e a tabela dos níveis fica como está;
   - a **rota** por quem chama (Cliente → `PORTO_CLIENTE`, Wellmix → `VIA_DEPOSITO`); sem a escolha, inclusive na compra para estoque, `VIA_DEPOSITO` (dono, 25/11/2026);
   - o **frete de entrega** total das Configurações (padrão R$ 8.000; vazio = pendente);
   - o RCA do cliente como vendedor e a data de hoje.
