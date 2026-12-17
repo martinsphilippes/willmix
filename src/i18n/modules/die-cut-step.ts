@@ -45,6 +45,7 @@ export const pt = {
   "dieCut.error.photo_required": "Escolha pelo menos uma foto.",
   "dieCut.subtitle": "Pedido #{n}",
   "dieCut.back": "Voltar ao pedido",
+  "dieCut.backToList": "← Voltar aos produtos do pedido",
   "dieCut.open": "Abrir o Die Cut",
   "dieCut.view": "Ver o Die Cut",
   "dieCut.orderHint":
@@ -108,6 +109,7 @@ export const en: Record<keyof typeof pt, string> = {
   "dieCut.error.photo_required": "Choose at least one photo.",
   "dieCut.subtitle": "Order #{n}",
   "dieCut.back": "Back to the order",
+  "dieCut.backToList": "← Back to the order's products",
   "dieCut.open": "Open Die Cut",
   "dieCut.view": "View Die Cut",
   "dieCut.orderHint":
@@ -167,6 +169,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "dieCut.error.photo_required": "请至少选择一张照片。",
   "dieCut.subtitle": "订单 #{n}",
   "dieCut.back": "返回订单",
+  "dieCut.backToList": "← 返回订单产品列表",
   "dieCut.open": "打开刀模 (Die Cut)",
   "dieCut.view": "查看刀模 (Die Cut)",
   "dieCut.orderHint":
