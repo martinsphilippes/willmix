@@ -135,6 +135,17 @@ export const pt = {
   "purchaseRounds.order.sampleOf": "Pedido de amostras do pedido pai",
   "purchaseRounds.order.sampleChild": "Pedido de amostras:",
   "purchaseRounds.order.sampleNone": "Sem pedido de amostras.",
+  "purchaseRounds.order.sampleAdopt": "Gerar o pedido de amostras",
+  "purchaseRounds.order.sampleAdoptHint":
+    "Pedido criado antes de 17/12/2026: gera agora o pedido de amostras filho deste pedido (5 × 3 peças por variação de cada produto, no preço negociado) e o envia ao Sankhya; os itens antigos do pedido de amostras deixam de esperar.",
+  "purchaseRounds.order.sampleNotInErp":
+    'Ainda não está no Sankhya: use "Enviar ao Sankhya de novo" na tela do pedido da consulta.',
+  "orders.error.sample_adopt_not_applicable":
+    "Este pedido não precisa: o pedido de amostras já é à parte, ou o pedido não veio da tela de criação do pedido.",
+  "orders.error.sample_adopt_decided":
+    "O pedido de amostras deste pedido já foi decidido pelo jeito antigo.",
+  "orders.error.sample_adopt_no_items":
+    "O pedido não tem produtos para as amostras.",
   "purchaseRounds.order.spawn": "Gerar as programações do dia",
   "purchaseRounds.order.spawnPending": "Gerando…",
   "purchaseRounds.order.spawned": "{n} programação(ões) viraram pedido.",
@@ -317,6 +328,17 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.sampleOf": "Sample order of the parent order",
   "purchaseRounds.order.sampleChild": "Sample order:",
   "purchaseRounds.order.sampleNone": "No sample order.",
+  "purchaseRounds.order.sampleAdopt": "Create the sample order",
+  "purchaseRounds.order.sampleAdoptHint":
+    "Order created before 12/17/2026: creates the sample child order now (5 × 3 pieces per variation of each product, at the negotiated price) and sends it to Sankhya; the old sample order items stop waiting.",
+  "purchaseRounds.order.sampleNotInErp":
+    'Not in Sankhya yet: use "Send to Sankhya again" on the inquiry order screen.',
+  "orders.error.sample_adopt_not_applicable":
+    "Not needed for this order: the sample order is already separate, or the order did not come from the order creation screen.",
+  "orders.error.sample_adopt_decided":
+    "This order's sample order was already decided the old way.",
+  "orders.error.sample_adopt_no_items":
+    "The order has no products for samples.",
   "purchaseRounds.order.spawn": "Generate today's rounds",
   "purchaseRounds.order.spawnPending": "Generating…",
   "purchaseRounds.order.spawned": "{n} round(s) became orders.",
@@ -487,6 +509,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.sampleOf": "父订单的样品订单",
   "purchaseRounds.order.sampleChild": "样品订单：",
   "purchaseRounds.order.sampleNone": "无样品订单。",
+  "purchaseRounds.order.sampleAdopt": "生成样品订单",
+  "purchaseRounds.order.sampleAdoptHint":
+    "2026/12/17 之前创建的订单：现在生成本订单的样品子订单（每个产品每个款式 5 × 3 件，按谈定价格）并发送至 Sankhya；旧的样品订单项不再等待。",
+  "purchaseRounds.order.sampleNotInErp":
+    "尚未进入 Sankhya：请在询价订单页面使用“再次发送至 Sankhya”。",
+  "orders.error.sample_adopt_not_applicable":
+    "此订单无需此操作：样品订单已单独存在，或订单并非由订单创建页面生成。",
+  "orders.error.sample_adopt_decided": "此订单的样品订单已按旧方式决定。",
+  "orders.error.sample_adopt_no_items": "订单没有可用于样品的产品。",
   "purchaseRounds.order.spawn": "生成今天的批次",
   "purchaseRounds.order.spawnPending": "生成中…",
   "purchaseRounds.order.spawned": "{n} 批已生成订单。",

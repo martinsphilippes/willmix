@@ -22,3 +22,20 @@ export async function spawnRoundsAction(form: FormData) {
     return withQuery(back, "rounds", String(created.length));
   });
 }
+
+/**
+ * Pedido criado antes de 17/12/2026: gera o pedido de amostras filho do pai
+ * (dono, 17/12/2026; docs/SAMPLE_ORDER.md). O serviço confere papel, tela e
+ * se o pedido ainda não tem a amostra decidida.
+ */
+export async function adoptSampleOrderAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "orderId");
+  const back = ID.safeParse(raw).success ? `/app/orders/${raw}` : "/app/orders";
+  await run(back, async () => {
+    const orderId = ID.parse(raw);
+    const { adoptSampleOrder } = await import("@/lib/services/purchase-rounds");
+    const { sankhya } = await adoptSampleOrder(user, orderId);
+    return withQuery(back, "samples", sankhya);
+  });
+}
