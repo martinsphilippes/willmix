@@ -899,9 +899,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.waitForURL(/[?&]created=/);
   const createdNotice = page.locator("[data-inquiry-order-created]");
   await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
-  // O pedido nasce pai, com a 1ª entrega e o pedido de amostras (dono,
-  // 17/12/2026; docs/SAMPLE_ORDER.md, "Pedido de amostras filho do pai").
-  await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(3);
+  // O pedido de origem book nasce Master control, com a 1ª entrega e os
+  // cinco pedidos de amostra (dono, 17/12/2026; docs/SAMPLE_ORDER.md).
+  await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(7);
   await expect(page.locator("[data-inquiry-order-line]")).toHaveCount(0);
   const createdHref = await createdNotice
     .getByRole("link", { name: "Abrir o pedido" })

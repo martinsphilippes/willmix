@@ -695,7 +695,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // os documentos são os dos filhos já nascidos, a 1ª entrega e o pedido de
   // amostras; o do pai não existe.
   const orderIdOf = orderPath.split("/").pop();
-  for (const doc of ["1", "sample"]) {
+  for (const doc of ["1", "sample-1"]) {
     const files = page.locator(`[data-step-contract-doc="${doc}"]`);
     await expect(
       files.locator('[data-step-contract-file="pdf"]'),
@@ -1451,11 +1451,12 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator('[data-order-document-child="1"][data-ready=yes]'),
   ).toBeVisible();
   await expect(
-    page.locator('[data-order-document-child="sample"][data-ready=yes]'),
+    page.locator('[data-order-document-child="sample-1"][data-ready=yes]'),
   ).toBeVisible();
   await openOrder(page, parentUrl);
   const sampleHref = await page
     .locator("[data-order-sample-child-link]")
+    .first()
     .getAttribute("href");
   const sampleApi = new URL(sampleHref!, page.url()).pathname.replace(
     "/app/orders/",
@@ -1465,7 +1466,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     expect((await page.request.get(`${sampleApi}/${file}`)).status()).toBe(200);
   await page.goto(sampleHref!);
   await expect(page.locator("[data-order-round-of]")).toContainText(
-    "Pedido de amostras",
+    "Amostra 1 do Master control",
   );
   // Do contrato em diante, a 1ª entrega (a Preparação pronta a fez começar).
   await openOrder(page, parentUrl);
