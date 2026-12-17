@@ -1588,7 +1588,8 @@ export interface Order extends BaseRow {
    * Pedido de amostras como pedido filho do pai (dono, 17/12/2026;
    * docs/SAMPLE_ORDER.md, "Pedido de amostras filho do pai"): nasce na
    * criação do pedido, ao lado das entregas, com 5 × 3 peças por variação
-   * de cada produto, e vai ao Sankhya na TOP 1003.
+   * de cada produto, e vai ao Sankhya na TOP do pedido com o tipo de
+   * importação A (técnico do Sankhya, 17/12/2026).
    */
   sampleOrder?: boolean | null;
   /**

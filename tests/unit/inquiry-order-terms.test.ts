@@ -215,7 +215,8 @@ describe("dados do pedido de importação", () => {
     });
     expect(child.header.AD_NUNOTAPAI).toBe("1555237");
     expect(child.header.AD_DTETD).toBe("19/02/2027");
-    // Tipo de importação: o da tela no pedido; amostra na TOP 1003, tipo A.
+    // Tipo de importação: o da tela no pedido; amostra na mesma TOP, tipo A
+    // (técnico do Sankhya, 17/12/2026: a 1003 não é mais usada).
     expect(parent.header.AD_TIPOIMPORTACAO).toBe("N");
     expect(
       buildImportNote({
@@ -230,7 +231,7 @@ describe("dados do pedido de importação", () => {
       sample: true,
     });
     expect(sample.header).toMatchObject({
-      CODTIPOPER: 1003,
+      CODTIPOPER: 1100,
       AD_TIPOIMPORTACAO: "A",
       AD_NUNOTAPAI: "1555237",
     });

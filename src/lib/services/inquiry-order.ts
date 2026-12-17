@@ -907,7 +907,7 @@ async function sendNote(
   if (order.portalOnly) return { status: "off" };
   const deadline = options.deadline ?? Date.now() + SEND_BUDGET_MS;
   // O pedido de amostras filho do pai (dono, 17/12/2026) vai junto, na TOP
-  // 1003, depois das entregas.
+  // do pedido (1100) com o tipo de importação A, depois das entregas.
   const { sampleOrderOf } = await import("./purchase-rounds");
   const sampleChild = order.samplesApart ? await sampleOrderOf(order.id) : null;
   const toSend = (o: Order) =>
@@ -1223,7 +1223,8 @@ async function sendNote(
       );
     }
 
-    // 3. O pedido de amostras filho do pai (dono, 17/12/2026): TOP 1003,
+    // 3. O pedido de amostras filho do pai (dono, 17/12/2026): a TOP do
+    // pedido (técnico do Sankhya, 17/12/2026: não mais a 1003),
     // tipo de importação A, as peças de amostra e o preço negociado.
     if (sampleChild && !sampleChild.sankhyaCode) {
       if (outOfTime())
@@ -1362,7 +1363,8 @@ export const SAMPLE_ORDER_EVENT = "order:sankhya_sample";
 
 /**
  * Pedido de amostras no Sankhya (dono e técnico, 02/12/2026;
- * docs/INQUIRY_ORDER.md, seção 11): um pedido à parte na TOP 1003, tipo de
+ * docs/INQUIRY_ORDER.md, seção 11): um pedido à parte na TOP do pedido
+ * (desde 17/12/2026; antes a 1003), tipo de
  * importação A, filho do mesmo pedido pai (`AD_NUNOTAPAI`), com as peças de
  * amostra de cada produto e o preço negociado. Vai quando o fornecedor
  * aceita o pedido de amostras, uma vez só. Nunca lança.

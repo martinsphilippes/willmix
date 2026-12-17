@@ -197,7 +197,7 @@ export const pt = {
   "inquiryOrder.form.single": "Única",
   "inquiryOrder.form.samples": "Pedido de amostras",
   "inquiryOrder.form.samplesHint":
-    "Ligado, nasce junto mais um pedido filho com as amostras (5 × 3 peças por variação de cada produto, no preço negociado), que vai ao Sankhya na TOP 1003 e tem o seu contrato com as duas assinaturas.",
+    "Ligado, nasce junto mais um pedido filho com as amostras (5 × 3 peças por variação de cada produto, no preço negociado), que vai ao Sankhya como amostra (tipo de importação A) e tem o seu contrato com as duas assinaturas.",
   "inquiryOrder.form.etd": "Embarque (ETD)",
   "inquiryOrder.form.eta": "Chegada (ETA)",
   "inquiryOrder.form.wellmixAt": "Previsão na Wellmix",
@@ -421,7 +421,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.single": "Single",
   "inquiryOrder.form.samples": "Sample order",
   "inquiryOrder.form.samplesHint":
-    "On: one more child order is created with the samples (5 × 3 pieces per variation of each product, at the negotiated price); it goes to Sankhya as TOP 1003 and has its own contract with both signatures.",
+    "On: one more child order is created with the samples (5 × 3 pieces per variation of each product, at the negotiated price); it goes to Sankhya as a sample (import type A) and has its own contract with both signatures.",
   "inquiryOrder.form.etd": "Shipment (ETD)",
   "inquiryOrder.form.eta": "Arrival (ETA)",
   "inquiryOrder.form.wellmixAt": "Expected at Wellmix",
@@ -638,7 +638,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.single": "单批",
   "inquiryOrder.form.samples": "样品订单",
   "inquiryOrder.form.samplesHint":
-    "开启时，同时生成一个样品子订单（每个产品每个款式 5 × 3 件，按谈定价格），以 TOP 1003 进入 Sankhya，并有双方签署的合同。",
+    "开启时，同时生成一个样品子订单（每个产品每个款式 5 × 3 件，按谈定价格），以样品（进口类型 A）进入 Sankhya，并有双方签署的合同。",
   "inquiryOrder.form.etd": "装运（ETD）",
   "inquiryOrder.form.eta": "到港（ETA）",
   "inquiryOrder.form.wellmixAt": "预计到达 Wellmix",
