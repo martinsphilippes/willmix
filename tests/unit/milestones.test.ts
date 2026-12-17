@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  LEGACY_MILESTONE_ORDER,
   MILESTONES,
+  MILESTONE_KEYS,
   activeMilestones,
+  depsOf,
   compactMilestones,
   currentMilestone,
   milestoneNumber,
@@ -38,13 +41,18 @@ describe("marcos do pedido", () => {
       if (step.key === "review") continue; // Revisão: fila da Wellmix, fora do pedido.
       expect(milestoneOfStep(stepId(step)), stepId(step)).not.toBeNull();
     }
-    // Dependências só para trás, na ordem do mapa.
-    const order = MILESTONES.map((m) => m.key);
-    for (const m of MILESTONES)
-      for (const d of m.deps)
-        expect(order.indexOf(d), `${m.key} ← ${d}`).toBeLessThan(
-          order.indexOf(m.key),
-        );
+    // Dependências só para trás: no pedido de compra, na ordem dos marcos
+    // (o contrato antes da Embalagem, dono, 17/12/2026); no clássico, na
+    // ordem de antes.
+    for (const [order, first] of [
+      [MILESTONE_KEYS, true],
+      [LEGACY_MILESTONE_ORDER, false],
+    ] as const)
+      for (const m of MILESTONES)
+        for (const d of depsOf(m.key, first))
+          expect(order.indexOf(d), `${m.key} ← ${d}`).toBeLessThan(
+            order.indexOf(m.key),
+          );
   });
 
   // Um processo só (dono, 05/12/2026): a arte de cada produto espera só o
@@ -191,7 +199,7 @@ describe("marco atual do pedido", () => {
     expect(milestoneOfStatus(null)).toBeNull();
     expect(milestoneNumber("new-order")).toBe(1);
     expect(milestoneNumber("delivery")).toBe(16);
-    expect(milestoneTitle((k) => k, "art")).toBe("4. milestone.art");
+    expect(milestoneTitle((k) => k, "art")).toBe("6. milestone.art");
   });
 
   it("pelo resumo (facts.m); resumo antigo sem m, pela situação", () => {

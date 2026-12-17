@@ -448,8 +448,6 @@ const SUPPLIER_PREPARATION_KEYS = new Set<string>([
   LANE_KEYS.dieCut,
   LANE_KEYS.hdPhoto,
   LANE_KEYS.leadTime,
-  // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork.
-  LANE_KEYS.artDownloaded,
 ]);
 
 export function supplierSeesLaneRequirement(
@@ -484,12 +482,7 @@ export function supplierLaneView(
   stage: { status: StageStatus },
   requirements: Array<Pick<Requirement, "key" | "status" | "submittedAt">>,
 ): SupplierLaneView | null {
-  // O download do artwork é do passo Artwork pronto, não da Embalagem.
-  const mine = requirements.filter(
-    (r) =>
-      supplierSeesLaneRequirement(r) &&
-      baseKeyOf(r.key) !== LANE_KEYS.artDownloaded,
-  );
+  const mine = requirements.filter(supplierSeesLaneRequirement);
   if (!mine.length) return null;
   const done = mine.filter((r) => r.status === "done");
   const complete = done.length === mine.length;

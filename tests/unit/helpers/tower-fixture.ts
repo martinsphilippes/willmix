@@ -143,6 +143,11 @@ export async function towerScenario(now: Date) {
   const store = getStore();
   await enrich(b);
   await store.update("orders", a.id, { flow: "supplier_request" });
+  // Os marcos gravados acompanham o fluxo de compra (o contrato antes da
+  // Embalagem, dono, 17/12/2026).
+  await (
+    await import("@/lib/services/order-milestones")
+  ).syncMilestones(a.id, { shadow: true });
   // Fase 5e: o prazo vencido é o dos marcos em andamento.
   for (const row of await store.list("order_milestones", {
     filter: { orderId: a.id, status: ["active", "blocked"] },

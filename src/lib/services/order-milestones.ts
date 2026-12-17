@@ -224,11 +224,14 @@ export interface MilestonePlanInput {
 export function planMilestoneRows(input: MilestonePlanInput): {
   rows: MilestoneRowData[];
   milestoneKey: MilestoneKey | null;
+  /** Linhas de marcos que voltaram a esperar (saem). */
+  removed: string[];
 } {
   const { order, now } = input;
   const held = order.held === true ? true : null;
   const byKey = new Map(input.existing.map((r) => [r.key, r]));
   const rows: MilestoneRowData[] = [];
+  const removed: string[] = [];
   const cancelled = order.status === "CANCELLED";
   for (const view of input.views) {
     const row = byKey.get(view.key);
@@ -265,6 +268,18 @@ export function planMilestoneRows(input: MilestonePlanInput): {
           held,
         };
       } else next = { ...next, status, completedAt: null, blockReason };
+    } else if (
+      !cancelled &&
+      view.state === "waiting" &&
+      row &&
+      row.status !== "done"
+    ) {
+      // O marco que andava e voltou a esperar outro (o contrato antes da
+      // Embalagem, dono, 17/12/2026: a Embalagem em andamento espera o
+      // contrato): a linha sai e nasce de novo, com prazo novo, quando ele
+      // voltar a andar.
+      removed.push(row.id);
+      continue;
     } else if (!cancelled && view.state === "done") {
       const at =
         order.status === "CLOSED" && order.closedAt ? order.closedAt : now;
@@ -290,6 +305,7 @@ export function planMilestoneRows(input: MilestonePlanInput): {
   }
   return {
     rows,
+    removed,
     milestoneKey: currentMilestone(input.views, order.status),
   };
 }
@@ -468,7 +484,7 @@ async function loadSlice(
  * amostras) com o contrato assinado pelo fornecedor (dono, 17/12/2026: a
  * Embalagem começa depois do contrato). Só o pedido de compra.
  */
-async function roundsContractOf(
+export async function roundsContractOf(
   orders: readonly Order[],
 ): Promise<Map<string, boolean>> {
   const out = new Map<string, boolean>();
@@ -649,6 +665,10 @@ export async function syncMilestones(
     now,
   });
   await writeMilestoneRows(plan.rows, new Set(existing.map((r) => r.id)));
+  for (const id of plan.removed)
+    await getStore()
+      .remove("order_milestones", id)
+      .catch(() => undefined);
   if ((order.milestoneKey ?? null) !== plan.milestoneKey)
     await writeOrderMilestoneKeys(new Map([[order.id, plan.milestoneKey]]));
   // Fase 5g: `orders.status` continua gravado, derivado do marco atual (o
@@ -663,7 +683,11 @@ export async function syncMilestones(
   // Fase 5c: o resumo do pedido lê o prazo gravado do marco e o painel de
   // SLA o "no prazo" dos marcos concluídos; a gravação em lote não passa
   // pelo aviso do CachedStore, então o pedido é marcado aqui.
-  if (plan.rows.length || (order.milestoneKey ?? null) !== plan.milestoneKey) {
+  if (
+    plan.rows.length ||
+    plan.removed.length ||
+    (order.milestoneKey ?? null) !== plan.milestoneKey
+  ) {
     const { noteMilestoneWrite } = await import("@/lib/db/summary-dirty");
     // SLA: só quando um marco com prazo conclui ou reabre.
     const wasDone = new Set(
@@ -1219,6 +1243,7 @@ export async function migrateMilestonesSlice(
     { step: string | null; milestoneKey: string | null; ids: string[] }
   >();
   const rows: MilestoneRowData[] = [];
+  const removedRows: string[] = [];
   const existingIds = new Set<string>();
   const orderKeys = new Map<string, MilestoneKey | null>();
   let filled = 0;
@@ -1253,11 +1278,16 @@ export async function migrateMilestonesSlice(
       now: at,
     });
     rows.push(...plan.rows);
+    removedRows.push(...plan.removed);
     if ((order.milestoneKey ?? null) !== plan.milestoneKey)
       orderKeys.set(order.id, plan.milestoneKey);
   }
   await writeRequirementFields(groups);
   await writeMilestoneRows(rows, existingIds);
+  for (const id of removedRows)
+    await getStore()
+      .remove("order_milestones", id)
+      .catch(() => undefined);
   await writeOrderMilestoneKeys(orderKeys);
   return {
     requirements: stats.requirements + filled,

@@ -325,6 +325,8 @@ export async function milestonesOf(input: Order): Promise<MilestoneView[]> {
       lpcoApplies(order).catch(() => false),
       store.list("order_milestones", { filter }).catch(() => []),
     ]);
+  const { roundsContractOf } = await import("./order-milestones");
+  const rounds = await roundsContractOf([order]);
   return milestoneViews({
     order,
     requirements,
@@ -333,5 +335,8 @@ export async function milestonesOf(input: Order): Promise<MilestoneView[]> {
     receiving: receivings[0] ?? null,
     lpco,
     milestones: rows,
+    ...(rounds.has(order.id)
+      ? { roundsContractSigned: rounds.get(order.id) }
+      : {}),
   });
 }

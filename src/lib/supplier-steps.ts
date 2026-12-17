@@ -36,8 +36,9 @@ export const SUPPLIER_STEPS = [
   "booking",
   "request",
   "sampling",
-  "dieline",
+  // O contrato antes da Embalagem (dono, 17/12/2026).
   "sign",
+  "dieline",
   "deposit",
   "inspection",
   "sample",
@@ -136,6 +137,9 @@ export function supplierStepOfItem(
   stageKey: string,
   item: { key: string; step?: string | null },
 ): SupplierStep | null {
+  // Artwork pronto (dono, 17/12/2026): baixar o artwork é dele, na etapa
+  // da Embalagem; o resto do passo (a arte da agência) não.
+  if (item.key.split("__")[0] === "art_downloaded") return "dieline";
   for (const step of flowStepsOf({
     kind: "requirement",
     stageKey,

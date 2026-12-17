@@ -239,6 +239,11 @@ beforeAll(async () => {
   await enrich(b);
   // Pedido de compra (fluxo do portal), um vencido e outros encerrados/cancelados.
   await store.update("orders", a.id, { flow: "supplier_request" });
+  // O pedido de compra segue a ordem nova dos marcos (o contrato antes da
+  // Embalagem, dono, 17/12/2026): os marcos gravados acompanham a troca.
+  await (
+    await import("@/lib/services/order-milestones")
+  ).syncMilestones(a.id, { shadow: true });
   const [stage] = await store.list("stages", {
     filter: { orderId: a.id, status: ["active", "blocked"] },
     limit: 1,

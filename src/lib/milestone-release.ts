@@ -95,6 +95,10 @@ export function requirementReleased(
   if (requirement.status === "done" && requirement.required)
     return !MILESTONES.some((d) => {
       if (!depsOf(d.key, contractFirst(order)).includes(key)) return false;
+      // A Embalagem segue aberta com o Artwork pronto em andamento (o die cut
+      // e a foto em alta ganham fotos a mais; antes de 17/12/2026 a arte não
+      // dependia do marco).
+      if (key === "art-material" && d.key === "art") return false;
       const next = release.states.get(d.key);
       return next === "active" || next === "done";
     });
