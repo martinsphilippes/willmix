@@ -27,6 +27,7 @@ import {
 } from "@/lib/purchase-calendar";
 import { Card, PageHeader, cx } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
+import { FLOW_ORDERS_HREF, usesFlowOrders } from "@/lib/flow";
 import { QuickDialog } from "@/components/quick-dialog";
 import { CellText } from "@/components/cell-text";
 
@@ -205,7 +206,9 @@ export default async function OrdersCalendarPage({
             view="calendar"
             t={t}
             listHref={
-              isWellmix(user) ? "/app/flow/order/orders" : "/app/orders"
+              usesFlowOrders(user, isWellmix(user))
+                ? FLOW_ORDERS_HREF
+                : "/app/orders"
             }
           />
         }

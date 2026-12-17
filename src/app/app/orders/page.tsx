@@ -15,7 +15,7 @@ import {
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { REQUEST_STATUSES } from "@/lib/db/schema";
-import { blockLabelKey } from "@/lib/flow";
+import { FLOW_ORDERS_HREF, blockLabelKey, usesFlowOrders } from "@/lib/flow";
 import { MILESTONES, milestoneRank, milestoneTitle } from "@/lib/milestones";
 import {
   turnCounts,
@@ -87,6 +87,10 @@ export default async function OrdersPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   requireScreen(user, "orders");
+  // O fornecedor vê os pedidos em Pedido → Pedidos (dono, 17/12/2026: esta
+  // lista era a antiga, fora do padrão das telas, duplicada com o passo).
+  if (!isWellmix(user) && usesFlowOrders(user, false))
+    redirect(FLOW_ORDERS_HREF);
   const t = await getT();
   const params = await searchParams;
   // Itens dos pedidos lidos só onde a tela precisa (com o resumo em uso):

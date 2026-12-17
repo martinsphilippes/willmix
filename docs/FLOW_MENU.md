@@ -480,3 +480,11 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 ## Carteira, Painel comercial e Plano de ação Trade em Painéis (dono, 16/12/2026)
 
 - Carteira e atendimento (`/app/portfolio`), Painel comercial (`/app/portfolio/panel`) e Plano de ação Trade (`/app/portfolio/plan`) saíram do grupo Vendas e ficam no fim de **Painéis** (`PANEL_SALES_STEPS` em `src/lib/nav.ts`), com o contador de sempre. Telas, endereços, acessos e passos do fluxo (`sales/…`) não mudaram.
+
+## Pedidos do fornecedor em Pedido → Pedidos (dono, 17/12/2026)
+
+A tela Pedido → Pedidos (`/app/flow/order/orders`) do fornecedor ficava vazia: a aba "Todos no passo" do parceiro só trazia o pedido com algo aberto dele naquele passo, e o pedido em Preparação não tem. Agora:
+
+- No passo Pedidos, o parceiro vê todos os pedidos em andamento que ele enxerga (`canViewOrder`, sem os filhos em espera), com o que está aberto dele quando há (`flowPartnerAllFor`), e a tela abre em "Todos no passo" também para ele, com as Pendências a um clique e o seletor Lista | Calendário.
+- A lista antiga `/app/orders` (fora do padrão das telas) leva o fornecedor a Pedido → Pedidos (`usesFlowOrders`, `FLOW_ORDERS_HREF` em `src/lib/flow.ts`); o link "Lista de todos os pedidos" saiu da aba Pendências, e a "Lista" do calendário volta ao passo.
+- A lista antiga segue para quem não tem o passo Pedidos (o cliente e os outros parceiros) e, por enquanto, para a Wellmix, que ainda usa nela filtros que o passo não tem (marco da torre, "Com quem está", produto, solicitações antes do pedido).
