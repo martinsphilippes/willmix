@@ -22,7 +22,7 @@ Conferência automática: dos 311 botões citados nos roteiros com `[BOTÃO]`, 3
 | 10 | A **conformidade** pode ser confirmada sem certificação registrada, e o aviso na fila de revisão continua aberto. | WPE-01 |
 | 11 | **Importar o tarifário** atualiza o frete por m³ nas Configurações sozinho, mesmo vindo do operador. | WLO-01 |
 | 12 | Em **Containers**, o operador vê "Valor vendido" e a compra para estoque conta como "Vendido". | WLO-02 |
-| 13 | **Reprovar a arte sem observação** é aceito pelo servidor (o fornecedor pode reprovar sem dizer por quê). | FOR-06 |
+| 13 | **Reprovar a arte sem observação** é aceito pelo servidor (o fornecedor pode reprovar sem dizer por quê). Sem efeito: o fornecedor não aprova mais a arte (05/12/2026), e o FOR-06 saiu da série (17/12/2026). | FOR-06 |
 | 14 | **Cliente, fornecedor ou parceiro novo nasce Inativo**: o formulário de criação não tem "Situação" e a ação grava `active=false`. | WCA-01 |
 | 15 | O quadro de acesso de um cadastro de parceiro oferece o papel Admin/Operador (papel da Wellmix dentro do cadastro de fora). | WCA-02 |
 | 16 | **"Liberação aduaneira"** pode ser confirmada antes dos outros itens da etapa. | DES-01 |

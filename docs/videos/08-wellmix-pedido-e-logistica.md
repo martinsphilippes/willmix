@@ -329,7 +329,7 @@ Guarde um ponto de salvamento (guia, seção 7.2) com o nome `antes-<ID>` antes 
 | Telas e rotas         | `/app/packaging` (Embalagens), `/app/packaging/[id]` (briefing), `/app/orders/[id]` (cartões Arte e embalagem, Certificação e Parceiros do pedido), `/app/orders/[id]/purchase-order` (Documento do pedido) |
 | Dados antes de gravar | Ponto `antes-WPE-03`: Preparação concluída (WPE-02); selo enviado pela certificadora (OCP-01) e "Selo aplicado na arte" enviado pela agência, aguardando a validação da Wellmix; briefing da jarra "No pedido"; fornecedor A e a agência com login; a faca ainda "com o fornecedor" |
 | Depois deste vídeo    | Arte aprovada e documento assinado pelos dois: a "Arte e embalagem" conclui, o início da produção entra sozinho e a "Inspeção" abre (WPE-04). A Wellmix recebe o aviso de gerar o pedido no Sankhya |
-| Antes · Próximo       | WPE-02 (e AGE-04, FOR-06, FOR-07 na ordem de gravação) · WPE-04                                                                                            |
+| Antes · Próximo       | WPE-02 (e AGE-04, FOR-07 na ordem de gravação) · WPE-04                                                                                            |
 | Idiomas               | pt (base)                                                                                                                                                  |
 
 ### Roteiro
