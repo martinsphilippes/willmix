@@ -29,7 +29,7 @@ import { PageHeader, TextLink } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { LiveSearch } from "@/components/live-search";
 import { CreateOrderButton } from "@/components/create-order-button";
-import { OrdersList } from "@/app/app/orders/_list/orders-list";
+import { AllOrders } from "@/components/all-orders";
 
 /*
  * Tela de um passo do fluxo (dono, 14/11/2026; docs/FLOW_MENU.md): o que
@@ -198,7 +198,7 @@ export default async function FlowStepPage({
           }
         />
         {tabs}
-        <OrdersList user={user} params={await searchParams} t={t} />
+        <AllOrders user={user} params={await searchParams} t={t} base={base} />
       </div>
     );
   if (showAll)

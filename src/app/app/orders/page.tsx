@@ -26,9 +26,18 @@ export default async function OrdersPage({
   requireScreen(user, "orders");
   const params = await searchParams;
   if (usesFlowOrders(user, isWellmix(user))) {
+    // Os filtros da lista antiga que a aba tem: marco, com quem está e
+    // situação; nº, produto, cliente e fornecedor viram a busca.
     const query = new URLSearchParams({ tab: "list" });
-    for (const [k, v] of Object.entries(params))
-      if (typeof v === "string" && k !== "tab") query.set(k, v);
+    for (const k of ["ph", "w", "st"] as const) {
+      const v = params[k];
+      if (typeof v === "string" && v) query.set(k, v);
+    }
+    const text = (["n", "p", "c", "s"] as const)
+      .map((k) => params[k])
+      .filter((v): v is string => typeof v === "string" && !!v.trim())
+      .join(" ");
+    if (text) query.set("q", text);
     redirect(`${FLOW_ORDERS_HREF}?${query.toString()}`);
   }
   const t = await getT();
