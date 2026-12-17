@@ -177,14 +177,15 @@ Sem coluna nova: a assinatura fica no próprio item da etapa (`requirements.valu
 
 Pedido do dono: o "Link Artwork" de cada item no PDF e no Excel do contrato estava quebrado (levava ao zip das artes do pedido, que pede login e, na entrega filha, vinha vazio). Ele deve abrir as imagens de cada produto, todas as que o processo trabalhou até o pedido, num link público: quem tiver o link vê.
 
-Como foi lido: um link por produto, público e sem login, que não dá para adivinhar (assinado pelo servidor, como o link do atendimento). Os arquivos continuam no Storage, privados: a página do link os serve um a um, só os daquele produto naquele pedido.
+Como foi lido: um link por produto, público e sem login, que não dá para adivinhar (assinado pelo servidor, como o link do atendimento). Os arquivos continuam no Storage, privados: a página do link os serve um a um, só os daquele produto naquele pedido (o dono confirmou, 17/12/2026: "Fica assim").
 
 - Endereço: `/imagens/<pedido>.<produto>.<assinatura>` (`galleryPath`, `readGalleryToken` em `src/lib/services/product-gallery.ts`); cada arquivo em `/imagens/<código>/<documento>` (com `?download=1`, baixa).
-- O que entra (`productGalleryFiles`):
-  - do book, as fotos adicionais e o vídeo do item;
+- O que entra (`productGalleryFiles`), montado na hora em que o link abre (o que for salvo depois aparece sozinho; dono, 17/12/2026):
+  - do book, a foto principal (a foto na balança: o dono decidiu em 17/12/2026 que ela entra no link), as fotos adicionais e o vídeo do item;
   - a arte da variação da Seleção;
   - as fotos e vídeos da amostragem;
   - as fotos do cadastro do produto;
-  - os arquivos dos passos do pedido para o produto (faca, foto em alta, arte e arte final), no pai e na entrega.
-- O que não entra: a foto na balança (a principal do book e o `weight_scale` do cadastro; o cliente nunca a vê), o cartão de visita e o prompt.
+  - todo arquivo do produto nos passos do pedido (faca, foto em alta, arte, arte final e os que vierem), no pai, nas entregas e no pedido de amostras;
+  - as fotos do relatório de inspeção do produto e as fotos reais da agência.
+- O que não entra: o cartão de visita e o prompt.
 - No PDF e no Excel, o link vale para cada linha de item (`artworkUrlFor`); a rota antiga `/api/orders/<id>/artwork` (o zip, com login) continua para quem a usa no portal.

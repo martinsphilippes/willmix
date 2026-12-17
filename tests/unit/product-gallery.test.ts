@@ -4,7 +4,8 @@ import { withTempStore } from "./setup";
 /*
  * Link público das imagens do produto (dono, 17/12/2026): o "Link Artwork" do
  * PDF e do Excel do contrato abre, sem login, as imagens do produto no
- * pedido; o link é assinado e a foto na balança nunca entra.
+ * pedido; o link é assinado. A foto na balança entra (dono, 17/12/2026), e o
+ * que for salvo depois no pedido aparece sozinho.
  */
 withTempStore();
 const { getStore, ORDER_EXTRA_DEFAULTS, PRODUCT_EXTRA_DEFAULTS } =
@@ -117,14 +118,42 @@ describe("link público das imagens do produto", () => {
     expect(g.galleryPath(orderId, productId)).toBe(`/imagens/${token}`);
   });
 
-  it("as imagens do produto no pedido, sem a foto na balança", async () => {
+  it("as imagens do produto no pedido, com a foto na balança (dono, 17/12/2026)", async () => {
     const { files, productName, orderNumber } = await g.productGalleryFiles(
       orderId,
       productId,
     );
     expect(productName).toBe("Porta temperos");
     expect(orderNumber).toBe(777);
-    expect(files.map((f) => f.document.name)).toEqual(["frente.jpg"]);
+    expect(files.map((f) => f.document.name)).toEqual([
+      "frente.jpg",
+      "balanca.jpg",
+    ]);
+  });
+
+  it("o que é salvo depois nos passos do pedido aparece sozinho", async () => {
+    const store = getStore();
+    const [item] = await store.list("order_items", { filter: { orderId } });
+    await store.create("requirements", {
+      orderId,
+      stageId: null,
+      key: `inspection_photo__${item.id}`,
+      label: "Foto",
+      type: "photo",
+      required: false,
+      role: "supplier",
+      status: "done",
+      value: null,
+      documentId: await doc("inspecao.jpg"),
+      submittedByUserId: null,
+      submittedAt: null,
+      note: null,
+    });
+    const { files } = await g.productGalleryFiles(orderId, productId);
+    expect(files.at(-1)).toMatchObject({
+      source: "order",
+      document: { name: "inspecao.jpg" },
+    });
   });
 
   it("produto fora do pedido: nada", async () => {
