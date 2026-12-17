@@ -16,6 +16,9 @@ import {
 import { partyOfRole, turnTone, turnWaitingKey } from "@/lib/turn";
 import { ClampText } from "./clamp-text";
 import { StatusLink } from "./status-link";
+import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import type { User } from "@/lib/db/schema";
 
 /*
  * Aba "Todos no passo" (dono, 14/11/2026; docs/FLOW_MENU.md): todos os
@@ -27,6 +30,7 @@ import { StatusLink } from "./status-link";
 const DAY = 86_400_000;
 
 export async function FlowAll({
+  user,
   step,
   entities,
   t,
@@ -36,6 +40,8 @@ export async function FlowAll({
   emptyText,
   now = new Date(),
 }: {
+  /** Quem vê (as colunas do 1º acesso e do 1º download, pela regra dele). */
+  user: User;
   step: FlowStep;
   /** Parceiro: os pedidos dele, sem a coluna do fornecedor. */
   partner?: boolean;
@@ -139,6 +145,13 @@ export async function FlowAll({
           requestIds: o.requestId ? [o.requestId] : [],
         })),
       ).catch(() => null);
+  // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
+  const touches = await stepTouchCells({
+    user,
+    subject: "order",
+    subjectIds: allOrders.map((o) => o.id),
+    stepIds: [here],
+  }).catch(() => null);
   const num = "whitespace-nowrap text-right tabular-nums";
   // Encerrado (dono, 08/12/2026): o pedido encerrado que segue no passo
   // (recebimento no CD em Retorno e Armazenagem, ou Vendas em aberto) leva o
@@ -296,6 +309,7 @@ export async function FlowAll({
           <OrderTotalsTds t={t} cells={cell} seeValue={seeValue} />
           <Td>{supplierCell}</Td>
           {openCells}
+          <StepTouchTds t={t} cells={touches?.get(order.id)} />
           {daysCell}
           {viewCell}
         </tr>
@@ -308,6 +322,7 @@ export async function FlowAll({
           {orderMilestoneText(t, order.status)}
         </Td>
         {openCells}
+        <StepTouchTds t={t} cells={touches?.get(order.id)} />
         {daysCell}
         {viewCell}
       </tr>
@@ -332,6 +347,7 @@ export async function FlowAll({
               <Th className="text-right">{t("flow.all.openCount")}</Th>
               <Th>{t("flow.all.nextOpen")}</Th>
               <Th className="text-right">{t("flow.all.openProducts")}</Th>
+              <StepTouchHeads t={t} />
               <Th>{t("flow.all.since")}</Th>
               <Th>
                 <span className="sr-only">{t("common.actions")}</span>
@@ -344,6 +360,7 @@ export async function FlowAll({
               <Th className="text-right">{t("flow.all.openCount")}</Th>
               <Th>{t("flow.all.nextOpen")}</Th>
               <Th className="text-right">{t("flow.all.openProducts")}</Th>
+              <StepTouchHeads t={t} />
               <Th>{t("flow.all.since")}</Th>
               <Th>
                 <span className="sr-only">{t("common.actions")}</span>

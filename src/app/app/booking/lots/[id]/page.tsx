@@ -1,4 +1,6 @@
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { stepTouchHistory } from "@/lib/services/step-touch";
 import { bookTimeline } from "@/lib/services/entity-timeline";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
@@ -312,6 +314,14 @@ export default async function BookingLotPage({
   // Ligações de cada item (fase 4b): solicitações, produto e pedidos.
   const linkAccess = entityLinkAccess(user);
   const lotLinks = await linksForLot(lot.id);
+  // Histórico do passo Book (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª
+  // vez de cada login (Wellmix e de fora) na tela do book e nos arquivos.
+  const touchHistory = await stepTouchHistory({
+    user,
+    stepId: "new-product/books",
+    subject: "booking_lot",
+    subjectIds: [lot.id],
+  }).catch(() => []);
 
   const intl = t.intl;
   const decimal = intl.startsWith("pt") ? "," : ".";
@@ -1643,6 +1653,10 @@ export default async function BookingLotPage({
               </form>
             </Card>
           ) : null}
+
+          {/* Histórico do passo: 1º acesso e 1º download de cada login
+              (dono, 17/12/2026; docs/STEP_TOUCHES.md). */}
+          <StepTouchHistoryCard t={t} entries={touchHistory} />
         </div>
       </div>
 

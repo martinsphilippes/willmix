@@ -22,6 +22,11 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { decideReviewAction } from "../actions/reviews";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { stepTouchTime } from "@/components/step-touch-cells";
+import {
+  recordStepDeskAccess,
+  stepTouchCells,
+} from "@/lib/services/step-touch";
 
 /** Chip de filtro: selecionado na cor da marca, demais neutros (mesmo padrão de Parceiros/Sourcing). */
 const chipClass = (selected: boolean) =>
@@ -104,6 +109,37 @@ export default async function ReviewsPage({
   const userName = (id: string | null) =>
     users.find((u) => u.id === id)?.name ?? "—";
   const errorText = errorMessage(t, error);
+  // 1º acesso e 1º download (dono, 17/12/2026; docs/STEP_TOUCHES.md): a fila
+  // é a tela onde cada item aberto se resolve (a mesa grava a 1ª vez de quem
+  // vê em cada um), e cada cartão mostra as duas datas.
+  if (status === "open")
+    recordStepDeskAccess(
+      user,
+      "review",
+      items.map((r) => ({
+        stepId: "order/review",
+        subject: "review_item" as const,
+        subjectId: r.id,
+        itemId: null,
+      })),
+    );
+  const touches = await stepTouchCells({
+    user,
+    subject: "review_item",
+    subjectIds: items.map((r) => r.id),
+    stepIds: ["order/review"],
+  }).catch(() => null);
+  const touchText = (v: { at: string; name: string | null } | null) =>
+    v ? (
+      <time
+        dateTime={v.at}
+        title={v.name ? t("stepTouch.by", { name: v.name }) : undefined}
+      >
+        {stepTouchTime(v.at, t)}
+      </time>
+    ) : (
+      "—"
+    );
 
   return (
     <>
@@ -240,6 +276,34 @@ export default async function ReviewsPage({
                     {t("reviews.action")}
                   </dt>
                   <dd className="mt-0.5 text-zinc-900">{r.action ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt
+                    className="text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                    title={t("stepTouch.col.access.hint")}
+                  >
+                    {t("stepTouch.col.access")}
+                  </dt>
+                  <dd
+                    className="mt-0.5 tabular-nums text-zinc-900"
+                    data-step-touch="access"
+                  >
+                    {touchText(touches?.get(r.id)?.access ?? null)}
+                  </dd>
+                </div>
+                <div>
+                  <dt
+                    className="text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                    title={t("stepTouch.col.download.hint")}
+                  >
+                    {t("stepTouch.col.download")}
+                  </dt>
+                  <dd
+                    className="mt-0.5 tabular-nums text-zinc-900"
+                    data-step-touch="download"
+                  >
+                    {touchText(touches?.get(r.id)?.download ?? null)}
+                  </dd>
                 </div>
               </dl>
 

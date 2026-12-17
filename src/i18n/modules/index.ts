@@ -158,6 +158,7 @@ import * as certAgenda from "./cert-agenda";
 import * as certMemorial from "./cert-memorial";
 import * as stepProducts from "./step-products";
 import * as stepItems from "./step-items";
+import * as stepTouch from "./step-touch";
 import * as inspectionSequence from "./inspection-sequence";
 import * as shippingDocs from "./shipping-docs";
 import * as inspectionSheet from "./inspection-sheet";
@@ -368,6 +369,7 @@ export const modulesPt = {
   ...certMemorial.pt,
   ...stepProducts.pt,
   ...stepItems.pt,
+  ...stepTouch.pt,
   ...inspectionSequence.pt,
   ...shippingDocs.pt,
   ...inspectionSheet.pt,
@@ -584,6 +586,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...certMemorial.en,
   ...stepProducts.en,
   ...stepItems.en,
+  ...stepTouch.en,
   ...inspectionSequence.en,
   ...shippingDocs.en,
   ...inspectionSheet.en,
@@ -800,6 +803,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...certMemorial.zh,
   ...stepProducts.zh,
   ...stepItems.zh,
+  ...stepTouch.zh,
   ...inspectionSequence.zh,
   ...shippingDocs.zh,
   ...inspectionSheet.zh,

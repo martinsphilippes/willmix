@@ -2870,6 +2870,27 @@ create index if not exists "training_progress_by_course" on public."training_pro
 create index if not exists "training_progress_created" on public."training_progress" ("createdAt");
 create index if not exists "training_progress_created_id" on public."training_progress" ("createdAt", "id");
 
+create table if not exists public."step_touches" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."step_touches" enable row level security;
+alter table public."step_touches" add column if not exists "kind" text;
+alter table public."step_touches" add column if not exists "stepId" text;
+alter table public."step_touches" add column if not exists "subject" text;
+alter table public."step_touches" add column if not exists "subjectId" text;
+alter table public."step_touches" add column if not exists "itemId" text;
+alter table public."step_touches" add column if not exists "userId" text;
+alter table public."step_touches" add column if not exists "partyId" text;
+alter table public."step_touches" add column if not exists "wellmix" boolean;
+alter table public."step_touches" add column if not exists "target" text;
+alter table public."step_touches" add column if not exists "label" text;
+alter table public."step_touches" add column if not exists "at" timestamptz;
+create index if not exists "step_touches_by_subject" on public."step_touches" ("subject", "subjectId");
+create index if not exists "step_touches_created" on public."step_touches" ("createdAt");
+create index if not exists "step_touches_created_id" on public."step_touches" ("createdAt", "id");
+
 create or replace function public.next_number(counter_key text)
 returns bigint
 language sql

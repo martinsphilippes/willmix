@@ -157,6 +157,8 @@ import {
   linksForSupplierRequest,
   selectionHref,
 } from "@/lib/services/entity-links";
+import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Uma solicitação ao fornecedor (docs/SUPPLIER_REQUESTS.md). O fornecedor vê
@@ -536,6 +538,38 @@ export default async function SupplierRequestPage({
             return null;
           })
         : null;
+    // 1º acesso e 1º download de cada produto (dono, 17/12/2026;
+    // docs/STEP_TOUCHES.md): a consulta grava pelo grupo (`batchId || id`) e
+    // cada produto pelo id dele; o histórico do passo junta os de todos.
+    const touchKey = r.batchId || r.id;
+    const [productTouches, groupTouches] = await Promise.all([
+      stepTouchCells({
+        user,
+        subject: "supplier_request",
+        subjectIds: [touchKey],
+        stepIds: ["new-product/negotiations"],
+        keyOf: (x) => x.itemId,
+      }).catch(() => null),
+      stepTouchHistory({
+        user,
+        stepId: "new-product/negotiations",
+        subject: "supplier_request",
+        subjectIds: [touchKey],
+      }).catch(() => []),
+    ]);
+    // O nome do produto no histórico (com a variação, que distingue as cores
+    // do mesmo item do book).
+    const productName = new Map(
+      rows.map((p) => [
+        p.id,
+        [
+          p.item.description ?? p.item.productName ?? `#${p.number}`,
+          variantText(p.variant, t),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ]),
+    );
     return (
       <>
         <PageHeader
@@ -666,6 +700,7 @@ export default async function SupplierRequestPage({
             bookSpecs={bookSpecs}
             showPrice={seesPrice}
             responsible={responsible}
+            touches={productTouches}
             headerActions={
               wellmix ? (
                 /* "Necessita amostragem" da consulta (dono, 27/11/2026), um
@@ -693,6 +728,13 @@ export default async function SupplierRequestPage({
               ) : null
             }
             t={t}
+          />
+        </div>
+        <div className="mt-4" data-consulta-step-history>
+          <StepTouchHistoryCard
+            t={t}
+            entries={groupTouches}
+            nameOf={(e) => (e.itemId ? productName.get(e.itemId) : null)}
           />
         </div>
       </>
@@ -848,6 +890,15 @@ export default async function SupplierRequestPage({
 
   // Respostas antigas (antes do histórico de respostas): da auditoria.
   const timelineLegacy = await legacyAnswers([r]);
+  // 1º acesso e 1º download deste produto (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md), intercalados no histórico de interações.
+  const touchEntries = await stepTouchHistory({
+    user,
+    stepId: "new-product/negotiations",
+    subject: "supplier_request",
+    subjectIds: [r.batchId || r.id],
+    itemId: r.id,
+  }).catch(() => []);
 
   // Tela da negociação reorganizada (docs/SUPPLIER_REQUESTS.md): quem fala
   // (nome e login, com a regra de privacidade de 18/11/2026) e a ficha do
@@ -939,7 +990,7 @@ export default async function SupplierRequestPage({
                   <a
                     href={`/api/files/${x.id}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener"
                     className="block"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
@@ -2115,6 +2166,7 @@ export default async function SupplierRequestPage({
                 legacyAnswers={timelineLegacy.get(r.id) ?? []}
                 showPrice={seesPrice}
                 actorName={actorOf}
+                touches={touchEntries}
                 t={t}
               />
             </div>
@@ -2161,6 +2213,7 @@ export default async function SupplierRequestPage({
                 showPrice={seesPrice}
                 answerDetail={answerDetail}
                 actorName={actorOf}
+                touches={touchEntries}
                 t={t}
               />
             </div>

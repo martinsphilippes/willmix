@@ -244,7 +244,7 @@ export function RequestVariant({
             <a
               href={`/api/files/${f.artDocumentId}`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener"
               className="block"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}

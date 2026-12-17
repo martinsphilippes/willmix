@@ -291,7 +291,7 @@ export default async function SupplierSheetPage({
             <a
               href={`/api/files/${sheet.scalePhotoDocumentId}`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener"
               className="mt-1 inline-block overflow-hidden rounded-lg border border-zinc-200"
               data-supplier-sheet-photo
             >

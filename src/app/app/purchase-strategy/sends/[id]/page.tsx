@@ -34,6 +34,8 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { retryStrategySendAction } from "../../../actions/purchase-demand";
+import { stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Resultado de um envio da Estratégia de Compra (dono, 18/11/2026;
@@ -68,23 +70,32 @@ export default async function StrategySendPage({
     ...l.recipientIds,
     ...l.recipients.map((r) => r.partyId),
   ]);
-  const [demands, parties, quotes, creator, catalog] = await Promise.all([
-    listByIds(
-      store,
-      "requests",
-      send.lines.flatMap((l) => l.demandIds ?? [l.demandId]),
-    ),
-    listByIds(store, "parties", partyIds),
-    listByIds(
-      store,
-      "purchase_quotes",
-      send.lines.map((l) => l.quoteId).filter((q): q is string => !!q),
-    ),
-    send.createdByUserId === AUTO_ACTOR_ID
-      ? null
-      : store.get("users", send.createdByUserId),
-    getPartnerTypeCatalog(),
-  ]);
+  const [demands, parties, quotes, creator, catalog, touchEntries] =
+    await Promise.all([
+      listByIds(
+        store,
+        "requests",
+        send.lines.flatMap((l) => l.demandIds ?? [l.demandId]),
+      ),
+      listByIds(store, "parties", partyIds),
+      listByIds(
+        store,
+        "purchase_quotes",
+        send.lines.map((l) => l.quoteId).filter((q): q is string => !!q),
+      ),
+      send.createdByUserId === AUTO_ACTOR_ID
+        ? null
+        : store.get("users", send.createdByUserId),
+      getPartnerTypeCatalog(),
+      // Histórico do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª
+      // vez de cada login neste envio e nos arquivos dele.
+      stepTouchHistory({
+        user,
+        stepId: "new-product/strategy",
+        subject: "strategy_send",
+        subjectIds: [send.id],
+      }).catch(() => []),
+    ]);
   const errorCode = typeof sp.error === "string" ? sp.error : "";
   const errorText = errorCode
     ? errorTextFor(t, errorCode, ["strategy.error"])
@@ -279,6 +290,10 @@ export default async function StrategySendPage({
             </Card>
           );
         })}
+      </div>
+
+      <div className="mt-4 max-w-3xl">
+        <StepTouchHistoryCard t={t} entries={touchEntries} />
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">

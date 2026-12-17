@@ -32,7 +32,7 @@ function Files({ files, t }: { files: ArtBriefFile[]; t: Translate }) {
           <a
             href={`/api/files/${f.id}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener"
             title={f.name}
             data-art-brief-file={f.id}
           >

@@ -884,7 +884,7 @@ export async function renderNewRequest({
                     <a
                       href={`/api/files/${found.imageDocumentId}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                       className="shrink-0"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}

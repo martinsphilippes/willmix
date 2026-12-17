@@ -28,6 +28,8 @@ import {
   type Standing,
 } from "@/lib/services/portfolio";
 import { STANDING_TONE, dateBr, portfolioError } from "./_components/shared";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { stepTouchCells } from "@/lib/services/step-touch";
 
 /*
  * Carteira e atendimento (dono, 18/11/2026; docs/TRADE_COMERCIAL.md): os
@@ -74,6 +76,13 @@ export default async function PortfolioPage({
     }),
     find ? searchPortfolioCustomers(user, find) : Promise.resolve([]),
   ]);
+  // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
+  const touches = await stepTouchCells({
+    user,
+    subject: "customer",
+    subjectIds: view.rows.map((r) => r.customerId),
+    stepIds: ["sales/portfolio"],
+  }).catch(() => null);
   const errorText = portfolioError(t, sp.error);
   const filtered = !!(owner || group || status || q);
   const base = { owner, group, q };
@@ -181,6 +190,7 @@ export default async function PortfolioPage({
               </Th>
               <Th>{t("portfolio.col.status")}</Th>
               <Th>{t("portfolio.col.pending")}</Th>
+              <StepTouchHeads t={t} />
             </tr>
           </thead>
           <tbody>
@@ -235,6 +245,7 @@ export default async function PortfolioPage({
                 <Td>
                   {r.pending ? t("portfolio.pending", { n: r.pending }) : "—"}
                 </Td>
+                <StepTouchTds t={t} cells={touches?.get(r.customerId)} />
               </tr>
             ))}
           </tbody>

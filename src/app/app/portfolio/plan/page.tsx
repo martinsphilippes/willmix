@@ -40,6 +40,8 @@ import {
   portfolioError,
 } from "../_components/shared";
 import { TradeStatus } from "./_components/activity-list";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { stepTouchCells } from "@/lib/services/step-touch";
 
 /*
  * Plano de ação Trade (dono, 18/11/2026; docs/TRADE_COMERCIAL.md, PR 2; a tela
@@ -139,6 +141,13 @@ export default async function TradePlanPage({
     { key: "done", tone: "neutral" },
   ];
 
+  // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
+  const touches = await stepTouchCells({
+    user,
+    subject: "trade_activity",
+    subjectIds: view.rows.map((r) => r.id),
+    stepIds: ["sales/tradePlan"],
+  }).catch(() => null);
   return (
     <>
       <PageHeader
@@ -229,6 +238,7 @@ export default async function TradePlanPage({
               <Th>{t("tradePlan.col.responsible")}</Th>
               <Th>{t("tradePlan.col.due")}</Th>
               <Th>{t("tradePlan.col.status")}</Th>
+              <StepTouchHeads t={t} />
             </tr>
           </thead>
           <tbody>
@@ -252,6 +262,7 @@ export default async function TradePlanPage({
                 <Td>
                   <TradeStatus t={t} row={r} />
                 </Td>
+                <StepTouchTds t={t} cells={touches?.get(r.id)} />
               </tr>
             ))}
           </tbody>

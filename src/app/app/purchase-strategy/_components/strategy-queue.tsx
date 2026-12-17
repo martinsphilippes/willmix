@@ -28,10 +28,15 @@ import {
   CompactPack,
   LastLines,
   StrategyGrid,
+  TouchLines,
   cardClass,
+  touchCells,
+  touchHeads,
   type CardTexts,
   type LastTexts,
+  type TouchTexts,
 } from "./strategy-card";
+import type { StepTouchPlain } from "@/components/step-touch-plain";
 import { StrategyTable, StrategyTableRow } from "./strategy-view";
 import { QuickDialog } from "@/components/quick-dialog";
 import {
@@ -111,6 +116,8 @@ export interface StrategyGroupData {
   suggestedIds: string[];
   /** Algum produto fora do catálogo: a solicitação espera. */
   blocked: string | null;
+  /** 1º acesso e 1º download (dono, 17/12/2026; docs/STEP_TOUCHES.md). */
+  touch?: StepTouchPlain | null;
 }
 
 export interface StrategyTexts {
@@ -183,6 +190,8 @@ export interface StrategyTexts {
     close: string;
     /** "+{n} produtos (veja Detalhes)". */
     more: string;
+    /** 1º acesso e 1º download (dono, 17/12/2026; docs/STEP_TOUCHES.md). */
+    touch: TouchTexts;
   };
   /** Idioma dos números (pt-BR, en-US, zh-CN). */
   intl: string;
@@ -889,6 +898,7 @@ export function StrategyQueue({
               {fill(texts.card.more, { n: hidden })}
             </p>
           ) : null}
+          <TouchLines touch={line.touch} texts={texts.card.touch} />
           {line.blocked ? null : (
             <>
               {compactLast(last)}
@@ -1062,7 +1072,10 @@ export function StrategyQueue({
           {view === "table" && tableTexts ? (
             // Tabela: uma linha por solicitação; "Abrir" mostra embaixo o
             // mesmo card, com a escolha, os destinatários e o envio.
-            <StrategyTable heads={tableTexts.heads} marker="queue">
+            <StrategyTable
+              heads={[...tableTexts.heads, ...touchHeads(texts.card.touch)]}
+              marker="queue"
+            >
               {groups.map((line) => {
                 const members = linesOf(line);
                 const last =
@@ -1087,7 +1100,9 @@ export function StrategyQueue({
                   <StrategyTableRow
                     key={line.key}
                     rowKey={line.key}
-                    columns={tableTexts.heads.length + 1}
+                    // As colunas, as duas do 1º acesso e do 1º download e
+                    // a do botão.
+                    columns={tableTexts.heads.length + 3}
                     labels={{ open: tableTexts.open, close: tableTexts.close }}
                     highlight={choice !== "skip"}
                     cells={[
@@ -1132,6 +1147,7 @@ export function StrategyQueue({
                       ) : (
                         texts.choices[choice]
                       ),
+                      ...touchCells(line.touch),
                     ]}
                   >
                     {lineCard(line)}

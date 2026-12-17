@@ -219,7 +219,7 @@ export default async function SourcingItemPage({
                         <a
                           href={`/api/files/${p.documentId}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           className="relative block overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
@@ -408,7 +408,7 @@ export default async function SourcingItemPage({
                       <a
                         href={`/api/files/${m.photoDocumentId}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener"
                         className="shrink-0"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}

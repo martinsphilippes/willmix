@@ -778,6 +778,15 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
         `[data-step-history-entry="submit"][data-step-history-item^="${item}"]`,
       ),
     ).toHaveCount(1);
+  // 1º acesso do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª vez
+  // dele na tela deste produto entra no histórico do passo.
+  await expect(
+    history
+      .locator(
+        '[data-step-history-entry="access"][data-step-history-touch="screen:step"]',
+      )
+      .first(),
+  ).toBeVisible();
   // Editar o prazo: o campo vem com o valor; o histórico mostra a mudança.
   await leadTimeRow.locator("button[data-step-done-edit]").click();
   const editBox = page.locator("dialog[open]");

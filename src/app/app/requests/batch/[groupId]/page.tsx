@@ -83,6 +83,8 @@ import {
   ReplenishmentNextStep,
   ReplenishmentPreOrderCard,
 } from "@/components/replenishment-panels";
+import { stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Lote de solicitações: os produtos pedidos juntos (mesmo groupId) numa
@@ -312,8 +314,22 @@ export default async function RequestBatchPage({
     return t("common.error");
   };
   // Editar a encomenda enquanto o cliente não confirmou (dono, 19/11/2026):
-  // reabre a tela de onde ela saiu, com os dados como foram enviados.
-  const editable = await canEditSentRequest(user, rows[0]);
+  // reabre a tela de onde ela saiu, com os dados como foram enviados. E o
+  // histórico do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª vez
+  // de cada login na solicitação, nos produtos dela e nos arquivos.
+  const [editable, touchEntries] = await Promise.all([
+    canEditSentRequest(user, rows[0]),
+    stepTouchHistory({
+      user,
+      stepId: ["new-product/demands", "new-product/replenishment"],
+      subject: "request",
+      subjectIds: [rows[0].groupId ?? rows[0].id],
+      itemId: null,
+    }).catch(() => []),
+  ]);
+  const productNameById = new Map(
+    rows.map((r) => [r.id, productNameText(t, r.productName)]),
+  );
 
   return (
     <RequestDetailsScreen
@@ -673,6 +689,15 @@ export default async function RequestBatchPage({
               </SubmitButton>
             </form>
           ) : null}
+          <div className="mt-4 max-w-3xl">
+            <StepTouchHistoryCard
+              t={t}
+              entries={touchEntries}
+              nameOf={(e) =>
+                e.itemId ? productNameById.get(e.itemId) : undefined
+              }
+            />
+          </div>
         </>
       }
     />

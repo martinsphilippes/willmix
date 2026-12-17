@@ -6,6 +6,10 @@ import { canAccessDocument } from "@/lib/services/documents";
 import { recordAck } from "@/lib/services/acknowledgements";
 import { opensInline } from "@/lib/file-kinds";
 import { parseByteRange } from "@/lib/http-range";
+import {
+  recordStepDownloadLater,
+  stepContextOfDocument,
+} from "@/lib/services/step-touch";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +96,21 @@ export async function GET(
       console.error("recordAck(document.viewed) failed", error);
     }
   }
+  // 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): o clique
+  // que abre ou baixa o arquivo (nunca a foto mostrada na tela nem o vídeo
+  // que toca), de quem não o enviou, no passo da tela de onde veio o clique
+  // ou, sem ela, no passo do próprio arquivo. Grava depois de responder.
+  if (
+    !ownsUser(user, doc.uploadedByUserId) &&
+    (!file.range || file.range.start === 0)
+  )
+    recordStepDownloadLater({
+      user,
+      request,
+      target: `file:${doc.id}`,
+      label: doc.name,
+      fallback: () => stepContextOfDocument(doc),
+    });
   // Foto e PDF abrem na aba; o resto (SVG inclusive) baixa.
   const inline = opensInline(doc.mime);
   const pdf = doc.mime.toLowerCase().startsWith("application/pdf");

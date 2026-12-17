@@ -625,7 +625,7 @@ export function SelectionVariations({
       <span className="inline-flex items-center gap-1" data-packing-art={key}>
         {src ? (
           <>
-            <a href={src} target="_blank" rel="noreferrer">
+            <a href={src} target="_blank" rel="noopener">
               {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) ou arquivo privado do portal */}
               <img
                 src={src}

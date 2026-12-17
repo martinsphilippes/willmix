@@ -25,6 +25,8 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { SheetFileInput } from "@/components/sheet-file-input";
 import { answerInviteAction } from "../../../actions/booking-invites";
+import { stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Um convite para booking concorrente (docs/BOOKING_INVITES.md): o parceiro
@@ -68,6 +70,14 @@ export default async function BookingInviteDetailPage({
   const answeredLot = invite.answeredLotId
     ? await getStore().get("booking_lots", invite.answeredLotId)
     : null;
+  // 1º acesso e 1º download do convite (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): o histórico do passo.
+  const touches = await stepTouchHistory({
+    user,
+    stepId: "new-product/negotiations",
+    subject: "booking_invite",
+    subjectIds: [invite.id],
+  }).catch(() => []);
   const error = one("error");
   const errorKey = [
     `bookingInvites.error.${error}`,
@@ -228,6 +238,9 @@ export default async function BookingInviteDetailPage({
             </form>
           )}
         </Card>
+      </div>
+      <div className="mt-4" data-booking-invite-step-history>
+        <StepTouchHistoryCard t={t} entries={touches} />
       </div>
     </>
   );

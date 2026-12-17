@@ -27,6 +27,8 @@ import {
   formatDate,
 } from "@/components/ui";
 import { BookingLotsTable } from "./_components/booking-lots-table";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import { stepTouchPlain } from "@/components/step-touch-cells";
 import { bookingLotsTableLabels } from "./_components/booking-lots-labels";
 
 /*
@@ -79,7 +81,18 @@ export default async function BookingLotsPage({
   const seesPrice = canSeePurchasePrice(user);
   const statusLabel = (s: string) =>
     t(`bookingLots.status.${s}` as DictionaryKey);
+  // 1º acesso e 1º download do passo Book (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): a Wellmix vê a 1ª vez de quem é de fora.
+  const touches = entries?.length
+    ? await stepTouchCells({
+        user,
+        subject: "booking_lot",
+        subjectIds: entries.map((e) => e.lot.id),
+        stepIds: ["new-product/books"],
+      }).catch(() => null)
+    : null;
   const rows: BookingLotRow[] = (entries ?? []).map((e) => {
+    const touch = stepTouchPlain(t, touches?.get(e.lot.id));
     return {
       itemType: e.lot.itemType ?? "",
       factory: e.supplier?.name ?? "",
@@ -126,6 +139,9 @@ export default async function BookingLotsPage({
       owner: e.owner?.name ?? "",
       createdAt: e.lot.createdAt,
       createdText: formatDate(e.lot.createdAt, t),
+      firstAccess: touch.access?.at ?? null,
+      firstDownload: touch.download?.at ?? null,
+      touch,
     };
   });
   // Tipos de item que dá para travar: os dos books livres à vista.

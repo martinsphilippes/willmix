@@ -53,9 +53,13 @@ import {
   CompactPack,
   LastLines,
   StrategyGrid,
+  TouchLines,
   cardClass,
+  touchCells,
+  touchHeads,
   type CardTexts,
   type LastTexts,
+  type TouchTexts,
 } from "./_components/strategy-card";
 import { QuickDialog } from "@/components/quick-dialog";
 import { HashTab } from "./_components/hash-tab";
@@ -80,6 +84,12 @@ import {
   type LinePacking,
 } from "@/lib/services/strategy-packing";
 import { CellText } from "@/components/cell-text";
+import type { StepTouchContext, StepTouchSubject } from "@/lib/step-touch";
+import {
+  recordStepDeskAccess,
+  stepTouchCells,
+} from "@/lib/services/step-touch";
+import { stepTouchPlain } from "@/components/step-touch-cells";
 
 /*
  * Estratégia de Compra (mapa B10?; dono, 15/11/2026 e 18/11/2026;
@@ -92,6 +102,9 @@ import { CellText } from "@/components/cell-text";
  * a aprovação da Diretoria de compras e as aprovadas a gerar pedido.
  */
 type StrategyTab = "waiting" | "open" | "sent";
+
+/** O passo da Estratégia (1º acesso e 1º download; docs/STEP_TOUCHES.md). */
+const STRATEGY_STEP = "new-product/strategy";
 
 export default async function PurchaseStrategyPage({
   searchParams,
@@ -188,6 +201,53 @@ export default async function PurchaseStrategyPage({
   // docs/LINHA_DE_VISAO.md, seção 7). Sem ela, o pedido sai com o preço
   // gravado na decisão.
   const seesPrice = canSeePurchasePrice(user);
+
+  /* 1º acesso e 1º download (dono, 17/12/2026; docs/STEP_TOUCHES.md): a
+     Estratégia é uma mesa (`STEP_DESKS`), em que a atividade de cada linha
+     se faz no card dela; a tela grava a 1ª vez de quem vê em cada linha da
+     aba aberta e mostra as duas colunas. A linha da fila é a solicitação (o
+     grupo, a mesma chave das telas da solicitação); em andamento, a
+     decisão; nas enviadas, o envio. */
+  const demandById = new Map(board.lines.map((l) => [l.demand.id, l.demand]));
+  const groupSubject = (demandIds: readonly string[]) => {
+    const first = demandById.get(demandIds[0] ?? "");
+    return first ? (first.groupId ?? first.id) : (demandIds[0] ?? "");
+  };
+  const deskSubjects: { subject: StepTouchSubject; subjectId: string }[] =
+    tab === "waiting"
+      ? board.groups.map((g) => ({
+          subject: "request",
+          subjectId: groupSubject(g.demandIds),
+        }))
+      : tab === "open"
+        ? decisions.map((d) => ({
+            subject: "purchase_decision",
+            subjectId: d.id,
+          }))
+        : [...new Set(sentRows.map((r) => r.send.id))].map((id) => ({
+            subject: "strategy_send",
+            subjectId: id,
+          }));
+  const deskRows: Omit<StepTouchContext, "screen">[] = deskSubjects
+    .filter((r) => !!r.subjectId)
+    .map((r) => ({ ...r, stepId: STRATEGY_STEP, itemId: null }));
+  recordStepDeskAccess(user, "strategy", deskRows);
+  const touches = deskRows.length
+    ? await stepTouchCells({
+        user,
+        subject: deskRows[0].subject,
+        subjectIds: deskRows.map((r) => r.subjectId),
+        stepIds: [STRATEGY_STEP],
+      }).catch(() => null)
+    : null;
+  const touchOf = (subjectId: string) =>
+    stepTouchPlain(t, touches?.get(subjectId));
+  const touchTexts: TouchTexts = {
+    access: t("stepTouch.col.access"),
+    accessHint: t("stepTouch.col.access.hint"),
+    download: t("stepTouch.col.download"),
+    downloadHint: t("stepTouch.col.download.hint"),
+  };
 
   const packingTexts: PackingTexts = {
     pieces: t("strategyPack.pieces"),
@@ -355,6 +415,7 @@ export default async function PurchaseStrategyPage({
       blocked: members.some((m) => m.blocked)
         ? `${t("strategy.noProduct")}: ${t("strategy.noProductHint")}`
         : null,
+      touch: tab === "waiting" ? touchOf(groupSubject(g.demandIds)) : null,
     };
   });
   const texts: StrategyTexts = {
@@ -436,6 +497,7 @@ export default async function PurchaseStrategyPage({
       detailsTitle: t("strategyCard.detailsTitle"),
       close: t("strategyCard.close"),
       more: t("strategyCard.more"),
+      touch: touchTexts,
     },
     intl: t.intl,
   };
@@ -618,6 +680,7 @@ export default async function PurchaseStrategyPage({
             )
             .join(", ");
           const title = t("strategy.decision", { n: d.number });
+          const touch = touchOf(d.id);
           const customers = [
             ...new Set(demands.map((r) => partyName(r.customerId))),
           ];
@@ -922,6 +985,7 @@ export default async function PurchaseStrategyPage({
                   {t("strategyCard.blocked")}
                 </p>
               ) : null}
+              <TouchLines touch={touch} texts={touchTexts} />
               {d.status === "pending" && !canApprove ? (
                 <p className="text-[11px] text-zinc-500">
                   {t("strategy.waitingApproval")}
@@ -1042,6 +1106,7 @@ export default async function PurchaseStrategyPage({
             d,
             card,
             title,
+            touch,
             customers,
             products: packLines.map((l) => nameOf(l.productId)),
             // Peças, caixas master e m³ da estratégia: a soma dos produtos.
@@ -1236,6 +1301,7 @@ export default async function PurchaseStrategyPage({
                   t("strategyTable.boxes"),
                   t("strategyTable.cbm"),
                   t("strategyTable.supplier"),
+                  ...touchHeads(touchTexts),
                 ]}
               >
                 {decisionItems.map((item) => (
@@ -1243,7 +1309,7 @@ export default async function PurchaseStrategyPage({
                     key={item.d.id}
                     rowKey={item.d.id}
                     anchorId={`decision-${item.d.id}`}
-                    columns={12}
+                    columns={14}
                     labels={{
                       open: t("strategyTable.open"),
                       close: t("strategyTable.close"),
@@ -1284,6 +1350,7 @@ export default async function PurchaseStrategyPage({
                       tableNumber(item.sum.masterBoxes, "boxes"),
                       tableNumber(item.sum.cbm, "cbm", 3),
                       item.supplier ?? "—",
+                      ...touchCells(item.touch),
                     ]}
                   >
                     {item.card}
@@ -1339,6 +1406,11 @@ export default async function PurchaseStrategyPage({
                   <th className="px-3 py-2">
                     <CellText max="">{t("strategy.sent.col.send")}</CellText>
                   </th>
+                  {touchHeads(touchTexts).map((head, i) => (
+                    <th key={i} className="whitespace-nowrap px-3 py-2">
+                      {head}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -1441,6 +1513,14 @@ export default async function PurchaseStrategyPage({
                           {t("strategy.sends.one", { n: send.number })}
                         </Link>
                       </td>
+                      {touchCells(touchOf(send.id)).map((value, i) => (
+                        <td
+                          key={i}
+                          className="whitespace-nowrap px-3 py-2 text-xs text-zinc-700"
+                        >
+                          {value}
+                        </td>
+                      ))}
                     </tr>
                   );
                 })}

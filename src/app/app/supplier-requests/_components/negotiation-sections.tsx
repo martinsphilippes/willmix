@@ -488,7 +488,7 @@ export function SupplierResponseStrip({
                       key={f.id}
                       href={`/api/files/${f.documentId}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                       className="break-all text-sky-700 underline"
                       data-negotiation-file
                     >

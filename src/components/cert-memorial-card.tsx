@@ -173,7 +173,7 @@ function GroupFields({
                   <a
                     href={`/api/files/${photoId}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img

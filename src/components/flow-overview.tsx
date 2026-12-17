@@ -15,13 +15,14 @@ import {
   flowOverviewKpis,
 } from "@/lib/services/flow";
 import { isWellmix } from "@/lib/auth/permissions";
-import { overviewHref, stepId } from "@/lib/flow";
+import { overviewHref, stepId, type FlowStep } from "@/lib/flow";
 import { ENTITY_BLOCKS } from "@/lib/services/flow-kpis";
 import { FlowProfileList } from "./flow-profile-list";
 import { FlowCases } from "./flow-cases";
 import { CreateOrderButton } from "./create-order-button";
 import { FlowEntities, PercentBar, daysSince } from "./flow-entities";
 import { Card, PageHeader, Stat, TextLink, cx } from "./ui";
+import { stepTouchCaseCells } from "@/lib/services/step-touch";
 
 /*
  * Overview do bloco (dono, 14/11/2026; docs/FLOW_MENU.md): à esquerda, a
@@ -74,6 +75,8 @@ export async function FlowOverview({
     summary.find((s) => s.overdue > 0) ??
     summary.find((s) => s.count > 0) ??
     summary[0];
+  // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
+  const touches = current ? await caseTouches(user, current) : null;
   return (
     <div data-flow-overview={block}>
       <PageHeader
@@ -174,7 +177,12 @@ export async function FlowOverview({
             <p className="mb-3 text-sm text-zinc-600">
               {t(stepHelpKey(current.step))}
             </p>
-            <FlowCases step={current.step} tasks={current.tasks} t={t} />
+            <FlowCases
+              step={current.step}
+              tasks={current.tasks}
+              t={t}
+              touches={touches}
+            />
           </Card>
         ) : null}
       </div>
@@ -207,6 +215,7 @@ async function EntityOverview({
   const heldIn = (key: string) => kpis.held.steps[`${block}/${key}`] ?? 0;
   const mine = kpis.blocks[block];
   const current = summary.find((s) => s.step.key === selected) ?? null;
+  const touches = current ? await caseTouches(user, current) : null;
   const shown = current
     ? entities.filter((e) => e.steps.includes(current.step.key))
     : entities;
@@ -500,11 +509,27 @@ async function EntityOverview({
                 n: current.count,
               })}
             >
-              <FlowCases step={current.step} tasks={current.tasks} t={t} />
+              <FlowCases
+              step={current.step}
+              tasks={current.tasks}
+              t={t}
+              touches={touches}
+            />
             </Card>
           ) : null}
         </div>
       </div>
     </div>
   );
+}
+
+/** As colunas do 1º acesso e do 1º download dos casos do passo escolhido. */
+async function caseTouches(
+  user: User,
+  current: { step: FlowStep; tasks: { orderId?: string | null }[] },
+) {
+  const ids = current.tasks
+    .map((x) => x.orderId)
+    .filter((x): x is string => !!x);
+  return stepTouchCaseCells(user, stepId(current.step), ids).catch(() => null);
 }

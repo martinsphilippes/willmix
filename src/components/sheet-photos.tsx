@@ -96,7 +96,7 @@ export function SheetPhotosCard({
                   <a
                     href={`/api/files/${p.documentId}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener"
                     className="block overflow-hidden rounded-lg border border-emerald-200 bg-white"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
@@ -264,7 +264,7 @@ export function SheetPhotosCard({
                         <a
                           href={`/api/files/${p.documentId}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           className="block overflow-hidden rounded-lg border border-emerald-200 bg-white"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}

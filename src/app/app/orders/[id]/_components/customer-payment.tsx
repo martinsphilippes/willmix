@@ -324,7 +324,7 @@ export async function CustomerPaymentGate({
                           <a
                             href={`/api/files/${row.charge.documentId}`}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener"
                             className="font-medium text-brand-700 underline underline-offset-2"
                           >
                             {t("customerPayment.pdf")}

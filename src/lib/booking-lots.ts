@@ -7,6 +7,7 @@ import {
   type Party,
 } from "@/lib/db/schema";
 import { parseNumberInput } from "@/lib/number-input";
+import type { StepTouchPlain } from "@/components/step-touch-plain";
 
 /*
  * Booking por planilha (docs/BOOKING.md, "Booking por planilha"): regras
@@ -741,6 +742,15 @@ export interface BookingLotRow {
   incoterm: string;
   workedCount: number;
   lockScope: string;
+  /**
+   * 1º acesso e 1º download do passo Book (dono, 17/12/2026;
+   * docs/STEP_TOUCHES.md): a data ISO de cada um (a ordem da coluna) e os
+   * textos já prontos no idioma de quem vê (`stepTouchPlain`, no servidor).
+   * Sem eles, "—".
+   */
+  firstAccess?: string | null;
+  firstDownload?: string | null;
+  touch?: StepTouchPlain | null;
 }
 
 export const BOOKING_LOT_SORT_KEYS = [
@@ -767,6 +777,8 @@ export const BOOKING_LOT_SORT_KEYS = [
   "below",
   "loss",
   "missing",
+  "firstAccess",
+  "firstDownload",
 ] as const satisfies readonly (keyof BookingLotRow)[];
 export type BookingLotSortKey = (typeof BOOKING_LOT_SORT_KEYS)[number];
 

@@ -6,6 +6,7 @@ import {
   getOrderSignatureView,
   renderOrderDocumentPdf,
 } from "@/lib/services/order-signature";
+import { recordStepDownloadLater } from "@/lib/services/step-touch";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,21 @@ export async function GET(
   const bytes = await renderOrderDocumentPdf(view, {
     printedBy: user.name,
     origin: new URL(request.url).origin,
+  });
+  // 1º download do passo (docs/STEP_TOUCHES.md): no passo de onde veio o
+  // clique (o Contrato ou a Embalagem); sem ele, no Contrato.
+  recordStepDownloadLater({
+    user,
+    request,
+    target: `contract.pdf:${view.order.id}`,
+    label: `purchase-order-${view.order.number}.pdf`,
+    fallback: {
+      stepId: "order/contract",
+      subject: "order",
+      subjectId: view.order.id,
+      itemId: null,
+      screen: "contract",
+    },
   });
   return new NextResponse(bytes as unknown as BodyInit, {
     status: 200,

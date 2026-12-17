@@ -43,6 +43,8 @@ import {
   daysText,
   portfolioError,
 } from "../_components/shared";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { stepTouchHistory } from "@/lib/services/step-touch";
 
 /*
  * O cliente na carteira (dono, 18/11/2026; docs/TRADE_COMERCIAL.md): a
@@ -73,6 +75,14 @@ export default async function PortfolioCustomerPage({
   if (!view) notFound();
   const activities = await tradeActivitiesFor(user, { customerId }, now);
   const { customer, row } = view;
+  // Histórico do passo: a 1ª vez de cada login (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md).
+  const touches = await stepTouchHistory({
+    user,
+    stepId: "sales/portfolio",
+    subject: "customer",
+    subjectIds: [customerId],
+  }).catch(() => []);
   const errorText = portfolioError(t, sp.error);
   const nowIso = now.toISOString();
   const maxLocal = brasiliaLocal(now);
@@ -372,7 +382,7 @@ export default async function PortfolioCustomerPage({
                             key={f.id}
                             href={`/api/files/${f.id}`}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener"
                             className={linkClass}
                           >
                             {f.name}
@@ -486,6 +496,7 @@ export default async function PortfolioCustomerPage({
             </p>
           )}
         </Card>
+        <StepTouchHistoryCard t={t} entries={touches} />
       </div>
     </>
   );

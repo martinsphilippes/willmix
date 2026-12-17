@@ -71,6 +71,9 @@ import { quoteNeedsSampling, quoteSamplingReady } from "@/lib/quote-sampling";
 import { SamplingNeedForm } from "../../supplier-requests/_components/sampling-need";
 import { setQuoteSamplingAction } from "../../actions/quotation";
 import { soldBeforeProducts } from "@/lib/services/supplier-sheets";
+import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Ficha técnica das respostas (dono, 21/11/2026): linha fina e minimalista,
@@ -170,6 +173,24 @@ export async function QuoteBoard({
       listMaterials({ includeInactive: true }),
     ]);
   const materialById = new Map(catalog.map((m) => [m.id, m]));
+  // 1º acesso e 1º download do passo (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): cada produto na tabela (a tela do produto na
+  // cotação e os arquivos dele) e o histórico do passo da cotação inteira.
+  const [productTouches, quoteTouches] = await Promise.all([
+    stepTouchCells({
+      user,
+      subject: "purchase_quote",
+      subjectIds: [quote.id],
+      stepIds: ["new-product/negotiations"],
+      keyOf: (r) => r.itemId,
+    }).catch(() => null),
+    stepTouchHistory({
+      user,
+      stepId: "new-product/negotiations",
+      subject: "purchase_quote",
+      subjectIds: [quote.id],
+    }).catch(() => []),
+  ]);
   const productOf = (pid: string) => products.find((p) => p.id === pid) ?? null;
   const canOpenProducts = canOpen(user, "products");
   const supplierName = (sid: string) =>
@@ -373,6 +394,7 @@ export async function QuoteBoard({
               <Th>{itemHead("pieces")}</Th>
               <Th>{itemHead("cbm")}</Th>
               <Th>{t("quote.inner.col")}</Th>
+              <StepTouchHeads t={t} />
               <Th>
                 <span className="sr-only">{t("chat.open")}</span>
               </Th>
@@ -486,6 +508,10 @@ export async function QuoteBoard({
                   >
                     {innerText(item)}
                   </Td>
+                  <StepTouchTds
+                    t={t}
+                    cells={productTouches?.get(item.productId)}
+                  />
                   <Td>
                     <span className="flex items-center justify-end gap-1">
                       {demand ? (
@@ -920,7 +946,7 @@ export async function QuoteBoard({
                           <a
                             href={`/api/files/${cell.photoDocumentId}`}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener"
                             aria-label={t("supplierSheet.view.photo")}
                             className="inline-flex align-middle"
                             data-quote-sheet-photo
@@ -1123,6 +1149,18 @@ export async function QuoteBoard({
           </div>
         </Card>
       ) : null}
+      <div className="mt-4" data-quote-step-history>
+        <StepTouchHistoryCard
+          t={t}
+          entries={quoteTouches}
+          nameOf={(e) => {
+            const item = e.itemId
+              ? quote.items.find((i) => i.productId === e.itemId)
+              : null;
+            return item ? productNameText(t, item.name) : null;
+          }}
+        />
+      </div>
     </div>
   );
 }

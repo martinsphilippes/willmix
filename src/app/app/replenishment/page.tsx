@@ -39,6 +39,8 @@ import { listDraftsForList } from "@/lib/services/request-drafts";
 import { groupRequestRows } from "@/lib/services/request-groups";
 import { isReplenishmentRequest } from "@/lib/services/replenishment-suppliers";
 import { replenishmentBatchPath } from "@/lib/replenishment-paths";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * Reposição (mapa B10; dono, 15/11/2026; docs/PURCHASE_DEMAND.md): a fila do
@@ -84,14 +86,30 @@ export default async function ReplenishmentPage({
   const entries = groupRequestRows(rows);
   const keyOf = (entry: (typeof entries)[number]) =>
     entry.kind === "batch" ? entry.groupId : entry.row.id;
-  const cells = await loadOrderCells(
-    entries.map((entry) => ({
-      key: keyOf(entry),
-      requestIds: (entry.kind === "batch" ? entry.rows : [entry.row]).map(
-        (r) => r.id,
-      ),
-    })),
-  ).catch(() => null);
+  /* 1º acesso e 1º download (dono, 17/12/2026; docs/STEP_TOUCHES.md): pela
+     solicitação (o grupo). O passo gravado vem do cliente (só o Estoque
+     Wellmix é Reposição; a reposição antiga de um cliente fica em
+     Encomendas), por isso os dois. */
+  const touchKey = (entry: (typeof entries)[number]) =>
+    entry.kind === "batch"
+      ? entry.groupId
+      : (entry.row.groupId ?? entry.row.id);
+  const [cells, touches] = await Promise.all([
+    loadOrderCells(
+      entries.map((entry) => ({
+        key: keyOf(entry),
+        requestIds: (entry.kind === "batch" ? entry.rows : [entry.row]).map(
+          (r) => r.id,
+        ),
+      })),
+    ).catch(() => null),
+    stepTouchCells({
+      user,
+      subject: "request",
+      subjectIds: entries.map(touchKey),
+      stepIds: ["new-product/replenishment", "new-product/demands"],
+    }).catch(() => null),
+  ]);
   const dashes = (n: number) =>
     Array.from({ length: n }, (_, i) => <Td key={i}>—</Td>);
   return (
@@ -128,6 +146,7 @@ export default async function ReplenishmentPage({
                 <OrderStandardHeads t={t} seeValue={seeValue} />
                 <Th>{t("demand.source")}</Th>
                 <Th>{t("demand.desiredAt")}</Th>
+                <StepTouchHeads t={t} />
               </tr>
             </thead>
             <tbody>
@@ -163,6 +182,7 @@ export default async function ReplenishmentPage({
                     <Badge tone="neutral">{t("demand.source.planner")}</Badge>
                   </Td>
                   <Td>—</Td>
+                  <StepTouchTds t={t} cells={null} />
                 </tr>
               ))}
               {entries.map((entry) => {
@@ -265,6 +285,7 @@ export default async function ReplenishmentPage({
                     <Td className="whitespace-nowrap">
                       {desired ? formatDate(desired, t) : "—"}
                     </Td>
+                    <StepTouchTds t={t} cells={touches?.get(touchKey(entry))} />
                   </tr>
                 );
               })}

@@ -46,6 +46,8 @@ import {
   registrationLockAction,
 } from "../../actions/product-registration";
 import { formatDateTime } from "@/components/inspection-result-card";
+import { stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Pelo produto pai, o cadastro inclui um produto por variação no Sankhya,
@@ -87,6 +89,15 @@ export default async function ProductRegistrationDetailPage({
   const r = ctx.request;
   const it = r.item;
   const seesPrice = canSeePurchasePrice(user);
+  // 1º acesso e 1º download deste produto no passo (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): o histórico do passo, abaixo da conversa com o GP.
+  const touches = await stepTouchHistory({
+    user,
+    stepId: "new-product/registration",
+    subject: "supplier_request",
+    subjectIds: [r.batchId || r.id],
+    itemId: r.id,
+  }).catch(() => []);
   // Produto pai (dono, 11/12/2026): com variações, o formulário é o do pai e
   // cada variação vira um filho; `?single=1` cadastra só esta variação.
   const variants = ctx.variants && one("single") !== "1" ? ctx.variants : null;
@@ -787,6 +798,9 @@ export default async function ProductRegistrationDetailPage({
             userId={user.id}
             t={t}
           />
+          <div className="mb-3" data-registration-step-history>
+            <StepTouchHistoryCard t={t} entries={touches} />
+          </div>
           {readOnly ? null : (
             <SimilarColumn
               requestId={r.id}

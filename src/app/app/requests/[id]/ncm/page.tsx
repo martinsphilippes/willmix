@@ -18,6 +18,9 @@ import {
   PageHeader,
 } from "@/components/ui";
 import { RequestNcmCard } from "@/components/request-ncm-card";
+import { getStore } from "@/lib/db";
+import { stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /**
  * NCM da solicitação para o despachante: só a classificação e os dados do
@@ -44,6 +47,20 @@ export default async function RequestNcmPage({
   const t = await getT();
   // Primeira visita sem sugestões: a IA sugere depois que a página responde.
   if (work.neverSuggested && work.editable) scheduleNcmSuggestion(id);
+  /* Histórico do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª vez
+     de cada login neste produto (o despachante vê a dele e a da Wellmix). */
+  const request = await getStore()
+    .get("requests", work.requestId)
+    .catch(() => null);
+  const touchEntries = request
+    ? await stepTouchHistory({
+        user,
+        stepId: ["new-product/demands", "new-product/replenishment"],
+        subject: "request",
+        subjectIds: [request.groupId ?? request.id],
+        itemId: request.id,
+      }).catch(() => [])
+    : [];
 
   const known = (key: string) =>
     t(key as DictionaryKey) !== key ? t(key as DictionaryKey) : null;
@@ -104,39 +121,42 @@ export default async function RequestNcmPage({
             }
           />
         </div>
-        <Card title={t("common.product")}>
-          <div data-ncm-product>
-            <DescriptionList
-              items={[
-                [t("common.name"), work.productName],
-                [t("catalog.category"), work.category ?? "—"],
-                [t("catalog.material"), work.material ?? "—"],
-                [t("catalog.color"), work.color ?? "—"],
-                [t("ncm.work.supplierHs"), work.supplierHs ?? "—"],
-              ]}
-            />
-            {work.description ? (
-              <div className="mt-3 border-t border-zinc-100 pt-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                  {t("ncm.work.description")}
-                </p>
-                <p className="mt-1 whitespace-pre-line text-sm text-zinc-800">
-                  {work.description}
-                </p>
-              </div>
-            ) : null}
-            {work.specification ? (
-              <div className="mt-3 border-t border-zinc-100 pt-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                  {t("requests.specification")}
-                </p>
-                <p className="mt-1 whitespace-pre-line text-sm text-zinc-800">
-                  {work.specification}
-                </p>
-              </div>
-            ) : null}
-          </div>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card title={t("common.product")}>
+            <div data-ncm-product>
+              <DescriptionList
+                items={[
+                  [t("common.name"), work.productName],
+                  [t("catalog.category"), work.category ?? "—"],
+                  [t("catalog.material"), work.material ?? "—"],
+                  [t("catalog.color"), work.color ?? "—"],
+                  [t("ncm.work.supplierHs"), work.supplierHs ?? "—"],
+                ]}
+              />
+              {work.description ? (
+                <div className="mt-3 border-t border-zinc-100 pt-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                    {t("ncm.work.description")}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-zinc-800">
+                    {work.description}
+                  </p>
+                </div>
+              ) : null}
+              {work.specification ? (
+                <div className="mt-3 border-t border-zinc-100 pt-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                    {t("requests.specification")}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-zinc-800">
+                    {work.specification}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </Card>
+          <StepTouchHistoryCard t={t} entries={touchEntries} />
+        </div>
       </div>
     </>
   );

@@ -131,7 +131,7 @@ export function SheetBoardReader({
               <a
                 href={`/api/files/${view.reading.documentId}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener"
                 className="font-medium text-brand-700 underline-offset-2 hover:underline"
                 data-board-photo=""
               >

@@ -77,6 +77,9 @@ import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import { productPhotoList } from "@/lib/services/product-list";
 import { bookPhotoList } from "@/lib/purchase-demand";
+import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Uma cotação de compra (mapa B13; docs/PURCHASE_DEMAND.md).
@@ -312,6 +315,33 @@ export default async function PurchaseQuotePage({
         ? sp.item
         : null;
     const listHref = `/app/purchase-quotes/${quote.id}`;
+    // 1º acesso e 1º download do passo (dono, 17/12/2026;
+    // docs/STEP_TOUCHES.md): o histórico do passo (no produto aberto, só os
+    // dele) e, na lista, a 1ª vez da empresa dele em cada produto.
+    const [touchEntries, productTouches] = await Promise.all([
+      stepTouchHistory({
+        user,
+        stepId: "new-product/negotiations",
+        subject: "purchase_quote",
+        subjectIds: [quote.id],
+        itemId: focus,
+      }).catch(() => []),
+      focus
+        ? Promise.resolve(null)
+        : stepTouchCells({
+            user,
+            subject: "purchase_quote",
+            subjectIds: [quote.id],
+            stepIds: ["new-product/negotiations"],
+            keyOf: (r) => r.itemId,
+          }).catch(() => null),
+    ]);
+    const touchName = (itemId: string | null) => {
+      const item = itemId
+        ? quote.items.find((i) => i.productId === itemId)
+        : null;
+      return item ? productNameText(t, item.name) : null;
+    };
     const itemHref = (productId: string) =>
       `${listHref}?item=${encodeURIComponent(productId)}`;
     const chatErrors = errorTextsFor(t, [
@@ -589,6 +619,9 @@ export default async function PurchaseQuotePage({
               data-quote-product-side
             >
               {productChat(focus)}
+              <div className="mt-4" data-quote-step-history>
+                <StepTouchHistoryCard t={t} entries={touchEntries} />
+              </div>
             </aside>
           </div>
         </div>
@@ -701,6 +734,7 @@ export default async function PurchaseQuotePage({
                   <Th className="text-right">{itemHead("pieces")}</Th>
                   <Th className="text-right">{itemHead("cbm")}</Th>
                   <Th>{t("quote.products.answer")}</Th>
+                  <StepTouchHeads t={t} />
                   <Th>
                     <span className="sr-only">{t("quote.products.open")}</span>
                   </Th>
@@ -797,6 +831,10 @@ export default async function PurchaseQuotePage({
                         )}
                       </Badge>
                     </Td>
+                    <StepTouchTds
+                      t={t}
+                      cells={productTouches?.get(row.item.productId)}
+                    />
                     <Td className="text-right">
                       <OpenLink
                         href={itemHref(row.item.productId)}
@@ -813,6 +851,13 @@ export default async function PurchaseQuotePage({
           {stateBar}
           {answerForm}
         </Card>
+        <div className="mt-4" data-quote-step-history>
+          <StepTouchHistoryCard
+            t={t}
+            entries={touchEntries}
+            nameOf={(e) => touchName(e.itemId)}
+          />
+        </div>
       </div>
     );
   }
