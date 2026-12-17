@@ -336,8 +336,9 @@ async function createSampleChild(
  * mais um grupo de cinco pedidos de amostra, com a mesma quantidade e
  * distribuição dos outros, e o ETD de hoje + `urgentSampleEtdDays` dias
  * (Configurações → Pedido e produção). Uma vez só por pai; só com as
- * amostras da criação (pedido de origem book). Com a Preparação do pai
- * pronta, começam na hora; o pai já no Sankhya leva as cinco também.
+ * amostras da criação (pedido de origem book). Vão direto para o Booking
+ * (dono, 17/12/2026): não esperam a Preparação do pai, e os marcos antes do
+ * Booking nascem concluídos. O pai já no Sankhya leva as cinco também.
  */
 export async function spawnUrgentSampleOrders(
   user: User,
@@ -384,27 +385,95 @@ export async function spawnUrgentSampleOrders(
       .map((o) => `#${o.number}`)
       .join(", ")}), ETD ${etd}`,
   );
-  // A Preparação do pai pronta: começam já (o pai encerrado, com todas as
-  // entregas andando, já passou da Preparação).
-  try {
-    if (parent.status === "CLOSED")
-      for (const child of created)
-        await releaseRoundOrder(
-          user,
-          parent,
-          child,
-          (parent.purchaseRounds ?? []).length,
-        );
-    else await spawnDueRounds(user, { orderId: parent.id });
-  } catch (error) {
-    console.error("[purchase-rounds] amostras emergenciais", parent.id, error);
-  }
+  // Direto para o Booking (dono, 17/12/2026).
+  for (const [i, child] of created.entries())
+    created[i] = await startAtBooking(user, parent, child);
   let sankhya = "off";
   if (parent.sankhyaCode) {
     const { sendOrderToSankhya } = await import("./inquiry-order");
     sankhya = (await sendOrderToSankhya(user, parent.id)).status;
   }
   return { created, sankhya };
+}
+
+const URGENT_SKIP_NOTE = "Amostra emergencial: direto para o Booking";
+
+/**
+ * A amostra emergencial começa no Booking (dono, 17/12/2026): sai da espera
+ * sem a Preparação do pai, e o que é dos marcos antes do Booking (itens e
+ * passos do embarque) nasce concluído, com a nota de por quê.
+ */
+async function startAtBooking(
+  user: User,
+  parent: Order,
+  child: Order,
+): Promise<Order> {
+  const store = getStore();
+  const [{ milestoneOfItem }, { MILESTONE_KEYS, milestoneOfStep }, flow] =
+    await Promise.all([
+      import("@/lib/milestone-release"),
+      import("@/lib/milestones"),
+      import("@/lib/flow"),
+    ]);
+  const before = new Set<string>(
+    MILESTONE_KEYS.slice(0, MILESTONE_KEYS.indexOf("booking")),
+  );
+  const at = new Date().toISOString();
+  for (const req of await store.list("requirements", {
+    filter: { orderId: child.id },
+  })) {
+    const key = milestoneOfItem(req);
+    const skip = req.status === "pending" && !!key && before.has(key);
+    await store.update("requirements", req.id, {
+      held: null,
+      ...(skip
+        ? {
+            status: "done" as const,
+            note: URGENT_SKIP_NOTE,
+            submittedByUserId: user.id,
+            submittedAt: at,
+          }
+        : {}),
+    });
+  }
+  for (const row of await store
+    .list("order_milestones", { filter: { orderId: child.id, held: true } })
+    .catch(() => []))
+    await store.update("order_milestones", row.id, { held: null });
+  const { IMPORT_STEPS } = await import("./import-flow");
+  const have = new Set(
+    (await store.list("import_steps", { filter: { orderId: child.id } })).map(
+      (st) => st.key,
+    ),
+  );
+  for (const t of IMPORT_STEPS) {
+    if (have.has(t.key)) continue;
+    const step = flow.flowStepOfImportKey(t.key);
+    const milestone = step ? milestoneOfStep(flow.stepId(step)) : null;
+    if (!milestone || !before.has(milestone)) continue;
+    await store.create("import_steps", {
+      orderId: child.id,
+      key: t.key,
+      status: "validated",
+      value: URGENT_SKIP_NOTE,
+      amount: null,
+      currency: null,
+      documentId: null,
+      submittedByUserId: user.id,
+      submittedAt: at,
+      validatedByUserId: user.id,
+      validatedAt: at,
+      rejectReason: null,
+    } as never);
+  }
+  await store.update("orders", child.id, { held: null });
+  const { syncMilestones } = await import("./order-milestones");
+  await syncMilestones(child.id).catch((error) =>
+    console.error("[purchase-rounds] marcos da emergencial", child.id, error),
+  );
+  const fresh = (await store.get("orders", child.id)) ?? child;
+  await notifyRoundBorn(parent, fresh);
+  return fresh;
 }
 
 const addDaysIso = (iso: string, days: number): string => {

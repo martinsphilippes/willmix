@@ -1603,6 +1603,47 @@ export async function inquiryOccupancy(
   );
 }
 
+/**
+ * Origem do pedido (dono, 17/12/2026): item de book é o que veio de book na
+ * primeira compra do produto (a consulta ligada a um item do book e o
+ * produto sem compra anterior, em pedido não cancelado); o resto é de fora.
+ * "mixed": as duas origens juntas, o que não pode acontecer num pedido.
+ */
+export async function inquiryOrderOrigin(
+  requests: Array<{ bookingItemId?: string | null; productId?: string | null }>,
+): Promise<"book" | "other" | "mixed" | "none"> {
+  if (!requests.length) return "none";
+  const store = getStore();
+  const productIds = [
+    ...new Set(
+      requests
+        .filter((r) => r.bookingItemId && r.productId)
+        .map((r) => r.productId!),
+    ),
+  ];
+  const bought = new Set<string>();
+  if (productIds.length) {
+    const items = await store.list("order_items", {
+      filter: { productId: productIds },
+    });
+    const orderIds = [...new Set(items.map((i) => i.orderId))];
+    const live = new Set(
+      (orderIds.length
+        ? await store.list("orders", { filter: { id: orderIds } })
+        : []
+      )
+        .filter((o) => o.status !== "CANCELLED")
+        .map((o) => o.id),
+    );
+    for (const i of items)
+      if (i.productId && live.has(i.orderId)) bought.add(i.productId);
+  }
+  const isBook = (r: (typeof requests)[number]) =>
+    !!r.bookingItemId && !(r.productId && bought.has(r.productId));
+  const book = requests.filter(isBook).length;
+  return book === requests.length ? "book" : book ? "mixed" : "other";
+}
+
 export async function confirmInquiryOrder(
   user: User,
   id: string,
@@ -1660,10 +1701,14 @@ export async function confirmInquiryOrder(
   if (!view.buyer.ok)
     throw new PurchaseOrderError(`inquiry_order_buyer_${view.buyer.reason}`);
   // Amostras só no pedido de origem book, e sempre nele (dono, 17/12/2026):
-  // cinco pedidos de amostra filhos do pai.
-  const withSamples = view.items.some(
-    (i) => picked.has(i.request.id) && !!i.request.bookingItemId,
+  // cinco pedidos de amostra filhos do pai. Book e fora de book não se
+  // misturam num pedido.
+  const origin = await inquiryOrderOrigin(
+    view.items.filter((i) => picked.has(i.request.id)).map((i) => i.request),
   );
+  if (origin === "mixed")
+    throw new PurchaseOrderError("inquiry_order_mixed_origin");
+  const withSamples = origin === "book";
   const merged = { ...withFixed(view.terms, fixed), samples: withSamples };
   if (view.sankhya.on) {
     if (!fixed.payment)

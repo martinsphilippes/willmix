@@ -147,6 +147,8 @@ export const pt = {
   "inquiryOrder.gate.partialText":
     "Todos os containers têm o mínimo de {min}%, mas estes ainda têm espaço. O ideal é 100%; dá para acrescentar itens aqui:",
   "inquiryOrder.gate.sendAnyway": "Criar assim mesmo",
+  "inquiryOrder.error.inquiry_order_mixed_origin":
+    "Book e fora de book não se misturam num pedido: um item é de book só na primeira compra do produto. Crie um pedido para os itens de book e outro para os demais.",
   "inquiryOrder.error.inquiry_order_not_ready":
     "Há item aprovado sem cadastro ou sem a amostra aprovada: o pedido só sai com todos prontos.",
   "inquiryOrder.error.inquiry_order_supplier_code":
@@ -376,6 +378,8 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.gate.partialText":
     "All containers reach the {min}% minimum, but these still have room. Ideally 100%; you can add items here:",
   "inquiryOrder.gate.sendAnyway": "Create anyway",
+  "inquiryOrder.error.inquiry_order_mixed_origin":
+    "Book and non-book items cannot be mixed in one order: an item is from a book only on the product's first purchase. Create one order for the book items and another for the rest.",
   "inquiryOrder.error.inquiry_order_not_ready":
     "An approved item is not registered or its sample is not approved: the order needs all of them ready.",
   "inquiryOrder.error.inquiry_order_supplier_code":
@@ -599,6 +603,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.gate.partialText":
     "所有集装箱都已达到{min}%的最低装载率，但以下集装箱仍有空间。理想为100%；可以在此添加产品：",
   "inquiryOrder.gate.sendAnyway": "仍然创建",
+  "inquiryOrder.error.inquiry_order_mixed_origin":
+    "Book 与非 Book 的项目不能混在一个订单中：只有产品的首次采购才算来自 Book。请为 Book 项目和其他项目分别创建订单。",
   "inquiryOrder.error.inquiry_order_not_ready":
     "有已批准的产品尚未建档或样品未批准：全部就绪后才能生成订单。",
   "inquiryOrder.error.inquiry_order_supplier_code":
