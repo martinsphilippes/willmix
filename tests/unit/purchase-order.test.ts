@@ -308,7 +308,9 @@ describe("pedido de compra", () => {
     }
     // Um aviso por produto, quando o die cut dele chegou.
     expect(
-      (await linked(agency)).filter((n) => /faca/.test(n.subject)),
+      (await linked(agency)).filter((n) =>
+        /die cut e foto em alta/.test(n.subject),
+      ),
     ).toHaveLength(2);
 
     // Ordem dentro da raia: sem arte não valida; sem certificado não há arte final.
@@ -612,7 +614,7 @@ async function signedPurchaseOrder(
 }
 
 describe("pedido de compra: o que libera na criação (fase 5d)", () => {
-  it("certificado, material de arte e arte liberados; a arte de cada produto espera o die cut; contrato aguardando", async () => {
+  it("certificado, material de arte e arte liberados; a arte de cada produto espera o die cut e a foto em alta; contrato aguardando", async () => {
     const store = getStore();
     // Pedido de compra de verdade do cenário das raias.
     const [r1] = await approvedProducts(
@@ -634,11 +636,14 @@ describe("pedido de compra: o que libera na criação (fase 5d)", () => {
     expect(released("certificate")).toBe(true);
     expect(released("die_cut")).toBe(true);
     // Um processo só (dono, 05/12/2026): o marco Arte abre junto; cada
-    // produto espera só o die cut dele (pré-requisito da raia).
+    // produto espera o die cut e a foto em alta dele (dono, 17/12/2026).
     expect(released("art")).toBe(true);
     const art = reqs.find((x) => x.key.startsWith("art__"))!;
     const { blockedBy, baseKeyOf } = await import("@/lib/purchase-lanes");
-    expect(blockedBy(art.key, reqs).map(baseKeyOf)).toEqual(["die_cut"]);
+    expect(blockedBy(art.key, reqs).map(baseKeyOf)).toEqual([
+      "die_cut",
+      "hd_photo",
+    ]);
     // A arte final espera a validação da arte e o certificado do produto.
     const final = reqs.find((x) => x.key.startsWith("art_final__"))!;
     expect(blockedBy(final.key, reqs).length).toBeGreaterThan(0);
@@ -858,13 +863,14 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       memorial: true,
     });
     expect((await rowsOf(ocp, "ocp")).certificates).toHaveLength(1);
-    // Agência: a arte entra na fila com o die cut do produto (um processo
-    // só, dono, 05/12/2026).
+    // Agência: a arte entra na fila com o die cut e a foto em alta do
+    // produto (dono, 17/12/2026; antes, 05/12/2026, só o die cut).
     expect((await rowsOf(agency, "agency")).art).toHaveLength(0);
     const k = (base: string) => `${base}__${item.id}`;
     await submit(supplierA, order.id, k("die_cut"), { file: "f.pdf" });
-    expect((await rowsOf(agency, "agency")).art).toHaveLength(1);
+    expect((await rowsOf(agency, "agency")).art).toHaveLength(0);
     await submit(supplierA, order.id, k("hd_photo"), { file: "h.pdf" });
+    expect((await rowsOf(agency, "agency")).art).toHaveLength(1);
     await submit(supplierA, order.id, k("moq_confirmed"), { value: "1000" });
     await submit(supplierA, order.id, k("lead_time_confirmed"), {
       value: "30",
@@ -2037,13 +2043,13 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     ] as Array<
       Pick<import("@/lib/db").Requirement, "key" | "status" | "submittedAt">
     >;
-    // Faca: do pedido; arte: do die cut (dono, 05/12/2026; a foto em alta
-    // não segura a arte).
+    // Faca: do pedido; arte: do último do material, a foto em alta (dono,
+    // 17/12/2026: a arte espera o die cut e a foto em alta).
     expect(lanes.laneDueAt("die_cut__i", created, reqs, sla)).toBe(
       "2026-11-08T12:00:00.000Z",
     );
     expect(lanes.laneDueAt("art__i", created, reqs, sla)).toBe(
-      "2026-11-08T12:00:00.000Z",
+      "2026-11-09T12:00:00.000Z",
     );
     // Fornecedor assina contando da Wellmix; o sinal espera os dois.
     expect(lanes.laneDueAt("order_signed_supplier", created, reqs, sla)).toBe(

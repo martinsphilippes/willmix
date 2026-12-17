@@ -53,11 +53,7 @@ describe("arte por produto", () => {
       ]),
     ).toEqual(["die_cut__a", "hd_photo__a"]);
     expect(
-      blockedBy("art__a", [
-        reqs[0],
-        { ...reqs[1], status: "done" },
-        reqs[2],
-      ]),
+      blockedBy("art__a", [reqs[0], { ...reqs[1], status: "done" }, reqs[2]]),
     ).toEqual([]);
   });
 

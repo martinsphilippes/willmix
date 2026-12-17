@@ -72,7 +72,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Purchase order #{n}: product NCM and sheet",
   "purchaseSequence.notify.registration.body":
     "Before the contract: validate the NCM and complete the master sheet of {products}. The contract only starts with both done.",
-  "purchaseSequence.notify.artUnlocked.subject": "Order #{n}: die cut and HD photo received",
+  "purchaseSequence.notify.artUnlocked.subject":
+    "Order #{n}: die cut and HD photo received",
   "purchaseSequence.notify.artUnlocked.body":
     "The die cut and the HD photo of {product} arrived: create the artwork and send it for Wellmix's validation.",
   "purchaseSequence.notify.downPayment.subject":
@@ -123,7 +124,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "采购订单 #{n}：产品 NCM 与资料表",
   "purchaseSequence.notify.registration.body":
     "签合同前：请验证 {products} 的 NCM 并完善主资料表。两项完成后合同才开始。",
-  "purchaseSequence.notify.artUnlocked.subject": "订单 #{n}：已收到刀模和高清照片",
+  "purchaseSequence.notify.artUnlocked.subject":
+    "订单 #{n}：已收到刀模和高清照片",
   "purchaseSequence.notify.artUnlocked.body":
     "{product} 的刀模和高清照片已到：请制作设计稿并提交 Wellmix 审核。",
   "purchaseSequence.notify.downPayment.subject":
