@@ -45,6 +45,8 @@ export interface OrderSheetItem {
   n: number;
   contact: string | null;
   artwork: string | null;
+  /** Produto do item: o "Link Artwork" abre as imagens dele (link público). */
+  productId?: string | null;
   /** Foto principal do produto (documento), para o PDF embutir. */
   photoDocumentId: string | null;
   tradingCode: string | null;
@@ -322,6 +324,7 @@ export async function buildOrderSheet(
       // O link da arte da embalagem do pedido (a página da arte no portal).
       artwork:
         `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
+      productId: item.productId ?? null,
       photoDocumentId:
         (item.productId && marketingOf.get(item.productId)) ||
         (product ? productThumbId(product, catalogPhotos) : null),

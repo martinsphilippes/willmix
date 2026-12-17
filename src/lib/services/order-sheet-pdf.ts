@@ -116,6 +116,11 @@ export function renderOrderSheetPdf(input: {
   photos?: Map<string, PdfJpeg>;
   /** Endereço das artes do pedido, para o "Link Artwork" de cada item. */
   artworkUrl?: string | null;
+  /**
+   * O link de cada item (dono, 17/12/2026: as imagens do produto num link
+   * público); sem ele, o `artworkUrl` do pedido.
+   */
+  artworkUrlFor?: (item: OrderSheet["items"][number]) => string | null;
 }): Uint8Array {
   const { sheet } = input;
   const h = sheet.header;
@@ -274,7 +279,7 @@ export function renderOrderSheetPdf(input: {
     const commentLines = pdfWrap(comments, 6, usable - factoryW - 6);
     const commentsH = Math.max(34, commentLines.length * 7.6 + 6);
     const hA = measure(bandA, bandALabels, 5.5, false);
-      // A linha do item tem a altura da foto (como no modelo).
+    // A linha do item tem a altura da foto (como no modelo).
     const vA = Math.max(measure(bandA, valuesA, 5.5, false), 60);
     const hB = measure(bandB, bandBLabels, 5.2, false);
     const vB = Math.max(measure(bandB, valuesB, 6, false), 18);
@@ -313,13 +318,14 @@ export function renderOrderSheetPdf(input: {
         color: BLUE,
       }),
     );
-    if (input.artworkUrl)
+    const artUrl = input.artworkUrlFor?.(item) ?? input.artworkUrl;
+    if (artUrl)
       pdf.link(
         cellX(ORDER_SHEET_ARTWORK_COLUMN),
         rowY,
         bandA[ORDER_SHEET_ARTWORK_COLUMN],
         vA,
-        input.artworkUrl,
+        artUrl,
       );
     drawRow(M, bandB, bandBLabels, { size: 5.2, height: hB });
     drawRow(M, bandB, valuesB, { size: 6, height: vB });
