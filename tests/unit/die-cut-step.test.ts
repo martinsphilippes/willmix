@@ -107,10 +107,12 @@ describe("visão do fornecedor na Preparação", () => {
       "sheet_complete",
       "moq_confirmed",
       "art",
-      "art_review",
+      // Sem a validação da arte desde 17/12/2026 (Artwork pronto); o
+      // download do artwork é do passo Artwork pronto.
       "cert_memorial_item",
       "certificate",
       "art_final",
+      "art_downloaded",
     ]);
     expect(hidden.every((r) => r.required)).toBe(true);
     // Arte feita pela Wellmix e pedido sem certificadora: a mesma visão.

@@ -132,8 +132,12 @@ describe("caminho do fornecedor e da Trading até a Invoice", () => {
   it("os passos do menu do fornecedor caem no caminho dele", () => {
     // Pedidos: ele acompanha os pedidos dele ali, mas nada é dele a fazer
     // (a Wellmix cria o pedido; a primeira ação dele é o Die Cut).
+    // Artwork pronto (dono, 17/12/2026): só o download do artwork é dele.
+    expect(
+      supplierStepOfItem("X", { key: "art_downloaded__i1", step: "order/art" }),
+    ).toBe("dieline");
     for (const step of PARTNER_FLOW_STEPS.supplier.filter(
-      (x) => x !== "order/orders",
+      (x) => x !== "order/orders" && x !== "order/art",
     ))
       expect(supplierStepOfItem("X", { key: "x", step }), step).not.toBeNull();
     expect(
@@ -142,10 +146,11 @@ describe("caminho do fornecedor e da Trading até a Invoice", () => {
   });
 
   it("a ordem do caminho segue o mapa e termina na Invoice", () => {
-    const after = SUPPLIER_STEPS.slice(SUPPLIER_STEPS.indexOf("dieline"));
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    const after = SUPPLIER_STEPS.slice(SUPPLIER_STEPS.indexOf("sign"));
     expect(after).toEqual([
-      "dieline",
       "sign",
+      "dieline",
       "deposit",
       "inspection",
       "sample",

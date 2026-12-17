@@ -14,6 +14,7 @@ describe("pedido, depois produto", () => {
       "art",
       "art_review",
       "art_final",
+      "art_downloaded",
     ]);
     expect(stepProductLanes("order/certification")).toEqual([
       "cert_memorial_item",

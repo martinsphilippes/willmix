@@ -64,13 +64,19 @@ export const TOWER_STAGE_MILESTONES: Partial<
   delivery: ["invoice-transport", "delivery"],
 };
 
-/** Faixa dos números dos marcos: "1–4" ou "14". */
+/**
+ * Faixa dos números dos marcos: "1–4" ou "14"; números fora de sequência
+ * (o contrato antes da Embalagem, dono, 17/12/2026), um a um: "1, 3, 4, 6".
+ */
 export function milestoneRange(keys: readonly MilestoneKey[]): string {
   if (!keys.length) return "";
   const numbers = keys.map(milestoneNumber).sort((a, b) => a - b);
   const first = numbers[0];
   const last = numbers[numbers.length - 1];
-  return first === last ? String(first) : `${first}–${last}`;
+  if (first === last) return String(first);
+  return last - first === numbers.length - 1
+    ? `${first}–${last}`
+    : numbers.join(", ");
 }
 
 /**

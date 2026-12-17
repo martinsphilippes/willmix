@@ -163,6 +163,11 @@ describe("indicadores prontos da Control Tower", () => {
     // Pedido de compra com prazo daqui a 1 hora: em risco agora, atrasado depois.
     const { b } = scenario.orders;
     await store.update("orders", b.id, { flow: "supplier_request" });
+    // Os marcos gravados acompanham o fluxo de compra (o contrato antes da
+    // Embalagem, dono, 17/12/2026).
+    await (
+      await import("@/lib/services/order-milestones")
+    ).syncMilestones(b.id, { shadow: true });
     // Fase 5e: o prazo que vence é o dos marcos em andamento.
     for (const row of await store.list("order_milestones", {
       filter: { orderId: b.id, status: ["active", "blocked"] },
