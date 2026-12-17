@@ -738,6 +738,14 @@ export async function signOrderDocument(
       }
     }
     await applyProductionStart(user, order.id);
+    // Contrato antes da Embalagem (dono, 17/12/2026): a entrega assinada
+    // libera a Embalagem do pai da programação (Master control).
+    if (order.parentOrderId && !order.sampleOrder) {
+      const { syncMilestones } = await import("./order-milestones");
+      await syncMilestones(order.parentOrderId, { user }).catch((error) =>
+        console.error("[order-signature] marcos do pai", order.id, error),
+      );
+    }
     // Assinado pelos dois: o pedido está autorizado e segue para o Sankhya.
     const erp = await sendOrderToErp(user, order.id);
     const { emitProcessEvent } = await import("./process-engine");

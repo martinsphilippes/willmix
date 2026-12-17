@@ -30,6 +30,8 @@ import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { LiveSearch } from "@/components/live-search";
 import { CreateOrderButton } from "@/components/create-order-button";
 import { AllOrders } from "@/components/all-orders";
+import { ActionError } from "@/components/action-error";
+import type { DictionaryKey } from "@/i18n/dictionaries";
 
 /*
  * Tela de um passo do fluxo (dono, 14/11/2026; docs/FLOW_MENU.md): o que
@@ -65,7 +67,15 @@ export default async function FlowStepPage({
   )
     notFound();
   requireScreen(user, wellmix ? step.screen : "orders");
-  const { tab, page, q: rawQuery, due, saved } = await searchParams;
+  const {
+    tab,
+    page,
+    q: rawQuery,
+    due,
+    saved,
+    error,
+    signed,
+  } = await searchParams;
   const t = await getT();
   // Um processo só para a arte (dono, 05/12/2026): o pedido que ainda tem a
   // arte do pedido inteiro ganha a arte por produto antes da lista.
@@ -210,6 +220,26 @@ export default async function FlowStepPage({
           actions={headerActions}
         />
         {tabs}
+        {/* Contrato assinado pela tabela (dono, 17/12/2026). */}
+        {typeof signed === "string" && signed ? (
+          <div className="mb-3">
+            <Alert tone="success">{t("flow.contract.signed")}</Alert>
+          </div>
+        ) : null}
+        {typeof error === "string" && error ? (
+          <div className="mb-3">
+            <ActionError
+              t={t}
+              code={error}
+              text={(() => {
+                const key = `orderSign.error.${error}` as DictionaryKey;
+                const text = t(key);
+                return text !== key ? text : t("flow.work.error");
+              })()}
+              fields={null}
+            />
+          </div>
+        ) : null}
         {stepAll ? (
           // Busca (GET, ao digitar): o resultado fica no endereço.
           <form
@@ -255,6 +285,12 @@ export default async function FlowStepPage({
           seeValue={wellmix && canSeeMoney(user)}
           paged={!!stepAll}
           emptyText={query ? t("flow.all.searchEmpty") : undefined}
+          back={(() => {
+            const params = new URLSearchParams({ tab: "all" });
+            if (query) params.set("q", query);
+            if (pageNumber > 1) params.set("page", String(pageNumber));
+            return `${base}?${params.toString()}`;
+          })()}
         />
         {stepAll && stepAll.pages > 1 ? (
           <ServerPager

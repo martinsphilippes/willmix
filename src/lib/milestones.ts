@@ -19,13 +19,22 @@ import { baseKeyOf, laneTurnRole } from "@/lib/purchase-lanes";
  * aplica. Regra pura: sem banco, sem tela.
  */
 
+/*
+ * Contrato antes da Embalagem (dono, 17/12/2026; docs/FLOW_MENU.md, "Contrato
+ * antes da Embalagem"): no pedido de compra, com o pedido feito vem o
+ * contrato; assinado, correm juntos o sinal e a Embalagem; com a Embalagem
+ * pronta, o Artwork pronto (a agência sobe o artwork, sem validação da
+ * Wellmix); baixado pelo Supplier e pago o sinal, a Pré-produção. A ordem
+ * dos marcos segue essa sequência (a de antes fica em
+ * `LEGACY_MILESTONE_ORDER`, para o pedido clássico e a carga do Sankhya).
+ */
 export const MILESTONE_KEYS = [
   "new-order",
+  "contract",
   "certification",
   "art-material",
-  "art",
-  "contract",
   "down-payment",
+  "art",
   "pre-production",
   "inspection",
   "samples",
@@ -140,6 +149,13 @@ export const MILESTONES: MilestoneDef[] = [
     ["P1", "P2", "P3", "P9", "P14", "P16"],
   ),
   m(
+    "contract",
+    "order",
+    ["order/contract"],
+    ["new-order", "certification", "art"],
+    ["P10", "P17", "P11"],
+  ),
+  m(
     "certification",
     "order",
     ["order/certification"],
@@ -149,17 +165,6 @@ export const MILESTONES: MilestoneDef[] = [
     ["P6", "P8", "P15"],
   ),
   m("art-material", "order", ["order/art-material"], [], ["P4"]),
-  // A arte de cada produto começa com o die cut dele (dono, 05/12/2026),
-  // não com o Material de arte do pedido inteiro: a ordem fica na raia
-  // (`prerequisitesOf`), e o marco Arte anda junto com o Material de arte.
-  m("art", "order", ["order/art"], [], ["P5", "P5?", "P7?", "P7"]),
-  m(
-    "contract",
-    "order",
-    ["order/contract"],
-    ["new-order", "certification", "art"],
-    ["P10", "P17", "P11"],
-  ),
   m(
     "down-payment",
     "order",
@@ -167,6 +172,10 @@ export const MILESTONES: MilestoneDef[] = [
     ["contract"],
     ["P12?", "P12"],
   ),
+  // A arte de cada produto começa com o die cut dele (dono, 05/12/2026),
+  // não com o Material de arte do pedido inteiro: a ordem fica na raia
+  // (`prerequisitesOf`), e o marco Arte anda junto com o Material de arte.
+  m("art", "order", ["order/art"], [], ["P5", "P5?", "P7?", "P7"]),
   // Produção.
   m(
     "pre-production",
@@ -255,6 +264,42 @@ export const MILESTONES: MilestoneDef[] = [
     ],
   ),
 ];
+
+/** A ordem dos marcos antes de 17/12/2026 (pedido clássico, carga do Sankhya). */
+export const LEGACY_MILESTONE_ORDER: readonly MilestoneKey[] = [
+  "new-order",
+  "certification",
+  "art-material",
+  "art",
+  "contract",
+  "down-payment",
+  ...MILESTONE_KEYS.slice(MILESTONE_KEYS.indexOf("pre-production")),
+];
+
+/**
+ * Dependências no pedido de compra (dono, 17/12/2026): o contrato logo com o
+ * pedido feito; o sinal e a Embalagem depois do contrato; o Artwork pronto
+ * depois da Embalagem; a Pré-produção com o sinal pago e o artwork baixado
+ * pelo Supplier (o item `art_downloaded`, do marco Artwork pronto), e com o
+ * cadastro e a certificação, que antes seguravam o contrato.
+ */
+const CONTRACT_FIRST_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
+  contract: [],
+  "art-material": ["contract"],
+  "down-payment": ["contract"],
+  art: ["art-material"],
+  "pre-production": ["new-order", "certification", "art", "down-payment"],
+};
+
+/** O pedido segue a ordem nova (contrato antes da Embalagem)? Pedido de compra. */
+export const contractFirst = (order: { flow?: string | null }) =>
+  order.flow === "supplier_request";
+
+/** Dependências do marco: as do pedido de compra ou as de sempre. */
+export function depsOf(key: MilestoneKey, first = false): MilestoneKey[] {
+  const def = MILESTONES.find((d) => d.key === key)!;
+  return (first ? CONTRACT_FIRST_DEPS[key] : undefined) ?? def.deps;
+}
 
 const BY_STEP = new Map<string, MilestoneKey>();
 for (const def of MILESTONES)
@@ -350,6 +395,8 @@ export function orderMilestones(
   subtasks: Subtask[],
   /** Situação do pedido: encerrado conclui tudo; cancelado não se aplica. */
   status?: string,
+  /** Pedido de compra: o contrato antes da Embalagem (`contractFirst`). */
+  first = false,
 ): MilestoneView[] {
   const groups = new Map<MilestoneKey, Subtask[]>();
   for (const s of subtasks) {
@@ -369,11 +416,11 @@ export function orderMilestones(
     if (!v) return true;
     if (v.state === "done") return true;
     if (v.state !== "na" && !cleared.get(key)) return false;
-    return defs.get(key)!.deps.every(finished);
+    return depsOf(key, first).every(finished);
   };
   // O primeiro marco não concluído na corrente de dependências.
   const blocker = (key: MilestoneKey): MilestoneKey | null => {
-    for (const d of defs.get(key)!.deps) {
+    for (const d of depsOf(key, first)) {
       if (finished(d)) continue;
       // Transparente (sem aplicação, ou só com opcionais abertos): quem
       // segura é o marco antes dele.
@@ -383,7 +430,9 @@ export function orderMilestones(
     }
     return null;
   };
-  for (const def of MILESTONES) {
+  // Na ordem das dependências (o marco depois dos que ele espera).
+  const order = first ? MILESTONE_KEYS : LEGACY_MILESTONE_ORDER;
+  for (const def of order.map((k) => defs.get(k)!)) {
     const list = groups.get(def.key) ?? [];
     const done = list.filter((s) => s.done).length;
     // Fase 5d: concluído com todas as obrigatórias feitas (o opcional

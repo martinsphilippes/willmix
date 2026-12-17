@@ -13,7 +13,9 @@ import { getStore } from "@/lib/db";
 import { flowStepOfImportKey, flowStepsOf, stepId } from "@/lib/flow";
 import {
   MILESTONE_KEYS,
-  MILESTONES,
+  contractFirst,
+  depsOf,
+  milestoneOfStep,
   orderMilestones,
   type MilestoneKey,
   type MilestoneView,
@@ -21,6 +23,7 @@ import {
 } from "@/lib/milestones";
 import { baseKeyOf, LANE_KEYS, SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
 import { parseSampleOrder } from "@/lib/sample-order";
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import {
   IMPORT_STEPS,
@@ -69,6 +72,14 @@ export interface MilestoneInput {
    * conferência da migração; o item sem etapa vai pelo passo gravado).
    */
   source?: "stored" | "stages";
+  /**
+   * Pedido pai da programação (Master control; dono, 17/12/2026): uma
+   * entrega já tem o contrato assinado pelas duas partes. O contrato é de
+   * cada filho; no pai ele vira uma subtarefa só, e a Embalagem do pai
+   * começa com ela. Sem o valor (leituras que não olham os filhos), o pai
+   * fica sem o contrato, como antes.
+   */
+  roundsContractSigned?: boolean;
 }
 
 /** Passos de um item: o gravado (fase 5c) ou, na conta antiga, pela etapa. */
@@ -121,6 +132,21 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
         ...(optional ? { optional } : {}),
       });
   }
+  // Pai da programação: o contrato e o sinal são de cada filho; no pai, o
+  // contrato é o de uma entrega assinado (`roundsContractSigned`).
+  const first = contractFirst(order);
+  if (first && isRoundsParent(order)) {
+    for (let i = out.length - 1; i >= 0; i--) {
+      const key = milestoneOfStep(out[i].step);
+      if (key === "contract" || key === "down-payment") out.splice(i, 1);
+    }
+    if (input.roundsContractSigned !== undefined)
+      out.push({
+        step: "order/contract",
+        key: "rounds_contract",
+        done: input.roundsContractSigned,
+      });
+  }
   // Passos do embarque, da origem, da certificação e das amostras.
   const saved = new Map(input.importSteps.map((s) => [s.key, s]));
   const certification =
@@ -170,15 +196,15 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
   // Fase 5e: a produção e o recebimento pelos marcos, não mais pela etapa
   // da Inspeção nem pela situação do pedido. Uma primeira conta só com os
   // itens e os passos diz onde o pedido está.
-  const first = orderMilestones(out, order.status);
-  const finished = finishedMilestones(first);
+  const firstViews = orderMilestones(out, order.status, first);
+  const finished = finishedMilestones(firstViews, first);
   // Produção: dados e ETD depois do sinal; a inspeção começa (como a etapa
   // começava) quando os marcos do bloco Pedido estão prontos; a produção
   // conclui (liberada para carregar) quando a Inspeção conclui.
   const paid = input.requirements.some(
     (r) => r.key === "down_payment" && r.status === "done",
   );
-  const inspection = first.find((v) => v.key === "inspection");
+  const inspection = firstViews.find((v) => v.key === "inspection");
   const inspecting =
     !!inspection &&
     inspection.state !== "na" &&
@@ -232,6 +258,8 @@ const cleared = (v: Pick<MilestoneView, "state" | "subtasks">) =>
  */
 export function finishedMilestones(
   views: readonly Pick<MilestoneView, "key" | "state" | "subtasks">[],
+  /** Pedido de compra: as dependências do contrato antes da Embalagem. */
+  first = false,
 ): Set<MilestoneKey> {
   const byKey = new Map(views.map((v) => [v.key, v]));
   const memo = new Map<MilestoneKey, boolean>();
@@ -239,8 +267,7 @@ export function finishedMilestones(
     const known = memo.get(key);
     if (known !== undefined) return known;
     const v = byKey.get(key);
-    const def = MILESTONES.find((d) => d.key === key)!;
-    const result = (!v || cleared(v)) && def.deps.every(ok);
+    const result = (!v || cleared(v)) && depsOf(key, first).every(ok);
     memo.set(key, result);
     return result;
   };
@@ -274,7 +301,11 @@ export function milestoneViews(
   },
 ): MilestoneView[] {
   return withStoredDue(
-    orderMilestones(orderSubtasks(input), input.order.status),
+    orderMilestones(
+      orderSubtasks(input),
+      input.order.status,
+      contractFirst(input.order),
+    ),
     input.milestones,
   );
 }

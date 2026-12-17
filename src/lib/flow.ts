@@ -77,11 +77,14 @@ export const FLOW_STEPS: FlowStep[] = [
   // Pedidos: o passo em que o pedido é criado (dono, 14/11/2026), com tela
   // própria (a lista /app/orders continua pelo endereço e pelo link da tela).
   s("order", "orders", "orders"),
+  // Contrato antes da Embalagem (dono, 17/12/2026): com o pedido feito, o
+  // contrato; assinado, a Embalagem (e o sinal, no Financeiro) e depois o
+  // Artwork pronto (a chave "art" continua).
+  s("order", "contract", "orders"),
   s("order", "certification", "orders"),
   s("order", "art-material", "orders"),
   s("order", "art", "orders"),
   s("order", "review", "reviews", "/app/reviews"),
-  s("order", "contract", "orders"),
   // Produção.
   s("production", "pre-production", "production"),
   s("production", "inspection", "production"),
@@ -176,6 +179,8 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   art_review: "order/art",
   art_final: "order/art",
   art_approval: "order/art",
+  // Artwork baixado pelo Supplier (dono, 17/12/2026): fecha o Artwork pronto.
+  art_downloaded: "order/art",
   // Certificação com o OCP (P15).
   certificate: "order/certification",
   cert_memorial_item: "order/certification",
@@ -643,8 +648,10 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
   // início e o ETD (com o motivo na mudança), só dos pedidos dele.
   supplier: [
     "order/orders",
-    "order/art-material",
     "order/contract",
+    "order/art-material",
+    // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork.
+    "order/art",
     "production/pre-production",
     "production/production",
     "production/inspection",

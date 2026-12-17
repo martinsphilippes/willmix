@@ -397,6 +397,12 @@ export async function canAccessDocument(
       const { laneDocumentAccess } = await import("./cert-art-routing");
       if (await laneDocumentAccess(user, order, doc.requirementId)) return true;
     }
+    // Artwork pronto (dono, 17/12/2026): o Supplier do pedido baixa o
+    // artwork de cada produto (a arte e a arte com o selo).
+    if (doc.requirementId && user.role === "supplier") {
+      const { supplierSeesArtwork } = await import("./art-download");
+      if (await supplierSeesArtwork(user, order, doc)) return true;
+    }
   } else if (doc.requestId) {
     const request = await store.get("requests", doc.requestId);
     if (!request || !canViewRequest(user, request)) return false;

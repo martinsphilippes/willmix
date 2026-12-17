@@ -59,6 +59,13 @@ export const LANE_KEYS = {
    */
   memorial: "cert_memorial_item",
   artFinal: "art_final",
+  /**
+   * Artwork baixado pelo Supplier (dono, 17/12/2026; docs/FLOW_MENU.md,
+   * "Contrato antes da Embalagem"): o sistema conclui quando o fornecedor do
+   * pedido baixa o artwork do produto (a arte, ou a arte com o selo quando
+   * existe). Com ele e o sinal pago, a Pré-produção começa.
+   */
+  artDownloaded: "art_downloaded",
   ncmValidated: "ncm_validated",
   sheetComplete: "sheet_complete",
 } as const;
@@ -172,6 +179,7 @@ export const AUTO_GATE_KEYS: readonly string[] = [
   SKU_APPROVED_KEY,
   INSPECTION_SHEET_SENT_KEY,
   INSPECTION_SHEET_APPROVED_KEY,
+  LANE_KEYS.artDownloaded,
 ];
 
 export const isAutoGateKey = (key: string) =>
@@ -212,6 +220,8 @@ export function laneTurnRole<R extends string>(r: {
   if (!itemIdOf(r.key)) return r.role ?? null;
   const base = baseKeyOf(r.key);
   if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal) return "agency";
+  // O download do artwork é do Supplier.
+  if (base === LANE_KEYS.artDownloaded) return "supplier" as R;
   return r.role ?? null;
 }
 
@@ -221,6 +231,7 @@ const ART_KEYS = new Set<string>([
   LANE_KEYS.art,
   LANE_KEYS.artReview,
   LANE_KEYS.artFinal,
+  LANE_KEYS.artDownloaded,
 ]);
 
 /** Raia do requisito pela chave base. */
@@ -375,9 +386,13 @@ export function prerequisitesOf(key: string): string[] {
     return [laneKey(LANE_KEYS.memorial, item)];
   if (base === LANE_KEYS.artFinal)
     return [
+      laneKey(LANE_KEYS.art, item),
       laneKey(LANE_KEYS.artReview, item),
       laneKey(LANE_KEYS.certificate, item),
     ];
+  // O Supplier baixa o artwork pronto: a arte e, quando existe, a com o selo.
+  if (base === LANE_KEYS.artDownloaded)
+    return [laneKey(LANE_KEYS.art, item), laneKey(LANE_KEYS.artFinal, item)];
   return [];
 }
 
@@ -433,6 +448,8 @@ const SUPPLIER_PREPARATION_KEYS = new Set<string>([
   LANE_KEYS.dieCut,
   LANE_KEYS.hdPhoto,
   LANE_KEYS.leadTime,
+  // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork.
+  LANE_KEYS.artDownloaded,
 ]);
 
 export function supplierSeesLaneRequirement(
@@ -467,7 +484,12 @@ export function supplierLaneView(
   stage: { status: StageStatus },
   requirements: Array<Pick<Requirement, "key" | "status" | "submittedAt">>,
 ): SupplierLaneView | null {
-  const mine = requirements.filter(supplierSeesLaneRequirement);
+  // O download do artwork é do passo Artwork pronto, não da Embalagem.
+  const mine = requirements.filter(
+    (r) =>
+      supplierSeesLaneRequirement(r) &&
+      baseKeyOf(r.key) !== LANE_KEYS.artDownloaded,
+  );
   if (!mine.length) return null;
   const done = mine.filter((r) => r.status === "done");
   const complete = done.length === mine.length;
@@ -537,6 +559,7 @@ const ART_LANE_BASES: ReadonlySet<string> = new Set([
   LANE_KEYS.art,
   LANE_KEYS.artReview,
   LANE_KEYS.artFinal,
+  LANE_KEYS.artDownloaded,
 ]);
 
 export function laneRequirements(
@@ -605,13 +628,10 @@ export function laneRequirements(
           "number",
           "supplier",
         ),
-        req(laneKey(LANE_KEYS.art, item.id), of("Arte"), "file", roles.art),
-        req(
-          laneKey(LANE_KEYS.artReview, item.id),
-          of("Validação da arte pela Wellmix"),
-          "approval",
-          "operator",
-        ),
+        // Artwork pronto (dono, 17/12/2026): a agência sobe o artwork, sem
+        // revisão nem validação da Wellmix (o pedido antigo segue com a
+        // validação que já tem).
+        req(laneKey(LANE_KEYS.art, item.id), of("Artwork"), "file", roles.art),
       );
     if (certified)
       out.push(
@@ -646,6 +666,16 @@ export function laneRequirements(
               ),
             ]
           : []),
+      );
+    // O Supplier baixa o artwork pronto (o sistema confere pelo download).
+    if (withArt)
+      out.push(
+        req(
+          laneKey(LANE_KEYS.artDownloaded, item.id),
+          of("Artwork baixado pelo Supplier"),
+          "confirm",
+          "supplier",
+        ),
       );
   }
   return out;
@@ -708,6 +738,8 @@ function daysOf(key: string, sla: LaneSla): number | null {
       return sla.certDays ?? null;
     case LANE_KEYS.artFinal:
       return sla.finalDays ?? null;
+    case LANE_KEYS.artDownloaded:
+      return null;
     case LANE_KEYS.ncmValidated:
     case LANE_KEYS.sheetComplete:
       return sla.registrationDays ?? null;

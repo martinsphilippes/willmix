@@ -11,6 +11,7 @@ export const pt = {
   "purchaseSequence.settings.inspectionMaxAttempts":
     "Tentativas de aprovação na inspeção antes do cancelamento",
   "purchaseSequence.gate.sku": "Inspeção por SKU",
+  "purchaseSequence.gate.artDownload": "Artwork pronto",
   "req.production_video": "Vídeo da produção",
   "req.supplier_conformity":
     "Produto conforme o pedido (declaração do fornecedor)",
@@ -38,6 +39,7 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseSequence.settings.inspectionMaxAttempts":
     "Inspection approval attempts before cancelling",
   "purchaseSequence.gate.sku": "SKU inspection",
+  "purchaseSequence.gate.artDownload": "Artwork ready",
   "req.production_video": "Production video",
   "req.supplier_conformity": "Product as ordered (supplier statement)",
   "req.sku_approved": "Inspection approved by Wellmix (all SKUs)",
@@ -63,6 +65,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "Wellmix：验货审批 SKU（自声明起）",
   "purchaseSequence.settings.inspectionMaxAttempts": "取消前的验货审批次数",
   "purchaseSequence.gate.sku": "按 SKU 验货",
+  "purchaseSequence.gate.artDownload": "图稿就绪",
   "req.production_video": "生产视频",
   "req.supplier_conformity": "产品符合订单（供应商声明）",
   "req.sku_approved": "Wellmix 验货通过（全部 SKU）",

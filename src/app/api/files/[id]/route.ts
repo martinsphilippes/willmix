@@ -1,5 +1,5 @@
 import { ownsUser } from "@/lib/auth/profile-view";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { canAccessDocument } from "@/lib/services/documents";
@@ -111,6 +111,17 @@ export async function GET(
       label: doc.name,
       fallback: () => stepContextOfDocument(doc),
     });
+  // Artwork pronto (dono, 17/12/2026): o download do Supplier conclui o item
+  // "Artwork baixado pelo Supplier" do produto.
+  if (
+    doc.orderId &&
+    doc.requirementId &&
+    user.role === "supplier" &&
+    (!file.range || file.range.start === 0)
+  ) {
+    const { noteArtworkDownload } = await import("@/lib/services/art-download");
+    after(() => noteArtworkDownload(user, doc.id));
+  }
   // Foto e PDF abrem na aba; o resto (SVG inclusive) baixa.
   const inline = opensInline(doc.mime);
   const pdf = doc.mime.toLowerCase().startsWith("application/pdf");

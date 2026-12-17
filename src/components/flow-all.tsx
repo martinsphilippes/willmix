@@ -6,7 +6,16 @@ import { getStore } from "@/lib/db";
 import type { FlowEntity } from "@/lib/services/flow";
 import { orderInStepHref, stepId, type FlowStep } from "@/lib/flow";
 import { elsewhereOf, openSummary } from "@/lib/flow-open-summary";
-import { Badge, Empty, OpenLink, Table, Td, Th, rowClass } from "./ui";
+import {
+  Badge,
+  Empty,
+  OpenLink,
+  Table,
+  Td,
+  Th,
+  formatDate,
+  rowClass,
+} from "./ui";
 import { ChildrenToggle } from "./children-toggle";
 import { loadOrderCells } from "@/lib/services/order-cells";
 import {
@@ -21,6 +30,16 @@ import { StatusLink } from "./status-link";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import type { User } from "@/lib/db/schema";
+import {
+  currentMilestone,
+  milestoneTitle,
+  type MilestoneView,
+} from "@/lib/milestones";
+import {
+  ContractHead,
+  ContractTd,
+  loadContractSignatures,
+} from "./flow-contract-cell";
 
 /*
  * Aba "Todos no passo" (dono, 14/11/2026; docs/FLOW_MENU.md): todos os
@@ -40,8 +59,11 @@ export async function FlowAll({
   seeValue = false,
   paged = false,
   emptyText,
+  back,
   now = new Date(),
 }: {
+  /** Endereço da tabela (a volta do envio do contrato assinado). */
+  back?: string;
   /** Quem vê (as colunas do 1º acesso e do 1º download, pela regra dele). */
   user: User;
   step: FlowStep;
@@ -113,12 +135,41 @@ export async function FlowAll({
       ensure(parent, null).children.push(e);
     } else ensure(e.order, e);
   }
+  /* Pedidos e Contrato (dono, 17/12/2026): o Master control abre e fecha
+     todos os pedidos filhos (entregas e amostras), também os em espera e os
+     que não estão no passo agora, para baixar o contrato de qualquer um. */
+  const manager = here === "order/orders";
+  const contractColumn = manager || here === "order/contract";
+  if (contractColumn && groups.length) {
+    const children = await getStore()
+      .list("orders", {
+        filter: { parentOrderId: groups.map((g) => g.order.id) },
+      })
+      .catch(() => [] as Order[]);
+    for (const child of children) {
+      if (child.status === "CANCELLED") continue;
+      const g = groupOf.get(child.parentOrderId ?? "");
+      if (!g || g.children.some((c) => c.order.id === child.id)) continue;
+      if (partner && child.supplierId !== g.order.supplierId) continue;
+      // Já é uma linha da lista (no passo): fica embaixo do pai.
+      const own = groupOf.get(child.id);
+      if (own) {
+        groups.splice(groups.indexOf(own), 1);
+        groupOf.delete(child.id);
+        g.children.push(own.entity ?? { order: child, items: [], since: null });
+        continue;
+      }
+      g.children.push({ order: child, items: [], since: null });
+    }
+  }
   for (const g of groups) {
     if (!g.entity)
       g.entity = entities.find((x) => x.order.id === g.order.id) ?? null;
     g.children.sort(
       (a, b) =>
+        (a.order.sampleOrder ? 1 : 0) - (b.order.sampleOrder ? 1 : 0) ||
         (a.order.roundIndex ?? 99) - (b.order.roundIndex ?? 99) ||
+        (a.order.sampleIndex ?? 99) - (b.order.sampleIndex ?? 99) ||
         a.order.number - b.order.number,
     );
   }
@@ -154,6 +205,25 @@ export async function FlowAll({
     subjectIds: allOrders.map((o) => o.id),
     stepIds: [here],
   }).catch(() => null);
+  // Visão gerencial (dono, 17/12/2026): a completude do marco atual, os
+  // marcos concluídos, o prazo mais próximo e há quantos dias o pedido existe.
+  const milestoneViews = manager
+    ? await (async () => {
+        const { ordersRelease } = await import("@/lib/services/order-milestones");
+        return ordersRelease(allOrders.map((o) => o.id));
+      })().catch(() => null)
+    : null;
+  const dueRows = manager
+    ? await getStore()
+        .list("order_milestones", {
+          filter: { orderId: allOrders.map((o) => o.id) },
+        })
+        .catch(() => [])
+    : [];
+  const signatures = contractColumn
+    ? await loadContractSignatures(allOrders.map((o) => o.id))
+    : new Map();
+  const tableBack = back ?? `/app/flow/${here}?tab=all`;
   const num = "whitespace-nowrap text-right tabular-nums";
   // Encerrado (dono, 08/12/2026): o pedido encerrado que segue no passo
   // (recebimento no CD em Retorno e Armazenagem, ou Vendas em aberto) leva o
@@ -182,6 +252,11 @@ export async function FlowAll({
         </span>
       ) : null}
       {closedBadge(order.status)}
+      {order.held ? (
+        <span className="ml-2" title={t("flow.all.held.hint")} data-flow-all-held="">
+          <Badge tone="neutral">{t("flow.all.held")}</Badge>
+        </span>
+      ) : null}
       {g && g.children.length ? (
         <ChildrenToggle
           id={order.id}
@@ -247,6 +322,86 @@ export async function FlowAll({
         </Td>
       </>
     );
+    const views: MilestoneView[] =
+      milestoneViews?.get(order.id)?.views ?? [];
+    const currentKey = currentMilestone(views, order.status);
+    const current = views.find((v) => v.key === currentKey) ?? null;
+    const applicable = views.filter((v) => v.state !== "na");
+    const doneCount = applicable.filter((v) => v.state === "done").length;
+    const activeKeys = new Set(
+      views.filter((v) => v.state === "active").map((v) => v.key),
+    );
+    const nextDue =
+      dueRows
+        .filter(
+          (r) =>
+            r.orderId === order.id &&
+            activeKeys.has(r.key as MilestoneView["key"]) &&
+            r.status !== "done" &&
+            !!r.dueAt,
+        )
+        .map((r) => r.dueAt!)
+        .sort()[0] ?? null;
+    const late = !!nextDue && Date.parse(nextDue) < now.getTime();
+    const ageDays = Math.max(
+      0,
+      Math.floor((now.getTime() - Date.parse(order.createdAt)) / DAY),
+    );
+    const managerCells = (
+      <>
+        <Td
+          className="whitespace-nowrap"
+          data-flow-all-completion={current?.percent ?? ""}
+        >
+          {current && current.total ? (
+            <span
+              className="inline-flex items-center gap-2"
+              title={milestoneTitle(t, current.key)}
+            >
+              <span
+                className="h-1.5 w-16 overflow-hidden rounded bg-zinc-200"
+                aria-hidden
+              >
+                <span
+                  className="block h-full bg-brand-600"
+                  style={{ width: `${current.percent}%` }}
+                />
+              </span>
+              <span className="tabular-nums">
+                {current.percent}% ({current.done}/{current.total})
+              </span>
+            </span>
+          ) : (
+            "—"
+          )}
+        </Td>
+        <Td className={num} data-flow-all-milestones="">
+          {applicable.length ? `${doneCount}/${applicable.length}` : "—"}
+        </Td>
+        <Td className="whitespace-nowrap text-zinc-700" data-flow-all-parallel="">
+          {activeKeys.size || "—"}
+        </Td>
+        <Td
+          className={`whitespace-nowrap tabular-nums ${late ? "font-semibold text-red-700" : ""}`}
+          data-flow-all-due=""
+        >
+          {nextDue ? formatDate(nextDue, t) : "—"}
+          {late ? ` · ${t("flow.all.late")}` : ""}
+        </Td>
+        <Td className="whitespace-nowrap" data-flow-all-age="">
+          {t("flow.cases.days", { n: ageDays })}
+        </Td>
+      </>
+    );
+    const contractCell = contractColumn ? (
+      <ContractTd
+        t={t}
+        user={user}
+        order={order}
+        signatures={signatures}
+        back={tableBack}
+      />
+    ) : null;
     const viewCell = (
       <Td className="whitespace-nowrap text-right">
         {/* O ícone padrão de abrir (dono, 17/12/2026). */}
@@ -299,19 +454,23 @@ export async function FlowAll({
               "—"
             )}
           </Td>
-          {/* Situação: o marco atual do pedido. */}
-          <Td className="whitespace-nowrap">
-            {orderMilestoneText(t, order.status)}
-          </Td>
+          {/* Situação: o marco atual do pedido (fora da visão gerencial de
+              Pedidos, que mostra a completude; dono, 17/12/2026). */}
+          {manager ? null : (
+            <Td className="whitespace-nowrap">
+              {orderMilestoneText(t, order.status)}
+            </Td>
+          )}
           {/* Prazo: o item do passo não guarda prazo próprio. */}
           <Td>—</Td>
           <Td className={num}>{cell?.items ?? "—"}</Td>
           <Td className={num}>{cell?.deliveries ?? "—"}</Td>
           <OrderTotalsTds t={t} cells={cell} seeValue={seeValue} />
           <Td>{supplierCell}</Td>
-          {openCells}
+          {manager ? managerCells : openCells}
+          {contractCell}
           <StepTouchTds t={t} cells={touches?.get(order.id)} />
-          {daysCell}
+          {manager ? null : daysCell}
           {viewCell}
         </tr>
       );
@@ -319,12 +478,15 @@ export async function FlowAll({
     return (
       <tr {...attrs}>
         {numberCell(order, child, g)}
-        <Td className="whitespace-nowrap">
-          {orderMilestoneText(t, order.status)}
-        </Td>
-        {openCells}
+        {manager ? null : (
+          <Td className="whitespace-nowrap">
+            {orderMilestoneText(t, order.status)}
+          </Td>
+        )}
+        {manager ? managerCells : openCells}
+        {contractCell}
         <StepTouchTds t={t} cells={touches?.get(order.id)} />
-        {daysCell}
+        {manager ? null : daysCell}
         {viewCell}
       </tr>
     );
@@ -344,12 +506,25 @@ export async function FlowAll({
             <tr>
               <Th>{t("flow.all.order")}</Th>
               {partner ? null : <Th>{t("flow.all.supplier")}</Th>}
-              <Th>{t("milestone.current")}</Th>
-              <Th className="text-right">{t("flow.all.openCount")}</Th>
-              <Th>{t("flow.all.nextOpen")}</Th>
-              <Th className="text-right">{t("flow.all.openProducts")}</Th>
+              {manager ? null : <Th>{t("milestone.current")}</Th>}
+              {manager ? (
+                <>
+                  <Th>{t("flow.all.completion")}</Th>
+                  <Th className="text-right">{t("flow.all.milestonesDone")}</Th>
+                  <Th>{t("flow.all.parallel")}</Th>
+                  <Th>{t("flow.all.nextDue")}</Th>
+                  <Th>{t("flow.all.age")}</Th>
+                </>
+              ) : (
+                <>
+                  <Th className="text-right">{t("flow.all.openCount")}</Th>
+                  <Th>{t("flow.all.nextOpen")}</Th>
+                  <Th className="text-right">{t("flow.all.openProducts")}</Th>
+                </>
+              )}
+              {contractColumn ? <ContractHead t={t} /> : null}
               <StepTouchHeads t={t} />
-              <Th>{t("flow.all.since")}</Th>
+              {manager ? null : <Th>{t("flow.all.since")}</Th>}
               <Th>
                 <span className="sr-only">{t("common.actions")}</span>
               </Th>
@@ -357,12 +532,29 @@ export async function FlowAll({
           ) : (
             <tr data-order-table="flow">
               <Th>{orderHeadText(t, "number")}</Th>
-              <OrderStandardHeads t={t} seeValue={seeValue} />
-              <Th className="text-right">{t("flow.all.openCount")}</Th>
-              <Th>{t("flow.all.nextOpen")}</Th>
-              <Th className="text-right">{t("flow.all.openProducts")}</Th>
+              <OrderStandardHeads
+                t={t}
+                seeValue={seeValue}
+                omit={manager ? ["step"] : []}
+              />
+              {manager ? (
+                <>
+                  <Th>{t("flow.all.completion")}</Th>
+                  <Th className="text-right">{t("flow.all.milestonesDone")}</Th>
+                  <Th>{t("flow.all.parallel")}</Th>
+                  <Th>{t("flow.all.nextDue")}</Th>
+                  <Th>{t("flow.all.age")}</Th>
+                </>
+              ) : (
+                <>
+                  <Th className="text-right">{t("flow.all.openCount")}</Th>
+                  <Th>{t("flow.all.nextOpen")}</Th>
+                  <Th className="text-right">{t("flow.all.openProducts")}</Th>
+                </>
+              )}
+              {contractColumn ? <ContractHead t={t} /> : null}
               <StepTouchHeads t={t} />
-              <Th>{t("flow.all.since")}</Th>
+              {manager ? null : <Th>{t("flow.all.since")}</Th>}
               <Th>
                 <span className="sr-only">{t("common.actions")}</span>
               </Th>
@@ -374,7 +566,9 @@ export async function FlowAll({
           groups.map((g) => (
             <tbody key={g.order.id} data-flow-all-group={g.order.id}>
               {renderRow(g.order, g.entity, false, g)}
-              {g.children.map((c) => renderRow(c.order, c, true, null))}
+              {g.children.map((c) =>
+                renderRow(c.order, inStep.has(c.order.id) ? c : null, true, null),
+              )}
             </tbody>
           ))
         ) : (
