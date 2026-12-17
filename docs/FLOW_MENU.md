@@ -558,3 +558,27 @@ Na página do pedido (`/app/orders/<id>`):
 - **Pausa pela parcela do cliente** (dono, 17/12/2026): o motivo ("parcela
   do cliente vencida") só para a Wellmix e o cliente; o fornecedor e os
   outros de fora veem o aviso genérico de pedido pausado.
+
+## Contrato antes da Embalagem (dono, 17/12/2026; vale por cima)
+
+Pedido do dono: "temos que mudar a ordem do fluxo trazendo a parte do contrato para antes da Embalagem".
+
+**Ordem no pedido de compra** (`flow = supplier_request`; o pedido clássico e a carga do Sankhya seguem a ordem antiga, `LEGACY_MILESTONE_ORDER`):
+
+1. Pedido novo e, logo com o pedido feito, o **Contrato**: o PDF e o Excel de qualquer pedido filho (também os em espera; `contractDocumentReady` só recusa o pai) e o contrato assinado e carimbado das duas partes.
+2. Assinado, correm juntos o **sinal** (Financeiro) e a **Embalagem** (die cut, foto em alta e prazo; o pedido mínimo saiu da Embalagem no PR 1100).
+3. Com a Embalagem pronta, o **Artwork pronto** (o passo e o marco "Arte", chave `art`): a agência sobe o artwork de cada produto, **sem revisão nem validação da Wellmix** (o pedido novo não nasce com `art_review__<item>`; o antigo segue com a dele).
+4. O item **"Artwork baixado pelo Supplier"** (`art_downloaded__<item>`, automático): o sistema conclui quando o fornecedor do pedido baixa o artwork (a arte com o selo, quando existe; senão a arte) por `/api/files` (`src/lib/services/art-download.ts`). O fornecedor ganhou o passo Artwork pronto no menu e passou a abrir esses arquivos (`supplierSeesArtwork` em `canAccessDocument`).
+5. **Pré-produção** com o sinal pago, o artwork baixado, o cadastro (Pedido novo) e a certificação (que antes seguravam o contrato).
+
+Regra: `CONTRACT_FIRST_DEPS` e `depsOf` em `src/lib/milestones.ts` (os marcos andam na ordem nova de `MILESTONE_KEYS`: 1 Pedido novo, 2 Contrato, 3 Certificação, 4 Embalagem, 5 Sinal, 6 Artwork pronto, 7 Pré-produção…). A Embalagem continua aberta (fotos a mais) com o Artwork pronto em andamento.
+
+**Master control** (pai da programação): o contrato e o sinal são de cada filho; no pai, o contrato vira uma subtarefa só, feita quando uma entrega tem o contrato assinado pelo fornecedor (`roundsContractOf` em `src/lib/services/order-milestones.ts`, também no resumo do pedido). Pai sem nenhuma entrega nascida não espera contrato. A assinatura da entrega ressincroniza o pai.
+
+**Pedido em andamento**: a ordem vale para todos os pedidos de compra. O marco que já andava e volta a esperar (ex.: Embalagem iniciada sem o contrato) perde a linha gravada (sem prazo nem lembrete) e nasce de novo, com prazo novo, quando voltar a andar (`planMilestoneRows`, `removed`).
+
+**Contrato na tabela** (Pedido → Pedidos e Contrato, aba "Todos no passo"): coluna Contrato com PDF, Excel, a situação das duas assinaturas e o envio do arquivo assinado e carimbado na própria linha (`uploadSignedContractAction`, `src/components/flow-contract-cell.tsx`): a Wellmix com "Assinar o contrato", depois o fornecedor; o administrador sobe o do fornecedor recebido por fora. Só a Wellmix e o fornecedor do pedido veem.
+
+## Pedidos → "Todos no passo": visão gerencial (dono, 17/12/2026)
+
+Em `/app/flow/order/orders?tab=all`: sem a coluna do marco ("Situação"/"Marco atual"); no lugar das colunas do passo (que ficavam vazias em Pedidos), **Completude do marco atual** (% e feitas/total, o nome do marco na dica), **Marcos concluídos**, **Frentes em andamento** (marcos em paralelo), **Próximo prazo** (em vermelho quando atrasado) e **Criado há**, mais a coluna Contrato. O Master control abre e fecha **todos** os pedidos filhos (entregas e amostras, também os "Em espera"); o mesmo em Contrato (`src/components/flow-all.tsx`).
