@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PARTNER_FLOW_STEPS } from "@/lib/flow";
 import {
   SUPPLIER_STEPS,
+  isRetiredSupplierGroup,
   legacySupplierSteps,
   supplierStepOfImportKey,
   supplierStepOfItem,
@@ -10,10 +11,11 @@ import {
 
 /*
  * "Etapas que chegam até você" do fornecedor e da Trading (dono, 16/11/2026):
- * depois do Die Cut, Ficha de compra → Aprovar a arte → Assinar o pedido →
- * Confirmar sinal → Inspeção → Amostra → Transportadora → Carregamento →
- * Invoice, onde o serviço da Trading termina. Cada pendência cai na etapa
- * pelo passo do menu dela (o mesmo do menu lateral e dos marcos).
+ * depois do Die Cut, Assinar o pedido → Confirmar sinal → Inspeção → Amostra
+ * → Transportadora → Carregamento → Invoice, onde o serviço da Trading
+ * termina. Cada pendência cai na etapa pelo passo do menu dela (o mesmo do
+ * menu lateral e dos marcos). "Ficha de compra" e "Aprovar a arte" saíram
+ * (dono, 17/12/2026): não são passos do fornecedor no mapa.
  */
 
 const { IMPORT_STEPS } = await import("@/lib/services/import-flow");
@@ -96,13 +98,16 @@ describe("caminho do fornecedor e da Trading até a Invoice", () => {
   it("itens do pedido: pelo passo do menu do item; o aceite das amostras é do contrato", () => {
     const of = (stage: string, key: string, step?: string) =>
       supplierStepOfItem(stage, { key, step });
-    // Ficha de compra (raia e checklist da linha).
-    expect(of("PREPARATION", "purchase_sheet__item1")).toBe("sheet");
-    expect(of("PREPARATION", "dieline")).toBe("sheet");
+    // A ficha de compra do checklist antigo, os itens de cadastro e a
+    // aprovação da arte aposentada ficam sem etapa (dono, 17/12/2026).
+    expect(of("PREPARATION", "purchase_sheet__item1")).toBeNull();
+    expect(of("PREPARATION", "purchase_sheet")).toBeNull();
+    expect(of("PREPARATION", "dieline")).toBeNull();
+    expect(of("PACKAGING", "art_approval")).toBeNull();
+    expect(of("PACKAGING", "art")).toBeNull();
     // Die Cut.
     expect(of("PREPARATION", "die_cut__item1")).toBe("dieline");
-    // Aprovar a arte e o contrato.
-    expect(of("PACKAGING", "art_approval")).toBe("art");
+    // O contrato.
     expect(of("PACKAGING", "order_signed_supplier")).toBe("sign");
     expect(of("PACKAGING", "sample_order_supplier")).toBe("sign");
     // Sinal: o recebimento confirmado do fluxo antigo.
@@ -125,16 +130,21 @@ describe("caminho do fornecedor e da Trading até a Invoice", () => {
   });
 
   it("os passos do menu do fornecedor caem no caminho dele", () => {
-    for (const step of PARTNER_FLOW_STEPS.supplier)
+    // Pedidos: ele acompanha os pedidos dele ali, mas nada é dele a fazer
+    // (a Wellmix cria o pedido; a primeira ação dele é o Die Cut).
+    for (const step of PARTNER_FLOW_STEPS.supplier.filter(
+      (x) => x !== "order/orders",
+    ))
       expect(supplierStepOfItem("X", { key: "x", step }), step).not.toBeNull();
+    expect(
+      supplierStepOfItem("X", { key: "x", step: "order/orders" }),
+    ).toBeNull();
   });
 
   it("a ordem do caminho segue o mapa e termina na Invoice", () => {
     const after = SUPPLIER_STEPS.slice(SUPPLIER_STEPS.indexOf("dieline"));
     expect(after).toEqual([
       "dieline",
-      "sheet",
-      "art",
       "sign",
       "deposit",
       "inspection",
@@ -152,5 +162,13 @@ describe("caminho do fornecedor e da Trading até a Invoice", () => {
       "invoice",
     ]);
     expect(legacySupplierSteps("supplier.invoice")).toBeNull();
+    // Ficha de compra e Aprovar a arte saíram sem outra no lugar: o link
+    // antigo abre a lista inteira (dono, 17/12/2026).
+    expect(isRetiredSupplierGroup("supplier.sheet")).toBe(true);
+    expect(isRetiredSupplierGroup("supplier.art")).toBe(true);
+    expect(isRetiredSupplierGroup("supplier.sign")).toBe(false);
+    expect(isRetiredSupplierGroup(null)).toBe(false);
+    expect(SUPPLIER_STEPS as readonly string[]).not.toContain("sheet");
+    expect(SUPPLIER_STEPS as readonly string[]).not.toContain("art");
   });
 });

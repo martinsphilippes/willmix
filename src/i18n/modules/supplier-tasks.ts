@@ -56,6 +56,8 @@ export const pt = {
   "supplierTasks.request.counter":
     "A Wellmix enviou uma contraproposta: aceite, proponha de novo ou recuse",
   "tasks.group.supplier.dieline": "Die Cut",
+  // Ficha de compra e Aprovar a arte saíram do caminho do fornecedor (dono,
+  // 17/12/2026; src/lib/supplier-steps.ts): os textos ficam, sem uso na faixa.
   "tasks.group.supplier.sheet": "Ficha de compra",
   "tasks.group.supplier.art": "Aprovar a arte",
   "tasks.group.supplier.sign": "Assinar o pedido",

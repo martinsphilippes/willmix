@@ -33,6 +33,7 @@ import {
 import { dieCutHref, dieCutItemOf, dieCutProducts } from "@/lib/die-cut-step";
 import {
   SUPPLIER_STEPS,
+  isRetiredSupplierGroup,
   legacySupplierSteps,
   supplierGroup,
   supplierStepOfImportKey,
@@ -195,6 +196,7 @@ export interface Task {
  */
 export {
   SUPPLIER_STEPS,
+  isRetiredSupplierGroup,
   supplierGroup,
   supplierStepOfGroup,
   type SupplierStep,
@@ -302,7 +304,10 @@ export function filterTasks(tasks: Task[], filter: TaskFilter): Task[] {
   const due = TASK_DUE_FILTERS.includes(filter.due as TaskDue)
     ? (filter.due as TaskDue)
     : null;
-  const group = filter.group || null;
+  // Etapa do fornecedor que saiu do caminho (Ficha de compra e Aprovar a
+  // arte, dono, 17/12/2026): o link guardado mostra a lista inteira.
+  const group =
+    filter.group && !isRetiredSupplierGroup(filter.group) ? filter.group : null;
   // Link antigo pela etapa (?type=PREPARATION): as pendências daquela etapa.
   const stage = !!group && STAGE_ORDER.includes(group);
   // Etapa antiga do fornecedor (?type=supplier.shipping, "Embarque"): as
@@ -2187,8 +2192,8 @@ export async function pendingTasksFor(
 /**
  * Datas das pendências do fornecedor: quando o produto foi carregado no
  * sistema (a data da solicitação)
- * e, na arte e na assinatura, desde quando o item está com ele (a arte
- * enviada; o documento assinado pela Wellmix).
+ * e, na assinatura, desde quando o item está com ele (o documento assinado
+ * pela Wellmix).
  */
 async function datesForSupplier(tasks: Task[]): Promise<void> {
   const store = getStore();
@@ -2207,27 +2212,25 @@ async function datesForSupplier(tasks: Task[]): Promise<void> {
         requests.find((r) => r.id === task.requestId)?.createdAt ?? null;
     }
   }
+  // A assinatura (o aceite do pedido de amostras não espera a Wellmix). A
+  // aprovação da arte pelo fornecedor saiu (dono, 05/12/2026 e 17/12/2026).
   const waiting = tasks.filter(
     (t) =>
       t.kind === "requirement" &&
       !!t.orderId &&
-      (t.supplierStep === "art" ||
-        // A assinatura (o aceite do pedido de amostras não espera a Wellmix).
-        (t.supplierStep === "sign" &&
-          !!t.items?.some((i) => i.key === ORDER_SIGNED_SUPPLIER))),
+      t.supplierStep === "sign" &&
+      !!t.items?.some((i) => i.key === ORDER_SIGNED_SUPPLIER),
   );
   if (!waiting.length) return;
   const before = await store.list("requirements", {
     filter: {
       orderId: [...new Set(waiting.map((t) => t.orderId!))],
-      key: ["art", ORDER_SIGNED_WELLMIX],
+      key: ORDER_SIGNED_WELLMIX,
     },
   });
   for (const task of waiting) {
     const row = before.find(
-      (r) =>
-        r.orderId === task.orderId &&
-        r.key === (task.supplierStep === "sign" ? ORDER_SIGNED_WELLMIX : "art"),
+      (r) => r.orderId === task.orderId && r.key === ORDER_SIGNED_WELLMIX,
     );
     if (row?.submittedAt) task.sinceAt = row.submittedAt;
   }

@@ -69,8 +69,6 @@ describe("pendências do fornecedor por etapa", () => {
       "request",
       "sampling",
       "dieline",
-      "sheet",
-      "art",
       "sign",
       "deposit",
       "inspection",
@@ -86,8 +84,6 @@ describe("pendências do fornecedor por etapa", () => {
       ),
     ).toEqual([
       "Die Cut",
-      "Ficha de compra",
-      "Aprovar a arte",
       "Assinar o pedido",
       "Confirmar sinal",
       "Inspeção",
@@ -143,9 +139,13 @@ describe("pendências do fornecedor por etapa", () => {
         (t: { group: string }) => t.group,
       ),
     ).toEqual(["supplier.invoice"]);
+    // Ficha de compra e Aprovar a arte saíram do caminho (dono, 17/12/2026):
+    // o link guardado mostra a lista inteira.
+    for (const group of ["supplier.sheet", "supplier.art"])
+      expect(filterTasks(tasks, { group }), group).toHaveLength(tasks.length);
   });
 
-  it("pedido: ficha de compra, aprovar a arte e assinar são etapas separadas, na ordem do caminho", async () => {
+  it("pedido: sem ficha de compra nem aprovação da arte; assinar é etapa própria", async () => {
     const order = await newOrder("Pedido das etapas");
     const ofOrder = async () =>
       (await mine()).filter((t) => t.orderNumber === order.number);
@@ -182,8 +182,8 @@ describe("pendências do fornecedor por etapa", () => {
       filter: { orderId: order.id, key: "order_signed_wellmix" },
     });
     expect(sign.sinceAt).toBe(wellmixRow.submittedAt);
-    // Etapas na ordem do caminho (arte antes de assinar).
-    expect(SUPPLIER_STEPS.indexOf("art")).toBeLessThan(
+    // Etapas na ordem do caminho (Die Cut antes de assinar).
+    expect(SUPPLIER_STEPS.indexOf("dieline")).toBeLessThan(
       SUPPLIER_STEPS.indexOf("sign"),
     );
     expect(taskGroups(tasks).map((g) => g.group)).toContain("supplier.sign");
