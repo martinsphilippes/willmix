@@ -210,10 +210,10 @@
      "什么都不会发生，只是通知一下",
      "您需要重新发送 Book",
      "采购订单已经确定了",
-     "Wellmix 想要这个条目，它会进入一个询盘，出现在您的待办里"
+     "Wellmix 想要这个条目，它会进入一个Pre-order，出现在您的待办里"
     ],
     "correta": 3,
-    "feedback": "“已选中”表示 Wellmix 想要这个条目。它会和同一产品系列的条目一起进入一个询盘，并出现在您的待办里。"
+    "feedback": "“已选中”表示 Wellmix 想要这个条目。它会和同一产品系列的条目一起进入一个Pre-order，并出现在您的待办里。"
    }
   ]
  },
@@ -331,15 +331,15 @@
      "cena": "m3-c2-factory",
      "passo": "p3"
     },
-    "enunciado": "您以 Factory 身份登录。Wellmix 发来一个询盘，但 Wellmix 没有在那个 Book 上授权您的工厂。会怎样？",
+    "enunciado": "您以 Factory 身份登录。Wellmix 发来一个Pre-order，但 Wellmix 没有在那个 Book 上授权您的工厂。会怎样？",
     "alternativas": [
      "您照常回复",
-     "询盘会自动转给别的供应商",
+     "Pre-order会自动转给别的供应商",
      "回复不会被接受：没有 Wellmix 的授权时，由 Supplier 或 Trading 回复",
      "您需要重新上传 Book"
     ],
     "correta": 2,
-    "feedback": "Factory 只有在 Wellmix 于 Book、条目或产品上授权后，才能操作（回复、议价、寄样、接收采购询价）。"
+    "feedback": "Factory 只有在 Wellmix 于 Book、条目或产品上授权后，才能操作（回复、议价、寄样、接收采购 Pre-order）。"
    },
    {
     "id": "q7",
@@ -371,11 +371,11 @@
     "alternativas": [
      "您代替 Wellmix 审批条目",
      "您会收到采购询价和订单",
-     "您在“我的 Book”里跟进 Book；询盘、采购询价和订单会发给 Supplier 或 Trading",
+     "您在“我的 Book”里跟进 Book；Pre-order 和订单发给 Supplier 或 Trading",
      "您需要重新上传 Book"
     ],
     "correta": 2,
-    "feedback": "GP 上传并跟进自己的 Book。询盘、采购询价和订单都不会发给 GP：它们会发给 Supplier 或 Trading。"
+    "feedback": "GP 上传并跟进自己的 Book。Pre-order 和订单不会发给他，而是发给 Supplier 或 Trading。"
    }
   ]
  },
@@ -661,12 +661,12 @@
    {
     "id": "q1",
     "tipo": "cenario",
-    "tema": "采购询盘从哪里来",
+    "tema": "采购 Pre-order从哪里来",
     "rever": {
      "cena": "m6-c1-responder",
      "passo": "p1"
     },
-    "enunciado": "您收到一份“采购询盘”，询价的产品您从未卖给过 Wellmix。为什么会发给您？",
+    "enunciado": "您收到一份“采购 Pre-order”，询价的产品您从未卖给过 Wellmix。为什么会发给您？",
     "alternativas": [
      "发错了",
      "因为您经营这个产品系列，Wellmix 会邀请经营该系列的供应商",
@@ -674,7 +674,7 @@
      "因为您发过包含这个产品的 Book"
     ],
     "correta": 1,
-    "feedback": "Wellmix 会向经营该产品系列的供应商询价。所以即使没有 Book，您也会收到询盘。"
+    "feedback": "Wellmix 会向经营该产品系列的供应商询价。所以即使没有 Book，您也会收到Pre-order。"
    },
    {
     "id": "q2",
@@ -702,9 +702,9 @@
      "cena": "m6-c1-responder",
      "passo": "p6"
     },
-    "enunciado": "为什么这份询盘要求填写这个产品的完整技术资料？",
+    "enunciado": "为什么这份Pre-order要求填写这个产品的完整技术资料？",
     "alternativas": [
-     "因为每份询盘都必须填",
+     "因为每份Pre-order都必须填",
      "因为 Wellmix 把资料弄丢了",
      "因为这是全新的产品",
      "因为您从未向 Wellmix 销售过这个产品"
@@ -758,7 +758,7 @@
      "点击“我不报价”"
     ],
     "correta": 3,
-    "feedback": "“我不报价”会立刻通知 Wellmix，询盘也会从您的待办里消失。"
+    "feedback": "“我不报价”会立刻通知 Wellmix，Pre-order也会从您的待办里消失。"
    },
    {
     "id": "q7",
@@ -772,7 +772,7 @@
     "alternativas": [
      "只在铃铛的通知里",
      "在“往来账”里",
-     "在询盘顶部的“与 Wellmix 的谈判”框里",
+     "在Pre-order顶部的“与 Wellmix 的谈判”框里",
      "在 Book 里"
     ],
     "correta": 2,
@@ -786,15 +786,15 @@
      "cena": "m6-c1-responder",
      "passo": "p4"
     },
-    "enunciado": "请把答复采购询盘的步骤排好顺序。",
+    "enunciado": "请把答复采购 Pre-order的步骤排好顺序。",
     "itens": [
-     "在“我的待办”里打开询盘",
+     "在“我的待办”里打开Pre-order",
      "打开产品",
      "填写币种、价格和条款",
      "填写技术资料",
      "点击“提交报价”"
     ],
-    "feedback": "先打开询盘，再打开产品，填价格和条款、技术资料，最后提交。"
+    "feedback": "先打开Pre-order，再打开产品，填价格和条款、技术资料，最后提交。"
    }
   ]
  },
@@ -813,12 +813,12 @@
     "enunciado": "Wellmix 想在做决定之前看罐子的样品。您在哪里找到这个要求？",
     "alternativas": [
      "在采购订单里",
-     "在询盘的产品页面，“样品资料”框里",
+     "在Pre-order的产品页面，“样品资料”框里",
      "在“往来账”里",
      "在待办里单独的一行"
     ],
     "correta": 1,
-    "feedback": "样品资料在询盘期间进行：“样品资料”框出现在产品页面上。目前它不会生成待办。"
+    "feedback": "样品资料在Pre-order期间进行：“样品资料”框出现在产品页面上。目前它不会生成待办。"
    },
    {
     "id": "q9",
@@ -831,7 +831,7 @@
     "enunciado": "“样品资料”框出现在您已经答复的罐子上。要等 Wellmix 批准这个产品才能发样品吗？",
     "alternativas": [
      "要，批准之后才发",
-     "不用：现在就发；样品资料在询盘谈判期间进行",
+     "不用：现在就发；样品资料在Pre-order谈判期间进行",
      "定金之后才发",
      "合同之后才发"
     ],
@@ -881,7 +881,7 @@
     },
     "enunciado": "请把上传样品资料的步骤排好顺序。",
     "itens": [
-     "在“询盘”里打开询单",
+     "在“Pre-order”里打开询单",
      "点击“打开产品”图标",
      "添加照片和视频，一次一个文件",
      "点击“提交验证”"
@@ -1465,6 +1465,24 @@
     ],
     "correta": 2,
     "feedback": "产品被驳回后，视频和声明会变回待处理，需要重做。"
+   },
+   {
+    "id": "q12",
+    "tipo": "cenario",
+    "tema": "箱子尺寸和 DUN-14",
+    "rever": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p20g"
+    },
+    "enunciado": "在报告里，关于产品的箱子您要填写什么？",
+    "alternativas": [
+     "外箱和内盒（如有）的尺寸；DUN-14 来自 Sankhya",
+     "什么都不用填：都由 Wellmix 填写",
+     "只填单件重量",
+     "外箱的 DUN-14"
+    ],
+    "correta": 0,
+    "feedback": "箱子和包装由您测量；DUN-14 由 Sankhya 生成，只在这一列显示。"
    }
   ]
  },

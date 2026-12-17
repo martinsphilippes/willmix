@@ -21,8 +21,8 @@ def feito(chave: str) -> dict:
 
 cenas = [
     abertura("m16-a0-abertura", "Fornecedor", 'Compra EXW', 16, [
-        'Na compra EXW, o transporte da fábrica até o porto fica fora do seu preço. Aqui você aprende a responder a consulta nessa modalidade e a registrar o transporte na origem.',
-        'A consulta já está no portal. O transporte na origem abre numa próxima fase do go-live: quando abrir para você, funciona como mostramos aqui.',
+        'Na compra EXW, o transporte da fábrica até o porto fica fora do seu preço. Aqui você aprende a responder a Pre-order nessa modalidade e a registrar o transporte na origem.',
+        'A Pre-order já está no portal. O transporte na origem abre numa próxima fase do go-live: quando abrir para você, funciona como mostramos aqui.',
     ]),
 
     # ------------------------------------------------------------- 1 · A resposta em EXW

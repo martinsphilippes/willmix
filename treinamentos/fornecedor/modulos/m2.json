@@ -168,11 +168,11 @@
     },
     {
      "id": "p13",
-     "fala": "Você também acha os convites pelo menu, em \"Meus books\", \"Consultas\".",
+     "fala": "Você também acha os convites pelo menu, em \"Meus books\", \"Pre-orders\".",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
-     "rotulo": "Consultas",
+     "rotulo": "Pre-orders",
      "acao": "mostrar",
      "destaque_em": {
       "em": "menu"
@@ -404,7 +404,7 @@
     },
     {
      "id": "p6",
-     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os outros itens escolhidos da mesma família, e chega às suas pendências.",
+     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa Pre-order, junto com os outros itens escolhidos da mesma família, e chega às suas pendências.",
      "alvo": {
       "seletor": "main table tbody tr span",
       "contem": "Selecionado"
@@ -576,12 +576,12 @@
     "enunciado": "Um item do seu book aparece como \"Selecionado\". O que acontece agora?",
     "alternativas": [
      "Nada, é só informação",
-     "A Wellmix quer o item, e ele entra numa consulta nas suas pendências",
+     "A Wellmix quer o item, e ele entra numa Pre-order nas suas pendências",
      "O pedido de compra já está fechado",
      "Você precisa mandar o book de novo"
     ],
     "correta": 1,
-    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os itens da mesma família, e chega às suas pendências."
+    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa Pre-order, junto com os itens da mesma família, e chega às suas pendências."
    }
   ]
  }

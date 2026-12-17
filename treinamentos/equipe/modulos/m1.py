@@ -1,8 +1,8 @@
 # Equipe · Módulo 1 · Primeiros passos
-# Para a equipe interna da fase 1 do go-live (o GP e o Comprador): entrar, o menu da fase 1,
+# Para a equipe interna da fase 1 do go-live (o GP e o analista de compras): entrar, o menu da fase 1,
 # as Pendências, os avisos, as mensagens, o Treinamento, o idioma e a troca de senha.
 # Dados: `_demo/e2e/caminho-equipe.spec.ts` (ponto eq-m9-base: o fornecedor já respondeu três
-# itens da consulta nº 1 e mandou uma mensagem). Telas de 10/12/2026.
+# itens da Pre-order nº 1 e mandou uma mensagem). Telas de 16/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Entrar e se localizar"
@@ -14,7 +14,7 @@ BACKLOG = sel("aside button", "Backlog")
 
 cenas = [
     abertura("m1-a0-abertura", "Equipe Wellmix", "Primeiros passos", 1, [
-        'Olá! Este treinamento é para a equipe da Wellmix que trabalha os books, faz a seleção dos itens e negocia com o fornecedor: o gerente de produto e o comprador.',
+        'Olá! Este treinamento é para a equipe da Wellmix que trabalha os books, faz a seleção dos itens e negocia com o fornecedor: o gerente de produto e o analista ou o assistente de compras.',
         'Neste primeiro módulo, você aprende a entrar no portal, a se localizar no menu e a achar o que depende de você.',
     ]),
 
@@ -37,12 +37,12 @@ cenas = [
                espera={"seletor": "aside a[href='/app/booking/selection']"}),
         mostrar("p8", 'Em "Overview", o andamento de tudo o que está no Backlog.', "aside a[href='/app/flow/new-product']",
                 rotulo="Overview", rotulo_lado="direita"),
-        mostrar("p9", '"Entrada" traz os books: é por onde os itens chegam.', sel("aside button", "Entrada"), rotulo="Entrada", rotulo_lado="direita"),
+        mostrar("p9", '"Compras" traz os books: é por onde os itens chegam.', sel("aside button", "Compras"), rotulo="Compras", rotulo_lado="direita"),
         mostrar("p10", 'Em "Seleção de itens", você compara os itens e escolhe o que vai ser comprado. O número ao lado conta os itens à sua espera.',
                 "aside a[href='/app/booking/selection']", rotulo="Seleção de itens", rotulo_lado="direita"),
-        mostrar("p11", 'Em "Consulta", a negociação com o fornecedor, item por item, até o pedido.',
-                "aside a[href='/app/supplier-requests']", rotulo="Consulta", rotulo_lado="direita"),
-        mostrar("p12", 'E em "Cadastrar produto", o cadastro do produto aprovado. Quem cadastra é o comprador e o time de cadastro; o gerente de produto só consulta.',
+        mostrar("p11", 'Em "Pre-order", a negociação com o fornecedor, item por item, até o pedido.',
+                "aside a[href='/app/supplier-requests']", rotulo="Pre-order", rotulo_lado="direita"),
+        mostrar("p12", 'E em "Cadastrar produto", o cadastro do produto aprovado. Quem cadastra são as compras e o time de cadastro; o gerente de produto só consulta.',
                 "aside a[href='/app/product-registration']", rotulo="Cadastrar produto", rotulo_lado="direita", pausa=0.6),
     ]), "login": False},
 
@@ -50,7 +50,7 @@ cenas = [
     capitulo("m1-c2-cartao", C2, 2, 3, "Pendências e avisos", "O que depende de você, os avisos e as mensagens",
              "Agora: as pendências e os avisos."),
     tela("m1-c2-pendencias", C2, "eq-m9-base", inicio="/app/tasks", tarefa="Achar o que depende de você", passos=[
-        mostrar("p1", 'Toda linha é uma tarefa sua. Aqui, três itens da consulta número 1: o fornecedor respondeu e a Wellmix precisa decidir.',
+        mostrar("p1", 'Toda linha é uma tarefa sua. Aqui, três itens da Pre-order número 1: o fornecedor respondeu e a Wellmix precisa decidir.',
                 "main table tbody", foco=False),
         mostrar("p2", 'As tarefas vêm em ordem de prazo, as mais urgentes primeiro. Na coluna "Faltam", quanto tempo ainda resta.',
                 sel("main table tbody td", "vence em"), zoom=1.3),
@@ -66,7 +66,7 @@ cenas = [
         clicar("p7", 'As conversas com as pessoas de fora ficam no balão de mensagens.', "header a[href='/app/messages']",
                rotulo="Mensagens", rotulo_lado="esquerda", resumo="Clique no balão de mensagens", destaque_em={"em": "balão"},
                espera={"url": "/app/messages", "rede": True}),
-        mostrar("p8", 'Em "Nova conversa", você abre uma conversa com uma pessoa: digite o nome, o e-mail ou a empresa. A conversa de cada item da negociação fica dentro da própria consulta.',
+        mostrar("p8", 'Em "Nova conversa", você abre uma conversa com uma pessoa: digite o nome, o e-mail ou a empresa. A conversa de cada item da negociação fica dentro da própria Pre-order.',
                 "[data-chat-target-input]", rotulo="Pessoa (nome, e-mail ou empresa)", rotulo_lado="abaixo"),
         clicar("p9", 'E o capelo, no alto, abre a página do Treinamento do Portal.', "header a[href='/app/training']",
                rotulo="Treinamento", rotulo_lado="esquerda", resumo="Clique no capelo", destaque_em={"em": "capelo"},
@@ -106,26 +106,26 @@ P = "m1-c2-pendencias"
 perguntas = [
     cenario("q1", "Por onde começar o dia", (P, "p1"),
             'Você entrou no portal de manhã. Como saber o que precisa fazer primeiro?',
-            ['Abrir cada consulta e procurar', 'Olhar "Minhas pendências": as tarefas vêm em ordem de prazo', 'Esperar um e-mail', 'Abrir a Seleção de itens'], 1,
+            ['Abrir cada Pre-order e procurar', 'Olhar "Minhas pendências": as tarefas vêm em ordem de prazo', 'Esperar um e-mail', 'Abrir a Seleção de itens'], 1,
             '"Minhas pendências" lista tudo o que depende de você, com as mais urgentes primeiro.'),
     clique("q2", "Abrir a tarefa", (P, "p3"),
            'Clique onde você vai direto ao lugar da tarefa.',
            'O ícone de abrir, no fim da linha, leva ao lugar da tarefa.'),
     clique("q3", "Os avisos", (P, "p4"),
-           'O fornecedor respondeu uma consulta. Clique onde ficam os avisos.',
+           'O fornecedor respondeu uma Pre-order. Clique onde ficam os avisos.',
            'Os avisos ficam no sino, no alto da tela.'),
     cenario("q4", "O que quer dizer \"Sua vez\"", (P, "p6"),
             'Um aviso aparece com "Sua vez". O que isso quer dizer?',
             ['Que o aviso já foi resolvido', 'Que agora é com a Wellmix agir', 'Que o fornecedor está atrasado', 'Que o aviso é só informativo'], 1,
             '"Sua vez" quer dizer que agora é com a Wellmix.'),
     cenario("q5", "Onde trabalhar os books", (E, "p7"),
-            'Em que grupo do menu ficam os books, a Seleção de itens e a Consulta?',
+            'Em que grupo do menu ficam os books, a Seleção de itens e a Pre-order?',
             ['Pendências', 'Backlog', 'Treinamento', 'Mensagens'], 1,
-            'O grupo "Backlog" reúne o Overview, a Entrada com os books, a Seleção de itens, a Consulta e o Cadastrar produto.'),
+            'O grupo "Backlog" reúne o Overview, Compras com os books, a Seleção de itens, a Pre-order e o Cadastrar produto.'),
     cenario("q6", "Quem cadastra o produto", (E, "p12"),
-            'O item foi aprovado na consulta. Quem faz o cadastro em "Cadastrar produto"?',
-            ['Só o gerente de produto', 'O comprador e o time de cadastro; o gerente de produto só consulta', 'O fornecedor', 'Ninguém: é automático'], 1,
-            'O cadastro é do comprador e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro.'),
+            'O item foi aprovado na Pre-order. Quem faz o cadastro em "Cadastrar produto"?',
+            ['Só o gerente de produto', 'Compras e o time de cadastro; o gerente de produto só consulta', 'O fornecedor', 'Ninguém: é automático'], 1,
+            'O cadastro é de compras e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro.'),
     ordenar("q7", "Trocar a senha", ("m1-c3-conta", "p1"),
             'Ponha em ordem os passos para trocar a senha.',
             ['Clicar no seu nome, no pé do menu', 'Clicar em "Trocar senha"', 'Informar a senha atual e duas vezes a nova', 'Clicar em "Salvar senha nova"'],

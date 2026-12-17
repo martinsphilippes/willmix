@@ -153,7 +153,7 @@
     },
     {
      "id": "p8",
-     "fala": "No grupo \"Meus books\" ficam os seus Books e as Consultas: os convites de book, as solicitações e as cotações da Wellmix.",
+     "fala": "No grupo \"Meus books\" ficam os seus Books e as Pre-orders: os convites de book, as solicitações e as Pre-orders de compra da Wellmix.",
      "alvo": {
       "seletor": "aside button",
       "contem": "Meus books"

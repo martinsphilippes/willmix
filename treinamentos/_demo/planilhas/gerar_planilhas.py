@@ -11,7 +11,9 @@ AQUI = Path(__file__).resolve().parent
 CABECALHO = ["DATE", "LOCAL", "SUPPLIER NAME", "SKU/FACTORY ITEM CODE", "DESCRIPTION", "FOB/EXW",
              "CONI US $/RMB", "PRICE", "QTY/BOX", "QTY/INNER", "N.W./PC", "G.W./PC", "CBM",
              "SIZE(CM) LENGTH", "SIZE(CM) WIDTH", "SIZE(CM) HEIGHT", "CAPACITY(ML)", "PACKAGE",
-             "MATERIAL", "MOQ", "PURCHASE QTY IN PCS"]
+             "MATERIAL", "MOQ", "PURCHASE QTY IN PCS",
+             # Obrigatória para fechar o book desde 10/12/2026; vidro não tem energia: "N/A".
+             "FUNCTION/BATTERY/110/220"]
 
 BOOKS = {
     "book-shenzhen-supplier-a.xlsx": [
@@ -57,7 +59,9 @@ for nome, linhas in BOOKS.items():
     ws = wb.active
     ws.title = "BOOKING"
     ws.append(CABECALHO)
+    # O book do Trading (Módulo 3 do Fornecedor) vem sem a função, para mostrar o N/A em massa.
+    energia = None if nome == "book-ningbo-home-trading.xlsx" else "N/A"
     for linha in linhas:
-        ws.append(linha)
+        ws.append([*linha, energia])
     wb.save(AQUI / nome)
     print(nome, len(linhas), "itens")

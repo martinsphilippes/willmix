@@ -45,7 +45,7 @@ const CABECALHO = [
   "PHOTO", "DATE", "LOCAL", "SUPPLIER NAME", "SUPPLIER STORE NO", "SKU/FACTORY ITEM CODE", "DESCRIPTION",
   "FOB/EXW", "CONI US $/RMB", "PRICE", "QTY/BOX", "QTY/INNER", "N.W./PC",
   "G.W./PC", "CBM", "SIZE(CM) LENGTH", "SIZE(CM) WIDTH", "SIZE(CM) HEIGHT",
-  "CAPACITY(ML)", "PACKAGE", "MATERIAL", "MOQ", "PURCHASE QTY IN PCS",
+  "CAPACITY(ML)", "PACKAGE", "MATERIAL", "FUNCTION/BATTERY/110/220", "MOQ", "PURCHASE QTY IN PCS",
 ];
 
 /** Data de hoje como as planilhas de book trazem (AAAA.MM.DD). */
@@ -60,10 +60,16 @@ const arquivo = (nome: string) => {
   return p;
 };
 
-/** Uma linha por item: [foto ou "", ...colunas a partir de LOCAL]. */
-function planilha(linhas: string[][]) {
+/**
+ * Uma linha por item: [foto ou "", ...colunas a partir de LOCAL]. A coluna
+ * FUNCTION/BATTERY/110/220 (obrigatória desde 10/12/2026) entra antes do MOQ:
+ * "N/A" (vidro e plástico, sem energia) ou em branco no book do Módulo 4, que
+ * mostra o N/A do preenchimento em massa.
+ */
+function planilha(linhas: string[][], energia = "N/A") {
+  const celulas = (l: string[]) => ["", hoje(), ...l.slice(0, -2), energia, ...l.slice(-2)];
   return Buffer.from(
-    xlsxBytes([{ name: "BOOKING", cells: [CABECALHO, ...linhas.map(([, ...l]) => ["", hoje(), ...l])] }], {
+    xlsxBytes([{ name: "BOOKING", cells: [CABECALHO, ...linhas.map(([, ...l]) => celulas(l))] }], {
       images: linhas.flatMap(([foto], i) =>
         foto ? [{ sheet: 0, col: 0, row: i + 1, bytes: new Uint8Array(fs.readFileSync(arquivo(foto))), ext: "jpeg" as const }] : [],
       ),
@@ -105,7 +111,7 @@ function diames() {
 }
 export const ZIP_CARGA = "carga-books-yiwu.zip";
 function gerarArquivos() {
-  fs.writeFileSync(path.join(ARQUIVOS, BOOK_A), planilha(linhasA));
+  fs.writeFileSync(path.join(ARQUIVOS, BOOK_A), planilha(linhasA, ""));
   fs.writeFileSync(path.join(ARQUIVOS, BOOK_B), planilha(linhasB));
   const dm = diames();
   const yiwu = (loja: string, cod: string, desc: string, preco: string, foto: string) =>
@@ -242,6 +248,11 @@ async function trabalharBookA(page: Page, url: string) {
   await emMassa(page, "moq", "1000");
   await emMassa(page, "grossWeightPcKg", "=*1,07", ["FG-JR15B", "FG-CP30H"]);
   await emMassa(page, "ncm", "7013.37.00");
+  // Função / bateria / 110 / 220: vidro não tem energia, o N/A acima da coluna e "Carregar".
+  await page.locator('[data-bulk-quick="N/A"]').click();
+  await page.locator("[data-bulk-load]").click();
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(1500);
   await page.reload();
   // Foto do item sem foto (o "+" da célula Foto).
   await linhaItem(page, "FG-BW50").locator('input[type=file][name="photo"]').first().setInputFiles(arquivo("book-sz-bw50-tigela.jpg"));

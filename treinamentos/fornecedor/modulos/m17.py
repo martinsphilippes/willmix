@@ -23,8 +23,8 @@ LINHA_FILHO = sel('main table tbody tr:has(a[data-open-link]:not([href*="purchas
 
 cenas = [
     abertura("m17-a0-abertura", "Fornecedor", 'Compra programada', 17, [
-        'Na compra programada, a Wellmix divide a quantidade em várias programações, cada uma com a sua data. Aqui você aprende a ler a programação na consulta e a acompanhar o pedido pai e os pedidos filhos.',
-        'A consulta já está no portal. Os pedidos abrem numa próxima fase do go-live: quando abrirem para você, funcionam como mostramos aqui.',
+        'Na compra programada, a Wellmix divide a quantidade em várias programações, cada uma com a sua data. Aqui você aprende a ler a programação na Pre-order e a acompanhar o pedido pai e os pedidos filhos.',
+        'A Pre-order já está no portal. Os pedidos abrem numa próxima fase do go-live: quando abrirem para você, funcionam como mostramos aqui.',
     ]),
 
     # --------------------------------------- 1 · Compra programada: a solicitação

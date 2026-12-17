@@ -399,3 +399,18 @@ Pedido do dono (15/12/2026): "um vídeo inicial explicativo para todos os usuár
 - **Portal de treinamento:** os dois entram primeiro no catálogo (`_config/portal.json`, grupo novo "Para todos"); `_build/portal` refeito.
 - **Para o portal (`wellmix`), ainda a fazer:** pôr o curso `boas-vindas` na lista dos cursos do portal (liberado para todos) e na expressão do `player.js` que reconhece `/app/training/<curso>/<língua>/` (hoje só equipe, cadastro, fornecedor e despachante), e subir `_build/portal/boas-vindas/` ao Storage.
 - **Na tela gravada:** a coluna "Tipo" das Pendências mostra a chave sem tradução (`tasks.group.supplier_request`), no build da demonstração.
+
+## Atualização para o portal de 16/12/2026 (`wellmix` 985429f5)
+
+Pedido do dono (16/12/2026): "fizemos algumas alterações no sistema e preciso alterar o treinamento onde for relevante"; depois, "quando finalizar tudo pode subir no ar". Revisão contra os 74 commits do `wellmix` desde a base das gravações de 10/12 (8d01d0ef).
+
+- **O que mudou nos roteiros:**
+  - "Consulta" virou **Pre-order** nas telas (menu, títulos, abas, pendências; a "consulta de compra" virou "Pre-order de compra"). Troca feita nas falas, nos rótulos e nos textos de tela; "só consulta" (verbo) ficou. Pronúncia em `_config/pronuncias.json` ("priórder": o espeak lia "priordér").
+  - Menu: "Entrada" virou **Compras**; o "Comprador" virou **Analista de compras** (e o Assistente de compras).
+  - Book: a coluna **Função / bateria / 110 / 220** é obrigatória para fechar, com o botão **N/A** (Equipe M4 e Fornecedor M3, no preenchimento em massa; planilhas de demonstração com a coluna).
+  - Seleção: **Peças no display** e o **Pantone** de cada variação (Equipe M7).
+  - Criar pedido da Pre-order (Equipe M10, reescrito): pendência "Criar o pedido da Pre-order nº N", "Com quem está" na aba Encerradas, condição/porto/despachante prontos, **nada se digita** em "Dados do pedido", só o analista ou o assistente de compras cria, TOP 1100.
+  - Cadastrar produto (M1 a M4): "Próxima ação" como botão, rascunho automático ("Salvo automaticamente"), medidas da **peça** obrigatórias e o M3 calculado, caixas e embalagem **só na inspeção**, DUN-14 lido do Sankhya, bloco Embalagem depois das medidas, Pantone em texto e a cor nova pela busca.
+  - Relatório de inspeção (Fornecedor M11): medidas da caixa master e da inner informadas pelo fornecedor; o DUN-14 vem do Sankhya, só leitura.
+- **Dados:** `_demo/e2e/caminho-*.spec.ts` com a coluna FUNCTION/BATTERY/110/220; o pedido criado pelo operador (analista de compras; o administrador não cria mais) e as tarefas da Wellmix no pedido com ele; o produto achado pelo "Completar a ficha do produto" (o NCM do book fecha sozinho). Roteiros da Equipe M9 e M10 leem os ids de `_demo/caminho-equipe.enderecos.json`.
+- **Despachante:** sem mudança de texto nem de tela relevante; ensaio passou; os vídeos de 10/12 ficam.

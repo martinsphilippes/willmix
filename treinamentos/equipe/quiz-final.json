@@ -14,11 +14,11 @@
     "Importar o book",
     "Trabalhar e fechar o book",
     "Escolher o item na Seleção",
-    "Negociar e decidir na Consulta",
+    "Negociar e decidir na Pre-order",
     "Cadastrar o produto aprovado",
-    "Criar o pedido da consulta"
+    "Criar o pedido da Pre-order"
    ],
-   "feedback": "O book entra, é trabalhado e fechado; a Seleção escolhe; a Consulta negocia e decide; o aprovado é cadastrado; e a consulta vira pedido."
+   "feedback": "O book entra, é trabalhado e fechado; a Seleção escolhe; a Pre-order negocia e decide; o aprovado é cadastrado; e a Pre-order vira pedido."
   },
   {
    "id": "f2",
@@ -69,7 +69,7 @@
     "O gerente de produto",
     "O cliente",
     "O fornecedor",
-    "O Comprador"
+    "O analista de compras"
    ],
    "correta": 1,
    "feedback": "A foto na balança segue para a seleção e o produto, mas o cliente nunca a vê."
@@ -95,20 +95,20 @@
   {
    "id": "f6",
    "tipo": "cenario",
-   "tema": "A consulta conjunta",
+   "tema": "A Pre-order conjunta",
    "rever": {
     "cena": "m8-c1-conjunta",
     "passo": "p2"
    },
    "enunciado": "Você escolhe na Seleção um segundo item do mesmo Supplier e da mesma família. Para onde ele vai?",
    "alternativas": [
-    "Para uma consulta nova",
-    "Para a consulta aberta desse Supplier e família",
+    "Para uma Pre-order nova",
+    "Para a Pre-order aberta desse Supplier e família",
     "Para a fila de cadastro",
     "Direto para o pedido"
    ],
    "correta": 1,
-   "feedback": "A consulta é do Supplier e da família: o item entra na consulta aberta deles até ela virar pedido."
+   "feedback": "A Pre-order é do Supplier e da família: o item entra na Pre-order aberta deles até ela virar pedido."
   },
   {
    "id": "f7",
@@ -118,7 +118,7 @@
     "cena": "m8-c2-datas",
     "passo": "p6"
    },
-   "enunciado": "Você muda a data da 1ª programação de todos os itens da consulta. A aprovação de cada item continua?",
+   "enunciado": "Você muda a data da 1ª programação de todos os itens da Pre-order. A aprovação de cada item continua?",
    "alternativas": [
     "Só a do primeiro item",
     "Depende do preço",
@@ -136,7 +136,7 @@
     "cena": "m9-c1-lista",
     "passo": "p8"
    },
-   "enunciado": "A fábrica do item tem login. Ela recebe a consulta e responde?",
+   "enunciado": "A fábrica do item tem login. Ela recebe a Pre-order e responde?",
    "alternativas": [
     "Sim, sempre",
     "Só com a autorização da Wellmix; quem age é o Supplier",
@@ -172,7 +172,7 @@
     "cena": "m10-c2-criar",
     "passo": "p7"
    },
-   "enunciado": "Cada container da consulta está com 60%. O que fazer para criar o pedido?",
+   "enunciado": "Cada container da Pre-order está com 60%. O que fazer para criar o pedido?",
    "alternativas": [
     "Trocar o container",
     "Ajustar as quantidades ou pôr mais itens do mesmo Supplier e família, até 98%",

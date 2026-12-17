@@ -68,6 +68,8 @@ const CABECALHO = [
   "FOB/EXW", "CONI US $/RMB", "PRICE", "QTY/BOX", "QTY/INNER", "N.W./PC",
   "G.W./PC", "CBM", "SIZE(CM) LENGTH", "SIZE(CM) WIDTH", "SIZE(CM) HEIGHT",
   "CAPACITY(ML)", "PACKAGE", "MATERIAL", "MOQ", "PURCHASE QTY IN PCS", "COLOR ASSORTMENT",
+  // Obrigatória para fechar o book desde 10/12/2026 (vidro e plástico: N/A).
+  "FUNCTION/BATTERY/110/220",
 ];
 
 const hoje = () => {
@@ -82,12 +84,19 @@ const arquivo = (nome: string) => {
   return p;
 };
 
+/** Completa as colunas da linha e põe "N/A" na FUNCTION/BATTERY/110/220 (a última). */
+function comEnergia(celulas: string[]) {
+  const linha = [...celulas];
+  while (linha.length < CABECALHO.length - 1) linha.push("");
+  return [...linha.slice(0, CABECALHO.length - 1), "N/A"];
+}
+
 function planilha(nome: string, linhas: string[][]) {
   return {
     name: nome,
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: Buffer.from(
-      xlsxBytes([{ name: "BOOKING", cells: [CABECALHO, ...linhas.map(([, ...l]) => ["", hoje(), ...l])] }], {
+      xlsxBytes([{ name: "BOOKING", cells: [CABECALHO, ...linhas.map(([, ...l]) => comEnergia(["", hoje(), ...l]))] }], {
         images: linhas.map(([foto], i) => ({
           sheet: 0, col: 0, row: i + 1, bytes: new Uint8Array(fs.readFileSync(arquivo(foto))), ext: "jpeg" as const,
         })),

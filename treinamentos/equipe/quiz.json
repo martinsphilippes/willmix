@@ -14,7 +14,7 @@
     "enunciado": "Você entrou no portal de manhã. Como saber o que precisa fazer primeiro?",
     "alternativas": [
      "Olhar \"Minhas pendências\": as tarefas vêm em ordem de prazo",
-     "Abrir cada consulta e procurar",
+     "Abrir cada Pre-order e procurar",
      "Abrir a Seleção de itens",
      "Esperar um e-mail"
     ],
@@ -44,7 +44,7 @@
      "cena": "m1-c2-pendencias",
      "passo": "p4"
     },
-    "enunciado": "O fornecedor respondeu uma consulta. Clique onde ficam os avisos.",
+    "enunciado": "O fornecedor respondeu uma Pre-order. Clique onde ficam os avisos.",
     "imagem": {
      "cena": "m1-c2-pendencias",
      "passo": "p4"
@@ -77,7 +77,7 @@
      "cena": "m1-c1-entrar",
      "passo": "p7"
     },
-    "enunciado": "Em que grupo do menu ficam os books, a Seleção de itens e a Consulta?",
+    "enunciado": "Em que grupo do menu ficam os books, a Seleção de itens e a Pre-order?",
     "alternativas": [
      "Treinamento",
      "Backlog",
@@ -85,7 +85,7 @@
      "Pendências"
     ],
     "correta": 1,
-    "feedback": "O grupo \"Backlog\" reúne o Overview, a Entrada com os books, a Seleção de itens, a Consulta e o Cadastrar produto."
+    "feedback": "O grupo \"Backlog\" reúne o Overview, Compras com os books, a Seleção de itens, a Pre-order e o Cadastrar produto."
    },
    {
     "id": "q6",
@@ -95,15 +95,15 @@
      "cena": "m1-c1-entrar",
      "passo": "p12"
     },
-    "enunciado": "O item foi aprovado na consulta. Quem faz o cadastro em \"Cadastrar produto\"?",
+    "enunciado": "O item foi aprovado na Pre-order. Quem faz o cadastro em \"Cadastrar produto\"?",
     "alternativas": [
      "O fornecedor",
-     "O comprador e o time de cadastro; o gerente de produto só consulta",
+     "Compras e o time de cadastro; o gerente de produto só consulta",
      "Só o gerente de produto",
      "Ninguém: é automático"
     ],
     "correta": 1,
-    "feedback": "O cadastro é do comprador e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro."
+    "feedback": "O cadastro é de compras e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro."
    },
    {
     "id": "q7",
@@ -138,7 +138,7 @@
     },
     "enunciado": "Você quer ver numa tela só como está o Backlog inteiro. Aonde vai?",
     "alternativas": [
-     "\"Consulta\", aba \"Encerradas\"",
+     "\"Pre-order\", aba \"Encerradas\"",
      "\"Backlog\", \"Overview\"",
      "O sino",
      "\"Minhas pendências\""
@@ -154,7 +154,7 @@
      "cena": "m2-c1-overview",
      "passo": "p6"
     },
-    "enunciado": "Você quer ver só as consultas. Clique onde filtra a tabela.",
+    "enunciado": "Você quer ver só as Pre-orders. Clique onde filtra a tabela.",
     "imagem": {
      "cena": "m2-c1-overview",
      "passo": "p6"
@@ -172,7 +172,7 @@
     "enunciado": "Quais são os quatro blocos da \"Linha do tempo geral\", na ordem?",
     "alternativas": [
      "Backlog, Pedido, Produção e Entrega",
-     "Book, Seleção, Consulta e Pedido",
+     "Book, Seleção, Pre-order e Pedido",
      "Rascunho, Fechado, Em andamento e Concluído",
      "Pendências, Avisos, Mensagens e Treinamento"
     ],
@@ -182,7 +182,7 @@
    {
     "id": "q4",
     "tipo": "cenario",
-    "tema": "Ver a linha do tempo de uma consulta",
+    "tema": "Ver a linha do tempo de uma Pre-order",
     "rever": {
      "cena": "m2-c1-overview",
      "passo": "p8"
@@ -195,7 +195,7 @@
      "Clicando no número dela"
     ],
     "correta": 3,
-    "feedback": "O número abre a consulta (ou o book) na linha do tempo."
+    "feedback": "O número abre a Pre-order (ou o book) na linha do tempo."
    },
    {
     "id": "q5",
@@ -267,7 +267,7 @@
     },
     "enunciado": "No book, quem é o Supplier?",
     "alternativas": [
-     "O fornecedor que negocia com a Wellmix: as consultas dos itens vão para ele",
+     "O fornecedor que negocia com a Wellmix: as Pre-orders dos itens vão para ele",
      "O cliente final",
      "A fábrica que produz",
      "O despachante"
@@ -469,6 +469,24 @@
     ],
     "correta": 2,
     "feedback": "Cada célula grava sozinha ao sair dela, ou no Enter."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Item sem energia",
+    "rever": {
+     "cena": "m4-c2-celulas",
+     "passo": "p11b"
+    },
+    "enunciado": "A coluna \"Função / bateria / 110 / 220\" é obrigatória. O item é um pote de vidro, sem energia. O que você faz?",
+    "alternativas": [
+     "Remove o item do book",
+     "Clica em \"N/A\": ele grava \"N/A\" e o item conta como preenchido",
+     "Deixa em branco",
+     "Digita \"não tem\""
+    ],
+    "correta": 1,
+    "feedback": "O \"N/A\" grava o valor certo num clique, na célula ou no campo acima da coluna, e o book pode fechar."
    }
   ]
  },
@@ -589,7 +607,7 @@
      "cena": "m5-c2-travar",
      "passo": "p7"
     },
-    "enunciado": "A fábrica do book tem login. Ela pode responder a consulta?",
+    "enunciado": "A fábrica do book tem login. Ela pode responder a Pre-order?",
     "alternativas": [
      "Só com a autorização da Wellmix no book, no item ou no produto",
      "Nunca",
@@ -746,7 +764,7 @@
     "alternativas": [
      "As mensagens",
      "Os itens não trabalhados dos books que você travou",
-     "As consultas abertas",
+     "As Pre-orders abertas",
      "Os books importados hoje"
     ],
     "correta": 1,
@@ -833,11 +851,11 @@
     "alternativas": [
      "O item é recusado",
      "O pedido de compra é criado",
-     "A consulta sai na hora para o Supplier do book",
+     "A Pre-order sai na hora para o Supplier do book",
      "Nada: fica só um rascunho"
     ],
     "correta": 2,
-    "feedback": "\"Salvar\" abre a consulta com o Supplier do book (ou põe o item na consulta aberta dele)."
+    "feedback": "\"Salvar\" abre a Pre-order com o Supplier do book (ou põe o item na Pre-order aberta dele)."
    },
    {
     "id": "q7",
@@ -852,7 +870,7 @@
      "Na aba \"Recusados\", e conta como trabalhada",
      "Some do portal",
      "Volta para o book",
-     "Vai para a consulta"
+     "Vai para a Pre-order"
     ],
     "correta": 0,
     "feedback": "O item recusado sai da fila, conta como trabalhado e fica na aba \"Recusados\"."
@@ -866,12 +884,12 @@
    {
     "id": "q1",
     "tipo": "cenario",
-    "tema": "De quem é a consulta",
+    "tema": "De quem é a Pre-order",
     "rever": {
      "cena": "m8-c1-conjunta",
      "passo": "p2"
     },
-    "enunciado": "De quem é a consulta, que depois vira o pedido?",
+    "enunciado": "De quem é a Pre-order, que depois vira o pedido?",
     "alternativas": [
      "Da fábrica",
      "De cada item, separado",
@@ -879,7 +897,7 @@
      "Do cliente"
     ],
     "correta": 2,
-    "feedback": "A consulta é do Supplier e da família do book. O item escolhido entra nela até ela virar pedido."
+    "feedback": "A Pre-order é do Supplier e da família do book. O item escolhido entra nela até ela virar pedido."
    },
    {
     "id": "q2",
@@ -889,15 +907,15 @@
      "cena": "m8-c1-conjunta",
      "passo": "p10"
     },
-    "enunciado": "Já há uma consulta aberta da Shenzhen para Utilidades Domésticas. Você escolhe outro item da Shenzhen, da mesma família. O que acontece no \"Salvar\"?",
+    "enunciado": "Já há uma Pre-order aberta da Shenzhen para Utilidades Domésticas. Você escolhe outro item da Shenzhen, da mesma família. O que acontece no \"Salvar\"?",
     "alternativas": [
-     "O item entra na mesma consulta aberta",
+     "O item entra na mesma Pre-order aberta",
      "O item vai para a fila de novo",
-     "Nasce outra consulta",
+     "Nasce outra Pre-order",
      "Dá erro"
     ],
     "correta": 0,
-    "feedback": "O item entra na consulta conjunta aberta do Supplier e da família."
+    "feedback": "O item entra na Pre-order conjunta aberta do Supplier e da família."
    },
    {
     "id": "q3",
@@ -912,7 +930,7 @@
      "cena": "m8-c1-conjunta",
      "passo": "p3"
     },
-    "feedback": "A \"Composição de containers\" soma todos os produtos da consulta."
+    "feedback": "A \"Composição de containers\" soma todos os produtos da Pre-order."
    },
    {
     "id": "q4",
@@ -940,7 +958,7 @@
      "cena": "m8-c2-datas",
      "passo": "p5"
     },
-    "enunciado": "Por que os itens de uma consulta devem ter as mesmas datas de programação?",
+    "enunciado": "Por que os itens de uma Pre-order devem ter as mesmas datas de programação?",
     "alternativas": [
      "Por nada",
      "Para o preço baixar",
@@ -958,15 +976,15 @@
      "cena": "m8-c2-datas",
      "passo": "p8"
     },
-    "enunciado": "Você quer trocar a variação de um item que já está na consulta. Por onde?",
+    "enunciado": "Você quer trocar a variação de um item que já está na Pre-order. Por onde?",
     "alternativas": [
      "Pedir ao fornecedor",
      "Criar outra seleção do zero",
      "Não dá",
-     "\"Rever a escolha\", na aba \"Com Solicitação Aberta\": grava de novo na mesma consulta"
+     "\"Rever a escolha\", na aba \"Com Solicitação Aberta\": grava de novo na mesma Pre-order"
     ],
     "correta": 3,
-    "feedback": "\"Rever a escolha\" reabre a escolha; o que você grava de novo vai para a mesma consulta."
+    "feedback": "\"Rever a escolha\" reabre a escolha; o que você grava de novo vai para a mesma Pre-order."
    }
   ]
  },
@@ -1000,7 +1018,7 @@
      "cena": "m9-c1-lista",
      "passo": "p8"
     },
-    "enunciado": "A fábrica tem login no portal. Ela pode responder a consulta?",
+    "enunciado": "A fábrica tem login no portal. Ela pode responder a Pre-order?",
     "alternativas": [
      "Só com a autorização da Wellmix",
      "Só se o Supplier pedir",
@@ -1074,7 +1092,7 @@
      "Continua nos itens",
      "Some do portal",
      "Volta para a Seleção",
-     "Na aba \"Cancelados\" da consulta, fora da composição dos containers"
+     "Na aba \"Cancelados\" da Pre-order, fora da composição dos containers"
     ],
     "correta": 3,
     "feedback": "O recusado vai para a aba \"Cancelados\" e sai da composição dos containers."
@@ -1111,7 +1129,7 @@
      "cena": "m10-c1-pronta",
      "passo": "p5"
     },
-    "enunciado": "A consulta tem 3 itens: 2 aprovados e cadastrados, 1 sem decisão. Dá para criar o pedido?",
+    "enunciado": "A Pre-order tem 3 itens: 2 aprovados e cadastrados, 1 sem decisão. Dá para criar o pedido?",
     "alternativas": [
      "Sim, com os 2 prontos",
      "Sim, o portal decide o terceiro",
@@ -1133,11 +1151,11 @@
     "alternativas": [
      "O fornecedor",
      "O despachante",
-     "O time de Cadastro e o Comprador",
+     "O time de Cadastro e Compras",
      "O gerente de produto"
     ],
     "correta": 2,
-    "feedback": "O cadastro é do time de Cadastro e do Comprador; o gerente de produto só consulta."
+    "feedback": "O cadastro é do time de Cadastro e de Compras; o gerente de produto só consulta."
    },
    {
     "id": "q3",
@@ -1170,7 +1188,7 @@
      "cena": "m10-c2-criar",
      "passo": "p11"
     },
-    "feedback": "\"Salvar rascunho\" guarda o pedido na consulta até ele ser criado."
+    "feedback": "\"Salvar rascunho\" guarda o pedido na Pre-order até ele ser criado."
    },
    {
     "id": "q5",
@@ -1180,7 +1198,7 @@
      "cena": "m10-c2-criar",
      "passo": "p15"
     },
-    "enunciado": "A consulta tem duas entregas. Como o pedido nasce?",
+    "enunciado": "A Pre-order tem duas entregas. Como o pedido nasce?",
     "alternativas": [
      "Dois pedidos sem ligação",
      "Um pedido só, sem divisão",
@@ -1189,6 +1207,42 @@
     ],
     "correta": 2,
     "feedback": "O pedido pai e um filho por entrega, cada um com as datas dele."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Quem cria o pedido",
+    "rever": {
+     "cena": "m10-c2-criar",
+     "passo": "p2"
+    },
+    "enunciado": "Quem pode criar o pedido da Pre-order?",
+    "alternativas": [
+     "Qualquer pessoa da Wellmix",
+     "O fornecedor",
+     "Só o administrador",
+     "O analista ou o assistente de compras"
+    ],
+    "correta": 3,
+    "feedback": "Só o analista ou o assistente de compras cria o pedido; o comprador do pedido é quem abre a tela."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Dados do pedido",
+    "rever": {
+     "cena": "m10-c2-criar",
+     "passo": "p2"
+    },
+    "enunciado": "O que você digita em \"Dados do pedido\"?",
+    "alternativas": [
+     "Nada: tudo vem da Pre-order, das Configurações e do Sankhya",
+     "O comprador e a condição de pagamento",
+     "O porto e o despachante",
+     "As datas das entregas"
+    ],
+    "correta": 0,
+    "feedback": "Nada se digita: comprador, condição, porto, despachante, moeda e datas vêm prontos."
    },
    {
     "id": "q6",

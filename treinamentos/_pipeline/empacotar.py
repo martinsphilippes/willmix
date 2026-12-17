@@ -45,6 +45,10 @@ def quadro_jpg(pasta: Path, cena: str, passo: str) -> str:
     origem = pasta / "_build" / "quadros" / cena / f"{passo}.png"
     destino = pasta / "assets" / "quadros" / f"{cena}-{passo.strip('_')}.jpg"
     destino.parent.mkdir(parents=True, exist_ok=True)
+    # Cena não regravada (o ensaio foi noutra máquina): o JPEG do pacote anterior vale.
+    if not origem.exists() and destino.exists():
+        USADOS.add(destino.name)
+        return f"assets/quadros/{destino.name}"
     if not destino.exists() or destino.stat().st_mtime < origem.stat().st_mtime:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(origem), "-q:v", "3", str(destino)], check=True)
     USADOS.add(destino.name)

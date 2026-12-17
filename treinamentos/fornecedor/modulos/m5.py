@@ -14,8 +14,8 @@ ABRIR_LISTA = "main a[data-supplier-request-open]"
 VAI_PRODUTO = {"url": "view=item", "rede": True}
 
 cenas = [
-    abertura("m5-a0-abertura", "Fornecedor", 'Consulta: conversa e contraproposta', 5, [
-        'Depois da sua resposta, a negociação continua. Aqui você aprende a conversar com a Wellmix dentro da consulta, com mensagem e arquivo.',
+    abertura("m5-a0-abertura", "Fornecedor", 'Pre-order: conversa e contraproposta', 5, [
+        'Depois da sua resposta, a negociação continua. Aqui você aprende a conversar com a Wellmix dentro da Pre-order, com mensagem e arquivo.',
         'E a responder quando ela devolve a sua oferta com uma contraproposta.',
     ]),
 
@@ -110,9 +110,9 @@ cenas = [
         'Clique em "Aceitar", "Enviar nova proposta" ou "Recusar"',
     ], "Sua vez. Pause o vídeo e responda a uma contraproposta."),
 
-    encerramento("m5-z9-resumo", 'Negociação pelo portal', 'Conversar dentro da consulta e responder à contraproposta.', [
-        'Resumindo: a conversa fica dentro da consulta, junto do produto. A contraproposta você aceita, devolve com outra proposta ou recusa.',
-        'Agora responda ao quiz deste módulo. No próximo, a cotação de compra.',
+    encerramento("m5-z9-resumo", 'Negociação pelo portal', 'Conversar dentro da Pre-order e responder à contraproposta.', [
+        'Resumindo: a conversa fica dentro da Pre-order, junto do produto. A contraproposta você aceita, devolve com outra proposta ou recusa.',
+        'Agora responda ao quiz deste módulo. No próximo, a Pre-order de compra.',
     ]),
 ]
 
@@ -147,4 +147,4 @@ perguntas = [
             '"Recusar" mantém a sua resposta anterior. Depois, a decisão volta para a Wellmix.'),
 ]
 
-MODULO = {"modulo": {"id": 5, "titulo": 'Consulta: conversa e contraproposta'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 5, "titulo": 'Pre-order: conversa e contraproposta'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

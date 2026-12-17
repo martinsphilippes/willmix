@@ -37,15 +37,15 @@
   },
   {
    "id": 8,
-   "titulo": "Consulta conjunta e containers"
+   "titulo": "Pre-order conjunta e containers"
   },
   {
    "id": 9,
-   "titulo": "Consulta"
+   "titulo": "Pre-order"
   },
   {
    "id": 10,
-   "titulo": "Pedido da consulta"
+   "titulo": "Pedido da Pre-order"
   }
  ],
  "cenas": [
@@ -62,7 +62,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Olá! Este treinamento é para a equipe da Wellmix que trabalha os books, faz a seleção dos itens e negocia com o fornecedor: o gerente de produto e o comprador."
+     "fala": "Olá! Este treinamento é para a equipe da Wellmix que trabalha os books, faz a seleção dos itens e negocia com o fornecedor: o gerente de produto e o analista ou o assistente de compras."
     },
     {
      "id": "f2",
@@ -204,13 +204,13 @@
     },
     {
      "id": "p9",
-     "fala": "\"Entrada\" traz os books: é por onde os itens chegam.",
+     "fala": "\"Compras\" traz os books: é por onde os itens chegam.",
      "alvo": {
       "seletor": "aside button",
-      "contem": "Entrada"
+      "contem": "Compras"
      },
      "acao": "mostrar",
-     "rotulo": "Entrada",
+     "rotulo": "Compras",
      "rotulo_lado": "direita"
     },
     {
@@ -225,17 +225,17 @@
     },
     {
      "id": "p11",
-     "fala": "Em \"Consulta\", a negociação com o fornecedor, item por item, até o pedido.",
+     "fala": "Em \"Pre-order\", a negociação com o fornecedor, item por item, até o pedido.",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "mostrar",
-     "rotulo": "Consulta",
+     "rotulo": "Pre-order",
      "rotulo_lado": "direita"
     },
     {
      "id": "p12",
-     "fala": "E em \"Cadastrar produto\", o cadastro do produto aprovado. Quem cadastra é o comprador e o time de cadastro; o gerente de produto só consulta.",
+     "fala": "E em \"Cadastrar produto\", o cadastro do produto aprovado. Quem cadastra são as compras e o time de cadastro; o gerente de produto só consulta.",
      "alvo": {
       "seletor": "aside a[href='/app/product-registration']"
      },
@@ -278,7 +278,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Toda linha é uma tarefa sua. Aqui, três itens da consulta número 1: o fornecedor respondeu e a Wellmix precisa decidir.",
+     "fala": "Toda linha é uma tarefa sua. Aqui, três itens da Pre-order número 1: o fornecedor respondeu e a Wellmix precisa decidir.",
      "alvo": {
       "seletor": "main table tbody"
      },
@@ -365,7 +365,7 @@
     },
     {
      "id": "p8",
-     "fala": "Em \"Nova conversa\", você abre uma conversa com uma pessoa: digite o nome, o e-mail ou a empresa. A conversa de cada item da negociação fica dentro da própria consulta.",
+     "fala": "Em \"Nova conversa\", você abre uma conversa com uma pessoa: digite o nome, o e-mail ou a empresa. A conversa de cada item da negociação fica dentro da própria Pre-order.",
      "alvo": {
       "seletor": "[data-chat-target-input]"
      },
@@ -539,7 +539,7 @@
     },
     {
      "id": "f2",
-     "fala": "Neste módulo, você aprende a ver numa tela só onde está cada book e cada consulta, e o que está parado."
+     "fala": "Neste módulo, você aprende a ver numa tela só onde está cada book e cada Pre-order, e o que está parado."
     }
    ],
    "modulo": 2
@@ -625,7 +625,7 @@
     },
     {
      "id": "p5",
-     "fala": "Abaixo, os passos do Backlog: Books, Seleção de itens, Consulta e Cadastrar produto, com quantos estão em cada passo e as pendências.",
+     "fala": "Abaixo, os passos do Backlog: Books, Seleção de itens, Pre-order e Cadastrar produto, com quantos estão em cada passo e as pendências.",
      "alvo": {
       "seletor": "[data-flow-timeline-step='books']"
      },
@@ -638,12 +638,12 @@
     },
     {
      "id": "p6",
-     "fala": "Para filtrar a tabela, clique num passo. Aqui, \"Consulta\", com três pendências.",
+     "fala": "Para filtrar a tabela, clique num passo. Aqui, \"Pre-order\", com três pendências.",
      "alvo": {
       "seletor": "[data-flow-timeline-step='negotiations']"
      },
      "acao": "clicar",
-     "rotulo": "Consulta",
+     "rotulo": "Pre-order",
      "rotulo_lado": "direita",
      "resumo": "Clique num passo para filtrar",
      "espera": {
@@ -677,7 +677,7 @@
     },
     {
      "id": "p9",
-     "fala": "A linha do tempo de cada consulta e de cada book mostra os passos, com a completude: aqui, o item já saiu do book e da seleção, e falta a Wellmix decidir os três itens da consulta.",
+     "fala": "A linha do tempo de cada Pre-order e de cada book mostra os passos, com a completude: aqui, o item já saiu do book e da seleção, e falta a Wellmix decidir os três itens da Pre-order.",
      "alvo": {
       "texto": "Linha do tempo",
       "acima": 3
@@ -702,7 +702,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: em \"Backlog\", \"Overview\", você vê o bloco inteiro; clique num passo para filtrar e no número para ver a linha do tempo de cada book ou consulta."
+     "fala": "Resumindo: em \"Backlog\", \"Overview\", você vê o bloco inteiro; clique num passo para filtrar e no número para ver a linha do tempo de cada book ou Pre-order."
     },
     {
      "id": "f2",
@@ -776,15 +776,15 @@
     },
     {
      "id": "p2",
-     "fala": "Depois, \"Entrada\".",
+     "fala": "Depois, \"Compras\".",
      "alvo": {
       "seletor": "aside button",
-      "contem": "Entrada"
+      "contem": "Compras"
      },
      "acao": "clicar",
-     "rotulo": "Entrada",
+     "rotulo": "Compras",
      "rotulo_lado": "direita",
-     "resumo": "Abra \"Entrada\"",
+     "resumo": "Abra \"Compras\"",
      "espera": {
       "seletor": "aside a[href='/app/booking']"
      }
@@ -1017,7 +1017,7 @@
     },
     {
      "id": "p4",
-     "fala": "Em \"Dados do book\", o Supplier: as consultas dos itens vão para ele. E a fábrica, que veio da planilha.",
+     "fala": "Em \"Dados do book\", o Supplier: as Pre-orders dos itens vão para ele. E a fábrica, que veio da planilha.",
      "alvo": {
       "papel": "heading",
       "nome": "Dados do book"
@@ -1075,7 +1075,7 @@
     "tipo": "suavez",
     "titulo": "Importar um book",
     "itens": [
-     "Em \"Backlog\", \"Entrada\", \"Book\", clique em \"Importar book\"",
+     "Em \"Backlog\", \"Compras\", \"Book\", clique em \"Importar book\"",
      "Escolha a planilha em \"Arquivo\"",
      "Preencha \"FOB ou EXW\", \"Nº da loja\", \"Supplier\" e \"Tipo de item\"",
      "Clique em \"Importar book\"",
@@ -1300,7 +1300,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Em \"Fechar o book\", o portal lista o que falta em cada item: aqui, o MOQ, o NCM e dois pesos brutos.",
+     "fala": "Em \"Fechar o book\", o portal lista o que falta em cada item: aqui, o MOQ, o NCM, a função ou bateria e dois pesos brutos.",
      "alvo": {
       "texto": "Falta para fechar",
       "exato": false
@@ -1467,6 +1467,42 @@
     {
      "id": "p11",
      "fala": "e clique em \"Carregar\". Sem linha marcada, todos os itens recebem o NCM.",
+     "alvo": {
+      "seletor": "[data-bulk-load]"
+     },
+     "acao": "clicar",
+     "rotulo": "Carregar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Carregar\"",
+     "espera": {
+      "rede": true,
+      "ms": 1500
+     }
+    },
+    {
+     "id": "p11a",
+     "fala": "A coluna \"Função / bateria / 110 / 220\" também é obrigatória.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15\"]) [data-booking-item-field$=\":powerDetail\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Função / bateria",
+     "rotulo_lado": "abaixo"
+    },
+    {
+     "id": "p11b",
+     "fala": "Item sem energia, como estes de vidro: acima da coluna, clique em \"N/A\"",
+     "alvo": {
+      "seletor": "[data-bulk-quick=\"N/A\"]"
+     },
+     "acao": "clicar",
+     "rotulo": "N/A",
+     "rotulo_lado": "acima",
+     "resumo": "Acima de \"Função / bateria\", clique em \"N/A\""
+    },
+    {
+     "id": "p11c",
+     "fala": "e em \"Carregar\". Na linha de um item, o mesmo \"N/A\" fica ao lado da célula.",
      "alvo": {
       "seletor": "[data-bulk-load]"
      },
@@ -1709,7 +1745,7 @@
     },
     {
      "id": "p2",
-     "fala": "Em \"Família do produto\", escolha a família dos itens. Ela é obrigatória para fechar, e a consulta dos itens é do Supplier e da família.",
+     "fala": "Em \"Família do produto\", escolha a família dos itens. Ela é obrigatória para fechar, e a Pre-order dos itens é do Supplier e da família.",
      "alvo": {
       "seletor": "select[data-book-family]"
      },
@@ -2329,7 +2365,7 @@
     },
     {
      "id": "f2",
-     "fala": "Neste módulo, você aprende a agrupar, comparar, escolher o vencedor, ajustar a caixa e a programação, e mandar para a consulta."
+     "fala": "Neste módulo, você aprende a agrupar, comparar, escolher o vencedor, ajustar a caixa e a programação, e mandar para a Pre-order."
     }
    ],
    "modulo": 7
@@ -2566,7 +2602,7 @@
     },
     {
      "id": "p3",
-     "fala": "\"Alterar\" muda a quantidade de peças da mesma caixa master, e o CBM acompanha. Já o botão \"Mais Embalagem\" cria uma embalagem com várias peças, e o preço é multiplicado pela quantidade.",
+     "fala": "\"Alterar\" muda a quantidade de peças da mesma caixa master, e o CBM acompanha. Já o botão \"Mais Embalagem\" cria uma embalagem com várias peças, e o preço é multiplicado pela quantidade. Se o produto vai num display, informe as \"Peças no display\": elas seguem até o cadastro do produto.",
      "alvo": {
       "seletor": "[data-packing-alter]"
      },
@@ -2582,12 +2618,21 @@
        "em": {
         "em": "Embalagem"
        }
+      },
+      {
+       "alvo": {
+        "seletor": "[data-packing-display-input]"
+       },
+       "rotulo": "Peças no display",
+       "em": {
+        "em": "display"
+       }
       }
      ]
     },
     {
      "id": "p4",
-     "fala": "Em \"Variações\", uma linha por cor e uma coluna por embalagem. \"Mais Variação\" acrescenta uma cor, e \"Mix de cores\" põe as cores sortidas na mesma embalagem. Cada combinação é pedida ao fornecedor.",
+     "fala": "Em \"Variações\", uma linha por cor e uma coluna por embalagem. \"Mais Variação\" acrescenta uma cor, com o Pantone dela ao lado, e \"Mix de cores\" põe as cores sortidas na mesma embalagem. Cada combinação é pedida ao fornecedor.",
      "alvo": {
       "seletor": "[data-packing-variation-add]"
      },
@@ -2692,7 +2737,7 @@
     },
     {
      "id": "p11",
-     "fala": "Aqui, o portal avisa que ainda não há consulta aberta deste Supplier e desta família: o item abre uma consulta nova.",
+     "fala": "Aqui, o portal avisa que ainda não há Pre-order aberta deste Supplier e desta família: o item abre uma Pre-order nova.",
      "alvo": {
       "seletor": "[data-joint-consulta]"
      },
@@ -2701,7 +2746,7 @@
     },
     {
      "id": "p12",
-     "fala": "Clique em \"Salvar\". A consulta sai na hora para o Supplier do book.",
+     "fala": "Clique em \"Salvar\". A Pre-order sai na hora para o Supplier do book.",
      "alvo": {
       "seletor": "[data-selection-submit]"
      },
@@ -2716,17 +2761,17 @@
     },
     {
      "id": "p13",
-     "fala": "A consulta número 1 nasceu, com o pote e a programação. A partir daqui, a negociação é na Consulta.",
+     "fala": "A Pre-order número 1 nasceu, com o pote e a programação. A partir daqui, a negociação é na Pre-order.",
      "alvo": {
       "papel": "heading",
-      "nome": "Consulta nº 1"
+      "nome": "Pre-order nº 1"
      },
      "acao": "mostrar",
      "foco": false,
      "pausa": 0.6
     }
    ],
-   "tarefa": "Escolher e mandar para a consulta",
+   "tarefa": "Escolher e mandar para a Pre-order",
    "cuidados": [
     {
      "erro": "O portal não deixa começar outra seleção",
@@ -2854,7 +2899,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: na aba \"Itens\" você junta os itens parecidos; na \"Seleção\", escolhe o vencedor, ajusta a caixa, as variações e a programação, e \"Salvar\" abre a consulta com o Supplier do book."
+     "fala": "Resumindo: na aba \"Itens\" você junta os itens parecidos; na \"Seleção\", escolhe o vencedor, ajusta a caixa, as variações e a programação, e \"Salvar\" abre a Pre-order com o Supplier do book."
     },
     {
      "id": "f2",
@@ -2870,17 +2915,17 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
-    "titulo": "Consulta conjunta e containers",
+    "titulo": "Pre-order conjunta e containers",
     "subtitulo": "Módulo 8"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "A consulta, que depois vira o pedido, é do Supplier e da família do book. Todo item escolhido do mesmo Supplier e da mesma família entra nela, até ela virar pedido."
+     "fala": "A Pre-order, que depois vira o pedido, é do Supplier e da família do book. Todo item escolhido do mesmo Supplier e da mesma família entra nela, até ela virar pedido."
     },
     {
      "id": "f2",
-     "fala": "Neste módulo, você vê o item entrar na consulta conjunta, a composição dos containers e como mudar as datas de todos os itens de uma vez."
+     "fala": "Neste módulo, você vê o item entrar na Pre-order conjunta, a composição dos containers e como mudar as datas de todos os itens de uma vez."
     }
    ],
    "modulo": 8
@@ -2888,17 +2933,17 @@
   {
    "id": "m8-c1-cartao",
    "tipo": "cartao",
-   "capitulo": "1 · O item entra na consulta conjunta",
+   "capitulo": "1 · O item entra na Pre-order conjunta",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 1 de 2",
-    "titulo": "O item entra na consulta conjunta",
-    "subtitulo": "Um Supplier, uma família, uma consulta"
+    "titulo": "O item entra na Pre-order conjunta",
+    "subtitulo": "Um Supplier, uma família, uma Pre-order"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Primeiro: o item que entra na consulta já aberta."
+     "fala": "Primeiro: o item que entra na Pre-order já aberta."
     }
    ],
    "modulo": 8
@@ -2906,7 +2951,7 @@
   {
    "id": "m8-c1-conjunta",
    "tipo": "tela",
-   "capitulo": "1 · O item entra na consulta conjunta",
+   "capitulo": "1 · O item entra na Pre-order conjunta",
    "estado": "eq-m8-base",
    "inicio": {
     "url": "/app/booking/selection?q=FG-CP35",
@@ -2946,7 +2991,7 @@
     },
     {
      "id": "p2",
-     "fala": "Agora o quadro do pé mostra a \"Consulta conjunta número 1\": ao gravar, o copo entra nela, junto com o pote.",
+     "fala": "Agora o quadro do pé mostra a \"Pre-order conjunta número 1\": ao gravar, o copo entra nela, junto com o pote.",
      "alvo": {
       "seletor": "[data-joint-consulta]"
      },
@@ -2958,7 +3003,7 @@
     },
     {
      "id": "p3",
-     "fala": "Ao lado, a \"Composição de containers\": quanto cada programação ocupa do container, somando todos os produtos da consulta.",
+     "fala": "Ao lado, a \"Composição de containers\": quanto cada programação ocupa do container, somando todos os produtos da Pre-order.",
      "alvo": {
       "texto": "Composição de containers",
       "exato": false
@@ -3050,17 +3095,17 @@
     },
     {
      "id": "p10",
-     "fala": "O copo entrou na mesma consulta número 1, como o segundo item. Não nasceu outra consulta.",
+     "fala": "O copo entrou na mesma Pre-order número 1, como o segundo item. Não nasceu outra Pre-order.",
      "alvo": {
       "papel": "heading",
-      "nome": "Consulta nº 1"
+      "nome": "Pre-order nº 1"
      },
      "acao": "mostrar",
      "foco": false,
      "pausa": 0.6
     }
    ],
-   "tarefa": "Pôr um item na consulta conjunta",
+   "tarefa": "Pôr um item na Pre-order conjunta",
    "modulo": 8
   },
   {
@@ -3107,9 +3152,9 @@
     },
     {
      "id": "p2",
-     "fala": "Uma linha por escolha já mandada ao fornecedor: o item escolhido, a consulta, a data da 1ª programação, as programações, as caixas, o CBM e os containers.",
+     "fala": "Uma linha por escolha já mandada ao fornecedor: o item escolhido, a Pre-order, a data da 1ª programação, as programações, as caixas, o CBM e os containers.",
      "alvo": {
-      "texto": "Escolha uma consulta no filtro",
+      "texto": "Escolha uma Pre-order no filtro",
       "exato": false,
       "acima": 1
      },
@@ -3118,15 +3163,15 @@
     },
     {
      "id": "p3",
-     "fala": "No filtro \"Consulta\", escolha a consulta número 1.",
+     "fala": "No filtro \"Pre-order\", escolha a Pre-order número 1.",
      "alvo": {
       "seletor": "[data-requested-consulta-filter]"
      },
      "acao": "escolher",
-     "valor": "Consulta nº 1",
-     "rotulo": "Consulta",
+     "valor": "Pre-order nº 1",
+     "rotulo": "Pre-order",
      "rotulo_lado": "acima",
-     "resumo": "Escolha a consulta no filtro",
+     "resumo": "Escolha a Pre-order no filtro",
      "espera": {
       "url": "consulta=",
       "rede": true
@@ -3134,7 +3179,7 @@
     },
     {
      "id": "p4",
-     "fala": "O resumo da consulta: três produtos, 400 caixas, 38 metros cúbicos, pouco mais de meio container 40HC.",
+     "fala": "O resumo da Pre-order: três produtos, 400 caixas, 38 metros cúbicos, pouco mais de meio container 40HC.",
      "alvo": {
       "texto": "3 produto(s)",
       "exato": false
@@ -3181,7 +3226,7 @@
     },
     {
      "id": "p8",
-     "fala": "O botão \"Rever a escolha\" reabre a escolha na Seleção: o que você gravar de novo vai para a mesma consulta.",
+     "fala": "O botão \"Rever a escolha\" reabre a escolha na Seleção: o que você gravar de novo vai para a mesma Pre-order.",
      "alvo": {
       "seletor": "[data-selection-block-open]",
       "contem": "Rever a escolha"
@@ -3192,11 +3237,11 @@
      "pausa": 0.6
     }
    ],
-   "tarefa": "Mudar as datas de todos os itens da consulta",
+   "tarefa": "Mudar as datas de todos os itens da Pre-order",
    "cuidados": [
     {
-     "erro": "Itens da mesma consulta com datas diferentes",
-     "solucao": "O pedido só junta itens com a mesma programação. Acerte a data e o intervalo de todos de uma vez, na aba \"Com Solicitação Aberta\" ou no \"Containers e programações\" da Consulta."
+     "erro": "Itens da mesma Pre-order com datas diferentes",
+     "solucao": "O pedido só junta itens com a mesma programação. Acerte a data e o intervalo de todos de uma vez, na aba \"Com Solicitação Aberta\" ou no \"Containers e programações\" da Pre-order."
     }
    ],
    "modulo": 8
@@ -3209,19 +3254,19 @@
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Consulta conjunta",
+    "titulo": "Pre-order conjunta",
     "itens": [
-     "Escolha na Seleção um item do mesmo Supplier e família de uma consulta aberta",
-     "Confira o quadro \"Consulta conjunta\" e a \"Composição de containers\"",
+     "Escolha na Seleção um item do mesmo Supplier e família de uma Pre-order aberta",
+     "Confira o quadro \"Pre-order conjunta\" e a \"Composição de containers\"",
      "Use as mesmas datas e clique em \"Salvar\"",
-     "Na aba \"Com Solicitação Aberta\", filtre a consulta",
+     "Na aba \"Com Solicitação Aberta\", filtre a Pre-order",
      "Mude a data da 1ª programação de todos os itens com \"Aplicar\""
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Sua vez. Pause o vídeo e ponha um item na consulta conjunta."
+     "fala": "Sua vez. Pause o vídeo e ponha um item na Pre-order conjunta."
     }
    ],
    "modulo": 8
@@ -3232,13 +3277,13 @@
    "capitulo": "Resumo",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "Uma consulta por Supplier e família",
-    "subtitulo": "Consulta conjunta, containers e datas."
+    "titulo": "Uma Pre-order por Supplier e família",
+    "subtitulo": "Pre-order conjunta, containers e datas."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: o item do mesmo Supplier e família entra na consulta aberta deles; a Composição de containers soma todos os produtos; e as datas de todos os itens mudam de uma vez na aba \"Com Solicitação Aberta\"."
+     "fala": "Resumindo: o item do mesmo Supplier e família entra na Pre-order aberta deles; a Composição de containers soma todos os produtos; e as datas de todos os itens mudam de uma vez na aba \"Com Solicitação Aberta\"."
     },
     {
      "id": "f2",
@@ -3254,17 +3299,17 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
-    "titulo": "Consulta",
+    "titulo": "Pre-order",
     "subtitulo": "Módulo 9"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Na Consulta, você conversa com o fornecedor, negocia e decide cada item, até a consulta virar pedido."
+     "fala": "Na Pre-order, você conversa com o fornecedor, negocia e decide cada item, até a Pre-order virar pedido."
     },
     {
      "id": "f2",
-     "fala": "Neste módulo: a lista e a página da consulta, a conversa e a contraproposta, aprovar ou recusar, mudar o preço e ajustar os containers."
+     "fala": "Neste módulo: a lista e a página da Pre-order, a conversa e a contraproposta, aprovar ou recusar, mudar o preço e ajustar os containers."
     }
    ],
    "modulo": 9
@@ -3272,17 +3317,17 @@
   {
    "id": "m9-c1-cartao",
    "tipo": "cartao",
-   "capitulo": "1 · A consulta",
+   "capitulo": "1 · A Pre-order",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 1 de 4",
-    "titulo": "A consulta",
+    "titulo": "A Pre-order",
     "subtitulo": "A lista, a página e os produtos"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Primeiro: a lista e a página da consulta."
+     "fala": "Primeiro: a lista e a página da Pre-order."
     }
    ],
    "modulo": 9
@@ -3290,7 +3335,7 @@
   {
    "id": "m9-c1-lista",
    "tipo": "tela",
-   "capitulo": "1 · A consulta",
+   "capitulo": "1 · A Pre-order",
    "estado": "eq-m9-base",
    "inicio": {
     "url": "/app/tasks"
@@ -3312,14 +3357,14 @@
     },
     {
      "id": "p2",
-     "fala": "O número ao lado de \"Consulta\" conta os itens que esperam pela Wellmix. Clique nele para abrir.",
+     "fala": "O número ao lado de \"Pre-order\" conta os itens que esperam pela Wellmix. Clique nele para abrir.",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "clicar",
-     "rotulo": "Consulta",
+     "rotulo": "Pre-order",
      "rotulo_lado": "direita",
-     "resumo": "Clique em \"Consulta\"",
+     "resumo": "Clique em \"Pre-order\"",
      "espera": {
       "url": "/app/supplier-requests",
       "rede": true
@@ -3340,7 +3385,7 @@
     },
     {
      "id": "p4",
-     "fala": "Uma linha por consulta: o fornecedor, a família, o book, os itens, as programações, o ETD, os containers, o CBM e o valor total.",
+     "fala": "Uma linha por Pre-order: o fornecedor, a família, o book, os itens, as programações, o ETD, os containers, o CBM e o valor total.",
      "alvo": {
       "seletor": "main table",
       "acima": 1
@@ -3361,22 +3406,22 @@
     },
     {
      "id": "p6",
-     "fala": "Abra a consulta pelo ícone.",
+     "fala": "Abra a Pre-order pelo ícone.",
      "alvo": {
-      "seletor": "[data-supplier-request-open='01f29703-9c36-46ef-9822-18c03912faa8']"
+      "seletor": "[data-supplier-request-open='431595d9-90ef-481d-b698-2d3ac0825d4c']"
      },
      "acao": "clicar",
      "rotulo": "Abrir",
      "rotulo_lado": "esquerda",
-     "resumo": "Abra a consulta",
+     "resumo": "Abra a Pre-order",
      "espera": {
-      "url": "01f29703-9c36-46ef-9822-18c03912faa8",
+      "url": "431595d9-90ef-481d-b698-2d3ac0825d4c",
       "rede": true
      }
     },
     {
      "id": "p7",
-     "fala": "No alto, a linha do tempo: do Backlog à Entrega. Em \"Consulta\", quantos itens já estão decididos.",
+     "fala": "No alto, a linha do tempo: do Backlog à Entrega. Em \"Pre-order\", quantos itens já estão decididos.",
      "alvo": {
       "texto": "Linha do tempo",
       "exato": false
@@ -3423,7 +3468,7 @@
      "id": "p11",
      "fala": "Em cada linha, o balão manda uma mensagem ao fornecedor",
      "alvo": {
-      "seletor": "[data-supplier-table-message='01f29703-9c36-46ef-9822-18c03912faa8']"
+      "seletor": "[data-supplier-table-message='431595d9-90ef-481d-b698-2d3ac0825d4c']"
      },
      "acao": "mostrar",
      "rotulo": "Mensagem",
@@ -3434,7 +3479,7 @@
      "id": "p12",
      "fala": "e a seta abre a tela do produto. Abra o pote.",
      "alvo": {
-      "seletor": "[data-supplier-table-open='01f29703-9c36-46ef-9822-18c03912faa8']"
+      "seletor": "[data-supplier-table-open='431595d9-90ef-481d-b698-2d3ac0825d4c']"
      },
      "acao": "clicar",
      "rotulo": "Abrir produto",
@@ -3446,7 +3491,7 @@
      }
     }
    ],
-   "tarefa": "Abrir uma consulta",
+   "tarefa": "Abrir uma Pre-order",
    "modulo": 9
   },
   {
@@ -3473,7 +3518,7 @@
    "capitulo": "2 · Conversar e negociar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/01f29703-9c36-46ef-9822-18c03912faa8?view=item"
+    "url": "/app/supplier-requests/431595d9-90ef-481d-b698-2d3ac0825d4c?view=item"
    },
    "passos": [
     {
@@ -3647,7 +3692,7 @@
    "capitulo": "3 · Aprovar ou recusar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/db599cbb-5b78-4840-9659-6a805b1b1004?view=item"
+    "url": "/app/supplier-requests/4fb5ffc8-38d1-4da4-b34b-1722defee9d2?view=item"
    },
    "passos": [
     {
@@ -3736,7 +3781,7 @@
    "capitulo": "3 · Aprovar ou recusar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/720bd158-6692-4b1e-9ca9-d77aaee4af90?view=item"
+    "url": "/app/supplier-requests/54aaf16c-f7ea-4c9c-8d23-fc7de2940446?view=item"
    },
    "passos": [
     {
@@ -3778,7 +3823,7 @@
     },
     {
      "id": "p4",
-     "fala": "Volte aos produtos da consulta.",
+     "fala": "Volte aos produtos da Pre-order.",
      "alvo": {
       "seletor": "[data-supplier-table-back]"
      },
@@ -3793,7 +3838,7 @@
     },
     {
      "id": "p5",
-     "fala": "A consulta ganhou as abas \"Itens\" e \"Cancelados\". O recusado sai dos itens e da composição dos containers.",
+     "fala": "A Pre-order ganhou as abas \"Itens\" e \"Cancelados\". O recusado sai dos itens e da composição dos containers.",
      "alvo": {
       "seletor": "[data-consulta-tab='items']"
      },
@@ -3821,7 +3866,7 @@
     },
     {
      "id": "p7",
-     "fala": "Aqui ficam os itens recusados e cancelados da consulta, para consultar.",
+     "fala": "Aqui ficam os itens recusados e cancelados da Pre-order, para consultar.",
      "alvo": {
       "seletor": "[data-supplier-table]"
      },
@@ -3845,7 +3890,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Por fim: ajustar os containers da consulta."
+     "fala": "Por fim: ajustar os containers da Pre-order."
     }
    ],
    "modulo": 9
@@ -3856,12 +3901,12 @@
    "capitulo": "4 · Containers e programações",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/01f29703-9c36-46ef-9822-18c03912faa8"
+    "url": "/app/supplier-requests/431595d9-90ef-481d-b698-2d3ac0825d4c"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "Na página da consulta, clique em \"Containers e programações\".",
+     "fala": "Na página da Pre-order, clique em \"Containers e programações\".",
      "alvo": {
       "seletor": "[data-consulta-containers-open]"
      },
@@ -3888,7 +3933,7 @@
      "id": "p3",
      "fala": "Cada linha é um produto: as caixas master em cada programação, com as peças e o percentual do container.",
      "alvo": {
-      "seletor": "[data-consulta-containers-row='01f29703-9c36-46ef-9822-18c03912faa8']"
+      "seletor": "[data-consulta-containers-row='431595d9-90ef-481d-b698-2d3ac0825d4c']"
      },
      "acao": "mostrar",
      "foco": false
@@ -3897,7 +3942,7 @@
      "id": "p4",
      "fala": "Para encher o container, mude o percentual da linha, que vale igual em todas as programações. O pote vai a 30%.",
      "alvo": {
-      "seletor": "[data-consulta-containers-share='01f29703-9c36-46ef-9822-18c03912faa8']"
+      "seletor": "[data-consulta-containers-share='431595d9-90ef-481d-b698-2d3ac0825d4c']"
      },
      "acao": "digitar",
      "valor": "30",
@@ -3945,7 +3990,7 @@
      "zoom": 1.4
     }
    ],
-   "tarefa": "Ajustar os containers da consulta",
+   "tarefa": "Ajustar os containers da Pre-order",
    "cuidados": [
     {
      "erro": "Mudar as caixas de um item que já estava respondido",
@@ -3962,9 +4007,9 @@
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Consulta",
+    "titulo": "Pre-order",
     "itens": [
-     "Abra uma consulta em \"Consulta\"",
+     "Abra uma Pre-order em \"Pre-order\"",
      "Abra um produto e responda à conversa",
      "Mande uma contraproposta com o comentário",
      "Aprove ou recuse cada item, com a observação",
@@ -3974,7 +4019,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Sua vez. Pause o vídeo e trabalhe uma consulta."
+     "fala": "Sua vez. Pause o vídeo e trabalhe uma Pre-order."
     }
    ],
    "modulo": 9
@@ -3985,13 +4030,13 @@
    "capitulo": "Resumo",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "Consulta decidida",
+    "titulo": "Pre-order decidida",
     "subtitulo": "Conversar, negociar, decidir e ajustar."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: na Consulta você conversa com o fornecedor, manda a contraproposta, aprova ou recusa cada item, muda o preço até o pedido e ajusta os containers."
+     "fala": "Resumindo: na Pre-order você conversa com o fornecedor, manda a contraproposta, aprova ou recusa cada item, muda o preço até o pedido e ajusta os containers."
     },
     {
      "id": "f2",
@@ -4007,17 +4052,17 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
-    "titulo": "Pedido da consulta",
+    "titulo": "Pedido da Pre-order",
     "subtitulo": "Módulo 10"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Com todos os itens decididos e os aprovados cadastrados, a consulta vira pedido de compra."
+     "fala": "Com todos os itens decididos e os aprovados cadastrados, a Pre-order vira pedido de compra."
     },
     {
      "id": "f2",
-     "fala": "Neste módulo: quando a consulta está pronta, a conferência do pedido, a regra dos 98% por container, o rascunho e o \"Criar pedido\"."
+     "fala": "Neste módulo: quando a Pre-order está pronta, a conferência do pedido, a regra dos 98% por container, o rascunho e o \"Criar pedido\"."
     }
    ],
    "modulo": 10
@@ -4035,9 +4080,42 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Primeiro: quando a consulta pode virar pedido."
+     "fala": "Primeiro: quando a Pre-order pode virar pedido."
     }
    ],
+   "modulo": 10
+  },
+  {
+   "id": "m10-c1-pendencia",
+   "tipo": "tela",
+   "capitulo": "1 · Pronta para o pedido",
+   "estado": "eq-m10-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Quando a Pre-order fica pronta para o pedido, ela aparece nas Pendências: \"Criar o pedido da Pre-order número 1\". A tarefa vai para quem cria o pedido: o analista ou o assistente de compras.",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "Criar o pedido da Pre-order"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "No detalhe, o Supplier e quantos itens estão prontos: aprovados, cadastrados e com a amostra aprovada.",
+     "alvo": {
+      "seletor": "main table tbody td",
+      "contem": "itens prontos"
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    }
+   ],
+   "tarefa": "Achar o pedido a criar",
    "modulo": 10
   },
   {
@@ -4051,7 +4129,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Em \"Consulta\", quando todos os itens estão decididos, a consulta passa para a aba \"Encerradas\". Abra essa aba.",
+     "fala": "Em \"Pre-order\", quando todos os itens estão decididos, a Pre-order passa para a aba \"Encerradas\". Abra essa aba.",
      "alvo": {
       "seletor": "[data-supplier-request-tab='closed']"
      },
@@ -4066,35 +4144,47 @@
     },
     {
      "id": "p2",
-     "fala": "Na linha dela, o botão \"Criar pedido\". Com um rascunho salvo, ele vira \"Abrir rascunho do pedido\".",
+     "fala": "Na linha dela, logo abaixo do prazo, com quem está: criar o pedido. E o botão \"Criar pedido\". Com um rascunho salvo, ele vira \"Abrir rascunho do pedido\".",
      "alvo": {
-      "seletor": "[data-request-to-order='01f29703-9c36-46ef-9822-18c03912faa8']"
+      "seletor": "[data-request-to-order='431595d9-90ef-481d-b698-2d3ac0825d4c']"
      },
      "acao": "mostrar",
      "rotulo": "Criar pedido",
      "rotulo_lado": "abaixo",
-     "zoom": 1.3
+     "zoom": 1.3,
+     "destaques": [
+      {
+       "alvo": {
+        "texto": "Com quem está: criar o pedido",
+        "exato": false
+       },
+       "rotulo": "Com quem está",
+       "em": {
+        "em": "com quem"
+       }
+      }
+     ]
     },
     {
      "id": "p3",
-     "fala": "Antes, abra a consulta pelo ícone.",
+     "fala": "Antes, abra a Pre-order pelo ícone.",
      "alvo": {
-      "seletor": "[data-supplier-request-open='01f29703-9c36-46ef-9822-18c03912faa8']"
+      "seletor": "[data-supplier-request-open='431595d9-90ef-481d-b698-2d3ac0825d4c']"
      },
      "acao": "clicar",
      "rotulo": "Abrir",
      "rotulo_lado": "esquerda",
-     "resumo": "Abra a consulta",
+     "resumo": "Abra a Pre-order",
      "espera": {
-      "url": "01f29703-9c36-46ef-9822-18c03912faa8",
+      "url": "431595d9-90ef-481d-b698-2d3ac0825d4c",
       "rede": true
      }
     },
     {
      "id": "p4",
-     "fala": "Na linha do tempo, o quadro \"Pedido da consulta\": 3 itens, 3 aprovados, 3 cadastrados.",
+     "fala": "Na linha do tempo, o quadro \"Pedido da Pre-order\": 3 itens, 3 aprovados, 3 cadastrados.",
      "alvo": {
-      "texto": "Pedido da consulta",
+      "texto": "Pedido da Pre-order",
       "exato": true,
       "acima": 1
      },
@@ -4103,7 +4193,7 @@
     },
     {
      "id": "p5",
-     "fala": "O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. O cadastro é do time de Cadastro e do Comprador, em \"Cadastrar produto\"; o gerente de produto só consulta.",
+     "fala": "O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. O cadastro é do time de Cadastro e de Compras, em \"Cadastrar produto\"; o gerente de produto só consulta.",
      "alvo": {
       "seletor": "aside a[href='/app/product-registration']"
      },
@@ -4130,7 +4220,7 @@
      "id": "p7",
      "fala": "Abre a página de conferência. Nada é criado ainda.",
      "alvo": {
-      "texto": "Confirmar o pedido da consulta nº 1",
+      "texto": "Confirmar o pedido da Pre-order nº 1",
       "exato": true
      },
      "acao": "mostrar",
@@ -4138,7 +4228,7 @@
      "foco": false
     }
    ],
-   "tarefa": "Ver se a consulta está pronta",
+   "tarefa": "Ver se a Pre-order está pronta",
    "modulo": 10
   },
   {
@@ -4165,12 +4255,12 @@
    "capitulo": "2 · Conferir e criar o pedido",
    "estado": "eq-m10-base",
    "inicio": {
-    "url": "/app/supplier-requests/01f29703-9c36-46ef-9822-18c03912faa8/order"
+    "url": "/app/supplier-requests/431595d9-90ef-481d-b698-2d3ac0825d4c/order"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "Em \"Fornecedor e condições\", o Supplier, o Incoterm, a moeda e a TOP do pedido de compra, 1101.",
+     "fala": "Em \"Fornecedor e condições\", o Supplier, o importador, o Incoterm, a moeda e a TOP do pedido, 1100. A condição de pagamento, o porto de embarque e o despachante já vêm prontos, cada um com a origem: o cadastro do fornecedor no Sankhya, a resposta da Pre-order ou o último pedido, e a regra das Configurações.",
      "alvo": {
       "texto": "Fornecedor e condições",
       "exato": true,
@@ -4181,7 +4271,7 @@
     },
     {
      "id": "p2",
-     "fala": "Em \"Dados do pedido\", o que o pedido de importação leva ao Sankhya além dos itens: comprador, tipo de negociação, despachante, porto, moeda e taxas, reposição e tipo de importação.",
+     "fala": "Em \"Dados do pedido\", nada se digita: tudo vem da Pre-order, das Configurações e do Sankhya. O comprador é quem abre esta tela, e só o analista ou o assistente de compras cria o pedido.",
      "alvo": {
       "texto": "Dados do pedido",
       "exato": true,
@@ -4192,16 +4282,18 @@
     },
     {
      "id": "p3",
-     "fala": "Em \"Datas das entregas\", o embarque, a chegada e a previsão de cada entrega. Cada entrega vira um pedido filho.",
+     "fala": "As datas das entregas saem da programação da Pre-order: o embarque na data de cada entrega, a chegada ao porto 50 dias depois e na Wellmix 10 dias depois. Cada entrega vira um pedido filho.",
      "alvo": {
-      "seletor": "main table:has(input[name=d_etd_1])"
+      "texto": "Datas das entregas",
+      "exato": true,
+      "acima": 2
      },
      "acao": "mostrar",
      "foco": false
     },
     {
      "id": "p4",
-     "fala": "O quadro \"Itens do pedido\" traz o que foi combinado na consulta. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.",
+     "fala": "O quadro \"Itens do pedido\" traz o que foi combinado na Pre-order. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.",
      "alvo": {
       "texto": "Itens do pedido",
       "exato": true,
@@ -4253,7 +4345,7 @@
      "id": "p8",
      "fala": "Ajuste as quantidades. O pote vai a 9.480 peças na entrega 1",
      "alvo": {
-      "seletor": "[data-inquiry-order-round='01f29703-9c36-46ef-9822-18c03912faa8:1']"
+      "seletor": "[data-inquiry-order-round='431595d9-90ef-481d-b698-2d3ac0825d4c:1']"
      },
      "acao": "digitar",
      "valor": "9480",
@@ -4265,7 +4357,7 @@
      "id": "p9",
      "fala": "e 9.480 na entrega 2.",
      "alvo": {
-      "seletor": "[data-inquiry-order-round='01f29703-9c36-46ef-9822-18c03912faa8:2']"
+      "seletor": "[data-inquiry-order-round='431595d9-90ef-481d-b698-2d3ac0825d4c:2']"
      },
      "acao": "digitar",
      "valor": "9480",
@@ -4289,7 +4381,7 @@
     },
     {
      "id": "p11",
-     "fala": "Para continuar depois, \"Salvar rascunho\": o rascunho fica na consulta até o pedido ser criado.",
+     "fala": "Para continuar depois, \"Salvar rascunho\": ele guarda os itens marcados e as quantidades, na Pre-order, até o pedido ser criado.",
      "alvo": {
       "seletor": "[data-inquiry-order-save-draft]"
      },
@@ -4339,9 +4431,9 @@
     },
     {
      "id": "p15",
-     "fala": "Em \"Pedidos desta consulta\", o pedido pai e um pedido filho por entrega, em espera até a Preparação do pai e o dia da entrega.",
+     "fala": "Em \"Pedidos desta Pre-order\", o pedido pai e um pedido filho por entrega, em espera até a Preparação do pai e o dia da entrega.",
      "alvo": {
-      "texto": "Pedidos desta consulta",
+      "texto": "Pedidos desta Pre-order",
       "exato": true,
       "acima": 2
      },
@@ -4354,7 +4446,15 @@
    "cuidados": [
     {
      "erro": "\"Criar pedido\" recusado pelos 98%",
-     "solucao": "Ajuste as quantidades das entregas ou ponha mais itens do mesmo Supplier e família na consulta, até cada container chegar a 98%."
+     "solucao": "Ajuste as quantidades das entregas ou ponha mais itens do mesmo Supplier e família na Pre-order, até cada container chegar a 98%."
+    },
+    {
+     "erro": "\"Criar pedido\" desligado: só o analista ou o assistente de compras cria",
+     "solucao": "Peça ao administrador a função Analista ou Assistente de compras e o seu código de comprador do Sankhya na sua ficha da Equipe."
+    },
+    {
+     "erro": "Fornecedor sem condição de pagamento",
+     "solucao": "O pedido só sai com a condição de pagamento preferencial no cadastro do fornecedor no Sankhya. Cadastre lá e volte."
     },
     {
      "erro": "Item de fora por ter outra programação",
@@ -4371,12 +4471,12 @@
     "tipo": "capitulo",
     "sobretitulo": "Parte 3 de 3",
     "titulo": "Depois do pedido",
-    "subtitulo": "A consulta encerrada"
+    "subtitulo": "A Pre-order encerrada"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Por fim: onde a consulta fica depois do pedido."
+     "fala": "Por fim: onde a Pre-order fica depois do pedido."
     }
    ],
    "modulo": 10
@@ -4392,7 +4492,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Depois do pedido, a consulta continua em \"Encerradas\".",
+     "fala": "Depois do pedido, a Pre-order continua em \"Encerradas\".",
      "alvo": {
       "seletor": "[data-supplier-request-tab='closed']"
      },
@@ -4418,7 +4518,7 @@
      "zoom": 1.3
     }
    ],
-   "tarefa": "Achar a consulta encerrada",
+   "tarefa": "Achar a Pre-order encerrada",
    "modulo": 10
   },
   {
@@ -4429,9 +4529,9 @@
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Pedido da consulta",
+    "titulo": "Pedido da Pre-order",
     "itens": [
-     "Na consulta, confira o quadro \"Pedido da consulta\"",
+     "Na Pre-order, confira o quadro \"Pedido da Pre-order\"",
      "Clique em \"Criar pedido\" e confira os dados, as datas e os itens",
      "Ajuste as quantidades até cada container chegar a 98%",
      "Salve o rascunho, se for continuar depois",
@@ -4441,7 +4541,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Sua vez. Pause o vídeo e crie o pedido de uma consulta pronta."
+     "fala": "Sua vez. Pause o vídeo e crie o pedido de uma Pre-order pronta."
     }
    ],
    "modulo": 10
@@ -4453,7 +4553,7 @@
    "cartao": {
     "tipo": "encerramento",
     "titulo": "Pedido criado",
-    "subtitulo": "Da consulta ao pedido de compra."
+    "subtitulo": "Da Pre-order ao pedido de compra."
    },
    "passos": [
     {

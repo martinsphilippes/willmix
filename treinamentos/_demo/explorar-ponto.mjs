@@ -25,7 +25,7 @@ await restaurarPonto(ponto);
 const e = await abrirEnsaio();
 const { page } = e;
 try {
-  await entrar(page, "supplier.a@china.com");
+  await entrar(page, process.env.EMAIL ?? "supplier.a@china.com");
   await registrar(page, "pendencias");
   for (const p of passos) {
     if (p.startsWith("abrir:")) await page.locator("main table tbody tr", { hasText: p.slice(6) }).locator("a", { hasText: "Abrir" }).first().click();

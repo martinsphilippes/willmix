@@ -3,7 +3,7 @@ from roteiro_util import *  # noqa: F401,F403
 
 POTE = "Glass jar 1.5L with lid"
 LISTA = "/app/product-registration"
-# A tela do produto tem o id da consulta do pote, que muda a cada preparação dos dados
+# A tela do produto tem o id da Pre-order do pote, que muda a cada preparação dos dados
 # (_demo/e2e/caminho-cad.spec.ts grava os endereços): refaça o juntar_cenas depois dela.
 import json as _json  # noqa: E402
 from pathlib import Path as _Path  # noqa: E402

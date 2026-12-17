@@ -492,12 +492,8 @@
      "id": "p3",
      "fala": "Abaixo, a tabela: uma linha por item de book.",
      "alvo": {
-      "seletor": "td",
-      "contem": "Glass jar 1.5L with lid",
-      "dentro": {
-       "seletor": "[data-ncm-row]",
-       "contem": "SZ-JR15"
-      }
+      "seletor": "[data-ncm-row]",
+      "contem": "SZ-JR15"
      },
      "acao": "mostrar",
      "foco": false
@@ -517,10 +513,7 @@
      "rotulo_lado": "direita",
      "resumo": "Passe o mouse na foto para ampliar",
      "manter_mouse": true,
-     "pausa": 1.0,
-     "acao_em": {
-      "apos": "ampliar"
-     }
+     "pausa": 1.6
     },
     {
      "id": "p4b",
@@ -731,38 +724,12 @@
     },
     {
      "id": "p6",
-     "fala": "Agora só as duas canecas de cerâmica: esta, e esta outra, com tampa.",
+     "fala": "Agora só as duas canecas de cerâmica.",
      "alvo": {
-      "seletor": "td",
-      "contem": "Ceramic mug 350ml",
-      "dentro": {
-       "seletor": "[data-ncm-row]",
-       "contem": "GZ-MG35"
-      }
+      "seletor": "main table tbody"
      },
      "acao": "mostrar",
-     "rotulo": "Caneca de 350 ml",
-     "rotulo_lado": "direita",
-     "destaque_em": {
-      "em": "esta"
-     },
-     "destaques": [
-      {
-       "alvo": {
-        "seletor": "td",
-        "contem": "Ceramic mug 450ml with lid",
-        "dentro": {
-         "seletor": "[data-ncm-row]",
-         "contem": "GZ-MG45"
-        }
-       },
-       "rotulo": "Caneca de 450 ml, com tampa",
-       "rotulo_lado": "direita",
-       "em": {
-        "em": "outra"
-       }
-      }
-     ]
+     "foco": false
     },
     {
      "id": "p7",
@@ -937,10 +904,10 @@
      "id": "p2",
      "fala": "A Mesa abre filtrada pelo grupo: os quatro potes de vidro.",
      "alvo": {
-      "seletor": "[data-ncm-filter=group]"
+      "seletor": "main table tbody"
      },
      "acao": "mostrar",
-     "rotulo": "Parecidos"
+     "foco": false
     },
     {
      "id": "p3",
@@ -1171,6 +1138,10 @@
       }
      },
      "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "[data-ncm-row]",
+      "contem": "GZ-MG35"
+     },
      "resumo": "Clique na linha do item para marcar",
      "acao_em": {
       "apos": "350"
@@ -1187,6 +1158,10 @@
       }
      },
      "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "[data-ncm-row]",
+      "contem": "GZ-MG45"
+     },
      "resumo": "Clique na outra linha",
      "acao_em": {
       "apos": "450"
@@ -1336,36 +1311,10 @@
      "id": "p1",
      "fala": "Faltam dois itens: a tigela e o copo de vidro, cada um com a sua sugestão.",
      "alvo": {
-      "seletor": "td",
-      "contem": "Glass bowl 500ml",
-      "dentro": {
-       "seletor": "[data-ncm-row]",
-       "contem": "SZ-BW50"
-      }
+      "seletor": "main table tbody"
      },
      "acao": "mostrar",
-     "rotulo": "Tigela",
-     "rotulo_lado": "direita",
-     "destaque_em": {
-      "em": "tigela"
-     },
-     "destaques": [
-      {
-       "alvo": {
-        "seletor": "td",
-        "contem": "Glass cup 350ml",
-        "dentro": {
-         "seletor": "[data-ncm-row]",
-         "contem": "SZ-CP35"
-        }
-       },
-       "rotulo": "Copo",
-       "rotulo_lado": "direita",
-       "em": {
-        "em": "copo"
-       }
-      }
-     ]
+     "foco": false
     },
     {
      "id": "p2",
@@ -1380,7 +1329,7 @@
      "acao": "clicar",
      "rotulo": "Sugestão",
      "rotulo_lado": "esquerda",
-     "resumo": "Toque na sugestão da tigela",
+     "resumo": "Toque na sugestão do primeiro item",
      "acao_em": {
       "apos": "tigela"
      }
@@ -1398,7 +1347,7 @@
      "acao": "clicar",
      "rotulo": "Sugestão",
      "rotulo_lado": "esquerda",
-     "resumo": "Toque na sugestão do copo",
+     "resumo": "Toque na sugestão do segundo item",
      "acao_em": {
       "apos": "copo"
      }
@@ -1455,6 +1404,10 @@
       }
      },
      "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "[data-ncm-row]",
+      "contem": "SZ-CP35"
+     },
      "resumo": "Marque a linha do item a corrigir",
      "acao_em": {
       "apos": "Marque"
@@ -1594,7 +1547,7 @@
       "contem": "6912.00.00",
       "dentro": {
        "seletor": "[data-ncm-row]",
-       "contem": "GZ-MG45"
+       "contem": "GZ-MG35"
       }
      },
      "acao": "mostrar",
@@ -1661,7 +1614,7 @@
       "seletor": "[data-ncm-row-li]",
       "dentro": {
        "seletor": "[data-ncm-row]",
-       "contem": "GZ-MG45"
+       "contem": "GZ-MG35"
       }
      },
      "acao": "mostrar",

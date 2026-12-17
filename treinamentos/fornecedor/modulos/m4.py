@@ -1,4 +1,4 @@
-# Fornecedor · Módulo 4 · Responder a consulta
+# Fornecedor · Módulo 4 · Responder a Pre-order
 # Parte do antigo módulo (trilha de 12 módulos, até 10/12/2026), separado para dar mais ênfase.
 from roteiro_util import *  # noqa: F401,F403
 
@@ -14,8 +14,8 @@ ABRIR_LISTA = "main a[data-supplier-request-open]"
 VAI_PRODUTO = {"url": "view=item", "rede": True}
 
 cenas = [
-    abertura("m4-a0-abertura", "Fornecedor", 'Consulta: responder à solicitação', 4, [
-        'Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação, que aparece em "Consultas" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação.',
+    abertura("m4-a0-abertura", "Fornecedor", 'Pre-order: responder à solicitação', 4, [
+        'Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação, que aparece em "Pre-orders" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação.',
         'Aqui você aprende a responder: pela tela do produto, com preço, pedido mínimo e prazo, ou pelos ícones da tabela, para aprovar ou recusar a oferta.',
     ]),
 
@@ -96,8 +96,8 @@ acima(sel(ROW("Glass jar") + "[data-supplier-table-confirm]"), 1), rotulo="Aprov
     tela("m4-c2-icones", C2, "f2-m3-s1", salvar="f2-m3-s2", tarefa="Aprovar ou recusar a oferta pela tabela", passos=[
         clicar("p1", 'Você também chega às solicitações pelo menu. Abra o grupo "Meus books".', sel("aside button", "Meus books"),
                rotulo="Meus books", resumo='Abra o grupo "Meus books"', espera={"seletor": "aside a[href='/app/supplier-requests']"}),
-        clicar("p2", 'E clique em "Consultas".', "aside a[href='/app/supplier-requests']",
-               rotulo="Consultas", resumo='Clique em "Consultas"',
+        clicar("p2", 'E clique em "Pre-orders".', "aside a[href='/app/supplier-requests']",
+               rotulo="Pre-orders", resumo='Clique em "Pre-orders"',
                espera={"url": "/app/supplier-requests$", "rede": True}),
         mostrar("p3", 'A lista junta tudo o que a Wellmix pediu a você: o convite de book e a solicitação número 1, com o pote e mais dois produtos. Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba "Encerradas".',
                 "main table", foco=False),
@@ -130,13 +130,13 @@ acima(sel(ROW("Glass jar") + "[data-supplier-table-confirm]"), 1), rotulo="Aprov
                 texto("Oferta recusada."), pausa=0.6),
     ]),
     sua_vez("m4-c2-suavez", C2, "Aprovar a oferta pela tabela", [
-        'Abra "Meus books" e clique em "Consultas"',
+        'Abra "Meus books" e clique em "Pre-orders"',
         'Abra a solicitação pelo ícone de abrir',
         'Na linha do produto, clique no ícone verde, "Aprovar oferta"',
         'Confira os valores e confirme em "Aprovar oferta"',
     ], "Sua vez. Pause o vídeo e aprove uma oferta pela tabela."),
 
-    encerramento("m4-z9-resumo", 'Consulta respondida', 'Pela tela do produto ou pelos ícones da tabela.', [
+    encerramento("m4-z9-resumo", 'Pre-order respondida', 'Pela tela do produto ou pelos ícones da tabela.', [
         'Resumindo: você responde com todos os dados pela tela do produto, ou aprova e recusa a oferta pelos ícones da tabela.',
         'Agora responda ao quiz deste módulo. No próximo, a conversa com a Wellmix e a contraproposta.',
     ]),
@@ -176,4 +176,4 @@ perguntas = [
             'Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação.'),
 ]
 
-MODULO = {"modulo": {"id": 4, "titulo": 'Consulta: responder à solicitação'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 4, "titulo": 'Pre-order: responder à solicitação'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

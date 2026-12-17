@@ -20,15 +20,15 @@
   },
   {
    "id": 4,
-   "titulo": "询盘：答复询单"
+   "titulo": "Pre-order：答复询单"
   },
   {
    "id": 5,
-   "titulo": "询盘：对话和还价"
+   "titulo": "Pre-order：对话和还价"
   },
   {
    "id": 6,
-   "titulo": "采购询盘"
+   "titulo": "采购 Pre-order"
   },
   {
    "id": 7,
@@ -227,7 +227,7 @@
     },
     {
      "id": "p8",
-     "fala": "“我的 Book”分组里有您的 Books 和“询盘”：Book 邀请、询单和 Wellmix 的报价询盘。",
+     "fala": "“我的 Book”分组里有您的 Books 和“Pre-order”：Book 邀请、询单和 Wellmix 的采购 Pre-order。",
      "alvo": {
       "seletor": "aside button",
       "contem": "我的 Book"
@@ -238,7 +238,7 @@
      "espera": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
-     "legenda": "No grupo \"Meus books\" ficam os seus Books e as Consultas: os convites de book, as solicitações e as cotações da Wellmix."
+     "legenda": "No grupo \"Meus books\" ficam os seus Books e as Pre-orders: os convites de book, as solicitações e as Pre-orders de compra da Wellmix."
     },
     {
      "id": "p9",
@@ -832,13 +832,13 @@
     },
     {
      "id": "p13",
-     "fala": "您也可以在菜单“我的 Book”下的“询盘”里找到邀请。",
+     "fala": "您也可以在菜单“我的 Book”下的“Pre-order”里找到邀请。",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
-     "rotulo": "询盘",
+     "rotulo": "Pre-order",
      "acao": "mostrar",
-     "legenda": "Você também acha os convites pelo menu, em \"Meus books\", \"Consultas\"."
+     "legenda": "Você também acha os convites pelo menu, em \"Meus books\", \"Pre-orders\"."
     },
     {
      "id": "p14",
@@ -1088,13 +1088,13 @@
     },
     {
      "id": "p6",
-     "fala": "“已选中”表示 Wellmix 想要这个条目。它会和同一产品系列中其他被选中的条目一起进入一个询盘，并出现在您的待办里。",
+     "fala": "“已选中”表示 Wellmix 想要这个条目。它会和同一产品系列中其他被选中的条目一起进入一个Pre-order，并出现在您的待办里。",
      "alvo": {
       "seletor": "main table tbody tr span",
       "contem": "已选中"
      },
      "acao": "mostrar",
-     "legenda": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os outros itens escolhidos da mesma família, e chega às suas pendências."
+     "legenda": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa Pre-order, junto com os outros itens escolhidos da mesma família, e chega às suas pendências."
     },
     {
      "id": "p7",
@@ -1382,13 +1382,13 @@
     },
     {
      "id": "p13",
-     "fala": "门户会把必填但空着的字段标成黄色。这里，三行都缺最小起订量，也就是 MOQ。",
+     "fala": "门户会把必填但空着的字段标成黄色。这里，三行都缺最小起订量（MOQ）和功能或电池信息。",
      "alvo": {
       "texto": "为空，已用黄色标出",
       "exato": false
      },
      "acao": "mostrar",
-     "legenda": "O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltou o pedido mínimo, o MOQ, nas três linhas."
+     "legenda": "O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltaram o pedido mínimo, o MOQ, e a função ou bateria, nas três linhas."
     },
     {
      "id": "p14",
@@ -1427,6 +1427,45 @@
      },
      "acao": "mostrar",
      "legenda": "Pronto: as três linhas receberam o MOQ."
+    },
+    {
+     "id": "p16a",
+     "fala": "“功能 / 电池 / 110 / 220”这一列也是必填的。",
+     "alvo": {
+      "seletor": "[data-partner-item-field$=\":powerDetail\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "功能 / 电池",
+     "rotulo_lado": "abaixo",
+     "legenda": "A coluna \"Função / bateria / 110 / 220\" também é obrigatória."
+    },
+    {
+     "id": "p16b",
+     "fala": "像这些玻璃制品一样不用电的产品：在这一列上方点击“N/A”",
+     "alvo": {
+      "seletor": "[data-bulk-quick=\"N/A\"]"
+     },
+     "acao": "clicar",
+     "rotulo": "N/A",
+     "rotulo_lado": "acima",
+     "resumo": "在“功能 / 电池”上方点击“N/A”",
+     "legenda": "Item sem energia, como estes de vidro: acima da coluna, clique em \"N/A\""
+    },
+    {
+     "id": "p16c",
+     "fala": "再点击“载入”。在单个条目那一行，同样的“N/A”就在单元格旁边。",
+     "alvo": {
+      "seletor": "[data-bulk-load]"
+     },
+     "acao": "clicar",
+     "rotulo": "载入",
+     "rotulo_lado": "direita",
+     "resumo": "点击“载入”",
+     "espera": {
+      "seletor": "[data-bulk-status=\"ok\"]",
+      "rede": true
+     },
+     "legenda": "e em \"Carregar\". Na linha de um item, o mesmo \"N/A\" fica ao lado da célula."
     },
     {
      "id": "p17",
@@ -1578,14 +1617,14 @@
     },
     {
      "id": "p4",
-     "fala": "如果 Wellmix 对这些产品感兴趣，Supplier 或 Trading 会先收到采购询盘，然后收到询单，都在“询盘”和待办里：见第 6 和第 4 单元。GP 只上传和跟进自己的 Book：询盘、报价和订单都不会发给他。",
+     "fala": "如果 Wellmix 对这些产品感兴趣，Supplier 或 Trading 会先收到采购 Pre-order，然后收到询单，都在“Pre-order”和待办里：见第 6 和第 4 单元。GP 只上传和跟进自己的 Book：Pre-order 和订单都不会发给他。",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "mostrar",
-     "rotulo": "询盘",
+     "rotulo": "Pre-order",
      "rotulo_lado": "direita",
-     "legenda": "Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe primeiro a cotação de compra e depois a solicitação, em \"Consultas\" e nas pendências: os Módulos 6 e 4. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele."
+     "legenda": "Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe primeiro a Pre-order de compra e depois a solicitação, em \"Pre-orders\" e nas pendências: os Módulos 6 e 4. O GP só lança e acompanha os books dele: Pre-orders e pedidos não chegam para ele."
     }
    ],
    "tarefa": "跟进已提交的 Book",
@@ -1627,14 +1666,14 @@
     },
     {
      "id": "p3",
-     "fala": "注意：只有 Wellmix 在 Book 或产品上授权后，Factory 才能回复询盘、样品和采购询价。没有授权时，由 Supplier 或 Trading 与 Wellmix 对接。",
+     "fala": "注意：只有 Wellmix 在 Book 或产品上授权后，Factory 才能回复 Pre-order 和样品。没有授权时，由 Supplier 或 Trading 与 Wellmix 对接。",
      "alvo": {
       "seletor": "main"
      },
      "acao": "mostrar",
      "foco": false,
      "pausa": 0.6,
-     "legenda": "Um cuidado: a Factory só responde a consultas, amostras e cotações quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading."
+     "legenda": "Um cuidado: a Factory só responde a Pre-orders e amostras quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading."
     }
    ],
    "tarefa": "查看 Factory 的菜单",
@@ -1676,14 +1715,14 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "询盘：答复询单",
+    "titulo": "Pre-order：答复询单",
     "subtitulo": "第 4 单元"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Wellmix 从您的 Book 里选中产品后，会开一个询单，出现在“询盘”和您的待办里。同一个 Supplier、同一个产品系列的产品会放在一起，在同一个询单里。",
-     "legenda": "Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação, que aparece em \"Consultas\" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação."
+     "fala": "Wellmix 从您的 Book 里选中产品后，会开一个询单，出现在“Pre-order”和您的待办里。同一个 Supplier、同一个产品系列的产品会放在一起，在同一个询单里。",
+     "legenda": "Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação, que aparece em \"Pre-orders\" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação."
     },
     {
      "id": "f2",
@@ -2158,18 +2197,18 @@
     },
     {
      "id": "p2",
-     "fala": "然后点击“询盘”。",
+     "fala": "然后点击“Pre-order”。",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "clicar",
-     "rotulo": "询盘",
-     "resumo": "点击“询盘”",
+     "rotulo": "Pre-order",
+     "resumo": "点击“Pre-order”",
      "espera": {
       "url": "/app/supplier-requests$",
       "rede": true
      },
-     "legenda": "E clique em \"Consultas\"."
+     "legenda": "E clique em \"Pre-orders\"."
     },
     {
      "id": "p3",
@@ -2364,7 +2403,7 @@
     "tipo": "suavez",
     "titulo": "在表格里接受报价",
     "itens": [
-     "打开“我的 Book”，点击“询盘”",
+     "打开“我的 Book”，点击“Pre-order”",
      "点击打开图标，打开询盘",
      "在产品那一行，点击绿色图标“接受报价”",
      "核对数值，用“接受报价”确认"
@@ -2411,14 +2450,14 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "询盘：对话和还价",
+    "titulo": "Pre-order：对话和还价",
     "subtitulo": "第 5 单元"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "您答复之后，谈判还会继续。这里您将学会在询盘里和 Wellmix 对话，发消息和文件。",
-     "legenda": "Depois da sua resposta, a negociação continua. Aqui você aprende a conversar com a Wellmix dentro da consulta, com mensagem e arquivo."
+     "fala": "您答复之后，谈判还会继续。这里您将学会在Pre-order里和 Wellmix 对话，发消息和文件。",
+     "legenda": "Depois da sua resposta, a negociação continua. Aqui você aprende a conversar com a Wellmix dentro da Pre-order, com mensagem e arquivo."
     },
     {
      "id": "f2",
@@ -3060,18 +3099,18 @@
    "cartao": {
     "tipo": "encerramento",
     "titulo": "在门户里谈判",
-    "subtitulo": "在询盘里对话，并答复还价。"
+    "subtitulo": "在Pre-order里对话，并答复还价。"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "总结一下：对话就在询盘里，和产品放在一起。还价可以接受、用新的报价退回，或者拒绝。",
-     "legenda": "Resumindo: a conversa fica dentro da consulta, junto do produto. A contraproposta você aceita, devolve com outra proposta ou recusa."
+     "fala": "总结一下：对话就在Pre-order里，和产品放在一起。还价可以接受、用新的报价退回，或者拒绝。",
+     "legenda": "Resumindo: a conversa fica dentro da Pre-order, junto do produto. A contraproposta você aceita, devolve com outra proposta ou recusa."
     },
     {
      "id": "f2",
-     "fala": "现在请完成本单元的测验。下一单元：采购询盘。",
-     "legenda": "Agora responda ao quiz deste módulo. No próximo, a cotação de compra."
+     "fala": "现在请完成本单元的测验。下一单元：采购 Pre-order。",
+     "legenda": "Agora responda ao quiz deste módulo. No próximo, a Pre-order de compra."
     }
    ],
    "modulo": 5,
@@ -3084,7 +3123,7 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "采购询盘",
+    "titulo": "采购 Pre-order",
     "subtitulo": "第 6 单元"
    },
    "passos": [
@@ -3095,8 +3134,8 @@
     },
     {
      "id": "f2",
-     "fala": "在这里，您将学会答复这种询盘：填写价格、商务条款和技术资料，并处理还价。",
-     "legenda": "Aqui você aprende a responder a essa consulta, com o preço, os termos e a ficha técnica, e a lidar com a contraproposta."
+     "fala": "在这里，您将学会答复这种Pre-order：填写价格、商务条款和技术资料，并处理还价。",
+     "legenda": "Aqui você aprende a responder a essa Pre-order, com o preço, os termos e a ficha técnica, e a lidar com a contraproposta."
     },
     {
      "id": "f3",
@@ -3110,18 +3149,18 @@
   {
    "id": "m6-c1-cartao",
    "tipo": "cartao",
-   "capitulo": "1 · 答复采购询盘",
+   "capitulo": "1 · 答复采购 Pre-order",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "第 1 部分，共 3 部分",
-    "titulo": "答复采购询盘",
+    "titulo": "答复采购 Pre-order",
     "subtitulo": "价格、条款和产品技术资料"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "首先：答复采购询盘。",
-     "legenda": "Primeiro: responder à consulta de compra."
+     "fala": "首先：答复采购 Pre-order。",
+     "legenda": "Primeiro: responder à Pre-order de compra."
     }
    ],
    "modulo": 6,
@@ -3130,7 +3169,7 @@
   {
    "id": "m6-c1-responder",
    "tipo": "tela",
-   "capitulo": "1 · 答复采购询盘",
+   "capitulo": "1 · 答复采购 Pre-order",
    "estado": "f2-m4-base",
    "inicio": {
     "url": "/app"
@@ -3138,44 +3177,44 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Wellmix 邀请您时，会收到“采购询盘”这项待办，写明产品、数量和期限。",
+     "fala": "Wellmix 邀请您时，会收到“采购 Pre-order”这项待办，写明产品、数量和期限。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "第 1 号采购询盘"
+      "contem": "第 1 号采购 Pre-order"
      },
      "acao": "mostrar",
-     "legenda": "Quando a Wellmix convida você, chega a pendência \"Consulta de compra\", com o produto, a quantidade e o prazo."
+     "legenda": "Quando a Wellmix convida você, chega a pendência \"Pre-order de compra\", com o produto, a quantidade e o prazo."
     },
     {
      "id": "p2",
-     "fala": "在询盘这一行，点击右边的打开图标。",
+     "fala": "在Pre-order这一行，点击右边的打开图标。",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "第 1 号采购询盘"
+       "contem": "第 1 号采购 Pre-order"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "第 1 号采购询盘"
+      "contem": "第 1 号采购 Pre-order"
      },
-     "resumo": "在“我的待办”里，点击采购询盘那一行的打开图标",
+     "resumo": "在“我的待办”里，点击采购 Pre-order那一行的打开图标",
      "espera": {
       "url": "/app/purchase-quotes/[^/?#]+",
       "rede": true
      },
-     "legenda": "Na linha da consulta, clique no ícone de abrir, à direita."
+     "legenda": "Na linha da Pre-order, clique no ícone de abrir, à direita."
     },
     {
      "id": "p3",
-     "fala": "询盘列出 Wellmix 想要询价的产品。这里只有一个：1.5 升的玻璃罐，2400 个。",
+     "fala": "Pre-order列出 Wellmix 想要询价的产品。这里只有一个：1.5 升的玻璃罐，2400 个。",
      "alvo": {
       "seletor": "[data-quote-product-row=prod-jarra]"
      },
      "acao": "mostrar",
-     "legenda": "A consulta lista os produtos que a Wellmix quer cotar. Aqui, um só: a jarra de vidro de um litro e meio, duas mil e quatrocentas unidades."
+     "legenda": "A Pre-order lista os produtos que a Wellmix quer cotar. Aqui, um só: a jarra de vidro de um litro e meio, duas mil e quatrocentas unidades."
     },
     {
      "id": "p4",
@@ -3420,7 +3459,7 @@
       "url": "answered=1",
       "rede": true
      },
-     "legenda": "O que você digita fica guardado sozinho até o envio. Confira tudo e clique em \"Enviar a consulta\". Se você não tem o produto, o caminho é \"Não vou cotar\"."
+     "legenda": "O que você digita fica guardado sozinho até o envio. Confira tudo e clique em \"Enviar a Pre-order\". Se você não tem o produto, o caminho é \"Não vou cotar\"."
     },
     {
      "id": "p24",
@@ -3435,21 +3474,21 @@
     }
    ],
    "salvar": "zh-f2-m4-s1",
-   "tarefa": "答复一份采购询盘",
+   "tarefa": "答复一份采购 Pre-order",
    "modulo": 6,
    "lingua": "zh"
   },
   {
    "id": "m6-c1-suavez",
    "tipo": "cartao",
-   "capitulo": "1 · 答复采购询盘",
+   "capitulo": "1 · 答复采购 Pre-order",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "答复一份采购询盘",
+    "titulo": "答复一份采购 Pre-order",
     "itens": [
-     "在“我的待办”里打开采购询盘",
+     "在“我的待办”里打开采购 Pre-order",
      "点击产品名称",
      "选择币种，只用数字输入价格",
      "填写生产周期、最小起订量和装运港",
@@ -3460,8 +3499,8 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "轮到您了。暂停视频，答复一份采购询盘。",
-     "legenda": "Sua vez. Pause o vídeo e responda a uma consulta de compra."
+     "fala": "轮到您了。暂停视频，答复一份采购 Pre-order。",
+     "legenda": "Sua vez. Pause o vídeo e responda a uma Pre-order de compra."
     }
    ],
    "modulo": 6,
@@ -3498,35 +3537,35 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Wellmix 可能会用另一个价格回复您的答复。询盘会回到您的待办里。",
+     "fala": "Wellmix 可能会用另一个价格回复您的答复。Pre-order会回到您的待办里。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "第 1 号采购询盘"
+      "contem": "第 1 号采购 Pre-order"
      },
      "acao": "mostrar",
-     "legenda": "A Wellmix pode devolver a sua resposta com outro preço. A consulta volta para as suas pendências."
+     "legenda": "A Wellmix pode devolver a sua resposta com outro preço. A Pre-order volta para as suas pendências."
     },
     {
      "id": "p2",
-     "fala": "用打开图标打开询盘。",
+     "fala": "用打开图标打开Pre-order。",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "第 1 号采购询盘"
+       "contem": "第 1 号采购 Pre-order"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "第 1 号采购询盘"
+      "contem": "第 1 号采购 Pre-order"
      },
-     "resumo": "打开采购询盘",
+     "resumo": "打开采购 Pre-order",
      "espera": {
       "url": "/app/purchase-quotes/[^/?#]+",
       "rede": true
      },
-     "legenda": "Abra a consulta pelo ícone de abrir."
+     "legenda": "Abra a Pre-order pelo ícone de abrir."
     },
     {
      "id": "p3",
@@ -3580,7 +3619,7 @@
       "url": "answered=1",
       "rede": true
      },
-     "legenda": "E envie de novo, em \"Enviar a consulta\"."
+     "legenda": "E envie de novo, em \"Enviar a Pre-order\"."
     },
     {
      "id": "p7",
@@ -3594,7 +3633,7 @@
      "legenda": "A nova resposta vai para a Wellmix. Você só vê a sua resposta: os outros fornecedores nunca aparecem para você."
     }
    ],
-   "tarefa": "答复采购询盘的还价",
+   "tarefa": "答复采购 Pre-order的还价",
    "modulo": 6,
    "lingua": "zh"
   },
@@ -3608,7 +3647,7 @@
     "tipo": "suavez",
     "titulo": "答复还价",
     "itens": [
-     "在“我的待办”里打开采购询盘",
+     "在“我的待办”里打开采购 Pre-order",
      "在“与 Wellmix 的谈判”框里阅读还价",
      "打开产品，调整价格",
      "点击“提交报价”"
@@ -3632,7 +3671,7 @@
     "tipo": "capitulo",
     "sobretitulo": "第 3 部分，共 3 部分",
     "titulo": "您被选中时",
-    "subtitulo": "询盘变成该产品的谈判"
+    "subtitulo": "Pre-order变成该产品的谈判"
    },
    "passos": [
     {
@@ -3671,14 +3710,14 @@
     },
     {
      "id": "p2",
-     "fala": "通知写着：您的询盘被选中了。",
+     "fala": "通知写着：您的Pre-order被选中了。",
      "alvo": {
       "texto": "foi a escolhida",
       "exato": false
      },
      "acao": "mostrar",
      "foco": false,
-     "legenda": "O aviso diz: a sua consulta foi a escolhida."
+     "legenda": "O aviso diz: a sua Pre-order foi a escolhida."
     },
     {
      "id": "p3",
@@ -3692,7 +3731,7 @@
      "legenda": "A partir daqui, o produto segue como uma solicitação ao fornecedor, igual à do book: a mesma tabela, a amostragem quando a Wellmix pedir, e depois o pedido de compra."
     }
    ],
-   "tarefa": "查看被选中的询盘",
+   "tarefa": "查看被选中的Pre-order",
    "modulo": 6,
    "lingua": "zh"
   },
@@ -3702,14 +3741,14 @@
    "capitulo": "总结",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "采购询盘已答复",
+    "titulo": "采购 Pre-order已答复",
     "subtitulo": "价格、条款、技术资料和还价。"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "总结一下：采购询盘会出现在待办里。打开产品，填写价格、条款和技术资料，然后提交。",
-     "legenda": "Resumindo: a consulta de compra chega pelas pendências. Você abre o produto, informa o preço, os termos e a ficha técnica, e envia."
+     "fala": "总结一下：采购 Pre-order会出现在待办里。打开产品，填写价格、条款和技术资料，然后提交。",
+     "legenda": "Resumindo: a Pre-order de compra chega pelas pendências. Você abre o produto, informa o preço, os termos e a ficha técnica, e envia."
     },
     {
      "id": "f2",
@@ -3733,8 +3772,8 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "在对询盘里的某个产品做决定之前，Wellmix 可能会要样品。这里您将学会提交样品资料：样品的照片和视频。",
-     "legenda": "Antes de decidir um item da consulta, a Wellmix pode pedir uma amostra. Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra."
+     "fala": "在对Pre-order里的某个产品做决定之前，Wellmix 可能会要样品。这里您将学会提交样品资料：样品的照片和视频。",
+     "legenda": "Antes de decidir um item da Pre-order, a Wellmix pode pedir uma amostra. Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra."
     },
     {
      "id": "f2",
@@ -3776,13 +3815,13 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "您已经答复了罐子和杯子的询单。做决定之前，Wellmix 想看每个产品的样品。这个要求不会出现在待办里：它出现在询盘里。",
+     "fala": "您已经答复了罐子和杯子的询单。做决定之前，Wellmix 想看每个产品的样品。这个要求不会出现在待办里：它出现在Pre-order里。",
      "alvo": {
       "seletor": "main"
      },
      "acao": "mostrar",
      "foco": false,
-     "legenda": "Você respondeu à solicitação do pote e do copo. Antes de decidir, a Wellmix quer ver uma amostra de cada um. Esse pedido não aparece nas Pendências: ele aparece na própria consulta."
+     "legenda": "Você respondeu à solicitação do pote e do copo. Antes de decidir, a Wellmix quer ver uma amostra de cada um. Esse pedido não aparece nas Pendências: ele aparece na própria Pre-order."
     },
     {
      "id": "p2",
@@ -3801,18 +3840,18 @@
     },
     {
      "id": "p2b",
-     "fala": "然后点击“询盘”。",
+     "fala": "然后点击“Pre-order”。",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "clicar",
-     "rotulo": "询盘",
-     "resumo": "点击“询盘”",
+     "rotulo": "Pre-order",
+     "resumo": "点击“Pre-order”",
      "espera": {
       "url": "/app/supplier-requests$",
       "rede": true
      },
-     "legenda": "E clique em \"Consultas\"."
+     "legenda": "E clique em \"Pre-orders\"."
     },
     {
      "id": "p2c",
@@ -3992,14 +4031,14 @@
     },
     {
      "id": "p13",
-     "fala": "杯子也照样做。注意：样品资料只在询盘谈判期间进行。Wellmix 批准这个产品后，样品资料就结束了。",
+     "fala": "杯子也照样做。注意：样品资料只在Pre-order谈判期间进行。Wellmix 批准这个产品后，样品资料就结束了。",
      "alvo": {
       "seletor": "#amostragem"
      },
      "acao": "mostrar",
      "foco": false,
      "pausa": 0.6,
-     "legenda": "Faça o mesmo no copo. Atenção: a amostragem só corre enquanto a consulta está em negociação. Quando a Wellmix aprova o item, ela se encerra."
+     "legenda": "Faça o mesmo no copo. Atenção: a amostragem só corre enquanto a Pre-order está em negociação. Quando a Wellmix aprova o item, ela se encerra."
     }
    ],
    "salvar": "zh-f2-m5-s1",
@@ -4119,7 +4158,7 @@
     "tipo": "suavez",
     "titulo": "上传样品资料",
     "itens": [
-     "在“询盘”里打开询单，点击“打开产品”图标",
+     "在“Pre-order”里打开询单，点击“打开产品”图标",
      "在“样品资料”框里，点击“添加照片或视频”，一次选一个文件",
      "核对这一轮的列表",
      "点击“提交验证”"
@@ -6342,16 +6381,92 @@
     },
     {
      "id": "p20",
-     "fala": "还有外箱的 DUN-14。内盒只在有的时候填。",
+     "fala": "外箱尺寸：长，",
      "alvo": {
-      "seletor": "[data-inspection-sheet-row] input[name^=\"dun14Master_\"]"
+      "seletor": "[data-inspection-sheet-row] input[name^=\"masterLengthCm_\"]"
      },
      "acao": "digitar",
-     "valor": "17891234567892",
-     "rotulo": "DUN-14（外箱）",
+     "valor": "50",
+     "rotulo": "外箱长 (cm)",
      "rotulo_lado": "acima",
-     "resumo": "填写外箱的 DUN-14",
-     "legenda": "e o da caixa master, o DUN-14. A caixa inner, só se houver."
+     "resumo": "填写外箱尺寸",
+     "legenda": "As medidas da caixa master: comprimento,"
+    },
+    {
+     "id": "p20b",
+     "fala": "宽，",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"masterWidthCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "38",
+     "rotulo": "外箱宽 (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "填写宽度",
+     "legenda": "largura"
+    },
+    {
+     "id": "p20c",
+     "fala": "和高。",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"masterHeightCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "28",
+     "rotulo": "外箱高 (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "填写高度",
+     "legenda": "e altura."
+    },
+    {
+     "id": "p20d",
+     "fala": "这个罐子有内盒，所以内盒尺寸也要填：长，",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"innerLengthCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "38",
+     "rotulo": "内盒长 (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "填写内盒尺寸",
+     "legenda": "Este pote tem caixa inner, então as medidas dela também: comprimento,"
+    },
+    {
+     "id": "p20e",
+     "fala": "宽，",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"innerWidthCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "26",
+     "rotulo": "内盒宽 (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "填写宽度",
+     "legenda": "largura"
+    },
+    {
+     "id": "p20f",
+     "fala": "和高。",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"innerHeightCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "27",
+     "rotulo": "内盒高 (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "填写高度",
+     "legenda": "e altura."
+    },
+    {
+     "id": "p20g",
+     "fala": "箱子的 DUN-14 不用您填写：由 Sankhya 生成，这一列只显示从那里来的编码。",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-field=\"dun14Master\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "DUN-14",
+     "rotulo_lado": "acima",
+     "legenda": "O DUN-14 das caixas você não digita: o Sankhya gera, e a coluna só mostra o código que veio de lá."
     },
     {
      "id": "p21",
@@ -9163,13 +9278,13 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "在工厂交货（EXW）采购里，从工厂到港口的运输不包含在您的价格里。这里您将学会用这种方式答复询盘，并登记起运地运输。",
-     "legenda": "Na compra EXW, o transporte da fábrica até o porto fica fora do seu preço. Aqui você aprende a responder a consulta nessa modalidade e a registrar o transporte na origem."
+     "fala": "在工厂交货（EXW）采购里，从工厂到港口的运输不包含在您的价格里。这里您将学会用这种方式答复Pre-order，并登记起运地运输。",
+     "legenda": "Na compra EXW, o transporte da fábrica até o porto fica fora do seu preço. Aqui você aprende a responder a Pre-order nessa modalidade e a registrar o transporte na origem."
     },
     {
      "id": "f2",
-     "fala": "询盘已经在门户里了。起运地运输会在下一个上线阶段开放：开放后，就按这里演示的方式操作。",
-     "legenda": "A consulta já está no portal. O transporte na origem abre numa próxima fase do go-live: quando abrir para você, funciona como mostramos aqui."
+     "fala": "Pre-order已经在门户里了。起运地运输会在下一个上线阶段开放：开放后，就按这里演示的方式操作。",
+     "legenda": "A Pre-order já está no portal. O transporte na origem abre numa próxima fase do go-live: quando abrir para você, funciona como mostramos aqui."
     }
    ],
    "modulo": 16,
@@ -9647,13 +9762,13 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "在分批采购里，Wellmix 把数量分成几批，每批有自己的日期。这里您将学会在询盘里看分批计划，并跟进父订单和子订单。",
-     "legenda": "Na compra programada, a Wellmix divide a quantidade em várias programações, cada uma com a sua data. Aqui você aprende a ler a programação na consulta e a acompanhar o pedido pai e os pedidos filhos."
+     "fala": "在分批采购里，Wellmix 把数量分成几批，每批有自己的日期。这里您将学会在Pre-order里看分批计划，并跟进父订单和子订单。",
+     "legenda": "Na compra programada, a Wellmix divide a quantidade em várias programações, cada uma com a sua data. Aqui você aprende a ler a programação na Pre-order e a acompanhar o pedido pai e os pedidos filhos."
     },
     {
      "id": "f2",
-     "fala": "询盘已经在门户里了。订单会在下一个上线阶段开放：开放后，就按这里演示的方式操作。",
-     "legenda": "A consulta já está no portal. Os pedidos abrem numa próxima fase do go-live: quando abrirem para você, funcionam como mostramos aqui."
+     "fala": "Pre-order已经在门户里了。订单会在下一个上线阶段开放：开放后，就按这里演示的方式操作。",
+     "legenda": "A Pre-order já está no portal. Os pedidos abrem numa próxima fase do go-live: quando abrirem para você, funcionam como mostramos aqui."
     }
    ],
    "modulo": 17,

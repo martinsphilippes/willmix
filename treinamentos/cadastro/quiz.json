@@ -30,11 +30,11 @@
     "alternativas": [
      "Os produtos que o cliente pediu",
      "Os pedidos embarcados",
-     "Os produtos aprovados na consulta, vindos dos books",
+     "Os produtos aprovados na Pre-order, vindos dos books",
      "Todos os produtos do catálogo"
     ],
     "correta": 2,
-    "feedback": "Aprovado na consulta, o produto do book vai para o Cadastrar produto, já com o que o processo juntou."
+    "feedback": "Aprovado na Pre-order, o produto do book vai para o Cadastrar produto, já com o que o processo juntou."
    },
    {
     "id": "q3",
@@ -75,7 +75,7 @@
    {
     "id": "q5",
     "tipo": "cenario",
-    "tema": "Uma linha por consulta",
+    "tema": "Uma linha por Pre-order",
     "rever": {
      "cena": "m1-c1-lista",
      "passo": "p7"
@@ -83,12 +83,12 @@
     "enunciado": "O que é cada linha da lista do Cadastrar produto?",
     "alternativas": [
      "Um fornecedor",
-     "Uma consulta, com os produtos dela",
+     "Uma Pre-order, com os produtos dela",
      "Um pedido",
      "Um produto"
     ],
     "correta": 1,
-    "feedback": "A lista mostra uma linha por consulta. O número da consulta abre os produtos dela."
+    "feedback": "A lista mostra uma linha por Pre-order. O número da Pre-order abre os produtos dela."
    },
    {
     "id": "q6",
@@ -98,12 +98,12 @@
      "cena": "m1-c2-produtos",
      "passo": "p1"
     },
-    "enunciado": "Você quer ver os produtos da consulta. Clique no lugar certo.",
+    "enunciado": "Você quer ver os produtos da Pre-order. Clique no lugar certo.",
     "imagem": {
      "cena": "m1-c2-produtos",
      "passo": "p1"
     },
-    "feedback": "O número da consulta abre a tabela com os produtos dela."
+    "feedback": "O número da Pre-order abre a tabela com os produtos dela."
    },
    {
     "id": "q7",
@@ -399,35 +399,56 @@
    {
     "id": "q7",
     "tipo": "cenario",
-    "tema": "A caixa inner",
+    "tema": "As medidas das caixas",
     "rever": {
      "cena": "m3-c2-medidas",
-     "passo": "p3"
+     "passo": "p4"
     },
-    "enunciado": "Por que as medidas da caixa inner ficaram obrigatórias?",
+    "enunciado": "Onde entram as medidas da caixa master, da inner e da embalagem?",
     "alternativas": [
-     "Porque o Grupo pede",
-     "Porque o produto tem peças por caixa inner",
-     "Porque o fornecedor pediu",
-     "Porque toda caixa é obrigatória"
+     "Ninguém informa",
+     "No relatório de inspeção: o fornecedor informa e a Wellmix valida",
+     "No book",
+     "Aqui, no cadastro"
     ],
     "correta": 1,
-    "feedback": "As medidas da inner só são obrigatórias quando o produto tem inner."
+    "feedback": "As caixas e a embalagem são medidas na inspeção; no cadastro, só a peça e as peças por caixa."
    },
    {
     "id": "q8",
-    "tipo": "clique",
-    "tema": "Gravar",
+    "tipo": "cenario",
+    "tema": "O M3",
     "rever": {
      "cena": "m3-c2-medidas",
-     "passo": "p7"
+     "passo": "p2"
     },
-    "enunciado": "Você completou as medidas e quer continuar depois. Clique no botão que guarda o que fez.",
-    "imagem": {
+    "enunciado": "O Sankhya pede o M3 do produto. Como ele é preenchido?",
+    "alternativas": [
+     "Você digita o M3",
+     "O fornecedor manda",
+     "O portal calcula pela altura, largura e profundidade da peça",
+     "Vem da caixa master"
+    ],
+    "correta": 2,
+    "feedback": "Com as três medidas da peça, o portal calcula o M3; não há campo para digitar."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "DUN-14",
+    "rever": {
      "cena": "m3-c2-medidas",
-     "passo": "p7"
+     "passo": "p6"
     },
-    "feedback": "\"Gravar rascunho\" guarda tudo sem cadastrar o produto."
+    "enunciado": "O DUN-14 da caixa master está em branco. O que você faz?",
+    "alternativas": [
+     "Pede ao fornecedor",
+     "Digita o código da caixa",
+     "Nada: o Sankhya gera, e o portal lê",
+     "Copia o EAN da peça"
+    ],
+    "correta": 2,
+    "feedback": "Os DUN-14 das caixas são gerados pelo Sankhya e só lidos pelo portal."
    }
   ]
  },

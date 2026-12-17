@@ -42,7 +42,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o time de Cadastro e o Comprador."
+     "fala": "Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o time de Cadastro e as compras, o analista e o assistente."
     },
     {
      "id": "f2",
@@ -195,11 +195,11 @@
   {
    "id": "m1-c1-cartao",
    "tipo": "cartao",
-   "capitulo": "2 · A lista de consultas",
+   "capitulo": "2 · A lista de Pre-orders",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 2 de 3",
-    "titulo": "A lista de consultas",
+    "titulo": "A lista de Pre-orders",
     "subtitulo": "O que há para cadastrar, e o que mais falta"
    },
    "passos": [
@@ -213,7 +213,7 @@
   {
    "id": "m1-c1-lista",
    "tipo": "tela",
-   "capitulo": "2 · A lista de consultas",
+   "capitulo": "2 · A lista de Pre-orders",
    "estado": "cad-base",
    "inicio": {
     "url": "/app/tasks"
@@ -245,7 +245,7 @@
     },
     {
      "id": "p3",
-     "fala": "Aqui estão os produtos aprovados na consulta, que vieram dos books. O que o processo já juntou vem preenchido: você confere e completa.",
+     "fala": "Aqui estão os produtos aprovados na Pre-order, que vieram dos books. O que o processo já juntou vem preenchido: você confere e completa.",
      "alvo": {
       "papel": "heading",
       "nome": "Cadastrar produto"
@@ -291,7 +291,7 @@
     },
     {
      "id": "p7",
-     "fala": "Cada linha é uma consulta: o fornecedor, o book de origem, quantos produtos, quantos já estão cadastrados, a completude e o que mais falta.",
+     "fala": "Cada linha é uma Pre-order: o fornecedor, o book de origem, quantos produtos, quantos já estão cadastrados, a completude e o que mais falta.",
      "alvo": {
       "seletor": "main table tbody tr",
       "contem": "Shenzhen Supplier A"
@@ -301,7 +301,7 @@
     },
     {
      "id": "p8",
-     "fala": "No fim da linha, a próxima ação, com quem está e o prazo.",
+     "fala": "No fim da linha, a próxima ação. Ela é um botão: \"Completar o cadastro\" abre o produto já no primeiro campo que falta. Depois, com quem está e o prazo.",
      "alvo": {
       "seletor": "td",
       "contem": "Completar o cadastro",
@@ -321,17 +321,17 @@
   {
    "id": "m1-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "3 · Os produtos da consulta",
+   "capitulo": "3 · Os produtos da Pre-order",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 3 de 3",
-    "titulo": "Os produtos da consulta",
+    "titulo": "Os produtos da Pre-order",
     "subtitulo": "Uma linha por produto, com o que falta"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Agora: os produtos de uma consulta."
+     "fala": "Agora: os produtos de uma Pre-order."
     }
    ],
    "modulo": 1
@@ -339,7 +339,7 @@
   {
    "id": "m1-c2-produtos",
    "tipo": "tela",
-   "capitulo": "3 · Os produtos da consulta",
+   "capitulo": "3 · Os produtos da Pre-order",
    "estado": "cad-base",
    "inicio": {
     "url": "/app/product-registration"
@@ -347,13 +347,13 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Clique no número da consulta.",
+     "fala": "Clique no número da Pre-order.",
      "alvo": {
       "seletor": "[data-registration-inquiry-open]"
      },
      "acao": "clicar",
-     "rotulo": "Consulta nº 1",
-     "resumo": "Clique no número da consulta",
+     "rotulo": "Pre-order nº 1",
+     "resumo": "Clique no número da Pre-order",
      "espera": {
       "url": "consulta=",
       "rede": true
@@ -361,32 +361,15 @@
     },
     {
      "id": "p2",
-     "fala": "Agora a tabela mostra os três produtos da consulta número 1, um por linha. Este é o pote. Este, o copo. E este, a tigela.",
+     "fala": "Agora a tabela mostra os três produtos da Pre-order número 1: o pote, o copo e a tigela.",
      "alvo": {
       "seletor": "a[data-registration-product]",
       "contem": "Glass jar 1.5L with lid"
      },
-     "alvo_visual": {
-      "seletor": "td",
-      "contem": "Glass cup 350ml",
-      "dentro": {
-       "seletor": "main table tbody tr",
-       "contem": "Glass cup 350ml"
-      }
-     },
      "acao": "mostrar",
+     "rotulo": "Pote",
+     "rotulo_lado": "direita",
      "destaques": [
-      {
-       "alvo": {
-        "seletor": "a[data-registration-product]",
-        "contem": "Glass jar 1.5L with lid"
-       },
-       "rotulo": "Pote",
-       "rotulo_lado": "direita",
-       "em": {
-        "em": "pote"
-       }
-      },
       {
        "alvo": {
         "seletor": "a[data-registration-product]",
@@ -409,19 +392,28 @@
         "em": "tigela"
        }
       }
-     ],
-     "rotulo": "Um produto por linha",
-     "rotulo_lado": "direita",
-     "destaque_em": {
-      "em": "produtos"
-     }
+     ]
+    },
+    {
+     "id": "p2b",
+     "fala": "Logo depois da situação, a próxima ação: o botão \"Completar o cadastro\" abre o produto já no primeiro campo que falta.",
+     "alvo": {
+      "seletor": "td",
+      "contem": "Completar o cadastro",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Glass jar 1.5L with lid"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Próxima ação"
     },
     {
      "id": "p3",
      "fala": "A completude mostra quanto do cadastro já está preenchido.",
      "alvo": {
       "seletor": "td",
-      "contem": "28%",
+      "contem": "36%",
       "dentro": {
        "seletor": "main table tbody tr",
        "contem": "Glass jar 1.5L with lid"
@@ -478,20 +470,20 @@
      "fala": "Esta é a tela do cadastro do produto. Ela é o assunto dos próximos módulos.",
      "alvo": {
       "papel": "heading",
-      "nome": "Cadastrar produto · consulta nº 1"
+      "nome": "Cadastrar produto · Pre-order nº 1"
      },
      "acao": "mostrar",
      "foco": false,
      "pausa": 0.6
     }
    ],
-   "tarefa": "Abrir os produtos de uma consulta",
+   "tarefa": "Abrir os produtos de uma Pre-order",
    "modulo": 1
   },
   {
    "id": "m1-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "3 · Os produtos da consulta",
+   "capitulo": "3 · Os produtos da Pre-order",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -500,7 +492,7 @@
     "itens": [
      "No menu, abra \"Cadastrar produto\"",
      "Leia os cartões e \"O que mais falta\"",
-     "Clique no número de uma consulta",
+     "Clique no número de uma Pre-order",
      "Ache o que falta de um produto e abra o cadastro dele"
     ]
    },
@@ -519,12 +511,12 @@
    "cartao": {
     "tipo": "encerramento",
     "titulo": "Você sabe onde está o trabalho",
-    "subtitulo": "Pendências, a lista por consulta e os produtos de cada consulta."
+    "subtitulo": "Pendências, a lista por Pre-order e os produtos de cada Pre-order."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: as pendências avisam, e a tela \"Cadastrar produto\" organiza o trabalho por consulta. Em cada consulta, você vê o que falta de cada produto e abre o cadastro."
+     "fala": "Resumindo: as pendências avisam, e a tela \"Cadastrar produto\" organiza o trabalho por Pre-order. Em cada Pre-order, você vê o que falta de cada produto e abre o cadastro."
     },
     {
      "id": "f2",
@@ -575,15 +567,15 @@
    "capitulo": "1 · O cabeçalho do produto",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "No alto, o produto: o pote de vidro de um litro e meio, da consulta número 1.",
+     "fala": "No alto, o produto: o pote de vidro de um litro e meio, da Pre-order número 1.",
      "alvo": {
       "papel": "heading",
-      "nome": "Cadastrar produto · consulta nº 1"
+      "nome": "Cadastrar produto · Pre-order nº 1"
      },
      "acao": "mostrar",
      "foco": false
@@ -613,7 +605,7 @@
     },
     {
      "id": "p3",
-     "fala": "Depois, a situação, \"A cadastrar\", o Supplier e o código do item na fábrica, e as condições combinadas na consulta.",
+     "fala": "Depois, a situação, \"A cadastrar\", o Supplier e o código do item na fábrica, e as condições combinadas na Pre-order.",
      "alvo": {
       "texto": "Shenzhen Supplier A · SZ-JR15",
       "exato": false
@@ -703,7 +695,7 @@
    "capitulo": "2 · É semelhante a algum do catálogo?",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
@@ -735,10 +727,7 @@
     },
     {
      "id": "p3",
-     "fala": "E clique em \"Buscar\". A lista mostra os produtos do catálogo que combinam com a busca.",
-     "acao_em": {
-      "apos": "Buscar"
-     },
+     "fala": "E clique em \"Buscar\".",
      "alvo": {
       "seletor": "button",
       "contem": "Buscar",
@@ -768,10 +757,7 @@
     },
     {
      "id": "p5",
-     "fala": "E clique em \"Associar\". O portal confere o que a jarra tem e o pote ainda não.",
-     "acao_em": {
-      "apos": "Associar"
-     },
+     "fala": "E clique em \"Associar\".",
      "alvo": {
       "seletor": "button",
       "contem": "Associar",
@@ -787,7 +773,7 @@
     },
     {
      "id": "p6",
-     "fala": "Abre o quadro \"Trazer do produto semelhante\". Ele só mostra os campos que o processo não preencheu e que a jarra tem: a marca, as unidades, o Pantone e as medidas da caixa master.",
+     "fala": "Abre o quadro \"Trazer do produto semelhante\". Ele só mostra os campos que o processo não preencheu e que a jarra tem: a marca, as unidades e o Pantone.",
      "alvo": {
       "seletor": "[data-registration-similar-modal] > div"
      },
@@ -799,16 +785,15 @@
      "fala": "Os campos vazios já vêm marcados. Desmarque o que não serve para o pote.",
      "alvo": {
       "seletor": "label",
-      "contem": "Altura da master",
+      "contem": "Pantone",
       "dentro": "[data-registration-similar-modal] > div"
      },
      "acao": "mostrar",
-     "rotulo": "Marcado",
-     "rotulo_lado": "esquerda"
+     "rotulo": "Marcado"
     },
     {
      "id": "p8",
-     "fala": "Então, clique em \"Trazer os marcados\", e o portal copia esses campos para o cadastro.",
+     "fala": "Então, \"Trazer os marcados\".",
      "alvo": {
       "seletor": "button",
       "contem": "Trazer os marcados",
@@ -821,9 +806,6 @@
      "espera": {
       "url": "similarApplied=",
       "rede": true
-     },
-     "acao_em": {
-      "apos": "marcados"
      }
     },
     {
@@ -937,7 +919,7 @@
    "capitulo": "1 · Identificação",
    "estado": "cad-s1",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
@@ -992,7 +974,7 @@
      "rotulo": "Descrição B2C",
      "resumo": "Escreva a descrição B2C",
      "acao_em": {
-      "apos": "venda"
+      "apos": "exemplo"
      }
     },
     {
@@ -1118,19 +1100,29 @@
      ]
     },
     {
+     "id": "p14b",
+     "fala": "Repare na barra de baixo: o formulário grava sozinho a cada pausa, e mostra \"Salvo automaticamente\". Pode sair e voltar: o que você digitou continua aqui.",
+     "alvo": {
+      "texto": "Salvo automaticamente",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "rotulo": "Salvo automaticamente",
+     "rotulo_lado": "acima"
+    },
+    {
      "id": "p15",
-     "fala": "Grave o que fez: \"Gravar rascunho\", na barra de baixo.",
+     "fala": "Para gravar na hora, use \"Gravar rascunho\", na mesma barra.",
      "alvo": {
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
+     "rotulo": "Gravar rascunho",
+     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
-     },
-     "acao_em": {
-      "apos": "rascunho"
      }
     },
     {
@@ -1161,7 +1153,7 @@
      "Escreva a descrição em português e a descrição B2C",
      "Confira a marca e escolha a Marca Wellmix",
      "Escolha o Grupo e o Cód. linha",
-     "Escolha a Sazonalidade e clique em \"Gravar rascunho\""
+     "Escolha a Sazonalidade; o formulário grava sozinho"
     ]
    },
    "passos": [
@@ -1180,7 +1172,7 @@
     "tipo": "capitulo",
     "sobretitulo": "Parte 2 de 2",
     "titulo": "Medidas e pesos",
-    "subtitulo": "A peça, a caixa master e a caixa inner"
+    "subtitulo": "A peça, as peças por caixa e a embalagem"
    },
    "passos": [
     {
@@ -1196,12 +1188,12 @@
    "capitulo": "2 · Medidas e pesos",
    "estado": "cad-s1b",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "No bloco Medidas e pesos, as medidas da peça e os pesos vieram da ficha do item, no book.",
+     "fala": "No bloco Medidas e pesos, a altura, a largura e a profundidade da peça, e os pesos, vieram da ficha do item, no book.",
      "alvo": {
       "seletor": "input[name=\"f.height\"]"
      },
@@ -1219,7 +1211,16 @@
     },
     {
      "id": "p2",
-     "fala": "As peças por caixa master e por caixa inner também vieram do book. E as medidas da master, do produto semelhante.",
+     "fala": "As três medidas da peça são obrigatórias: com elas, o portal calcula o M3 que o Sankhya pede. Não há campo de M3 para digitar.",
+     "alvo": {
+      "seletor": "input[name=\"f.depth\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Profundidade da peça"
+    },
+    {
+     "id": "p3",
+     "fala": "As peças por caixa master e por caixa inner também vieram do book.",
      "alvo": {
       "seletor": "input[name=\"f.masterQty\"]"
      },
@@ -1227,94 +1228,58 @@
      "rotulo": "Peças por master",
      "destaques": [
       {
-       "alvo": "input[name=\"f.masterDepth\"]",
-       "rotulo": "Medidas da master",
+       "alvo": "input[name=\"f.innerQty\"]",
+       "rotulo": "Peças por inner",
        "em": {
-        "em": "medidas"
+        "em": "inner"
        }
       }
      ]
     },
     {
-     "id": "p3",
-     "fala": "Faltam as medidas da caixa inner. Como o produto tem inner, elas ficam obrigatórias, em vermelho.",
+     "id": "p4",
+     "fala": "As medidas das caixas, a master e a inner, e as da embalagem não ficam neste cadastro: o fornecedor informa no relatório de inspeção, e a Wellmix valida.",
      "alvo": {
-      "seletor": "input[name=\"f.innerHeight\"]"
+      "seletor": "input[name=\"f.masterQty\"]"
      },
      "acao": "mostrar",
-     "rotulo": "Altura da inner"
-    },
-    {
-     "id": "p4",
-     "fala": "Digite a altura da inner: zero vírgula vinte e sete.",
-     "alvo": {
-      "seletor": "input[name=\"f.innerHeight\"]"
-     },
-     "acao": "digitar",
-     "valor": "0,27",
-     "rotulo": "Altura da inner",
-     "resumo": "Digite a altura da inner",
-     "acao_em": {
-      "apos": "inner"
-     }
+     "foco": false
     },
     {
      "id": "p5",
-     "fala": "A largura: zero vírgula trinta e sete.",
+     "fala": "Logo abaixo, o bloco Embalagem. O tipo de embalagem e as peças na embalagem vieram da Seleção de itens; as peças no display também, quando o produto tem display.",
      "alvo": {
-      "seletor": "input[name=\"f.innerWidth\"]"
+      "seletor": "input[name=\"f.piecesPerPackage\"]"
      },
-     "acao": "digitar",
-     "valor": "0,37",
-     "rotulo": "Largura da inner",
-     "resumo": "Digite a largura da inner",
-     "acao_em": {
-      "apos": "largura"
-     }
+     "acao": "mostrar",
+     "rotulo": "Peças na embalagem",
+     "destaques": [
+      {
+       "alvo": {
+        "texto": "2 - COLOR BOX",
+        "exato": false
+       },
+       "rotulo": "Tipo de embalagem",
+       "em": {
+        "em": "tipo"
+       }
+      }
+     ]
     },
     {
      "id": "p6",
-     "fala": "E a profundidade: zero vírgula vinte e cinco.",
+     "fala": "E os DUN-14 da caixa master e da inner não se digitam: o Sankhya gera, e o portal lê.",
      "alvo": {
-      "seletor": "input[name=\"f.innerDepth\"]"
-     },
-     "acao": "digitar",
-     "valor": "0,25",
-     "rotulo": "Profundidade da inner",
-     "resumo": "Digite a profundidade da inner",
-     "acao_em": {
-      "apos": "profundidade"
-     }
-    },
-    {
-     "id": "p7",
-     "fala": "Para não perder o que fez, clique em \"Gravar rascunho\", na barra de baixo.",
-     "alvo": {
-      "seletor": "[data-registration-submit=draft]"
-     },
-     "acao": "clicar",
-     "resumo": "Clique em \"Gravar rascunho\"",
-     "espera": {
-      "url": "registration=saved",
-      "rede": true
-     },
-     "acao_em": {
-      "apos": "rascunho"
-     }
-    },
-    {
-     "id": "p8",
-     "fala": "Pronto: \"Rascunho gravado.\" Você pode voltar depois e continuar de onde parou.",
-     "alvo": {
-      "seletor": "[data-registration-notices]"
+      "texto": "Lido do Sankhya: EAN_CX",
+      "exato": false
      },
      "acao": "mostrar",
-     "foco": false,
+     "rotulo": "DUN-14",
      "pausa": 0.6
     }
    ],
    "salvar": "cad-s2",
-   "tarefa": "Completar as medidas e gravar o rascunho",
+   "tarefa": "Conferir as medidas e a embalagem",
    "modulo": 3
   },
   {
@@ -1327,16 +1292,15 @@
     "tipo": "suavez",
     "titulo": "Medidas e pesos",
     "itens": [
-     "Confira as medidas e os pesos da peça",
-     "Confira as peças e as medidas da caixa master",
-     "Complete as medidas da caixa inner, em metros",
-     "Clique em \"Gravar rascunho\""
+     "Confira a altura, a largura e a profundidade da peça, em metros",
+     "Confira os pesos e as peças por caixa master e inner",
+     "No bloco Embalagem, confira o tipo e as peças na embalagem"
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Agora é com você: pause o vídeo, complete as medidas e grave o rascunho."
+     "fala": "Agora é com você: pause o vídeo e confira as medidas e a embalagem."
     }
    ],
    "modulo": 3
@@ -1353,7 +1317,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: na identificação, você escreve as descrições e escolhe a marca, o grupo, a linha e a sazonalidade nas listas. Nas medidas, confere o que veio do book e completa o que falta, em metros. E grava o rascunho."
+     "fala": "Resumindo: na identificação, você escreve as descrições e escolhe a marca, o grupo, a linha e a sazonalidade nas listas. Nas medidas, confere a peça e as peças por caixa; as caixas e a embalagem são medidas na inspeção. E o formulário grava sozinho."
     },
     {
      "id": "f2",
@@ -1404,7 +1368,7 @@
    "capitulo": "1 · Características",
    "estado": "cad-s2",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
@@ -1436,7 +1400,7 @@
     },
     {
      "id": "p3",
-     "fala": "Digite \"vid\", e a lista mostra as opções que combinam.",
+     "fala": "Digite \"vid\"...",
      "alvo": {
       "seletor": "input[data-registration-lookup-input][aria-label=\"Composição\"]"
      },
@@ -1468,7 +1432,7 @@
     },
     {
      "id": "p6",
-     "fala": "Digite \"pre\", e a lista mostra as cores que combinam.",
+     "fala": "Digite \"pre\"...",
      "alvo": {
       "seletor": "input[data-registration-lookup-input][aria-label=\"Cores solicitadas\"]"
      },
@@ -1480,7 +1444,7 @@
     },
     {
      "id": "p7",
-     "fala": "... e escolha \"PRETO\".",
+     "fala": "... e escolha \"PRETO\". Quando a cor não existe na lista, a própria busca oferece incluir a cor nova no Sankhya.",
      "alvo": {
       "seletor": "[role=option]",
       "contem": "PRETO"
@@ -1491,9 +1455,9 @@
     },
     {
      "id": "p8",
-     "fala": "O Pantone veio do produto semelhante. E a capacidade, 1500 mililitros, veio do book.",
+     "fala": "O Pantone é um texto: o código da cor, como \"286 C\". A lista do Sankhya só sugere, e o Pantone novo é incluído lá no envio. Aqui, ele veio do produto semelhante. E a capacidade, 1500 mililitros, veio do book.",
      "alvo": {
-      "seletor": "input[data-registration-lookup-input][aria-label=\"Pantone\"]"
+      "seletor": "[data-registration-field=\"pantone\"]"
      },
      "acao": "mostrar",
      "rotulo": "Pantone",
@@ -1549,18 +1513,17 @@
     },
     {
      "id": "p12",
-     "fala": "Agora, grave o rascunho, para não perder o que fez.",
+     "fala": "Grave o rascunho.",
      "alvo": {
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
+     "rotulo": "Gravar rascunho",
+     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
-     },
-     "acao_em": {
-      "apos": "rascunho"
      }
     },
     {
@@ -1626,7 +1589,7 @@
    "capitulo": "2 · Certificações",
    "estado": "cad-s2b",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
@@ -1707,18 +1670,17 @@
     },
     {
      "id": "p7",
-     "fala": "Agora, grave o rascunho, para não perder o que fez.",
+     "fala": "Grave o rascunho.",
      "alvo": {
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
+     "rotulo": "Gravar rascunho",
+     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
-     },
-     "acao_em": {
-      "apos": "rascunho"
      }
     },
     {
@@ -1783,12 +1745,12 @@
    "capitulo": "3 · Embalagem, fiscal e fornecedor",
    "estado": "cad-s2c",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "No bloco Embalagem, o tipo da embalagem já veio do book: COLOR BOX, a caixa colorida.",
+     "fala": "Volte ao bloco Embalagem, logo depois das medidas. O tipo veio da Seleção: COLOR BOX, a caixa colorida. Falta o Layout.",
      "alvo": {
       "seletor": "input[data-registration-lookup-input][aria-label=\"Cód. tipo embalagem\"]"
      },
@@ -1821,24 +1783,6 @@
      "resumo": "Escolha na lista"
     },
     {
-     "id": "p4",
-     "fala": "Os DUN-14 das caixas master e inner ficam só no portal, e entram na folha do pedido.",
-     "alvo": {
-      "seletor": "input[name=\"f.dunMaster\"]"
-     },
-     "acao": "mostrar",
-     "rotulo": "DUN-14",
-     "destaques": [
-      {
-       "alvo": "input[name=\"f.dunInner\"]",
-       "rotulo": "DUN-14 inner",
-       "em": {
-        "em": "inner"
-       }
-      }
-     ]
-    },
-    {
      "id": "p5",
      "fala": "No Fiscal, o NCM já veio do item do book: é o que o despachante classificou.",
      "alvo": {
@@ -1849,7 +1793,7 @@
     },
     {
      "id": "p6",
-     "fala": "Em Informações adicionais, veio o que a Wellmix pediu ao fornecedor na consulta.",
+     "fala": "Em Informações adicionais, veio o que a Wellmix pediu ao fornecedor na Pre-order.",
      "alvo": {
       "seletor": "textarea[name=\"f.specificationInfo\"]"
      },
@@ -1940,18 +1884,17 @@
     },
     {
      "id": "p13",
-     "fala": "Agora, grave o rascunho, para não perder o que fez.",
+     "fala": "Grave o rascunho.",
      "alvo": {
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
+     "rotulo": "Gravar rascunho",
+     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
-     },
-     "acao_em": {
-      "apos": "rascunho"
      }
     },
     {
@@ -2056,7 +1999,7 @@
    "capitulo": "1 · Conversa com o GP",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
@@ -2071,7 +2014,7 @@
     },
     {
      "id": "p2",
-     "fala": "Escreva a dúvida. Por exemplo: \"A tampa do pote é de plástico ou de metal? Preciso para a composição.\" Uma pergunta clara, com o que você precisa, tem resposta mais rápida.",
+     "fala": "Escreva a dúvida. Por exemplo: \"A tampa do pote é de plástico ou de metal? Preciso para a composição.\"",
      "alvo": {
       "seletor": "[data-registration-chat-body]"
      },
@@ -2081,12 +2024,12 @@
      "rotulo_lado": "esquerda",
      "resumo": "Escreva a dúvida",
      "acao_em": {
-      "apos": "dúvida"
+      "apos": "exemplo"
      }
     },
     {
      "id": "p3",
-     "fala": "Clique em \"Enviar\". A pergunta vai para o GP deste produto, o Otávio Operador.",
+     "fala": "Clique em \"Enviar\".",
      "alvo": {
       "seletor": "[data-registration-chat-send]"
      },
@@ -2097,9 +2040,6 @@
      "espera": {
       "seletor": "[data-registration-chat-message=mine]",
       "rede": true
-     },
-     "acao_em": {
-      "apos": "Enviar"
      }
     },
     {
@@ -2244,7 +2184,7 @@
    "capitulo": "2 · Cadastrar o produto",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
@@ -2254,6 +2194,8 @@
       "seletor": "[data-registration-submit=register]"
      },
      "acao": "clicar",
+     "rotulo": "Cadastrar produto",
+     "rotulo_lado": "esquerda",
      "espera": {
       "url": "error=registration_required",
       "rede": true,
@@ -2286,7 +2228,7 @@
    "capitulo": "2 · Cadastrar o produto",
    "estado": "cad-s3",
    "inicio": {
-    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
    },
    "passos": [
     {
@@ -2305,6 +2247,8 @@
       "seletor": "[data-registration-submit=register]"
      },
      "acao": "clicar",
+     "rotulo": "Cadastrar produto",
+     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Cadastrar produto\"",
      "espera": {
       "url": "product=created",

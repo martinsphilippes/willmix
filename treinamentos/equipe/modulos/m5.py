@@ -2,7 +2,7 @@
 # A Família do produto na capa (obrigatória), o card "Fechar o book" com o que falta, "Fechar e
 # analisar" (a previsão de preço do Sankhya), a trava do book ou do tipo de item com o prazo de 3 h
 # e a autorização da Factory. Dados: `_demo/e2e/caminho-equipe.spec.ts` (ponto eq-m5-base: o book
-# nº 2 trabalhado, sem a família; o book nº 1 da Guangzhou já fechado). Telas de 10/12/2026.
+# nº 2 trabalhado, sem a família; o book nº 1 da Guangzhou já fechado). Telas de 16/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Fechar o book"
@@ -24,7 +24,7 @@ cenas = [
          tarefa="Fechar o book", passos=[
         mostrar("p1", 'O botão "Fechar e analisar" está cinza, e o card diz o que falta: a Família do produto, na capa do book.',
                 texto("Falta para fechar", exato=False), alvo_visual={"texto": "Falta para fechar", "exato": False, "acima": 1}, zoom=1.2),
-        escolher("p2", 'Em "Família do produto", escolha a família dos itens. Ela é obrigatória para fechar, e a consulta dos itens é do Supplier e da família.',
+        escolher("p2", 'Em "Família do produto", escolha a família dos itens. Ela é obrigatória para fechar, e a Pre-order dos itens é do Supplier e da família.',
                  "select[data-book-family]", "20000000", rotulo="Família do produto", rotulo_lado="acima", resumo='Escolha a "Família do produto"'),
         clicar("p3", 'Depois, clique no botão "Gravar família".', "[data-book-family-save]", rotulo="Gravar família", rotulo_lado="direita",
                resumo='Clique em "Gravar família"', espera={"url": "family=1", "rede": True}),
@@ -101,7 +101,7 @@ perguntas = [
             ['Um dia', 'Três horas por book', 'Uma semana', 'Não tem prazo'], 1,
             'O prazo é de três horas por book, e aparece na coluna "Prazo".'),
     cenario("q7", "A Factory", (T, "p7"),
-            'A fábrica do book tem login. Ela pode responder a consulta?',
+            'A fábrica do book tem login. Ela pode responder a Pre-order?',
             ['Sim, sempre', 'Só com a autorização da Wellmix no book, no item ou no produto', 'Só por e-mail', 'Nunca'], 1,
             'Quem age é o Supplier. A Factory só age com a autorização da Wellmix.'),
 ]

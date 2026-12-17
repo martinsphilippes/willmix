@@ -2,8 +2,8 @@
 # `/app/booking/selection`: as abas, a busca e os filtros, agrupar os parecidos de vários
 # fornecedores, comparar, escolher o vencedor, a caixa ("Alterar", "+ Embalagem"), as variações,
 # o peso da caixa, a programação de compra, "O que a Wellmix precisa" e "Salvar", que abre a
-# consulta com o Supplier do book. E recusar um item. Dados: `_demo/e2e/caminho-equipe.spec.ts`
-# (ponto eq-m7-base: os books nº 1 e nº 2 fechados e travados com o login). Telas de 10/12/2026.
+# Pre-order com o Supplier do book. E recusar um item. Dados: `_demo/e2e/caminho-equipe.spec.ts`
+# (ponto eq-m7-base: os books nº 1 e nº 2 fechados e travados com o login). Telas de 16/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Agrupar e comparar"
@@ -19,7 +19,7 @@ GERADOR = "[data-rounds-generator]"
 cenas = [
     abertura("m7-a0-abertura", "Equipe Wellmix", "Seleção de itens", 7, [
         'Com os books fechados, começa a seleção: você compara os itens parecidos de vários fornecedores e escolhe o que vai ser pedido.',
-        'Neste módulo, você aprende a agrupar, comparar, escolher o vencedor, ajustar a caixa e a programação, e mandar para a consulta.',
+        'Neste módulo, você aprende a agrupar, comparar, escolher o vencedor, ajustar a caixa e a programação, e mandar para a Pre-order.',
     ]),
 
     # ---------------------------------------------------------------- 1 · Agrupar e comparar
@@ -55,15 +55,16 @@ cenas = [
     tela("m7-c2-escolher", C2, "eq-m7-base", inicio="/app/booking/selection?q=jar", antes=[
         pre("marcar", "input[data-basket-all]"),
         pre("clicar", "[data-selection-group]", espera={"url": "tab=selection", "rede": True}),
-    ], tarefa="Escolher e mandar para a consulta", passos=[
+    ], tarefa="Escolher e mandar para a Pre-order", passos=[
         clicar("p1", 'O pote com tampa da Shenzhen tem o menor preço. Clique em "Escolher" na linha dele.', f"{JR15} [data-selection-choose-button]",
                rotulo="Escolher", rotulo_lado="direita", resumo='Clique em "Escolher" no item que ganhou', espera={"texto": "outros itens recolhidos"}),
         mostrar("p2", 'O escolhido fica no alto, e os outros três são recolhidos. "Rever opções" traz todos de volta.',
                 texto("outros itens recolhidos", exato=False), zoom=1.2),
-        mostrar("p3", '"Alterar" muda a quantidade de peças da mesma caixa master, e o CBM acompanha. Já o botão "Mais Embalagem" cria uma embalagem com várias peças, e o preço é multiplicado pela quantidade.',
+        mostrar("p3", '"Alterar" muda a quantidade de peças da mesma caixa master, e o CBM acompanha. Já o botão "Mais Embalagem" cria uma embalagem com várias peças, e o preço é multiplicado pela quantidade. Se o produto vai num display, informe as "Peças no display": elas seguem até o cadastro do produto.',
                 "[data-packing-alter]", rotulo="Alterar", rotulo_lado="acima",
-                destaques=[{"alvo": {"seletor": "[data-packing-add]"}, "rotulo": "+ Embalagem", "em": {"em": "Embalagem"}}]),
-        mostrar("p4", 'Em "Variações", uma linha por cor e uma coluna por embalagem. "Mais Variação" acrescenta uma cor, e "Mix de cores" põe as cores sortidas na mesma embalagem. Cada combinação é pedida ao fornecedor.',
+                destaques=[{"alvo": {"seletor": "[data-packing-add]"}, "rotulo": "+ Embalagem", "em": {"em": "Embalagem"}},
+                           {"alvo": {"seletor": "[data-packing-display-input]"}, "rotulo": "Peças no display", "em": {"em": "display"}}]),
+        mostrar("p4", 'Em "Variações", uma linha por cor e uma coluna por embalagem. "Mais Variação" acrescenta uma cor, com o Pantone dela ao lado, e "Mix de cores" põe as cores sortidas na mesma embalagem. Cada combinação é pedida ao fornecedor.',
                 "[data-packing-variation-add]", rotulo="+ Variação", rotulo_lado="direita",
                 destaques=[{"alvo": {"seletor": "[data-packing-switch='mix']"}, "rotulo": "Mix de cores", "em": {"em": "Mix"}}]),
         mostrar("p5", 'Em "Programação de compra", o total de caixas e o número de programações. O portal divide igualmente, em caixas master inteiras.',
@@ -80,12 +81,12 @@ cenas = [
         digitar("p10", 'Em "O que a Wellmix precisa no produto", escreva o que o fornecedor deve atender: cor, embalagem, logo. Ele lê este texto.',
                 "[data-selection-needs]", "Tampa preta e caixa colorida com a marca Wellmix.", rotulo="O que a Wellmix precisa no produto",
                 rotulo_lado="acima", resumo="Escreva o que a Wellmix precisa"),
-        mostrar("p11", 'Aqui, o portal avisa que ainda não há consulta aberta deste Supplier e desta família: o item abre uma consulta nova.',
+        mostrar("p11", 'Aqui, o portal avisa que ainda não há Pre-order aberta deste Supplier e desta família: o item abre uma Pre-order nova.',
                 "[data-joint-consulta]", foco=False),
-        clicar("p12", 'Clique em "Salvar". A consulta sai na hora para o Supplier do book.', "[data-selection-submit]", rotulo="Salvar", rotulo_lado="direita",
+        clicar("p12", 'Clique em "Salvar". A Pre-order sai na hora para o Supplier do book.', "[data-selection-submit]", rotulo="Salvar", rotulo_lado="direita",
                resumo='Clique em "Salvar"', espera={"url": "created=1", "rede": True}),
-        mostrar("p13", 'A consulta número 1 nasceu, com o pote e a programação. A partir daqui, a negociação é na Consulta.',
-                {"papel": "heading", "nome": "Consulta nº 1"}, foco=False, pausa=0.6),
+        mostrar("p13", 'A Pre-order número 1 nasceu, com o pote e a programação. A partir daqui, a negociação é na Pre-order.',
+                {"papel": "heading", "nome": "Pre-order nº 1"}, foco=False, pausa=0.6),
     ], cuidados=[
         {"erro": 'O portal não deixa começar outra seleção',
          "solucao": 'A seleção em andamento fica em rascunho no seu login. Grave com "Salvar" ou use "Cancelar esta seleção" antes de começar outra.'},
@@ -111,7 +112,7 @@ cenas = [
         'Escreva o que a Wellmix precisa e clique em "Salvar"',
     ], "Sua vez. Pause o vídeo e faça uma seleção."),
     encerramento("m7-z9-resumo", "Seleção feita", "Agrupar, comparar, escolher, programar e salvar.", [
-        'Resumindo: na aba "Itens" você junta os itens parecidos; na "Seleção", escolhe o vencedor, ajusta a caixa, as variações e a programação, e "Salvar" abre a consulta com o Supplier do book.',
+        'Resumindo: na aba "Itens" você junta os itens parecidos; na "Seleção", escolhe o vencedor, ajusta a caixa, as variações e a programação, e "Salvar" abre a Pre-order com o Supplier do book.',
         'O que não interessa, você recusa. Agora responda ao quiz deste módulo.',
     ]),
 ]
@@ -121,7 +122,7 @@ E = "m7-c2-escolher"
 perguntas = [
     cenario("q1", "O número do menu", (A, "p2"),
             'O que conta o número ao lado de "Seleção de itens", no menu?',
-            ['Os books importados hoje', 'Os itens não trabalhados dos books que você travou', 'As consultas abertas', 'As mensagens'], 1,
+            ['Os books importados hoje', 'Os itens não trabalhados dos books que você travou', 'As Pre-orders abertas', 'As mensagens'], 1,
             'O número conta os itens à sua espera, dos books travados com você.'),
     clique("q2", "Agrupar", (A, "p8"),
            'Você marcou os potes. Clique onde eles viram um grupo para comparar.',
@@ -140,11 +141,11 @@ perguntas = [
             'O total é dividido igualmente entre as programações, em caixas master inteiras.'),
     cenario("q6", "O que acontece no \"Salvar\"", (E, "p12"),
             'Num book subido pela Wellmix, o que acontece quando você clica em "Salvar" na Seleção?',
-            ['Nada: fica só um rascunho', 'A consulta sai na hora para o Supplier do book', 'O pedido de compra é criado', 'O item é recusado'], 1,
-            '"Salvar" abre a consulta com o Supplier do book (ou põe o item na consulta aberta dele).'),
+            ['Nada: fica só um rascunho', 'A Pre-order sai na hora para o Supplier do book', 'O pedido de compra é criado', 'O item é recusado'], 1,
+            '"Salvar" abre a Pre-order com o Supplier do book (ou põe o item na Pre-order aberta dele).'),
     cenario("q7", "Recusar", ("m7-c3-recusar", "p3"),
             'Você recusou a tigela. Onde ela fica?',
-            ['Some do portal', 'Na aba "Recusados", e conta como trabalhada', 'Volta para o book', 'Vai para a consulta'], 1,
+            ['Some do portal', 'Na aba "Recusados", e conta como trabalhada', 'Volta para o book', 'Vai para a Pre-order'], 1,
             'O item recusado sai da fila, conta como trabalhado e fica na aba "Recusados".'),
 ]
 

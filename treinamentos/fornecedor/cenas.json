@@ -20,15 +20,15 @@
   },
   {
    "id": 4,
-   "titulo": "Consulta: responder à solicitação"
+   "titulo": "Pre-order: responder à solicitação"
   },
   {
    "id": 5,
-   "titulo": "Consulta: conversa e contraproposta"
+   "titulo": "Pre-order: conversa e contraproposta"
   },
   {
    "id": 6,
-   "titulo": "Cotação de compra"
+   "titulo": "Pre-order de compra"
   },
   {
    "id": 7,
@@ -227,7 +227,7 @@
     },
     {
      "id": "p8",
-     "fala": "No grupo \"Meus books\" ficam os seus Books e as Consultas: os convites de book, as solicitações e as cotações da Wellmix.",
+     "fala": "No grupo \"Meus books\" ficam os seus Books e as Pre-orders: os convites de book, as solicitações e as Pre-orders de compra da Wellmix.",
      "alvo": {
       "seletor": "aside button",
       "contem": "Meus books"
@@ -819,11 +819,11 @@
     },
     {
      "id": "p13",
-     "fala": "Você também acha os convites pelo menu, em \"Meus books\", \"Consultas\".",
+     "fala": "Você também acha os convites pelo menu, em \"Meus books\", \"Pre-orders\".",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
-     "rotulo": "Consultas",
+     "rotulo": "Pre-orders",
      "acao": "mostrar",
      "destaque_em": {
       "em": "menu"
@@ -1059,7 +1059,7 @@
     },
     {
      "id": "p6",
-     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os outros itens escolhidos da mesma família, e chega às suas pendências.",
+     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa Pre-order, junto com os outros itens escolhidos da mesma família, e chega às suas pendências.",
      "alvo": {
       "seletor": "main table tbody tr span",
       "contem": "Selecionado"
@@ -1327,7 +1327,7 @@
     },
     {
      "id": "p13",
-     "fala": "O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltou o pedido mínimo, o MOQ, nas três linhas.",
+     "fala": "O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltaram o pedido mínimo, o MOQ, e a função ou bateria, nas três linhas.",
      "alvo": {
       "texto": "em branco, destacado(s) em amarelo",
       "exato": false
@@ -1368,6 +1368,42 @@
       "seletor": "[data-bulk-status=\"ok\"]"
      },
      "acao": "mostrar"
+    },
+    {
+     "id": "p16a",
+     "fala": "A coluna \"Função / bateria / 110 / 220\" também é obrigatória.",
+     "alvo": {
+      "seletor": "[data-partner-item-field$=\":powerDetail\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Função / bateria",
+     "rotulo_lado": "abaixo"
+    },
+    {
+     "id": "p16b",
+     "fala": "Item sem energia, como estes de vidro: acima da coluna, clique em \"N/A\"",
+     "alvo": {
+      "seletor": "[data-bulk-quick=\"N/A\"]"
+     },
+     "acao": "clicar",
+     "rotulo": "N/A",
+     "rotulo_lado": "acima",
+     "resumo": "Acima de \"Função / bateria\", clique em \"N/A\""
+    },
+    {
+     "id": "p16c",
+     "fala": "e em \"Carregar\". Na linha de um item, o mesmo \"N/A\" fica ao lado da célula.",
+     "alvo": {
+      "seletor": "[data-bulk-load]"
+     },
+     "acao": "clicar",
+     "rotulo": "Carregar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Carregar\"",
+     "espera": {
+      "seletor": "[data-bulk-status=\"ok\"]",
+      "rede": true
+     }
     },
     {
      "id": "p17",
@@ -1508,12 +1544,12 @@
     },
     {
      "id": "p4",
-     "fala": "Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe primeiro a cotação de compra e depois a solicitação, em \"Consultas\" e nas pendências: os Módulos 6 e 4. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele.",
+     "fala": "Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe primeiro a Pre-order de compra e depois a solicitação, em \"Pre-orders\" e nas pendências: os Módulos 6 e 4. O GP só lança e acompanha os books dele: Pre-orders e pedidos não chegam para ele.",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "mostrar",
-     "rotulo": "Consultas",
+     "rotulo": "Pre-orders",
      "rotulo_lado": "direita"
     }
    ],
@@ -1553,7 +1589,7 @@
     },
     {
      "id": "p3",
-     "fala": "Um cuidado: a Factory só responde a consultas, amostras e cotações quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading.",
+     "fala": "Um cuidado: a Factory só responde a Pre-orders e amostras quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading.",
      "alvo": {
       "seletor": "main"
      },
@@ -1597,13 +1633,13 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
-    "titulo": "Consulta: responder à solicitação",
+    "titulo": "Pre-order: responder à solicitação",
     "subtitulo": "Módulo 4"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação, que aparece em \"Consultas\" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação."
+     "fala": "Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação, que aparece em \"Pre-orders\" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação."
     },
     {
      "id": "f2",
@@ -2055,13 +2091,13 @@
     },
     {
      "id": "p2",
-     "fala": "E clique em \"Consultas\".",
+     "fala": "E clique em \"Pre-orders\".",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "clicar",
-     "rotulo": "Consultas",
-     "resumo": "Clique em \"Consultas\"",
+     "rotulo": "Pre-orders",
+     "resumo": "Clique em \"Pre-orders\"",
      "espera": {
       "url": "/app/supplier-requests$",
       "rede": true
@@ -2255,7 +2291,7 @@
     "tipo": "suavez",
     "titulo": "Aprovar a oferta pela tabela",
     "itens": [
-     "Abra \"Meus books\" e clique em \"Consultas\"",
+     "Abra \"Meus books\" e clique em \"Pre-orders\"",
      "Abra a solicitação pelo ícone de abrir",
      "Na linha do produto, clique no ícone verde, \"Aprovar oferta\"",
      "Confira os valores e confirme em \"Aprovar oferta\""
@@ -2275,7 +2311,7 @@
    "capitulo": "Resumo",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "Consulta respondida",
+    "titulo": "Pre-order respondida",
     "subtitulo": "Pela tela do produto ou pelos ícones da tabela."
    },
    "passos": [
@@ -2297,13 +2333,13 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
-    "titulo": "Consulta: conversa e contraproposta",
+    "titulo": "Pre-order: conversa e contraproposta",
     "subtitulo": "Módulo 5"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Depois da sua resposta, a negociação continua. Aqui você aprende a conversar com a Wellmix dentro da consulta, com mensagem e arquivo."
+     "fala": "Depois da sua resposta, a negociação continua. Aqui você aprende a conversar com a Wellmix dentro da Pre-order, com mensagem e arquivo."
     },
     {
      "id": "f2",
@@ -2914,16 +2950,16 @@
    "cartao": {
     "tipo": "encerramento",
     "titulo": "Negociação pelo portal",
-    "subtitulo": "Conversar dentro da consulta e responder à contraproposta."
+    "subtitulo": "Conversar dentro da Pre-order e responder à contraproposta."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: a conversa fica dentro da consulta, junto do produto. A contraproposta você aceita, devolve com outra proposta ou recusa."
+     "fala": "Resumindo: a conversa fica dentro da Pre-order, junto do produto. A contraproposta você aceita, devolve com outra proposta ou recusa."
     },
     {
      "id": "f2",
-     "fala": "Agora responda ao quiz deste módulo. No próximo, a cotação de compra."
+     "fala": "Agora responda ao quiz deste módulo. No próximo, a Pre-order de compra."
     }
    ],
    "modulo": 5
@@ -2935,7 +2971,7 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
-    "titulo": "Cotação de compra",
+    "titulo": "Pre-order de compra",
     "subtitulo": "Módulo 6"
    },
    "passos": [
@@ -2945,7 +2981,7 @@
     },
     {
      "id": "f2",
-     "fala": "Aqui você aprende a responder a essa consulta, com o preço, os termos e a ficha técnica, e a lidar com a contraproposta."
+     "fala": "Aqui você aprende a responder a essa Pre-order, com o preço, os termos e a ficha técnica, e a lidar com a contraproposta."
     },
     {
      "id": "f3",
@@ -2957,17 +2993,17 @@
   {
    "id": "m6-c1-cartao",
    "tipo": "cartao",
-   "capitulo": "1 · Responder à consulta de compra",
+   "capitulo": "1 · Responder à Pre-order de compra",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 1 de 3",
-    "titulo": "Responder à consulta de compra",
+    "titulo": "Responder à Pre-order de compra",
     "subtitulo": "Preço, termos e a ficha técnica do produto"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Primeiro: responder à consulta de compra."
+     "fala": "Primeiro: responder à Pre-order de compra."
     }
    ],
    "modulo": 6
@@ -2975,7 +3011,7 @@
   {
    "id": "m6-c1-responder",
    "tipo": "tela",
-   "capitulo": "1 · Responder à consulta de compra",
+   "capitulo": "1 · Responder à Pre-order de compra",
    "estado": "f2-m4-base",
    "inicio": {
     "url": "/app"
@@ -2983,29 +3019,29 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Quando a Wellmix convida você, chega a pendência \"Consulta de compra\", com o produto, a quantidade e o prazo.",
+     "fala": "Quando a Wellmix convida você, chega a pendência \"Pre-order de compra\", com o produto, a quantidade e o prazo.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Consulta de compra nº 1"
+      "contem": "Pre-order de compra nº 1"
      },
      "acao": "mostrar"
     },
     {
      "id": "p2",
-     "fala": "Na linha da consulta, clique no ícone de abrir, à direita.",
+     "fala": "Na linha da Pre-order, clique no ícone de abrir, à direita.",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Consulta de compra nº 1"
+       "contem": "Pre-order de compra nº 1"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Consulta de compra nº 1"
+      "contem": "Pre-order de compra nº 1"
      },
-     "resumo": "Em Pendências, clique no ícone de abrir na linha da consulta de compra",
+     "resumo": "Em Pendências, clique no ícone de abrir na linha da Pre-order de compra",
      "espera": {
       "url": "/app/purchase-quotes/[^/?#]+",
       "rede": true
@@ -3013,7 +3049,7 @@
     },
     {
      "id": "p3",
-     "fala": "A consulta lista os produtos que a Wellmix quer cotar. Aqui, um só: a jarra de vidro de um litro e meio, duas mil e quatrocentas unidades.",
+     "fala": "A Pre-order lista os produtos que a Wellmix quer cotar. Aqui, um só: a jarra de vidro de um litro e meio, duas mil e quatrocentas unidades.",
      "alvo": {
       "seletor": "[data-quote-product-row=prod-jarra]"
      },
@@ -3232,14 +3268,14 @@
     },
     {
      "id": "p23",
-     "fala": "O que você digita fica guardado sozinho até o envio. Confira tudo e clique em \"Enviar a consulta\". Se você não tem o produto, o caminho é \"Não vou cotar\".",
+     "fala": "O que você digita fica guardado sozinho até o envio. Confira tudo e clique em \"Enviar a Pre-order\". Se você não tem o produto, o caminho é \"Não vou cotar\".",
      "alvo": {
       "seletor": "[data-quote-submit]"
      },
      "acao": "clicar",
-     "rotulo": "Enviar a consulta",
+     "rotulo": "Enviar a Pre-order",
      "rotulo_lado": "acima",
-     "resumo": "Clique em \"Enviar a consulta\"",
+     "resumo": "Clique em \"Enviar a Pre-order\"",
      "espera": {
       "url": "answered=1",
       "rede": true
@@ -3257,31 +3293,31 @@
     }
    ],
    "salvar": "f2-m4-s1",
-   "tarefa": "Responder a uma consulta de compra",
+   "tarefa": "Responder a uma Pre-order de compra",
    "modulo": 6
   },
   {
    "id": "m6-c1-suavez",
    "tipo": "cartao",
-   "capitulo": "1 · Responder à consulta de compra",
+   "capitulo": "1 · Responder à Pre-order de compra",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Responder a uma consulta de compra",
+    "titulo": "Responder a uma Pre-order de compra",
     "itens": [
-     "Em Pendências, abra a consulta de compra",
+     "Em Pendências, abra a Pre-order de compra",
      "Clique no nome do produto",
      "Escolha a moeda e digite o preço, só os números",
      "Preencha prazo de produção, pedido mínimo e porto",
      "Preencha a ficha técnica e escolha o material na lista",
-     "Clique em \"Enviar a consulta\""
+     "Clique em \"Enviar a Pre-order\""
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Sua vez. Pause o vídeo e responda a uma consulta de compra."
+     "fala": "Sua vez. Pause o vídeo e responda a uma Pre-order de compra."
     }
    ],
    "modulo": 6
@@ -3315,29 +3351,29 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "A Wellmix pode devolver a sua resposta com outro preço. A consulta volta para as suas pendências.",
+     "fala": "A Wellmix pode devolver a sua resposta com outro preço. A Pre-order volta para as suas pendências.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Consulta de compra nº 1"
+      "contem": "Pre-order de compra nº 1"
      },
      "acao": "mostrar"
     },
     {
      "id": "p2",
-     "fala": "Abra a consulta pelo ícone de abrir.",
+     "fala": "Abra a Pre-order pelo ícone de abrir.",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Consulta de compra nº 1"
+       "contem": "Pre-order de compra nº 1"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Consulta de compra nº 1"
+      "contem": "Pre-order de compra nº 1"
      },
-     "resumo": "Abra a consulta de compra",
+     "resumo": "Abra a Pre-order de compra",
      "espera": {
       "url": "/app/purchase-quotes/[^/?#]+",
       "rede": true
@@ -3380,14 +3416,14 @@
     },
     {
      "id": "p6",
-     "fala": "E envie de novo, em \"Enviar a consulta\".",
+     "fala": "E envie de novo, em \"Enviar a Pre-order\".",
      "alvo": {
       "seletor": "[data-quote-submit]"
      },
      "acao": "clicar",
-     "rotulo": "Enviar a consulta",
+     "rotulo": "Enviar a Pre-order",
      "rotulo_lado": "acima",
-     "resumo": "Clique em \"Enviar a consulta\"",
+     "resumo": "Clique em \"Enviar a Pre-order\"",
      "espera": {
       "url": "answered=1",
       "rede": true
@@ -3404,7 +3440,7 @@
      "pausa": 0.6
     }
    ],
-   "tarefa": "Responder à contraproposta de uma consulta de compra",
+   "tarefa": "Responder à contraproposta de uma Pre-order de compra",
    "modulo": 6
   },
   {
@@ -3417,10 +3453,10 @@
     "tipo": "suavez",
     "titulo": "Responder à contraproposta",
     "itens": [
-     "Abra a consulta de compra pelas Pendências",
+     "Abra a Pre-order de compra pelas Pendências",
      "Leia a contraproposta no quadro \"Negociação com a Wellmix\"",
      "Abra o produto e ajuste o preço",
-     "Clique em \"Enviar a consulta\""
+     "Clique em \"Enviar a Pre-order\""
     ]
    },
    "passos": [
@@ -3439,7 +3475,7 @@
     "tipo": "capitulo",
     "sobretitulo": "Parte 3 de 3",
     "titulo": "Quando você é o escolhido",
-    "subtitulo": "A consulta vira a negociação do produto"
+    "subtitulo": "A Pre-order vira a negociação do produto"
    },
    "passos": [
     {
@@ -3475,7 +3511,7 @@
     },
     {
      "id": "p2",
-     "fala": "O aviso diz: a sua consulta foi a escolhida.",
+     "fala": "O aviso diz: a sua Pre-order foi a escolhida.",
      "alvo": {
       "texto": "foi a escolhida",
       "exato": false
@@ -3494,7 +3530,7 @@
      "pausa": 0.6
     }
    ],
-   "tarefa": "Ver a consulta escolhida",
+   "tarefa": "Ver a Pre-order escolhida",
    "modulo": 6
   },
   {
@@ -3503,13 +3539,13 @@
    "capitulo": "Resumo",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "Cotação de compra respondida",
+    "titulo": "Pre-order de compra respondida",
     "subtitulo": "Preço, termos, ficha técnica e a contraproposta."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: a consulta de compra chega pelas pendências. Você abre o produto, informa o preço, os termos e a ficha técnica, e envia."
+     "fala": "Resumindo: a Pre-order de compra chega pelas pendências. Você abre o produto, informa o preço, os termos e a ficha técnica, e envia."
     },
     {
      "id": "f2",
@@ -3531,7 +3567,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Antes de decidir um item da consulta, a Wellmix pode pedir uma amostra. Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra."
+     "fala": "Antes de decidir um item da Pre-order, a Wellmix pode pedir uma amostra. Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra."
     },
     {
      "id": "f2",
@@ -3569,7 +3605,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Você respondeu à solicitação do pote e do copo. Antes de decidir, a Wellmix quer ver uma amostra de cada um. Esse pedido não aparece nas Pendências: ele aparece na própria consulta.",
+     "fala": "Você respondeu à solicitação do pote e do copo. Antes de decidir, a Wellmix quer ver uma amostra de cada um. Esse pedido não aparece nas Pendências: ele aparece na própria Pre-order.",
      "alvo": {
       "seletor": "main"
      },
@@ -3592,13 +3628,13 @@
     },
     {
      "id": "p2b",
-     "fala": "E clique em \"Consultas\".",
+     "fala": "E clique em \"Pre-orders\".",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "clicar",
-     "rotulo": "Consultas",
-     "resumo": "Clique em \"Consultas\"",
+     "rotulo": "Pre-orders",
+     "resumo": "Clique em \"Pre-orders\"",
      "espera": {
       "url": "/app/supplier-requests$",
       "rede": true
@@ -3773,7 +3809,7 @@
     },
     {
      "id": "p13",
-     "fala": "Faça o mesmo no copo. Atenção: a amostragem só corre enquanto a consulta está em negociação. Quando a Wellmix aprova o item, ela se encerra.",
+     "fala": "Faça o mesmo no copo. Atenção: a amostragem só corre enquanto a Pre-order está em negociação. Quando a Wellmix aprova o item, ela se encerra.",
      "alvo": {
       "seletor": "#amostragem"
      },
@@ -3893,7 +3929,7 @@
     "tipo": "suavez",
     "titulo": "Enviar a amostragem",
     "itens": [
-     "Em \"Consultas\", abra a solicitação e clique no ícone \"Abrir produto\"",
+     "Em \"Pre-orders\", abra a solicitação e clique no ícone \"Abrir produto\"",
      "No quadro \"Amostragem\", clique em \"Adicionar foto ou vídeo\" e escolha um arquivo de cada vez",
      "Confira a lista da rodada",
      "Clique em \"Enviar para a validação\""
@@ -5960,15 +5996,85 @@
     },
     {
      "id": "p20",
-     "fala": "e o da caixa master, o DUN-14. A caixa inner, só se houver.",
+     "fala": "As medidas da caixa master: comprimento,",
      "alvo": {
-      "seletor": "[data-inspection-sheet-row] input[name^=\"dun14Master_\"]"
+      "seletor": "[data-inspection-sheet-row] input[name^=\"masterLengthCm_\"]"
      },
      "acao": "digitar",
-     "valor": "17891234567892",
-     "rotulo": "DUN-14 (caixa master)",
+     "valor": "50",
+     "rotulo": "Comprimento da master (cm)",
      "rotulo_lado": "acima",
-     "resumo": "Digite o DUN-14 da caixa master"
+     "resumo": "Digite as medidas da caixa master"
+    },
+    {
+     "id": "p20b",
+     "fala": "largura",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"masterWidthCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "38",
+     "rotulo": "Largura da master (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite a largura"
+    },
+    {
+     "id": "p20c",
+     "fala": "e altura.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"masterHeightCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "28",
+     "rotulo": "Altura da master (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite a altura"
+    },
+    {
+     "id": "p20d",
+     "fala": "Este pote tem caixa inner, então as medidas dela também: comprimento,",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"innerLengthCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "38",
+     "rotulo": "Comprimento da inner (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite as medidas da caixa inner"
+    },
+    {
+     "id": "p20e",
+     "fala": "largura",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"innerWidthCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "26",
+     "rotulo": "Largura da inner (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite a largura"
+    },
+    {
+     "id": "p20f",
+     "fala": "e altura.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"innerHeightCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "27",
+     "rotulo": "Altura da inner (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite a altura"
+    },
+    {
+     "id": "p20g",
+     "fala": "O DUN-14 das caixas você não digita: o Sankhya gera, e a coluna só mostra o código que veio de lá.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-field=\"dun14Master\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "DUN-14",
+     "rotulo_lado": "acima"
     },
     {
      "id": "p21",
@@ -8576,11 +8682,11 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Na compra EXW, o transporte da fábrica até o porto fica fora do seu preço. Aqui você aprende a responder a consulta nessa modalidade e a registrar o transporte na origem."
+     "fala": "Na compra EXW, o transporte da fábrica até o porto fica fora do seu preço. Aqui você aprende a responder a Pre-order nessa modalidade e a registrar o transporte na origem."
     },
     {
      "id": "f2",
-     "fala": "A consulta já está no portal. O transporte na origem abre numa próxima fase do go-live: quando abrir para você, funciona como mostramos aqui."
+     "fala": "A Pre-order já está no portal. O transporte na origem abre numa próxima fase do go-live: quando abrir para você, funciona como mostramos aqui."
     }
    ],
    "modulo": 16
@@ -9025,11 +9131,11 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Na compra programada, a Wellmix divide a quantidade em várias programações, cada uma com a sua data. Aqui você aprende a ler a programação na consulta e a acompanhar o pedido pai e os pedidos filhos."
+     "fala": "Na compra programada, a Wellmix divide a quantidade em várias programações, cada uma com a sua data. Aqui você aprende a ler a programação na Pre-order e a acompanhar o pedido pai e os pedidos filhos."
     },
     {
      "id": "f2",
-     "fala": "A consulta já está no portal. Os pedidos abrem numa próxima fase do go-live: quando abrirem para você, funcionam como mostramos aqui."
+     "fala": "A Pre-order já está no portal. Os pedidos abrem numa próxima fase do go-live: quando abrirem para você, funcionam como mostramos aqui."
     }
    ],
    "modulo": 17

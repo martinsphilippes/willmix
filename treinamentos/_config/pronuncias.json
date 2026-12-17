@@ -455,6 +455,25 @@
       "fala": "bléc líd",
       "status": "proposto",
       "nota": "Treinamento do Cadastro (10/12/2026)."
+    },
+    {
+      "escrito": "Pre-orders",
+      "fala": "priórders",
+      "status": "proposto",
+      "nota": "Consulta virou Pre-order (dono, 16/12/2026). Pronúncia em inglês, tônica em OR: o espeak lia 'priordér'."
+    },
+    {
+      "escrito": "Pre-order",
+      "fala": "priórder",
+      "status": "proposto",
+      "nota": "Consulta virou Pre-order (dono, 16/12/2026). Pronúncia em inglês, tônica em OR."
+    },
+    {
+      "escrito": "N/A",
+      "fala": "ene á",
+      "caixa": true,
+      "status": "proposto",
+      "nota": "Botão N/A da Função / bateria (16/12/2026)."
     }
   ],
   "fonemas_kokoro": [
@@ -680,6 +699,42 @@
     {
       "ouvido": "sanky",
       "escrito": "sanquia"
+    },
+    {
+      "ouvido": "preorders",
+      "escrito": "Pre-orders"
+    },
+    {
+      "ouvido": "pre-orders",
+      "escrito": "Pre-orders"
+    },
+    {
+      "ouvido": "preorder",
+      "escrito": "Pre-order"
+    },
+    {
+      "ouvido": "pre-order",
+      "escrito": "Pre-order"
+    },
+    {
+      "ouvido": "priórder",
+      "escrito": "Pre-order"
+    },
+    {
+      "ouvido": "prior",
+      "escrito": "Pre-order"
+    },
+    {
+      "ouvido": "noa",
+      "escrito": "N/A"
+    },
+    {
+      "ouvido": "ene a",
+      "escrito": "N/A"
+    },
+    {
+      "ouvido": "n a",
+      "escrito": "N/A"
     }
   ]
 }

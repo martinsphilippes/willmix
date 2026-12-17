@@ -4,7 +4,7 @@
 # linhas ou só as marcadas), o peso bruto pela fórmula =*1,07, o NCM e as fotos do item.
 # Dados: `_demo/e2e/caminho-equipe.spec.ts` (ponto eq-m4-base: o book nº 2 recém-importado, com a
 # linha FG-VS80 da loja B 208114, a fábrica sem cadastro, MOQ em branco, dois pesos brutos em
-# branco e a tigela FG-BW50 sem foto). Telas de 10/12/2026.
+# branco e a tigela FG-BW50 sem foto). Telas de 16/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Fábrica e fabricante"
@@ -54,7 +54,7 @@ cenas = [
              "Agora: preencher o que faltou."),
     tela("m4-c2-celulas", C2, "eq-m4-s1", inicio="/app/booking", antes=ABRIR_BOOK2, salvar="eq-m4-s2",
          tarefa="Completar os itens do book", passos=[
-        mostrar("p1", 'Em "Fechar o book", o portal lista o que falta em cada item: aqui, o MOQ, o NCM e dois pesos brutos.',
+        mostrar("p1", 'Em "Fechar o book", o portal lista o que falta em cada item: aqui, o MOQ, o NCM, a função ou bateria e dois pesos brutos.',
                 texto("Falta para fechar", exato=False), alvo_visual={"texto": "Falta para fechar", "exato": False, "acima": 1}, foco=False),
         digitar("p2", 'Cada célula da tabela é um campo. Digite e aperte Enter: o valor grava sozinho. Aqui, o MOQ do pote.',
                 f'{linha_item("FG-JR15")} [data-booking-item-field$=":moq"]', "1000", enter=True, rotulo="MOQ", rotulo_lado="acima",
@@ -83,6 +83,12 @@ cenas = [
         digitar("p10c", 'Digite o NCM acima da coluna', '[data-bulk-field="ncm"]', "7013.37.00",
                 rotulo="NCM para várias linhas", rotulo_lado="acima", resumo='Acima de "NCM", digite o NCM'),
         clicar("p11", 'e clique em "Carregar". Sem linha marcada, todos os itens recebem o NCM.', "[data-bulk-load]",
+               rotulo="Carregar", rotulo_lado="direita", resumo='Clique em "Carregar"', espera={"rede": True, "ms": 1500}),
+        mostrar("p11a", 'A coluna "Função / bateria / 110 / 220" também é obrigatória.',
+                f'{linha_item("FG-JR15")} [data-booking-item-field$=":powerDetail"]', rotulo="Função / bateria", rotulo_lado="abaixo"),
+        clicar("p11b", 'Item sem energia, como estes de vidro: acima da coluna, clique em "N/A"',
+               '[data-bulk-quick="N/A"]', rotulo="N/A", rotulo_lado="acima", resumo='Acima de "Função / bateria", clique em "N/A"'),
+        clicar("p11c", 'e em "Carregar". Na linha de um item, o mesmo "N/A" fica ao lado da célula.', "[data-bulk-load]",
                rotulo="Carregar", rotulo_lado="direita", resumo='Clique em "Carregar"', espera={"rede": True, "ms": 1500}),
         mostrar("p12", 'Pronto: a lista do que falta para fechar diminuiu. Ficou só o que é da capa do book.',
                 texto("Falta para fechar", exato=False), zoom=1.2, pausa=0.6),
@@ -144,6 +150,10 @@ perguntas = [
             'Você digitou o MOQ numa célula. Quando ele é gravado?',
             ['Só ao fechar o book', 'Ao sair da célula, ou no Enter', 'Só com um botão "Salvar" no pé da página', 'Nunca: é só uma prévia'], 1,
             'Cada célula grava sozinha ao sair dela, ou no Enter.'),
+    cenario("q8", "Item sem energia", (K, "p11b"),
+            'A coluna "Função / bateria / 110 / 220" é obrigatória. O item é um pote de vidro, sem energia. O que você faz?',
+            ['Deixa em branco', 'Clica em "N/A": ele grava "N/A" e o item conta como preenchido', 'Digita "não tem"', 'Remove o item do book'], 1,
+            'O "N/A" grava o valor certo num clique, na célula ou no campo acima da coluna, e o book pode fechar.'),
 ]
 
 MODULO = {"modulo": {"id": 4, "titulo": "Trabalhar o book"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

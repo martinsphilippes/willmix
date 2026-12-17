@@ -210,10 +210,10 @@
      "Nada, é só informação",
      "Você precisa mandar o book de novo",
      "O pedido de compra já está fechado",
-     "A Wellmix quer o item, e ele entra numa consulta nas suas pendências"
+     "A Wellmix quer o item, e ele entra numa Pre-order nas suas pendências"
     ],
     "correta": 3,
-    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os itens da mesma família, e chega às suas pendências."
+    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa Pre-order, junto com os itens da mesma família, e chega às suas pendências."
    }
   ]
  },
@@ -331,15 +331,15 @@
      "cena": "m3-c2-factory",
      "passo": "p3"
     },
-    "enunciado": "Você entra como Factory. Chegou uma consulta da Wellmix, mas a Wellmix não autorizou a sua fábrica naquele book. O que acontece?",
+    "enunciado": "Você entra como Factory. Chegou uma Pre-order da Wellmix, mas a Wellmix não autorizou a sua fábrica naquele book. O que acontece?",
     "alternativas": [
      "Você responde normalmente",
-     "A consulta vai sozinha para outro fornecedor",
+     "A Pre-order vai sozinha para outro fornecedor",
      "A resposta não é aceita: sem a autorização da Wellmix, quem responde é o Supplier ou a Trading",
      "Você precisa lançar o book de novo"
     ],
     "correta": 2,
-    "feedback": "A Factory só age (responde, negocia, envia amostra, recebe cotação) com a autorização da Wellmix no book, no item ou no produto."
+    "feedback": "A Factory só age (responde, negocia, envia amostra, recebe a Pre-order de compra) com a autorização da Wellmix no book, no item ou no produto."
    },
    {
     "id": "q7",
@@ -370,12 +370,12 @@
     "enunciado": "Você entra no portal como GP (parceiro) e lançou o seu book. O que acontece depois?",
     "alternativas": [
      "Você aprova os itens no lugar da Wellmix",
-     "Você recebe a consulta de compra e o pedido",
-     "Você acompanha o book em \"Meus books\"; consultas, cotações e pedidos vão para o Supplier ou a Trading",
+     "Você recebe a Pre-order de compra e o pedido",
+     "Você acompanha o book em \"Meus books\"; Pre-orders e pedidos vão para o Supplier ou a Trading",
      "Você precisa lançar o book de novo"
     ],
     "correta": 2,
-    "feedback": "O GP lança e acompanha os books dele. Consultas, cotações e pedidos não chegam para ele: vão para o Supplier ou a Trading."
+    "feedback": "O GP lança e acompanha os books dele. Pre-orders e pedidos não chegam para ele: vão para o Supplier ou a Trading."
    }
   ]
  },
@@ -661,12 +661,12 @@
    {
     "id": "q1",
     "tipo": "cenario",
-    "tema": "De onde vem a consulta de compra",
+    "tema": "De onde vem a Pre-order de compra",
     "rever": {
      "cena": "m6-c1-responder",
      "passo": "p1"
     },
-    "enunciado": "Chegou uma \"Consulta de compra\" para um produto que você nunca vendeu à Wellmix. Por que ela chegou para você?",
+    "enunciado": "Chegou uma \"Pre-order de compra\" para um produto que você nunca vendeu à Wellmix. Por que ela chegou para você?",
     "alternativas": [
      "Por engano",
      "Porque você atende a família desse produto, e a Wellmix convida quem atende",
@@ -674,7 +674,7 @@
      "Porque você mandou um book com esse produto"
     ],
     "correta": 1,
-    "feedback": "A Wellmix cota o produto com os fornecedores da família dele. Por isso a consulta chega mesmo sem book."
+    "feedback": "A Wellmix cota o produto com os fornecedores da família dele. Por isso a Pre-order chega mesmo sem book."
    },
    {
     "id": "q2",
@@ -702,9 +702,9 @@
      "cena": "m6-c1-responder",
      "passo": "p6"
     },
-    "enunciado": "Por que a consulta pede a ficha técnica completa deste produto?",
+    "enunciado": "Por que a Pre-order pede a ficha técnica completa deste produto?",
     "alternativas": [
-     "Porque é obrigatório em toda consulta",
+     "Porque é obrigatório em toda Pre-order",
      "Porque a Wellmix perdeu a ficha",
      "Porque o produto é novo no mundo",
      "Porque você nunca vendeu este produto à Wellmix"
@@ -740,7 +740,7 @@
      "cena": "m6-c1-responder",
      "passo": "p23"
     },
-    "feedback": "\"Enviar a consulta\" manda a resposta para a Wellmix."
+    "feedback": "\"Enviar a Pre-order\" manda a resposta para a Wellmix."
    },
    {
     "id": "q6",
@@ -758,7 +758,7 @@
      "Usar \"Não vou cotar\""
     ],
     "correta": 3,
-    "feedback": "\"Não vou cotar\" avisa a Wellmix na hora, e a consulta sai das suas pendências."
+    "feedback": "\"Não vou cotar\" avisa a Wellmix na hora, e a Pre-order sai das suas pendências."
    },
    {
     "id": "q7",
@@ -772,7 +772,7 @@
     "alternativas": [
      "No sino, só no aviso",
      "Na Conta corrente",
-     "No quadro \"Negociação com a Wellmix\", no alto da consulta",
+     "No quadro \"Negociação com a Wellmix\", no alto da Pre-order",
      "No book"
     ],
     "correta": 2,
@@ -786,15 +786,15 @@
      "cena": "m6-c1-responder",
      "passo": "p4"
     },
-    "enunciado": "Ponha em ordem os passos para responder a uma consulta de compra.",
+    "enunciado": "Ponha em ordem os passos para responder a uma Pre-order de compra.",
     "itens": [
-     "Abrir a consulta pelas Pendências",
+     "Abrir a Pre-order pelas Pendências",
      "Abrir o produto",
      "Informar moeda, preço e termos",
      "Preencher a ficha técnica",
-     "Clicar em \"Enviar a consulta\""
+     "Clicar em \"Enviar a Pre-order\""
     ],
-    "feedback": "Primeiro a consulta, depois o produto, o preço e os termos, a ficha técnica e o envio."
+    "feedback": "Primeiro a Pre-order, depois o produto, o preço e os termos, a ficha técnica e o envio."
    }
   ]
  },
@@ -813,12 +813,12 @@
     "enunciado": "A Wellmix quer ver uma amostra do pote antes de decidir. Onde você encontra esse pedido?",
     "alternativas": [
      "No pedido de compra",
-     "Na tela do produto da consulta, no quadro \"Amostragem\"",
+     "Na tela do produto da Pre-order, no quadro \"Amostragem\"",
      "Na Conta corrente",
      "Numa linha própria das Pendências"
     ],
     "correta": 1,
-    "feedback": "A amostragem corre durante a consulta: o quadro \"Amostragem\" aparece na tela do produto. Hoje ele não gera pendência."
+    "feedback": "A amostragem corre durante a Pre-order: o quadro \"Amostragem\" aparece na tela do produto. Hoje ele não gera pendência."
    },
    {
     "id": "q9",
@@ -831,7 +831,7 @@
     "enunciado": "O quadro \"Amostragem\" apareceu no pote, que você já respondeu. Precisa esperar a Wellmix aprovar o item para enviar a amostra?",
     "alternativas": [
      "Sim, só depois da aprovação",
-     "Não: envie já; a amostragem corre enquanto a consulta está em negociação",
+     "Não: envie já; a amostragem corre enquanto a Pre-order está em negociação",
      "Só depois do sinal",
      "Só depois do contrato"
     ],
@@ -881,7 +881,7 @@
     },
     "enunciado": "Ponha em ordem os passos para enviar a amostragem.",
     "itens": [
-     "Em \"Consultas\", abrir a solicitação",
+     "Em \"Pre-orders\", abrir a solicitação",
      "Clicar no ícone \"Abrir produto\"",
      "Adicionar as fotos e o vídeo, um arquivo de cada vez",
      "Clicar em \"Enviar para a validação\""
@@ -1465,6 +1465,24 @@
     ],
     "correta": 2,
     "feedback": "Com a reprovação, o vídeo e a declaração voltam para pendente e precisam ser feitos de novo."
+   },
+   {
+    "id": "q12",
+    "tipo": "cenario",
+    "tema": "Medidas das caixas e DUN-14",
+    "rever": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p20g"
+    },
+    "enunciado": "No relatório, o que você informa sobre as caixas do produto?",
+    "alternativas": [
+     "As medidas da caixa master e da inner (se houver); o DUN-14 vem do Sankhya",
+     "Nada: a Wellmix informa tudo",
+     "Só o peso da peça",
+     "O DUN-14 da caixa master"
+    ],
+    "correta": 0,
+    "feedback": "Você mede as caixas e a embalagem; o DUN-14 é gerado pelo Sankhya e só aparece na coluna."
    }
   ]
  },

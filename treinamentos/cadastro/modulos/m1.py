@@ -1,14 +1,14 @@
 # Cadastro · Módulo 1 · Entrar e a lista do Cadastrar produto
-# O time de Cadastro (função Cadastro; o Comprador também cadastra) no portal de 10/12/2026:
+# O time de Cadastro (função Cadastro; o Analista e o Assistente de compras também cadastram) no portal de 10/12/2026:
 # login, Pendências "Cadastrar o produto", a lista /app/product-registration (cartões, "O que
-# mais falta", uma linha por consulta) e os produtos da consulta (docs/PRODUCT_REGISTRATION.md,
-# "Lista rica" e "Uma linha por consulta"). Dados: ponto cad-base (`_demo/e2e/caminho-cad.spec.ts`).
+# mais falta", uma linha por Pre-order) e os produtos da Pre-order (docs/PRODUCT_REGISTRATION.md,
+# "Lista rica" e "Uma linha por Pre-order"). Dados: ponto cad-base (`_demo/e2e/caminho-cad.spec.ts`).
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))  # noqa: E702
 from comum import *  # noqa: F401,F403,E402
 
 T1 = "1 · Entrar e se localizar"
-C1 = "2 · A lista de consultas"
-C2 = "3 · Os produtos da consulta"
+C1 = "2 · A lista de Pre-orders"
+C2 = "3 · Os produtos da Pre-order"
 
 MENU = "aside a[href='/app/product-registration']"
 LINHA_CONSULTA = sel("main table tbody tr", "Shenzhen Supplier A")
@@ -16,7 +16,7 @@ LINHA_POTE = sel("main table tbody tr", POTE)
 
 cenas = [
     abertura("m1-a0-abertura", "Cadastro", "Entrar e a lista do Cadastrar produto", 1, [
-        'Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o time de Cadastro e o Comprador.',
+        'Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o time de Cadastro e as compras, o analista e o assistente.',
         'Neste primeiro módulo, você aprende a entrar e a ler a lista do que há para cadastrar.',
     ]),
 
@@ -41,8 +41,8 @@ cenas = [
                 "header a[href='/app/notifications']", rotulo="Notificações", rotulo_lado="esquerda", destaque_em={"em": "sino"}, pausa=0.6),
     ]), "login": False},
 
-    # ------------------------------------------------------ 2 · A lista de consultas
-    capitulo("m1-c1-cartao", C1, 2, 3, "A lista de consultas", "O que há para cadastrar, e o que mais falta",
+    # ------------------------------------------------------ 2 · A lista de Pre-orders
+    capitulo("m1-c1-cartao", C1, 2, 3, "A lista de Pre-orders", "O que há para cadastrar, e o que mais falta",
              "Agora: a lista do Cadastrar produto."),
     tela("m1-c1-lista", C1, "cad-base", inicio="/app/tasks", tarefa="Ler a lista do Cadastrar produto", passos=[
         mostrar("p1",
@@ -50,7 +50,7 @@ cenas = [
                 sel("main table tbody tr", "Cadastrar o produto"), foco=False),
         clicar("p2", 'Para trabalhar, abra "Cadastrar produto", no menu.', MENU, rotulo="Cadastrar produto",
                resumo='No menu, clique em "Cadastrar produto"', espera={"url": "/app/product-registration$", "rede": True}),
-        mostrar("p3", 'Aqui estão os produtos aprovados na consulta, que vieram dos books. O que o processo já juntou vem preenchido: você confere e completa.',
+        mostrar("p3", 'Aqui estão os produtos aprovados na Pre-order, que vieram dos books. O que o processo já juntou vem preenchido: você confere e completa.',
                 {"papel": "heading", "nome": "Cadastrar produto"}, foco=False),
         mostrar("p4", 'Os cartões do alto resumem o passo: quantos há a cadastrar, quantos faltam ir ao Sankhya, os atrasados, com prazo de três dias, e a completude média.',
                 "[data-registration-kpis]", foco=False),
@@ -59,41 +59,43 @@ cenas = [
                 texto("O que mais falta", exato=False), rotulo="O que mais falta"),
         mostrar("p6", 'A lista tem duas abas: "A cadastrar" e "Cadastrados", os que já estão no Sankhya.', "[data-registration-tab=open]",
                 rotulo="Abas", destaques=[{"alvo": "[data-registration-tab=done]", "em": {"em": "Cadastrados"}}]),
-        mostrar("p7", 'Cada linha é uma consulta: o fornecedor, o book de origem, quantos produtos, quantos já estão cadastrados, a completude e o que mais falta.',
+        mostrar("p7", 'Cada linha é uma Pre-order: o fornecedor, o book de origem, quantos produtos, quantos já estão cadastrados, a completude e o que mais falta.',
                 LINHA_CONSULTA, foco=False),
-        mostrar("p8", 'No fim da linha, a próxima ação, com quem está e o prazo.', sel("td", "Completar o cadastro", dentro=LINHA_CONSULTA),
+        mostrar("p8", 'No fim da linha, a próxima ação. Ela é um botão: "Completar o cadastro" abre o produto já no primeiro campo que falta. Depois, com quem está e o prazo.', sel("td", "Completar o cadastro", dentro=LINHA_CONSULTA),
                 rotulo="Próxima ação", pausa=0.6),
     ]),
 
-    # -------------------------------------------------- 3 · Os produtos da consulta
-    capitulo("m1-c2-cartao", C2, 3, 3, "Os produtos da consulta", "Uma linha por produto, com o que falta",
-             "Agora: os produtos de uma consulta."),
-    tela("m1-c2-produtos", C2, "cad-base", inicio=LISTA, tarefa="Abrir os produtos de uma consulta", passos=[
-        clicar("p1", 'Clique no número da consulta.', "[data-registration-inquiry-open]", rotulo="Consulta nº 1",
-               resumo="Clique no número da consulta", espera={"url": "consulta=", "rede": True}),
-        mostrar("p2", 'Agora a tabela mostra os três produtos da consulta número 1: o pote, o copo e a tigela.',
+    # -------------------------------------------------- 3 · Os produtos da Pre-order
+    capitulo("m1-c2-cartao", C2, 3, 3, "Os produtos da Pre-order", "Uma linha por produto, com o que falta",
+             "Agora: os produtos de uma Pre-order."),
+    tela("m1-c2-produtos", C2, "cad-base", inicio=LISTA, tarefa="Abrir os produtos de uma Pre-order", passos=[
+        clicar("p1", 'Clique no número da Pre-order.', "[data-registration-inquiry-open]", rotulo="Pre-order nº 1",
+               resumo="Clique no número da Pre-order", espera={"url": "consulta=", "rede": True}),
+        mostrar("p2", 'Agora a tabela mostra os três produtos da Pre-order número 1: o pote, o copo e a tigela.',
                 sel("a[data-registration-product]", POTE), rotulo="Pote", rotulo_lado="direita",
                 destaques=[{"alvo": sel("a[data-registration-product]", "Glass cup 350ml"), "rotulo": "Copo", "rotulo_lado": "direita", "em": {"em": "copo"}},
                            {"alvo": sel("a[data-registration-product]", "Glass bowl 500ml"), "rotulo": "Tigela", "rotulo_lado": "direita", "em": {"em": "tigela"}}]),
-        mostrar("p3", 'A completude mostra quanto do cadastro já está preenchido.', sel("td", "28%", dentro=LINHA_POTE), rotulo="Completude"),
+        mostrar("p2b", 'Logo depois da situação, a próxima ação: o botão "Completar o cadastro" abre o produto já no primeiro campo que falta.',
+                sel("td", "Completar o cadastro", dentro=LINHA_POTE), rotulo="Próxima ação"),
+        mostrar("p3", 'A completude mostra quanto do cadastro já está preenchido.', sel("td", "36%", dentro=LINHA_POTE), rotulo="Completude"),
         mostrar("p4", 'Em "O que falta", os campos obrigatórios que ainda faltam. Ao lado, "Faltam", quantos são, e "Em branco", quantos campos estão vazios.',
                 sel("td", "Marca, Grupo", dentro=LINHA_POTE), rotulo="O que falta"),
         mostrar("p5", 'Responsável é quem gravou o último rascunho. Antes do primeiro rascunho, é o gerente de produto do book, o GP.',
                 sel("td", "Otávio Operador", dentro=LINHA_POTE), rotulo="Responsável"),
         clicar("p6", 'Para começar o cadastro, clique no nome do produto.', sel("a[data-registration-product]", POTE), rotulo=POTE,
                resumo="Clique no nome do produto", espera=NO_PRODUTO),
-        mostrar("p7", 'Esta é a tela do cadastro do produto. Ela é o assunto dos próximos módulos.', {"papel": "heading", "nome": "Cadastrar produto · consulta nº 1"},
+        mostrar("p7", 'Esta é a tela do cadastro do produto. Ela é o assunto dos próximos módulos.', {"papel": "heading", "nome": "Cadastrar produto · Pre-order nº 1"},
                 foco=False, pausa=0.6),
     ]),
     sua_vez("m1-c2-suavez", C2, "A lista do Cadastrar produto", [
         'No menu, abra "Cadastrar produto"',
         'Leia os cartões e "O que mais falta"',
-        'Clique no número de uma consulta',
+        'Clique no número de uma Pre-order',
         'Ache o que falta de um produto e abra o cadastro dele',
     ], "Agora é com você: pause o vídeo e abra o cadastro de um produto pela lista."),
 
-    encerramento("m1-z9-resumo", "Você sabe onde está o trabalho", "Pendências, a lista por consulta e os produtos de cada consulta.", [
-        'Resumindo: as pendências avisam, e a tela "Cadastrar produto" organiza o trabalho por consulta. Em cada consulta, você vê o que falta de cada produto e abre o cadastro.',
+    encerramento("m1-z9-resumo", "Você sabe onde está o trabalho", "Pendências, a lista por Pre-order e os produtos de cada Pre-order.", [
+        'Resumindo: as pendências avisam, e a tela "Cadastrar produto" organiza o trabalho por Pre-order. Em cada Pre-order, você vê o que falta de cada produto e abre o cadastro.',
         'Responda ao quiz deste módulo. No próximo, você abre o produto e traz dados de um produto parecido do catálogo.',
     ]),
 ]
@@ -105,8 +107,8 @@ perguntas = [
            '"Cadastrar produto" fica no menu da esquerda, com o número de produtos que esperam o cadastro.'),
     cenario("q2", "De onde vêm os produtos", (L, "p3"),
             'Quais produtos aparecem no Cadastrar produto?',
-            ['Todos os produtos do catálogo', 'Os produtos aprovados na consulta, vindos dos books', 'Os pedidos embarcados', 'Os produtos que o cliente pediu'], 1,
-            'Aprovado na consulta, o produto do book vai para o Cadastrar produto, já com o que o processo juntou.'),
+            ['Todos os produtos do catálogo', 'Os produtos aprovados na Pre-order, vindos dos books', 'Os pedidos embarcados', 'Os produtos que o cliente pediu'], 1,
+            'Aprovado na Pre-order, o produto do book vai para o Cadastrar produto, já com o que o processo juntou.'),
     cenario("q3", "O que mais falta", (L, "p5"),
             'Para que serve a faixa "O que mais falta"?',
             ['Mostra os pedidos atrasados', 'Mostra os campos em branco mais comuns, com quantos produtos estão sem eles', 'Mostra os fornecedores', 'Mostra o preço'], 1,
@@ -115,13 +117,13 @@ perguntas = [
             'Um produto já está no Sankhya. Em que aba ele aparece?',
             ['A cadastrar', 'Cadastrados', 'Nas duas', 'Em nenhuma'], 1,
             '"Cadastrados" mostra os que já estão no Sankhya. "A cadastrar" mostra os que ainda faltam.'),
-    cenario("q5", "Uma linha por consulta", (L, "p7"),
+    cenario("q5", "Uma linha por Pre-order", (L, "p7"),
             'O que é cada linha da lista do Cadastrar produto?',
-            ['Um produto', 'Uma consulta, com os produtos dela', 'Um fornecedor', 'Um pedido'], 1,
-            'A lista mostra uma linha por consulta. O número da consulta abre os produtos dela.'),
+            ['Um produto', 'Uma Pre-order, com os produtos dela', 'Um fornecedor', 'Um pedido'], 1,
+            'A lista mostra uma linha por Pre-order. O número da Pre-order abre os produtos dela.'),
     clique("q6", "Abrir os produtos", (P, "p1"),
-           'Você quer ver os produtos da consulta. Clique no lugar certo.',
-           'O número da consulta abre a tabela com os produtos dela.'),
+           'Você quer ver os produtos da Pre-order. Clique no lugar certo.',
+           'O número da Pre-order abre a tabela com os produtos dela.'),
     cenario("q7", "O que falta", (P, "p4"),
             'Na lista dos produtos, o que mostra a coluna "O que falta"?',
             ['Erros do fornecedor', 'Os campos obrigatórios que ainda faltam preencher', 'Campos que não vão ao Sankhya', 'Campos opcionais'], 1,

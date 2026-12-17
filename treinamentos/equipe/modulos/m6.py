@@ -5,7 +5,7 @@
 # acompanhamento da carga, que roda no servidor. Dados: `_demo/e2e/caminho-equipe.spec.ts` (ponto
 # eq-m7-base; o arquivo `_demo/arquivos/carga-books-yiwu.zip`, gerado pelo caminho com a data do
 # dia: duas partes do book de POTES da loja C3-7683, o book de COPOS da loja D1-2210 e um LEIA-ME).
-# Telas de 10/12/2026.
+# Telas de 16/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · As regras da carga"

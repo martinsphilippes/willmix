@@ -11,7 +11,7 @@
    },
    "enunciado": "Ponha em ordem o cadastro de um produto.",
    "itens": [
-    "Abrir \"Cadastrar produto\" e a consulta",
+    "Abrir \"Cadastrar produto\" e a Pre-order",
     "Abrir o produto e trazer o que serve do semelhante",
     "Completar os blocos e gravar o rascunho",
     "Tirar as dúvidas com o GP",
@@ -30,12 +30,12 @@
    "enunciado": "Quais produtos aparecem em \"Cadastrar produto\"?",
    "alternativas": [
     "Os pedidos de venda",
-    "Os produtos aprovados na consulta, vindos do book",
+    "Os produtos aprovados na Pre-order, vindos do book",
     "Os produtos do cliente",
     "Todos os produtos do Sankhya"
    ],
    "correta": 1,
-   "feedback": "A tela lista os produtos aprovados na consulta, para cadastrar no Sankhya."
+   "feedback": "A tela lista os produtos aprovados na Pre-order, para cadastrar no Sankhya."
   },
   {
    "id": "f3",

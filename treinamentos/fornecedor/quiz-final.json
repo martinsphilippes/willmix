@@ -66,7 +66,7 @@
     "Nos documentos do embarque",
     "No cartão \"Produção\"",
     "Na Conta corrente",
-    "Em \"Consultas\""
+    "Em \"Pre-orders\""
    ],
    "correta": 2,
    "feedback": "A Conta corrente mostra o total, o recebido e o saldo, e os pagamentos a confirmar."
@@ -244,11 +244,11 @@
    "alternativas": [
     "Só depois que a Wellmix aprovar o item",
     "Nunca: a amostra vai pelo correio",
-    "Já, sem esperar a decisão: a amostragem corre enquanto a consulta está em negociação",
+    "Já, sem esperar a decisão: a amostragem corre enquanto a Pre-order está em negociação",
     "Só depois do pedido de compra"
    ],
    "correta": 2,
-   "feedback": "A amostragem acontece durante a consulta, antes da decisão. Quando a Wellmix aprova o item, ela se encerra."
+   "feedback": "A amostragem acontece durante a Pre-order, antes da decisão. Quando a Wellmix aprova o item, ela se encerra."
   },
   {
    "id": "f18",
@@ -261,7 +261,7 @@
    "enunciado": "Você quer oferecer à Wellmix produtos novos da sua fábrica, sem esperar um convite. Como faz?",
    "alternativas": [
     "Em \"Meus books\", \"Books\", usa \"Importar book\", confere e clica em \"Enviar para Wellmix Conferir\"",
-    "Abre uma consulta de compra",
+    "Abre uma Pre-order de compra",
     "Responde a uma solicitação antiga",
     "Manda a planilha por e-mail"
    ],
@@ -271,16 +271,16 @@
   {
    "id": "f19",
    "tipo": "cenario",
-   "tema": "Consulta de compra",
+   "tema": "Pre-order de compra",
    "rever": {
     "cena": "m6-c1-responder",
     "passo": "p23"
    },
-   "enunciado": "Chegou uma \"Consulta de compra\" e você não tem o produto. O que fazer?",
+   "enunciado": "Chegou uma \"Pre-order de compra\" e você não tem o produto. O que fazer?",
    "alternativas": [
     "Importar um book",
     "Abrir o produto e clicar em \"Não vou cotar\"",
-    "Enviar a consulta com preço zero",
+    "Enviar a Pre-order com preço zero",
     "Deixar sem resposta"
    ],
    "correta": 1,

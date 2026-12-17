@@ -1,257 +1,311 @@
 WEBVTT
 
 1
-00:00:00.450 --> 00:00:02.991
+00:00:00.450 --> 00:00:02.924
 Com todos os itens decididos e os
 aprovados
 
 2
-00:00:03.011 --> 00:00:05.750
-cadastrados, a consulta vira pedido de
+00:00:02.944 --> 00:00:05.670
+cadastrados, a Pre-order vira pedido de
 compra.
 
 3
-00:00:06.100 --> 00:00:10.761
-Neste módulo: quando a consulta está
+00:00:06.020 --> 00:00:10.573
+Neste módulo: quando a Pre-order está
 pronta, a conferência do pedido, a
 
 4
-00:00:10.781 --> 00:00:14.670
+00:00:10.593 --> 00:00:14.340
 regra dos 98% por container, o rascunho e
 o "Criar pedido".
 
 5
-00:00:15.983 --> 00:00:18.423
-Primeiro: quando a consulta pode virar
+00:00:15.650 --> 00:00:17.820
+Primeiro: quando a Pre-order pode virar
 pedido.
 
 6
-00:00:19.725 --> 00:00:22.649
-Em "Consulta", quando todos os itens estão
-decididos,
+00:00:19.120 --> 00:00:22.226
+Quando a Pre-order fica pronta para o
+pedido, ela aparece nas
 
 7
-00:00:22.669 --> 00:00:24.945
-a consulta passa para a aba "Encerradas".
+00:00:22.246 --> 00:00:24.860
+Pendências: "Criar o pedido da Pre-order
+número 1".
 
 8
-00:00:25.265 --> 00:00:26.105
-Abra essa aba.
+00:00:25.180 --> 00:00:29.410
+A tarefa vai para quem cria o pedido: o
+analista ou o assistente de compras.
 
 9
-00:00:27.648 --> 00:00:29.678
-Na linha dela, o botão "Criar pedido".
+00:00:29.771 --> 00:00:33.025
+No detalhe, o Supplier e quantos itens
+estão prontos:
 
 10
-00:00:29.998 --> 00:00:33.028
+00:00:33.045 --> 00:00:36.011
+aprovados, cadastrados e com a amostra
+aprovada.
+
+11
+00:00:37.327 --> 00:00:40.170
+Em "Pre-order", quando todos os itens
+estão decididos,
+
+12
+00:00:40.190 --> 00:00:42.417
+a Pre-order passa para a aba "Encerradas".
+
+13
+00:00:42.737 --> 00:00:43.577
+Abra essa aba.
+
+14
+00:00:44.963 --> 00:00:48.983
+Na linha dela, logo abaixo do prazo, com
+quem está: criar o pedido.
+
+15
+00:00:49.303 --> 00:00:50.633
+E o botão "Criar pedido".
+
+16
+00:00:50.953 --> 00:00:53.983
 Com um rascunho salvo, ele vira "Abrir
 rascunho do pedido".
 
-11
-00:00:33.383 --> 00:00:35.393
-Antes, abra a consulta pelo ícone.
+17
+00:00:54.336 --> 00:00:56.256
+Antes, abra a Pre-order pelo ícone.
 
-12
-00:00:37.108 --> 00:00:40.431
+18
+00:00:57.814 --> 00:01:01.143
 Na linha do tempo, o quadro "Pedido da
-consulta":
+Pre-order":
 
-13
-00:00:40.451 --> 00:00:42.908
+19
+00:01:01.163 --> 00:01:03.574
 3 itens, 3 aprovados, 3 cadastrados.
 
-14
-00:00:43.261 --> 00:00:48.091
+20
+00:01:03.926 --> 00:01:08.756
 O pedido só sai com a decisão de todos os
 itens tomada e os aprovados cadastrados.
 
-15
-00:00:48.411 --> 00:00:51.300
-O cadastro é do time de Cadastro e do
-Comprador, em
+21
+00:01:09.076 --> 00:01:11.781
+O cadastro é do time de Cadastro e de
+Compras, em
 
-16
-00:00:51.320 --> 00:00:54.401
+22
+00:01:11.801 --> 00:01:14.806
 "Cadastrar produto"; o gerente de produto
 só consulta.
 
-17
-00:00:54.764 --> 00:00:56.744
+23
+00:01:15.157 --> 00:01:17.137
 Tudo pronto: clique em "Criar pedido".
 
-18
-00:00:58.442 --> 00:00:59.942
+24
+00:01:18.619 --> 00:01:20.119
 Abre a página de conferência.
 
-19
-00:01:00.262 --> 00:01:01.552
+25
+00:01:20.439 --> 00:01:21.729
 Nada é criado ainda.
 
-20
-00:01:02.859 --> 00:01:04.809
+26
+00:01:23.031 --> 00:01:24.981
 Agora: conferir e criar o pedido.
 
-21
-00:01:06.126 --> 00:01:10.019
-Em "Fornecedor e condições", o Supplier, o
-Incoterm, a
-
-22
-00:01:10.039 --> 00:01:12.936
-moeda e a TOP do pedido de compra, 1101.
-
-23
-00:01:13.289 --> 00:01:17.570
-Em "Dados do pedido", o que o pedido de
-importação leva ao Sankhya
-
-24
-00:01:17.590 --> 00:01:21.871
-além dos itens: comprador, tipo de
-negociação, despachante, porto,
-
-25
-00:01:21.891 --> 00:01:24.889
-moeda e taxas, reposição e tipo de
-importação.
-
-26
-00:01:25.241 --> 00:01:29.821
-Em "Datas das entregas", o embarque, a
-chegada e a previsão de cada entrega.
-
 27
-00:01:30.141 --> 00:01:31.871
-Cada entrega vira um pedido filho.
+00:01:26.298 --> 00:01:30.095
+Em "Fornecedor e condições", o Supplier, o
+importador, o
 
 28
-00:01:32.224 --> 00:01:35.654
-O quadro "Itens do pedido" traz o que foi
-combinado na consulta.
+00:01:30.115 --> 00:01:32.978
+Incoterm, a moeda e a TOP do pedido, 1100.
 
 29
-00:01:35.974 --> 00:01:38.520
+00:01:33.298 --> 00:01:37.675
+A condição de pagamento, o porto de
+embarque e o despachante já vêm prontos,
+
+30
+00:01:37.695 --> 00:01:41.842
+cada um com a origem: o cadastro do
+fornecedor no Sankhya, a resposta da
+
+31
+00:01:41.862 --> 00:01:45.218
+Pre-order ou o último pedido, e a regra
+das Configurações.
+
+32
+00:01:45.570 --> 00:01:48.581
+Em "Dados do pedido", nada se digita: tudo
+vem da
+
+33
+00:01:48.601 --> 00:01:51.200
+Pre-order, das Configurações e do Sankhya.
+
+34
+00:01:51.520 --> 00:01:54.214
+O comprador é quem abre esta tela, e só o
+analista
+
+35
+00:01:54.234 --> 00:01:56.460
+ou o assistente de compras cria o pedido.
+
+36
+00:01:56.811 --> 00:02:01.894
+As datas das entregas saem da programação
+da Pre-order: o embarque na data de cada
+
+37
+00:02:01.914 --> 00:02:06.331
+entrega, a chegada ao porto 50 dias depois
+e na Wellmix 10 dias depois.
+
+38
+00:02:06.651 --> 00:02:08.381
+Cada entrega vira um pedido filho.
+
+39
+00:02:08.734 --> 00:02:12.144
+O quadro "Itens do pedido" traz o que foi
+combinado na Pre-order.
+
+40
+00:02:12.464 --> 00:02:15.009
 Desmarque o item que fica para outro
 pedido; a
 
-30
-00:01:38.540 --> 00:01:41.384
+41
+00:02:15.029 --> 00:02:17.874
 quantidade de cada entrega ainda pode ser
 ajustada.
 
-31
-00:01:41.736 --> 00:01:46.316
+42
+00:02:18.226 --> 00:02:22.806
 E a Composição de containers: cada
 container está com 28%.
 
-32
-00:01:46.668 --> 00:01:49.168
+43
+00:02:23.158 --> 00:02:25.658
 Veja o que acontece ao clicar em "Criar
 pedido" assim.
 
-33
-00:01:50.683 --> 00:01:56.453
+44
+00:02:27.170 --> 00:02:32.940
 O pedido não foi criado: cada container de
 cada entrega precisa ter no mínimo 98%.
 
-34
-00:01:56.805 --> 00:01:58.325
+45
+00:02:33.292 --> 00:02:34.812
 Ajuste as quantidades.
 
-35
-00:01:58.645 --> 00:02:02.325
+46
+00:02:35.132 --> 00:02:38.812
 O pote vai a 9.480 peças na entrega 1
 
-36
-00:02:04.048 --> 00:02:06.888
+47
+00:02:40.523 --> 00:02:43.363
 e 9.480 na entrega 2.
 
-37
-00:02:08.615 --> 00:02:14.515
+48
+00:02:45.054 --> 00:02:50.954
 Caixas, CBM e valor acompanham, e cada
 container chega a 98%.
 
-38
-00:02:14.867 --> 00:02:17.889
+49
+00:02:51.306 --> 00:02:55.370
 Para continuar depois, "Salvar rascunho":
-o rascunho
+ele guarda os itens marcados
 
-39
-00:02:17.909 --> 00:02:20.307
-fica na consulta até o pedido ser criado.
+50
+00:02:55.390 --> 00:02:58.656
+e as quantidades, na Pre-order, até o
+pedido ser criado.
 
-40
-00:02:21.794 --> 00:02:22.794
+51
+00:03:00.111 --> 00:03:01.111
 Rascunho salvo.
 
-41
-00:02:23.145 --> 00:02:24.415
+52
+00:03:01.464 --> 00:03:02.734
 Agora, "Criar pedido".
 
-42
-00:02:26.725 --> 00:02:28.385
+53
+00:03:05.084 --> 00:03:06.744
 Pedido de compra número 1 criado.
 
-43
-00:02:28.705 --> 00:02:32.088
+54
+00:03:07.064 --> 00:03:10.448
 Neste ambiente, o Sankhya está desligado;
 com ele ligado,
 
-44
-00:02:32.108 --> 00:02:34.735
+55
+00:03:10.468 --> 00:03:13.094
 o portal inclui o pedido no Sankhya
 sozinho.
 
-45
-00:02:35.087 --> 00:02:38.766
-Em "Pedidos desta consulta", o pedido pai
+56
+00:03:13.446 --> 00:03:16.890
+Em "Pedidos desta Pre-order", o pedido pai
 e um pedido filho por
 
-46
-00:02:38.786 --> 00:02:42.427
+57
+00:03:16.910 --> 00:03:20.266
 entrega, em espera até a Preparação do pai
 e o dia da entrega.
 
-47
-00:02:43.729 --> 00:02:46.429
-Por fim: onde a consulta fica depois do
+58
+00:03:21.570 --> 00:03:24.040
+Por fim: onde a Pre-order fica depois do
 pedido.
 
-48
-00:02:47.729 --> 00:02:50.669
-Depois do pedido, a consulta continua em
+59
+00:03:25.340 --> 00:03:28.300
+Depois do pedido, a Pre-order continua em
 "Encerradas".
 
-49
-00:02:52.057 --> 00:02:54.877
+60
+00:03:29.701 --> 00:03:32.521
 O "Criar pedido" da linha virou "Ver o
 pedido de compra".
 
-50
-00:02:56.196 --> 00:02:56.996
+61
+00:03:33.840 --> 00:03:34.640
 Sua vez.
 
-51
-00:02:57.236 --> 00:02:59.946
-Pause o vídeo e crie o pedido de uma
-consulta pronta.
+62
+00:03:34.880 --> 00:03:37.470
+Pause o vídeo e crie o pedido de uma Pre-
+order pronta.
 
-52
-00:03:01.262 --> 00:03:04.817
+63
+00:03:38.773 --> 00:03:42.327
 Resumindo: com todos os itens decididos e
 os aprovados
 
-53
-00:03:04.837 --> 00:03:08.920
+64
+00:03:42.347 --> 00:03:46.431
 cadastrados, "Criar pedido" abre a
 conferência; cada container
 
-54
-00:03:08.940 --> 00:03:12.382
+65
+00:03:46.451 --> 00:03:49.893
 precisa de 98%; e cada entrega vira um
 pedido filho.
 
-55
-00:03:12.732 --> 00:03:16.372
+66
+00:03:50.243 --> 00:03:53.883
 Agora responda ao quiz deste módulo e,
 depois, à prova final.

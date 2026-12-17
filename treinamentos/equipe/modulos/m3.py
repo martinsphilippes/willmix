@@ -3,14 +3,14 @@
 # o nº da loja (o fabricante de todas as linhas), o Supplier e o tipo de item. Depois, o que o
 # portal leu: os avisos do NCM, da loja diferente e da fábrica sem cadastro.
 # Dados: `_demo/e2e/caminho-equipe.spec.ts` (ponto eq-m3-base: o book nº 1 da Guangzhou já fechado;
-# a planilha `_demo/arquivos/book-foshan-a154678.xlsx`, gerada pelo caminho). Telas de 10/12/2026.
+# a planilha `_demo/arquivos/book-foshan-a154678.xlsx`, gerada pelo caminho). Telas de 16/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Subir a planilha"
 C2 = "2 · O que o portal leu"
 
 BACKLOG = sel("aside button", "Backlog")
-ENTRADA = sel("aside button", "Entrada")
+ENTRADA = sel("aside button", "Compras")
 BOOKS = "aside a[href='/app/booking']"
 FORM = "[data-booking-import-form]"
 
@@ -26,7 +26,7 @@ cenas = [
              "Primeiro: subir a planilha."),
     tela("m3-c1-importar", C1, "eq-m3-base", inicio="/app/tasks", salvar="eq-m3-s1", tarefa="Importar um book", passos=[
         clicar("p1", 'No menu, abra "Backlog".', BACKLOG, rotulo="Backlog", resumo='Abra o grupo "Backlog"', espera={"seletor": "aside a[href='/app/booking/selection']"}),
-        clicar("p2", 'Depois, "Entrada".', ENTRADA, rotulo="Entrada", rotulo_lado="direita", resumo='Abra "Entrada"', espera={"seletor": BOOKS}),
+        clicar("p2", 'Depois, "Compras".', ENTRADA, rotulo="Compras", rotulo_lado="direita", resumo='Abra "Compras"', espera={"seletor": BOOKS}),
         clicar("p3", 'E clique no item "Book".', BOOKS, rotulo="Book", rotulo_lado="direita", resumo='Clique em "Book"', espera={"url": "/app/booking$", "rede": True}),
         mostrar("p4", 'Esta é a lista dos books. Ela já tem o book número 1, fechado.', "main table", foco=False),
         clicar("p5", 'Para subir um book novo, clique em "Importar book".', sel("main a[href='/app/booking/import']", "Importar book"),
@@ -63,7 +63,7 @@ cenas = [
                 texto("foram para o despachante", exato=False), zoom=1.2),
         mostrar("p3", 'Este, em vermelho, diz que uma linha traz outro número de loja: um item de outra fábrica. Você vê como resolver no próximo módulo.',
                 texto("trazem outro nº de loja", exato=False), zoom=1.2),
-        mostrar("p4", 'Em "Dados do book", o Supplier: as consultas dos itens vão para ele. E a fábrica, que veio da planilha.',
+        mostrar("p4", 'Em "Dados do book", o Supplier: as Pre-orders dos itens vão para ele. E a fábrica, que veio da planilha.',
                 {"papel": "heading", "nome": "Dados do book"}, alvo_visual={"papel": "heading", "nome": "Dados do book", "acima": 2}, foco=False),
         mostrar("p5", 'A fábrica da planilha ainda não está no cadastro. O portal mostra o que leu dela, para você conferir e cadastrar.',
                 {"papel": "heading", "nome": "Fábrica da planilha sem cadastro"},
@@ -75,7 +75,7 @@ cenas = [
          "solucao": 'Use "Cancelar a importação para refazer", no aviso vermelho, e importe de novo com o nº da loja certo.'},
     ]),
     sua_vez("m3-c2-suavez", C2, "Importar um book", [
-        'Em "Backlog", "Entrada", "Book", clique em "Importar book"',
+        'Em "Backlog", "Compras", "Book", clique em "Importar book"',
         'Escolha a planilha em "Arquivo"',
         'Preencha "FOB ou EXW", "Nº da loja", "Supplier" e "Tipo de item"',
         'Clique em "Importar book"',
@@ -100,7 +100,7 @@ perguntas = [
             'O nº da loja é o fabricante do book. Linha com outro nº de loja é de outra fábrica.'),
     cenario("q3", "Quem é o Supplier", (I, "p10"),
             'No book, quem é o Supplier?',
-            ['A fábrica que produz', 'O fornecedor que negocia com a Wellmix: as consultas dos itens vão para ele', 'O despachante', 'O cliente final'], 1,
+            ['A fábrica que produz', 'O fornecedor que negocia com a Wellmix: as Pre-orders dos itens vão para ele', 'O despachante', 'O cliente final'], 1,
             'O Supplier é quem negocia com a Wellmix. A fábrica só age com a autorização da Wellmix.'),
     clique("q4", "Importar", (I, "p12"),
            'Os campos estão preenchidos. Clique onde o book é criado.',

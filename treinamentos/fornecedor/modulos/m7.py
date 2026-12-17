@@ -1,6 +1,6 @@
 # Fornecedor · Módulo 7 · Amostragem
 # Tarefa T5 do levantamento: fotos e vídeos da amostra e a nova rodada quando a amostra é
-# reprovada. Desde 10/12/2026 (dono, #955) a amostragem corre só durante a consulta, antes da
+# reprovada. Desde 10/12/2026 (dono, #955) a amostragem corre só durante a Pre-order, antes da
 # decisão da Wellmix: o quadro aparece na tela do produto (sem pendência própria) e a aprovação
 # do item a encerra. Dados: pontos f2-m5-base e f2-m5-reprovada (`_demo/e2e/caminho-consulta.spec.ts`).
 from roteiro_util import *  # noqa: F401,F403
@@ -20,7 +20,7 @@ NO_COPO = [pre("clicar", ABRIR_LISTA, {"url": "/app/supplier-requests/[^/?]+$", 
 
 cenas = [
     abertura("m7-a0-abertura", "Fornecedor", "Amostragem", 7, [
-        'Antes de decidir um item da consulta, a Wellmix pode pedir uma amostra. Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra.',
+        'Antes de decidir um item da Pre-order, a Wellmix pode pedir uma amostra. Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra.',
         'E descobre o que fazer quando a amostra é reprovada.',
     ]),
 
@@ -28,12 +28,12 @@ cenas = [
     capitulo("m7-c1-cartao", C1, 1, 2, "Enviar a amostragem", "Fotos e vídeos da amostra do item",
              "Para começar: como enviar a amostragem."),
     tela("m7-c1-enviar", C1, "f2-m5-base", salvar="f2-m5-s1", tarefa="Enviar a amostragem", passos=[
-        mostrar("p1", 'Você respondeu à solicitação do pote e do copo. Antes de decidir, a Wellmix quer ver uma amostra de cada um. Esse pedido não aparece nas Pendências: ele aparece na própria consulta.',
+        mostrar("p1", 'Você respondeu à solicitação do pote e do copo. Antes de decidir, a Wellmix quer ver uma amostra de cada um. Esse pedido não aparece nas Pendências: ele aparece na própria Pre-order.',
                 "main", foco=False),
         clicar("p2", 'No menu, abra o grupo "Meus books".', sel("aside button", "Meus books"), rotulo="Meus books",
                resumo='No menu, abra "Meus books"', espera={"seletor": "aside a[href='/app/supplier-requests']"}),
-        clicar("p2b", 'E clique em "Consultas".', "aside a[href='/app/supplier-requests']", rotulo="Consultas",
-               resumo='Clique em "Consultas"', espera={"url": "/app/supplier-requests$", "rede": True}),
+        clicar("p2b", 'E clique em "Pre-orders".', "aside a[href='/app/supplier-requests']", rotulo="Pre-orders",
+               resumo='Clique em "Pre-orders"', espera={"url": "/app/supplier-requests$", "rede": True}),
         clicar("p2c", 'A solicitação número 1 está respondida, esperando a Wellmix. Abra pelo ícone no fim da linha.', ABRIR_LISTA,
                alvo_visual=linha("Glass jar"), resumo="Abra a solicitação pelo ícone de abrir",
                espera={"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
@@ -56,7 +56,7 @@ cenas = [
         clicar("p11", 'Com tudo na lista, clique em "Enviar para a validação".', "[data-sampling-submit]", rotulo="Enviar para a validação",
                rotulo_lado="direita", resumo='Clique em "Enviar para a validação"', espera={"seletor": "[data-sampling=submitted]", "rede": True}),
         mostrar("p12", 'Enviada. O selo agora diz "Esperando a validação da Wellmix". Ela confere e avisa você.', texto("Esperando a validação da Wellmix"), rotulo="Situação", rotulo_lado="abaixo"),
-        mostrar("p13", 'Faça o mesmo no copo. Atenção: a amostragem só corre enquanto a consulta está em negociação. Quando a Wellmix aprova o item, ela se encerra.',
+        mostrar("p13", 'Faça o mesmo no copo. Atenção: a amostragem só corre enquanto a Pre-order está em negociação. Quando a Wellmix aprova o item, ela se encerra.',
                 "#amostragem", foco=False, pausa=0.6),
     ], cuidados=[
         {"erro": '"Envie uma foto (JPG, PNG, HEIC) ou um vídeo (MP4, MOV)."',
@@ -73,7 +73,7 @@ cenas = [
                 texto("50 MB"), pausa=0.6),
     ]),
     sua_vez("m7-c1-suavez", C1, "Enviar a amostragem", [
-        'Em "Consultas", abra a solicitação e clique no ícone "Abrir produto"',
+        'Em "Pre-orders", abra a solicitação e clique no ícone "Abrir produto"',
         'No quadro "Amostragem", clique em "Adicionar foto ou vídeo" e escolha um arquivo de cada vez',
         "Confira a lista da rodada",
         'Clique em "Enviar para a validação"',
@@ -121,11 +121,11 @@ E, CU, RO = "m7-c1-enviar", "m7-c1-cuidado", "m7-c2-rodada"
 perguntas = [
     cenario("q1", "Onde a amostragem aparece", (E, "p3"),
             'A Wellmix quer ver uma amostra do pote antes de decidir. Onde você encontra esse pedido?',
-            ['Numa linha própria das Pendências', 'Na tela do produto da consulta, no quadro "Amostragem"', 'Na Conta corrente', 'No pedido de compra'], 1,
-            'A amostragem corre durante a consulta: o quadro "Amostragem" aparece na tela do produto. Hoje ele não gera pendência.'),
+            ['Numa linha própria das Pendências', 'Na tela do produto da Pre-order, no quadro "Amostragem"', 'Na Conta corrente', 'No pedido de compra'], 1,
+            'A amostragem corre durante a Pre-order: o quadro "Amostragem" aparece na tela do produto. Hoje ele não gera pendência.'),
     cenario("q9", "Esperar a decisão?", (E, "p4"),
             'O quadro "Amostragem" apareceu no pote, que você já respondeu. Precisa esperar a Wellmix aprovar o item para enviar a amostra?',
-            ['Sim, só depois da aprovação', 'Não: envie já; a amostragem corre enquanto a consulta está em negociação', 'Só depois do contrato', 'Só depois do sinal'], 1,
+            ['Sim, só depois da aprovação', 'Não: envie já; a amostragem corre enquanto a Pre-order está em negociação', 'Só depois do contrato', 'Só depois do sinal'], 1,
             'Envie sem esperar. Quando a Wellmix aprova o item, a amostragem se encerra.'),
     cenario("q2", "O que é a amostragem", (E, "p4"),
             'O que você envia na amostragem?',
@@ -136,7 +136,7 @@ perguntas = [
            'O botão "Adicionar foto ou vídeo" sobe um arquivo de cada vez; cada um aparece na lista da rodada.'),
     ordenar("q4", "Passos para enviar a amostragem", (E, "p2d"),
             'Ponha em ordem os passos para enviar a amostragem.',
-            ['Em "Consultas", abrir a solicitação', 'Clicar no ícone "Abrir produto"', 'Adicionar as fotos e o vídeo, um arquivo de cada vez',
+            ['Em "Pre-orders", abrir a solicitação', 'Clicar no ícone "Abrir produto"', 'Adicionar as fotos e o vídeo, um arquivo de cada vez',
              'Clicar em "Enviar para a validação"'],
             'Abra a solicitação e o produto, suba os arquivos um a um no quadro "Amostragem" e só então envie para a validação.'),
     cenario("q5", "Arquivo recusado na amostragem", (CU, "p3"),

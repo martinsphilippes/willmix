@@ -291,6 +291,10 @@ async function aprovarECadastrar(page: Page, url: string, linha: string) {
 
 /** Wellmix: cria o pedido pela tela de criação (a partir da solicitação encerrada). */
 async function criarPedido(page: Page, requestId: string) {
+  // Só o Analista ou o Assistente de compras cria o pedido; o administrador não
+  // (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção 18.3). O operador da
+  // demonstração tem a função de compras.
+  await entrar(page, OPERADOR);
   await abrir(page, "/app/supplier-requests?tab=closed");
   await concluir(page, /\/app\/supplier-requests\/[^/?]+\/order$/, "ir à criação do pedido", () =>
     page.locator(`[data-request-to-order="${requestId}"]`).click(),
@@ -629,6 +633,7 @@ async function consultaAtePedido(
   await entrar(page, ADMIN);
   const id = await aprovarECadastrar(page, consulta, item.linha);
   const pedido = await criarPedido(page, id);
+  await entrar(page, ADMIN);
   await designarParceiros(page, pedido);
   return pedido;
 }
@@ -667,15 +672,19 @@ async function raiasDosOutros(page: Page, pedido: string, chave: string) {
   await entrar(page, ADMIN);
   // Cadastro e fiscal (NCM validado, ficha completa) não têm tela por pedido: o atalho
   // fica na tela do passo Pedido novo (docs/FLOW_MENU.md, "Página do pedido", 06/12/2026).
-  let gate = page.locator("[data-requirement-gate=ncm_validated]");
+  // Desde 15/12/2026 o NCM do book fecha sozinho no pedido (docs/INQUIRY_ORDER.md):
+  // o produto se acha pelo atalho do NCM ou pelo "Completar a ficha do produto".
+  const atalho = () => page.locator('[data-requirement-gate=ncm_validated], a[href^="/app/products/"]:has-text("Completar a ficha do produto")');
+  let gate = atalho();
   for (const passo of await orderStepHrefs(page, pedido)) {
     await page.goto(passo);
-    gate = page.locator("[data-requirement-gate=ncm_validated]");
+    gate = atalho();
     if (await gate.count()) break;
   }
   if (await gate.count()) {
-    const taxUrl = (await gate.first().getAttribute("href"))!;
-    const productId = taxUrl.split("/")[3];
+    const href = (await gate.first().getAttribute("href"))!;
+    const productId = href.split("/")[3].split(/[?#]/)[0];
+    const taxUrl = `/app/products/${productId}/tax`;
     anotar({ [`produto${chave}`]: productId });
     await abrir(page, taxUrl);
     const taxAdd = page.locator("form[data-tax-add]");
@@ -719,7 +728,9 @@ async function raiasDosOutros(page: Page, pedido: string, chave: string) {
   await memorialECertificacao(page, pedido);
   for (let rodada = 0; rodada < 5; rodada++) {
     let feito = 0;
-    for (const [quem, login] of [["agência", AGENCIA_ARTE], ["certificadora", CERTIFICADORA], ["Wellmix", ADMIN]] as const) {
+    // O pedido é do analista de compras que o criou (operador): as tarefas da Wellmix
+    // no pedido vão para ele (dono, 16/12/2026); o administrador aprova o resto.
+    for (const [quem, login] of [["agência", AGENCIA_ARTE], ["certificadora", CERTIFICADORA], ["compras", OPERADOR], ["Wellmix", ADMIN]] as const) {
       await entrar(page, login);
       if (login === CERTIFICADORA) feito += await memorialESeloDoPedido(page, pedido);
       // Passos do cartão Certificação, agora na tela do passo: laudo do ensaio (OCP) e o selo
