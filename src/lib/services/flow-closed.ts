@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getStore } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import {
   flowClosedCounts,
   type SalesFlowStep,
@@ -56,7 +57,13 @@ async function closedOf(ids: string[]): Promise<Set<string>> {
   const unique = [...new Set(ids)];
   if (!unique.length) return new Set();
   const orders = await listByIds(getStore(), "orders", unique);
-  return new Set(orders.filter(flowClosedCounts).map((o) => o.id));
+  // O pai da programação encerra quando a última entrega começa: o que
+  // segue (recebimento, Vendas) é de cada entrega, não dele.
+  return new Set(
+    orders
+      .filter((o) => flowClosedCounts(o) && !isRoundsParent(o))
+      .map((o) => o.id),
+  );
 }
 
 const doneStep = (s: { status: string }) =>

@@ -1,3 +1,4 @@
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { cache } from "react";
 import { isOrderOpen } from "@/lib/order-status";
 import type { User } from "@/lib/db/schema";
@@ -117,6 +118,10 @@ export const flowReceivingCasesFor = cache(
       (o) =>
         !o.held &&
         o.status !== "CANCELLED" &&
+        // O pai da programação não recebe nada: o recebimento é de cada
+        // entrega (desde 17/12/2026 todo pedido da consulta é pai; o pai
+        // encerrado aparecia aqui como "Aguardando você").
+        !isRoundsParent(o) &&
         svc.receivingApplies(
           o,
           milestoneRows.filter((r) => r.orderId === o.id),
