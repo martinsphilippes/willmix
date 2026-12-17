@@ -8,7 +8,6 @@ import {
 } from "@/lib/supplier-request-specs";
 import type { SupplierRequest } from "@/lib/db/schema";
 import { formatDate } from "./ui";
-import { ColorLines } from "./color-lines";
 import { CellText } from "@/components/cell-text";
 
 /*
@@ -224,8 +223,8 @@ export function OrderRoundsCard({
   action,
 }: {
   rounds: PurchaseRound[];
-  /** Pedidos filhos (id → número). */
-  childOrders: Map<string, number>;
+  /** Pedidos filhos (id → número e se está em espera). */
+  childOrders: Map<string, { number: number; held: boolean }>;
   /** Produto (id → nome). */
   products: Map<string, string>;
   /** AAAA-MM-DD de hoje (Brasília). */
@@ -235,12 +234,29 @@ export function OrderRoundsCard({
   /** Botão "Gerar as rodadas do dia" (só a Wellmix). */
   action?: React.ReactNode;
 }) {
-  const multi =
-    new Set(rounds.flatMap((r) => r.items.map((i) => i.productId))).size > 1;
+  /* Mais enxuta (dono, 17/12/2026): os produtos e as cores de cada
+     programação estão na aba Produtos; aqui, uma linha por programação, com
+     a data, as peças e o pedido filho. Quando as programações não levam os
+     mesmos produtos, a coluna Produtos diz quantos vão em cada uma. */
+  const keyOf = (r: PurchaseRound) =>
+    [...new Set(r.items.map((i) => i.productId))].sort().join(",");
+  const same = new Set(rounds.map(keyOf)).size <= 1;
+  const productCount = new Set(
+    rounds.flatMap((r) => r.items.map((i) => i.productId)),
+  ).size;
+  const total = rounds.reduce(
+    (sum, r) => sum + r.items.reduce((s, i) => s + i.quantity, 0),
+    0,
+  );
   return (
     <div className="space-y-2" data-order-rounds>
       <p className="text-sm text-zinc-600">
-        {t("purchaseRounds.order.parentHint")}
+        {t("purchaseRounds.order.parentHint")}{" "}
+        {same && productCount ? (
+          <span data-order-rounds-same={productCount}>
+            {t("purchaseRounds.order.sameProducts", { n: productCount })}
+          </span>
+        ) : null}
       </p>
       <div className="overflow-x-auto">
         <table className="min-w-[22rem] text-[13px]">
@@ -252,6 +268,11 @@ export function OrderRoundsCard({
               <th className="py-1 pr-4 font-medium">
                 <CellText max="">{t("purchaseRounds.col.date")}</CellText>
               </th>
+              {same ? null : (
+                <th className="py-1 pr-4 text-right font-medium">
+                  <CellText max="">{t("purchaseRounds.col.products")}</CellText>
+                </th>
+              )}
               <th className="py-1 pr-4 text-right font-medium">
                 <CellText max="">{t("purchaseRounds.col.pieces")}</CellText>
               </th>
@@ -262,7 +283,10 @@ export function OrderRoundsCard({
           </thead>
           <tbody>
             {rounds.map((r) => {
-              const number = r.orderId ? childOrders.get(r.orderId) : undefined;
+              const child = r.orderId ? childOrders.get(r.orderId) : undefined;
+              const names = [
+                ...new Set(r.items.map((i) => products.get(i.productId))),
+              ].filter(Boolean);
               return (
                 <tr
                   key={r.index}
@@ -275,39 +299,37 @@ export function OrderRoundsCard({
                   <td className="py-1 pr-4 tabular-nums">
                     <CellText>{formatDate(r.expectedAt, t)}</CellText>
                   </td>
+                  {same ? null : (
+                    <td
+                      className="py-1 pr-4 text-right tabular-nums"
+                      title={names.join(", ")}
+                    >
+                      {new Set(r.items.map((i) => i.productId)).size}
+                    </td>
+                  )}
                   <td className="py-1 pr-4 text-right tabular-nums">
-                    {multi
-                      ? r.items.map((i) => (
-                          <span key={i.productId} className="block">
-                            {products.get(i.productId) ?? "—"}:{" "}
-                            {i.quantity.toLocaleString(t.intl)}
-                          </span>
-                        ))
-                      : r.items
-                          .reduce((sum, i) => sum + i.quantity, 0)
-                          .toLocaleString(t.intl)}
-                    {/* Variações de cor: cada cor da rodada na própria linha. */}
-                    {r.items.map((i) => (
-                      <ColorLines
-                        key={`c-${i.productId}`}
-                        colors={i.colors}
-                        name={products.get(i.productId) ?? "—"}
-                        intl={t.intl}
-                        className="text-left"
-                      />
-                    ))}
+                    {r.items
+                      .reduce((sum, i) => sum + i.quantity, 0)
+                      .toLocaleString(t.intl)}
                   </td>
-                  <td className="py-1">
+                  <td className="whitespace-nowrap py-1">
                     {r.orderId ? (
-                      <Link
-                        href={`/app/orders/${r.orderId}`}
-                        className="font-medium text-brand-700 underline underline-offset-2"
-                        data-order-round-child={r.index}
-                      >
-                        {t("purchaseRounds.order.child", {
-                          n: number ?? "—",
-                        })}
-                      </Link>
+                      <>
+                        <Link
+                          href={`/app/orders/${r.orderId}`}
+                          className="font-medium text-brand-700 underline underline-offset-2"
+                          data-order-round-child={r.index}
+                        >
+                          {t("purchaseRounds.order.child", {
+                            n: child?.number ?? "—",
+                          })}
+                        </Link>
+                        {child?.held ? (
+                          <span className="ml-2 text-xs text-zinc-500">
+                            {t("purchaseRounds.order.childHeld")}
+                          </span>
+                        ) : null}
+                      </>
                     ) : (
                       <span className="text-zinc-500">
                         {r.expectedAt <= today && !preparationDone
@@ -322,6 +344,19 @@ export function OrderRoundsCard({
               );
             })}
           </tbody>
+          {rounds.length > 1 ? (
+            <tfoot>
+              <tr className="border-t border-zinc-200 font-semibold text-zinc-800">
+                <td className="py-1 pr-4" colSpan={same ? 2 : 3}>
+                  {t("purchaseRounds.col.total")}
+                </td>
+                <td className="py-1 pr-4 text-right tabular-nums">
+                  {total.toLocaleString(t.intl)}
+                </td>
+                <td />
+              </tr>
+            </tfoot>
+          ) : null}
         </table>
       </div>
       {action}

@@ -91,7 +91,11 @@ export async function OrderRoundsSection({
       ) : null}
       <OrderRoundsCard
         rounds={rounds}
-        childOrders={new Map(children.map((c) => [c.id, c.number]))}
+        childOrders={
+          new Map(
+            children.map((c) => [c.id, { number: c.number, held: !!c.held }]),
+          )
+        }
         products={new Map(products.map((p) => [p.id, p.name]))}
         today={today}
         preparationDone={preparationDone}
