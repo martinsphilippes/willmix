@@ -289,7 +289,9 @@ describe("folha do pedido no modelo da Wellmix", () => {
       new TextDecoder().decode(
         xlsx.zipEntry(bytes, "xl/worksheets/_rels/sheet1.xml.rels")!,
       ),
-    ).toContain(`https://portal.test/api/orders/${order.id}/artwork`);
+      // O "Link Artwork" abre as imagens do produto num link público (dono,
+      // 17/12/2026), no lugar do zip das artes, que pedia login.
+    ).toContain(`https://portal.test/imagens/${order.id}.`);
     // A logo (a foto entra quando o produto tem a principal).
     expect(
       xlsx.zipEntryNames(bytes).filter((n) => n.startsWith("xl/media/")),

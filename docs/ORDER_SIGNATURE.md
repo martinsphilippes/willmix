@@ -172,3 +172,19 @@ Sem coluna nova: a assinatura fica no próprio item da etapa (`requirements.valu
 - Alçada por função para a assinatura da Wellmix e reassinatura obrigatória quando o documento muda.
 - Guardar o PDF gerado junto ao pedido e lembrete por prazo ao fornecedor.
 - Folha do pedido: texto dos procedimentos editável nas Configurações; quem gera o EAN no Sankhya (seção 2e).
+
+## Link das imagens do produto (dono, 17/12/2026)
+
+Pedido do dono: o "Link Artwork" de cada item no PDF e no Excel do contrato estava quebrado (levava ao zip das artes do pedido, que pede login e, na entrega filha, vinha vazio). Ele deve abrir as imagens de cada produto, todas as que o processo trabalhou até o pedido, num link público: quem tiver o link vê.
+
+Como foi lido: um link por produto, público e sem login, que não dá para adivinhar (assinado pelo servidor, como o link do atendimento). Os arquivos continuam no Storage, privados: a página do link os serve um a um, só os daquele produto naquele pedido.
+
+- Endereço: `/imagens/<pedido>.<produto>.<assinatura>` (`galleryPath`, `readGalleryToken` em `src/lib/services/product-gallery.ts`); cada arquivo em `/imagens/<código>/<documento>` (com `?download=1`, baixa).
+- O que entra (`productGalleryFiles`):
+  - do book, as fotos adicionais e o vídeo do item;
+  - a arte da variação da Seleção;
+  - as fotos e vídeos da amostragem;
+  - as fotos do cadastro do produto;
+  - os arquivos dos passos do pedido para o produto (faca, foto em alta, arte e arte final), no pai e na entrega.
+- O que não entra: a foto na balança (a principal do book e o `weight_scale` do cadastro; o cliente nunca a vê), o cartão de visita e o prompt.
+- No PDF e no Excel, o link vale para cada linha de item (`artworkUrlFor`); a rota antiga `/api/orders/<id>/artwork` (o zip, com login) continua para quem a usa no portal.

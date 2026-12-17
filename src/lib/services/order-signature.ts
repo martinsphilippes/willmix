@@ -1061,9 +1061,9 @@ export async function renderOrderDocumentPdf(
   const photos = await loadOrderSheetPhotos(sheet);
   return renderOrderSheetPdf({
     photos,
-    artworkUrl: options.origin
-      ? `${options.origin}/api/orders/${view.order.id}/artwork`
-      : null,
+    // O "Link Artwork" de cada item abre as imagens do produto num link
+    // público (dono, 17/12/2026); o zip das artes do pedido pedia login.
+    artworkUrlFor: await galleryLinkFor(view.order.id, options.origin),
     sheet,
     hash: view.hash,
     wellmix: view.wellmix,
@@ -1101,12 +1101,20 @@ export async function renderOrderDocumentXlsx(
   const photos = await loadOrderSheetPhotos(sheet);
   return renderOrderSheetXlsx({
     photos,
-    artworkUrl: options.origin
-      ? `${options.origin}/api/orders/${view.order.id}/artwork`
-      : null,
+    // O "Link Artwork" de cada item abre as imagens do produto num link
+    // público (dono, 17/12/2026); o zip das artes do pedido pedia login.
+    artworkUrlFor: await galleryLinkFor(view.order.id, options.origin),
     sheet,
     hash: view.hash,
     printedBy: options.printedBy ?? null,
     printedAt: options.printedAt ?? new Date().toISOString(),
   });
+}
+
+/** O link público das imagens de cada produto do pedido (sem origem, nenhum). */
+async function galleryLinkFor(orderId: string, origin?: string | null) {
+  if (!origin) return () => null;
+  const { galleryPath } = await import("./product-gallery");
+  return (item: { productId?: string | null }) =>
+    item.productId ? `${origin}${galleryPath(orderId, item.productId)}` : null;
 }

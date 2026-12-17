@@ -197,6 +197,8 @@ export function renderOrderSheetXlsx(input: {
   printedAt: string;
   photos?: Map<string, PdfJpeg>;
   artworkUrl?: string | null;
+  /** O link de cada item (as imagens do produto, link público). */
+  artworkUrlFor?: (item: OrderSheet["items"][number]) => string | null;
 }): Uint8Array {
   const { sheet } = input;
   const h = sheet.header;
@@ -266,8 +268,8 @@ export function renderOrderSheetXlsx(input: {
   for (const item of sheet.items) {
     for (const [letter, value, style, span = 1] of itemCells(item))
       merge(ws, row, col(letter), 1, span, value, style);
-    if (input.artworkUrl)
-      ws.links.push({ ref: cellRef(row, col("D")), url: input.artworkUrl });
+    const artUrl = input.artworkUrlFor?.(item) ?? input.artworkUrl;
+    if (artUrl) ws.links.push({ ref: cellRef(row, col("D")), url: artUrl });
     const photo = item.photoDocumentId
       ? input.photos?.get(item.photoDocumentId)
       : null;
