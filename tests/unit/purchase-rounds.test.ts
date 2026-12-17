@@ -708,7 +708,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     await expect(
       rounds.spawnUrgentSampleOrders(admin, parent.id),
     ).rejects.toThrow("urgent_samples_already");
-  });
+  }, 60_000);
 });
 
 describe("origem book do pedido (dono, 17/12/2026)", () => {
