@@ -7,6 +7,8 @@ import { getT } from "@/i18n/server";
 import { errorTextFor } from "@/i18n/error-text";
 import { assertScreen } from "@/lib/auth/screens";
 import { dieCutHref, parseLeadTime, parseMoq } from "@/lib/die-cut-step";
+import { getStore } from "@/lib/db";
+import { itemIdOf } from "@/lib/purchase-lanes";
 import { errorCode, requireUser, str, withQuery } from "./helpers";
 
 /*
@@ -23,6 +25,23 @@ import { errorCode, requireUser, str, withQuery } from "./helpers";
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 
 type TermsField = "moq" | "leadTimeDays";
+
+/**
+ * Volta ao produto do item (dono, 17/12/2026: lista e produto em telas
+ * separadas): o "+" e o excluir da foto voltam para a tela do produto, não
+ * para a lista. Item de outro pedido ou que não se acha: a lista.
+ */
+async function productBack(orderId: string, requirementId: string) {
+  const r = ID.test(requirementId)
+    ? await getStore()
+        .get("requirements", requirementId)
+        .catch(() => null)
+    : null;
+  return dieCutHref(
+    orderId,
+    r && r.orderId === orderId ? itemIdOf(r.key) : null,
+  );
+}
 
 export interface DieCutTermsState {
   /** Código da recusa; nulo quando não há o que mostrar. */
@@ -92,6 +111,7 @@ export async function addDieCutPhotosAction(form: FormData) {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     z.string().regex(ID).parse(requirementId);
+    to = await productBack(orderId, requirementId);
     const files = form
       .getAll("file")
       .filter((f): f is File => f instanceof File && f.size > 0)
@@ -125,6 +145,7 @@ export async function removeDieCutPhotoAction(form: FormData) {
     assertScreen(user, "orders");
     for (const v of [orderId, requirementId, documentId])
       z.string().regex(ID).parse(v);
+    to = await productBack(orderId, requirementId);
     const { removeDieCutPhoto } = await import("@/lib/services/die-cut-step");
     await removeDieCutPhoto(user, orderId, requirementId, documentId);
     to = withQuery(to, "saved", "removed");

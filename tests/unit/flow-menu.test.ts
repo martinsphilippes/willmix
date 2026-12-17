@@ -209,8 +209,12 @@ describe("itens com tela própria na tela do passo", () => {
     expect(ownScreenOf("sample_order", "o1")?.href).toBe(
       "/app/orders/o1/samples",
     );
+    // O pedido mínimo e o prazo abrem o produto no Die Cut (dono, 17/12/2026).
     expect(ownScreenOf("moq_confirmed__i1", "o1")?.href).toBe(
-      "/app/orders/o1/die-cut",
+      "/app/orders/o1/die-cut?item=i1",
+    );
+    expect(ownScreenOf("lead_time_confirmed__i1", "o1")?.href).toBe(
+      "/app/orders/o1/die-cut?item=i1",
     );
     expect(ownScreenOf("purchase_sheet", "o1")?.href).toBe(
       "/app/orders/o1/purchase-sheet",

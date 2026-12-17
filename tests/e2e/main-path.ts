@@ -741,7 +741,24 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   );
   const leadTimeRow = stepItem(page, /Prazo de produção confirmado/);
   // O prazo e o MOQ se confirmam no quadro do die cut (o atalho do item).
-  await expect(leadTimeRow.locator('a[href$="/die-cut"]')).toBeVisible();
+  // O atalho abre o produto no Die Cut (dono, 17/12/2026).
+  await expect(
+    leadTimeRow.locator(`a[href$="/die-cut?item=${artItemId}"]`),
+  ).toBeVisible();
+  // A pendência do Die Cut conta em Material de arte no menu (dono,
+  // 17/12/2026: caía em Pedidos) e a aba Pendências do passo mostra o pedido.
+  await page.goto("/app/flow/order/art-material");
+  await expect(
+    page
+      .locator(
+        '[data-nav-link="/app/flow/order/art-material"] [data-nav-badge]',
+      )
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.locator(`[data-step-order="${orderPath.split("/").pop()}"]`),
+  ).toBeVisible();
   // A pendência dele cai na etapa "Die Cut" e abre o quadro do pedido, com
   // os quatro itens do produto: die-cut, foto em alta, pedido mínimo e prazo.
   await page.goto("/app/tasks");

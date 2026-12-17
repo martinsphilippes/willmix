@@ -694,6 +694,18 @@ export function stageTaskDrafts(
     for (const product of dieCut)
       out.push({
         kind: "requirement",
+        // Os itens do produto (die-cut, foto em alta, pedido mínimo e prazo):
+        // é por eles que a pendência cai no passo Material de arte do menu
+        // (`flowStepsOf`); sem eles, caía no passo da etapa do pedido
+        // (Pedidos; dono, 17/12/2026).
+        items: Object.values(product.items)
+          .filter((r): r is Requirement => !!r && r.status !== "done")
+          .map((r) => ({
+            key: r.key,
+            role: r.role,
+            label: r.label,
+            ...(r.step ? { step: r.step } : {}),
+          })),
         title: `Die Cut: ${product.name}`,
         detail: `Pedido #${order.number} · die-cut, foto em alta, pedido mínimo e prazo de entrega`,
         text: {
