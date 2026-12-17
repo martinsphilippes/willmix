@@ -655,3 +655,53 @@ describe("pedido de amostras filho do pai (dono, 17/12/2026)", () => {
     );
   });
 });
+
+describe("pedido criado antes de 17/12/2026: gerar o pedido de amostras", () => {
+  it("o pedido de amostras nasce filho do pai e os itens antigos deixam de esperar", async () => {
+    const store = getStore();
+    const first = todayIso();
+    const { requests } = await approvedWith(
+      ["OLD-1"],
+      [
+        buildSchedule({
+          intervalDays: 30,
+          firstDate: first,
+          quantities: [1500, 1500],
+        }),
+      ],
+    );
+    // Do jeito antigo: sem `samplesApart`, com os dados do pedido de
+    // importação (o pedido veio da tela de criação).
+    const parent = await po.createPurchaseOrder(admin, [
+      { requestId: requests[0].id, quantity: 3000 },
+    ]);
+    await store.update("orders", parent.id, {
+      importTerms: { deliveries: [] } as never,
+    });
+    await rounds.spawnWaitingRounds(admin, parent.id);
+    const children = await store.list("orders", {
+      filter: { parentOrderId: parent.id },
+    });
+    const one = children.find((o) => o.roundIndex === 1)!;
+    expect(
+      (await requirementsOf(one.id)).find((r) => r.key === "sample_order")
+        ?.status,
+    ).toBe("pending");
+    const { sample } = await rounds.adoptSampleOrder(admin, parent.id);
+    expect(sample.sampleOrder).toBe(true);
+    expect(sample.parentOrderId).toBe(parent.id);
+    expect((await store.get("orders", parent.id))?.samplesApart).toBe(true);
+    for (const o of [parent, ...children]) {
+      const old = (await requirementsOf(o.id)).filter((r) =>
+        ["sample_order", "sample_order_supplier"].includes(r.key),
+      );
+      expect(old.every((r) => r.status === "done" && !r.required)).toBe(true);
+    }
+    const { orderedSamples } = await import("@/lib/services/sample-flow");
+    expect((await orderedSamples(one.id))?.[0].quantity).toBe(15);
+    // Uma vez só.
+    await expect(rounds.adoptSampleOrder(admin, parent.id)).rejects.toThrow(
+      "sample_adopt_not_applicable",
+    );
+  });
+});

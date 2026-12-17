@@ -7,7 +7,10 @@ import { todayIso } from "@/lib/workflow/request-schedule";
 import { OrderRoundsCard } from "@/components/purchase-rounds";
 import { Alert, Card } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
-import { spawnRoundsAction } from "../../../actions/purchase-rounds";
+import {
+  adoptSampleOrderAction,
+  spawnRoundsAction,
+} from "../../../actions/purchase-rounds";
 
 /*
  * Programação de compra no pedido (docs/PURCHASE_SCHEDULE.md): no pai, as
@@ -107,6 +110,30 @@ export async function OrderRoundsSection({
           ) : null
         }
       />
+      {/* Pedido criado antes de 17/12/2026: gerar o pedido de amostras
+        filho do pai, como na criação nova (dono, 17/12/2026). */}
+      {!order.samplesApart &&
+      wellmix &&
+      order.importTerms &&
+      order.status !== "CANCELLED" &&
+      order.status !== "CLOSED" ? (
+        <form
+          action={adoptSampleOrderAction}
+          className="mt-3 flex flex-wrap items-center gap-3"
+          data-order-sample-adopt
+        >
+          <input type="hidden" name="orderId" value={order.id} />
+          <SubmitButton
+            variant="secondary"
+            pendingText={t("purchaseRounds.order.spawnPending")}
+          >
+            {t("purchaseRounds.order.sampleAdopt")}
+          </SubmitButton>
+          <span className="text-xs text-zinc-500">
+            {t("purchaseRounds.order.sampleAdoptHint")}
+          </span>
+        </form>
+      ) : null}
       {order.samplesApart ? (
         <p className="mt-3 text-sm text-zinc-700" data-order-sample-child>
           {sampleChild ? (
@@ -119,6 +146,11 @@ export async function OrderRoundsSection({
               >
                 #{sampleChild.number}
               </Link>
+              {order.sankhyaCode && !sampleChild.sankhyaCode ? (
+                <span className="block text-xs text-amber-700">
+                  {t("purchaseRounds.order.sampleNotInErp")}
+                </span>
+              ) : null}
             </>
           ) : (
             t("purchaseRounds.order.sampleNone")

@@ -17,7 +17,10 @@ import {
   requirementFlowFields,
   stepOfItem,
 } from "@/lib/milestones";
-import { SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
+import {
+  SAMPLE_ORDER_KEY,
+  SAMPLE_ORDER_SUPPLIER_KEY,
+} from "@/lib/purchase-lanes";
 import {
   sampleOrderHash,
   type SampleLine,
@@ -296,7 +299,8 @@ async function recordSamplesOnFirstRound(
   const existing = await store.list("requirements", {
     filter: { orderId: first.id, key: SAMPLE_ORDER_KEY },
   });
-  if (existing.length) return;
+  // Já decidido pelo jeito antigo: fica como está.
+  if (existing.some((r) => r.status === "done")) return;
   const items = await store.list("order_items", {
     filter: { orderId: first.id },
   });
@@ -314,6 +318,18 @@ async function recordSamplesOnFirstRound(
     userName: user?.name ?? "Portal",
     hash: sampleOrderHash(first.id, "ordered", own),
   };
+  // Pedido antigo adotado (`adoptSampleOrder`): o item que esperava a
+  // decisão passa a guardar o que foi pedido.
+  if (existing.length) {
+    await store.update("requirements", existing[0].id, {
+      status: "done",
+      required: false,
+      value: JSON.stringify(doc),
+      submittedByUserId: user?.id ?? null,
+      submittedAt: at,
+    });
+    return;
+  }
   await store.create("requirements", {
     orderId: first.id,
     stageId: null,
@@ -331,6 +347,89 @@ async function recordSamplesOnFirstRound(
     ...(first.held ? { held: true } : {}),
     ...requirementFlowFields("PACKAGING", SAMPLE_ORDER_KEY),
   });
+}
+
+/**
+ * Pedido criado antes de 17/12/2026 (o pedido de amostras ainda pelo jeito
+ * antigo, no contrato da 1ª entrega): a Wellmix gera agora o pedido de
+ * amostras filho do pai, como na criação nova (dono, 17/12/2026, pedido
+ * #10000007). Os itens antigos do pedido de amostras deixam de esperar (o da
+ * 1ª entrega guarda o que foi pedido), o pai e os filhos passam ao jeito
+ * novo e o pedido de amostras vai ao Sankhya, filho do pai que já está lá.
+ * Recusa o pedido em que a amostra já foi decidida pelo jeito antigo.
+ */
+export async function adoptSampleOrder(
+  user: User,
+  parentId: string,
+): Promise<{ sample: Order; sankhya: string }> {
+  assertWellmix(user);
+  assertScreen(user, "orders");
+  const { assertCan } = await import("@/lib/auth/function-access");
+  assertCan(user, "purchaseOrder.generate");
+  const store = getStore();
+  const parent = await store.get("orders", parentId);
+  if (!parent) throw new PurchaseRoundsError("not_found");
+  if (
+    !isRoundsParent(parent) ||
+    !parent.importTerms ||
+    parent.status === "CANCELLED" ||
+    parent.samplesApart
+  )
+    throw new PurchaseRoundsError("sample_adopt_not_applicable");
+  const children = await store.list("orders", {
+    filter: { parentOrderId: parent.id },
+  });
+  const family = [parent, ...children];
+  const oldReqs = await store.list("requirements", {
+    filter: {
+      orderId: family.map((o) => o.id),
+      key: [SAMPLE_ORDER_KEY, SAMPLE_ORDER_SUPPLIER_KEY],
+    },
+  });
+  if (oldReqs.some((r) => r.key === SAMPLE_ORDER_KEY && r.status === "done"))
+    throw new PurchaseRoundsError("sample_adopt_decided");
+  for (const o of family)
+    await store.update("orders", o.id, {
+      samplesApart: true,
+      ...(o.id === parent.id
+        ? { importTerms: { ...parent.importTerms, samples: true } }
+        : {}),
+    });
+  // Os itens antigos deixam de esperar: o aceite não se aplica mais, e o do
+  // pai (que não vai a contrato) também fecha. O da 1ª entrega guarda o que
+  // foi pedido (`recordSamplesOnFirstRound`).
+  const first = children.find((o) => o.roundIndex === 1);
+  const now = new Date().toISOString();
+  for (const req of oldReqs) {
+    if (req.status === "done") continue;
+    if (req.key === SAMPLE_ORDER_KEY && req.orderId === first?.id) continue;
+    await store.update("requirements", req.id, {
+      status: "done",
+      required: false,
+      value: "not_applicable",
+      note: "Pedido de amostras à parte, filho do pai",
+      submittedByUserId: user.id,
+      submittedAt: now,
+    });
+  }
+  const sample = await spawnSampleOrder(user, parent.id);
+  if (!sample) throw new PurchaseRoundsError("sample_adopt_no_items");
+  await audit(
+    user,
+    "order.adopt_sample_order",
+    "order",
+    parent.id,
+    `Pedido de compra #${parent.number}: pedido de amostras #${sample.number} gerado à parte, filho do pai (pedido criado antes de 17/12/2026)`,
+  );
+  const { syncMilestones } = await import("./order-milestones");
+  for (const o of family) await syncMilestones(o.id).catch(() => null);
+  // O Sankhya: só o que falta (o pai e as entregas já estão lá).
+  const { sendOrderToSankhya } = await import("./inquiry-order");
+  const sent = await sendOrderToSankhya(user, parent.id);
+  return {
+    sample: (await store.get("orders", sample.id)) ?? sample,
+    sankhya: sent.status,
+  };
 }
 
 /** O filho em espera começa: a Preparação do pai, pronta, e o contrato. */
