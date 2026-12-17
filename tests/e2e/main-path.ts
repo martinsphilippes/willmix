@@ -898,6 +898,62 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(leadTimeRow).toHaveAttribute("data-status", "done");
   await expect(leadTimeRow).toContainText("45");
   await expect(leadTimeRow.locator("input[name=value]")).toHaveCount(0);
+  // "Já feito" com a foto em miniatura, Editar e Limpar em cada linha, e o
+  // histórico do passo na lateral, acima da conversa (dono, 17/12/2026).
+  const hdRow = () => stepItem(page, /Foto em alta resolução/).first();
+  await expect(hdRow()).toHaveAttribute("data-status", "done");
+  await expect(
+    hdRow().locator('[data-step-done-file="image"] img'),
+  ).toBeVisible();
+  // A faca segue com o link do PDF e a foto do "+" em miniatura.
+  await expect(
+    stepItem(page, /Faca \(die cut\)/)
+      .first()
+      .locator('[data-step-done-file="file"] img'),
+  ).toBeVisible();
+  // O prazo (o portal fecha com o combinado) só se edita, no Die Cut.
+  await expect(
+    leadTimeRow.locator(
+      `[data-step-done-edit-own][href$="/die-cut?item=${artItemId}"]`,
+    ),
+  ).toBeVisible();
+  await expect(leadTimeRow.locator("[data-step-done-clear]")).toHaveCount(0);
+  const history = page.locator("[data-flow-order-side] [data-step-history]");
+  await expect(
+    page.locator("[data-flow-order-side] > :first-child [data-step-history]"),
+  ).toBeVisible();
+  await expect(
+    history.locator('[data-step-history-entry="photoAdd"]'),
+  ).toHaveCount(2);
+  await expect(
+    history.locator('[data-step-history-entry="photoRemove"]'),
+  ).toHaveCount(1);
+  // Editar: a foto nova vira a principal; o histórico conta a alteração.
+  await hdRow().locator("button[data-step-done-edit]").click();
+  await page
+    .locator("dialog[open] input[type=file]")
+    .first()
+    .setInputFiles(png);
+  await page.waitForURL(/saved=1/);
+  await expect(
+    history.locator(
+      '[data-step-history-entry="edit"][data-step-history-item^="hd_photo"]',
+    ),
+  ).toHaveCount(1);
+  // Limpar: a foto em alta volta para as abertas, sem as fotos.
+  page.once("dialog", (d) => d.accept());
+  await hdRow().locator("[data-step-done-clear] button").click();
+  await expect(page.locator("[data-step-done-cleared]")).toBeVisible();
+  await expect(hdRow()).toHaveAttribute("data-step-action", "open");
+  await expect(
+    history.locator(
+      '[data-step-history-entry="clear"][data-step-history-item^="hd_photo"]',
+    ),
+  ).toHaveCount(1);
+  // E se envia de novo pela ação aberta.
+  await hdRow().locator("input[type=file]").first().setInputFiles(png);
+  await page.waitForURL(/saved=1/);
+  await expect(hdRow()).toHaveAttribute("data-status", "done");
   await fillMyRequirements(page, orderUrl);
   // Um processo só (dono, 05/12/2026; docs/ARTWORK.md): com o die cut de
   // cada produto na mão, a agência já tem a arte para enviar, sem a

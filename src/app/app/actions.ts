@@ -793,6 +793,36 @@ export async function clearRequirementDocumentAction(form: FormData) {
   });
 }
 
+/**
+ * "Limpar" a linha do "Já feito" na tela do passo (dono, 17/12/2026): a ação
+ * volta para as abertas, sem o que foi informado. Volta para a mesma tela.
+ */
+export async function clearRequirementAction(form: FormData) {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const requirementId = str(form, "requirementId");
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
+    assertScreen(user, "orders");
+    const ids = z
+      .object({
+        orderId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+        requirementId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+      })
+      .parse({ orderId, requirementId });
+    const requirement = await getStore().get("requirements", ids.requirementId);
+    if (!requirement || requirement.orderId !== ids.orderId)
+      throw new Error("not_found");
+    const { clearRequirement } = await import("@/lib/workflow/engine");
+    await clearRequirement(user, ids.requirementId);
+    return withQuery(
+      flow ?? orderAnchor(ids.orderId, requirement),
+      "cleared",
+      "1",
+    );
+  });
+}
+
 function docTypeForKey(key: string): DocumentType | null {
   const map: Record<string, DocumentType> = {
     dieline: "dieline",

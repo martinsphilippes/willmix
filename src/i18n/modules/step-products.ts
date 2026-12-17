@@ -78,8 +78,8 @@ export const pt = {
   "stepFlow.count": "{done} de {total} produtos",
   "stepProducts.material.title": "Material do fornecedor para a arte",
   "stepProducts.material.empty": "Ainda não enviado",
-  // Passo Embalagem (dono, 17/12/2026): completude, preenchimento em massa
-  // e histórico do passo.
+  // Passo Embalagem (dono, 17/12/2026): completude e preenchimento em
+  // massa.
   "stepFlow.overall": "Completude do passo",
   "stepFlow.overall.hint":
     "{done} de {total} itens feitos em todos os produtos",
@@ -111,20 +111,6 @@ export const pt = {
   "bulkFill.error.bulk_none_selected": "Marque ao menos um produto.",
   "bulkFill.error.bulk_lane": "Esta coluna não tem preenchimento em massa.",
   "bulkFill.error.document_required": "Escolha a foto ou o arquivo.",
-  "stepHistory.title": "Histórico do passo",
-  "stepHistory.hint.order":
-    "O que aconteceu em todos os produtos do pedido neste passo, do mais recente ao mais antigo.",
-  "stepHistory.hint.product":
-    "O que aconteceu neste produto neste passo, do mais recente ao mais antigo.",
-  "stepHistory.empty": "Nada registrado ainda neste passo.",
-  "stepHistory.more": "Ver todos ({n})",
-  "stepHistory.system": "Portal",
-  "stepHistory.action.submit": "Enviado",
-  "stepHistory.action.approve": "Aprovado",
-  "stepHistory.action.reject": "Devolvido",
-  "stepHistory.action.clear": "Arquivo excluído",
-  "stepHistory.action.reopen": "Reaberto",
-  "stepHistory.action.auto": "Concluído pelo portal",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -229,20 +215,6 @@ export const en: Record<keyof typeof pt, string> = {
   "bulkFill.error.bulk_none_selected": "Check at least one product.",
   "bulkFill.error.bulk_lane": "This column has no bulk fill.",
   "bulkFill.error.document_required": "Choose the photo or the file.",
-  "stepHistory.title": "Step history",
-  "stepHistory.hint.order":
-    "What happened to all products of the order in this step, newest first.",
-  "stepHistory.hint.product":
-    "What happened to this product in this step, newest first.",
-  "stepHistory.empty": "Nothing recorded in this step yet.",
-  "stepHistory.more": "See all ({n})",
-  "stepHistory.system": "Portal",
-  "stepHistory.action.submit": "Sent",
-  "stepHistory.action.approve": "Approved",
-  "stepHistory.action.reject": "Returned",
-  "stepHistory.action.clear": "File deleted",
-  "stepHistory.action.reopen": "Reopened",
-  "stepHistory.action.auto": "Completed by the portal",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -341,16 +313,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "bulkFill.error.bulk_none_selected": "请至少勾选一个产品。",
   "bulkFill.error.bulk_lane": "此列不支持批量填写。",
   "bulkFill.error.document_required": "请选择照片或文件。",
-  "stepHistory.title": "步骤记录",
-  "stepHistory.hint.order": "本步骤中订单所有产品的记录，最新的在前。",
-  "stepHistory.hint.product": "本步骤中此产品的记录，最新的在前。",
-  "stepHistory.empty": "本步骤尚无记录。",
-  "stepHistory.more": "查看全部（{n}）",
-  "stepHistory.system": "门户",
-  "stepHistory.action.submit": "已发送",
-  "stepHistory.action.approve": "已批准",
-  "stepHistory.action.reject": "已退回",
-  "stepHistory.action.clear": "文件已删除",
-  "stepHistory.action.reopen": "已重新打开",
-  "stepHistory.action.auto": "门户自动完成",
 };

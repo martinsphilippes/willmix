@@ -12,6 +12,7 @@ import {
   type DieCutProduct,
 } from "@/lib/die-cut-step";
 import { isOrderSupplier } from "./order-signature";
+import { withoutPlaceholder } from "@/lib/placeholder-name";
 
 /*
  * Quadro "Die Cut" do pedido de compra (decisão do dono, 13/11/2026): os
@@ -198,16 +199,30 @@ export async function addDieCutPhotos(
       requirement.type === "photo" ? ("photo" as const) : ("other" as const),
   };
   let added = 0;
+  const names: string[] = [];
   // Só fotos (o "+" abre a câmera ou a galeria).
   if (input.files.some((f) => !(f.type ?? "").startsWith("image/")))
     throw new DieCutPhotoError("mime");
   for (const file of input.files) {
-    await uploadDocument(user, file, target);
+    names.push((await uploadDocument(user, file, target)).name);
     added++;
   }
   for (const id of input.uploadedIds) {
-    await registerUploadedPhoto(user, id, target);
+    names.push((await registerUploadedPhoto(user, id, target)).name);
     added++;
+  }
+  // Histórico do passo (dono, 17/12/2026): a foto acrescentada aparece.
+  if (added) {
+    const { audit } = await import("./audit");
+    await audit(
+      user,
+      "requirement.photo_add",
+      "requirement",
+      requirement.id,
+      `${withoutPlaceholder(requirement.label)} (+${added})`,
+      null,
+      { files: names },
+    );
   }
   return added;
 }
@@ -253,6 +268,17 @@ export async function removeDieCutPhoto(
     await store.removeFile(doc.storageKey).catch((error) => {
       console.error("removeDieCutPhoto: arquivo não apagado", error);
     });
+  // Histórico do passo (dono, 17/12/2026): a foto tirada aparece.
+  const { audit } = await import("./audit");
+  await audit(
+    user,
+    "requirement.photo_remove",
+    "requirement",
+    requirement.id,
+    `${withoutPlaceholder(requirement.label)} (-1)`,
+    { files: [doc.name] },
+    null,
+  );
 }
 
 /**

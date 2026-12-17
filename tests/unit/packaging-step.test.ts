@@ -326,7 +326,7 @@ describe("passo Embalagem: preenchimento em massa", () => {
     expect((await reqOf("die_cut", ids[2])).status).not.toBe("done");
   });
 
-  it("histórico do passo: os envios de todos os produtos, do mais recente ao mais antigo", async () => {
+  it("histórico do passo: o preenchimento em massa aparece produto a produto", async () => {
     const { order, items } = await threeProductOrder("PKH");
     const [a, b] = items.map((i) => i.id);
     await submit(supplierA, order.id, `lead_time_confirmed__${a}`, {
@@ -346,22 +346,20 @@ describe("passo Embalagem: preenchimento em massa", () => {
       lanes.some((l) => r.key.startsWith(`${l}__`)),
     );
     const entries = await stepHistory(reqs);
-    expect(entries.length).toBe(3);
-    expect(entries.every((e) => e.action === "submit")).toBe(true);
-    expect(entries.every((e) => e.byName === supplierA.name)).toBe(true);
-    const lead = entries.find((e) => e.lane === "lead_time_confirmed")!;
-    expect(lead).toMatchObject({ itemId: a, value: "45" });
+    expect(entries.map((e) => e.requirement.key).sort()).toEqual(
+      [
+        `lead_time_confirmed__${a}`,
+        `moq_confirmed__${a}`,
+        `moq_confirmed__${b}`,
+      ].sort(),
+    );
+    expect(entries.every((e) => e.kind === "submit")).toBe(true);
+    expect(entries.every((e) => e.actor?.name === supplierA.name)).toBe(true);
     expect(
       entries
-        .filter((e) => e.lane === "moq_confirmed")
-        .map((e) => e.itemId)
-        .sort(),
-    ).toEqual([a, b].sort());
-    // Só o produto aberto: os dele.
-    const onlyB = await stepHistory(
-      reqs.filter((r) => r.key.endsWith(`__${b}`)),
-    );
-    expect(onlyB.map((e) => e.itemId)).toEqual([b]);
+        .filter((e) => e.requirement.key.startsWith("moq_confirmed__"))
+        .map((e) => e.value),
+    ).toEqual(["500", "500"]);
   });
 });
 

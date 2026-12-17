@@ -15,6 +15,7 @@ import {
 import { stepProductLanes } from "@/lib/step-products";
 import { FlowOrderInStep } from "@/components/flow-order-step";
 import { Alert, PageHeader } from "@/components/ui";
+import { errorTextFor } from "@/i18n/error-text";
 
 /*
  * O pedido na tela do passo (dono, 14/11/2026; docs/FLOW_MENU.md): tudo o
@@ -144,6 +145,26 @@ export default async function FlowOrderStepPage({
       {str("saved") === "1" ? (
         <div className="mb-3">
           <Alert tone="success">{t("flow.work.saved")}</Alert>
+        </div>
+      ) : null}
+      {/* Linha do "Já feito" limpa (dono, 17/12/2026). */}
+      {str("cleared") === "1" ? (
+        <div className="mb-3" data-step-done-cleared>
+          <Alert tone="success">{t("stepActions.cleared")}</Alert>
+        </div>
+      ) : null}
+      {/* A recusa das ações da tela (enviar, editar, limpar), dita; o
+          relatório de inspeção, o memorial e a Venda mostram a deles no
+          quadro. */}
+      {str("error") &&
+      str("error") !== "reject_note_short" &&
+      !(block === "production" && step.key === "inspection") &&
+      !(block === "order" && step.key === "certification") &&
+      !(block === "sales" && step.key === "sale") ? (
+        <div className="mb-3" data-flow-order-error={str("error")}>
+          <Alert tone="danger">
+            {errorTextFor(t, str("error")!.slice(0, 60), ["orders.error"])}
+          </Alert>
         </div>
       ) : null}
       {view}

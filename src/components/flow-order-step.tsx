@@ -12,6 +12,9 @@ import { productPhotoList } from "@/lib/services/product-list";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
 import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
+import { StepDoneActions } from "./step-done-actions";
+import { StepHistoryCard } from "./step-history-card";
+import { clearImpact, clearableNow } from "@/lib/requirement-clear";
 import {
   can,
   canSeeMoney,
@@ -22,7 +25,6 @@ import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
 import { StepFlowBar } from "./step-flow-bar";
-import { StepHistoryCard } from "./step-history-card";
 import { BulkFillNotice } from "./step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
 import { STEP_BULK_FILL } from "@/lib/step-bulk-fill";
@@ -110,9 +112,6 @@ import {
  * 14/11/2026): só os itens daquele produto no passo, com o envio da foto ou
  * do arquivo para quem pode; o resto do pedido no passo fica em "Ver tudo".
  */
-
-/** Passos com o histórico de eventos na coluna da direita (dono, 17/12/2026). */
-const HISTORY_STEPS: ReadonlySet<string> = new Set(["order/art-material"]);
 
 const IMPORT_GROUPS = [
   "certification",
@@ -287,6 +286,32 @@ export async function FlowOrderInStep({
     : [];
   const docOf = (did: string | null) =>
     (did && docs.find((d) => d.id === did)) || null;
+  // "Já feito" com a foto em miniatura (dono, 17/12/2026): todas as imagens
+  // do item, a principal primeiro (as do "+" do Die Cut também), como a
+  // miniatura dos produtos do portal.
+  const doneFileIds = mine
+    .filter(
+      (r) =>
+        r.status === "done" &&
+        !!r.documentId &&
+        (r.type === "file" || r.type === "photo"),
+    )
+    .map((r) => r.id);
+  const attached = doneFileIds.length
+    ? await store
+        .list("documents", { filter: { requirementId: doneFileIds } })
+        .catch(() => [])
+    : [];
+  const imagesOf = (r: Requirement) =>
+    attached
+      .filter(
+        (d) => d.requirementId === r.id && (d.mime ?? "").startsWith("image/"),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.id === r.documentId) - Number(a.id === r.documentId) ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
   const routing = mine.some((r) => isRoutedLaneKey(r.key))
     ? await import("@/lib/services/cert-art-routing")
     : null;
@@ -304,17 +329,15 @@ export async function FlowOrderInStep({
     : null;
   const live = (r: Requirement) =>
     !!release && requirementReleased(order, r, release);
-  const canAct = (r: Requirement) => {
-    return (
-      r.status !== "done" &&
-      live(r) &&
-      canSubmitRequirement(user, order, r) &&
-      (!routing ||
-        !ctx ||
-        !isRoutedLaneKey(r.key) ||
-        routing.canActOnLane(user, r.key, order, ctx, requirements))
-    );
-  };
+  // Quem pode enviar a ação (e refazer a já feita enquanto o marco deixa).
+  const mayRedo = (r: Requirement) =>
+    live(r) &&
+    canSubmitRequirement(user, order, r) &&
+    (!routing ||
+      !ctx ||
+      !isRoutedLaneKey(r.key) ||
+      routing.canActOnLane(user, r.key, order, ctx, requirements));
+  const canAct = (r: Requirement) => r.status !== "done" && mayRedo(r);
   // O que a tarefa ainda espera, com a etapa aberta (a mesma regra do
   // detalhe do pedido): a validação espera a arte; a arte final, a
   // validação e o certificado; a aprovação da arte antiga, a arte.
@@ -655,6 +678,48 @@ export async function FlowOrderInStep({
     gateItems.length && r.status !== "done"
       ? gateHrefOf(order.id, r, gateItems)
       : null;
+  // O MOQ e o prazo fechados pelo portal com o combinado na consulta só se
+  // editam (limpos, voltariam fechados).
+  const autoMoqLeadTime =
+    order.flow === "supplier_request" &&
+    !(await (await import("@/lib/settings")).getSettings())
+      .orderRecheckMoqLeadTime;
+  /** Data: os limites das outras datas já informadas do pedido. */
+  const boundsOf = (r: Requirement) =>
+    r.type === "date"
+      ? dateBoundsFor(
+          stepOfItem(r) ?? "",
+          r.key,
+          (st, key) =>
+            requirements.find(
+              (x) =>
+                x.key === key && x.status === "done" && stepOfItem(x) === st,
+            )?.value ?? null,
+        )
+      : undefined;
+  // Editar e limpar a linha do "Já feito" (dono, 17/12/2026): quem pode
+  // refazer a ação; a decisão de aprovação, só a Wellmix refaz.
+  const doneActions = (r: Requirement) => {
+    if (!mayRedo(r) || (r.type === "approval" && !wellmix)) return null;
+    const own = ownScreenOf(r.key, order.id);
+    const edit = own ? own : r.type === "confirm" ? null : ("form" as const);
+    const clear =
+      clearableNow(r.key, { autoMoqLeadTime }) &&
+      clearImpact(r.key, requirements).blockers.length === 0;
+    if (!edit && !clear) return null;
+    return (
+      <StepDoneActions
+        t={t}
+        requirement={r}
+        label={requirementLabel(t, r)}
+        orderId={order.id}
+        returnTo={formReturnTo}
+        edit={edit}
+        clear={clear}
+        dateBounds={boundsOf(r)}
+      />
+    );
+  };
   const guidedActions = (rows: Requirement[]) => {
     const ordered = sequenceOrder(rows);
     const held = (r: Requirement) =>
@@ -749,21 +814,7 @@ export async function FlowOrderInStep({
                     returnTo={formReturnTo}
                     // Datas já informadas (chegada ≥ embarque, entrega ≥
                     // chegada), a mesma regra do pedido.
-                    dateBounds={
-                      r.type === "date"
-                        ? dateBoundsFor(
-                            stepOfItem(r) ?? "",
-                            r.key,
-                            (st, key) =>
-                              requirements.find(
-                                (x) =>
-                                  x.key === key &&
-                                  x.status === "done" &&
-                                  stepOfItem(x) === st,
-                              )?.value ?? null,
-                          )
-                        : undefined
-                    }
+                    dateBounds={boundsOf(r)}
                   />
                 )
               ) : null}
@@ -775,13 +826,32 @@ export async function FlowOrderInStep({
             t={t}
             rows={done.map((r) => {
               const doc = docOf(r.documentId);
+              const images = doc ? imagesOf(r) : [];
+              const docIsImage = (doc?.mime ?? "").startsWith("image/");
               return {
                 key: r.id,
                 action: requirementLabel(t, r),
                 info: doc ? (
-                  <TextLink href={`/api/files/${doc.id}`} target="_blank">
-                    {doc.name} (v{doc.version})
-                  </TextLink>
+                  <span
+                    className="inline-flex flex-wrap items-center gap-2"
+                    data-step-done-file={docIsImage ? "image" : "file"}
+                  >
+                    {images.length ? (
+                      <PhotoGallery
+                        name={requirementLabel(t, r)}
+                        className="h-10 w-10"
+                        {...galleryProps(
+                          t,
+                          images.map((d) => ({ documentId: d.id, kind: null })),
+                        )}
+                      />
+                    ) : null}
+                    {docIsImage && images.length ? null : (
+                      <TextLink href={`/api/files/${doc.id}`} target="_blank">
+                        {doc.name} (v{doc.version})
+                      </TextLink>
+                    )}
+                  </span>
                 ) : r.value && r.type !== "confirm" && r.type !== "approval" ? (
                   r.type === "date" ? (
                     formatDate(r.value, t)
@@ -795,6 +865,7 @@ export async function FlowOrderInStep({
                 ),
                 by: r.submittedByUserId ? name(r.submittedByUserId) : "—",
                 at: r.submittedAt ? formatDate(r.submittedAt, t) : "—",
+                actions: doneActions(r),
                 data: {
                   "data-flow-order-requirement": r.key,
                   "data-flow-order-item": itemIdOf(r.key) ?? undefined,
@@ -838,27 +909,6 @@ export async function FlowOrderInStep({
         ) : null}
       </>
     ) : null;
-  // Histórico do passo acima da conversa (dono, 17/12/2026, passo
-  // Embalagem): no pedido, os eventos de todos os produtos; no produto
-  // aberto, só os dele. Só o que quem vê enxerga no passo.
-  const historyCard = HISTORY_STEPS.has(id) ? (
-    <StepHistoryCard
-      t={t}
-      entries={await (await import("@/lib/services/step-history"))
-        .stepHistory(focusOn ? focused : mine)
-        .catch((error: unknown) => {
-          console.error("stepHistory", order.id, error);
-          return [];
-        })}
-      products={
-        new Map(
-          productRows.map((p) => [p.itemId, { seq: p.seq, name: p.name }]),
-        )
-      }
-      lanes={productLanes ?? []}
-      focus={focusOn}
-    />
-  ) : null;
   // A conversa do passo, à direita (dono, 05/12/2026): com cada parte do
   // passo pelo Mapa, presa ao pedido neste passo ou ao produto aberto.
   const chatCards = await stepChatCards({
@@ -878,6 +928,21 @@ export async function FlowOrderInStep({
           }
         : undefined,
   });
+  // Histórico do passo (dono, 17/12/2026): acima das conversas, o que
+  // aconteceu com as ações do passo (ou do produto aberto) que quem vê
+  // enxerga, pela auditoria.
+  const history = await (
+    await import("@/lib/services/step-history")
+  )
+    .stepHistory(focusOn ? focused : mine)
+    .catch((error: unknown) => {
+      console.error("stepHistory", order.id, error);
+      return null;
+    });
+  const historyCard =
+    history && (history.length || focusRow || orderSide || chatCards) ? (
+      <StepHistoryCard t={t} entries={history} product={!!focusRow} />
+    ) : null;
   const aside =
     focusRow || orderSide || chatCards || historyCard ? (
       <aside
