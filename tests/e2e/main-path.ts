@@ -684,6 +684,45 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       '[data-step-action=open][data-flow-order-requirement^="art_final"]',
     ),
   ).toHaveCount(0);
+  // 6. O contrato antes da Embalagem (dono, 17/12/2026): com o pedido
+  // feito, a 1ª entrega (em espera) já tem o contrato. A Wellmix sobe o
+  // assinado e carimbado na coluna Contrato de Pedido → Pedidos, "Todos no
+  // passo", e o fornecedor sobe o dele; só então a Embalagem do Master
+  // control começa.
+  const parentUrl = orderUrl;
+  await login(page, "admin@wellmix.com");
+  await openOrder(page, parentUrl);
+  await expect(page.locator('[data-milestone="art-material"]')).toHaveAttribute(
+    "data-milestone-state",
+    "waiting",
+  );
+  const firstHref = await page
+    .locator('[data-order-round-child="1"]')
+    .getAttribute("href");
+  const firstUrl = new URL(firstHref!, page.url()).href.split("?")[0];
+  const firstId = new URL(firstUrl).pathname.split("/").pop()!;
+  await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
+  await openChildRows(page);
+  const contractCell = page.locator(`[data-flow-contract="${firstId}"]`);
+  await expect(contractCell.locator("[data-flow-contract-pdf]")).toBeVisible();
+  await expect(contractCell.locator("[data-flow-contract-xlsx]")).toBeVisible();
+  await contractCell
+    .locator('[data-flow-contract-upload="wellmix"] input[type=file]')
+    .setInputFiles(pdf);
+  await Promise.all([
+    page.waitForURL(/[?&]signed=/),
+    contractCell
+      .locator('[data-flow-contract-upload="wellmix"] button[type=submit]')
+      .click(),
+  ]);
+  await login(page, "supplier.a@china.com");
+  await uploadSignedContract(page, firstUrl);
+  await login(page, "admin@wellmix.com");
+  await openOrder(page, parentUrl);
+  await expect(page.locator('[data-milestone="art-material"]')).toHaveAttribute(
+    "data-milestone-state",
+    "active",
+  );
   // 6a. Fornecedor: faca, foto em alta, MOQ e prazo, na tela do passo
   // Material de arte. Ele vê só os itens dele (dono, 13/11/2026); sem prazo
   // na resposta à solicitação, o campo do prazo vem vazio.
@@ -760,7 +799,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Cada envio vai na hora para o "Já feito" (dono, 17/12/2026).
   const dieRow = () => stepItem(page, /Faca \(die cut\)/).first();
   const hdRow = () => stepItem(page, /Foto em alta resolução/).first();
-  const moqRow = () => stepItem(page, /MOQ confirmado/).first();
+  // O pedido mínimo saiu da Embalagem (dono, 17/12/2026; PR 1100).
+  await expect(stepItem(page, /MOQ confirmado/)).toHaveCount(0);
   for (const [row, file] of [
     [dieRow, pdf],
     [hdRow, png],
@@ -769,12 +809,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     await row().locator("input[type=file]").last().setInputFiles(file);
     await expect(row()).toHaveAttribute("data-step-action", "done");
   }
-  // O pedido mínimo vem com o combinado na consulta; o prazo, sem prazo na
-  // resposta, vem vazio. Ele confere um e informa o outro.
-  await expect(moqRow().locator("input[name=value]")).toHaveValue("2000");
+  // O prazo, sem prazo na resposta, vem vazio: ele informa.
   await expect(leadTimeRow.locator("input[name=value]")).toHaveValue("");
-  await moqRow().locator("button[type=submit]").click();
-  await expect(moqRow()).toHaveAttribute("data-step-action", "done");
   await leadTimeRow.locator("input[name=value]").fill("45");
   await leadTimeRow.locator("button[type=submit]").click();
   await expect(leadTimeRow).toHaveAttribute("data-step-action", "done");
@@ -890,7 +926,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "agencia@design.com");
   await fillMyRequirements(page, orderUrl, {}, 1);
   await page.goto(artUrl);
-  await expect(stepItem(page, /^Arte ·/)).toHaveAttribute(
+  await expect(stepItem(page, /^Artwork ·/)).toHaveAttribute(
     "data-status",
     "done",
   );
@@ -899,33 +935,12 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       '[data-step-action=open][data-flow-order-requirement^="art_final"]',
     ),
   ).toHaveCount(0);
-  // 6c. A Wellmix devolve a arte com o motivo; a agência reenvia.
-  await login(page, "admin@wellmix.com");
-  await page.goto(artUrl);
-  const review = stepItem(page, /Validação da arte pela Wellmix/);
-  // Quem valida abre a arte enviada no próprio bloco da validação.
-  await expect(review.locator('a[href^="/api/files/"]')).toHaveCount(1);
-  // Reprovar abre o motivo, obrigatório com 10+ caracteres (dono,
-  // 05/12/2026), e a tela diz o que aconteceu.
-  await review.locator("[data-requirement-reject-open]").click();
-  await review
-    .locator("[data-requirement-reject-note]")
-    .fill("Logo maior, centralizado");
-  await review.locator("[data-requirement-reject]").click();
+  // Artwork pronto (dono, 17/12/2026): sem revisão nem validação da Wellmix.
   await expect(
-    page.locator('[data-requirement-decided="rejected"]'),
-  ).toBeVisible();
-  await login(page, "agencia@design.com");
-  await page.goto(artUrl);
-  await expect(stepItem(page, /^Arte ·/)).toHaveAttribute(
-    "data-status",
-    /rejected|pending/,
-  );
-  await expect(page.locator("main")).toContainText("Logo maior");
-  await fillMyRequirements(page, orderUrl, {}, 1);
-  // A Wellmix valida a arte reenviada na tela do passo Pedido → Arte (menu
-  // por blocos, docs/FLOW_MENU.md): o menu conta a validação, a tela traz a
-  // arte enviada e o aprovar; a ação volta para a tela do passo.
+    page.locator('[data-flow-order-requirement^="art_review__"]'),
+  ).toHaveCount(0);
+  // A Wellmix acompanha o passo Artwork pronto (menu por blocos,
+  // docs/FLOW_MENU.md).
   await login(page, "admin@wellmix.com");
   // Aba "Todos no passo": todos os pedidos no passo, de qualquer
   // responsável, com o link para o detalhe (docs/FLOW_MENU.md).
@@ -1003,52 +1018,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toBeVisible();
   await page.locator('[data-order-progress-block="order"]').click();
   await expect(page.locator("[data-order-progress-detail]")).toHaveCount(0);
-  // Pedido → Arte (dono, 14/11/2026), o padrão da Certificação: só a lista,
-  // uma linha por produto, sem os cartões dos pedidos embaixo. O "Resolver"
-  // abre o produto no pedido no passo, onde a Wellmix valida a arte
-  // reenviada; a ação volta ao mesmo produto, e a lista, a aba e o menu
-  // contam uma a menos.
-  await page.goto("/app/flow/order/art");
-  await expect(
-    page.locator('[data-flow-tab="pending"][aria-current="page"]'),
-  ).toBeVisible();
-  const artBadge = page
-    .locator('[data-nav-link="/app/flow/order/art"] [data-nav-badge]')
-    .filter({ visible: true })
-    .first();
-  await expect(artBadge).toBeVisible();
-  await expect(
-    page.locator(
-      "[data-flow-requirements], [data-flow-artwork], [data-flow-work]",
-    ),
-  ).toHaveCount(0);
   let orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
   ctx = { orderUrl, orderId, orderNumber: orderNumber! };
-  // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): a lista
-  // tem uma linha por pedido, na tabela padrão; a aba e o menu contam as
-  // pendências (uma por produto).
-  const tabCount = async () =>
-    Number(
-      /\((\d+)\)/.exec(
-        (await page.locator('[data-flow-tab="pending"]').textContent()) ?? "",
-      )?.[1] ?? NaN,
-    );
-  const rowsBefore = await tabCount();
-  expect(Number(await artBadge.getAttribute("data-nav-badge"))).toBe(
-    rowsBefore,
-  );
-  await expect(page.locator("[data-flow-case]")).toHaveCount(0);
-  const artRow = page.locator(`[data-step-order="${orderId}"]`);
-  await expect(artRow).toHaveCount(1);
-  await expect(artRow.locator("[data-order-col=customerName]")).toHaveCount(1);
-  // Próxima ação: a arte enviada espera a Wellmix aprovar.
-  await expect(
-    artRow.locator('[data-step-order-next-item="todo:art_review"]'),
-  ).toHaveCount(1);
-  await Promise.all([
-    page.waitForURL(new RegExp(`/app/flow/order/art/${orderId}$`)),
-    artRow.locator("[data-step-order-open]").click(),
-  ]);
+  // O pedido no passo Artwork pronto: a tabela dos produtos, o produto abre
+  // só o dele.
+  await page.goto(`/app/flow/order/art/${orderId}`);
   // Como o passo anda (dono, 05/12/2026): a ordem de cada produto, com o
   // material do fornecedor antes da arte; o briefing saiu do passo e é
   // escrito na Seleção (dono, 17/12/2026).
@@ -1061,11 +1035,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(artProduct).toBeVisible();
   await expect(
     artProduct.locator('[data-step-product-state^="art_review:"]'),
-  ).toHaveAttribute("data-step-product-state", "art_review:todo");
-  await expect(artProduct.locator("[data-step-product-now]")).toHaveAttribute(
-    "data-step-product-now",
-    "todo",
-  );
+  ).toHaveCount(0);
   const artItem = (await artProduct.getAttribute("data-step-product"))!;
   await Promise.all([
     page.waitForURL(
@@ -1077,27 +1047,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator(`[data-step-product-focus="${artItem}"]`),
   ).toBeVisible();
   await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
-  const artReview = page.locator(
-    `[data-flow-order-requirement="art_review__${artItem}"]`,
-  );
-  await expect(artReview).toHaveAttribute("data-status", "pending");
-  // Quem valida abre a arte enviada na própria linha.
-  await expect(artReview.locator('a[href^="/api/files/"]')).toHaveCount(1);
-  // Reprovar abre o motivo, obrigatório com 10+ caracteres (dono,
-  // 05/12/2026); aqui a arte é aprovada.
-  await artReview.locator("[data-requirement-reject-open]").click();
-  await expect(
-    artReview.locator("[data-requirement-reject-note]"),
-  ).toHaveAttribute("minlength", "10");
-  await artReview.locator("button[value=approve]").click();
-  await expect(artReview).toHaveAttribute("data-status", "done");
-  expect(page.url()).toContain(`item=${artItem}`);
-  // O que aconteceu fica à vista, e o histórico de não conformidades vem
-  // abaixo da ação, só agora que a arte foi aprovada.
-  await expect(
-    page.locator('[data-requirement-decided="approved"]'),
-  ).toBeVisible();
-  await expect(page.locator("[data-artwork-item-hint]")).toBeVisible();
   // Briefing da arte e conversa do passo (dono, 04/12/2026, H05; roteiro
   // I5 em docs/INTERACOES.md): a Wellmix escreve o pedido à agência na tela
   // do passo, conversa com a agência ou o fornecedor sem sair dela, e a
@@ -1139,22 +1088,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "agencia@design.com");
   await page.goto(`/app/flow/order/art/${orderId}`);
   await expect(page.locator("[data-art-brief-text]")).toContainText(briefText);
-  await login(page, "admin@wellmix.com");
-  await page.goto(`/app/flow/order/art/${orderId}?item=${artItem}`);
-  await page.goto("/app/flow/order/art");
-  await expect(page.locator('[data-flow-tab="pending"]')).toContainText(
-    `(${rowsBefore - 1})`,
-  );
-  if (rowsBefore > 1)
-    await expect(artBadge).toHaveAttribute(
-      "data-nav-badge",
-      String(rowsBefore - 1),
-    );
-  else await expect(artBadge).toHaveCount(0);
-  await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
-  await expect(
-    stepItem(page, /Validação da arte pela Wellmix/),
-  ).toHaveAttribute("data-status", "done");
   // 6d. Certificadora (OCP) do pedido: o certificado das raias e, no cartão
   // Certificação, o memorial e o selo (dono, 14/11/2026). O despachante não
   // envia nenhum deles.
@@ -1426,6 +1359,27 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   });
   await login(page, "admin@wellmix.com");
   await validateStep(page, orderUrl, "certification", "cert_seal_art");
+  // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork (a arte com
+  // o selo); o download fecha o item "Artwork baixado pelo Supplier".
+  await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
+  const finalHref = await page
+    .locator(
+      `[data-flow-order-requirement="art_final__${artItemId}"] a[href^="/api/files/"]`,
+    )
+    .first()
+    .getAttribute("href");
+  await login(page, "supplier.a@china.com");
+  const artwork = await page.request.get(finalHref!);
+  expect(artwork.status()).toBe(200);
+  await login(page, "admin@wellmix.com");
+  await expect(async () => {
+    await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
+    await expect(stepItem(page, /^Artwork baixado pelo Supplier/)).toHaveAttribute(
+      "data-status",
+      "done",
+      { timeout: 1000 },
+    );
+  }).toPass({ timeout: 20_000 });
   // 6f. Aprovações do mapa no fim dos marcos (docs/MILESTONES.md): o GP
   // aprova o cadastro e a certificação, o Comprador o material de arte.
   await login(page, "admin@wellmix.com");
@@ -1434,13 +1388,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     /Certificação aprovada pelo GP/,
   ]);
 
-  // 7. Contrato: o documento traz a arte final; a Wellmix sobe o arquivo
-  // assinado e carimbado, depois o fornecedor.
+  // 7. Contrato, já assinado antes da Embalagem (dono, 17/12/2026).
   await login(page, "admin@wellmix.com");
   // 7a. O pai não tem documento (dono, 17/12/2026): a tela lista os dos
   // filhos, a 1ª entrega e o pedido de amostras, que nasceu com o pedido
   // (5 × 3 por variante; o produto não tem variantes: 15).
-  const parentUrl = orderUrl;
   const parentApi = parentUrl.replace("/app/orders/", "/api/orders/");
   expect((await page.request.get(`${parentApi}/purchase-order`)).status()).toBe(
     409,
@@ -1470,10 +1422,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   );
   // Do contrato em diante, a 1ª entrega (a Preparação pronta a fez começar).
   await openOrder(page, parentUrl);
-  const firstHref = await page
-    .locator('[data-order-round-child="1"]')
-    .getAttribute("href");
-  orderUrl = new URL(firstHref!, page.url()).href.split("?")[0];
+  orderUrl = firstUrl;
   orderId = new URL(orderUrl).pathname.split("/").pop()!;
   await openOrder(page, orderUrl);
   orderNumber = (
@@ -1484,13 +1433,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   )?.match(/#(\d+)/)?.[1];
   ctx = { orderUrl, orderId, orderNumber: orderNumber! };
   await page.goto(`${orderUrl}/purchase-order`);
-  await expect(page.locator("[data-contract-final-arts] li")).toHaveCount(1);
-  await uploadSignedContract(page, orderUrl);
   await expect(
     page.locator("[data-order-signature=wellmix][data-signed=yes]"),
   ).toBeVisible();
   await expect(
-    page.locator("[data-order-signature=supplier][data-signed=no]"),
+    page.locator("[data-order-signature=supplier][data-signed=yes]"),
   ).toBeVisible();
   await login(page, "supplier.a@china.com");
   const pdfResponse = await page.request.get(
@@ -1499,13 +1446,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   expect(pdfResponse.status()).toBe(200);
   expect(pdfResponse.headers()["content-type"]).toBe("application/pdf");
   expect((await pdfResponse.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  await uploadSignedContract(page, orderUrl);
-  await expect(
-    page.locator("[data-order-signature=supplier][data-signed=yes]"),
-  ).toBeVisible();
-  await expect(
-    page.locator("[data-order-document-status=signed]"),
-  ).toBeVisible();
 
   // Assinado pelos dois: a produção espera o sinal (mapa, P12?/P12).
   await login(page, "admin@wellmix.com");

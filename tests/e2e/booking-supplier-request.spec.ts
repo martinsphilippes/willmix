@@ -13,6 +13,7 @@ import {
   setOrderRecheck,
   stepItem,
   openChildRows,
+  pdf,
 } from "./helpers";
 
 /*
@@ -916,11 +917,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   ).toBeVisible();
   const orderUrl = page.url().split("?")[0];
   // A Wellmix vê a tabela dos marcos (só acompanhamento; docs/FLOW_MENU.md,
-  // "Página do pedido"), com o Material de arte e a Certificação andando.
+  // "Página do pedido"): a Certificação andando e a Embalagem esperando o
+  // contrato de uma entrega (o contrato antes da Embalagem, dono, 17/12/2026).
   const milestones = page.locator("[data-order-milestones]");
   await expect(
     milestones.locator('[data-milestone="art-material"]'),
-  ).toHaveAttribute("data-milestone-state", "active");
+  ).toHaveAttribute("data-milestone-state", "waiting");
   await expect(
     milestones.locator('[data-milestone="certification"]'),
   ).toHaveAttribute("data-milestone-state", "active");
@@ -933,27 +935,19 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   )?.[1];
   await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
   await openChildRows(page);
-  const stepRow = page.locator(`[data-flow-all-order="${orderId}"]`);
-  await expect(stepRow.locator("[data-flow-all-elsewhere]")).toContainText(
-    "Cadastros → Produtos",
-  );
+  const stepRow = page.locator(`[data-flow-all-order="${orderId}"]`).first();
   await expect(stepRow.locator("[data-flow-all-view]")).toHaveAttribute(
     "href",
     `/app/orders/${orderId}`,
   );
-  // O status leva ao mesmo lugar (dono, 24/11/2026: status clicável).
-  await expect(stepRow.locator("[data-status-link]")).toHaveAttribute(
-    "href",
-    `/app/orders/${orderId}`,
-  );
-  // Uma informação por coluna (dono, 05/12/2026): quantos abertos, o
-  // próximo item (sem o nome do produto) e quantos produtos, cada um na sua.
-  const openCell = stepRow.locator("[data-flow-all-open]");
-  await expect(openCell).not.toHaveText("—");
-  await expect(openCell).not.toContainText(`Copo de vidro ${TAG}`);
-  await expect(stepRow.locator("[data-flow-all-open-count]")).not.toHaveText(
+  // Visão gerencial (dono, 17/12/2026): sem o marco atual; a completude do
+  // marco atual, os marcos concluídos e há quantos dias o pedido existe.
+  await expect(page.locator('[data-order-head="step"]')).toHaveCount(0);
+  await expect(stepRow.locator("[data-flow-all-completion]")).toBeVisible();
+  await expect(stepRow.locator("[data-flow-all-milestones]")).not.toHaveText(
     "—",
   );
+  await expect(stepRow.locator("[data-flow-all-age]")).toBeVisible();
   const rowBox = await stepRow.boundingBox();
   expect(rowBox?.height ?? 999).toBeLessThan(72);
 
@@ -1013,6 +1007,28 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
       '[data-calendar-list] [data-calendar-row]:not([data-calendar-row="etd"])',
     ),
   ).toHaveCount(0);
+
+  // O contrato antes da Embalagem (dono, 17/12/2026): a Wellmix sobe o da
+  // 1ª entrega na coluna Contrato de Pedidos e o fornecedor, o dele.
+  await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
+  await openChildRows(page);
+  const contractCell = page.locator(`[data-flow-contract="${deliveryId}"]`);
+  await contractCell
+    .locator('[data-flow-contract-upload="wellmix"] input[type=file]')
+    .setInputFiles(pdf);
+  await Promise.all([
+    page.waitForURL(/[?&]signed=/),
+    contractCell
+      .locator('[data-flow-contract-upload="wellmix"] button[type=submit]')
+      .click(),
+  ]);
+  await login(page, "supplier.a@china.com");
+  await page.goto(`/app/orders/${deliveryId}/purchase-order`);
+  await page
+    .locator("[data-order-sign-file] input[type=file]")
+    .setInputFiles(pdf);
+  await page.waitForURL(/signed=1/);
+  await login(page, "admin@wellmix.com");
 
   // 7. Visão do fornecedor (dono, 13/11/2026): na Preparação, só a faca, a
   // foto em alta e o prazo de cada produto, com a ajuda falando delas; o

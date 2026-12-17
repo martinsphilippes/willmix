@@ -11,6 +11,7 @@ import {
   adoptSampleOrderAction,
   spawnRoundsAction,
   spawnUrgentSamplesAction,
+  splitSampleOrderAction,
 } from "../../../actions/purchase-rounds";
 import { childKindLabel } from "@/lib/order-kind";
 
@@ -191,6 +192,29 @@ export async function OrderRoundsSection({
           ) : (
             t("purchaseRounds.order.sampleNone")
           )}
+          {/* Pedido de amostras antigo, único: dividir em cinco (dono,
+            17/12/2026). */}
+          {wellmix &&
+          order.status !== "CANCELLED" &&
+          sampleChildren.length === 1 &&
+          !sampleChildren[0].sampleIndex ? (
+            <form
+              action={splitSampleOrderAction}
+              className="mt-3 flex flex-wrap items-center gap-3"
+              data-order-split-samples
+            >
+              <input type="hidden" name="orderId" value={order.id} />
+              <SubmitButton
+                variant="secondary"
+                pendingText={t("purchaseRounds.order.spawnPending")}
+              >
+                {t("purchaseRounds.order.split")}
+              </SubmitButton>
+              <span className="text-xs text-zinc-500">
+                {t("purchaseRounds.order.splitHint")}
+              </span>
+            </form>
+          ) : null}
           {/* Amostras emergenciais (dono, 17/12/2026). */}
           {canUrgent ? (
             <form

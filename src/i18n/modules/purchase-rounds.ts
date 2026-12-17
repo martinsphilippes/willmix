@@ -133,6 +133,11 @@ export const pt = {
   "purchaseRounds.order.urgentHint":
     "Mais 5 pedidos do tipo Amostra, com a mesma quantidade e distribuição das outras amostras (10 no total), e o ETD de hoje + {days} dia(s) (Configurações → Pedido e produção).",
   "purchaseRounds.order.urgentDone": "Amostras emergenciais criadas.",
+  "purchaseRounds.order.split": "Dividir em 5 pedidos de amostra",
+  "purchaseRounds.order.splitHint":
+    "Pedido de amostras criado antes da regra nova: ele vira a Amostra 1, com 3 peças por variação (a nota dele no Sankhya acompanha), e nascem as Amostras 2 a 5, que vão ao Sankhya filhas deste pedido.",
+  "orders.error.sample_split_not_applicable":
+    "Este pedido não tem um pedido de amostras antigo, único, para dividir.",
   "orders.error.urgent_samples_not_applicable":
     "Só o Master control de um pedido de origem book, com os pedidos de amostra, faz as amostras emergenciais.",
   "orders.error.urgent_samples_already":
@@ -343,6 +348,11 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.urgentHint":
     "5 more orders of type Sample, with the same quantity and distribution as the other samples (10 in total), and ETD today + {days} day(s) (Settings → Order and production).",
   "purchaseRounds.order.urgentDone": "Emergency samples created.",
+  "purchaseRounds.order.split": "Split into 5 sample orders",
+  "purchaseRounds.order.splitHint":
+    "Sample order created before the new rule: it becomes Sample 1, with 3 pieces per variation (its Sankhya note follows), and Samples 2 to 5 are created and sent to Sankhya as children of this order.",
+  "orders.error.sample_split_not_applicable":
+    "This order has no single legacy sample order to split.",
   "orders.error.urgent_samples_not_applicable":
     "Only the Master control of a book-origin order, with the sample orders, can create emergency samples.",
   "orders.error.urgent_samples_already":
@@ -543,6 +553,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.urgentHint":
     "再生成 5 个样品订单，数量和分配与其他样品相同（共 10 个），ETD 为今天 + {days} 天（设置 → 订单和生产）。",
   "purchaseRounds.order.urgentDone": "紧急样品已生成。",
+  "purchaseRounds.order.split": "拆分为 5 个样品订单",
+  "purchaseRounds.order.splitHint":
+    "按旧规则创建的样品订单：它变为样品 1，每个款式 3 件（Sankhya 单据同步），并生成样品 2 至 5，作为本订单的子订单发送至 Sankhya。",
+  "orders.error.sample_split_not_applicable": "此订单没有可拆分的旧样品订单。",
   "orders.error.urgent_samples_not_applicable":
     "只有来自 Book 且已有样品订单的 Master control 才能生成紧急样品。",
   "orders.error.urgent_samples_already": "本订单的紧急样品已经生成。",
