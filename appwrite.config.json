@@ -2198,6 +2198,20 @@
           "type": "integer"
         },
         {
+          "key": "sampleOrder",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
+        {
+          "key": "samplesApart",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
+        {
           "key": "held",
           "required": false,
           "array": false,

@@ -458,10 +458,14 @@ export default async function InquiryOrderPage({
                       )}
                       {parent ? (
                         <span className="block text-xs text-zinc-500">
-                          {t("inquiryOrder.orders.round", {
-                            n: order.roundIndex ?? "—",
-                            parent: parent.number,
-                          })}
+                          {order.sampleOrder
+                            ? t("inquiryOrder.orders.sample", {
+                                parent: parent.number,
+                              })
+                            : t("inquiryOrder.orders.round", {
+                                n: order.roundIndex ?? "—",
+                                parent: parent.number,
+                              })}
                           {order.held
                             ? ` · ${t("inquiryOrder.orders.waiting")}`
                             : ""}
@@ -754,6 +758,28 @@ export default async function InquiryOrderPage({
                     tooMany: t("purchaseOrder.error.purchase_order_too_many"),
                   }}
                 />
+                {/* Pedido de amostras filho do pai, nascido junto (dono,
+                  17/12/2026; docs/SAMPLE_ORDER.md). */}
+                <label
+                  className="flex items-start gap-2 text-sm text-zinc-800"
+                  title={t("inquiryOrder.form.samplesHint")}
+                >
+                  <input
+                    type="checkbox"
+                    name="samples"
+                    defaultChecked
+                    className="mt-0.5"
+                    data-inquiry-order-samples
+                  />
+                  <span>
+                    <span className="font-medium">
+                      {t("inquiryOrder.form.samples")}
+                    </span>
+                    <span className="block text-xs text-zinc-500">
+                      {t("inquiryOrder.form.samplesHint")}
+                    </span>
+                  </span>
+                </label>
                 <div className="flex flex-wrap items-center gap-3">
                   <SubmitButton
                     variant="secondary"

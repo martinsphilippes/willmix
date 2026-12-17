@@ -589,3 +589,69 @@ describe("programação de compra de ponta a ponta", () => {
     );
   });
 });
+
+describe("pedido de amostras filho do pai (dono, 17/12/2026)", () => {
+  it("o pedido de uma entrega vira pai de uma entrega e da amostra; o documento é só dos filhos", async () => {
+    const store = getStore();
+    const { requests } = await approvedWith(["SMP-1"], [null]);
+    const parent = await po.createPurchaseOrder(
+      admin,
+      [{ requestId: requests[0].id, quantity: 3000 }],
+      { samplesApart: true },
+    );
+    // Sem programação, o pai de uma entrega só, que começa com a Preparação.
+    expect(parent.samplesApart).toBe(true);
+    expect(parent.purchaseRounds).toHaveLength(1);
+    expect(parent.purchaseRounds![0].expectedAt).toBe(todayIso());
+    await rounds.spawnWaitingRounds(admin, parent.id);
+    const sample = await rounds.spawnSampleOrder(admin, parent.id);
+    expect(sample?.sampleOrder).toBe(true);
+    expect(sample?.held).toBe(true);
+    expect(sample?.roundIndex ?? null).toBeNull();
+    // Uma vez só.
+    expect((await rounds.spawnSampleOrder(admin, parent.id))?.id).toBe(
+      sample!.id,
+    );
+    // 5 × 3 por variação (o produto não tem variações: 15), no preço negociado.
+    const sampleItems = await store.list("order_items", {
+      filter: { orderId: sample!.id },
+    });
+    expect(sampleItems.map((i) => [i.quantity, i.unitPrice])).toEqual([
+      [15, 2],
+    ]);
+    const children = await store.list("orders", {
+      filter: { parentOrderId: parent.id },
+    });
+    const first = children.find((o) => o.roundIndex === 1)!;
+    expect(first.samplesApart).toBe(true);
+    // Ninguém tem o "Pedido de amostras definido/aceito" a fazer: a 1ª
+    // entrega só guarda, feito e não obrigatório, o que foi pedido (as
+    // amostras andam com ela depois da inspeção).
+    for (const o of [parent, first, sample!]) {
+      const reqs = await requirementsOf(o.id);
+      expect(reqs.some((r) => r.key === "sample_order_supplier")).toBe(false);
+      const decided = reqs.filter((r) => r.key === "sample_order");
+      if (o.id === first.id) {
+        expect(decided).toHaveLength(1);
+        expect(decided[0].status).toBe("done");
+        expect(decided[0].required).toBe(false);
+        expect(JSON.parse(decided[0].value!).lines[0].quantity).toBe(15);
+      } else expect(decided).toHaveLength(0);
+    }
+    const { orderedSamples } = await import("@/lib/services/sample-flow");
+    expect((await orderedSamples(first.id))?.[0].quantity).toBe(15);
+    // O documento (PDF e Excel): nunca o do pai; a 1ª entrega e a amostra
+    // desde que nascem.
+    expect(pure.contractDocumentReady(parent)).toBe(false);
+    expect(pure.contractDocumentReady(first)).toBe(true);
+    expect(pure.contractDocumentReady(sample!)).toBe(true);
+    // A entrega 2 em espera ainda não; saindo da espera, sim.
+    const later = { ...first, roundIndex: 2, held: true };
+    expect(pure.contractDocumentReady(later)).toBe(false);
+    expect(pure.contractDocumentReady({ ...later, held: null })).toBe(true);
+    // Pedido sem pai nem filhos: como sempre.
+    expect(pure.contractDocumentReady({ ...first, parentOrderId: null })).toBe(
+      true,
+    );
+  });
+});

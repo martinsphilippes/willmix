@@ -19,6 +19,8 @@ import {
   type OrderSignature,
 } from "@/lib/services/order-signature";
 import { buildOrderSheet } from "@/lib/services/order-sheet";
+import { getStore, type Order, type User } from "@/lib/db";
+import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
 import { OrderSheetView } from "@/components/order-sheet-view";
 import { describeTerms } from "@/components/supplier-terms-text";
 import {
@@ -63,6 +65,10 @@ export default async function PurchaseOrderPage({
     view = (await getOrderSignatureView(user, id)) ?? view;
   const t = await getT();
   const { order, document: doc, hash } = view;
+  // O documento é só dos pedidos que vão para a produção (dono, 17/12/2026):
+  // o pai e a entrega em espera mostram os documentos dos filhos.
+  if (!contractDocumentReady(order))
+    return <ChildrenDocuments order={order} user={user} />;
   const sheet = await buildOrderSheet(order, doc, view.wellmix);
   /* Fornecedor: entra no pedido por aqui. As pendências dele neste pedido
      aparecem no alto, cada uma com o atalho para a tela onde se resolve. */
@@ -626,6 +632,135 @@ export default async function PurchaseOrderPage({
             </details>
           ) : null}
         </div>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Pai da programação (ou entrega ainda em espera): sem documento próprio; a
+ * lista dos pedidos filhos com o PDF e o Excel de cada um que já tem o
+ * documento (dono, 17/12/2026; docs/SAMPLE_ORDER.md).
+ */
+async function ChildrenDocuments({
+  order,
+  user,
+}: {
+  order: Order;
+  user: User;
+}) {
+  const t = await getT();
+  const store = getStore();
+  const parentId = isRoundsParent(order)
+    ? order.id
+    : (order.parentOrderId ?? order.id);
+  const parent =
+    parentId === order.id ? order : await store.get("orders", parentId);
+  const children = (
+    await store.list("orders", { filter: { parentOrderId: parentId } })
+  )
+    .filter((o) => o.status !== "CANCELLED")
+    .sort(
+      (a, b) =>
+        (a.sampleOrder ? 1e6 : (a.roundIndex ?? 0)) -
+        (b.sampleOrder ? 1e6 : (b.roundIndex ?? 0)),
+    );
+  // O Excel é da Wellmix e do fornecedor do pedido (o despachante só lê).
+  const excel = isWellmix(user) || user.role === "supplier";
+  return (
+    <div className="space-y-6" data-order-document-children>
+      <PageHeader
+        t={t}
+        title={t("orderSign.title", { n: String(order.number) })}
+        subtitle={t("orderSign.subtitle")}
+      />
+      <Alert tone="info">
+        {t(
+          isRoundsParent(order)
+            ? "orderSign.children.parentHint"
+            : "orderSign.children.heldHint",
+        )}
+      </Alert>
+      {parent && parent.id !== order.id ? (
+        <p className="text-sm">
+          <Link href={`/app/orders/${parent.id}`} className={linkClass}>
+            {t("orderSign.children.parent", { n: String(parent.number) })}
+          </Link>
+        </p>
+      ) : null}
+      <Card title={t("orderSign.children.title")}>
+        {children.length ? (
+          <ul className="divide-y divide-zinc-100">
+            {children.map((child) => {
+              const ready = contractDocumentReady(child);
+              return (
+                <li
+                  key={child.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
+                  data-order-document-child={
+                    child.sampleOrder ? "sample" : String(child.roundIndex)
+                  }
+                  data-ready={ready ? "yes" : "no"}
+                >
+                  <span>
+                    <span className="font-semibold text-zinc-900">
+                      {child.sampleOrder
+                        ? t("orderSign.children.sample")
+                        : t("orderSign.children.round", {
+                            n: String(child.roundIndex ?? ""),
+                          })}
+                    </span>
+                    {" · "}
+                    <Link
+                      href={`/app/orders/${child.id}`}
+                      className={linkClass}
+                    >
+                      {t("orderSign.children.order", {
+                        n: String(child.number),
+                      })}
+                    </Link>
+                  </span>
+                  {ready ? (
+                    <span className="flex flex-wrap items-center gap-3">
+                      <Link
+                        href={`/app/orders/${child.id}/purchase-order`}
+                        className={linkClass}
+                      >
+                        {t("orderSign.children.open")}
+                      </Link>
+                      <a
+                        href={`/api/orders/${child.id}/purchase-order`}
+                        download
+                        className={linkClass}
+                        data-order-document-child-file="pdf"
+                      >
+                        {t("orderSign.download")}
+                      </a>
+                      {excel ? (
+                        <a
+                          href={`/api/orders/${child.id}/purchase-order/xlsx`}
+                          download
+                          className={linkClass}
+                          data-order-document-child-file="xlsx"
+                        >
+                          {t("orderSign.downloadXlsx")}
+                        </a>
+                      ) : null}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-zinc-500">
+                      {t("orderSign.children.waiting")}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-zinc-600">
+            {t("orderSign.children.none")}
+          </p>
+        )}
       </Card>
     </div>
   );

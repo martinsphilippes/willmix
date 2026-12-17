@@ -1585,6 +1585,19 @@ export interface Order extends BaseRow {
   parentOrderId?: string | null;
   roundIndex?: number | null;
   /**
+   * Pedido de amostras como pedido filho do pai (dono, 17/12/2026;
+   * docs/SAMPLE_ORDER.md, "Pedido de amostras filho do pai"): nasce na
+   * criação do pedido, ao lado das entregas, com 5 × 3 peças por variação
+   * de cada produto, e vai ao Sankhya na TOP 1003.
+   */
+  sampleOrder?: boolean | null;
+  /**
+   * O pedido é do jeito novo das amostras (dono, 17/12/2026): a amostra é um
+   * pedido filho à parte, então o pai e as entregas nascem sem os itens
+   * "Pedido de amostras definido" e "aceito pelo fornecedor".
+   */
+  samplesApart?: boolean | null;
+  /**
    * Pedido da carga do histórico do Sankhya em espera até o go-live
    * (docs/SANKHYA.md): fora das pendências (tasks.ts usa `held: null`). As
    * telas de pedidos continuam mostrando o pedido.
@@ -5904,6 +5917,8 @@ export const TABLES: Record<TableName, TableDef> = {
       demandIds: json(),
       parentOrderId: id(false),
       roundIndex: int(),
+      sampleOrder: bool(),
+      samplesApart: bool(),
       held: bool(),
       milestoneKey: str(40),
       cancelMilestoneKey: str(40),

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { canOpen } from "@/lib/auth/screens";
+import { contractDocumentReady } from "@/lib/purchase-rounds";
 import {
   getOrderSignatureView,
   renderOrderDocumentPdf,
@@ -26,6 +27,10 @@ export async function GET(
       ? await getOrderSignatureView(user, id)
       : null;
   if (!view) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  // Só o documento dos pedidos que vão para a produção: nunca o do pai da
+  // programação (dono, 17/12/2026; `contractDocumentReady`).
+  if (!contractDocumentReady(view.order))
+    return NextResponse.json({ error: "document_not_ready" }, { status: 409 });
   const bytes = await renderOrderDocumentPdf(view, {
     printedBy: user.name,
     origin: new URL(request.url).origin,

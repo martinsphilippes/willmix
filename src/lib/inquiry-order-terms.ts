@@ -74,6 +74,11 @@ export interface InquiryOrderTerms {
    */
   importType?: ImportType;
   /**
+   * Pedido de amostras na criação do pedido (dono, 17/12/2026): ligado, nasce
+   * o pedido filho das amostras ao lado das entregas. Ausente: não pedido.
+   */
+  samples?: boolean;
+  /**
    * Comissão (AD_PERCCOMISSAO, AD_VLRCOMISSAO): fixada no Sankhya; em
    * branco, os campos não vão (dono, 02/12/2026).
    */

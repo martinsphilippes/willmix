@@ -1,5 +1,7 @@
 # Pedido de amostras (contrato secundário do pedido de compra)
 
+> **17/12/2026 (dono; vale por cima do resto deste documento para os pedidos novos):** o pedido de amostras é um **pedido filho do pai**, nascido junto com o pedido. Ver "Pedido de amostras filho do pai", no fim.
+
 > **02/12/2026 (docs/INQUIRY_ORDER.md, seção 12):** com programação de compra, o pedido de amostras existe só no primeiro filho (a amostra é do pedido); aceito pelo fornecedor, vai ao Sankhya na TOP 1003 como filho do pedido pai.
 
 Mapa do processo, etapa Pedido: P10 (regras de mix) e P17 (contratos secundários de amostras). Decisões do dono (13/11/2026):
@@ -41,3 +43,24 @@ Sem tabela nem coluna nova: o documento (linhas, decisão, quem e quando, versã
 - Serviço: `src/lib/services/sample-order.ts`; ação: `src/app/app/actions/sample-order.ts`; tela: `src/app/app/orders/[id]/samples/page.tsx`.
 - Ordem: `prerequisitesOf` em `src/lib/purchase-lanes.ts`; itens em `PURCHASE_CONTRACT_REQUIREMENTS` (`src/lib/workflow/templates.ts`).
 - Textos: `src/i18n/modules/sample-order.ts`. Testes: `tests/unit/purchase-order.test.ts` e o E2E do caminho principal.
+
+## Pedido de amostras filho do pai (dono, 17/12/2026)
+
+Pedido do dono: "o pedido de amostra criado juntamente com a criação do pedido, sendo este mais um pedido filho do pai"; e "nos documentos gerados em PDF e Excel temos que gerar apenas o dos filhos que estão na hora de ir para a produção; hoje estamos gerando do pedido pai, o que está errado". Respostas do dono às dúvidas (mesmo dia):
+
+| Dúvida                                     | Resposta do dono                                                                                                                    |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Pedido de uma entrega só (sem programação) | **Vira pai + entrega + amostra**, como a programação (o pai não tem documento)                                                      |
+| "Sem amostras"                             | **Chave na criação**: "Pedido de amostras" na tela de criação do pedido, ligada de saída; desligada, o filho das amostras não nasce |
+| Como o fornecedor confirma                 | **Contrato com as duas assinaturas**, igual às entregas (no lugar do aceite simples da tela de amostras)                            |
+| Documento das entregas da 2ª em diante     | **Quando a entrega sai da espera** (no dia dela, com a Preparação do pai pronta)                                                    |
+
+Como ficou:
+
+1. **Criação do pedido** (`/app/supplier-requests/<id>/order`, `confirmInquiryOrder`): o pedido nasce pai, com a marca `orders.samplesApart`; sem programação, com uma entrega só, no dia da criação (`createPurchaseOrder`, opção `samplesApart`). As entregas nascem em espera como antes (`spawnWaitingRounds`) e, com a chave ligada (`importTerms.samples`), o **pedido de amostras** nasce junto (`spawnSampleOrder`, `src/lib/services/purchase-rounds.ts`): `orders.sampleOrder`, filho do pai, em espera, com 5 × 3 peças por variação de cada produto do pai e o preço negociado.
+2. **Itens antigos fora:** com `samplesApart`, nem o pai nem os filhos têm "Pedido de amostras definido" e "aceito pelo fornecedor" a fazer (`templates.ts`); a assinatura da Wellmix não espera a tela de amostras. A 1ª entrega guarda, feito e não obrigatório, o registro do que foi pedido (`recordSamplesOnFirstRound`), porque as amostras andam com ela depois da inspeção (retirada, envios, fotos reais e a devolução antes do carregamento, docs/SAMPLE_FLOW.md).
+3. **Contrato das amostras:** o pedido de amostras sai da espera com a Preparação do pai pronta, sem esperar data (`spawnParent`), e começa no contrato com as duas assinaturas, como uma entrega. O pai só encerra depois de ele também começar.
+4. **Sankhya:** na confirmação vão o pai, as entregas e o pedido de amostras (TOP 1003, tipo de importação A, `AD_NUNOTAPAI` do pai, chave `WMX-<id do pai>-S`), na mesma conferência de duplicidade (`sendNote`); o NUNOTA e o track ficam no pedido de amostras. O envio pelo aceite (`sendSampleOrderToSankhya`) segue só para os pedidos antigos.
+5. **Documento (PDF e Excel):** nunca o do pai (`contractDocumentReady`, `src/lib/purchase-rounds.ts`); a 1ª entrega e o pedido de amostras desde que nascem; as outras entregas quando saem da espera. Vale também para os pedidos antigos. As rotas `/api/orders/<id>/purchase-order` e `/xlsx` respondem 409 (`document_not_ready`) para o pai; a tela `/app/orders/<id>/purchase-order` do pai (e da entrega em espera) lista os documentos dos filhos com o PDF e o Excel de cada um; o "Baixar o contrato" do passo Embalagem só aparece com o documento. No pai, o quadro da programação mostra o pedido de amostras.
+
+Pedidos criados antes de 17/12/2026 seguem como estavam (o pedido de amostras pela tela `/app/orders/<id>/samples` no contrato da 1ª entrega).

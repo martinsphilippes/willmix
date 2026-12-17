@@ -154,6 +154,7 @@ export const pt = {
   "inquiryOrder.notice.sankhyaRounds":
     "É o pedido pai da programação: no Sankhya, cada entrega é um pedido próprio, incluído quando o pedido da entrega nasce.",
   "inquiryOrder.orders.round": "Programação {n} do pedido pai #{parent}",
+  "inquiryOrder.orders.sample": "Pedido de amostras do pedido pai #{parent}",
   "inquiryOrder.orders.byRound":
     "Pedido pai: um pedido por entrega ({done} de {total} nascidos)",
   "inquiryOrder.orders.track": "track {track}",
@@ -194,6 +195,9 @@ export const pt = {
   "inquiryOrder.form.deliveriesHintOne": "Entrega única: as datas do pedido.",
   "inquiryOrder.form.delivery": "Entrega",
   "inquiryOrder.form.single": "Única",
+  "inquiryOrder.form.samples": "Pedido de amostras",
+  "inquiryOrder.form.samplesHint":
+    "Ligado, nasce junto mais um pedido filho com as amostras (5 × 3 peças por variação de cada produto, no preço negociado), que vai ao Sankhya na TOP 1003 e tem o seu contrato com as duas assinaturas.",
   "inquiryOrder.form.etd": "Embarque (ETD)",
   "inquiryOrder.form.eta": "Chegada (ETA)",
   "inquiryOrder.form.wellmixAt": "Previsão na Wellmix",
@@ -373,6 +377,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.notice.sankhyaRounds":
     "This is the parent order of the schedule: in Sankhya each delivery is its own order, added when the delivery's order is created.",
   "inquiryOrder.orders.round": "Delivery {n} of parent order #{parent}",
+  "inquiryOrder.orders.sample": "Sample order of parent order #{parent}",
   "inquiryOrder.orders.byRound":
     "Parent order: one order per delivery ({done} of {total} created)",
   "inquiryOrder.orders.track": "track {track}",
@@ -414,6 +419,9 @@ export const en: Record<keyof typeof pt, string> = {
     "Single delivery: the dates of the order.",
   "inquiryOrder.form.delivery": "Delivery",
   "inquiryOrder.form.single": "Single",
+  "inquiryOrder.form.samples": "Sample order",
+  "inquiryOrder.form.samplesHint":
+    "On: one more child order is created with the samples (5 × 3 pieces per variation of each product, at the negotiated price); it goes to Sankhya as TOP 1003 and has its own contract with both signatures.",
   "inquiryOrder.form.etd": "Shipment (ETD)",
   "inquiryOrder.form.eta": "Arrival (ETA)",
   "inquiryOrder.form.wellmixAt": "Expected at Wellmix",
@@ -587,6 +595,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.notice.sankhyaRounds":
     "这是采购计划的父订单：在 Sankhya 中每一批都是独立订单，在该批订单生成时写入。",
   "inquiryOrder.orders.round": "父订单 #{parent} 的第 {n} 批",
+  "inquiryOrder.orders.sample": "父订单 #{parent} 的样品订单",
   "inquiryOrder.orders.byRound":
     "父订单：每批一张订单（已生成 {done}/{total}）",
   "inquiryOrder.orders.track": "track {track}",
@@ -627,6 +636,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.deliveriesHintOne": "单批交货：订单的日期。",
   "inquiryOrder.form.delivery": "批次",
   "inquiryOrder.form.single": "单批",
+  "inquiryOrder.form.samples": "样品订单",
+  "inquiryOrder.form.samplesHint":
+    "开启时，同时生成一个样品子订单（每个产品每个款式 5 × 3 件，按谈定价格），以 TOP 1003 进入 Sankhya，并有双方签署的合同。",
   "inquiryOrder.form.etd": "装运（ETD）",
   "inquiryOrder.form.eta": "到港（ETA）",
   "inquiryOrder.form.wellmixAt": "预计到达 Wellmix",

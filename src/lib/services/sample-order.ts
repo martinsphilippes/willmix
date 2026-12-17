@@ -67,7 +67,7 @@ async function stageOpen(req: Requirement | null) {
 }
 
 /** As linhas pela regra: variantes ativas de cada produto do pedido. */
-async function proposalFor(orderId: string): Promise<SampleLine[]> {
+export async function sampleProposal(orderId: string): Promise<SampleLine[]> {
   const store = getStore();
   const items = await store.list("order_items", { filter: { orderId } });
   const { listProductVariants } = await import("./product-variants");
@@ -104,7 +104,7 @@ export async function getSampleOrderView(
   return {
     order,
     applies: !!reqs.decide,
-    proposal: await proposalFor(order.id),
+    proposal: await sampleProposal(order.id),
     doc,
     acceptance,
     open,

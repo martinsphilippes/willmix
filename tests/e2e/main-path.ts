@@ -429,8 +429,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "admin@wellmix.com");
   await page.goto(createdHref!);
   await page.waitForURL(/\/app\/orders\/[^/?]+$/);
-  const orderUrl = page.url().split("?")[0];
-  const orderNumber = (
+  // O pedido da consulta nasce pai (dono, 17/12/2026: a amostra é um pedido
+  // filho, e o de uma entrega só também vira pai): a Preparação é no pai, e
+  // do contrato em diante o caminho segue na 1ª entrega (seção 7).
+  let orderUrl = page.url().split("?")[0];
+  let orderNumber = (
     await page
       .getByText(/Pedido #\d+/)
       .first()
@@ -735,17 +738,27 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "supplier.a@china.com");
   const artMaterialUrl = `/app/flow/order/art-material/${orderPath.split("/").pop()}?item=${artItemId}`;
   await page.goto(artMaterialUrl);
-  // Passo Embalagem (dono, 17/12/2026): o contrato do pedido em PDF e em
-  // Excel no bloco do alto, também para o fornecedor; o Excel baixa.
+  // Passo Embalagem (dono, 17/12/2026): o contrato em PDF e em Excel no
+  // bloco do alto, também para o fornecedor; o Excel baixa. O pedido é pai:
+  // os documentos são os dos filhos já nascidos, a 1ª entrega e o pedido de
+  // amostras; o do pai não existe.
   const orderIdOf = orderPath.split("/").pop();
-  await expect(page.locator('[data-step-contract-file="pdf"]')).toHaveAttribute(
-    "href",
-    `/api/orders/${orderIdOf}/purchase-order`,
-  );
-  const contractXlsx = await page.request.get(
-    `/api/orders/${orderIdOf}/purchase-order/xlsx`,
-  );
-  expect(contractXlsx.status()).toBe(200);
+  for (const doc of ["1", "sample"]) {
+    const files = page.locator(`[data-step-contract-doc="${doc}"]`);
+    await expect(
+      files.locator('[data-step-contract-file="pdf"]'),
+    ).toBeVisible();
+    const xlsxHref = await files
+      .locator('[data-step-contract-file="xlsx"]')
+      .getAttribute("href");
+    expect(xlsxHref).not.toContain(orderIdOf!);
+    expect((await page.request.get(xlsxHref!)).status()).toBe(200);
+  }
+  expect(
+    (
+      await page.request.get(`/api/orders/${orderIdOf}/purchase-order/xlsx`)
+    ).status(),
+  ).toBe(409);
   await expect(stepItem(page, /Faca \(die cut\)/).first()).toBeVisible();
   await expect(page.locator("[data-step-actions]")).not.toContainText(
     /Arte final|Certificado|Validação da arte/,
@@ -1047,7 +1060,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       "[data-flow-requirements], [data-flow-artwork], [data-flow-work]",
     ),
   ).toHaveCount(0);
-  const orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
+  let orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
   ctx = { orderUrl, orderId, orderNumber: orderNumber! };
   // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): a lista
   // tem uma linha por pedido, na tabela padrão; a aba e o menu contam as
@@ -1461,17 +1474,51 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // 7. Contrato: o documento traz a arte final; a Wellmix sobe o arquivo
   // assinado e carimbado, depois o fornecedor.
   await login(page, "admin@wellmix.com");
-  // 7a. Pedido de amostras (P17): antes de assinar, a Wellmix gera o pedido
-  // de amostras (5 × 3 por variante; o produto não tem variantes: 15).
-  await page.goto(`${orderUrl}/purchase-order`);
-  await expect(page.locator("[data-sign-wait-samples]")).toBeVisible();
-  await page.goto(`${orderUrl}/samples`);
-  await expect(page.locator("[data-sample-total]")).toHaveText("15");
-  await Promise.all([
-    page.waitForURL(/[?&]decided=ordered/),
-    page.locator("form[data-sample-order-create] button[type=submit]").click(),
-  ]);
-  await expect(page.locator("[data-sample-order-status=sent]")).toBeVisible();
+  // 7a. O pai não tem documento (dono, 17/12/2026): a tela lista os dos
+  // filhos, a 1ª entrega e o pedido de amostras, que nasceu com o pedido
+  // (5 × 3 por variante; o produto não tem variantes: 15).
+  const parentUrl = orderUrl;
+  const parentApi = parentUrl.replace("/app/orders/", "/api/orders/");
+  expect((await page.request.get(`${parentApi}/purchase-order`)).status()).toBe(
+    409,
+  );
+  await page.goto(`${parentUrl}/purchase-order`);
+  await expect(page.locator("[data-order-document-children]")).toBeVisible();
+  await expect(
+    page.locator('[data-order-document-child="1"][data-ready=yes]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-order-document-child="sample"][data-ready=yes]'),
+  ).toBeVisible();
+  await openOrder(page, parentUrl);
+  const sampleHref = await page
+    .locator("[data-order-sample-child-link]")
+    .getAttribute("href");
+  const sampleApi = new URL(sampleHref!, page.url()).pathname.replace(
+    "/app/orders/",
+    "/api/orders/",
+  );
+  for (const file of ["purchase-order", "purchase-order/xlsx"])
+    expect((await page.request.get(`${sampleApi}/${file}`)).status()).toBe(200);
+  await page.goto(sampleHref!);
+  await expect(page.locator("[data-order-round-of]")).toContainText(
+    "Pedido de amostras",
+  );
+  // Do contrato em diante, a 1ª entrega (a Preparação pronta a fez começar).
+  await openOrder(page, parentUrl);
+  const firstHref = await page
+    .locator('[data-order-round-child="1"]')
+    .getAttribute("href");
+  orderUrl = new URL(firstHref!, page.url()).href.split("?")[0];
+  orderId = new URL(orderUrl).pathname.split("/").pop()!;
+  await openOrder(page, orderUrl);
+  orderNumber = (
+    await page
+      .getByText(/Pedido #\d+/)
+      .first()
+      .textContent()
+  )?.match(/#(\d+)/)?.[1];
+  ctx = { orderUrl, orderId, orderNumber: orderNumber! };
   await page.goto(`${orderUrl}/purchase-order`);
   await expect(page.locator("[data-contract-final-arts] li")).toHaveCount(1);
   await uploadSignedContract(page, orderUrl);
@@ -1494,18 +1541,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toBeVisible();
   await expect(
     page.locator("[data-order-document-status=signed]"),
-  ).toBeVisible();
-  // O fornecedor aceita o pedido de amostras à parte.
-  await page.goto(`${orderUrl}/samples`);
-  const accept = page.locator("form[data-sample-order-accept]");
-  await accept.locator("input[name=name]").fill("Li Wei");
-  await accept.locator("input[name=agree]").check();
-  await Promise.all([
-    page.waitForURL(/[?&]accepted=1/),
-    accept.locator("button[type=submit]").click(),
-  ]);
-  await expect(
-    page.locator("[data-sample-order-status=accepted]"),
   ).toBeVisible();
 
   // Assinado pelos dois: a produção espera o sinal (mapa, P12?/P12).
