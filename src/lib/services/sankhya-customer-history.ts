@@ -11,9 +11,11 @@ import {
 } from "@/lib/integrations/sankhya-client";
 import { sankhyaDate } from "@/lib/integrations/sankhya-mapping";
 import {
+  PEDCLIENTE_IPI,
   PEDCLIENTE_VIEW,
   countOnce,
   onceFilter,
+  readPedCliente,
 } from "@/lib/integrations/sankhya-pedcliente";
 
 /*
@@ -35,6 +37,9 @@ import {
  * - Cada item conta uma vez (técnico do Sankhya, 14/12/2026): o pedido de
  *   reserva que gerou outro pedido fica de fora (`PEDCLIENTE_ONCE`,
  *   src/lib/integrations/sankhya-pedcliente.ts).
+ * - Valor com IPI (dono, 17/12/2026): os itens e a visão Produto mostram o
+ *   valor do item com o IPI da nota (`VALOR_IPI_ITEM_BRL`); sem a coluna na
+ *   view, o líquido após o desconto, como antes (`withIpi` falso).
  */
 
 export const SANKHYA_HISTORY_PAGE = 10;
@@ -103,6 +108,7 @@ export function orderItemsSql(
   nunota: number,
   afterSequence = 0,
   once = true,
+  ipi = true,
 ): string {
   const cod = assertInt(codCliente);
   const nota = assertInt(nunota);
@@ -113,7 +119,7 @@ export function orderItemsSql(
     ...onceFilter(once),
   ];
   return [
-    `SELECT TOP ${ITEMS_PAGE} ${ITEM_COLUMNS.join(", ")}`,
+    `SELECT TOP ${ITEMS_PAGE} ${[...ITEM_COLUMNS, ...(ipi ? [PEDCLIENTE_IPI] : [])].join(", ")}`,
     `FROM ${VIEW} WHERE ${where.join(" AND ")}`,
     after > 0 ? `AND SEQUENCIA > ${after}` : "",
     "ORDER BY SEQUENCIA",
@@ -137,6 +143,7 @@ export function customerItemsSql(
   nunotas: number[],
   after: { nunota: number; sequence: number } | null = null,
   once = true,
+  ipi = true,
 ): string {
   const cod = assertInt(codCliente);
   const list = [...new Set(nunotas.map(assertInt))];
@@ -156,7 +163,8 @@ export function customerItemsSql(
   return [
     `SELECT TOP ${PRODUCT_ROWS_PAGE} NUNOTA, SEQUENCIA, DATA_PEDIDO, CODPROD,`,
     "DESCRICAO_PRODUTO, UNIDADE_NEGOCIADA, QTD_NEGOCIADA,",
-    "VALOR_ITEM_APOS_DESCONTO_BRL, PRECO_UNITARIO_APOS_DESCONTO_BRL",
+    // Com o IPI da nota (dono, 17/12/2026).
+    `VALOR_ITEM_APOS_DESCONTO_BRL, PRECO_UNITARIO_APOS_DESCONTO_BRL${ipi ? `, ${PEDCLIENTE_IPI}` : ""}`,
     `FROM ${VIEW} WHERE ${where.join(" AND ")}`,
     "ORDER BY NUNOTA, SEQUENCIA",
   ].join(" ");
@@ -191,8 +199,9 @@ export interface SankhyaHistoryProduct extends SankhyaCatalogLink {
   /** Soma das quantidades pedidas no período, por unidade. */
   total: SankhyaQuantity[];
   /**
-   * Valor total do produto no período, em R$: a soma dos valores líquidos
-   * dos itens (após descontos). Nulo se algum item veio sem valor ou para
+   * Valor total do produto no período, em R$: a soma dos valores dos itens
+   * com o IPI da nota (dono, 17/12/2026; sem a coluna do IPI na view, os
+   * líquidos após descontos). Nulo se algum item veio sem valor ou para
    * quem não vê valores.
    */
   value: number | null;
@@ -206,9 +215,10 @@ export interface SankhyaHistoryDay {
   quantities: SankhyaQuantity[];
   /**
    * Preço unitário vendido ao cliente nessa data, em R$ (dono, 07/12/2026):
-   * PRECO_UNITARIO_APOS_DESCONTO_BRL dos itens, sem repetir, do menor para o
-   * maior (dois pedidos no mesmo dia podem ter preços diferentes). Ausente
-   * sem preço ou para quem não vê valores.
+   * o valor do item com IPI ÷ a quantidade (dono, 17/12/2026; sem o IPI,
+   * PRECO_UNITARIO_APOS_DESCONTO_BRL), sem repetir, do menor para o maior
+   * (dois pedidos no mesmo dia podem ter preços diferentes). Ausente sem
+   * preço ou para quem não vê valores.
    */
   unitPrices?: number[];
 }
@@ -220,9 +230,9 @@ export interface SankhyaProductRow {
   name: string;
   unit: string | null;
   quantity: number | null;
-  /** VALOR_ITEM_APOS_DESCONTO_BRL (nulo sem valor ou sem permissão). */
+  /** Valor do item com IPI (nulo sem valor ou sem permissão). */
   value: number | null;
-  /** PRECO_UNITARIO_APOS_DESCONTO_BRL (nulo sem valor ou sem permissão). */
+  /** Preço unitário com IPI (nulo sem valor ou sem permissão). */
   unitPrice?: number | null;
 }
 
@@ -352,6 +362,13 @@ export interface SankhyaHistoryItem extends SankhyaCatalogLink {
   discountBrl: number | null;
   unitNetBrl: number | null;
   totalNetBrl: number | null;
+  /**
+   * IPI do item, total e preço unitário com IPI (dono, 17/12/2026; o valor
+   * que o cliente pagou). Nulos sem a coluna na view ou sem permissão.
+   */
+  ipiBrl: number | null;
+  totalWithIpiBrl: number | null;
+  unitWithIpiBrl: number | null;
   container: string | null;
 }
 
@@ -391,7 +408,31 @@ export function toOrder(row: SankhyaRow, money: boolean): SankhyaHistoryOrder {
   };
 }
 
-export function toItem(row: SankhyaRow, money: boolean): SankhyaHistoryItem {
+/**
+ * Valor do item com o IPI e o unitário (total ÷ quantidade), em R$; nulos
+ * sem o valor líquido. Sem IPI na linha, o IPI conta zero.
+ */
+export function withIpiValues(
+  row: SankhyaRow,
+): { ipi: number; total: number; unit: number | null } | null {
+  const net = num(row.VALOR_ITEM_APOS_DESCONTO_BRL);
+  if (net === null) return null;
+  const ipi = num(row[PEDCLIENTE_IPI]) ?? 0;
+  const total = Math.round((net + ipi) * 100) / 100;
+  const qty = num(row.QTD_NEGOCIADA);
+  return {
+    ipi,
+    total,
+    unit: qty !== null && qty > 0 ? total / qty : null,
+  };
+}
+
+export function toItem(
+  row: SankhyaRow,
+  money: boolean,
+  withIpi = false,
+): SankhyaHistoryItem {
+  const taxed = money && withIpi ? withIpiValues(row) : null;
   return {
     sequence: num(row.SEQUENCIA) ?? 0,
     code: num(row.CODPROD),
@@ -407,6 +448,9 @@ export function toItem(row: SankhyaRow, money: boolean): SankhyaHistoryItem {
     discountBrl: money ? num(row.DESCONTO_ITEM_BRL) : null,
     unitNetBrl: money ? num(row.PRECO_UNITARIO_APOS_DESCONTO_BRL) : null,
     totalNetBrl: money ? num(row.VALOR_ITEM_APOS_DESCONTO_BRL) : null,
+    ipiBrl: taxed?.ipi ?? null,
+    totalWithIpiBrl: taxed?.total ?? null,
+    unitWithIpiBrl: taxed?.unit ?? null,
     container: text(row.IDENTIFICACAO_CONTAINER_ITEM),
   };
 }
@@ -486,25 +530,37 @@ export async function sankhyaOrderItems(
   partyId: string,
   nunota: number,
   options: SankhyaClientOptions = {},
-): Promise<SankhyaHistoryResult<{ items: SankhyaHistoryItem[] }>> {
+): Promise<
+  SankhyaHistoryResult<{
+    items: SankhyaHistoryItem[];
+    /** Os itens têm o IPI (a view tem a coluna). */
+    withIpi: boolean;
+  }>
+> {
   const who = await customerCode(user, partyId);
   if (who.state !== "ok") return who;
   const money = canSeeMoney(user);
   const items: SankhyaHistoryItem[] = [];
+  let withIpi = true;
   try {
     let after = 0;
     for (let page = 0; page < ITEMS_MAX_PAGES; page++) {
-      const table = await countOnce((once) =>
-        executeQuery(orderItemsSql(who.code, nunota, after, once), options),
-      );
-      const rows = table.rows.map((r) => toItem(r, money));
+      const table = await readPedCliente(async ({ once, ipi }) => {
+        const read = await executeQuery(
+          orderItemsSql(who.code, nunota, after, once, ipi),
+          options,
+        );
+        withIpi = withIpi && ipi;
+        return read;
+      });
+      const rows = table.rows.map((r) => toItem(r, money, withIpi));
       items.push(...rows);
       const last = rows.at(-1)?.sequence ?? 0;
       // Menos de uma página, ou sequência que não avança: acabou.
       if (rows.length < ITEMS_PAGE || last <= after) break;
       after = last;
     }
-    return { state: "ok", items: await withCatalog(items) };
+    return { state: "ok", items: await withCatalog(items), withIpi };
   } catch (e) {
     return failure(e);
   }
@@ -530,6 +586,8 @@ export async function sankhyaCustomerProducts(
     complete: boolean;
     /** Quem lê vê valores ("Ver valores e margem"). */
     money: boolean;
+    /** Os valores têm o IPI (a view tem a coluna). */
+    withIpi: boolean;
   }>
 > {
   const who = await customerCode(user, partyId);
@@ -557,19 +615,34 @@ export async function sankhyaCustomerProducts(
       from: dates[0] ?? null,
       to: dates.at(-1) ?? null,
     };
+    let withIpi = true;
     if (!orders.length)
-      return { state: "ok", products: [], complete: true, money, ...period };
+      return {
+        state: "ok",
+        products: [],
+        complete: true,
+        money,
+        withIpi,
+        ...period,
+      };
     const dateOf = new Map(orders.map((o) => [o.nunota, o.date]));
     const nunotas = orders.map((o) => o.nunota);
     const rows: SankhyaProductRow[] = [];
     let after: { nunota: number; sequence: number } | null = null;
     let complete = false;
     for (let page = 0; page < PRODUCT_ROWS_MAX_PAGES; page++) {
-      const table = await countOnce((once) =>
-        executeQuery(customerItemsSql(who.code, nunotas, after, once), options),
-      );
+      const table = await readPedCliente(async ({ once, ipi }) => {
+        const read = await executeQuery(
+          customerItemsSql(who.code, nunotas, after, once, ipi),
+          options,
+        );
+        withIpi = withIpi && ipi;
+        return read;
+      });
       for (const r of table.rows) {
         const nunota = num(r.NUNOTA) ?? 0;
+        // Com o IPI da nota (dono, 17/12/2026); sem a coluna, o líquido.
+        const taxed = money && withIpi ? withIpiValues(r) : null;
         rows.push({
           // A data do pedido (a mesma da lista), para o item sem a dele.
           date: sankhyaDate(r.DATA_PEDIDO) ?? dateOf.get(nunota) ?? null,
@@ -577,8 +650,16 @@ export async function sankhyaCustomerProducts(
           name: text(r.DESCRICAO_PRODUTO) ?? "—",
           unit: text(r.UNIDADE_NEGOCIADA),
           quantity: num(r.QTD_NEGOCIADA),
-          value: money ? num(r.VALOR_ITEM_APOS_DESCONTO_BRL) : null,
-          unitPrice: money ? num(r.PRECO_UNITARIO_APOS_DESCONTO_BRL) : null,
+          value: !money
+            ? null
+            : withIpi
+              ? (taxed?.total ?? null)
+              : num(r.VALOR_ITEM_APOS_DESCONTO_BRL),
+          unitPrice: !money
+            ? null
+            : withIpi
+              ? (taxed?.unit ?? null)
+              : num(r.PRECO_UNITARIO_APOS_DESCONTO_BRL),
         });
       }
       const last = table.rows.at(-1);
@@ -604,6 +685,7 @@ export async function sankhyaCustomerProducts(
       products: await withCatalog(productHistory(rows)),
       complete,
       money,
+      withIpi,
       ...period,
     };
   } catch (e) {

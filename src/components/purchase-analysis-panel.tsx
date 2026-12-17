@@ -54,6 +54,8 @@ export interface PurchaseAnalysisLabels {
   pieces: string;
   /** Valor (R$), só com "Ver valores e margem". */
   value?: string;
+  /** "Valor com IPI" (dono, 17/12/2026), quando a view tem o IPI. */
+  valueWithIpi?: string;
   /** "Expandir tudo" / "Recolher tudo". */
   expandAll?: string;
   collapseAll?: string;
@@ -272,7 +274,10 @@ export function PurchaseAnalysisPanel({
                   </th>
                   {result.money && labels.value ? (
                     <th className="text-right font-medium">
-                      <CellText max="">{labels.value}</CellText>
+                      <CellText max="">
+                        {(result.withIpi && labels.valueWithIpi) ||
+                          labels.value}
+                      </CellText>
                     </th>
                   ) : null}
                   <th className="text-right font-medium">

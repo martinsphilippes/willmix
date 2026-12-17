@@ -67,6 +67,7 @@ export function sankhyaHistoryLabels(t: Translate): SankhyaHistoryLabels {
       mixedUnits: t("purchaseAnalysis.mixedUnits"),
       pieces: t("purchaseAnalysis.pieces"),
       value: t("purchaseAnalysis.value"),
+      valueWithIpi: t("purchaseAnalysis.valueWithIpi"),
       expandAll: t("purchaseAnalysis.expandAll"),
       collapseAll: t("purchaseAnalysis.collapseAll"),
       use: t("purchaseAnalysis.use"),
@@ -74,6 +75,7 @@ export function sankhyaHistoryLabels(t: Translate): SankhyaHistoryLabels {
     },
     products: {
       hint: t("sankhyaHistory.products.hint"),
+      hintNet: t("sankhyaHistory.products.hintNet"),
       period: t("sankhyaHistory.products.period", {
         from: "{from}",
         to: "{to}",
@@ -104,6 +106,9 @@ export function sankhyaHistoryLabels(t: Translate): SankhyaHistoryLabels {
       discount: t("sankhyaHistory.f.discount"),
       unitNet: t("sankhyaHistory.f.unitNet"),
       totalNet: t("sankhyaHistory.f.totalNet"),
+      ipi: t("sankhyaHistory.f.ipi"),
+      totalWithIpi: t("sankhyaHistory.f.totalWithIpi"),
+      unitWithIpi: t("sankhyaHistory.f.unitWithIpi"),
       container: t("sankhyaHistory.f.container"),
       top: t("sankhyaHistory.f.top"),
       company: t("sankhyaHistory.f.company"),
