@@ -107,6 +107,7 @@ test("go-live gradual: fase 1 esconde o que passa da criação do pedido", async
   await expect(
     page.locator("[data-sidebar-nav] [data-nav-group]"),
   ).not.toHaveCount(1);
+  // Os pedidos do fornecedor ficam em Pedido → Pedidos (dono, 17/12/2026).
   await page.goto("/app/orders");
-  await expect(page).toHaveURL(/\/app\/orders/);
+  await expect(page).toHaveURL(/\/app\/flow\/order\/orders/);
 });
