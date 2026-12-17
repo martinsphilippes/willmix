@@ -25,6 +25,13 @@ export const IMPORT_ORDER_FIXED = {
   codLocalOrig: 10101,
 } as const;
 
+/**
+ * O nome curto da empresa do pedido (`CODEMP` 3), como no Sankhya: o
+ * importador aparece assim na tela, e não pela razão social, que é a mesma
+ * das outras filiais (dono, 17/12/2026; docs/INQUIRY_ORDER.md, seção 18.10).
+ */
+export const IMPORT_ORDER_COMPANY_LABEL = "WELLMIX - SC";
+
 /** Dias do embarque à chegada e da chegada à Wellmix (o padrão das datas). */
 export const ETD_TO_ETA_DAYS = 50;
 export const ETA_TO_WELLMIX_DAYS = 10;

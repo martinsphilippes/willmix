@@ -26,6 +26,7 @@ import {
 } from "@/lib/supplier-request-specs";
 import {
   buildImportNote,
+  IMPORT_ORDER_COMPANY_LABEL,
   IMPORT_ORDER_FIXED,
   defaultTerms,
   missingTerms,
@@ -359,8 +360,6 @@ async function fixedTerms(input: {
   supplierRow: Record<string, unknown> | null;
   /** Incoterm do pedido (o da Pre-order). */
   incoterm: string;
-  /** A empresa do pedido (WELLMIX - SC), o importador padrão. */
-  companyName?: string | null;
 }): Promise<InquiryOrderFixed> {
   const settings = await getSettings();
   const rule = {
@@ -412,7 +411,8 @@ async function fixedTerms(input: {
     exw: exwCharges(input.supplierRow, input.incoterm),
     importer: trading
       ? { kind: "trading", code: tradeCode, name: tradingParty?.name ?? "" }
-      : { kind: "company", code: "", name: input.companyName ?? "" },
+      : // O nome curto da empresa, não a razão social (seção 18.10).
+        { kind: "company", code: "", name: IMPORT_ORDER_COMPANY_LABEL },
     inputs: {
       answeredPorts: input.answeredPorts,
       lastPortCode: input.lastPortCode,
@@ -578,7 +578,6 @@ export async function inquiryOrderView(
     answeredPorts: ports,
     supplierRow: record?.row ?? null,
     incoterm: base.incoterm,
-    companyName: customer?.name ?? null,
     lastPortCode: last?.portCode || null,
   });
   // Nada dos dados do pedido se digita (dono, 16/12/2026; seção 18): o
@@ -1555,7 +1554,6 @@ export async function confirmInquiryOrder(
     lastPortCode: view.fixed.inputs.lastPortCode,
     supplierRow: view.fixed.inputs.supplierRow,
     incoterm: view.fixed.inputs.incoterm,
-    companyName: view.customer?.name ?? null,
   });
   // A moeda de origem é a do preço negociado, nunca a digitada.
   // Nada se digita (seção 18): os dados do pedido são os da tela, com o
