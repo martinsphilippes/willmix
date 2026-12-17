@@ -104,7 +104,8 @@ export function entityLinkNodes({
 
 /**
  * A linhagem de um item do book numa linha, um elo por passo (dono,
- * 17/12/2026, como a "Origem do pedido"): Seleção → Consulta → Pedido, sem
+ * 17/12/2026, como a "Origem do pedido"): (Book →) Seleção → Consulta →
+ * Pedido, sem
  * os produtos e sem repetir o mesmo destino (os itens da mesma Consulta
  * abrem a mesma tela: um elo por número).
  */
@@ -115,11 +116,28 @@ export function ItemLineage({
   empty = null,
 }: {
   t: Translate;
-  links: Pick<EntityLinks, "selections" | "supplierRequests" | "orders">;
+  links: Pick<EntityLinks, "selections" | "supplierRequests" | "orders"> &
+    Partial<Pick<EntityLinks, "lots">>;
   access: EntityLinkAccess;
   empty?: ReactNode;
 }) {
   const steps: ReactNode[] = [];
+  // O book, quando quem chama o passa (a ficha do produto; no book, não).
+  if (access.book && links.lots?.length)
+    steps.push(
+      <EntityLinkList
+        nodes={links.lots.map((lot) => (
+          <TextLink
+            key={lot.id}
+            href={`/app/booking/lots/${lot.id}`}
+            title={lot.fileName}
+            data-entity-link="book"
+          >
+            {t("entityLinks.book", { n: lot.number })}
+          </TextLink>
+        ))}
+      />,
+    );
   if (access.book && links.selections.length)
     steps.push(
       <TextLink

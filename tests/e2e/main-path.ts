@@ -585,6 +585,23 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(ncmGate).toBeVisible();
   const taxUrl = (await ncmGate.getAttribute("href"))!;
   const productId = taxUrl.split("/")[3];
+  // Ficha do produto, ciclo: a linhagem do item do book numa linha, um elo
+  // por passo (dono, 17/12/2026): Book → Seleção → Consulta → Pedido.
+  await page.goto(`/app/products/${productId}`);
+  const cycleLineage = page.locator(
+    "[data-cycle-book-item] [data-entity-lineage]",
+  );
+  const orderedItem = cycleLineage
+    .filter({ has: page.locator(`a[href="${orderPath}"]`) })
+    .first();
+  await expect(orderedItem).toBeAttached();
+  await expect(orderedItem.locator('[data-entity-link="book"]')).toHaveCount(1);
+  await expect(
+    orderedItem.locator('[data-entity-link="supplier-request"]'),
+  ).toHaveCount(1);
+  await expect(
+    page.locator('[data-cycle-book-item] [data-entity-link="product"]'),
+  ).toHaveCount(0);
   await page.goto(taxUrl);
   const taxAdd = page.locator("form[data-tax-add]");
   await taxAdd.locator("input[name=ncm]").fill("7013.37.00");
