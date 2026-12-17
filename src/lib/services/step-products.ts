@@ -21,6 +21,17 @@ import {
  * item (`waiting`) e para onde o produto abre (`hrefOf`).
  */
 
+/**
+ * O que foi preenchido numa célula concluída (dono, 17/12/2026): o texto (o
+ * número do pedido mínimo, do prazo...), as fotos em miniatura (a principal
+ * primeiro) ou o arquivo que não é foto (a faca em PDF).
+ */
+export interface LaneValue {
+  text: string | null;
+  images: string[];
+  file: { id: string; name: string } | null;
+}
+
 export interface StepProductRow {
   itemId: string;
   /** Posição do produto no pedido (1, 2, ...). */
@@ -29,6 +40,10 @@ export interface StepProductRow {
   code: string | null;
   photoId: string | null;
   lanes: Record<string, LaneState>;
+  /** O que foi preenchido em cada célula concluída. */
+  values: Record<string, LaneValue | null>;
+  /** Célula concluída que quem vê pode refazer (o preenchimento em massa). */
+  redo: Record<string, boolean>;
   done: number;
   total: number;
   /** De quem é a vez no próximo item aberto; nulo com tudo feito. */
@@ -55,6 +70,10 @@ export async function stepProductRows(input: {
   hrefOf: (itemId: string) => string;
   /** Prazo das pendências de quem vê, por produto. */
   dueOf?: Map<string, { dueAt: string | null; overdue: boolean }>;
+  /** O que foi preenchido no item concluído (para mostrar na célula). */
+  cellValueOf?: (r: Requirement) => LaneValue | null;
+  /** O item concluído pode ser refeito por quem vê. */
+  redo?: (r: Requirement) => boolean;
 }): Promise<StepProductRow[]> {
   const lanes = stepProductLanes(input.stepId);
   if (!lanes) return [];
@@ -82,25 +101,29 @@ export async function stepProductRows(input: {
   ]);
   const wellmix = isWellmix(input.user);
   const trading = supplier?.type === "trading";
-  // Foto da linha do fornecedor (dono, 17/12/2026: quebrava): as fotos do
-  // cadastro do produto do book são internas e ele não as abre; a foto do
-  // item do book da solicitação dele (a mesma da Consulta) ele abre
-  // (`supplierSeesRequestPhoto`). Rodada: as solicitações do pedido pai.
+  // Foto da linha (dono, 17/12/2026): a "Foto Marketing", a arte de cada
+  // variação que subiu na Seleção de itens (`variant.artDocumentId` da
+  // solicitação), para a Wellmix e o fornecedor do pedido (os dois a abrem,
+  // `canOpenRequestFile`). Sem ela, o fornecedor fica com a foto do item do
+  // book da solicitação dele (a da Consulta; as fotos do cadastro do produto
+  // do book são internas e ele não as abre). Rodada: as do pedido pai.
+  const supplierViewer = input.user.role === "supplier";
+  const marketingPhotos = new Map<string, string>();
   const requestPhotos = new Map<string, string>();
-  if (input.user.role === "supplier" && productIds.length) {
+  if ((wellmix || supplierViewer) && productIds.length) {
     const requests = await store
       .list("supplier_requests", {
         filter: { orderId: input.order.parentOrderId ?? input.order.id },
       })
       .catch(() => []);
     for (const r of requests) {
+      if (!r.productId) continue;
+      if (supplierViewer && !ownsParty(input.user, r.supplierId)) continue;
+      const art = r.variant?.artDocumentId;
+      if (art && !marketingPhotos.has(r.productId))
+        marketingPhotos.set(r.productId, art);
       const photoId = r.item?.photoDocumentId;
-      if (
-        r.productId &&
-        photoId &&
-        ownsParty(input.user, r.supplierId) &&
-        !requestPhotos.has(r.productId)
-      )
+      if (supplierViewer && photoId && !requestPhotos.has(r.productId))
         requestPhotos.set(r.productId, photoId);
     }
   }
@@ -131,11 +154,13 @@ export async function stepProductRows(input: {
     const product = item.productId
       ? (products.find((p) => p.id === item.productId) ?? null)
       : null;
-    // A principal do catálogo só para a Wellmix; quem é de fora, as fotos
-    // ligadas ao produto (a regra da tabela de itens do pedido), sem as que
-    // ele não abre; o fornecedor, primeiro a do item do book.
+    // A Foto Marketing primeiro; depois, a principal do catálogo só para a
+    // Wellmix; quem é de fora, as fotos ligadas ao produto (a regra da
+    // tabela de itens do pedido), sem as que ele não abre; o fornecedor, a
+    // do item do book antes delas.
     const photo = product
-      ? (requestPhotos.get(product.id) ??
+      ? (marketingPhotos.get(product.id) ??
+        requestPhotos.get(product.id) ??
         productPhotoList(
           wellmix ? product : { ...product, primaryPhotoDocumentId: null },
           wellmix
@@ -149,6 +174,8 @@ export async function stepProductRows(input: {
         null)
       : null;
     const states: Record<string, LaneState> = {};
+    const values: Record<string, LaneValue | null> = {};
+    const redo: Record<string, boolean> = {};
     let done = 0;
     let total = 0;
     let turn: TurnParty | null = null;
@@ -160,6 +187,10 @@ export async function stepProductRows(input: {
       states[lane] = laneState(r, { mine: isMine, waiting: isWaiting });
       if (!r) continue;
       total++;
+      if (r.status === "done") {
+        values[lane] = input.cellValueOf?.(r) ?? null;
+        redo[lane] = !!input.redo?.(r);
+      }
       if (r.status === "done") done++;
       else if (!isWaiting) {
         mine ||= isMine;
@@ -174,6 +205,8 @@ export async function stepProductRows(input: {
       code: product?.sku ?? null,
       photoId: photo,
       lanes: states,
+      values,
+      redo,
       done,
       total,
       turn: done === total ? null : turn,

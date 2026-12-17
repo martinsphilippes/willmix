@@ -211,7 +211,7 @@ async function threeProductOrder(prefix: string) {
 }
 
 describe("passo Embalagem: preenchimento em massa", () => {
-  it("pedido mínimo e prazo: o número vale para os marcados abertos; os feitos ficam", async () => {
+  it("pedido mínimo e prazo: o número vale para os marcados, também os já preenchidos", async () => {
     const { order, items, reqOf } = await threeProductOrder("PKN");
     const [a, b, c] = items.map((i) => i.id);
     // O primeiro já tinha o pedido mínimo confirmado.
@@ -224,9 +224,9 @@ describe("passo Embalagem: preenchimento em massa", () => {
       itemIds: [a, b, c],
       value: "1200",
     });
-    expect(result).toEqual({ filled: 2, skipped: 1, failed: 0, error: null });
-    expect((await reqOf("moq_confirmed", a)).value).toBe("800");
-    for (const id of [b, c]) {
+    // O já preenchido ganha o valor novo (dono, 17/12/2026).
+    expect(result).toEqual({ filled: 3, skipped: 0, failed: 0, error: null });
+    for (const id of [a, b, c]) {
       const r = await reqOf("moq_confirmed", id);
       expect(r).toMatchObject({ status: "done", value: "1200" });
       expect(r.submittedByUserId).toBe(supplierA.id);
@@ -293,7 +293,7 @@ describe("passo Embalagem: preenchimento em massa", () => {
     // O mesmo arquivo, cada documento no item do seu produto.
     expect(new Set(docRows.map((d) => d!.storageKey)).size).toBe(1);
     expect(docRows.map((d) => d!.requirementId)).toEqual(reqs.map((r) => r.id));
-    // Só imagem na foto em alta.
+    // Só imagem na foto em alta (também ao trocar a que já foi enviada).
     await expect(
       bulk.bulkFillLane(supplierA, {
         stepId: "order/art-material",
@@ -302,7 +302,7 @@ describe("passo Embalagem: preenchimento em massa", () => {
         itemIds: ids,
         file: pdf("x.pdf"),
       }),
-    ).resolves.toMatchObject({ filled: 0, skipped: 3 });
+    ).rejects.toThrow("mime");
 
     // Excluir a foto de um produto: o arquivo continua para os outros.
     await dieCut.removeDieCutPhoto(supplierA, order.id, reqs[0].id, docIds[0]!);
@@ -420,5 +420,77 @@ describe("passo Embalagem: foto da linha para o fornecedor", () => {
     // A Wellmix segue com a foto do cadastro.
     const adminRow = await rowOf(admin);
     expect(adminRow.photoId).toBe(photo.documentId);
+
+    // Foto Marketing (dono, 17/12/2026): a arte da variação da Seleção vale
+    // para os dois, e os dois a abrem; também no PDF e no Excel do contrato.
+    const art = await uploadDocument(admin, png("arte.png"), {
+      type: "photo",
+      supplierRequestId: request.id,
+    });
+    const fresh = (await store.get("supplier_requests", request.id))!;
+    await store.update("supplier_requests", request.id, {
+      variant: {
+        key: "PRETO|1",
+        variation: "PRETO",
+        units: 1,
+        pieceCarton: null,
+        mix: false,
+        selectionGroupId: null,
+        ...fresh.variant,
+        artDocumentId: art.id,
+      },
+    });
+    expect((await rowOf(supplierA)).photoId).toBe(art.id);
+    expect((await rowOf(admin)).photoId).toBe(art.id);
+    expect(
+      await docs.canAccessDocument(
+        supplierA,
+        (await store.get("documents", art.id))!,
+      ),
+    ).toBe(true);
+    const { buildOrderDocument } =
+      await import("@/lib/services/order-signature");
+    const { buildOrderSheet } = await import("@/lib/services/order-sheet");
+    const fullOrder = (await store.get("orders", order.id))!;
+    const sheet = await buildOrderSheet(
+      fullOrder,
+      await buildOrderDocument(fullOrder),
+      null,
+    );
+    const line = sheet.items.find((i) =>
+      i.description?.includes(items[0].name ?? "~"),
+    );
+    expect(sheet.items.map((i) => i.photoDocumentId)).toContain(art.id);
+    expect(line?.photoDocumentId ?? art.id).toBe(art.id);
+  });
+
+  it("a célula concluída leva o que foi preenchido e se pode ser refeita", async () => {
+    const { order, items } = await threeProductOrder("PKV");
+    const [a] = items.map((i) => i.id);
+    await submit(supplierA, order.id, `lead_time_confirmed__${a}`, {
+      value: "45",
+    });
+    const { stepProductRows } = await import("@/lib/services/step-products");
+    const rows = await stepProductRows({
+      user: supplierA,
+      order,
+      stepId: "order/art-material",
+      requirements: await requirementsOf(order.id),
+      mine: () => false,
+      waiting: () => false,
+      hrefOf: (id) => id,
+      cellValueOf: (r) => ({ text: r.value, images: [], file: null }),
+      redo: () => true,
+    });
+    const row = rows.find((r) => r.itemId === a)!;
+    expect(row.lanes.lead_time_confirmed).toBe("done");
+    expect(row.values.lead_time_confirmed).toEqual({
+      text: "45",
+      images: [],
+      file: null,
+    });
+    expect(row.redo.lead_time_confirmed).toBe(true);
+    // A célula aberta não leva valor.
+    expect(row.values.die_cut).toBeUndefined();
   });
 });

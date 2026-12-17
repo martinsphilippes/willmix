@@ -15,9 +15,11 @@ import {
  * passo Embalagem; docs/FLOW_MENU.md, "Preenchimento em massa"): o valor ou
  * o arquivo informado uma vez vale para cada produto marcado, pelo mesmo
  * envio do item de sempre (`submitRequirement`: quem pode, a raia, o marco
- * liberado, os avisos). O que já está feito não é sobrescrito (cada produto
- * corrige o dele na tela dele). O arquivo sobe uma vez; cada produto ganha o
- * seu documento com o mesmo arquivo (`shareDocumentFile`).
+ * liberado, os avisos). Desde 17/12/2026 (dono) também altera o que já foi
+ * preenchido (o valor novo, ou o arquivo novo como a versão principal, como
+ * o "Editar" do "Já feito"). O arquivo sobe uma vez; cada produto ganha o
+ * seu documento com o mesmo arquivo (`shareDocumentFile`). Fica de fora o
+ * marcado que quem envia não pode preencher.
  */
 
 export class BulkFillError extends Error {}
@@ -55,17 +57,10 @@ export async function bulkFillLane(
   let skipped = 0;
   for (const itemId of itemIds) {
     const r = byKey.get(laneKey(input.lane, itemId));
-    if (!r) continue;
-    if (r.status === "done") {
-      skipped++;
-      continue;
-    }
-    if (canSubmitRequirement(user, order, r)) targets.push(r);
+    if (r && canSubmitRequirement(user, order, r)) targets.push(r);
+    else skipped++;
   }
-  if (!targets.length) {
-    if (skipped) return { filled: 0, skipped, failed: 0, error: null };
-    throw new BulkFillError("bulk_nothing_open");
-  }
+  if (!targets.length) throw new BulkFillError("bulk_nothing_open");
   // Pedido de compra: a raia é de quem recebe a tarefa (antes de subir).
   if (order.flow === "supplier_request") {
     const { assertLaneActor } = await import("./cert-art-routing");

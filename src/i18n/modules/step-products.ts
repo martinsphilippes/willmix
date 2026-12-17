@@ -88,9 +88,9 @@ export const pt = {
   "bulkFill.title": "{n} produto(s)",
   "bulkFill.close": "Fechar",
   "bulkFill.applies":
-    "O que você informar aqui vale para os {n} produto(s) marcado(s) que ainda têm esta coluna a fazer.",
+    "O que você informar aqui vale para os {n} produto(s) marcado(s); nos que já estavam preenchidos, o valor novo fica no lugar.",
   "bulkFill.skipped":
-    "{n} produto(s) marcado(s) já têm esta coluna feita (ou ela não é sua) e ficam como estão; para corrigir um deles, abra o produto.",
+    "{n} produto(s) marcado(s) ficam de fora: esta coluna não é sua ou ainda não está liberada.",
   "bulkFill.none":
     "Nenhum dos produtos marcados tem esta coluna a fazer por você.",
   "bulkFill.apply": "Aplicar nos {n} produto(s)",
@@ -104,7 +104,7 @@ export const pt = {
     'Marque os produtos e use "Preencher" no alto da coluna para informar uma vez o mesmo valor ou a mesma foto em todos eles.',
   "bulkFill.done": "Preenchido em {n} produto(s).",
   "bulkFill.doneSkipped":
-    "{n} já tinha(m) a coluna feita e ficou(aram) como estava(m).",
+    "{n} ficou(aram) de fora: a coluna não é sua ou ainda não está liberada.",
   "bulkFill.doneFailed": "{n} não foi(ram) preenchido(s): {reason}",
   "bulkFill.error.bulk_nothing_open":
     "Nenhum dos produtos marcados tem esta coluna a fazer por você.",
@@ -197,9 +197,9 @@ export const en: Record<keyof typeof pt, string> = {
   "bulkFill.title": "{n} product(s)",
   "bulkFill.close": "Close",
   "bulkFill.applies":
-    "What you enter here applies to the {n} checked product(s) that still have this column to do.",
+    "What you enter here applies to the {n} checked product(s); those already filled get the new value.",
   "bulkFill.skipped":
-    "{n} checked product(s) already have this column done (or it is not yours) and stay as they are; to fix one, open the product.",
+    "{n} checked product(s) are left out: this column is not yours or is not released yet.",
   "bulkFill.none":
     "None of the checked products has this column for you to do.",
   "bulkFill.apply": "Apply to {n} product(s)",
@@ -213,7 +213,7 @@ export const en: Record<keyof typeof pt, string> = {
     'Check the products and use "Fill" at the top of the column to enter the same value or photo once for all of them.',
   "bulkFill.done": "Filled in {n} product(s).",
   "bulkFill.doneSkipped":
-    "{n} already had the column done and stayed as they were.",
+    "{n} left out: the column is not yours or is not released yet.",
   "bulkFill.doneFailed": "{n} not filled: {reason}",
   "bulkFill.error.bulk_nothing_open":
     "None of the checked products has this column for you to do.",
@@ -303,9 +303,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "bulkFill.buttonHint": "为勾选的产品填写此列",
   "bulkFill.title": "{n} 个产品",
   "bulkFill.close": "关闭",
-  "bulkFill.applies": "此处填写的内容将用于勾选的 {n} 个尚未完成此列的产品。",
-  "bulkFill.skipped":
-    "勾选的 {n} 个产品此列已完成（或不由您负责），保持不变；如需修改，请打开该产品。",
+  "bulkFill.applies":
+    "此处填写的内容将用于勾选的 {n} 个产品；已填写的将改为新值。",
+  "bulkFill.skipped": "勾选的 {n} 个产品不在其中：此列不由您负责或尚未开放。",
   "bulkFill.none": "勾选的产品中没有需要您填写此列的。",
   "bulkFill.apply": "应用到 {n} 个产品",
   "bulkFill.number.moq_confirmed": "最小起订量（件）",
@@ -317,7 +317,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "bulkFill.hint":
     "勾选产品后，点击列顶部的“填写”，一次为所有产品填写相同的数值或照片。",
   "bulkFill.done": "已为 {n} 个产品填写。",
-  "bulkFill.doneSkipped": "{n} 个产品此列已完成，保持不变。",
+  "bulkFill.doneSkipped": "{n} 个产品未包括：此列不由您负责或尚未开放。",
   "bulkFill.doneFailed": "{n} 个产品未填写：{reason}",
   "bulkFill.error.bulk_nothing_open": "勾选的产品中没有需要您填写此列的。",
   "bulkFill.error.bulk_none_selected": "请至少勾选一个产品。",

@@ -231,6 +231,33 @@ export async function buildOrderSheet(
         a.updatedAt.localeCompare(b.updatedAt),
     ))
     tradingCodeOf.set(r.productId as string, clean(r.supplierTradingCode)!);
+  // Foto da linha (dono, 17/12/2026: o PDF saía sem foto): a "Foto
+  // Marketing", a arte de cada variação que subiu na Seleção de itens
+  // (`variant.artDocumentId`), a da solicitação deste pedido (ou do pai) e
+  // do fornecedor dele primeiro; sem ela, a do cadastro (a principal, senão
+  // a primeira que não é a da balança).
+  const orderIds = [order.id, order.parentOrderId].filter(
+    (x): x is string => !!x,
+  );
+  const marketingOf = new Map<string, string>();
+  for (const r of [...registrations]
+    .filter((r) => r.productId && r.variant?.artDocumentId)
+    .sort(
+      (a, b) =>
+        Number(orderIds.includes(a.orderId ?? "")) * 2 +
+          Number(a.supplierId === order.supplierId) -
+          (Number(orderIds.includes(b.orderId ?? "")) * 2 +
+            Number(b.supplierId === order.supplierId)) ||
+        a.updatedAt.localeCompare(b.updatedAt),
+    ))
+    marketingOf.set(r.productId as string, r.variant!.artDocumentId!);
+  const catalogPhotos = productIds.length
+    ? await quiet(
+        store.list("product_photos", { filter: { productId: productIds } }),
+        [],
+      )
+    : [];
+  const { productThumbId } = await import("./product-list");
   const { describeTerms } = await import("@/components/supplier-terms-text");
   const { translator } = await import("@/i18n");
   const t = translator("en");
@@ -293,8 +320,11 @@ export async function buildOrderSheet(
           .filter(Boolean)
           .join(" · ") || null,
       // O link da arte da embalagem do pedido (a página da arte no portal).
-      artwork: `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
-      photoDocumentId: product?.primaryPhotoDocumentId ?? null,
+      artwork:
+        `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
+      photoDocumentId:
+        (item.productId && marketingOf.get(item.productId)) ||
+        (product ? productThumbId(product, catalogPhotos) : null),
       tradingCode:
         (item.productId && tradingCodeOf.get(item.productId)) || null,
       ean: clean(product?.ean),
@@ -374,8 +404,10 @@ export async function buildOrderSheet(
       issuedAt: order.createdAt,
       lot: `${order.number}-${year}`,
       partner:
-        coded(supplier?.sankhyaCode, doc.supplierName || supplier?.name || "") ??
-        "",
+        coded(
+          supplier?.sankhyaCode,
+          doc.supplierName || supplier?.name || "",
+        ) ?? "",
       // Despachante do pedido de importação ("código - nome" e o e-mail,
       // como no Sankhya); sem ele, o agente de carga do pedido.
       forwardingAgent: broker

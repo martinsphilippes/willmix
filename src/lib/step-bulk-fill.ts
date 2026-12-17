@@ -46,7 +46,7 @@ export function parseBulkNumber(lane: string, raw: string): number | null {
 /** Resultado do preenchimento: o que foi gravado, o que já estava feito e o que falhou. */
 export interface BulkFillResult {
   filled: number;
-  /** Já feitos (o preenchimento em massa não sobrescreve). */
+  /** Marcados que quem envia não pode preencher (ficam de fora). */
   skipped: number;
   failed: number;
   /** Código da primeira recusa, para a tela dizer o motivo. */
