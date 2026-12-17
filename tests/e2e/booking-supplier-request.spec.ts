@@ -830,6 +830,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("h1").first()).toContainText(
     "Confirmar o pedido da Pre-order",
   );
+  // Importador com a filial e os códigos na linha de baixo (18.8).
+  await expect(
+    page.locator("[data-inquiry-order-importer-branch]"),
+  ).toHaveText("Filial: 3 - WELLMIX - SC · Empresa de negociação: 503");
   const orderLine = page.locator(`[data-inquiry-order-line="${requestId}"]`);
   await expect(orderLine.locator("input[type=checkbox]")).toBeChecked();
   await expect(orderLine).toContainText(`Copo de vidro ${TAG}`);
