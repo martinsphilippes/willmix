@@ -136,7 +136,8 @@ export async function AllOrders({
   for (const list of childrenOf.values())
     list.sort(
       (a, b) =>
-        (a.roundIndex ?? 0) - (b.roundIndex ?? 0) ||
+        // As entregas pela ordem; o pedido de amostras por último.
+        (a.roundIndex ?? 99) - (b.roundIndex ?? 99) ||
         (a.row.number ?? 0) - (b.row.number ?? 0),
     );
   parents.sort((a, b) => (b.row.number ?? 0) - (a.row.number ?? 0));
