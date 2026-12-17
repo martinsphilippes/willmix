@@ -193,7 +193,7 @@ export async function AllOrders({
           ↳{" "}
         </span>
       ) : null}
-      #{n.row.number ?? "—"}
+      <span data-all-orders-number>#{n.row.number ?? "—"}</span>
       {child && n.roundIndex ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
           {t("flow.list.child", { n: n.roundIndex })}
@@ -214,7 +214,7 @@ export async function AllOrders({
   const statusCell = (n: Node) => {
     const label = turnText(n.row.turn);
     return (
-      <Td className="whitespace-nowrap">
+      <Td className="whitespace-nowrap" data-all-orders-turn={n.row.turn ?? ""}>
         {label && n.row.turn ? (
           <StatusLink tone={turnTone(n.row.turn)} href={n.row.href}>
             {label}
