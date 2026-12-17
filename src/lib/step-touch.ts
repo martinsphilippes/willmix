@@ -482,6 +482,8 @@ export const NOT_STEP_DOWNLOADS: Readonly<Record<string, string>> = {
     "Planilha da lista das encomendas (todas as linhas)",
   "src/app/app/training/panel/export/route.ts":
     "Planilha do painel do treinamento",
+  "src/app/imagens/[token]/[doc]/route.ts":
+    "Link público das imagens do produto (Link Artwork do contrato): abre sem login, não há login a registrar",
 };
 
 /** O endereço é de uma tela de passo? (o navegador pergunta antes de avisar). */
