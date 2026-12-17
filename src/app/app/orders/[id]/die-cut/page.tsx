@@ -111,6 +111,7 @@ export default async function DieCutPage({
   const shownProducts = focus
     ? products.filter((p) => p.itemId === focus)
     : products;
+  // A tabela no lugar dos quadros quando há mais de um produto.
   const productRows =
     products.length > 1
       ? await stepProductRows({
@@ -271,7 +272,9 @@ export default async function DieCutPage({
       {/* Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): a
           tabela dos produtos do pedido no alto; o produto abre só o quadro
           dele (?item=). */}
-      {productRows.length > 1 ? (
+      {/* Lista e produto em telas separadas (dono, 17/12/2026): sem ?item=,
+          só a tabela; com ?item=, só o quadro do produto, com a volta. */}
+      {productRows.length > 1 && !focus ? (
         <div className="mb-3">
           <StepProductsTable
             t={t}
@@ -284,12 +287,12 @@ export default async function DieCutPage({
       {focus ? (
         <p className="mb-3 text-sm">
           <TextLink href={`/app/orders/${order.id}/die-cut`} data-die-cut-all>
-            {t("flow.order.focus.all")}
+            {t("dieCut.backToList")}
           </TextLink>
         </p>
       ) : null}
       <div className="space-y-3">
-        {shownProducts.map((p) => {
+        {(productRows.length > 1 && !focus ? [] : shownProducts).map((p) => {
           const moq = p.items.moq;
           const lead = p.items.leadTime;
           const termsDone = moq?.status === "done" && lead?.status === "done";

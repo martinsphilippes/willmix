@@ -131,7 +131,16 @@ export function StepProductsTable({
                     className={cx(pin.cell(1), "tabular-nums font-medium")}
                     style={pin.style(1)}
                   >
-                    <div style={pin.box(1)}>{r.seq}</div>
+                    <div style={pin.box(1)}>
+                      {/* O nº também abre o produto (dono, 17/12/2026). */}
+                      <Link
+                        href={r.href}
+                        className="text-zinc-900 hover:text-brand-700 hover:underline"
+                        data-step-product-number
+                      >
+                        {r.seq}
+                      </Link>
+                    </div>
                   </Td>
                   <Td className={pin.cell(2)} style={pin.style(2)}>
                     <div style={pin.box(2)} className="whitespace-normal">
