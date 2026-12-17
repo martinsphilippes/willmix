@@ -196,6 +196,25 @@ const ROUTED_LANE_BASES = new Set<string>([
 export const isRoutedLaneKey = (key: string) =>
   !!itemIdOf(key) && ROUTED_LANE_BASES.has(baseKeyOf(key));
 
+/**
+ * Quem faz o item para o "Com quem está" (dono, 17/12/2026: "aparece que
+ * agora é para fazer a arte, mas isso é o papel de uma agência e não da
+ * Wellmix"): a arte e a arte final com o selo de cada produto são da
+ * agência, também no pedido ainda sem agência (gravadas com a etiqueta
+ * `operator`; a Wellmix designa a agência em Parceiros do pedido). Quem pode
+ * enviar continua pela regra de sempre (`laneRoute`); o resto, o papel
+ * gravado.
+ */
+export function laneTurnRole<R extends string>(r: {
+  key: string;
+  role?: R | null;
+}): R | "agency" | null {
+  if (!itemIdOf(r.key)) return r.role ?? null;
+  const base = baseKeyOf(r.key);
+  if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal) return "agency";
+  return r.role ?? null;
+}
+
 export type Lane = "supplier" | "art" | "certification" | "registration";
 
 const ART_KEYS = new Set<string>([
@@ -302,7 +321,7 @@ export function preparationApprovals(
   const artMaterial =
     !lanes.length || lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.dieCut);
   // Sem a aprovação do material de arte pelo Comprador (dono, 05/12/2026:
-  // não existe no processo; o die cut enviado já libera a arte).
+  // não existe no processo; o material enviado já libera a arte).
   void artMaterial;
   return [
     approvalTemplate(MILESTONE_APPROVALS.registration),
@@ -341,11 +360,13 @@ export function prerequisitesOf(key: string): string[] {
   const item = itemIdOf(key);
   if (!item) return [];
   const base = baseKeyOf(key);
-  // A agência só começa a arte com o die cut do produto (dono, 05/12/2026:
-  // "a agência só pode começar a fazer a arte depois de ter o die cut"; sem
-  // aprovação do material: mandou, pode começar). A foto em alta segue
-  // pedida ao fornecedor, sem segurar a arte.
-  if (base === LANE_KEYS.art) return [laneKey(LANE_KEYS.dieCut, item)];
+  // A agência só começa a arte com o material do fornecedor do produto: o
+  // die cut e a foto em alta (dono, 17/12/2026: "nem todos os itens estão
+  // com die cut e foto em alta carregados pelo fornecedor para mudar com
+  // quem está"; antes, 05/12/2026, só o die cut segurava). Sem aprovação do
+  // material: mandou os dois, pode começar.
+  if (base === LANE_KEYS.art)
+    return [laneKey(LANE_KEYS.dieCut, item), laneKey(LANE_KEYS.hdPhoto, item)];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
   // O certificado espera o memorial de certificação da Wellmix (dono,
   // 06/12/2026: "o certificado deve esperar o memorial? Sim"). Pedido antigo

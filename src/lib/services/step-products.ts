@@ -4,6 +4,7 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { PARTNER_HIDDEN_PHOTO_KINDS, productPhotoList } from "./product-list";
 import { partyOfRole, type TurnParty } from "@/lib/turn";
+import { laneTurnRole } from "@/lib/purchase-lanes";
 import {
   laneRequirements,
   laneState,
@@ -194,7 +195,7 @@ export async function stepProductRows(input: {
       if (r.status === "done") done++;
       else if (!isWaiting) {
         mine ||= isMine;
-        turn ??= partyOfRole(r.role, { trading });
+        turn ??= partyOfRole(laneTurnRole(r), { trading });
       }
     }
     const due = input.dueOf?.get(item.id) ?? null;
@@ -210,7 +211,15 @@ export async function stepProductRows(input: {
       done,
       total,
       turn: done === total ? null : turn,
-      now: productNow(lanes, row, all, { viewer, trading }),
+      now: productNow(lanes, row, all, {
+        viewer,
+        trading,
+        // Na Arte, o briefing vem antes da arte (dono, 17/12/2026).
+        briefWritten:
+          input.stepId === "order/art"
+            ? !!input.order.artBrief?.text?.trim()
+            : null,
+      }),
       mine,
       dueAt: due?.dueAt ?? null,
       overdue: !!due?.overdue,

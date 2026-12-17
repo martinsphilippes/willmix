@@ -26,6 +26,7 @@ import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
 import { StepFlowBar } from "./step-flow-bar";
+import { orderPartnersHref } from "@/lib/assign-href";
 import { BulkFillNotice } from "./step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
 import { STEP_BULK_FILL } from "@/lib/step-bulk-fill";
@@ -1382,6 +1383,11 @@ export async function FlowOrderInStep({
               trading={supplier?.type === "trading"}
               briefWritten={
                 id === "order/art" ? !!order.artBrief?.text?.trim() : null
+              }
+              agencyMissingHref={
+                id === "order/art" && wellmix && !order.agencyId
+                  ? orderPartnersHref(order.id)
+                  : null
               }
             />
           ) : null}

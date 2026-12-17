@@ -1,4 +1,10 @@
-import { LANE_KEYS, baseKeyOf, blockedBy, itemIdOf } from "./purchase-lanes";
+import {
+  LANE_KEYS,
+  baseKeyOf,
+  blockedBy,
+  itemIdOf,
+  laneTurnRole,
+} from "./purchase-lanes";
 import { partyOfRole, type TurnParty } from "./turn";
 import type { Requirement, Role } from "./db/schema";
 
@@ -102,16 +108,32 @@ export function laneProgress(
  * ele ainda espera um item anterior (a arte espera o die cut e a foto em
  * alta do fornecedor; a arte final, a aprovação e o certificado), a vez é de
  * quem faz esse item anterior.
+ *
+ * Na Arte (dono, 17/12/2026), a ordem de cada produto é a do "Como este
+ * passo anda": o material do fornecedor (die cut e foto em alta), o
+ * briefing da Wellmix, a arte da agência, a validação da Wellmix e a arte
+ * final da agência. Com o material na mão e o briefing por escrever, o
+ * produto espera o briefing (a vez é da Wellmix); a arte e a arte final são
+ * sempre da agência (`laneTurnRole`).
  */
+
+/** A ação do briefing da Arte, antes da arte de cada produto. */
+export const BRIEF_ACTION = "brief";
+
 export interface ProductNow {
   /** done: tudo feito; todo: é de quem vê; with: está com outro; waiting: espera um item anterior. */
   state: "done" | "todo" | "with" | "waiting";
   /** Com quem está a vez. */
   party: TurnParty | null;
-  /** O item a fazer agora (chave base: art, art_review, die_cut...). */
+  /** O item a fazer agora (chave base: art, art_review, die_cut... ou "brief"). */
   action: string | null;
   /** O item foi devolvido e precisa ser refeito. */
   returned: boolean;
+  /**
+   * Onde o produto está na ordem do passo (0 = a primeira parte). O pedido
+   * está onde o produto mais atrasado está (`summarizeNow`).
+   */
+  stage: number;
 }
 
 type Req = {
@@ -125,22 +147,56 @@ export function productNow(
   lanes: readonly string[],
   row: ReadonlyMap<string, Req>,
   all: readonly Req[],
-  options: { viewer: TurnParty | null; trading?: boolean },
+  options: {
+    viewer: TurnParty | null;
+    trading?: boolean;
+    /**
+     * Só na Arte: o briefing do pedido está escrito (nulo nos outros
+     * passos, sem a parte do briefing).
+     */
+    briefWritten?: boolean | null;
+  },
 ): ProductNow {
-  const party = (r: Req) => partyOfRole(r.role, { trading: options.trading });
-  for (const lane of lanes) {
+  const party = (r: Req) =>
+    partyOfRole(laneTurnRole(r), { trading: options.trading });
+  // Na Arte, o material do fornecedor e o briefing vêm antes das raias.
+  const brief = options.briefWritten;
+  const offset = brief === undefined || brief === null ? 0 : 2;
+  for (const [index, lane] of lanes.entries()) {
     const r = row.get(lane);
     if (!r || r.status === "done") continue;
     const missing = blockedBy(r.key, [...all]);
     const blocker = missing.length
       ? (all.find((x) => x.key === missing[0]) ?? null)
       : null;
+    // A arte que ainda espera o material está na primeira parte.
+    const materialWait =
+      offset > 0 &&
+      lane === LANE_KEYS.art &&
+      !!blocker &&
+      !lanes.includes(baseKeyOf(blocker.key));
     if (blocker)
       return {
         state: "waiting",
         party: party(blocker),
         action: baseKeyOf(blocker.key),
         returned: blocker.status === "rejected",
+        stage: materialWait ? 0 : index + offset,
+      };
+    // Material na mão e o briefing por escrever: o produto espera o
+    // briefing da Wellmix antes da arte.
+    if (
+      offset > 0 &&
+      lane === LANE_KEYS.art &&
+      brief === false &&
+      r.status === "pending"
+    )
+      return {
+        state: options.viewer === "wellmix" ? "todo" : "with",
+        party: "wellmix",
+        action: BRIEF_ACTION,
+        returned: false,
+        stage: 1,
       };
     const who = party(r);
     return {
@@ -148,17 +204,31 @@ export function productNow(
       party: who,
       action: lane,
       returned: r.status === "rejected",
+      stage: index + offset,
     };
   }
-  return { state: "done", party: null, action: null, returned: false };
+  return {
+    state: "done",
+    party: null,
+    action: null,
+    returned: false,
+    stage: lanes.length + offset,
+  };
 }
 
-/** Ações que a lista resume por pedido ("Aprovar a arte (2)"), na ordem do passo. */
+/**
+ * Ações que a lista resume por pedido ("Aprovar a arte (2)"), na ordem do
+ * passo: primeiro o que os produtos mais atrasados esperam (dono,
+ * 17/12/2026: "nem todos os itens estão com die cut e foto em alta
+ * carregados pelo fornecedor para mudar com quem está"). O Status do pedido
+ * é o da primeira linha. Na mesma parte, a vez de quem vê primeiro.
+ */
 export function summarizeNow(nows: readonly ProductNow[]): {
   party: TurnParty | null;
   action: string;
   state: ProductNow["state"];
   count: number;
+  stage: number;
 }[] {
   const out = new Map<
     string,
@@ -167,22 +237,27 @@ export function summarizeNow(nows: readonly ProductNow[]): {
       action: string;
       state: ProductNow["state"];
       count: number;
+      stage: number;
     }
   >();
   for (const n of nows) {
     if (n.state === "done" || !n.action) continue;
     const key = `${n.state}|${n.party}|${n.action}`;
     const prev = out.get(key);
-    if (prev) prev.count++;
-    else
+    if (prev) {
+      prev.count++;
+      prev.stage = Math.min(prev.stage, n.stage);
+    } else
       out.set(key, {
         party: n.party,
         action: n.action,
         state: n.state,
         count: 1,
+        stage: n.stage,
       });
   }
-  // A vez de quem vê primeiro, depois o que está com outros, depois as esperas.
   const rank = { todo: 0, with: 1, waiting: 2, done: 3 } as const;
-  return [...out.values()].sort((a, b) => rank[a.state] - rank[b.state]);
+  return [...out.values()].sort(
+    (a, b) => a.stage - b.stage || rank[a.state] - rank[b.state],
+  );
 }

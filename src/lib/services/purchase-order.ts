@@ -672,9 +672,12 @@ export async function afterLaneStep(
   if (laneOf(key) === "supplier") {
     const { afterDieCutItem } = await import("./die-cut-step");
     await afterDieCutItem(order, key, statusBefore, valueBefore);
-    // Die cut na mão: quem faz a arte começa (um processo só, dono,
-    // 05/12/2026: a arte espera só o die cut do produto).
-    if (statusBefore !== "done" && base === LANE_KEYS.dieCut) {
+    // Material na mão (o die cut e a foto em alta do produto, dono,
+    // 17/12/2026): quem faz a arte começa. O aviso sai com o último dos dois.
+    if (
+      statusBefore !== "done" &&
+      (base === LANE_KEYS.dieCut || base === LANE_KEYS.hdPhoto)
+    ) {
       const all = await store.list("requirements", {
         filter: { orderId: order.id },
       });

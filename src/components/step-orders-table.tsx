@@ -9,6 +9,7 @@ import {
   type FlowStep,
 } from "@/lib/flow";
 import { orderMilestoneText } from "@/lib/milestones";
+import { orderPartnersHref } from "@/lib/assign-href";
 import { baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
 import {
   laneProgress,
@@ -286,28 +287,39 @@ export async function StepOrdersTable({
                   // O que cada produto espera agora e de quem (dono,
                   // 05/12/2026), resumido por pedido: "Aprovar ou devolver a
                   // arte (2)", "Fazer e enviar a arte (1)" com a agência...
+                  // Na Arte (dono, 17/12/2026), o briefing da Wellmix entra
+                  // na ordem de cada produto, entre o material do fornecedor
+                  // e a arte da agência; o pedido está com quem faz a parte
+                  // do produto mais atrasado (a primeira linha).
+                  const briefWritten =
+                    stepId(step) === "order/art"
+                      ? !!order.artBrief?.text?.trim()
+                      : null;
                   const nows = [
                     ...laneRequirements(stepId(step), reqs).values(),
                   ].map((byLane) =>
-                    productNow(lanes, byLane, reqs, { viewer, trading }),
+                    productNow(lanes, byLane, reqs, {
+                      viewer,
+                      trading,
+                      briefWritten,
+                    }),
                   );
                   const next = summarizeNow(nows);
-                  // Na Arte, o briefing da Wellmix (não obrigatório) vem
-                  // antes de tudo enquanto não foi escrito.
-                  const briefMissing =
+                  const head = next[0] ?? null;
+                  // A arte é da agência (dono, 17/12/2026): com produto na
+                  // arte e o pedido ainda sem agência, a Wellmix vê onde
+                  // designá-la.
+                  const agencyMissing =
                     wellmix &&
                     stepId(step) === "order/art" &&
-                    !order.artBrief?.text?.trim();
-                  const head = next[0] ?? null;
+                    !order.agencyId &&
+                    next.some((n) => n.party === "agency");
                   // Sem itens por produto, a lista são as pendências de quem
                   // vê: a vez é dele.
                   const turn: TurnParty | null = !byProduct
                     ? viewer
-                    : briefMissing
-                      ? "wellmix"
-                      : (head?.party ?? null);
-                  const turnIsMine =
-                    !byProduct || briefMissing || head?.state === "todo";
+                    : (head?.party ?? null);
+                  const turnIsMine = !byProduct || head?.state === "todo";
                   const due = row.overdue ? (
                     <Badge tone="danger">{t("common.overdue")}</Badge>
                   ) : row.dueAt ? (
@@ -408,16 +420,8 @@ export async function StepOrdersTable({
                             className="min-w-[16rem] text-xs"
                             data-step-order-next
                           >
-                            {briefMissing || next.length ? (
+                            {next.length ? (
                               <ul className="space-y-1">
-                                {briefMissing ? (
-                                  <li
-                                    className="font-semibold text-zinc-900"
-                                    data-step-order-next-item="brief"
-                                  >
-                                    {t("stepOrders.brief")}
-                                  </li>
-                                ) : null}
                                 {next.map((n) => (
                                   <li
                                     key={`${n.state}|${n.party}|${n.action}`}
@@ -447,6 +451,16 @@ export async function StepOrdersTable({
                                     </span>
                                   </li>
                                 ))}
+                                {agencyMissing ? (
+                                  <li data-step-order-next-item="agency-missing">
+                                    <a
+                                      href={orderPartnersHref(order.id)}
+                                      className="text-red-700 underline"
+                                    >
+                                      {t("stepOrders.noAgency")}
+                                    </a>
+                                  </li>
+                                ) : null}
                               </ul>
                             ) : (
                               "—"
