@@ -4,6 +4,7 @@ import { canOpen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
 import {
   getOrderSignatureView,
+  isOrderSupplier,
   renderOrderDocumentXlsx,
 } from "@/lib/services/order-signature";
 
@@ -11,7 +12,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * Folha do pedido em Excel (docs/ORDER_SIGNATURE.md, seção 2f): os mesmos
- * dados do PDF do contrato. Só a Wellmix baixa (o fornecedor assina o PDF).
+ * dados do PDF do contrato. A Wellmix e, desde 17/12/2026, o fornecedor do
+ * pedido (o "Baixar o contrato" do passo Embalagem tem o PDF e o Excel para
+ * quem abre a tela; dono). O despachante, que abre o PDF, não.
  */
 export async function GET(
   request: Request,
@@ -22,12 +25,11 @@ export async function GET(
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await context.params;
   const view =
-    isWellmix(user) &&
-    canOpen(user, "orders") &&
-    /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(id)
+    canOpen(user, "orders") && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(id)
       ? await getOrderSignatureView(user, id)
       : null;
-  if (!view) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (!view || !(isWellmix(user) || isOrderSupplier(user, view.order)))
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
   const bytes = await renderOrderDocumentXlsx(view, {
     printedBy: user.name,
     origin: new URL(request.url).origin,
