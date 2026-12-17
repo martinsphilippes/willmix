@@ -532,8 +532,9 @@ Na página do pedido (`/app/orders/<id>`):
 - **Coluna Ligação do book** (`/app/booking/lots/<id>`; dono, 17/12/2026): a
   mesma linhagem numa linha, por item: Seleção → Consulta nº N → Pedido #N,
   sem os produtos e sem repetir o mesmo destino (`ItemLineage`,
-  `src/components/entity-links.tsx`). A ficha do produto segue com a lista
-  de sempre.
+  `src/components/entity-links.tsx`). Na ficha do produto, o quadro do ciclo
+  ("Book e solicitações ao fornecedor") usa a mesma linha, começando pelo
+  Book (dono, 17/12/2026).
 - **Pausa pela parcela do cliente** (dono, 17/12/2026): o motivo ("parcela
   do cliente vencida") só para a Wellmix e o cliente; o fornecedor e os
   outros de fora veem o aviso genérico de pedido pausado.
