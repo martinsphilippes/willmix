@@ -145,7 +145,10 @@ export const pt = {
   "productGallery.source.selection": "Arte da variação",
   "productGallery.source.sampling": "Amostra",
   "productGallery.source.product": "Cadastro do produto",
-  "productGallery.source.order": "Pedido (faca, foto em alta, arte)",
+  "productGallery.source.order":
+    "Passos do pedido (faca, foto em alta, arte e outros)",
+  "productGallery.source.inspection": "Relatório de inspeção",
+  "productGallery.source.realMedia": "Fotos reais",
   "orderSign.children.parentHint":
     "O pedido pai não tem documento: o contrato (PDF e Excel) é o de cada pedido filho que vai para a produção. A 1ª entrega e o pedido de amostras têm o documento desde que nascem; as outras entregas, quando saem da espera.",
   "orderSign.children.heldHint":
@@ -327,7 +330,10 @@ export const en: Record<keyof typeof pt, string> = {
   "productGallery.source.selection": "Variation artwork",
   "productGallery.source.sampling": "Sample",
   "productGallery.source.product": "Product registration",
-  "productGallery.source.order": "Order (die cut, HD photo, artwork)",
+  "productGallery.source.order":
+    "Order steps (die cut, HD photo, artwork and others)",
+  "productGallery.source.inspection": "Inspection report",
+  "productGallery.source.realMedia": "Real photos",
   "orderSign.children.parentHint":
     "The parent order has no document: the contract (PDF and Excel) is the one of each child order that goes into production. The 1st delivery and the sample order have it from birth; the other deliveries, when they leave the wait.",
   "orderSign.children.heldHint":
@@ -489,6 +495,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "productGallery.source.sampling": "样品",
   "productGallery.source.product": "产品登记",
   "productGallery.source.order": "订单（刀模、高清照片、设计稿）",
+  "productGallery.source.inspection": "验货报告",
+  "productGallery.source.realMedia": "实拍照片",
   "orderSign.children.parentHint":
     "父订单没有单据：合同（PDF 和 Excel）属于每个进入生产的子订单。第 1 批和样品订单一生成就有单据；其他批次在结束等待时才有。",
   "orderSign.children.heldHint":

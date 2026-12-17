@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getStore, type Document } from "@/lib/db";
 import { sessionSecret } from "@/lib/env";
-import { LANE_KEYS, baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
+import { itemIdOf } from "@/lib/purchase-lanes";
 
 /*
  * Imagens do produto por link público (dono, 17/12/2026; docs/ORDER_SIGNATURE.md,
@@ -11,11 +11,11 @@ import { LANE_KEYS, baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
  * o processo juntou daquele produto até o pedido. O link é assinado (não dá
  * para adivinhar nem trocar o produto): quem o tem vê; ninguém mais.
  *
- * O que entra: as fotos do item no book (sem a principal, que é a foto na
- * balança e nunca vai para o cliente), o vídeo do item, a arte da variação
- * da Seleção, as fotos e vídeos da amostragem, as fotos do cadastro do
- * produto (sem as escondidas do cliente) e os arquivos dos passos do pedido
- * (faca, foto em alta, arte e arte final do produto).
+ * O que entra: as fotos e o vídeo do item no book (também a foto na
+ * balança: dono, 17/12/2026), a arte da variação da Seleção, as fotos e
+ * vídeos da amostragem, as fotos do cadastro do produto, todo arquivo do
+ * produto nos passos do pedido (pai, entregas e amostras), o relatório de
+ * inspeção e as fotos reais da agência.
  */
 
 const sign = (orderId: string, productId: string) =>
@@ -61,10 +61,23 @@ const SHOWN = (mime: string) => {
 export interface GalleryFile {
   document: Document;
   /** De onde veio, para a legenda. */
-  source: "book" | "selection" | "sampling" | "product" | "order";
+  source:
+    | "book"
+    | "selection"
+    | "sampling"
+    | "product"
+    | "order"
+    | "inspection"
+    | "realMedia";
 }
 
-/** As imagens do produto no pedido (e no pai dele), na ordem do processo. */
+/**
+ * As imagens do produto no pedido, na ordem do processo. O link é montado na
+ * hora em que abre: o que for salvo depois (faca, foto em alta, arte,
+ * relatório de inspeção, fotos reais e qualquer outro arquivo do produto nos
+ * passos) aparece sozinho (dono, 17/12/2026). A foto na balança entra
+ * (dono, 17/12/2026: "Entra no link").
+ */
 export async function productGalleryFiles(
   orderId: string,
   productId: string,
@@ -73,15 +86,19 @@ export async function productGalleryFiles(
   const order = await store.get("orders", orderId);
   const product = await store.get("products", productId);
   if (!order || !product) return { productName: "", orderNumber: 0, files: [] };
+  // O pedido inteiro: o pai, as entregas e o pedido de amostras.
   const rootId = order.parentOrderId ?? order.id;
-  const orderIds = [...new Set([rootId, order.id])];
+  const family = await store.list("orders", {
+    filter: { parentOrderId: rootId },
+  });
+  const orderIds = [...new Set([rootId, order.id, ...family.map((o) => o.id)])];
   const [requests, photos, orderItems] = await Promise.all([
     store.list("supplier_requests", { filter: { orderId: rootId, productId } }),
     store.list("product_photos", { filter: { productId } }),
     store.list("order_items", { filter: { orderId: orderIds, productId } }),
   ]);
   // O produto do pedido: a imagem só entra se o produto está no pedido.
-  if (!orderItems.length)
+  if (!orderItems.some((i) => i.orderId === order.id || i.orderId === rootId))
     return { productName: product.name, orderNumber: order.number, files: [] };
   const picked: Array<{ id: string; source: GalleryFile["source"] }> = [];
   const add = (
@@ -90,12 +107,10 @@ export async function productGalleryFiles(
   ) => {
     if (id) picked.push({ id, source });
   };
-  // A foto na balança nunca vai para fora (o cliente nunca a vê).
+  // Cartão de visita e prompt não são imagem do produto.
   const hidden = new Set<string>(
     photos
-      .filter((p) =>
-        ["weight_scale", "business_card", "prompt"].includes(p.kind),
-      )
+      .filter((p) => ["business_card", "prompt"].includes(p.kind))
       .map((p) => p.documentId),
   );
   for (const r of requests) {
@@ -103,8 +118,7 @@ export async function productGalleryFiles(
       ? await store.get("booking_items", r.bookingItemId).catch(() => null)
       : null;
     if (item) {
-      // A principal do book é a foto na balança.
-      if (item.photoDocumentId) hidden.add(item.photoDocumentId);
+      add(item.photoDocumentId, "book");
       for (const id of item.extraPhotoDocumentIds ?? []) add(id, "book");
       add(item.videoDocumentId, "book");
     }
@@ -114,23 +128,30 @@ export async function productGalleryFiles(
   if (product.primaryPhotoDocumentId)
     add(product.primaryPhotoDocumentId, "product");
   for (const p of photos) add(p.documentId, "product");
-  // Os arquivos dos passos do pedido para este produto (no pai e na entrega).
+  // Todo arquivo do produto nos passos do pedido (pai, entregas e amostras).
   const itemIds = new Set(orderItems.map((i) => i.id));
-  const laneBases = new Set<string>([
-    LANE_KEYS.dieCut,
-    LANE_KEYS.hdPhoto,
-    LANE_KEYS.art,
-    LANE_KEYS.artFinal,
-  ]);
   const reqs = await store.list("requirements", {
     filter: { orderId: orderIds },
   });
   for (const req of reqs) {
     const item = itemIdOf(req.key);
-    if (!item || !itemIds.has(item) || !laneBases.has(baseKeyOf(req.key)))
-      continue;
-    add(req.documentId, "order");
+    if (item && itemIds.has(item)) add(req.documentId, "order");
   }
+  // O relatório de inspeção do produto e as fotos reais da agência.
+  const [sheets, media] = await Promise.all([
+    store
+      .list("inspection_sheets", { filter: { orderId: orderIds } })
+      .catch(() => []),
+    store
+      .list("real_media", { filter: { orderId: orderIds, productId } })
+      .catch(() => []),
+  ]);
+  for (const sheet of sheets) {
+    if (!itemIds.has(sheet.orderItemId)) continue;
+    for (const ids of Object.values(sheet.photos ?? {}))
+      for (const id of ids) add(id, "inspection");
+  }
+  for (const m of media) for (const id of m.documentIds) add(id, "realMedia");
   const seen = new Set<string>();
   const unique = picked.filter((p) => {
     if (hidden.has(p.id) || seen.has(p.id)) return false;
