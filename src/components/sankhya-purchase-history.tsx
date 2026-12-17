@@ -59,7 +59,9 @@ export interface SankhyaHistoryLabels {
   analysis?: PurchaseAnalysisLabels;
   /** Visão Produto. */
   products: {
+    /** Com o IPI (dono, 17/12/2026); `hintNet` sem a coluna do IPI. */
     hint: string;
+    hintNet: string;
     /** "Período consultado: {from} a {to} ({n} pedido(s))". */
     period: string;
     /** "Total {q}". */
@@ -85,6 +87,10 @@ export interface SankhyaHistoryLabels {
     discount: string;
     unitNet: string;
     totalNet: string;
+    /** IPI, total e unitário com IPI (dono, 17/12/2026). */
+    ipi: string;
+    totalWithIpi: string;
+    unitWithIpi: string;
     container: string;
     top: string;
     company: string;
@@ -97,7 +103,7 @@ type Orders =
   | { state: "no_code" }
   | { state: "error"; code: string; message: string };
 type Items =
-  | { state: "ok"; items: SankhyaHistoryItem[] }
+  | { state: "ok"; items: SankhyaHistoryItem[]; withIpi?: boolean }
   | { state: "error"; code: string; message: string }
   | { state: "not_configured" }
   | { state: "no_code" };
@@ -119,6 +125,8 @@ type Products =
       complete: boolean;
       /** Quem lê vê valores ("Ver valores e margem"). */
       money: boolean;
+      /** Valores com o IPI da nota (dono, 17/12/2026). */
+      withIpi?: boolean;
     }
   | { state: "not_configured" }
   | { state: "no_code" }
@@ -645,6 +653,7 @@ function OrderRow({
                 <ItemBlock
                   key={item.sequence}
                   item={item}
+                  withIpi={!!items.withIpi}
                   labels={labels}
                   format={format}
                 />
@@ -661,10 +670,13 @@ function OrderRow({
 
 function ItemBlock({
   item,
+  withIpi,
   labels,
   format,
 }: {
   item: SankhyaHistoryItem;
+  /** A view tem o IPI: mostra o IPI, o total e o unitário com IPI. */
+  withIpi: boolean;
   labels: SankhyaHistoryLabels;
   format: ReturnType<typeof formatter>;
 }) {
@@ -690,6 +702,17 @@ function ItemBlock({
     ["unitNet", labels.f.unitNet, format.money(item.unitNetBrl)],
     ["totalNet", labels.f.totalNet, format.money(item.totalNetBrl)],
   ];
+  // Com o IPI da nota (dono, 17/12/2026): o que o cliente pagou.
+  if (withIpi)
+    lines.push(
+      ["ipi", labels.f.ipi, format.money(item.ipiBrl)],
+      [
+        "totalWithIpi",
+        labels.f.totalWithIpi,
+        format.money(item.totalWithIpiBrl),
+      ],
+      ["unitWithIpi", labels.f.unitWithIpi, format.money(item.unitWithIpiBrl)],
+    );
   if (item.ncm) lines.push(["ncm", labels.f.ncm, item.ncm]);
   if (item.container)
     lines.push(["container", labels.f.container, item.container]);
@@ -803,10 +826,12 @@ function ProductsPanel({
   const sorted = sortProducts(inFamily, active);
   const shown = sorted.slice(0, limit);
   const left = sorted.length - shown.length;
+  // Unitário com IPI (dono, 17/12/2026); sem a coluna na view, o líquido.
+  const unitLabel = data.withIpi ? labels.f.unitWithIpi : labels.f.unitNet;
   return (
     <div data-sankhya-products>
       <p className="mb-1 text-xs leading-relaxed text-zinc-500">
-        {labels.products.hint}
+        {data.withIpi ? labels.products.hint : labels.products.hintNet}
       </p>
       {/* Período e "Ordenar" na mesma linha, o seletor no canto superior
           direito (dono, 15/11/2026). Na coluna estreita, o período quebra
@@ -895,11 +920,11 @@ function ProductsPanel({
                       {unit !== null ? (
                         <span
                           className="whitespace-nowrap text-[11px] font-normal text-zinc-500"
-                          title={labels.f.unitNet}
+                          title={unitLabel}
                           data-sankhya-product-unit-value
                         >
                           <span aria-hidden="true">/</span>
-                          <span className="sr-only">{labels.f.unitNet}: </span>
+                          <span className="sr-only">{unitLabel}: </span>
                           {format.money(unit)}
                         </span>
                       ) : null}
@@ -929,14 +954,11 @@ function ProductsPanel({
                         {d.unitPrices?.length ? (
                           <span
                             className="text-[11px] text-zinc-500"
-                            title={labels.f.unitNet}
+                            title={unitLabel}
                             data-sankhya-product-day-price
                           >
                             <span aria-hidden="true">/</span>
-                            <span className="sr-only">
-                              {" "}
-                              {labels.f.unitNet}:{" "}
-                            </span>
+                            <span className="sr-only"> {unitLabel}: </span>
                             {d.unitPrices.map(format.money).join(" · ")}
                           </span>
                         ) : null}

@@ -9,9 +9,10 @@ import {
 } from "@/lib/integrations/sankhya-client";
 import { sankhyaDate } from "@/lib/integrations/sankhya-mapping";
 import {
+  PEDCLIENTE_VALUE_WITH_IPI,
   PEDCLIENTE_VIEW,
-  countOnce,
   onceFilter,
+  readPedCliente,
 } from "@/lib/integrations/sankhya-pedcliente";
 import {
   estimateDemand,
@@ -47,6 +48,7 @@ export function productPurchasesSql(
   customerCodes: number[],
   productCode: number,
   once = true,
+  ipi = true,
 ): string {
   const codes = [
     ...new Set(customerCodes.map((c) => sankhyaInt(c)).filter(Boolean)),
@@ -55,7 +57,8 @@ export function productPurchasesSql(
   if (!codes.length || !product) throw new Error("invalid_input");
   return [
     `SELECT TOP ${MAX_ROWS} CAST(DATA_PEDIDO AS DATE) AS DIA, UNIDADE_NEGOCIADA,`,
-    "SUM(QTD_NEGOCIADA) AS QTD, SUM(VALOR_ITEM_APOS_DESCONTO_BRL) AS VALOR",
+    // Valor com o IPI da nota (dono, 17/12/2026); sem a coluna, o líquido.
+    `SUM(QTD_NEGOCIADA) AS QTD, SUM(${ipi ? PEDCLIENTE_VALUE_WITH_IPI : "VALOR_ITEM_APOS_DESCONTO_BRL"}) AS VALOR`,
     `FROM ${VIEW} WHERE ${[
       `COD_CLIENTE IN (${codes.join(", ")})`,
       `CODPROD = ${product}`,
@@ -78,6 +81,8 @@ export type PurchaseAnalysis = SankhyaHistoryResult<{
   money: boolean;
   /** Alguma unidade sem conversão para peças (somada como veio). */
   mixedUnits: boolean;
+  /** O valor tem o IPI (a view tem a coluna). */
+  withIpi: boolean;
 }>;
 
 export async function productPurchaseAnalysis(
@@ -112,11 +117,17 @@ export async function productPurchaseAnalysis(
       ),
     ),
   ];
+  let withIpi = false;
   try {
     const [rows, volumes] = await Promise.all([
-      countOnce((once) =>
-        executeQuery(productPurchasesSql(codes, productCode, once), options),
-      ),
+      readPedCliente(async ({ once, ipi }) => {
+        const read = await executeQuery(
+          productPurchasesSql(codes, productCode, once, ipi),
+          options,
+        );
+        withIpi = ipi;
+        return read;
+      }),
       executeQuery(volumesSql([productCode]), options),
     ]);
     let mixedUnits = false;
@@ -151,6 +162,7 @@ export async function productPurchaseAnalysis(
       money,
       estimate: estimateDemand(purchases),
       mixedUnits,
+      withIpi,
     };
   } catch (e) {
     return failure(e);

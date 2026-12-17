@@ -123,6 +123,33 @@ describe("SQL do anexo", () => {
     );
   });
 
+  it("itens com o IPI da nota (dono, 17/12/2026)", () => {
+    expect(sh.orderItemsSql(66550, 1562710)).toContain(
+      "IDENTIFICACAO_CONTAINER_ITEM, VALOR_IPI_ITEM_BRL FROM",
+    );
+    expect(sh.orderItemsSql(66550, 1562710, 0, true, false)).not.toContain(
+      "VALOR_IPI_ITEM_BRL",
+    );
+    // O caso do técnico: 192 UN, R$ 143,51 após o desconto, R$ 9,33 de IPI.
+    const row = {
+      SEQUENCIA: 8,
+      CODPROD: 14406,
+      QTD_NEGOCIADA: 192,
+      PRECO_UNITARIO_BRL: 3.45,
+      DESCONTO_ITEM_BRL: 518.89,
+      VALOR_ITEM_APOS_DESCONTO_BRL: 143.51,
+      PRECO_UNITARIO_APOS_DESCONTO_BRL: 0.7474479166666667,
+      VALOR_IPI_ITEM_BRL: 9.33,
+    };
+    const item = sh.toItem(row, true, true);
+    expect(item.ipiBrl).toBe(9.33);
+    expect(item.totalWithIpiBrl).toBe(152.84);
+    expect(item.unitWithIpiBrl).toBeCloseTo(0.796, 3);
+    // Sem "Ver valores e margem" ou sem a coluna: nada de IPI.
+    expect(sh.toItem(row, false, true).totalWithIpiBrl).toBeNull();
+    expect(sh.toItem(row, true, false).totalWithIpiBrl).toBeNull();
+  });
+
   it("só inteiros positivos entram no SQL", () => {
     expect(() => sh.customerOrdersSql(0, 11)).toThrow("invalid_input");
     expect(() => sh.customerOrdersSql(1.5, 11)).toThrow("invalid_input");

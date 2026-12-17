@@ -62,6 +62,8 @@ export const pt = {
   "sankhyaHistory.view.orders": "Pedido",
   "sankhyaHistory.view.products": "Produto",
   "sankhyaHistory.products.hint":
+    "Produtos dos pedidos do Sankhya, pelo código do produto. À direita, o total do período em unidades e em valor (com IPI, após descontos); embaixo, a quantidade de cada data, da mais recente para a mais antiga (pedidos do mesmo dia somados).",
+  "sankhyaHistory.products.hintNet":
     "Produtos dos pedidos do Sankhya, pelo código do produto. À direita, o total do período em unidades e em valor (após descontos); embaixo, a quantidade de cada data, da mais recente para a mais antiga (pedidos do mesmo dia somados).",
   "sankhyaHistory.products.period":
     "Período consultado: {from} a {to} ({n} pedido(s))",
@@ -139,6 +141,8 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaHistory.view.orders": "Order",
   "sankhyaHistory.view.products": "Product",
   "sankhyaHistory.products.hint":
+    "Products from the Sankhya orders, by product code. On the right, the period total in units and in value (with IPI, after discounts); below, the quantity on each date, newest first (orders on the same day are added up).",
+  "sankhyaHistory.products.hintNet":
     "Products from the Sankhya orders, by product code. On the right, the period total in units and in value (after discounts); below, the quantity on each date, newest first (orders on the same day are added up).",
   "sankhyaHistory.products.period":
     "Period consulted: {from} to {to} ({n} order(s))",
@@ -213,6 +217,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaHistory.view.orders": "订单",
   "sankhyaHistory.view.products": "产品",
   "sankhyaHistory.products.hint":
+    "Sankhya 订单中的产品，按产品代码分组。右侧为期间合计的数量和金额（含 IPI，折扣后）；下方为每个日期的数量，从最近到最早（同一天的订单合并计算）。",
+  "sankhyaHistory.products.hintNet":
     "Sankhya 订单中的产品，按产品代码分组。右侧为期间合计的数量和金额（折扣后）；下方为每个日期的数量，从最近到最早（同一天的订单合并计算）。",
   "sankhyaHistory.products.period": "查询期间：{from} 至 {to}（{n} 个订单）",
   "sankhyaHistory.products.total": "合计 {q}",
