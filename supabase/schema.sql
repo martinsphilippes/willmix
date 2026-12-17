@@ -2082,6 +2082,8 @@ alter table public."booking_lots" add column if not exists "workDoneAt" timestam
 alter table public."booking_lots" add column if not exists "itemType" text;
 alter table public."booking_lots" add column if not exists "sheetFiles" jsonb;
 alter table public."booking_lots" add column if not exists "familyCode" text;
+alter table public."booking_lots" add column if not exists "productLineCode" text;
+alter table public."booking_lots" add column if not exists "productLineName" text;
 create index if not exists "booking_lots_by_status" on public."booking_lots" ("status");
 create index if not exists "booking_lots_by_supplier" on public."booking_lots" ("supplierId");
 create index if not exists "booking_lots_created" on public."booking_lots" ("createdAt");

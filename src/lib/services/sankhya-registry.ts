@@ -76,8 +76,15 @@ export async function registryWritable(): Promise<boolean> {
   return !!credentials.config && !!erp.ordersEnabled;
 }
 
-async function assertCreate(user: User) {
-  if (!canCreateRegistry(user)) throw new RegistryError("forbidden");
+/**
+ * Linha de produto também pela capa do book (dono, 17/12/2026): quem
+ * trabalha o book escolhe ou cria a linha ali.
+ */
+export const canCreateLine = (user: User) =>
+  canCreateRegistry(user) || (isWellmix(user) && canOpen(user, "booking"));
+
+async function assertCreate(user: User, can = canCreateRegistry) {
+  if (!can(user)) throw new RegistryError("forbidden");
   if (!(await registryWritable())) throw new RegistryError("sankhya_off");
 }
 
@@ -339,7 +346,7 @@ export async function createLine(
   user: User,
   rawName: string,
 ): Promise<LookupOption> {
-  await assertCreate(user);
+  await assertCreate(user, canCreateLine);
   const name = validName(rawName, LINE_NAME_MAX);
   const lookups = await registrationLookups();
   if (lookups.lists.line?.options.some((o) => sameRegistryName(o.name, name)))

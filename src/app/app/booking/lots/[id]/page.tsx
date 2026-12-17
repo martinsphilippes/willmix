@@ -68,6 +68,8 @@ import {
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { LookupField } from "../../../product-registration/_components/lookup-fields";
+import { registryLabels } from "@/lib/registry-labels";
 import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { SuggestInput } from "@/components/suggest-input";
@@ -241,14 +243,24 @@ export default async function BookingLotPage({
   // (dono, 24/11/2026). Diferente, o book não fecha.
   const manufacturer = bookManufacturer(lot);
   const mixed = items.filter((i) => manufacturerMismatch(i, manufacturer));
-  const [itemTypes, settings, families] = await Promise.all([
-    bookingItemTypes(),
-    getSettings(),
-    // Família do produto na capa do book (dono, 26/11/2026).
-    import("@/lib/services/product-families")
-      .then((m) => m.listProductFamilies())
-      .catch(() => []),
-  ]);
+  const [itemTypes, settings, families, lineOptions, lineCreatable] =
+    await Promise.all([
+      bookingItemTypes(),
+      getSettings(),
+      // Família do produto na capa do book (dono, 26/11/2026).
+      import("@/lib/services/product-families")
+        .then((m) => m.listProductFamilies())
+        .catch(() => []),
+      // Linha de produto ao lado (dono, 17/12/2026): a lista do Cód. Linha
+      // do Sankhya e o "Criar novo…" do Cadastrar produto.
+      import("@/lib/services/sankhya-lookups")
+        .then((m) => m.registrationLookups())
+        .then((l) => l.lists.line?.options ?? [])
+        .catch(() => [] as { code: string; name: string }[]),
+      import("@/lib/services/sankhya-registry")
+        .then((m) => (m.canCreateLine(user) ? m.registryWritable() : false))
+        .catch(() => false),
+    ]);
   const family = lot.familyCode
     ? (families.find((f) => f.code === lot.familyCode) ?? null)
     : null;
@@ -310,7 +322,8 @@ export default async function BookingLotPage({
   const videoLabels = bookingVideoLabels(t);
   const pending = bookingLotPending(lot, items, { video: videoRequired });
   // Sem a Família do produto o book não fecha (dono, 26/11/2026).
-  const ready = bookingLotReady(pending) && !!lot.familyCode;
+  const ready =
+    bookingLotReady(pending) && !!lot.familyCode && !!lot.productLineCode;
   // Ligações de cada item (fase 4b): solicitações, produto e pedidos.
   const linkAccess = entityLinkAccess(user);
   const lotLinks = await linksForLot(lot.id);
@@ -452,6 +465,7 @@ export default async function BookingLotPage({
       ? t("bookingLots.pending.items", { n: pending.items.size })
       : null,
     lot.familyCode ? null : t("bookFamily.pending"),
+    lot.productLineCode ? null : t("bookLine.pending"),
     mixed.length
       ? t("bookingLots.pending.manufacturer", { n: mixed.length })
       : null,
@@ -1339,6 +1353,65 @@ export default async function BookingLotPage({
                   </Select>
                 </Field>
               </div>
+              {/* Linha de produto (dono, 17/12/2026): escolhida ou criada
+                  como no Cadastrar produto, que passa a levá-la do book. */}
+              <div className="min-w-60 flex-1" data-book-line>
+                <input type="hidden" name="lineField" value="1" />
+                <Field label={t("bookLine.label")} hint={t("bookLine.hint")}>
+                  {lineOptions.length || lineCreatable ? (
+                    <LookupField
+                      fieldId="productLine"
+                      options={lineOptions}
+                      initial={
+                        lot.productLineCode
+                          ? {
+                              code: lot.productLineCode,
+                              name: lot.productLineName ?? lot.productLineCode,
+                            }
+                          : null
+                      }
+                      labels={{
+                        placeholder: t(
+                          "productRegistration.picker.placeholder",
+                        ),
+                        typeMore: t("productRegistration.picker.typeMore"),
+                        none: t("productRegistration.picker.none"),
+                        loading: t("productRegistration.picker.loading"),
+                        pick: t("productRegistration.picker.pick"),
+                        clear: t("productRegistration.picker.clear"),
+                      }}
+                      ariaLabel={t("bookLine.label")}
+                      create={
+                        lineCreatable
+                          ? {
+                              kind: "line",
+                              labels: registryLabels(t),
+                              data: {},
+                            }
+                          : null
+                      }
+                    />
+                  ) : (
+                    <>
+                      <input
+                        type="hidden"
+                        name="f.productLine"
+                        value={lot.productLineCode ?? ""}
+                      />
+                      <input
+                        type="hidden"
+                        name="f.productLine:name"
+                        value={lot.productLineName ?? ""}
+                      />
+                      <p className="text-sm text-zinc-500">
+                        {lot.productLineCode
+                          ? `${lot.productLineName ?? ""} · ${lot.productLineCode}`
+                          : t("bookLine.none")}
+                      </p>
+                    </>
+                  )}
+                </Field>
+              </div>
               <SubmitButton
                 variant="secondary"
                 className="sm:mt-6"
@@ -1347,10 +1420,27 @@ export default async function BookingLotPage({
                 {t("bookFamily.save")}
               </SubmitButton>
             </form>
-          ) : family ? (
+          ) : family || lot.productLineCode ? (
             <p className="mt-4 text-sm text-zinc-600" data-book-family-shown>
-              {t("bookFamily.label")}:{" "}
-              {t("bookFamily.option", { name: family.name, code: family.code })}
+              {family ? (
+                <>
+                  {t("bookFamily.label")}:{" "}
+                  {t("bookFamily.option", {
+                    name: family.name,
+                    code: family.code,
+                  })}
+                </>
+              ) : null}
+              {lot.productLineCode ? (
+                <>
+                  {family ? " · " : ""}
+                  {t("bookLine.label")}:{" "}
+                  {t("bookFamily.option", {
+                    name: lot.productLineName ?? lot.productLineCode,
+                    code: lot.productLineCode,
+                  })}
+                </>
+              ) : null}
             </p>
           ) : null}
           {/* Loja/Fábrica e Tipo de item: vêm da importação; a Wellmix

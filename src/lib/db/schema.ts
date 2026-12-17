@@ -3857,6 +3857,15 @@ export interface BookingLot extends BaseRow {
    */
   familyCode?: string | null;
   /**
+   * Linha de produto do book (dono, 17/12/2026): o código do Cód. Linha do
+   * Sankhya (AD_CODLINHA), escolhido ou criado na capa ao lado da família;
+   * obrigatória para fechar. O Cadastrar produto leva a do book e não a
+   * pede mais. Antigos: nulo.
+   */
+  productLineCode?: string | null;
+  /** O nome da linha de produto do book, para a tela. */
+  productLineName?: string | null;
+  /**
    * As planilhas que formam o book, na ordem em que os itens entraram (dono,
    * 23/11/2026: várias planilhas num book só). Nulo: uma só, a de `fileName`
    * e `fileDocumentId`.
@@ -7612,6 +7621,8 @@ export const TABLES: Record<TableName, TableDef> = {
       itemType: str(80),
       sheetFiles: json(),
       familyCode: str(40),
+      productLineCode: str(12),
+      productLineName: str(160),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },

@@ -605,8 +605,25 @@ export async function setBookingLotFamilyAction(form: FormData) {
           .nullable(),
       })
       .parse({ lotId: raw, familyCode: str(form, "familyCode") || null });
+    // Linha de produto ao lado (dono, 17/12/2026): só quando o campo veio.
+    const line = form.has("lineField")
+      ? z
+          .object({
+            code: z.string().regex(/^\d{0,12}$/),
+            name: z.string().max(300),
+          })
+          .parse({
+            code: str(form, "f.productLine"),
+            name: str(form, "f.productLine:name"),
+          })
+      : undefined;
     const { setBookingLotFamily } = await import("@/lib/services/booking-lots");
-    await setBookingLotFamily(user, input.lotId, input.familyCode);
+    await setBookingLotFamily(
+      user,
+      input.lotId,
+      input.familyCode,
+      line === undefined ? undefined : line.code ? line : null,
+    );
     return withQuery(back, "family", "1");
   });
 }
