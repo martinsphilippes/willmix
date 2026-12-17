@@ -372,8 +372,14 @@ export function prerequisitesOf(key: string): string[] {
   // com die cut e foto em alta carregados pelo fornecedor para mudar com
   // quem está"; antes, 05/12/2026, só o die cut segurava). Sem aprovação do
   // material: mandou os dois, pode começar.
+  // Com 17/12/2026 (Embalagem 100%), `blockedBy` espera também o prazo e
+  // os outros produtos do pedido; aqui fica o material do próprio produto.
   if (base === LANE_KEYS.art)
-    return [laneKey(LANE_KEYS.dieCut, item), laneKey(LANE_KEYS.hdPhoto, item)];
+    return [
+      laneKey(LANE_KEYS.dieCut, item),
+      laneKey(LANE_KEYS.hdPhoto, item),
+      laneKey(LANE_KEYS.leadTime, item),
+    ];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
   // O certificado espera o memorial de certificação da Wellmix (dono,
   // 06/12/2026: "o certificado deve esperar o memorial? Sim"). Pedido antigo
@@ -429,8 +435,31 @@ export function blockedBy(
         (approval.requires as readonly string[]).includes(baseKeyOf(k)) &&
         !done.has(k),
     );
+  // A Arte só libera com a Embalagem 100% feita (dono, 17/12/2026: "o
+  // pedido só é liberado para a agência trabalhar na Arte final depois que
+  // todos os produtos do pedido ficam com as 3 informações concluídas"): o
+  // die cut, a foto em alta e o prazo de todos os produtos do pedido, os do
+  // próprio produto primeiro (o "Espera:" da tela fala deles antes).
+  if (baseKeyOf(key) === LANE_KEYS.art && itemIdOf(key)) {
+    const own = itemIdOf(key);
+    return [...present]
+      .filter(
+        (k) =>
+          !!itemIdOf(k) && PACKAGING_KEYS.has(baseKeyOf(k)) && !done.has(k),
+      )
+      .sort(
+        (a, b) => Number(itemIdOf(b) === own) - Number(itemIdOf(a) === own),
+      );
+  }
   return prerequisitesOf(key).filter((k) => present.has(k) && !done.has(k));
 }
+
+/** As três informações da Embalagem de cada produto (dono, 17/12/2026). */
+const PACKAGING_KEYS: ReadonlySet<string> = new Set([
+  LANE_KEYS.dieCut,
+  LANE_KEYS.hdPhoto,
+  LANE_KEYS.leadTime,
+]);
 
 /**
  * Visão do fornecedor na etapa "Preparação, arte e certificação" do pedido de
@@ -597,6 +626,9 @@ export function laneRequirements(
     const extra = (item.lineRequirements ?? []).filter(
       (r) =>
         r.key !== "purchase_sheet" &&
+        // O pedido mínimo saiu da Embalagem (dono, 17/12/2026), também do
+        // checklist da família.
+        r.key !== LANE_KEYS.moq &&
         (withArt || !ART_LANE_BASES.has(r.key)) &&
         !base.some((b) => b.key === r.key),
     );

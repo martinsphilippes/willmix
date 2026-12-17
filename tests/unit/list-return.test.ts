@@ -53,9 +53,7 @@ describe("volta para a lista", () => {
     expect(
       parseListReturn(saved({ url: "/app/sales-ts?situ=open" }), both)?.url,
     ).toBe("/app/sales-ts?situ=open");
-    expect(
-      parseListReturn(saved({ url: "/app/sales-tsx" }), both),
-    ).toBeNull();
+    expect(parseListReturn(saved({ url: "/app/sales-tsx" }), both)).toBeNull();
   });
 
   it("valores estranhos viram o padrão (rolagem 0, página 0, sem ordem)", () => {
