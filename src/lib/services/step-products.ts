@@ -1,7 +1,8 @@
 import "server-only";
 import { getStore, type Order, type Requirement, type User } from "@/lib/db";
 import { isWellmix } from "@/lib/auth/permissions";
-import { productPhotoList } from "./product-list";
+import { ownsParty } from "@/lib/auth/profile-view";
+import { PARTNER_HIDDEN_PHOTO_KINDS, productPhotoList } from "./product-list";
 import { partyOfRole, type TurnParty } from "@/lib/turn";
 import {
   laneRequirements,
@@ -81,6 +82,44 @@ export async function stepProductRows(input: {
   ]);
   const wellmix = isWellmix(input.user);
   const trading = supplier?.type === "trading";
+  // Foto da linha do fornecedor (dono, 17/12/2026: quebrava): as fotos do
+  // cadastro do produto do book são internas e ele não as abre; a foto do
+  // item do book da solicitação dele (a mesma da Consulta) ele abre
+  // (`supplierSeesRequestPhoto`). Rodada: as solicitações do pedido pai.
+  const requestPhotos = new Map<string, string>();
+  if (input.user.role === "supplier" && productIds.length) {
+    const requests = await store
+      .list("supplier_requests", {
+        filter: { orderId: input.order.parentOrderId ?? input.order.id },
+      })
+      .catch(() => []);
+    for (const r of requests) {
+      const photoId = r.item?.photoDocumentId;
+      if (
+        r.productId &&
+        photoId &&
+        ownsParty(input.user, r.supplierId) &&
+        !requestPhotos.has(r.productId)
+      )
+        requestPhotos.set(r.productId, photoId);
+    }
+  }
+  // Sem a foto do book, só as fotos do cadastro marcadas como públicas (as
+  // internas dariam a imagem quebrada); sem nenhuma, o espaço vazio.
+  const publicPhotos =
+    input.user.role === "supplier" && photos.length
+      ? new Set(
+          (
+            await store
+              .list("documents", {
+                filter: { id: photos.map((ph) => ph.documentId) },
+              })
+              .catch(() => [])
+          )
+            .filter((d) => d.visibility === "all")
+            .map((d) => d.id),
+        )
+      : null;
   const viewer: TurnParty | null = wellmix
     ? "wellmix"
     : partyOfRole(input.user.role, { trading });
@@ -93,12 +132,21 @@ export async function stepProductRows(input: {
       ? (products.find((p) => p.id === item.productId) ?? null)
       : null;
     // A principal do catálogo só para a Wellmix; quem é de fora, as fotos
-    // ligadas ao produto (a regra da tabela de itens do pedido).
+    // ligadas ao produto (a regra da tabela de itens do pedido), sem as que
+    // ele não abre; o fornecedor, primeiro a do item do book.
     const photo = product
-      ? (productPhotoList(
+      ? (requestPhotos.get(product.id) ??
+        productPhotoList(
           wellmix ? product : { ...product, primaryPhotoDocumentId: null },
-          photos,
-        )[0]?.documentId ?? null)
+          wellmix
+            ? photos
+            : photos.filter(
+                (ph) =>
+                  !PARTNER_HIDDEN_PHOTO_KINDS.includes(ph.kind) &&
+                  (!publicPhotos || publicPhotos.has(ph.documentId)),
+              ),
+        )[0]?.documentId ??
+        null)
       : null;
     const states: Record<string, LaneState> = {};
     let done = 0;

@@ -4,7 +4,7 @@
  */
 export const pt = {
   "milestone.new-order": "Pedido novo",
-  "milestone.art-material": "Material de arte",
+  "milestone.art-material": "Embalagem",
   "milestone.art": "Arte",
   "milestone.certification": "Certificação",
   "milestone.contract": "Contrato",
@@ -91,7 +91,7 @@ export const pt = {
 
 export const en: Record<keyof typeof pt, string> = {
   "milestone.new-order": "New order",
-  "milestone.art-material": "Art material",
+  "milestone.art-material": "Packaging",
   "milestone.art": "Artwork",
   "milestone.certification": "Certification",
   "milestone.contract": "Contract",
@@ -174,7 +174,7 @@ export const en: Record<keyof typeof pt, string> = {
 
 export const zh: Record<keyof typeof pt, string> = {
   "milestone.new-order": "新订单",
-  "milestone.art-material": "美工素材",
+  "milestone.art-material": "包装",
   "milestone.art": "美工",
   "milestone.certification": "认证",
   "milestone.contract": "合同",

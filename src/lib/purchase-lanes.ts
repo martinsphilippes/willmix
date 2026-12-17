@@ -258,7 +258,7 @@ export const MILESTONE_APPROVALS = {
       LANE_KEYS.moq,
       LANE_KEYS.leadTime,
     ],
-    label: "Material de arte aprovado pelo Comprador",
+    label: "Embalagem aprovada pelo Comprador",
   },
   preProduction: {
     key: "approval_pre_production",

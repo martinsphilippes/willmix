@@ -247,9 +247,12 @@ export async function removeDieCutPhoto(
     });
   }
   await store.remove("documents", doc.id);
-  await store.removeFile(doc.storageKey).catch((error) => {
-    console.error("removeDieCutPhoto: arquivo não apagado", error);
-  });
+  // O mesmo arquivo pode valer para outros produtos (preenchimento em massa).
+  const { fileKeyTaken } = await import("./documents");
+  if (!(await fileKeyTaken(doc.storageKey)))
+    await store.removeFile(doc.storageKey).catch((error) => {
+      console.error("removeDieCutPhoto: arquivo não apagado", error);
+    });
 }
 
 /**

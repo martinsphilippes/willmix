@@ -22,7 +22,10 @@ import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
 import { StepFlowBar } from "./step-flow-bar";
+import { StepHistoryCard } from "./step-history-card";
+import { BulkFillNotice } from "./step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
+import { STEP_BULK_FILL } from "@/lib/step-bulk-fill";
 import { stepProductRows } from "@/lib/services/step-products";
 import { productDues } from "@/lib/services/step-product-dues";
 import { CertAgendaCard } from "./cert-agenda-card";
@@ -108,6 +111,9 @@ import {
  * do arquivo para quem pode; o resto do pedido no passo fica em "Ver tudo".
  */
 
+/** Passos com o histórico de eventos na coluna da direita (dono, 17/12/2026). */
+const HISTORY_STEPS: ReadonlySet<string> = new Set(["order/art-material"]);
+
 const IMPORT_GROUPS = [
   "certification",
   "origin",
@@ -153,6 +159,9 @@ export async function FlowOrderInStep({
     certMemorialError?: string | null;
     /** Vendas → Venda: a entrega acabou de ser agendada (?scheduled=1). */
     salesScheduled?: boolean;
+    /** Preenchimento em massa: o resultado e a recusa (?bulk=, ?bulkError=). */
+    bulk?: string | null;
+    bulkError?: string | null;
   };
 }) {
   const store = getStore();
@@ -829,6 +838,27 @@ export async function FlowOrderInStep({
         ) : null}
       </>
     ) : null;
+  // Histórico do passo acima da conversa (dono, 17/12/2026, passo
+  // Embalagem): no pedido, os eventos de todos os produtos; no produto
+  // aberto, só os dele. Só o que quem vê enxerga no passo.
+  const historyCard = HISTORY_STEPS.has(id) ? (
+    <StepHistoryCard
+      t={t}
+      entries={await (await import("@/lib/services/step-history"))
+        .stepHistory(focusOn ? focused : mine)
+        .catch((error: unknown) => {
+          console.error("stepHistory", order.id, error);
+          return [];
+        })}
+      products={
+        new Map(
+          productRows.map((p) => [p.itemId, { seq: p.seq, name: p.name }]),
+        )
+      }
+      lanes={productLanes ?? []}
+      focus={focusOn}
+    />
+  ) : null;
   // A conversa do passo, à direita (dono, 05/12/2026): com cada parte do
   // passo pelo Mapa, presa ao pedido neste passo ou ao produto aberto.
   const chatCards = await stepChatCards({
@@ -849,11 +879,12 @@ export async function FlowOrderInStep({
         : undefined,
   });
   const aside =
-    focusRow || orderSide || chatCards ? (
+    focusRow || orderSide || chatCards || historyCard ? (
       <aside
         className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20"
         data-flow-order-side={focusRow ? "product" : "order"}
       >
+        {historyCard}
         {chatCards}
         {focusRow && artBrief ? (
           <ArtBriefCard
@@ -1016,6 +1047,11 @@ export async function FlowOrderInStep({
           {focus && !focusOn ? (
             <Alert tone="info">{t("flow.order.focus.missing")}</Alert>
           ) : null}
+          <BulkFillNotice
+            t={t}
+            bulk={notices.bulk ?? null}
+            error={notices.bulkError ?? null}
+          />
           {sheet ? (
             <>
               {/* O passo, em ordem: quem faz o quê e como está. */}
@@ -1102,6 +1138,12 @@ export async function FlowOrderInStep({
               rows={productRows}
               lanes={productLanes ?? []}
               current={focusOn ? focus : null}
+              // Preenchimento em massa (dono, 17/12/2026, passo Embalagem).
+              bulk={
+                STEP_BULK_FILL[id] && isOrderOpen(order.status)
+                  ? { stepId: id, orderId: order.id, returnTo }
+                  : null
+              }
             />
           ) : null}
           {focusRow && id === "order/art" ? (
