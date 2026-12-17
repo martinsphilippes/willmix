@@ -808,7 +808,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(dieRow()).toContainText(/doc\.pdf/);
   await expect(leadTimeRow).toHaveAttribute("data-status", "done");
   await expect(leadTimeRow).toContainText("45");
-  await expect(leadTimeRow.locator("input[name=value]")).toHaveCount(0);
+  // Sem o campo à vista (o da caixa de Editar só abre pelo lápis).
+  await expect(
+    leadTimeRow.locator("input[name=value]").filter({ visible: true }),
+  ).toHaveCount(0);
   // "Já feito" com a foto em miniatura, Editar e Limpar em cada linha, e o
   // histórico do passo na lateral, acima da conversa (dono, 17/12/2026).
   await expect(
