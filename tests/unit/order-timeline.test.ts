@@ -389,7 +389,6 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
   it("die cut e foto em alta enviados: a arte fica liberada para o designer do pedido, sem aprovação do material", async () => {
     // O contrato antes da Embalagem (dono, 17/12/2026).
     await signPurchaseContract(admin, order.id, supplierA);
-    await submit(supplierA, order, "moq_confirmed", "1000");
     await submit(supplierA, order, "lead_time_confirmed", "30");
     // A arte espera o die cut e a foto em alta do produto (dono,
     // 17/12/2026; antes, 05/12/2026, só o die cut); o MOQ e o prazo não
@@ -540,7 +539,6 @@ describe("pedido do Administrador, sem parceiros (como os de produção)", () =>
     await submit(supplierA, order, "die_cut");
     await submit(supplierA, order, "hd_photo");
     // Fase 5d: o marco Material de arte inteiro, com a aprovação.
-    await submit(supplierA, order, "moq_confirmed", "1000");
     await submit(supplierA, order, "lead_time_confirmed", "30");
     await approveMilestones(admin, order.id);
     expect((await rowsOf(designer, order)).PREPARATION).toMatchObject({

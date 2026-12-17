@@ -105,7 +105,6 @@ describe("visão do fornecedor na Preparação", () => {
     expect([...new Set(hidden.map((r) => baseKeyOf(r.key)))]).toEqual([
       "ncm_validated",
       "sheet_complete",
-      "moq_confirmed",
       "art",
       // Sem a validação da arte desde 17/12/2026 (Artwork pronto); o
       // download do artwork é do passo Artwork pronto.

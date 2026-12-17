@@ -305,11 +305,13 @@ export async function confirmDieCutTerms(
   const lead = requirements.find(
     (r) => r.key === laneKey(LANE_KEYS.leadTime, itemId),
   );
-  if (!moq || !lead) throw new Error("not_found");
+  // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o pedido novo
+  // não tem o item; o antigo segue com ele.
+  if (!lead) throw new Error("not_found");
   // O aviso à Wellmix (completo, ou mudou depois de completo) sai do envio
   // de cada item (`afterDieCutItem`), como na tela do passo.
   const { submitRequirement } = await import("@/lib/workflow/engine");
-  await submitRequirement(user, moq.id, { value: String(input.moq) });
+  if (moq) await submitRequirement(user, moq.id, { value: String(input.moq) });
   await submitRequirement(user, lead.id, {
     value: String(input.leadTimeDays),
   });
