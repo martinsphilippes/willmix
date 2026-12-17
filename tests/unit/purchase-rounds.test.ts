@@ -612,13 +612,19 @@ describe("pedido de amostras filho do pai (dono, 17/12/2026)", () => {
     expect((await rounds.spawnSampleOrder(admin, parent.id))?.id).toBe(
       sample!.id,
     );
-    // 5 × 3 por variação (o produto não tem variações: 15), no preço negociado.
-    const sampleItems = await store.list("order_items", {
-      filter: { orderId: sample!.id },
-    });
-    expect(sampleItems.map((i) => [i.quantity, i.unitPrice])).toEqual([
-      [15, 2],
-    ]);
+    // Cinco pedidos de amostra (dono, 17/12/2026), cada um com 3 peças por
+    // variação (o produto não tem variações: 3), no preço negociado.
+    const samples = await rounds.sampleOrdersOf(parent.id);
+    expect(samples.map((o) => o.sampleIndex)).toEqual([1, 2, 3, 4, 5]);
+    expect(samples.every((o) => o.held && !o.sampleUrgent)).toBe(true);
+    for (const o of samples) {
+      const sampleItems = await store.list("order_items", {
+        filter: { orderId: o.id },
+      });
+      expect(sampleItems.map((i) => [i.quantity, i.unitPrice])).toEqual([
+        [3, 2],
+      ]);
+    }
     const children = await store.list("orders", {
       filter: { parentOrderId: parent.id },
     });
@@ -653,6 +659,41 @@ describe("pedido de amostras filho do pai (dono, 17/12/2026)", () => {
     expect(pure.contractDocumentReady({ ...first, parentOrderId: null })).toBe(
       true,
     );
+  });
+});
+
+describe("amostras emergenciais (dono, 17/12/2026)", () => {
+  it("mais cinco amostras com o ETD de hoje + X dias, uma vez só", async () => {
+    const store = getStore();
+    const { requests } = await approvedWith(["URG-1"], [null]);
+    const parent = await po.createPurchaseOrder(
+      admin,
+      [{ requestId: requests[0].id, quantity: 3000 }],
+      { samplesApart: true },
+    );
+    await rounds.spawnWaitingRounds(admin, parent.id);
+    await rounds.spawnSampleOrders(admin, parent.id);
+    await expect(
+      rounds.spawnUrgentSampleOrders(supplierA, parent.id),
+    ).rejects.toThrow();
+    const { created } = await rounds.spawnUrgentSampleOrders(admin, parent.id);
+    expect(created.map((o) => o.sampleIndex)).toEqual([6, 7, 8, 9, 10]);
+    const etd = new Date(`${todayIso()}T12:00:00Z`);
+    etd.setUTCDate(etd.getUTCDate() + 3);
+    expect(created.every((o) => o.sampleUrgent)).toBe(true);
+    expect(
+      created.every((o) => o.sampleEtd === etd.toISOString().slice(0, 10)),
+    ).toBe(true);
+    for (const o of created) {
+      const items = await store.list("order_items", {
+        filter: { orderId: o.id },
+      });
+      expect(items.map((i) => i.quantity)).toEqual([3]);
+    }
+    expect(await rounds.sampleOrdersOf(parent.id)).toHaveLength(10);
+    await expect(
+      rounds.spawnUrgentSampleOrders(admin, parent.id),
+    ).rejects.toThrow("urgent_samples_already");
   });
 });
 
