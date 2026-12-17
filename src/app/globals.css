@@ -341,6 +341,17 @@ tbody:has(details[data-supplier-table-details][open])
 }
 
 /*
+ * Pedido pai e filhos nas listas de Pedidos (dono, 17/12/2026): os filhos
+ * aparecem com o botão do pai aberto (ChildrenToggle).
+ */
+tr[data-child-row] {
+  display: none;
+}
+tbody:has(details[data-children-toggle][open]) > tr[data-child-row] {
+  display: table-row;
+}
+
+/*
  * Grade de campos com as caixas alinhadas (Configurações; dono, 02/12/2026):
  * cada campo (rótulo, caixa, dica) ocupa três linhas da grade (subgrid), então
  * numa mesma linha as caixas começam na mesma altura, mesmo com um rótulo em

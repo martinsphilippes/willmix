@@ -26,9 +26,11 @@ import {
   Td,
   TextLink,
   Th,
+  OpenLink,
   formatDate,
   rowClass,
 } from "./ui";
+import { ChildrenToggle } from "./children-toggle";
 import {
   OrderStandardHeads,
   OrderTermsTds,
@@ -59,6 +61,7 @@ type Node = {
   id: string;
   held: boolean;
   roundIndex: number | null;
+  sample: boolean;
   status: string;
 };
 
@@ -103,7 +106,7 @@ export async function AllOrders({
     ? await listColumns(
         getStore(),
         "orders",
-        ["parentOrderId", "roundIndex", "held", "status"],
+        ["parentOrderId", "roundIndex", "held", "status", "sampleOrder"],
         { filter: { id: ids } },
       )
     : [];
@@ -115,6 +118,7 @@ export async function AllOrders({
       id: idOf(row),
       held: !!f?.held,
       roundIndex: f?.roundIndex ?? null,
+      sample: !!f?.sampleOrder,
       status: f?.status ?? "",
     };
   });
@@ -185,6 +189,7 @@ export async function AllOrders({
     ({ party }) => party,
   );
   const num = "whitespace-nowrap text-right tabular-nums";
+  const filtered = !!(q || ph || w || st);
 
   const numberCell = (n: Node, child: boolean) => (
     <Td className="whitespace-nowrap font-medium text-zinc-900">
@@ -194,9 +199,11 @@ export async function AllOrders({
         </span>
       ) : null}
       <span data-all-orders-number>#{n.row.number ?? "—"}</span>
-      {child && n.roundIndex ? (
+      {child && (n.roundIndex || n.sample) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
-          {t("flow.list.child", { n: n.roundIndex })}
+          {n.roundIndex
+            ? t("flow.list.child", { n: n.roundIndex })
+            : t("flow.list.sample")}
         </span>
       ) : null}
       {n.held ? (
@@ -204,10 +211,16 @@ export async function AllOrders({
           <Badge tone="neutral">{t("flow.list.held")}</Badge>
         </span>
       ) : null}
+      {/* Os filhos abrem pelo pai (dono, 17/12/2026), como as programações
+          na Consulta; abertos de saída quando a busca achou um deles. */}
       {!child && (childrenOf.get(n.id)?.length ?? 0) > 0 ? (
-        <span className="ml-2 text-xs font-normal text-zinc-500">
-          {t("flow.list.children", { n: childrenOf.get(n.id)!.length })}
-        </span>
+        <ChildrenToggle
+          id={n.id}
+          label={t("flow.list.children", { n: childrenOf.get(n.id)!.length })}
+          open={
+            filtered && (childrenOf.get(n.id) ?? []).some((c) => matches(c))
+          }
+        />
       ) : null}
     </Td>
   );
@@ -227,9 +240,11 @@ export async function AllOrders({
   };
   const viewCell = (n: Node) => (
     <Td className="whitespace-nowrap text-right">
-      <TextLink href={n.row.href} data-all-orders-view>
-        {t("flow.all.view")}
-      </TextLink>
+      <OpenLink
+        href={n.row.href}
+        label={t("flow.all.view")}
+        data-all-orders-view=""
+      />
     </Td>
   );
   const renderRow = (n: Node, child: boolean) => {
@@ -238,6 +253,7 @@ export async function AllOrders({
       className: `${rowClass}${child ? " bg-zinc-50/60" : ""}`,
       "data-all-orders-row": n.id,
       "data-all-orders-child": child ? "" : undefined,
+      "data-child-row": child ? "" : undefined,
     };
     if (!wellmix)
       return (
@@ -287,7 +303,6 @@ export async function AllOrders({
     );
   };
 
-  const filtered = !!(q || ph || w || st);
   const pageHref = (n: number) => {
     const query = new URLSearchParams({ tab: "list" });
     if (q) query.set("q", q);
@@ -406,12 +421,13 @@ export async function AllOrders({
               </tr>
             )}
           </thead>
-          <tbody>
-            {shown.flatMap((g) => [
-              renderRow(g.parent, false),
-              ...g.children.map((c) => renderRow(c, true)),
-            ])}
-          </tbody>
+          {/* Um <tbody> por pedido pai: os filhos abrem com o botão dele. */}
+          {shown.map((g) => (
+            <tbody key={g.parent.id} data-all-orders-group={g.parent.id}>
+              {renderRow(g.parent, false)}
+              {g.children.map((c) => renderRow(c, true))}
+            </tbody>
+          ))}
         </Table>
       )}
       {pages > 1 ? (

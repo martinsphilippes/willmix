@@ -1912,6 +1912,11 @@ export async function pendingTasksFor(
               stepKey: "inspection_sheet",
               dueAt: null,
               requestId: p.order.requestId,
+              // Fornecedor: na etapa "Inspeção" da faixa (dono, 17/12/2026;
+              // sem ela, caía fora da faixa, no grupo do embarque).
+              ...(user.role === "supplier"
+                ? supplierPlaceOfImportKey("inspection_sheet")
+                : {}),
               orderId: p.order.id,
               orderNumber: p.order.number,
               customerId: p.order.customerId,

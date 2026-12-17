@@ -183,8 +183,8 @@ Use sempre estas nove marcas, na mesma ordem, no mini mapa e nas aberturas de ep
 | 2   | Solicitação             | O cliente pede (vitrine ou formulário)                                                         |
 | 3   | Cotação                 | Fornecedor responde; Wellmix compara, define o preço ao cliente e envia a proposta             |
 | 4   | Sinal e pedido          | Cliente paga o sinal, a Wellmix confirma, o pedido nasce e é conferido (Sankhya)               |
-| 5   | Preparação              | Ficha de compra, arte e embalagem, assinatura do pedido                                        |
-| 6   | Inspeção                | Fotos, peso e medidas na fábrica; comparação com o que foi comprado                            |
+| 5   | Preparação              | Die Cut e foto em alta do fornecedor, arte e embalagem, assinatura do pedido                   |
+| 6   | Inspeção                | Relatório de inspeção por produto (fotos e dados), vídeo e declaração de conformidade, validação da Wellmix |
 | 7   | Embarque e mar          | Reserva no navio, embarque, documentos                                                         |
 | 8   | Desembaraço e transporte| Alfândega, liberação, caminhão até o cliente                                                   |
 | 9   | Entrega e pós-venda     | Recebimento, avaliação, comprar de novo                                                        |
