@@ -12360,6 +12360,22 @@
           "default": null,
           "type": "varchar",
           "size": 40
+        },
+        {
+          "key": "productLineCode",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 12
+        },
+        {
+          "key": "productLineName",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 160
         }
       ],
       "indexes": [

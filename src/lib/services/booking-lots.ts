@@ -1420,6 +1420,9 @@ export async function closeBookingLot(
   // Família do produto na capa do book (dono, 26/11/2026): a Wellmix só
   // fecha com ela (na cotação, sugere os fornecedores da família).
   if (!lot.familyCode) throw new BookingLotError("booking_family_required");
+  // Linha de produto (dono, 17/12/2026): obrigatória, ao lado da família;
+  // o Cadastrar produto a leva do book.
+  if (!lot.productLineCode) throw new BookingLotError("booking_line_required");
   // Supplier obrigatório e com login (dono, 04/12/2026;
   // docs/SUPPLIER_PRIMACY.md): quem age do lado do fornecedor é ele; a
   // Factory só com a autorização do book.
@@ -1454,6 +1457,7 @@ export async function setBookingLotFamily(
   user: User,
   lotId: string,
   familyCode: string | null,
+  line?: { code: string; name: string } | null,
 ): Promise<BookingLot> {
   assertBooking(user);
   const lot = await wellmixLot(lotId);
@@ -1468,17 +1472,43 @@ export async function setBookingLotFamily(
     if (!family) throw new BookingLotError("family_unknown");
     name = family.name;
   }
+  // Linha de produto (dono, 17/12/2026): o Cód. Linha do Sankhya, da lista
+  // (ou criado na hora pelo "Criar novo…"); `undefined` não mexe.
+  const patch: Partial<BookingLot> = { familyCode: code };
+  if (line !== undefined) {
+    const lineCode = line?.code.trim() || null;
+    let lineName = line?.name.trim() || null;
+    if (lineCode) {
+      if (!/^\d{1,12}$/.test(lineCode))
+        throw new BookingLotError("line_unknown");
+      const { registrationLookups } = await import("./sankhya-lookups");
+      const options =
+        (await registrationLookups().catch(() => null))?.lists.line?.options ??
+        [];
+      const found = options.find((o) => o.code === lineCode);
+      if (options.length && !found) throw new BookingLotError("line_unknown");
+      lineName = found?.name ?? lineName;
+    }
+    patch.productLineCode = lineCode;
+    patch.productLineName = lineCode ? (lineName?.slice(0, 160) ?? null) : null;
+  }
   const updated = await withSchema(() =>
-    getStore().update("booking_lots", lot.id, { familyCode: code }),
+    getStore().update("booking_lots", lot.id, patch),
   );
   await audit(
     user,
     "booking_lot.family",
     "booking_lot",
     lot.id,
-    `Book nº ${lot.number}: família do produto ${code ? `${name} (${code})` : "apagada"}`,
-    { familyCode: lot.familyCode ?? null },
-    { familyCode: code },
+    `Book nº ${lot.number}: família do produto ${code ? `${name} (${code})` : "apagada"}` +
+      (line !== undefined
+        ? `; linha de produto ${patch.productLineCode ? `${patch.productLineName ?? ""} (${patch.productLineCode})` : "apagada"}`
+        : ""),
+    {
+      familyCode: lot.familyCode ?? null,
+      productLineCode: lot.productLineCode ?? null,
+    },
+    { familyCode: code, productLineCode: patch.productLineCode ?? null },
   );
   return updated;
 }

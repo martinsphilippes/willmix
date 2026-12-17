@@ -166,6 +166,11 @@ export interface RegistrationField {
    */
   header?: boolean;
   /**
+   * Vem do book, fora do formulário (dono, 17/12/2026: a Linha de produto é
+   * escolhida ou criada na capa do book, obrigatória lá).
+   */
+  fromBook?: boolean;
+  /**
    * Pergunta do memorial de certificação (dono, 06/12/2026;
    * docs/CERTIFICATION.md, "Memorial de certificação por produto"): feita já
    * no cadastro, para o memorial do pedido nascer completo. Só no portal,
@@ -323,7 +328,7 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "identity",
     "lookup",
     ["Cód.Linha", "Cód. Linha", "Código da Linha", "Linha", "NOME DA LINHA"],
-    { column: "AD_CODLINHA", lookup: "line", max: 12 },
+    { column: "AD_CODLINHA", lookup: "line", max: 12, fromBook: true },
   ),
   // Supplier e Factory (técnico do Sankhya, 28/11/2026): os dois vão pelo
   // código do parceiro (CODPARC): o Supplier em CODPARCFORN e a fábrica em

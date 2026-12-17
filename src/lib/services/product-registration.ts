@@ -377,7 +377,10 @@ export const registrationInquiryKey = (r: SupplierRequest): string =>
 
 /** Próxima ação do produto no cadastro, numa palavra para a coluna. */
 export type RegistrationNextAction =
-  "complete" | "register" | "send" | "wait_sample";
+  | "complete"
+  | "register"
+  | "send"
+  | "wait_sample";
 
 export function registrationNextAction(row: {
   state: RegistrationState;
@@ -592,7 +595,10 @@ export async function registrationOverview(
     const prefill = prefillValues(
       await prefillSource(r, item, lot, supplier, factory),
     );
-    const values = mergeValues(prefill, r.registration?.values ?? null);
+    const values = withBookLine(
+      mergeValues(prefill, r.registration?.values ?? null),
+      lot,
+    );
     const deal = agreedConditions(r);
     const savedBy = r.registration?.savedByUserId
       ? userOf.get(r.registration.savedByUserId)
@@ -1025,10 +1031,27 @@ async function forcedManager(
     product,
     resolveColumns(dictionary, overrides),
   );
-  const out = { ...raw };
+  const out = withBookLine({ ...raw }, lot);
   if (manager.value) out.productManager = manager.value;
   else delete out.productManager;
   return out;
+}
+
+/**
+ * A Linha de produto do book (dono, 17/12/2026): escolhida na capa do book,
+ * vale no cadastro (o formulário não a mostra mais). Book antigo sem ela:
+ * fica o que o rascunho tinha.
+ */
+function withBookLine<T extends Record<string, string | undefined>>(
+  values: T,
+  lot: BookingLot | null,
+): T {
+  if (!lot?.productLineCode) return values;
+  return {
+    ...values,
+    productLine: lot.productLineCode,
+    [nameKey("productLine")]: lot.productLineName ?? lot.productLineCode,
+  };
 }
 
 let usableCache: { at: number; codes: Set<string> } | null = null;
@@ -1343,7 +1366,7 @@ export async function registrationContext(
   const columns = resolveColumns(dict, overrides);
   const manager = await registrationManager(request, lot, product, columns);
   if (!registers && !ownsUser(user, manager.userId)) throw new ForbiddenError();
-  const merged = layoutCodeOnly(mergeValues(prefill, draft));
+  const merged = withBookLine(layoutCodeOnly(mergeValues(prefill, draft)), lot);
   if (manager.value) merged.productManager = manager.value;
   else delete merged.productManager;
   return {
@@ -2449,7 +2472,8 @@ export interface RegistrationTaskDraft {
   detail: string;
   text: {
     title:
-      "productRegistration.task.title" | "productRegistration.task.videoTitle";
+      | "productRegistration.task.title"
+      | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };
