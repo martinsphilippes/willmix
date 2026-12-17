@@ -242,6 +242,8 @@ async function finishArtMaterial(order: Order) {
     ["lead_time_confirmed", "30"],
   ] as const) {
     const req = await requirementOf(order, base);
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026).
+    if (!req) continue;
     await engine.submitRequirement(supplierA, req.id, { value });
   }
   await approveMilestones(admin, order.id);

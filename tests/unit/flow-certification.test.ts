@@ -551,7 +551,9 @@ describe("pedido com dois produtos na Arte", () => {
         ["moq_confirmed", "1000"],
         ["lead_time_confirmed", "30"],
       ]) {
-        const r = reqs.find((x) => x.key === `${base}__${item}`)!;
+        const r = reqs.find((x) => x.key === `${base}__${item}`);
+        // O pedido mínimo saiu da Embalagem (dono, 17/12/2026).
+        if (!r) continue;
         await engine.submitRequirement(supplierA, r.id, { value });
       }
     await approveMilestones(admin, order.id);

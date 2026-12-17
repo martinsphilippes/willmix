@@ -173,6 +173,9 @@ async function submit(
   input: { value?: string; file?: string },
 ) {
   const req = (await requirementsOf(orderId)).find((r) => r.key === key)!;
+  // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o pedido novo não
+  // tem o item.
+  if (!req && key.startsWith("moq_confirmed__")) return;
   const documentId = input.file
     ? (
         await uploadDocument(user, pdf(input.file), {
@@ -249,7 +252,8 @@ describe("pedido de compra", () => {
     // certificadora (a linha exige certificação), com o memorial da Wellmix.
     const reqs = await requirementsOf(order.id);
     const prep = reqs.filter((r) => r.key.includes("__"));
-    expect(prep).toHaveLength(2 * 11);
+    // Sem o pedido mínimo na Embalagem (dono, 17/12/2026).
+    expect(prep).toHaveLength(2 * 10);
     const roles = new Set(prep.map((r) => r.role));
     // Certificado: da certificadora (OCP) do pedido (dono, 14/11/2026).
     expect(roles).toEqual(new Set(["supplier", "agency", "operator", "ocp"]));
@@ -2191,7 +2195,8 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
       negotiatedMoq: 1000,
       negotiatedLeadTimeDays: 30,
       complete: false,
-      missing: ["dieline", "hd", "moq", "leadTime"],
+      // Sem o pedido mínimo na Embalagem (dono, 17/12/2026).
+      missing: ["dieline", "hd", "leadTime"],
     });
     // Só a Wellmix e o fornecedor do pedido abrem.
     expect(await dieCut.getDieCutView(agency, order.id)).toBeNull();
@@ -2216,7 +2221,7 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     });
     view = (await dieCut.getDieCutView(supplierA, order.id))!;
     expect(view.products[0].complete).toBe(true);
-    expect(view.products[0].items.moq?.value).toBe("1000");
+    expect(view.products[0].items.moq).toBeFalsy();
     expect(view.products[0].items.leadTime?.value).toBe("45");
     expect(view.documents.size).toBe(2);
     expect(await mine()).toHaveLength(0);
@@ -2237,13 +2242,13 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     });
     expect(await notices()).toHaveLength(count);
     await dieCut.confirmDieCutTerms(supplierA, order.id, item.id, {
-      moq: 1200,
-      leadTimeDays: 45,
+      moq: 1000,
+      leadTimeDays: 50,
     });
     sent = await notices();
     expect(sent.length).toBeGreaterThan(count);
     expect(
-      sent.some((n) => n.body.includes("Antes: 1000 peças e 45 dias")),
+      sent.some((n) => /Antes: .*45 dias/.test(n.body)),
     ).toBe(true);
   });
 
@@ -2286,7 +2291,8 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     const reqs = await ofPrep();
     // 16 das raias + a aprovação do GP (cadastro); a do material de arte
     // pelo Comprador saiu (dono, 05/12/2026).
-    expect(reqs).toHaveLength(17);
+    // Sem o pedido mínimo na Embalagem (dono, 17/12/2026): 14 das raias.
+    expect(reqs).toHaveLength(15);
     const seen = reqs.filter(supplierSeesLaneRequirement);
     expect(seen).toHaveLength(6);
     expect([...new Set(seen.map((r) => baseKeyOf(r.key)))].sort()).toEqual([
@@ -2312,14 +2318,14 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
       after.find((r) => r.key === k("lead_time_confirmed", itemId))!;
     expect(lead(registered.id)).toMatchObject({ status: "done", value: "30" });
     expect(lead(manual.id)).toMatchObject({ status: "done", value: "40" });
-    // O MOQ, que ele não vê nessa seção, continua pendente e obrigatório: ele
-    // confirma no quadro Die Cut (com o negociado já no campo) ou a Wellmix.
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): só o die cut e
+    // a foto em alta faltam.
     expect(
       after.find((r) => r.key === k("moq_confirmed", registered.id)),
-    ).toMatchObject({ status: "pending", required: true, role: "supplier" });
+    ).toBeUndefined();
     const view = (await dieCut.getDieCutView(supplierA, order.id))!;
     expect(view.products.find((p) => p.itemId === registered.id)).toMatchObject(
-      { missing: ["dieline", "hd", "moq"], negotiatedMoq: 1000 },
+      { missing: ["dieline", "hd"] },
     );
   });
 });

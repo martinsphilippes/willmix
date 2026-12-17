@@ -106,6 +106,9 @@ async function submit(
   input: { value?: string; file?: string },
 ) {
   const req = (await requirementsOf(orderId)).find((r) => r.key === key)!;
+  // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o pedido novo não
+  // tem o item.
+  if (!req && key.startsWith("moq_confirmed__")) return;
   const documentId = input.file
     ? (
         await uploadDocument(user, pdf(input.file), {

@@ -124,7 +124,7 @@ describe("tarefas das raias", () => {
       expect.arrayContaining([
         "Faca (die cut)",
         "Foto em alta resolução",
-        "MOQ confirmado (peças)",
+        // Sem o pedido mínimo na Embalagem (dono, 17/12/2026).
         "Prazo de produção confirmado (dias)",
       ]),
     );
@@ -155,7 +155,7 @@ describe("o produto ganha o nome real", () => {
       name: "Jarra de vidro",
     });
     expect(done.items).toBe(1);
-    expect(done.tasks).toBeGreaterThanOrEqual(8);
+    expect(done.tasks).toBeGreaterThanOrEqual(7);
     expect(done.requests).toBe(1);
 
     expect((await store.get("order_items", item.id))?.name).toBe(

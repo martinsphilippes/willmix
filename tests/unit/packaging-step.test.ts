@@ -214,27 +214,11 @@ async function threeProductOrder(prefix: string) {
 }
 
 describe("passo Embalagem: preenchimento em massa", () => {
-  it("pedido mínimo e prazo: o número vale para os marcados, também os já preenchidos", async () => {
+  it("prazo: o número vale para os marcados, também os já preenchidos", async () => {
     const { order, items, reqOf } = await threeProductOrder("PKN");
     const [a, b, c] = items.map((i) => i.id);
-    // O primeiro já tinha o pedido mínimo confirmado.
-    await submit(supplierA, order.id, `moq_confirmed__${a}`, { value: "800" });
-
-    const result = await bulk.bulkFillLane(supplierA, {
-      stepId: "order/art-material",
-      orderId: order.id,
-      lane: "moq_confirmed",
-      itemIds: [a, b, c],
-      value: "1200",
-    });
-    // O já preenchido ganha o valor novo (dono, 17/12/2026).
-    expect(result).toEqual({ filled: 3, skipped: 0, failed: 0, error: null });
-    for (const id of [a, b, c]) {
-      const r = await reqOf("moq_confirmed", id);
-      expect(r).toMatchObject({ status: "done", value: "1200" });
-      expect(r.submittedByUserId).toBe(supplierA.id);
-    }
-
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026).
+    expect(await reqOf("moq_confirmed", a)).toBeUndefined();
     // Prazo fora da regra do quadro Die Cut: recusado, nada gravado.
     await expect(
       bulk.bulkFillLane(supplierA, {
@@ -246,6 +230,24 @@ describe("passo Embalagem: preenchimento em massa", () => {
       }),
     ).rejects.toThrow("invalid_lead_time");
     expect((await reqOf("lead_time_confirmed", a)).status).not.toBe("done");
+    // O primeiro já tinha o prazo confirmado.
+    await submit(supplierA, order.id, `lead_time_confirmed__${a}`, {
+      value: "40",
+    });
+    const result = await bulk.bulkFillLane(supplierA, {
+      stepId: "order/art-material",
+      orderId: order.id,
+      lane: "lead_time_confirmed",
+      itemIds: [a, b, c],
+      value: "45",
+    });
+    // O já preenchido ganha o valor novo (dono, 17/12/2026).
+    expect(result).toEqual({ filled: 3, skipped: 0, failed: 0, error: null });
+    for (const id of [a, b, c]) {
+      const r = await reqOf("lead_time_confirmed", id);
+      expect(r).toMatchObject({ status: "done", value: "45" });
+      expect(r.submittedByUserId).toBe(supplierA.id);
+    }
 
     // Outra coluna ou outro passo: sem preenchimento em massa.
     await expect(
@@ -332,15 +334,13 @@ describe("passo Embalagem: preenchimento em massa", () => {
   it("histórico do passo: o preenchimento em massa aparece produto a produto", async () => {
     const { order, items } = await threeProductOrder("PKH");
     const [a, b] = items.map((i) => i.id);
-    await submit(supplierA, order.id, `lead_time_confirmed__${a}`, {
-      value: "45",
-    });
+    await submit(supplierA, order.id, `die_cut__${a}`, { file: "a.pdf" });
     await bulk.bulkFillLane(supplierA, {
       stepId: "order/art-material",
       orderId: order.id,
-      lane: "moq_confirmed",
+      lane: "lead_time_confirmed",
       itemIds: [a, b],
-      value: "500",
+      value: "50",
     });
     // Os itens do passo (a tela passa os do passo que quem vê enxerga).
     const { stepProductLanes } = await import("@/lib/step-products");
@@ -351,18 +351,18 @@ describe("passo Embalagem: preenchimento em massa", () => {
     const entries = await stepHistory(reqs);
     expect(entries.map((e) => e.requirement.key).sort()).toEqual(
       [
+        `die_cut__${a}`,
         `lead_time_confirmed__${a}`,
-        `moq_confirmed__${a}`,
-        `moq_confirmed__${b}`,
+        `lead_time_confirmed__${b}`,
       ].sort(),
     );
     expect(entries.every((e) => e.kind === "submit")).toBe(true);
     expect(entries.every((e) => e.actor?.name === supplierA.name)).toBe(true);
     expect(
       entries
-        .filter((e) => e.requirement.key.startsWith("moq_confirmed__"))
+        .filter((e) => e.requirement.key.startsWith("lead_time_confirmed__"))
         .map((e) => e.value),
-    ).toEqual(["500", "500"]);
+    ).toEqual(["50", "50"]);
   });
 });
 

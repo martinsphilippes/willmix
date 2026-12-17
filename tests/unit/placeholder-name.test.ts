@@ -130,7 +130,6 @@ describe("tarefas das raias do pedido de compra", () => {
       expect.arrayContaining([
         "Faca (die cut)",
         "Foto em alta resolução",
-        "MOQ confirmado (peças)",
         "Prazo de produção confirmado (dias)",
         // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix.
         "Artwork",
