@@ -735,6 +735,17 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "supplier.a@china.com");
   const artMaterialUrl = `/app/flow/order/art-material/${orderPath.split("/").pop()}?item=${artItemId}`;
   await page.goto(artMaterialUrl);
+  // Passo Embalagem (dono, 17/12/2026): o contrato do pedido em PDF e em
+  // Excel no bloco do alto, também para o fornecedor; o Excel baixa.
+  const orderIdOf = orderPath.split("/").pop();
+  await expect(page.locator('[data-step-contract-file="pdf"]')).toHaveAttribute(
+    "href",
+    `/api/orders/${orderIdOf}/purchase-order`,
+  );
+  const contractXlsx = await page.request.get(
+    `/api/orders/${orderIdOf}/purchase-order/xlsx`,
+  );
+  expect(contractXlsx.status()).toBe(200);
   await expect(stepItem(page, /Faca \(die cut\)/).first()).toBeVisible();
   await expect(page.locator("[data-step-actions]")).not.toContainText(
     /Arte final|Certificado|Validação da arte/,

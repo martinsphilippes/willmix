@@ -111,6 +111,11 @@ export const pt = {
   "bulkFill.error.bulk_none_selected": "Marque ao menos um produto.",
   "bulkFill.error.bulk_lane": "Esta coluna não tem preenchimento em massa.",
   "bulkFill.error.document_required": "Escolha a foto ou o arquivo.",
+  "stepContract.download": "Baixar o contrato",
+  "stepContract.pdf": "PDF",
+  "stepContract.xlsx": "Excel",
+  "stepContract.hint":
+    "O contrato gerado do pedido, o mesmo do passo Contrato. A assinatura e o envio do contrato assinado são feitos no passo Contrato.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -215,6 +220,11 @@ export const en: Record<keyof typeof pt, string> = {
   "bulkFill.error.bulk_none_selected": "Check at least one product.",
   "bulkFill.error.bulk_lane": "This column has no bulk fill.",
   "bulkFill.error.document_required": "Choose the photo or the file.",
+  "stepContract.download": "Download the contract",
+  "stepContract.pdf": "PDF",
+  "stepContract.xlsx": "Excel",
+  "stepContract.hint":
+    "The contract generated from the order, the same as in the Contract step. Signing and sending the signed contract happen in the Contract step.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -313,4 +323,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "bulkFill.error.bulk_none_selected": "请至少勾选一个产品。",
   "bulkFill.error.bulk_lane": "此列不支持批量填写。",
   "bulkFill.error.document_required": "请选择照片或文件。",
+  "stepContract.download": "下载合同",
+  "stepContract.pdf": "PDF",
+  "stepContract.xlsx": "Excel",
+  "stepContract.hint":
+    "根据订单生成的合同，与“合同”步骤中的相同。签署和上传已签署的合同在“合同”步骤中进行。",
 };

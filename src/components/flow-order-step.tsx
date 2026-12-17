@@ -28,6 +28,7 @@ import { StepFlowBar } from "./step-flow-bar";
 import { BulkFillNotice } from "./step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
 import { STEP_BULK_FILL } from "@/lib/step-bulk-fill";
+import { isOrderSupplier } from "@/lib/services/order-signature";
 import { stepProductRows } from "@/lib/services/step-products";
 import { productDues } from "@/lib/services/step-product-dues";
 import { CertAgendaCard } from "./cert-agenda-card";
@@ -112,6 +113,11 @@ import {
  * 14/11/2026): só os itens daquele produto no passo, com o envio da foto ou
  * do arquivo para quem pode; o resto do pedido no passo fica em "Ver tudo".
  */
+
+/** Passos com o "Baixar o contrato" no bloco do pedido (dono, 17/12/2026). */
+const CONTRACT_DOWNLOAD_STEPS: ReadonlySet<string> = new Set([
+  "order/art-material",
+]);
 
 const IMPORT_GROUPS = [
   "certification",
@@ -971,6 +977,13 @@ export async function FlowOrderInStep({
     history && (history.length || focusRow || orderSide || chatCards) ? (
       <StepHistoryCard t={t} entries={history} product={!!focusRow} />
     ) : null;
+  // Baixar o contrato (dono, 17/12/2026): no passo Embalagem, para quem
+  // abre o documento do pedido e baixa as duas folhas (a Wellmix e o
+  // fornecedor do pedido).
+  const contractDownload =
+    CONTRACT_DOWNLOAD_STEPS.has(id) &&
+    order.flow === "supplier_request" &&
+    (wellmix || isOrderSupplier(user, order));
   const aside =
     focusRow || orderSide || chatCards || historyCard ? (
       <aside
@@ -1009,26 +1022,62 @@ export async function FlowOrderInStep({
               })
         }
         actions={
-          <span className="flex flex-wrap items-center gap-3">
-            {/* Encerrado (dono, 08/12/2026): o pedido encerrado que segue no
+          <span className="flex flex-col items-end gap-2">
+            <span className="flex flex-wrap items-center gap-3">
+              {/* Encerrado (dono, 08/12/2026): o pedido encerrado que segue no
                 passo (recebimento no CD ou Vendas em aberto), à vista. */}
-            {order.status === "CLOSED" ? (
-              <span title={t("flow.all.closed.hint")} data-flow-order-closed="">
-                <Badge tone="neutral">{t("flow.all.closed")}</Badge>
+              {order.status === "CLOSED" ? (
+                <span
+                  title={t("flow.all.closed.hint")}
+                  data-flow-order-closed=""
+                >
+                  <Badge tone="neutral">{t("flow.all.closed")}</Badge>
+                </span>
+              ) : null}
+              {focusRow ? (
+                <TextLink href={returnTo} data-flow-order-all>
+                  {t("stepProducts.back", { n: order.number })}
+                </TextLink>
+              ) : (
+                <TextLink
+                  href={`/app/flow/${step.block}/${step.key}`}
+                  data-flow-back-step
+                >
+                  {t("flow.order.back", { step: t(stepLabelKey(step)) })}
+                </TextLink>
+              )}
+            </span>
+            {/* Baixar o contrato do pedido no passo Embalagem (dono,
+              17/12/2026): o PDF e o Excel do passo Contrato, para a Wellmix
+              e o fornecedor do pedido; aqui só se baixa (a assinatura e o
+              envio do assinado ficam no Contrato). */}
+            {contractDownload ? (
+              <span
+                className="flex flex-wrap items-center justify-end gap-2 text-sm"
+                title={t("stepContract.hint")}
+                data-step-contract-download
+              >
+                <span className="text-xs font-medium text-zinc-600">
+                  {t("stepContract.download")}
+                </span>
+                {(
+                  [
+                    ["pdf", `/api/orders/${order.id}/purchase-order`],
+                    ["xlsx", `/api/orders/${order.id}/purchase-order/xlsx`],
+                  ] as const
+                ).map(([kind, href]) => (
+                  <a
+                    key={kind}
+                    href={href}
+                    download
+                    className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-800 shadow-sm hover:bg-zinc-50"
+                    data-step-contract-file={kind}
+                  >
+                    {t(`stepContract.${kind}` as DictionaryKey)}
+                  </a>
+                ))}
               </span>
             ) : null}
-            {focusRow ? (
-              <TextLink href={returnTo} data-flow-order-all>
-                {t("stepProducts.back", { n: order.number })}
-              </TextLink>
-            ) : (
-              <TextLink
-                href={`/app/flow/${step.block}/${step.key}`}
-                data-flow-back-step
-              >
-                {t("flow.order.back", { step: t(stepLabelKey(step)) })}
-              </TextLink>
-            )}
           </span>
         }
       >
