@@ -522,5 +522,10 @@ Na página do pedido (`/app/orders/<id>`):
   venda: solicitação de cliente (Venda, TS, proposta, carrinho ou demanda do
   cliente; origem `manual`, `proposal`, `cart`, `sourcing_demand`) para um
   cliente que não é o "Estoque Wellmix" (`orderFromSale`,
-  `src/lib/services/order-origin.ts`). O pedido do book pela Consulta, a
-  reposição e a compra para estoque não têm; o filho segue o pai.
+  `src/lib/services/order-origin.ts`; regra confirmada pelo dono em
+  17/12/2026). O pedido criado pela Consulta tem uma solicitação interna
+  (origem `supplier_request`, cliente = a própria Wellmix): a venda que o
+  originou está nas encomendas do pedido e dos itens da Consulta
+  (`orders.demandIds`, `supplier_requests.demandIds`). O pedido do book pela
+  Consulta sem encomenda, a reposição e a compra para estoque não têm; o
+  filho segue o pai.
