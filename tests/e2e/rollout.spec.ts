@@ -40,8 +40,10 @@ test("go-live gradual: fase 1 esconde o que passa da criação do pedido", async
     await setPhase(page, true);
 
     // Administrador: tudo, como antes.
+    // /app/orders leva a Pedido → Pedidos, aba Todos os pedidos (dono,
+    // 17/12/2026).
     await page.goto("/app/orders");
-    await expect(page).toHaveURL(/\/app\/orders/);
+    await expect(page).toHaveURL(/\/app\/flow\/order\/orders\?tab=list/);
     await expect(group(page, "Pedido").first()).toBeAttached();
     await expect(group(page, "Produção").first()).toBeAttached();
 
@@ -109,5 +111,5 @@ test("go-live gradual: fase 1 esconde o que passa da criação do pedido", async
   ).not.toHaveCount(1);
   // Os pedidos do fornecedor ficam em Pedido → Pedidos (dono, 17/12/2026).
   await page.goto("/app/orders");
-  await expect(page).toHaveURL(/\/app\/flow\/order\/orders/);
+  await expect(page).toHaveURL(/\/app\/flow\/order\/orders\?tab=list/);
 });
