@@ -58,9 +58,8 @@ async function preparationDone(orderId: string): Promise<boolean> {
   const { contractFirst } = await import("@/lib/milestones");
   const parent = await getStore().get("orders", orderId);
   if (parent && contractFirst(parent)) {
-    const { ROUNDS_PARENT_MILESTONES } = await import(
-      "@/lib/milestone-release"
-    );
+    const { ROUNDS_PARENT_MILESTONES } =
+      await import("@/lib/milestone-release");
     return (
       !!found &&
       ROUNDS_PARENT_MILESTONES.every((k) => {
@@ -436,22 +435,25 @@ async function startAtBooking(
     MILESTONE_KEYS.slice(0, MILESTONE_KEYS.indexOf("booking")),
   );
   const at = new Date().toISOString();
+  const writes: Array<() => Promise<unknown>> = [];
   for (const req of await store.list("requirements", {
     filter: { orderId: child.id },
   })) {
     const key = milestoneOfItem(req);
     const skip = req.status === "pending" && !!key && before.has(key);
-    await store.update("requirements", req.id, {
-      held: null,
-      ...(skip
-        ? {
-            status: "done" as const,
-            note: URGENT_SKIP_NOTE,
-            submittedByUserId: user.id,
-            submittedAt: at,
-          }
-        : {}),
-    });
+    writes.push(() =>
+      store.update("requirements", req.id, {
+        held: null,
+        ...(skip
+          ? {
+              status: "done" as const,
+              note: URGENT_SKIP_NOTE,
+              submittedByUserId: user.id,
+              submittedAt: at,
+            }
+          : {}),
+      }),
+    );
   }
   for (const row of await store
     .list("order_milestones", { filter: { orderId: child.id, held: true } })
@@ -468,21 +470,26 @@ async function startAtBooking(
     const step = flow.flowStepOfImportKey(t.key);
     const milestone = step ? milestoneOfStep(flow.stepId(step)) : null;
     if (!milestone || !before.has(milestone)) continue;
-    await store.create("import_steps", {
-      orderId: child.id,
-      key: t.key,
-      status: "validated",
-      value: URGENT_SKIP_NOTE,
-      amount: null,
-      currency: null,
-      documentId: null,
-      submittedByUserId: user.id,
-      submittedAt: at,
-      validatedByUserId: user.id,
-      validatedAt: at,
-      rejectReason: null,
-    } as never);
+    writes.push(() =>
+      store.create("import_steps", {
+        orderId: child.id,
+        key: t.key,
+        status: "validated",
+        value: URGENT_SKIP_NOTE,
+        amount: null,
+        currency: null,
+        documentId: null,
+        submittedByUserId: user.id,
+        submittedAt: at,
+        validatedByUserId: user.id,
+        validatedAt: at,
+        rejectReason: null,
+      } as never),
+    );
   }
+  // Em lotes, como a carga do Sankhya: são dezenas de itens por pedido.
+  for (let i = 0; i < writes.length; i += 8)
+    await Promise.all(writes.slice(i, i + 8).map((w) => w()));
   await store.update("orders", child.id, { held: null });
   const { syncMilestones } = await import("./order-milestones");
   await syncMilestones(child.id).catch((error) =>
