@@ -65,6 +65,13 @@ export default async function FlowOrderStepPage({
   ) {
     const { adoptArtLanesFor } = await import("@/lib/services/art-lanes");
     await adoptArtLanesFor([orderId]);
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o item aberto
+    // do pedido antigo fecha com o combinado ou com o do Book.
+    if (step.key === "art-material") {
+      const { refreshPurchaseGates } =
+        await import("@/lib/services/purchase-gates");
+      await refreshPurchaseGates(orderId, null);
+    }
   }
   // Memorial de certificação por produto (dono, 06/12/2026): o pedido aberto
   // com o certificado por fazer ganha o memorial antes dele.

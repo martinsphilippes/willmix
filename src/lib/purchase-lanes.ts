@@ -282,12 +282,8 @@ export const MILESTONE_APPROVALS = {
   artMaterial: {
     key: "approval_art_material",
     action: "approve.buyer",
-    requires: [
-      LANE_KEYS.dieCut,
-      LANE_KEYS.hdPhoto,
-      LANE_KEYS.moq,
-      LANE_KEYS.leadTime,
-    ],
+    // Sem o pedido mínimo (dono, 17/12/2026: já vem do Book).
+    requires: [LANE_KEYS.dieCut, LANE_KEYS.hdPhoto, LANE_KEYS.leadTime],
     label: "Embalagem aprovada pelo Comprador",
   },
   preProduction: {
@@ -614,14 +610,11 @@ export function laneRequirements(
     const checklist = [...base, ...extra];
     for (const r of checklist)
       out.push({ ...r, key: laneKey(r.key, item.id), label: of(r.label) });
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026: "já é
+    // obrigatoriamente preenchido na etapa de Book"); o pedido antigo com
+    // ele aberto é fechado pelo portal (refreshPurchaseGates).
     if (withArt)
       out.push(
-        req(
-          laneKey(LANE_KEYS.moq, item.id),
-          of("MOQ confirmado (peças)"),
-          "number",
-          "supplier",
-        ),
         req(
           laneKey(LANE_KEYS.leadTime, item.id),
           of("Prazo de produção confirmado (dias)"),

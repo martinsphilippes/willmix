@@ -185,9 +185,7 @@ export async function FlowOrderInStep({
   const inspection = step.block === "production" && step.key === "inspection";
   const sheet =
     inspection && order.status !== "CANCELLED"
-      ? await (
-          await import("@/lib/services/inspection-sheet")
-        )
+      ? await (await import("@/lib/services/inspection-sheet"))
           .inspectionSheetView(user, order.id)
           .catch(() => null)
       : null;
@@ -216,6 +214,9 @@ export async function FlowOrderInStep({
   const mine = requirements
     // Item antigo da Inspeção substituído pelo relatório: fora da tela.
     .filter((r) => !isRetiredInspectionItem(r))
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o aberto do
+    // pedido antigo não aparece (o portal o fecha com o do Book).
+    .filter((r) => !(baseKeyOf(r.key) === LANE_KEYS.moq && r.status !== "done"))
     .filter(
       (r) =>
         wellmix ||
@@ -455,9 +456,7 @@ export async function FlowOrderInStep({
       (user.role === "supplier" && ownsParty(user, order.supplierId))) &&
     step.block === "production" &&
     ["pre-production", "production", "inspection"].includes(step.key)
-      ? await (
-          await import("@/lib/services/production")
-        )
+      ? await (await import("@/lib/services/production"))
           .productionView(order)
           .catch(() => null)
       : null;
@@ -509,9 +508,7 @@ export async function FlowOrderInStep({
   // histórico, quando o pedido tem algo enviado nele.
   const legacyReport =
     wellmix && inspection
-      ? await (
-          await import("@/lib/services/inspection-report")
-        )
+      ? await (await import("@/lib/services/inspection-report"))
           .inspectionReport(order.id)
           .catch(() => null)
       : null;
@@ -548,9 +545,7 @@ export async function FlowOrderInStep({
   // Wellmix e para quem faz a arte do pedido.
   const artBrief =
     step.block === "order" && step.key === "art" && order.status !== "CANCELLED"
-      ? await (
-          await import("@/lib/services/art-brief")
-        )
+      ? await (await import("@/lib/services/art-brief"))
           .artBriefView(user, order)
           .catch(() => null)
       : null;
@@ -558,9 +553,7 @@ export async function FlowOrderInStep({
   // para a Wellmix, a certificadora e o despachante do pedido.
   const certAgenda =
     step.block === "order" && step.key === "certification"
-      ? await (
-          await import("@/lib/services/cert-agenda")
-        )
+      ? await (await import("@/lib/services/cert-agenda"))
           .certAgendaOf(user, order)
           .catch(() => null)
       : null;
@@ -568,9 +561,7 @@ export async function FlowOrderInStep({
   // Certificação, para a Wellmix e a certificadora do pedido.
   const certMemorial =
     step.block === "order" && step.key === "certification"
-      ? await (
-          await import("@/lib/services/cert-memorial")
-        )
+      ? await (await import("@/lib/services/cert-memorial"))
           .certMemorialView(user, order)
           .catch((error) => {
             console.error("certMemorialView", order.id, error);
@@ -729,9 +720,7 @@ export async function FlowOrderInStep({
   const negotiated =
     order.flow === "supplier_request" &&
     mine.some((r) => r.status !== "done" && isTerms(r))
-      ? await (
-          await import("@/lib/services/die-cut-step")
-        )
+      ? await (await import("@/lib/services/die-cut-step"))
           .negotiatedTerms(order)
           .catch(() => null)
       : null;
@@ -995,9 +984,7 @@ export async function FlowOrderInStep({
   // Histórico do passo (dono, 17/12/2026): acima das conversas, o que
   // aconteceu com as ações do passo (ou do produto aberto) que quem vê
   // enxerga, pela auditoria.
-  const history = await (
-    await import("@/lib/services/step-history")
-  )
+  const history = await (await import("@/lib/services/step-history"))
     .stepHistory(focusOn ? focused : mine)
     .catch((error: unknown) => {
       console.error("stepHistory", order.id, error);
@@ -1034,6 +1021,27 @@ export async function FlowOrderInStep({
             keyOf: (r) => r.itemId,
           })
           .catch(() => null)
+      : null;
+  // Passo Embalagem e Artwork (dono, 17/12/2026): a conversa de cada
+  // produto entre a Agência e o Supplier (a Wellmix assiste) e, na
+  // Embalagem, a data do 1º envio do fornecedor em cada linha.
+  const { PRODUCT_CHAT_STEPS, productChatSideOf } =
+    await import("@/lib/services/product-chat");
+  const productChat =
+    productRows.length &&
+    !focusRow &&
+    (PRODUCT_CHAT_STEPS as readonly string[]).includes(id) &&
+    productChatSideOf(user, order)
+      ? { orderId: order.id, stepId: id }
+      : null;
+  const firstFills =
+    productRows.length && !focusRow && id === "order/art-material"
+      ? await (await import("@/lib/services/step-products"))
+          .firstSupplierFills(order, id, requirements)
+          .catch((error: unknown) => {
+            console.error("firstSupplierFills", order.id, error);
+            return null;
+          })
       : null;
   const historyCard =
     history &&
@@ -1390,6 +1398,8 @@ export async function FlowOrderInStep({
               t={t}
               rows={productRows}
               touches={productTouches}
+              chat={productChat}
+              firstFills={firstFills}
               lanes={productLanes ?? []}
               current={focusOn ? focus : null}
               // Preenchimento em massa (dono, 17/12/2026, passo Embalagem).

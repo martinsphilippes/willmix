@@ -106,6 +106,17 @@ async function agreedVerdict(
   return { done: false };
 }
 
+/**
+ * O pedido mínimo (dono, 17/12/2026): o combinado na consulta ou, sem ele,
+ * o do Book, preenchido lá obrigatoriamente; nunca espera ninguém.
+ */
+async function moqVerdict(order: Order, productId: string): Promise<Verdict> {
+  const agreed = await agreedVerdict(order, productId, "moq");
+  return agreed.done
+    ? agreed
+    : { done: true, value: "book", note: "Pedido mínimo informado no Book" };
+}
+
 /** Ficha mestre do produto sem nada faltando. */
 async function sheetVerdict(productId: string): Promise<Verdict> {
   const { productMasterMissing } = await import("./product-sheet");
@@ -250,7 +261,10 @@ function openGates(
   const auto = new Set<string>([
     // MOQ e prazo já combinados na consulta (dono, 15/12/2026), sem a
     // reconferência ligada nas Configurações.
-    ...(options.moqLeadTime ? [LANE_KEYS.moq, LANE_KEYS.leadTime] : []),
+    ...(options.moqLeadTime ? [LANE_KEYS.leadTime] : []),
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026: já vem do Book):
+    // o item que o pedido antigo ainda tem aberto fecha sempre.
+    LANE_KEYS.moq,
     LANE_KEYS.ncmValidated,
     LANE_KEYS.sheetComplete,
     LANE_KEYS.certificate,
@@ -344,7 +358,7 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
         base === LANE_KEYS.ncmValidated
           ? await ncmVerdict(productId, settings.orderRecheckNcm)
           : base === LANE_KEYS.moq
-            ? await agreedVerdict(order, productId, "moq")
+            ? await moqVerdict(order, productId)
             : base === LANE_KEYS.leadTime
               ? await agreedVerdict(order, productId, "leadTimeDays")
               : base === LANE_KEYS.sheetComplete

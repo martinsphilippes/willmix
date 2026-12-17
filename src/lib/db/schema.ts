@@ -2612,6 +2612,23 @@ export interface StepTouch extends BaseRow {
   at: string;
 }
 
+/**
+ * Conversa de um produto no passo (dono, 17/12/2026, passo Embalagem;
+ * docs/FLOW_MENU.md, "Conversa do produto entre Agência e Supplier"): a
+ * Agência e o Supplier do pedido conversam sobre o produto da linha; a
+ * Wellmix lê tudo e escreve quando precisa. Uma linha por mensagem.
+ */
+export interface ProductChatMessage extends BaseRow {
+  orderId: string;
+  orderItemId: string;
+  /** O passo (`<bloco>/<passo>`, ex.: "order/art-material"). */
+  stepId: string;
+  authorUserId: string;
+  /** Lado de quem escreveu: "wellmix", "supplier" ou "agency". */
+  side: string;
+  body: string;
+}
+
 export interface FormDraft extends BaseRow {
   userId: string;
   form: string;
@@ -5586,6 +5603,7 @@ export interface Tables {
   kpi_snapshots: KpiSnapshot;
   training_progress: TrainingProgress;
   step_touches: StepTouch;
+  product_chat_messages: ProductChatMessage;
 }
 export type TableName = keyof Tables;
 
@@ -8369,6 +8387,21 @@ export const TABLES: Record<TableName, TableDef> = {
     },
     indexes: [
       { key: "by_subject", type: "key", columns: ["subject", "subjectId"] },
+    ],
+  },
+  product_chat_messages: {
+    label: "Conversa do produto no passo (Agência e Supplier)",
+    columns: {
+      orderId: id(),
+      orderItemId: id(),
+      stepId: str(60, true),
+      authorUserId: id(),
+      side: str(20, true),
+      body: text(true),
+    },
+    indexes: [
+      { key: "by_item", type: "key", columns: ["orderItemId"] },
+      { key: "by_order", type: "key", columns: ["orderId"] },
     ],
   },
 };

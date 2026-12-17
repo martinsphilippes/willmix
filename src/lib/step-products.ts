@@ -20,10 +20,11 @@ import type { Requirement, Role } from "./db/schema";
 
 /** Os itens de cada produto, na ordem do passo. */
 export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
+  // O pedido mínimo saiu da Embalagem (dono, 17/12/2026: "já é
+  // obrigatoriamente preenchido na etapa de Book").
   "order/art-material": [
     LANE_KEYS.dieCut,
     LANE_KEYS.hdPhoto,
-    LANE_KEYS.moq,
     LANE_KEYS.leadTime,
   ],
   // Artwork pronto (dono, 17/12/2026): o artwork, a validação (só dos

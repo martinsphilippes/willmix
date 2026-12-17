@@ -226,3 +226,79 @@ export async function stepProductRows(input: {
   });
   return out;
 }
+
+/**
+ * 1º envio ou preenchimento do fornecedor em cada linha do passo (dono,
+ * 17/12/2026, passo Embalagem): por item do pedido, a data mais antiga em
+ * que um login do fornecedor do pedido enviou um item do produto no passo,
+ * pela auditoria (o envio refeito depois não muda a data); sem registro, a
+ * data gravada no item enviado por ele.
+ */
+export async function firstSupplierFills(
+  order: Order,
+  stepId: string,
+  requirements: readonly Requirement[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!order.supplierId) return out;
+  const byItem = laneRequirements(stepId, requirements);
+  const itemOf = new Map<string, string>();
+  const reqs: Requirement[] = [];
+  for (const [item, row] of byItem)
+    for (const r of row.values()) {
+      itemOf.set(r.id, item);
+      reqs.push(r as Requirement);
+    }
+  if (!reqs.length) return out;
+  const store = getStore();
+  const ids = [...itemOf.keys()];
+  const CHUNK = 100;
+  const rows = (
+    await Promise.all(
+      Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) =>
+        store
+          .list("audit_log", {
+            filter: {
+              entity: "requirement",
+              entityId: ids.slice(i * CHUNK, (i + 1) * CHUNK),
+              action: "requirement.submit",
+            },
+            orderBy: "createdAt",
+            limit: 1000,
+          })
+          .catch(() => []),
+      ),
+    )
+  ).flat();
+  const userIds = [
+    ...new Set([
+      ...rows.map((r) => r.userId).filter((x): x is string => !!x),
+      ...reqs.map((r) => r.submittedByUserId).filter((x): x is string => !!x),
+    ]),
+  ];
+  const users = userIds.length
+    ? await store.list("users", { filter: { id: userIds } }).catch(() => [])
+    : [];
+  const supplierUsers = new Set(
+    users
+      .filter((u) => !isWellmix(u) && u.partyId === order.supplierId)
+      .map((u) => u.id),
+  );
+  const keep = (item: string, at: string | null | undefined) => {
+    if (!at) return;
+    const prev = out.get(item);
+    if (!prev || at < prev) out.set(item, at);
+  };
+  for (const row of rows) {
+    if (!row.userId || !supplierUsers.has(row.userId)) continue;
+    const item = itemOf.get(row.entityId);
+    if (item) keep(item, row.createdAt);
+  }
+  for (const r of reqs) {
+    const item = itemOf.get(r.id)!;
+    if (out.has(item)) continue;
+    if (r.submittedByUserId && supplierUsers.has(r.submittedByUserId))
+      keep(item, r.submittedAt);
+  }
+  return out;
+}

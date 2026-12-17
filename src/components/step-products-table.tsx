@@ -18,6 +18,7 @@ import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import type { StepTouchCells } from "@/lib/services/step-touch";
+import { ProductChatButton, type ProductChatLabels } from "./product-chat";
 import {
   Badge,
   Card,
@@ -136,6 +137,28 @@ function bulkLabels(t: Translate): BulkFillLabels {
   };
 }
 
+/** Textos da conversa do produto, no idioma de quem vê. */
+function productChatLabels(t: Translate, name: string): ProductChatLabels {
+  return {
+    open: t("productChat.open"),
+    title: t("productChat.title", { name }),
+    hint: t("productChat.hint"),
+    empty: t("productChat.empty"),
+    placeholder: t("productChat.placeholder"),
+    send: t("productChat.send"),
+    sending: t("productChat.sending"),
+    close: t("productChat.close"),
+    loading: t("productChat.loading"),
+    error: t("productChat.error"),
+    noAgency: t("productChat.noAgency"),
+    side: {
+      wellmix: t("productChat.side.wellmix"),
+      supplier: t("productChat.side.supplier"),
+      agency: t("productChat.side.agency"),
+    },
+  };
+}
+
 export function StepProductsTable({
   t,
   rows,
@@ -143,8 +166,20 @@ export function StepProductsTable({
   current = null,
   bulk = null,
   touches = null,
+  chat = null,
+  firstFills = null,
 }: {
   t: Translate;
+  /**
+   * Conversa do produto entre a Agência e o Supplier (dono, 17/12/2026,
+   * passo Embalagem): o ícone de mensagem ao lado do "Abrir o produto".
+   */
+  chat?: { orderId: string; stepId: string } | null;
+  /**
+   * 1º envio ou preenchimento do fornecedor em cada linha (dono,
+   * 17/12/2026, passo Embalagem), pelo item do pedido; nulo: sem a coluna.
+   */
+  firstFills?: ReadonlyMap<string, string> | null;
   rows: StepProductRow[];
   /**
    * 1º acesso e 1º download de cada produto no passo (dono, 17/12/2026;
@@ -259,6 +294,13 @@ export function StepProductsTable({
               );
             })}
             <Th className={nowrap}>{t("stepProducts.col.progress")}</Th>
+            {firstFills ? (
+              <Th className={nowrap} data-step-product-first-fill-head>
+                <span title={t("stepProducts.col.firstFill.hint")}>
+                  {t("stepProducts.col.firstFill")}
+                </span>
+              </Th>
+            ) : null}
             <StepTouchHeads t={t} />
             <Th>
               <span className="sr-only">{t("stepProducts.open")}</span>
@@ -399,13 +441,33 @@ export function StepProductsTable({
                     total: String(r.total),
                   })}
                 </Td>
+                {firstFills ? (
+                  <Td
+                    className={cx(nowrap, "tabular-nums")}
+                    data-step-product-first-fill
+                  >
+                    {firstFills.get(r.itemId)
+                      ? formatDate(firstFills.get(r.itemId)!, t)
+                      : "—"}
+                  </Td>
+                ) : null}
                 <StepTouchTds t={t} cells={touches?.get(r.itemId)} />
                 <Td className="text-right">
-                  <OpenLink
-                    href={r.href}
-                    label={t("stepProducts.open")}
-                    data-step-product-open
-                  />
+                  <div className="inline-flex items-center gap-1">
+                    {chat ? (
+                      <ProductChatButton
+                        orderId={chat.orderId}
+                        orderItemId={r.itemId}
+                        stepId={chat.stepId}
+                        labels={productChatLabels(t, r.name)}
+                      />
+                    ) : null}
+                    <OpenLink
+                      href={r.href}
+                      label={t("stepProducts.open")}
+                      data-step-product-open
+                    />
+                  </div>
                 </Td>
               </tr>
             );

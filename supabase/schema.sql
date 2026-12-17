@@ -2897,6 +2897,23 @@ create index if not exists "step_touches_by_subject" on public."step_touches" ("
 create index if not exists "step_touches_created" on public."step_touches" ("createdAt");
 create index if not exists "step_touches_created_id" on public."step_touches" ("createdAt", "id");
 
+create table if not exists public."product_chat_messages" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."product_chat_messages" enable row level security;
+alter table public."product_chat_messages" add column if not exists "orderId" text;
+alter table public."product_chat_messages" add column if not exists "orderItemId" text;
+alter table public."product_chat_messages" add column if not exists "stepId" text;
+alter table public."product_chat_messages" add column if not exists "authorUserId" text;
+alter table public."product_chat_messages" add column if not exists "side" text;
+alter table public."product_chat_messages" add column if not exists "body" text;
+create index if not exists "product_chat_messages_by_item" on public."product_chat_messages" ("orderItemId");
+create index if not exists "product_chat_messages_by_order" on public."product_chat_messages" ("orderId");
+create index if not exists "product_chat_messages_created" on public."product_chat_messages" ("createdAt");
+create index if not exists "product_chat_messages_created_id" on public."product_chat_messages" ("createdAt", "id");
+
 create or replace function public.next_number(counter_key text)
 returns bigint
 language sql
