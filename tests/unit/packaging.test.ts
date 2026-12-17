@@ -113,7 +113,7 @@ describe("arte e embalagem", () => {
     expect(dieCut.status).toBe("done");
   });
 
-  it("a arte só começa com o die cut do produto; a foto em alta não segura", async () => {
+  it("a arte só começa com o die cut e a foto em alta do produto (dono, 17/12/2026)", async () => {
     const store = getStore();
     const request = await r.createRequest(joao, {
       customerId: "cliente-joao",
@@ -134,6 +134,9 @@ describe("arte e embalagem", () => {
     await expect(uploadArt(agency, order.id, art.id)).rejects.toThrow();
     await submitAny(supplierA, dieCut);
     expect((await store.get("requirements", hd.id))!.status).toBe("pending");
+    // Só o die cut: a arte ainda espera a foto em alta.
+    await expect(uploadArt(agency, order.id, art.id)).rejects.toThrow();
+    await submitAny(supplierA, hd);
     await uploadArt(agency, order.id, art.id);
     expect((await store.get("requirements", art.id))!.status).toBe("done");
   });

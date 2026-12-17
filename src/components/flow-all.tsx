@@ -1,4 +1,5 @@
 import type { Translate } from "@/i18n";
+import { laneTurnRole } from "@/lib/purchase-lanes";
 import { orderMilestoneText } from "@/lib/milestones";
 import { getStore } from "@/lib/db";
 import type { FlowEntity } from "@/lib/services/flow";
@@ -274,7 +275,8 @@ export async function FlowAll({
       const requirements = items.flatMap((i) =>
         i.kind === "requirement" ? [i.requirement] : [],
       );
-      const turn = partyOfRole(requirements[0]?.role, {
+      // A arte e a arte final são da agência (dono, 17/12/2026).
+      const turn = partyOfRole(laneTurnRole(requirements[0] ?? { key: "" }), {
         trading:
           parties.find((p) => p.id === order.supplierId)?.type === "trading",
       });

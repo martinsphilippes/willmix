@@ -84,6 +84,26 @@ describe("quem espera o quê de quem", () => {
       party: "supplier",
       action: "die_cut",
       returned: false,
+      stage: 0,
+    });
+  });
+
+  it("só com o die cut, a arte ainda espera a foto em alta do fornecedor (dono, 17/12/2026)", () => {
+    const all = [
+      req("die_cut__i1", "done", "supplier"),
+      req("hd_photo__i1", "pending", "supplier"),
+      req("art__i1", "pending", "operator"),
+      req("art_review__i1", "pending", "operator"),
+    ];
+    const row = laneRequirements("order/art", all).get("i1")!;
+    expect(
+      productNow(lanes, row, all, { viewer: "wellmix", briefWritten: false }),
+    ).toEqual({
+      state: "waiting",
+      party: "supplier",
+      action: "hd_photo",
+      returned: false,
+      stage: 0,
     });
   });
 
@@ -107,26 +127,117 @@ describe("quem espera o quê de quem", () => {
     });
   });
 
-  it("resume por pedido, a vez de quem vê primeiro", () => {
+  it("a arte é da agência mesmo gravada como da Wellmix (pedido sem agência; dono, 17/12/2026)", () => {
+    const all = [
+      req("die_cut__i1", "done", "supplier"),
+      req("hd_photo__i1", "done", "supplier"),
+      req("art__i1", "pending", "operator"),
+      req("art_review__i1", "pending", "operator"),
+    ];
+    const row = laneRequirements("order/art", all).get("i1")!;
+    expect(
+      productNow(lanes, row, all, { viewer: "wellmix", briefWritten: true }),
+    ).toEqual({
+      state: "with",
+      party: "agency",
+      action: "art",
+      returned: false,
+      stage: 2,
+    });
+  });
+
+  it("com o material e sem o briefing, o produto espera o briefing da Wellmix", () => {
+    const all = [
+      req("die_cut__i1", "done", "supplier"),
+      req("hd_photo__i1", "done", "supplier"),
+      req("art__i1", "pending", "agency"),
+      req("art_review__i1", "pending", "operator"),
+    ];
+    const row = laneRequirements("order/art", all).get("i1")!;
+    expect(
+      productNow(lanes, row, all, { viewer: "wellmix", briefWritten: false }),
+    ).toEqual({
+      state: "todo",
+      party: "wellmix",
+      action: "brief",
+      returned: false,
+      stage: 1,
+    });
+    expect(
+      productNow(lanes, row, all, { viewer: "agency", briefWritten: false })
+        .state,
+    ).toBe("with");
+    // A arte já enviada não volta para o briefing.
+    all[2] = req("art__i1", "done", "agency");
+    const row2 = laneRequirements("order/art", all).get("i1")!;
+    expect(
+      productNow(lanes, row2, all, { viewer: "wellmix", briefWritten: false })
+        .action,
+    ).toBe("art_review");
+  });
+
+  it("resume por pedido: primeiro o produto mais atrasado; na mesma parte, a vez de quem vê", () => {
     const out = summarizeNow([
-      { state: "with", party: "agency", action: "art", returned: false },
       {
-        state: "todo",
-        party: "wellmix",
-        action: "art_review",
+        state: "with",
+        party: "agency",
+        action: "art",
         returned: false,
+        stage: 2,
       },
       {
         state: "todo",
         party: "wellmix",
         action: "art_review",
         returned: false,
+        stage: 3,
       },
-      { state: "done", party: null, action: null, returned: false },
+      {
+        state: "todo",
+        party: "wellmix",
+        action: "art_review",
+        returned: false,
+        stage: 3,
+      },
+      {
+        state: "waiting",
+        party: "supplier",
+        action: "hd_photo",
+        returned: false,
+        stage: 0,
+      },
+      {
+        state: "todo",
+        party: "wellmix",
+        action: "brief",
+        returned: false,
+        stage: 1,
+      },
+      {
+        state: "done",
+        party: null,
+        action: null,
+        returned: false,
+        stage: 5,
+      },
     ]);
     expect(out).toEqual([
-      { state: "todo", party: "wellmix", action: "art_review", count: 2 },
-      { state: "with", party: "agency", action: "art", count: 1 },
+      {
+        state: "waiting",
+        party: "supplier",
+        action: "hd_photo",
+        count: 1,
+        stage: 0,
+      },
+      { state: "todo", party: "wellmix", action: "brief", count: 1, stage: 1 },
+      { state: "with", party: "agency", action: "art", count: 1, stage: 2 },
+      {
+        state: "todo",
+        party: "wellmix",
+        action: "art_review",
+        count: 2,
+        stage: 3,
+      },
     ]);
   });
 });

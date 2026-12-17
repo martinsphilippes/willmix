@@ -387,8 +387,8 @@ Rodadas: (1) passos de pedido: lista, ações guiadas, conversa (feito); (2) os 
 
 Pergunta do dono: "Em arte, quando entro pelo lado da Wellmix, qual a ideia de interação? Primeiro deveria acontecer o quê? Quem está esperando o quê de quem?". A ordem de cada produto na Arte:
 
-1. **Fornecedor**: manda o die cut e a foto em alta (Material de arte). Sem aprovação: a arte do produto começa assim que o die cut dele chega; a foto em alta não segura (dono, 05/12/2026).
-2. **Wellmix**: escreve o briefing para a agência. Não é obrigatório e não trava ninguém (dono, 05/12/2026).
+1. **Fornecedor**: manda o die cut e a foto em alta (Material de arte). Sem aprovação: a arte do produto começa assim que o die cut dele chega; a foto em alta não segura (dono, 05/12/2026; **desde 17/12/2026 a arte espera os dois**, seção "Arte: material completo, briefing e agência").
+2. **Wellmix**: escreve o briefing para a agência. Não é obrigatório e não trava ninguém (dono, 05/12/2026; desde 17/12/2026 é a vez da Wellmix na tela, depois do material e antes da arte).
 3. **Agência**: faz e envia a arte.
 4. **Wellmix (Marketing)**: aprova ou devolve com o comentário; devolvida, a vez volta à agência.
 5. **Agência**: envia a arte final com o selo, depois do certificado (só produto com certificação).
@@ -400,6 +400,17 @@ Na tela:
 - **Produto na Arte:** o die cut e a foto em alta do fornecedor em tamanho grande ao lado dos itens da arte.
 
 Vale para todo pedido, também o clássico e o do Sankhya (um processo só, dono, 05/12/2026; docs/ARTWORK.md, "Um processo só"): a arte do pedido inteiro, a aprovação do fornecedor e a aprovação do material de arte pelo Comprador saíram.
+
+### Arte: material completo, briefing e agência (dono, 17/12/2026; vale por cima)
+
+Ao ver `/app/flow/order/art` (pedido #10000007, cópia de teste: die cut dos 18 produtos e foto em alta de um só), o dono apontou: "nem todos os itens estão com die cut e foto em alta carregados pelo fornecedor para mudar 'com quem está'"; "mesmo os que tem, aparece que agora é para fazer a arte, mas isso é o papel de uma agência e não da Wellmix"; e "no progresso desta etapa antes da Arte tem um briefing a ser feito pela Wellmix, mas pela tela não parece que estamos neste passo". A ordem de cada produto passa a ser:
+
+1. **Fornecedor**: die cut **e** foto em alta. A arte espera os dois (`prerequisitesOf("art__<item>") = ["die_cut__<item>", "hd_photo__<item>"]`); antes (05/12/2026) só o die cut segurava. O aviso "die cut e foto em alta recebidos" sai para quem faz a arte com o último dos dois.
+2. **Wellmix**: o briefing para a agência. Com o material do produto na mão e o briefing por escrever, o produto espera o briefing ("Agora": "Escrever o briefing para a agência", a vez da Wellmix; `productNow` com `briefWritten`). A arte já enviada não volta para o briefing. O envio da arte não é bloqueado pelo briefing (leitura: o briefing é a vez da Wellmix na tela; a trava do envio fica para o dono decidir).
+3. **Agência**: a arte, e depois a arte final com o selo. No "Com quem está", a arte e a arte final de cada produto são sempre da agência (`laneTurnRole` em `src/lib/purchase-lanes.ts`), também no pedido ainda sem agência (gravadas com a etiqueta da Wellmix); quem pode enviar não mudou (`laneRoute`). Sem agência no pedido, a lista e a barra do passo mostram "Sem agência no pedido: designe em Parceiros do pedido" (`orderPartnersHref`). A regra vale também para o "Com quem está" do marco nas outras telas (`responsibleOfItems`) e na aba "Todos no passo".
+4. **Wellmix (Marketing)**: aprova ou devolve.
+
+Na tela: a lista do passo põe primeiro o que os produtos mais atrasados esperam, e o **Status** do pedido é o dessa linha (`summarizeNow` pela parte, `ProductNow.stage`; antes, a vez de quem vê vinha primeiro); a linha solta "Escrever o briefing" saiu (o briefing entra pelos produtos que chegaram nele). No pedido, o "Como este passo anda" marca com **Agora** a primeira parte ainda por fazer (`data-step-flow-current`) e o cartão da Arte diz "Faz: Agência".
 
 ## Página do pedido (dono, 06/12/2026)
 

@@ -7,7 +7,7 @@ import {
   stepId,
   type FlowBlock,
 } from "@/lib/flow";
-import { baseKeyOf } from "@/lib/purchase-lanes";
+import { baseKeyOf, laneTurnRole } from "@/lib/purchase-lanes";
 
 /*
  * Marcos do pedido (dono, 14/11/2026; fase 2 do plano, docs/MILESTONES.md):
@@ -1017,7 +1017,9 @@ export function closesOrder(
 /**
  * Quem age agora no pedido (fase 5g, no lugar do responsável da etapa em
  * andamento): o papel do primeiro item obrigatório aberto do marco atual, na
- * ordem em que os itens nasceram. Sem item aberto nele: nulo.
+ * ordem em que os itens nasceram. Sem item aberto nele: nulo. A arte e a
+ * arte final de cada produto são da agência (dono, 17/12/2026;
+ * `laneTurnRole`).
  */
 export function responsibleOfItems<R extends string>(
   current: MilestoneKey | null,
@@ -1026,7 +1028,7 @@ export function responsibleOfItems<R extends string>(
     status?: string;
     role?: R;
   })[],
-): R | null {
+): R | "agency" | null {
   if (!current) return null;
   const next = requirements.find(
     (r) =>
@@ -1035,5 +1037,5 @@ export function responsibleOfItems<R extends string>(
       !isOffFlowItem(r) &&
       milestoneOfStoredItem(r) === current,
   );
-  return next?.role ?? null;
+  return next ? laneTurnRole(next) : null;
 }
