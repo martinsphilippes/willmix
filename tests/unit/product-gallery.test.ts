@@ -156,6 +156,27 @@ describe("link público das imagens do produto", () => {
     });
   });
 
+  it("a mesma imagem copiada para o cadastro aparece uma vez só", async () => {
+    const store = getStore();
+    const copy = await doc("frente.jpg");
+    await store.create("product_photos", {
+      productId,
+      sourcingItemId: null,
+      orderId: null,
+      documentId: copy,
+      kind: "packaging",
+      caption: null,
+      takenAt: null,
+      takenByUserId: null,
+      derivedFromPhotoId: null,
+      isPrimary: false,
+    } as never);
+    const { files } = await g.productGalleryFiles(orderId, productId);
+    expect(files.filter((f) => f.document.name === "frente.jpg")).toHaveLength(
+      1,
+    );
+  });
+
   it("produto fora do pedido: nada", async () => {
     const other = await getStore().create("orders", {
       ...(await getStore().get("orders", orderId))!,

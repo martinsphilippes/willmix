@@ -188,4 +188,5 @@ Como foi lido: um link por produto, público e sem login, que não dá para adiv
   - todo arquivo do produto nos passos do pedido (faca, foto em alta, arte, arte final e os que vierem), no pai, nas entregas e no pedido de amostras;
   - as fotos do relatório de inspeção do produto e as fotos reais da agência.
 - O que não entra: o cartão de visita e o prompt.
+- Sem repetidas (dono, 17/12/2026): a mesma imagem copiada de uma etapa para outra (a foto do book e a arte da variação viram fotos do cadastro no Cadastrar produto) aparece uma vez só, com a etapa de onde veio primeiro; mesmo arquivo = mesmo nome e tamanho, ou a mesma impressão digital da imagem.
 - No PDF e no Excel, o link vale para cada linha de item (`artworkUrlFor`); a rota antiga `/api/orders/<id>/artwork` (o zip, com login) continua para quem a usa no portal.

@@ -163,10 +163,24 @@ export async function productGalleryFiles(
     : [];
   const byId = new Map(docs.map((d) => [d.id, d]));
   const files: GalleryFile[] = [];
+  // A mesma imagem copiada de uma etapa para outra (a foto do book e a arte
+  // da variação viram fotos do cadastro no Cadastrar produto) aparece uma vez
+  // só, com a etapa de onde veio primeiro (dono, 17/12/2026: "fotos
+  // repetidas"). Mesmo arquivo = mesmo nome e mesmo tamanho, ou a mesma
+  // impressão digital da imagem.
+  const sameFile = new Set<string>();
   for (const p of unique) {
     const document = byId.get(p.id);
-    if (document && SHOWN(document.mime))
-      files.push({ document, source: p.source });
+    if (!document || !SHOWN(document.mime)) continue;
+    const keys = [
+      `f:${document.name.toLowerCase()}:${document.size}`,
+      ...(document.imageHash && document.imageHash !== "-"
+        ? [`h:${document.imageHash}`]
+        : []),
+    ];
+    if (keys.some((k) => sameFile.has(k))) continue;
+    for (const k of keys) sameFile.add(k);
+    files.push({ document, source: p.source });
   }
   return { productName: product.name, orderNumber: order.number, files };
 }
