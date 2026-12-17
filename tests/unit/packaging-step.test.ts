@@ -6,6 +6,7 @@ import { xlsxBytes } from "./xlsx-fixture";
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
 
+const { signPurchaseContract } = await import("./helpers/contract");
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const lots = await import("@/lib/services/booking-lots");
@@ -200,6 +201,8 @@ async function threeProductOrder(prefix: string) {
     admin,
     requests.map((r) => ({ requestId: r.id, quantity: null })),
   );
+  // O contrato antes da Embalagem (dono, 17/12/2026).
+  await signPurchaseContract(admin, order.id, supplierA);
   const items = (
     await store.list("order_items", { filter: { orderId: order.id } })
   ).sort((a, b) => a.createdAt.localeCompare(b.createdAt));

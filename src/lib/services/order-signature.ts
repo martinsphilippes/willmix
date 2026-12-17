@@ -233,9 +233,12 @@ export async function buildOrderDocument(order: Order): Promise<OrderDocument> {
           const hasFinal = requirements.some(
             (r) => r.key === `art_final__${item.id}`,
           );
-          const validated = requirements.some(
-            (r) => r.key === `art_review__${item.id}` && r.status === "done",
+          // Artwork pronto (dono, 17/12/2026): o pedido novo não tem a
+          // validação; o artwork enviado já vale.
+          const review = requirements.find(
+            (r) => r.key === `art_review__${item.id}`,
           );
+          const validated = !review || review.status === "done";
           const art = requirements.find((r) =>
             hasFinal
               ? r.key === `art_final__${item.id}` && r.status === "done"

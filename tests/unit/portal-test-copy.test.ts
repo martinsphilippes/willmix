@@ -223,6 +223,15 @@ describe("cópia de teste só no portal", () => {
     ).not.toContain("done");
     await setSetting("orderRecheckNcm", false);
     await setSetting("orderRecheckMoqLeadTime", false);
+    // O contrato antes da Embalagem (dono, 17/12/2026): o de uma entrega
+    // (o pai da programação) ou o do próprio pedido.
+    const { signPurchaseContract } = await import("./helpers/contract");
+    const [delivery] = (
+      await store.list("orders", { filter: { parentOrderId: order.id } })
+    )
+      .filter((o) => !o.sampleOrder)
+      .sort((a, b) => (a.roundIndex ?? 99) - (b.roundIndex ?? 99));
+    await signPurchaseContract(admin, delivery?.id ?? order.id);
     await refreshPurchaseGates(order.id);
     const reqs = await store.list("requirements", {
       filter: { orderId: order.id },

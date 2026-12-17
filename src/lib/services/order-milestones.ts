@@ -510,13 +510,16 @@ export async function roundsContractOf(
       )
     : [];
   const signedOrders = new Set(signed.map((r) => r.orderId));
-  for (const p of parents)
+  for (const p of parents) {
+    const mine = children.filter((c) => c.parentOrderId === p.id);
+    // Sem entrega nascida (as que nascem só no dia delas): o pai não espera
+    // um contrato que ainda não existe.
+    if (!mine.length) continue;
     out.set(
       p.id,
-      children.some(
-        (c) => c.parentOrderId === p.id && signedOrders.has(c.id),
-      ),
+      mine.some((c) => signedOrders.has(c.id)),
     );
+  }
   return out;
 }
 
@@ -817,8 +820,7 @@ async function afterTransitions(
     parent &&
     (contractFirst(order)
       ? moved.closed.some((k) => ROUNDS_PARENT_MILESTONES.includes(k))
-      : moved.started.includes("contract") ||
-        moved.closed.includes("contract"))
+      : moved.started.includes("contract") || moved.closed.includes("contract"))
   )
     await guard("rodadas da programação", async () => {
       const { spawnDueRounds } = await import("./purchase-rounds");

@@ -186,6 +186,18 @@ async function finishLanes(orderId: string) {
   const store = getStore();
   const items = await store.list("order_items", { filter: { orderId } });
   const k = (base: string, id: string) => `${base}__${id}`;
+  // O contrato antes da Embalagem (dono, 17/12/2026): o do pedido ou, no
+  // pai da programação, o da 1ª entrega já nascida.
+  const { signPurchaseContract } = await import("./helpers/contract");
+  const own = (await store.get("orders", orderId))!;
+  if (own.purchaseRounds?.length) {
+    const [first] = (
+      await store.list("orders", { filter: { parentOrderId: orderId } })
+    )
+      .filter((o) => !o.sampleOrder)
+      .sort((a, b) => (a.roundIndex ?? 99) - (b.roundIndex ?? 99));
+    if (first) await signPurchaseContract(admin, first.id, supplierA);
+  } else await signPurchaseContract(admin, orderId, supplierA);
   for (const item of items) {
     await submit(supplierA, orderId, k("die_cut", item.id), {
       file: "faca.pdf",
@@ -203,11 +215,8 @@ async function finishLanes(orderId: string) {
   // Fase 5d: a arte só depois do marco Material de arte (com a aprovação).
   await approveMilestones(admin, orderId);
   for (const item of items) {
+    // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix.
     await submit(agency, orderId, k("art", item.id), { file: "arte.pdf" });
-    const review = (await requirementsOf(orderId)).find(
-      (r) => r.key === k("art_review", item.id),
-    )!;
-    await engine.decideRequirement(admin, review.id, "approve");
     // Certificado e arte final com o selo só quando a linha exige.
     const keys = new Set((await requirementsOf(orderId)).map((r) => r.key));
     if (keys.has(k("certificate", item.id))) {
@@ -219,6 +228,11 @@ async function finishLanes(orderId: string) {
       });
     }
   }
+  // O Supplier baixa o artwork pronto de cada produto.
+  const { noteArtworkDownload } = await import("@/lib/services/art-download");
+  for (const r of await requirementsOf(orderId))
+    if (/^art(_final)?__/.test(r.key) && r.status === "done" && r.documentId)
+      await noteArtworkDownload(supplierA, r.documentId);
   // Cadastro e fiscal: NCM validado e ficha completa de cada produto.
   await gates.readyOrderProducts(admin, orderId);
   // Aprovações do mapa no fim dos marcos (docs/MILESTONES.md).
@@ -651,9 +665,10 @@ describe("pedido de amostras filho do pai (dono, 17/12/2026)", () => {
     expect(pure.contractDocumentReady(parent)).toBe(false);
     expect(pure.contractDocumentReady(first)).toBe(true);
     expect(pure.contractDocumentReady(sample!)).toBe(true);
-    // A entrega 2 em espera ainda não; saindo da espera, sim.
+    // O contrato antes da Embalagem (dono, 17/12/2026): a entrega 2 em
+    // espera também.
     const later = { ...first, roundIndex: 2, held: true };
-    expect(pure.contractDocumentReady(later)).toBe(false);
+    expect(pure.contractDocumentReady(later)).toBe(true);
     expect(pure.contractDocumentReady({ ...later, held: null })).toBe(true);
     // Pedido sem pai nem filhos: como sempre.
     expect(pure.contractDocumentReady({ ...first, parentOrderId: null })).toBe(
