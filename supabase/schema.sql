@@ -309,6 +309,8 @@ alter table public."orders" add column if not exists "purchaseRounds" jsonb;
 alter table public."orders" add column if not exists "demandIds" jsonb;
 alter table public."orders" add column if not exists "parentOrderId" text;
 alter table public."orders" add column if not exists "roundIndex" bigint;
+alter table public."orders" add column if not exists "sampleOrder" boolean;
+alter table public."orders" add column if not exists "samplesApart" boolean;
 alter table public."orders" add column if not exists "held" boolean;
 alter table public."orders" add column if not exists "milestoneKey" text;
 alter table public."orders" add column if not exists "cancelMilestoneKey" text;

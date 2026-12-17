@@ -431,10 +431,13 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
       isPurchaseFlow(order)
         ? [
             // A amostra é do pedido: vem só no primeiro filho da programação
-            // (dono, 02/12/2026; docs/INQUIRY_ORDER.md, seção 12).
+            // (dono, 02/12/2026; docs/INQUIRY_ORDER.md, seção 12). Desde
+            // 17/12/2026 (dono) ela é um pedido filho à parte, nascido na
+            // criação do pedido (`samplesApart`): ninguém tem esses itens.
             ...PURCHASE_CONTRACT_REQUIREMENTS.filter(
               (r) =>
-                !(order.roundIndex && order.roundIndex > 1) ||
+                (!order.samplesApart &&
+                  !(order.roundIndex && order.roundIndex > 1)) ||
                 (r.key !== SAMPLE_ORDER_KEY &&
                   r.key !== SAMPLE_ORDER_SUPPLIER_KEY),
             ),

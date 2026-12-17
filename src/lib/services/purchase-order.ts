@@ -6,6 +6,7 @@ import {
   withoutPlaceholder,
 } from "@/lib/placeholder-name";
 import { buildPurchaseRounds } from "@/lib/purchase-rounds";
+import { todayIso } from "@/lib/workflow/request-schedule";
 import { adjustedRounds } from "@/lib/inquiry-order";
 import { colorTotals, planMatches, splitByColor } from "@/lib/color-split";
 import { assertCan } from "@/lib/auth/function-access";
@@ -168,6 +169,13 @@ export async function createPurchaseOrder(
      * docs/INQUIRY_ORDER.md, seção 18.6). Sem ele, quem cria.
      */
     ownerUserId?: string | null;
+    /**
+     * Pedido da consulta (dono, 17/12/2026; docs/SAMPLE_ORDER.md, "Pedido de
+     * amostras filho do pai"): a amostra é um pedido filho à parte, e o
+     * pedido de uma entrega só também vira o pai de uma entrega, para o
+     * documento (PDF e Excel) ser sempre o de um filho.
+     */
+    samplesApart?: boolean;
   } = {},
 ): Promise<Order> {
   assertWellmix(user);
@@ -246,7 +254,25 @@ export async function createPurchaseOrder(
     })),
   );
   if ("error" in planned) throw new PurchaseOrderError(planned.error);
-  const rounds = planned.rounds;
+  // Sem programação, o pedido da consulta é o pai de uma entrega só, que
+  // começa assim que a Preparação do pai fica pronta (dono, 17/12/2026).
+  const rounds =
+    planned.rounds ??
+    (extra.samplesApart
+      ? [
+          {
+            index: 1,
+            expectedAt: todayIso(),
+            items: ordered.map((o) => ({
+              productId: o.product.id,
+              quantity: o.quantity,
+              ...(o.colors ? { colors: o.colors } : {}),
+            })),
+            orderId: null,
+            createdAt: null,
+          },
+        ]
+      : null);
   const fobTotal = ordered.every((o) => o.unitPrice !== null)
     ? ordered.reduce((sum, o) => sum + o.unitPrice! * o.quantity, 0)
     : null;
@@ -305,6 +331,7 @@ export async function createPurchaseOrder(
     ...(rounds ? { purchaseRounds: rounds } : {}),
     ...(extra.importTerms ? { importTerms: extra.importTerms } : {}),
     ...(extra.portalOnly ? { portalOnly: true } : {}),
+    ...(extra.samplesApart ? { samplesApart: true } : {}),
   });
   await store.update("requests", backing.id, { orderId: order.id });
   for (const o of ordered)

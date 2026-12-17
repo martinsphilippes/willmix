@@ -125,6 +125,26 @@ export function buildPurchaseRounds(
 export const isRoundsParent = (order: Pick<Order, "purchaseRounds">): boolean =>
   !!order.purchaseRounds?.length;
 
+/**
+ * O documento do pedido (o contrato em PDF e em Excel) é só dos pedidos que
+ * vão para a produção (dono, 17/12/2026; docs/SAMPLE_ORDER.md, "Pedido de
+ * amostras filho do pai"): nunca do pai da programação; dos filhos, o da 1ª
+ * entrega e o de amostras desde que nascem, e as outras entregas quando saem
+ * da espera (no dia delas, com a Preparação do pai pronta). Pedido sem pai nem
+ * filhos: como sempre.
+ */
+export const contractDocumentReady = (
+  order: Pick<
+    Order,
+    "purchaseRounds" | "parentOrderId" | "roundIndex" | "sampleOrder" | "held"
+  >,
+): boolean => {
+  if (isRoundsParent(order)) return false;
+  if (!order.parentOrderId) return true;
+  if (order.sampleOrder || order.roundIndex === 1) return true;
+  return !order.held;
+};
+
 /** Rodadas cujo dia chegou (AAAA-MM-DD ≤ hoje) e que ainda não viraram pedido. */
 export function dueRounds(
   rounds: PurchaseRound[] | null | undefined,

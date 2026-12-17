@@ -1,3 +1,4 @@
+import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
 import { gateHrefOf } from "@/lib/requirement-gate";
@@ -1007,10 +1008,41 @@ export async function FlowOrderInStep({
   // Baixar o contrato (dono, 17/12/2026): no passo Embalagem, para quem
   // abre o documento do pedido e baixa as duas folhas (a Wellmix e o
   // fornecedor do pedido).
-  const contractDownload =
-    CONTRACT_DOWNLOAD_STEPS.has(id) &&
-    order.flow === "supplier_request" &&
-    (wellmix || isOrderSupplier(user, order));
+  // Só o documento dos pedidos que vão para a produção (dono, 17/12/2026):
+  // no pai da programação, os dos filhos que já têm o documento (a 1ª
+  // entrega e o pedido de amostras desde que nascem); nunca o do pai.
+  const contractDocs: Array<{ id: string; label: string | null; key: string }> =
+    !(
+      CONTRACT_DOWNLOAD_STEPS.has(id) &&
+      order.flow === "supplier_request" &&
+      (wellmix || isOrderSupplier(user, order))
+    )
+      ? []
+      : contractDocumentReady(order)
+        ? [{ id: order.id, label: null, key: "self" }]
+        : isRoundsParent(order)
+          ? (
+              await getStore().list("orders", {
+                filter: { parentOrderId: order.id },
+              })
+            )
+              .filter(
+                (o) => o.status !== "CANCELLED" && contractDocumentReady(o),
+              )
+              .sort(
+                (a, b) =>
+                  (a.sampleOrder ? 1e6 : (a.roundIndex ?? 0)) -
+                  (b.sampleOrder ? 1e6 : (b.roundIndex ?? 0)),
+              )
+              .map((o) => ({
+                id: o.id,
+                key: o.sampleOrder ? "sample" : String(o.roundIndex ?? ""),
+                label: o.sampleOrder
+                  ? t("stepContract.sample")
+                  : t("stepContract.round", { n: String(o.roundIndex ?? "") }),
+              }))
+          : [];
+  const contractDownload = contractDocs.length > 0;
   const aside =
     focusRow || orderSide || chatCards || historyCard ? (
       <aside
@@ -1087,21 +1119,34 @@ export async function FlowOrderInStep({
                 <span className="text-xs font-medium text-zinc-600">
                   {t("stepContract.download")}
                 </span>
-                {(
-                  [
-                    ["pdf", `/api/orders/${order.id}/purchase-order`],
-                    ["xlsx", `/api/orders/${order.id}/purchase-order/xlsx`],
-                  ] as const
-                ).map(([kind, href]) => (
-                  <a
-                    key={kind}
-                    href={href}
-                    download
-                    className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-800 shadow-sm hover:bg-zinc-50"
-                    data-step-contract-file={kind}
+                {contractDocs.map((docOf) => (
+                  <span
+                    key={docOf.id}
+                    className="inline-flex flex-wrap items-center gap-2"
+                    data-step-contract-doc={docOf.key}
                   >
-                    {t(`stepContract.${kind}` as DictionaryKey)}
-                  </a>
+                    {docOf.label ? (
+                      <span className="text-xs text-zinc-600">
+                        {docOf.label}
+                      </span>
+                    ) : null}
+                    {(
+                      [
+                        ["pdf", `/api/orders/${docOf.id}/purchase-order`],
+                        ["xlsx", `/api/orders/${docOf.id}/purchase-order/xlsx`],
+                      ] as const
+                    ).map(([kind, href]) => (
+                      <a
+                        key={kind}
+                        href={href}
+                        download
+                        className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-800 shadow-sm hover:bg-zinc-50"
+                        data-step-contract-file={kind}
+                      >
+                        {t(`stepContract.${kind}` as DictionaryKey)}
+                      </a>
+                    ))}
+                  </span>
                 ))}
               </span>
             ) : null}

@@ -132,6 +132,9 @@ export const pt = {
   "purchaseRounds.order.child": "Pedido #{n}",
   "purchaseRounds.order.childOf": "Programação {n} de {rounds} do pedido pai",
   "purchaseRounds.order.parentLink": "Abrir o pedido pai #{n}",
+  "purchaseRounds.order.sampleOf": "Pedido de amostras do pedido pai",
+  "purchaseRounds.order.sampleChild": "Pedido de amostras:",
+  "purchaseRounds.order.sampleNone": "Sem pedido de amostras.",
   "purchaseRounds.order.spawn": "Gerar as programações do dia",
   "purchaseRounds.order.spawnPending": "Gerando…",
   "purchaseRounds.order.spawned": "{n} programação(ões) viraram pedido.",
@@ -141,6 +144,10 @@ export const pt = {
     "Pedido de compra #{n}: programação {round}",
   "purchaseRounds.notify.child.body":
     "A programação {round} do pedido #{parent} virou o pedido #{n}, com a negociação, as artes e o certificado do pai. Falta o contrato da programação.",
+  "purchaseRounds.notify.sample.subject":
+    "Pedido de compra #{n}: pedido de amostras",
+  "purchaseRounds.notify.sample.body":
+    "O pedido de amostras do pedido #{parent} (pedido #{n}) começou, com as artes e o certificado do pai. Falta o contrato das amostras, com as duas assinaturas.",
 
   "purchaseOrder.error.purchase_order_schedule_mixed":
     "Produtos com programação de compra só entram juntos no pedido quando as programações têm as mesmas datas (1ª data, intervalo e número de programações). Gere pedidos separados.",
@@ -307,6 +314,9 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.child": "Order #{n}",
   "purchaseRounds.order.childOf": "Round {n} of {rounds} of the parent order",
   "purchaseRounds.order.parentLink": "Open parent order #{n}",
+  "purchaseRounds.order.sampleOf": "Sample order of the parent order",
+  "purchaseRounds.order.sampleChild": "Sample order:",
+  "purchaseRounds.order.sampleNone": "No sample order.",
   "purchaseRounds.order.spawn": "Generate today's rounds",
   "purchaseRounds.order.spawnPending": "Generating…",
   "purchaseRounds.order.spawned": "{n} round(s) became orders.",
@@ -315,6 +325,9 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.notify.child.subject": "Purchase order #{n}: round {round}",
   "purchaseRounds.notify.child.body":
     "Round {round} of order #{parent} became order #{n}, with the parent's negotiation, artwork and certificate. The round's contract is pending.",
+  "purchaseRounds.notify.sample.subject": "Purchase order #{n}: sample order",
+  "purchaseRounds.notify.sample.body":
+    "The sample order of order #{parent} (order #{n}) has started, with the parent's artwork and certificate. The samples' contract, with both signatures, is pending.",
 
   "purchaseOrder.error.purchase_order_schedule_mixed":
     "Products with a purchase schedule only go in the same order when the rounds have the same dates (1st date, interval and number of rounds). Generate separate orders.",
@@ -471,6 +484,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.child": "订单 #{n}",
   "purchaseRounds.order.childOf": "父订单第 {n} 批（共 {rounds} 批）",
   "purchaseRounds.order.parentLink": "打开父订单 #{n}",
+  "purchaseRounds.order.sampleOf": "父订单的样品订单",
+  "purchaseRounds.order.sampleChild": "样品订单：",
+  "purchaseRounds.order.sampleNone": "无样品订单。",
   "purchaseRounds.order.spawn": "生成今天的批次",
   "purchaseRounds.order.spawnPending": "生成中…",
   "purchaseRounds.order.spawned": "{n} 批已生成订单。",
@@ -479,6 +495,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.notify.child.subject": "采购订单 #{n}：第 {round} 批",
   "purchaseRounds.notify.child.body":
     "订单 #{parent} 的第 {round} 批已生成订单 #{n}，沿用父订单的谈判、设计稿和证书。待签本批合同。",
+  "purchaseRounds.notify.sample.subject": "采购订单 #{n}：样品订单",
+  "purchaseRounds.notify.sample.body":
+    "订单 #{parent} 的样品订单（订单 #{n}）已开始，沿用父订单的设计稿和证书。待双方签署样品合同。",
 
   "purchaseOrder.error.purchase_order_schedule_mixed":
     "有采购计划的产品只有在批次日期相同（首批日期、间隔和批数）时才能放在同一订单。请分开生成订单。",

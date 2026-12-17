@@ -168,6 +168,7 @@ interface Note {
   top: string;
   observation: string;
   parent: string | null;
+  importType?: string | null;
   /** Gravada no Sankhya, mas ainda fora das consultas. */
   hidden?: boolean;
 }
@@ -247,6 +248,7 @@ function fakeSankhya() {
         top: header.CODTIPOPER.$ ?? "",
         observation: header.OBSERVACAO.$ ?? "",
         parent: header.AD_NUNOTAPAI?.$ ?? null,
+        importType: header.AD_TIPOIMPORTACAO?.$ ?? null,
         hidden: erp.timeout === "late",
       });
       // O Sankhya gravou, mas a resposta não chegou (o tempo estourou).
@@ -596,5 +598,56 @@ describe("4. tempo da tela", () => {
       "7000",
       "7000",
     ]);
+  });
+});
+
+describe("5. pedido de amostras filho do pai (dono, 17/12/2026)", () => {
+  it("vai junto com o pai e as entregas, na TOP do pedido com o tipo A, uma vez só", async () => {
+    const erp = fakeSankhya();
+    const store = getStore();
+    const order = await importOrder({
+      samplesApart: true,
+      purchaseRounds: [round(1)],
+    });
+    const sample = await store.create("orders", {
+      ...(await fresh(order.id)),
+      id: undefined as unknown as string,
+      number: n++,
+      purchaseRounds: null,
+      importTerms: null,
+      parentOrderId: order.id,
+      sampleOrder: true,
+      held: true,
+    } as never);
+    await store.create("order_items", {
+      orderId: sample.id,
+      productId,
+      name: "Garrafa",
+      quantity: 15,
+      unit: "pcs",
+      unitPrice: 2,
+    });
+    expect(await svc.sendOrderToSankhya(admin, order.id)).toEqual({
+      status: "done",
+      nunota: "7000",
+    });
+    expect(erp.notes.map((x) => [x.top, x.parent])).toEqual([
+      ["1100", null],
+      ["1100", "7000"],
+      ["1100", "7000"],
+    ]);
+    expect(erp.notes[2].observation).toContain(
+      portalNoteKey(order.id, "sample"),
+    );
+    // Só o tipo de importação muda: A na amostra, N no pai e na entrega.
+    expect(erp.notes.map((x) => x.importType)).toEqual(["N", "N", "A"]);
+    expect(await fresh(sample.id)).toMatchObject({
+      sankhyaCode: "7002",
+      sankhyaTrackId: "T7002",
+      erpSyncStatus: "synced",
+    });
+    // Tudo no Sankhya: o reenvio não inclui nada.
+    await svc.sendOrderToSankhya(admin, order.id);
+    expect(erp.includes).toBe(3);
   });
 });
