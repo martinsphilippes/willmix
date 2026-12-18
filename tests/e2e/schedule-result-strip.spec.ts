@@ -99,6 +99,25 @@ async function layout(scope: Locator) {
         gross.left > net.right &&
         gross.left - net.right < 16,
       pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+      // Diagnóstico: o que passa da largura da tela (vazio quando cabe).
+      wide:
+        document.documentElement.scrollWidth > window.innerWidth
+          ? [...document.querySelectorAll("body *")]
+              .filter((el) => {
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.right > window.innerWidth + 1;
+              })
+              .slice(0, 12)
+              .map(
+                (el) =>
+                  `${el.tagName.toLowerCase()}${[...el.attributes]
+                    .filter((at) => at.name.startsWith("data-"))
+                    .map((at) => `[${at.name}]`)
+                    .join(
+                      "",
+                    )}.${String(el.className).slice(0, 60)} →${Math.round(el.getBoundingClientRect().right)}`,
+              )
+          : [],
     };
   });
 }
@@ -113,6 +132,7 @@ const fits = {
   overlaps: [],
   grossNextToNet: true,
   pageScroll: false,
+  wide: [],
 };
 
 /** Larguras de tela: celular, iPad em pé, iPad deitado e computador. */
