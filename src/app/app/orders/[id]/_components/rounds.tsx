@@ -23,11 +23,14 @@ import { childKindLabel } from "@/lib/order-kind";
 export async function OrderRoundsSection({
   order,
   wellmix,
+  canGenerate = false,
   spawned,
   t,
 }: {
   order: Order;
   wellmix: boolean;
+  /** Gera pedido de compra (`purchaseOrder.generate`): amostras emergenciais e divisão. */
+  canGenerate?: boolean;
   /** Retorno do botão "Gerar as rodadas do dia" (?rounds=N). */
   spawned: number | null;
   t: Translate;
@@ -83,7 +86,7 @@ export async function OrderRoundsSection({
     ]);
   const urgentDone = sampleChildren.some((o) => o.sampleUrgent);
   const canUrgent =
-    wellmix &&
+    canGenerate &&
     order.status !== "CANCELLED" &&
     sampleChildren.length > 0 &&
     !urgentDone;
@@ -194,7 +197,7 @@ export async function OrderRoundsSection({
           )}
           {/* Pedido de amostras antigo, único: dividir em cinco (dono,
             17/12/2026). */}
-          {wellmix &&
+          {canGenerate &&
           order.status !== "CANCELLED" &&
           sampleChildren.length === 1 &&
           !sampleChildren[0].sampleIndex ? (

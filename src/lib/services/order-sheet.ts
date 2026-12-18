@@ -388,7 +388,9 @@ export async function buildOrderSheet(
     order.roundIndex && deliveries[order.roundIndex - 1]
       ? deliveries[order.roundIndex - 1]
       : [...deliveries].sort((a, b) => a.etd.localeCompare(b.etd))[0];
+  // Amostra emergencial (dono, 17/12/2026): o ETD dela, hoje + X dias.
   const etd =
+    clean(order.sampleEtd)?.slice(0, 10) ??
     clean(ownDelivery?.etd)?.slice(0, 10) ??
     clean(track?.etd)?.slice(0, 10) ??
     null;
