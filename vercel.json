@@ -18,6 +18,10 @@
       "schedule": "5 3 * * *"
     },
     {
+      "path": "/api/jobs/summaries?missing=1",
+      "schedule": "47 * * * *"
+    },
+    {
       "path": "/api/jobs/customer-sales",
       "schedule": "40 4 * * *"
     },
