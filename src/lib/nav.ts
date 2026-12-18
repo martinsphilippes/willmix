@@ -123,6 +123,9 @@ export const MENU_HIDDEN: readonly string[] = [
   "/app/marketing",
   "/app/after-sales",
   "/app/history",
+  // Revisão (dono, 18/12/2026): saiu do menu da Wellmix; a fila de
+  // divergências segue pelo endereço, pelas Pendências e pelos atalhos.
+  "/app/reviews",
 ];
 
 /**
