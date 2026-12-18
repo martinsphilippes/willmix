@@ -69,7 +69,7 @@ const ORDER = [
   "/app/flow/order/art",
   // Sinal depois do Artwork pronto (dono, 18/12/2026).
   "/app/flow/order/down-payment",
-  "/app/reviews",
+  // A Revisão saiu do menu (dono, 18/12/2026).
 ];
 const PRODUCTION = [
   "/app/production",
@@ -242,6 +242,8 @@ describe("menu lateral", () => {
       "/app/marketing",
       "/app/after-sales",
       "/app/history",
+      // Revisão (dono, 18/12/2026).
+      "/app/reviews",
     ]);
     for (const role of ROLES)
       for (const functions of [null, [...WELLMIX_FUNCTIONS]]) {
