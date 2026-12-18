@@ -147,12 +147,7 @@ export async function reachSignature(
           documentId: await fileFor(art.id),
         });
       if (stopAt === "art") return;
-      // O Contrato espera o marco Arte, com a validação da arte pela Wellmix.
-      const { decideRequirement } = await import("@/lib/workflow/engine");
-      for (const review of pending.filter((r) =>
-        r.key.startsWith("art_review__"),
-      ))
-        await decideRequirement(admin, review.id, "approve");
+      // Sem a validação da arte pela Wellmix (dono, 17/12/2026).
       await sendForSignature(admin, orderId);
       return;
     }

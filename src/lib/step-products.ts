@@ -27,11 +27,10 @@ export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
     LANE_KEYS.hdPhoto,
     LANE_KEYS.leadTime,
   ],
-  // Artwork pronto (dono, 17/12/2026): o artwork, a validação (só dos
-  // pedidos antigos), a arte com o selo e o download do Supplier.
+  // Artwork pronto (dono, 17/12/2026): o artwork, a arte com o selo e o
+  // download do Supplier (a validação da Wellmix saiu, também dos antigos).
   "order/art": [
     LANE_KEYS.art,
-    LANE_KEYS.artReview,
     LANE_KEYS.artFinal,
     LANE_KEYS.artDownloaded,
   ],

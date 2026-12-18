@@ -64,6 +64,7 @@ import {
   LANE_KEYS,
   baseKeyOf,
   blockedBy,
+  isRetiredArtReview,
   laneOf,
 } from "@/lib/purchase-lanes";
 import {
@@ -577,8 +578,12 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
       const mine = (laneReqsBy.get(o.id) ?? []).filter(
         (r) => legacyGroupOfItem(r, o) === "PREPARATION",
       );
+      // A validação da arte pendente saiu (dono, 17/12/2026).
       const open = mine.filter(
-        (r) => r.status !== "done" && blockedBy(r.key, mine).length === 0,
+        (r) =>
+          r.status !== "done" &&
+          !isRetiredArtReview(r) &&
+          blockedBy(r.key, mine).length === 0,
       );
       const has = (pred: (base: string, lane: string) => boolean) =>
         open.some((r) => pred(baseKeyOf(r.key), laneOf(r.key)));

@@ -72,10 +72,105 @@ export type FlowCase = Omit<Task, "kind"> & {
     | "sales_sale"
     | "partner_book_preparing"
     | "book_draft"
-    | "inquiry_order";
+    | "inquiry_order"
+    | "contract_sign";
   /** Vendas → Ofertas: o produto com a venda ativada. */
   productId?: string | null;
 };
+
+/**
+ * O contrato antes da Embalagem (dono, 17/12/2026: "em /app/flow/order/contract
+ * não tem nada"): as entregas e amostras do pedido de compra nascem em espera
+ * (`held`), e as listas gerais escondem o que está em espera; o contrato
+ * delas, que vem antes de tudo, aparece aqui. A Wellmix (com "Assinar o
+ * contrato") sobe o dela; depois, o fornecedor do pedido, o dele.
+ */
+export async function heldContractChildren(): Promise<
+  Array<{
+    order: import("@/lib/db/schema").Order;
+    wellmix: import("@/lib/db/schema").Requirement | null;
+    supplier: import("@/lib/db/schema").Requirement | null;
+  }>
+> {
+  const store = getStore();
+  const reqs = await store
+    .list("requirements", {
+      filter: {
+        held: true,
+        key: ["order_signed_wellmix", "order_signed_supplier"],
+      },
+    })
+    .catch(() => []);
+  const open = reqs.filter((r) => r.status !== "done");
+  const ids = [...new Set(open.map((r) => r.orderId))];
+  if (!ids.length) return [];
+  const orders = (await store.list("orders", { filter: { id: ids } })).filter(
+    (o) =>
+      o.held &&
+      !!o.parentOrderId &&
+      o.flow === "supplier_request" &&
+      isOrderOpen(o.status),
+  );
+  return orders.map((order) => ({
+    order,
+    wellmix:
+      reqs.find(
+        (r) => r.orderId === order.id && r.key === "order_signed_wellmix",
+      ) ?? null,
+    supplier:
+      reqs.find(
+        (r) => r.orderId === order.id && r.key === "order_signed_supplier",
+      ) ?? null,
+  }));
+}
+
+export const flowContractCasesFor = cache(
+  async (user: User): Promise<FlowCase[]> => {
+    const wellmix = isWellmix(user);
+    if (!wellmix && user.role !== "supplier") return [];
+    const { can } = await import("@/lib/auth/function-access");
+    const { ownsParty } = await import("@/lib/auth/profile-view");
+    const out: FlowCase[] = [];
+    for (const { order, wellmix: w, supplier: sup } of
+      await heldContractChildren()) {
+      const wellmixDone = w?.status === "done";
+      const side = !wellmixDone
+        ? wellmix && can(user, "contract.sign")
+          ? "wellmix"
+          : null
+        : sup && sup.status !== "done" && !wellmix && ownsParty(user, order.supplierId)
+          ? "supplier"
+          : null;
+      if (!side) continue;
+      const since = side === "wellmix" ? order.createdAt : (w?.submittedAt ?? null);
+      out.push({
+        kind: "contract_sign",
+        title: `Pedido #${order.number}`,
+        detail: "",
+        text: {
+          title: "flow.contractSign.title",
+          detail:
+            side === "wellmix"
+              ? "flow.contractSign.wellmix"
+              : "flow.contractSign.supplier",
+          values: { n: order.number },
+        },
+        link: `/app/orders/${order.id}/purchase-order`,
+        dueAt: null,
+        overdue: false,
+        orderNumber: order.number,
+        orderId: order.id,
+        customerId: order.customerId,
+        ownerUserId: order.ownerUserId ?? null,
+        sinceAt: since,
+        group: "contract_sign",
+        due: "none",
+        daysLeft: null,
+      });
+    }
+    return out;
+  },
+);
 
 /** Peças da descarga (Armazenagem); o resto (RIC, devolução, fechamento) é Retorno. */
 const STORAGE_PARTS = ["seal", "photos", "checklist", "counts"] as const;
@@ -605,6 +700,10 @@ export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> => [
     console.error("flowInquiryOrderCasesFor failed", error);
     return [];
   })),
+  ...(await flowContractCasesFor(user).catch((error: unknown) => {
+    console.error("flowContractCasesFor failed", error);
+    return [];
+  })),
 ]);
 
 /** Contadores do menu: `bloco/passo` → quantas esperam e quantas atrasaram. */
@@ -943,6 +1042,64 @@ async function searchEntities(
  * todos os do passo e `matched`, os que a busca achou.
  */
 export async function flowStepEntities(
+  user: User,
+  step: Pick<FlowStep, "block" | "key">,
+  options: { page?: number; load?: boolean; q?: string } = {},
+): Promise<{
+  entities: FlowEntity[];
+  total: number;
+  matched: number;
+  page: number;
+  pages: number;
+}> {
+  const found = await stepEntities(user, step, options);
+  // Contrato (dono, 17/12/2026): o Master control das entregas em espera com
+  // o contrato a assinar entra na lista; a tabela abre os filhos dele com o
+  // PDF, o Excel e o envio do assinado.
+  if (stepId(step) !== "order/contract" || !isWellmix(user)) return found;
+  const children = await heldContractChildren().catch(() => []);
+  const parentIds = [
+    ...new Set(
+      children
+        .map((c) => c.order.parentOrderId)
+        .filter((x): x is string => !!x),
+    ),
+  ].filter((pid) => !found.entities.some((e) => e.order.id === pid));
+  if (!parentIds.length) return found;
+  const query = (options.q ?? "").trim();
+  const parents = (
+    await getStore().list("orders", { filter: { id: parentIds } })
+  ).filter(
+    (o) =>
+      o.status !== "CANCELLED" &&
+      (!query ||
+        matchesQuery(
+          [
+            `#${o.number}`,
+            ...children
+              .filter((c) => c.order.parentOrderId === o.id)
+              .map((c) => `#${c.order.number}`),
+          ].join(" "),
+          query,
+        )),
+  );
+  const extra: FlowEntity[] = parents.map((order) => ({
+    order,
+    items: [],
+    since: null,
+  }));
+  return {
+    ...found,
+    entities:
+      found.page === 1 && options.load !== false
+        ? [...extra, ...found.entities]
+        : found.entities,
+    total: found.total + extra.length,
+    matched: found.matched + extra.length,
+  };
+}
+
+async function stepEntities(
   user: User,
   step: Pick<FlowStep, "block" | "key">,
   {

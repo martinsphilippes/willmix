@@ -12,7 +12,6 @@ describe("pedido, depois produto", () => {
   it("lista os itens por produto só nos passos com raias", () => {
     expect(stepProductLanes("order/art")).toEqual([
       "art",
-      "art_review",
       "art_final",
       "art_downloaded",
     ]);
@@ -26,16 +25,16 @@ describe("pedido, depois produto", () => {
   it("agrupa os itens do pedido por produto e conta o andamento", () => {
     const reqs = [
       { key: "art__i1", status: "done" },
-      { key: "art_review__i1", status: "pending" },
+      { key: "art_final__i1", status: "pending" },
       { key: "art__i2", status: "pending" },
       { key: "art_approval", status: "pending" },
     ];
     const byItem = laneRequirements("order/art", reqs);
     expect([...byItem.keys()]).toEqual(["i1", "i2"]);
-    expect(byItem.get("i1")?.get("art_review")?.status).toBe("pending");
+    expect(byItem.get("i1")?.get("art_final")?.status).toBe("pending");
     expect(laneProgress("order/art", reqs)).toEqual([
       { lane: "art", done: 1, total: 2 },
-      { lane: "art_review", done: 0, total: 1 },
+      { lane: "art_final", done: 0, total: 1 },
     ]);
   });
 
@@ -108,7 +107,7 @@ describe("quem espera o quê de quem", () => {
     });
   });
 
-  it("com o material, a vez é da agência; com a arte, da Wellmix", () => {
+  it("com o material, a vez é da agência; com a arte, o produto conclui (sem a validação da Wellmix, dono, 17/12/2026)", () => {
     const all = [
       req("die_cut__i1", "done", "supplier"),
       req("hd_photo__i1", "done", "supplier"),
@@ -122,9 +121,8 @@ describe("quem espera o quê de quem", () => {
     all[2] = req("art__i1", "done", "agency");
     const row2 = laneRequirements("order/art", all).get("i1")!;
     expect(productNow(lanes, row2, all, { viewer: "wellmix" })).toMatchObject({
-      state: "todo",
-      party: "wellmix",
-      action: "art_review",
+      state: "done",
+      action: null,
     });
   });
 
@@ -174,7 +172,7 @@ describe("quem espera o quê de quem", () => {
     expect(
       productNow(lanes, row2, all, { viewer: "wellmix", briefWritten: false })
         .action,
-    ).toBe("art_review");
+    ).toBeNull();
   });
 
   it("resume por pedido: primeiro o produto mais atrasado; na mesma parte, a vez de quem vê", () => {

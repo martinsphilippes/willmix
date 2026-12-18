@@ -150,7 +150,7 @@ describe("documento do pedido com duas assinaturas", () => {
       ),
     ).toEqual([
       "art",
-      "art_review",
+      // Sem a validação da Wellmix (dono, 17/12/2026).
       "order_sign_send",
       "order_signed_wellmix",
       "order_signed_supplier",
@@ -234,18 +234,8 @@ describe("documento do pedido com duas assinaturas", () => {
       documentId: await stepDoc(agency, "arte-com-selo.pdf"),
     });
     expect(await sig.signSendBlockers(order.id)).toEqual([]);
-    // O Contrato espera os marcos Arte (com a validação da arte pela
-    // Wellmix) e Certificação (a arte com o selo conferida pela Wellmix).
-    expect(await sendTask(agency)).toBe(false);
-    await expect(sig.sendOrderForSignature(agency, order.id)).rejects.toThrow(
-      "stage_not_active",
-    );
-    const { decideRequirement } = await import("@/lib/workflow/engine");
-    await decideRequirement(
-      admin,
-      (await reqOf(order.id, art.key.replace(/^art__/, "art_review__"))).id,
-      "approve",
-    );
+    // A validação da arte saiu (dono, 17/12/2026): com a arte e o selo,
+    // o documento já vai para assinatura.
     await validateSealArt(admin, order.id);
     expect(await sendTask(agency)).toBe(true);
     view = (await sig.getOrderSignatureView(admin, order.id))!;

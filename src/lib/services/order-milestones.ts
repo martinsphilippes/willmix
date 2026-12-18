@@ -1423,3 +1423,45 @@ export async function milestoneMigrationStatus() {
     checked: checked?.doneAt ? checked : null,
   };
 }
+
+/** Marcador da regra dos marcos já aplicada aos pedidos gravados. */
+const RULES_KEY = "milestones.rulesVersion";
+/**
+ * 1: o contrato antes da Embalagem e sem a validação da arte (dono,
+ * 17/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * abertos uma vez (em sombra: sem avisos de "liberado").
+ */
+export const MILESTONE_RULES_VERSION = 1;
+
+/**
+ * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os
+ * filhos em espera) quando a regra muda: as listas e os resumos leem o que
+ * está gravado, e o pedido que ninguém tocou ficaria com os marcos da regra
+ * antiga (ex.: a Embalagem andando sem o contrato). Nunca derruba quem chama.
+ */
+export async function resyncMilestonesOnRuleChange(): Promise<number> {
+  try {
+    const store = getStore();
+    const [marker] = await store.list("settings", {
+      filter: { key: RULES_KEY },
+      limit: 1,
+    });
+    if (Number(marker?.value ?? 0) >= MILESTONE_RULES_VERSION) return 0;
+    const orders = (
+      await store.list("orders", { filter: { flow: "supplier_request" } })
+    ).filter((o) => o.status !== "CANCELLED" && o.status !== "CLOSED");
+    let n = 0;
+    for (const o of orders) {
+      await syncMilestones(o.id, { shadow: true }).catch((error) =>
+        console.error("[milestones] resync", o.id, error),
+      );
+      n += 1;
+    }
+    const { setRawSetting } = await import("@/lib/settings");
+    await setRawSetting(RULES_KEY, MILESTONE_RULES_VERSION);
+    return n;
+  } catch (error) {
+    console.error("[milestones] resync", error);
+    return 0;
+  }
+}
