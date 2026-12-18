@@ -13,6 +13,7 @@ import {
   type OccupancyCheck,
   type OccupancyShort,
 } from "@/lib/container-composition";
+import { CellText } from "@/components/cell-text";
 
 export interface ContainerCompositionLabels {
   title: string;
@@ -143,7 +144,7 @@ export function ContainerComposition({
               <thead>
                 <tr className="text-left text-zinc-500">
                   <th className="sticky left-0 bg-white px-2 py-1.5 font-semibold">
-                    {labels.container}
+                    <CellText max="">{labels.container}</CellText>
                   </th>
                   {Array.from({ length: composition.rounds }, (_, r) => (
                     <th

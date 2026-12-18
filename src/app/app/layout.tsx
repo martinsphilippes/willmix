@@ -45,6 +45,7 @@ import { dataMode } from "@/lib/env";
 import { Suspense } from "react";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AccessWatcher } from "@/components/access-watcher";
+import { StepTouchBeacon } from "@/components/step-touch-beacon";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { AutoTranslate } from "@/components/auto-translate";
 import { accessStamp } from "@/lib/auth/access-stamp";
@@ -509,6 +510,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-full flex-1 flex-col">
       <Suspense fallback={null}>
         <AccessWatcher stamp={accessStamp(user)} />
+        {/* 1º acesso das telas de passo (dono, 17/12/2026; docs/STEP_TOUCHES.md). */}
+        <StepTouchBeacon />
         {autoTranslate ? <AutoTranslate locale={locale} /> : null}
         <NavigationProgress />
         <SelectOnFocus />

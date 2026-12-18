@@ -1,6 +1,6 @@
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { getStore, type Order, type Requirement } from "@/lib/db";
+import { getStore, type Order, type Requirement, type User } from "@/lib/db";
 import type { FlowCase as Task } from "@/lib/services/flow";
 import {
   itemsInStep,
@@ -9,6 +9,7 @@ import {
   type FlowStep,
 } from "@/lib/flow";
 import { orderMilestoneText } from "@/lib/milestones";
+import { orderPartnersHref } from "@/lib/assign-href";
 import { baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
 import {
   laneProgress,
@@ -30,6 +31,8 @@ import {
 } from "./order-standard-cells";
 import { pinnedColumns } from "./pinned-columns";
 import { StatusLink } from "./status-link";
+import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
+import { stepTouchCells } from "@/lib/services/step-touch";
 import {
   Badge,
   Card,
@@ -69,6 +72,7 @@ interface OrderRow {
 }
 
 export async function StepOrdersTable({
+  user,
   step,
   tasks,
   t,
@@ -77,6 +81,8 @@ export async function StepOrdersTable({
   seeValue = false,
   now = new Date(),
 }: {
+  /** Quem vê (as colunas do 1º acesso e do 1º download, pela regra dele). */
+  user: User;
   step: FlowStep;
   tasks: Task[];
   t: Translate;
@@ -150,7 +156,7 @@ export async function StepOrdersTable({
   const supplierIds = [
     ...new Set(list.map((r) => r.order.supplierId).filter(Boolean)),
   ];
-  const [parties, cells] = await Promise.all([
+  const [parties, cells, touches] = await Promise.all([
     supplierIds.length
       ? store.list("parties", { filter: { id: supplierIds } })
       : Promise.resolve([]),
@@ -162,6 +168,13 @@ export async function StepOrdersTable({
           })),
         ).catch(() => null)
       : Promise.resolve(null),
+    // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
+    stepTouchCells({
+      user,
+      subject: "order",
+      subjectIds: list.map((r) => r.order.id),
+      stepIds: [stepId(step)],
+    }).catch(() => null),
   ]);
   const partyOf = (id: string) => parties.find((p) => p.id === id) ?? null;
   const pin = pinnedColumns(wellmix ? ["5rem", "12rem"] : ["5rem"]);
@@ -246,6 +259,7 @@ export async function StepOrdersTable({
                       <Th>{t("stepOrders.col.nextAction")}</Th>
                     </>
                   )}
+                  <StepTouchHeads t={t} />
                   <Th className={nowrap}>{t("stepOrders.col.since")}</Th>
                   <Th>
                     <span className="sr-only">{t("stepOrders.open")}</span>
@@ -273,28 +287,37 @@ export async function StepOrdersTable({
                   // O que cada produto espera agora e de quem (dono,
                   // 05/12/2026), resumido por pedido: "Aprovar ou devolver a
                   // arte (2)", "Fazer e enviar a arte (1)" com a agência...
+                  // Na Arte (dono, 17/12/2026), o briefing da Wellmix entra
+                  // na ordem de cada produto, entre o material do fornecedor
+                  // e a arte da agência; o pedido está com quem faz a parte
+                  // do produto mais atrasado (a primeira linha).
+                  // O briefing saiu daqui para a Seleção (dono, 17/12/2026).
+                  const briefWritten = null;
                   const nows = [
                     ...laneRequirements(stepId(step), reqs).values(),
                   ].map((byLane) =>
-                    productNow(lanes, byLane, reqs, { viewer, trading }),
+                    productNow(lanes, byLane, reqs, {
+                      viewer,
+                      trading,
+                      briefWritten,
+                    }),
                   );
                   const next = summarizeNow(nows);
-                  // Na Arte, o briefing da Wellmix (não obrigatório) vem
-                  // antes de tudo enquanto não foi escrito.
-                  const briefMissing =
+                  const head = next[0] ?? null;
+                  // A arte é da agência (dono, 17/12/2026): com produto na
+                  // arte e o pedido ainda sem agência, a Wellmix vê onde
+                  // designá-la.
+                  const agencyMissing =
                     wellmix &&
                     stepId(step) === "order/art" &&
-                    !order.artBrief?.text?.trim();
-                  const head = next[0] ?? null;
+                    !order.agencyId &&
+                    next.some((n) => n.party === "agency");
                   // Sem itens por produto, a lista são as pendências de quem
                   // vê: a vez é dele.
                   const turn: TurnParty | null = !byProduct
                     ? viewer
-                    : briefMissing
-                      ? "wellmix"
-                      : (head?.party ?? null);
-                  const turnIsMine =
-                    !byProduct || briefMissing || head?.state === "todo";
+                    : (head?.party ?? null);
+                  const turnIsMine = !byProduct || head?.state === "todo";
                   const due = row.overdue ? (
                     <Badge tone="danger">{t("common.overdue")}</Badge>
                   ) : row.dueAt ? (
@@ -395,16 +418,8 @@ export async function StepOrdersTable({
                             className="min-w-[16rem] text-xs"
                             data-step-order-next
                           >
-                            {briefMissing || next.length ? (
+                            {next.length ? (
                               <ul className="space-y-1">
-                                {briefMissing ? (
-                                  <li
-                                    className="font-semibold text-zinc-900"
-                                    data-step-order-next-item="brief"
-                                  >
-                                    {t("stepOrders.brief")}
-                                  </li>
-                                ) : null}
                                 {next.map((n) => (
                                   <li
                                     key={`${n.state}|${n.party}|${n.action}`}
@@ -434,6 +449,16 @@ export async function StepOrdersTable({
                                     </span>
                                   </li>
                                 ))}
+                                {agencyMissing ? (
+                                  <li data-step-order-next-item="agency-missing">
+                                    <a
+                                      href={orderPartnersHref(order.id)}
+                                      className="text-red-700 underline"
+                                    >
+                                      {t("stepOrders.noAgency")}
+                                    </a>
+                                  </li>
+                                ) : null}
                               </ul>
                             ) : (
                               "—"
@@ -453,6 +478,7 @@ export async function StepOrdersTable({
                           </Td>
                         </>
                       )}
+                      <StepTouchTds t={t} cells={touches?.get(order.id)} />
                       <Td className={nowrap}>
                         {days === null
                           ? "—"

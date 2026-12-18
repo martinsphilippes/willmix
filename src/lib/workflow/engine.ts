@@ -312,6 +312,9 @@ export async function createOrderRequirements(
     const { notifyRegistrationOpen } =
       await import("@/lib/services/purchase-order");
     await notifyRegistrationOpen(order);
+    // O contrato já nasce assinado pela Wellmix (dono, 18/12/2026).
+    const { autoSignWellmix } = await import("@/lib/services/order-signature");
+    await autoSignWellmix(order.id);
   }
   // Fase 5d: os marcos que já nascem liberados (pedido novo, certificação,
   // material de arte...) avisam quem faz os itens deles.
@@ -594,7 +597,7 @@ export async function submitRequirement(
   // fazer a arte final com o certificado).
   if (isPurchaseFlow(order) || itemIdOf(requirement.key)) {
     const { afterLaneStep } = await import("@/lib/services/purchase-order");
-    await afterLaneStep(order, requirement.key, before.status);
+    await afterLaneStep(order, requirement.key, before.status, before.value);
   }
 
   // Documento enviado para assinatura: a vez é da Wellmix (assina primeiro).
@@ -706,9 +709,13 @@ export async function clearRequirementDocument(
     const doc = await store.get("documents", documentId);
     if (doc && doc.requirementId === requirement.id) {
       await store.remove("documents", doc.id);
-      await store.removeFile(doc.storageKey).catch((error) => {
-        console.error("clearRequirementDocument: arquivo não apagado", error);
-      });
+      // O mesmo arquivo pode valer para outros produtos (preenchimento em
+      // massa): só sai do armazenamento quando ninguém mais usa.
+      const { fileKeyTaken } = await import("@/lib/services/documents");
+      if (!(await fileKeyTaken(doc.storageKey)))
+        await store.removeFile(doc.storageKey).catch((error) => {
+          console.error("clearRequirementDocument: arquivo não apagado", error);
+        });
     }
   }
   // Arte excluída: a aprovação do fornecedor volta a pendente (como no reenvio).
@@ -730,6 +737,91 @@ export async function clearRequirementDocument(
     "requirement",
     requirement.id,
     `${stepOfItem(requirement) ?? ""}: ${withoutPlaceholder(requirement.label)} (arquivo excluído)`,
+  );
+  await syncMilestones(order.id, { user });
+}
+
+/**
+ * "Limpar" a linha do "Já feito" na tela do passo (dono, 17/12/2026;
+ * docs/FLOW_MENU.md, "Editar e limpar o que já foi feito"): o item volta a
+ * pendente, sem o valor, a observação e os arquivos dele (a foto principal e
+ * as do "+" do Die Cut), e volta para as ações abertas do passo. As mesmas
+ * regras do envio: quem pode enviar, o marco liberado, o pedido sem pausa.
+ * Decisão de aprovação, só a Wellmix desfaz (como refazer a decisão). As
+ * aprovações que conferiam o item voltam a pendentes; com um item já feito
+ * que dependia dele (a arte depois do die cut), recusa.
+ */
+export async function clearRequirement(user: User, requirementId: string) {
+  const store = getStore();
+  const requirement = await store.get("requirements", requirementId);
+  if (!requirement) throw new WorkflowError("requirement_not_found");
+  const order = await store.get("orders", requirement.orderId);
+  if (!order) throw new WorkflowError("order_not_found");
+  if (order.pausedAt) throw new WorkflowError("order_paused");
+  if (!canSubmitRequirement(user, order, requirement))
+    throw new ForbiddenError();
+  const { clearImpact, clearableNow } = await import("@/lib/requirement-clear");
+  const autoMoqLeadTime =
+    isPurchaseFlow(order) && !(await getSettings()).orderRecheckMoqLeadTime;
+  if (!clearableNow(requirement.key, { autoMoqLeadTime }))
+    throw new WorkflowError("not_clearable");
+  if (requirement.status !== "done") throw new WorkflowError("not_done");
+  if (requirement.type === "approval" && !isWellmix(user))
+    throw new WorkflowError("already_decided");
+  queueMilestoneSync(order.id);
+  await assertLaneAssignee(user, order, requirement);
+  await assertReleased(order, requirement);
+  const siblings = await store.list("requirements", {
+    filter: { orderId: order.id },
+  });
+  const impact = clearImpact(requirement.key, siblings);
+  if (impact.blockers.length) throw new WorkflowError("clear_dependent_done");
+  const files =
+    requirement.type === "file" || requirement.type === "photo"
+      ? await store.list("documents", {
+          filter: { requirementId: requirement.id },
+        })
+      : [];
+  const before = {
+    status: requirement.status,
+    value: requirement.value,
+    note: requirement.note,
+    documentId: requirement.documentId,
+    files: files.map((d) => d.name),
+  };
+  await store.update("requirements", requirement.id, {
+    status: "pending",
+    value: null,
+    note: null,
+    documentId: null,
+    submittedByUserId: null,
+    submittedAt: null,
+  });
+  const { fileKeyTaken } = await import("@/lib/services/documents");
+  for (const doc of files) {
+    await store.remove("documents", doc.id);
+    // O mesmo arquivo pode valer para outros produtos (preenchimento em
+    // massa): só sai do armazenamento quando ninguém mais usa.
+    if (!(await fileKeyTaken(doc.storageKey)))
+      await store.removeFile(doc.storageKey).catch((error) => {
+        console.error("clearRequirement: arquivo não apagado", error);
+      });
+  }
+  // Quem conferia o item confere de novo o que vier no lugar.
+  for (const approval of impact.approvals)
+    await store.update("requirements", approval.id, {
+      status: "pending",
+      value: null,
+      note: null,
+    });
+  await audit(
+    user,
+    "requirement.clear",
+    "requirement",
+    requirement.id,
+    `${stepOfItem(requirement) ?? ""}: ${withoutPlaceholder(requirement.label)} (linha limpa)`,
+    before,
+    { status: "pending", value: null },
   );
   await syncMilestones(order.id, { user });
 }

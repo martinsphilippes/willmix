@@ -87,16 +87,28 @@ const request = (over: Partial<SupplierRequest> = {}): SupplierRequest =>
     ...over,
   }) as SupplierRequest;
 
+/**
+ * Sem o invólucro de uma linha das células de texto (dono, 16/12/2026;
+ * `Td` em src/components/ui.tsx): as conferências leem o valor da célula.
+ */
+const flat = (html: string) =>
+  html.replace(
+    /<span class="[^"]*" (?:title="[^"]*" )?data-cell-text="">([^<]*)<\/span>/g,
+    "$1",
+  );
+
 const render = (rows: SupplierRequest[]) =>
-  renderToStaticMarkup(
-    createElement(SupplierRequestTable, {
-      rows,
-      currentId: rows[0].id,
-      slaMinutes: 1440,
-      wellmix: false,
-      legacy: new Map(),
-      t: translator("pt"),
-    }),
+  flat(
+    renderToStaticMarkup(
+      createElement(SupplierRequestTable, {
+        rows,
+        currentId: rows[0].id,
+        slaMinutes: 1440,
+        wellmix: false,
+        legacy: new Map(),
+        t: translator("pt"),
+      }),
+    ),
   );
 
 describe("tabela da solicitação: programação em sublinhas", () => {
@@ -181,16 +193,18 @@ describe("tabela da solicitação: Foto Marketing", () => {
  */
 describe("tabela da solicitação: Moeda, Preço do book e ETD", () => {
   const renderPrice = (rows: SupplierRequest[]) =>
-    renderToStaticMarkup(
-      createElement(SupplierRequestTable, {
-        rows,
-        currentId: rows[0].id,
-        slaMinutes: 1440,
-        wellmix: false,
-        legacy: new Map(),
-        showPrice: true,
-        t: translator("pt"),
-      }),
+    flat(
+      renderToStaticMarkup(
+        createElement(SupplierRequestTable, {
+          rows,
+          currentId: rows[0].id,
+          slaMinutes: 1440,
+          wellmix: false,
+          legacy: new Map(),
+          showPrice: true,
+          t: translator("pt"),
+        }),
+      ),
     );
 
   it("Preço do book logo depois da Moeda", () => {
@@ -250,12 +264,14 @@ describe("programação da consulta: caixas, cubagem e peso bruto", () => {
     const { PurchaseScheduleTable } =
       await import("@/components/purchase-rounds");
     const r = request({ variant: null });
-    const html = renderToStaticMarkup(
-      createElement(PurchaseScheduleTable, {
-        schedule: r.schedule,
-        request: r,
-        t: translator("pt"),
-      }),
+    const html = flat(
+      renderToStaticMarkup(
+        createElement(PurchaseScheduleTable, {
+          schedule: r.schedule,
+          request: r,
+          t: translator("pt"),
+        }),
+      ),
     );
     expect(html).toContain(">ETD<");
     expect(html).not.toContain(">Pedido em<");

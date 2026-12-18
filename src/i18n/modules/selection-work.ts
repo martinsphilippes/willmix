@@ -30,10 +30,21 @@ export const pt = {
   "bookFamily.hint":
     "Grupo de produto (família) dos itens do book. Obrigatória para fechar; na Pre-order, sugere os fornecedores da família.",
   "bookFamily.choose": "Escolha a família",
-  "bookFamily.save": "Gravar família",
+  "bookFamily.save": "Gravar família e linha",
   "bookFamily.option": "{name} · código {code}",
   "bookFamily.pending": "a Família do produto (na capa do book)",
   "bookFamily.saved": "Família do produto gravada.",
+  "bookLine.label": "Linha de produto",
+  "bookLine.hint":
+    "Cód. Linha do Sankhya dos itens do book. Obrigatória para fechar; o Cadastrar produto usa esta.",
+  "bookLine.pending": "a Linha de produto (na capa do book)",
+  "bookLine.none": "Lista de linhas do Sankhya indisponível.",
+  "bookLine.code": "Código",
+  "bookLine.name": "Nome da linha",
+  "bookingLots.error.booking_line_required":
+    "Escolha a Linha de produto na capa do book antes de fechar.",
+  "bookingLots.error.line_unknown":
+    "Linha de produto não encontrada na lista do Sankhya.",
   "bookingLots.error.booking_family_required":
     "Escolha a Família do produto na capa do book antes de fechar.",
   "bookingLots.error.family_unknown":
@@ -84,10 +95,21 @@ export const en: Record<keyof typeof pt, string> = {
   "bookFamily.hint":
     "Product group (family) of the book items. Required to close; in the Pre-order, it suggests the family's suppliers.",
   "bookFamily.choose": "Choose the family",
-  "bookFamily.save": "Save family",
+  "bookFamily.save": "Save family and line",
   "bookFamily.option": "{name} · code {code}",
   "bookFamily.pending": "the Product family (on the book cover)",
   "bookFamily.saved": "Product family saved.",
+  "bookLine.label": "Product line",
+  "bookLine.hint":
+    "Sankhya line code of the book items. Required to close; Register product uses this one.",
+  "bookLine.pending": "the Product line (on the book cover)",
+  "bookLine.none": "Sankhya line list unavailable.",
+  "bookLine.code": "Code",
+  "bookLine.name": "Line name",
+  "bookingLots.error.booking_line_required":
+    "Choose the Product line on the book cover before closing.",
+  "bookingLots.error.line_unknown":
+    "Product line not found in the Sankhya list.",
   "bookingLots.error.booking_family_required":
     "Choose the Product family on the book cover before closing.",
   "bookingLots.error.family_unknown":
@@ -135,10 +157,19 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookFamily.hint":
     "Book 中产品的产品组（系列）。关闭前必须填写；Pre-order 时会推荐该系列的供应商。",
   "bookFamily.choose": "选择系列",
-  "bookFamily.save": "保存系列",
+  "bookFamily.save": "保存系列和产品线",
   "bookFamily.option": "{name} · 代码 {code}",
   "bookFamily.pending": "产品系列（在 Book 封面）",
   "bookFamily.saved": "产品系列已保存。",
+  "bookLine.label": "产品线",
+  "bookLine.hint":
+    "Book 物品的 Sankhya 产品线代码。关闭前必填；登记产品使用此项。",
+  "bookLine.pending": "产品线（在 Book 封面）",
+  "bookLine.none": "Sankhya 产品线列表不可用。",
+  "bookLine.code": "代码",
+  "bookLine.name": "产品线名称",
+  "bookingLots.error.booking_line_required": "关闭前请在 Book 封面选择产品线。",
+  "bookingLots.error.line_unknown": "在 Sankhya 列表中未找到该产品线。",
   "bookingLots.error.booking_family_required":
     "关闭前请在 Book 封面选择产品系列。",
   "bookingLots.error.family_unknown": "系列登记中找不到该系列。",

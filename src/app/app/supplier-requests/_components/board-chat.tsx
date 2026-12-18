@@ -173,7 +173,7 @@ export function QuoteChat({
                     <a
                       href={`/api/files/${m.documentId}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                       className="mt-1 block"
                       data-quote-chat-attachment
                     >

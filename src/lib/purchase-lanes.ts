@@ -59,6 +59,13 @@ export const LANE_KEYS = {
    */
   memorial: "cert_memorial_item",
   artFinal: "art_final",
+  /**
+   * Artwork baixado pelo Supplier (dono, 17/12/2026; docs/FLOW_MENU.md,
+   * "Contrato antes da Embalagem"): o sistema conclui quando o fornecedor do
+   * pedido baixa o artwork do produto (a arte, ou a arte com o selo quando
+   * existe). Com ele e o sinal pago, a Pré-produção começa.
+   */
+  artDownloaded: "art_downloaded",
   ncmValidated: "ncm_validated",
   sheetComplete: "sheet_complete",
 } as const;
@@ -151,15 +158,28 @@ export const RETIRED_ART_KEYS: readonly string[] = [
   "approval_art_material",
 ];
 
+/**
+ * A validação da arte pela Wellmix saiu também dos pedidos antigos (dono,
+ * 17/12/2026: "não existe validação de arte por parte da Wellmix mais"): a
+ * que ficou pendente não segura nada e some das telas; a feita fica como
+ * histórico.
+ */
+export const isRetiredArtReview = (r: {
+  key: string;
+  status?: string | null;
+}) => baseKeyOf(r.key) === "art_review" && r.status !== "done";
+
 /** Item antigo aposentado (Inspeção ou arte): pendente e não obrigatório. */
 export const isRetiredInspectionItem = (r: {
   key: string;
   required?: boolean | null;
   status?: string | null;
 }) =>
-  r.required === false &&
-  r.status !== "done" &&
-  (RETIRED_INSPECTION_KEYS.includes(r.key) || RETIRED_ART_KEYS.includes(r.key));
+  isRetiredArtReview(r) ||
+  (r.required === false &&
+    r.status !== "done" &&
+    (RETIRED_INSPECTION_KEYS.includes(r.key) ||
+      RETIRED_ART_KEYS.includes(r.key)));
 
 /**
  * Itens que o sistema confere sozinho (ninguém marca à mão): o NCM validado
@@ -172,6 +192,7 @@ export const AUTO_GATE_KEYS: readonly string[] = [
   SKU_APPROVED_KEY,
   INSPECTION_SHEET_SENT_KEY,
   INSPECTION_SHEET_APPROVED_KEY,
+  LANE_KEYS.artDownloaded,
 ];
 
 export const isAutoGateKey = (key: string) =>
@@ -196,12 +217,34 @@ const ROUTED_LANE_BASES = new Set<string>([
 export const isRoutedLaneKey = (key: string) =>
   !!itemIdOf(key) && ROUTED_LANE_BASES.has(baseKeyOf(key));
 
+/**
+ * Quem faz o item para o "Com quem está" (dono, 17/12/2026: "aparece que
+ * agora é para fazer a arte, mas isso é o papel de uma agência e não da
+ * Wellmix"): a arte e a arte final com o selo de cada produto são da
+ * agência, também no pedido ainda sem agência (gravadas com a etiqueta
+ * `operator`; a Wellmix designa a agência em Parceiros do pedido). Quem pode
+ * enviar continua pela regra de sempre (`laneRoute`); o resto, o papel
+ * gravado.
+ */
+export function laneTurnRole<R extends string>(r: {
+  key: string;
+  role?: R | null;
+}): R | "agency" | null {
+  if (!itemIdOf(r.key)) return r.role ?? null;
+  const base = baseKeyOf(r.key);
+  if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal) return "agency";
+  // O download do artwork é do Supplier.
+  if (base === LANE_KEYS.artDownloaded) return "supplier" as R;
+  return r.role ?? null;
+}
+
 export type Lane = "supplier" | "art" | "certification" | "registration";
 
 const ART_KEYS = new Set<string>([
   LANE_KEYS.art,
   LANE_KEYS.artReview,
   LANE_KEYS.artFinal,
+  LANE_KEYS.artDownloaded,
 ]);
 
 /** Raia do requisito pela chave base. */
@@ -252,13 +295,9 @@ export const MILESTONE_APPROVALS = {
   artMaterial: {
     key: "approval_art_material",
     action: "approve.buyer",
-    requires: [
-      LANE_KEYS.dieCut,
-      LANE_KEYS.hdPhoto,
-      LANE_KEYS.moq,
-      LANE_KEYS.leadTime,
-    ],
-    label: "Material de arte aprovado pelo Comprador",
+    // Sem o pedido mínimo (dono, 17/12/2026: já vem do Book).
+    requires: [LANE_KEYS.dieCut, LANE_KEYS.hdPhoto, LANE_KEYS.leadTime],
+    label: "Embalagem aprovada pelo Comprador",
   },
   preProduction: {
     key: "approval_pre_production",
@@ -302,7 +341,7 @@ export function preparationApprovals(
   const artMaterial =
     !lanes.length || lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.dieCut);
   // Sem a aprovação do material de arte pelo Comprador (dono, 05/12/2026:
-  // não existe no processo; o die cut enviado já libera a arte).
+  // não existe no processo; o material enviado já libera a arte).
   void artMaterial;
   return [
     approvalTemplate(MILESTONE_APPROVALS.registration),
@@ -341,11 +380,19 @@ export function prerequisitesOf(key: string): string[] {
   const item = itemIdOf(key);
   if (!item) return [];
   const base = baseKeyOf(key);
-  // A agência só começa a arte com o die cut do produto (dono, 05/12/2026:
-  // "a agência só pode começar a fazer a arte depois de ter o die cut"; sem
-  // aprovação do material: mandou, pode começar). A foto em alta segue
-  // pedida ao fornecedor, sem segurar a arte.
-  if (base === LANE_KEYS.art) return [laneKey(LANE_KEYS.dieCut, item)];
+  // A agência só começa a arte com o material do fornecedor do produto: o
+  // die cut e a foto em alta (dono, 17/12/2026: "nem todos os itens estão
+  // com die cut e foto em alta carregados pelo fornecedor para mudar com
+  // quem está"; antes, 05/12/2026, só o die cut segurava). Sem aprovação do
+  // material: mandou os dois, pode começar.
+  // Com 17/12/2026 (Embalagem 100%), `blockedBy` espera também o prazo e
+  // os outros produtos do pedido; aqui fica o material do próprio produto.
+  if (base === LANE_KEYS.art)
+    return [
+      laneKey(LANE_KEYS.dieCut, item),
+      laneKey(LANE_KEYS.hdPhoto, item),
+      laneKey(LANE_KEYS.leadTime, item),
+    ];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
   // O certificado espera o memorial de certificação da Wellmix (dono,
   // 06/12/2026: "o certificado deve esperar o memorial? Sim"). Pedido antigo
@@ -354,9 +401,13 @@ export function prerequisitesOf(key: string): string[] {
     return [laneKey(LANE_KEYS.memorial, item)];
   if (base === LANE_KEYS.artFinal)
     return [
+      laneKey(LANE_KEYS.art, item),
       laneKey(LANE_KEYS.artReview, item),
       laneKey(LANE_KEYS.certificate, item),
     ];
+  // O Supplier baixa o artwork pronto: a arte e, quando existe, a com o selo.
+  if (base === LANE_KEYS.artDownloaded)
+    return [laneKey(LANE_KEYS.art, item), laneKey(LANE_KEYS.artFinal, item)];
   return [];
 }
 
@@ -397,8 +448,31 @@ export function blockedBy(
         (approval.requires as readonly string[]).includes(baseKeyOf(k)) &&
         !done.has(k),
     );
+  // A Arte só libera com a Embalagem 100% feita (dono, 17/12/2026: "o
+  // pedido só é liberado para a agência trabalhar na Arte final depois que
+  // todos os produtos do pedido ficam com as 3 informações concluídas"): o
+  // die cut, a foto em alta e o prazo de todos os produtos do pedido, os do
+  // próprio produto primeiro (o "Espera:" da tela fala deles antes).
+  if (baseKeyOf(key) === LANE_KEYS.art && itemIdOf(key)) {
+    const own = itemIdOf(key);
+    return [...present]
+      .filter(
+        (k) =>
+          !!itemIdOf(k) && PACKAGING_KEYS.has(baseKeyOf(k)) && !done.has(k),
+      )
+      .sort(
+        (a, b) => Number(itemIdOf(b) === own) - Number(itemIdOf(a) === own),
+      );
+  }
   return prerequisitesOf(key).filter((k) => present.has(k) && !done.has(k));
 }
+
+/** As três informações da Embalagem de cada produto (dono, 17/12/2026). */
+const PACKAGING_KEYS: ReadonlySet<string> = new Set([
+  LANE_KEYS.dieCut,
+  LANE_KEYS.hdPhoto,
+  LANE_KEYS.leadTime,
+]);
 
 /**
  * Visão do fornecedor na etapa "Preparação, arte e certificação" do pedido de
@@ -516,6 +590,7 @@ const ART_LANE_BASES: ReadonlySet<string> = new Set([
   LANE_KEYS.art,
   LANE_KEYS.artReview,
   LANE_KEYS.artFinal,
+  LANE_KEYS.artDownloaded,
 ]);
 
 export function laneRequirements(
@@ -564,33 +639,30 @@ export function laneRequirements(
     const extra = (item.lineRequirements ?? []).filter(
       (r) =>
         r.key !== "purchase_sheet" &&
+        // O pedido mínimo saiu da Embalagem (dono, 17/12/2026), também do
+        // checklist da família.
+        r.key !== LANE_KEYS.moq &&
         (withArt || !ART_LANE_BASES.has(r.key)) &&
         !base.some((b) => b.key === r.key),
     );
     const checklist = [...base, ...extra];
     for (const r of checklist)
       out.push({ ...r, key: laneKey(r.key, item.id), label: of(r.label) });
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026: "já é
+    // obrigatoriamente preenchido na etapa de Book"); o pedido antigo com
+    // ele aberto é fechado pelo portal (refreshPurchaseGates).
     if (withArt)
       out.push(
-        req(
-          laneKey(LANE_KEYS.moq, item.id),
-          of("MOQ confirmado (peças)"),
-          "number",
-          "supplier",
-        ),
         req(
           laneKey(LANE_KEYS.leadTime, item.id),
           of("Prazo de produção confirmado (dias)"),
           "number",
           "supplier",
         ),
-        req(laneKey(LANE_KEYS.art, item.id), of("Arte"), "file", roles.art),
-        req(
-          laneKey(LANE_KEYS.artReview, item.id),
-          of("Validação da arte pela Wellmix"),
-          "approval",
-          "operator",
-        ),
+        // Artwork pronto (dono, 17/12/2026): a agência sobe o artwork, sem
+        // revisão nem validação da Wellmix (o pedido antigo segue com a
+        // validação que já tem).
+        req(laneKey(LANE_KEYS.art, item.id), of("Artwork"), "file", roles.art),
       );
     if (certified)
       out.push(
@@ -625,6 +697,16 @@ export function laneRequirements(
               ),
             ]
           : []),
+      );
+    // O Supplier baixa o artwork pronto (o sistema confere pelo download).
+    if (withArt)
+      out.push(
+        req(
+          laneKey(LANE_KEYS.artDownloaded, item.id),
+          of("Artwork baixado pelo Supplier"),
+          "confirm",
+          "supplier",
+        ),
       );
   }
   return out;
@@ -687,6 +769,8 @@ function daysOf(key: string, sla: LaneSla): number | null {
       return sla.certDays ?? null;
     case LANE_KEYS.artFinal:
       return sla.finalDays ?? null;
+    case LANE_KEYS.artDownloaded:
+      return null;
     case LANE_KEYS.ncmValidated:
     case LANE_KEYS.sheetComplete:
       return sla.registrationDays ?? null;
@@ -808,13 +892,8 @@ export function artLaneRequirements(
         "photo",
         "supplier",
       ),
+      // Sem a validação da Wellmix (dono, 17/12/2026).
       req(laneKey(LANE_KEYS.art, item.id), of("Arte"), "file", artRole),
-      req(
-        laneKey(LANE_KEYS.artReview, item.id),
-        of("Validação da arte pela Wellmix"),
-        "approval",
-        "operator",
-      ),
     ];
   });
 }

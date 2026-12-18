@@ -158,6 +158,7 @@ import * as certAgenda from "./cert-agenda";
 import * as certMemorial from "./cert-memorial";
 import * as stepProducts from "./step-products";
 import * as stepItems from "./step-items";
+import * as stepTouch from "./step-touch";
 import * as inspectionSequence from "./inspection-sequence";
 import * as shippingDocs from "./shipping-docs";
 import * as inspectionSheet from "./inspection-sheet";
@@ -215,6 +216,7 @@ import * as moneyFx from "./money-fx";
 import * as productRegistration from "./product-registration";
 import * as inquiries from "./inquiries";
 import * as inquiryOrder from "./inquiry-order";
+import * as registrationLock from "./registration-lock";
 import * as settingsTabs from "./settings-tabs";
 
 export const modulesPt = {
@@ -367,6 +369,7 @@ export const modulesPt = {
   ...certMemorial.pt,
   ...stepProducts.pt,
   ...stepItems.pt,
+  ...stepTouch.pt,
   ...inspectionSequence.pt,
   ...shippingDocs.pt,
   ...inspectionSheet.pt,
@@ -427,6 +430,7 @@ export const modulesPt = {
   ...productRegistration.pt,
   ...inquiries.pt,
   ...inquiryOrder.pt,
+  ...registrationLock.pt,
   ...settingsTabs.pt,
   ...familyRules.pt,
   ...purchaseCalendar.pt,
@@ -582,6 +586,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...certMemorial.en,
   ...stepProducts.en,
   ...stepItems.en,
+  ...stepTouch.en,
   ...inspectionSequence.en,
   ...shippingDocs.en,
   ...inspectionSheet.en,
@@ -642,6 +647,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...productRegistration.en,
   ...inquiries.en,
   ...inquiryOrder.en,
+  ...registrationLock.en,
   ...settingsTabs.en,
   ...familyRules.en,
   ...purchaseCalendar.en,
@@ -797,6 +803,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...certMemorial.zh,
   ...stepProducts.zh,
   ...stepItems.zh,
+  ...stepTouch.zh,
   ...inspectionSequence.zh,
   ...shippingDocs.zh,
   ...inspectionSheet.zh,
@@ -857,6 +864,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...productRegistration.zh,
   ...inquiries.zh,
   ...inquiryOrder.zh,
+  ...registrationLock.zh,
   ...settingsTabs.zh,
   ...familyRules.zh,
   ...purchaseCalendar.zh,

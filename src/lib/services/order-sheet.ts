@@ -2,6 +2,7 @@ import "server-only";
 import { orderRequest } from "@/lib/services/order-request";
 
 import { realName, withoutPlaceholder } from "@/lib/placeholder-name";
+import { productPatch } from "@/lib/product-registration";
 import { getStore, type Order } from "@/lib/db";
 import type { OrderDocument, OrderSignature } from "./order-signature";
 
@@ -45,6 +46,8 @@ export interface OrderSheetItem {
   n: number;
   contact: string | null;
   artwork: string | null;
+  /** Produto do item: o "Link Artwork" abre as imagens dele (link público). */
+  productId?: string | null;
   /** Foto principal do produto (documento), para o PDF embutir. */
   photoDocumentId: string | null;
   tradingCode: string | null;
@@ -231,10 +234,52 @@ export async function buildOrderSheet(
         a.updatedAt.localeCompare(b.updatedAt),
     ))
     tradingCodeOf.set(r.productId as string, clean(r.supplierTradingCode)!);
+  // Foto da linha (dono, 17/12/2026: o PDF saía sem foto): a "Foto
+  // Marketing", a arte de cada variação que subiu na Seleção de itens
+  // (`variant.artDocumentId`), a da solicitação deste pedido (ou do pai) e
+  // do fornecedor dele primeiro; sem ela, a do cadastro (a principal, senão
+  // a primeira que não é a da balança).
+  const orderIds = [order.id, order.parentOrderId].filter(
+    (x): x is string => !!x,
+  );
+  const marketingOf = new Map<string, string>();
+  for (const r of [...registrations]
+    .filter((r) => r.productId && r.variant?.artDocumentId)
+    .sort(
+      (a, b) =>
+        Number(orderIds.includes(a.orderId ?? "")) * 2 +
+          Number(a.supplierId === order.supplierId) -
+          (Number(orderIds.includes(b.orderId ?? "")) * 2 +
+            Number(b.supplierId === order.supplierId)) ||
+        a.updatedAt.localeCompare(b.updatedAt),
+    ))
+    marketingOf.set(r.productId as string, r.variant!.artDocumentId!);
+  const catalogPhotos = productIds.length
+    ? await quiet(
+        store.list("product_photos", { filter: { productId: productIds } }),
+        [],
+      )
+    : [];
+  const { productThumbId } = await import("./product-list");
   const { describeTerms } = await import("@/components/supplier-terms-text");
   const { translator } = await import("@/i18n");
   const t = translator("en");
 
+  // O nome de cada tipo de embalagem da lista do Sankhya (AD_TIPOSEMBALAGEM).
+  const packageNames = new Map(
+    (
+      (
+        await import("./sankhya-lookups")
+          .then((m) => m.readLookups())
+          .catch(() => null)
+      )?.lists.packageType?.options ?? []
+    ).map((o) => [String(o.code), o.name]),
+  );
+  const packageTypeName = (reg: Record<string, string>) => {
+    const code = clean(reg.packageType);
+    if (!code) return null;
+    return packageNames.get(code) ?? clean(reg["packageType:name"]) ?? code;
+  };
   const sorted = [...items].sort((a, b) =>
     a.createdAt.localeCompare(b.createdAt),
   );
@@ -242,6 +287,11 @@ export async function buildOrderSheet(
     const product = item.productId ? productOf.get(item.productId) : null;
     const reg = (item.productId && registrationOf.get(item.productId)) || {};
     const variant = item.variant ?? null;
+    // O que o Cadastrar produto gravou (em centímetros e quilos), para o
+    // produto sem a medida no cadastro do portal: o filho da variação nem
+    // sempre ganha as medidas (dono, 18/12/2026: só o 1º item da folha
+    // vinha com elas).
+    const regPatch = productPatch(reg);
     const priced = doc.items[index];
     const piecesPerMaster =
       variant?.masterBoxQty ??
@@ -254,11 +304,13 @@ export async function buildOrderSheet(
       variant?.netWeightKg ??
       sheet?.netWeightPcKg ??
       product?.netWeightKg ??
+      regPatch.netWeightKg ??
       null;
     const grossKg =
       variant?.grossWeightKg ??
       sheet?.grossWeightPcKg ??
       product?.grossWeightKg ??
+      regPatch.grossWeightKg ??
       null;
     // Caixas e totais só para quantidade em peças (em outra unidade a conta
     // de caixas não vale).
@@ -293,8 +345,12 @@ export async function buildOrderSheet(
           .filter(Boolean)
           .join(" · ") || null,
       // O link da arte da embalagem do pedido (a página da arte no portal).
-      artwork: `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
-      photoDocumentId: product?.primaryPhotoDocumentId ?? null,
+      artwork:
+        `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
+      productId: item.productId ?? null,
+      photoDocumentId:
+        (item.productId && marketingOf.get(item.productId)) ||
+        (product ? productThumbId(product, catalogPhotos) : null),
       tradingCode:
         (item.productId && tradingCodeOf.get(item.productId)) || null,
       ean: clean(product?.ean),
@@ -320,13 +376,34 @@ export async function buildOrderSheet(
             ? `YES${clean(sheet?.powerDetail) ? ` - ${clean(sheet?.powerDetail)}` : ""}`
             : "NO",
       ncm: clean(sheet?.ncm) ?? clean(product?.ncm),
-      packing: clean(variant?.packageType) ?? clean(sheet?.packageType),
-      lengthM: cmToM(variant?.lengthCm ?? sheet?.lengthCm ?? product?.lengthCm),
-      widthM: cmToM(variant?.widthCm ?? sheet?.widthCm ?? product?.widthCm),
-      heightM: cmToM(variant?.heightCm ?? sheet?.heightCm ?? product?.heightCm),
-      packLengthM: cmToM(product?.packLengthCm),
-      packWidthM: cmToM(product?.packWidthCm),
-      packHeightM: cmToM(product?.packHeightCm),
+      // Packing (dono, 18/12/2026): o tipo de embalagem do Cadastrar
+      // produto, o que vai ao Sankhya em AD_CODTIPOEMB, pelo nome da lista;
+      // sem ele, o da variação ou o da ficha de compra, como antes.
+      packing:
+        packageTypeName(reg) ??
+        clean(variant?.packageType) ??
+        clean(sheet?.packageType),
+      lengthM: cmToM(
+        variant?.lengthCm ??
+          sheet?.lengthCm ??
+          product?.lengthCm ??
+          regPatch.lengthCm,
+      ),
+      widthM: cmToM(
+        variant?.widthCm ??
+          sheet?.widthCm ??
+          product?.widthCm ??
+          regPatch.widthCm,
+      ),
+      heightM: cmToM(
+        variant?.heightCm ??
+          sheet?.heightCm ??
+          product?.heightCm ??
+          regPatch.heightCm,
+      ),
+      packLengthM: cmToM(product?.packLengthCm ?? regPatch.packLengthCm),
+      packWidthM: cmToM(product?.packWidthCm ?? regPatch.packWidthCm),
+      packHeightM: cmToM(product?.packHeightCm ?? regPatch.packHeightCm),
       cbmCarton,
       totalCbm: times(masterCartons, cbmCarton, 4),
       netKg,
@@ -355,7 +432,9 @@ export async function buildOrderSheet(
     order.roundIndex && deliveries[order.roundIndex - 1]
       ? deliveries[order.roundIndex - 1]
       : [...deliveries].sort((a, b) => a.etd.localeCompare(b.etd))[0];
+  // Amostra emergencial (dono, 17/12/2026): o ETD dela, hoje + X dias.
   const etd =
+    clean(order.sampleEtd)?.slice(0, 10) ??
     clean(ownDelivery?.etd)?.slice(0, 10) ??
     clean(track?.etd)?.slice(0, 10) ??
     null;
@@ -374,8 +453,10 @@ export async function buildOrderSheet(
       issuedAt: order.createdAt,
       lot: `${order.number}-${year}`,
       partner:
-        coded(supplier?.sankhyaCode, doc.supplierName || supplier?.name || "") ??
-        "",
+        coded(
+          supplier?.sankhyaCode,
+          doc.supplierName || supplier?.name || "",
+        ) ?? "",
       // Despachante do pedido de importação ("código - nome" e o e-mail,
       // como no Sankhya); sem ele, o agente de carga do pedido.
       forwardingAgent: broker

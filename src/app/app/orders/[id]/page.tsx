@@ -91,6 +91,7 @@ import { sheetSummaryWithoutPrice } from "@/lib/services/purchase-sheet-calc";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
 import { OrderRoundsSection } from "./_components/rounds";
+import { orderFromSale } from "@/lib/services/order-origin";
 import { OrderSaleContent } from "./_components/order-sale";
 import { CustomerPaymentGate } from "./_components/customer-payment";
 import { AsideFold } from "./_components/aside-fold";
@@ -1960,12 +1961,18 @@ export default async function OrderPage({
 
   // Lateral direita (dono, 27/11/2026): os mesmos testes de quem via cada
   // quadro no meio da tela.
+  // Só o pedido que vem de uma venda (Venda ou TS - Trading Sales, com um
+  // cliente de verdade) tem "Venda ao cliente" e "Pagamento do cliente"
+  // (dono, 17/12/2026): o do book pela Consulta, a reposição e a compra para
+  // estoque não têm.
+  const fromSale = await orderFromSale(order);
   const showSale =
+    fromSale &&
     !cargo &&
     (wellmix
       ? canSeeMoney(user) || can(user, "sale.record")
       : canSeeSellPrice(user));
-  const showPayment = !cargo && customerPaymentVisible(user, order);
+  const showPayment = fromSale && !cargo && customerPaymentVisible(user, order);
   const asideVisible = showSale || showPayment;
   // Abas do pedido (dono, 06/12/2026): só as que têm o que mostrar a quem vê.
   const orderTabs = (
@@ -2208,11 +2215,10 @@ export default async function OrderPage({
           </span>
         }
       />
-      {/* Origem do pedido (fase 4b, docs/MILESTONES.md): book, seleção,
-          solicitações ao fornecedor e produtos; só a Wellmix. */}
-      {wellmix ? (
-        <OrderOriginLinks orderId={order.id} user={user} t={t} />
-      ) : null}
+      {/* Origem do pedido (fase 4b, docs/MILESTONES.md; dono, 17/12/2026):
+          a linhagem numa linha, um elo por passo, para a Wellmix e o
+          fornecedor, com o pai e as entregas. */}
+      <OrderOriginLinks order={order} user={user} t={t} />
       {/* Pedido pausado pelo canal cinza ou vermelho (docs/DELIVERY.md). */}
       {order.pausedAt ? (
         <div className="mt-3" data-order-paused={order.pauseReason ?? "other"}>
@@ -2222,7 +2228,11 @@ export default async function OrderPage({
               {t(
                 (order.pauseReason === "channel_red" ||
                 order.pauseReason === "channel_grey" ||
-                order.pauseReason === "payment_open"
+                // O motivo do pagamento do cliente só para a Wellmix e o
+                // cliente; o fornecedor e os outros de fora veem o aviso
+                // genérico (dono, 17/12/2026).
+                (order.pauseReason === "payment_open" &&
+                  (wellmix || user.role === "customer"))
                   ? `delivery.paused.${order.pauseReason}`
                   : "delivery.paused.other") as DictionaryKey,
                 { date: formatDate(order.pausedAt, t) },
@@ -2297,19 +2307,6 @@ export default async function OrderPage({
         fields={invalidFields}
         token={errorToken}
       />
-      {/* Programação de compra: rodadas do pedido pai ou a rodada deste filho. */}
-      {purchaseFlow ? (
-        <OrderRoundsSection
-          order={order}
-          wellmix={wellmix}
-          spawned={
-            typeof roundsSpawned === "string" && /^\d+$/.test(roundsSpawned)
-              ? Number(roundsSpawned)
-              : null
-          }
-          t={t}
-        />
-      ) : null}
       {notice ? (
         <div className="mb-3">
           <Alert tone="success">{t(notice)}</Alert>
@@ -2426,6 +2423,25 @@ export default async function OrderPage({
                 ) : null}
               </OrderSection>
             )}
+            {/* Programação de compra abaixo do Resumo (dono, 17/12/2026): as
+                rodadas do pedido pai ou a rodada deste filho. */}
+            {purchaseFlow ? (
+              <div className="mt-6" data-order-rounds-in-summary>
+                <OrderRoundsSection
+                  order={order}
+                  wellmix={wellmix}
+                  canGenerate={wellmix && can(user!, "purchaseOrder.generate")}
+                  showPrice={purchasePrice}
+                  spawned={
+                    typeof roundsSpawned === "string" &&
+                    /^\d+$/.test(roundsSpawned)
+                      ? Number(roundsSpawned)
+                      : null
+                  }
+                  t={t}
+                />
+              </div>
+            ) : null}
           </div>
           {asideVisible ? (
             <aside

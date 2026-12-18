@@ -89,24 +89,109 @@ export function portFromAnswer(
 /** Quem abriu a tela pode ser o comprador do pedido? */
 export interface BuyerCheck {
   ok: boolean;
-  /** `no_code`: sem código de vendedor; `not_buyer`: não é Comprador. */
-  reason: "no_code" | "not_buyer" | null;
+  /**
+   * `not_buyer`: não é Analista nem Assistente de compras;
+   * `not_registrant`: outra pessoa cadastrou os produtos da Pre-order
+   * (seção 18.4).
+   */
+  reason: "not_buyer" | "not_registrant" | null;
 }
 
 /**
- * Só quem compra cria o pedido, e é o comprador dele (dono, 16/12/2026;
- * docs/INQUIRY_ORDER.md, seções 18 e 18.3): a função Analista de compras ou
- * Assistente de compras no portal (os cargos do Sankhya) e, com o envio ao
- * Sankhya ligado, o código de vendedor na ficha (o CODVEND do pedido). O
- * administrador não é exceção.
+ * Só quem compra cria o pedido (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+ * seções 18, 18.3, 18.4 e 18.6): quem cadastrou os produtos da Pre-order,
+ * com a função Analista de compras ou Assistente de compras, ou o
+ * administrador. O código de vendedor do Sankhya na ficha não é exigido
+ * (técnico do Sankhya e dono, 16/12/2026; seção 18.7): com ele, vai no
+ * `CODVEND`; sem ele, o pedido vai sem vendedor.
  */
 export function buyerCheck(input: {
-  sellerCode: string | null | undefined;
   hasBuyerFunction: boolean;
-  codeRequired: boolean;
+  /** Quem cadastrou os produtos da Pre-order (nulo: ninguém ainda). */
+  registrantId?: string | null;
+  userId?: string;
+  /** O administrador também cria, com a analista de quem cadastrou (18.6). */
+  isAdmin?: boolean;
 }): BuyerCheck {
+  if (input.registrantId) {
+    const own = input.registrantId === input.userId;
+    // Quem cria é quem cadastrou, ou o administrador (dono, 16/12/2026;
+    // seções 18.4 e 18.6).
+    if (!own && !input.isAdmin) return { ok: false, reason: "not_registrant" };
+    if (own && !input.hasBuyerFunction)
+      return { ok: false, reason: "not_buyer" };
+    return { ok: true, reason: null };
+  }
   if (!input.hasBuyerFunction) return { ok: false, reason: "not_buyer" };
-  if (input.codeRequired && !String(input.sellerCode ?? "").trim())
-    return { ok: false, reason: "no_code" };
   return { ok: true, reason: null };
+}
+
+/** Comissão e plus charge do pedido EXW, do cadastro do fornecedor. */
+export interface ExwCharges {
+  /** Percentual de comissão (AD_PERCCOMISSAO). */
+  commissionPct: number | null;
+  /** Plus charge (AD_PLUSCHARGE). */
+  plusCharge: number | null;
+  /** Moeda do plus charge (AD_CODMOEDAPLUSCHARGE: 1 USD, 2 EUR, 3 RMB, 4 BRL). */
+  plusChargeCurrency: number | null;
+  /** Condição de compra do fornecedor (INCOTERM_PADRAO). */
+  supplierIncoterm: string | null;
+}
+
+/** Moedas do plus charge no Sankhya (técnico, 16/12/2026). */
+export const PLUS_CHARGE_CURRENCIES: Record<number, string> = {
+  1: "USD",
+  2: "EUR",
+  3: "RMB",
+  4: "BRL",
+};
+
+const num = (v: unknown): number | null => {
+  if (v === null || v === undefined || String(v).trim() === "") return null;
+  const n = Number(String(v).replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/**
+ * A condição de compra do fornecedor pela view de fornecedores (técnico do
+ * Sankhya, 16/12/2026; docs/INQUIRY_ORDER.md, seção 18.5): só o pedido EXW
+ * leva comissão e plus charge. O fornecedor "FOB e EXW" (FOBEXW) tem os
+ * valores do EXW em PERC_COMISSAO_EXW e PLUS_CHARGE_EXW; os outros, em
+ * PERC_COMISSAO_FORNECEDOR e PLUS_CHARGE_*. A moeda do plus charge é a coluna
+ * PLUS_CHARGE_* com "MOEDA" (sem ela, RMB, a do cadastro). Pedido FOB ou FCA:
+ * nulo (o Sankhya também não grava).
+ */
+export function exwCharges(
+  row: Record<string, unknown> | null | undefined,
+  orderIncoterm: string,
+): ExwCharges | null {
+  if (orderIncoterm.trim().toUpperCase() !== "EXW") return null;
+  const r = row ?? {};
+  const supplierIncoterm =
+    String(r.INCOTERM_PADRAO ?? "")
+      .trim()
+      .toUpperCase() || null;
+  const keys = Object.keys(r);
+  const plusKeys = keys.filter((k) =>
+    k.toUpperCase().startsWith("PLUS_CHARGE"),
+  );
+  const currencyKey = plusKeys.find((k) => /MOEDA/i.test(k));
+  const valueKey = plusKeys.find(
+    (k) => !/MOEDA|EXW/i.test(k) && num(r[k]) !== null,
+  );
+  const both = supplierIncoterm === "FOBEXW";
+  const plusCharge =
+    (both ? num(r.PLUS_CHARGE_EXW) : null) ??
+    (valueKey ? num(r[valueKey]) : null);
+  return {
+    commissionPct:
+      (both ? num(r.PERC_COMISSAO_EXW) : null) ??
+      num(r.PERC_COMISSAO_FORNECEDOR),
+    plusCharge,
+    plusChargeCurrency:
+      plusCharge === null
+        ? null
+        : ((currencyKey ? num(r[currencyKey]) : null) ?? 3),
+    supplierIncoterm,
+  };
 }

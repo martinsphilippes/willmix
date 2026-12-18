@@ -24,6 +24,8 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { startStockCountAction } from "../../actions/stock";
 import { stockErrorText } from "../_errors";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { stepTouchCells } from "@/lib/services/step-touch";
 
 /**
  * Inventários (contagem física às cegas): lista com o andamento de cada um.
@@ -49,6 +51,13 @@ export default async function StockCountsPage({
     : [];
   const open = counts.find((c) => c.status === "open");
   const error = typeof sp.error === "string" ? sp.error : null;
+  // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
+  const touches = await stepTouchCells({
+    user,
+    subject: "stock_count",
+    subjectIds: counts.map((c) => c.id),
+    stepIds: ["sales/stock"],
+  }).catch(() => null);
 
   return (
     <>
@@ -98,6 +107,7 @@ export default async function StockCountsPage({
                 <Th className="text-right">{t("stockCount.col.losses")}</Th>
               ) : null}
               <Th>{t("stockCount.col.closed")}</Th>
+              <StepTouchHeads t={t} />
               <Th />
             </tr>
           </thead>
@@ -147,6 +157,7 @@ export default async function StockCountsPage({
                   <Td className="whitespace-nowrap">
                     {c.closedAt ? formatDate(c.closedAt, t) : "—"}
                   </Td>
+                  <StepTouchTds t={t} cells={touches?.get(c.id)} />
                   <Td className="text-right">
                     <OpenLink
                       href={`/app/inventory/counts/${c.id}`}

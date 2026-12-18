@@ -12,6 +12,7 @@ import {
   type DieCutProduct,
 } from "@/lib/die-cut-step";
 import { isOrderSupplier } from "./order-signature";
+import { withoutPlaceholder } from "@/lib/placeholder-name";
 
 /*
  * Quadro "Die Cut" do pedido de compra (decisão do dono, 13/11/2026): os
@@ -198,16 +199,30 @@ export async function addDieCutPhotos(
       requirement.type === "photo" ? ("photo" as const) : ("other" as const),
   };
   let added = 0;
+  const names: string[] = [];
   // Só fotos (o "+" abre a câmera ou a galeria).
   if (input.files.some((f) => !(f.type ?? "").startsWith("image/")))
     throw new DieCutPhotoError("mime");
   for (const file of input.files) {
-    await uploadDocument(user, file, target);
+    names.push((await uploadDocument(user, file, target)).name);
     added++;
   }
   for (const id of input.uploadedIds) {
-    await registerUploadedPhoto(user, id, target);
+    names.push((await registerUploadedPhoto(user, id, target)).name);
     added++;
+  }
+  // Histórico do passo (dono, 17/12/2026): a foto acrescentada aparece.
+  if (added) {
+    const { audit } = await import("./audit");
+    await audit(
+      user,
+      "requirement.photo_add",
+      "requirement",
+      requirement.id,
+      `${withoutPlaceholder(requirement.label)} (+${added})`,
+      null,
+      { files: names },
+    );
   }
   return added;
 }
@@ -247,15 +262,30 @@ export async function removeDieCutPhoto(
     });
   }
   await store.remove("documents", doc.id);
-  await store.removeFile(doc.storageKey).catch((error) => {
-    console.error("removeDieCutPhoto: arquivo não apagado", error);
-  });
+  // O mesmo arquivo pode valer para outros produtos (preenchimento em massa).
+  const { fileKeyTaken } = await import("./documents");
+  if (!(await fileKeyTaken(doc.storageKey)))
+    await store.removeFile(doc.storageKey).catch((error) => {
+      console.error("removeDieCutPhoto: arquivo não apagado", error);
+    });
+  // Histórico do passo (dono, 17/12/2026): a foto tirada aparece.
+  const { audit } = await import("./audit");
+  await audit(
+    user,
+    "requirement.photo_remove",
+    "requirement",
+    requirement.id,
+    `${withoutPlaceholder(requirement.label)} (-1)`,
+    { files: [doc.name] },
+    null,
+  );
 }
 
 /**
  * Confirma (ou corrige) o pedido mínimo e o prazo de entrega de um produto
- * de uma vez. Com o quadro já completo, a mudança de valor avisa a Wellmix
- * com o número de antes.
+ * de uma vez (era o formulário do quadro Die Cut, que saiu do portal em
+ * 17/12/2026; a tela do passo envia cada um no próprio campo). Com o produto
+ * já completo, a mudança de valor avisa a Wellmix com o número de antes.
  */
 export async function confirmDieCutTerms(
   user: User,
@@ -275,25 +305,16 @@ export async function confirmDieCutTerms(
   const lead = requirements.find(
     (r) => r.key === laneKey(LANE_KEYS.leadTime, itemId),
   );
-  if (!moq || !lead) throw new Error("not_found");
-  const product = dieCutProducts(requirements).find((p) => p.itemId === itemId);
-  const wasComplete = !!product?.complete;
-  const before = { moq: moq.value, days: lead.value };
+  // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o pedido novo
+  // não tem o item; o antigo segue com ele.
+  if (!lead) throw new Error("not_found");
+  // O aviso à Wellmix (completo, ou mudou depois de completo) sai do envio
+  // de cada item (`afterDieCutItem`), como na tela do passo.
   const { submitRequirement } = await import("@/lib/workflow/engine");
-  await submitRequirement(user, moq.id, { value: String(input.moq) });
+  if (moq) await submitRequirement(user, moq.id, { value: String(input.moq) });
   await submitRequirement(user, lead.id, {
     value: String(input.leadTimeDays),
   });
-  if (
-    wasComplete &&
-    (before.moq !== String(input.moq) ||
-      before.days !== String(input.leadTimeDays))
-  )
-    await notifyDieCut(order, itemId, product?.name ?? "", {
-      moq: String(input.moq),
-      days: String(input.leadTimeDays),
-      before: { moq: before.moq ?? "—", days: before.days ?? "—" },
-    });
 }
 
 async function notifyDieCut(
@@ -338,15 +359,20 @@ async function notifyDieCut(
 /**
  * Depois de um item do Die Cut ser enviado pela primeira vez: com os quatro
  * feitos, a Wellmix é avisada (com o número de antes, se o pedido mínimo ou
- * o prazo saíram diferentes do negociado).
+ * o prazo saíram diferentes do negociado). Com o produto já completo, a
+ * mudança do pedido mínimo ou do prazo (o Editar da tela do passo; antes, o
+ * quadro Die Cut) também avisa, com o número de antes.
  */
 export async function afterDieCutItem(
   order: Order,
   key: string,
   statusBefore: Requirement["status"] | undefined,
+  valueBefore?: string | null,
 ): Promise<void> {
   const itemId = itemIdOf(key);
-  if (!itemId || !dieCutItemOf(key) || statusBefore === "done") return;
+  const item = dieCutItemOf(key);
+  if (!itemId || !item) return;
+  if (statusBefore === "done" && item !== "moq" && item !== "leadTime") return;
   const requirements = await getStore().list("requirements", {
     filter: { orderId: order.id },
   });
@@ -354,6 +380,19 @@ export async function afterDieCutItem(
   if (!product?.complete) return;
   const moq = product.items.moq?.value ?? "—";
   const days = product.items.leadTime?.value ?? "—";
+  if (statusBefore === "done") {
+    const now = item === "moq" ? moq : days;
+    if ((valueBefore ?? "—") === now) return;
+    await notifyDieCut(order, itemId, product.name, {
+      moq,
+      days,
+      before: {
+        moq: item === "moq" ? (valueBefore ?? "—") : moq,
+        days: item === "leadTime" ? (valueBefore ?? "—") : days,
+      },
+    });
+    return;
+  }
   const negotiated = (await negotiatedTerms(order)).get(itemId);
   const changed =
     (negotiated?.moq != null && String(negotiated.moq) !== moq) ||

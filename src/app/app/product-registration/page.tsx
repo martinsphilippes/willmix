@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import { productNameText, type Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
+  registrationInquiryKey,
   registrationNextAction,
   registrationOverview,
   type RegistrationInquiryRow,
@@ -33,6 +34,8 @@ import {
 import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
 import { pinnedColumns } from "@/components/pinned-columns";
 import { CompletionTd } from "../supplier-requests/_components/completion";
+import { stepTouchCells, type StepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * Nível da consulta (dono, 06/12/2026): lista → consulta → produtos →
@@ -80,6 +83,27 @@ export default async function ProductRegistrationPage({
     await registrationOverview(user, tab, now, { inquiry: consulta });
   // Preço de compra só com "Ver preço de compra" (regra fixa do dono).
   const seesPrice = canSeePurchasePrice(user);
+  // 1º acesso e 1º download do passo (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): passo só da Wellmix, a 1ª vez de qualquer login.
+  // Na lista, por consulta (`batchId || id`); nos produtos dela, por produto.
+  const touches = await (
+    inquiry
+      ? stepTouchCells({
+          user,
+          subject: "supplier_request",
+          subjectIds: [
+            ...new Set(rows.map((x) => registrationInquiryKey(x.request))),
+          ],
+          stepIds: ["new-product/registration"],
+          keyOf: (x) => x.itemId,
+        })
+      : stepTouchCells({
+          user,
+          subject: "supplier_request",
+          subjectIds: inquiries.map((q) => q.key),
+          stepIds: ["new-product/registration"],
+        })
+  ).catch(() => null);
   const field = (id: string) =>
     t(`productRegistration.field.${id}` as DictionaryKey);
   const listHref =
@@ -226,7 +250,12 @@ export default async function ProductRegistrationPage({
       <Card>
         {inquiry ? (
           rows.length ? (
-            <ProductTable rows={rows} seesPrice={seesPrice} t={t} />
+            <ProductTable
+              rows={rows}
+              seesPrice={seesPrice}
+              touches={touches}
+              t={t}
+            />
           ) : (
             <p
               className="text-sm text-zinc-600"
@@ -236,7 +265,12 @@ export default async function ProductRegistrationPage({
             </p>
           )
         ) : inquiries.length ? (
-          <InquiryTable inquiries={inquiries} tab={tab} t={t} />
+          <InquiryTable
+            inquiries={inquiries}
+            tab={tab}
+            touches={touches}
+            t={t}
+          />
         ) : (
           <p className="text-sm text-zinc-600" data-product-registration-empty>
             {t(
@@ -356,10 +390,13 @@ function NextActionBadge({
 function InquiryTable({
   inquiries,
   tab,
+  touches,
   t,
 }: {
   inquiries: RegistrationInquiryRow[];
   tab: "open" | "done";
+  /** 1º acesso e 1º download de cada consulta (pela chave dela). */
+  touches: Map<string, StepTouchCells> | null;
   t: Translate;
 }) {
   const field = (id: string) =>
@@ -397,6 +434,7 @@ function InquiryTable({
           <Th className="whitespace-nowrap">
             {t("productRegistration.col.slaState")}
           </Th>
+          <StepTouchHeads t={t} />
           <Th>
             <span className="sr-only">
               {t("productRegistration.inquiry.open")}
@@ -492,6 +530,7 @@ function InquiryTable({
                 waiting={q.nextAction?.kind === "wait_sample"}
                 t={t}
               />
+              <StepTouchTds t={t} cells={touches?.get(q.key)} />
               <Td>
                 <OpenLink
                   href={href}
@@ -510,10 +549,13 @@ function InquiryTable({
 function ProductTable({
   rows,
   seesPrice,
+  touches,
   t,
 }: {
   rows: RegistrationOverviewRow[];
   seesPrice: boolean;
+  /** 1º acesso e 1º download de cada produto (pelo id da solicitação). */
+  touches: Map<string, StepTouchCells> | null;
   t: Translate;
 }) {
   const field = (id: string) =>
@@ -584,6 +626,7 @@ function ProductTable({
           <Th>{t("productRegistration.col.ncm")}</Th>
           <Th>{t("productRegistration.col.code")}</Th>
           <Th>{t("productRegistration.col.saved")}</Th>
+          <StepTouchHeads t={t} />
           <Th>
             <span className="sr-only">{t("productRegistration.open")}</span>
           </Th>
@@ -745,6 +788,7 @@ function ProductTable({
                   ? formatDate(r.registration.savedAt, t)
                   : "—"}
               </Td>
+              <StepTouchTds t={t} cells={touches?.get(r.id)} />
               <Td>
                 <OpenLink href={href} label={t("productRegistration.open")} />
               </Td>

@@ -1645,7 +1645,7 @@ export function QuoteAnswerForm({
                       <a
                         href={p.photoUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener"
                         className="block overflow-hidden rounded-lg border border-emerald-300"
                         title={L.photoSent}
                         data-quote-photo-sent={p.productId}

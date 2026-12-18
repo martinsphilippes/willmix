@@ -120,9 +120,17 @@ describe("passos do menu", () => {
     expect(caseHref(of("order/contract"), task)).toBe(
       "/app/orders/o1/purchase-order",
     );
+    // Embalagem: a tela do pedido no passo (o quadro Die Cut saiu, dono,
+    // 17/12/2026); a pendência do produto abre o produto.
     expect(caseHref(of("order/art-material"), task)).toBe(
-      "/app/orders/o1/die-cut",
+      "/app/flow/order/art-material/o1",
     );
+    expect(
+      caseHref(of("order/art-material"), {
+        ...task,
+        link: "/app/flow/order/art-material/o1?item=i1",
+      }),
+    ).toBe("/app/flow/order/art-material/o1?item=i1");
     // O resto: o pedido na tela do passo (a visão é do passo).
     expect(caseHref(of("order/art"), task)).toBe("/app/flow/order/art/o1");
     // Telas focadas do pedido seguem diretas.
@@ -198,7 +206,7 @@ describe("resolver na tela do passo", () => {
 });
 
 describe("itens com tela própria na tela do passo", () => {
-  it("contrato, amostras, pedido mínimo, prazo e ficha levam à tela deles", async () => {
+  it("contrato, amostras e ficha levam à tela deles; pedido mínimo e prazo têm o campo", async () => {
     const { ownScreenOf } = await import("@/components/flow-step-forms");
     expect(ownScreenOf("order_signed_wellmix", "o1")?.href).toBe(
       "/app/orders/o1/purchase-order",
@@ -209,9 +217,10 @@ describe("itens com tela própria na tela do passo", () => {
     expect(ownScreenOf("sample_order", "o1")?.href).toBe(
       "/app/orders/o1/samples",
     );
-    expect(ownScreenOf("moq_confirmed__i1", "o1")?.href).toBe(
-      "/app/orders/o1/die-cut",
-    );
+    // O pedido mínimo e o prazo têm o campo na própria tela do passo (o
+    // quadro Die Cut saiu, dono, 17/12/2026).
+    expect(ownScreenOf("moq_confirmed__i1", "o1")).toBeNull();
+    expect(ownScreenOf("lead_time_confirmed__i1", "o1")).toBeNull();
     expect(ownScreenOf("purchase_sheet", "o1")?.href).toBe(
       "/app/orders/o1/purchase-sheet",
     );

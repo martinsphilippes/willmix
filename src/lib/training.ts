@@ -258,6 +258,12 @@ export interface TrainingAccess {
   preview: boolean;
   /** Abre o painel de acompanhamento. */
   panel: boolean;
+  /**
+   * Painel só do time de uma empresa (dono, 18/12/2026): o fornecedor vê o
+   * andamento dos logins da empresa dele, sem liberar cursos. Nulo = todos
+   * (administradores e o Well).
+   */
+  panelParty?: string | null;
   /** O andamento do login é gravado (nunca na visão por perfil). */
   records: boolean;
   /**
@@ -276,6 +282,7 @@ export function trainingAccessFor(
     | (Pick<User, "role" | "email"> & {
         id: string;
         functions?: readonly string[] | null;
+        partyId?: string | null;
       })
     | null
     | undefined,
@@ -309,13 +316,28 @@ export function trainingAccessFor(
     };
   if (!released) return none;
   const courses = trainingCoursesFor(user, screens, grants);
+  // O fornecedor (Supplier, Trading, Factory e GP entram como fornecedor) acompanha o
+  // time da própria empresa (dono, 18/12/2026).
+  const team = user.role === "supplier" && user.partyId ? user.partyId : null;
   return {
     courses,
     preview: false,
-    panel: false,
+    panel: !!team,
+    ...(team ? { panelParty: team } : {}),
     records: true,
     extra: extraOf(courses),
   };
+}
+
+/** As linhas do painel que o login pode ver: todas, ou só as do time da empresa dele. */
+export function trainingPanelScope<R extends { partyId: string | null }>(
+  rows: readonly R[],
+  access: Pick<TrainingAccess, "panel" | "panelParty">,
+): R[] {
+  if (!access.panel) return [];
+  return access.panelParty
+    ? rows.filter((r) => r.partyId === access.panelParty)
+    : [...rows];
 }
 
 /** Língua padrão do curso para o login (chinês para quem usa o portal em chinês). */

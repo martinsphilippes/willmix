@@ -90,7 +90,9 @@ describe("SQL e conversão", () => {
   it("vendas por mês, produto e unidade, só inteiros no SQL", () => {
     const sql = sales.monthlySalesSql(7197, 0);
     expect(sql).toContain("FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL");
-    expect(sql).toContain("WHERE COD_CLIENTE = 7197 AND CODPROD >= 0");
+    expect(sql).toContain(
+      "WHERE COD_CLIENTE = 7197 AND CODPROD >= 0 AND ISNULL(ITEM_GEROU_OUTRO_PEDIDO, 'N') <> 'S'",
+    );
     expect(sql).toContain(
       "GROUP BY CODPROD, YEAR(DATA_PEDIDO), MONTH(DATA_PEDIDO), UNIDADE_NEGOCIADA",
     );

@@ -163,8 +163,19 @@ import {
 } from "@/components/request-responsible-tip";
 import { ClampText } from "@/components/clamp-text";
 import { SituationQuickSend } from "@/components/request-quick-action";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 const BULK_FORM = "requests-bulk-delete";
+/**
+ * 1º acesso e 1º download (dono, 17/12/2026; docs/STEP_TOUCHES.md): os
+ * passos das telas da solicitação. O passo vem do cliente (o Estoque Wellmix
+ * é Reposição), então a mesma solicitação nunca tem os dois.
+ */
+const REQUEST_TOUCH_STEPS = [
+  "new-product/demands",
+  "new-product/replenishment",
+] as const;
 /** Colunas de total (dono, 18/11/2026): ordenar por elas lê os totais de todas as linhas. */
 const TOTAL_SORT_KEYS = new Set(["price", "pieces", "boxes", "inner", "cbm"]);
 /** Fuso dos prazos (o dia de hoje e as horas dos SLA). */
@@ -706,6 +717,16 @@ export async function RequestsList({
     r.kind === "entry" ? [r.entry] : [],
   );
   await fillTotals(pagedEntries);
+  /* 1º acesso e 1º download de cada solicitação (dono, 17/12/2026;
+     docs/STEP_TOUCHES.md): pelo grupo, só para as linhas da página (lidos
+     junto com o resto; o rascunho fica com "—"). */
+  const touchKey = (r: Request) => r.groupId ?? r.id;
+  const touchesRead = stepTouchCells({
+    user,
+    subject: "request",
+    subjectIds: pagedEntries.map((e) => touchKey(rowsOf(e)[0])),
+    stepIds: REQUEST_TOUCH_STEPS,
+  }).catch(() => null);
   const sortValue = sort ? `${sort.desc ? "-" : ""}${sort.key}` : null;
   /* Encomendas, composição do pedido de cada linha (dono, 16/11/2026): os
      produtos, as fotos e a soma das peças pelos itens do pedido, não pelo
@@ -1114,6 +1135,7 @@ export async function RequestsList({
   const errorKey = `reqDelete.error.${typeof error === "string" ? error : ""}`;
   const batchErrorKey = `reqBatch.error.${typeof error === "string" ? error : ""}`;
   const counts = cards?.counts ?? null;
+  const touches = await touchesRead;
 
   return (
     <>
@@ -1577,6 +1599,9 @@ export async function RequestsList({
                   na sua coluna (dono, 06/12/2026). */}
               {wellmix ? header("with", null, "min-w-[9rem]") : null}
               {header("track", null)}
+              {/* 1º acesso e 1º download (dono, 17/12/2026;
+                  docs/STEP_TOUCHES.md). */}
+              <StepTouchHeads t={t} />
               <Th className="px-2 py-1.5" />
             </tr>
           </thead>
@@ -1690,6 +1715,8 @@ export async function RequestsList({
                       </Td>
                     ) : null}
                     <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    {/* O rascunho ainda não foi a ninguém. */}
+                    <StepTouchTds t={t} cells={null} />
                     <Td className={cx(cell, "text-right")}>
                       <div className="flex items-center justify-end gap-1">
                         <OpenLink
@@ -1918,6 +1945,7 @@ export async function RequestsList({
                       <span className="text-zinc-400">—</span>
                     )}
                   </Td>
+                  <StepTouchTds t={t} cells={touches?.get(touchKey(first))} />
                   <Td className={cx(cell, "text-right")}>
                     <div className="flex items-center justify-end gap-1">
                       <OpenLink

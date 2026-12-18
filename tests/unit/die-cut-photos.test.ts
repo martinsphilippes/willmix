@@ -5,6 +5,7 @@ import { xlsxBytes } from "./xlsx-fixture";
 
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
+const { signPurchaseContract } = await import("./helpers/contract");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -195,6 +196,8 @@ describe("fotos a mais no die-cut e na foto em alta", () => {
     const key = (base: string) => `${base}__${item.id}`;
     const reqOf = async (base: string) =>
       (await requirementsOf(order.id)).find((r) => r.key === key(base))!;
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    await signPurchaseContract(admin, order.id, supplierA);
 
     // Antes de enviar o item, o "+" não vale.
     await expect(

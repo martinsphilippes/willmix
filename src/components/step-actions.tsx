@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
-import { Badge, Table, Td, Th, rowClass } from "./ui";
+import { Badge, Table, Td, Th, cx, rowClass } from "./ui";
 
 /*
  * Peças do padrão das telas de passo (dono, 05/12/2026; docs/FLOW_MENU.md,
@@ -122,10 +122,25 @@ export interface StepDoneRow {
   info: ReactNode;
   by: ReactNode;
   at: ReactNode;
+  /**
+   * Editar e limpar a linha (dono, 17/12/2026): os botões de quem ainda pode
+   * refazer a ação; nulo quando não pode.
+   */
+  actions?: ReactNode;
   data?: DataAttrs;
 }
 
-/** "Já feito": Ação | Informado | Quem fez | Em, uma informação por coluna. */
+/**
+ * A coluna Ações fica presa à direita da tabela: com a conversa e o
+ * histórico ao lado, a tabela rola e os botões continuam à vista.
+ */
+const PINNED_RIGHT =
+  "sticky right-0 z-[1] shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]";
+
+/**
+ * "Já feito": Ação | Informado | Quem fez | Em, uma informação por coluna, e
+ * Ações (editar e limpar) quando alguma linha tem o que fazer.
+ */
 export function StepDoneTable({
   t,
   rows,
@@ -137,6 +152,7 @@ export function StepDoneTable({
   title?: string;
 }) {
   if (!rows.length) return null;
+  const withActions = rows.some((r) => !!r.actions);
   return (
     <div data-step-actions-done>
       <h3 className="mb-1 text-sm font-semibold text-zinc-700">
@@ -149,6 +165,11 @@ export function StepDoneTable({
             <Th>{t("stepActions.col.info")}</Th>
             <Th>{t("stepActions.col.by")}</Th>
             <Th>{t("stepActions.col.at")}</Th>
+            {withActions ? (
+              <Th className={cx("bg-zinc-50 text-right", PINNED_RIGHT)}>
+                {t("stepActions.col.actions")}
+              </Th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -163,6 +184,23 @@ export function StepDoneTable({
               <Td>{r.info ?? "—"}</Td>
               <Td className="whitespace-nowrap">{r.by ?? "—"}</Td>
               <Td className="whitespace-nowrap">{r.at ?? "—"}</Td>
+              {withActions ? (
+                <Td
+                  className={cx(
+                    "whitespace-nowrap bg-white text-right",
+                    PINNED_RIGHT,
+                  )}
+                >
+                  {r.actions ? (
+                    <span
+                      className="inline-flex items-center justify-end gap-1.5"
+                      data-step-done-actions
+                    >
+                      {r.actions}
+                    </span>
+                  ) : null}
+                </Td>
+              ) : null}
             </tr>
           ))}
         </tbody>

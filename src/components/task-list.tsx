@@ -8,6 +8,7 @@ import {
   TASK_DUE_FILTERS,
   daysUntil,
   filterTasks,
+  isRetiredSupplierGroup,
   milestoneOfGroup,
   pendingTasksFor,
   supplierGroup,
@@ -69,6 +70,9 @@ export async function TaskList({
   const deniedScreen = (SCREENS as readonly string[]).includes(denied ?? "")
     ? (denied as Screen)
     : null;
+  // Etapa do fornecedor que saiu do caminho (Ficha de compra e Aprovar a
+  // arte, dono, 17/12/2026): o link guardado abre a lista inteira.
+  if (isRetiredSupplierGroup(group)) group = null;
   const shown = filterTasks(tasks, { due, group });
   const filtering = shown.length !== tasks.length || !!due || !!group;
   // "Login do cliente a definir": o mesmo formulário do balão de Encomendas

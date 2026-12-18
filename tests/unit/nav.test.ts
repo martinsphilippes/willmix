@@ -62,11 +62,14 @@ const NEW_PRODUCT = [
 const ORDER = [
   "/app/flow/order",
   "/app/flow/order/orders",
+  // O contrato antes da Embalagem (dono, 17/12/2026).
+  "/app/flow/order/contract",
   "/app/flow/order/certification",
   "/app/flow/order/art-material",
   "/app/flow/order/art",
-  "/app/reviews",
-  "/app/flow/order/contract",
+  // Sinal depois do Artwork pronto (dono, 18/12/2026).
+  "/app/flow/order/down-payment",
+  // A Revisão saiu do menu (dono, 18/12/2026).
 ];
 const PRODUCTION = [
   "/app/production",
@@ -239,6 +242,8 @@ describe("menu lateral", () => {
       "/app/marketing",
       "/app/after-sales",
       "/app/history",
+      // Revisão (dono, 18/12/2026).
+      "/app/reviews",
     ]);
     for (const role of ROLES)
       for (const functions of [null, [...WELLMIX_FUNCTIONS]]) {
@@ -350,8 +355,11 @@ describe("menu lateral", () => {
         group: "nav.group.order",
         items: [
           "/app/flow/order/orders",
-          "/app/flow/order/art-material",
           "/app/flow/order/contract",
+          "/app/flow/order/art-material",
+          // Artwork pronto: o Supplier baixa o artwork (dono, 17/12/2026).
+          "/app/flow/order/art",
+          "/app/flow/order/down-payment",
         ],
       },
       {

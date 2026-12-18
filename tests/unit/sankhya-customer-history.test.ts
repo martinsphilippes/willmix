@@ -104,19 +104,50 @@ beforeAll(async () => {
 describe("SQL do anexo", () => {
   it("lista: um registro por pedido, pela data e NUNOTA, com o cliente", () => {
     expect(sh.customerOrdersSql(66550, 11)).toBe(
-      "SELECT TOP 11 NUNOTA, DATA_PEDIDO, MAX(NUMNOTA) AS NUMNOTA, MAX(CODEMP) AS CODEMP, MAX(CODTIPOPER) AS CODTIPOPER, MAX(DESCRICAO_TOP) AS DESCRICAO_TOP, MAX(PEDIDO_PENDENTE) AS PEDIDO_PENDENTE, MAX(STATUS_NOTA) AS STATUS_NOTA, MAX(VALOR_TOTAL_PEDIDO_BRL) AS VALOR_TOTAL_PEDIDO_BRL, COUNT(*) AS TOTAL_ITENS FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL WHERE COD_CLIENTE = 66550 GROUP BY NUNOTA, DATA_PEDIDO ORDER BY DATA_PEDIDO DESC, NUNOTA DESC",
+      "SELECT TOP 11 NUNOTA, DATA_PEDIDO, MAX(NUMNOTA) AS NUMNOTA, MAX(CODEMP) AS CODEMP, MAX(CODTIPOPER) AS CODTIPOPER, MAX(DESCRICAO_TOP) AS DESCRICAO_TOP, MAX(PEDIDO_PENDENTE) AS PEDIDO_PENDENTE, MAX(STATUS_NOTA) AS STATUS_NOTA, MAX(VALOR_TOTAL_PEDIDO_BRL) AS VALOR_TOTAL_PEDIDO_BRL, COUNT(*) AS TOTAL_ITENS FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL WHERE COD_CLIENTE = 66550 AND ISNULL(ITEM_GEROU_OUTRO_PEDIDO, 'N') <> 'S' GROUP BY NUNOTA, DATA_PEDIDO ORDER BY DATA_PEDIDO DESC, NUNOTA DESC",
+    );
+    // Sem o filtro só na volta (a view sem a coluna).
+    expect(sh.customerOrdersSql(66550, 11, false)).toContain(
+      "WHERE COD_CLIENTE = 66550 GROUP BY NUNOTA",
     );
   });
 
   it("itens: o cliente e o pedido no filtro; a página seguinte pela SEQUENCIA", () => {
     const first = sh.orderItemsSql(66550, 1519042);
     expect(first).toContain(
-      "FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL WHERE COD_CLIENTE = 66550 AND NUNOTA = 1519042 ORDER BY SEQUENCIA",
+      "FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL WHERE COD_CLIENTE = 66550 AND NUNOTA = 1519042 AND ISNULL(ITEM_GEROU_OUTRO_PEDIDO, 'N') <> 'S' ORDER BY SEQUENCIA",
     );
     expect(first).toMatch(/^SELECT TOP 100 SEQUENCIA, CODPROD,/);
     expect(sh.orderItemsSql(66550, 1519042, 179)).toContain(
-      "AND NUNOTA = 1519042 AND SEQUENCIA > 179 ORDER BY SEQUENCIA",
+      "AND NUNOTA = 1519042 AND ISNULL(ITEM_GEROU_OUTRO_PEDIDO, 'N') <> 'S' AND SEQUENCIA > 179 ORDER BY SEQUENCIA",
     );
+  });
+
+  it("itens com o IPI da nota (dono, 17/12/2026)", () => {
+    expect(sh.orderItemsSql(66550, 1562710)).toContain(
+      "IDENTIFICACAO_CONTAINER_ITEM, VALOR_IPI_ITEM_BRL FROM",
+    );
+    expect(sh.orderItemsSql(66550, 1562710, 0, true, false)).not.toContain(
+      "VALOR_IPI_ITEM_BRL",
+    );
+    // O caso do técnico: 192 UN, R$ 143,51 após o desconto, R$ 9,33 de IPI.
+    const row = {
+      SEQUENCIA: 8,
+      CODPROD: 14406,
+      QTD_NEGOCIADA: 192,
+      PRECO_UNITARIO_BRL: 3.45,
+      DESCONTO_ITEM_BRL: 518.89,
+      VALOR_ITEM_APOS_DESCONTO_BRL: 143.51,
+      PRECO_UNITARIO_APOS_DESCONTO_BRL: 0.7474479166666667,
+      VALOR_IPI_ITEM_BRL: 9.33,
+    };
+    const item = sh.toItem(row, true, true);
+    expect(item.ipiBrl).toBe(9.33);
+    expect(item.totalWithIpiBrl).toBe(152.84);
+    expect(item.unitWithIpiBrl).toBeCloseTo(0.796, 3);
+    // Sem "Ver valores e margem" ou sem a coluna: nada de IPI.
+    expect(sh.toItem(row, false, true).totalWithIpiBrl).toBeNull();
+    expect(sh.toItem(row, true, false).totalWithIpiBrl).toBeNull();
   });
 
   it("só inteiros positivos entram no SQL", () => {
@@ -215,6 +246,52 @@ describe("pedidos do cliente", () => {
     expect(new SankhyaError("sankhya_service", "x").code).toBe(
       "sankhya_service",
     );
+  });
+
+  it("conta cada item uma vez; sem a coluna na view, lê sem o filtro", async () => {
+    const { resetCountOnce } =
+      await import("@/lib/integrations/sankhya-pedcliente");
+    const sqls: string[] = [];
+    const fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      if (String(input).endsWith("/authenticate"))
+        return new Response(
+          JSON.stringify({ access_token: "t", expires_in: 300 }),
+        );
+      const sql = JSON.parse(String(init.body)).requestBody.sql as string;
+      sqls.push(sql);
+      return new Response(
+        JSON.stringify(
+          sql.includes("ITEM_GEROU_OUTRO_PEDIDO")
+            ? {
+                status: "0",
+                statusMessage: "Invalid column name 'ITEM_GEROU_OUTRO_PEDIDO'.",
+              }
+            : {
+                status: "1",
+                responseBody: {
+                  fieldsMetadata: [{ name: "NUNOTA" }],
+                  rows: [],
+                },
+              },
+        ),
+      );
+    }) as typeof globalThis.fetch;
+    try {
+      const result = await sh.sankhyaCustomerOrders(admin, CUSTOMER, 0, {
+        config,
+        fetch,
+      });
+      expect(result.state).toBe("ok");
+      expect(sqls).toHaveLength(2);
+      expect(sqls[0]).toContain("ITEM_GEROU_OUTRO_PEDIDO");
+      expect(sqls[1]).not.toContain("ITEM_GEROU_OUTRO_PEDIDO");
+      // As próximas já vão sem o filtro.
+      await sh.sankhyaCustomerOrders(admin, CUSTOMER, 0, { config, fetch });
+      expect(sqls).toHaveLength(3);
+      expect(sqls[2]).not.toContain("ITEM_GEROU_OUTRO_PEDIDO");
+    } finally {
+      resetCountOnce();
+    }
   });
 });
 

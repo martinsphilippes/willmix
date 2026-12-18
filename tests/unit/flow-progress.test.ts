@@ -54,11 +54,12 @@ describe("completude do pedido por bloco", () => {
     const order = p.blocks.find((b) => b.block === "order")!;
     expect(order.percent).toBe(60); // (100 + 100 + 40 + 0) / 4
     expect(order.state).toBe("active");
+    // Na ordem dos marcos (o contrato antes da Embalagem, dono, 17/12/2026).
     expect(order.milestones.map((s) => s.key)).toEqual([
       "new-order",
-      "art",
       "contract",
       "down-payment",
+      "art",
     ]);
     expect(p.blocks.find((b) => b.block === "production")!.percent).toBe(0);
     expect(p.overall).toBe(18); // 240 / 13

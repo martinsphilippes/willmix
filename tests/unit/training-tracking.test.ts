@@ -9,6 +9,7 @@ import {
   trainingCoursesFor,
   trainingLangFor,
   trainingRoleCourses,
+  trainingPanelScope,
 } from "@/lib/training";
 import {
   applyTrainingEvent,
@@ -124,6 +125,25 @@ describe("curso de cada login", () => {
       records: true,
       extra: [],
     });
+    // Com a empresa no login, o painel do time só dela (dono, 18/12/2026).
+    const team = trainingAccessFor(
+      { ...supplier, partyId: "p-a" },
+      screens(),
+      true,
+    );
+    expect(team.panel).toBe(true);
+    expect(team.panelParty).toBe("p-a");
+    expect(
+      trainingAccessFor({ ...supplier, partyId: "p-a" }, screens(), false)
+        .panel,
+    ).toBe(false);
+    const rows = [
+      { id: "1", partyId: "p-a" },
+      { id: "2", partyId: "p-b" },
+      { id: "3", partyId: null },
+    ];
+    expect(trainingPanelScope(rows, team).map((r) => r.id)).toEqual(["1"]);
+    expect(trainingPanelScope(rows, released)).toEqual([]);
     const well = trainingAccessFor(
       { id: "w", role: "operator", email: "well@wellmix.com.br" },
       screens(),
@@ -137,6 +157,9 @@ describe("curso de cada login", () => {
       false,
     );
     expect(admin.panel).toBe(true);
+    expect(
+      trainingPanelScope([{ partyId: "x" }, { partyId: null }], admin),
+    ).toHaveLength(2);
     // Operador comum, liberado: o curso das telas dele, sem painel.
     const operator = trainingAccessFor(op(), screens("booking"), true);
     expect(operator.courses).toEqual(["boas-vindas", "equipe"]);

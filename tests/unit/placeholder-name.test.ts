@@ -130,12 +130,12 @@ describe("tarefas das raias do pedido de compra", () => {
       expect.arrayContaining([
         "Faca (die cut)",
         "Foto em alta resolução",
-        "MOQ confirmado (peças)",
         "Prazo de produção confirmado (dias)",
-        "Arte",
-        "Validação da arte pela Wellmix",
+        // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix.
+        "Artwork",
         "Certificado (Inmetro)",
         "Arte final com o selo",
+        "Artwork baixado pelo Supplier",
       ]),
     );
     for (const name of ["Produto novo XPTO", "XPTO", "", "  "]) {

@@ -5,19 +5,24 @@
  * Mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  "inquiryOrder.settings.tradeChina":
+    "Trading do pedido com o despachante da regra (código)",
+  "inquiryOrder.settings.tradeChinaHint":
+    "Com o despachante dos termos, o importador é esta trading (código de parceiro no Sankhya, vai em AD_TRADECHINA); com o padrão, a WELLMIX - SC.",
+  "inquiryOrder.form.plusChargeLabel": "Plus charge",
+  "inquiryOrder.terms.importerTrading": "{name} (trading, pelo despachante)",
+  "inquiryOrder.terms.importerBranch":
+    "Filial: {emp} - WELLMIX - SC · Empresa de negociação: {negoc}",
   "inquiryOrder.form.hintFixed":
     "O que o pedido de importação leva ao Sankhya além dos itens. Nada aqui se digita: tudo vem da Pre-order, das Configurações e do cadastro do fornecedor no Sankhya. O rascunho guarda os itens marcados e as quantidades.",
   "inquiryOrder.form.deliveriesFixed":
     "Pela programação da Pre-order: embarque (ETD) na data de cada entrega, chegada ao porto (ETA) 50 dias depois e na Wellmix 10 dias depois.",
   "inquiryOrder.form.commissionPending":
-    "EXW: aguardando a comissão no cadastro do fornecedor no Sankhya (vai sem comissão por enquanto)",
+    "EXW: sem valor no cadastro do fornecedor; o Sankhya preenche com o que tiver",
+  "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (só no EXW)",
-  "inquiryOrder.buyer.no_code":
-    "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele no Sankhya. Seu login não tem o código de vendedor do Sankhya: peça ao administrador para preenchê-lo na sua ficha (Equipe).",
   "inquiryOrder.buyer.not_buyer":
     "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele. Seu login não tem nenhuma dessas funções (Equipe → Funções e acessos).",
-  "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "O pedido não foi criado: só o Analista ou o Assistente de compras com o código de vendedor do Sankhya na ficha cria o pedido.",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
     "O pedido não foi criado: só o Analista ou o Assistente de compras cria o pedido.",
   "inquiryOrder.fixed.payment": "Condição de pagamento",
@@ -56,7 +61,7 @@ export const pt = {
   "inquiryOrder.submit": "Criar pedido no Sankhya",
   "inquiryOrder.submitPortal": "Criar pedido",
   "inquiryOrder.submitHint":
-    "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya (com programação, o pedido pai e um pedido filho por entrega, todos agora). O pedido segue no bloco Pedido.",
+    "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya (com programação, o Master control e um pedido filho por entrega, todos agora). O pedido segue no bloco Pedido.",
   "inquiryOrder.submitHintOff":
     "A execução no Sankhya está desligada: o pedido é criado só no portal e pode ser enviado ao Sankhya depois, nesta mesma página.",
   "inquiryOrder.summary.title": "Pedido da Pre-order",
@@ -142,15 +147,20 @@ export const pt = {
   "inquiryOrder.gate.partialText":
     "Todos os containers têm o mínimo de {min}%, mas estes ainda têm espaço. O ideal é 100%; dá para acrescentar itens aqui:",
   "inquiryOrder.gate.sendAnyway": "Criar assim mesmo",
+  "inquiryOrder.error.inquiry_order_mixed_origin":
+    "Book e fora de book não se misturam num pedido: um item é de book só na primeira compra do produto. Crie um pedido para os itens de book e outro para os demais.",
   "inquiryOrder.error.inquiry_order_not_ready":
     "Há item aprovado sem cadastro ou sem a amostra aprovada: o pedido só sai com todos prontos.",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "O fornecedor não tem o código do Sankhya (CODPARC): sem ele o pedido não vai ao Sankhya. Confira o cadastro do fornecedor.",
   "inquiryOrder.notice.sankhyaRounds":
-    "É o pedido pai da programação: no Sankhya, cada entrega é um pedido próprio, incluído quando o pedido da entrega nasce.",
-  "inquiryOrder.orders.round": "Programação {n} do pedido pai #{parent}",
+    "É o Master control da programação: no Sankhya, cada entrega é um pedido próprio, incluído quando o pedido da entrega nasce.",
+  "inquiryOrder.orders.round": "Programação {n} do Master control #{parent}",
+  "inquiryOrder.orders.child": "{kind} do Master control #{parent}",
+  "inquiryOrder.orders.sample":
+    "Pedido de amostras do Master control #{parent}",
   "inquiryOrder.orders.byRound":
-    "Pedido pai: um pedido por entrega ({done} de {total} nascidos)",
+    "Master control: um pedido por entrega ({done} de {total} nascidos)",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "Dados do pedido",
   "inquiryOrder.form.hint":
@@ -161,7 +171,7 @@ export const pt = {
   "inquiryOrder.form.draftNotice":
     "Rascunho do pedido salvo. Ele fica na Pre-order até o pedido ser criado.",
   "inquiryOrder.form.saveDraft": "Salvar rascunho",
-  "inquiryOrder.form.buyerCode": "Comprador",
+  "inquiryOrder.form.buyerCode": "Analista de compras",
   "inquiryOrder.form.buyerCodeHint":
     "Quem abriu a tela, pelo código de vendedor da ficha da pessoa (CODVEND). Sem o código, escolha na lista.",
   "inquiryOrder.form.paymentCode": "Tipo de negociação",
@@ -180,14 +190,22 @@ export const pt = {
   "inquiryOrder.form.originRate": "Taxa da moeda de origem ({currency})",
   "inquiryOrder.form.originRateHint":
     "Quanto vale uma unidade da moeda do preço negociado na moeda do pedido; 1 se for a mesma.",
-  "inquiryOrder.form.replenishment": "É reposição?",
+  "inquiryOrder.form.replenishment": "Origem de Compra",
+  "inquiryOrder.form.replenishmentSankhya": "Reposição no Sankhya: {value}",
   "inquiryOrder.form.note": "Observação do pedido",
   "inquiryOrder.form.deliveries": "Datas das entregas",
   "inquiryOrder.form.deliveriesHintMany":
-    "Cada entrega é um pedido filho do pedido pai no Sankhya, com as datas dela. O pedido pai leva as datas da primeira.",
+    "Cada entrega é um pedido filho do Master control no Sankhya, com as datas dela. O Master control leva as datas da primeira.",
   "inquiryOrder.form.deliveriesHintOne": "Entrega única: as datas do pedido.",
   "inquiryOrder.form.delivery": "Entrega",
   "inquiryOrder.form.single": "Única",
+  "inquiryOrder.form.samples": "Pedido de amostras",
+  "inquiryOrder.form.samplesBook":
+    "o pedido vem de book: nascem junto 5 pedidos filhos do tipo Amostra, cada um com 3 peças de cada variação, no preço negociado.",
+  "inquiryOrder.form.samplesNone":
+    "o pedido não vem de book, então não nasce pedido de amostra.",
+  "inquiryOrder.form.samplesHint":
+    "Ligado, nasce junto mais um pedido filho com as amostras (5 × 3 peças por variação de cada produto, no preço negociado), que vai ao Sankhya como amostra (tipo de importação A) e tem o seu contrato com as duas assinaturas.",
   "inquiryOrder.form.etd": "Embarque (ETD)",
   "inquiryOrder.form.eta": "Chegada (ETA)",
   "inquiryOrder.form.wellmixAt": "Previsão na Wellmix",
@@ -204,10 +222,10 @@ export const pt = {
   "inquiryOrder.list.draft": "Abrir rascunho do pedido",
   "inquiryOrder.list.orders": "Ver os pedidos",
   "inquiryOrder.orders.waiting":
-    "em espera até a Preparação do pedido pai e o dia da entrega",
+    "em espera até a Preparação do Master control e o dia da entrega",
   "inquiryOrder.form.importType": "Tipo de importação",
   "inquiryOrder.form.importTypeHint":
-    "Vai ao Sankhya no pedido pai e nos filhos; o pedido de amostras vai como Amostra.",
+    "Vai ao Sankhya no Master control e nos filhos; o pedido de amostras vai como Amostra.",
   "inquiryOrder.form.importType.N": "Normal",
   "inquiryOrder.form.importType.E": "Encomenda",
   "inquiryOrder.form.importType.C": "Conta e ordem",
@@ -219,19 +237,24 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "inquiryOrder.settings.tradeChina":
+    "Order trading with the rule's broker (code)",
+  "inquiryOrder.settings.tradeChinaHint":
+    "With the broker of the terms, the importer is this trading company (partner code in Sankhya, sent in AD_TRADECHINA); with the default, WELLMIX - SC.",
+  "inquiryOrder.form.plusChargeLabel": "Plus charge",
+  "inquiryOrder.terms.importerTrading": "{name} (trading, by the broker)",
+  "inquiryOrder.terms.importerBranch":
+    "Branch: {emp} - WELLMIX - SC · Negotiating company: {negoc}",
   "inquiryOrder.form.hintFixed":
     "What the import order carries to Sankhya besides the items. Nothing here is typed: everything comes from the Pre-order, the Settings and the supplier's record in Sankhya. The draft keeps the checked items and the quantities.",
   "inquiryOrder.form.deliveriesFixed":
     "From the Pre-order schedule: shipment (ETD) on each delivery date, port arrival (ETA) 50 days later and at Wellmix 10 days after that.",
   "inquiryOrder.form.commissionPending":
-    "EXW: waiting for the commission on the supplier's record in Sankhya (goes without commission for now)",
+    "EXW: no value on the supplier's record; Sankhya fills in whatever it has",
+  "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (EXW only)",
-  "inquiryOrder.buyer.no_code":
-    "Only the Purchasing analyst or assistant creates the order, and is its buyer in Sankhya. Your login has no Sankhya seller code: ask the administrator to fill it in on your profile (Team).",
   "inquiryOrder.buyer.not_buyer":
     "Only the Purchasing analyst or assistant creates the order, and is its buyer. Your login has neither function (Team → Functions and access).",
-  "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "The order was not created: only the Purchasing analyst or assistant with the Sankhya seller code on their profile creates the order.",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
     "The order was not created: only the Purchasing analyst or assistant creates the order.",
   "inquiryOrder.fixed.payment": "Payment condition",
@@ -355,15 +378,19 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.gate.partialText":
     "All containers reach the {min}% minimum, but these still have room. Ideally 100%; you can add items here:",
   "inquiryOrder.gate.sendAnyway": "Create anyway",
+  "inquiryOrder.error.inquiry_order_mixed_origin":
+    "Book and non-book items cannot be mixed in one order: an item is from a book only on the product's first purchase. Create one order for the book items and another for the rest.",
   "inquiryOrder.error.inquiry_order_not_ready":
     "An approved item is not registered or its sample is not approved: the order needs all of them ready.",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "The supplier has no Sankhya code (CODPARC): without it the order cannot go to Sankhya. Check the supplier's record.",
   "inquiryOrder.notice.sankhyaRounds":
-    "This is the parent order of the schedule: in Sankhya each delivery is its own order, added when the delivery's order is created.",
-  "inquiryOrder.orders.round": "Delivery {n} of parent order #{parent}",
+    "This is the Master control of the schedule: in Sankhya each delivery is its own order, added when the delivery's order is created.",
+  "inquiryOrder.orders.round": "Delivery {n} of Master control #{parent}",
+  "inquiryOrder.orders.child": "{kind} of Master control #{parent}",
+  "inquiryOrder.orders.sample": "Sample order of Master control #{parent}",
   "inquiryOrder.orders.byRound":
-    "Parent order: one order per delivery ({done} of {total} created)",
+    "Master control: one order per delivery ({done} of {total} created)",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "Order data",
   "inquiryOrder.form.hint":
@@ -374,7 +401,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.draftNotice":
     "Order draft saved. It stays in the Pre-order until the order is created.",
   "inquiryOrder.form.saveDraft": "Save draft",
-  "inquiryOrder.form.buyerCode": "Buyer",
+  "inquiryOrder.form.buyerCode": "Purchasing analyst",
   "inquiryOrder.form.buyerCodeHint":
     "Whoever opened the screen, by the seller code on their profile (CODVEND). Without it, pick from the list.",
   "inquiryOrder.form.paymentCode": "Negotiation type",
@@ -393,15 +420,23 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.originRate": "Origin currency rate ({currency})",
   "inquiryOrder.form.originRateHint":
     "How much one unit of the negotiated price's currency is worth in the order currency; 1 if it is the same.",
-  "inquiryOrder.form.replenishment": "Is it a replenishment?",
+  "inquiryOrder.form.replenishment": "Purchase origin",
+  "inquiryOrder.form.replenishmentSankhya": "Replenishment in Sankhya: {value}",
   "inquiryOrder.form.note": "Order note",
   "inquiryOrder.form.deliveries": "Delivery dates",
   "inquiryOrder.form.deliveriesHintMany":
-    "Each delivery is a child order of the parent order in Sankhya, with its own dates. The parent order carries the dates of the first one.",
+    "Each delivery is a child order of the Master control in Sankhya, with its own dates. The Master control carries the dates of the first one.",
   "inquiryOrder.form.deliveriesHintOne":
     "Single delivery: the dates of the order.",
   "inquiryOrder.form.delivery": "Delivery",
   "inquiryOrder.form.single": "Single",
+  "inquiryOrder.form.samples": "Sample order",
+  "inquiryOrder.form.samplesBook":
+    "the order comes from a book: 5 child orders of type Sample are created with it, each with 3 pieces of each variation, at the negotiated price.",
+  "inquiryOrder.form.samplesNone":
+    "the order does not come from a book, so no sample order is created.",
+  "inquiryOrder.form.samplesHint":
+    "On: one more child order is created with the samples (5 × 3 pieces per variation of each product, at the negotiated price); it goes to Sankhya as a sample (import type A) and has its own contract with both signatures.",
   "inquiryOrder.form.etd": "Shipment (ETD)",
   "inquiryOrder.form.eta": "Arrival (ETA)",
   "inquiryOrder.form.wellmixAt": "Expected at Wellmix",
@@ -418,7 +453,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.list.draft": "Open the order draft",
   "inquiryOrder.list.orders": "See the orders",
   "inquiryOrder.orders.waiting":
-    "waiting for the parent order's Preparation and the delivery date",
+    "waiting for the Master control's Preparation and the delivery date",
   "inquiryOrder.form.importType": "Import type",
   "inquiryOrder.form.importTypeHint":
     "Sent to Sankhya on the parent and child orders; the sample order goes as Sample.",
@@ -433,19 +468,23 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inquiryOrder.settings.tradeChina": "规则报关行对应的订单贸易商（代码）",
+  "inquiryOrder.settings.tradeChinaHint":
+    "使用规则中的报关行时，进口商为此贸易商（Sankhya 合作伙伴代码，写入 AD_TRADECHINA）；使用默认报关行时为 WELLMIX - SC。",
+  "inquiryOrder.form.plusChargeLabel": "附加费",
+  "inquiryOrder.terms.importerTrading": "{name}（贸易商，按报关行）",
+  "inquiryOrder.terms.importerBranch":
+    "分公司：{emp} - WELLMIX - SC · 谈判公司：{negoc}",
   "inquiryOrder.form.hintFixed":
     "进口订单除产品外发送到 Sankhya 的内容。此处无需填写：全部来自咨询单、设置和 Sankhya 中的供应商档案。草稿保存所选产品和数量。",
   "inquiryOrder.form.deliveriesFixed":
     "按咨询单的排程：每批交货日期装运（ETD），50 天后到港（ETA），再 10 天后到 Wellmix。",
   "inquiryOrder.form.commissionPending":
-    "EXW：等待 Sankhya 供应商档案中的佣金（暂时不带佣金）",
+    "EXW：供应商档案中没有此值；Sankhya 将按档案填写",
+  "inquiryOrder.form.plusCharge": "附加费 {value}",
   "inquiryOrder.form.commissionNotExw": "—（仅 EXW）",
-  "inquiryOrder.buyer.no_code":
-    "只有采购分析员或采购助理可以创建订单，并作为 Sankhya 中订单的采购员。您的账号没有 Sankhya 销售员代码：请管理员在您的资料（团队）中填写。",
   "inquiryOrder.buyer.not_buyer":
     "只有采购分析员或采购助理可以创建订单，并作为订单的采购员。您的账号没有这两个职能（团队 → 职能与权限）。",
-  "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "订单未创建：只有资料中有 Sankhya 销售员代码的采购分析员或采购助理才能创建订单。",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
     "订单未创建：只有采购分析员或采购助理才能创建订单。",
   "inquiryOrder.fixed.payment": "付款条件",
@@ -564,15 +603,19 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.gate.partialText":
     "所有集装箱都已达到{min}%的最低装载率，但以下集装箱仍有空间。理想为100%；可以在此添加产品：",
   "inquiryOrder.gate.sendAnyway": "仍然创建",
+  "inquiryOrder.error.inquiry_order_mixed_origin":
+    "Book 与非 Book 的项目不能混在一个订单中：只有产品的首次采购才算来自 Book。请为 Book 项目和其他项目分别创建订单。",
   "inquiryOrder.error.inquiry_order_not_ready":
     "有已批准的产品尚未建档或样品未批准：全部就绪后才能生成订单。",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "供应商没有 Sankhya 代码（CODPARC）：没有它订单无法发送到 Sankhya。请检查供应商档案。",
   "inquiryOrder.notice.sankhyaRounds":
-    "这是采购计划的父订单：在 Sankhya 中每一批都是独立订单，在该批订单生成时写入。",
-  "inquiryOrder.orders.round": "父订单 #{parent} 的第 {n} 批",
+    "这是采购计划的Master control：在 Sankhya 中每一批都是独立订单，在该批订单生成时写入。",
+  "inquiryOrder.orders.round": "Master control #{parent} 的第 {n} 批",
+  "inquiryOrder.orders.child": "Master control #{parent} 的{kind}",
+  "inquiryOrder.orders.sample": "Master control #{parent} 的样品订单",
   "inquiryOrder.orders.byRound":
-    "父订单：每批一张订单（已生成 {done}/{total}）",
+    "Master control：每批一张订单（已生成 {done}/{total}）",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "订单信息",
   "inquiryOrder.form.hint":
@@ -583,7 +626,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.draftNotice":
     "订单草稿已保存，在订单创建前保留在咨询单中。",
   "inquiryOrder.form.saveDraft": "保存草稿",
-  "inquiryOrder.form.buyerCode": "采购员",
+  "inquiryOrder.form.buyerCode": "采购分析员",
   "inquiryOrder.form.buyerCodeHint":
     "打开此页面的人，按其资料中的销售员代码（CODVEND）。没有代码时请从列表中选择。",
   "inquiryOrder.form.paymentCode": "交易类型",
@@ -602,14 +645,21 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.originRate": "原币汇率（{currency}）",
   "inquiryOrder.form.originRateHint":
     "一单位议定价格币种折合多少订单币种；相同则为 1。",
-  "inquiryOrder.form.replenishment": "是否补货？",
+  "inquiryOrder.form.replenishment": "采购来源",
+  "inquiryOrder.form.replenishmentSankhya": "Sankhya 中的补货：{value}",
   "inquiryOrder.form.note": "订单备注",
   "inquiryOrder.form.deliveries": "各批日期",
   "inquiryOrder.form.deliveriesHintMany":
-    "每一批在 Sankhya 中都是父订单下的子订单，使用各自的日期。父订单使用第一批的日期。",
+    "每一批在 Sankhya 中都是Master control下的子订单，使用各自的日期。Master control使用第一批的日期。",
   "inquiryOrder.form.deliveriesHintOne": "单批交货：订单的日期。",
   "inquiryOrder.form.delivery": "批次",
   "inquiryOrder.form.single": "单批",
+  "inquiryOrder.form.samples": "样品订单",
+  "inquiryOrder.form.samplesBook":
+    "订单来自 Book：同时生成 5 个样品子订单，每个包含每个款式 3 件，按谈定价格。",
+  "inquiryOrder.form.samplesNone": "订单不是来自 Book，因此不生成样品订单。",
+  "inquiryOrder.form.samplesHint":
+    "开启时，同时生成一个样品子订单（每个产品每个款式 5 × 3 件，按谈定价格），以样品（进口类型 A）进入 Sankhya，并有双方签署的合同。",
   "inquiryOrder.form.etd": "装运（ETD）",
   "inquiryOrder.form.eta": "到港（ETA）",
   "inquiryOrder.form.wellmixAt": "预计到达 Wellmix",
@@ -625,10 +675,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.supplier_request": "决定供应商的回复",
   "inquiryOrder.list.draft": "打开订单草稿",
   "inquiryOrder.list.orders": "查看订单",
-  "inquiryOrder.orders.waiting": "等待父订单的准备完成及该批日期",
+  "inquiryOrder.orders.waiting": "等待Master control的准备完成及该批日期",
   "inquiryOrder.form.importType": "进口类型",
   "inquiryOrder.form.importTypeHint":
-    "随父订单和子订单发送到 Sankhya；样品订单按“样品”发送。",
+    "随Master control和子订单发送到 Sankhya；样品订单按“样品”发送。",
   "inquiryOrder.form.importType.N": "普通",
   "inquiryOrder.form.importType.E": "客户订货",
   "inquiryOrder.form.importType.C": "代理进口",

@@ -223,6 +223,15 @@ describe("cópia de teste só no portal", () => {
     ).not.toContain("done");
     await setSetting("orderRecheckNcm", false);
     await setSetting("orderRecheckMoqLeadTime", false);
+    // O contrato antes da Embalagem (dono, 17/12/2026): o de uma entrega
+    // (o pai da programação) ou o do próprio pedido.
+    const { signPurchaseContract } = await import("./helpers/contract");
+    const [delivery] = (
+      await store.list("orders", { filter: { parentOrderId: order.id } })
+    )
+      .filter((o) => !o.sampleOrder)
+      .sort((a, b) => (a.roundIndex ?? 99) - (b.roundIndex ?? 99));
+    await signPurchaseContract(admin, delivery?.id ?? order.id);
     await refreshPurchaseGates(order.id);
     const reqs = await store.list("requirements", {
       filter: { orderId: order.id },
@@ -233,10 +242,8 @@ describe("cópia de teste só no portal", () => {
       status: "done",
       value: "7013.37.00",
     });
-    expect(req("moq_confirmed")).toMatchObject({
-      status: "done",
-      value: "1000",
-    });
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026).
+    expect(req("moq_confirmed")).toBeUndefined();
     expect(req("lead_time_confirmed")).toMatchObject({
       status: "done",
       value: "30",

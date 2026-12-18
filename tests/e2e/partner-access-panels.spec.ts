@@ -87,8 +87,9 @@ test("Trading e Factory: gravar, recarregar, ocultar × bloquear, revogar com a 
   const t = trading.page;
   await t.goto("/app/supplier-requests");
   await expect(t).toHaveURL(/\/app\/supplier-requests/);
+  // /app/orders leva o fornecedor a Pedido → Pedidos (dono, 17/12/2026).
   await t.goto("/app/orders");
-  await expect(t).toHaveURL(/\/app\/orders$/);
+  await expect(t).toHaveURL(/\/app\/flow\/order\/orders\?tab=list$/);
   // No menu: os pedidos pelo bloco Pedido (o atalho /app/orders saiu do
   // menu do fornecedor; dono, 27/11/2026).
   await expect(
@@ -158,8 +159,9 @@ test("Trading e Factory: gravar, recarregar, ocultar × bloquear, revogar com a 
 
   // Sessão da Trading, sem entrar de novo: Pedidos saiu do menu mas abre pelo
   // endereço; Solicitações ao fornecedor (que abria) agora recusa.
+  // /app/orders leva o fornecedor a Pedido → Pedidos (dono, 17/12/2026).
   await t.goto("/app/orders");
-  await expect(t).toHaveURL(/\/app\/orders$/);
+  await expect(t).toHaveURL(/\/app\/flow\/order\/orders\?tab=list$/);
   await expect(
     t.locator('[data-sidebar] [data-nav-group="Pedido"]'),
   ).toHaveCount(0);

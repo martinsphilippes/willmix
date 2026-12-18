@@ -562,7 +562,7 @@ export function RequestProductFields({
                 <a
                   href={`/api/files/${selectedVariant.photoDocumentId}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener"
                   className="block w-20 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 hover:border-brand-300"
                   title={labels.variantPhoto}
                 >
@@ -589,7 +589,7 @@ export function RequestProductFields({
                       <a
                         href={`/api/files/${ph.documentId}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener"
                         className="block overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 hover:border-brand-300"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}

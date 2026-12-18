@@ -238,3 +238,30 @@ export async function portalTestCopyAction(form: FormData) {
   revalidatePath("/app", "layout");
   redirect(target);
 }
+
+/**
+ * Trava da Pre-order no cadastro (dono, 16/12/2026; docs/PRODUCT_REGISTRATION.md,
+ * "Trava da Pre-order no cadastro"): "Iniciar o cadastro desta Pre-order"
+ * (`do=start`) e "Liberar a trava" (`do=release`).
+ */
+export async function registrationLockAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "id");
+  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
+  let target = back;
+  try {
+    const id = ID.parse(raw);
+    const svc = await import("@/lib/services/registration-lock");
+    if (str(form, "do") === "release") {
+      await svc.releaseRegistrationLock(user, id);
+      target = withParams(back, { lock: "released" });
+    } else {
+      await svc.startRegistrationLock(user, id);
+      target = withParams(back, { lock: "started" });
+    }
+  } catch (error) {
+    target = withParams(back, { error: errorCode(back, error) });
+  }
+  revalidatePath(LIST);
+  redirect(target);
+}

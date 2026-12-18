@@ -6,7 +6,7 @@ import {
   linksOfItem,
   type EntityLinkAccess,
 } from "@/lib/services/entity-links";
-import { EntityLinkList, entityLinkNodes } from "@/components/entity-links";
+import { ItemLineage } from "@/components/entity-links";
 import {
   Badge,
   Empty,
@@ -140,21 +140,15 @@ export function CycleCard({
                       className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2"
                       data-cycle-book-item={item.id}
                     >
-                      <EntityLinkList
-                        nodes={entityLinkNodes({
-                          t,
-                          links: {
-                            ...linksOfItem(links, item.id),
-                            lots: lot ? [lot] : [],
-                          },
-                          access: linkAccess,
-                          kinds: [
-                            "book",
-                            "selection",
-                            "supplierRequests",
-                            "orders",
-                          ],
-                        })}
+                      {/* A linhagem numa linha, um elo por passo (dono,
+                          17/12/2026, como a Origem do pedido e o book). */}
+                      <ItemLineage
+                        t={t}
+                        links={{
+                          ...linksOfItem(links, item.id),
+                          lots: lot ? [lot] : [],
+                        }}
+                        access={linkAccess}
                       />
                       <span className="min-w-0 truncate text-xs text-zinc-600">
                         {t("entityLinks.cycle.item", { name: item.name })}

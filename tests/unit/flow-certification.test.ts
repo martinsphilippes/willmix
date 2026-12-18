@@ -293,9 +293,10 @@ describe("regra pura da Certificação por produto", () => {
         link: "/app/orders/o1#artwork-issue-x",
       }),
     ).toBe("/app/flow/order/art/o1");
-    // Os outros passos não mudam.
+    // Os outros passos não mudam (a Embalagem abre a tela do passo desde
+    // que o quadro Die Cut saiu, dono, 17/12/2026).
     expect(flow.caseHref(ART_MATERIAL, task(["die_cut__i1"]))).toBe(
-      "/app/orders/o1/die-cut",
+      "/app/flow/order/art-material/o1",
     );
     expect(
       flow.caseHref(flow.findStep("production", "cargo-docs")!, {
@@ -371,6 +372,9 @@ describe("pedido com dois produtos na Certificação", () => {
     )
       .map((i) => i.id)
       .sort();
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    const { signPurchaseContract } = await import("./helpers/contract");
+    await signPurchaseContract(admin, order.id);
     // O certificado espera o memorial de certificação (dono, 06/12/2026): a
     // Wellmix envia o memorial dos dois produtos.
     const engine = await import("@/lib/workflow/engine");
@@ -422,8 +426,10 @@ describe("pedido com dois produtos na Certificação", () => {
           .map((i) => i.key.split("__")[1]),
       ),
     ).toEqual(new Set(itemIds));
+    // O pedido na tela do passo Embalagem (o quadro Die Cut saiu, dono,
+    // 17/12/2026).
     expect(flow.caseHref(ART_MATERIAL, dieCut[0])).toBe(
-      `/app/orders/${order.id}/die-cut`,
+      `/app/flow/order/art-material/${order.id}`,
     );
   });
 
@@ -513,6 +519,9 @@ describe("pedido com dois produtos na Arte", () => {
     )
       .map((i) => i.id)
       .sort();
+    // O contrato antes da Embalagem (dono, 17/12/2026).
+    const { signPurchaseContract } = await import("./helpers/contract");
+    await signPurchaseContract(admin, order.id);
     // O fornecedor envia a faca e a foto em alta dos dois: a arte libera.
     const { uploadDocument } = await import("@/lib/services/documents");
     const engine = await import("@/lib/workflow/engine");
@@ -542,7 +551,9 @@ describe("pedido com dois produtos na Arte", () => {
         ["moq_confirmed", "1000"],
         ["lead_time_confirmed", "30"],
       ]) {
-        const r = reqs.find((x) => x.key === `${base}__${item}`)!;
+        const r = reqs.find((x) => x.key === `${base}__${item}`);
+        // O pedido mínimo saiu da Embalagem (dono, 17/12/2026).
+        if (!r) continue;
         await engine.submitRequirement(supplierA, r.id, { value });
       }
     await approveMilestones(admin, order.id);
@@ -569,7 +580,7 @@ describe("pedido com dois produtos na Arte", () => {
     );
   });
 
-  it("no produto: a arte com os botões; a validação e a arte final esperam", async () => {
+  it("no produto: o artwork com os botões; a arte final e o download do Supplier esperam", async () => {
     const reqs = await getStore().list("requirements", {
       filter: { orderId: order.id },
     });
@@ -580,29 +591,14 @@ describe("pedido com dois produtos na Arte", () => {
     const art = reqs.find((r) => r.key === `art__${item}`)!;
     expect(page).toContain(`value="${art.id}"`);
     expect(page).toMatch(/type="file"/);
-    // A validação e a arte final esperam (quadro guiado: aparecem depois
-    // que as anteriores forem feitas), sem aprovar nem enviar.
+    // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix; a arte
+    // final e o download do Supplier esperam (quadro guiado), sem enviar.
+    expect(reqs.some((r) => r.key === `art_review__${item}`)).toBe(false);
     expect(page).toContain('data-step-actions-later="2"');
     expect(page).not.toContain('value="approve"');
-    for (const key of [`art_review__${item}`, `art_final__${item}`])
+    for (const key of [`art_final__${item}`, `art_downloaded__${item}`])
       expect(page).not.toContain(
         `value="${reqs.find((r) => r.key === key)!.id}"`,
       );
-    // Depois da arte, a validação libera (com o aprovar).
-    const { uploadDocument } = await import("@/lib/services/documents");
-    const engine = await import("@/lib/workflow/engine");
-    const doc = await uploadDocument(
-      admin,
-      new File(["%PDF-1.4 arte"], "arte.pdf", { type: "application/pdf" }),
-      { orderId: order.id, requirementId: art.id, type: "other" },
-    );
-    await engine.submitRequirement(admin, art.id, {
-      value: null,
-      documentId: doc.id,
-    });
-    const after = await html(admin, order.id, item, ART);
-    expect(after).toContain('value="approve"');
-    // A arte final ainda espera a validação e o certificado.
-    expect(after).toContain('data-step-actions-later="1"');
   });
 });

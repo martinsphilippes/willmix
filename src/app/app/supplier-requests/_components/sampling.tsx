@@ -64,7 +64,7 @@ function FileTile({
           className="h-28 w-40 rounded-lg border border-zinc-200 bg-black object-contain"
         />
       ) : (
-        <a href={src} target="_blank" rel="noreferrer">
+        <a href={src} target="_blank" rel="noopener">
           {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
           <img
             src={src}
@@ -77,7 +77,7 @@ function FileTile({
         <a
           href={src}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener"
           className="truncate underline"
           title={file.fileName}
         >

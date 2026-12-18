@@ -15,8 +15,13 @@ export const IMPORT_ORDER_FIXED = {
    * 1101.
    */
   top: 1100,
-  /** Pedido de amostras (IMP AMOSTRA; técnico do Sankhya, 02/12/2026). */
-  sampleTop: 1003,
+  /**
+   * Pedido de amostras: a mesma TOP do pedido, só com o tipo de importação A
+   * e o AD_NUNOTAPAI do pai (técnico do Sankhya e dono, 17/12/2026: "Não
+   * precisa mais usar a TOP 1003. O tratamento da amostra fica dentro do
+   * Sankhya"). De 02/12 a 17/12/2026 era a 1003.
+   */
+  sampleTop: 1100,
   tipMov: "O",
   codEmp: 3,
   codEmpNegoc: 503,
@@ -24,6 +29,13 @@ export const IMPORT_ORDER_FIXED = {
   codCenCus: 101006,
   codLocalOrig: 10101,
 } as const;
+
+/**
+ * O nome curto da empresa do pedido (`CODEMP` 3), como no Sankhya: o
+ * importador aparece assim na tela, e não pela razão social, que é a mesma
+ * das outras filiais (dono, 17/12/2026; docs/INQUIRY_ORDER.md, seção 18.10).
+ */
+export const IMPORT_ORDER_COMPANY_LABEL = "WELLMIX - SC";
 
 /** Dias do embarque à chegada e da chegada à Wellmix (o padrão das datas). */
 export const ETD_TO_ETA_DAYS = 50;
@@ -67,11 +79,29 @@ export interface InquiryOrderTerms {
    */
   importType?: ImportType;
   /**
+   * Pedido de amostras na criação do pedido (dono, 17/12/2026): ligado, nasce
+   * o pedido filho das amostras ao lado das entregas. Ausente: não pedido.
+   */
+  samples?: boolean;
+  /**
    * Comissão (AD_PERCCOMISSAO, AD_VLRCOMISSAO): fixada no Sankhya; em
    * branco, os campos não vão (dono, 02/12/2026).
    */
   commissionPct?: string;
   commissionValue?: string;
+  /**
+   * Plus charge do pedido EXW (AD_PLUSCHARGE) e a moeda dele
+   * (AD_CODMOEDAPLUSCHARGE: 1 USD, 2 EUR, 3 RMB, 4 BRL), do cadastro do
+   * fornecedor (técnico do Sankhya, 16/12/2026). Em branco, não vão.
+   */
+  plusCharge?: string;
+  plusChargeCurrency?: string;
+  /**
+   * Trading do pedido (AD_TRADECHINA, código de parceiro; técnico do
+   * Sankhya, 16/12/2026): o importador quando não é a WELLMIX - SC. Em
+   * branco, não vai.
+   */
+  tradeChinaCode?: string;
   note: string;
   /** Uma por entrega (a única, sem programação). */
   deliveries: InquiryOrderDelivery[];
@@ -128,7 +158,7 @@ export function defaultTerms(input: {
   /** A consulta veio de encomenda de Vendas TS (Trading encomenda). */
   customerOrder?: boolean;
   /** O comprador: quem abriu a tela (CODVEND do login; dono, 16/12/2026).
-   * Sem código, em branco (obrigatório para ir ao Sankhya). */
+   * Sem código, em branco: o pedido vai sem vendedor (seção 18.7). */
   buyerCode: string | null;
   /** Nulo: a condição é fixa, a preferencial do fornecedor no Sankhya, e
    * vai por cima (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção 17). */
@@ -239,7 +269,10 @@ export type TermField = (typeof TERM_FIELDS)[number];
 /** Campos que o Sankhya exige e ainda faltam (ou não servem). */
 export function missingTerms(terms: InquiryOrderTerms): TermField[] {
   const out: TermField[] = [];
-  if (!code(terms.buyerCode)) out.push("buyerCode");
+  // O código de vendedor não é obrigatório (técnico do Sankhya e dono,
+  // 16/12/2026; docs/INQUIRY_ORDER.md, seção 18.7): em branco, o pedido vai
+  // sem vendedor; preenchido, tem de ser código.
+  if (terms.buyerCode.trim() && !code(terms.buyerCode)) out.push("buyerCode");
   if (!code(terms.paymentCode)) out.push("paymentCode");
   if (rate(terms.fxRate) === null) out.push("fxRate");
   if (rate(terms.originRate) === null) out.push("originRate");
@@ -283,12 +316,28 @@ export function missingTerms(terms: InquiryOrderTerms): TermField[] {
  * não se repete (o número do portal pode voltar, como o #10000003 desfeito),
  * e diz qual documento é: o pedido pai, a entrega N ou o pedido de amostras.
  */
-export type PortalNoteDoc = "parent" | "sample" | number;
+export type PortalNoteDoc = "parent" | "sample" | `sample:${number}` | number;
+
+/**
+ * O documento de cada pedido de amostra (dono, 17/12/2026: cinco, e mais
+ * cinco emergenciais): o 1º (e o antigo, sem nº) segue com a chave "S" de
+ * sempre; os outros, "S2" a "S10".
+ */
+export const sampleNoteDoc = (
+  index: number | null | undefined,
+): PortalNoteDoc => (!index || index <= 1 ? "sample" : `sample:${index}`);
 
 const NOTE_KEY_ID = /^[A-Za-z0-9-]{1,64}$/;
 
 export function portalNoteKey(orderId: string, doc: PortalNoteDoc): string {
-  const suffix = doc === "parent" ? "P" : doc === "sample" ? "S" : `R${doc}`;
+  const suffix =
+    doc === "parent"
+      ? "P"
+      : doc === "sample"
+        ? "S"
+        : typeof doc === "string"
+          ? `S${doc.slice("sample:".length)}`
+          : `R${doc}`;
   return `WMX-${orderId}-${suffix}`;
 }
 
@@ -305,11 +354,13 @@ export function portalNoteDocOf(
   if (!prefix || !observation) return null;
   const at = observation.indexOf(prefix);
   if (at < 0) return null;
-  const hit = /^(P|S|R(\d{1,4}))(?![A-Za-z0-9])/.exec(
+  const hit = /^(P|S(\d{1,3})?|R(\d{1,4}))(?![A-Za-z0-9])/.exec(
     observation.slice(at + prefix.length),
   );
   if (!hit) return null;
-  return hit[1] === "P" ? "parent" : hit[1] === "S" ? "sample" : Number(hit[2]);
+  if (hit[1] === "P") return "parent";
+  if (hit[1].startsWith("S")) return sampleNoteDoc(hit[2] ? Number(hit[2]) : 1);
+  return Number(hit[3]);
 }
 
 export interface ImportNoteItem {
@@ -344,7 +395,7 @@ export function buildImportNote(input: {
   items: ImportNoteItem[];
   parentNunota: string | null;
   observation: string;
-  /** Pedido de amostras: TOP 1003 e tipo de importação A. */
+  /** Pedido de amostras: a TOP do pedido e o tipo de importação A. */
   sample?: boolean;
 }): ImportNote {
   const { terms, delivery } = input;
@@ -357,7 +408,8 @@ export function buildImportNote(input: {
       DTNEG: input.today,
       DTPREVENT: brDate(delivery.wellmixAt),
       CODPARC: input.supplierCode,
-      CODVEND: terms.buyerCode.trim(),
+      // Sem código de vendedor, vai sem CODVEND (seção 18.7).
+      ...(terms.buyerCode.trim() ? { CODVEND: terms.buyerCode.trim() } : {}),
       CODTIPVENDA: terms.paymentCode.trim(),
       CODPARCTRANSP: 0,
       CODVEICULO: 0,
@@ -392,6 +444,18 @@ export function buildImportNote(input: {
         : {}),
       ...((terms.commissionValue ?? "").trim()
         ? { AD_VLRCOMISSAO: amount(terms.commissionValue!) ?? 0 }
+        : {}),
+      // Plus charge só no EXW (o Sankhya zera nos outros; 16/12/2026).
+      ...(terms.incoterm.trim().toUpperCase() === "EXW" &&
+      (terms.plusCharge ?? "").trim()
+        ? {
+            AD_PLUSCHARGE: amount(terms.plusCharge!) ?? 0,
+            AD_CODMOEDAPLUSCHARGE:
+              Number((terms.plusChargeCurrency ?? "").trim()) || 3,
+          }
+        : {}),
+      ...((terms.tradeChinaCode ?? "").trim()
+        ? { AD_TRADECHINA: terms.tradeChinaCode!.trim() }
         : {}),
       AD_STATUSORCAMENTO: 1,
       AD_REPOSICAO: terms.replenishment ? "S" : "N",

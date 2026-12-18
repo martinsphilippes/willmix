@@ -34,6 +34,9 @@ export const pt = {
   "sourcing.photo.die_cut": "Faca (die cut)",
   "req.sheet_validated": "Ficha e imagens validadas pelo comprador",
   "req.product_registered": "Cadastro do produto validado (cadastro)",
+  // Passo Embalagem (antes "Material de arte"; dono, 17/12/2026): o rótulo
+  // gravado nos itens antigos aparece com o nome novo.
+  "req.approval_art_material": "Embalagem aprovada pelo Comprador",
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
@@ -67,6 +70,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sourcing.photo.die_cut": "Die cut",
   "req.sheet_validated": "Sheet and images validated by the buyer",
   "req.product_registered": "Product registration validated",
+  "req.approval_art_material": "Packaging approved by the Buyer",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -100,4 +104,5 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcing.photo.die_cut": "刀模",
   "req.sheet_validated": "采购员已确认采购单和图片",
   "req.product_registered": "产品登记已确认",
+  "req.approval_art_material": "采购员已批准包装",
 };

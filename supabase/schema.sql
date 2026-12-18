@@ -309,6 +309,11 @@ alter table public."orders" add column if not exists "purchaseRounds" jsonb;
 alter table public."orders" add column if not exists "demandIds" jsonb;
 alter table public."orders" add column if not exists "parentOrderId" text;
 alter table public."orders" add column if not exists "roundIndex" bigint;
+alter table public."orders" add column if not exists "sampleOrder" boolean;
+alter table public."orders" add column if not exists "sampleIndex" bigint;
+alter table public."orders" add column if not exists "sampleUrgent" boolean;
+alter table public."orders" add column if not exists "sampleEtd" text;
+alter table public."orders" add column if not exists "samplesApart" boolean;
 alter table public."orders" add column if not exists "held" boolean;
 alter table public."orders" add column if not exists "milestoneKey" text;
 alter table public."orders" add column if not exists "cancelMilestoneKey" text;
@@ -2080,6 +2085,8 @@ alter table public."booking_lots" add column if not exists "workDoneAt" timestam
 alter table public."booking_lots" add column if not exists "itemType" text;
 alter table public."booking_lots" add column if not exists "sheetFiles" jsonb;
 alter table public."booking_lots" add column if not exists "familyCode" text;
+alter table public."booking_lots" add column if not exists "productLineCode" text;
+alter table public."booking_lots" add column if not exists "productLineName" text;
 create index if not exists "booking_lots_by_status" on public."booking_lots" ("status");
 create index if not exists "booking_lots_by_supplier" on public."booking_lots" ("supplierId");
 create index if not exists "booking_lots_created" on public."booking_lots" ("createdAt");
@@ -2512,6 +2519,7 @@ alter table public."supplier_requests" add column if not exists "quoteResponseId
 alter table public."supplier_requests" add column if not exists "demandIds" jsonb;
 alter table public."supplier_requests" add column if not exists "variant" jsonb;
 alter table public."supplier_requests" add column if not exists "registration" jsonb;
+alter table public."supplier_requests" add column if not exists "registrationLock" jsonb;
 alter table public."supplier_requests" add column if not exists "orderDraft" jsonb;
 alter table public."supplier_requests" add column if not exists "registrationChat" jsonb;
 alter table public."supplier_requests" add column if not exists "samplingNeed" text;
@@ -2544,6 +2552,7 @@ alter table public."selection_groups" add column if not exists "aiPrompts" jsonb
 alter table public."selection_groups" add column if not exists "aiAssets" jsonb;
 alter table public."selection_groups" add column if not exists "packing" jsonb;
 alter table public."selection_groups" add column if not exists "supplierRequestIds" jsonb;
+alter table public."selection_groups" add column if not exists "artBrief" text;
 alter table public."selection_groups" add column if not exists "demandIds" jsonb;
 create index if not exists "selection_groups_by_status" on public."selection_groups" ("status");
 create index if not exists "selection_groups_by_chosen" on public."selection_groups" ("chosenItemId");
@@ -2866,6 +2875,45 @@ create unique index if not exists "training_progress_by_user_course" on public."
 create index if not exists "training_progress_by_course" on public."training_progress" ("course");
 create index if not exists "training_progress_created" on public."training_progress" ("createdAt");
 create index if not exists "training_progress_created_id" on public."training_progress" ("createdAt", "id");
+
+create table if not exists public."step_touches" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."step_touches" enable row level security;
+alter table public."step_touches" add column if not exists "kind" text;
+alter table public."step_touches" add column if not exists "stepId" text;
+alter table public."step_touches" add column if not exists "subject" text;
+alter table public."step_touches" add column if not exists "subjectId" text;
+alter table public."step_touches" add column if not exists "itemId" text;
+alter table public."step_touches" add column if not exists "userId" text;
+alter table public."step_touches" add column if not exists "partyId" text;
+alter table public."step_touches" add column if not exists "wellmix" boolean;
+alter table public."step_touches" add column if not exists "target" text;
+alter table public."step_touches" add column if not exists "label" text;
+alter table public."step_touches" add column if not exists "at" timestamptz;
+create index if not exists "step_touches_by_subject" on public."step_touches" ("subject", "subjectId");
+create index if not exists "step_touches_created" on public."step_touches" ("createdAt");
+create index if not exists "step_touches_created_id" on public."step_touches" ("createdAt", "id");
+
+create table if not exists public."product_chat_messages" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."product_chat_messages" enable row level security;
+alter table public."product_chat_messages" add column if not exists "orderId" text;
+alter table public."product_chat_messages" add column if not exists "orderItemId" text;
+alter table public."product_chat_messages" add column if not exists "stepId" text;
+alter table public."product_chat_messages" add column if not exists "authorUserId" text;
+alter table public."product_chat_messages" add column if not exists "side" text;
+alter table public."product_chat_messages" add column if not exists "body" text;
+alter table public."product_chat_messages" add column if not exists "attachmentDocumentId" text;
+create index if not exists "product_chat_messages_by_item" on public."product_chat_messages" ("orderItemId");
+create index if not exists "product_chat_messages_by_order" on public."product_chat_messages" ("orderId");
+create index if not exists "product_chat_messages_created" on public."product_chat_messages" ("createdAt");
+create index if not exists "product_chat_messages_created_id" on public."product_chat_messages" ("createdAt", "id");
 
 create or replace function public.next_number(counter_key text)
 returns bigint

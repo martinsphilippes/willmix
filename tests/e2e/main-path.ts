@@ -1,4 +1,4 @@
-import { expect, type Page, type Route } from "./fixtures";
+import { expect, type Page } from "./fixtures";
 import {
   approveInspectionSheet,
   stepItem,
@@ -14,13 +14,13 @@ import {
   keepOrderTabsOpen,
   login,
   openOrder,
-  openOrderFold,
   openSettingsTab,
   pdf,
   png,
   showOrderRest,
   selectAndOpenSupplierRequest,
   sendInspectionSheet,
+  openChildRows,
 } from "./helpers";
 
 /*
@@ -374,7 +374,12 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.waitForURL(/[?&]decided=approved/);
   // Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
   // cadastro fica na tela própria; a busca no catálogo fica nela.
+  // Trava da Pre-order no cadastro (dono, 16/12/2026): o Comprador inicia,
+  // cadastra e, depois, cria o pedido.
+  await login(page, "operador@wellmix.com");
   await page.goto(`/app/product-registration/${requestId}`);
+  await page.click("[data-registration-lock-start]");
+  await page.waitForURL(/[?&]lock=started/);
   await page.fill("[data-request-product-search=pq]", "garrafa");
   await page.press("[data-request-product-search=pq]", "Enter");
   await page.waitForURL(/[?&]pq=garrafa/);
@@ -385,6 +390,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.selectOption("[data-request-product-line]", "linha-brinquedos");
   await page.click("[data-request-product-create]");
   await page.waitForURL(/[?&]product=created/);
+  await login(page, "admin@wellmix.com");
 
   // 5. Gerar pedido (dono, 18/11/2026): a solicitação encerrada fica na aba
   // "Encerradas", com o botão quando todos os produtos estão cadastrados.
@@ -423,8 +429,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "admin@wellmix.com");
   await page.goto(createdHref!);
   await page.waitForURL(/\/app\/orders\/[^/?]+$/);
-  const orderUrl = page.url().split("?")[0];
-  const orderNumber = (
+  // O pedido da consulta nasce pai (dono, 17/12/2026: a amostra é um pedido
+  // filho, e o de uma entrega só também vira pai): a Preparação é no pai, e
+  // do contrato em diante o caminho segue na 1ª entrega (seção 7).
+  let orderUrl = page.url().split("?")[0];
+  let orderNumber = (
     await page
       .getByText(/Pedido #\d+/)
       .first()
@@ -458,6 +467,24 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(
     page.locator('[data-order-origin] [data-entity-link="book"]').first(),
   ).toBeVisible();
+  // No book, a coluna Ligação com a mesma linhagem numa linha (dono,
+  // 17/12/2026): Seleção → Consulta → Pedido, sem os produtos.
+  const lotHref = await page
+    .locator('[data-order-origin] [data-entity-link="book"]')
+    .first()
+    .getAttribute("href");
+  await page.goto(lotHref!);
+  const lineage = page.locator(
+    `[data-booking-item-links] [data-entity-lineage]:has(a[href="/app/supplier-requests/${requestId}"])`,
+  );
+  await expect(lineage.first()).toBeVisible();
+  await expect(
+    lineage.first().locator(`a[href="${new URL(orderUrl).pathname}"]`),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-booking-item-links] [data-entity-link="product"]'),
+  ).toHaveCount(0);
+  await openOrder(page, orderUrl);
   // Certificação no login responsável (docs/CERTIFICATION.md, seção 13): o
   // memorial e o selo são da certificadora (OCP) do pedido (dono,
   // 14/11/2026); o analista do pedido (quem gerou) não recebe nenhum dos dois.
@@ -491,44 +518,17 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     ),
   ).toBeVisible();
 
-  // Venda ao cliente por pedido e por produto (dono, 14/11/2026;
-  // docs/ORDER_SALE.md): o administrador grava o preço de cada produto no
-  // detalhe do pedido; o total do pedido é a soma.
+  // Venda ao cliente e Pagamento do cliente só no pedido que vem de uma
+  // venda (Venda ou TS; dono, 17/12/2026): este nasceu do book pela
+  // Consulta, então nenhum dos dois aparece.
   await openOrder(page, orderUrl);
-  // Na lateral direita, aberta por padrão (dono, 28/11/2026) e recolhível.
-  const saleCard = page.locator('[data-order-section="order-sale"]');
-  await expect(saleCard).toHaveAttribute("open", "");
-  await saleCard.locator('[data-order-aside-toggle="order-sale"]').click();
-  await expect(saleCard.locator('[data-order-sale-form="edit"]')).toBeHidden();
-  await openOrderFold(page, "order-sale");
-  // Um produto só: sem a rolagem dos 3 à vista.
-  await expect(saleCard.locator("[data-order-sale-scroll]")).toHaveCount(0);
-  await expect(saleCard.locator('[data-order-sale-form="edit"]')).toBeVisible();
-  // Caixas, cubagem e containers no topo do card (dono, 24/11/2026). Sem o
-  // Sankhya ligado (modo memória), o preço continua digitado.
-  const cargo = saleCard.locator("[data-sale-cargo]");
-  await expect(cargo.locator("[data-sale-cargo-boxes]")).toContainText(
-    "Caixas",
+  await expect(page.locator('[data-order-section="order-sale"]')).toHaveCount(
+    0,
   );
-  await expect(cargo.locator("[data-sale-cargo-cbm]")).toContainText("Cubagem");
-  await expect(cargo.locator("[data-sale-cargo-containers]")).toContainText(
-    "Containers",
-  );
-  const saleInputs = saleCard.locator(
-    "[data-order-sale-line] input[data-money]",
-  );
-  for (let i = 0; i < (await saleInputs.count()); i++)
-    await saleInputs.nth(i).fill("12,50");
-  await expect(saleCard.locator("[data-order-sale-state]")).toHaveAttribute(
-    "data-order-sale-state",
-    "complete",
-  );
-  await saleCard.locator("[data-order-sale-save]").click();
-  await page.waitForURL(/[?&]sale=saved/);
-  // Na volta da gravação o quadro já vem aberto.
   await expect(
-    page.locator('[data-order-section="order-sale"] [data-order-sale-total]'),
-  ).toBeVisible();
+    page.locator('[data-order-section="customer-payment"]'),
+  ).toHaveCount(0);
+  await expect(page.locator("[data-order-aside]")).toHaveCount(0);
 
   // Histórico de compras do cliente na Nova solicitação (dono, 14/11/2026;
   // docs/PURCHASE_HISTORY.md): o pedido de compra entra no histórico do
@@ -562,66 +562,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(
     historyItem.locator('[data-purchase-history-field="quantity"]'),
   ).toContainText(/\d/);
-  await expect(
-    historyItem.locator('[data-purchase-history-field="unitSale"]'),
-  ).toContainText("12,50");
   // O pedido abre em outra aba (a solicitação em andamento fica).
   const historyOpen = historyRow.locator("[data-purchase-history-open]");
   await expect(historyOpen).toHaveAttribute("href", orderPath);
   await expect(historyOpen).toHaveAttribute("target", "_blank");
-
-  // Forma de pagamento do cliente (dono, 15/11/2026;
-  // docs/CUSTOMER_PAYMENT.md): no pedido, a forma, o vendedor e o NUNOTA da
-  // venda no Sankhya; as parcelas aparecem com o evento de cada uma.
-  await openOrder(page, orderPath);
-  const customerPayment = page.locator(
-    '[data-order-section="customer-payment"]',
-  );
-  await expect(customerPayment).toBeVisible();
-  // Abaixo da venda, na lateral direita, aberto por padrão (dono,
-  // 28/11/2026).
-  await expect(
-    page.locator("[data-order-aside] [data-order-aside-fold]"),
-  ).toHaveCount(2);
-  await expect(customerPayment).toHaveAttribute("open", "");
-  await openOrderFold(page, "customer-payment");
-  const choosePlan = customerPayment.locator("[data-customer-payment-choose]");
-  await choosePlan
-    .locator('select[name="planId"]')
-    .selectOption({ label: "9001 · 10% no pedido; 90% no embarque" });
-  await choosePlan
-    .locator('select[name="sellerUserId"]')
-    .selectOption({ label: "Otávio Operador" });
-  await choosePlan.locator('input[name="saleNunota"]').fill("1519042");
-  await choosePlan.getByRole("button", { name: /salvar|save/i }).click();
-  await page.waitForURL(/payment=saved/);
-  await expect(
-    customerPayment.locator("[data-customer-payment-status]"),
-  ).toHaveText("Aprovada");
-  await expect(
-    customerPayment.locator("[data-customer-payment-seller]"),
-  ).toHaveText("Otávio Operador");
-  const installments = customerPayment.locator("[data-customer-installment]");
-  await expect(installments).toHaveCount(2);
-  await expect(installments.nth(0)).toContainText("No pedido");
-  await expect(installments.nth(0)).toHaveAttribute("data-state", "to_issue");
-  await expect(installments.nth(1)).toContainText("No embarque");
-  await expect(
-    customerPayment.locator("[data-customer-payment-sync]"),
-  ).toContainText("1519042");
-  // Parcela em aberto trava o pedido (dono, 15/11/2026): "10% no pedido"
-  // vence na hora e o pedido pausa; só o administrador destrava, e a parcela
-  // liberada não trava de novo.
-  const paused = page.locator('[data-order-paused="payment_open"]');
-  await expect(paused).toBeVisible();
-  await paused.locator('input[name="note"]').fill("Liberado no teste");
-  await paused.getByRole("button").click();
-  await expect(page.locator("[data-order-paused]")).toHaveCount(0);
-  await expect(
-    page.locator(
-      '[data-order-section="customer-payment"] [data-customer-installment-released]',
-    ),
-  ).toHaveCount(1);
 
   // 5b. Cadastro e fiscal (mapa, P9/P14): o contrato espera o NCM validado e
   // a ficha mestre completa. O sistema confere; o atalho leva à tela dona.
@@ -641,6 +585,23 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(ncmGate).toBeVisible();
   const taxUrl = (await ncmGate.getAttribute("href"))!;
   const productId = taxUrl.split("/")[3];
+  // Ficha do produto, ciclo: a linhagem do item do book numa linha, um elo
+  // por passo (dono, 17/12/2026): Book → Seleção → Consulta → Pedido.
+  await page.goto(`/app/products/${productId}`);
+  const cycleLineage = page.locator(
+    "[data-cycle-book-item] [data-entity-lineage]",
+  );
+  const orderedItem = cycleLineage
+    .filter({ has: page.locator(`a[href="${orderPath}"]`) })
+    .first();
+  await expect(orderedItem).toBeAttached();
+  await expect(orderedItem.locator('[data-entity-link="book"]')).toHaveCount(1);
+  await expect(
+    orderedItem.locator('[data-entity-link="supplier-request"]'),
+  ).toHaveCount(1);
+  await expect(
+    page.locator('[data-cycle-book-item] [data-entity-link="product"]'),
+  ).toHaveCount(0);
   await page.goto(taxUrl);
   const taxAdd = page.locator("form[data-tax-add]");
   await taxAdd.locator("input[name=ncm]").fill("7013.37.00");
@@ -723,21 +684,117 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       '[data-step-action=open][data-flow-order-requirement^="art_final"]',
     ),
   ).toHaveCount(0);
+  // 6. O contrato antes da Embalagem (dono, 17/12/2026): com o pedido
+  // feito, a 1ª entrega (em espera) já tem o contrato, que nasce assinado
+  // pela Wellmix (dono, 18/12/2026); o fornecedor sobe o dele e só então a
+  // Embalagem do Master control começa.
+  const parentUrl = orderUrl;
+  await login(page, "admin@wellmix.com");
+  await openOrder(page, parentUrl);
+  await expect(page.locator('[data-milestone="art-material"]')).toHaveAttribute(
+    "data-milestone-state",
+    "waiting",
+  );
+  const firstHref = await page
+    .locator('[data-order-round-child="1"]')
+    .getAttribute("href");
+  const firstUrl = new URL(firstHref!, page.url()).href.split("?")[0];
+  const firstId = new URL(firstUrl).pathname.split("/").pop()!;
+  await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
+  await openChildRows(page);
+  const contractCell = page.locator(`[data-flow-contract="${firstId}"]`);
+  await expect(contractCell.locator("[data-flow-contract-pdf]")).toBeVisible();
+  await expect(contractCell.locator("[data-flow-contract-xlsx]")).toBeVisible();
+  // A Wellmix já nasce assinada (dono, 18/12/2026): nada a subir do lado
+  // dela; a vez é do fornecedor.
+  await expect(
+    contractCell.locator('[data-flow-contract-signed="wellmix"]'),
+  ).toBeVisible();
+  await expect(
+    contractCell.locator('[data-flow-contract-upload="wellmix"]'),
+  ).toHaveCount(0);
+  // O contrato da entrega em espera está nas Pendências do passo Contrato
+  // do fornecedor (dono, 18/12/2026: o passo não ficava vazio).
+  await login(page, "supplier.a@china.com");
+  await page.goto("/app/flow/order/contract");
+  const contractRow = page.locator(`[data-contract-row="${firstId}"]`);
+  await expect(contractRow).toHaveAttribute("data-contract-side", "supplier");
+  await expect(contractRow.locator("[data-contract-pdf]")).toBeVisible();
+  await expect(contractRow.locator("[data-contract-open]")).toHaveAttribute(
+    "href",
+    `/app/orders/${firstId}/purchase-order`,
+  );
+  await uploadSignedContract(page, firstUrl);
+  // O fornecedor abre o Master control pela lista de Pedidos e vê a visão
+  // geral de todos os filhos (dono, 18/12/2026): produtos com as peças de
+  // cada programação, o preço e o valor, e os pedidos filhos.
+  await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
+  await page
+    .locator(
+      `a[href="/app/orders/${new URL(parentUrl, "http://x").pathname.split("/").pop()}"]`,
+    )
+    .first()
+    .click();
+  await page.waitForURL(/\/app\/orders\/[^/?]+$/);
+  const overview = page.locator("[data-master-overview]");
+  await expect(overview).toBeVisible();
+  await expect(
+    overview.locator("[data-master-overview-product]").first(),
+  ).toBeVisible();
+  await expect(overview.locator("[data-master-overview-total]")).not.toHaveText(
+    "—",
+  );
+  await expect(
+    overview.locator(`[data-master-overview-order="${firstId}"]`),
+  ).toBeVisible();
+  if (process.env.E2E_SHOTS)
+    await overview.screenshot({ path: `${process.env.E2E_SHOTS}/master.png` });
+  await login(page, "admin@wellmix.com");
+  await openOrder(page, parentUrl);
+  await expect(page.locator('[data-milestone="art-material"]')).toHaveAttribute(
+    "data-milestone-state",
+    "active",
+  );
   // 6a. Fornecedor: faca, foto em alta, MOQ e prazo, na tela do passo
   // Material de arte. Ele vê só os itens dele (dono, 13/11/2026); sem prazo
   // na resposta à solicitação, o campo do prazo vem vazio.
   await login(page, "supplier.a@china.com");
   const artMaterialUrl = `/app/flow/order/art-material/${orderPath.split("/").pop()}?item=${artItemId}`;
   await page.goto(artMaterialUrl);
+  // O contrato vem antes (dono, 18/12/2026): a Embalagem não tem os botões
+  // do contrato; o do pai não existe.
+  const orderIdOf = orderPath.split("/").pop();
+  await expect(page.locator("[data-step-contract-doc]")).toHaveCount(0);
+  expect(
+    (
+      await page.request.get(`/api/orders/${orderIdOf}/purchase-order/xlsx`)
+    ).status(),
+  ).toBe(409);
   await expect(stepItem(page, /Faca \(die cut\)/).first()).toBeVisible();
   await expect(page.locator("[data-step-actions]")).not.toContainText(
     /Arte final|Certificado|Validação da arte/,
   );
   const leadTimeRow = stepItem(page, /Prazo de produção confirmado/);
-  // O prazo e o MOQ se confirmam no quadro do die cut (o atalho do item).
-  await expect(leadTimeRow.locator('a[href$="/die-cut"]')).toBeVisible();
-  // A pendência dele cai na etapa "Die Cut" e abre o quadro do pedido, com
-  // os quatro itens do produto: die-cut, foto em alta, pedido mínimo e prazo.
+  // O pedido mínimo e o prazo têm o campo na própria tela (dono, 17/12/2026:
+  // o quadro Die Cut saiu do portal); nenhum atalho para outra tela.
+  await expect(leadTimeRow.locator("input[name=value]")).toBeVisible();
+  await expect(page.locator('main a[href*="/die-cut"]')).toHaveCount(0);
+  // A pendência do Die Cut conta em Material de arte no menu (dono,
+  // 17/12/2026: caía em Pedidos) e a aba Pendências do passo mostra o pedido.
+  await page.goto("/app/flow/order/art-material");
+  await expect(
+    page
+      .locator(
+        '[data-nav-link="/app/flow/order/art-material"] [data-nav-badge]',
+      )
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.locator(`[data-step-order="${orderPath.split("/").pop()}"]`),
+  ).toBeVisible();
+  // A pendência dele cai na etapa "Die Cut" e abre o produto na tela do
+  // passo, com os quatro itens: die-cut, foto em alta, pedido mínimo e prazo.
   await page.goto("/app/tasks");
   // Certificação e artes não são dele: nenhuma dessas pendências aparece.
   await expect(
@@ -745,136 +802,129 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       `[data-task-row] a[href*="${orderPath}#certification"], [data-task-row] a[href*="${orderPath}#artwork"]`,
     ),
   ).toHaveCount(0);
+  const stepOrderId = orderPath.split("/").pop()!;
   const dieCutTask = page.locator(
-    `[data-task-group="supplier.dieline"]:has(a[href*="${new URL(orderUrl, "http://x").pathname}/die-cut"])`,
+    `[data-task-group="supplier.dieline"]:has(a[href*="/app/flow/order/art-material/${stepOrderId}"])`,
   );
   await expect(dieCutTask).toHaveCount(1);
-  await expect(dieCutTask).toContainText(/Die Cut/);
   await dieCutTask.getByRole("link").first().click();
-  await page.waitForURL(/\/die-cut/);
-  const board = page.locator("[data-die-cut-product]");
-  await expect(board).toHaveAttribute("data-complete", "no");
-  for (const [item, file] of [
-    ["dieline", pdf],
-    ["hd", png],
+  await page.waitForURL(/\/app\/flow\/order\/art-material\//);
+  // O endereço antigo do quadro leva ao mesmo produto na tela do passo.
+  await page.goto(`${orderPath}/die-cut?item=${artItemId}`);
+  await page.waitForURL(
+    new RegExp(
+      `/app/flow/order/art-material/${stepOrderId}\\?item=${artItemId}$`,
+    ),
+  );
+  // Cada envio vai na hora para o "Já feito" (dono, 17/12/2026).
+  const dieRow = () => stepItem(page, /Faca \(die cut\)/).first();
+  const hdRow = () => stepItem(page, /Foto em alta resolução/).first();
+  // O pedido mínimo saiu da Embalagem (dono, 17/12/2026; PR 1100).
+  await expect(stepItem(page, /MOQ confirmado/)).toHaveCount(0);
+  for (const [row, file] of [
+    [dieRow, pdf],
+    [hdRow, png],
   ] as const) {
-    await board
-      .locator(`[data-die-cut-item="${item}"] input[type=file]`)
-      .last()
-      .setInputFiles(file);
-    await page.waitForURL(new RegExp(`saved=${item}`));
-    await expect(
-      board.locator(`[data-die-cut-item="${item}"]`),
-    ).toHaveAttribute("data-done", "yes");
+    await expect(row()).toHaveAttribute("data-step-action", "open");
+    await row().locator("input[type=file]").last().setInputFiles(file);
+    await expect(row()).toHaveAttribute("data-step-action", "done");
   }
-  // "+" (dono, 14/11/2026): mais uma foto em cada seção, como anexo próprio;
-  // as duas continuam ao recarregar, a faca (PDF) inclusive. Excluir uma
-  // tira só ela.
-  for (const item of ["dieline", "hd"] as const) {
-    const section = board.locator(`[data-die-cut-item="${item}"]`);
-    const add = section.locator(`[data-die-cut-add="${item}"]`);
-    // Nome acessível do "+" (o fornecedor de teste usa o portal em chinês).
-    await expect(add.locator("input[type=file]")).toHaveAttribute(
-      "aria-label",
-      /^(Adicionar foto|Add photo|添加照片)$/,
-    );
-    await add.locator("input[type=file]").setInputFiles(png);
-    await page.waitForURL(/saved=photo/);
-    await expect(section.locator("[data-die-cut-file]")).toHaveCount(2);
-    await expect(section).toHaveAttribute("data-done", "yes");
-  }
-  await page.reload();
-  await expect(
-    board.locator('[data-die-cut-item="dieline"] [data-die-cut-file]'),
-  ).toHaveCount(2);
-  await expect(
-    board.locator('[data-die-cut-item="dieline"] [data-die-cut-file]').first(),
-  ).toContainText(".pdf");
-  await expect(
-    board.locator('[data-die-cut-item="hd"] [data-die-cut-file] img'),
-  ).toHaveCount(2);
-  // Exclui só a segunda foto em alta.
-  const hdFiles = board.locator('[data-die-cut-item="hd"] [data-die-cut-file]');
-  page.once("dialog", (d) => d.accept());
-  await hdFiles.nth(1).locator("button").click();
-  await expect(hdFiles).toHaveCount(1);
-  await expect(board.locator('[data-die-cut-item="hd"]')).toHaveAttribute(
-    "data-done",
-    "yes",
-  );
-  // O pedido mínimo e o prazo vêm com o negociado; ele corrige o prazo.
-  const termsItem = board.locator('[data-die-cut-item="terms"]');
-  const terms = termsItem.locator("[data-die-cut-terms]");
-  await expect(terms.locator("input[name=moq]")).toHaveValue("2000");
-  await terms.locator("input[name=leadTimeDays]").fill("45");
-  await terms.getByRole("button").click();
-  await page.waitForURL(/saved=terms/);
-  await expect(board).toHaveAttribute("data-complete", "yes");
-  // Confirmado (dono, 13/11/2026): no lugar do formulário, o resumo com o
-  // selo, os valores e quem confirmou, sem o botão de confirmar e sem o
-  // "confira os números". Recarregar mostra o mesmo (vem do registro
-  // salvo). O fornecedor do teste lê em chinês.
-  const termsValues = termsItem.locator("[data-die-cut-terms-values]");
-  const editTerms = termsItem.locator("[data-die-cut-terms-edit]");
-  for (const reload of [false, true]) {
-    if (reload) await page.reload();
-    await expect(terms).toHaveCount(0);
-    await expect(termsItem).toContainText("已确认");
-    await expect(termsValues).toHaveText("2,000 件 · 45 天");
-    await expect(termsItem.locator("[data-die-cut-terms-by]")).toContainText(
-      "Li Wei",
-    );
-    await expect(termsItem).not.toContainText("请核对数字");
-    await expect(editTerms).toBeVisible();
-  }
-  // "Editar" abre o formulário com os valores salvos (foco no primeiro
-  // campo); "Cancelar" volta ao resumo.
-  await editTerms.click();
-  await expect(terms.locator("input[name=moq]")).toBeFocused();
-  await expect(terms.locator("input[name=moq]")).toHaveValue("2000");
-  await expect(terms.locator("input[name=leadTimeDays]")).toHaveValue("45");
-  await terms.locator("[data-die-cut-terms-cancel]").click();
-  await expect(terms).toHaveCount(0);
-  await expect(editTerms).toBeFocused();
-  // Recusa: o que foi digitado fica e o erro aparece junto ao formulário,
-  // sem trocar de tela.
-  await editTerms.click();
-  await terms.locator("input[name=moq]").fill("0");
-  const beforeRefusal = page.url();
-  await terms.locator("button[type=submit]").click();
-  await expect(
-    terms.locator('[data-die-cut-terms-error="invalid_moq"]'),
-  ).toContainText("起订量无效");
-  await expect(terms.locator("input[name=moq]")).toHaveValue("0");
-  await expect(terms.locator("input[name=moq]")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(terms.locator("input[name=leadTimeDays]")).toHaveValue("45");
-  expect(page.url()).toBe(beforeRefusal);
-  // Enquanto envia, o botão fica desativado (sem clique repetido); salvo,
-  // volta o resumo. Mesmos valores: nada muda para a Wellmix.
-  const slowSave = async (route: Route) => {
-    if (route.request().method() === "POST")
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.continue();
-  };
-  await page.route(/\/die-cut/, slowSave);
-  await terms.locator("input[name=moq]").fill("2000");
-  await terms.locator("button[type=submit]").click();
-  await expect(terms.locator("button[type=submit]")).toBeDisabled();
-  await expect(terms).toHaveCount(0);
-  await page.unroute(/\/die-cut/, slowSave);
-  await expect(termsValues).toHaveText("2,000 件 · 45 天");
-  // Nada mais dele no Material de arte: a tela do passo mostra os itens no
-  // "Já feito", a faca com o arquivo e o prazo confirmado, sem o campo.
-  await page.goto(artMaterialUrl);
-  await expect(stepItem(page, /Faca \(die cut\)/).first()).toContainText(
-    /doc\.pdf/,
-  );
+  // O prazo, sem prazo na resposta, vem vazio: ele informa.
+  await expect(leadTimeRow.locator("input[name=value]")).toHaveValue("");
+  await leadTimeRow.locator("input[name=value]").fill("45");
+  await leadTimeRow.locator("button[type=submit]").click();
+  await expect(leadTimeRow).toHaveAttribute("data-step-action", "done");
+  // Nada mais dele na Embalagem: tudo no "Já feito", a faca com o arquivo e
+  // o prazo informado, sem o campo.
+  await expect(page.locator('[data-step-action="open"]')).toHaveCount(0);
+  await expect(dieRow()).toContainText(/doc\.pdf/);
   await expect(leadTimeRow).toHaveAttribute("data-status", "done");
   await expect(leadTimeRow).toContainText("45");
-  await expect(leadTimeRow.locator("input[name=value]")).toHaveCount(0);
+  // Sem o campo à vista (o da caixa de Editar só abre pelo lápis).
+  await expect(
+    leadTimeRow.locator("input[name=value]").filter({ visible: true }),
+  ).toHaveCount(0);
+  // "Já feito" com a foto em miniatura, Editar e Limpar em cada linha, e o
+  // histórico do passo na lateral, acima da conversa (dono, 17/12/2026).
+  await expect(
+    hdRow().locator('[data-step-done-file="image"] [data-gallery-open] img'),
+  ).toBeVisible();
+  // A faca (PDF) segue com o link do arquivo.
+  await expect(
+    dieRow().locator('[data-step-done-file="file"] a[href^="/api/files/"]'),
+  ).toBeVisible();
+  // Com a reconferência ligada (o fornecedor confirma), o prazo se edita e
+  // se limpa na própria tela.
+  await expect(
+    leadTimeRow.locator("button[data-step-done-edit]"),
+  ).toBeVisible();
+  await expect(leadTimeRow.locator("[data-step-done-clear]")).toHaveCount(1);
+  const history = page.locator("[data-flow-order-side] [data-step-history]");
+  await expect(
+    page.locator("[data-flow-order-side] > :first-child [data-step-history]"),
+  ).toBeVisible();
+  for (const item of ["die_cut", "hd_photo", "lead_time_confirmed"])
+    await expect(
+      history.locator(
+        `[data-step-history-entry="submit"][data-step-history-item^="${item}"]`,
+      ),
+    ).toHaveCount(1);
+  // 1º acesso do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª vez
+  // dele na tela deste produto entra no histórico do passo.
+  await expect(
+    history
+      .locator(
+        '[data-step-history-entry="access"][data-step-history-touch="screen:step"]',
+      )
+      .first(),
+  ).toBeVisible();
+  // Editar o prazo: o campo vem com o valor; o histórico mostra a mudança.
+  await leadTimeRow.locator("button[data-step-done-edit]").click();
+  const editBox = page.locator("dialog[open]");
+  await expect(editBox.locator("input[name=value]")).toHaveValue("45");
+  await editBox.locator("input[name=value]").fill("50");
+  await editBox.locator("button[type=submit]").click();
+  await expect(leadTimeRow).toContainText("50");
+  await expect(
+    history.locator(
+      '[data-step-history-entry="edit"][data-step-history-item^="lead_time"]',
+    ),
+  ).toContainText("45");
+  // Editar a foto: a nova vira a principal; o histórico conta a alteração.
+  await hdRow().locator("button[data-step-done-edit]").click();
+  await page
+    .locator("dialog[open] input[type=file]")
+    .first()
+    .setInputFiles(png);
+  await expect(
+    history.locator(
+      '[data-step-history-entry="edit"][data-step-history-item^="hd_photo"]',
+    ),
+  ).toHaveCount(1);
+  // Limpar: a foto em alta volta para as abertas, sem as fotos.
+  page.once("dialog", (d) => d.accept());
+  await hdRow().locator("[data-step-done-clear] button").click();
+  await expect(page.locator("[data-step-done-cleared]")).toBeVisible();
+  await expect(hdRow()).toHaveAttribute("data-step-action", "open");
+  await expect(
+    history.locator(
+      '[data-step-history-entry="clear"][data-step-history-item^="hd_photo"]',
+    ),
+  ).toHaveCount(1);
+  // E se envia de novo pela ação aberta, que volta na hora para o "Já feito".
+  await hdRow().locator("input[type=file]").first().setInputFiles(png);
+  await expect(hdRow()).toHaveAttribute("data-step-action", "done");
+  // "+" (pedido de 14/11/2026, que era do quadro Die Cut): mais uma foto no
+  // item, como anexo próprio; a miniatura passa a contar as duas.
+  await hdRow()
+    .locator("[data-step-done-add] input[type=file]")
+    .setInputFiles(png);
+  await expect(
+    history.locator(
+      '[data-step-history-entry="photoAdd"][data-step-history-item^="hd_photo"]',
+    ),
+  ).toHaveCount(1);
+  await expect(hdRow().locator("[data-gallery-open]")).toContainText("2");
   await fillMyRequirements(page, orderUrl);
   // Um processo só (dono, 05/12/2026; docs/ARTWORK.md): com o die cut de
   // cada produto na mão, a agência já tem a arte para enviar, sem a
@@ -883,7 +933,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   const artUrl = `/app/flow/order/art/${orderPath.split("/").pop()}?item=${artItemId}`;
   await page.goto(artUrl);
   await expect(
-    page.locator("[data-step-actions] form:has(input[name=requirementId])"),
+    page.locator(
+      '[data-step-actions] [data-step-action="open"] form:has(input[name=requirementId])',
+    ),
   ).not.toHaveCount(0);
   await expect(page.locator("main")).not.toContainText(
     /Material de arte aprovado pelo Comprador/,
@@ -894,7 +946,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "agencia@design.com");
   await fillMyRequirements(page, orderUrl, {}, 1);
   await page.goto(artUrl);
-  await expect(stepItem(page, /^Arte ·/)).toHaveAttribute(
+  await expect(stepItem(page, /^Artwork ·/)).toHaveAttribute(
     "data-status",
     "done",
   );
@@ -903,37 +955,17 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       '[data-step-action=open][data-flow-order-requirement^="art_final"]',
     ),
   ).toHaveCount(0);
-  // 6c. A Wellmix devolve a arte com o motivo; a agência reenvia.
-  await login(page, "admin@wellmix.com");
-  await page.goto(artUrl);
-  const review = stepItem(page, /Validação da arte pela Wellmix/);
-  // Quem valida abre a arte enviada no próprio bloco da validação.
-  await expect(review.locator('a[href^="/api/files/"]')).toHaveCount(1);
-  // Reprovar abre o motivo, obrigatório com 10+ caracteres (dono,
-  // 05/12/2026), e a tela diz o que aconteceu.
-  await review.locator("[data-requirement-reject-open]").click();
-  await review
-    .locator("[data-requirement-reject-note]")
-    .fill("Logo maior, centralizado");
-  await review.locator("[data-requirement-reject]").click();
+  // Artwork pronto (dono, 17/12/2026): sem revisão nem validação da Wellmix.
   await expect(
-    page.locator('[data-requirement-decided="rejected"]'),
-  ).toBeVisible();
-  await login(page, "agencia@design.com");
-  await page.goto(artUrl);
-  await expect(stepItem(page, /^Arte ·/)).toHaveAttribute(
-    "data-status",
-    /rejected|pending/,
-  );
-  await expect(page.locator("main")).toContainText("Logo maior");
-  await fillMyRequirements(page, orderUrl, {}, 1);
-  // A Wellmix valida a arte reenviada na tela do passo Pedido → Arte (menu
-  // por blocos, docs/FLOW_MENU.md): o menu conta a validação, a tela traz a
-  // arte enviada e o aprovar; a ação volta para a tela do passo.
+    page.locator('[data-flow-order-requirement^="art_review__"]'),
+  ).toHaveCount(0);
+  // A Wellmix acompanha o passo Artwork pronto (menu por blocos,
+  // docs/FLOW_MENU.md).
   await login(page, "admin@wellmix.com");
   // Aba "Todos no passo": todos os pedidos no passo, de qualquer
   // responsável, com o link para o detalhe (docs/FLOW_MENU.md).
   await page.goto("/app/flow/order/art?tab=all");
+  await openChildRows(page);
   const allOrderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
   await expect(
     page.locator('[data-flow-tab="all"][aria-current="page"]'),
@@ -949,7 +981,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-table-search]")).toHaveCount(0);
   const allOrderNumber = (
     await page
-      .locator(`[data-flow-all-order="${allOrderId}"] td`)
+      .locator(`[data-flow-all-order="${allOrderId}"] [data-flow-all-number]`)
       .first()
       .innerText()
   ).trim();
@@ -1006,56 +1038,16 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toBeVisible();
   await page.locator('[data-order-progress-block="order"]').click();
   await expect(page.locator("[data-order-progress-detail]")).toHaveCount(0);
-  // Pedido → Arte (dono, 14/11/2026), o padrão da Certificação: só a lista,
-  // uma linha por produto, sem os cartões dos pedidos embaixo. O "Resolver"
-  // abre o produto no pedido no passo, onde a Wellmix valida a arte
-  // reenviada; a ação volta ao mesmo produto, e a lista, a aba e o menu
-  // contam uma a menos.
-  await page.goto("/app/flow/order/art");
-  await expect(
-    page.locator('[data-flow-tab="pending"][aria-current="page"]'),
-  ).toBeVisible();
-  const artBadge = page
-    .locator('[data-nav-link="/app/flow/order/art"] [data-nav-badge]')
-    .filter({ visible: true })
-    .first();
-  await expect(artBadge).toBeVisible();
-  await expect(
-    page.locator(
-      "[data-flow-requirements], [data-flow-artwork], [data-flow-work]",
-    ),
-  ).toHaveCount(0);
-  const orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
+  let orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
   ctx = { orderUrl, orderId, orderNumber: orderNumber! };
-  // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): a lista
-  // tem uma linha por pedido, na tabela padrão; a aba e o menu contam as
-  // pendências (uma por produto).
-  const tabCount = async () =>
-    Number(
-      /\((\d+)\)/.exec(
-        (await page.locator('[data-flow-tab="pending"]').textContent()) ?? "",
-      )?.[1] ?? NaN,
-    );
-  const rowsBefore = await tabCount();
-  expect(Number(await artBadge.getAttribute("data-nav-badge"))).toBe(
-    rowsBefore,
-  );
-  await expect(page.locator("[data-flow-case]")).toHaveCount(0);
-  const artRow = page.locator(`[data-step-order="${orderId}"]`);
-  await expect(artRow).toHaveCount(1);
-  await expect(artRow.locator("[data-order-col=customerName]")).toHaveCount(1);
-  // Próxima ação: a arte enviada espera a Wellmix aprovar.
-  await expect(
-    artRow.locator('[data-step-order-next-item="todo:art_review"]'),
-  ).toHaveCount(1);
-  await Promise.all([
-    page.waitForURL(new RegExp(`/app/flow/order/art/${orderId}$`)),
-    artRow.locator("[data-step-order-open]").click(),
-  ]);
+  // O pedido no passo Artwork pronto: a tabela dos produtos, o produto abre
+  // só o dele.
+  await page.goto(`/app/flow/order/art/${orderId}`);
   // Como o passo anda (dono, 05/12/2026): a ordem de cada produto, com o
-  // material do fornecedor e o briefing antes da arte.
+  // material do fornecedor antes da arte; o briefing saiu do passo e é
+  // escrito na Seleção (dono, 17/12/2026).
   await expect(page.locator('[data-step-flow-stage="material"]')).toBeVisible();
-  await expect(page.locator('[data-step-flow-stage="brief"]')).toBeVisible();
+  await expect(page.locator('[data-step-flow-stage="brief"]')).toHaveCount(0);
   // No pedido, a tabela dos produtos; o produto abre só o dele.
   const artProduct = page
     .locator("[data-step-products] [data-step-product]")
@@ -1063,11 +1055,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(artProduct).toBeVisible();
   await expect(
     artProduct.locator('[data-step-product-state^="art_review:"]'),
-  ).toHaveAttribute("data-step-product-state", "art_review:todo");
-  await expect(artProduct.locator("[data-step-product-now]")).toHaveAttribute(
-    "data-step-product-now",
-    "todo",
-  );
+  ).toHaveCount(0);
   const artItem = (await artProduct.getAttribute("data-step-product"))!;
   await Promise.all([
     page.waitForURL(
@@ -1079,27 +1067,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator(`[data-step-product-focus="${artItem}"]`),
   ).toBeVisible();
   await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
-  const artReview = page.locator(
-    `[data-flow-order-requirement="art_review__${artItem}"]`,
-  );
-  await expect(artReview).toHaveAttribute("data-status", "pending");
-  // Quem valida abre a arte enviada na própria linha.
-  await expect(artReview.locator('a[href^="/api/files/"]')).toHaveCount(1);
-  // Reprovar abre o motivo, obrigatório com 10+ caracteres (dono,
-  // 05/12/2026); aqui a arte é aprovada.
-  await artReview.locator("[data-requirement-reject-open]").click();
-  await expect(
-    artReview.locator("[data-requirement-reject-note]"),
-  ).toHaveAttribute("minlength", "10");
-  await artReview.locator("button[value=approve]").click();
-  await expect(artReview).toHaveAttribute("data-status", "done");
-  expect(page.url()).toContain(`item=${artItem}`);
-  // O que aconteceu fica à vista, e o histórico de não conformidades vem
-  // abaixo da ação, só agora que a arte foi aprovada.
-  await expect(
-    page.locator('[data-requirement-decided="approved"]'),
-  ).toBeVisible();
-  await expect(page.locator("[data-artwork-item-hint]")).toBeVisible();
   // Briefing da arte e conversa do passo (dono, 04/12/2026, H05; roteiro
   // I5 em docs/INTERACOES.md): a Wellmix escreve o pedido à agência na tela
   // do passo, conversa com a agência ou o fornecedor sem sair dela, e a
@@ -1141,22 +1108,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "agencia@design.com");
   await page.goto(`/app/flow/order/art/${orderId}`);
   await expect(page.locator("[data-art-brief-text]")).toContainText(briefText);
-  await login(page, "admin@wellmix.com");
-  await page.goto(`/app/flow/order/art/${orderId}?item=${artItem}`);
-  await page.goto("/app/flow/order/art");
-  await expect(page.locator('[data-flow-tab="pending"]')).toContainText(
-    `(${rowsBefore - 1})`,
-  );
-  if (rowsBefore > 1)
-    await expect(artBadge).toHaveAttribute(
-      "data-nav-badge",
-      String(rowsBefore - 1),
-    );
-  else await expect(artBadge).toHaveCount(0);
-  await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
-  await expect(
-    stepItem(page, /Validação da arte pela Wellmix/),
-  ).toHaveAttribute("data-status", "done");
   // 6d. Certificadora (OCP) do pedido: o certificado das raias e, no cartão
   // Certificação, o memorial e o selo (dono, 14/11/2026). O despachante não
   // envia nenhum deles.
@@ -1428,6 +1379,25 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   });
   await login(page, "admin@wellmix.com");
   await validateStep(page, orderUrl, "certification", "cert_seal_art");
+  // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork (a arte com
+  // o selo); o download fecha o item "Artwork baixado pelo Supplier".
+  await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
+  const finalHref = await page
+    .locator(
+      `[data-flow-order-requirement="art_final__${artItemId}"] a[href^="/api/files/"]`,
+    )
+    .first()
+    .getAttribute("href");
+  await login(page, "supplier.a@china.com");
+  const artwork = await page.request.get(finalHref!);
+  expect(artwork.status()).toBe(200);
+  await login(page, "admin@wellmix.com");
+  await expect(async () => {
+    await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
+    await expect(
+      stepItem(page, /^Artwork baixado pelo Supplier/),
+    ).toHaveAttribute("data-status", "done", { timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
   // 6f. Aprovações do mapa no fim dos marcos (docs/MILESTONES.md): o GP
   // aprova o cadastro e a certificação, o Comprador o material de arte.
   await login(page, "admin@wellmix.com");
@@ -1436,29 +1406,63 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     /Certificação aprovada pelo GP/,
   ]);
 
-  // 7. Contrato: o documento traz a arte final; a Wellmix sobe o arquivo
-  // assinado e carimbado, depois o fornecedor.
+  // 7. Contrato, já assinado antes da Embalagem (dono, 17/12/2026).
   await login(page, "admin@wellmix.com");
-  // 7a. Pedido de amostras (P17): antes de assinar, a Wellmix gera o pedido
-  // de amostras (5 × 3 por variante; o produto não tem variantes: 15).
+  // 7a. O pai não tem documento (dono, 17/12/2026): a tela lista os dos
+  // filhos, a 1ª entrega e o pedido de amostras, que nasceu com o pedido
+  // (5 × 3 por variante; o produto não tem variantes: 15).
+  const parentApi = parentUrl.replace("/app/orders/", "/api/orders/");
+  expect((await page.request.get(`${parentApi}/purchase-order`)).status()).toBe(
+    409,
+  );
+  await page.goto(`${parentUrl}/purchase-order`);
+  await expect(page.locator("[data-order-document-children]")).toBeVisible();
+  await expect(
+    page.locator('[data-order-document-child="1"][data-ready=yes]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-order-document-child="sample-1"][data-ready=yes]'),
+  ).toBeVisible();
+  await openOrder(page, parentUrl);
+  const sampleHref = await page
+    .locator("[data-order-sample-child-link]")
+    .first()
+    .getAttribute("href");
+  const sampleApi = new URL(sampleHref!, page.url()).pathname.replace(
+    "/app/orders/",
+    "/api/orders/",
+  );
+  for (const file of ["purchase-order", "purchase-order/xlsx"])
+    expect((await page.request.get(`${sampleApi}/${file}`)).status()).toBe(200);
+  await page.goto(sampleHref!);
+  await expect(page.locator("[data-order-round-of]")).toContainText(
+    "Amostra 1 do Master control",
+  );
+  // Do contrato em diante, a 1ª entrega (a Preparação pronta a fez começar).
+  await openOrder(page, parentUrl);
+  orderUrl = firstUrl;
+  orderId = new URL(orderUrl).pathname.split("/").pop()!;
+  await openOrder(page, orderUrl);
+  orderNumber = (
+    await page
+      .getByText(/Pedido #\d+/)
+      .first()
+      .textContent()
+  )?.match(/#(\d+)/)?.[1];
+  ctx = { orderUrl, orderId, orderNumber: orderNumber! };
   await page.goto(`${orderUrl}/purchase-order`);
-  await expect(page.locator("[data-sign-wait-samples]")).toBeVisible();
-  await page.goto(`${orderUrl}/samples`);
-  await expect(page.locator("[data-sample-total]")).toHaveText("15");
-  await Promise.all([
-    page.waitForURL(/[?&]decided=ordered/),
-    page.locator("form[data-sample-order-create] button[type=submit]").click(),
-  ]);
-  await expect(page.locator("[data-sample-order-status=sent]")).toBeVisible();
-  await page.goto(`${orderUrl}/purchase-order`);
-  await expect(page.locator("[data-contract-final-arts] li")).toHaveCount(1);
-  await uploadSignedContract(page, orderUrl);
   await expect(
     page.locator("[data-order-signature=wellmix][data-signed=yes]"),
   ).toBeVisible();
   await expect(
-    page.locator("[data-order-signature=supplier][data-signed=no]"),
+    page.locator("[data-order-signature=supplier][data-signed=yes]"),
   ).toBeVisible();
+  // Tabela dos produtos no padrão e sem a folha (dono, 18/12/2026;
+  // docs/ORDER_SIGNATURE.md, "Tela do contrato no padrão").
+  await expect(page.locator("[data-contract-products]")).toBeVisible();
+  await expect(page.locator("[data-contract-product]").first()).toBeVisible();
+  await expect(page.locator("[data-order-total]")).toBeVisible();
+  await expect(page.locator("[data-order-sheet]")).toHaveCount(0);
   await login(page, "supplier.a@china.com");
   const pdfResponse = await page.request.get(
     `${orderUrl.replace("/app/orders/", "/api/orders/")}/purchase-order`,
@@ -1466,25 +1470,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   expect(pdfResponse.status()).toBe(200);
   expect(pdfResponse.headers()["content-type"]).toBe("application/pdf");
   expect((await pdfResponse.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  await uploadSignedContract(page, orderUrl);
-  await expect(
-    page.locator("[data-order-signature=supplier][data-signed=yes]"),
-  ).toBeVisible();
-  await expect(
-    page.locator("[data-order-document-status=signed]"),
-  ).toBeVisible();
-  // O fornecedor aceita o pedido de amostras à parte.
-  await page.goto(`${orderUrl}/samples`);
-  const accept = page.locator("form[data-sample-order-accept]");
-  await accept.locator("input[name=name]").fill("Li Wei");
-  await accept.locator("input[name=agree]").check();
-  await Promise.all([
-    page.waitForURL(/[?&]accepted=1/),
-    accept.locator("button[type=submit]").click(),
-  ]);
-  await expect(
-    page.locator("[data-sample-order-status=accepted]"),
-  ).toBeVisible();
 
   // Assinado pelos dois: a produção espera o sinal (mapa, P12?/P12).
   await login(page, "admin@wellmix.com");
@@ -1603,6 +1588,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator("[data-flow-requirements], [data-flow-production]"),
   ).toHaveCount(0);
   await page.goto("/app/flow/production/inspection?tab=all");
+  await openChildRows(page);
   await page
     .locator(`[data-flow-all-order="${preId}"] [data-flow-all-view]`)
     .first()

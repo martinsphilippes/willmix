@@ -14,7 +14,9 @@ import {
 } from "@/lib/flow";
 import { stepProductLanes } from "@/lib/step-products";
 import { FlowOrderInStep } from "@/components/flow-order-step";
+import { DownPaymentStep } from "@/components/down-payment-step";
 import { Alert, PageHeader } from "@/components/ui";
+import { errorTextFor } from "@/i18n/error-text";
 
 /*
  * O pedido na tela do passo (dono, 14/11/2026; docs/FLOW_MENU.md): tudo o
@@ -64,6 +66,13 @@ export default async function FlowOrderStepPage({
   ) {
     const { adoptArtLanesFor } = await import("@/lib/services/art-lanes");
     await adoptArtLanesFor([orderId]);
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o item aberto
+    // do pedido antigo fecha com o combinado ou com o do Book.
+    if (step.key === "art-material") {
+      const { refreshPurchaseGates } =
+        await import("@/lib/services/purchase-gates");
+      await refreshPurchaseGates(orderId, null);
+    }
   }
   // Memorial de certificação por produto (dono, 06/12/2026): o pedido aberto
   // com o certificado por fazer ganha o memorial antes dele.
@@ -116,9 +125,24 @@ export default async function FlowOrderStepPage({
       certMemorialDone: str("certMemorial"),
       certMemorialError: str("error"),
       salesScheduled: str("scheduled") === "1",
+      bulk: str("bulk"),
+      bulkError: str("bulkError"),
     },
   });
   if (!view) notFound();
+  // Passo Financeiro (dono, 18/12/2026): o pagamento do sinal, os
+  // comprovantes e a confirmação do fornecedor, com a volta para cá.
+  const downPayment =
+    block === "order" && step.key === "down-payment"
+      ? await DownPaymentStep({
+          user,
+          orderId,
+          t,
+          returnTo: `/app/flow/order/down-payment/${orderId}`,
+          notice:
+            str("paid") ?? (str("terms") === "applied" ? "applied" : null),
+        })
+      : null;
   return (
     <div data-flow-order-step={`${block}/${key}`}>
       <PageHeader
@@ -144,6 +168,30 @@ export default async function FlowOrderStepPage({
           <Alert tone="success">{t("flow.work.saved")}</Alert>
         </div>
       ) : null}
+      {/* Linha do "Já feito" limpa (dono, 17/12/2026). */}
+      {str("cleared") === "1" ? (
+        <div className="mb-3" data-step-done-cleared>
+          <Alert tone="success">{t("stepActions.cleared")}</Alert>
+        </div>
+      ) : null}
+      {/* A recusa das ações da tela (enviar, editar, limpar), dita; o
+          relatório de inspeção, o memorial e a Venda mostram a deles no
+          quadro. */}
+      {str("error") &&
+      str("error") !== "reject_note_short" &&
+      !(block === "production" && step.key === "inspection") &&
+      !(block === "order" && step.key === "certification") &&
+      !(block === "sales" && step.key === "sale") ? (
+        <div className="mb-3" data-flow-order-error={str("error")}>
+          <Alert tone="danger">
+            {errorTextFor(t, str("error")!.slice(0, 60), [
+              "orders.error",
+              "dieCut.error",
+            ])}
+          </Alert>
+        </div>
+      ) : null}
+      {downPayment}
       {view}
     </div>
   );

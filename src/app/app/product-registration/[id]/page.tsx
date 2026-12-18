@@ -41,7 +41,13 @@ import { SimilarColumn, SimilarModal } from "../_components/similar";
 import { ManagerBox, RegistrationChat } from "../_components/manager-chat";
 import { RegistrationVideo } from "../_components/registration-video";
 import { releaseRequestProductAction } from "../../actions/supplier-requests";
-import { portalTestCopyAction } from "../../actions/product-registration";
+import {
+  portalTestCopyAction,
+  registrationLockAction,
+} from "../../actions/product-registration";
+import { formatDateTime } from "@/components/inspection-result-card";
+import { stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Pelo produto pai, o cadastro inclui um produto por variação no Sankhya,
@@ -83,6 +89,15 @@ export default async function ProductRegistrationDetailPage({
   const r = ctx.request;
   const it = r.item;
   const seesPrice = canSeePurchasePrice(user);
+  // 1º acesso e 1º download deste produto no passo (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): o histórico do passo, abaixo da conversa com o GP.
+  const touches = await stepTouchHistory({
+    user,
+    stepId: "new-product/registration",
+    subject: "supplier_request",
+    subjectIds: [r.batchId || r.id],
+    itemId: r.id,
+  }).catch(() => []);
   // Produto pai (dono, 11/12/2026): com variações, o formulário é o do pai e
   // cada variação vira um filho; `?single=1` cadastra só esta variação.
   const variants = ctx.variants && one("single") !== "1" ? ctx.variants : null;
@@ -142,7 +157,16 @@ export default async function ProductRegistrationDetailPage({
     await import("@/lib/services/supplier-request-product");
   // Produtos parecidos: a busca digitada ou as sugestões pelo código da
   // fábrica e pela descrição.
-  const readOnly = ctx.readOnly;
+  // Trava da Pre-order (dono, 16/12/2026; docs/PRODUCT_REGISTRATION.md,
+  // "Trava da Pre-order no cadastro"): o produto ainda não cadastrado só se
+  // edita com a Pre-order travada para quem vê.
+  const { registrationHold } = await import("@/lib/services/registration-lock");
+  const hold = await registrationHold(user, r);
+  const { getSettings } = await import("@/lib/settings");
+  const lockHours = (await getSettings()).registrationLockSlaHours;
+  // Livre, quem pode travar já edita: o primeiro cadastro trava para ele.
+  const readOnly =
+    ctx.readOnly || (!ctx.product && !hold.mine && !hold.canStart);
   const similarQuery = one("pq").slice(0, 80);
   const candidates = readOnly
     ? []
@@ -413,7 +437,65 @@ export default async function ProductRegistrationDetailPage({
                 {t("productRegistration.erp.off", { reason: offReason })}
               </Alert>
             ) : null}
-            {readOnly ? (
+            {one("lock") === "started" ? (
+              <Alert tone="success">{t("registrationLock.started")}</Alert>
+            ) : one("lock") === "released" ? (
+              <Alert tone="success">{t("registrationLock.released")}</Alert>
+            ) : null}
+            {ctx.product || ctx.readOnly ? null : (
+              <div
+                data-registration-lock={
+                  hold.lock ? (hold.mine ? "mine" : "other") : "free"
+                }
+              >
+                <Alert tone={hold.lock && !hold.mine ? "warning" : "info"}>
+                  <span className="font-semibold">
+                    {t("registrationLock.title")}:{" "}
+                  </span>
+                  {hold.lock
+                    ? hold.mine
+                      ? t("registrationLock.mine", {
+                          since: formatDateTime(hold.lock.lockedAt, t.intl),
+                          hours: String(lockHours).replace(".", ","),
+                        })
+                      : t("registrationLock.other", {
+                          name: hold.holderName ?? "—",
+                          since: formatDateTime(hold.lock.lockedAt, t.intl),
+                        })
+                    : hold.canStart
+                      ? t("registrationLock.free")
+                      : t("registrationLock.notBuyer")}
+                  {hold.canStart || hold.canRelease ? (
+                    <form
+                      action={registrationLockAction}
+                      className="mt-2 flex flex-wrap gap-2"
+                    >
+                      <input type="hidden" name="id" value={r.id} />
+                      {hold.canStart ? (
+                        <SubmitButton
+                          name="do"
+                          value="start"
+                          data-registration-lock-start
+                        >
+                          {t("registrationLock.start")}
+                        </SubmitButton>
+                      ) : null}
+                      {hold.canRelease ? (
+                        <SubmitButton
+                          name="do"
+                          value="release"
+                          variant="secondary"
+                          data-registration-lock-release
+                        >
+                          {t("registrationLock.release")}
+                        </SubmitButton>
+                      ) : null}
+                    </form>
+                  ) : null}
+                </Alert>
+              </div>
+            )}
+            {ctx.readOnly ? (
               <Alert tone="info">
                 <span data-registration-read-only>
                   {t("productRegistration.readOnly")}
@@ -716,6 +798,9 @@ export default async function ProductRegistrationDetailPage({
             userId={user.id}
             t={t}
           />
+          <div className="mb-3" data-registration-step-history>
+            <StepTouchHistoryCard t={t} entries={touches} />
+          </div>
           {readOnly ? null : (
             <SimilarColumn
               requestId={r.id}

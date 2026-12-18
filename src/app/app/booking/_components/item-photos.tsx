@@ -78,7 +78,7 @@ export function BookingItemPhotosCell({
             key={doc}
             href={`/api/files/${doc}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener"
             title={
               doc === cardDocumentId
                 ? t("bookingLots.item.card")
@@ -123,7 +123,7 @@ export function BookingItemPhotosCell({
                     <a
                       href={`/api/files/${doc}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                       title={t("bookingLots.photos.open")}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}

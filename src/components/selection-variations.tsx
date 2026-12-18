@@ -34,6 +34,7 @@ import {
   type PackCombo,
   type PackVariation,
 } from "@/lib/selection-packing";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Logo abaixo da tabela do grupo (Seleção de itens): com um vencedor
@@ -624,7 +625,7 @@ export function SelectionVariations({
       <span className="inline-flex items-center gap-1" data-packing-art={key}>
         {src ? (
           <>
-            <a href={src} target="_blank" rel="noreferrer">
+            <a href={src} target="_blank" rel="noopener">
               {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) ou arquivo privado do portal */}
               <img
                 src={src}
@@ -747,9 +748,11 @@ export function SelectionVariations({
           )}
         </td>
         <td className={cx(td, "min-w-44 whitespace-normal font-medium")}>
-          {opts.name}
+          <CellText>{opts.name}</CellText>
         </td>
-        <td className={cx(td, "whitespace-normal")}>{item.supplier || "—"}</td>
+        <td className={cx(td, "whitespace-normal")}>
+          <CellText>{item.supplier || "—"}</CellText>
+        </td>
         {seesPrice ? (
           <>
             <td className={cx(td, "whitespace-nowrap")} data-packing-price>
@@ -762,22 +765,22 @@ export function SelectionVariations({
               {item.currency ?? ""} {num(sku.price)}
             </td>
             <td className={cx(td, "whitespace-nowrap")} data-packing-price-usd>
-              {usd === null ? "—" : `US$ ${num(usd, 3)}`}
+              <CellText>{usd === null ? "—" : `US$ ${num(usd, 3)}`}</CellText>
             </td>
           </>
         ) : null}
         <td className={td} data-packing-moq>
-          {num(sku.moq, 0)}
+          <CellText>{num(sku.moq, 0)}</CellText>
         </td>
         <td className={td} data-packing-box>
-          {opts.cartonCell ?? num(sku.cartonQty, 0)}
+          <CellText>{opts.cartonCell ?? num(sku.cartonQty, 0)}</CellText>
         </td>
         <td className={td} data-packing-cbm>
-          {num(sku.cbm)}
+          <CellText>{num(sku.cbm)}</CellText>
         </td>
         {opts.packWeight ? (
           <td className={cx(td, "whitespace-nowrap")} data-packing-pack-weight>
-            {kgText(weightOf(item.weight, opts.units))}
+            <CellText>{kgText(weightOf(item.weight, opts.units))}</CellText>
           </td>
         ) : null}
         <td
@@ -818,37 +821,71 @@ export function SelectionVariations({
         </td>
         {(item.dims ?? ["—", "—", "—"]).map((d, i) => (
           <td key={i} className={cx(td, "whitespace-nowrap")}>
-            {d}
+            <CellText>{d}</CellText>
           </td>
         ))}
-        <td className={td}>{item.capacity ?? "—"}</td>
-        <td className={cx(td, "whitespace-normal")}>{item.material ?? "—"}</td>
+        <td className={td}>
+          <CellText>{item.capacity ?? "—"}</CellText>
+        </td>
+        <td className={cx(td, "whitespace-normal")}>
+          <CellText>{item.material ?? "—"}</CellText>
+        </td>
       </>
     );
   };
   const headCells = (packWeight = false) => (
     <>
-      <th className={th}>{L?.col.photo}</th>
-      <th className={th}>{L?.col.item}</th>
-      <th className={th}>{L?.col.supplier}</th>
+      <th className={th}>
+        <CellText max="">{L?.col.photo}</CellText>
+      </th>
+      <th className={th}>
+        <CellText max="">{L?.col.item}</CellText>
+      </th>
+      <th className={th}>
+        <CellText max="">{L?.col.supplier}</CellText>
+      </th>
       {seesPrice ? (
         <>
-          <th className={th}>{L?.col.price}</th>
-          <th className={th}>{L?.col.priceUsd}</th>
+          <th className={th}>
+            <CellText max="">{L?.col.price}</CellText>
+          </th>
+          <th className={th}>
+            <CellText max="">{L?.col.priceUsd}</CellText>
+          </th>
         </>
       ) : null}
-      <th className={th}>{L?.col.moq}</th>
-      <th className={th}>{L?.col.box}</th>
-      <th className={th}>{L?.col.cbm}</th>
-      {packWeight ? <th className={th}>{L?.weight.pack}</th> : null}
-      <th className={th} title={L?.weight.hint}>
-        {L?.weight.carton}
+      <th className={th}>
+        <CellText max="">{L?.col.moq}</CellText>
       </th>
-      <th className={th}>{L?.col.length}</th>
-      <th className={th}>{L?.col.width}</th>
-      <th className={th}>{L?.col.height}</th>
-      <th className={th}>{L?.col.capacity}</th>
-      <th className={th}>{L?.col.material}</th>
+      <th className={th}>
+        <CellText max="">{L?.col.box}</CellText>
+      </th>
+      <th className={th}>
+        <CellText max="">{L?.col.cbm}</CellText>
+      </th>
+      {packWeight ? (
+        <th className={th}>
+          <CellText max="">{L?.weight.pack}</CellText>
+        </th>
+      ) : null}
+      <th className={th} title={L?.weight.hint}>
+        <CellText max="">{L?.weight.carton}</CellText>
+      </th>
+      <th className={th}>
+        <CellText max="">{L?.col.length}</CellText>
+      </th>
+      <th className={th}>
+        <CellText max="">{L?.col.width}</CellText>
+      </th>
+      <th className={th}>
+        <CellText max="">{L?.col.height}</CellText>
+      </th>
+      <th className={th}>
+        <CellText max="">{L?.col.capacity}</CellText>
+      </th>
+      <th className={th}>
+        <CellText max="">{L?.col.material}</CellText>
+      </th>
     </>
   );
   /* ---- Peças no display (dono, 11/12/2026) ---- */
@@ -1015,7 +1052,9 @@ export function SelectionVariations({
               <table className="w-full min-w-0 text-left">
                 <thead>
                   <tr>
-                    <th className={th}>{L.colUnits}</th>
+                    <th className={th}>
+                      <CellText max="">{L.colUnits}</CellText>
+                    </th>
                     {headCells(true)}
                     <th className={th}>
                       <span className="sr-only">{L.remove}</span>
@@ -1539,7 +1578,7 @@ export function SelectionVariations({
                       title={L!.pantoneHint}
                       data-packing-pantone-col
                     >
-                      {L!.pantoneCol}
+                      <CellText max="">{L!.pantoneCol}</CellText>
                     </th>
                   ) : null}
                   {priceColumn ? (
@@ -1579,13 +1618,13 @@ export function SelectionVariations({
                   <tr data-selection-color="">
                     {pickCell("plain", L?.unitOnly || item.name)}
                     <td className={cx(td, "font-medium")}>
-                      {L?.unitOnly || item.name}
+                      <CellText>{L?.unitOnly || item.name}</CellText>
                     </td>
                     {options.map((o) => {
                       const c = comboOf(null, o.units);
                       return (
                         <td key={o.units} className={cx(td, "text-right")}>
-                          {c ? cell(c) : null}
+                          <CellText>{c ? cell(c) : null}</CellText>
                         </td>
                       );
                     })}
@@ -1686,16 +1725,20 @@ export function SelectionVariations({
                       </td>
                       {pantoneColumn ? (
                         <td className={td}>
-                          {row.on && row.variation
-                            ? pantoneCell(row.variation)
-                            : null}
+                          <CellText>
+                            {row.on && row.variation
+                              ? pantoneCell(row.variation)
+                              : null}
+                          </CellText>
                         </td>
                       ) : null}
                       {priceColumn ? (
                         <td className={cx(td, "text-right")}>
-                          {row.on && row.variation
-                            ? priceCell(row.variation)
-                            : null}
+                          <CellText>
+                            {row.on && row.variation
+                              ? priceCell(row.variation)
+                              : null}
+                          </CellText>
                         </td>
                       ) : null}
                       {options.map((o) => {
@@ -1705,7 +1748,7 @@ export function SelectionVariations({
                             : null;
                         return (
                           <td key={o.units} className={cx(td, "text-right")}>
-                            {c ? cell(c) : null}
+                            <CellText>{c ? cell(c) : null}</CellText>
                           </td>
                         );
                       })}
@@ -1718,16 +1761,18 @@ export function SelectionVariations({
                     <td
                       className={cx(td, "text-xs font-semibold text-zinc-600")}
                     >
-                      {L?.artRow}
+                      <CellText>{L?.artRow}</CellText>
                     </td>
                     {pantoneColumn ? <td className={td} /> : null}
                     {priceColumn ? <td className={td} /> : null}
                     {options.map((o) => (
                       <td key={o.units} className={cx(td, "text-right")}>
-                        {artCell(
-                          artKey(true, null, o.units),
-                          packName(o.units),
-                        )}
+                        <CellText>
+                          {artCell(
+                            artKey(true, null, o.units),
+                            packName(o.units),
+                          )}
+                        </CellText>
                       </td>
                     ))}
                   </tr>

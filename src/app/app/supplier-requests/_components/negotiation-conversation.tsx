@@ -157,7 +157,7 @@ export function NegotiationConversation({
                     <a
                       href={`/api/files/${m.documentId}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                       className="mt-1 flex items-center gap-1 text-sky-700 underline"
                       data-negotiation-file
                     >

@@ -13,6 +13,7 @@ import {
 } from "@/lib/table-tools";
 import type { NcmDeskRow } from "@/lib/services/booking-ncm";
 import { applyNcmDeskAction } from "../../actions/booking-ncm";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Mesa do NCM do despachante (dono, 04/12/2026; docs/BOOKING.md, "Mesa do
@@ -570,7 +571,7 @@ export function NcmDesk({
                 />
               </th>
               <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                {L.colPhoto}
+                <CellText max="">{L.colPhoto}</CellText>
               </th>
               {COLS.map((c) => {
                 const state =
@@ -602,7 +603,7 @@ export function NcmDesk({
                 );
               })}
               <th className="min-w-64 border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                {L.colSuggestions}
+                <CellText max="">{L.colSuggestions}</CellText>
               </th>
             </tr>
           </thead>
@@ -638,7 +639,7 @@ export function NcmDesk({
                         <a
                           href={`/api/files/${r.photoIds[0]}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           data-ncm-photo
                         >
                           <HoverZoomPhoto
@@ -656,7 +657,7 @@ export function NcmDesk({
                               key={id}
                               href={`/api/files/${id}`}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener"
                             >
                               <HoverZoomPhoto photoId={id} size="h-4 w-4" />
                             </a>

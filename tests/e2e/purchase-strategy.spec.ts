@@ -108,11 +108,20 @@ async function firstPurchase(page: Page): Promise<string> {
   await search.fill(`${TAG}-nada-assim`);
   await expect(row).toBeHidden();
   await search.fill("");
+  // Trava da Pre-order no cadastro (dono, 16/12/2026): livre, o Comprador
+  // já edita, e o primeiro cadastro trava para ele (sem o "Iniciar"); ele
+  // cria o pedido depois.
+  await login(page, "operador@wellmix.com");
   await page.goto(registrationUrl);
+  await expect(page.locator("[data-registration-lock]")).toHaveAttribute(
+    "data-registration-lock",
+    "free",
+  );
   await page.fill("[data-request-product-name]", productName);
   await page.selectOption("[data-request-product-line]", "linha-utilidades");
   await page.click("[data-request-product-create]");
   await page.waitForURL(/[?&]product=created/);
+  await login(page, "admin@wellmix.com");
   // Liberado na vitrine: o cliente encomenda pela tela dele.
   await page.goto(registrationUrl);
   await page.click("[data-request-product-release]");

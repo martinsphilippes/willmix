@@ -25,7 +25,8 @@ export function ClampText({
   more,
   less,
   className,
-  lines = 2,
+  // Uma linha por padrão (dono, 16/12/2026: tabelas numa linha, com "…").
+  lines = 1,
   preserveLines = false,
   detail = null,
 }: {
@@ -35,7 +36,7 @@ export function ClampText({
   /** "menos" */
   less: string;
   className?: string;
-  /** Linhas antes do "mais": 2 (padrão) ou 1. */
+  /** Linhas antes do "mais": 1 (padrão desde 16/12/2026) ou 2. */
   lines?: 1 | 2;
   /** Aberto, mantém as quebras de linha do texto. */
   preserveLines?: boolean;
@@ -102,7 +103,8 @@ export function ClampText({
           open
             ? "block whitespace-normal"
             : "flex min-w-0 items-baseline gap-1",
-          className,
+          // Sem largura de fora, a mesma das células de texto (ui.tsx).
+          className ?? "max-w-[18rem]",
         )}
         style={open && width ? { width } : undefined}
         data-clamp-lines="1"

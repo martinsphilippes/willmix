@@ -62,6 +62,13 @@ export const DEFAULT_SETTINGS = {
    */
   bookingLockSlaHours: 3,
   /**
+   * Prazo de cada produto da Pre-order travada no Cadastrar produto, em
+   * horas (dono, 16/12/2026; docs/PRODUCT_REGISTRATION.md, "Trava da
+   * Pre-order no cadastro"): contado da trava ou de quando o produto ficou
+   * pronto para cadastro, o que vier depois.
+   */
+  registrationLockSlaHours: 4,
+  /**
    * Itens por importação de book (dono, 05/12/2026; docs/BOOKING.md,
    * "Itens por importação"): o total das planilhas de uma importação. Era
    * fixo em 80 por planilha; o padrão passou a 200.
@@ -260,6 +267,12 @@ export const DEFAULT_SETTINGS = {
   orderRecheckNcm: false,
   orderRecheckMoqLeadTime: false,
   /**
+   * Amostras emergenciais (dono, 17/12/2026; docs/SAMPLE_ORDER.md, "Cinco
+   * pedidos de amostra e as amostras emergenciais"): o ETD de cada uma é
+   * hoje + estes dias.
+   */
+  urgentSampleEtdDays: 3,
+  /**
    * Despachante do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
    * seção 17): com um produto cujo nome tem um dos termos (um por linha, sem
    * acento nem caixa), o pedido vai com o despachante da regra; sem nenhum,
@@ -268,6 +281,13 @@ export const DEFAULT_SETTINGS = {
   inquiryBrokerTerms: DEFAULT_BROKER_TERMS,
   inquiryBrokerMatchCode: "55418",
   inquiryBrokerDefaultCode: "80",
+  /**
+   * Importador pelo despachante (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+   * seção 18.6): com o despachante da regra (o de vidro e espelho), o pedido
+   * vai com a trading deste código de parceiro em AD_TRADECHINA (a Trust
+   * Trade); com o padrão, a WELLMIX - SC (empresa do pedido), sem trading.
+   */
+  inquiryTradeChinaCode: "61139",
   /**
    * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
    * docs/ORDER_TERMS.md, "Lembrete da confirmação"): um por dia, no job

@@ -14,6 +14,21 @@ import { createHash } from "node:crypto";
 /** 5 × 3 peças por variante. */
 export const SAMPLES_PER_VARIANT = 5 * 3;
 
+/**
+ * Pedidos de amostra filhos do pai (dono, 17/12/2026; vale por cima do
+ * pedido de amostras único): só no pedido de origem book, sempre cinco
+ * pedidos, cada um com 3 peças de cada variação; as amostras emergenciais
+ * são mais cinco iguais, com o ETD de hoje + `urgentSampleEtdDays`.
+ */
+export const SAMPLE_ORDER_COUNT = 5;
+export const SAMPLE_PIECES_PER_VARIANT = 3;
+
+/** Peças de cada pedido de amostra de um produto com `variants` variações. */
+export function sampleChildQuantity(variants: number): number {
+  const n = Number.isFinite(variants) ? Math.max(1, Math.floor(variants)) : 1;
+  return SAMPLE_PIECES_PER_VARIANT * n;
+}
+
 export interface SampleLine {
   /** Item do pedido de compra. */
   itemId: string;
@@ -23,6 +38,47 @@ export interface SampleLine {
   variants: number;
   /** Peças de amostra: 5 × 3 × variantes. */
   quantity: number;
+  /**
+   * Amostra emergencial (dono, 18/12/2026): todas as peças vão a um destino
+   * só, o show room no Brasil ou a agência na China. Sem: a divisão 4 × 3
+   * Brasil e 1 × 3 China de sempre.
+   */
+  destination?: SampleDestination | null;
+}
+
+export type SampleDestination = "brazil" | "china";
+
+/**
+ * Destino da amostra emergencial pelo nº dela (dono, 18/12/2026): as quatro
+ * primeiras (6 a 9) vão ao show room no Brasil e a quinta (10) à agência na
+ * China, como os 4 × 3 e 1 × 3 por variação das amostras de sempre.
+ */
+export const urgentSampleDestination = (
+  index: number | null | undefined,
+): SampleDestination =>
+  (index ?? 0) - SAMPLE_ORDER_COUNT >= SAMPLE_ORDER_COUNT ? "china" : "brazil";
+
+/** Passos da etapa Amostras de cada destino (os outros não se aplicam). */
+const CHINA_SAMPLE_STEPS = new Set([
+  "samples_china",
+  "samples_china_received",
+  "samples_returned",
+]);
+const BRAZIL_SAMPLE_STEPS = new Set([
+  "samples_brazil",
+  "samples_brazil_received",
+]);
+
+/** O passo das amostras vale no pedido? A emergencial só tem os do destino dela. */
+export function sampleStepApplies(
+  order: { sampleUrgent?: boolean | null; sampleIndex?: number | null },
+  key: string,
+): boolean {
+  if (!order.sampleUrgent) return true;
+  const to = urgentSampleDestination(order.sampleIndex);
+  return to === "brazil"
+    ? !CHINA_SAMPLE_STEPS.has(key)
+    : !BRAZIL_SAMPLE_STEPS.has(key);
 }
 
 export interface SampleOrderDoc {
@@ -132,8 +188,18 @@ export const sampleSplit = (line: SampleLine): SampleSplit => {
     productId: line.productId,
     name: line.name,
     variants,
-    brazil: SAMPLES_TO_BRAZIL_PER_VARIANT * variants,
-    china: SAMPLES_TO_CHINA_PER_VARIANT * variants,
+    brazil:
+      line.destination === "brazil"
+        ? line.quantity
+        : line.destination === "china"
+          ? 0
+          : SAMPLES_TO_BRAZIL_PER_VARIANT * variants,
+    china:
+      line.destination === "china"
+        ? line.quantity
+        : line.destination === "brazil"
+          ? 0
+          : SAMPLES_TO_CHINA_PER_VARIANT * variants,
     total: line.quantity,
   };
 };

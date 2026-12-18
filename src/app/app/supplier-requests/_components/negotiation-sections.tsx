@@ -13,6 +13,7 @@ import type {
 } from "@/lib/services/supplier-request-people";
 import { answerText } from "./status";
 import { dateTime } from "./negotiation";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Pedaços da tela da negociação reorganizada (docs/SUPPLIER_REQUESTS.md,
@@ -487,7 +488,7 @@ export function SupplierResponseStrip({
                       key={f.id}
                       href={`/api/files/${f.documentId}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                       className="break-all text-sky-700 underline"
                       data-negotiation-file
                     >
@@ -575,27 +576,37 @@ export function SupplierResponseStrip({
             <table className="w-full min-w-[36rem] text-left text-xs">
               <thead className="bg-zinc-50 text-[11px] text-zinc-500">
                 <tr>
-                  <th className="px-2 py-1 font-medium">{k("rounds.n")}</th>
-                  <th className="px-2 py-1 font-medium">{k("rounds.what")}</th>
-                  <th className="px-2 py-1 font-medium">{k("rounds.who")}</th>
-                  <th className="px-2 py-1 font-medium">{k("f.incoterm")}</th>
+                  <th className="px-2 py-1 font-medium">
+                    <CellText max="">{k("rounds.n")}</CellText>
+                  </th>
+                  <th className="px-2 py-1 font-medium">
+                    <CellText max="">{k("rounds.what")}</CellText>
+                  </th>
+                  <th className="px-2 py-1 font-medium">
+                    <CellText max="">{k("rounds.who")}</CellText>
+                  </th>
+                  <th className="px-2 py-1 font-medium">
+                    <CellText max="">{k("f.incoterm")}</CellText>
+                  </th>
                   {seesPrice ? (
                     <>
                       <th className="px-2 py-1 font-medium">
-                        {k("f.currency")}
+                        <CellText max="">{k("f.currency")}</CellText>
                       </th>
                       <th className="px-2 py-1 text-right font-medium">
-                        {k("f.price")}
+                        <CellText max="">{k("f.price")}</CellText>
                       </th>
                     </>
                   ) : null}
                   <th className="px-2 py-1 text-right font-medium">
-                    {k("f.moq")}
+                    <CellText max="">{k("f.moq")}</CellText>
                   </th>
                   <th className="px-2 py-1 text-right font-medium">
-                    {k("f.leadTime")}
+                    <CellText max="">{k("f.leadTime")}</CellText>
                   </th>
-                  <th className="px-2 py-1 font-medium">{k("answer.at")}</th>
+                  <th className="px-2 py-1 font-medium">
+                    <CellText max="">{k("answer.at")}</CellText>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -612,7 +623,9 @@ export function SupplierResponseStrip({
                       className={cx(last && "bg-brand-50/40")}
                       data-negotiation-round={e.kind}
                     >
-                      <td className="px-2 py-1 tabular-nums">{at + 1}</td>
+                      <td className="px-2 py-1 tabular-nums">
+                        <CellText>{at + 1}</CellText>
+                      </td>
                       <td className="px-2 py-1">
                         {k(`rounds.kind.${kind}`)}
                         {last ? (
@@ -630,23 +643,27 @@ export function SupplierResponseStrip({
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-2 py-1">{text(v?.incoterm)}</td>
+                      <td className="px-2 py-1">
+                        <CellText>{text(v?.incoterm)}</CellText>
+                      </td>
                       {seesPrice ? (
                         <>
-                          <td className="px-2 py-1">{text(v?.currency)}</td>
+                          <td className="px-2 py-1">
+                            <CellText>{text(v?.currency)}</CellText>
+                          </td>
                           <td className="px-2 py-1 text-right tabular-nums">
-                            {n(v?.price)}
+                            <CellText>{n(v?.price)}</CellText>
                           </td>
                         </>
                       ) : null}
                       <td className="px-2 py-1 text-right tabular-nums">
-                        {n(v?.moq, 0)}
+                        <CellText>{n(v?.moq, 0)}</CellText>
                       </td>
                       <td className="px-2 py-1 text-right tabular-nums">
-                        {n(v?.leadTimeDays, 0)}
+                        <CellText>{n(v?.leadTimeDays, 0)}</CellText>
                       </td>
                       <td className="whitespace-nowrap px-2 py-1 tabular-nums text-zinc-600">
-                        {dateTime(e.at, t)}
+                        <CellText>{dateTime(e.at, t)}</CellText>
                       </td>
                     </tr>
                   );

@@ -25,6 +25,7 @@ export function SupplierPaymentPanel({
   view,
   manualOnly = false,
   fxReference = null,
+  returnTo = null,
 }: {
   order: Order;
   t: Translate;
@@ -33,6 +34,8 @@ export function SupplierPaymentPanel({
   manualOnly?: boolean;
   /** Cotação automática do dia na moeda do pedido, ao lado do câmbio do banco. */
   fxReference?: string | null;
+  /** Tela do passo (Pedido → Financeiro) para onde as ações voltam. */
+  returnTo?: string | null;
 }) {
   const hasDue = view.due !== null && view.due > 0;
   /* Já pagou por fora: registra com valor, câmbio e comprovante. Valor, moeda
@@ -47,6 +50,9 @@ export function SupplierPaymentPanel({
         className="flex flex-wrap items-end gap-2 border-t border-zinc-100 p-2.5"
       >
         <input type="hidden" name="orderId" value={order.id} />
+        {returnTo ? (
+          <input type="hidden" name="returnTo" value={returnTo} />
+        ) : null}
         {/* Parcela da vez: o pagamento fica ligado a ela. */}
         {hasDue && view.installment ? (
           <input
@@ -146,6 +152,9 @@ export function SupplierPaymentPanel({
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap md:col-span-2">
             <form action={quickSupplierPaymentAction}>
               <input type="hidden" name="orderId" value={order.id} />
+              {returnTo ? (
+                <input type="hidden" name="returnTo" value={returnTo} />
+              ) : null}
               <input type="hidden" name="method" value="transfer_copied" />
               {installment}
               <PaymentActionButton
@@ -157,6 +166,9 @@ export function SupplierPaymentPanel({
             </form>
             <form action={quickSupplierPaymentAction}>
               <input type="hidden" name="orderId" value={order.id} />
+              {returnTo ? (
+                <input type="hidden" name="returnTo" value={returnTo} />
+              ) : null}
               <input type="hidden" name="method" value="finance_email" />
               {installment}
               <PaymentActionButton openUrl={view.emailUrl}>
@@ -165,6 +177,9 @@ export function SupplierPaymentPanel({
             </form>
             <form action={quickSupplierPaymentAction}>
               <input type="hidden" name="orderId" value={order.id} />
+              {returnTo ? (
+                <input type="hidden" name="returnTo" value={returnTo} />
+              ) : null}
               <input type="hidden" name="method" value="finance_whatsapp" />
               {installment}
               <PaymentActionButton openUrl={view.whatsappUrl}>

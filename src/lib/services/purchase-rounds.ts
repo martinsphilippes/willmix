@@ -12,7 +12,23 @@ import {
   type User,
 } from "@/lib/db";
 import { dueRounds, isRoundsParent, mapLaneKey } from "@/lib/purchase-rounds";
-import { legacyGroupOfItem, stepOfItem } from "@/lib/milestones";
+import {
+  legacyGroupOfItem,
+  requirementFlowFields,
+  stepOfItem,
+} from "@/lib/milestones";
+import {
+  SAMPLE_ORDER_KEY,
+  SAMPLE_ORDER_SUPPLIER_KEY,
+} from "@/lib/purchase-lanes";
+import {
+  SAMPLE_ORDER_COUNT,
+  sampleChildQuantity,
+  sampleOrderHash,
+  urgentSampleDestination,
+  type SampleLine,
+  type SampleOrderDoc,
+} from "@/lib/sample-order";
 import { todayIso } from "@/lib/workflow/request-schedule";
 import type { Translate } from "@/i18n";
 import { audit } from "./audit";
@@ -37,6 +53,22 @@ async function preparationDone(orderId: string): Promise<boolean> {
   // arte) prontos = o contrato (marco 5) não aguarda mais nenhum deles.
   const { orderRelease } = await import("./order-milestones");
   const found = await orderRelease(orderId);
+  // Pedido de compra (dono, 17/12/2026: o contrato antes da Embalagem): os
+  // marcos do pai (pedido novo, certificação, Embalagem e Artwork pronto)
+  // concluídos ou sem aplicação.
+  const { contractFirst } = await import("@/lib/milestones");
+  const parent = await getStore().get("orders", orderId);
+  if (parent && contractFirst(parent)) {
+    const { ROUNDS_PARENT_MILESTONES } =
+      await import("@/lib/milestone-release");
+    return (
+      !!found &&
+      ROUNDS_PARENT_MILESTONES.every((k) => {
+        const state = found.views.find((v) => v.key === k)?.state;
+        return state === "done" || state === "na";
+      })
+    );
+  }
   const contract = found?.views.find((v) => v.key === "contract");
   return contract?.state === "active" || contract?.state === "done";
 }
@@ -71,8 +103,12 @@ export async function spawnDueRounds(
       parent.status === "CLOSED"
     )
       continue;
-    // Algo no dia: uma rodada por nascer ou um filho em espera por começar.
-    if (!(parent.purchaseRounds ?? []).some((r) => r.expectedAt <= today))
+    // Algo no dia: uma rodada por nascer, um filho em espera por começar ou
+    // o pedido de amostras em espera (ele não espera data, só a Preparação).
+    if (
+      !(parent.purchaseRounds ?? []).some((r) => r.expectedAt <= today) &&
+      !(parent.samplesApart && (await heldSampleOrders(parent.id)).length)
+    )
       continue;
     if (!(await preparationDone(parent.id))) continue;
     created.push(...(await spawnParent(user, parent, today)));
@@ -132,6 +168,14 @@ async function spawnParent(
     if (!child?.held) continue;
     created.push(await releaseRoundOrder(user, parent, child, rounds.length));
   }
+  // O pedido de amostras (dono, 17/12/2026) começa com a Preparação do pai
+  // pronta, sem esperar data.
+  // Todos os pedidos de amostra em espera (cinco, e mais cinco emergenciais).
+  if (parent.samplesApart)
+    for (const sample of await heldSampleOrders(parent.id))
+      created.push(
+        await releaseRoundOrder(user, parent, sample, rounds.length),
+      );
   // A última rodada começou: o pai encerra (o resto do caminho é dos filhos).
   const waiting = new Set(
     (await store.list("orders", { filter: { parentOrderId: parent.id } }))
@@ -140,6 +184,7 @@ async function spawnParent(
   );
   if (
     rounds.every((r) => r.orderId && !waiting.has(r.orderId)) &&
+    !waiting.size &&
     parent.status !== "CLOSED"
   )
     await store.update("orders", parent.id, {
@@ -194,6 +239,613 @@ export async function spawnWaitingRounds(
   return created;
 }
 
+/** Os pedidos de amostra filhos do pai ainda em espera. */
+async function heldSampleOrders(parentId: string): Promise<Order[]> {
+  return (await sampleOrdersOf(parentId)).filter((o) => o.held);
+}
+
+/**
+ * Os pedidos de amostra filhos do pai (dono, 17/12/2026: cinco, e mais cinco
+ * emergenciais), na ordem do nº da amostra; sem os cancelados.
+ */
+export async function sampleOrdersOf(parentId: string): Promise<Order[]> {
+  const children = await getStore().list("orders", {
+    filter: { parentOrderId: parentId, sampleOrder: true },
+  });
+  return children
+    .filter((o) => o.status !== "CANCELLED")
+    .sort(
+      (a, b) =>
+        (a.sampleIndex ?? 1) - (b.sampleIndex ?? 1) || a.number - b.number,
+    );
+}
+
+/** O 1º pedido de amostra filho do pai (nulo: sem amostras). */
+export async function sampleOrderOf(parentId: string): Promise<Order | null> {
+  return (await sampleOrdersOf(parentId))[0] ?? null;
+}
+
+/**
+ * Pedidos de amostra filhos do pai (dono, 17/12/2026; docs/SAMPLE_ORDER.md,
+ * "Cinco pedidos de amostra e as amostras emergenciais"): só no pedido de
+ * origem book (quem chama confere), nascem na criação do pedido, ao lado das
+ * entregas, sempre cinco, cada um com 3 peças de cada variação de cada
+ * produto e o preço negociado. Ficam em espera até a Preparação do pai
+ * concluir; aí começam no contrato, com as duas assinaturas, como uma
+ * entrega. Uma vez só por pai. Devolve os pedidos (os que já existiam, ou
+ * vazio quando o pai não tem produto).
+ */
+export async function spawnSampleOrders(
+  user: User | null,
+  parentId: string,
+): Promise<Order[]> {
+  const store = getStore();
+  const parent = await store.get("orders", parentId);
+  if (!parent?.samplesApart || parent.status === "CANCELLED") return [];
+  const existing = (await sampleOrdersOf(parent.id)).filter(
+    (o) => !o.sampleUrgent,
+  );
+  if (existing.length) return existing;
+  const lines = await sampleChildLines(parent.id);
+  if (!lines.length) return [];
+  const created: Order[] = [];
+  for (let index = 1; index <= SAMPLE_ORDER_COUNT; index++)
+    created.push(
+      await createSampleChild(user, parent, lines, {
+        index,
+        urgent: false,
+        etd: null,
+      }),
+    );
+  // O registro na 1ª entrega, com o total das cinco.
+  await recordSamplesOnFirstRound(
+    user,
+    parent,
+    created,
+    lines.map((l) => ({ ...l, quantity: l.quantity * SAMPLE_ORDER_COUNT })),
+  );
+  return created;
+}
+
+/** Compatível com quem chamava o pedido de amostras único: o 1º. */
+export async function spawnSampleOrder(
+  user: User | null,
+  parentId: string,
+): Promise<Order | null> {
+  return (await spawnSampleOrders(user, parentId))[0] ?? null;
+}
+
+/** As linhas de cada pedido de amostra: 3 peças por variação de cada produto. */
+async function sampleChildLines(parentId: string): Promise<SampleLine[]> {
+  const { sampleProposal } = await import("./sample-order");
+  return (await sampleProposal(parentId))
+    .filter((l) => l.productId)
+    .map((l) => ({ ...l, quantity: sampleChildQuantity(l.variants) }))
+    .filter((l) => l.quantity > 0);
+}
+
+async function createSampleChild(
+  user: User | null,
+  parent: Order,
+  lines: SampleLine[],
+  sample: SampleSpec,
+): Promise<Order> {
+  return createRoundOrder(
+    user,
+    parent,
+    {
+      index: 0,
+      expectedAt: sample.etd ?? todayIso(),
+      items: lines.map((l) => ({
+        productId: l.productId!,
+        quantity: l.quantity,
+      })),
+      orderId: null,
+      createdAt: null,
+    },
+    (parent.purchaseRounds ?? []).length,
+    { waiting: true, sample },
+  );
+}
+
+/**
+ * Amostras emergenciais (dono, 17/12/2026): no pedido pai (Master control),
+ * mais um grupo de cinco pedidos de amostra, com a mesma quantidade e
+ * distribuição dos outros, e o ETD de hoje + `urgentSampleEtdDays` dias
+ * (Configurações → Pedido e produção). Uma vez só por pai; só com as
+ * amostras da criação (pedido de origem book). Não esperam a Preparação do
+ * pai (dono, 18/12/2026; corrige o "direto para o Booking" de 17/12): cada
+ * uma começa no Contrato (as duas assinaturas), depois o Sinal, e com o
+ * sinal pago abrem juntas a etapa Amostras (as quatro primeiras para o show
+ * room no Brasil, a quinta para a agência na China) e o Booking do agente
+ * de carga. O pai já no Sankhya leva as cinco também.
+ */
+export async function spawnUrgentSampleOrders(
+  user: User,
+  parentId: string,
+): Promise<{ created: Order[]; sankhya: string }> {
+  assertWellmix(user);
+  assertScreen(user, "orders");
+  const { assertCan } = await import("@/lib/auth/function-access");
+  assertCan(user, "purchaseOrder.generate");
+  const store = getStore();
+  const parent = await store.get("orders", parentId);
+  if (!parent) throw new PurchaseRoundsError("not_found");
+  if (
+    parent.parentOrderId ||
+    !parent.samplesApart ||
+    parent.status === "CANCELLED"
+  )
+    throw new PurchaseRoundsError("urgent_samples_not_applicable");
+  const all = await sampleOrdersOf(parent.id);
+  if (!all.some((o) => !o.sampleUrgent))
+    throw new PurchaseRoundsError("urgent_samples_not_applicable");
+  if (all.some((o) => o.sampleUrgent))
+    throw new PurchaseRoundsError("urgent_samples_already");
+  const lines = await sampleChildLines(parent.id);
+  if (!lines.length) throw new PurchaseRoundsError("sample_adopt_no_items");
+  const { getSettings } = await import("@/lib/settings");
+  const days = (await getSettings()).urgentSampleEtdDays ?? 3;
+  const etd = addDaysIso(todayIso(), days);
+  const created: Order[] = [];
+  for (let i = 1; i <= SAMPLE_ORDER_COUNT; i++)
+    created.push(
+      await createSampleChild(user, parent, lines, {
+        index: SAMPLE_ORDER_COUNT + i,
+        urgent: true,
+        etd,
+      }),
+    );
+  await audit(
+    user,
+    "order.urgent_samples",
+    "order",
+    parent.id,
+    `Master control #${parent.number}: ${SAMPLE_ORDER_COUNT} pedidos de amostra emergenciais (${created
+      .map((o) => `#${o.number}`)
+      .join(", ")}), ETD ${etd}`,
+  );
+  // Começa no Contrato; depois o Sinal, e então a etapa Amostras e o
+  // Booking juntos (dono, 18/12/2026).
+  for (const [i, child] of created.entries())
+    created[i] = await startUrgentSample(user, parent, child, lines);
+  let sankhya = "off";
+  if (parent.sankhyaCode) {
+    const { sendOrderToSankhya } = await import("./inquiry-order");
+    sankhya = (await sendOrderToSankhya(user, parent.id)).status;
+  }
+  return { created, sankhya };
+}
+
+/**
+ * Pedido de amostras antigo, único (5 × 3 peças por variação), de um pedido
+ * criado antes da regra dos cinco pedidos de amostra (dono, 17/12/2026,
+ * pedido #10000013): ele vira a Amostra 1, com 3 peças por variação (a nota
+ * dele no Sankhya acompanha), e nascem as Amostras 2 a 5 no mesmo estado,
+ * que vão ao Sankhya filhas do pai. Recusa o pai sem esse pedido único.
+ */
+export async function splitLegacySampleOrder(
+  user: User,
+  parentId: string,
+): Promise<{ created: Order[]; sankhya: string }> {
+  assertWellmix(user);
+  assertScreen(user, "orders");
+  const { assertCan } = await import("@/lib/auth/function-access");
+  assertCan(user, "purchaseOrder.generate");
+  const store = getStore();
+  const parent = await store.get("orders", parentId);
+  if (!parent) throw new PurchaseRoundsError("not_found");
+  if (!parent.samplesApart || parent.status === "CANCELLED")
+    throw new PurchaseRoundsError("sample_split_not_applicable");
+  const samples = (await sampleOrdersOf(parent.id)).filter(
+    (o) => !o.sampleUrgent,
+  );
+  const legacy = legacySampleOf(samples);
+  if (!legacy) throw new PurchaseRoundsError("sample_split_not_applicable");
+  const lines = await sampleChildLines(parent.id);
+  if (!lines.length) throw new PurchaseRoundsError("sample_adopt_no_items");
+  // A Amostra 1: 3 peças por variação.
+  const each = new Map(lines.map((l) => [l.productId!, l.quantity]));
+  for (const item of await store.list("order_items", {
+    filter: { orderId: legacy.id },
+  })) {
+    const quantity =
+      (item.productId && each.get(item.productId)) ||
+      Math.max(1, Math.round(item.quantity / SAMPLE_ORDER_COUNT));
+    if (quantity !== item.quantity)
+      await store.update("order_items", item.id, { quantity });
+  }
+  const legacyItems = await store.list("order_items", {
+    filter: { orderId: legacy.id },
+  });
+  const pieces = legacyItems.reduce((sum, i) => sum + i.quantity, 0);
+  await store.update("orders", legacy.id, {
+    sampleIndex: 1,
+    fobTotal: legacyItems.every((i) => i.unitPrice !== null)
+      ? legacyItems.reduce((sum, i) => sum + i.unitPrice! * i.quantity, 0)
+      : null,
+  });
+  if (legacy.requestId)
+    await store
+      .update("requests", legacy.requestId, {
+        quantity: pieces,
+        description: `Pedido de amostra 1 do pedido de compra #${parent.number}`,
+      })
+      .catch(() => null);
+  // As Amostras 2 a 5, no mesmo estado da 1.
+  const created: Order[] = [];
+  for (let index = 2; index <= SAMPLE_ORDER_COUNT; index++) {
+    const child = await createSampleChild(user, parent, lines, {
+      index,
+      urgent: false,
+      etd: null,
+    });
+    created.push(
+      legacy.held
+        ? child
+        : await releaseRoundOrder(
+            user,
+            parent,
+            child,
+            (parent.purchaseRounds ?? []).length,
+          ),
+    );
+  }
+  await audit(
+    user,
+    "order.split_sample_order",
+    "order",
+    parent.id,
+    `Master control #${parent.number}: o pedido de amostras #${legacy.number} virou a Amostra 1 (3 peças por variação) e nasceram as Amostras 2 a 5 (${created
+      .map((o) => `#${o.number}`)
+      .join(", ")})`,
+  );
+  // O Sankhya: a quantidade da nota da Amostra 1 e as Amostras 2 a 5.
+  let sankhya = "off";
+  if (legacy.sankhyaCode && !legacy.portalOnly) {
+    const { getSankhyaErpSettings } =
+      await import("@/lib/integrations/sankhya-settings");
+    const erp = await getSankhyaErpSettings();
+    if (erp.ordersEnabled) {
+      const { syncOrderItems } =
+        await import("@/lib/integrations/sankhya-sync");
+      const fresh = (await store.get("orders", legacy.id)) ?? legacy;
+      const synced = await syncOrderItems(user, fresh, erp);
+      if (synced.status === "error") sankhya = "error";
+    }
+  }
+  if (parent.sankhyaCode) {
+    const { sendOrderToSankhya } = await import("./inquiry-order");
+    const sent = (await sendOrderToSankhya(user, parent.id)).status;
+    if (sankhya !== "error") sankhya = sent;
+  }
+  return { created, sankhya };
+}
+
+/** O pedido de amostras antigo, único (sem nº), se é o único do pai. */
+export const legacySampleOf = (samples: Order[]): Order | null =>
+  samples.length === 1 && !samples[0].sampleIndex ? samples[0] : null;
+
+const URGENT_SKIP_NOTE =
+  "Amostra emergencial: não passa por esta etapa (contrato, sinal, amostras e booking)";
+
+/**
+ * Marcos que a amostra emergencial não percorre (dono, 18/12/2026): nascem
+ * concluídos. Ficam o Contrato, o Sinal, a etapa Amostras, o Booking e os
+ * seguintes; a ordem entre eles está em `URGENT_SAMPLE_DEPS`
+ * (src/lib/milestones.ts).
+ */
+const URGENT_SKIPPED_MILESTONES: readonly string[] = [
+  "new-order",
+  "certification",
+  "art-material",
+  "art",
+  "pre-production",
+  "inspection",
+  "production",
+];
+
+/**
+ * A amostra emergencial sai da espera sem a Preparação do pai e começa no
+ * Contrato (dono, 18/12/2026): o que é dos marcos que ela não percorre
+ * (itens e passos) nasce concluído, com a nota de por quê, e ela ganha o
+ * registro do que foi pedido com o destino dela, que abre os passos da
+ * etapa Amostras desse destino.
+ */
+async function startUrgentSample(
+  user: User,
+  parent: Order,
+  child: Order,
+  lines: SampleLine[],
+): Promise<Order> {
+  const store = getStore();
+  const [{ milestoneOfItem }, { milestoneOfStep }, flow] = await Promise.all([
+    import("@/lib/milestone-release"),
+    import("@/lib/milestones"),
+    import("@/lib/flow"),
+  ]);
+  const skipped = new Set<string>(URGENT_SKIPPED_MILESTONES);
+  const at = new Date().toISOString();
+  const writes: Array<() => Promise<unknown>> = [];
+  const requirements = await store.list("requirements", {
+    filter: { orderId: child.id },
+  });
+  for (const req of requirements) {
+    const key = milestoneOfItem(req);
+    const skip = req.status === "pending" && !!key && skipped.has(key);
+    writes.push(() =>
+      store.update("requirements", req.id, {
+        held: null,
+        ...(skip
+          ? {
+              status: "done" as const,
+              note: URGENT_SKIP_NOTE,
+              submittedByUserId: user.id,
+              submittedAt: at,
+            }
+          : {}),
+      }),
+    );
+  }
+  for (const row of await store
+    .list("order_milestones", { filter: { orderId: child.id, held: true } })
+    .catch(() => []))
+    await store.update("order_milestones", row.id, { held: null });
+  const { IMPORT_STEPS } = await import("./import-flow");
+  const have = new Set(
+    (await store.list("import_steps", { filter: { orderId: child.id } })).map(
+      (st) => st.key,
+    ),
+  );
+  for (const t of IMPORT_STEPS) {
+    if (have.has(t.key)) continue;
+    const step = flow.flowStepOfImportKey(t.key);
+    const milestone = step ? milestoneOfStep(flow.stepId(step)) : null;
+    if (!milestone || !skipped.has(milestone)) continue;
+    writes.push(() =>
+      store.create("import_steps", {
+        orderId: child.id,
+        key: t.key,
+        status: "validated",
+        value: URGENT_SKIP_NOTE,
+        amount: null,
+        currency: null,
+        documentId: null,
+        submittedByUserId: user.id,
+        submittedAt: at,
+        validatedByUserId: user.id,
+        validatedAt: at,
+        rejectReason: null,
+      } as never),
+    );
+  }
+  // Em lotes, como a carga do Sankhya: são dezenas de itens por pedido.
+  for (let i = 0; i < writes.length; i += 8)
+    await Promise.all(writes.slice(i, i + 8).map((w) => w()));
+  // O que foi pedido, com o destino desta amostra: abre a etapa Amostras.
+  if (!requirements.some((r) => r.key === SAMPLE_ORDER_KEY)) {
+    const destination = urgentSampleDestination(child.sampleIndex);
+    const items = await store.list("order_items", {
+      filter: { orderId: child.id },
+    });
+    const own: SampleLine[] = items
+      .filter((i) => i.quantity > 0)
+      .map((i) => ({
+        itemId: i.id,
+        productId: i.productId ?? null,
+        name: i.name,
+        variants:
+          lines.find((l) => l.productId && l.productId === i.productId)
+            ?.variants ?? 1,
+        quantity: i.quantity,
+        destination,
+      }));
+    const doc: SampleOrderDoc = {
+      status: "ordered",
+      lines: own,
+      note: `Amostra emergencial ${child.sampleIndex ?? ""} (${destination === "china" ? "agência na China" : "show room no Brasil"})`,
+      at,
+      userId: user.id,
+      userName: user.name,
+      hash: sampleOrderHash(child.id, "ordered", own),
+    };
+    await store.create("requirements", {
+      orderId: child.id,
+      stageId: null,
+      key: SAMPLE_ORDER_KEY,
+      label: "Pedido de amostras definido (show room e agência na China)",
+      type: "confirm",
+      required: false,
+      role: "operator",
+      status: "done",
+      value: JSON.stringify(doc),
+      documentId: null,
+      submittedByUserId: user.id,
+      submittedAt: at,
+      note: null,
+      ...requirementFlowFields("PACKAGING", SAMPLE_ORDER_KEY),
+    });
+  }
+  await store.update("orders", child.id, { held: null });
+  const { syncMilestones } = await import("./order-milestones");
+  await syncMilestones(child.id).catch((error) =>
+    console.error("[purchase-rounds] marcos da emergencial", child.id, error),
+  );
+  const fresh = (await store.get("orders", child.id)) ?? child;
+  await notifyRoundBorn(parent, fresh);
+  return fresh;
+}
+
+const addDaysIso = (iso: string, days: number): string => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+interface SampleSpec {
+  /** 1 a 5: as da criação; 6 a 10: as emergenciais. */
+  index: number;
+  urgent: boolean;
+  /** ETD da emergencial (AAAA-MM-DD). */
+  etd: string | null;
+}
+
+/**
+ * As amostras andam com a 1ª entrega depois da inspeção (retirada, envios,
+ * fotos reais e a devolução antes do carregamento; docs/SAMPLE_FLOW.md). O
+ * pedido de amostras filho deixa nela o registro do que foi pedido, já feito
+ * e não obrigatório (o contrato da entrega não espera nada por ele), no
+ * mesmo formato do pedido de amostras antigo, que essas telas leem.
+ */
+async function recordSamplesOnFirstRound(
+  user: User | null,
+  parent: Order,
+  samples: Order[],
+  lines: SampleLine[],
+): Promise<void> {
+  const store = getStore();
+  const first = (
+    await store.list("orders", {
+      filter: { parentOrderId: parent.id, roundIndex: 1 },
+    })
+  )[0];
+  if (!first) return;
+  const existing = await store.list("requirements", {
+    filter: { orderId: first.id, key: SAMPLE_ORDER_KEY },
+  });
+  // Já decidido pelo jeito antigo: fica como está.
+  if (existing.some((r) => r.status === "done")) return;
+  const items = await store.list("order_items", {
+    filter: { orderId: first.id },
+  });
+  const own = lines.map((l) => ({
+    ...l,
+    itemId: items.find((i) => i.productId === l.productId)?.id ?? l.itemId,
+  }));
+  const at = new Date().toISOString();
+  const doc: SampleOrderDoc = {
+    status: "ordered",
+    lines: own,
+    note: `Pedidos de amostra ${samples.map((o) => `#${o.number}`).join(", ")}`,
+    at,
+    userId: user?.id ?? "system",
+    userName: user?.name ?? "Portal",
+    hash: sampleOrderHash(first.id, "ordered", own),
+  };
+  // Pedido antigo adotado (`adoptSampleOrder`): o item que esperava a
+  // decisão passa a guardar o que foi pedido.
+  if (existing.length) {
+    await store.update("requirements", existing[0].id, {
+      status: "done",
+      required: false,
+      value: JSON.stringify(doc),
+      submittedByUserId: user?.id ?? null,
+      submittedAt: at,
+    });
+    return;
+  }
+  await store.create("requirements", {
+    orderId: first.id,
+    stageId: null,
+    key: SAMPLE_ORDER_KEY,
+    label: "Pedido de amostras definido (show room e agência na China)",
+    type: "confirm",
+    required: false,
+    role: "operator",
+    status: "done",
+    value: JSON.stringify(doc),
+    documentId: null,
+    submittedByUserId: user?.id ?? null,
+    submittedAt: at,
+    note: null,
+    ...(first.held ? { held: true } : {}),
+    ...requirementFlowFields("PACKAGING", SAMPLE_ORDER_KEY),
+  });
+}
+
+/**
+ * Pedido criado antes de 17/12/2026 (o pedido de amostras ainda pelo jeito
+ * antigo, no contrato da 1ª entrega): a Wellmix gera agora o pedido de
+ * amostras filho do pai, como na criação nova (dono, 17/12/2026, pedido
+ * #10000007). Os itens antigos do pedido de amostras deixam de esperar (o da
+ * 1ª entrega guarda o que foi pedido), o pai e os filhos passam ao jeito
+ * novo e o pedido de amostras vai ao Sankhya, filho do pai que já está lá.
+ * Recusa o pedido em que a amostra já foi decidida pelo jeito antigo.
+ */
+export async function adoptSampleOrder(
+  user: User,
+  parentId: string,
+): Promise<{ sample: Order; sankhya: string }> {
+  assertWellmix(user);
+  assertScreen(user, "orders");
+  const { assertCan } = await import("@/lib/auth/function-access");
+  assertCan(user, "purchaseOrder.generate");
+  const store = getStore();
+  const parent = await store.get("orders", parentId);
+  if (!parent) throw new PurchaseRoundsError("not_found");
+  if (
+    !isRoundsParent(parent) ||
+    !parent.importTerms ||
+    parent.status === "CANCELLED" ||
+    parent.samplesApart
+  )
+    throw new PurchaseRoundsError("sample_adopt_not_applicable");
+  const children = await store.list("orders", {
+    filter: { parentOrderId: parent.id },
+  });
+  const family = [parent, ...children];
+  const oldReqs = await store.list("requirements", {
+    filter: {
+      orderId: family.map((o) => o.id),
+      key: [SAMPLE_ORDER_KEY, SAMPLE_ORDER_SUPPLIER_KEY],
+    },
+  });
+  if (oldReqs.some((r) => r.key === SAMPLE_ORDER_KEY && r.status === "done"))
+    throw new PurchaseRoundsError("sample_adopt_decided");
+  for (const o of family)
+    await store.update("orders", o.id, {
+      samplesApart: true,
+      ...(o.id === parent.id
+        ? { importTerms: { ...parent.importTerms, samples: true } }
+        : {}),
+    });
+  // Os itens antigos deixam de esperar: o aceite não se aplica mais, e o do
+  // pai (que não vai a contrato) também fecha. O da 1ª entrega guarda o que
+  // foi pedido (`recordSamplesOnFirstRound`).
+  const first = children.find((o) => o.roundIndex === 1);
+  const now = new Date().toISOString();
+  for (const req of oldReqs) {
+    if (req.status === "done") continue;
+    if (req.key === SAMPLE_ORDER_KEY && req.orderId === first?.id) continue;
+    await store.update("requirements", req.id, {
+      status: "done",
+      required: false,
+      value: "not_applicable",
+      note: "Pedido de amostras à parte, filho do pai",
+      submittedByUserId: user.id,
+      submittedAt: now,
+    });
+  }
+  const sample = await spawnSampleOrder(user, parent.id);
+  if (!sample) throw new PurchaseRoundsError("sample_adopt_no_items");
+  await audit(
+    user,
+    "order.adopt_sample_order",
+    "order",
+    parent.id,
+    `Pedido de compra #${parent.number}: pedido de amostras #${sample.number} gerado à parte, filho do pai (pedido criado antes de 17/12/2026)`,
+  );
+  const { syncMilestones } = await import("./order-milestones");
+  for (const o of family) await syncMilestones(o.id).catch(() => null);
+  // O Sankhya: só o que falta (o pai e as entregas já estão lá).
+  const { sendOrderToSankhya } = await import("./inquiry-order");
+  const sent = await sendOrderToSankhya(user, parent.id);
+  return {
+    sample: (await store.get("orders", sample.id)) ?? sample,
+    sankhya: sent.status,
+  };
+}
+
 /** O filho em espera começa: a Preparação do pai, pronta, e o contrato. */
 async function releaseRoundOrder(
   user: User | null,
@@ -223,7 +875,9 @@ async function releaseRoundOrder(
     "order.release_round",
     "order",
     child.id,
-    `Rodada ${child.roundIndex} de ${totalRounds} do pedido de compra #${parent.number}: o pedido #${child.number} saiu da espera`,
+    child.sampleOrder
+      ? `Pedido de amostras do pedido de compra #${parent.number}: o pedido #${child.number} saiu da espera`
+      : `Rodada ${child.roundIndex} de ${totalRounds} do pedido de compra #${parent.number}: o pedido #${child.number} saiu da espera`,
   );
   await notifyRoundBorn(parent, fresh);
   return fresh;
@@ -231,17 +885,28 @@ async function releaseRoundOrder(
 
 async function notifyRoundBorn(parent: Order, child: Order) {
   const { notify } = await import("./notifications");
-  const text = (t: Translate) => ({
-    subject: t("purchaseRounds.notify.child.subject", {
-      n: child.number,
-      round: child.roundIndex ?? 0,
-    }),
-    body: t("purchaseRounds.notify.child.body", {
-      n: child.number,
-      round: child.roundIndex ?? 0,
-      parent: parent.number,
-    }),
-  });
+  const text = (t: Translate) =>
+    child.sampleOrder
+      ? {
+          subject: t("purchaseRounds.notify.sample.subject", {
+            n: child.number,
+          }),
+          body: t("purchaseRounds.notify.sample.body", {
+            n: child.number,
+            parent: parent.number,
+          }),
+        }
+      : {
+          subject: t("purchaseRounds.notify.child.subject", {
+            n: child.number,
+            round: child.roundIndex ?? 0,
+          }),
+          body: t("purchaseRounds.notify.child.body", {
+            n: child.number,
+            round: child.roundIndex ?? 0,
+            parent: parent.number,
+          }),
+        };
   for (const target of [
     { role: ["admin", "operator"] as ("admin" | "operator")[] },
     { role: "supplier" as const, partyId: parent.supplierId },
@@ -258,9 +923,14 @@ async function createRoundOrder(
   parent: Order,
   round: PurchaseRound,
   totalRounds: number,
-  options: { waiting?: boolean } = {},
+  options: { waiting?: boolean; sample?: SampleSpec } = {},
 ): Promise<Order> {
   const store = getStore();
+  const spec = options.sample ?? null;
+  const sample = !!spec;
+  const sampleText = spec
+    ? `Pedido de amostra ${spec.index}${spec.urgent ? " (emergencial)" : ""}`
+    : "";
   const [parentItems, parentRequest] = await Promise.all([
     store.list("order_items", { filter: { orderId: parent.id } }),
     orderRequest(parent, store),
@@ -287,7 +957,9 @@ async function createRoundOrder(
     createdByUserId: actor,
     productId: first.item.productId,
     productName: first.item.name,
-    description: `Rodada ${round.index} de ${totalRounds} do pedido de compra #${parent.number}`,
+    description: sample
+      ? `${sampleText} do pedido de compra #${parent.number}`
+      : `Rodada ${round.index} de ${totalRounds} do pedido de compra #${parent.number}`,
     specification: null,
     quantity: pieces,
     unit: "pcs",
@@ -335,7 +1007,14 @@ async function createRoundOrder(
     incoterm: parent.incoterm ?? null,
     paymentConditionId: parent.paymentConditionId ?? null,
     parentOrderId: parent.id,
-    roundIndex: round.index,
+    ...(spec
+      ? {
+          sampleOrder: true,
+          sampleIndex: spec.index,
+          ...(spec.urgent ? { sampleUrgent: true, sampleEtd: spec.etd } : {}),
+        }
+      : { roundIndex: round.index }),
+    ...(parent.samplesApart ? { samplesApart: true } : {}),
     ...(options.waiting ? { held: true } : {}),
   });
   await store.update("requests", backing.id, { orderId: child.id });
@@ -358,7 +1037,9 @@ async function createRoundOrder(
     "order.create_round",
     "order",
     child.id,
-    `Rodada ${round.index} de ${totalRounds} do pedido de compra #${parent.number} (programado para ${round.expectedAt}): pedido #${child.number}, ${pieces} pcs`,
+    sample
+      ? `${sampleText} do pedido de compra #${parent.number}: pedido #${child.number}, ${pieces} pcs${spec?.etd ? `, ETD ${spec.etd}` : ""}`
+      : `Rodada ${round.index} de ${totalRounds} do pedido de compra #${parent.number} (programado para ${round.expectedAt}): pedido #${child.number}, ${pieces} pcs`,
   );
 
   // Itens do filho com a Preparação copiada do pai: ele começa no contrato.
@@ -413,6 +1094,48 @@ async function copyPreparation(
       submittedByUserId: req.submittedByUserId,
       submittedAt: req.submittedAt,
       note: req.note,
+    });
+  }
+  await copyCertificationSteps(parentId, childId);
+}
+
+/**
+ * Os passos da certificação do pai (memorial, selo e a arte com o selo) são
+ * da Preparação e valem para os filhos (dono, 17/12/2026: todo pedido da
+ * consulta passou a ter filhos). Sem eles o filho ficava parado no marco
+ * Certificação e o "Enviar para assinatura" esperava o selo. Copia o que o
+ * pai já enviou ou validou e o filho ainda não tem.
+ */
+async function copyCertificationSteps(
+  parentId: string,
+  childId: string,
+): Promise<void> {
+  const store = getStore();
+  const [parentSteps, childSteps] = await Promise.all([
+    store
+      .list("import_steps", { filter: { orderId: parentId } })
+      .catch(() => []),
+    store
+      .list("import_steps", { filter: { orderId: childId } })
+      .catch(() => []),
+  ]);
+  for (const step of parentSteps) {
+    if (!step.key.startsWith("cert_")) continue;
+    if (step.status !== "submitted" && step.status !== "validated") continue;
+    if (childSteps.some((c) => c.key === step.key)) continue;
+    await store.create("import_steps", {
+      orderId: childId,
+      key: step.key,
+      status: step.status,
+      value: step.value,
+      amount: step.amount,
+      currency: step.currency,
+      documentId: step.documentId,
+      submittedByUserId: step.submittedByUserId,
+      submittedAt: step.submittedAt,
+      validatedByUserId: step.validatedByUserId,
+      validatedAt: step.validatedAt,
+      rejectReason: null,
     });
   }
 }

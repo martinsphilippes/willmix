@@ -1,0 +1,53 @@
+import { parseLeadTime, parseMoq } from "./die-cut-step";
+import { LANE_KEYS } from "./purchase-lanes";
+
+/*
+ * Preenchimento em massa da tabela de produtos do passo (dono, 17/12/2026,
+ * passo Embalagem; docs/FLOW_MENU.md, "Preenchimento em massa"): quem tem os
+ * itens a fazer marca as linhas, toca o botão no alto da coluna e informa uma
+ * vez a quantidade ou a foto, que vale para todos os produtos marcados.
+ * Regras puras (o serviço grava, a tela mostra).
+ */
+
+/** Como a coluna é preenchida: um número ou um arquivo (foto ou faca). */
+export type BulkFillKind = "number" | "photo" | "file";
+
+/** As colunas com preenchimento em massa, por passo, e o que cada uma pede. */
+export const STEP_BULK_FILL: Readonly<
+  Record<string, Readonly<Record<string, BulkFillKind>>>
+> = {
+  "order/art-material": {
+    [LANE_KEYS.dieCut]: "file",
+    [LANE_KEYS.hdPhoto]: "photo",
+    [LANE_KEYS.leadTime]: "number",
+  },
+};
+
+/** O que a coluna pede no preenchimento em massa; nulo sem ele. */
+export const bulkFillKind = (
+  stepId: string,
+  lane: string,
+): BulkFillKind | null => STEP_BULK_FILL[stepId]?.[lane] ?? null;
+
+/** Teto de produtos por preenchimento (um pedido grande tem dezenas). */
+export const BULK_FILL_MAX = 300;
+
+/**
+ * Número da coluna: o pedido mínimo (peças, inteiro maior que zero) e o
+ * prazo de produção (dias, de 1 a 720), as mesmas regras do quadro Die Cut.
+ */
+export function parseBulkNumber(lane: string, raw: string): number | null {
+  if (lane === LANE_KEYS.moq) return parseMoq(raw);
+  if (lane === LANE_KEYS.leadTime) return parseLeadTime(raw);
+  return null;
+}
+
+/** Resultado do preenchimento: o que foi gravado, o que já estava feito e o que falhou. */
+export interface BulkFillResult {
+  filled: number;
+  /** Marcados que quem envia não pode preencher (ficam de fora). */
+  skipped: number;
+  failed: number;
+  /** Código da primeira recusa, para a tela dizer o motivo. */
+  error: string | null;
+}

@@ -107,6 +107,10 @@ import {
   BookingItemForecast,
   bookingItemCost,
 } from "@/components/booking-item-forecast";
+import { CellText } from "@/components/cell-text";
+import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Seleção de itens (docs/SUPPLIER_REQUESTS.md): duas abas.
@@ -236,6 +240,28 @@ export default async function BookingSelectionPage({
   // (as abas dos blocos e das solicitações abertas não têm essa tabela).
   const rows =
     tab === "selection" ? groupRows : tab === "items" ? listRows : [];
+  // 1º acesso e 1º download de cada item na Seleção (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): as duas colunas da tabela (Itens, Seleção e
+  // Recusados) e, na aba Seleção, o histórico do passo dos itens do grupo.
+  const touchIds = (tab === "refused" ? listRows : rows).map((r) => r.item.id);
+  const [touches, touchHistory] = await Promise.all([
+    touchIds.length
+      ? stepTouchCells({
+          user,
+          subject: "booking_item",
+          subjectIds: touchIds,
+          stepIds: ["new-product/selection"],
+        }).catch(() => null)
+      : Promise.resolve(null),
+    tab === "selection" && groupRows.length
+      ? stepTouchHistory({
+          user,
+          stepId: "new-product/selection",
+          subject: "booking_item",
+          subjectIds: groupRows.map((r) => r.item.id),
+        }).catch(() => [])
+      : Promise.resolve([]),
+  ]);
   const best = seesPrice ? bestCostItem(rows.map((r) => r.item)) : null;
   const blocks =
     (tab === "blocks" || tab === "requested") && result
@@ -630,9 +656,16 @@ export default async function BookingSelectionPage({
                   k === "cartonWeight" ? t("packing.weight.hint") : undefined
                 }
               >
-                {k === "cartonWeight" ? t("packing.weight.col.carton") : col(k)}
+                <CellText max="">
+                  {k === "cartonWeight"
+                    ? t("packing.weight.col.carton")
+                    : col(k)}
+                </CellText>
               </th>
             ))}
+            {/* 1º acesso e 1º download do item (dono, 17/12/2026;
+                docs/STEP_TOUCHES.md), no fim da tabela. */}
+            <StepTouchHeads t={t} />
           </tr>
         </thead>
         <tbody>
@@ -720,7 +753,7 @@ export default async function BookingSelectionPage({
                     <a
                       href={`/api/files/${item.photoDocumentId}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
                       <img
@@ -764,7 +797,7 @@ export default async function BookingSelectionPage({
                   ) : null}
                 </td>
                 <td className={cx(td, "whitespace-nowrap")}>
-                  {item.factoryItemCode || dash}
+                  <CellText>{item.factoryItemCode || dash}</CellText>
                 </td>
                 <td className={td}>
                   <span className="block max-w-36 whitespace-normal">
@@ -782,7 +815,9 @@ export default async function BookingSelectionPage({
                     </span>
                   ) : null}
                 </td>
-                <td className={td}>{lot.origin || dash}</td>
+                <td className={td}>
+                  <CellText>{lot.origin || dash}</CellText>
+                </td>
                 <td className={cx(td, "whitespace-nowrap")}>
                   <Link
                     href={`/app/booking/lots/${lot.id}`}
@@ -803,30 +838,38 @@ export default async function BookingSelectionPage({
                   )}
                 </td>
                 <td className={cx(td, "whitespace-nowrap")}>
-                  {formatDate(lot.bookingDate, t)}
+                  <CellText>{formatDate(lot.bookingDate, t)}</CellText>
                 </td>
                 {seesPrice ? (
                   <>
                     <td className={cx(td, "whitespace-nowrap")}>
-                      {item.incoterm || dash}
+                      <CellText>{item.incoterm || dash}</CellText>
                     </td>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                      {item.currency ?? ""} {num(item.price)}
+                      <CellText>
+                        {item.currency ?? ""} {num(item.price)}
+                      </CellText>
                     </td>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                      {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}
+                      <CellText>
+                        {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}
+                      </CellText>
                     </td>
                   </>
                 ) : null}
-                <td className={cx(td, "tabular-nums")}>{num(item.moq, 0)}</td>
                 <td className={cx(td, "tabular-nums")}>
-                  {num(item.masterCartonQty, 0)}
+                  <CellText>{num(item.moq, 0)}</CellText>
                 </td>
                 <td className={cx(td, "tabular-nums")}>
-                  {item.innerQty ? num(item.innerQty, 0) : dash}
+                  <CellText>{num(item.masterCartonQty, 0)}</CellText>
                 </td>
                 <td className={cx(td, "tabular-nums")}>
-                  {num(item.cbmPerCarton)}
+                  <CellText>
+                    {item.innerQty ? num(item.innerQty, 0) : dash}
+                  </CellText>
+                </td>
+                <td className={cx(td, "tabular-nums")}>
+                  <CellText>{num(item.cbmPerCarton)}</CellText>
                 </td>
                 <td
                   className={cx(
@@ -868,13 +911,15 @@ export default async function BookingSelectionPage({
                     )}
                     data-selection-dim={d.key}
                   >
-                    {formatMeasure(item[d.field], intl)}
+                    <CellText>{formatMeasure(item[d.field], intl)}</CellText>
                   </td>
                 ))}
                 <td className={cx(td, "tabular-nums")}>
-                  {item.capacityMl === null && item.sizeText
-                    ? item.sizeText
-                    : num(item.capacityMl, 0)}
+                  <CellText>
+                    {item.capacityMl === null && item.sizeText
+                      ? item.sizeText
+                      : num(item.capacityMl, 0)}
+                  </CellText>
                 </td>
                 <td className={td}>
                   <span className="block max-w-36 whitespace-normal">
@@ -887,7 +932,7 @@ export default async function BookingSelectionPage({
                   </span>
                 </td>
                 <td className={cx(td, "tabular-nums")}>
-                  {num(sheetQuantity(item), 0)}
+                  <CellText>{num(sheetQuantity(item), 0)}</CellText>
                 </td>
                 {seesPrice ? (
                   <>
@@ -930,6 +975,7 @@ export default async function BookingSelectionPage({
                     <span className="text-zinc-400">—</span>
                   )}
                 </td>
+                <StepTouchTds t={t} cells={touches?.get(item.id)} />
               </tr>
             );
           })}
@@ -1047,6 +1093,26 @@ export default async function BookingSelectionPage({
               allCalc: t("colors.card.allCalc"),
             }}
           />
+
+          {/* Briefing da arte para a agência (dono, 17/12/2026): saiu do
+            passo Embalagem e vem logo abaixo de "Variações". */}
+          <div data-selection-art-brief>
+            <Card title={t("selection.artBrief.title")}>
+              <p className="mb-3 text-sm text-zinc-600">
+                {t("selection.artBrief.hint")}
+              </p>
+              <Textarea
+                name="artBrief"
+                rows={5}
+                maxLength={8000}
+                placeholder={t("selection.artBrief.placeholder")}
+                defaultValue={
+                  restore?.artBrief ?? current?.artBrief ?? undefined
+                }
+                data-selection-art-brief-text
+              />
+            </Card>
+          </div>
 
           {/* A escolha em cima e os prompts de IA logo abaixo: cada cartão ocupa
             a largura toda da área de conteúdo (pedido do dono, 13/11/2026). */}
@@ -1563,37 +1629,51 @@ export default async function BookingSelectionPage({
                 </div>
               </div>
             ) : groupIds.length ? (
-              <Card
-                title={t("supplierRequests.selection.group.title", {
-                  n: groupRows.length,
-                  suppliers: new Set(
-                    groupRows.map((r) => r.supplierLabel || r.item.id),
-                  ).size,
-                })}
-              >
-                <div data-selection-group-view={groupRows.length}>
-                  {groupRows.length ? (
-                    comparison(groupRows, false)
-                  ) : (
-                    <Empty>{t("supplierRequests.selection.group.empty")}</Empty>
-                  )}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <Link href={tabHref("items")} className={linkClass}>
-                    {t("supplierRequests.selection.group.back")}
-                  </Link>
-                  {/* Cancelar: o rascunho some e a seleção fica livre. */}
-                  <form action={cancelSelectionDraftAction}>
-                    <SubmitButton
-                      variant="ghost"
-                      title={t("selectionDraft.cancelHint")}
-                      data-selection-draft-cancel-this
-                    >
-                      {t("selectionDraft.cancelThis")}
-                    </SubmitButton>
-                  </form>
-                </div>
-              </Card>
+              <>
+                <Card
+                  title={t("supplierRequests.selection.group.title", {
+                    n: groupRows.length,
+                    suppliers: new Set(
+                      groupRows.map((r) => r.supplierLabel || r.item.id),
+                    ).size,
+                  })}
+                >
+                  <div data-selection-group-view={groupRows.length}>
+                    {groupRows.length ? (
+                      comparison(groupRows, false)
+                    ) : (
+                      <Empty>
+                        {t("supplierRequests.selection.group.empty")}
+                      </Empty>
+                    )}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <Link href={tabHref("items")} className={linkClass}>
+                      {t("supplierRequests.selection.group.back")}
+                    </Link>
+                    {/* Cancelar: o rascunho some e a seleção fica livre. */}
+                    <form action={cancelSelectionDraftAction}>
+                      <SubmitButton
+                        variant="ghost"
+                        title={t("selectionDraft.cancelHint")}
+                        data-selection-draft-cancel-this
+                      >
+                        {t("selectionDraft.cancelThis")}
+                      </SubmitButton>
+                    </form>
+                  </div>
+                </Card>
+                {/* Histórico do passo Seleção (dono, 17/12/2026;
+                  docs/STEP_TOUCHES.md): a 1ª vez de cada login em cada item
+                  do grupo, com o nome do item. */}
+                {groupRows.length ? (
+                  <StepTouchHistoryCard
+                    t={t}
+                    entries={touchHistory}
+                    nameOf={(e) => itemNames[e.subjectId]}
+                  />
+                ) : null}
+              </>
             ) : (
               // Sem grupo aberto: os caminhos para abrir um.
               <div className="space-y-3" data-selection-group-none>
@@ -1895,6 +1975,7 @@ export default async function BookingSelectionPage({
                 total={result.total}
                 userNames={refusedNames}
                 filtered={filtered}
+                touches={touches}
               />
             </Card>
           ) : (
@@ -2178,6 +2259,7 @@ function restoreFromDraft(values: Record<string, string[]>) {
     quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : null,
     schedule,
     needs: one("needs"),
+    artBrief: one("artBrief"),
     packing,
     cartons,
   };

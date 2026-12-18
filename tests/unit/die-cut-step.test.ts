@@ -61,8 +61,12 @@ describe("die cut", () => {
   });
 
   it("monta o endereço do quadro e valida os números", () => {
-    expect(dieCutHref("o1")).toBe("/app/orders/o1/die-cut");
-    expect(dieCutHref("o1", "i1")).toBe("/app/orders/o1/die-cut#item-i1");
+    // O quadro Die Cut saiu (dono, 17/12/2026): a tela do pedido no passo
+    // Embalagem e, com o produto, a tela só dele.
+    expect(dieCutHref("o1")).toBe("/app/flow/order/art-material/o1");
+    expect(dieCutHref("o1", "i1")).toBe(
+      "/app/flow/order/art-material/o1?item=i1",
+    );
     expect(parseMoq(" 1000 ")).toBe(1000);
     expect(parseMoq("0")).toBeNull();
     expect(parseMoq("1.5")).toBeNull();
@@ -101,12 +105,13 @@ describe("visão do fornecedor na Preparação", () => {
     expect([...new Set(hidden.map((r) => baseKeyOf(r.key)))]).toEqual([
       "ncm_validated",
       "sheet_complete",
-      "moq_confirmed",
       "art",
-      "art_review",
+      // Sem a validação da arte desde 17/12/2026 (Artwork pronto); o
+      // download do artwork é do passo Artwork pronto.
       "cert_memorial_item",
       "certificate",
       "art_final",
+      "art_downloaded",
     ]);
     expect(hidden.every((r) => r.required)).toBe(true);
     // Arte feita pela Wellmix e pedido sem certificadora: a mesma visão.

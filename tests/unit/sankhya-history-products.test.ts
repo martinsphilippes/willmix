@@ -147,7 +147,7 @@ beforeAll(async () => {
 describe("SQL da visão Produto", () => {
   it("o cliente e os pedidos no filtro; a página seguinte por NUNOTA e SEQUENCIA", () => {
     expect(sh.customerItemsSql(66550, [1490845, 1490844])).toBe(
-      "SELECT TOP 500 NUNOTA, SEQUENCIA, DATA_PEDIDO, CODPROD, DESCRICAO_PRODUTO, UNIDADE_NEGOCIADA, QTD_NEGOCIADA, VALOR_ITEM_APOS_DESCONTO_BRL, PRECO_UNITARIO_APOS_DESCONTO_BRL FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL WHERE COD_CLIENTE = 66550 AND NUNOTA IN (1490845, 1490844) ORDER BY NUNOTA, SEQUENCIA",
+      "SELECT TOP 500 NUNOTA, SEQUENCIA, DATA_PEDIDO, CODPROD, DESCRICAO_PRODUTO, UNIDADE_NEGOCIADA, QTD_NEGOCIADA, VALOR_ITEM_APOS_DESCONTO_BRL, PRECO_UNITARIO_APOS_DESCONTO_BRL, VALOR_IPI_ITEM_BRL FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL WHERE COD_CLIENTE = 66550 AND NUNOTA IN (1490845, 1490844) AND ISNULL(ITEM_GEROU_OUTRO_PEDIDO, 'N') <> 'S' ORDER BY NUNOTA, SEQUENCIA",
     );
     expect(
       sh.customerItemsSql(66550, [1490845, 1490844], {
@@ -155,7 +155,7 @@ describe("SQL da visão Produto", () => {
         sequence: 7,
       }),
     ).toContain(
-      "AND NUNOTA IN (1490845, 1490844) AND (NUNOTA > 1490844 OR (NUNOTA = 1490844 AND SEQUENCIA > 7)) ORDER BY",
+      "AND NUNOTA IN (1490845, 1490844) AND ISNULL(ITEM_GEROU_OUTRO_PEDIDO, 'N') <> 'S' AND (NUNOTA > 1490844 OR (NUNOTA = 1490844 AND SEQUENCIA > 7)) ORDER BY",
     );
   });
 
@@ -440,10 +440,113 @@ describe("visão Produto pelo Sankhya", () => {
         to: null,
         complete: true,
         money: true,
+        withIpi: true,
       });
       expect(sqls).toHaveLength(1);
     } finally {
       ORDERS.push(...original);
+    }
+  });
+
+  it("valor com IPI (dono, 17/12/2026); sem a coluna na view, o líquido", async () => {
+    const { resetCountOnce } =
+      await import("@/lib/integrations/sankhya-pedcliente");
+    // O caso do técnico: CJ 5 cortadores (14406), pedido de 10/12, 192 UN,
+    // R$ 143,51 após o desconto e R$ 9,33 de IPI (6,5%).
+    const run = (hasIpi: boolean) => {
+      const sqls: string[] = [];
+      const fetch = (async (
+        input: RequestInfo | URL,
+        init: RequestInit = {},
+      ) => {
+        if (String(input).endsWith("/authenticate"))
+          return new Response(
+            JSON.stringify({ access_token: "t", expires_in: 300 }),
+          );
+        const sql = JSON.parse(String(init.body)).requestBody.sql as string;
+        sqls.push(sql);
+        const body = sql.includes("GROUP BY NUNOTA")
+          ? {
+              fieldsMetadata: ["NUNOTA", "DATA_PEDIDO", "TOTAL_ITENS"].map(
+                (name) => ({ name }),
+              ),
+              rows: [[1562710, "10122026 00:00:00", 8]],
+            }
+          : !hasIpi && sql.includes("VALOR_IPI_ITEM_BRL")
+            ? null
+            : {
+                fieldsMetadata: [
+                  "NUNOTA",
+                  "SEQUENCIA",
+                  "DATA_PEDIDO",
+                  "CODPROD",
+                  "DESCRICAO_PRODUTO",
+                  "UNIDADE_NEGOCIADA",
+                  "QTD_NEGOCIADA",
+                  "VALOR_ITEM_APOS_DESCONTO_BRL",
+                  "PRECO_UNITARIO_APOS_DESCONTO_BRL",
+                  ...(sql.includes("VALOR_IPI_ITEM_BRL")
+                    ? ["VALOR_IPI_ITEM_BRL"]
+                    : []),
+                ].map((name) => ({ name })),
+                rows: [
+                  [
+                    1562710,
+                    8,
+                    "10122026 00:00:00",
+                    14406,
+                    "CJ 5 CORTADORES DE BISCOITO",
+                    "UN",
+                    192,
+                    143.51,
+                    0.7474479166666667,
+                    ...(sql.includes("VALOR_IPI_ITEM_BRL") ? [9.33] : []),
+                  ],
+                ],
+              };
+        return new Response(
+          JSON.stringify(
+            body
+              ? { status: "1", responseBody: body }
+              : {
+                  status: "0",
+                  statusMessage: "Invalid column name 'VALOR_IPI_ITEM_BRL'.",
+                },
+          ),
+        );
+      }) as typeof globalThis.fetch;
+      return { sqls, options: { config, fetch } };
+    };
+    try {
+      const taxed = run(true);
+      const a = await sh.sankhyaCustomerProducts(
+        admin,
+        CUSTOMER,
+        1,
+        taxed.options,
+      );
+      if (a.state !== "ok") throw new Error(a.state);
+      expect(a.withIpi).toBe(true);
+      expect(taxed.sqls[1]).toContain("VALOR_IPI_ITEM_BRL");
+      // 143,51 + 9,33 = 152,84; ÷ 192 = 0,796 → R$ 0,80.
+      expect(a.products[0].value).toBe(152.84);
+      expect(a.products[0].days[0].unitPrices).toEqual([0.8]);
+
+      const net = run(false);
+      const b = await sh.sankhyaCustomerProducts(
+        admin,
+        CUSTOMER,
+        1,
+        net.options,
+      );
+      if (b.state !== "ok") throw new Error(b.state);
+      expect(b.withIpi).toBe(false);
+      expect(b.products[0].value).toBe(143.51);
+      expect(b.products[0].days[0].unitPrices).toEqual([0.75]);
+      // Tentou com a coluna, voltou sem ela.
+      expect(net.sqls.filter((q) => q.includes("NUNOTA IN"))).toHaveLength(2);
+    } finally {
+      resetCountOnce();
     }
   });
 

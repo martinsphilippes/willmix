@@ -24,6 +24,7 @@ import {
 import {
   TRAINING_COURSE_IDS,
   TRAINING_PATH,
+  trainingPanelScope,
   type TrainingCourseId,
 } from "@/lib/training";
 import { trainingModuleLines } from "@/lib/training-panel";
@@ -49,7 +50,10 @@ export default async function TrainingPanelPage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${TRAINING_PATH}/panel`);
-  if (!(await trainingAccessOf(user)).panel) notFound();
+  const access = await trainingAccessOf(user);
+  if (!access.panel) notFound();
+  // O fornecedor vê só o time da empresa dele, sem liberar cursos (dono, 18/12/2026).
+  const team = access.panelParty ?? null;
   const t = await getT();
   const params = await searchParams;
   const filter = {
@@ -58,11 +62,15 @@ export default async function TrainingPanelPage({
     kind: one(params.kind) ?? null,
     q: one(params.q) ?? null,
   };
-  const [all, options, settings] = await Promise.all([
+  const [everyone, options, settings] = await Promise.all([
     trainingPanelRows(),
-    trainingGrantOptions(),
+    team ? null : trainingGrantOptions(),
     getSettings(),
   ]);
+  const all = trainingPanelScope(everyone, access);
+  const teamCompany = team
+    ? (all.find((r) => r.company)?.company ?? null)
+    : null;
   const courseTitle = (c: string) =>
     t(`training.course.${c}.title` as DictionaryKey);
   const boardRows = boardRowsOf(all, t);
@@ -70,7 +78,12 @@ export default async function TrainingPanelPage({
   return (
     <>
       <PageHeader
-        title={t("training.panel.title")}
+        title={team ? t("training.panel.teamTitle") : t("training.panel.title")}
+        subtitle={
+          team
+            ? t("training.panel.teamHint", { company: teamCompany ?? "" })
+            : undefined
+        }
         actions={
           <Link
             href={TRAINING_PATH}
@@ -81,22 +94,26 @@ export default async function TrainingPanelPage({
         }
       />
       <div className="space-y-4" data-training-panel>
-        <p
-          className={
-            settings.trainingReleased
-              ? "rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-inset ring-emerald-200"
-              : "rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-200"
-          }
-          data-training-released={String(settings.trainingReleased)}
-        >
-          {settings.trainingReleased
-            ? t("training.panel.releasedOn")
-            : t("training.panel.releasedOff")}
-        </p>
+        {team ? null : (
+          <p
+            className={
+              settings.trainingReleased
+                ? "rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-inset ring-emerald-200"
+                : "rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-200"
+            }
+            data-training-released={String(settings.trainingReleased)}
+          >
+            {settings.trainingReleased
+              ? t("training.panel.releasedOn")
+              : t("training.panel.releasedOff")}
+          </p>
+        )}
 
         <TrainingBoard
           rows={boardRows}
-          courses={TRAINING_COURSE_IDS.map((c) => ({
+          courses={TRAINING_COURSE_IDS.filter(
+            (c) => !team || all.some((r) => r.course === c),
+          ).map((c) => ({
             id: c,
             title: courseTitle(c),
           }))}
@@ -108,14 +125,17 @@ export default async function TrainingPanelPage({
             q: filter.q ?? "",
           }}
           exportPath={`${TRAINING_PATH}/panel/export`}
+          teamOnly={!!team}
         />
 
-        <GrantsCard
-          options={options}
-          t={t}
-          saved={params.saved === "1"}
-          error={one(params.error)}
-        />
+        {options ? (
+          <GrantsCard
+            options={options}
+            t={t}
+            saved={params.saved === "1"}
+            error={one(params.error)}
+          />
+        ) : null}
       </div>
     </>
   );

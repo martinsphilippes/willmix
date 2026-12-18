@@ -142,6 +142,31 @@ export async function fileKeyTaken(fileKey: string): Promise<boolean> {
 }
 
 /**
+ * Outro documento com o mesmo arquivo (preenchimento em massa do passo
+ * Embalagem, dono, 17/12/2026): a foto ou a faca enviada uma vez vale para
+ * cada produto marcado, cada um com o seu documento (versão do item), sem
+ * subir o arquivo de novo. O arquivo só sai do armazenamento quando nenhum
+ * documento aponta mais para ele (`fileKeyTaken`).
+ */
+export async function shareDocumentFile(
+  user: User,
+  source: Pick<Document, "storageKey" | "name" | "mime" | "size">,
+  input: UploadInput,
+): Promise<Document> {
+  return createDocumentRow(
+    user,
+    {
+      key: source.storageKey,
+      name: source.name,
+      mime: source.mime,
+      size: source.size,
+    },
+    input,
+    null,
+  );
+}
+
+/**
  * Documento cujo arquivo o navegador já subiu direto ao armazenamento (token
  * de upload): o servidor só confere que existe, tamanho e tipo, e registra.
  * Assim arquivos grandes (arte da embalagem) não passam pelo limite do corpo
@@ -354,6 +379,14 @@ export async function canAccessDocument(
   if (doc.orderId) {
     const order = await store.get("orders", doc.orderId);
     if (!order || !canViewOrder(user, order)) return false;
+    // Anexo da conversa do produto (dono, 17/12/2026): só a Wellmix, o
+    // Supplier e a Agência do pedido.
+    if (doc.type === "attachment" && !doc.requirementId) {
+      const { productChatDocumentOrder, productChatSideOf } =
+        await import("./product-chat");
+      if ((await productChatDocumentOrder(doc.id)) === order.id)
+        return productChatSideOf(user, order) !== null;
+    }
     // Cliente: o arquivo de uma ação de outra empresa (documentos
     // aduaneiros, BL, die cut...) não abre; ele vê só a situação dela
     // (dono, 06/12/2026).
@@ -371,6 +404,12 @@ export async function canAccessDocument(
     ) {
       const { laneDocumentAccess } = await import("./cert-art-routing");
       if (await laneDocumentAccess(user, order, doc.requirementId)) return true;
+    }
+    // Artwork pronto (dono, 17/12/2026): o Supplier do pedido baixa o
+    // artwork de cada produto (a arte e a arte com o selo).
+    if (doc.requirementId && user.role === "supplier") {
+      const { supplierSeesArtwork } = await import("./art-download");
+      if (await supplierSeesArtwork(user, order, doc)) return true;
     }
   } else if (doc.requestId) {
     const request = await store.get("requests", doc.requestId);

@@ -6,7 +6,11 @@ import type {
   SankhyaOrderSituation,
   ShipmentState,
 } from "@/lib/db/schema";
-import { MILESTONE_KEYS, type MilestoneKey } from "@/lib/milestones";
+import {
+  LEGACY_MILESTONE_ORDER,
+  MILESTONE_KEYS,
+  type MilestoneKey,
+} from "@/lib/milestones";
 
 /*
  * Regras da carga dos pedidos de compra do Sankhya a partir do ensaio
@@ -237,11 +241,13 @@ export function doneMilestones(
   current: MilestoneKey,
   quality: string | null | undefined,
 ): Set<MilestoneKey> {
-  const rank = MILESTONE_KEYS.indexOf(current);
-  const shipped = rank > MILESTONE_KEYS.indexOf("booking");
-  const pastInspection = rank >= MILESTONE_KEYS.indexOf("booking");
+  // A ordem de antes (o pedido da carga não é de compra do portal).
+  const order = LEGACY_MILESTONE_ORDER;
+  const rank = order.indexOf(current);
+  const shipped = rank > order.indexOf("booking");
+  const pastInspection = rank >= order.indexOf("booking");
   const out = new Set<MilestoneKey>();
-  for (const key of MILESTONE_KEYS.slice(0, rank)) {
+  for (const key of order.slice(0, rank)) {
     if (!shipped && PORTAL_ONLY.includes(key)) continue;
     if (!pastInspection && key === "inspection") continue;
     out.add(key);

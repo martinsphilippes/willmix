@@ -3,6 +3,7 @@ import {
   DEFAULT_BROKER_TERMS,
   brokerForProducts,
   buyerCheck,
+  exwCharges,
   parseBrokerTerms,
   portFromAnswer,
 } from "@/lib/inquiry-order-fixed";
@@ -66,36 +67,74 @@ describe("porto da resposta na consulta", () => {
 });
 
 describe("só Analista ou Assistente de compras cria o pedido (dono, 16/12/2026)", () => {
-  it("a função de compras e, com o Sankhya ligado, o código de vendedor", () => {
-    expect(
-      buyerCheck({
-        sellerCode: "650",
-        hasBuyerFunction: true,
-        codeRequired: true,
-      }),
-    ).toEqual({ ok: true, reason: null });
-    expect(
-      buyerCheck({
-        sellerCode: null,
-        hasBuyerFunction: true,
-        codeRequired: true,
-      }),
-    ).toEqual({ ok: false, reason: "no_code" });
-    expect(
-      buyerCheck({
-        sellerCode: "4",
-        hasBuyerFunction: false,
-        codeRequired: true,
-      }),
-    ).toEqual({ ok: false, reason: "not_buyer" });
+  it("a função de compras; o código de vendedor não é exigido (seção 18.7)", () => {
+    expect(buyerCheck({ hasBuyerFunction: true })).toEqual({
+      ok: true,
+      reason: null,
+    });
+    expect(buyerCheck({ hasBuyerFunction: false })).toEqual({
+      ok: false,
+      reason: "not_buyer",
+    });
   });
-  it("sem o Sankhya ligado, basta a função", () => {
+  it("quem cadastrou cria, ou o administrador; outra pessoa não", () => {
+    expect(
+      buyerCheck({ hasBuyerFunction: true, registrantId: "u1", userId: "u1" }),
+    ).toEqual({ ok: true, reason: null });
+    expect(
+      buyerCheck({ hasBuyerFunction: true, registrantId: "u1", userId: "u2" }),
+    ).toEqual({ ok: false, reason: "not_registrant" });
     expect(
       buyerCheck({
-        sellerCode: null,
-        hasBuyerFunction: true,
-        codeRequired: false,
+        hasBuyerFunction: false,
+        registrantId: "u1",
+        userId: "adm",
+        isAdmin: true,
       }),
     ).toEqual({ ok: true, reason: null });
+  });
+});
+
+describe("comissão e plus charge do EXW (técnico do Sankhya, 16/12/2026)", () => {
+  it("só o pedido EXW leva; os valores do cadastro do fornecedor", () => {
+    const row = {
+      INCOTERM_PADRAO: "EXW",
+      PERC_COMISSAO_FORNECEDOR: 5,
+      PLUS_CHARGE_VALOR: 7500,
+      PLUS_CHARGE_CODMOEDA: 3,
+    };
+    expect(exwCharges(row, "FOB")).toBeNull();
+    expect(exwCharges(row, "exw")).toEqual({
+      commissionPct: 5,
+      plusCharge: 7500,
+      plusChargeCurrency: 3,
+      supplierIncoterm: "EXW",
+    });
+  });
+  it("FOB e EXW: os valores do EXW; sem moeda, RMB", () => {
+    expect(
+      exwCharges(
+        {
+          INCOTERM_PADRAO: "FOBEXW",
+          PERC_COMISSAO_FORNECEDOR: 0,
+          PERC_COMISSAO_EXW: 4,
+          PLUS_CHARGE_EXW: "6000",
+        },
+        "EXW",
+      ),
+    ).toEqual({
+      commissionPct: 4,
+      plusCharge: 6000,
+      plusChargeCurrency: 3,
+      supplierIncoterm: "FOBEXW",
+    });
+  });
+  it("sem nada no cadastro: nada vai (o Sankhya preenche)", () => {
+    expect(exwCharges(null, "EXW")).toEqual({
+      commissionPct: null,
+      plusCharge: null,
+      plusChargeCurrency: null,
+      supplierIncoterm: null,
+    });
   });
 });

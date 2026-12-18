@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { cronTokenOk } from "@/lib/integrations/sankhya-load-queue";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -27,12 +28,23 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const auth = request.headers.get("authorization");
-  if (secret && auth !== `Bearer ${secret}`)
+  // Também o token do agendador do banco (pg_cron), como os outros jobs:
+  // assim a rodada pode ser chamada na hora, sem esperar o cron.
+  const bearer = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
+  if (secret && bearer !== secret && !(await cronTokenOk(bearer)))
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const url = new URL(request.url);
   const hop = Number(url.searchParams.get("hop") ?? "0") || 0;
   const sinceParam = url.searchParams.get("since") ?? "";
   const since = ISO.test(sinceParam) ? sinceParam : new Date().toISOString();
+  // Regra nova dos marcos (dono, 17/12/2026): os pedidos de compra abertos
+  // são refeitos uma vez, na 1ª rodada de hora em hora depois da publicação.
+  if (hop === 0)
+    after(async () => {
+      const { resyncMilestonesOnRuleChange } =
+        await import("@/lib/services/order-milestones");
+      await resyncMilestonesOnRuleChange();
+    });
   const { fillBookingForecasts } =
     await import("@/lib/services/booking-price-forecast");
   const result = await fillBookingForecasts({ budgetMs: BUDGET_MS, since });

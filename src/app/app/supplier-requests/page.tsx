@@ -79,6 +79,8 @@ import { CompletionTd } from "./_components/completion";
 import { pinnedColumns } from "@/components/pinned-columns";
 import type { ReactNode } from "react";
 import { quoteCompletion, requestCompletion } from "@/lib/inquiry-completion";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * Solicitações ao fornecedor (docs/SUPPLIER_REQUESTS.md): a Wellmix vê todas;
@@ -244,6 +246,23 @@ export default async function SupplierRequestsPage({
         ).catch(() => null)
       : null;
   const tabProducts = new Set(requests.flat().map((p) => p.bookingItemId)).size;
+  // 1º acesso e 1º download do passo (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): a cotação de compra pela cotação e a consulta
+  // pelo grupo dela (`batchId || id`).
+  const [quoteTouch, requestTouch] = await Promise.all([
+    stepTouchCells({
+      user,
+      subject: "purchase_quote",
+      subjectIds: tabQuotes.map((q) => q.id),
+      stepIds: ["new-product/negotiations"],
+    }).catch(() => null),
+    stepTouchCells({
+      user,
+      subject: "supplier_request",
+      subjectIds: requests.map((list) => list[0].batchId || list[0].id),
+      stepIds: ["new-product/negotiations"],
+    }).catch(() => null),
+  ]);
   // Pedido de compra (docs/PURCHASE_ORDER.md), só na aba Encerradas: os
   // produtos aprovados de cada fornecedor que ainda não estão em pedido.
 
@@ -378,7 +397,25 @@ export default async function SupplierRequestsPage({
   const numTd = "whitespace-nowrap text-right tabular-nums";
   // Colunas da Consulta (dono, 27/11/2026): Nº, Fornecedor e Origem
   // primeiro, fixas na rolagem; "Tipo de venda" saiu da tabela.
-  const pin = pinnedColumns(["4rem", "10rem", "7rem"]);
+  // Larguras (dono, 16/12/2026): o título "Nº da Pre-order" numa linha só e
+  // Origem do tamanho de "Encomenda" e "Reposição" (sem o vazio de antes).
+  const PIN_WIDTHS = ["8rem", "10rem", "5.5rem"];
+  const pin = pinnedColumns(PIN_WIDTHS);
+  /** Título da coluna fixa numa linha; o que não couber vira "…" (o nome inteiro no title). */
+  const pinnedHead = (i: number, text: string) => (
+    <Th
+      className={cx(pin.cell(i, true), "whitespace-nowrap")}
+      style={pin.style(i)}
+    >
+      <span
+        className="inline-block truncate align-bottom"
+        style={{ maxWidth: `calc(${PIN_WIDTHS[i]} - 1rem)` }}
+        title={text}
+      >
+        {text}
+      </span>
+    </Th>
+  );
   const pinned = (
     i: number,
     content: ReactNode,
@@ -509,15 +546,9 @@ export default async function SupplierRequestsPage({
           <Table alwaysSearch>
             <thead>
               <tr data-order-table="quotation">
-                <Th className={pin.cell(0, true)} style={pin.style(0)}>
-                  {t("consultaList.col.number")}
-                </Th>
-                <Th className={pin.cell(1, true)} style={pin.style(1)}>
-                  {orderHeadText(t, "supplier")}
-                </Th>
-                <Th className={pin.cell(2, true)} style={pin.style(2)}>
-                  {t("quotation.col.origin")}
-                </Th>
+                {pinnedHead(0, t("consultaList.col.number"))}
+                {pinnedHead(1, orderHeadText(t, "supplier"))}
+                {pinnedHead(2, t("quotation.col.origin"))}
                 {closedTab ? closingHeads : null}
                 <Th className="whitespace-nowrap" data-consulta-head="openedAt">
                   {t("consultaList.col.openedAt")}
@@ -567,6 +598,7 @@ export default async function SupplierRequestsPage({
                   {t("supplierRequests.col.purchaseOrder")}
                 </Th>
                 {closedTab ? null : closingHeads}
+                <StepTouchHeads t={t} />
                 <Th>
                   <span className="sr-only">{t("tasks.open")}</span>
                 </Th>
@@ -724,6 +756,7 @@ export default async function SupplierRequestsPage({
                     </Td>
                     <Td>—</Td>
                     {closedTab ? null : quoteClosing}
+                    <StepTouchTds t={t} cells={quoteTouch?.get(q.id)} />
                     <Td>
                       <OpenLink
                         href={href}
@@ -1072,6 +1105,10 @@ export default async function SupplierRequestsPage({
                     {answerCell}
                     {purchaseOrderCell}
                     {closedTab ? null : closingCells}
+                    <StepTouchTds
+                      t={t}
+                      cells={requestTouch?.get(r.batchId || r.id)}
+                    />
                     {openCell}
                   </tr>
                 );

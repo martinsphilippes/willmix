@@ -43,13 +43,13 @@ A coluna **Arquivo** é o prefixo do arquivo da série (tabela acima). As duraç
 | 02 | CLI-07 | Histórico e Marketing | 3:30 |
 | 03 | FOR-01 | Seu painel: as pendências por etapa | 4:00 |
 | 03 | FOR-02 | Responder à solicitação do Booking | 3:30 |
-| 03 | FOR-03 | Responder à cotação (Análise do Booking) | 4:30 |
-| 03 | FOR-04 | Die Cut (faca da caixa), pedido mínimo e foto em alta | 3:30 |
-| 03 | FOR-05 | Ficha de compra | 4:30 |
-| 03 | FOR-06 | Aprovar ou reprovar a arte | 3:00 |
+| 03 | FOR-03 | Responder à Pre-order de compra (cotação) | 4:30 |
+| 03 | FOR-04 | Die Cut: faca da caixa, foto em alta, pedido mínimo e prazo | 3:45 |
+| 03 | FOR-05 | Ficha de compra (fora da série desde 17/12/2026) | — |
+| 03 | FOR-06 | Aprovar ou reprovar a arte (fora da série desde 17/12/2026) | — |
 | 03 | FOR-07 | Assinar o documento do pedido | 4:00 |
-| 03 | FOR-08 | Produção e inspeção | 4:30 |
-| 03 | FOR-09 | Embarque e documentos | 3:30 |
+| 03 | FOR-08 | Produção e relatório de inspeção | 5:00 |
+| 03 | FOR-09 | Amostras, container, carregamento e invoice | 5:00 |
 | 03 | FOR-10 | Conta corrente e pagamentos | 3:30 |
 | 04 | AGE-01 | Receber o briefing de embalagem | 3:50 |
 | 04 | AGE-02 | Enviar a arte e os arquivos para a gráfica (a faca vem do fornecedor) | 4:20 |
@@ -120,14 +120,14 @@ Todos os vídeos acompanham **o mesmo produto**, a Jarra de vidro 1,5 L (UTL-001
 | 4     | 1 · Produto e Booking     | WBK-04, WBK-05                | operador (comprador)                       | Produto criado, ligado ao CODPROD e liberado na vitrine                        |
 | 5     | 2 · Solicitação           | GER-01, CLI-01, CLI-02        | cliente                                    | Solicitação "Solicitado" da jarra                                              |
 | 6     | 3 · Cotação               | WSO-01                        | operador                                   | Solicitação enviada ao fornecedor; briefing de embalagem aberto                |
-| 7     | 3 · Cotação               | FOR-03                        | fornecedor A (zh) e B (en)                 | Cotação respondida (Análise do Booking)                                        |
+| 7     | 3 · Cotação               | FOR-03                        | fornecedor A (zh) e B (en)                 | Pre-order de compra respondida (recompra da jarra; desde 17/12/2026)           |
 | 8     | 3 · Cotação               | WSO-02                        | operador / admin                           | Preço ao cliente e sinal definidos                                             |
 | 9     | 4 · Sinal e pedido        | CLI-03, WSO-03                | cliente, depois operador                   | Sinal confirmado; pedido nasce                                                 |
 | 10    | 4 · Sinal e pedido        | WPE-01                        | operador                                   | Pedido conferido; número no Sankhya                                            |
-| 11    | 5 · Preparação            | FOR-04, AGE-01, AGE-02, AGE-03| fornecedor, agência                        | Faca enviada pelo fornecedor; arte e arquivos enviados pela agência            |
-| 12    | 5 · Preparação            | FOR-05, WPE-02                | fornecedor, operador                       | Ficha de compra validada                                                       |
-| 13    | 5 · Preparação            | AGE-04, FOR-06, FOR-07, WPE-03| agência, fornecedor, operador              | Arte aprovada; documento assinado pelos dois lados                             |
-| 14    | 6 · Inspeção              | FOR-08, WPE-04                | fornecedor, operador                       | Inspeção aprovada (e uma divergência mostrada à parte)                         |
+| 11    | 5 · Preparação            | FOR-04, AGE-01, AGE-02, AGE-03| fornecedor, agência                        | Die Cut e foto em alta enviados pelo fornecedor; arte e arquivos da agência    |
+| 12    | 5 · Preparação            | WPE-02                        | operador                                   | Ficha de compra validada                                                       |
+| 13    | 5 · Preparação            | AGE-04, FOR-07, WPE-03        | agência, fornecedor, operador              | Arte aprovada; documento assinado pelos dois lados                             |
+| 14    | 6 · Inspeção              | FOR-08, WPE-04                | fornecedor, operador                       | Relatório de inspeção validado (e uma linha devolvida mostrada à parte)        |
 | 15    | 7 · Embarque e mar        | WLO-01, WLO-02, MAR-01, MAR-02, LOG-01, COM-01, FOR-09 | operador, armador, agente, comex, fornecedor | Embarque confirmado; BL; documentos          |
 | 16    | 8 · Desembaraço e transporte | DES-01, DES-02, WPE-05, TRA-01, TRA-02 | despachante, operador, transportador | Carga liberada e a caminho do cliente                                         |
 | 17    | 9 · Entrega e pós-venda   | CLI-04, CLI-05, CLI-06, WPE-06| cliente, operador                          | Recebimento confirmado; pós-venda aberto                                       |
@@ -168,7 +168,7 @@ Sugestão para começar a ver resultado cedo e ir pelas pessoas que mais precisa
 
 1. **Cliente e fornecedor** (piloto): GER-00 a GER-02, CLI-01 a CLI-03, FOR-01 a FOR-03.
 2. **Wellmix comercial**: WBK-01 a WBK-05, WSO-01 a WSO-03, WCA-01 a WCA-03.
-3. **Pedido e preparação**: WPE-01 a WPE-04, FOR-04 a FOR-07, AGE-01 a AGE-05, CLI-04.
+3. **Pedido e preparação**: WPE-01 a WPE-04, FOR-04 e FOR-07, AGE-01 a AGE-05, CLI-04.
 4. **Mar, desembaraço e entrega**: WPE-05 a WPE-07, MAR-01 e MAR-02, DES-01 e DES-02, COM-01, LOG-01, TRA-01 e TRA-02, FOR-08 e FOR-09, CLI-05 e CLI-06, OCP-01 e OCP-02.
 5. **Gestão e administração**: WGE-01 a WGE-11, WLO-01 a WLO-04, WCA-04 a WCA-06, WSO-04, FOR-10, JUR-01, CLI-07.
 

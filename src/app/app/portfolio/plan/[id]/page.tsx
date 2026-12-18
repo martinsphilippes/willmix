@@ -35,6 +35,8 @@ import {
   portfolioError,
 } from "../../_components/shared";
 import { TradeStatus } from "../_components/activity-list";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { stepTouchHistory } from "@/lib/services/step-touch";
 
 /*
  * Uma ação do Plano de ação Trade (docs/TRADE_COMERCIAL.md, PR 2): o que é, de
@@ -56,6 +58,14 @@ export default async function TradeActivityPage({
   const view = await loadTradeActivity(user, id, now);
   if (!view) notFound();
   const { row } = view;
+  // Histórico do passo: a 1ª vez de cada login (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md).
+  const touches = await stepTouchHistory({
+    user,
+    stepId: "sales/tradePlan",
+    subject: "trade_activity",
+    subjectIds: [row.id],
+  }).catch(() => []);
   const errorText = portfolioError(t, sp.error);
   const notice = sp.created
     ? t("tradePlan.notice.created")
@@ -260,7 +270,7 @@ export default async function TradeActivityPage({
                   key={f.id}
                   href={`/api/files/${f.id}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener"
                   className={linkClass}
                 >
                   {f.name}
@@ -321,6 +331,7 @@ export default async function TradeActivityPage({
             </>
           )}
         </Card>
+        <StepTouchHistoryCard t={t} entries={touches} />
       </div>
     </>
   );

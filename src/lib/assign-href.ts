@@ -25,3 +25,10 @@ export const ASSIGN_HREF: Record<
   // (src/components/distribute-link.tsx).
   analyst: () => "/app/team?tab=lines#distribute",
 };
+
+/**
+ * Parceiros do pedido, onde a Wellmix designa a agência que faz a arte
+ * (dono, 17/12/2026: a arte é da agência).
+ */
+export const orderPartnersHref = (orderId: string) =>
+  `/app/orders/${orderId}#order-partners`;

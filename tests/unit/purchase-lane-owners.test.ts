@@ -23,6 +23,7 @@ import { xlsxBytes } from "./xlsx-fixture";
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
 
+const { signPurchaseContract } = await import("./helpers/contract");
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const lots = await import("@/lib/services/booking-lots");
@@ -37,7 +38,6 @@ const { pendingTasksFor } = await import("@/lib/services/tasks");
 const { loadDesk } = await import("@/lib/services/desks");
 const { isRoutedLaneKey, baseKeyOf, LANE_KEYS } =
   await import("@/lib/purchase-lanes");
-const routing = await import("@/lib/services/cert-art-routing");
 type User = import("@/lib/db").User;
 type Order = import("@/lib/db").Order;
 type Document = import("@/lib/db").Document;
@@ -167,6 +167,8 @@ async function purchaseOrder(
   const owned = await store.update("orders", order.id, {
     ownerUserId: operator.id,
   });
+  // O contrato antes da Embalagem (dono, 17/12/2026).
+  await signPurchaseContract(admin, order.id, supplierA);
   // O certificado espera o memorial de certificação (dono, 06/12/2026): o
   // responsável pelo pedido envia o memorial, e as raias seguem como antes.
   if (memorial) await sendMemorial(owned);
@@ -224,6 +226,8 @@ async function finishArtMaterial(order: Order) {
     ["lead_time_confirmed", "30"],
   ] as const) {
     const req = await requirementOf(order, base);
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026).
+    if (!req) continue;
     await engine.submitRequirement(supplierA, req.id, { value });
   }
   await approveMilestones(admin, order.id);
@@ -312,7 +316,7 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
   it("faca (die cut) enviada: a arte aparece só para o designer, que é avisado", async () => {
     await submit(supplierA, order, "die_cut", "faca.pdf");
     await submit(supplierA, order, "hd_photo", "foto.png");
-    // A arte espera só o die cut (um processo só, dono, 05/12/2026).
+    // A arte espera o die cut e a foto em alta (dono, 17/12/2026).
     await finishArtMaterial(order);
     expect(await laneTasksOf(designer, order)).toEqual(["art"]);
     expect(await laneTasksOf(ocp, order)).toEqual(["certificate"]);
@@ -320,7 +324,9 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
       expect(await laneTasksOf(user, order)).toEqual([]);
     expect(await laneTasksOf(admin, order)).toEqual(["art", "certificate"]);
     expect(
-      (await noticesOf(designer, order)).some((n) => /faca/.test(n.subject)),
+      (await noticesOf(designer, order)).some((n) =>
+        /die cut e foto em alta/.test(n.subject),
+      ),
     ).toBe(true);
     expect(await noticesOf(agency, order)).toHaveLength(0);
   });
@@ -347,55 +353,21 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
       await expect(trySubmit(user, order, "art")).rejects.toThrow("forbidden");
   });
 
-  it("arte enviada pelo designer: a validação vai só para o operador, com o arquivo", async () => {
+  it("arte enviada pelo designer: sem validação da Wellmix; o Supplier abre o artwork", async () => {
     const artDoc = await submit(designer, order, "art", "arte.pdf");
-    expect(await laneTasksOf(operator, order)).toEqual(["art_review"]);
-    for (const user of [designer, other, agency, supplierA])
+    // A validação da arte saiu (dono, 17/12/2026): nada para o operador.
+    for (const user of [designer, operator, other, agency, supplierA])
       expect(await laneTasksOf(user, order)).toEqual([]);
     expect(await laneTasksOf(ocp, order)).toEqual(["certificate"]);
-    expect(await laneTasksOf(admin, order)).toEqual([
-      "art_review",
-      "certificate",
-    ]);
-    // O operador abre a arte para validar; o fornecedor e a agência não.
+    expect(await laneTasksOf(admin, order)).toEqual(["certificate"]);
+    // O operador acompanha; o Supplier baixa o artwork pronto; a agência que
+    // não é a do pedido, não.
     expect(await canAccessDocument(operator, artDoc)).toBe(true);
-    expect(await canAccessDocument(supplierA, artDoc)).toBe(false);
+    expect(await canAccessDocument(supplierA, artDoc)).toBe(true);
     expect(await canAccessDocument(agency, artDoc)).toBe(false);
-    expect(
-      (await noticesOf(operator, order)).some((n) =>
-        /validar a arte/.test(n.subject),
-      ),
-    ).toBe(true);
-    expect(
-      (await noticesOf(designer, order)).some((n) =>
-        /validar a arte/.test(n.subject),
-      ),
-    ).toBe(false);
   });
 
-  it("só o operador responsável valida: o designer (que enviou) e os outros não", async () => {
-    const review = await requirementOf(order, "art_review");
-    await expect(
-      engine.decideRequirement(designer, review.id, "approve"),
-    ).rejects.toThrow("lane_not_assignee");
-    await expect(
-      engine.decideRequirement(other, review.id, "approve"),
-    ).rejects.toThrow("forbidden");
-    for (const user of [agency, ocp, supplierA])
-      await expect(
-        engine.decideRequirement(user, review.id, "approve"),
-      ).rejects.toThrow("forbidden");
-    // Devolvida: a arte volta para o designer; a validação sai do operador.
-    await engine.decideRequirement(operator, review.id, "reject", "Logo maior");
-    expect(await laneTasksOf(designer, order)).toEqual(["art"]);
-    expect(await laneTasksOf(operator, order)).toEqual([]);
-    await submit(designer, order, "art", "arte-2.pdf");
-    expect(await laneTasksOf(operator, order)).toEqual(["art_review"]);
-    await engine.decideRequirement(operator, review.id, "approve");
-    expect(await laneTasksOf(operator, order)).toEqual([]);
-  });
-
-  it("arte validada, certificado aberto: a arte final ainda espera", async () => {
+  it("arte enviada, certificado aberto: a arte final ainda espera", async () => {
     expect(await laneTasksOf(designer, order)).toEqual([]);
     await expect(trySubmit(designer, order, "art_final")).rejects.toThrow(
       "lane_prerequisite",
@@ -432,13 +404,10 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
       expect(await laneTasksOf(user, order)).toEqual([]);
     // O histórico fica com quem fez cada uma.
     const done = await Promise.all(
-      ["art", "art_review", "certificate", "art_final"].map((b) =>
-        requirementOf(order, b),
-      ),
+      ["art", "certificate", "art_final"].map((b) => requirementOf(order, b)),
     );
     expect(done.map((r) => [r.status, r.submittedByUserId])).toEqual([
       ["done", designer.id],
-      ["done", operator.id],
       ["done", ocp.id],
       ["done", designer.id],
     ]);
@@ -472,13 +441,9 @@ describe("designer da agência: arte e arte final no login dela, com os arquivos
 
   it("a arte final abre o certificado da certificadora para o designer da agência", async () => {
     await submit(agency, order, "art", "arte.pdf");
-    expect(await laneTasksOf(operator, order)).toEqual(["art_review"]);
+    // Sem a validação da Wellmix (dono, 17/12/2026).
+    expect(await laneTasksOf(operator, order)).toEqual([]);
     expect(await laneTasksOf(agency, order)).toEqual([]);
-    await engine.decideRequirement(
-      operator,
-      (await requirementOf(order, "art_review")).id,
-      "approve",
-    );
     const certificate = await submit(ocp, order, "certificate", "inmetro.pdf");
     expect(await laneTasksOf(agency, order)).toEqual(["art_final"]);
     expect(await canAccessDocument(agency, certificate)).toBe(true);
@@ -488,21 +453,9 @@ describe("designer da agência: arte e arte final no login dela, com os arquivos
   });
 });
 
-describe("responsável do pedido é o administrador (como em produção): a validação fica com ele", () => {
+describe("responsável do pedido é o administrador (como em produção): sem validação da arte", () => {
   let order: Order;
-  let otherBuyer: User;
   beforeAll(async () => {
-    otherBuyer = await getStore().create("users", {
-      email: "comprador2@wellmix.com",
-      name: "comprador2",
-      role: "operator",
-      partyId: null,
-      locale: "pt",
-      passwordHash: null,
-      active: true,
-      importerId: null,
-      functions: ["buyer"],
-    } as never);
     order = await purchaseOrder("LO-5");
     order = await getStore().update("orders", order.id, {
       ownerUserId: admin.id,
@@ -511,60 +464,15 @@ describe("responsável do pedido é o administrador (como em produção): a vali
     order = await fresh(order);
   });
 
-  it("a validação é do responsável (o administrador), como na linha do tempo do operador; o designer nunca a recebe", async () => {
-    const ctx = await routing.loadRoutingContext();
-    const siblings = await getStore().list("requirements", {
-      filter: { orderId: order.id },
-    });
-    const review = (await requirementOf(order, "art_review")).key;
-    expect(routing.laneRoute(review, order, ctx, siblings)?.userIds).toEqual([
-      admin.id,
-    ]);
-    const sees = (user: User) =>
-      routing.seesLaneTask(user, review, order, ctx, siblings);
-    for (const user of [designer, operator, otherBuyer, other])
-      expect(sees(user)).toBe(false);
-    expect(sees(admin)).toBe(true);
-  });
-
-  it("arte enviada pelo designer: os operadores não recebem a validação; o administrador valida", async () => {
+  it("arte enviada pelo designer: ninguém da Wellmix recebe validação (dono, 17/12/2026)", async () => {
     await submit(supplierA, order, "die_cut", "faca.pdf");
     await submit(supplierA, order, "hd_photo", "foto.png");
-    // Fase 5d: a arte só com o marco Material de arte inteiro.
     await finishArtMaterial(order);
     await submit(designer, order, "art", "arte.pdf");
-    for (const user of [designer, operator, otherBuyer, other, supplierA])
+    for (const user of [designer, operator, other, supplierA])
       expect(await laneTasksOf(user, order)).toEqual([]);
     expect(await laneTasksOf(ocp, order)).toEqual(["certificate"]);
-    expect(await laneTasksOf(admin, order)).toEqual([
-      "art_review",
-      "certificate",
-    ]);
-    const review = await requirementOf(order, "art_review");
-    for (const user of [designer, otherBuyer])
-      await expect(
-        engine.decideRequirement(user, review.id, "approve"),
-      ).rejects.toThrow("lane_not_assignee");
-    await engine.decideRequirement(admin, review.id, "approve");
-    expect((await requirementOf(order, "art_review")).submittedByUserId).toBe(
-      admin.id,
-    );
-  });
-
-  it("com um operador como responsável, a validação passa para ele, sem duplicar", async () => {
-    const second = await purchaseOrder("LO-6");
-    await art.assignDesigner(admin, second.id, designer.id);
-    const order2 = await getStore().update("orders", second.id, {
-      ownerUserId: otherBuyer.id,
-    });
-    await submit(supplierA, order2, "die_cut", "faca.pdf");
-    await submit(supplierA, order2, "hd_photo", "foto.png");
-    // Fase 5d: a arte só com o marco Material de arte inteiro.
-    await finishArtMaterial(order2);
-    await submit(designer, order2, "art", "arte.pdf");
-    expect(await laneTasksOf(otherBuyer, order2)).toEqual(["art_review"]);
-    for (const user of [operator, designer])
-      expect(await laneTasksOf(user, order2)).toEqual([]);
+    expect(await laneTasksOf(admin, order)).toEqual(["certificate"]);
   });
 });
 
@@ -616,8 +524,7 @@ describe("pendências abertas antes da regra: corrigidas no lugar", () => {
     // O fornecedor já tinha mandado a faca.
     await submit(supplierA, order, "die_cut", "faca.pdf");
     const dieCut = await requirementOf(order, "die_cut");
-    // Arte e arte final (a agência), certificado (a certificadora); a
-    // validação continua da Wellmix.
+    // Arte e arte final (a agência), certificado (a certificadora).
     expect(await po.normalizeLaneRoles(order.id)).toBe(3);
     const after = await store.list("requirements", {
       filter: { orderId: order.id },
@@ -628,7 +535,6 @@ describe("pendências abertas antes da regra: corrigidas no lugar", () => {
     const roleOf = async (base: string) =>
       (await requirementOf(order, base)).role;
     expect(await roleOf("art")).toBe("agency");
-    expect(await roleOf("art_review")).toBe("operator");
     expect(await roleOf("certificate")).toBe("ocp");
     expect(await roleOf("art_final")).toBe("agency");
     // O que foi feito não muda.

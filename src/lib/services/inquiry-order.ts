@@ -1,7 +1,8 @@
 import "server-only";
 
+import { childSortKey } from "@/lib/order-kind";
 import { assertCan, can } from "@/lib/auth/function-access";
-import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
+import { assertWellmix, isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen, canOpen } from "@/lib/auth/screens";
 import {
   getStore,
@@ -26,12 +27,15 @@ import {
 } from "@/lib/supplier-request-specs";
 import {
   buildImportNote,
+  IMPORT_ORDER_COMPANY_LABEL,
   IMPORT_ORDER_FIXED,
   defaultTerms,
   missingTerms,
   portalNoteDocOf,
   portalNoteKey,
   portalNoteKeyPrefix,
+  deliveryFromEtd,
+  sampleNoteDoc,
   type InquiryOrderDraft,
   type InquiryOrderTerms,
   type PortalNoteDoc,
@@ -39,9 +43,12 @@ import {
 import { PURCHASING_FUNCTIONS } from "@/lib/db/schema";
 import { fxRateOf } from "@/lib/fx-convert";
 import { getSettings } from "@/lib/settings";
+import { inquiryRegistrant } from "@/lib/registration-lock";
 import {
   brokerForProducts,
   buyerCheck,
+  exwCharges,
+  type ExwCharges,
   parseBrokerTerms,
   portFromAnswer,
   type BuyerCheck,
@@ -131,7 +138,13 @@ export interface InquiryOrderView {
   /** Condição, porto e despachante fixos (dono, 16/12/2026; seção 17). */
   fixed: InquiryOrderFixed;
   /** Quem abriu a tela pode ser o comprador do pedido (seção 18)? */
-  buyer: BuyerCheck & { code: string; name: string };
+  buyer: BuyerCheck & {
+    code: string;
+    name: string;
+    /** Quem cadastrou os produtos (o analista do pedido), para o aviso. */
+    registrantId: string | null;
+    registrantName: string | null;
+  };
   /** Nomes dos códigos, para a tela sugerir (o que o portal já tem). */
   options: Record<"buyers" | "payments" | "brokers" | "ports", CodeOption[]>;
 }
@@ -154,10 +167,23 @@ export interface InquiryOrderFixed {
   portSource: "answer" | "last" | null;
   broker: CodeOption;
   brokerMatch: { product: string; term: string } | null;
+  /**
+   * Comissão e plus charge do pedido EXW, do cadastro do fornecedor no
+   * Sankhya (seção 18.5); nulo nos outros incoterms.
+   */
+  exw: ExwCharges | null;
+  /**
+   * Importador pelo despachante (seção 18.6): a WELLMIX - SC (empresa do
+   * pedido) com o despachante padrão; a trading (AD_TRADECHINA) com o da
+   * regra.
+   */
+  importer: { kind: "company" | "trading"; code: string; name: string };
   /** Dados do fornecedor lidos para a regra (para o pedido e o envio). */
   inputs: {
     answeredPorts: string[];
     lastPortCode: string | null;
+    supplierRow: Record<string, unknown> | null;
+    incoterm: string;
   };
 }
 
@@ -282,26 +308,32 @@ async function lastSupplierTerms(codParc: string) {
  * `COND_PAGTO_PREFERENCIAL` na view de fornecedores, com o código da
  * `VW_AD_CONDPAGTO_IMPORT_WELL`). Vazia no cadastro ou com erro: nulo.
  */
-async function preferredSupplierPayment(
-  codParc: string,
-): Promise<CodeOption | null> {
-  if (!/^\d+$/.test(codParc)) return null;
+async function supplierRecord(codParc: string): Promise<{
+  payment: CodeOption | null;
+  row: Record<string, unknown> | null;
+}> {
+  const none = { payment: null, row: null };
+  if (!/^\d+$/.test(codParc)) return none;
   try {
     const { executeQuery } = await import("@/lib/integrations/sankhya-client");
     const { SUPPLIER_VIEW } = await import("@/lib/integrations/sankhya-views");
+    // A linha inteira: a condição preferencial e, desde 16/12/2026, a
+    // condição de compra (INCOTERM_PADRAO), a comissão e o plus charge.
     const table = await executeQuery(
-      `SELECT TOP 1 V.COD_COND_PAGTO_PREFERENCIAL, V.COND_PAGTO_PREFERENCIAL FROM ${SUPPLIER_VIEW} V WHERE V.COD_FORNECEDOR = ${codParc}`,
+      `SELECT TOP 1 V.* FROM ${SUPPLIER_VIEW} V WHERE V.COD_FORNECEDOR = ${codParc}`,
     );
-    const row = table.rows[0];
+    const row = (table.rows[0] as Record<string, unknown> | undefined) ?? null;
     const code = String(row?.COD_COND_PAGTO_PREFERENCIAL ?? "").trim();
-    if (!code || code === "0") return null;
     return {
-      code,
-      name: String(row?.COND_PAGTO_PREFERENCIAL ?? "").trim(),
+      payment:
+        !code || code === "0"
+          ? null
+          : { code, name: String(row?.COND_PAGTO_PREFERENCIAL ?? "").trim() },
+      row,
     };
   } catch (error) {
-    console.error("[inquiry-order] preferred payment", error);
-    return null;
+    console.error("[inquiry-order] supplier record", error);
+    return none;
   }
 }
 
@@ -327,6 +359,10 @@ async function fixedTerms(input: {
   payment: CodeOption | null;
   answeredPorts: string[];
   lastPortCode: string | null;
+  /** A linha do fornecedor na view (comissão e plus charge). */
+  supplierRow: Record<string, unknown> | null;
+  /** Incoterm do pedido (o da Pre-order). */
+  incoterm: string;
 }): Promise<InquiryOrderFixed> {
   const settings = await getSettings();
   const rule = {
@@ -340,6 +376,15 @@ async function fixedTerms(input: {
     i.request.item.description,
   ]);
   const broker = brokerForProducts(names, rule);
+  const tradeCode = String(settings.inquiryTradeChinaCode ?? "").trim();
+  const trading = broker.code === rule.matchCode && !!tradeCode;
+  const tradingParty = trading
+    ? (
+        await getStore()
+          .list("parties", { filter: { sankhyaCode: tradeCode } })
+          .catch(() => [])
+      )[0]
+    : null;
   const named = (list: CodeOption[], code: string): CodeOption =>
     list.find((o) => o.code === code) ?? { code, name: "" };
   let port: CodeOption | null = null;
@@ -366,9 +411,16 @@ async function fixedTerms(input: {
     portSource,
     broker: named(input.options.brokers, broker.code),
     brokerMatch: broker.matched,
+    exw: exwCharges(input.supplierRow, input.incoterm),
+    importer: trading
+      ? { kind: "trading", code: tradeCode, name: tradingParty?.name ?? "" }
+      : // O nome curto da empresa, não a razão social (seção 18.10).
+        { kind: "company", code: "", name: IMPORT_ORDER_COMPANY_LABEL },
     inputs: {
       answeredPorts: input.answeredPorts,
       lastPortCode: input.lastPortCode,
+      supplierRow: input.supplierRow,
+      incoterm: input.incoterm,
     },
   };
 }
@@ -382,6 +434,17 @@ const withFixed = (
   paymentCode: fixed.payment?.code ?? "",
   portCode: fixed.port?.code ?? "",
   brokerCode: fixed.broker.code,
+  // Só o EXW leva comissão e plus charge (seção 18.5); sem o valor no
+  // cadastro, não vai e o Sankhya preenche com o do fornecedor.
+  commissionPct:
+    fixed.exw?.commissionPct != null ? String(fixed.exw.commissionPct) : "",
+  commissionValue: "",
+  plusCharge: fixed.exw?.plusCharge != null ? String(fixed.exw.plusCharge) : "",
+  plusChargeCurrency:
+    fixed.exw?.plusChargeCurrency != null
+      ? String(fixed.exw.plusChargeCurrency)
+      : "",
+  tradeChinaCode: fixed.importer.kind === "trading" ? fixed.importer.code : "",
 });
 
 /**
@@ -461,14 +524,14 @@ export async function inquiryOrderView(
     ? []
     : [...new Set(rows.flatMap((r) => r.demandIds ?? []))];
   const codParc = sankhya.on ? (detail.supplier?.sankhyaCode ?? null) : null;
-  const [fx, last, demands, options, payment, ports] = await Promise.all([
+  const [fx, last, demands, options, record, ports] = await Promise.all([
     import("./fx").then((m) => m.getFxRates()).catch(() => null),
     codParc ? lastSupplierTerms(codParc) : null,
     demandIds.length
       ? store.list("requests", { filter: { id: demandIds } }).catch(() => [])
       : [],
     codeOptions(),
-    codParc ? preferredSupplierPayment(codParc) : null,
+    codParc ? supplierRecord(codParc) : null,
     answeredPorts(rows),
   ]);
   // Moeda do pedido = a negociada com o fornecedor, com a taxa do dia em R$
@@ -480,6 +543,12 @@ export async function inquiryOrderView(
   const fromTs = demands.some(
     (d) => d.origin !== "replenishment" && d.orderTerms?.operationType === "ts",
   );
+  // Quem cadastrou os produtos da Pre-order é a analista do pedido (a trava
+  // do cadastro; nas antigas, quem cadastrou o primeiro; seções 18.4 e 18.6).
+  const registrant = inquiryRegistrant(rows);
+  const registrantUser = registrant
+    ? await store.get("users", registrant).catch(() => null)
+    : null;
   const base = defaultTerms({
     today: new Date().toISOString().slice(0, 10),
     roundDates: (sample?.request.schedule?.items ?? []).map(
@@ -494,8 +563,13 @@ export async function inquiryOrderView(
     replenishment:
       demands.length > 0 && demands.every((d) => d.origin === "replenishment"),
     customerOrder: fromTs,
-    // Comprador: quem abriu a tela (dono, 16/12/2026), e só um Comprador.
-    buyerCode: user.sellerCode?.trim() || null,
+    // Analista do pedido: quem cadastrou os produtos, também quando o
+    // administrador cria (seção 18.6); sem ninguém, quem abriu a tela. Sem
+    // código de vendedor na ficha, em branco: o pedido vai sem CODVEND
+    // (seção 18.7).
+    buyerCode:
+      (registrantUser ? registrantUser.sellerCode : user.sellerCode)?.trim() ||
+      null,
     // Condição, porto e despachante: fixos, por cima (seção 17).
     paymentCode: null,
     last,
@@ -503,8 +577,10 @@ export async function inquiryOrderView(
   const fixed = await fixedTerms({
     items: ready.length ? ready : items,
     options,
-    payment,
+    payment: record?.payment ?? null,
     answeredPorts: ports,
+    supplierRow: record?.row ?? null,
+    incoterm: base.incoterm,
     lastPortCode: last?.portCode || null,
   });
   // Nada dos dados do pedido se digita (dono, 16/12/2026; seção 18): o
@@ -517,14 +593,17 @@ export async function inquiryOrderView(
     fixed,
     buyer: {
       ...buyerCheck({
-        sellerCode: user.sellerCode,
         hasBuyerFunction: (user.functions ?? []).some((f) =>
           PURCHASING_FUNCTIONS.includes(f),
         ),
-        codeRequired: sankhya.on,
+        registrantId: registrant,
+        userId: user.id,
+        isAdmin: isAdmin(user),
       }),
       code: terms.buyerCode,
       name: options.buyers.find((o) => o.code === terms.buyerCode)?.name ?? "",
+      registrantId: registrant,
+      registrantName: registrantUser?.name ?? null,
     },
     options,
     anchor,
@@ -544,7 +623,8 @@ export async function inquiryOrderView(
         },
         ...children
           .filter((c) => c.parentOrderId === order.id)
-          .sort((a, b) => (a.roundIndex ?? 0) - (b.roundIndex ?? 0))
+          // O pedido de amostras (dono, 17/12/2026) depois das entregas.
+          .sort((a, b) => childSortKey(a) - childSortKey(b))
           .map((child) => ({
             order: child,
             parent: order,
@@ -825,8 +905,17 @@ async function sendNote(
   // A cópia de teste só do portal nunca vai ao Sankhya (dono, 15/12/2026).
   if (order.portalOnly) return { status: "off" };
   const deadline = options.deadline ?? Date.now() + SEND_BUDGET_MS;
+  // O pedido de amostras filho do pai (dono, 17/12/2026) vai junto, na TOP
+  // do pedido (1100) com o tipo de importação A, depois das entregas.
+  // Cinco pedidos de amostra, e mais cinco emergenciais (dono, 17/12/2026).
+  const { sampleOrdersOf } = await import("./purchase-rounds");
+  const sampleChildren = order.samplesApart
+    ? await sampleOrdersOf(order.id)
+    : [];
   const toSend = (o: Order) =>
-    !o.sankhyaCode || (o.purchaseRounds ?? []).some((r) => !r.sankhyaCode);
+    !o.sankhyaCode ||
+    (o.purchaseRounds ?? []).some((r) => !r.sankhyaCode) ||
+    sampleChildren.some((c) => !c.sankhyaCode);
   const trackless = (o: Order) =>
     (!!o.sankhyaCode && !o.sankhyaTrackId) ||
     (o.purchaseRounds ?? []).some((r) => r.sankhyaCode && !r.sankhyaTrackId);
@@ -1135,6 +1224,74 @@ async function sendNote(
         sent.nunota,
       );
     }
+
+    // 3. O pedido de amostras filho do pai (dono, 17/12/2026): a TOP do
+    // pedido (técnico do Sankhya, 17/12/2026: não mais a 1003),
+    // tipo de importação A, as peças de amostra e o preço negociado.
+    for (const sampleChild of sampleChildren) {
+      if (sampleChild.sankhyaCode) continue;
+      const sampleDoc = sampleNoteDoc(sampleChild.sampleIndex);
+      const sampleName = `pedido de amostra ${sampleChild.sampleIndex ?? 1}${sampleChild.sampleUrgent ? " (emergencial)" : ""}`;
+      if (outOfTime())
+        return fail(
+          `o tempo da tela acabou antes do ${sampleName}. Use "Enviar ao Sankhya de novo" para completar.`,
+        );
+      const sampleItems = (
+        await store.list("order_items", {
+          filter: { orderId: sampleChild.id },
+        })
+      )
+        .filter((it) => it.productId && it.quantity > 0)
+        .filter((it) => lineOf.has(it.productId!))
+        .map((it) => ({
+          ...lineOf.get(it.productId!)!,
+          quantity: it.quantity,
+        }));
+      if (sampleItems.length) {
+        let sent: Awaited<ReturnType<typeof send>>;
+        try {
+          sent = await send(sampleDoc, () =>
+            buildImportNote({
+              ...common,
+              // A emergencial sai com o ETD dela (hoje + X dias).
+              delivery: sampleChild.sampleEtd
+                ? deliveryFromEtd(sampleChild.sampleEtd)
+                : terms.deliveries[0],
+              items: sampleItems,
+              parentNunota,
+              observation: observation(
+                sampleDoc,
+                sampleChild.sampleUrgent ? "amostras emergenciais" : "amostras",
+              ),
+              sample: true,
+            }),
+          );
+        } catch (error) {
+          if (error instanceof UncertainSend)
+            return fail(
+              `${SEND_UNCERTAIN} na inclusão do ${sampleName} (${error.message}). O Sankhya pode ter gravado a nota: aguarde ${SEND_COOLDOWN_MS / 60_000} minutos e use "Enviar ao Sankhya de novo"; o portal confere antes de incluir.`,
+            );
+          return fail(`${sampleName}: ${errorText(error)}`);
+        }
+        await store.update("orders", sampleChild.id, {
+          sankhyaCode: sent.nunota,
+          erpNumber: sent.nunota,
+          erpSyncStatus: "synced",
+        });
+        const track = sent.track
+          ? { track: sent.track, error: null }
+          : await trackOf(sent.nunota);
+        if (track.track)
+          await store.update("orders", sampleChild.id, {
+            sankhyaTrackId: track.track,
+          });
+        await log(
+          "done",
+          `Sankhya: ${sampleName} ${sent.adopted ? adoptedNote : "incluído"} como ${sent.nunota} (TOP ${IMPORT_ORDER_FIXED.sampleTop}), filho de ${parentNunota}${trackNote(track)}${duplicatesNote(sent)}`,
+          sent.nunota,
+        );
+      }
+    }
     await store.update("orders", order.id, { erpSyncStatus: "synced" });
     return { status: "done", nunota: parentNunota };
   } catch (error) {
@@ -1163,11 +1320,21 @@ export async function sendOrderToSankhya(
   // já nasceu fica como está.
   if (order.importTerms && !order.sankhyaCode) {
     try {
-      const { spawnWaitingRounds } = await import("./purchase-rounds");
+      const { spawnWaitingRounds, spawnSampleOrders } =
+        await import("./purchase-rounds");
       await spawnWaitingRounds(user, order.id);
+      if (order.importTerms.samples) await spawnSampleOrders(user, order.id);
       order = (await store.get("orders", order.id)) ?? order;
     } catch (error) {
       console.error("[inquiry-order] entregas no reenvio", order.id, error);
+    }
+  } else if (order.importTerms?.samples && order.samplesApart) {
+    // A confirmação cortada depois do pai: o pedido de amostras que faltou.
+    try {
+      const { spawnSampleOrders } = await import("./purchase-rounds");
+      await spawnSampleOrders(user, order.id);
+    } catch (error) {
+      console.error("[inquiry-order] amostras no reenvio", order.id, error);
     }
   }
   return sendNote(user, order, reference);
@@ -1207,7 +1374,8 @@ export const SAMPLE_ORDER_EVENT = "order:sankhya_sample";
 
 /**
  * Pedido de amostras no Sankhya (dono e técnico, 02/12/2026;
- * docs/INQUIRY_ORDER.md, seção 11): um pedido à parte na TOP 1003, tipo de
+ * docs/INQUIRY_ORDER.md, seção 11): um pedido à parte na TOP do pedido
+ * (desde 17/12/2026; antes a 1003), tipo de
  * importação A, filho do mesmo pedido pai (`AD_NUNOTAPAI`), com as peças de
  * amostra de cada produto e o preço negociado. Vai quando o fornecedor
  * aceita o pedido de amostras, uma vez só. Nunca lança.
@@ -1435,12 +1603,59 @@ export async function inquiryOccupancy(
   );
 }
 
+/**
+ * Origem do pedido (dono, 17/12/2026): item de book é o que veio de book na
+ * primeira compra do produto (a consulta ligada a um item do book e o
+ * produto sem compra anterior, em pedido não cancelado); o resto é de fora.
+ * "mixed": as duas origens juntas, o que não pode acontecer num pedido.
+ */
+export async function inquiryOrderOrigin(
+  requests: Array<{ bookingItemId?: string | null; productId?: string | null }>,
+): Promise<"book" | "other" | "mixed" | "none"> {
+  if (!requests.length) return "none";
+  const store = getStore();
+  const productIds = [
+    ...new Set(
+      requests
+        .filter((r) => r.bookingItemId && r.productId)
+        .map((r) => r.productId!),
+    ),
+  ];
+  const bought = new Set<string>();
+  if (productIds.length) {
+    const items = await store.list("order_items", {
+      filter: { productId: productIds },
+    });
+    const orderIds = [...new Set(items.map((i) => i.orderId))];
+    const live = new Set(
+      (orderIds.length
+        ? await store.list("orders", { filter: { id: orderIds } })
+        : []
+      )
+        .filter((o) => o.status !== "CANCELLED")
+        .map((o) => o.id),
+    );
+    for (const i of items)
+      if (i.productId && live.has(i.orderId)) bought.add(i.productId);
+  }
+  const isBook = (r: (typeof requests)[number]) =>
+    !!r.bookingItemId && !(r.productId && bought.has(r.productId));
+  const book = requests.filter(isBook).length;
+  return book === requests.length ? "book" : book ? "mixed" : "other";
+}
+
 export async function confirmInquiryOrder(
   user: User,
   id: string,
   lines: PurchaseOrderLine[],
   terms: InquiryOrderTerms,
+  /**
+   * "Pedido de amostras" da tela (dono, 17/12/2026): ligado, a amostra nasce
+   * já agora como pedido filho do pai. Ausente: ligado.
+   */
+  options: { samples?: boolean } = {},
 ): Promise<{ order: Order; sankhya: InquirySendResult }> {
+  void options;
   assertWellmix(user);
   assertScreen(user, "orders");
   assertCan(user, "purchaseOrder.generate");
@@ -1476,6 +1691,8 @@ export async function confirmInquiryOrder(
     payment: view.fixed.payment,
     answeredPorts: view.fixed.inputs.answeredPorts,
     lastPortCode: view.fixed.inputs.lastPortCode,
+    supplierRow: view.fixed.inputs.supplierRow,
+    incoterm: view.fixed.inputs.incoterm,
   });
   // A moeda de origem é a do preço negociado, nunca a digitada.
   // Nada se digita (seção 18): os dados do pedido são os da tela, com o
@@ -1483,7 +1700,16 @@ export async function confirmInquiryOrder(
   void terms;
   if (!view.buyer.ok)
     throw new PurchaseOrderError(`inquiry_order_buyer_${view.buyer.reason}`);
-  const merged = withFixed(view.terms, fixed);
+  // Amostras só no pedido de origem book, e sempre nele (dono, 17/12/2026):
+  // cinco pedidos de amostra filhos do pai. Book e fora de book não se
+  // misturam num pedido.
+  const origin = await inquiryOrderOrigin(
+    view.items.filter((i) => picked.has(i.request.id)).map((i) => i.request),
+  );
+  if (origin === "mixed")
+    throw new PurchaseOrderError("inquiry_order_mixed_origin");
+  const withSamples = origin === "book";
+  const merged = { ...withFixed(view.terms, fixed), samples: withSamples };
   if (view.sankhya.on) {
     if (!fixed.payment)
       throw new PurchaseOrderError("inquiry_order_supplier_payment");
@@ -1500,11 +1726,20 @@ export async function confirmInquiryOrder(
   // mantém fora da nota genérica, mesmo que a tela seja cortada no meio.
   const order = await createPurchaseOrder(user, lines, {
     importTerms: merged,
+    // A analista do pedido é quem cadastrou, também quando o administrador
+    // cria (seção 18.6).
+    ownerUserId: view.buyer.registrantId ?? user.id,
+    // A amostra é um pedido filho à parte, e o pedido de uma entrega também
+    // vira pai (dono, 17/12/2026; docs/SAMPLE_ORDER.md).
+    samplesApart: true,
   });
   // Os pedidos filhos nascem no portal já na confirmação (dono, 01/12/2026),
   // em espera até a Preparação do pai; o documento de cada um vai agora.
-  const { spawnWaitingRounds } = await import("./purchase-rounds");
+  // O pedido de amostras nasce junto, como mais um filho (dono, 17/12/2026).
+  const { spawnWaitingRounds, spawnSampleOrders } =
+    await import("./purchase-rounds");
   await spawnWaitingRounds(user, order.id);
+  if (withSamples) await spawnSampleOrders(user, order.id);
   // O rascunho virou pedido.
   const first = view.items[0]?.request;
   if (first?.orderDraft)

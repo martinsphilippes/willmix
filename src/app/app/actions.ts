@@ -618,6 +618,26 @@ export async function setRequesterAction(form: FormData) {
 /* Pedidos: requisitos, aprovações, parceiros, pagamentos                    */
 /* ------------------------------------------------------------------------ */
 
+/**
+ * Volta do quadro Die Cut, também no erro: a tela do produto do item (dono,
+ * 17/12/2026: lista e produto em telas separadas). Item de outro pedido ou
+ * que não se acha: a lista do pedido.
+ */
+async function dieCutBack(
+  orderId: string,
+  requirementId: string,
+): Promise<string> {
+  const r = /^[A-Za-z0-9_.-]{1,64}$/.test(requirementId)
+    ? await getStore()
+        .get("requirements", requirementId)
+        .catch(() => null)
+    : null;
+  return dieCutHref(
+    orderId,
+    r && r.orderId === orderId ? itemIdOf(r.key) : null,
+  );
+}
+
 export async function submitRequirementAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
@@ -627,7 +647,10 @@ export async function submitRequirementAction(form: FormData) {
   // Tela do passo do menu (docs/FLOW_MENU.md): volta para ela.
   const flow = flowReturnTo(form);
   const back =
-    flow ?? (dieCut ? dieCutHref(orderId) : `/app/orders/${orderId}`);
+    flow ??
+    (dieCut
+      ? await dieCutBack(orderId, requirementId)
+      : `/app/orders/${orderId}`);
   await run(back, async () => {
     assertScreen(user, "orders");
     const store = getStore();
@@ -753,7 +776,10 @@ export async function clearRequirementDocumentAction(form: FormData) {
   const dieCut = str(form, "returnTo") === "die-cut";
   const flow = flowReturnTo(form);
   const back =
-    flow ?? (dieCut ? dieCutHref(orderId) : `/app/orders/${orderId}`);
+    flow ??
+    (dieCut
+      ? await dieCutBack(orderId, requirementId)
+      : `/app/orders/${orderId}`);
   await run(back, async () => {
     assertScreen(user, "orders");
     const requirement = await getStore().get("requirements", requirementId);
@@ -764,6 +790,70 @@ export async function clearRequirementDocumentAction(form: FormData) {
     if (flow) return flow;
     if (dieCut) return dieCutHref(orderId, itemIdOf(requirement.key));
     return orderAnchor(orderId, requirement);
+  });
+}
+
+/**
+ * "Limpar" a linha do "Já feito" na tela do passo (dono, 17/12/2026): a ação
+ * volta para as abertas, sem o que foi informado. Volta para a mesma tela.
+ */
+export async function clearRequirementAction(form: FormData) {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const requirementId = str(form, "requirementId");
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
+    assertScreen(user, "orders");
+    const ids = z
+      .object({
+        orderId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+        requirementId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+      })
+      .parse({ orderId, requirementId });
+    const requirement = await getStore().get("requirements", ids.requirementId);
+    if (!requirement || requirement.orderId !== ids.orderId)
+      throw new Error("not_found");
+    const { clearRequirement } = await import("@/lib/workflow/engine");
+    await clearRequirement(user, ids.requirementId);
+    return withQuery(
+      flow ?? orderAnchor(ids.orderId, requirement),
+      "cleared",
+      "1",
+    );
+  });
+}
+
+/**
+ * "+" da faca e da foto em alta no "Já feito" da tela do passo (pedido do
+ * dono de 14/11/2026, que ficava no quadro Die Cut; o quadro saiu em
+ * 17/12/2026): cada foto escolhida vira um anexo próprio do item, que
+ * continua feito. Volta para a mesma tela.
+ */
+export async function addStepPhotosAction(form: FormData) {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const requirementId = str(form, "requirementId");
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
+    assertScreen(user, "orders");
+    const ID = /^[A-Za-z0-9_-]{1,64}$/;
+    z.string().regex(ID).parse(orderId);
+    z.string().regex(ID).parse(requirementId);
+    const files = form
+      .getAll("file")
+      .filter((f): f is File => f instanceof File && f.size > 0)
+      .slice(0, 20);
+    const uploadedIds = z
+      .array(z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/))
+      .max(20)
+      .parse(
+        form
+          .getAll("uploadedPhotoId")
+          .filter((v): v is string => typeof v === "string" && !!v),
+      );
+    const { addDieCutPhotos } = await import("@/lib/services/die-cut-step");
+    await addDieCutPhotos(user, orderId, requirementId, { files, uploadedIds });
+    return withQuery(flow ?? `/app/orders/${orderId}`, "saved", "1");
   });
 }
 
@@ -985,7 +1075,9 @@ export async function registerCustomerPaymentAction(form: FormData) {
 export async function registerSupplierPaymentAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  await run(`/app/orders/${orderId}`, async () => {
+  // Da tela do passo Financeiro (dono, 18/12/2026), volta para ela.
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
     assertRole(user, ["admin"]);
     const store = getStore();
     const order = await store.get("orders", orderId);
@@ -1026,6 +1118,7 @@ export async function registerSupplierPaymentAction(form: FormData) {
       ...parsed,
       proofDocumentId,
     });
+    if (flow) return withQuery(flow, "paid", "marked");
   });
 }
 
@@ -1037,7 +1130,8 @@ export async function registerSupplierPaymentAction(form: FormData) {
 export async function quickSupplierPaymentAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  await run(`/app/orders/${orderId}`, async () => {
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
     assertRole(user, ["admin"]);
     const method = z
       .enum(["transfer_copied", "finance_email", "finance_whatsapp"])
@@ -1053,7 +1147,9 @@ export async function quickSupplierPaymentAction(form: FormData) {
     const { registerSupplierPayment } =
       await import("@/lib/services/supplier-payment");
     await registerSupplierPayment(user, orderId, { method, installment });
-    return `/app/orders/${orderId}?paid=${method}#supplier-payment`;
+    return flow
+      ? withQuery(flow, "paid", method)
+      : `/app/orders/${orderId}?paid=${method}#supplier-payment`;
   });
 }
 
@@ -1409,7 +1505,8 @@ export async function saveSettingsAction(form: FormData) {
         value = text;
       } else if (
         key === "inquiryBrokerMatchCode" ||
-        key === "inquiryBrokerDefaultCode"
+        key === "inquiryBrokerDefaultCode" ||
+        key === "inquiryTradeChinaCode"
       ) {
         // Código de parceiro do Sankhya (o despachante).
         const text = String(raw).trim();
@@ -1476,7 +1573,8 @@ export async function saveSettingsAction(form: FormData) {
         key === "purchaseDownPaymentSlaDays" ||
         key === "purchaseInspectionMediaSlaDays" ||
         key === "purchaseInspectionReviewSlaDays" ||
-        key === "purchaseInspectionMaxAttempts"
+        key === "purchaseInspectionMaxAttempts" ||
+        key === "urgentSampleEtdDays"
       ) {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 365)
@@ -1504,6 +1602,12 @@ export async function saveSettingsAction(form: FormData) {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 5 || n > 600)
           throw new Error("video_watch_idle_invalid");
+        value = n;
+      } else if (key === "registrationLockSlaHours") {
+        // Prazo de cada produto da Pre-order travada no cadastro (horas).
+        const n = Number(String(raw).replace(",", "."));
+        if (!Number.isFinite(n) || n < 0.25 || n > 240)
+          throw new Error("registration_lock_sla_invalid");
         value = n;
       } else if (key === "bookingLockSlaHours") {
         // Prazo do analista com um book travado (docs/BOOKING.md).

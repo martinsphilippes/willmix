@@ -395,6 +395,8 @@ export async function pendingNcmGroups(user: User): Promise<NcmWorkGroup[]> {
  */
 export interface NcmDeskRow {
   id: string;
+  /** O book do item (a 1ª vez na Mesa, dono, 17/12/2026; docs/STEP_TOUCHES.md). */
+  lotId: string;
   lotNumber: number | null;
   lotItemType: string | null;
   family: string | null;
@@ -483,6 +485,7 @@ export async function ncmDeskRows(user: User): Promise<NcmDeskRow[]> {
     const ncm = normalizeNcm(i.ncm);
     rows.push({
       id: i.id,
+      lotId: i.lotId,
       lotNumber: lot?.number ?? null,
       lotItemType: lot?.itemType ?? null,
       family: lot?.familyCode

@@ -175,7 +175,7 @@ export function QuoteAnswerSummary({
                         <a
                           href={`/api/files/${extra.scalePhotoDocumentId}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           className="block w-10 overflow-hidden rounded border border-zinc-200"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}

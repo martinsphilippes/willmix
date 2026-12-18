@@ -55,6 +55,9 @@ import { requestRounds } from "./request-load";
 import { CompletionTd } from "./completion";
 import { pinnedColumns } from "@/components/pinned-columns";
 import { productNameText } from "@/i18n";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import type { StepTouchSubject } from "@/lib/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * Consultas do fornecedor (dono, 27/11/2026): o mesmo passo do fluxo que a
@@ -101,6 +104,11 @@ interface Row {
   product: string;
   completion: Completion;
   openMarks?: Record<string, string>;
+  /**
+   * A linha nas colunas "1º acesso" e "1º download" (dono, 17/12/2026;
+   * docs/STEP_TOUCHES.md): a cotação, o convite ou o grupo da consulta.
+   */
+  touch: { subject: StepTouchSubject; id: string };
 }
 
 export async function SupplierInquiries({
@@ -209,6 +217,7 @@ export async function SupplierInquiries({
       kind: "inquiries.kind.quote",
       product: productsText(quote.items.map((i) => productNameText(t, i.name))),
       completion: quoteResponseCompletion(quote, response, known),
+      touch: { subject: "purchase_quote", id: quote.id },
     });
   }
 
@@ -252,6 +261,7 @@ export async function SupplierInquiries({
       kind: "customerRequests.kind.invite",
       product: i.item.description ?? i.item.productName ?? "—",
       completion: inviteCompletion(i),
+      touch: { subject: "booking_invite", id: i.id },
     });
   }
 
@@ -356,6 +366,7 @@ export async function SupplierInquiries({
       ),
       completion: requestCompletion(products),
       openMarks: { "data-supplier-request-open": r.id },
+      touch: { subject: "supplier_request", id: r.batchId || r.id },
     });
   }
 
@@ -364,6 +375,31 @@ export async function SupplierInquiries({
   const tabRows = (closedTab ? closedRows : openRows).sort((a, b) =>
     b.at.localeCompare(a.at),
   );
+  // A 1ª vez da empresa dele em cada linha (a regra de quem vê, no servidor).
+  const touchSubjects: StepTouchSubject[] = [
+    "purchase_quote",
+    "booking_invite",
+    "supplier_request",
+  ];
+  const touchMaps = new Map(
+    await Promise.all(
+      touchSubjects.map(
+        async (subject) =>
+          [
+            subject,
+            await stepTouchCells({
+              user,
+              subject,
+              subjectIds: tabRows
+                .filter((x) => x.touch.subject === subject)
+                .map((x) => x.touch.id),
+              stepIds: ["new-product/negotiations"],
+            }).catch(() => null),
+          ] as const,
+      ),
+    ),
+  );
+  const touchOf = (x: Row) => touchMaps.get(x.touch.subject)?.get(x.touch.id);
 
   return (
     <>
@@ -456,6 +492,7 @@ export async function SupplierInquiries({
                 <Th className="whitespace-nowrap">
                   {orderHeadText(t, "negotiationDate")}
                 </Th>
+                <StepTouchHeads t={t} />
                 <Th>
                   <span className="sr-only">{t("tasks.open")}</span>
                 </Th>
@@ -527,6 +564,7 @@ export async function SupplierInquiries({
                   >
                     {formatDate(x.at, t)}
                   </Td>
+                  <StepTouchTds t={t} cells={touchOf(x)} />
                   <Td>
                     <OpenLink
                       href={x.href}

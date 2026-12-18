@@ -82,7 +82,7 @@ function Thumb({
         />
       ) : (
         <>
-          <a href={src} target="_blank" rel="noreferrer" title={alt}>
+          <a href={src} target="_blank" rel="noopener" title={alt}>
             {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
             <img
               src={src}

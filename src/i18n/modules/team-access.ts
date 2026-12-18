@@ -77,7 +77,7 @@ export const pt = {
   "action.approve.productManager": "Aprovar o cadastro e a certificação (GP)",
   "action.desc.approve.productManager":
     "No pedido de compra, aprova o fim dos marcos Pedido novo (cadastro e fiscal) e Certificação.",
-  "action.approve.buyer": "Aprovar o material de arte (Comprador)",
+  "action.approve.buyer": "Aprovar a embalagem (Comprador)",
   "action.desc.approve.buyer":
     "No pedido de compra, aprova a faca, a foto em alta, o MOQ e o prazo do fornecedor.",
   "action.approve.planner": "Aprovar a pré-produção (Planner)",
@@ -236,7 +236,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Approve registration and certification (PM)",
   "action.desc.approve.productManager":
     "In the purchase order, approves the end of the New order (registration and tax) and Certification milestones.",
-  "action.approve.buyer": "Approve the art material (Buyer)",
+  "action.approve.buyer": "Approve the packaging (Buyer)",
   "action.desc.approve.buyer":
     "In the purchase order, approves the supplier's die cut, HD photo, MOQ and lead time.",
   "action.approve.planner": "Approve pre-production (Planner)",
@@ -388,7 +388,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "action.approve.productManager": "批准登记与认证（产品经理）",
   "action.desc.approve.productManager":
     "在采购单中批准“新订单”（登记与税务）和“认证”里程碑的完成。",
-  "action.approve.buyer": "批准美工素材（采购员）",
+  "action.approve.buyer": "批准包装（采购员）",
   "action.desc.approve.buyer":
     "在采购单中批准供应商的刀模、高清照片、起订量和交期。",
   "action.approve.planner": "批准生产准备（计划员）",

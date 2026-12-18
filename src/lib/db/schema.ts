@@ -391,6 +391,14 @@ export type ContainerStatus = (typeof CONTAINER_STATUSES)[number];
 export const ACK_EVENTS = ["viewed", "confirmed"] as const;
 export type AckEvent = (typeof ACK_EVENTS)[number];
 
+/**
+ * 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md):
+ * abrir uma tela onde se faz uma atividade do passo e baixar um artefato do
+ * passo. Regras em src/lib/step-touch.ts.
+ */
+export const STEP_TOUCH_KINDS = ["access", "download"] as const;
+export type StepTouchKind = (typeof STEP_TOUCH_KINDS)[number];
+
 /** Cotação de frete da companhia marítima para um pedido. */
 export const FREIGHT_QUOTE_STATUSES = [
   "invited",
@@ -1585,6 +1593,29 @@ export interface Order extends BaseRow {
   parentOrderId?: string | null;
   roundIndex?: number | null;
   /**
+   * Pedido de amostras como pedido filho do pai (dono, 17/12/2026;
+   * docs/SAMPLE_ORDER.md, "Pedido de amostras filho do pai"): nasce na
+   * criação do pedido, ao lado das entregas, com 5 × 3 peças por variação
+   * de cada produto, e vai ao Sankhya na TOP do pedido com o tipo de
+   * importação A (técnico do Sankhya, 17/12/2026).
+   */
+  sampleOrder?: boolean | null;
+  /**
+   * Nº do pedido de amostra entre os do pai (dono, 17/12/2026): 1 a 5 os
+   * da criação; 6 a 10 as amostras emergenciais. Nulo: o antigo (um só).
+   */
+  sampleIndex?: number | null;
+  /** Amostra emergencial (dono, 17/12/2026), com o ETD em `sampleEtd`. */
+  sampleUrgent?: boolean | null;
+  /** ETD da amostra emergencial (AAAA-MM-DD): hoje + `urgentSampleEtdDays`. */
+  sampleEtd?: string | null;
+  /**
+   * O pedido é do jeito novo das amostras (dono, 17/12/2026): a amostra é um
+   * pedido filho à parte, então o pai e as entregas nascem sem os itens
+   * "Pedido de amostras definido" e "aceito pelo fornecedor".
+   */
+  samplesApart?: boolean | null;
+  /**
    * Pedido da carga do histórico do Sankhya em espera até o go-live
    * (docs/SANKHYA.md): fora das pendências (tasks.ts usa `held: null`). As
    * telas de pedidos continuam mostrando o pedido.
@@ -2551,6 +2582,56 @@ export interface TrainingProgress extends BaseRow {
   finalBest: number | null;
   /** Aprovado no quiz final em. */
   passedAt: string | null;
+}
+
+/**
+ * 1ª vez que um login abriu uma tela do passo ou baixou um artefato do
+ * passo (dono, 17/12/2026; docs/STEP_TOUCHES.md). Uma linha por login, por
+ * tela ou artefato, no assunto do passo (o pedido, o book, a consulta…): o
+ * id vem da chave (`stepTouchId`), então a mesma 1ª vez nunca se repete.
+ * Entra no histórico do passo e nas colunas "1º acesso" e "1º download" da
+ * tabela do passo.
+ */
+export interface StepTouch extends BaseRow {
+  kind: StepTouchKind;
+  /** O passo (`<bloco>/<passo>`, ex.: "order/art-material"). */
+  stepId: string;
+  /** O que a linha da tabela do passo é (`STEP_TOUCH_SUBJECTS`). */
+  subject: string;
+  subjectId: string;
+  /** O produto do pedido, o item do book ou da consulta (tela só dele). */
+  itemId: string | null;
+  userId: string;
+  partyId: string | null;
+  /** Login da Wellmix (o lado, para as colunas: a Wellmix vê o de fora). */
+  wellmix: boolean;
+  /** A tela (`screen:<chave>`) ou o artefato (`file:<documento>`, `contract.pdf:<pedido>`…). */
+  target: string;
+  /** Nome do arquivo baixado (o da tela vem da chave). */
+  label: string | null;
+  at: string;
+}
+
+/**
+ * Conversa de um produto no passo (dono, 17/12/2026, passo Embalagem;
+ * docs/FLOW_MENU.md, "Conversa do produto entre Agência e Supplier"): a
+ * Agência e o Supplier do pedido conversam sobre o produto da linha; a
+ * Wellmix lê tudo e escreve quando precisa. Uma linha por mensagem.
+ */
+export interface ProductChatMessage extends BaseRow {
+  orderId: string;
+  orderItemId: string;
+  /** O passo (`<bloco>/<passo>`, ex.: "order/art-material"). */
+  stepId: string;
+  authorUserId: string;
+  /** Lado de quem escreveu: "wellmix", "supplier" ou "agency". */
+  side: string;
+  body: string;
+  /**
+   * Anexo (dono, 17/12/2026): o documento do pedido (`documents.orderId`),
+   * aberto só pela Wellmix, pelo Supplier e pela Agência do pedido.
+   */
+  attachmentDocumentId?: string | null;
 }
 
 export interface FormDraft extends BaseRow {
@@ -3807,6 +3888,15 @@ export interface BookingLot extends BaseRow {
    */
   familyCode?: string | null;
   /**
+   * Linha de produto do book (dono, 17/12/2026): o código do Cód. Linha do
+   * Sankhya (AD_CODLINHA), escolhido ou criado na capa ao lado da família;
+   * obrigatória para fechar. O Cadastrar produto leva a do book e não a
+   * pede mais. Antigos: nulo.
+   */
+  productLineCode?: string | null;
+  /** O nome da linha de produto do book, para a tela. */
+  productLineName?: string | null;
+  /**
    * As planilhas que formam o book, na ordem em que os itens entraram (dono,
    * 23/11/2026: várias planilhas num book só). Nulo: uma só, a de `fileName`
    * e `fileDocumentId`.
@@ -4769,6 +4859,14 @@ export interface SupplierRequest extends BaseRow {
    */
   registration?: SupplierRequestRegistration | null;
   /**
+   * Trava do Cadastrar produto (dono, 16/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Trava da Pre-order no cadastro"): o Analista ou Assistente de compras
+   * que iniciou o cadastro fica com a Pre-order inteira (o mesmo valor em
+   * todos os itens dela) até cadastrar todos os produtos; ele é quem cria o
+   * pedido. Nulo: ninguém iniciou (ou a trava foi liberada).
+   */
+  registrationLock?: RegistrationLock | null;
+  /**
    * Conversa com o Gerente de Produto no Cadastrar produto (dono,
    * 30/11/2026): as dúvidas de quem cadastra e as respostas do GP, em ordem.
    * Nulo antes da primeira mensagem.
@@ -4802,6 +4900,12 @@ export interface RegistrationChatMessage {
   at: string;
 }
 
+/** Quem está com o cadastro da Pre-order e desde quando. */
+export interface RegistrationLock {
+  userId: string;
+  lockedAt: string;
+}
+
 export interface SupplierRequestRegistration {
   /** Valor de cada campo do cadastro (src/lib/product-registration.ts). */
   values: Record<string, string>;
@@ -4824,6 +4928,12 @@ export interface SupplierRequestRegistration {
     products: number;
     values: Record<string, string>;
   } | null;
+  /**
+   * Campos do cadastro trocados fora da tela que ainda vão ao Sankhya, só
+   * eles, na alteração do produto (dono, 18/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Campos alterados fora da tela"). O envio limpa a lista.
+   */
+  pendingFields?: string[] | null;
 }
 
 export const SAMPLING_STATUSES = [
@@ -4928,6 +5038,12 @@ export interface SelectionGroup extends BaseRow {
    * escolha mandou para a Estratégia de compra (uma por combinação).
    */
   demandIds?: string[] | null;
+  /**
+   * Briefing da arte para a agência (dono, 17/12/2026): escrito pela Wellmix
+   * na Seleção, logo abaixo do bloco "Variações" (saiu do passo Embalagem).
+   * A agência lê no quadro do briefing do pedido. Nulo = sem briefing.
+   */
+  artBrief?: string | null;
 }
 
 /** Embalagens e variações gravadas na escolha do grupo. */
@@ -5497,6 +5613,8 @@ export interface Tables {
   order_summaries: OrderSummary;
   kpi_snapshots: KpiSnapshot;
   training_progress: TrainingProgress;
+  step_touches: StepTouch;
+  product_chat_messages: ProductChatMessage;
 }
 export type TableName = keyof Tables;
 
@@ -5890,6 +6008,11 @@ export const TABLES: Record<TableName, TableDef> = {
       demandIds: json(),
       parentOrderId: id(false),
       roundIndex: int(),
+      sampleOrder: bool(),
+      sampleIndex: int(),
+      sampleUrgent: bool(),
+      sampleEtd: str(10),
+      samplesApart: bool(),
       held: bool(),
       milestoneKey: str(40),
       cancelMilestoneKey: str(40),
@@ -7545,6 +7668,8 @@ export const TABLES: Record<TableName, TableDef> = {
       itemType: str(80),
       sheetFiles: json(),
       familyCode: str(40),
+      productLineCode: str(12),
+      productLineName: str(160),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
@@ -7954,6 +8079,7 @@ export const TABLES: Record<TableName, TableDef> = {
       demandIds: json(),
       variant: json(),
       registration: jsonLarge(),
+      registrationLock: json(),
       orderDraft: jsonLarge(),
       registrationChat: jsonLarge(),
       samplingNeed: enumOf(YES_NO, false),
@@ -7984,6 +8110,7 @@ export const TABLES: Record<TableName, TableDef> = {
       aiAssets: json(),
       packing: json(),
       supplierRequestIds: json(),
+      artBrief: text(),
       demandIds: json(),
     },
     indexes: [
@@ -8252,6 +8379,41 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_user_course", type: "unique", columns: ["userId", "course"] },
       { key: "by_course", type: "key", columns: ["course"] },
+    ],
+  },
+  step_touches: {
+    label: "1º acesso e 1º download do passo",
+    columns: {
+      kind: enumOf(STEP_TOUCH_KINDS),
+      stepId: str(60, true),
+      subject: str(30, true),
+      subjectId: id(),
+      itemId: id(false),
+      userId: id(),
+      partyId: id(false),
+      wellmix: bool(),
+      target: str(200, true),
+      label: str(255),
+      at: datetime(true),
+    },
+    indexes: [
+      { key: "by_subject", type: "key", columns: ["subject", "subjectId"] },
+    ],
+  },
+  product_chat_messages: {
+    label: "Conversa do produto no passo (Agência e Supplier)",
+    columns: {
+      orderId: id(),
+      orderItemId: id(),
+      stepId: str(60, true),
+      authorUserId: id(),
+      side: str(20, true),
+      body: text(true),
+      attachmentDocumentId: id(false),
+    },
+    indexes: [
+      { key: "by_item", type: "key", columns: ["orderItemId"] },
+      { key: "by_order", type: "key", columns: ["orderId"] },
     ],
   },
 };

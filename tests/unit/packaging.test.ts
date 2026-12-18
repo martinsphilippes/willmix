@@ -17,7 +17,7 @@ const { getStore, DOCUMENT_EXTRA_DEFAULTS } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const { orderFromRequest } = await import("./helpers/order");
 const r = await import("@/lib/services/requests");
-const { submitRequirement, decideRequirement } =
+const { submitRequirement } =
   await import("@/lib/workflow/engine");
 const { reassignOrderArt } = await import("@/lib/services/packaging");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
@@ -66,7 +66,7 @@ async function packagingReqs(orderId: string) {
     dieCut: live.find((x) => x.key.startsWith("die_cut__"))!,
     hd: live.find((x) => x.key.startsWith("hd_photo__"))!,
     art: live.find((x) => x.key.startsWith("art__"))!,
-    review: live.find((x) => x.key.startsWith("art_review__"))!,
+    review: live.find((x) => x.key.startsWith("art_review__")),
   };
 }
 
@@ -108,12 +108,13 @@ describe("arte e embalagem", () => {
     expect(dieCut.role).toBe("supplier");
     expect(hd.role).toBe("supplier");
     expect(art.role).toBe("agency");
-    expect(review.role).toBe("operator");
+    // Sem a validação da Wellmix (dono, 17/12/2026).
+    expect(review).toBeUndefined();
     // O die cut e a foto em alta foram enviados na Preparação.
     expect(dieCut.status).toBe("done");
   });
 
-  it("a arte só começa com o die cut do produto; a foto em alta não segura", async () => {
+  it("a arte só começa com o die cut e a foto em alta do produto (dono, 17/12/2026)", async () => {
     const store = getStore();
     const request = await r.createRequest(joao, {
       customerId: "cliente-joao",
@@ -134,14 +135,18 @@ describe("arte e embalagem", () => {
     await expect(uploadArt(agency, order.id, art.id)).rejects.toThrow();
     await submitAny(supplierA, dieCut);
     expect((await store.get("requirements", hd.id))!.status).toBe("pending");
+    // Só o die cut: a arte ainda espera a foto em alta.
+    await expect(uploadArt(agency, order.id, art.id)).rejects.toThrow();
+    await submitAny(supplierA, hd);
     await uploadArt(agency, order.id, art.id);
     expect((await store.get("requirements", art.id))!.status).toBe("done");
   });
 
-  it("a agência envia a arte, a Wellmix valida; a reprovação volta para a agência", async () => {
+  it("a agência envia a arte, sem a validação da Wellmix (dono, 17/12/2026)", async () => {
     const store = getStore();
     const order = await inPackaging();
     const { art, review } = await packagingReqs(order.id);
+    expect(review).toBeUndefined();
 
     const agencyTasks = await pendingTasksFor(agency);
     expect(
@@ -151,22 +156,7 @@ describe("arte e embalagem", () => {
     ).toBe(true);
 
     await uploadArt(agency, order.id, art.id);
-    // O fornecedor não aprova mais a arte; a agência não valida a própria.
-    await expect(
-      decideRequirement(supplierA, review.id, "approve"),
-    ).rejects.toThrow();
-    await expect(
-      decideRequirement(agency, review.id, "approve"),
-    ).rejects.toThrow();
-    await decideRequirement(admin, review.id, "reject", "Cor errada");
-    expect((await store.get("requirements", art.id))!.status).toBe("rejected");
-
-    await uploadArt(agency, order.id, art.id);
-    expect((await store.get("requirements", review.id))!.status).toBe(
-      "pending",
-    );
-    await decideRequirement(admin, review.id, "approve");
-    expect((await store.get("requirements", review.id))!.status).toBe("done");
+    expect((await store.get("requirements", art.id))!.status).toBe("done");
     // A etapa só conclui com o documento do pedido assinado.
     expect((await store.get("orders", order.id))!.status).toBe("PACKAGING");
     await completeOrderDocument(admin, order.id);

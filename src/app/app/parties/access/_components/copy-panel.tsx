@@ -22,6 +22,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { AutoApply } from "@/components/auto-apply";
 import { SidePanel } from "@/components/side-panel";
 import { ProfileOptions, kindLabel, profileLabel, screenName } from "./shared";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Painel "Copiar acesso" (dono, 14/11/2026): origem, destino, telas e o modo
@@ -278,11 +279,21 @@ export function CopyPanel({
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr>
-                    <th className={th}>{t("partnerAccess.col.screen")}</th>
-                    <th className={th}>{t("partnerAccess.col.open")}</th>
-                    <th className={th}>{t("partnerAccess.col.menu")}</th>
+                    <th className={th}>
+                      <CellText max="">
+                        {t("partnerAccess.col.screen")}
+                      </CellText>
+                    </th>
+                    <th className={th}>
+                      <CellText max="">{t("partnerAccess.col.open")}</CellText>
+                    </th>
+                    <th className={th}>
+                      <CellText max="">{t("partnerAccess.col.menu")}</CellText>
+                    </th>
                     <th className={cx(th, "hidden sm:table-cell")}>
-                      {t("partnerAccess.copy.result")}
+                      <CellText max="">
+                        {t("partnerAccess.copy.result")}
+                      </CellText>
                     </th>
                   </tr>
                 </thead>
@@ -305,23 +316,29 @@ export function CopyPanel({
                           </span>
                         </td>
                         <td className={td}>
-                          {arrow(
-                            value(r.before, "open"),
-                            value(r.after, "open"),
-                            r.before.open !== r.after.open,
-                          )}
+                          <CellText>
+                            {arrow(
+                              value(r.before, "open"),
+                              value(r.after, "open"),
+                              r.before.open !== r.after.open,
+                            )}
+                          </CellText>
                         </td>
                         <td className={td}>
-                          {arrow(
-                            value(r.before, "menu"),
-                            value(r.after, "menu"),
-                            r.before.menu !== r.after.menu,
-                          )}
+                          <CellText>
+                            {arrow(
+                              value(r.before, "menu"),
+                              value(r.after, "menu"),
+                              r.before.menu !== r.after.menu,
+                            )}
+                          </CellText>
                         </td>
                         <td className={cx(td, "hidden sm:table-cell")}>
-                          {change
-                            ? t(`partnerAccess.change.${change.change}`)
-                            : t("partnerAccess.copy.unchanged")}
+                          <CellText>
+                            {change
+                              ? t(`partnerAccess.change.${change.change}`)
+                              : t("partnerAccess.copy.unchanged")}
+                          </CellText>
                         </td>
                       </tr>
                     );

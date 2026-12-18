@@ -67,7 +67,7 @@ async function stageOpen(req: Requirement | null) {
 }
 
 /** As linhas pela regra: variantes ativas de cada produto do pedido. */
-async function proposalFor(orderId: string): Promise<SampleLine[]> {
+export async function sampleProposal(orderId: string): Promise<SampleLine[]> {
   const store = getStore();
   const items = await store.list("order_items", { filter: { orderId } });
   const { listProductVariants } = await import("./product-variants");
@@ -104,7 +104,7 @@ export async function getSampleOrderView(
   return {
     order,
     applies: !!reqs.decide,
-    proposal: await proposalFor(order.id),
+    proposal: await sampleProposal(order.id),
     doc,
     acceptance,
     open,
@@ -166,6 +166,10 @@ export async function decideSampleOrder(
           .join(", ")}`
       : `Pedido #${order.number} sem amostras${doc.note ? `: ${doc.note}` : ""}`,
   );
+  // O contrato já assinado pela Wellmix (dono, 18/12/2026): com o pedido de
+  // amostras definido.
+  const { autoSignWellmix } = await import("./order-signature");
+  await autoSignWellmix(orderId);
   if (input.status === "none") {
     // Sem amostras: o aceite do fornecedor não se aplica.
     if (reqs.accept && reqs.accept.status !== "done")

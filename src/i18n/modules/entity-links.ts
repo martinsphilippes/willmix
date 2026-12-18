@@ -5,6 +5,10 @@
  */
 export const pt = {
   "entityLinks.orderTitle": "Origem do pedido",
+  "entityLinks.consulta": "Consulta nº {n}",
+  "entityLinks.parentOrder": "Master control #{n}",
+  "entityLinks.child": "Entrega {r} #{n}",
+  "entityLinks.sample": "Amostras #{n}",
   "entityLinks.col": "Ligações",
   "entityLinks.book": "Book nº {n}",
   "entityLinks.selection": "Seleção",
@@ -22,6 +26,10 @@ export const pt = {
 
 export const en: Record<keyof typeof pt, string> = {
   "entityLinks.orderTitle": "Order origin",
+  "entityLinks.consulta": "Inquiry no. {n}",
+  "entityLinks.parentOrder": "Master control #{n}",
+  "entityLinks.child": "Delivery {r} #{n}",
+  "entityLinks.sample": "Samples #{n}",
   "entityLinks.col": "Links",
   "entityLinks.book": "Book no. {n}",
   "entityLinks.selection": "Selection",
@@ -39,6 +47,10 @@ export const en: Record<keyof typeof pt, string> = {
 
 export const zh: Record<keyof typeof pt, string> = {
   "entityLinks.orderTitle": "订单来源",
+  "entityLinks.consulta": "询价 {n} 号",
+  "entityLinks.parentOrder": "Master control #{n}",
+  "entityLinks.child": "第 {r} 批交货 #{n}",
+  "entityLinks.sample": "样品 #{n}",
   "entityLinks.col": "关联",
   "entityLinks.book": "Book 第 {n} 号",
   "entityLinks.selection": "条目筛选",

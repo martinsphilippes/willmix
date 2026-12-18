@@ -72,6 +72,11 @@ import { BookMetaFields } from "./book-meta-fields";
 import { ManufacturerAlert, ManufacturerCell } from "./manufacturer";
 import { BookingLotsTable } from "./booking-lots-table";
 import { bookingLotsTableLabels } from "./booking-lots-labels";
+import { CellText } from "@/components/cell-text";
+import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
+import { stepTouchPlain } from "@/components/step-touch-cells";
+import type { StepTouchPlain } from "@/components/step-touch-plain";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
 /*
  * Tela Booking para o login externo (Trading, Factory, Supplier, GP; dono,
@@ -112,7 +117,11 @@ const PARTNER_TONE = Object.fromEntries(
  * 07/12/2026): só o que ele pode ver; trava, prazo, previsão e responsável
  * vão vazios (as colunas nem aparecem).
  */
-function partnerLotRow(t: Translate, lot: PartnerBookingLot): BookingLotRow {
+function partnerLotRow(
+  t: Translate,
+  lot: PartnerBookingLot,
+  touch: StepTouchPlain,
+): BookingLotRow {
   const worked = lot.worked ?? { worked: 0, total: 0, pct: 0 };
   return {
     id: lot.id,
@@ -150,6 +159,11 @@ function partnerLotRow(t: Translate, lot: PartnerBookingLot): BookingLotRow {
     heldText: "",
     heldSince: null,
     workDoneAt: null,
+    // 1º acesso e 1º download do book pela empresa dele (dono, 17/12/2026;
+    // docs/STEP_TOUCHES.md).
+    firstAccess: touch.access?.at ?? null,
+    firstDownload: touch.download?.at ?? null,
+    touch,
   };
 }
 
@@ -233,7 +247,7 @@ function itemPhotos(
           key={doc}
           href={`/api/files/${doc}`}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener"
           title={
             doc === i.cardDocumentId
               ? t("bookingLots.item.card")
@@ -267,6 +281,16 @@ export async function PartnerBookingList({
     listPartnerBookingLots(user),
     canLaunchBooking(user),
   ]);
+  // 1º acesso e 1º download do passo Book (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): quem é de fora vê a 1ª vez da empresa dele.
+  const touches = lots?.length
+    ? await stepTouchCells({
+        user,
+        subject: "booking_lot",
+        subjectIds: lots.map((lot) => lot.id),
+        stepIds: ["new-product/books"],
+      }).catch(() => null)
+    : null;
   return (
     <>
       <PageHeader
@@ -310,7 +334,9 @@ export async function PartnerBookingList({
           // abrir; sem as colunas internas (trava, prazo, previsão, responsável).
           <BookingLotsTable
             variant="partner"
-            rows={lots.map((lot) => partnerLotRow(t, lot))}
+            rows={lots.map((lot) =>
+              partnerLotRow(t, lot, stepTouchPlain(t, touches?.get(lot.id))),
+            )}
             showSignals={false}
             statusTone={PARTNER_TONE}
             defaultSort={null}
@@ -474,6 +500,14 @@ export async function PartnerBookingLotView({
   const { lot, items, partnerName, factoryName, manufacturer, videoRequired } =
     detail;
   const preparing = bookingLotPreparing(lot.status);
+  // Histórico do passo Book (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª
+  // vez de cada login da empresa dele e da Wellmix na tela e nos arquivos.
+  const touchHistory = await stepTouchHistory({
+    user,
+    stepId: "new-product/books",
+    subject: "booking_lot",
+    subjectIds: [lot.id],
+  }).catch(() => []);
   const known = [`bookingLots.error.${error}`, `common.${error}`].find(
     (k) => k in dictionaries.pt,
   ) as DictionaryKey | undefined;
@@ -543,6 +577,9 @@ export async function PartnerBookingLotView({
       ) : (
         <SentItems t={t} items={items} worked={lot.worked} />
       )}
+      <div className="mt-4">
+        <StepTouchHistoryCard t={t} entries={touchHistory} />
+      </div>
     </>
   );
 }
@@ -805,7 +842,9 @@ function PreparingItems({
                     </span>
                   </th>
                   <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
-                    {t("bookingLots.item.col.photo")}
+                    <CellText max="">
+                      {t("bookingLots.item.col.photo")}
+                    </CellText>
                   </th>
                   <th className={th}>
                     {t("bookingLots.item.col.video")}
@@ -813,7 +852,9 @@ function PreparingItems({
                       <span className="text-brand-700"> *</span>
                     ) : null}
                   </th>
-                  <th className={th}>{t("bookWork.manufacturer")}</th>
+                  <th className={th}>
+                    <CellText max="">{t("bookWork.manufacturer")}</CellText>
+                  </th>
                   {EDIT_COLUMNS.map(({ field }) => (
                     <th key={field} className={th}>
                       {colLabel(field)}
@@ -924,7 +965,7 @@ function PreparingItems({
                     </td>
                     {EDIT_COLUMNS.map(({ field, width }) => (
                       <td key={field} className={td}>
-                        {cell(item, field, width)}
+                        <CellText>{cell(item, field, width)}</CellText>
                       </td>
                     ))}
                   </tr>
@@ -1282,7 +1323,7 @@ function SentItems({
                   )}
                   data-book-head={c.key}
                 >
-                  {c.label}
+                  <CellText max="">{c.label}</CellText>
                 </th>
               ))}
             </tr>
@@ -1313,7 +1354,7 @@ function SentItems({
                     )}
                     data-book-cell={c.key}
                   >
-                    {c.value(item, rowIndex)}
+                    <CellText>{c.value(item, rowIndex)}</CellText>
                   </td>
                 ))}
               </tr>

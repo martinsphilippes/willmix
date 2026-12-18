@@ -27,6 +27,7 @@ import {
 } from "@/components/ui";
 import { TableTools } from "@/components/table-tools";
 import { ClampText } from "@/components/clamp-text";
+import { StepTouchPlainValue } from "@/components/step-touch-plain";
 import {
   lockBookingLotAction,
   unlockBookingAction,
@@ -60,6 +61,8 @@ export interface BookingLotsTableLabels {
   open: string;
   signal: { viable: string; below: string; loss: string; missing: string };
   cols: Record<BookingLotSortKey, string>;
+  /** A dica dos títulos "1º acesso" e "1º download" (quem conta e quem foi). */
+  touchHints: { firstAccess: string; firstDownload: string };
   /** Títulos das colunas que não ordenam: a data do prazo e as ações. */
   heldDue: string;
   actions: string;
@@ -161,8 +164,19 @@ const COLUMNS: Array<{ key: ColumnKey; numeric?: boolean }> = [
   { key: "missing", numeric: true },
   { key: "owner" },
   { key: "createdAt" },
+  // 1º acesso e 1º download do passo Book (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): também na lista do fornecedor (a 1ª vez da
+  // empresa dele), antes das Ações.
+  { key: "firstAccess" },
+  { key: "firstDownload" },
   { key: "actions" },
 ];
+
+/** As duas colunas da 1ª vez: a marca de cada uma (a mesma do padrão). */
+const TOUCH_KIND = {
+  firstAccess: "access",
+  firstDownload: "download",
+} as const;
 
 /**
  * Visão do fornecedor (Supplier/Trading, Factory, Fornecedor; dono,
@@ -312,6 +326,16 @@ export function BookingLotsTable({
         return plain(row.dateText);
       case "createdAt":
         return plain(row.createdText);
+      case "firstAccess":
+      case "firstDownload":
+        return (
+          <StepTouchPlainValue
+            kind={TOUCH_KIND[key]}
+            value={
+              key === "firstAccess" ? row.touch?.access : row.touch?.download
+            }
+          />
+        );
       case "fileName":
         return clamp(row.fileName, "max-w-[11rem]");
       case "workedCount":
@@ -493,7 +517,7 @@ export function BookingLotsTable({
       </div>
       {shown.length ? (
         <TableTools
-          tableClassName={partner ? "min-w-[72rem]" : "min-w-[100rem]"}
+          tableClassName={partner ? "min-w-[80rem]" : "min-w-[108rem]"}
           sortable={false}
           searchable={false}
         >
@@ -513,9 +537,12 @@ export function BookingLotsTable({
                     </th>
                   );
                 const active = sort?.key === key;
+                const touch =
+                  key === "firstAccess" || key === "firstDownload" ? key : null;
                 return (
                   <th
                     key={key}
+                    data-step-touch-head={touch ? TOUCH_KIND[touch] : undefined}
                     aria-sort={
                       active
                         ? sort?.dir === "asc"
@@ -539,7 +566,13 @@ export function BookingLotsTable({
                       )}
                       data-booking-lots-sort={key}
                     >
-                      {labels.cols[key]}
+                      {touch ? (
+                        <span title={labels.touchHints[touch]}>
+                          {labels.cols[key]}
+                        </span>
+                      ) : (
+                        labels.cols[key]
+                      )}
                       <span aria-hidden className="text-[10px]">
                         {active ? (sort?.dir === "asc" ? "▲" : "▼") : "↕"}
                       </span>

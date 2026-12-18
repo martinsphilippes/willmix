@@ -1,9 +1,10 @@
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { Requirement } from "@/lib/db";
-import { LANE_KEYS } from "@/lib/purchase-lanes";
+import { LANE_KEYS, laneTurnRole } from "@/lib/purchase-lanes";
 import { laneRequirements, stepProductLanes } from "@/lib/step-products";
 import { partyOfRole, turnNameKey, type TurnParty } from "@/lib/turn";
+import { PercentBar } from "./flow-entities";
 import { Badge, Card, cx } from "./ui";
 
 /*
@@ -13,6 +14,17 @@ import { Badge, Card, cx } from "./ui";
  * já passaram dela. Na Arte, antes da arte: o material do fornecedor (die
  * cut e foto em alta; mandou, a agência pode começar, sem aprovação) e o
  * briefing da Wellmix (não obrigatório).
+ *
+ * Completude (dono, 17/12/2026): no alto, o % do passo inteiro (os itens
+ * feitos de todos os produtos, só os do passo: sem o material do fornecedor
+ * nem o briefing da Arte) e, em cada cartão, o % daquela parte; os cartões
+ * dividem a largura toda do bloco.
+ *
+ * Onde o pedido está (dono, 17/12/2026: "pela tela não parece que estamos
+ * neste passo"): a primeira parte ainda por fazer leva o selo "Agora". Na
+ * Arte, o material do fornecedor (die cut e foto em alta) segura a arte, e
+ * o briefing da Wellmix vem antes dela; a arte e a arte final são da
+ * agência.
  */
 
 interface Stage {
@@ -31,6 +43,7 @@ export function StepFlowBar({
   requirements,
   trading = false,
   briefWritten = null,
+  agencyMissingHref = null,
 }: {
   t: Translate;
   stepId: string;
@@ -39,6 +52,8 @@ export function StepFlowBar({
   trading?: boolean;
   /** Na Arte: o briefing escrito (nulo fora da Arte). */
   briefWritten?: boolean | null;
+  /** Na Arte, o pedido sem agência: onde designá-la (só a Wellmix). */
+  agencyMissingHref?: string | null;
 }) {
   const lanes = stepProductLanes(stepId);
   if (!lanes) return null;
@@ -46,7 +61,8 @@ export function StepFlowBar({
     const r = requirements.find(
       (x) => x.key === base || x.key.startsWith(`${base}__`),
     );
-    return r ? partyOfRole(r.role, { trading }) : null;
+    // A arte e a arte final são da agência (dono, 17/12/2026).
+    return r ? partyOfRole(laneTurnRole(r), { trading }) : null;
   };
   const count = (bases: readonly string[]) => {
     const byItem = laneRequirements("order/art-material", requirements);
@@ -72,14 +88,17 @@ export function StepFlowBar({
         who: whoOf(LANE_KEYS.dieCut),
         ...material,
       });
-    stages.push({
-      id: "brief",
-      label: t("stepFlow.brief"),
-      who: "wellmix",
-      done: briefWritten ? 1 : 0,
-      total: 1,
-      flag: true,
-    });
+    // O briefing saiu do passo para a Seleção (dono, 17/12/2026): a parte
+    // só aparece quando quem chama ainda diz se está escrito.
+    if (briefWritten !== null)
+      stages.push({
+        id: "brief",
+        label: t("stepFlow.brief"),
+        who: "wellmix",
+        done: briefWritten ? 1 : 0,
+        total: 1,
+        flag: true,
+      });
   }
   for (const lane of lanes) {
     const c = count([lane]);
@@ -92,31 +111,76 @@ export function StepFlowBar({
     });
   }
   if (!stages.length) return null;
+  // O passo inteiro: só as partes do passo, contadas produto a produto.
+  const own = stages.filter((s) => !s.flag && lanes.includes(s.id));
+  const done = own.reduce((n, s) => n + s.done, 0);
+  const total = own.reduce((n, s) => n + s.total, 0);
+  const overall = total ? Math.round((done / total) * 100) : 0;
+  // A parte em que o pedido está: a primeira ainda por fazer.
+  const currentId = stages.find((s) => s.done < s.total)?.id ?? null;
   return (
-    <Card title={t("stepFlow.title")}>
+    <Card
+      title={t("stepFlow.title")}
+      actions={
+        total ? (
+          <span
+            className="flex w-64 max-w-full items-center gap-2 text-xs text-zinc-600"
+            title={t("stepFlow.overall.hint", {
+              done: String(done),
+              total: String(total),
+            })}
+            data-step-flow-overall={overall}
+          >
+            <span className="whitespace-nowrap">{t("stepFlow.overall")}</span>
+            <PercentBar percent={overall} />
+          </span>
+        ) : null
+      }
+    >
       <p className="mb-3 text-sm text-zinc-600">{t("stepFlow.hint")}</p>
-      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5" data-step-flow>
+      {/* Os cartões dividem a largura toda (dono, 17/12/2026). */}
+      <ol className="flex flex-wrap gap-2" data-step-flow>
         {stages.map((s, i) => {
           const complete = s.done === s.total;
+          const current = s.id === currentId;
+          const percent = s.total ? Math.round((s.done / s.total) * 100) : 0;
           return (
             <li
               key={s.id}
               className={cx(
-                "rounded-xl border px-3 py-2",
+                "min-w-[11rem] flex-1 basis-0 rounded-xl border px-3 py-2",
                 complete
                   ? "border-emerald-200 bg-emerald-50/50"
-                  : "border-zinc-200 bg-white",
+                  : current
+                    ? "border-brand-400 bg-brand-50/40 ring-1 ring-brand-200"
+                    : "border-zinc-200 bg-white",
               )}
               data-step-flow-stage={s.id}
               data-done={complete ? "1" : "0"}
+              data-step-flow-current={current ? "1" : undefined}
+              aria-current={current ? "step" : undefined}
             >
-              <div className="text-sm font-semibold text-zinc-900">
-                {i + 1}. {s.label}
+              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-900">
+                <span>
+                  {i + 1}. {s.label}
+                </span>
+                {current ? (
+                  <Badge tone="brand">{t("stepFlow.now")}</Badge>
+                ) : null}
               </div>
               {s.who ? (
                 <div className="text-xs text-zinc-500">
                   {t("stepFlow.by", { who: t(turnNameKey(s.who)) })}
                 </div>
+              ) : null}
+              {agencyMissingHref && s.who === "agency" && !complete ? (
+                <a
+                  href={agencyMissingHref}
+                  className="text-xs text-red-700 underline"
+                  data-step-flow-no-agency
+                >
+                  {t("stepFlow.noAgency")}
+                </a>
               ) : null}
               <div className="mt-1">
                 {s.flag ? (
@@ -128,12 +192,20 @@ export function StepFlowBar({
                     )}
                   </Badge>
                 ) : (
-                  <Badge tone={complete ? "success" : "neutral"}>
-                    {t("stepFlow.count", {
-                      done: String(s.done),
-                      total: String(s.total),
-                    })}
-                  </Badge>
+                  <>
+                    <Badge tone={complete ? "success" : "neutral"}>
+                      {t("stepFlow.count", {
+                        done: String(s.done),
+                        total: String(s.total),
+                      })}
+                    </Badge>
+                    <div className="mt-1.5">
+                      <PercentBar
+                        percent={percent}
+                        data-step-flow-percent={percent}
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             </li>

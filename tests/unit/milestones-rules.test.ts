@@ -311,7 +311,7 @@ describe("exportação das solicitações: coluna Marco", () => {
         { k: "new-order", s: "done", d: 1, t: 1 },
         { k: "art", s: "active", d: 0, t: 1 },
       ]),
-    ).toBe("4. Arte");
+    ).toBe("6. Artwork pronto");
     expect(exportMilestoneCell(t, "CANCELLED")).toBe(t("stage.CANCELLED"));
     const order = await placeOrder("Exportação marco");
     const m = await orderMilestonesOf([order.id]);
@@ -359,7 +359,10 @@ describe("Control Tower pelos marcos", () => {
       (b) => tower.TOWER_BUCKET_MILESTONES[b],
     );
     expect([...all].sort()).toEqual([...ms.MILESTONE_KEYS].sort());
-    expect(tower.milestoneRange(["new-order", "art"])).toBe("1–4");
+    expect(tower.milestoneRange(["new-order", "art"])).toBe("1, 6");
+    expect(
+      tower.milestoneRange(["new-order", "contract", "certification"]),
+    ).toBe("1–3");
     expect(tower.milestoneRange(["customs"])).toBe("14");
   });
 

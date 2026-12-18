@@ -8,6 +8,7 @@ import {
   portalNoteDocOf,
   portalNoteKey,
   portalNoteKeyPrefix,
+  sampleNoteDoc,
 } from "@/lib/inquiry-order-terms";
 
 /*
@@ -89,11 +90,10 @@ describe("dados do pedido de importação", () => {
         paymentCode: "1",
       }).importType,
     ).toBe("T");
-    expect(missingTerms(t)).toEqual([
+    // Sem código de vendedor, o pedido vai sem vendedor (seção 18.7).
+    expect(missingTerms(t)).toEqual(["paymentCode", "fxRate", "incoterm"]);
+    expect(missingTerms({ ...base(), buyerCode: "abc" })).toEqual([
       "buyerCode",
-      "paymentCode",
-      "fxRate",
-      "incoterm",
     ]);
     // Despachante e porto não são obrigatórios, mas têm de ser código.
     expect(missingTerms({ ...t, brokerCode: "abc" })).toContain("brokerCode");
@@ -165,6 +165,40 @@ describe("dados do pedido de importação", () => {
     });
     expect(parent.header).not.toHaveProperty("AD_NUNOTAPAI");
     expect(parent.header).not.toHaveProperty("AD_TRACKID");
+    // Sem código de vendedor, vai sem CODVEND (seção 18.7).
+    expect(
+      buildImportNote({
+        ...input,
+        terms: { ...terms, buyerCode: "" },
+        parentNunota: null,
+      }).header,
+    ).not.toHaveProperty("CODVEND");
+    // Plus charge e comissão só no EXW (técnico do Sankhya, 16/12/2026).
+    expect(parent.header).not.toHaveProperty("AD_PLUSCHARGE");
+    const exw = buildImportNote({
+      ...input,
+      terms: {
+        ...terms,
+        incoterm: "EXW",
+        commissionPct: "5",
+        plusCharge: "7500",
+        plusChargeCurrency: "3",
+      },
+      parentNunota: null,
+    });
+    expect(exw.header).toMatchObject({
+      AD_INCOTERM: "EXW",
+      AD_PERCCOMISSAO: 5,
+      AD_PLUSCHARGE: 7500,
+      AD_CODMOEDAPLUSCHARGE: 3,
+    });
+    expect(
+      buildImportNote({
+        ...input,
+        terms: { ...terms, plusCharge: "7500", plusChargeCurrency: "3" },
+        parentNunota: null,
+      }).header,
+    ).not.toHaveProperty("AD_PLUSCHARGE");
     expect(parent.informPrice).toBe(false);
     expect(parent.items[0]).toMatchObject({
       CODPROD: "17943",
@@ -182,7 +216,8 @@ describe("dados do pedido de importação", () => {
     });
     expect(child.header.AD_NUNOTAPAI).toBe("1555237");
     expect(child.header.AD_DTETD).toBe("19/02/2027");
-    // Tipo de importação: o da tela no pedido; amostra na TOP 1003, tipo A.
+    // Tipo de importação: o da tela no pedido; amostra na mesma TOP, tipo A
+    // (técnico do Sankhya, 17/12/2026: a 1003 não é mais usada).
     expect(parent.header.AD_TIPOIMPORTACAO).toBe("N");
     expect(
       buildImportNote({
@@ -197,7 +232,7 @@ describe("dados do pedido de importação", () => {
       sample: true,
     });
     expect(sample.header).toMatchObject({
-      CODTIPOPER: 1003,
+      CODTIPOPER: 1100,
       AD_TIPOIMPORTACAO: "A",
       AD_NUNOTAPAI: "1555237",
     });
@@ -235,6 +270,11 @@ describe("chave do portal na nota (docs/INQUIRY_ORDER.md, seção 13)", () => {
     expect(portalNoteKey(id, "sample")).toBe(`WMX-${id}-S`);
     const obs = (doc: Parameters<typeof portalNoteKey>[1]) =>
       `Portal Wellmix: pedido #10000007 (${portalNoteKey(id, doc)}) · consulta nº 3`;
+    // Cinco amostras e as emergenciais (dono, 17/12/2026): S, S2…S10.
+    expect(portalNoteKey(id, sampleNoteDoc(1))).toBe(`WMX-${id}-S`);
+    expect(portalNoteKey(id, sampleNoteDoc(7))).toBe(`WMX-${id}-S7`);
+    expect(portalNoteDocOf(id, `x (WMX-${id}-S7) y`)).toBe("sample:7");
+    expect(portalNoteDocOf(id, `x (WMX-${id}-S) y`)).toBe("sample");
     expect(portalNoteDocOf(id, obs("parent"))).toBe("parent");
     expect(portalNoteDocOf(id, obs(1))).toBe(1);
     expect(portalNoteDocOf(id, obs(12))).toBe(12);

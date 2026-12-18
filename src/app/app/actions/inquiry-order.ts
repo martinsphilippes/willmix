@@ -144,6 +144,9 @@ export async function confirmInquiryOrderAction(form: FormData) {
       id,
       lines,
       termsOf(form),
+      // A chave "Pedido de amostras" (dono, 17/12/2026); a tela a manda
+      // sempre, marcada ou não.
+      { samples: form.get("samples") === "on" },
     );
     return `${back}?created=${order.id}&sankhya=${sankhya.status}`;
   });

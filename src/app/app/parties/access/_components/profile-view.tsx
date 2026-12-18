@@ -29,6 +29,7 @@ import {
   stateOf,
   type ScreenState,
 } from "./shared";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Visão "Por tipo ou perfil" (dono, 14/11/2026): uma busca por nome ou
@@ -237,19 +238,21 @@ export function ProfileView({
               <thead>
                 <tr>
                   <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                    {t("partnerAccess.col.screen")}
+                    <CellText max="">{t("partnerAccess.col.screen")}</CellText>
                   </th>
                   <th className="hidden border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 sm:table-cell">
-                    {t("partnerAccess.col.state")}
+                    <CellText max="">{t("partnerAccess.col.state")}</CellText>
                   </th>
                   <th className="w-14 border-b border-zinc-200 bg-zinc-50/80 px-1 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                    {t("partnerAccess.col.open")}
+                    <CellText max="">{t("partnerAccess.col.open")}</CellText>
                   </th>
                   <th className="w-16 border-b border-zinc-200 bg-zinc-50/80 px-1 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                    {t("partnerAccess.col.menu")}
+                    <CellText max="">{t("partnerAccess.col.menu")}</CellText>
                   </th>
                   <th className="hidden border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 md:table-cell">
-                    {t("partnerAccess.col.sourceShort")}
+                    <CellText max="">
+                      {t("partnerAccess.col.sourceShort")}
+                    </CellText>
                   </th>
                   <th className="w-10 border-b border-zinc-200 bg-zinc-50/80 px-1 py-2">
                     <span className="sr-only">
@@ -412,16 +415,16 @@ export function ProfileView({
                             ) : null}
                           </td>
                           <td className="border-b border-zinc-100 px-1 py-2 text-center align-middle">
-                            {openControl}
+                            <CellText>{openControl}</CellText>
                           </td>
                           <td className="border-b border-zinc-100 px-1 py-2 text-center align-middle">
-                            {menuControl}
+                            <CellText>{menuControl}</CellText>
                           </td>
                           <td
                             className="hidden border-b border-zinc-100 px-2.5 py-2 align-middle text-[13px] text-zinc-700 md:table-cell"
                             data-access-source={s}
                           >
-                            {source}
+                            <CellText>{source}</CellText>
                           </td>
                           <td className="border-b border-zinc-100 px-1 py-2 text-right align-middle">
                             <label

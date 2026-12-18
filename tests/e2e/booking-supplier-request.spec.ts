@@ -12,6 +12,8 @@ import {
   setManualFx,
   setOrderRecheck,
   stepItem,
+  openChildRows,
+  pdf,
 } from "./helpers";
 
 /*
@@ -719,6 +721,24 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page.locator("[data-booking-item-video-open]").first(),
   ).toBeVisible();
   await page.goto(registrationUrl);
+  // Trava da Pre-order no cadastro (dono, 16/12/2026;
+  // docs/PRODUCT_REGISTRATION.md, "Trava da Pre-order no cadastro"): sem
+  // trava, o formulário é só leitura; o administrador não inicia (não é
+  // Analista nem Assistente de compras). O Comprador do teste inicia e fica
+  // com a Pre-order: ele cadastra e, depois, cria o pedido.
+  await expect(page.locator("[data-registration-lock]")).toHaveAttribute(
+    "data-registration-lock",
+    "free",
+  );
+  await expect(page.locator("[data-registration-lock-start]")).toHaveCount(0);
+  await login(page, "operador@wellmix.com");
+  await page.goto(registrationUrl);
+  await page.click("[data-registration-lock-start]");
+  await page.waitForURL(/[?&]lock=started/);
+  await expect(page.locator("[data-registration-lock]")).toHaveAttribute(
+    "data-registration-lock",
+    "mine",
+  );
   // Rascunho automático (dono, 15/12/2026): o digitado grava sozinho e volta
   // depois de atualizar a página.
   const b2c = page.locator('[name="f.descrSale"]');
@@ -812,6 +832,14 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("h1").first()).toContainText(
     "Confirmar o pedido da Pre-order",
   );
+  // Importador com a filial e os códigos na linha de baixo (18.8).
+  await expect(page.locator("[data-inquiry-order-importer-branch]")).toHaveText(
+    "Filial: 3 - WELLMIX - SC · Empresa de negociação: 503",
+  );
+  // Origem de Compra: o Book destacado entre as variantes (18.9).
+  await expect(
+    page.locator("[data-inquiry-order-purchase-origin] [data-active]"),
+  ).toHaveText(["Book"]);
   const orderLine = page.locator(`[data-inquiry-order-line="${requestId}"]`);
   await expect(orderLine.locator("input[type=checkbox]")).toBeChecked();
   await expect(orderLine).toContainText(`Copo de vidro ${TAG}`);
@@ -831,10 +859,11 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page.locator('[data-inquiry-order-fixed-field="broker"] dd'),
   ).toHaveAttribute("data-inquiry-order-fixed-code", "80");
   await expect(page.locator("[data-inquiry-order-form] input")).toHaveCount(0);
-  await expect(
-    page.locator("[data-inquiry-order-buyer-blocked]"),
-  ).toBeVisible();
-  await expect(page.locator("[data-inquiry-order-submit]")).toBeDisabled();
+  // Quem cadastrou (o Comprador do teste) é o analista do pedido; o
+  // administrador também cria (dono, 16/12/2026; seção 18.6).
+  await expect(page.locator("[data-inquiry-order-buyer-blocked]")).toHaveCount(
+    0,
+  );
   // O rascunho guarda os itens e as quantidades; a lista das encerradas
   // abre o rascunho.
   await page.click("[data-inquiry-order-save-draft]");
@@ -871,7 +900,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.waitForURL(/[?&]created=/);
   const createdNotice = page.locator("[data-inquiry-order-created]");
   await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
-  await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(1);
+  // O pedido de origem book nasce Master control, com a 1ª entrega e os
+  // cinco pedidos de amostra (dono, 17/12/2026; docs/SAMPLE_ORDER.md).
+  await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(7);
   await expect(page.locator("[data-inquiry-order-line]")).toHaveCount(0);
   const createdHref = await createdNotice
     .getByRole("link", { name: "Abrir o pedido" })
@@ -886,11 +917,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   ).toBeVisible();
   const orderUrl = page.url().split("?")[0];
   // A Wellmix vê a tabela dos marcos (só acompanhamento; docs/FLOW_MENU.md,
-  // "Página do pedido"), com o Material de arte e a Certificação andando.
+  // "Página do pedido"): a Certificação andando e a Embalagem esperando o
+  // contrato de uma entrega (o contrato antes da Embalagem, dono, 17/12/2026).
   const milestones = page.locator("[data-order-milestones]");
   await expect(
     milestones.locator('[data-milestone="art-material"]'),
-  ).toHaveAttribute("data-milestone-state", "active");
+  ).toHaveAttribute("data-milestone-state", "waiting");
   await expect(
     milestones.locator('[data-milestone="certification"]'),
   ).toHaveAttribute("data-milestone-state", "active");
@@ -902,27 +934,20 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     /#(\d+)/,
   )?.[1];
   await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
-  const stepRow = page.locator(`[data-flow-all-order="${orderId}"]`);
-  await expect(stepRow.locator("[data-flow-all-elsewhere]")).toContainText(
-    "Cadastros → Produtos",
-  );
+  await openChildRows(page);
+  const stepRow = page.locator(`[data-flow-all-order="${orderId}"]`).first();
   await expect(stepRow.locator("[data-flow-all-view]")).toHaveAttribute(
     "href",
     `/app/orders/${orderId}`,
   );
-  // O status leva ao mesmo lugar (dono, 24/11/2026: status clicável).
-  await expect(stepRow.locator("[data-status-link]")).toHaveAttribute(
-    "href",
-    `/app/orders/${orderId}`,
-  );
-  // Uma informação por coluna (dono, 05/12/2026): quantos abertos, o
-  // próximo item (sem o nome do produto) e quantos produtos, cada um na sua.
-  const openCell = stepRow.locator("[data-flow-all-open]");
-  await expect(openCell).not.toHaveText("—");
-  await expect(openCell).not.toContainText(`Copo de vidro ${TAG}`);
-  await expect(stepRow.locator("[data-flow-all-open-count]")).not.toHaveText(
+  // Visão gerencial (dono, 17/12/2026): sem o marco atual; a completude do
+  // marco atual, os marcos concluídos e há quantos dias o pedido existe.
+  await expect(page.locator('[data-order-head="step"]')).toHaveCount(0);
+  await expect(stepRow.locator("[data-flow-all-completion]")).toBeVisible();
+  await expect(stepRow.locator("[data-flow-all-milestones]")).not.toHaveText(
     "—",
   );
+  await expect(stepRow.locator("[data-flow-all-age]")).toBeVisible();
   const rowBox = await stepRow.boundingBox();
   expect(rowBox?.height ?? 999).toBeLessThan(72);
 
@@ -940,6 +965,15 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.goto("/app/orders");
   await page.click('[data-orders-view-option="calendar"]');
   await page.waitForURL(/\/app\/orders\/calendar/);
+  // O pedido é pai (dono, 17/12/2026): no calendário, a entrega aparece
+  // com o pedido dela, a 1ª entrega.
+  await page.goto(orderUrl);
+  const deliveryId = (await page
+    .locator('[data-order-round-child="1"]')
+    .getAttribute("href"))!
+    .split("?")[0]
+    .split("/")
+    .pop()!;
   const calendarAt = `/app/orders/calendar?m=${etd.slice(0, 7)}&k=etd`;
   await page.goto(calendarAt);
   // Dia cheio (dono, 04/12/2026): no máximo 5 na célula; o "+N mais" abre o
@@ -947,7 +981,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // E2E pode ter outros pedidos no mesmo dia).
   const etdDay = page.locator(`[data-calendar-day="${etd}"]`);
   const inCell = etdDay.locator(
-    `a[data-calendar-event][href="/app/orders/${orderId}"]`,
+    `a[data-calendar-event][href="/app/orders/${deliveryId}"]`,
   );
   expect(
     await etdDay.locator("[data-calendar-event]").count(),
@@ -959,7 +993,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
       `dialog[open] [data-calendar-day-list="${etd}"]`,
     );
     await expect(
-      dayList.locator(`a[href="/app/orders/${orderId}"]`),
+      dayList.locator(`a[href="/app/orders/${deliveryId}"]`),
     ).toHaveAttribute("data-calendar-day-item", "etd");
     expect(await dayList.locator("li").count()).toBeGreaterThan(
       await etdDay.locator("[data-calendar-event]").count(),
@@ -974,6 +1008,23 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     ),
   ).toHaveCount(0);
 
+  // O contrato antes da Embalagem (dono, 17/12/2026): o da 1ª entrega nasce
+  // assinado pela Wellmix (dono, 18/12/2026) e o fornecedor sobe o dele.
+  await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
+  await openChildRows(page);
+  const contractCell = page.locator(`[data-flow-contract="${deliveryId}"]`);
+  // A Wellmix já nasce assinada (dono, 18/12/2026).
+  await expect(
+    contractCell.locator('[data-flow-contract-signed="wellmix"]'),
+  ).toBeVisible();
+  await login(page, "supplier.a@china.com");
+  await page.goto(`/app/orders/${deliveryId}/purchase-order`);
+  await page
+    .locator("[data-order-sign-file] input[type=file]")
+    .setInputFiles(pdf);
+  await page.waitForURL(/signed=1/);
+  await login(page, "admin@wellmix.com");
+
   // 7. Visão do fornecedor (dono, 13/11/2026): na Preparação, só a faca, a
   // foto em alta e o prazo de cada produto, com a ajuda falando delas; o
   // prazo já vem com o combinado na negociação, para ele conferir e enviar.
@@ -983,12 +1034,14 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // Na célula ou no modal do dia (os dois ficam dentro do dia).
   await expect(
     page
-      .locator(`[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`)
+      .locator(
+        `[data-calendar-day="${etd}"] a[href="/app/orders/${deliveryId}"]`,
+      )
       .first(),
   ).toBeAttached();
-  // As ações dele estão na tela do passo Material de arte, no produto: a
-  // faca, a foto em alta e o prazo (que se confirma no quadro do die cut,
-  // com o prazo da resposta já preenchido).
+  // As ações dele estão na tela do passo Embalagem, no produto: a faca, a
+  // foto em alta e o prazo (com o campo ali mesmo e o prazo da resposta já
+  // preenchido).
   const stepUrl = `/app/flow/order/art-material/${orderId}`;
   await page.goto(stepUrl);
   const itemId = await page
@@ -1011,6 +1064,14 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "data-status",
     "done",
   );
+  // Fechado pelo portal com o combinado, o prazo só se edita, na própria
+  // tela (o quadro Die Cut saiu): limpo, voltaria fechado (dono, 17/12/2026).
+  await expect(
+    stepItem(page, /^Prazo de produção/).locator("button[data-step-done-edit]"),
+  ).toBeVisible();
+  await expect(
+    stepItem(page, /^Prazo de produção/).locator("[data-step-done-clear]"),
+  ).toHaveCount(0);
 });
 
 /*

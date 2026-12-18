@@ -1,3 +1,5 @@
+import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
+import { childKey, childKindLabel, childSortKey } from "@/lib/order-kind";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
 import { gateHrefOf } from "@/lib/requirement-gate";
@@ -12,6 +14,9 @@ import { productPhotoList } from "@/lib/services/product-list";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
 import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
+import { StepDoneActions } from "./step-done-actions";
+import { StepHistoryCard } from "./step-history-card";
+import { clearImpact, clearableNow } from "@/lib/requirement-clear";
 import {
   can,
   canSeeMoney,
@@ -22,7 +27,11 @@ import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
 import { StepFlowBar } from "./step-flow-bar";
+import { orderPartnersHref } from "@/lib/assign-href";
+import { BulkFillNotice } from "./step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
+import { STEP_BULK_FILL } from "@/lib/step-bulk-fill";
+import { isOrderSupplier } from "@/lib/services/order-signature";
 import { stepProductRows } from "@/lib/services/step-products";
 import { productDues } from "@/lib/services/step-product-dues";
 import { CertAgendaCard } from "./cert-agenda-card";
@@ -108,6 +117,12 @@ import {
  * do arquivo para quem pode; o resto do pedido no passo fica em "Ver tudo".
  */
 
+/** Passos com o "Baixar o contrato" no bloco do pedido (dono, 17/12/2026). */
+// O contrato vem antes da Embalagem (dono, 17/12/2026: "podemos remover os
+// botões de baixar os contratos, uma vez que isso já tem que estar resolvido
+// antes"): o PDF e o Excel ficam só no passo Contrato e em Pedidos.
+const CONTRACT_DOWNLOAD_STEPS: ReadonlySet<string> = new Set<string>([]);
+
 const IMPORT_GROUPS = [
   "certification",
   "origin",
@@ -153,6 +168,9 @@ export async function FlowOrderInStep({
     certMemorialError?: string | null;
     /** Vendas → Venda: a entrega acabou de ser agendada (?scheduled=1). */
     salesScheduled?: boolean;
+    /** Preenchimento em massa: o resultado e a recusa (?bulk=, ?bulkError=). */
+    bulk?: string | null;
+    bulkError?: string | null;
   };
 }) {
   const store = getStore();
@@ -168,9 +186,7 @@ export async function FlowOrderInStep({
   const inspection = step.block === "production" && step.key === "inspection";
   const sheet =
     inspection && order.status !== "CANCELLED"
-      ? await (
-          await import("@/lib/services/inspection-sheet")
-        )
+      ? await (await import("@/lib/services/inspection-sheet"))
           .inspectionSheetView(user, order.id)
           .catch(() => null)
       : null;
@@ -199,6 +215,9 @@ export async function FlowOrderInStep({
   const mine = requirements
     // Item antigo da Inspeção substituído pelo relatório: fora da tela.
     .filter((r) => !isRetiredInspectionItem(r))
+    // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o aberto do
+    // pedido antigo não aparece (o portal o fecha com o do Book).
+    .filter((r) => !(baseKeyOf(r.key) === LANE_KEYS.moq && r.status !== "done"))
     .filter(
       (r) =>
         wellmix ||
@@ -278,6 +297,32 @@ export async function FlowOrderInStep({
     : [];
   const docOf = (did: string | null) =>
     (did && docs.find((d) => d.id === did)) || null;
+  // "Já feito" com a foto em miniatura (dono, 17/12/2026): todas as imagens
+  // do item, a principal primeiro (as do "+" do Die Cut também), como a
+  // miniatura dos produtos do portal.
+  const doneFileIds = mine
+    .filter(
+      (r) =>
+        r.status === "done" &&
+        !!r.documentId &&
+        (r.type === "file" || r.type === "photo"),
+    )
+    .map((r) => r.id);
+  const attached = doneFileIds.length
+    ? await store
+        .list("documents", { filter: { requirementId: doneFileIds } })
+        .catch(() => [])
+    : [];
+  const imagesOf = (r: Requirement) =>
+    attached
+      .filter(
+        (d) => d.requirementId === r.id && (d.mime ?? "").startsWith("image/"),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.id === r.documentId) - Number(a.id === r.documentId) ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
   const routing = mine.some((r) => isRoutedLaneKey(r.key))
     ? await import("@/lib/services/cert-art-routing")
     : null;
@@ -295,17 +340,15 @@ export async function FlowOrderInStep({
     : null;
   const live = (r: Requirement) =>
     !!release && requirementReleased(order, r, release);
-  const canAct = (r: Requirement) => {
-    return (
-      r.status !== "done" &&
-      live(r) &&
-      canSubmitRequirement(user, order, r) &&
-      (!routing ||
-        !ctx ||
-        !isRoutedLaneKey(r.key) ||
-        routing.canActOnLane(user, r.key, order, ctx, requirements))
-    );
-  };
+  // Quem pode enviar a ação (e refazer a já feita enquanto o marco deixa).
+  const mayRedo = (r: Requirement) =>
+    live(r) &&
+    canSubmitRequirement(user, order, r) &&
+    (!routing ||
+      !ctx ||
+      !isRoutedLaneKey(r.key) ||
+      routing.canActOnLane(user, r.key, order, ctx, requirements));
+  const canAct = (r: Requirement) => r.status !== "done" && mayRedo(r);
   // O que a tarefa ainda espera, com a etapa aberta (a mesma regra do
   // detalhe do pedido): a validação espera a arte; a arte final, a
   // validação e o certificado; a aprovação da arte antiga, a arte.
@@ -330,6 +373,33 @@ export async function FlowOrderInStep({
         waiting: (r) => !!waitingOf(r),
         hrefOf: (itemId) => orderInStepHref(step, order.id, itemId),
         dueOf: await productDues(user, step, order.id),
+        // O que foi preenchido, embaixo do "Concluído" (dono, 17/12/2026):
+        // a foto em miniatura (as do item, a principal primeiro), o arquivo
+        // que não é foto ou o texto; e quem pode refazer, pela regra do
+        // "Editar" do "Já feito" (o preenchimento em massa também altera).
+        cellValueOf: (r) => {
+          const doc = docOf(r.documentId);
+          if (doc) {
+            const images = imagesOf(r).map((d) => d.id);
+            return {
+              text: null,
+              images,
+              file: (doc.mime ?? "").startsWith("image/")
+                ? null
+                : { id: doc.id, name: doc.name },
+            };
+          }
+          if (!r.value || r.type === "approval" || r.type === "confirm")
+            return null;
+          const text =
+            r.type === "date"
+              ? formatDate(r.value, t)
+              : r.type === "number" && Number.isFinite(Number(r.value))
+                ? Number(r.value).toLocaleString(t.intl)
+                : r.value;
+          return { text, images: [], file: null };
+        },
+        redo: mayRedo,
       }).catch(() => [])
     : [];
   const byProduct = productRows.length > 1 && !focusOn;
@@ -387,9 +457,7 @@ export async function FlowOrderInStep({
       (user.role === "supplier" && ownsParty(user, order.supplierId))) &&
     step.block === "production" &&
     ["pre-production", "production", "inspection"].includes(step.key)
-      ? await (
-          await import("@/lib/services/production")
-        )
+      ? await (await import("@/lib/services/production"))
           .productionView(order)
           .catch(() => null)
       : null;
@@ -441,9 +509,7 @@ export async function FlowOrderInStep({
   // histórico, quando o pedido tem algo enviado nele.
   const legacyReport =
     wellmix && inspection
-      ? await (
-          await import("@/lib/services/inspection-report")
-        )
+      ? await (await import("@/lib/services/inspection-report"))
           .inspectionReport(order.id)
           .catch(() => null)
       : null;
@@ -480,9 +546,7 @@ export async function FlowOrderInStep({
   // Wellmix e para quem faz a arte do pedido.
   const artBrief =
     step.block === "order" && step.key === "art" && order.status !== "CANCELLED"
-      ? await (
-          await import("@/lib/services/art-brief")
-        )
+      ? await (await import("@/lib/services/art-brief"))
           .artBriefView(user, order)
           .catch(() => null)
       : null;
@@ -490,9 +554,7 @@ export async function FlowOrderInStep({
   // para a Wellmix, a certificadora e o despachante do pedido.
   const certAgenda =
     step.block === "order" && step.key === "certification"
-      ? await (
-          await import("@/lib/services/cert-agenda")
-        )
+      ? await (await import("@/lib/services/cert-agenda"))
           .certAgendaOf(user, order)
           .catch(() => null)
       : null;
@@ -500,9 +562,7 @@ export async function FlowOrderInStep({
   // Certificação, para a Wellmix e a certificadora do pedido.
   const certMemorial =
     step.block === "order" && step.key === "certification"
-      ? await (
-          await import("@/lib/services/cert-memorial")
-        )
+      ? await (await import("@/lib/services/cert-memorial"))
           .certMemorialView(user, order)
           .catch((error) => {
             console.error("certMemorialView", order.id, error);
@@ -646,6 +706,73 @@ export async function FlowOrderInStep({
     gateItems.length && r.status !== "done"
       ? gateHrefOf(order.id, r, gateItems)
       : null;
+  // O MOQ e o prazo fechados pelo portal com o combinado na consulta só se
+  // editam (limpos, voltariam fechados).
+  const autoMoqLeadTime =
+    order.flow === "supplier_request" &&
+    !(await (await import("@/lib/settings")).getSettings())
+      .orderRecheckMoqLeadTime;
+  // O pedido mínimo e o prazo vêm preenchidos com o combinado na consulta
+  // (dono, 17/12/2026: o campo na própria tela, no lugar do atalho para o
+  // quadro Die Cut, que saiu): quem envia confere e envia.
+  const isTerms = (r: Requirement) =>
+    baseKeyOf(r.key) === LANE_KEYS.moq ||
+    baseKeyOf(r.key) === LANE_KEYS.leadTime;
+  const negotiated =
+    order.flow === "supplier_request" &&
+    mine.some((r) => r.status !== "done" && isTerms(r))
+      ? await (await import("@/lib/services/die-cut-step"))
+          .negotiatedTerms(order)
+          .catch(() => null)
+      : null;
+  const negotiatedOf = (r: Requirement) => {
+    const item = itemIdOf(r.key);
+    const terms = item && isTerms(r) ? negotiated?.get(item) : null;
+    const n = baseKeyOf(r.key) === LANE_KEYS.moq ? terms?.moq : terms?.days;
+    return n != null ? String(n) : undefined;
+  };
+  /** Data: os limites das outras datas já informadas do pedido. */
+  const boundsOf = (r: Requirement) =>
+    r.type === "date"
+      ? dateBoundsFor(
+          stepOfItem(r) ?? "",
+          r.key,
+          (st, key) =>
+            requirements.find(
+              (x) =>
+                x.key === key && x.status === "done" && stepOfItem(x) === st,
+            )?.value ?? null,
+        )
+      : undefined;
+  // Editar e limpar a linha do "Já feito" (dono, 17/12/2026): quem pode
+  // refazer a ação; a decisão de aprovação, só a Wellmix refaz.
+  const doneActions = (r: Requirement) => {
+    if (!mayRedo(r) || (r.type === "approval" && !wellmix)) return null;
+    const own = ownScreenOf(r.key, order.id);
+    const edit = own ? own : r.type === "confirm" ? null : ("form" as const);
+    const clear =
+      clearableNow(r.key, { autoMoqLeadTime }) &&
+      clearImpact(r.key, requirements).blockers.length === 0;
+    // "+" de fotos a mais na faca e na foto em alta (era do quadro Die Cut).
+    const addPhotos =
+      order.flow === "supplier_request" &&
+      (baseKeyOf(r.key) === LANE_KEYS.dieCut ||
+        baseKeyOf(r.key) === LANE_KEYS.hdPhoto);
+    if (!edit && !clear && !addPhotos) return null;
+    return (
+      <StepDoneActions
+        t={t}
+        requirement={r}
+        label={requirementLabel(t, r)}
+        orderId={order.id}
+        returnTo={formReturnTo}
+        edit={edit}
+        clear={clear}
+        addPhotos={addPhotos}
+        dateBounds={boundsOf(r)}
+      />
+    );
+  };
   const guidedActions = (rows: Requirement[]) => {
     const ordered = sequenceOrder(rows);
     const held = (r: Requirement) =>
@@ -740,21 +867,8 @@ export async function FlowOrderInStep({
                     returnTo={formReturnTo}
                     // Datas já informadas (chegada ≥ embarque, entrega ≥
                     // chegada), a mesma regra do pedido.
-                    dateBounds={
-                      r.type === "date"
-                        ? dateBoundsFor(
-                            stepOfItem(r) ?? "",
-                            r.key,
-                            (st, key) =>
-                              requirements.find(
-                                (x) =>
-                                  x.key === key &&
-                                  x.status === "done" &&
-                                  stepOfItem(x) === st,
-                              )?.value ?? null,
-                          )
-                        : undefined
-                    }
+                    dateBounds={boundsOf(r)}
+                    defaultValue={negotiatedOf(r)}
                   />
                 )
               ) : null}
@@ -766,13 +880,32 @@ export async function FlowOrderInStep({
             t={t}
             rows={done.map((r) => {
               const doc = docOf(r.documentId);
+              const images = doc ? imagesOf(r) : [];
+              const docIsImage = (doc?.mime ?? "").startsWith("image/");
               return {
                 key: r.id,
                 action: requirementLabel(t, r),
                 info: doc ? (
-                  <TextLink href={`/api/files/${doc.id}`} target="_blank">
-                    {doc.name} (v{doc.version})
-                  </TextLink>
+                  <span
+                    className="inline-flex flex-wrap items-center gap-2"
+                    data-step-done-file={docIsImage ? "image" : "file"}
+                  >
+                    {images.length ? (
+                      <PhotoGallery
+                        name={requirementLabel(t, r)}
+                        className="h-10 w-10"
+                        {...galleryProps(
+                          t,
+                          images.map((d) => ({ documentId: d.id, kind: null })),
+                        )}
+                      />
+                    ) : null}
+                    {docIsImage && images.length ? null : (
+                      <TextLink href={`/api/files/${doc.id}`} target="_blank">
+                        {doc.name} (v{doc.version})
+                      </TextLink>
+                    )}
+                  </span>
                 ) : r.value && r.type !== "confirm" && r.type !== "approval" ? (
                   r.type === "date" ? (
                     formatDate(r.value, t)
@@ -786,6 +919,7 @@ export async function FlowOrderInStep({
                 ),
                 by: r.submittedByUserId ? name(r.submittedByUserId) : "—",
                 at: r.submittedAt ? formatDate(r.submittedAt, t) : "—",
+                actions: doneActions(r),
                 data: {
                   "data-flow-order-requirement": r.key,
                   "data-flow-order-item": itemIdOf(r.key) ?? undefined,
@@ -848,12 +982,118 @@ export async function FlowOrderInStep({
           }
         : undefined,
   });
+  // Histórico do passo (dono, 17/12/2026): acima das conversas, o que
+  // aconteceu com as ações do passo (ou do produto aberto) que quem vê
+  // enxerga, pela auditoria.
+  const history = await (await import("@/lib/services/step-history"))
+    .stepHistory(focusOn ? focused : mine)
+    .catch((error: unknown) => {
+      console.error("stepHistory", order.id, error);
+      return null;
+    });
+  // 1º acesso e 1º download de cada login no passo (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): no produto aberto, só os dele.
+  const touches = await (
+    await import("@/lib/services/step-touch")
+  )
+    .stepTouchHistory({
+      user,
+      stepId: id,
+      subject: "order",
+      subjectIds: [order.id],
+      itemId: focusRow ? focusRow.itemId : null,
+    })
+    .catch((error: unknown) => {
+      console.error("stepTouchHistory", order.id, error);
+      return [];
+    });
+  // Na tabela dos produtos, a 1ª vez de cada produto (a tela só dele e os
+  // arquivos dele), pela regra de quem vê.
+  const productTouches =
+    productRows.length && !focusRow
+      ? await (
+          await import("@/lib/services/step-touch")
+        )
+          .stepTouchCells({
+            user,
+            subject: "order",
+            subjectIds: [order.id],
+            stepIds: [id],
+            keyOf: (r) => r.itemId,
+          })
+          .catch(() => null)
+      : null;
+  // Passo Embalagem e Artwork (dono, 17/12/2026): a conversa de cada
+  // produto entre a Agência e o Supplier (a Wellmix assiste) e, na
+  // Embalagem, a data do 1º envio do fornecedor em cada linha.
+  const { PRODUCT_CHAT_STEPS, productChatSideOf } =
+    await import("@/lib/services/product-chat");
+  const productChat =
+    productRows.length &&
+    !focusRow &&
+    (PRODUCT_CHAT_STEPS as readonly string[]).includes(id) &&
+    productChatSideOf(user, order)
+      ? { orderId: order.id, stepId: id }
+      : null;
+  const firstFills =
+    productRows.length && !focusRow && id === "order/art-material"
+      ? await (await import("@/lib/services/step-products"))
+          .firstSupplierFills(order, id, requirements)
+          .catch((error: unknown) => {
+            console.error("firstSupplierFills", order.id, error);
+            return null;
+          })
+      : null;
+  const historyCard =
+    history &&
+    (history.length || touches.length || focusRow || orderSide || chatCards) ? (
+      <StepHistoryCard
+        t={t}
+        entries={history}
+        touches={touches}
+        itemNames={new Map(productRows.map((p) => [p.itemId, p.name]))}
+        product={!!focusRow}
+      />
+    ) : null;
+  // Baixar o contrato (dono, 17/12/2026): no passo Embalagem, para quem
+  // abre o documento do pedido e baixa as duas folhas (a Wellmix e o
+  // fornecedor do pedido).
+  // Só o documento dos pedidos que vão para a produção (dono, 17/12/2026):
+  // no pai da programação, os dos filhos que já têm o documento (a 1ª
+  // entrega e o pedido de amostras desde que nascem); nunca o do pai.
+  const contractDocs: Array<{ id: string; label: string | null; key: string }> =
+    !(
+      CONTRACT_DOWNLOAD_STEPS.has(id) &&
+      order.flow === "supplier_request" &&
+      (wellmix || isOrderSupplier(user, order))
+    )
+      ? []
+      : contractDocumentReady(order)
+        ? [{ id: order.id, label: null, key: "self" }]
+        : isRoundsParent(order)
+          ? (
+              await getStore().list("orders", {
+                filter: { parentOrderId: order.id },
+              })
+            )
+              .filter(
+                (o) => o.status !== "CANCELLED" && contractDocumentReady(o),
+              )
+              .sort((a, b) => childSortKey(a) - childSortKey(b))
+              .map((o) => ({
+                id: o.id,
+                key: childKey(o),
+                label: `${childKindLabel(t, o)}:`,
+              }))
+          : [];
+  const contractDownload = contractDocs.length > 0;
   const aside =
-    focusRow || orderSide || chatCards ? (
+    focusRow || orderSide || chatCards || historyCard ? (
       <aside
         className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20"
         data-flow-order-side={focusRow ? "product" : "order"}
       >
+        {historyCard}
         {chatCards}
         {focusRow && artBrief ? (
           <ArtBriefCard
@@ -885,26 +1125,75 @@ export async function FlowOrderInStep({
               })
         }
         actions={
-          <span className="flex flex-wrap items-center gap-3">
-            {/* Encerrado (dono, 08/12/2026): o pedido encerrado que segue no
+          <span className="flex flex-col items-end gap-2">
+            <span className="flex flex-wrap items-center gap-3">
+              {/* Encerrado (dono, 08/12/2026): o pedido encerrado que segue no
                 passo (recebimento no CD ou Vendas em aberto), à vista. */}
-            {order.status === "CLOSED" ? (
-              <span title={t("flow.all.closed.hint")} data-flow-order-closed="">
-                <Badge tone="neutral">{t("flow.all.closed")}</Badge>
+              {order.status === "CLOSED" ? (
+                <span
+                  title={t("flow.all.closed.hint")}
+                  data-flow-order-closed=""
+                >
+                  <Badge tone="neutral">{t("flow.all.closed")}</Badge>
+                </span>
+              ) : null}
+              {focusRow ? (
+                <TextLink href={returnTo} data-flow-order-all>
+                  {t("stepProducts.back", { n: order.number })}
+                </TextLink>
+              ) : (
+                <TextLink
+                  href={`/app/flow/${step.block}/${step.key}`}
+                  data-flow-back-step
+                >
+                  {t("flow.order.back", { step: t(stepLabelKey(step)) })}
+                </TextLink>
+              )}
+            </span>
+            {/* Baixar o contrato do pedido no passo Embalagem (dono,
+              17/12/2026): o PDF e o Excel do passo Contrato, para a Wellmix
+              e o fornecedor do pedido; aqui só se baixa (a assinatura e o
+              envio do assinado ficam no Contrato). */}
+            {contractDownload ? (
+              <span
+                className="flex flex-wrap items-center justify-end gap-2 text-sm"
+                title={t("stepContract.hint")}
+                data-step-contract-download
+              >
+                <span className="text-xs font-medium text-zinc-600">
+                  {t("stepContract.download")}
+                </span>
+                {contractDocs.map((docOf) => (
+                  <span
+                    key={docOf.id}
+                    className="inline-flex flex-wrap items-center gap-2"
+                    data-step-contract-doc={docOf.key}
+                  >
+                    {docOf.label ? (
+                      <span className="text-xs text-zinc-600">
+                        {docOf.label}
+                      </span>
+                    ) : null}
+                    {(
+                      [
+                        ["pdf", `/api/orders/${docOf.id}/purchase-order`],
+                        ["xlsx", `/api/orders/${docOf.id}/purchase-order/xlsx`],
+                      ] as const
+                    ).map(([kind, href]) => (
+                      <a
+                        key={kind}
+                        href={href}
+                        download
+                        className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-800 shadow-sm hover:bg-zinc-50"
+                        data-step-contract-file={kind}
+                      >
+                        {t(`stepContract.${kind}` as DictionaryKey)}
+                      </a>
+                    ))}
+                  </span>
+                ))}
               </span>
             ) : null}
-            {focusRow ? (
-              <TextLink href={returnTo} data-flow-order-all>
-                {t("stepProducts.back", { n: order.number })}
-              </TextLink>
-            ) : (
-              <TextLink
-                href={`/app/flow/${step.block}/${step.key}`}
-                data-flow-back-step
-              >
-                {t("flow.order.back", { step: t(stepLabelKey(step)) })}
-              </TextLink>
-            )}
           </span>
         }
       >
@@ -1016,6 +1305,11 @@ export async function FlowOrderInStep({
           {focus && !focusOn ? (
             <Alert tone="info">{t("flow.order.focus.missing")}</Alert>
           ) : null}
+          <BulkFillNotice
+            t={t}
+            bulk={notices.bulk ?? null}
+            error={notices.bulkError ?? null}
+          />
           {sheet ? (
             <>
               {/* O passo, em ordem: quem faz o quê e como está. */}
@@ -1091,8 +1385,12 @@ export async function FlowOrderInStep({
               stepId={id}
               requirements={requirements}
               trading={supplier?.type === "trading"}
-              briefWritten={
-                id === "order/art" ? !!order.artBrief?.text?.trim() : null
+              // O briefing foi para a Seleção (dono, 17/12/2026).
+              briefWritten={null}
+              agencyMissingHref={
+                id === "order/art" && wellmix && !order.agencyId
+                  ? orderPartnersHref(order.id)
+                  : null
               }
             />
           ) : null}
@@ -1100,8 +1398,17 @@ export async function FlowOrderInStep({
             <StepProductsTable
               t={t}
               rows={productRows}
+              touches={productTouches}
+              chat={productChat}
+              firstFills={firstFills}
               lanes={productLanes ?? []}
               current={focusOn ? focus : null}
+              // Preenchimento em massa (dono, 17/12/2026, passo Embalagem).
+              bulk={
+                STEP_BULK_FILL[id] && isOrderOpen(order.status)
+                  ? { stepId: id, orderId: order.id, returnTo }
+                  : null
+              }
             />
           ) : null}
           {focusRow && id === "order/art" ? (
@@ -1126,7 +1433,7 @@ export async function FlowOrderInStep({
                         <a
                           href={`/api/files/${doc.id}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           title={doc.name}
                         >
                           {doc.mime?.startsWith("image/") ? (

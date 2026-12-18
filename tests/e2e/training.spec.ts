@@ -317,8 +317,10 @@ test.describe("Treinamento do Portal", () => {
     await expect(
       page.locator("[data-training-course='fornecedor']"),
     ).toBeVisible();
-    await expect(page.locator("[data-training-panel-link]")).toHaveCount(0);
-    expect((await page.request.get("/app/training/panel")).status()).toBe(404);
+    // O fornecedor acompanha o time da empresa dele (dono, 18/12/2026): o painel
+    // abre só com os logins da empresa e sem liberar cursos.
+    await expect(page.locator("[data-training-panel-link]")).toBeVisible();
+    expect((await page.request.get("/app/training/panel")).status()).toBe(200);
     expect(
       (await page.request.get("/api/training/progress?course=equipe")).status(),
     ).toBe(403);
@@ -356,6 +358,18 @@ test.describe("Treinamento do Portal", () => {
         "[data-training-course='fornecedor'] [data-training-progress]",
       ),
     ).toHaveAttribute("data-training-progress", "100");
+    // O painel do time: só a empresa dele, sem liberar cursos.
+    await page.goto("/app/training/panel");
+    await expect(
+      page.locator("[data-training-row='supplier.a@china.com:fornecedor']"),
+    ).toBeVisible();
+    await expect(
+      page.locator("[data-training-row^='supplier.b@china.com:']"),
+    ).toHaveCount(0);
+    await expect(page.locator("[data-training-grants]")).toHaveCount(0);
+    expect(
+      (await page.request.get("/app/training/panel/export")).status(),
+    ).toBe(200);
 
     // Despachante: as boas-vindas e o curso dele; cliente: só as boas-vindas.
     await login(page, "despachante@comex.com");

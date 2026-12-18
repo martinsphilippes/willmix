@@ -507,6 +507,7 @@ Pedido do dono: um produto igual ao que espera o Cadastrar produto e, dele, um p
 - Nada da cópia vai ao Sankhya: o envio do Cadastrar produto (`sendNow`, fica "off" com o motivo `portal_only`), o pedido de importação (`sendNote`, também o "Enviar ao Sankhya de novo"), a sincronização dos produtos e dos itens do pedido (`listPendingSync`, `syncSoon`, caixas), a nota genérica da assinatura, das regras de Processos e do adaptador recusam o que tem `portalOnly`. Teste: `tests/unit/portal-test-copy.test.ts`.
 - Os avisos e as pendências da cópia seguem como os de um pedido de verdade (é o que se quer testar).
 - Para apagar depois: os registros com `portalOnly = true` em `supplier_requests`, `products` e `orders`, e o que pende deles (itens, requisitos, marcos, documentos, conversas e a solicitação ligada ao pedido).
+- **Apagada em 17/12/2026** (pedido do dono: "o pedido #10000001 e seus filhos foi uma criação falsa de teste"): os pedidos #10000001 a #10000006, as 6 solicitações deles, o item de consulta nº 3 e o produto "[TESTE] PORTA CONDIMENTO DE VIDRO", com itens, requisitos, marcos, resumos, fotos, ficha de compra, ligação ao fornecedor, histórico e avisos. Cópia de tudo no esquema `backup_testcopy_20261217` do Supabase. Os dois arquivos das fotos do produto de teste ficaram no armazenamento, sem nenhum registro apontando para eles.
 
 Na tela (dono, 15/12/2026), os dois campos de DUN-14 mostram "Lido do Sankhya: EAN_CX" e "Lido do Sankhya: EAN_IN / EAN_C1" no lugar de "Só no portal" (`readFrom` do campo): o portal não envia o código, só o lê da consulta de produto.
 
@@ -537,3 +538,26 @@ A cor solicitada de cada variação vem do nome digitado na Seleção (CEREJA, V
 ## Rascunho automático (dono, 15/12/2026)
 
 "Quando atualiza, sai e volta, estou perdendo os dados": o Cadastrar produto grava sozinho. A cada pausa de 1,5 s na digitação (também nas listas com busca, que mudam um campo escondido), ao esconder a aba, ao fechar a página e ao sair da tela pelo menu, o formulário inteiro vai para o mesmo rascunho do "Gravar rascunho" (`autosaveRegistrationAction` → `saveRegistrationDraft`, em `supplier_requests.registration`), sem recarregar; só grava quando os campos mudaram. No rodapé fixo, "Salvo automaticamente às HH:MM" (ou o aviso para usar "Gravar rascunho" se falhar). Como a tela abre com o rascunho, o que foi digitado volta. O texto digitado numa lista com busca e não escolhido (ex.: "As3421" no Grupo sem tocar numa opção) não é valor do campo e não é gravado. Não vale no modo só leitura do GP. Componente `_components/registration-autosave.tsx`; o E2E `booking-supplier-request` digita, espera o "Salvo" e confere depois de recarregar.
+
+## Trava da Pre-order no cadastro (dono, 16/12/2026)
+
+Quem cadastra os produtos de uma Pre-order fica com ela inteira e é quem cria o pedido (docs/INQUIRY_ORDER.md, seção 18.4).
+
+- **Iniciar**: na tela do produto (`/app/product-registration/<id>`), o quadro "Cadastro desta Pre-order" tem o botão "Iniciar o cadastro desta Pre-order", só para o Analista ou o Assistente de compras (o administrador não inicia). Abrir a tela não trava. Sem trava, o formulário do produto ainda não cadastrado é só leitura e o servidor recusa gravar (`registration_lock_start`).
+- **Travada**: a trava fica em todos os itens da Pre-order (`supplier_requests.registrationLock`, `{ userId, lockedAt }`). Só quem travou grava o rascunho, usa o semelhante e cadastra os produtos (`lockGuard` em `saveRegistrationDraft`, `registerProduct`, `sendRegistration`, `registerFamily` e `applySimilarProduct`; os outros veem com quem está e recebem `registration_locked`). O produto já cadastrado (reenvio ao Sankhya, correções) não depende da trava.
+- **Prazo**: cada produto tem as horas das Configurações → Book e consulta, "Prazo de cada produto no cadastro" (`registrationLockSlaHours`, padrão 4), contadas da trava ou de quando o produto ficou pronto (aprovação), o que vier depois (`lockDueAt`). Na lista do Cadastrar produto, o responsável é quem travou ("Com a Pre-order travada") e o prazo é esse. Sem trava, segue o prazo "Cadastro e fiscal" em dias.
+- **Fim**: com todos os produtos aprovados da Pre-order cadastrados, a trava se solta sozinha (`activeLock`), mas quem travou continua sendo quem cria o pedido.
+- **Liberar antes**: "Liberar a trava" para quem travou, o gestor dele (cadeia do "Responde a") e o administrador (`releaseRegistrationLock`).
+- Regras puras em `src/lib/registration-lock.ts`; serviço em `src/lib/services/registration-lock.ts`; ação `registrationLockAction`; testes em `tests/unit/registration-lock.test.ts`.
+
+## Linha de produto vem do book (dono, 17/12/2026)
+
+O campo Cód. Linha (`productLine`, `AD_CODLINHA`) saiu da tela: a linha é escolhida ou criada na capa do book, obrigatória lá (docs/BOOKING.md, "Linha de produto na capa do book"), e o cadastro a leva em toda gravação e no envio (`fromBook`, `withBookLine`).
+
+## Campos alterados fora da tela (dono, 18/12/2026)
+
+O dono pediu que os 18 produtos do pedido 10000007 (Master control, entregas e amostras) tivessem o tipo de embalagem **4 - COLOR BOX**, como se estivesse no Cadastrar produto, e que isso fosse ao Sankhya (`AD_CODTIPOEMB`) e ao Packing do contrato.
+
+- O valor fica no cadastro do produto (`supplier_requests.registration.values.packageType` = `"4"`), e `registration.pendingFields` lista os campos trocados fora da tela que ainda vão ao Sankhya.
+- `pushPendingRegistrationFields` (`src/lib/services/product-registration.ts`), pela rota `/api/jobs/registration-fields` (de hora em hora, minuto 41, ou na hora com a chave do agendador), envia só esses campos, na alteração do produto (`pk` CODPROD), e limpa a lista; o resultado fica no cadastro (`sendStatus`/`sendDetail`) e em `process_events`. Execução desligada ou sem credencial: nada vai e a lista espera.
+- O Packing da folha do pedido (PDF e Excel do contrato) passa a vir primeiro do tipo de embalagem do Cadastrar produto, pelo nome da lista do Sankhya (`AD_TIPOSEMBALAGEM`: "COLOR BOX"); sem ele, o da variação ou o da ficha de compra, como antes (`src/lib/services/order-sheet.ts`).

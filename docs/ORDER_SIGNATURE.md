@@ -96,10 +96,10 @@ O que mudou no PDF:
 
 ## 2f. PDF e Excel para a Wellmix baixar (dono, 07/12/2026)
 
-Na tela do contrato (`/app/orders/<id>/purchase-order`), ao lado de "Baixar o documento em PDF", a Wellmix tem **"Baixar a planilha em Excel"** (`/api/orders/<id>/purchase-order/xlsx`, `renderOrderDocumentXlsx`). O fornecedor continua só com o PDF, que é o que ele imprime, assina e devolve.
+Na tela do contrato (`/app/orders/<id>/purchase-order`), ao lado de "Baixar o documento em PDF", a Wellmix tem **"Baixar a planilha em Excel"** (`/api/orders/<id>/purchase-order/xlsx`, `renderOrderDocumentXlsx`). O fornecedor continua só com o PDF, que é o que ele imprime, assina e devolve. Desde 17/12/2026 (dono), o fornecedor do pedido também baixa o Excel pelo "Baixar o contrato" do passo Embalagem (docs/FLOW_MENU.md, "Passo Embalagem"; a rota aceita a Wellmix e o fornecedor do pedido, não o despachante); a tela do contrato segue com o Excel só para a Wellmix.
 
-- O Excel segue a planilha que o Sankhya gera para o mesmo pedido (`Pedido_Compra_Planilha`, modelo Order_117653.xls enviado pelo dono): uma aba só; o cabeçalho nas linhas 1 a 13, com a logo e os mesmos rótulos nas mesmas células; os títulos na linha 14; uma linha por item, com as 42 colunas de A a AP; a linha TOTALS com o CBM e os pesos; os totais de valor à direita (Total Amount, Commission Value, Total Value + Commission Value); e "Comments / Observações" no pé. As larguras das colunas, as mesclas, as fontes e os formatos de número são os do modelo, e a impressão sai em 100%, sem margem, como a do Sankhya.
-- Os dados são os mesmos do PDF (`buildOrderSheet`): a foto do produto em "Picture", o "Link Artwork" clicável, a LI, o Trading Code, o EAN e o DUN da seção 2e. Os comentários do item vão em "Comments / Specifications" e a Factory na coluna "Factory".
+- O Excel segue a planilha que o Sankhya gera para o mesmo pedido (`Pedido_Compra_Planilha`, modelo Order_117653.xls enviado pelo dono): uma aba só; o cabeçalho nas linhas 1 a 13, com a logo e os mesmos rótulos nas mesmas células; os títulos na linha 14; uma linha por item, com as colunas do modelo menos a L, que saiu (dono, 18/12/2026; de A a AO na planilha); a linha TOTALS com o CBM e os pesos; os totais de valor à direita (Total Amount, Commission Value, Total Value + Commission Value); e "Comments / Observações" no pé. As larguras das colunas, as mesclas, as fontes e os formatos de número são os do modelo, e a impressão sai em 100%, sem margem, como a do Sankhya. Ajustes do dono (18/12/2026): os títulos da linha 14 alinhados embaixo da célula; as linhas dos itens com o texto no meio da célula (vertical); o valor do Total Amount (e dos outros dois totais) com a moeda do pedido antes do número, pela formatação da célula (segue número); e as medidas da peça e da embalagem (e os pesos) de cada item caem para o que o Cadastrar produto gravou quando o cadastro do produto no portal está sem elas (os filhos da variação vinham em branco, só o 1º item saía com as medidas). Na tela do documento (`/app/orders/<id>/purchase-order`), o "Baixar a planilha em Excel" fica ao lado do PDF para a Wellmix e o fornecedor do pedido, também no passo de assinar pelo arquivo (dono, 18/12/2026; a mesma regra da rota do Excel).
+- Os dados são os mesmos do PDF (`buildOrderSheet`): a foto do produto em "Picture" (desde 17/12/2026, a "Foto Marketing", a arte da variação que subiu na Seleção de itens, `supplier_requests.variant.artDocumentId`, a da solicitação deste pedido e do fornecedor dele; sem ela, a do cadastro: a principal, senão a primeira que não é a da balança; antes era só a principal do cadastro, e o PDF saía sem foto), o "Link Artwork" clicável, a LI, o Trading Code, o EAN e o DUN da seção 2e. Os comentários do item vão em "Comments / Specifications" e a Factory na coluna "Factory".
 - Medidas, pesos, CBM, peças, caixas, preço e valores vão como número. O Excel soma e mostra no idioma de quem abre.
 - Diferenças do modelo: a versão do documento vai junto dos comentários do pé, e "Comission"/"Comimission" estão escritos certo ("Commission").
 - Sem dependência nova: a planilha sai do gerador próprio `src/lib/simple-xlsx.ts`, e o desenho fica em `src/lib/services/order-sheet-xlsx.ts`.
@@ -148,7 +148,7 @@ Correção do dono: o fornecedor baixava o PDF e não achava onde devolver assin
 
 ## 4. Papéis e permissões
 
-- O documento tem o **preço de compra**: só a **Wellmix**, o **fornecedor do pedido** e o **despachante do pedido** (só leitura) abrem, na tela e no PDF. Desde 15/11/2026 a **certificadora (OCP)** não abre (decisão do dono; docs/LINHA_DE_VISAO.md, seção 7): para o selo e o memorial ela usa a ficha de compra e os documentos de certificação, sem o preço. Cliente, outro fornecedor e demais parceiros recebem "não encontrado".
+- O documento tem o **preço de compra**: só a **Wellmix**, o **fornecedor do pedido** e o **despachante do pedido** (só leitura) abrem, na tela e no PDF. O dono disse em 17/12/2026 que "só quem tem acesso a esse contrato são o Supplier e a Wellmix onde quer que tenha este botão" (vale para todo botão ou rota nova do contrato); perguntado sobre o despachante, respondeu "Manter o despachante": ele segue lendo o contrato pelo link da página do pedido, como desde 15/11/2026. Desde 15/11/2026 a **certificadora (OCP)** não abre (decisão do dono; docs/LINHA_DE_VISAO.md, seção 7): para o selo e o memorial ela usa a ficha de compra e os documentos de certificação, sem o preço. Cliente, outro fornecedor e demais parceiros recebem "não encontrado".
 - Wellmix: assina quem tem a ação "Assinar o contrato pela Wellmix" (Equipe → Funções e acessos). Padrão desde 13/11/2026 (decisão do dono): Diretoria de compras e Diretoria executiva; o administrador sempre assina.
 - Fornecedor: o login do fornecedor do pedido.
 - **Certificadora do pedido** (10/11/2026): abre o documento só para ler (vê tudo do pedido para gerar o selo); não assina.
@@ -172,3 +172,72 @@ Sem coluna nova: a assinatura fica no próprio item da etapa (`requirements.valu
 - Alçada por função para a assinatura da Wellmix e reassinatura obrigatória quando o documento muda.
 - Guardar o PDF gerado junto ao pedido e lembrete por prazo ao fornecedor.
 - Folha do pedido: texto dos procedimentos editável nas Configurações; quem gera o EAN no Sankhya (seção 2e).
+
+## Link das imagens do produto (dono, 17/12/2026)
+
+Pedido do dono: o "Link Artwork" de cada item no PDF e no Excel do contrato estava quebrado (levava ao zip das artes do pedido, que pede login e, na entrega filha, vinha vazio). Ele deve abrir as imagens de cada produto, todas as que o processo trabalhou até o pedido, num link público: quem tiver o link vê.
+
+Como foi lido: um link por produto, público e sem login, que não dá para adivinhar (assinado pelo servidor, como o link do atendimento). Os arquivos continuam no Storage, privados: a página do link os serve um a um, só os daquele produto naquele pedido (o dono confirmou, 17/12/2026: "Fica assim").
+
+- Endereço: `/imagens/<pedido>.<produto>.<assinatura>` (`galleryPath`, `readGalleryToken` em `src/lib/services/product-gallery.ts`); cada arquivo em `/imagens/<código>/<documento>` (com `?download=1`, baixa).
+- O que entra (`productGalleryFiles`), montado na hora em que o link abre (o que for salvo depois aparece sozinho; dono, 17/12/2026):
+  - do book, a foto principal (a foto na balança: o dono decidiu em 17/12/2026 que ela entra no link), as fotos adicionais e o vídeo do item;
+  - a arte da variação da Seleção;
+  - as fotos e vídeos da amostragem;
+  - as fotos do cadastro do produto;
+  - todo arquivo do produto nos passos do pedido (faca, foto em alta, arte, arte final e os que vierem), no pai, nas entregas e no pedido de amostras;
+  - as fotos do relatório de inspeção do produto e as fotos reais da agência.
+- O que não entra: o cartão de visita e o prompt.
+- Sem repetidas (dono, 17/12/2026): a mesma imagem copiada de uma etapa para outra (a foto do book e a arte da variação viram fotos do cadastro no Cadastrar produto) aparece uma vez só, com a etapa de onde veio primeiro; mesmo arquivo = mesmo nome e tamanho, ou a mesma impressão digital da imagem.
+- No PDF e no Excel, o link vale para cada linha de item (`artworkUrlFor`); a rota antiga `/api/orders/<id>/artwork` (o zip, com login) continua para quem a usa no portal.
+
+## Contrato já assinado pela Wellmix (dono, 18/12/2026; vale por cima)
+
+O contrato do pedido de compra (PDF e Excel) nasce com o lado da Wellmix
+assinado: a imagem da assinatura enviada pelo dono vai no quadro
+"WELLMIX signature" do PDF e nas colunas AM:AP do Excel, com a data. O item
+`order_signed_wellmix` fica concluído sozinho (`method: "stamp"`, nome
+"Wellmix", sem login) e a pendência abre direto para o Supplier assinar e
+subir o dele.
+
+- Quando: assim que o documento existe e nada o segura, isto é, na criação
+  dos requisitos do pedido (`createOrderRequirements`) e logo depois da
+  decisão do pedido de amostras (`decideSampleOrder`), que continua vindo
+  antes da assinatura (`autoSignWellmix`, `src/lib/services/order-signature.ts`).
+- Pedidos já abertos: a mesma assinatura entra na revisão única das regras
+  dos marcos (`MILESTONE_RULES_VERSION` = 2, `resyncMilestonesOnRuleChange`).
+- A imagem fica em `src/lib/wellmix-signature.ts` (como o logo do contrato);
+  trocar a assinatura é trocar esse arquivo.
+- O fornecedor recebe o aviso de que o contrato está pronto para ele assinar.
+- A tabela de Pedidos (coluna Contrato) e a tela do passo Contrato já mostram
+  "✓ Wellmix" e a vez do fornecedor; o administrador ainda pode subir o do
+  fornecedor recebido por fora.
+
+## Tela do contrato no padrão (dono, 18/12/2026)
+
+Na tela do contrato do pedido filho (`/app/orders/<id>/purchase-order`):
+
+- Os produtos do documento vão para a tabela padrão das telas novas
+  (`Table`/`Th`/`Td`): Nº, Foto, Código, Produto (variação embaixo e as cores
+  em sublinhas, `data-doc-color`), Incoterm | Moeda | Preço por unidade,
+  Peças/caixa, Caixas master, Quantidade, M³, % do container e Total, com a
+  linha de totais (caixas, peças quando a unidade é a mesma, M³ e o total
+  do documento, `data-order-total`).
+- O % do container é o M³ do produto sobre o container de referência das
+  Configurações (o 40HC, `referenceContainer`); embaixo da tabela, os
+  containers do pedido enchidos produto a produto em caixas inteiras
+  (`containerComposition`, uma programação), com a ocupação de cada um
+  (verde a partir de 98%) e os produtos sem caixa master ou M³ fora da conta.
+- Quantidade, preço e total são os do documento que as partes assinam (a
+  mesma ordem dos itens; o hash não muda). Caixas e M³ vêm da variação do
+  item ou do cadastro (`itemLogistics`).
+- Foto da linha pela regra da tabela do passo (Foto Marketing; para o
+  fornecedor, a foto do item do book; depois o catálogo), num helper comum
+  (`orderLinePhotos`, `src/lib/services/order-line-photos.ts`). O código é o
+  SKU Wellmix para a Wellmix e o código da fábrica para quem é de fora.
+- Saiu da tela o quadro "Folha do pedido (modelo Wellmix)". O PDF e o Excel
+  do contrato não mudam (`buildOrderSheet` segue neles; o componente
+  `OrderSheetView` ficou no código, sem uso na tela).
+- A tela usa a largura do portal (sem o limite de largura antigo).
+- Código: `src/lib/services/contract-products.ts` (`contractProducts`) e a
+  página `src/app/app/orders/[id]/purchase-order/page.tsx`.

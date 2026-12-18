@@ -557,6 +557,13 @@ export async function importAndClose(
  */
 export async function setBookFamily(page: Page, code = "20000000") {
   await page.locator("select[data-book-family]").selectOption(code);
+  // Linha de produto (dono, 17/12/2026): sem a lista do Sankhya no modo
+  // memória, o código e o nome digitados.
+  const lineCode = page.locator("[data-book-line-code]");
+  if ((await lineCode.count()) && !(await lineCode.inputValue())) {
+    await lineCode.fill("1");
+    await page.locator("[data-book-line-name]").fill("LINHA TESTE");
+  }
   await page.locator("[data-book-family-save]").click();
   await page.waitForURL(/[?&]family=1/);
   await expect(page.locator("select[data-book-family]")).toHaveValue(code);
@@ -715,10 +722,12 @@ export async function fillMyRequirements(
   values: Record<string, string> = {},
   limit = 12,
 ) {
-  // O formulário "Excluir" de um anexo enviado não é um requisito a preencher.
+  // O formulário "Excluir" de um anexo enviado não é um requisito a
+  // preencher, nem o Editar e o Limpar do "Já feito" (dono, 17/12/2026): só
+  // os formulários das ações abertas.
   const formsOf = (p: Page) =>
     p.locator(
-      "[data-step-actions] form:has(input[name=requirementId]):not([data-requirement-clear])",
+      '[data-step-actions] [data-step-action="open"] form:has(input[name=requirementId]):not([data-requirement-clear])',
     );
   for (let guard = 0; guard < limit; guard++) {
     let found = false;
@@ -1253,4 +1262,16 @@ export async function approveInspectionSheet(page: Page, orderUrl: string) {
     await page.goto(inspectionStepOf(orderUrl));
   }
   await expect(page.locator("[data-inspection-sheet-concluded]")).toBeVisible();
+}
+
+/**
+ * Abre as entregas (pedidos filhos) de todo pedido pai na lista de Pedidos
+ * ou de um passo (dono, 17/12/2026: os filhos abrem pelo botão do pai).
+ */
+export async function openChildRows(page: Page) {
+  await page
+    .locator("details[data-children-toggle]")
+    .evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLDetailsElement).open = true)),
+    );
 }

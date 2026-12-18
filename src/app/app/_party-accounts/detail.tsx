@@ -385,7 +385,7 @@ export async function PartyAccountDetail({
                         <a
                           href={`/api/files/${p.proofDocumentId}`}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener"
                           className={linkClass}
                         >
                           {L("funds.proof")}

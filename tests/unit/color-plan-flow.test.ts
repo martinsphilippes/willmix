@@ -100,6 +100,9 @@ async function submit(
   input: { value?: string; file?: string },
 ) {
   const req = (await requirementsOf(orderId)).find((r) => r.key === key)!;
+  // O pedido mínimo saiu da Embalagem (dono, 17/12/2026): o pedido novo não
+  // tem o item.
+  if (!req && key.startsWith("moq_confirmed__")) return;
   const documentId = input.file
     ? (
         await uploadDocument(user, pdf(input.file), {
@@ -127,6 +130,18 @@ async function finishLanes(orderId: string) {
   const store = getStore();
   const items = await store.list("order_items", { filter: { orderId } });
   const k = (base: string, id: string) => `${base}__${id}`;
+  // O contrato antes da Embalagem (dono, 17/12/2026): o do pedido ou, no
+  // pai da programação, o da 1ª entrega já nascida.
+  const { signPurchaseContract } = await import("./helpers/contract");
+  const own = (await store.get("orders", orderId))!;
+  if (own.purchaseRounds?.length) {
+    const [first] = (
+      await store.list("orders", { filter: { parentOrderId: orderId } })
+    )
+      .filter((o) => !o.sampleOrder)
+      .sort((a, b) => (a.roundIndex ?? 99) - (b.roundIndex ?? 99));
+    if (first) await signPurchaseContract(admin, first.id, supplierA);
+  } else await signPurchaseContract(admin, orderId, supplierA);
   for (const item of items) {
     await submit(supplierA, orderId, k("die_cut", item.id), {
       file: "faca.pdf",
@@ -144,11 +159,8 @@ async function finishLanes(orderId: string) {
   // Fase 5d: a arte só depois do marco Material de arte (com a aprovação).
   await approveMilestones(admin, orderId);
   for (const item of items) {
+    // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix.
     await submit(agency, orderId, k("art", item.id), { file: "arte.pdf" });
-    const review = (await requirementsOf(orderId)).find(
-      (r) => r.key === k("art_review", item.id),
-    )!;
-    await engine.decideRequirement(admin, review.id, "approve");
     // Certificado e arte final com o selo só quando a linha exige.
     const keys = new Set((await requirementsOf(orderId)).map((r) => r.key));
     if (keys.has(k("certificate", item.id))) {
@@ -160,6 +172,11 @@ async function finishLanes(orderId: string) {
       });
     }
   }
+  // O Supplier baixa o artwork pronto de cada produto.
+  const { noteArtworkDownload } = await import("@/lib/services/art-download");
+  for (const r of await requirementsOf(orderId))
+    if (/^art(_final)?__/.test(r.key) && r.status === "done" && r.documentId)
+      await noteArtworkDownload(supplierA, r.documentId);
   // Cadastro e fiscal: NCM validado e ficha completa de cada produto.
   await gates.readyOrderProducts(admin, orderId);
   // Aprovações do mapa no fim dos marcos (docs/MILESTONES.md).

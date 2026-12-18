@@ -6,6 +6,7 @@ import {
   withoutPlaceholder,
 } from "@/lib/placeholder-name";
 import { buildPurchaseRounds } from "@/lib/purchase-rounds";
+import { todayIso } from "@/lib/workflow/request-schedule";
 import { adjustedRounds } from "@/lib/inquiry-order";
 import { colorTotals, planMatches, splitByColor } from "@/lib/color-split";
 import { assertCan } from "@/lib/auth/function-access";
@@ -162,6 +163,19 @@ export async function createPurchaseOrder(
     importTerms?: Order["importTerms"];
     /** Cópia de teste só do portal (docs/PRODUCT_REGISTRATION.md). */
     portalOnly?: boolean;
+    /**
+     * Responsável interno do pedido (o analista): quem cadastrou os produtos
+     * da Pre-order, mesmo quando o administrador cria (dono, 16/12/2026;
+     * docs/INQUIRY_ORDER.md, seção 18.6). Sem ele, quem cria.
+     */
+    ownerUserId?: string | null;
+    /**
+     * Pedido da consulta (dono, 17/12/2026; docs/SAMPLE_ORDER.md, "Pedido de
+     * amostras filho do pai"): a amostra é um pedido filho à parte, e o
+     * pedido de uma entrega só também vira o pai de uma entrega, para o
+     * documento (PDF e Excel) ser sempre o de um filho.
+     */
+    samplesApart?: boolean;
   } = {},
 ): Promise<Order> {
   assertWellmix(user);
@@ -240,7 +254,25 @@ export async function createPurchaseOrder(
     })),
   );
   if ("error" in planned) throw new PurchaseOrderError(planned.error);
-  const rounds = planned.rounds;
+  // Sem programação, o pedido da consulta é o pai de uma entrega só, que
+  // começa assim que a Preparação do pai fica pronta (dono, 17/12/2026).
+  const rounds =
+    planned.rounds ??
+    (extra.samplesApart
+      ? [
+          {
+            index: 1,
+            expectedAt: todayIso(),
+            items: ordered.map((o) => ({
+              productId: o.product.id,
+              quantity: o.quantity,
+              ...(o.colors ? { colors: o.colors } : {}),
+            })),
+            orderId: null,
+            createdAt: null,
+          },
+        ]
+      : null);
   const fobTotal = ordered.every((o) => o.unitPrice !== null)
     ? ordered.reduce((sum, o) => sum + o.unitPrice! * o.quantity, 0)
     : null;
@@ -271,7 +303,7 @@ export async function createPurchaseOrder(
     downPaymentAmount: null,
     notes: null,
     origin: "supplier_request",
-    ownerUserId: user.id,
+    ownerUserId: extra.ownerUserId ?? user.id,
   });
   const order = await store.create("orders", {
     ...ORDER_EXTRA_DEFAULTS,
@@ -294,11 +326,12 @@ export async function createPurchaseOrder(
     carrierId: null,
     closedAt: null,
     notes: null,
-    ownerUserId: user.id,
+    ownerUserId: extra.ownerUserId ?? user.id,
     flow: "supplier_request",
     ...(rounds ? { purchaseRounds: rounds } : {}),
     ...(extra.importTerms ? { importTerms: extra.importTerms } : {}),
     ...(extra.portalOnly ? { portalOnly: true } : {}),
+    ...(extra.samplesApart ? { samplesApart: true } : {}),
   });
   await store.update("requests", backing.id, { orderId: order.id });
   for (const o of ordered)
@@ -598,6 +631,46 @@ export async function notifyLanesOpen(
 }
 
 /**
+ * Aviso de "arte liberada" de um produto, uma vez só (dono, 17/12/2026: a
+ * Embalagem 100% e o marco Arte liberam juntos; os dois caminhos avisam).
+ * Marca na auditoria (`requirement.art_unlocked`).
+ */
+async function notifyArtUnlockedOnce(
+  order: Order,
+  art: Requirement,
+  all: Requirement[],
+): Promise<void> {
+  const store = getStore();
+  const seen = await store
+    .list("audit_log", {
+      filter: {
+        entity: "requirement",
+        entityId: art.id,
+        action: "requirement.art_unlocked",
+      },
+      limit: 1,
+    })
+    .catch(() => []);
+  if (seen.length) return;
+  await audit(
+    null,
+    "requirement.art_unlocked",
+    "requirement",
+    art.id,
+    "Arte liberada: Embalagem 100% do pedido",
+    null,
+    null,
+  ).catch(() => undefined);
+  await send(
+    order,
+    (await laneTarget(order, art.key, all)) ?? art.role,
+    "purchaseSequence.notify.artUnlocked.subject",
+    "purchaseSequence.notify.artUnlocked.body",
+    { product: productOf(art) },
+  );
+}
+
+/**
  * Fase 5d: o marco Arte liberou (Material de arte concluído): quem faz a arte
  * de cada produto é avisado, produto a produto (o mesmo aviso de quando a
  * faca e a foto em alta chegavam).
@@ -609,13 +682,7 @@ export async function notifyArtReleased(order: Order): Promise<void> {
   for (const art of all) {
     if (baseKeyOf(art.key) !== LANE_KEYS.art || art.status === "done") continue;
     if (blockedBy(art.key, all).length) continue;
-    await send(
-      order,
-      (await laneTarget(order, art.key, all)) ?? art.role,
-      "purchaseSequence.notify.artUnlocked.subject",
-      "purchaseSequence.notify.artUnlocked.body",
-      { product: productOf(art) },
-    );
+    await notifyArtUnlockedOnce(order, art, all);
   }
 }
 
@@ -628,6 +695,8 @@ export async function afterLaneStep(
   key: string,
   /** Status do item antes do envio (o Die Cut só avisa na primeira vez). */
   statusBefore?: Requirement["status"],
+  /** Valor antes do envio (a mudança do MOQ ou do prazo depois de completo). */
+  valueBefore?: string | null,
 ): Promise<void> {
   const item = itemIdOf(key);
   if (!item) return;
@@ -636,34 +705,36 @@ export async function afterLaneStep(
   // Die Cut: com os quatro itens do produto feitos, a Wellmix é avisada.
   if (laneOf(key) === "supplier") {
     const { afterDieCutItem } = await import("./die-cut-step");
-    await afterDieCutItem(order, key, statusBefore);
-    // Die cut na mão: quem faz a arte começa (um processo só, dono,
-    // 05/12/2026: a arte espera só o die cut do produto).
-    if (statusBefore !== "done" && base === LANE_KEYS.dieCut) {
+    await afterDieCutItem(order, key, statusBefore, valueBefore);
+    // Embalagem 100% (dono, 17/12/2026): com o die cut, a foto em alta e o
+    // prazo de todos os produtos do pedido, quem faz a arte de cada produto
+    // começa. O aviso sai com o último item que faltava no pedido.
+    if (
+      statusBefore !== "done" &&
+      (base === LANE_KEYS.dieCut ||
+        base === LANE_KEYS.hdPhoto ||
+        base === LANE_KEYS.leadTime)
+    ) {
       const all = await store.list("requirements", {
         filter: { orderId: order.id },
       });
-      const artKey = laneKey(LANE_KEYS.art, item);
-      const art = all.find((r) => r.key === artKey);
+      const arts = all.filter(
+        (r) =>
+          baseKeyOf(r.key) === LANE_KEYS.art &&
+          r.status !== "done" &&
+          !blockedBy(r.key, all).length,
+      );
       // Com o marco Arte liberado (o aviso da raia também sai quando ele
       // libera, `syncMilestones`).
       const { orderRelease } = await import("./order-milestones");
       const { requirementReleased } = await import("@/lib/milestone-release");
-      const release = art ? (await orderRelease(order.id))?.release : null;
-      if (
-        art &&
-        art.status !== "done" &&
-        !blockedBy(artKey, all).length &&
-        !!release &&
-        requirementReleased(order, art, release)
-      )
-        await send(
-          order,
-          (await laneTarget(order, artKey, all)) ?? art.role,
-          "purchaseSequence.notify.artUnlocked.subject",
-          "purchaseSequence.notify.artUnlocked.body",
-          { product: productOf(art) },
-        );
+      const release = arts.length
+        ? (await orderRelease(order.id))?.release
+        : null;
+      for (const art of arts) {
+        if (!release || !requirementReleased(order, art, release)) continue;
+        await notifyArtUnlockedOnce(order, art, all);
+      }
     }
     return;
   }

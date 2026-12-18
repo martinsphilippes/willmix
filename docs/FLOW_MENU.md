@@ -11,7 +11,7 @@ Pedido do dono (14/11/2026): o menu lateral segue os blocos do mapa do processo 
 | Bloco (mapa)        | Itens                                                                                                                                                                                                                  |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Produto novo (Book) | Overview, Books, Seleção de itens, Convites de book, Encomendas (B14), Estratégia de compra (B10?), Reposição (B10), Cotação de compra (B13), Negociações (solicitações ao fornecedor, com a amostragem)               |
-| Pedido              | Overview, Pedidos, Certificação, Material de arte, Arte, Revisão, Contrato                                                                                                                                             |
+| Pedido              | Overview, Pedidos, Contrato, Certificação, Embalagem (antes Material de arte, 17/12/2026), Artwork pronto, Financeiro (o passo do sinal, 18/12/2026); a Revisão saiu do menu em 18/12/2026 (dono; `MENU_HIDDEN`, a tela `/app/reviews` segue pelo endereço, pelas Pendências e pelos atalhos)                                                                                                               |
 | Produção            | Overview (`/app/production`), Pré-produção, Inspeção, Amostra, Produção, Booking (marítima), Logística, Carregamento, Documentos de carga, Embarque                                                                    |
 | Entrega             | Overview, LPCO, Presença de carga, Canal cinza ou vermelho, Logística, Nota fiscal, Entrega, Retorno, Armazenagem; Containers, Fretes e Tarifário seguem no fim                                                        |
 | Vendas              | Estoque, Amostras, Ofertas, Venda, Carteira e atendimento (`/app/portfolio`, 18/11/2026), Painel comercial (`/app/portfolio/panel`) e Plano de ação Trade (`/app/portfolio/plan`, 19/11/2026; docs/TRADE_COMERCIAL.md) |
@@ -66,7 +66,7 @@ Pedido do dono (15/11/2026): os clientes saíram de Equipe Acessos e Parceiros �
 - **Resolver aqui** (na tela do passo): para cada pedido com caso aberto no passo (até 15), o mesmo cartão de passos do detalhe do pedido, só com os passos deste ponto do mapa: Certificação (memorial, selo e arte com o selo), Booking, Logística (container na fábrica e vazio), Carregamento (carregado e lacrado), Documentos de carga (draft BL, invoice e packing, BL), Embarque (container no porto e rastreio), Amostra (retirada, envios, devolução), Presença de carga (presença, numerário, DI, CE Mercante, CI), Canal e Nota fiscal (DANFE). Mesmas regras e Server Actions do pedido; a ação volta para a tela do passo (`returnTo`, só `/app/flow/<bloco>/<passo>`). O detalhe do pedido continua com tudo.
 - **Itens de etapa e produção na tela do passo** (segunda parte, 14/11/2026): os itens de etapa do pedido que caem no passo, pedido a pedido, com o mesmo formulário do detalhe do pedido (`RequirementForm`): arte, validação (com a arte enviada para abrir) e arte final com o selo em Arte; o certificado em Certificação; medidas, ficha e assinatura nos passos deles. Só aparecem os itens que o login pode fazer agora (mesma regra do pedido, com a do responsável por login nas quatro tarefas da Preparação). Em Produção → Produção, o cartão de produção com dados, ETD e follow 5/15/25; em Produção → Inspeção, a agenda e a inspeção por SKU com a correção do fornecedor; em Pedido → Arte, as não conformidades da arte (correção da agência e revisão da Wellmix). As Server Actions de requisito, produção, arte e embarque aceitam `returnTo` (só `/app/flow/<bloco>/<passo>`, `flowReturnTo` em `src/app/app/actions/helpers.ts`) e voltam para a tela do passo.
 - **Terceira parte** (14/11/2026):
-  - **Itens com tela e ação próprias** não ganham o formulário comum na tela do passo (o envio comum recusa): o documento do pedido e as assinaturas (documento do pedido), o pedido de amostras, o pedido mínimo e o prazo (quadro Die Cut) e a ficha de compra. No lugar, o botão para a tela deles (`ownScreenOf` em `src/components/flow-step-forms.tsx`).
+  - **Itens com tela e ação próprias** não ganham o formulário comum na tela do passo (o envio comum recusa): o documento do pedido e as assinaturas (documento do pedido), o pedido de amostras e a ficha de compra. No lugar, o botão para a tela deles (`ownScreenOf` em `src/components/flow-step-forms.tsx`). O pedido mínimo e o prazo têm o campo na própria tela do passo desde que o quadro Die Cut saiu (dono, 17/12/2026; seção "O quadro Die Cut saiu").
   - **Recebimento no CD** em Entrega: Armazenagem (descarga, lacre, fotos, checklist e contagem por SKU) e Retorno (RIC, devolução do container e fechamento), com o cartão de recebimento do pedido dividido em duas partes (`sections`). Os casos saem dos recebimentos abertos de pedidos já entregues no CD (ou com a descarga começada): falta descarga ou contagem, Armazenagem; senão, Retorno. Contam no menu, mas não são pendências: a tela Pendências e a bolinha dela não mudam (`flowReceivingCasesFor` em `src/lib/services/flow.ts`, só para a Wellmix com a tela Containers).
 - **Quarta parte** (14/11/2026):
   - **Pré-produção** ganha casos: pedido em andamento com o sinal ao fornecedor pago (item `down_payment` concluído) e a produção sem ETD. A tela mostra a parte "dados e ETD" do cartão de produção; salvar o ETD tira o caso. Contam no menu, fora das Pendências (`flowPreProductionCasesFor`, Wellmix com a tela Produção).
@@ -274,9 +274,24 @@ Pedido do dono: "não estamos respeitando os padrões de visão no nível de ped
 
 1. **Lista do passo, aba Pendências:** uma linha por pedido (`StepOrdersTable`, `src/components/step-orders-table.tsx`), na tabela padrão de pedidos como a Consulta: Nº e Fornecedor fixos à esquerda, as colunas padrão (docs/ORDER_TABLES.md; o fornecedor já está fixo) e, no fim, as do passo: **Produtos** (com algo para quem vê / do pedido no passo), o andamento de cada item do passo (feitos/total, ex.: Die cut 1/3), **O que falta** para quem vê e **Há**. O parceiro vê Nº, Situação, Prazo e as colunas do passo. Pendência sem pedido fica embaixo, na lista de sempre. A aba e o menu continuam contando as pendências (uma por produto).
 2. **Pedido no passo:** a tabela **Produtos do pedido neste passo** (`StepProductsTable`): Foto, Nº e Produto fixos, com quem está, prazo, cada item do passo numa coluna (Concluído, A fazer, Pendente, Aguarda, Devolvido) e a situação; a lista dos itens embaixo fica só com os do pedido inteiro quando há mais de um produto.
-3. **Produto:** `?item=` abre só os itens daquele produto, com o cabeçalho "Produto n: nome" e a conversa do item do pedido (`ChatOpenButton`). Em Material de arte, a tela Die Cut (`/app/orders/<id>/die-cut`) tem a mesma tabela no alto e `?item=` mostra só o quadro daquele produto.
+3. **Produto:** `?item=` abre só os itens daquele produto, com o cabeçalho "Produto n: nome" e a conversa do item do pedido (`ChatOpenButton`). (Histórico até 17/12/2026, quando o quadro saiu; seção "O quadro Die Cut saiu".) Em Material de arte, a tela Die Cut (`/app/orders/<id>/die-cut`) tem a mesma tabela no alto e `?item=` mostra só o quadro daquele produto. Lista e produto separados (dono, 17/12/2026): sem `?item=`, com mais de um produto, a tela Die Cut mostra só a tabela (sem os quadros embaixo); o Nº, o nome e o ícone da última coluna abrem o produto (`?item=`), que mostra só o quadro dele (die-cut, foto em alta, pedido mínimo e prazo), sem a tabela, com "← Voltar aos produtos do pedido". Com um produto só, o quadro dele direto. A pendência do Die Cut do fornecedor (uma por produto) leva os itens dela e conta em **Material de arte** no menu e na aba Pendências do passo (dono, 17/12/2026; sem os itens, caía em Pedidos, pelo passo da etapa do pedido); os atalhos do Die Cut (a pendência, o "Abrir o quadro Die Cut" do pedido mínimo e do prazo, e a volta do envio, das fotos e da confirmação, também no erro) abrem o produto (`dieCutHref` com `?item=`).
 
 O "Todos no passo" segue na tabela padrão de pedidos de sempre (`FlowAll`).
+
+### Passo Embalagem (dono, 17/12/2026)
+
+Pedido do dono na tela `/app/flow/order/art-material/<pedido>`:
+
+1. **Nome.** O passo e o marco "Material de arte" passaram a se chamar **Embalagem** (en "Packaging", zh "包装"): no menu, nas Pendências, na Linha do tempo, nos marcos do pedido e nas telas, pelas chaves `flow.step.order.art-material` e `milestone.art-material`; a aprovação do Comprador virou "Embalagem aprovada pelo Comprador" (`req.approval_art_material`, que vale também para os itens já gravados) e a ação de Funções e acessos, "Aprovar a embalagem (Comprador)". O endereço (`art-material`), as chaves dos itens e dos marcos e o quadro Die Cut não mudaram. Nenhum texto gravado no banco tinha o nome antigo (conferido em 17/12/2026).
+2. **Histórico do passo** na coluna da direita, acima da conversa: é o da seção "Editar e limpar o que já foi feito; histórico do passo", que entrou no mesmo dia para todos os passos (no pedido, os eventos de todos os produtos, com o nome do produto no rótulo do item; no produto aberto, só os dele). O preenchimento em massa aparece nele produto a produto (um "Enviou" por produto).
+3. **Preenchimento em massa** na tabela "Produtos do pedido neste passo" (o quadro Die Cut, onde também havia, saiu do portal no mesmo dia; `src/lib/step-bulk-fill.ts`, `src/lib/services/step-bulk-fill.ts`, `bulkFillStepAction`, `src/components/step-bulk-fill.tsx`): uma caixa de marcar em cada linha (e "Marcar todos" no cabeçalho) e, no alto de cada coluna que quem vê tem a fazer (Die cut, Foto em alta, Pedido mínimo, Prazo de produção), o botão **Preencher**, que abre a caixa com o número ou a foto (a faca também em arquivo, PDF ou AI). O valor vale para os produtos marcados, cada um pelo envio do item de sempre (`submitRequirement`: quem pode, a raia, o marco liberado, os avisos); desde o mesmo dia (item 8) também os já preenchidos ganham o valor novo. O arquivo sobe uma vez e cada produto ganha o seu documento com o mesmo arquivo (`shareDocumentFile`); excluir de um produto só tira o arquivo do armazenamento quando nenhum outro usa (`fileKeyTaken` no `clearRequirementDocument` e no `removeDieCutPhoto`). A tela volta com o resultado (preenchidos, os que ficaram de fora e falhas, `?bulk=` e `?bulkError=`).
+4. **Como este passo anda** com a completude: no alto, o % do passo inteiro (itens feitos de todos os produtos sobre o total, só os do passo) e, em cada cartão, o % daquela parte; os cartões dividem a largura toda do bloco (`StepFlowBar`). Vale para Embalagem, Arte e Certificação, que usam o mesmo bloco.
+5. **Foto da linha para o fornecedor.** As fotos do cadastro do produto que veio do book são internas e o fornecedor não as abre (regra de sempre, que continua), então a foto da linha aparecia quebrada. Na tabela dos produtos do passo (`stepProductRows`, também na Arte e na Certificação) a linha do fornecedor usa a foto do item do book da solicitação dele, a mesma da Consulta, que ele abre (`supplierSeesRequestPhoto`); sem ela, só uma foto do cadastro marcada como pública e, sem nenhuma, o espaço vazio. O cartão do fabricante e a imagem do prompt nunca vão para a linha de quem é de fora (`PARTNER_HIDDEN_PHOTO_KINDS`). As outras tabelas com a foto do produto para o fornecedor (relatório de inspeção, produção, página do pedido) seguem como estavam.
+6. **Baixar o contrato** (dono, 17/12/2026, no mesmo dia): no bloco do alto ("Pedido #… em Embalagem"), abaixo de "Voltar a Embalagem", o contrato gerado do pedido em **PDF** e em **Excel**, os mesmos do passo Contrato (`/api/orders/<id>/purchase-order` e `/xlsx`), para quem abre a tela e o documento do pedido: a Wellmix e o fornecedor do pedido (o Excel passou a aceitar o fornecedor do pedido; docs/ORDER_SIGNATURE.md, 2f). Aqui só se baixa: a assinatura e o envio do contrato assinado ficam no passo Contrato. Só no pedido de compra (`CONTRACT_DOWNLOAD_STEPS` em `flow-order-step.tsx`).
+7. **Foto Marketing na linha** (dono, 17/12/2026, segunda rodada): a foto da linha da tabela dos produtos do passo é a "Foto Marketing", a arte de cada variação que subiu na Seleção de itens (`supplier_requests.variant.artDocumentId`, a mesma da coluna "Foto Marketing" da Consulta), para a Wellmix e o fornecedor do pedido, que a abrem (`canOpenRequestFile`). Sem ela, a regra do item 5. A mesma foto vai no PDF e no Excel do contrato (docs/ORDER_SIGNATURE.md, 2e).
+8. **O que foi preenchido embaixo do "Concluído"** e **o massivo nas concluídas** (mesma rodada): cada célula concluída mostra o que foi preenchido, a foto em miniatura (a galeria do portal, as fotos do item com a principal primeiro), o link do arquivo que não é foto (a faca em PDF) ou o texto (o número do pedido mínimo e do prazo); `stepProductRows` com `cellValueOf` (o mesmo padrão do "Já feito"). O "Preencher" também pega as células concluídas que quem vê pode refazer (a regra do "Editar" do "Já feito", `mayRedo`), e o valor novo (ou o arquivo novo, como a versão principal) fica no lugar; fica de fora só o marcado que não é de quem envia ou que não está liberado.
+
+Testes: `tests/unit/packaging-step.test.ts` e `tests/unit/packaging-contract.test.ts`.
 
 ### Tabelas dos passos: pedido, ações e conversa (dono, 05/12/2026)
 
@@ -299,6 +314,24 @@ Pedido do dono: "varredura completa no portal para deixarmos de ter tabelas mal 
    - quem é de fora conversa só com a Wellmix, sobre o pedido ou o produto da tela.
 
 O detalhe do pedido (`/app/orders/<id>`) usa o `ImportFlowCard` sem o guiado: a tabela do pedido inteiro com as colunas separadas e a ação numa coluna própria.
+
+### O quadro Die Cut saiu (dono, 17/12/2026)
+
+Pedido do dono, na tela do produto em Embalagem com os itens ainda por fazer: "O 'Prazo de produção confirmado (dias)' não tem campo para preencher, apenas um botão que leva para outra tela (/app/orders/<id>/die-cut) que deve ser removida definitivamente do portal". E: "à medida que sobe uma foto ou preenche algo, passa a figurar imediatamente na tabela 'Já feito'".
+
+- **O pedido mínimo e o prazo** têm o campo de número na própria tela do passo (`ownScreenOf` não os leva mais a outra tela), já preenchido com o combinado na consulta (`negotiatedTerms`, como fazia o quadro): quem envia confere e envia. Editar também abre o campo ali (o valor de antes fica no histórico do passo). O aviso à Wellmix sai do envio de cada item (`afterDieCutItem`): quando o produto fica completo (com o de antes, se saiu diferente do negociado) e, como no quadro, quando o pedido mínimo ou o prazo mudam depois de completo.
+- **A tela `/app/orders/<id>/die-cut` saiu do portal**, com o formulário do quadro (`DieCutTerms`, `actions/die-cut-step.ts`). O "+" das fotos a mais por item (pedido do dono de 14/11/2026) passou para a linha da faca e da foto em alta no "Já feito" (`addStepPhotosAction`, `data-step-done-add`); as fotos já acrescentadas seguem no item e aparecem na miniatura. Tirar uma foto só, das várias do item, ficou sem botão (Limpar tira todas; Editar troca a principal). O endereço antigo só leva à tela do pedido no passo (no mesmo produto, `?item=`), para os avisos e e-mails já enviados não darem erro. Os atalhos (`dieCutHref`: a pendência "Die Cut" do fornecedor, o botão da página do pedido, agora "Abrir a Embalagem", os avisos) abrem a tela do passo.
+- **O que se envia vai na hora para o "Já feito"**: cada envio (foto, arquivo ou número) volta para a mesma tela, e o item sai das ações abertas e aparece na tabela "Já feito" (com a miniatura); a recusa aparece no alto da tela (`data-flow-order-error`), não some mais em silêncio.
+
+### Editar e limpar o que já foi feito; histórico do passo (dono, 17/12/2026)
+
+Pedido do dono, na tela do produto em Material de arte (vale para todo pedido no passo, dos dois lados):
+
+1. **Foto em miniatura no "Já feito".** Na coluna Informado, a imagem enviada aparece como a miniatura dos produtos do portal (`PhotoGallery`): tocar abre a galeria com todas as fotos do item, a principal primeiro (as do "+" do Die Cut também). Arquivo que não é imagem (o PDF da faca) segue com o link do nome e da versão, com a miniatura das fotos do item ao lado (`data-step-done-file`).
+2. **Coluna Ações** (`StepDoneTable`, campo `actions`; `src/components/step-done-actions.tsx`), só para quem ainda pode refazer a ação, pelas mesmas regras do envio (quem pode enviar, a raia, o marco liberado: o item obrigatório já feito só se refaz enquanto os marcos que dependem do dele não começaram):
+   - **Editar** (lápis): abre o formulário da própria ação numa caixa, com o que foi informado; o valor novo substitui o atual e o arquivo novo vira a versão seguinte. O item com tela própria (o contrato, as amostras, o memorial, a ficha de compra) leva até ela; o MOQ e o prazo se editam ali mesmo. A confirmação não se edita (só se limpa). A decisão de aprovação, só a Wellmix refaz.
+   - **Limpar** (lixeira, com confirmação): a ação volta para as abertas do passo, sem o valor, a observação e os arquivos dela (a foto principal e as do "+"); as aprovações que conferiam o item (a validação da arte, a aprovação do Material de arte pelo Comprador) voltam a pendentes, como no reenvio (`clearRequirement` em `src/lib/workflow/engine.ts`, `clearRequirementAction`; regras em `src/lib/requirement-clear.ts`). Não aparece: nos itens de tela própria e nos que o portal conclui sozinho (`isClearableKey`); no MOQ e no prazo que o portal fecha com o combinado na consulta (sem a reconferência das Configurações: limpos, voltariam fechados; `clearableNow`); quando um item que dependia dele já foi feito (o die cut com a arte já enviada: desfazer a arte antes; `clearImpact`, recusa `clear_dependent_done`). A tela diz "Linha limpa" (`?cleared=1`) e a recusa de qualquer ação da tela aparece no alto (`data-flow-order-error`).
+3. **Histórico do passo** na coluna da direita, acima das conversas (`StepHistoryCard`, `src/lib/services/step-history.ts`, leitura em `src/lib/step-history.ts`): os eventos das ações do passo que quem vê enxerga (no produto aberto, só as dele), do mais novo ao mais antigo, no desenho da linha do tempo da Consulta: data e hora (Brasília), o lado (Wellmix, a empresa de fora ou o Portal), quem fez e o que aconteceu (Enviou, Alterou com o valor de antes riscado, Reenviou, Aprovou, Devolveu, Limpou com os arquivos que saíram, Reabriu, Concluído pelo portal, Acrescentou ou Tirou foto pelo "+" do Die Cut, que passou a ficar registrado: `requirement.photo_add`/`photo_remove`). Vem da auditoria (`audit_log`, entidade `requirement`); o resumo da ficha de compra (com o preço) não aparece. Desde o mesmo dia, também a 1ª vez de cada login na tela do passo e em cada arquivo baixado ("Acessou pela 1ª vez", "Baixou pela 1ª vez"), e as colunas "1º acesso" e "1º download" nas tabelas do passo (docs/STEP_TOUCHES.md).
 
 ### Pendências: uma informação por coluna (dono, 07/12/2026)
 
@@ -354,8 +387,8 @@ Rodadas: (1) passos de pedido: lista, ações guiadas, conversa (feito); (2) os 
 
 Pergunta do dono: "Em arte, quando entro pelo lado da Wellmix, qual a ideia de interação? Primeiro deveria acontecer o quê? Quem está esperando o quê de quem?". A ordem de cada produto na Arte:
 
-1. **Fornecedor**: manda o die cut e a foto em alta (Material de arte). Sem aprovação: a arte do produto começa assim que o die cut dele chega; a foto em alta não segura (dono, 05/12/2026).
-2. **Wellmix**: escreve o briefing para a agência. Não é obrigatório e não trava ninguém (dono, 05/12/2026).
+1. **Fornecedor**: manda o die cut e a foto em alta (Material de arte). Sem aprovação: a arte do produto começa assim que o die cut dele chega; a foto em alta não segura (dono, 05/12/2026; **desde 17/12/2026 a arte espera os dois**, seção "Arte: material completo, briefing e agência").
+2. **Wellmix**: escreve o briefing para a agência. Não é obrigatório e não trava ninguém (dono, 05/12/2026; desde 17/12/2026 é a vez da Wellmix na tela, depois do material e antes da arte).
 3. **Agência**: faz e envia a arte.
 4. **Wellmix (Marketing)**: aprova ou devolve com o comentário; devolvida, a vez volta à agência.
 5. **Agência**: envia a arte final com o selo, depois do certificado (só produto com certificação).
@@ -368,12 +401,41 @@ Na tela:
 
 Vale para todo pedido, também o clássico e o do Sankhya (um processo só, dono, 05/12/2026; docs/ARTWORK.md, "Um processo só"): a arte do pedido inteiro, a aprovação do fornecedor e a aprovação do material de arte pelo Comprador saíram.
 
+### Arte: material completo, briefing e agência (dono, 17/12/2026; vale por cima)
+
+Ao ver `/app/flow/order/art` (pedido #10000007, cópia de teste: die cut dos 18 produtos e foto em alta de um só), o dono apontou: "nem todos os itens estão com die cut e foto em alta carregados pelo fornecedor para mudar 'com quem está'"; "mesmo os que tem, aparece que agora é para fazer a arte, mas isso é o papel de uma agência e não da Wellmix"; e "no progresso desta etapa antes da Arte tem um briefing a ser feito pela Wellmix, mas pela tela não parece que estamos neste passo". A ordem de cada produto passa a ser:
+
+1. **Fornecedor**: die cut **e** foto em alta. A arte espera os dois (`prerequisitesOf("art__<item>") = ["die_cut__<item>", "hd_photo__<item>"]`); antes (05/12/2026) só o die cut segurava. O aviso "die cut e foto em alta recebidos" sai para quem faz a arte com o último dos dois.
+2. **Wellmix**: o briefing para a agência. Com o material do produto na mão e o briefing por escrever, o produto espera o briefing ("Agora": "Escrever o briefing para a agência", a vez da Wellmix; `productNow` com `briefWritten`). A arte já enviada não volta para o briefing. O envio da arte não é bloqueado pelo briefing (leitura: o briefing é a vez da Wellmix na tela; a trava do envio fica para o dono decidir).
+3. **Agência**: a arte, e depois a arte final com o selo. No "Com quem está", a arte e a arte final de cada produto são sempre da agência (`laneTurnRole` em `src/lib/purchase-lanes.ts`), também no pedido ainda sem agência (gravadas com a etiqueta da Wellmix); quem pode enviar não mudou (`laneRoute`). Sem agência no pedido, a lista e a barra do passo mostram "Sem agência no pedido: designe em Parceiros do pedido" (`orderPartnersHref`). A regra vale também para o "Com quem está" do marco nas outras telas (`responsibleOfItems`) e na aba "Todos no passo".
+4. **Wellmix (Marketing)**: aprova ou devolve.
+
+Na tela: a lista do passo põe primeiro o que os produtos mais atrasados esperam, e o **Status** do pedido é o dessa linha (`summarizeNow` pela parte, `ProductNow.stage`; antes, a vez de quem vê vinha primeiro); a linha solta "Escrever o briefing" saiu (o briefing entra pelos produtos que chegaram nele). No pedido, o "Como este passo anda" marca com **Agora** a primeira parte ainda por fazer (`data-step-flow-current`) e o cartão da Arte diz "Faz: Agência".
+
+### Pedido mínimo, conversa do produto e 1º envio do fornecedor (dono, 17/12/2026; vale por cima)
+
+Pedido do dono, para o passo Embalagem (`/app/flow/order/art-material/<pedido>`):
+
+1. **Sem o pedido mínimo.** "Isto já é obrigatoriamente preenchido na etapa de Book": o item `moq_confirmed` não nasce mais nos pedidos novos (nem pelo checklist da família, `laneRequirements` em `src/lib/purchase-lanes.ts`), sai da aprovação "Embalagem aprovada pelo Comprador" (`MILESTONE_APPROVALS.artMaterial.requires`), da coluna da tabela (`STEP_PRODUCT_LANES`) e do preenchimento em massa (`STEP_BULK_FILL`). No pedido antigo, o item aberto não aparece na tela e o portal o fecha sozinho (`refreshPurchaseGates`, também ao abrir o pedido no passo), com o combinado na consulta ou, sem ele, "Pedido mínimo informado no Book" (`moqVerdict`), com a reconferência das Configurações ligada ou não (ela segue só para o prazo). Nada foi apagado.
+2. **Conversa do produto entre a Agência e o Supplier.** Em cada linha da tabela de produtos, ao lado de "Abrir o produto", o ícone de mensagem abre a conversa daquele produto (`ProductChatButton`, `src/components/product-chat.tsx`; serviço `src/lib/services/product-chat.ts`; tabela `product_chat_messages`, uma linha por mensagem). A Agência e o Supplier do pedido escrevem e cada um é avisado do outro (aviso só no sino, com o link do passo dele e `?chat=<item do pedido>`, que abre a conversa); a Wellmix lê tudo e escreve quando precisa (os dois lados são avisados) e não é avisada. A Agência não tem a tela da Embalagem: o mesmo ícone, com a mesma conversa, está na tabela do passo Artwork (`order/art`). Vale por cima da regra de 04/12/2026 de que a agência só fala com a Wellmix, só nesta conversa do produto; o chat do pedido segue como era. Anexos (dono, 17/12/2026, mesmo dia): o 📎 da conversa manda arquivos e fotos, uma mensagem por arquivo (o texto digitado vai com o primeiro; acima de ~3,5 MB sobe direto ao armazenamento), gravados como documento do pedido (`product_chat_messages.attachmentDocumentId`, `productChatSendFileAction`); a imagem aparece na mensagem e o arquivo abre só para a Wellmix, o Supplier e a Agência do pedido (`canAccessDocument` por `productChatDocumentOrder`). Ainda sem a tradução própria do chat (o texto passa pela tradução automática da tela).
+3. **1º envio do fornecedor.** Coluna "1º envio do fornecedor" na tabela da Embalagem: a data mais antiga em que um login do fornecedor do pedido enviou ou preencheu algo da linha, pela auditoria (`requirement.submit`; refazer depois não muda a data; sem registro, a data gravada no item enviado por ele), `firstSupplierFills` em `src/lib/services/step-products.ts`.
+4. **Arte só com a Embalagem 100%** (dono, 17/12/2026, mesmo dia; vale por cima da seção "Arte: material completo, briefing e agência" e do item "die cut e foto em alta do produto"): "o pedido só é liberado para a agência trabalhar na Arte final depois que todos os produtos do pedido ficam com as 3 informações concluídas". A arte de cada produto (`art__<item>`) espera o die cut, a foto em alta e o prazo de **todos** os produtos do pedido (`blockedBy` em `src/lib/purchase-lanes.ts`, os do próprio produto primeiro no "Espera:"); isso vale para a vez na tabela, as Pendências, as mesas e o envio (`lane_prerequisite`). O aviso "arte liberada" sai para cada produto quando o último dos três itens do pedido chega, uma vez só por produto, também quando o marco Arte libera junto (`notifyArtUnlockedOnce`, marca `requirement.art_unlocked` na auditoria).
+
+### Briefing da arte na Seleção (dono, 17/12/2026; vale por cima)
+
+Pedido do dono: "Hoje, na etapa de Embalagem, depois do fornecedor subir o die cut, foto em alta, etc. a wellmix deve carregar o briefing para ajudar a Agencia no desenvolvimento da Arte final. Vamos mover esse passo do briefing desta etapa e colocar na tela de Seleção de Itens > Seleção, logo abaixo do bloco 'Variações'". Vale por cima do item 2 da seção anterior e do item 2 da lista "Material de arte, arte e arte final":
+
+- **Na Seleção** (`/app/booking/selection?tab=selection`): o quadro "Briefing da arte para a agência" logo abaixo do card "Variações" (`data-selection-art-brief`), gravado na escolha com o "Gravar escolha" (`selection_groups.artBrief`, texto até 8000 caracteres) e no rascunho automático da seleção (`restoreFromDraft`). Sem o campo no formulário, a escolha fica com o que tinha.
+- **No passo Embalagem**: o briefing não é mais uma parte do passo. O produto com o die cut e a foto em alta vai direto para a agência (`productNow` sem `briefWritten`), e o "Como este passo anda" não tem mais a parte "Briefing" (`StepFlowBar` só a mostra quando quem chama passa `briefWritten`). A lista do passo e o "Agora" do produto também não esperam o briefing.
+- **O que a agência lê**: o quadro do briefing do pedido (`ArtBriefCard`) mostra no alto "Briefing escrito na Seleção de itens", um por escolha das solicitações do pedido (pelo `variant.selectionGroupId` da solicitação ou pelo `supplierRequestId` da escolha antiga), com o produto quando se sabe (`artBriefView().selection`, `src/lib/services/art-brief.ts`). O pedido da Wellmix à agência no próprio pedido (`orders.artBrief`) continua embaixo, para quem já escreveu ou quer completar.
+- Escolhas gravadas antes de 17/12/2026 não têm briefing; os pedidos delas mostram só o quadro do pedido.
+
 ## Página do pedido (dono, 06/12/2026)
 
 Propostas aprovadas pelo dono ("Aprovo as duas propostas, pode seguir"): a página do pedido (`/app/orders/<id>`) só acompanha; as ações ficam nas telas dos passos.
 
 - **Marcos só de acompanhamento.** Para a Wellmix, o fornecedor e os parceiros, a linha do tempo dos marcos virou uma tabela (`OrderMilestoneTable`, `src/components/order-milestone-table.tsx`): Nº | Marco | Situação | Andamento | Prazo | Com quem está | o link para a tela do passo. "Com quem está" e o prazo só aparecem no marco em andamento. O link vai ao passo dos itens abertos (senão ao passo do marco); o parceiro só vê o link dos passos dele. Cadastro e fiscal (NCM validado, ficha completa, aprovação do GP) não têm tela por pedido: aparecem na tela do passo Pedido novo, do mesmo marco, com o atalho para onde se resolvem (`gateHrefOf`, `src/lib/requirement-gate.ts`). Nenhum formulário de item na página do pedido para esses logins.
-- **Sinal:** o marco não tem tela de passo (o Financeiro é só contador); a aprovação do sinal pela Diretoria fica no quadro "Aprovação do sinal", na aba Financeiro, logo abaixo do pagamento ao fornecedor, e o link do marco leva até lá.
+- **Sinal:** desde 18/12/2026 (dono), o marco tem o passo **Financeiro** (o pagamento do sinal; primeiro chamado Sinal, renomeado pelo dono no mesmo dia) no bloco Pedido, logo depois do Artwork pronto (`order/down-payment`), para a Wellmix e o Supplier: é o passo do marco no bloco (`milestoneHomeStep`), lista os pedidos com o Sinal em andamento e conta os itens do sinal (`down_payment`, `approval_down_payment`), que seguem gravados no Financeiro e contam também no contador dele (`SIGNAL_ITEM_KEYS` em `src/lib/flow.ts`). No pedido aberto no passo (`/app/flow/order/down-payment/<pedido>`, `src/components/down-payment-step.tsx`), o quadro "Pagamento ao fornecedor" da aba Financeiro do pedido (a Wellmix com o Financeiro paga por transferência, pede ao financeiro ou registra o pago com o comprovante) e "Pagamentos e comprovantes" (cada pagamento ao fornecedor com o comprovante e o "Confirmar recebimento" do Supplier, que também tem o atalho para a Conta corrente); as ações voltam para o passo (`returnTo`, `flowReturnTo`). A Wellmix sem o Financeiro vê o aviso e a aprovação. Antes, o marco não tinha tela de passo (o Financeiro é só contador); a aprovação do sinal pela Diretoria fica no quadro "Aprovação do sinal", na aba Financeiro, logo abaixo do pagamento ao fornecedor, e o link do marco leva até lá.
 - **Cliente:** continua com a linha do tempo e age na própria página do pedido (confirmar o recebimento e o que mais for dele), como antes.
 - **Abas no lugar de "Ver o restante do pedido":** Resumo, Produtos, Marcos, Documentos, Operação (certificação, produção, embarque e desembaraço), Financeiro, Containers, Multas e Histórico (`TabBar`, aba lembrada por pedido; o endereço com `#âncora` abre a aba onde a âncora está). Abre em Marcos para o cliente com algo a fazer, senão em Resumo.
 - **Na tela do passo:** o tarifário de frete (comparativo da Wellmix e o envio da tabela da companhia marítima) saiu do pedido para os passos Booking e Embarque; os itens que o sistema confere trazem o atalho para a tela onde se resolvem (`data-requirement-gate`); as datas têm os mesmos limites do pedido (a chegada nunca antes do embarque, `dateBoundsFor`).
@@ -447,3 +509,93 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 ## Carteira, Painel comercial e Plano de ação Trade em Painéis (dono, 16/12/2026)
 
 - Carteira e atendimento (`/app/portfolio`), Painel comercial (`/app/portfolio/panel`) e Plano de ação Trade (`/app/portfolio/plan`) saíram do grupo Vendas e ficam no fim de **Painéis** (`PANEL_SALES_STEPS` em `src/lib/nav.ts`), com o contador de sempre. Telas, endereços, acessos e passos do fluxo (`sales/…`) não mudaram.
+
+## Pedidos do fornecedor em Pedido → Pedidos (dono, 17/12/2026)
+
+A tela Pedido → Pedidos (`/app/flow/order/orders`) do fornecedor ficava vazia: a aba "Todos no passo" do parceiro só trazia o pedido com algo aberto dele naquele passo, e o pedido em Preparação não tem. Agora:
+
+- No passo Pedidos, o parceiro vê todos os pedidos em andamento que ele enxerga (`canViewOrder`, sem os filhos em espera), com o que está aberto dele quando há (`flowPartnerAllFor`), e a tela abre em "Todos no passo" também para ele, com as Pendências a um clique e o seletor Lista | Calendário.
+- Uma tela só de pedidos (dono, 17/12/2026, mesmo dia: "levar os filtros e tirar"; refeita no padrão no mesmo dia): a aba **Todos os pedidos** de Pedido → Pedidos (`?tab=list`, `AllOrders` em `src/components/all-orders.tsx`) é a mesma tabela de "Todos no passo" (a tabela padrão de pedidos para a Wellmix, a lista curta para o fornecedor), com todos os pedidos de compra (em andamento, concluídos e cancelados), os **pedidos filhos (entregas) embaixo do pedido pai** (`orders.parentOrderId`, na ordem de `roundIndex`, com "Em espera" no filho que espera), **só pedidos** (as reposições e encomendas que ainda não viraram pedido ficam nas telas delas), os filtros no endereço (busca por nº, fornecedor, cliente ou produto; marco; com quem está; situação) e 50 pedidos pai por página; o pedido abre na página dele. As abas ficam Pendências | Todos no passo | Todos os pedidos, para a Wellmix e o fornecedor.
+- **Compra sem venda** (dono, 17/12/2026): o pedido de compra grava como cliente a própria Wellmix (a empresa que emite o pedido no Sankhya, `purchaseOrderCustomer`), cujo cadastro no Sankhya tem o grupo econômico da holding (FHERER PARTICIPACOES). Nas tabelas padrão (`loadOrderCells`), esse "cliente" e o Estoque Wellmix não mostram cliente, grupo, VIP nem valor de venda, e o Tipo de venda é Estoque.
+- `/app/orders` leva quem tem o passo Pedidos (a Wellmix e o fornecedor; `usesFlowOrders`, `FLOW_ORDERS_HREF` em `src/lib/flow.ts`) para essa aba, com os filtros que ela tem (marco, com quem está, situação; nº, produto, cliente e fornecedor viram a busca; ex.: o marco da torre, `?ph=milestone:<marco>`); o link "Lista de todos os pedidos" saiu da aba Pendências, e a "Lista" do calendário volta ao passo. Para quem não tem o passo (o cliente e os outros parceiros), `/app/orders` segue com a mesma lista.
+
+## Pedidos: pai e filhos, e a página do pedido (dono, 17/12/2026)
+
+Em todos os perfis:
+
+- **Todos no passo** (`/app/flow/order/orders?tab=all`): uma linha por pedido
+  pai e, embaixo dele, só as entregas (filhos) que estão no passo agora; as em
+  espera (data futura) e as que já passaram não entram. As entregas abrem e
+  fecham pelo botão do pai ("N entrega(s) no passo"), como as programações na
+  Consulta (`ChildrenToggle`, `src/components/children-toggle.tsx`; CSS
+  `tr[data-child-row]` em `globals.css`). O pai que não está no passo é lido
+  só para a linha dele.
+- **Todos os pedidos** (`?tab=list`): o mesmo, com todos os filhos (também os
+  em espera e o pedido de amostras), abertos de saída quando a busca achou um
+  deles.
+- O "Ver o pedido" virou o ícone padrão de abrir (`OpenLink`).
+
+Na página do pedido (`/app/orders/<id>`):
+
+- **Origem do pedido**: a linhagem numa linha só, um elo por passo (Book →
+  Seleção → Consulta → Pedido pai → entregas), sem os produtos e sem repetir o
+  mesmo destino (a Consulta é uma só, ainda que tenha muitos itens). No filho,
+  a linhagem é a do pai, com o filho marcado. Aparece para a Wellmix e o
+  fornecedor; o fornecedor não abre o book nem a Seleção (ficam em texto) e
+  abre a Consulta e as entregas.
+- **Programação de compra (pedido pai)**: na aba Resumo, abaixo do Resumo do
+  pedido, uma linha por programação (data, peças, pedido filho e "em espera"),
+  sem os produtos e as cores, que estão na aba Produtos; a coluna Produtos só
+  aparece quando as programações não levam os mesmos produtos.
+- **Venda ao cliente** e **Pagamento do cliente** só no pedido que vem de uma
+  venda: solicitação de cliente (Venda, TS, proposta, carrinho ou demanda do
+  cliente; origem `manual`, `proposal`, `cart`, `sourcing_demand`) para um
+  cliente que não é o "Estoque Wellmix" (`orderFromSale`,
+  `src/lib/services/order-origin.ts`; regra confirmada pelo dono em
+  17/12/2026). O pedido criado pela Consulta tem uma solicitação interna
+  (origem `supplier_request`, cliente = a própria Wellmix): a venda que o
+  originou está nas encomendas do pedido e dos itens da Consulta
+  (`orders.demandIds`, `supplier_requests.demandIds`). O pedido do book pela
+  Consulta sem encomenda, a reposição e a compra para estoque não têm; o
+  filho segue o pai.
+- **Coluna Ligação do book** (`/app/booking/lots/<id>`; dono, 17/12/2026): a
+  mesma linhagem numa linha, por item: Seleção → Consulta nº N → Pedido #N,
+  sem os produtos e sem repetir o mesmo destino (`ItemLineage`,
+  `src/components/entity-links.tsx`). Na ficha do produto, o quadro do ciclo
+  ("Book e solicitações ao fornecedor") usa a mesma linha, começando pelo
+  Book (dono, 17/12/2026).
+- **Pausa pela parcela do cliente** (dono, 17/12/2026): o motivo ("parcela
+  do cliente vencida") só para a Wellmix e o cliente; o fornecedor e os
+  outros de fora veem o aviso genérico de pedido pausado.
+
+## Contrato antes da Embalagem (dono, 17/12/2026; vale por cima)
+
+Pedido do dono: "temos que mudar a ordem do fluxo trazendo a parte do contrato para antes da Embalagem".
+
+**Ordem no pedido de compra** (`flow = supplier_request`; o pedido clássico e a carga do Sankhya seguem a ordem antiga, `LEGACY_MILESTONE_ORDER`):
+
+1. Pedido novo e, logo com o pedido feito, o **Contrato**: o PDF e o Excel de qualquer pedido filho (também os em espera; `contractDocumentReady` só recusa o pai) e o contrato assinado e carimbado das duas partes.
+2. Assinado, correm juntos o **sinal** (Financeiro) e a **Embalagem** (die cut, foto em alta e prazo; o pedido mínimo saiu da Embalagem no PR 1100).
+3. Com a Embalagem pronta, o **Artwork pronto** (o passo e o marco "Arte", chave `art`): a agência sobe o artwork de cada produto, **sem revisão nem validação da Wellmix** (o pedido novo não nasce com `art_review__<item>`; o antigo segue com a dele).
+4. O item **"Artwork baixado pelo Supplier"** (`art_downloaded__<item>`, automático): o sistema conclui quando o fornecedor do pedido baixa o artwork (a arte com o selo, quando existe; senão a arte) por `/api/files` (`src/lib/services/art-download.ts`). O fornecedor ganhou o passo Artwork pronto no menu e passou a abrir esses arquivos (`supplierSeesArtwork` em `canAccessDocument`).
+5. **Pré-produção** com o sinal pago, o artwork baixado, o cadastro (Pedido novo) e a certificação (que antes seguravam o contrato).
+
+Regra: `CONTRACT_FIRST_DEPS` e `depsOf` em `src/lib/milestones.ts` (os marcos andam na ordem nova de `MILESTONE_KEYS`: 1 Pedido novo, 2 Contrato, 3 Certificação, 4 Embalagem, 5 Sinal, 6 Artwork pronto, 7 Pré-produção…). A Embalagem continua aberta (fotos a mais) com o Artwork pronto em andamento.
+
+**Master control** (pai da programação): o contrato e o sinal são de cada filho; no pai, o contrato vira uma subtarefa só, feita quando uma entrega tem o contrato assinado pelo fornecedor (`roundsContractOf` em `src/lib/services/order-milestones.ts`, também no resumo do pedido). Pai sem nenhuma entrega nascida não espera contrato. A assinatura da entrega ressincroniza o pai.
+
+**Pedido em andamento**: a ordem vale para todos os pedidos de compra. O marco que já andava e volta a esperar (ex.: Embalagem iniciada sem o contrato) perde a linha gravada (sem prazo nem lembrete) e nasce de novo, com prazo novo, quando voltar a andar (`planMilestoneRows`, `removed`).
+
+**Contrato na tabela** (Pedido → Pedidos e Contrato, aba "Todos no passo"): coluna Contrato com PDF, Excel, a situação das duas assinaturas e o envio do arquivo assinado e carimbado na própria linha (`uploadSignedContractAction`, `src/components/flow-contract-cell.tsx`): a Wellmix com "Assinar o contrato", depois o fornecedor; o administrador sobe o do fornecedor recebido por fora. Só a Wellmix e o fornecedor do pedido veem.
+
+## Pedidos → "Todos no passo": visão gerencial (dono, 17/12/2026)
+
+Em `/app/flow/order/orders?tab=all`: sem a coluna do marco ("Situação"/"Marco atual"); no lugar das colunas do passo (que ficavam vazias em Pedidos), **Completude do marco atual** (% e feitas/total, o nome do marco na dica), **Marcos concluídos**, **Frentes em andamento** (marcos em paralelo), **Próximo prazo** (em vermelho quando atrasado) e **Criado há**, mais a coluna Contrato. O Master control abre e fecha **todos** os pedidos filhos (entregas e amostras, também os "Em espera"); o mesmo em Contrato (`src/components/flow-all.tsx`).
+
+### Respostas do dono (18/12/2026; vale por cima)
+
+- A ordem nova vale também para os pedidos em andamento: os marcos gravados dos pedidos de compra abertos são refeitos uma vez na regra nova, em sombra, pela rodada de hora em hora (`resyncMilestonesOnRuleChange`, marcador `milestones.rulesVersion`).
+- Não existe Master control sem entrega: o pedido de origem book sempre tem os pedidos de amostra como filhos.
+- Não existe mais validação da arte pela Wellmix, nem nos pedidos antigos nem no clássico: a pendente não segura nada nem aparece (`isRetiredArtReview`); a feita fica como histórico.
+- O passo Contrato mostra o contrato das entregas e amostras em espera: nas Pendências (`contract_sign`, `flowContractCasesFor`: a Wellmix com "Assinar o contrato"; depois, o fornecedor do pedido) e em "Todos no passo", pelo Master control com os filhos (`heldContractChildren`).
+- A Embalagem não tem mais os botões do contrato (resolvido antes, no Contrato).

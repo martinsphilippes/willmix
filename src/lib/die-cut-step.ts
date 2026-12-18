@@ -79,9 +79,16 @@ export function dieCutProducts<
   return [...byItem.values()];
 }
 
-/** Página do quadro Die Cut do pedido (com a âncora do produto, se houver). */
+/**
+ * Onde o fornecedor resolve os quatro itens: a tela do pedido no passo
+ * Embalagem e, com o produto, a tela só dele (`?item=`). O quadro Die Cut
+ * (`/app/orders/<id>/die-cut`) saiu do portal (dono, 17/12/2026: "deve ser
+ * removida definitivamente"); o endereço antigo só leva até aqui.
+ */
 export const dieCutHref = (orderId: string, itemId?: string | null) =>
-  `/app/orders/${orderId}/die-cut${itemId ? `#item-${itemId}` : ""}`;
+  `/app/flow/order/art-material/${orderId}${
+    itemId ? `?item=${encodeURIComponent(itemId)}` : ""
+  }`;
 
 /**
  * Pedido mínimo ou prazo para mostrar, no formato do idioma da tela

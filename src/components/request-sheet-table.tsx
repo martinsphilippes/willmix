@@ -11,6 +11,7 @@ import type {
 import { cx, formatDate, OpenLink, TextLink } from "./ui";
 import { ClampText } from "./clamp-text";
 import { HoverZoomPhoto } from "./hover-zoom-photo";
+import { CellText } from "@/components/cell-text";
 
 /*
  * "Solicitações" no detalhe da solicitação (dono, 15/11/2026;
@@ -590,16 +591,18 @@ function FullTable({ view, t }: { view: RequestSheetView; t: Translate }) {
             </tr>
             <tr>
               <th className={cx(HEAD, STICKY)}>
-                {t("requestSheet.col.product")}
+                <CellText max="">{t("requestSheet.col.product")}</CellText>
               </th>
-              <th className={HEAD}>{t("requestSheet.col.deadline")}</th>
+              <th className={HEAD}>
+                <CellText max="">{t("requestSheet.col.deadline")}</CellText>
+              </th>
               {shown.flatMap((g) =>
                 g.fields.map((f, i) => (
                   <th
                     key={`${g.key}.${f.key}`}
                     className={cx(HEAD, i === 0 && edge)}
                   >
-                    {f.label}
+                    <CellText max="">{f.label}</CellText>
                   </th>
                 )),
               )}

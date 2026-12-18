@@ -42,6 +42,16 @@ export const CUSTOMER_HIDDEN_PHOTO_KINDS: readonly ProductPhoto["kind"][] = [
 ];
 
 /**
+ * Fotos do cadastro que nunca vão para a linha de quem é de fora (dono,
+ * 17/12/2026): o cartão do fabricante e a imagem do prompt (ele não as abre
+ * e a linha mostraria a foto quebrada).
+ */
+export const PARTNER_HIDDEN_PHOTO_KINDS: readonly ProductPhoto["kind"][] = [
+  "business_card",
+  "prompt",
+];
+
+/**
  * Foto da linha: a principal do produto; senão a marcada como principal;
  * senão a primeira que não é a da balança (dono, 04/12/2026: a foto na
  * balança nunca é a capa).

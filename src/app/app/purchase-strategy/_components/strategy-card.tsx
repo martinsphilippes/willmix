@@ -2,6 +2,10 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { cx, linkClass } from "@/components/ui";
 import type { PackingBasis, PackingTotals } from "@/lib/strategy-packing";
+import {
+  StepTouchPlainValue,
+  type StepTouchPlain,
+} from "@/components/step-touch-plain";
 import type { PackingTexts } from "./packing-cells";
 
 /*
@@ -331,6 +335,74 @@ export function LastLines({
         {cell(texts.lead, texts.leadTip, data.leadTime)}
         {cell(texts.moq, texts.moqTip, data.moq, "end")}
       </p>
+    </div>
+  );
+}
+
+/** "1º acesso" e "1º download", com a explicação (já no idioma). */
+export interface TouchTexts {
+  access: string;
+  accessHint: string;
+  download: string;
+  downloadHint: string;
+}
+
+/**
+ * Os títulos das duas colunas nas tabelas da Estratégia (dono, 17/12/2026;
+ * docs/STEP_TOUCHES.md), com a explicação ao parar o mouse.
+ */
+export function touchHeads(texts: TouchTexts): ReactNode[] {
+  return [
+    <span key="access" title={texts.accessHint} data-step-touch-head="access">
+      {texts.access}
+    </span>,
+    <span
+      key="download"
+      title={texts.downloadHint}
+      data-step-touch-head="download"
+    >
+      {texts.download}
+    </span>,
+  ];
+}
+
+/** As duas células (cada uma na sua coluna) nas tabelas da Estratégia. */
+export function touchCells(touch: StepTouchPlain | null | undefined) {
+  return [
+    <StepTouchPlainValue key="ta" kind="access" value={touch?.access} />,
+    <StepTouchPlainValue key="td" kind="download" value={touch?.download} />,
+  ];
+}
+
+/**
+ * 1º acesso e 1º download no card (dono, 17/12/2026; docs/STEP_TOUCHES.md):
+ * duas linhas pequenas, cada uma com o rótulo e a data (quem foi, ao parar o
+ * mouse na data).
+ */
+export function TouchLines({
+  touch,
+  texts,
+}: {
+  touch: StepTouchPlain | null | undefined;
+  texts: TouchTexts;
+}) {
+  const line = (kind: "access" | "download", label: string, hint: string) => (
+    <p
+      className="flex min-w-0 flex-wrap items-baseline gap-x-1 text-[11px]"
+      data-strategy-card-touch={kind}
+    >
+      <span className="text-zinc-500" title={hint}>
+        {label}:
+      </span>
+      <span className="font-medium text-zinc-900">
+        <StepTouchPlainValue kind={kind} value={touch?.[kind]} />
+      </span>
+    </p>
+  );
+  return (
+    <div className="space-y-0.5 border-t border-zinc-100 pt-1">
+      {line("access", texts.access, texts.accessHint)}
+      {line("download", texts.download, texts.downloadHint)}
     </div>
   );
 }

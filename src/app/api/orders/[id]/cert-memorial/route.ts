@@ -4,6 +4,7 @@ import { getStore } from "@/lib/db";
 import { canViewOrder } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { certMemorialCsv } from "@/lib/services/cert-memorial";
+import { recordStepDownloadLater } from "@/lib/services/step-touch";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
  * a certificadora do pedido.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext<"/api/orders/[id]/cert-memorial">,
 ) {
   const user = await getCurrentUser();
@@ -25,6 +26,21 @@ export async function GET(
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   const file = await certMemorialCsv(user, order);
   if (!file) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  // 1º download do passo (docs/STEP_TOUCHES.md): sem a tela de origem, na
+  // Certificação.
+  recordStepDownloadLater({
+    user,
+    request,
+    target: `cert-memorial.csv:${order.id}`,
+    label: file.name,
+    fallback: {
+      stepId: "order/certification",
+      subject: "order",
+      subjectId: order.id,
+      itemId: null,
+      screen: "step",
+    },
+  });
   return new NextResponse(file.body, {
     headers: {
       "content-type": "text/csv; charset=utf-8",

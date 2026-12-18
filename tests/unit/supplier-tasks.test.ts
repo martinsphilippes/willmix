@@ -68,10 +68,8 @@ describe("pendências do fornecedor por etapa", () => {
       "booking",
       "request",
       "sampling",
-      "dieline",
-      "sheet",
-      "art",
       "sign",
+      "dieline",
       "deposit",
       "inspection",
       "sample",
@@ -81,14 +79,12 @@ describe("pendências do fornecedor por etapa", () => {
     ]);
     const pt = translator("pt");
     expect(
-      SUPPLIER_STEPS.slice(SUPPLIER_STEPS.indexOf("dieline")).map((step) =>
+      SUPPLIER_STEPS.slice(SUPPLIER_STEPS.indexOf("sign")).map((step) =>
         pt(`tasks.group.${supplierGroup(step)}` as never),
       ),
     ).toEqual([
-      "Die Cut",
-      "Ficha de compra",
-      "Aprovar a arte",
       "Assinar o pedido",
+      "Die Cut",
       "Confirmar sinal",
       "Inspeção",
       "Amostra",
@@ -143,9 +139,13 @@ describe("pendências do fornecedor por etapa", () => {
         (t: { group: string }) => t.group,
       ),
     ).toEqual(["supplier.invoice"]);
+    // Ficha de compra e Aprovar a arte saíram do caminho (dono, 17/12/2026):
+    // o link guardado mostra a lista inteira.
+    for (const group of ["supplier.sheet", "supplier.art"])
+      expect(filterTasks(tasks, { group }), group).toHaveLength(tasks.length);
   });
 
-  it("pedido: ficha de compra, aprovar a arte e assinar são etapas separadas, na ordem do caminho", async () => {
+  it("pedido: sem ficha de compra nem aprovação da arte; assinar é etapa própria", async () => {
     const order = await newOrder("Pedido das etapas");
     const ofOrder = async () =>
       (await mine()).filter((t) => t.orderNumber === order.number);
@@ -182,9 +182,10 @@ describe("pendências do fornecedor por etapa", () => {
       filter: { orderId: order.id, key: "order_signed_wellmix" },
     });
     expect(sign.sinceAt).toBe(wellmixRow.submittedAt);
-    // Etapas na ordem do caminho (arte antes de assinar).
-    expect(SUPPLIER_STEPS.indexOf("art")).toBeLessThan(
-      SUPPLIER_STEPS.indexOf("sign"),
+    // Etapas na ordem do caminho (o contrato antes da Embalagem, dono,
+    // 17/12/2026: assinar antes do Die Cut).
+    expect(SUPPLIER_STEPS.indexOf("sign")).toBeLessThan(
+      SUPPLIER_STEPS.indexOf("dieline"),
     );
     expect(taskGroups(tasks).map((g) => g.group)).toContain("supplier.sign");
     // Assinou: a pendência da assinatura some.

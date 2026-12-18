@@ -1,11 +1,11 @@
 import { isRetiredInspectionItem } from "@/lib/purchase-lanes";
 import type { Order, Requirement } from "@/lib/db/schema";
 import {
-  MILESTONE_KEYS,
   MILESTONES,
+  contractFirst,
+  depsOf,
   isOffFlowItem,
   milestoneOfStoredItem,
-  milestoneRank,
   type MilestoneKey,
   type MilestoneState,
   type MilestoneView,
@@ -41,8 +41,12 @@ export function releaseOf(
  * só pelos marcos 1 a 4 (pedido novo, certificação, material de arte e
  * arte); contrato em diante é de cada rodada.
  */
-export const ROUNDS_PARENT_MILESTONES: readonly MilestoneKey[] =
-  MILESTONE_KEYS.slice(0, 4);
+export const ROUNDS_PARENT_MILESTONES: readonly MilestoneKey[] = [
+  "new-order",
+  "certification",
+  "art-material",
+  "art",
+];
 
 /** Marco do item: o gravado (fase 5b); sem ele, pelo passo ou pela chave (fase 5g). */
 export const milestoneOfItem = (r: StoredItem): MilestoneKey | null =>
@@ -64,7 +68,8 @@ export const milestoneOfItem = (r: StoredItem): MilestoneKey | null =>
  *   começou.
  */
 export function requirementReleased(
-  order: Pick<Order, "status" | "purchaseRounds">,
+  order: Pick<Order, "status" | "purchaseRounds"> &
+    Partial<Pick<Order, "flow">>,
   requirement: Pick<Requirement, "key" | "required"> & {
     step?: string | null;
     milestoneKey?: string | null;
@@ -80,10 +85,7 @@ export function requirementReleased(
     return true;
   const key = milestoneOfItem(requirement);
   if (!key) return false;
-  if (
-    isRoundsParent(order) &&
-    milestoneRank(key) >= ROUNDS_PARENT_MILESTONES.length
-  )
+  if (isRoundsParent(order) && !ROUNDS_PARENT_MILESTONES.includes(key))
     return false;
   const state = release.states.get(key);
   if (state !== "active" && state !== "done") return false;
@@ -92,7 +94,11 @@ export function requirementReleased(
   // só por uma reprovação ou reabertura.
   if (requirement.status === "done" && requirement.required)
     return !MILESTONES.some((d) => {
-      if (!d.deps.includes(key)) return false;
+      if (!depsOf(d.key, contractFirst(order)).includes(key)) return false;
+      // A Embalagem segue aberta com o Artwork pronto em andamento (o die cut
+      // e a foto em alta ganham fotos a mais; antes de 17/12/2026 a arte não
+      // dependia do marco).
+      if (key === "art-material" && d.key === "art") return false;
       const next = release.states.get(d.key);
       return next === "active" || next === "done";
     });

@@ -27,10 +27,12 @@ import { isRoundsParent } from "@/lib/purchase-rounds";
 import {
   isOrderDocumentKey,
   isPurchaseFlow,
+  ORDER_SIGNED_SUPPLIER,
   ROLE_PARTY_FIELD,
 } from "@/lib/workflow/templates";
 import { notify, requesterTarget } from "./notifications";
 import {
+  contractFirst,
   currentMilestone,
   MILESTONE_KEYS,
   milestoneOfRequirement,
@@ -222,11 +224,14 @@ export interface MilestonePlanInput {
 export function planMilestoneRows(input: MilestonePlanInput): {
   rows: MilestoneRowData[];
   milestoneKey: MilestoneKey | null;
+  /** Linhas de marcos que voltaram a esperar (saem). */
+  removed: string[];
 } {
   const { order, now } = input;
   const held = order.held === true ? true : null;
   const byKey = new Map(input.existing.map((r) => [r.key, r]));
   const rows: MilestoneRowData[] = [];
+  const removed: string[] = [];
   const cancelled = order.status === "CANCELLED";
   for (const view of input.views) {
     const row = byKey.get(view.key);
@@ -263,6 +268,18 @@ export function planMilestoneRows(input: MilestonePlanInput): {
           held,
         };
       } else next = { ...next, status, completedAt: null, blockReason };
+    } else if (
+      !cancelled &&
+      view.state === "waiting" &&
+      row &&
+      row.status !== "done"
+    ) {
+      // O marco que andava e voltou a esperar outro (o contrato antes da
+      // Embalagem, dono, 17/12/2026: a Embalagem em andamento espera o
+      // contrato): a linha sai e nasce de novo, com prazo novo, quando ele
+      // voltar a andar.
+      removed.push(row.id);
+      continue;
     } else if (!cancelled && view.state === "done") {
       const at =
         order.status === "CLOSED" && order.closedAt ? order.closedAt : now;
@@ -288,6 +305,7 @@ export function planMilestoneRows(input: MilestonePlanInput): {
   }
   return {
     rows,
+    removed,
     milestoneKey: currentMilestone(input.views, order.status),
   };
 }
@@ -355,6 +373,8 @@ interface SliceSources {
   receivings: Map<string, Receiving[]>;
   lpco: Set<string>;
   milestones: Map<string, OrderMilestone[]>;
+  /** Pai da programação → uma entrega com o contrato assinado (dono, 17/12/2026). */
+  roundsContract?: Map<string, boolean>;
 }
 
 function groupBy<T extends { orderId: string }>(rows: readonly T[]) {
@@ -443,7 +463,9 @@ async function loadSlice(
     safe(store.list("order_milestones", { filter })),
   ]);
   const sampleById = new Map(samples.map((r) => [r.id, r]));
+  const roundsContract = await roundsContractOf(orders);
   return {
+    roundsContract,
     orders,
     stages: groupBy(stages as unknown as Stage[]),
     requirements: groupBy(
@@ -457,8 +479,57 @@ async function loadSlice(
   };
 }
 
+/**
+ * Pais da programação (Master control): alguma entrega (não o pedido de
+ * amostras) com o contrato assinado pelo fornecedor (dono, 17/12/2026: a
+ * Embalagem começa depois do contrato). Só o pedido de compra.
+ */
+export async function roundsContractOf(
+  orders: readonly Order[],
+): Promise<Map<string, boolean>> {
+  const out = new Map<string, boolean>();
+  const parents = orders.filter((o) => contractFirst(o) && isRoundsParent(o));
+  if (!parents.length) return out;
+  const store = getStore();
+  const children = (
+    await safe(
+      store.list("orders", {
+        filter: { parentOrderId: parents.map((p) => p.id) },
+      }),
+    )
+  ).filter((o) => !o.sampleOrder && o.status !== "CANCELLED");
+  const signed = children.length
+    ? await safe(
+        store.list("requirements", {
+          filter: {
+            orderId: children.map((o) => o.id),
+            key: ORDER_SIGNED_SUPPLIER,
+            status: "done",
+          },
+        }),
+      )
+    : [];
+  const signedOrders = new Set(signed.map((r) => r.orderId));
+  for (const p of parents) {
+    const mine = children.filter((c) => c.parentOrderId === p.id);
+    // Todo Master control tem filhos (dono, 18/12/2026; os de origem book
+    // sempre com as amostras): o do pedido da consulta (`samplesApart`), sem
+    // nenhum ainda (o instante da criação, antes de os filhos nascerem), já
+    // espera o contrato. O pai antigo, de filhos que nascem no dia, não.
+    if (!mine.length && !p.samplesApart) continue;
+    out.set(
+      p.id,
+      mine.some((c) => signedOrders.has(c.id)),
+    );
+  }
+  return out;
+}
+
 function inputOf(order: Order, src: SliceSources): MilestoneInput {
   return {
+    ...(src.roundsContract?.has(order.id)
+      ? { roundsContractSigned: src.roundsContract.get(order.id) }
+      : {}),
     order,
     legacyStages: src.stages.get(order.id) ?? [],
     requirements: src.requirements.get(order.id) ?? [],
@@ -474,6 +545,7 @@ const viewsByStage = (input: MilestoneInput) =>
   orderMilestones(
     orderSubtasks({ ...input, source: "stages" }),
     input.order.status,
+    contractFirst(input.order),
   );
 
 /**
@@ -481,7 +553,11 @@ const viewsByStage = (input: MilestoneInput) =>
  * (`requirements.step`) e, só sem ele, o de-para pela etapa.
  */
 const viewsNow = (input: MilestoneInput) =>
-  orderMilestones(orderSubtasks(input), input.order.status);
+  orderMilestones(
+    orderSubtasks(input),
+    input.order.status,
+    contractFirst(input.order),
+  );
 
 /**
  * Os marcos pelos campos gravados nos itens (`requirements.step` e
@@ -499,6 +575,7 @@ const viewsByStored = (input: MilestoneInput) =>
           : null,
     }),
     input.order.status,
+    contractFirst(input.order),
   );
 
 export interface SyncResult {
@@ -593,6 +670,10 @@ export async function syncMilestones(
     now,
   });
   await writeMilestoneRows(plan.rows, new Set(existing.map((r) => r.id)));
+  for (const id of plan.removed)
+    await getStore()
+      .remove("order_milestones", id)
+      .catch(() => undefined);
   if ((order.milestoneKey ?? null) !== plan.milestoneKey)
     await writeOrderMilestoneKeys(new Map([[order.id, plan.milestoneKey]]));
   // Fase 5g: `orders.status` continua gravado, derivado do marco atual (o
@@ -607,7 +688,11 @@ export async function syncMilestones(
   // Fase 5c: o resumo do pedido lê o prazo gravado do marco e o painel de
   // SLA o "no prazo" dos marcos concluídos; a gravação em lote não passa
   // pelo aviso do CachedStore, então o pedido é marcado aqui.
-  if (plan.rows.length || (order.milestoneKey ?? null) !== plan.milestoneKey) {
+  if (
+    plan.rows.length ||
+    plan.removed.length ||
+    (order.milestoneKey ?? null) !== plan.milestoneKey
+  ) {
     const { noteMilestoneWrite } = await import("@/lib/db/summary-dirty");
     // SLA: só quando um marco com prazo conclui ou reabre.
     const wasDone = new Set(
@@ -731,9 +816,13 @@ async function afterTransitions(
     });
   // Pai da programação: o contrato (marco 5) deixou de aguardar = marcos 1
   // a 4 prontos. Contrato e produção são de cada rodada.
+  // Pedido de compra (dono, 17/12/2026): a Preparação do pai (marcos do pai)
+  // pronta, depois do contrato de uma entrega.
   if (
     parent &&
-    (moved.started.includes("contract") || moved.closed.includes("contract"))
+    (contractFirst(order)
+      ? moved.closed.some((k) => ROUNDS_PARENT_MILESTONES.includes(k))
+      : moved.started.includes("contract") || moved.closed.includes("contract"))
   )
     await guard("rodadas da programação", async () => {
       const { spawnDueRounds } = await import("./purchase-rounds");
@@ -1158,6 +1247,7 @@ export async function migrateMilestonesSlice(
     { step: string | null; milestoneKey: string | null; ids: string[] }
   >();
   const rows: MilestoneRowData[] = [];
+  const removedRows: string[] = [];
   const existingIds = new Set<string>();
   const orderKeys = new Map<string, MilestoneKey | null>();
   let filled = 0;
@@ -1192,11 +1282,16 @@ export async function migrateMilestonesSlice(
       now: at,
     });
     rows.push(...plan.rows);
+    removedRows.push(...plan.removed);
     if ((order.milestoneKey ?? null) !== plan.milestoneKey)
       orderKeys.set(order.id, plan.milestoneKey);
   }
   await writeRequirementFields(groups);
   await writeMilestoneRows(rows, existingIds);
+  for (const id of removedRows)
+    await getStore()
+      .remove("order_milestones", id)
+      .catch(() => undefined);
   await writeOrderMilestoneKeys(orderKeys);
   return {
     requirements: stats.requirements + filled,
@@ -1329,4 +1424,48 @@ export async function milestoneMigrationStatus() {
     parity: parity?.startedAt ? parity : null,
     checked: checked?.doneAt ? checked : null,
   };
+}
+
+/** Marcador da regra dos marcos já aplicada aos pedidos gravados. */
+const RULES_KEY = "milestones.rulesVersion";
+/**
+ * 1: o contrato antes da Embalagem e sem a validação da arte (dono,
+ * 17/12/2026). 2: o contrato já assinado pela Wellmix (dono, 18/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * abertos uma vez (em sombra: sem avisos de "liberado").
+ */
+export const MILESTONE_RULES_VERSION = 2;
+
+/**
+ * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os
+ * filhos em espera) quando a regra muda: as listas e os resumos leem o que
+ * está gravado, e o pedido que ninguém tocou ficaria com os marcos da regra
+ * antiga (ex.: a Embalagem andando sem o contrato). Nunca derruba quem chama.
+ */
+export async function resyncMilestonesOnRuleChange(): Promise<number> {
+  try {
+    const store = getStore();
+    const [marker] = await store.list("settings", {
+      filter: { key: RULES_KEY },
+      limit: 1,
+    });
+    if (Number(marker?.value ?? 0) >= MILESTONE_RULES_VERSION) return 0;
+    const orders = (
+      await store.list("orders", { filter: { flow: "supplier_request" } })
+    ).filter((o) => o.status !== "CANCELLED" && o.status !== "CLOSED");
+    let n = 0;
+    const { autoSignWellmix } = await import("./order-signature");
+    for (const o of orders) {
+      await autoSignWellmix(o.id);
+      await syncMilestones(o.id, { shadow: true }).catch((error) =>
+        console.error("[milestones] resync", o.id, error),
+      );
+      n += 1;
+    }
+    const { setRawSetting } = await import("@/lib/settings");
+    await setRawSetting(RULES_KEY, MILESTONE_RULES_VERSION);
+    return n;
+  } catch (error) {
+    console.error("[milestones] resync", error);
+    return 0;
+  }
 }

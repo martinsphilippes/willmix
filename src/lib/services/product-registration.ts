@@ -1,5 +1,6 @@
 import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
+import { lockDueAt } from "@/lib/registration-lock";
 
 import {
   ForbiddenError,
@@ -328,7 +329,7 @@ export interface RegistrationOverviewRow extends RegistrationRow {
   ncm: string | null;
   completeness: RegistrationCompleteness;
   /** Quem cuida: quem gravou o rascunho por último ou, antes, o GP do book. */
-  responsible: { name: string; kind: "saved" | "owner" } | null;
+  responsible: { name: string; kind: "saved" | "owner" | "locked" } | null;
   /** Desde quando o cadastro corre (amostra aprovada ou cotação aprovada). */
   sinceAt: string | null;
   /** Prazo: desde + o prazo do cadastro (Configurações, "Cadastro e fiscal"). */
@@ -376,7 +377,10 @@ export const registrationInquiryKey = (r: SupplierRequest): string =>
 
 /** Próxima ação do produto no cadastro, numa palavra para a coluna. */
 export type RegistrationNextAction =
-  "complete" | "register" | "send" | "wait_sample";
+  | "complete"
+  | "register"
+  | "send"
+  | "wait_sample";
 
 export function registrationNextAction(row: {
   state: RegistrationState;
@@ -528,7 +532,10 @@ export async function registrationOverview(
   const store = getStore();
   const { getSettings } = await import("@/lib/settings");
   const { agreedConditions } = await import("./supplier-request-product");
-  const slaDays = (await getSettings()).purchaseRegistrationSlaDays;
+  const settings = await getSettings();
+  const slaDays = settings.purchaseRegistrationSlaDays;
+  // Pre-order travada (dono, 16/12/2026): as horas de cada produto.
+  const lockHours = settings.registrationLockSlaHours;
   const all = [...open, ...done];
   const itemIds = [
     ...new Set(all.map((r) => r.request.bookingItemId).filter(Boolean)),
@@ -557,6 +564,7 @@ export async function registrationOverview(
       all
         .flatMap((r) => [
           r.request.registration?.savedByUserId,
+          r.request.registrationLock?.userId,
           lotOf.get(r.request.bookingLotId)?.ownerUserId,
           r.request.createdByUserId,
         ])
@@ -587,7 +595,10 @@ export async function registrationOverview(
     const prefill = prefillValues(
       await prefillSource(r, item, lot, supplier, factory),
     );
-    const values = mergeValues(prefill, r.registration?.values ?? null);
+    const values = withBookLine(
+      mergeValues(prefill, r.registration?.values ?? null),
+      lot,
+    );
     const deal = agreedConditions(r);
     const savedBy = r.registration?.savedByUserId
       ? userOf.get(r.registration.savedByUserId)
@@ -596,10 +607,22 @@ export async function registrationOverview(
     // O prazo corre da aprovação da cotação: o cadastro não espera a
     // amostra (dono, 10/12/2026).
     const running = row.state === "to_register" || row.state === "to_send";
-    const sinceAt = !running ? null : (r.decidedAt ?? r.createdAt);
-    const dueAt = sinceAt
-      ? new Date(Date.parse(sinceAt) + slaDays * 86_400_000).toISOString()
-      : null;
+    const readyAt = !running ? null : (r.decidedAt ?? r.createdAt);
+    // Com a Pre-order travada, quem travou cuida, e cada produto tem as
+    // horas das Configurações desde a trava (ou desde que ficou pronto).
+    const lock = running ? (r.registrationLock ?? null) : null;
+    const holder = lock ? (userOf.get(lock.userId) ?? null) : null;
+    const sinceAt =
+      lock && readyAt
+        ? new Date(
+            Math.max(Date.parse(lock.lockedAt), Date.parse(readyAt)),
+          ).toISOString()
+        : readyAt;
+    const dueAt = !sinceAt
+      ? null
+      : lock
+        ? lockDueAt(lock.lockedAt, readyAt, lockHours)
+        : new Date(Date.parse(sinceAt) + slaDays * 86_400_000).toISOString();
     return {
       ...row,
       photoId: r.item.photoDocumentId ?? null,
@@ -612,11 +635,13 @@ export async function registrationOverview(
       incoterm: deal.incoterm ?? null,
       ncm: values.ncm?.trim() || null,
       completeness: registrationCompleteness(values),
-      responsible: savedBy
-        ? { name: savedBy.name, kind: "saved" }
-        : owner
-          ? { name: owner.name, kind: "owner" }
-          : null,
+      responsible: holder
+        ? { name: holder.name, kind: "locked" }
+        : savedBy
+          ? { name: savedBy.name, kind: "saved" }
+          : owner
+            ? { name: owner.name, kind: "owner" }
+            : null,
       sinceAt,
       dueAt,
       late: !!dueAt && Date.parse(dueAt) < now.getTime(),
@@ -1006,10 +1031,27 @@ async function forcedManager(
     product,
     resolveColumns(dictionary, overrides),
   );
-  const out = { ...raw };
+  const out = withBookLine({ ...raw }, lot);
   if (manager.value) out.productManager = manager.value;
   else delete out.productManager;
   return out;
+}
+
+/**
+ * A Linha de produto do book (dono, 17/12/2026): escolhida na capa do book,
+ * vale no cadastro (o formulário não a mostra mais). Book antigo sem ela:
+ * fica o que o rascunho tinha.
+ */
+function withBookLine<T extends Record<string, string | undefined>>(
+  values: T,
+  lot: BookingLot | null,
+): T {
+  if (!lot?.productLineCode) return values;
+  return {
+    ...values,
+    productLine: lot.productLineCode,
+    [nameKey("productLine")]: lot.productLineName ?? lot.productLineCode,
+  };
 }
 
 let usableCache: { at: number; codes: Set<string> } | null = null;
@@ -1324,7 +1366,7 @@ export async function registrationContext(
   const columns = resolveColumns(dict, overrides);
   const manager = await registrationManager(request, lot, product, columns);
   if (!registers && !ownsUser(user, manager.userId)) throw new ForbiddenError();
-  const merged = layoutCodeOnly(mergeValues(prefill, draft));
+  const merged = withBookLine(layoutCodeOnly(mergeValues(prefill, draft)), lot);
   if (manager.value) merged.productManager = manager.value;
   else delete merged.productManager;
   return {
@@ -1418,6 +1460,18 @@ async function saveValues(
   return registration;
 }
 
+/**
+ * A trava da Pre-order no cadastro (dono, 16/12/2026;
+ * docs/PRODUCT_REGISTRATION.md, "Trava da Pre-order no cadastro"): o produto
+ * ainda não cadastrado só é gravado por quem iniciou o cadastro da Pre-order.
+ * O já cadastrado (reenvio ao Sankhya, correções) não depende da trava.
+ */
+async function lockGuard(user: User, request: SupplierRequest) {
+  if (request.productId) return;
+  const { assertRegistrationHolder } = await import("./registration-lock");
+  await assertRegistrationHolder(user, request);
+}
+
 /** Grava o rascunho (dá para ir preenchendo antes da amostra aprovada). */
 export async function saveRegistrationDraft(
   user: User,
@@ -1427,6 +1481,8 @@ export async function saveRegistrationDraft(
 ): Promise<void> {
   assertRegistration(user);
   const request = await approvedRequest(requestId);
+  // Trava da Pre-order (dono, 16/12/2026): só quem iniciou o cadastro grava.
+  await lockGuard(user, request);
   const forced = await forcedManager(request, raw);
   const family = options.family ? await variantFamily(request) : null;
   if (!family) {
@@ -1515,6 +1571,8 @@ export async function registerProduct(
   assertRegistration(user);
   const store = getStore();
   const request = await approvedRequest(requestId);
+  // Trava da Pre-order (dono, 16/12/2026): só quem iniciou o cadastro grava.
+  await lockGuard(user, request);
   if (request.productId)
     throw new ProductRegistrationError("request_product_exists");
   // O vídeo do item, quando houver, assistido inteiro por quem cadastra
@@ -1575,6 +1633,8 @@ export async function sendRegistration(
   assertRegistration(user);
   const store = getStore();
   const request = await approvedRequest(requestId);
+  // Trava da Pre-order (dono, 16/12/2026): só quem iniciou o cadastro grava.
+  await lockGuard(user, request);
   if (!request.productId)
     throw new ProductRegistrationError("request_product_missing");
   const current = await store.get("products", request.productId);
@@ -1611,6 +1671,8 @@ export async function registerFamily(
   assertRegistration(user);
   const store = getStore();
   const request = await approvedRequest(requestId);
+  // Trava da Pre-order (dono, 16/12/2026): só quem iniciou o cadastro grava.
+  await lockGuard(user, request);
   const family = await variantFamily(request);
   if (!family)
     throw new ProductRegistrationError("registration_family_missing");
@@ -1869,6 +1931,7 @@ export async function applySimilarProduct(
   if (!ctx) throw new ProductRegistrationError("not_found");
   const choice = await similarChoices(user, ctx, productId);
   if (!choice) throw new ProductRegistrationError("request_product_not_found");
+  await lockGuard(user, ctx.request);
   const allowed = new Set(choice.fields);
   const chosen = fields.filter((id) => allowed.has(id));
   const values = applySimilar(cleanValues(raw), choice.similar.values, chosen);
@@ -2409,7 +2472,8 @@ export interface RegistrationTaskDraft {
   detail: string;
   text: {
     title:
-      "productRegistration.task.title" | "productRegistration.task.videoTitle";
+      | "productRegistration.task.title"
+      | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };
@@ -2722,4 +2786,114 @@ export async function createPortalTestCopy(
     `Cópia de teste só no portal do item nº ${original.number} (${original.id}): consulta nº ${clone.number}, produto ${product.id} e pedido #${order.number}; nada vai ao Sankhya`,
   );
   return { requestId: clone.id, productId: product.id, orderId: order.id };
+}
+
+/**
+ * Campos do cadastro alterados fora da tela (dono, 18/12/2026: o tipo de
+ * embalagem dos produtos do pedido virou "4 - COLOR BOX";
+ * docs/PRODUCT_REGISTRATION.md, "Campos alterados fora da tela"): o valor
+ * já está em `registration.values` e `registration.pendingFields` diz quais
+ * campos faltam ir ao Sankhya. Vão só eles, na alteração do produto já
+ * cadastrado (`pk` CODPROD), como iriam pelo "Enviar ao Sankhya" da tela.
+ * Execução desligada, sem credencial ou cópia de teste: nada vai e a lista
+ * fica para o próximo envio.
+ */
+export async function pushPendingRegistrationFields(): Promise<{
+  status: "done" | "off";
+  sent: string[];
+  failed: string[];
+}> {
+  const store = getStore();
+  const { getSankhyaErpSettings, getSankhyaConfigStatus } = await settings();
+  const [erp, credentials, { syncedStamp }, { NOT_NULL }] = await Promise.all([
+    getSankhyaErpSettings(),
+    getSankhyaConfigStatus(),
+    import("@/lib/integrations/sankhya-sync"),
+    import("@/lib/db/store"),
+  ]);
+  if (!credentials.config || !erp.ordersEnabled)
+    return { status: "off", sent: [], failed: [] };
+  const requests = (
+    await store.list("supplier_requests", {
+      filter: { registration: NOT_NULL },
+    })
+  ).filter((r) => r.productId && r.registration?.pendingFields?.length);
+  const sent: string[] = [];
+  const failed: string[] = [];
+  if (!requests.length) return { status: "done", sent, failed };
+  const dictionary = await readProductDictionary();
+  const columns = resolveColumns(dictionary, await readFieldOverrides());
+  const present = new Set((dictionary?.fields ?? []).map((f) => f.column));
+  const hasColumn = (column: string) => !dictionary || present.has(column);
+  const never = new Set(NEVER_SEND);
+  const { datasetSave } = await import("@/lib/integrations/sankhya-client");
+  for (const request of requests) {
+    const registration = request.registration!;
+    const product = await store.get("products", request.productId!);
+    const code = product?.sankhyaCode ?? null;
+    if (!product || !code || product.portalOnly || request.portalOnly) continue;
+    const pending = new Set(registration.pendingFields ?? []);
+    const only = Object.fromEntries(
+      Object.entries(registration.values).filter(
+        ([id]) => pending.has(id) || pending.has(id.replace(/:name$/, "")),
+      ),
+    );
+    const payload = sankhyaPayload(only, columns, null, hasColumn);
+    const values = Object.fromEntries(
+      Object.entries(payload.values).filter(
+        ([c]) => c !== "REFFORN" && !never.has(c) && hasColumn(c),
+      ),
+    );
+    let detail: string;
+    let ok = false;
+    try {
+      if (!Object.keys(values).length)
+        throw new Error(
+          `nenhuma coluna do Sankhya para ${[...pending].join(", ")}`,
+        );
+      await datasetSave({ entity: "Produto", pk: { CODPROD: code }, values });
+      ok = true;
+      detail = `Sankhya: produto ${code} alterado (${Object.entries(values)
+        .map(([c, v]) => `${c} = ${v}`)
+        .join(", ")})`;
+      sent.push(code);
+    } catch (error) {
+      detail = `Sankhya: ${product.name}: ${errorText(error)}`;
+      failed.push(`${code}: ${errorText(error)}`);
+    }
+    const now = new Date().toISOString();
+    await store.update("supplier_requests", request.id, {
+      registration: {
+        ...registration,
+        pendingFields: ok ? null : registration.pendingFields,
+        sendStatus: ok ? "done" : "error",
+        sendDetail: detail.slice(0, 2000),
+        sentAt: now,
+      },
+    });
+    if (ok)
+      await store
+        .update("products", product.id, { sankhyaSyncedAt: syncedStamp() })
+        .catch(() => null);
+    await store
+      .create("process_events", {
+        event: "sync:product:update",
+        requestId: null,
+        orderId: null,
+        stockAction: "none",
+        sankhyaAction: "update",
+        top: null,
+        status: ok ? "done" : "error",
+        detail: detail.slice(0, 2000),
+        nunotaBefore: null,
+        nunotaAfter: null,
+        createdByUserId: "system",
+        entity: "product",
+        entityId: product.id,
+      })
+      .catch((error) =>
+        console.error("[product-registration] pending log", error),
+      );
+  }
+  return { status: "done", sent, failed };
 }

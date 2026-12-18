@@ -242,6 +242,8 @@ interface Sources {
   milestoneRequirements: Map<string, Requirement[]>;
   /** Pedidos com produto de NCM que exige LPCO (`lpcoOrderIds`). */
   lpco: Set<string>;
+  /** Pai da programação → uma entrega com o contrato assinado (dono, 17/12/2026). */
+  roundsContract?: Map<string, boolean>;
   /** Marcos gravados (fase 5c): chave, prazo e situação (fase 5e: trava e onde o pedido está). */
   milestoneRows: Map<
     string,
@@ -378,7 +380,10 @@ async function loadSources(ids: string[] | null): Promise<Sources> {
   ]);
   const partyMap = new Map<string, Party>();
   for (const p of parties) if (!partyMap.has(p.id)) partyMap.set(p.id, p);
+  const { roundsContractOf } = await import("./order-milestones");
+  const roundsContract = await roundsContractOf(orders);
   return {
+    roundsContract,
     orders,
     parties: partyMap,
     items: groupBy(items, (r) => r.orderId),
@@ -424,6 +429,9 @@ export function factMilestones(
       receiving: src.receivings.get(id)?.[0] ?? null,
       lpco: src.lpco.has(id),
       milestones: src.milestoneRows.get(id),
+      ...(src.roundsContract?.has(id)
+        ? { roundsContractSigned: src.roundsContract.get(id) }
+        : {}),
     }),
     new Set(
       (src.milestoneRows.get(id) ?? [])

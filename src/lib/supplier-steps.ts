@@ -12,8 +12,7 @@ import { flowStepOfImportKey, flowStepsOf, stepId } from "@/lib/flow";
  * Depois do Die Cut, cada pendência cai na etapa pelo passo do menu dela
  * (`flowStepsOf` e `flowStepOfImportKey`, os mesmos do menu lateral e dos
  * marcos do pedido):
- * - Ficha de compra (P9, P14), Aprovar a arte (P7), Assinar o pedido (P11 e
- *   o aceite do pedido de amostras, P17);
+ * - Assinar o pedido (P11 e o aceite do pedido de amostras, P17);
  * - Confirmar sinal (P12): o recebimento do pagamento da Wellmix, na conta
  *   corrente;
  * - Inspeção (R3, R4?): fotos, peso, vídeo, conformidade e o SKU reprovado;
@@ -23,15 +22,23 @@ import { flowStepOfImportKey, flowStepsOf, stepId } from "@/lib/flow";
  * - Carregamento (R7, R21, R25, R26): carregamento, check list de carga,
  *   packing list, lacre e o container no porto;
  * - Invoice (R22, R22?): a invoice e a conferência com o packing list.
+ *
+ * "Ficha de compra" e "Aprovar a arte" saíram do caminho (dono, 17/12/2026;
+ * `RETIRED_GROUPS`, abaixo): não são passos do fornecedor no mapa. A ficha de
+ * compra era o item do checklist antigo da Preparação (`purchase_sheet`), que
+ * o pedido de compra não tem (a caixa e as medidas vêm da cotação, do
+ * Cadastrar produto e do Relatório de inspeção); P9 e P14 são do Cadastro.
+ * A arte é da agência e quem a aprova é o Marketing da Wellmix (P5, P5?,
+ * revisão de 04/12/2026; a aprovação pelo fornecedor saiu em 05/12/2026,
+ * docs/ARTWORK.md, "Um processo só").
  */
 export const SUPPLIER_STEPS = [
   "booking",
   "request",
   "sampling",
-  "dieline",
-  "sheet",
-  "art",
+  // O contrato antes da Embalagem (dono, 17/12/2026).
   "sign",
+  "dieline",
   "deposit",
   "inspection",
   "sample",
@@ -64,14 +71,31 @@ export const legacySupplierSteps = (
   group: string,
 ): readonly SupplierStep[] | null => LEGACY_GROUPS[group] ?? null;
 
-/** Passo do menu (`bloco/passo`) → etapa do fornecedor. */
+/**
+ * Etapas que saíram do caminho sem outra no lugar (dono, 17/12/2026): "Ficha
+ * de compra" (`supplier.sheet`) e "Aprovar a arte" (`supplier.art`). O link
+ * guardado (`/app/tasks?type=supplier.sheet`) abre a lista inteira.
+ */
+const RETIRED_GROUPS: ReadonlySet<string> = new Set([
+  "supplier.sheet",
+  "supplier.art",
+]);
+
+/** Grupo de uma etapa do fornecedor que saiu do caminho. */
+export const isRetiredSupplierGroup = (group: string | null | undefined) =>
+  !!group && RETIRED_GROUPS.has(group);
+
+/**
+ * Passo do menu (`bloco/passo`) → etapa do fornecedor. Pedidos, Cadastro e
+ * Arte não têm etapa dele (dono, 17/12/2026): o item antigo que ainda caia
+ * ali (a ficha de compra do checklist antigo, a aprovação da arte aposentada)
+ * segue sem etapa, como os outros fora do caminho.
+ */
 const STEP_OF_FLOW: Readonly<Record<string, SupplierStep>> = {
-  "order/orders": "sheet",
-  "registry/products": "sheet",
   "order/art-material": "dieline",
-  "order/art": "art",
   "order/contract": "sign",
   "finance/finance": "deposit",
+  "order/down-payment": "deposit",
   "production/pre-production": "inspection",
   "production/inspection": "inspection",
   "production/production": "inspection",
@@ -114,6 +138,9 @@ export function supplierStepOfItem(
   stageKey: string,
   item: { key: string; step?: string | null },
 ): SupplierStep | null {
+  // Artwork pronto (dono, 17/12/2026): baixar o artwork é dele, na etapa
+  // da Embalagem; o resto do passo (a arte da agência) não.
+  if (item.key.split("__")[0] === "art_downloaded") return "dieline";
   for (const step of flowStepsOf({
     kind: "requirement",
     stageKey,

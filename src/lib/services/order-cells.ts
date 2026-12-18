@@ -71,6 +71,15 @@ export async function loadOrderCells(
     loadRequestPacking(requests),
   ]);
   const partyById = new Map(parties.map((p) => [p.id, p]));
+  // Compra sem venda (dono, 17/12/2026): o pedido de compra grava como
+  // cliente a própria Wellmix (a empresa que emite o pedido no Sankhya,
+  // `purchaseOrderCustomer`), cujo cadastro no Sankhya tem o grupo econômico
+  // da holding. Não é um cliente: nem cliente, nem grupo, nem VIP, nem valor
+  // de venda; o tipo é Estoque, como a compra para o estoque.
+  const { purchaseOrderCustomer } = await import("./purchase-order");
+  const buyerId = (await purchaseOrderCustomer().catch(() => null))?.id ?? null;
+  const noSale = (customerId: string) =>
+    isStockCustomer(customerId) || (!!buyerId && customerId === buyerId);
   // Fornecedor: o do pedido que a solicitação virou.
   const orderIds = [
     ...new Set(requests.map((r) => r.orderId).filter((v): v is string => !!v)),
@@ -105,12 +114,13 @@ export async function loadOrderCells(
       );
     const first = rows[0];
     if (!first) continue;
-    const party = partyById.get(first.customerId) ?? null;
+    const own = noSale(first.customerId);
+    const party = own ? null : (partyById.get(first.customerId) ?? null);
     const totals = encomendaTotals(
       rows.map((r) => packingTotalsLine(r, packing.get(r.id), r.productName)),
     );
     byKey.set(g.key, {
-      terms: orderTermsCells(first, isStockCustomer(first.customerId)),
+      terms: orderTermsCells(first, own),
       negotiationDate: first.createdAt,
       group: party?.economicGroupName ?? null,
       customerCode:
@@ -121,7 +131,7 @@ export async function loadOrderCells(
       items: new Set(rows.map((r) => r.productId ?? `n:${r.productName}`)).size,
       deliveries: packingRounds(rows, packing, null).rounds,
       cbm: totals.cbm,
-      sale: totals.sale,
+      sale: own ? { amounts: [], missing: [] } : totals.sale,
       supplier:
         [...new Set(rows.map(supplierOf).filter(Boolean))].join(", ") || null,
     });

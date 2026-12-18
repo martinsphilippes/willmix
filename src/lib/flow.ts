@@ -77,11 +77,18 @@ export const FLOW_STEPS: FlowStep[] = [
   // Pedidos: o passo em que o pedido é criado (dono, 14/11/2026), com tela
   // própria (a lista /app/orders continua pelo endereço e pelo link da tela).
   s("order", "orders", "orders"),
+  // Contrato antes da Embalagem (dono, 17/12/2026): com o pedido feito, o
+  // contrato; assinado, a Embalagem (e o sinal, no Financeiro) e depois o
+  // Artwork pronto (a chave "art" continua).
+  s("order", "contract", "orders"),
   s("order", "certification", "orders"),
   s("order", "art-material", "orders"),
   s("order", "art", "orders"),
+  // Sinal (dono, 18/12/2026): o passo do marco Sinal no bloco Pedido, logo
+  // depois do Artwork pronto, para a Wellmix e o Supplier. O item do sinal
+  // continua contado também no Financeiro (`SIGNAL_ITEM_KEYS`).
+  s("order", "down-payment", "orders"),
   s("order", "review", "reviews", "/app/reviews"),
-  s("order", "contract", "orders"),
   // Produção.
   s("production", "pre-production", "production"),
   s("production", "inspection", "production"),
@@ -176,6 +183,8 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   art_review: "order/art",
   art_final: "order/art",
   art_approval: "order/art",
+  // Artwork baixado pelo Supplier (dono, 17/12/2026): fecha o Artwork pronto.
+  art_downloaded: "order/art",
   // Certificação com o OCP (P15).
   certificate: "order/certification",
   cert_memorial_item: "order/certification",
@@ -244,6 +253,15 @@ export function requirementStepOfKey(key: string): string | null {
   const ref = REQUIREMENT_STEP[baseKeyOf(key)];
   return ref ?? null;
 }
+
+/**
+ * Itens do sinal ao fornecedor (dono, 18/12/2026): gravados no passo do
+ * Financeiro, contam também no passo Sinal do bloco Pedido.
+ */
+const SIGNAL_ITEM_KEYS: ReadonlySet<string> = new Set([
+  "down_payment",
+  "approval_down_payment",
+]);
 
 /** Etapa do pedido → passo, quando o item não diz (ex.: medidas da ficha). */
 const STAGE_STEP: Partial<Record<string, Ref>> = {
@@ -382,6 +400,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   partner_book_preparing: "new-product/books",
   book_draft: "new-product/books",
   inquiry_order: "new-product/negotiations",
+  // O contrato das entregas em espera (dono, 17/12/2026): Contrato.
+  contract_sign: "order/contract",
 };
 
 const toStep = (ref: Ref | null | undefined): FlowStep | null => {
@@ -406,6 +426,10 @@ export function flowStepsOf(task: FlowTaskLike): FlowStep[] {
         toStep(REQUIREMENT_STEP[baseKeyOf(item.key)]) ??
         toStep(STAGE_STEP[task.stageKey ?? ""]);
       if (step) steps.set(`${step.block}/${step.key}`, step);
+      if (SIGNAL_ITEM_KEYS.has(baseKeyOf(item.key))) {
+        const signal = toStep("order/down-payment");
+        if (signal) steps.set(stepId(signal), signal);
+      }
     }
     if (steps.size) return [...steps.values()];
     const byGroup = toStep(STAGE_STEP[task.stageKey ?? ""]);
@@ -517,7 +541,7 @@ export function countByStep(
 }
 
 /**
- * Onde se resolve o caso: a tela focada do pedido quando ela existe (Die Cut,
+ * Onde se resolve o caso: a tela focada do pedido quando ela existe (Embalagem,
  * documento do pedido, amostras); senão, o atalho da própria pendência.
  */
 export function caseHref(
@@ -532,10 +556,12 @@ export function caseHref(
 ): string {
   const order = task.orderId;
   if (order && task.kind === "requirement") {
+    // Embalagem: a tela do pedido no passo (o quadro Die Cut saiu, dono,
+    // 17/12/2026); a pendência do produto abre o produto.
     if (step.block === "order" && step.key === "art-material")
-      return task.link.includes("/die-cut")
+      return task.link.startsWith(`/app/flow/order/art-material/${order}`)
         ? task.link
-        : `/app/orders/${order}/die-cut`;
+        : `/app/flow/order/art-material/${order}`;
     if (step.block === "order" && step.key === "contract")
       return `/app/orders/${order}/purchase-order`;
   }
@@ -641,8 +667,12 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
   // início e o ETD (com o motivo na mudança), só dos pedidos dele.
   supplier: [
     "order/orders",
-    "order/art-material",
     "order/contract",
+    "order/art-material",
+    // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork.
+    "order/art",
+    // Sinal (dono, 18/12/2026): o Supplier acompanha o sinal do pedido.
+    "order/down-payment",
     "production/pre-production",
     "production/production",
     "production/inspection",
@@ -693,4 +723,22 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
 export function partnerStepsOf(role: string): FlowStep[] {
   const ids = PARTNER_FLOW_STEPS[role] ?? [];
   return FLOW_STEPS.filter((s) => ids.includes(stepId(s)));
+}
+
+/*
+ * A lista de pedidos de cada login (dono, 17/12/2026): quem tem o passo
+ * Pedidos no menu (a Wellmix e o fornecedor) vê os pedidos em Pedido →
+ * Pedidos (`/app/flow/order/orders`); a lista antiga (`/app/orders`) segue
+ * só para quem não tem o passo (o cliente e os outros parceiros).
+ */
+export const FLOW_ORDERS_HREF = "/app/flow/order/orders";
+
+export function usesFlowOrders(
+  user: Pick<User, "role">,
+  wellmix: boolean,
+): boolean {
+  return (
+    wellmix ||
+    partnerStepsOf(user.role).some((s) => stepId(s) === "order/orders")
+  );
 }

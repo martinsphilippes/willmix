@@ -4,6 +4,9 @@ import type { SelectionRow } from "@/lib/services/supplier-requests";
 import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { TableTools } from "@/components/table-tools";
 import { Empty, formatDate, linkClass } from "@/components/ui";
+import { CellText } from "@/components/cell-text";
+import type { StepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * Aba Recusados da Seleção de itens (dono, 08/12/2026;
@@ -18,6 +21,7 @@ export function RefusedItems({
   total,
   userNames,
   filtered,
+  touches,
 }: {
   t: Translate;
   rows: SelectionRow[];
@@ -25,6 +29,11 @@ export function RefusedItems({
   /** Nome de quem recusou, pelo id do login. */
   userNames: Map<string, string>;
   filtered: boolean;
+  /**
+   * 1º acesso e 1º download de cada item no passo Seleção (dono,
+   * 17/12/2026; docs/STEP_TOUCHES.md), pelo id do item.
+   */
+  touches?: Map<string, StepTouchCells> | null;
 }) {
   if (!rows.length)
     return (
@@ -52,14 +61,31 @@ export function RefusedItems({
       <TableTools className="" tableClassName="min-w-0">
         <thead>
           <tr>
-            <th className={th}>{col("photo")}</th>
-            <th className={th}>{col("item")}</th>
-            <th className={th}>{col("factoryCode")}</th>
-            <th className={th}>{col("supplier")}</th>
-            <th className={th}>{col("booking")}</th>
-            <th className={th}>{t("selectionRefuse.col.reason")}</th>
-            <th className={th}>{t("selectionRefuse.col.at")}</th>
-            <th className={th}>{t("selectionRefuse.col.by")}</th>
+            <th className={th}>
+              <CellText max="">{col("photo")}</CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">{col("item")}</CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">{col("factoryCode")}</CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">{col("supplier")}</CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">{col("booking")}</CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">{t("selectionRefuse.col.reason")}</CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">{t("selectionRefuse.col.at")}</CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">{t("selectionRefuse.col.by")}</CellText>
+            </th>
+            <StepTouchHeads t={t} />
             <th className={th}>
               <span className="sr-only">{labels.action}</span>
             </th>
@@ -73,7 +99,7 @@ export function RefusedItems({
                   <a
                     href={`/api/files/${item.photoDocumentId}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
                     <img
@@ -92,8 +118,12 @@ export function RefusedItems({
                   {item.description ?? item.productName ?? "—"}
                 </span>
               </td>
-              <td className={td}>{item.factoryItemCode ?? "—"}</td>
-              <td className={td}>{supplierLabel || "—"}</td>
+              <td className={td}>
+                <CellText>{item.factoryItemCode ?? "—"}</CellText>
+              </td>
+              <td className={td}>
+                <CellText>{supplierLabel || "—"}</CellText>
+              </td>
               <td className={td}>
                 <Link
                   href={`/app/booking/lots/${lot.id}`}
@@ -103,21 +133,28 @@ export function RefusedItems({
                 </Link>
               </td>
               <td className={td} data-selection-refused-reason>
-                {item.refusedAt
-                  ? t("selectionRefuse.reason.refused")
-                  : t("selectionRefuse.reason.notChosen")}
+                <CellText>
+                  {item.refusedAt
+                    ? t("selectionRefuse.reason.refused")
+                    : t("selectionRefuse.reason.notChosen")}
+                </CellText>
               </td>
               <td className={`${td} whitespace-nowrap`}>
-                {formatDate(item.refusedAt ?? item.workedAt, t)}
+                <CellText>
+                  {formatDate(item.refusedAt ?? item.workedAt, t)}
+                </CellText>
               </td>
               <td className={td}>
-                {(() => {
-                  const by = item.refusedAt
-                    ? item.refusedByUserId
-                    : item.workedByUserId;
-                  return (by && userNames.get(by)) || "—";
-                })()}
+                <CellText>
+                  {(() => {
+                    const by = item.refusedAt
+                      ? item.refusedByUserId
+                      : item.workedByUserId;
+                    return (by && userNames.get(by)) || "—";
+                  })()}
+                </CellText>
               </td>
+              <StepTouchTds t={t} cells={touches?.get(item.id)} />
               <td className={`${td} text-right`}>
                 <RestoreBookingItemButton
                   itemId={item.id}

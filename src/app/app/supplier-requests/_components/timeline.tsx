@@ -4,6 +4,8 @@ import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { requestTimeline, type TimelineEntry } from "@/lib/supplier-requests";
 import { Card, cx } from "@/components/ui";
+import type { StepTouchEntry } from "@/lib/services/step-touch";
+import { StepTouchHistoryItem } from "@/components/step-touch-history";
 import { dateTime } from "./negotiation";
 
 /*
@@ -41,6 +43,7 @@ export function RequestTimeline({
   showPrice = true,
   answerDetail,
   actorName,
+  touches,
   t,
 }: {
   request: SupplierRequest;
@@ -59,6 +62,11 @@ export function RequestTimeline({
    * `negotiationPeople`) ou o portal não guardou: a linha não aparece.
    */
   actorName?: (userId: string) => string | null;
+  /**
+   * 1º acesso e 1º download de cada login no produto (dono, 17/12/2026;
+   * docs/STEP_TOUCHES.md), intercalados pela data com as interações.
+   */
+  touches?: readonly StepTouchEntry[];
   t: Translate;
 }) {
   const entries = requestTimeline(r, legacyAnswers);
@@ -127,110 +135,123 @@ export function RequestTimeline({
     }
   };
 
-  return (
-    <Card title={k("title")}>
-      <ol className="relative ml-2 border-l-2 border-zinc-200" data-timeline>
-        {entries.map((entry) => {
-          const e = entry.event;
-          const chips = e ? values(e) : [];
-          const actor =
-            actorName && entry.byUserId ? actorName(entry.byUserId) : null;
-          const dot =
-            entry.kind === "sampling"
-              ? entry.outcome === "approve"
-                ? "bg-emerald-600"
-                : entry.outcome === "reject"
-                  ? "bg-red-600"
-                  : DOT.sampling
-              : entry.kind === "decided"
-                ? (DECIDED_DOT[entry.outcome ?? ""] ?? DOT.decided)
-                : (DOT[entry.kind] ?? "bg-zinc-400");
-          return (
-            <li
-              key={entry.key}
-              className="relative pb-5 pl-6 last:pb-0"
-              data-timeline-entry={entry.kind}
+  const items: Array<{ at: string; node: ReactNode }> = entries.map((entry) => {
+    const e = entry.event;
+    const chips = e ? values(e) : [];
+    const actor =
+      actorName && entry.byUserId ? actorName(entry.byUserId) : null;
+    const dot =
+      entry.kind === "sampling"
+        ? entry.outcome === "approve"
+          ? "bg-emerald-600"
+          : entry.outcome === "reject"
+            ? "bg-red-600"
+            : DOT.sampling
+        : entry.kind === "decided"
+          ? (DECIDED_DOT[entry.outcome ?? ""] ?? DOT.decided)
+          : (DOT[entry.kind] ?? "bg-zinc-400");
+    return {
+      at: entry.at,
+      node: (
+        <li
+          key={entry.key}
+          className="relative pb-5 pl-6 last:pb-0"
+          data-timeline-entry={entry.kind}
+        >
+          <span
+            aria-hidden
+            className={cx(
+              "absolute -left-[7px] top-1 h-3 w-3 rounded-full ring-4 ring-white",
+              dot,
+            )}
+          />
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <time
+              dateTime={entry.at}
+              className="text-xs font-medium tabular-nums text-zinc-500"
             >
-              <span
-                aria-hidden
-                className={cx(
-                  "absolute -left-[7px] top-1 h-3 w-3 rounded-full ring-4 ring-white",
-                  dot,
-                )}
-              />
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <time
-                  dateTime={entry.at}
-                  className="text-xs font-medium tabular-nums text-zinc-500"
-                >
-                  {dateTime(entry.at, t)}
-                </time>
-                <span
-                  className={cx(
-                    "rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
-                    entry.side === "wellmix"
-                      ? "bg-sky-100 text-sky-800"
-                      : "bg-amber-100 text-amber-900",
-                  )}
-                >
-                  {t(`supplierRequests.negotiation.side.${entry.side}`)}
-                </span>
-              </div>
-              {actor ? (
-                <p
-                  className="text-[11px] italic leading-tight text-zinc-500"
-                  data-timeline-actor
-                >
-                  {actor}
-                </p>
-              ) : null}
-              {/* div, não p: o botão leva o modal (<dialog> com <h2>), que
+              {dateTime(entry.at, t)}
+            </time>
+            <span
+              className={cx(
+                "rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
+                entry.side === "wellmix"
+                  ? "bg-sky-100 text-sky-800"
+                  : "bg-amber-100 text-amber-900",
+              )}
+            >
+              {t(`supplierRequests.negotiation.side.${entry.side}`)}
+            </span>
+          </div>
+          {actor ? (
+            <p
+              className="text-[11px] italic leading-tight text-zinc-500"
+              data-timeline-actor
+            >
+              {actor}
+            </p>
+          ) : null}
+          {/* div, não p: o botão leva o modal (<dialog> com <h2>), que
                   não cabe num parágrafo; com o p, o navegador fechava o
                   parágrafo antes do modal e a hidratação falhava (o React
                   redesenhava a tela e o arquivo já escolhido da amostra se
                   perdia). */}
-              <div className="mt-0.5 flex items-start justify-between gap-2 text-sm font-semibold text-zinc-900">
-                <span>{resolved(entry)}</span>
-                {answerDetail && entry.key === lastAnswerKey ? (
-                  <div className="shrink-0" data-timeline-answer-detail>
-                    {answerDetail}
-                  </div>
-                ) : null}
+          <div className="mt-0.5 flex items-start justify-between gap-2 text-sm font-semibold text-zinc-900">
+            <span>{resolved(entry)}</span>
+            {answerDetail && entry.key === lastAnswerKey ? (
+              <div className="shrink-0" data-timeline-answer-detail>
+                {answerDetail}
               </div>
-              {chips.length ? (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {chips.map((c) => (
-                    <span
-                      key={c}
-                      className="rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-xs tabular-nums text-zinc-700"
-                    >
-                      {c}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-              {e?.text ? (
-                <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-700">
-                  {e.text}
-                </p>
-              ) : null}
-              {entry.note ? (
-                <p className="mt-1 text-sm text-zinc-700">{entry.note}</p>
-              ) : null}
-              {e?.documentId ? (
-                <a
-                  href={`/api/files/${e.documentId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-block text-sm text-sky-700 underline"
-                  data-negotiation-file
+            ) : null}
+          </div>
+          {chips.length ? (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {chips.map((c) => (
+                <span
+                  key={c}
+                  className="rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-xs tabular-nums text-zinc-700"
                 >
-                  {e.fileName ?? t("supplierRequests.negotiation.file")}
-                </a>
-              ) : null}
-            </li>
-          );
-        })}
+                  {c}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {e?.text ? (
+            <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-700">
+              {e.text}
+            </p>
+          ) : null}
+          {entry.note ? (
+            <p className="mt-1 text-sm text-zinc-700">{entry.note}</p>
+          ) : null}
+          {e?.documentId ? (
+            <a
+              href={`/api/files/${e.documentId}`}
+              target="_blank"
+              rel="noopener"
+              className="mt-1 inline-block text-sm text-sky-700 underline"
+              data-negotiation-file
+            >
+              {e.fileName ?? t("supplierRequests.negotiation.file")}
+            </a>
+          ) : null}
+        </li>
+      ),
+    };
+  });
+  // A 1ª vez de cada login na tela e nos arquivos do produto, na ordem das
+  // datas (a ordenação mantém a interação antes na mesma hora).
+  for (const e of touches ?? [])
+    items.push({
+      at: e.at,
+      node: <StepTouchHistoryItem key={`touch:${e.id}`} t={t} entry={e} />,
+    });
+  items.sort((a, b) => (a.at === b.at ? 0 : a.at < b.at ? -1 : 1));
+
+  return (
+    <Card title={k("title")}>
+      <ol className="relative ml-2 border-l-2 border-zinc-200" data-timeline>
+        {items.map((x) => x.node)}
       </ol>
     </Card>
   );

@@ -5,6 +5,8 @@ import { inviteLate, listInvitesFor } from "@/lib/services/booking-invites";
 import { getStore } from "@/lib/db";
 import type { User } from "@/lib/db/schema";
 import { isWellmix } from "@/lib/auth/permissions";
+import { stepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 import {
   Alert,
   Badge,
@@ -44,6 +46,17 @@ export async function InvitesTable({ user, t }: { user: User; t: Translate }) {
       (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) ||
       a.dueAt.localeCompare(b.dueAt),
   );
+  // 1º acesso e 1º download do convite (dono, 17/12/2026;
+  // docs/STEP_TOUCHES.md): a Wellmix vê a 1ª vez do parceiro; o parceiro, a
+  // da empresa dele.
+  const touches = sorted.length
+    ? await stepTouchCells({
+        user,
+        subject: "booking_invite",
+        subjectIds: sorted.map((i) => i.id),
+        stepIds: ["new-product/negotiations"],
+      }).catch(() => null)
+    : null;
   return (
     <>
       {rows === null ? (
@@ -62,6 +75,7 @@ export async function InvitesTable({ user, t }: { user: User; t: Translate }) {
               <Th>{t("bookingInvites.col.quantity")}</Th>
               <Th>{t("bookingInvites.col.due")}</Th>
               <Th>{t("bookingInvites.col.status")}</Th>
+              <StepTouchHeads t={t} />
             </tr>
           </thead>
           <tbody>
@@ -109,6 +123,7 @@ export async function InvitesTable({ user, t }: { user: User; t: Translate }) {
                     ) : null}
                   </span>
                 </Td>
+                <StepTouchTds t={t} cells={touches?.get(i.id)} />
               </tr>
             ))}
           </tbody>

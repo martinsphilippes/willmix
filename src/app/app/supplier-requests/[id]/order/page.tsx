@@ -1,3 +1,5 @@
+import { IMPORT_ORDER_FIXED } from "@/lib/inquiry-order-terms";
+import { childKindLabel } from "@/lib/order-kind";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -18,8 +20,10 @@ import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { errorTextFor } from "@/i18n/error-text";
 import { defaultPicked } from "@/lib/inquiry-order";
+import { PLUS_CHARGE_CURRENCIES } from "@/lib/inquiry-order-fixed";
 import {
   canOrderInquiry,
+  inquiryOrderOrigin,
   inquiryOrderView,
 } from "@/lib/services/inquiry-order";
 import { PURCHASE_ORDER_MAX_ITEMS } from "@/lib/services/purchase-order";
@@ -104,20 +108,31 @@ export default async function InquiryOrderPage({
         .list("requests", { filter: { id: demandIds } })
         .catch(() => [])
     : [];
-  const origin = anchor.bookingLotId
-    ? t("quotation.origin.book")
-    : [
-        demands.some((d) => d.origin !== "replenishment") || !demands.length
-          ? t("quotation.origin.order")
-          : null,
-        demands.some((d) => d.origin === "replenishment")
-          ? t("quotation.origin.replenishment")
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · ");
+  // As origens desta Pre-order, pelo próprio lançamento (Book; ou as
+  // demandas: encomenda e reposição).
+  const originKinds = new Set<"book" | "order" | "replenishment">(
+    anchor.bookingLotId
+      ? ["book"]
+      : [
+          ...(demands.some((d) => d.origin !== "replenishment") ||
+          !demands.length
+            ? (["order"] as const)
+            : []),
+          ...(demands.some((d) => d.origin === "replenishment")
+            ? (["replenishment"] as const)
+            : []),
+        ],
+  );
+  const ORIGIN_KINDS = ["book", "order", "replenishment"] as const;
+  const origin = ORIGIN_KINDS.filter((k) => originKinds.has(k))
+    .map((k) => t(`quotation.origin.${k}`))
+    .join(" · ");
 
   const ready = view.items.filter((i) => i.state === "ready");
+  // Origem book (só a 1ª compra do produto): o pedido nasce com os cinco
+  // pedidos de amostra; book e fora de book não se misturam (dono, 17/12/2026).
+  const bookOrigin = await inquiryOrderOrigin(ready.map((i) => i.request));
+  const fromBook = bookOrigin === "book";
   const draft = view.draft;
   // Com rascunho, vale o que ele marcou e digitou.
   const picked = new Set(
@@ -275,7 +290,36 @@ export default async function InquiryOrderPage({
               [
                 ["supplier", supplier?.name ?? "—"],
                 ["supplierCode", supplier?.sankhyaCode ?? "—"],
-                ["buyer", customer?.name ?? "—"],
+                // Importador pelo despachante (dono, 16/12/2026; seção 18.6).
+                // Código e, abaixo, a filial com o código (dono, 16/12/2026;
+                // docs/INQUIRY_ORDER.md, seção 18.8).
+                [
+                  "buyer",
+                  <span key="buyer" data-inquiry-order-importer>
+                    {fixed.importer.kind === "trading"
+                      ? t("inquiryOrder.terms.importerTrading", {
+                          name: `${fixed.importer.code} - ${
+                            fixed.importer.name ||
+                            `Parceiro ${fixed.importer.code}`
+                          }`,
+                        })
+                      : [
+                          customer?.sankhyaCode,
+                          fixed.importer.name || customer?.name,
+                        ]
+                          .filter(Boolean)
+                          .join(" - ") || "—"}
+                    <span
+                      className="block text-xs font-normal text-zinc-500"
+                      data-inquiry-order-importer-branch
+                    >
+                      {t("inquiryOrder.terms.importerBranch", {
+                        emp: String(IMPORT_ORDER_FIXED.codEmp),
+                        negoc: String(IMPORT_ORDER_FIXED.codEmpNegoc),
+                      })}
+                    </span>
+                  </span>,
+                ],
                 ["origin", origin],
                 [
                   "incoterm",
@@ -420,8 +464,8 @@ export default async function InquiryOrderPage({
                       )}
                       {parent ? (
                         <span className="block text-xs text-zinc-500">
-                          {t("inquiryOrder.orders.round", {
-                            n: order.roundIndex ?? "—",
+                          {t("inquiryOrder.orders.child", {
+                            kind: childKindLabel(t, order),
                             parent: parent.number,
                           })}
                           {order.held
@@ -538,6 +582,7 @@ export default async function InquiryOrderPage({
                   <Alert tone="warning">
                     {t(
                       `inquiryOrder.buyer.${view.buyer.reason ?? "not_buyer"}` as DictionaryKey,
+                      { name: view.buyer.registrantName ?? "—" },
                     )}
                   </Alert>
                 </div>
@@ -550,11 +595,13 @@ export default async function InquiryOrderPage({
                   [
                     [
                       "buyerCode",
+                      // Sem código de vendedor, só o nome de quem cadastrou
+                      // (seção 18.7).
                       view.buyer.ok && terms.buyerCode
                         ? view.buyer.name
                           ? `${terms.buyerCode} - ${view.buyer.name}`
                           : terms.buyerCode
-                        : "—",
+                        : (view.buyer.registrantName ?? "—"),
                     ],
                     ["incoterm", terms.incoterm || "—"],
                     [
@@ -563,9 +610,36 @@ export default async function InquiryOrderPage({
                         ? `${terms.currency} · R$ ${terms.fxRate}`
                         : terms.currency,
                     ],
+                    // Origem de Compra no lugar do "É reposição?", com as
+                    // variantes abaixo (dono, 17/12/2026; seção 18.9).
                     [
                       "replenishment",
-                      t(terms.replenishment ? "common.yes" : "common.no"),
+                      <span key="origin" data-inquiry-order-purchase-origin>
+                        {origin || "—"}
+                        <span className="mt-1 flex flex-wrap gap-1">
+                          {ORIGIN_KINDS.map((k) => (
+                            <span
+                              key={k}
+                              data-origin-variant={k}
+                              data-active={originKinds.has(k) ? "" : undefined}
+                              className={
+                                originKinds.has(k)
+                                  ? "rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800"
+                                  : "rounded-full border border-zinc-200 px-2 py-0.5 text-xs font-normal text-zinc-400"
+                              }
+                            >
+                              {t(`quotation.origin.${k}`)}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="mt-1 block text-xs font-normal text-zinc-500">
+                          {t("inquiryOrder.form.replenishmentSankhya", {
+                            value: t(
+                              terms.replenishment ? "common.yes" : "common.no",
+                            ),
+                          })}
+                        </span>
+                      </span>,
                     ],
                     [
                       "importType",
@@ -575,11 +649,21 @@ export default async function InquiryOrderPage({
                     ],
                     [
                       "commissionPct",
-                      terms.incoterm.toUpperCase() === "EXW"
-                        ? terms.commissionPct ||
-                          terms.commissionValue ||
-                          t("inquiryOrder.form.commissionPending")
-                        : t("inquiryOrder.form.commissionNotExw"),
+                      // Só no EXW, do cadastro do fornecedor no Sankhya
+                      // (técnico do Sankhya, 16/12/2026; seção 18.5).
+                      terms.incoterm.toUpperCase() !== "EXW"
+                        ? t("inquiryOrder.form.commissionNotExw")
+                        : fixed.exw?.commissionPct != null
+                          ? `${fixed.exw.commissionPct.toLocaleString(intl)}%`
+                          : t("inquiryOrder.form.commissionPending"),
+                    ],
+                    [
+                      "plusChargeLabel",
+                      terms.incoterm.toUpperCase() !== "EXW"
+                        ? t("inquiryOrder.form.commissionNotExw")
+                        : fixed.exw?.plusCharge != null
+                          ? `${PLUS_CHARGE_CURRENCIES[fixed.exw.plusChargeCurrency ?? 3] ?? ""} ${fixed.exw.plusCharge.toLocaleString(intl)}`.trim()
+                          : t("inquiryOrder.form.commissionPending"),
                     ],
                   ] as const
                 ).map(([key, value]) => (
@@ -676,6 +760,28 @@ export default async function InquiryOrderPage({
                     tooMany: t("purchaseOrder.error.purchase_order_too_many"),
                   }}
                 />
+                {/* Pedidos de amostra (dono, 17/12/2026): só no pedido de
+                  origem book, e sempre nele; cinco filhos do pai, cada um
+                  com 3 peças por variação (docs/SAMPLE_ORDER.md). */}
+                <p
+                  className="text-sm text-zinc-800"
+                  data-inquiry-order-samples={
+                    bookOrigin === "mixed"
+                      ? "mixed"
+                      : fromBook
+                        ? "book"
+                        : "none"
+                  }
+                >
+                  <span className="font-medium">
+                    {t("inquiryOrder.form.samples")}:
+                  </span>{" "}
+                  {bookOrigin === "mixed"
+                    ? t("inquiryOrder.error.inquiry_order_mixed_origin")
+                    : fromBook
+                      ? t("inquiryOrder.form.samplesBook")
+                      : t("inquiryOrder.form.samplesNone")}
+                </p>
                 <div className="flex flex-wrap items-center gap-3">
                   <SubmitButton
                     variant="secondary"

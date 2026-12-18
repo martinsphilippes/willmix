@@ -28,6 +28,10 @@ import { Alert, Button, Input } from "@/components/ui";
 import { PageHeader, TextLink } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { LiveSearch } from "@/components/live-search";
+import { CreateOrderButton } from "@/components/create-order-button";
+import { AllOrders } from "@/components/all-orders";
+import { ActionError } from "@/components/action-error";
+import type { DictionaryKey } from "@/i18n/dictionaries";
 
 /*
  * Tela de um passo do fluxo (dono, 14/11/2026; docs/FLOW_MENU.md): o que
@@ -63,7 +67,15 @@ export default async function FlowStepPage({
   )
     notFound();
   requireScreen(user, wellmix ? step.screen : "orders");
-  const { tab, page, q: rawQuery, due, saved } = await searchParams;
+  const {
+    tab,
+    page,
+    q: rawQuery,
+    due,
+    saved,
+    error,
+    signed,
+  } = await searchParams;
   const t = await getT();
   // Um processo só para a arte (dono, 05/12/2026): o pedido que ainda tem a
   // arte do pedido inteiro ganha a arte por produto antes da lista.
@@ -95,8 +107,17 @@ export default async function FlowStepPage({
   // Pedido → Pedidos é a tela de início dos pedidos (dono, 01/12/2026): para
   // a Wellmix abre em "Todos no passo", com o pedido que acabou de nascer;
   // as Pendências ficam a um clique (?tab=pending).
-  const allFirst = isWellmix(user) && stepId(step) === "order/orders";
-  const showAll = tab === "all" || (allFirst && tab !== "pending");
+  // O fornecedor também (dono, 17/12/2026): Pedidos é a lista dos pedidos
+  // dele, com as pendências a um clique.
+  const allFirst = stepId(step) === "order/orders";
+  // Todos os pedidos (dono, 17/12/2026): a lista com os filtros em todas as
+  // colunas (marco, com quem está, produto, cliente, prazo…), também dos
+  // concluídos e cancelados e, para a Wellmix, das solicitações que ainda
+  // não viraram pedido; era a tela antiga /app/orders, que leva para cá.
+  const showList = allFirst && tab === "list";
+  const showAll =
+    !showList && (tab === "all" || (allFirst && tab !== "pending"));
+  const current = showList ? "list" : showAll ? "all" : "pending";
   // Wellmix: só a página mostrada é lida (com o histórico do Sankhya são
   // milhares de pedidos no passo); na aba Pendências, só a contagem.
   const pageNumber =
@@ -129,7 +150,7 @@ export default async function FlowStepPage({
       ) : null}
       {/* Calendário da programação (dono, 04/12/2026): o passo Pedidos é a
           tela de Pedidos do menu da Wellmix. */}
-      {wellmix && stepId(step) === "order/orders" ? (
+      {stepId(step) === "order/orders" ? (
         <OrdersViewToggle view="list" t={t} listHref={base} />
       ) : null}
     </>
@@ -144,9 +165,10 @@ export default async function FlowStepPage({
         [
           ["pending", allFirst ? `${base}?tab=pending` : base, all.length],
           ["all", `${base}?tab=all`, allCount],
+          ...(allFirst ? [["list", `${base}?tab=list`, null] as const] : []),
         ] as const
       ).map(([id, href, n]) => {
-        const active = (id === "all") === showAll;
+        const active = id === current;
         return (
           <a
             key={id}
@@ -159,12 +181,106 @@ export default async function FlowStepPage({
                 : "border-transparent text-zinc-600 hover:text-zinc-900"
             }`}
           >
-            {t(id === "all" ? "flow.tab.all" : "flow.tab.pending")} ({n})
+            {t(
+              id === "all"
+                ? "flow.tab.all"
+                : id === "list"
+                  ? "flow.tab.list"
+                  : "flow.tab.pending",
+            )}
+            {n === null ? null : ` (${n})`}
           </a>
         );
       })}
     </nav>
   );
+  // Contrato (dono, 18/12/2026): a tela de trabalho do passo, uma linha por
+  // contrato, com o PDF, o Excel e o envio do assinado na linha.
+  if (stepId(step) === "order/contract") {
+    const { ContractDesk, contractRowIsMine, loadContractRows } =
+      await import("@/components/contract-desk");
+    const rows = await loadContractRows(user);
+    const mine = rows.filter(contractRowIsMine);
+    const allTab = tab === "all";
+    const shown = allTab ? rows : mine;
+    const deskBack = allTab ? `${base}?tab=all` : base;
+    return (
+      <div data-flow-step={`${block}/${key}`} data-contract-desk="">
+        <PageHeader
+          title={t(stepLabelKey(step))}
+          subtitle={t(stepHelpKey(step))}
+          actions={headerActions}
+        />
+        <nav
+          aria-label={t("flow.tabs")}
+          className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
+          data-flow-tabs
+        >
+          {(
+            [
+              ["pending", base, mine.length],
+              ["all", `${base}?tab=all`, rows.length],
+            ] as const
+          ).map(([id, href, n]) => {
+            const active = (id === "all") === allTab;
+            return (
+              <a
+                key={id}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                data-flow-tab={id}
+                className={`-mb-px border-b-2 px-3 py-2 ${
+                  active
+                    ? "border-brand-600 font-semibold text-brand-700"
+                    : "border-transparent text-zinc-600 hover:text-zinc-900"
+                }`}
+              >
+                {t(id === "all" ? "flow.tab.all" : "flow.tab.pending")} ({n})
+              </a>
+            );
+          })}
+        </nav>
+        {typeof signed === "string" && signed ? (
+          <div className="mb-3">
+            <Alert tone="success">{t("flow.contract.signed")}</Alert>
+          </div>
+        ) : null}
+        {typeof error === "string" && error ? (
+          <div className="mb-3">
+            <ActionError
+              t={t}
+              code={error}
+              text={(() => {
+                const k = `orderSign.error.${error}` as DictionaryKey;
+                const text = t(k);
+                return text !== k ? text : t("flow.work.error");
+              })()}
+              fields={null}
+            />
+          </div>
+        ) : null}
+        <p className="mb-2 text-sm text-zinc-600">{t("contractDesk.hint")}</p>
+        <ContractDesk t={t} rows={shown} back={deskBack} />
+      </div>
+    );
+  }
+  if (showList)
+    return (
+      <div data-flow-step={`${block}/${key}`}>
+        <PageHeader
+          title={t(stepLabelKey(step))}
+          subtitle={t(stepHelpKey(step))}
+          actions={
+            <>
+              {headerActions}
+              <CreateOrderButton user={user} t={t} />
+            </>
+          }
+        />
+        {tabs}
+        <AllOrders user={user} params={await searchParams} t={t} base={base} />
+      </div>
+    );
   if (showAll)
     return (
       <div data-flow-step={`${block}/${key}`}>
@@ -174,6 +290,26 @@ export default async function FlowStepPage({
           actions={headerActions}
         />
         {tabs}
+        {/* Contrato assinado pela tabela (dono, 17/12/2026). */}
+        {typeof signed === "string" && signed ? (
+          <div className="mb-3">
+            <Alert tone="success">{t("flow.contract.signed")}</Alert>
+          </div>
+        ) : null}
+        {typeof error === "string" && error ? (
+          <div className="mb-3">
+            <ActionError
+              t={t}
+              code={error}
+              text={(() => {
+                const key = `orderSign.error.${error}` as DictionaryKey;
+                const text = t(key);
+                return text !== key ? text : t("flow.work.error");
+              })()}
+              fields={null}
+            />
+          </div>
+        ) : null}
         {stepAll ? (
           // Busca (GET, ao digitar): o resultado fica no endereço.
           <form
@@ -211,6 +347,7 @@ export default async function FlowStepPage({
           </form>
         ) : null}
         <FlowAll
+          user={user}
           step={step}
           entities={entities}
           t={t}
@@ -218,6 +355,12 @@ export default async function FlowStepPage({
           seeValue={wellmix && canSeeMoney(user)}
           paged={!!stepAll}
           emptyText={query ? t("flow.all.searchEmpty") : undefined}
+          back={(() => {
+            const params = new URLSearchParams({ tab: "all" });
+            if (query) params.set("q", query);
+            if (pageNumber > 1) params.set("page", String(pageNumber));
+            return `${base}?${params.toString()}`;
+          })()}
         />
         {stepAll && stepAll.pages > 1 ? (
           <ServerPager
@@ -247,13 +390,6 @@ export default async function FlowStepPage({
         actions={headerActions}
       />
       {tabs}
-      {step.block === "order" && step.key === "orders" ? (
-        <p className="mb-3 text-sm">
-          <TextLink href="/app/orders" data-flow-orders-list>
-            {t("flow.orders.list")}
-          </TextLink>
-        </p>
-      ) : null}
       <nav
         aria-label={t("flow.cases.filter")}
         className="mb-3 flex flex-wrap gap-2 text-sm"
@@ -287,6 +423,7 @@ export default async function FlowStepPage({
           em todo passo, uma linha por pedido, como a Consulta; o pedido abre
           os produtos ou os itens dele no passo. */}
       <StepOrdersTable
+        user={user}
         step={step}
         tasks={tasks}
         t={t}

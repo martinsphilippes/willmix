@@ -7,6 +7,7 @@ import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import { Alert, Empty, PageHeader } from "@/components/ui";
 import { NcmDesk, type NcmDeskLabels } from "./_components/ncm-desk";
+import { recordStepDeskAccess } from "@/lib/services/step-touch";
 
 /*
  * NCM dos itens de book (docs/BOOKING.md, "NCM do item" e "Mesa do NCM"):
@@ -92,6 +93,19 @@ export default async function NcmItemsPage({
   };
   const t = await getT();
   const rows = await ncmDeskRows(user);
+  // 1º acesso à Mesa do NCM (dono, 17/12/2026; docs/STEP_TOUCHES.md): o NCM
+  // se faz na própria tabela, então a 1ª vez de quem vê conta em cada book
+  // dos itens da mesa (passo Book), gravada depois de responder.
+  recordStepDeskAccess(
+    user,
+    "ncmDesk",
+    [...new Set(rows.map((r) => r.lotId))].map((lotId) => ({
+      stepId: "new-product/books",
+      subject: "booking_lot" as const,
+      subjectId: lotId,
+      itemId: null,
+    })),
+  );
 
   const error = one("error");
   const key = [

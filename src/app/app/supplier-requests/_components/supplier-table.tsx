@@ -74,6 +74,8 @@ import {
   requestItemSpecs,
   type RequestBookSpecs,
 } from "@/lib/supplier-request-specs";
+import type { StepTouchCells } from "@/lib/services/step-touch";
+import { StepTouchTds } from "@/components/step-touch-cells";
 
 /*
  * O que se vê primeiro ao abrir uma solicitação (docs/SUPPLIER_REQUESTS.md,
@@ -190,6 +192,7 @@ export function SupplierRequestTable({
   showPrice = true,
   responsible,
   headerActions,
+  touches,
   t,
 }: {
   rows: SupplierRequest[];
@@ -215,8 +218,15 @@ export function SupplierRequestTable({
   showPrice?: boolean;
   /** No canto superior direito do quadro ("Necessita amostragem"). */
   headerActions?: ReactNode;
+  /**
+   * "1º acesso" e "1º download" de cada produto (dono, 17/12/2026;
+   * docs/STEP_TOUCHES.md), por id da solicitação; sem o mapa (undefined), a
+   * tabela não tem as duas colunas.
+   */
+  touches?: Map<string, StepTouchCells> | null;
   t: Translate;
 }) {
+  const showTouches = touches !== undefined;
   const intl = t.intl;
   const num = (n: number | null | undefined, digits = 4) =>
     n === null || n === undefined
@@ -870,6 +880,7 @@ export function SupplierRequestTable({
             "—"
           )}
         </Td>
+        {showTouches ? <StepTouchTds t={t} cells={touches?.get(r.id)} /> : null}
         {/* Situação: a situação geral do produto. */}
         <Td
           className={cx(pinBg, PIN.status)}
@@ -1363,6 +1374,12 @@ export function SupplierRequestTable({
           {after.map((c) => (
             <Td key={c} />
           ))}
+          {showTouches ? (
+            <>
+              <Td />
+              <Td />
+            </>
+          ) : null}
           <Td className={cx("bg-zinc-50", PIN.status)}>
             <div className="w-[var(--pin-status)]">
               <Badge tone={STATUS_TONE[r.status]}>
@@ -1446,6 +1463,22 @@ export function SupplierRequestTable({
                 {k(`col.${c}`)}
               </Th>
             ))}
+            {/* As duas colunas do passo (as de `StepTouchHeads`, aqui com as
+                duas linhas do cabeçalho). */}
+            {showTouches
+              ? (["access", "download"] as const).map((kind) => (
+                  <Th
+                    key={kind}
+                    className={nowrap}
+                    rowSpan={2}
+                    data-step-touch-head={kind}
+                  >
+                    <span title={t(`stepTouch.col.${kind}.hint`)}>
+                      {t(`stepTouch.col.${kind}`)}
+                    </span>
+                  </Th>
+                ))
+              : null}
             <Th
               className={cx(nowrap, "bg-zinc-50", PIN.status)}
               rowSpan={2}

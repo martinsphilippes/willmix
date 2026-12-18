@@ -1,4 +1,6 @@
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
+import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { stepTouchHistory } from "@/lib/services/step-touch";
 import { bookTimeline } from "@/lib/services/entity-timeline";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
@@ -66,6 +68,8 @@ import {
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { LookupField } from "../../../product-registration/_components/lookup-fields";
+import { registryLabels } from "@/lib/registry-labels";
 import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { SuggestInput } from "@/components/suggest-input";
@@ -99,7 +103,7 @@ import {
   linksForLot,
   linksOfItem,
 } from "@/lib/services/entity-links";
-import { EntityLinkList, entityLinkNodes } from "@/components/entity-links";
+import { ItemLineage } from "@/components/entity-links";
 import type { NcmSuggestion } from "@/lib/ncm-match";
 import { TableTools } from "@/components/table-tools";
 import {
@@ -123,6 +127,7 @@ import {
   BookingPendingList,
   type PendingItemView,
 } from "@/components/booking-pending-list";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Detalhamento de um booking (docs/BOOKING.md, "Booking por planilha"):
@@ -238,14 +243,24 @@ export default async function BookingLotPage({
   // (dono, 24/11/2026). Diferente, o book não fecha.
   const manufacturer = bookManufacturer(lot);
   const mixed = items.filter((i) => manufacturerMismatch(i, manufacturer));
-  const [itemTypes, settings, families] = await Promise.all([
-    bookingItemTypes(),
-    getSettings(),
-    // Família do produto na capa do book (dono, 26/11/2026).
-    import("@/lib/services/product-families")
-      .then((m) => m.listProductFamilies())
-      .catch(() => []),
-  ]);
+  const [itemTypes, settings, families, lineOptions, lineCreatable] =
+    await Promise.all([
+      bookingItemTypes(),
+      getSettings(),
+      // Família do produto na capa do book (dono, 26/11/2026).
+      import("@/lib/services/product-families")
+        .then((m) => m.listProductFamilies())
+        .catch(() => []),
+      // Linha de produto ao lado (dono, 17/12/2026): a lista do Cód. Linha
+      // do Sankhya e o "Criar novo…" do Cadastrar produto.
+      import("@/lib/services/sankhya-lookups")
+        .then((m) => m.registrationLookups())
+        .then((l) => l.lists.line?.options ?? [])
+        .catch(() => [] as { code: string; name: string }[]),
+      import("@/lib/services/sankhya-registry")
+        .then((m) => (m.canCreateLine(user) ? m.registryWritable() : false))
+        .catch(() => false),
+    ]);
   const family = lot.familyCode
     ? (families.find((f) => f.code === lot.familyCode) ?? null)
     : null;
@@ -307,10 +322,19 @@ export default async function BookingLotPage({
   const videoLabels = bookingVideoLabels(t);
   const pending = bookingLotPending(lot, items, { video: videoRequired });
   // Sem a Família do produto o book não fecha (dono, 26/11/2026).
-  const ready = bookingLotReady(pending) && !!lot.familyCode;
+  const ready =
+    bookingLotReady(pending) && !!lot.familyCode && !!lot.productLineCode;
   // Ligações de cada item (fase 4b): solicitações, produto e pedidos.
   const linkAccess = entityLinkAccess(user);
   const lotLinks = await linksForLot(lot.id);
+  // Histórico do passo Book (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª
+  // vez de cada login (Wellmix e de fora) na tela do book e nos arquivos.
+  const touchHistory = await stepTouchHistory({
+    user,
+    stepId: "new-product/books",
+    subject: "booking_lot",
+    subjectIds: [lot.id],
+  }).catch(() => []);
 
   const intl = t.intl;
   const decimal = intl.startsWith("pt") ? "," : ".";
@@ -441,6 +465,7 @@ export default async function BookingLotPage({
       ? t("bookingLots.pending.items", { n: pending.items.size })
       : null,
     lot.familyCode ? null : t("bookFamily.pending"),
+    lot.productLineCode ? null : t("bookLine.pending"),
     mixed.length
       ? t("bookingLots.pending.manufacturer", { n: mixed.length })
       : null,
@@ -617,14 +642,18 @@ export default async function BookingLotPage({
             )}
           </th>
           <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
-            {colLabel("photo")}
+            <CellText max="">{colLabel("photo")}</CellText>
           </th>
           <th className={th}>
             {colLabel("video")}
             {videoRequired ? <span className="text-brand-700"> *</span> : null}
           </th>
-          <th className={th}>{t("bookWork.col.worked")}</th>
-          <th className={th}>{t("bookWork.manufacturer")}</th>
+          <th className={th}>
+            <CellText max="">{t("bookWork.col.worked")}</CellText>
+          </th>
+          <th className={th}>
+            <CellText max="">{t("bookWork.manufacturer")}</CellText>
+          </th>
           <th className={th}>
             {t("bookingNcm.col")}
             <span className="text-brand-700"> *</span>
@@ -649,10 +678,12 @@ export default async function BookingLotPage({
           ))}
           {(seesPrice ? ["check", "analysis"] : ["check"]).map((k) => (
             <th key={k} className={th}>
-              {colLabel(k)}
+              <CellText max="">{colLabel(k)}</CellText>
             </th>
           ))}
-          <th className={th}>{t("entityLinks.col")}</th>
+          <th className={th}>
+            <CellText max="">{t("entityLinks.col")}</CellText>
+          </th>
         </tr>
         {bulkOn ? (
           <tr data-bulk-fill-row="">
@@ -894,7 +925,7 @@ export default async function BookingLotPage({
                   key={c.field}
                   className="border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800"
                 >
-                  {itemCell(item, c)}
+                  <CellText>{itemCell(item, c)}</CellText>
                 </td>
               ))}
               <td className="border-b border-zinc-100 px-2 py-2 align-top text-xs">
@@ -913,26 +944,19 @@ export default async function BookingLotPage({
               </td>
               {seesPrice ? (
                 <td className="border-b border-zinc-100 px-2 py-2 align-top">
-                  {analysisCell(item)}
+                  <CellText>{analysisCell(item)}</CellText>
                 </td>
               ) : null}
               <td
                 className="border-b border-zinc-100 px-2 py-2 align-top text-xs"
                 data-booking-item-links=""
               >
-                <EntityLinkList
-                  className="max-w-48 gap-y-0.5"
-                  nodes={entityLinkNodes({
-                    t,
-                    links: linksOfItem(lotLinks, item.id),
-                    access: linkAccess,
-                    kinds: [
-                      "selection",
-                      "supplierRequests",
-                      "products",
-                      "orders",
-                    ],
-                  })}
+                {/* A linhagem numa linha, um elo por passo (dono,
+                    17/12/2026, como a "Origem do pedido"). */}
+                <ItemLineage
+                  t={t}
+                  links={linksOfItem(lotLinks, item.id)}
+                  access={linkAccess}
                   empty={muted}
                 />
               </td>
@@ -1329,6 +1353,71 @@ export default async function BookingLotPage({
                   </Select>
                 </Field>
               </div>
+              {/* Linha de produto (dono, 17/12/2026): escolhida ou criada
+                  como no Cadastrar produto, que passa a levá-la do book. */}
+              <div className="min-w-60 flex-1" data-book-line>
+                <input type="hidden" name="lineField" value="1" />
+                <Field label={t("bookLine.label")} hint={t("bookLine.hint")}>
+                  {lineOptions.length || lineCreatable ? (
+                    <LookupField
+                      fieldId="productLine"
+                      options={lineOptions}
+                      initial={
+                        lot.productLineCode
+                          ? {
+                              code: lot.productLineCode,
+                              name: lot.productLineName ?? lot.productLineCode,
+                            }
+                          : null
+                      }
+                      labels={{
+                        placeholder: t(
+                          "productRegistration.picker.placeholder",
+                        ),
+                        typeMore: t("productRegistration.picker.typeMore"),
+                        none: t("productRegistration.picker.none"),
+                        loading: t("productRegistration.picker.loading"),
+                        pick: t("productRegistration.picker.pick"),
+                        clear: t("productRegistration.picker.clear"),
+                      }}
+                      ariaLabel={t("bookLine.label")}
+                      create={
+                        lineCreatable
+                          ? {
+                              kind: "line",
+                              labels: registryLabels(t),
+                              data: {},
+                            }
+                          : null
+                      }
+                    />
+                  ) : (
+                    // Sem a lista do Sankhya: o código e o nome digitados,
+                    // como no Cadastrar produto.
+                    <div className="flex gap-1.5">
+                      <Input
+                        name="f.productLine"
+                        defaultValue={lot.productLineCode ?? ""}
+                        inputMode="numeric"
+                        pattern="\d{1,12}"
+                        maxLength={12}
+                        className="w-28"
+                        aria-label={t("bookLine.code")}
+                        placeholder={t("bookLine.code")}
+                        data-book-line-code
+                      />
+                      <Input
+                        name="f.productLine:name"
+                        defaultValue={lot.productLineName ?? ""}
+                        maxLength={160}
+                        aria-label={t("bookLine.name")}
+                        placeholder={t("bookLine.name")}
+                        data-book-line-name
+                      />
+                    </div>
+                  )}
+                </Field>
+              </div>
               <SubmitButton
                 variant="secondary"
                 className="sm:mt-6"
@@ -1337,10 +1426,27 @@ export default async function BookingLotPage({
                 {t("bookFamily.save")}
               </SubmitButton>
             </form>
-          ) : family ? (
+          ) : family || lot.productLineCode ? (
             <p className="mt-4 text-sm text-zinc-600" data-book-family-shown>
-              {t("bookFamily.label")}:{" "}
-              {t("bookFamily.option", { name: family.name, code: family.code })}
+              {family ? (
+                <>
+                  {t("bookFamily.label")}:{" "}
+                  {t("bookFamily.option", {
+                    name: family.name,
+                    code: family.code,
+                  })}
+                </>
+              ) : null}
+              {lot.productLineCode ? (
+                <>
+                  {family ? " · " : ""}
+                  {t("bookLine.label")}:{" "}
+                  {t("bookFamily.option", {
+                    name: lot.productLineName ?? lot.productLineCode,
+                    code: lot.productLineCode,
+                  })}
+                </>
+              ) : null}
             </p>
           ) : null}
           {/* Loja/Fábrica e Tipo de item: vêm da importação; a Wellmix
@@ -1636,6 +1742,10 @@ export default async function BookingLotPage({
               </form>
             </Card>
           ) : null}
+
+          {/* Histórico do passo: 1º acesso e 1º download de cada login
+              (dono, 17/12/2026; docs/STEP_TOUCHES.md). */}
+          <StepTouchHistoryCard t={t} entries={touchHistory} />
         </div>
       </div>
 

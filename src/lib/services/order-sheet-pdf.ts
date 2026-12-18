@@ -29,6 +29,7 @@ import {
   orderSheetValuesB,
 } from "@/lib/order-sheet-layout";
 import type { OrderSignature } from "./order-signature";
+import { WELLMIX_SIGNATURE } from "@/lib/wellmix-signature";
 import type { OrderSheet } from "./order-sheet";
 
 /*
@@ -116,6 +117,11 @@ export function renderOrderSheetPdf(input: {
   photos?: Map<string, PdfJpeg>;
   /** Endereço das artes do pedido, para o "Link Artwork" de cada item. */
   artworkUrl?: string | null;
+  /**
+   * O link de cada item (dono, 17/12/2026: as imagens do produto num link
+   * público); sem ele, o `artworkUrl` do pedido.
+   */
+  artworkUrlFor?: (item: OrderSheet["items"][number]) => string | null;
 }): Uint8Array {
   const { sheet } = input;
   const h = sheet.header;
@@ -238,6 +244,20 @@ export function renderOrderSheetPdf(input: {
   ) => {
     pdf.rect(sx, by, signW, bh, 0.6);
     pdf.text(sx + 4, by + 8, title, { size: 6 });
+    // A assinatura da Wellmix (dono, 18/12/2026): a imagem no quadro.
+    if (signature?.method === "stamp") {
+      const ih = bh - 12;
+      const iw = Math.min(
+        signW - 8,
+        (ih * WELLMIX_SIGNATURE.width) / WELLMIX_SIGNATURE.height,
+      );
+      pdf.image(sx + 4, by + 10, iw, ih, fromBase64(WELLMIX_SIGNATURE));
+      pdf.text(sx + signW - 4, by + bh - 5, orderSheetStamp(signature.at), {
+        size: 6,
+        align: "right",
+      });
+      return;
+    }
     if (signature) {
       pdf.text(
         sx + 4,
@@ -274,7 +294,7 @@ export function renderOrderSheetPdf(input: {
     const commentLines = pdfWrap(comments, 6, usable - factoryW - 6);
     const commentsH = Math.max(34, commentLines.length * 7.6 + 6);
     const hA = measure(bandA, bandALabels, 5.5, false);
-      // A linha do item tem a altura da foto (como no modelo).
+    // A linha do item tem a altura da foto (como no modelo).
     const vA = Math.max(measure(bandA, valuesA, 5.5, false), 60);
     const hB = measure(bandB, bandBLabels, 5.2, false);
     const vB = Math.max(measure(bandB, valuesB, 6, false), 18);
@@ -313,13 +333,14 @@ export function renderOrderSheetPdf(input: {
         color: BLUE,
       }),
     );
-    if (input.artworkUrl)
+    const artUrl = input.artworkUrlFor?.(item) ?? input.artworkUrl;
+    if (artUrl)
       pdf.link(
         cellX(ORDER_SHEET_ARTWORK_COLUMN),
         rowY,
         bandA[ORDER_SHEET_ARTWORK_COLUMN],
         vA,
-        input.artworkUrl,
+        artUrl,
       );
     drawRow(M, bandB, bandBLabels, { size: 5.2, height: hB });
     drawRow(M, bandB, valuesB, { size: 6, height: vB });
