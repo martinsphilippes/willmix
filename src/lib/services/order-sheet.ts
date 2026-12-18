@@ -2,6 +2,7 @@ import "server-only";
 import { orderRequest } from "@/lib/services/order-request";
 
 import { realName, withoutPlaceholder } from "@/lib/placeholder-name";
+import { productPatch } from "@/lib/product-registration";
 import { getStore, type Order } from "@/lib/db";
 import type { OrderDocument, OrderSignature } from "./order-signature";
 
@@ -286,6 +287,11 @@ export async function buildOrderSheet(
     const product = item.productId ? productOf.get(item.productId) : null;
     const reg = (item.productId && registrationOf.get(item.productId)) || {};
     const variant = item.variant ?? null;
+    // O que o Cadastrar produto gravou (em centímetros e quilos), para o
+    // produto sem a medida no cadastro do portal: o filho da variação nem
+    // sempre ganha as medidas (dono, 18/12/2026: só o 1º item da folha
+    // vinha com elas).
+    const regPatch = productPatch(reg);
     const priced = doc.items[index];
     const piecesPerMaster =
       variant?.masterBoxQty ??
@@ -298,11 +304,13 @@ export async function buildOrderSheet(
       variant?.netWeightKg ??
       sheet?.netWeightPcKg ??
       product?.netWeightKg ??
+      regPatch.netWeightKg ??
       null;
     const grossKg =
       variant?.grossWeightKg ??
       sheet?.grossWeightPcKg ??
       product?.grossWeightKg ??
+      regPatch.grossWeightKg ??
       null;
     // Caixas e totais só para quantidade em peças (em outra unidade a conta
     // de caixas não vale).
@@ -375,12 +383,27 @@ export async function buildOrderSheet(
         packageTypeName(reg) ??
         clean(variant?.packageType) ??
         clean(sheet?.packageType),
-      lengthM: cmToM(variant?.lengthCm ?? sheet?.lengthCm ?? product?.lengthCm),
-      widthM: cmToM(variant?.widthCm ?? sheet?.widthCm ?? product?.widthCm),
-      heightM: cmToM(variant?.heightCm ?? sheet?.heightCm ?? product?.heightCm),
-      packLengthM: cmToM(product?.packLengthCm),
-      packWidthM: cmToM(product?.packWidthCm),
-      packHeightM: cmToM(product?.packHeightCm),
+      lengthM: cmToM(
+        variant?.lengthCm ??
+          sheet?.lengthCm ??
+          product?.lengthCm ??
+          regPatch.lengthCm,
+      ),
+      widthM: cmToM(
+        variant?.widthCm ??
+          sheet?.widthCm ??
+          product?.widthCm ??
+          regPatch.widthCm,
+      ),
+      heightM: cmToM(
+        variant?.heightCm ??
+          sheet?.heightCm ??
+          product?.heightCm ??
+          regPatch.heightCm,
+      ),
+      packLengthM: cmToM(product?.packLengthCm ?? regPatch.packLengthCm),
+      packWidthM: cmToM(product?.packWidthCm ?? regPatch.packWidthCm),
+      packHeightM: cmToM(product?.packHeightCm ?? regPatch.packHeightCm),
       cbmCarton,
       totalCbm: times(masterCartons, cbmCarton, 4),
       netKg,
