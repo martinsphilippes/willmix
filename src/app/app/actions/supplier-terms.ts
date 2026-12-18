@@ -7,7 +7,7 @@ import {
   saveSupplierPaymentTerms,
 } from "@/lib/services/supplier-terms";
 import { parseSupplierTermsForm } from "@/lib/services/party-record-save";
-import { num, requireUser, run, str } from "./helpers";
+import { flowReturnTo, num, requireUser, run, str, withQuery } from "./helpers";
 
 /*
  * Condição de pagamento ao fornecedor (só o administrador): parcelas no
@@ -79,11 +79,15 @@ export async function saveSupplierInvoiceDaysAction(form: FormData) {
 export async function applySupplierTermsAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
+  // Da tela do passo Financeiro (dono, 18/12/2026), volta para ela.
+  const flow = flowReturnTo(form);
   // Erro volta para o topo do pedido, onde o aviso aparece.
-  await run(`/app/orders/${orderId}`, async () => {
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
     assertRole(user, ["admin"]);
     await applySupplierTermsToOrder(user, orderId);
-    return `/app/orders/${orderId}?terms=applied#supplier-payment`;
+    return flow
+      ? withQuery(flow, "terms", "applied")
+      : `/app/orders/${orderId}?terms=applied#supplier-payment`;
   });
 }
 
@@ -95,7 +99,8 @@ export async function markSupplierPaymentPaidAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
   const paymentId = str(form, "paymentId");
-  await run(`/app/orders/${orderId}`, async () => {
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
     assertRole(user, ["admin"]);
     const fxRate = z.number().positive().nullable().parse(num(form, "fxRate"));
     const proof = form.get("proof");
@@ -105,7 +110,9 @@ export async function markSupplierPaymentPaidAction(form: FormData) {
       fxRate,
       proof: proof instanceof File ? proof : null,
     });
-    return `/app/orders/${orderId}?paid=marked#supplier-payment`;
+    return flow
+      ? withQuery(flow, "paid", "marked")
+      : `/app/orders/${orderId}?paid=marked#supplier-payment`;
   });
 }
 

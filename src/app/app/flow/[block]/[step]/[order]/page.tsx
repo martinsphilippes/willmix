@@ -14,6 +14,7 @@ import {
 } from "@/lib/flow";
 import { stepProductLanes } from "@/lib/step-products";
 import { FlowOrderInStep } from "@/components/flow-order-step";
+import { DownPaymentStep } from "@/components/down-payment-step";
 import { Alert, PageHeader } from "@/components/ui";
 import { errorTextFor } from "@/i18n/error-text";
 
@@ -129,6 +130,19 @@ export default async function FlowOrderStepPage({
     },
   });
   if (!view) notFound();
+  // Passo Financeiro (dono, 18/12/2026): o pagamento do sinal, os
+  // comprovantes e a confirmação do fornecedor, com a volta para cá.
+  const downPayment =
+    block === "order" && step.key === "down-payment"
+      ? await DownPaymentStep({
+          user,
+          orderId,
+          t,
+          returnTo: `/app/flow/order/down-payment/${orderId}`,
+          notice:
+            str("paid") ?? (str("terms") === "applied" ? "applied" : null),
+        })
+      : null;
   return (
     <div data-flow-order-step={`${block}/${key}`}>
       <PageHeader
@@ -177,6 +191,7 @@ export default async function FlowOrderStepPage({
           </Alert>
         </div>
       ) : null}
+      {downPayment}
       {view}
     </div>
   );
