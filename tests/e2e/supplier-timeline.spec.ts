@@ -29,8 +29,9 @@ test("fornecedor e Trading: a linha do tempo vai do Book à Invoice", async ({
     "booking",
     "request",
     "sampling",
-    "dieline",
+    // Contrato antes da Embalagem (dono, 17/12/2026).
     "sign",
+    "dieline",
     "deposit",
     "inspection",
     "sample",
@@ -42,8 +43,8 @@ test("fornecedor e Trading: a linha do tempo vai do Book à Invoice", async ({
     await steps(page).locator("[data-supplier-step-label]").allInnerTexts()
   ).map((x) => x.trim());
   expect(labels.slice(3)).toEqual([
-    "刀模 (Die Cut)",
     "签署订单",
+    "刀模 (Die Cut)",
     "确认定金",
     "验货",
     "样品",
