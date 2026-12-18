@@ -925,8 +925,8 @@ export function milestoneOfStoredItem(r: StoredItem): MilestoneKey | null {
  * #10000002): o item aberto num passo fora dos blocos do pedido (o cadastro
  * do produto do Pedido novo, em Cadastros → Produtos) também põe o pedido
  * neste passo, para ele não sumir do bloco do marco atual. Pedido novo →
- * Pedido > Pedidos; nulo quando o marco não tem passo no próprio bloco (o
- * Sinal, que fica no Financeiro).
+ * Pedido > Pedidos; o Sinal, no passo Sinal do Pedido (dono, 18/12/2026);
+ * nulo quando o marco não tem passo no próprio bloco.
  */
 export function milestoneHomeStep(key: MilestoneKey): string | null {
   const def = MILESTONES.find((d) => d.key === key);

@@ -65,10 +65,10 @@ const requirementSteps = (i: OrderFlowInput) =>
     .map((e) => e.step);
 
 describe("o passo do marco no bloco dele", () => {
-  it("Pedido novo em Pedidos; o Sinal (Financeiro) não tem", () => {
+  it("Pedido novo em Pedidos; o Sinal no passo Sinal do Pedido (dono, 18/12/2026)", () => {
     expect(milestoneHomeStep("new-order")).toBe("order/orders");
     expect(milestoneHomeStep("art")).toBe("order/art");
-    expect(milestoneHomeStep("down-payment")).toBeNull();
+    expect(milestoneHomeStep("down-payment")).toBe("order/down-payment");
   });
 });
 
@@ -100,7 +100,7 @@ describe("Pedido novo só com o cadastro aberto (dono, 24/11/2026)", () => {
     ).toEqual([]);
   });
 
-  it("o Sinal continua só no Financeiro", () => {
+  it("o item do Sinal conta no Financeiro e no passo Sinal (dono, 18/12/2026)", () => {
     expect(
       requirementSteps(
         input(
@@ -108,6 +108,6 @@ describe("Pedido novo só com o cadastro aberto (dono, 24/11/2026)", () => {
           [milestone("down-payment")],
         ),
       ),
-    ).toEqual(["finance/finance"]);
+    ).toEqual(["finance/finance", "order/down-payment"]);
   });
 });
