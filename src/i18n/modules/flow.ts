@@ -101,7 +101,8 @@ export const pt = {
     "Subir o contrato assinado e carimbado pela Wellmix (antes da Embalagem)",
   "flow.contractSign.supplier":
     "Subir o contrato assinado e carimbado pelo fornecedor (antes da Embalagem)",
-  "flow.work.error": "Não foi possível concluir. Tente de novo ou abra o pedido.",
+  "flow.work.error":
+    "Não foi possível concluir. Tente de novo ou abra o pedido.",
   "flow.all.view": "Ver o pedido",
   "flow.all.elsewhere": "{where}: {item}",
   "flow.all.search":
@@ -303,6 +304,11 @@ export const pt = {
   "flow.step.order.art": "Artwork pronto",
   "flow.help.order.art":
     "A agência sobe o artwork de cada produto (sem validação da Wellmix) e o Supplier o baixa; com o sinal pago, o pedido vai para a Pré-produção.",
+  "downPaymentStep.payments": "Pagamentos e comprovantes",
+  "downPaymentStep.none": "Nenhum pagamento registrado para este pedido ainda.",
+  "downPaymentStep.account": "Ver a conta corrente",
+  "downPaymentStep.financeOnly":
+    "O pagamento do sinal e os comprovantes ficam com o Financeiro e o fornecedor do pedido; aqui você acompanha o passo e a aprovação.",
   "flow.step.order.down-payment": "Financeiro",
   "flow.help.order.down-payment":
     "O sinal ao fornecedor do pedido, com o contrato assinado: o Financeiro paga e a Diretoria aprova; pago, o pedido segue para a Pré-produção.",
@@ -722,6 +728,11 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.order.art": "Artwork ready",
   "flow.help.order.art":
     "The agency uploads each product's artwork (no Wellmix review) and the Supplier downloads it; with the deposit paid, the order moves to Pre-production.",
+  "downPaymentStep.payments": "Payments and receipts",
+  "downPaymentStep.none": "No payment recorded for this order yet.",
+  "downPaymentStep.account": "See the current account",
+  "downPaymentStep.financeOnly":
+    "The deposit payment and its receipts are handled by Finance and the order's supplier; here you follow the step and the approval.",
   "flow.step.order.down-payment": "Finance",
   "flow.help.order.down-payment":
     "The order's deposit to the supplier, once the contract is signed: Finance pays and the Board approves; once paid, the order moves to Pre-production.",
@@ -1124,9 +1135,16 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.step.order.art-material": "包装",
   "flow.help.order.art-material": "供应商刀模图和高清照片，以及起订量和交期。",
   "flow.step.order.art": "图稿就绪",
-  "flow.help.order.art": "代理商上传每个产品的图稿（无需 Wellmix 审核），供应商下载；定金付清后订单进入生产准备。",
+  "flow.help.order.art":
+    "代理商上传每个产品的图稿（无需 Wellmix 审核），供应商下载；定金付清后订单进入生产准备。",
+  "downPaymentStep.payments": "付款和凭证",
+  "downPaymentStep.none": "此订单尚无付款记录。",
+  "downPaymentStep.account": "查看往来账户",
+  "downPaymentStep.financeOnly":
+    "定金付款和凭证由财务和订单供应商处理；您在此跟进此步骤和审批。",
   "flow.step.order.down-payment": "财务",
-  "flow.help.order.down-payment": "合同签署后支付给供应商的订单定金：财务付款，董事会批准；付清后订单进入生产准备。",
+  "flow.help.order.down-payment":
+    "合同签署后支付给供应商的订单定金：财务付款，董事会批准；付清后订单进入生产准备。",
   "flow.step.order.review": "审核",
   "flow.help.order.review": "待审核的订单。",
   "flow.step.order.contract": "合同",

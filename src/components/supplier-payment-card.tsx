@@ -47,6 +47,7 @@ export async function SupplierPaymentCard({
   wellmix,
   notice,
   fxToday = null,
+  returnTo = null,
 }: {
   order: Order;
   t: Translate;
@@ -55,6 +56,8 @@ export async function SupplierPaymentCard({
   notice?: string | null;
   /** Cotação automática do dia: referência ao lado do câmbio do banco. */
   fxToday?: FxToday | null;
+  /** Tela do passo (Pedido → Financeiro) para onde as ações voltam. */
+  returnTo?: string | null;
 }) {
   let view = null;
   if (wellmix) {
@@ -158,6 +161,9 @@ export async function SupplierPaymentCard({
             className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700"
           >
             <input type="hidden" name="orderId" value={order.id} />
+            {returnTo ? (
+              <input type="hidden" name="returnTo" value={returnTo} />
+            ) : null}
             <span>
               {t("supplierTerms.applyHint", {
                 terms: describeTerms(t, supplierTerms),
@@ -310,6 +316,13 @@ export async function SupplierPaymentCard({
                             name="orderId"
                             value={order.id}
                           />
+                          {returnTo ? (
+                            <input
+                              type="hidden"
+                              name="returnTo"
+                              value={returnTo}
+                            />
+                          ) : null}
                           <input type="hidden" name="paymentId" value={p.id} />
                           {/* Câmbio do banco primeiro e em destaque, com a
                               cotação automática do dia só de referência
@@ -372,6 +385,7 @@ export async function SupplierPaymentCard({
                 t={t}
                 view={view}
                 fxReference={fxReferenceText(t, fxToday, view.currency)}
+                returnTo={returnTo}
               />
             </div>
           </details>
@@ -390,6 +404,7 @@ export async function SupplierPaymentCard({
               view={view}
               manualOnly
               fxReference={fxReferenceText(t, fxToday, view.currency)}
+              returnTo={returnTo}
             />
           </>
         ) : null}

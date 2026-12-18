@@ -1075,7 +1075,9 @@ export async function registerCustomerPaymentAction(form: FormData) {
 export async function registerSupplierPaymentAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  await run(`/app/orders/${orderId}`, async () => {
+  // Da tela do passo Financeiro (dono, 18/12/2026), volta para ela.
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
     assertRole(user, ["admin"]);
     const store = getStore();
     const order = await store.get("orders", orderId);
@@ -1116,6 +1118,7 @@ export async function registerSupplierPaymentAction(form: FormData) {
       ...parsed,
       proofDocumentId,
     });
+    if (flow) return withQuery(flow, "paid", "marked");
   });
 }
 
@@ -1127,7 +1130,8 @@ export async function registerSupplierPaymentAction(form: FormData) {
 export async function quickSupplierPaymentAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  await run(`/app/orders/${orderId}`, async () => {
+  const flow = flowReturnTo(form);
+  await run(flow ?? `/app/orders/${orderId}`, async () => {
     assertRole(user, ["admin"]);
     const method = z
       .enum(["transfer_copied", "finance_email", "finance_whatsapp"])
@@ -1143,7 +1147,9 @@ export async function quickSupplierPaymentAction(form: FormData) {
     const { registerSupplierPayment } =
       await import("@/lib/services/supplier-payment");
     await registerSupplierPayment(user, orderId, { method, installment });
-    return `/app/orders/${orderId}?paid=${method}#supplier-payment`;
+    return flow
+      ? withQuery(flow, "paid", method)
+      : `/app/orders/${orderId}?paid=${method}#supplier-payment`;
   });
 }
 
