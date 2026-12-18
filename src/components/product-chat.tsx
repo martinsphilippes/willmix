@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   productChatPostAction,
+  productChatSendFileAction,
   productChatViewAction,
 } from "@/app/app/actions/product-chat";
+import { SERVER_MAX_BYTES, uploadDirect } from "./direct-upload";
 import type { ProductChatView } from "@/lib/services/product-chat";
 import { ChatIcon } from "./chat-open-button";
 
@@ -27,6 +29,10 @@ export interface ProductChatLabels {
   loading: string;
   error: string;
   noAgency: string;
+  /** Anexos (dono, 17/12/2026). */
+  attach: string;
+  uploading: string;
+  fileError: string;
   side: { wellmix: string; supplier: string; agency: string };
 }
 
@@ -52,6 +58,8 @@ export function ProductChatButton({
   const [error, setError] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [fileError, setFileError] = useState(false);
   const list = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -104,6 +112,45 @@ export function ProductChatButton({
       setView(res.data);
       setText("");
     } else setError(true);
+  };
+
+  // Uma mensagem por arquivo; o texto digitado vai com o primeiro.
+  const sendFiles = async (files: File[]) => {
+    if (!files.length || uploading) return;
+    setFileError(false);
+    let caption = text.trim();
+    for (const file of files) {
+      setUploading(file.name);
+      const form = new FormData();
+      form.set("orderId", orderId);
+      form.set("orderItemId", orderItemId);
+      form.set("stepId", stepId);
+      if (caption) form.set("body", caption);
+      try {
+        if (file.size > SERVER_MAX_BYTES) {
+          const ids = await uploadDirect([file], () => undefined);
+          if (!ids) {
+            setFileError(true);
+            break;
+          }
+          form.set("uploadedFileId", ids[0]);
+        } else form.set("file", file);
+        const res = await productChatSendFileAction(form);
+        if (!res.ok) {
+          setFileError(true);
+          break;
+        }
+        setView(res.data);
+        if (caption) {
+          caption = "";
+          setText("");
+        }
+      } catch {
+        setFileError(true);
+        break;
+      }
+    }
+    setUploading(null);
   };
 
   return (
@@ -200,14 +247,48 @@ export function ProductChatButton({
                       {new Date(m.at).toLocaleString()}
                     </span>
                   </div>
-                  <p className="whitespace-pre-wrap break-words text-zinc-900">
-                    {m.body}
-                  </p>
+                  {m.attachment ? (
+                    <a
+                      href={`/api/files/${m.attachment.id}`}
+                      target="_blank"
+                      rel="noopener"
+                      className="mb-1 block text-brand-700 underline"
+                      data-product-chat-attachment
+                      data-no-translate
+                    >
+                      {m.attachment.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={`/api/files/${m.attachment.id}`}
+                          alt={m.attachment.name}
+                          className="max-h-48 rounded border border-zinc-200"
+                        />
+                      ) : (
+                        <>📎 {m.attachment.name}</>
+                      )}
+                    </a>
+                  ) : null}
+                  {m.attachment &&
+                  m.body === `📎 ${m.attachment.name}` ? null : (
+                    <p className="whitespace-pre-wrap break-words text-zinc-900">
+                      {m.body}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
             {error ? (
               <p className="px-4 pb-1 text-xs text-red-700">{labels.error}</p>
+            ) : null}
+            {fileError ? (
+              <p className="px-4 pb-1 text-xs text-red-700">
+                {labels.fileError}
+              </p>
+            ) : null}
+            {uploading ? (
+              <p className="px-4 pb-1 text-xs text-zinc-600" data-no-translate>
+                {labels.uploading} {uploading}
+              </p>
             ) : null}
             {view?.canWrite ? (
               <form
@@ -227,9 +308,28 @@ export function ProductChatButton({
                   data-product-chat-input
                   className="min-w-0 flex-1 resize-y rounded-md border border-zinc-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none"
                 />
+                <label
+                  className={`relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-300 text-zinc-600 hover:bg-zinc-50 ${uploading ? "opacity-50" : ""}`}
+                  title={labels.attach}
+                  data-product-chat-attach
+                >
+                  <span aria-hidden>📎</span>
+                  <input
+                    type="file"
+                    multiple
+                    disabled={!!uploading}
+                    aria-label={labels.attach}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    onChange={(e) => {
+                      const files = Array.from(e.currentTarget.files ?? []);
+                      e.currentTarget.value = "";
+                      void sendFiles(files);
+                    }}
+                  />
+                </label>
                 <button
                   type="submit"
-                  disabled={sending || !text.trim()}
+                  disabled={sending || !!uploading || !text.trim()}
                   data-product-chat-send
                   className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
                 >
