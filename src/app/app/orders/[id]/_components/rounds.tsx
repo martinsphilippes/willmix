@@ -106,7 +106,7 @@ export async function OrderRoundsSection({
       <div className="mb-4">
         <MasterOverview
           order={order}
-          children={children.filter((c) => !c.sampleOrder)}
+          deliveries={children.filter((c) => !c.sampleOrder)}
           samples={sampleChildren}
           showPrice={showPrice}
           t={t}

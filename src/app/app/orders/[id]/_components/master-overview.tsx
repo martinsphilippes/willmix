@@ -16,14 +16,14 @@ import { Badge, Card, formatMoney } from "@/components/ui";
  */
 export async function MasterOverview({
   order,
-  children,
+  deliveries: children,
   samples,
   showPrice,
   t,
 }: {
   order: Order;
   /** Os pedidos filhos das entregas que já nasceram. */
-  children: Order[];
+  deliveries: Order[];
   /** Os pedidos de amostra filhos. */
   samples: Order[];
   /** Preço de compra (`canSeeOrderPurchasePrice`). */
