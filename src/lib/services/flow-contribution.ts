@@ -19,6 +19,7 @@ import {
   type ProgressBlock,
 } from "@/lib/flow-progress";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { parseSampleOrder } from "@/lib/sample-order";
 import { salesPendingKey } from "@/lib/sales-pending";
 import { openCertKeys, openImportStepKeys } from "./import-flow";
@@ -26,6 +27,7 @@ import {
   downPaymentStateOf,
   milestoneHomeStep,
   milestoneOfStoredItem,
+  milestoneOfStep,
   milestoneReached,
   stepOfItem,
   type MilestoneKey,
@@ -212,8 +214,36 @@ const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
  * Wellmix (todos) e para o fornecedor do pedido (dono, 08/12/2026, mapa R1
  * forn:R). Na Produção, a linha diz quando é o próximo acompanhamento.
  */
+/**
+ * A Pré-produção (dados da produção e ETD) é do pedido que vai para a
+ * fábrica (dono, 18/12/2026): nunca do Master control (o sinal e a produção
+ * são de cada entrega e de cada amostra) nem da amostra emergencial, que
+ * não passa pela Pré-produção (do sinal vai para Amostras e Booking).
+ */
+export const preProductionApplies = (
+  order: Pick<Order, "purchaseRounds" | "sampleUrgent">,
+): boolean => !isRoundsParent(order) && !order.sampleUrgent;
+
+/**
+ * Passos em que o Master control aparece por conta própria: os dos marcos
+ * dele (pedido novo, certificação, embalagem e artwork) e o contrato; os
+ * passos fora dos marcos (cadastro, vendas) ficam. Do sinal em diante, quem
+ * está no passo são os filhos, e o pai é só a linha que os agrupa.
+ */
+const PARENT_OWN_MILESTONES: readonly MilestoneKey[] = [
+  "new-order",
+  "certification",
+  "art-material",
+  "art",
+  "contract",
+];
+const parentOwnStep = (step: string): boolean => {
+  const key = milestoneOfStep(step);
+  return !key || PARENT_OWN_MILESTONES.includes(key);
+};
+
 export function productionFlowEntries(input: {
-  order: Pick<Order, "number" | "status">;
+  order: Pick<Order, "number" | "status" | "purchaseRounds" | "sampleUrgent">;
   track: ProductionTrack | null;
   downPayment: Pick<Requirement, "submittedAt" | "updatedAt"> | null;
   milestones?: OrderFlowInput["milestones"];
@@ -249,7 +279,7 @@ export function productionFlowEntries(input: {
     });
   }
   // Pré-produção: sinal pago e a produção sem ETD.
-  if (input.downPayment && !track?.etd)
+  if (input.downPayment && !track?.etd && preProductionApplies(order))
     out.push({
       step: "production/pre-production",
       item: {
@@ -396,13 +426,13 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
       : openCertKeys(order, steps, input.certNeeded, input.sealArt ?? true);
   const keys = new Set([
     ...openImportStepKeys(order, steps, {
-    certification,
-    samples,
-    lpco: input.lpco ?? false,
-    milestones: input.milestones,
-    downPayment: input.downPayment
-      ? "done"
-      : downPaymentStateOf(input.openRequirements),
+      certification,
+      samples,
+      lpco: input.lpco ?? false,
+      milestones: input.milestones,
+      downPayment: input.downPayment
+        ? "done"
+        : downPaymentStateOf(input.openRequirements),
       sealArt: input.sealArt,
     }),
     ...certKeys,
@@ -429,6 +459,9 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   out.push(...receivingFlowEntries(input));
   // Vendas: amostras, ofertas e ordens de venda em aberto.
   out.push(...salesFlowEntries(input.sales));
+  // Master control (dono, 18/12/2026): só nos passos dos marcos dele.
+  if (isRoundsParent(order) && isPurchaseFlow(order))
+    return out.filter((e) => parentOwnStep(e.step));
   return out;
 }
 

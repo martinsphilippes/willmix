@@ -599,3 +599,21 @@ Em `/app/flow/order/orders?tab=all`: sem a coluna do marco ("Situação"/"Marco 
 - Não existe mais validação da arte pela Wellmix, nem nos pedidos antigos nem no clássico: a pendente não segura nada nem aparece (`isRetiredArtReview`); a feita fica como histórico.
 - O passo Contrato mostra o contrato das entregas e amostras em espera: nas Pendências (`contract_sign`, `flowContractCasesFor`: a Wellmix com "Assinar o contrato"; depois, o fornecedor do pedido) e em "Todos no passo", pelo Master control com os filhos (`heldContractChildren`).
 - A Embalagem não tem mais os botões do contrato (resolvido antes, no Contrato).
+
+## Master control nos passos da Produção (dono, 18/12/2026)
+
+O Master control anda só pelos marcos dele (pedido novo, certificação,
+embalagem, artwork) e pelo contrato de uma entrega; do sinal em diante, quem
+está em cada passo são os filhos (entregas e amostras).
+
+- **Todos no passo:** o pai não entra por conta própria nos passos do sinal
+  em diante (`parentOwnStep`, `orderFlowEntries` em
+  `src/lib/services/flow-contribution.ts`); ele é só a linha que agrupa os
+  filhos que estão no passo, como em Pedidos.
+- **Pendências:** a tabela do passo (`StepOrdersTable`) também agrupa: a
+  linha do Master control e, embaixo, as entregas e depois as amostras, cada
+  uma com o tipo ("Entrega 1", "Amostra 2").
+- **Pré-produção:** a pendência "dados da produção e ETD" nunca é do Master
+  control nem da amostra emergencial, que do sinal vai para Amostras e
+  Booking (`preProductionApplies`).
+

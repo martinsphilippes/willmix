@@ -289,6 +289,7 @@ export const flowPreProductionCasesFor = cache(
       return [];
     if (!wellmix && !user.partyId) return [];
     const { ownsParty } = await import("@/lib/auth/profile-view");
+    const { preProductionApplies } = await import("./flow-contribution");
     const store = getStore();
     const paid = await store.list("requirements", {
       filter: { key: "down_payment", status: "done" },
@@ -304,6 +305,8 @@ export const flowPreProductionCasesFor = cache(
     const out: FlowCase[] = [];
     for (const order of orders) {
       if (!LIVE(order.status) || order.held) continue;
+      // Nunca o Master control nem a amostra emergencial (dono, 18/12/2026).
+      if (!preProductionApplies(order)) continue;
       if (!wellmix && !ownsParty(user, order.supplierId)) continue;
       const track = tracks.find((x) => x.orderId === order.id) ?? null;
       if (track?.etd) continue;
