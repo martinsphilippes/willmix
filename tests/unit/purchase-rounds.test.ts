@@ -814,10 +814,16 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     // As quatro primeiras para o Brasil, a quinta para a China.
     const brazil = (await store.get("orders", created[0].id))!;
     const china = (await store.get("orders", created[4].id))!;
-    expect(stepApplies(brazil, "samples_brazil")).toBe(true);
+    // Sem o envio com rastreio no pedido de amostras (dono, 18/12/2026):
+    // depois da retirada, o recebimento do destino dela.
+    expect(stepApplies(brazil, "samples_brazil")).toBe(false);
     expect(stepApplies(brazil, "samples_china")).toBe(false);
-    expect(stepApplies(china, "samples_china")).toBe(true);
+    expect(stepApplies(china, "samples_china")).toBe(false);
     expect(stepApplies(china, "samples_brazil")).toBe(false);
+    expect(stepApplies(brazil, "samples_brazil_received")).toBe(true);
+    expect(stepApplies(brazil, "samples_china_received")).toBe(false);
+    expect(stepApplies(china, "samples_china_received")).toBe(true);
+    expect(stepApplies(china, "samples_brazil_received")).toBe(false);
     // Contrato assinado e sinal pago: Amostras e Booking abrem juntas.
     for (const r of await store.list("requirements", {
       filter: { orderId: brazil.id },
@@ -869,6 +875,9 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       filter: { orderId: brazil.id, key: "samples_picked" },
     });
     expect(picked?.value).toBe(day);
+    // Com a retirada, a conferência no show room do Brasil já abre.
+    const { showroomView } = await import("@/lib/services/sample-flow");
+    expect((await showroomView(admin, brazil))?.open).toBe(true);
     // O pedido que não é de amostras não ganha a retirada por produto.
     const { adoptSamplePickupLanesFor } =
       await import("@/lib/services/sample-pickup");

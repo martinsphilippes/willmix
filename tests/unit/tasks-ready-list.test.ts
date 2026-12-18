@@ -306,9 +306,11 @@ describe("pendências da Wellmix pela lista pronta do resumo", () => {
       (r.table === "import_steps" &&
         (r.filter as { key?: string }).key === "container_empty") ||
       // Show room (showroomTasks, docs/SAMPLE_FLOW.md): o envio das
-      // amostras ao Brasil, pela chave do passo.
+      // amostras ao Brasil (no pedido de amostras, a retirada), pela chave
+      // do passo.
       (r.table === "import_steps" &&
-        (r.filter as { key?: string }).key === "samples_brazil");
+        String((r.filter as { key?: unknown }).key) ===
+          "samples_brazil,samples_picked");
     const rest = reads.filter((r) => !shippingDocs(r));
     for (const table of [
       "import_steps",
