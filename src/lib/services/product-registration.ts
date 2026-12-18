@@ -2787,3 +2787,113 @@ export async function createPortalTestCopy(
   );
   return { requestId: clone.id, productId: product.id, orderId: order.id };
 }
+
+/**
+ * Campos do cadastro alterados fora da tela (dono, 18/12/2026: o tipo de
+ * embalagem dos produtos do pedido virou "4 - COLOR BOX";
+ * docs/PRODUCT_REGISTRATION.md, "Campos alterados fora da tela"): o valor
+ * já está em `registration.values` e `registration.pendingFields` diz quais
+ * campos faltam ir ao Sankhya. Vão só eles, na alteração do produto já
+ * cadastrado (`pk` CODPROD), como iriam pelo "Enviar ao Sankhya" da tela.
+ * Execução desligada, sem credencial ou cópia de teste: nada vai e a lista
+ * fica para o próximo envio.
+ */
+export async function pushPendingRegistrationFields(): Promise<{
+  status: "done" | "off";
+  sent: string[];
+  failed: string[];
+}> {
+  const store = getStore();
+  const { getSankhyaErpSettings, getSankhyaConfigStatus } = await settings();
+  const [erp, credentials, { syncedStamp }, { NOT_NULL }] = await Promise.all([
+    getSankhyaErpSettings(),
+    getSankhyaConfigStatus(),
+    import("@/lib/integrations/sankhya-sync"),
+    import("@/lib/db/store"),
+  ]);
+  if (!credentials.config || !erp.ordersEnabled)
+    return { status: "off", sent: [], failed: [] };
+  const requests = (
+    await store.list("supplier_requests", {
+      filter: { registration: NOT_NULL },
+    })
+  ).filter((r) => r.productId && r.registration?.pendingFields?.length);
+  const sent: string[] = [];
+  const failed: string[] = [];
+  if (!requests.length) return { status: "done", sent, failed };
+  const dictionary = await readProductDictionary();
+  const columns = resolveColumns(dictionary, await readFieldOverrides());
+  const present = new Set((dictionary?.fields ?? []).map((f) => f.column));
+  const hasColumn = (column: string) => !dictionary || present.has(column);
+  const never = new Set(NEVER_SEND);
+  const { datasetSave } = await import("@/lib/integrations/sankhya-client");
+  for (const request of requests) {
+    const registration = request.registration!;
+    const product = await store.get("products", request.productId!);
+    const code = product?.sankhyaCode ?? null;
+    if (!product || !code || product.portalOnly || request.portalOnly) continue;
+    const pending = new Set(registration.pendingFields ?? []);
+    const only = Object.fromEntries(
+      Object.entries(registration.values).filter(
+        ([id]) => pending.has(id) || pending.has(id.replace(/:name$/, "")),
+      ),
+    );
+    const payload = sankhyaPayload(only, columns, null, hasColumn);
+    const values = Object.fromEntries(
+      Object.entries(payload.values).filter(
+        ([c]) => c !== "REFFORN" && !never.has(c) && hasColumn(c),
+      ),
+    );
+    let detail: string;
+    let ok = false;
+    try {
+      if (!Object.keys(values).length)
+        throw new Error(
+          `nenhuma coluna do Sankhya para ${[...pending].join(", ")}`,
+        );
+      await datasetSave({ entity: "Produto", pk: { CODPROD: code }, values });
+      ok = true;
+      detail = `Sankhya: produto ${code} alterado (${Object.entries(values)
+        .map(([c, v]) => `${c} = ${v}`)
+        .join(", ")})`;
+      sent.push(code);
+    } catch (error) {
+      detail = `Sankhya: ${product.name}: ${errorText(error)}`;
+      failed.push(`${code}: ${errorText(error)}`);
+    }
+    const now = new Date().toISOString();
+    await store.update("supplier_requests", request.id, {
+      registration: {
+        ...registration,
+        pendingFields: ok ? null : registration.pendingFields,
+        sendStatus: ok ? "done" : "error",
+        sendDetail: detail.slice(0, 2000),
+        sentAt: now,
+      },
+    });
+    if (ok)
+      await store
+        .update("products", product.id, { sankhyaSyncedAt: syncedStamp() })
+        .catch(() => null);
+    await store
+      .create("process_events", {
+        event: "sync:product:update",
+        requestId: null,
+        orderId: null,
+        stockAction: "none",
+        sankhyaAction: "update",
+        top: null,
+        status: ok ? "done" : "error",
+        detail: detail.slice(0, 2000),
+        nunotaBefore: null,
+        nunotaAfter: null,
+        createdByUserId: "system",
+        entity: "product",
+        entityId: product.id,
+      })
+      .catch((error) =>
+        console.error("[product-registration] pending log", error),
+      );
+  }
+  return { status: "done", sent, failed };
+}

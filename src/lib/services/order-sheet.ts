@@ -264,6 +264,21 @@ export async function buildOrderSheet(
   const { translator } = await import("@/i18n");
   const t = translator("en");
 
+  // O nome de cada tipo de embalagem da lista do Sankhya (AD_TIPOSEMBALAGEM).
+  const packageNames = new Map(
+    (
+      (
+        await import("./sankhya-lookups")
+          .then((m) => m.readLookups())
+          .catch(() => null)
+      )?.lists.packageType?.options ?? []
+    ).map((o) => [String(o.code), o.name]),
+  );
+  const packageTypeName = (reg: Record<string, string>) => {
+    const code = clean(reg.packageType);
+    if (!code) return null;
+    return packageNames.get(code) ?? clean(reg["packageType:name"]) ?? code;
+  };
   const sorted = [...items].sort((a, b) =>
     a.createdAt.localeCompare(b.createdAt),
   );
@@ -353,7 +368,13 @@ export async function buildOrderSheet(
             ? `YES${clean(sheet?.powerDetail) ? ` - ${clean(sheet?.powerDetail)}` : ""}`
             : "NO",
       ncm: clean(sheet?.ncm) ?? clean(product?.ncm),
-      packing: clean(variant?.packageType) ?? clean(sheet?.packageType),
+      // Packing (dono, 18/12/2026): o tipo de embalagem do Cadastrar
+      // produto, o que vai ao Sankhya em AD_CODTIPOEMB, pelo nome da lista;
+      // sem ele, o da variação ou o da ficha de compra, como antes.
+      packing:
+        packageTypeName(reg) ??
+        clean(variant?.packageType) ??
+        clean(sheet?.packageType),
       lengthM: cmToM(variant?.lengthCm ?? sheet?.lengthCm ?? product?.lengthCm),
       widthM: cmToM(variant?.widthCm ?? sheet?.widthCm ?? product?.widthCm),
       heightM: cmToM(variant?.heightCm ?? sheet?.heightCm ?? product?.heightCm),

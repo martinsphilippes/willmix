@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": ["gru1"],
+  "regions": [
+    "gru1"
+  ],
   "crons": [
     {
       "path": "/api/jobs/reminders",
@@ -26,6 +28,10 @@
     {
       "path": "/api/jobs/booking-forecasts",
       "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/jobs/registration-fields",
+      "schedule": "41 * * * *"
     }
   ]
 }

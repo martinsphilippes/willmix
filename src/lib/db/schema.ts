@@ -4928,6 +4928,12 @@ export interface SupplierRequestRegistration {
     products: number;
     values: Record<string, string>;
   } | null;
+  /**
+   * Campos do cadastro trocados fora da tela que ainda vão ao Sankhya, só
+   * eles, na alteração do produto (dono, 18/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Campos alterados fora da tela"). O envio limpa a lista.
+   */
+  pendingFields?: string[] | null;
 }
 
 export const SAMPLING_STATUSES = [
