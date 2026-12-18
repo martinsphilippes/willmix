@@ -168,7 +168,9 @@ export const MILESTONES: MilestoneDef[] = [
   m(
     "down-payment",
     "order",
-    ["finance/finance"],
+    // O passo Sinal do bloco Pedido (dono, 18/12/2026) é o passo do marco
+    // no bloco (`milestoneHomeStep`); os itens seguem gravados no Financeiro.
+    ["finance/finance", "order/down-payment"],
     ["contract"],
     ["P12?", "P12"],
   ),

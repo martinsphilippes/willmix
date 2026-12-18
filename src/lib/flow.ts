@@ -84,6 +84,10 @@ export const FLOW_STEPS: FlowStep[] = [
   s("order", "certification", "orders"),
   s("order", "art-material", "orders"),
   s("order", "art", "orders"),
+  // Sinal (dono, 18/12/2026): o passo do marco Sinal no bloco Pedido, logo
+  // depois do Artwork pronto, para a Wellmix e o Supplier. O item do sinal
+  // continua contado também no Financeiro (`SIGNAL_ITEM_KEYS`).
+  s("order", "down-payment", "orders"),
   s("order", "review", "reviews", "/app/reviews"),
   // Produção.
   s("production", "pre-production", "production"),
@@ -250,6 +254,15 @@ export function requirementStepOfKey(key: string): string | null {
   return ref ?? null;
 }
 
+/**
+ * Itens do sinal ao fornecedor (dono, 18/12/2026): gravados no passo do
+ * Financeiro, contam também no passo Sinal do bloco Pedido.
+ */
+const SIGNAL_ITEM_KEYS: ReadonlySet<string> = new Set([
+  "down_payment",
+  "approval_down_payment",
+]);
+
 /** Etapa do pedido → passo, quando o item não diz (ex.: medidas da ficha). */
 const STAGE_STEP: Partial<Record<string, Ref>> = {
   ORDER_CREATED: "order/orders",
@@ -413,6 +426,10 @@ export function flowStepsOf(task: FlowTaskLike): FlowStep[] {
         toStep(REQUIREMENT_STEP[baseKeyOf(item.key)]) ??
         toStep(STAGE_STEP[task.stageKey ?? ""]);
       if (step) steps.set(`${step.block}/${step.key}`, step);
+      if (SIGNAL_ITEM_KEYS.has(baseKeyOf(item.key))) {
+        const signal = toStep("order/down-payment");
+        if (signal) steps.set(stepId(signal), signal);
+      }
     }
     if (steps.size) return [...steps.values()];
     const byGroup = toStep(STAGE_STEP[task.stageKey ?? ""]);
@@ -654,6 +671,8 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
     "order/art-material",
     // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork.
     "order/art",
+    // Sinal (dono, 18/12/2026): o Supplier acompanha o sinal do pedido.
+    "order/down-payment",
     "production/pre-production",
     "production/production",
     "production/inspection",
