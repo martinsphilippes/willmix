@@ -30,232 +30,241 @@ Para começar: a produção e a data de
 saída.
 
 7
-00:00:22.732 --> 00:00:25.012
+00:00:22.731 --> 00:00:25.011
 Com o sinal confirmado, a produção começa.
 
 8
-00:00:25.332 --> 00:00:30.802
+00:00:25.331 --> 00:00:30.801
 O primeiro passo é seu: informar os dados
 da produção e a data de saída, o ETD.
 
 9
-00:00:31.122 --> 00:00:36.452
+00:00:31.121 --> 00:00:36.451
 Hoje esse passo ainda não aparece nas
 Pendências: o caminho é o aviso do sino.
 
 10
-00:00:36.807 --> 00:00:38.277
+00:00:36.805 --> 00:00:38.275
 Clique no sino, no alto.
 
 11
-00:00:39.861 --> 00:00:42.973
-O aviso "Pedido de compra número 1:
+00:00:39.946 --> 00:00:43.445
+O aviso "Pedido de compra número 2:
 produção liberada" diz
 
 12
-00:00:42.993 --> 00:00:45.531
+00:00:43.465 --> 00:00:46.316
 que o sinal foi pago e a produção pode
 começar.
 
 13
-00:00:45.883 --> 00:00:48.243
+00:00:46.669 --> 00:00:49.029
 Na linha dele, clique em "Resolver".
 
 14
-00:00:49.796 --> 00:00:51.116
+00:00:50.731 --> 00:00:52.051
 O pedido abre.
 
 15
-00:00:51.436 --> 00:00:55.196
+00:00:52.371 --> 00:00:56.131
 As abas organizam o pedido: o cartão
 "Produção" fica em "Operação".
 
 16
-00:00:56.564 --> 00:00:58.194
+00:00:57.567 --> 00:00:59.197
 Aqui fica o cartão "Produção".
 
 17
-00:00:58.514 --> 00:01:02.904
+00:00:59.517 --> 00:01:03.907
 É nele que você informa a data prevista de
 saída da carga, o ETD.
 
 18
-00:01:03.256 --> 00:01:07.966
+00:01:04.260 --> 00:01:08.970
 Em "Fornecedor é", diga se você é a
 fábrica ou uma revenda.
 
 19
-00:01:08.286 --> 00:01:11.393
+00:01:09.290 --> 00:01:12.398
 Sendo revenda, informe também a fábrica e
 o
 
 20
-00:01:11.413 --> 00:01:14.686
+00:01:12.418 --> 00:01:15.690
 endereço dela, porque a inspeção acontece
 lá.
 
 21
-00:01:16.022 --> 00:01:20.792
+00:01:17.023 --> 00:01:21.793
 O início da produção entra sozinho: é o
 dia do contrato assinado.
 
 22
-00:01:21.147 --> 00:01:24.677
+00:01:22.146 --> 00:01:25.676
 No campo do ETD, informe a saída prevista.
 
 23
-00:01:27.016 --> 00:01:29.376
+00:01:28.042 --> 00:01:30.402
 E clique em "Salvar produção".
 
 24
-00:01:30.931 --> 00:01:32.181
+00:01:32.135 --> 00:01:33.385
 Produção salva.
 
 25
-00:01:32.501 --> 00:01:36.548
+00:01:33.705 --> 00:01:37.752
 Mantenha essa data em dia: se o ETD mudar,
 corrija a data
 
 26
-00:01:36.568 --> 00:01:39.921
+00:01:37.772 --> 00:01:41.125
 com o motivo, como você vê no próximo
 capítulo.
 
 27
-00:01:41.230 --> 00:01:45.800
+00:01:42.430 --> 00:01:47.000
 Agora é com você: pause o vídeo e informe
 o ETD de um pedido.
 
 28
-00:01:47.100 --> 00:01:49.520
+00:01:48.300 --> 00:01:50.720
 Agora: quando o ETD muda.
 
 29
-00:01:50.834 --> 00:01:53.894
+00:01:52.034 --> 00:01:55.094
 A produção atrasou e a carga vai sair
 depois.
 
 30
-00:01:54.214 --> 00:01:57.804
+00:01:55.414 --> 00:01:59.004
 Volte ao cartão "Produção" pelo menu: abra
 o grupo "Produção".
 
 31
-00:01:59.165 --> 00:02:00.645
+00:02:00.414 --> 00:02:01.894
 E clique em "Produção".
 
 32
-00:02:02.217 --> 00:02:05.097
+00:02:03.482 --> 00:02:06.362
 Sem pendência, a lista começa vazia.
 
 33
-00:02:05.417 --> 00:02:09.437
+00:02:06.682 --> 00:02:10.702
 Clique em "Todos no passo": ali estão os
 seus pedidos em produção.
 
 34
-00:02:11.641 --> 00:02:14.601
-Na linha do pedido, clique em "Ver o
-pedido".
+00:02:12.955 --> 00:02:16.045
+A linha é do Master control, o pedido pai.
 
 35
-00:02:16.082 --> 00:02:21.762
+00:02:16.365 --> 00:02:20.275
+Clique em "1 entrega no passo" para abrir
+a entrega embaixo dele.
+
+36
+00:02:21.647 --> 00:02:24.867
+Na linha da Entrega 1, clique no ícone de
+abrir.
+
+37
+00:02:26.389 --> 00:02:32.069
 É o mesmo formulário do cartão "Produção",
 com o ETD que está valendo.
 
-36
-00:02:22.113 --> 00:02:23.903
+38
+00:02:32.422 --> 00:02:34.212
 Informe a nova data de saída.
 
-37
-00:02:26.225 --> 00:02:30.435
+39
+00:02:36.552 --> 00:02:40.762
 Em "Motivo da mudança do ETD", escreva por
 que a data mudou.
 
-38
-00:02:30.755 --> 00:02:33.565
+40
+00:02:41.082 --> 00:02:43.892
 Ele é obrigatório sempre que o ETD muda.
 
-39
-00:02:35.476 --> 00:02:37.836
+41
+00:02:45.835 --> 00:02:48.195
 E clique em "Salvar produção".
 
-40
-00:02:39.449 --> 00:02:40.299
+42
+00:02:49.928 --> 00:02:50.778
 Salvo.
 
-41
-00:02:40.619 --> 00:02:44.455
+43
+00:02:51.098 --> 00:02:54.934
 A mudança fica registrada em "Mudanças do
 ETD", e
 
-42
-00:02:44.475 --> 00:02:47.229
+44
+00:02:54.954 --> 00:02:57.708
 a Wellmix é avisada a cada mudança.
 
-43
-00:02:48.534 --> 00:02:50.574
+45
+00:02:59.013 --> 00:03:01.053
 Agora um cuidado.
 
-44
-00:02:50.894 --> 00:02:54.354
+46
+00:03:01.373 --> 00:03:04.833
 Voltei para antes da mudança, para mostrar
 o que acontece sem o motivo.
 
-45
-00:02:54.705 --> 00:02:57.385
+47
+00:03:05.189 --> 00:03:07.869
 Veja: mudo o ETD para cinco dias depois.
 
-46
-00:02:59.707 --> 00:03:01.537
+48
+00:03:10.226 --> 00:03:12.056
 E salvo sem escrever o motivo.
 
-47
-00:03:03.003 --> 00:03:05.943
+49
+00:03:13.641 --> 00:03:16.581
 Repare: o ETD voltou para a data anterior.
 
-48
-00:03:06.263 --> 00:03:08.663
+50
+00:03:16.901 --> 00:03:19.301
 Sem o motivo, nada foi gravado.
 
-49
-00:03:09.016 --> 00:03:12.516
+51
+00:03:19.653 --> 00:03:23.153
 E "Mudanças do ETD" continua com uma
 mudança só.
 
-50
-00:03:12.868 --> 00:03:16.968
+52
+00:03:23.506 --> 00:03:27.606
 O motivo vai no campo "Motivo da mudança
 do ETD", logo abaixo da data.
 
-51
-00:03:17.288 --> 00:03:20.808
+53
+00:03:27.926 --> 00:03:31.446
 Informe a data de novo, escreva o motivo e
 salve.
 
-52
-00:03:22.110 --> 00:03:23.080
+54
+00:03:32.748 --> 00:03:33.718
 Sua vez.
 
-53
-00:03:23.400 --> 00:03:27.310
+55
+00:03:34.038 --> 00:03:37.948
 Pause o vídeo e mude o ETD de um pedido,
 com o motivo.
 
-54
-00:03:28.610 --> 00:03:32.265
+56
+00:03:39.248 --> 00:03:42.903
 Resumindo: você informa a produção e o ETD
 no cartão
 
-55
-00:03:32.285 --> 00:03:35.960
+57
+00:03:42.923 --> 00:03:46.598
 "Produção", e toda mudança da data vai com
 o motivo.
 
-56
-00:03:36.310 --> 00:03:39.050
+58
+00:03:46.948 --> 00:03:49.688
 Agora responda ao quiz deste módulo.
 
-57
-00:03:39.370 --> 00:03:41.380
+59
+00:03:50.008 --> 00:03:52.018
 No próximo, o relatório de inspeção.

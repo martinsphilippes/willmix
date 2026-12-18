@@ -39,192 +39,218 @@ mostramos aqui.
 Agora: a compra programada.
 
 9
-00:00:25.760 --> 00:00:29.410
+00:00:25.762 --> 00:00:29.412
 Agora, outro exemplo, com outro produto:
 uma tigela.
 
 10
-00:00:29.730 --> 00:00:33.098
+00:00:29.732 --> 00:00:33.099
 Na compra programada, a Wellmix divide a
 quantidade em
 
 11
-00:00:33.118 --> 00:00:35.940
+00:00:33.119 --> 00:00:35.942
 várias programações, cada uma com a sua
 data.
 
 12
-00:00:36.260 --> 00:00:38.410
+00:00:36.262 --> 00:00:38.412
 Você vê isso desde a solicitação.
 
 13
-00:00:38.764 --> 00:00:42.234
+00:00:38.766 --> 00:00:42.236
 Na linha da solicitação, clique no ícone
 de abrir, à direita.
 
 14
-00:00:43.732 --> 00:00:44.792
+00:00:43.755 --> 00:00:44.815
 A tabela é larga.
 
 15
-00:00:45.112 --> 00:00:47.662
+00:00:45.135 --> 00:00:47.685
 A coluna "ETD" mostra a data de cada
 programação.
 
 16
-00:00:47.982 --> 00:00:50.502
+00:00:48.005 --> 00:00:50.525
 Aqui são duas, separadas por uma barra.
 
 17
-00:00:50.855 --> 00:00:56.045
+00:00:50.878 --> 00:00:56.068
 E a coluna "Peças por programação" mostra
 as peças de cada uma: 1.800 e 1.800.
 
 18
-00:00:56.398 --> 00:00:59.068
+00:00:56.422 --> 00:00:59.092
 Para ver as datas, use o ícone "Abrir
 produto".
 
 19
-00:01:00.542 --> 00:01:02.789
+00:01:00.605 --> 00:01:02.852
 O quadro "Programação de compra" mostra
 cada
 
 20
-00:01:02.809 --> 00:01:04.922
+00:01:02.872 --> 00:01:04.985
 programação: a data do pedido e as peças.
 
 21
-00:01:05.274 --> 00:01:08.927
+00:01:05.337 --> 00:01:08.990
 A sua resposta é uma só e vale para o
 total: o preço, o pedido
 
 22
-00:01:08.947 --> 00:01:12.264
+00:01:09.010 --> 00:01:12.327
 mínimo e o prazo são os mesmos em todas as
 programações.
 
 23
-00:01:13.567 --> 00:01:14.537
+00:01:13.631 --> 00:01:14.601
 Sua vez.
 
 24
-00:01:14.857 --> 00:01:18.217
+00:01:14.921 --> 00:01:18.281
 Pause o vídeo e leia a programação de
 compra de uma solicitação.
 
 25
-00:01:19.534 --> 00:01:21.734
+00:01:19.598 --> 00:01:21.798
 Por fim: o pedido pai e os pedidos filhos.
 
 26
-00:01:23.034 --> 00:01:26.704
-Fechada a negociação, o pedido de compra
-nasce como pedido pai.
+00:01:23.098 --> 00:01:26.478
+Fechada a negociação, a Wellmix cria o
+pedido.
 
 27
-00:01:27.024 --> 00:01:29.274
-Nele, o Die Cut é feito uma vez só.
+00:01:26.798 --> 00:01:30.118
+Para acompanhar, abra o grupo "Pedido" no
+menu.
 
 28
-00:01:29.594 --> 00:01:32.894
-Na confirmação, cada programação vira um
-pedido filho.
+00:01:31.500 --> 00:01:32.560
+Clique em "Pedidos".
 
 29
-00:01:33.214 --> 00:01:36.584
-O filho de data futura fica em espera até
-o dia dele.
+00:01:34.676 --> 00:01:36.846
+E abra a aba "Todos os pedidos".
 
 30
-00:01:36.938 --> 00:01:40.310
-O pedido filho chega com as pendências que
-você já conhece,
+00:01:39.281 --> 00:01:42.951
+O pedido nasce como Master control, o
+pedido pai.
 
 31
-00:01:40.330 --> 00:01:43.817
-aqui do pedido número 2: a assinatura do
-contrato e, no passo
+00:01:43.271 --> 00:01:46.451
+Na linha dele, quantos pedidos filhos ele
+tem: sete.
 
 32
-00:01:43.837 --> 00:01:46.308
-"Contrato", o aceite do pedido de
-amostras.
+00:01:46.803 --> 00:01:50.783
+Clique em "7 entregas" para abrir os
+filhos embaixo do pai.
 
 33
-00:01:46.660 --> 00:01:49.960
-Use o ícone de abrir da linha que leva à
-página do pedido.
+00:01:52.208 --> 00:01:56.168
+Os filhos: uma entrega por programação, e
+os cinco pedidos de amostra.
 
 34
-00:01:51.544 --> 00:01:54.794
-No alto do pedido filho, a faixa mostra de
-onde ele vem: a
+00:01:56.488 --> 00:02:00.278
+A entrega de data futura fica em espera
+até o dia dela.
 
 35
-00:01:54.814 --> 00:01:57.294
-primeira de duas programações do pedido
-pai.
+00:02:00.633 --> 00:02:04.253
+Abra o Master control pelo ícone no fim da
+linha dele.
 
 36
-00:01:57.647 --> 00:02:00.727
-Para ver o pai, use o link "Abrir o pedido
-pai".
+00:02:05.744 --> 00:02:07.614
+O Master control não tem contrato.
 
 37
-00:02:02.252 --> 00:02:06.322
-No pedido pai, o cartão "Programação de
-compra" lista os pedidos filhos.
+00:02:07.934 --> 00:02:12.994
+O documento de cada pedido filho fica
+aqui, com o PDF e o Excel.
 
 38
-00:02:06.642 --> 00:02:08.832
-O número 2, da primeira programação, já
-começou.
+00:02:13.346 --> 00:02:15.706
+Abra a Entrega 1 pelo número dela.
 
 39
-00:02:09.152 --> 00:02:11.802
-O número 3, da segunda, fica em espera até
-a data dele.
+00:02:17.219 --> 00:02:20.412
+No alto, a origem do pedido numa linha: o
+book, a
 
 40
-00:02:12.154 --> 00:02:15.354
-O pedido pai guarda o total, a negociação
-e as artes.
+00:02:20.432 --> 00:02:23.579
+Pre-order, o Master control e cada pedido
+filho.
 
 41
-00:02:15.674 --> 00:02:18.815
-O contrato, o sinal, a produção e o
-embarque acontecem
+00:02:23.899 --> 00:02:25.359
+Clique no Master control.
 
 42
-00:02:18.835 --> 00:02:21.234
-em cada pedido filho, um por programação.
+00:02:26.883 --> 00:02:29.790
+A "Visão geral do Master control" soma os
+produtos, as
 
 43
-00:02:22.538 --> 00:02:23.888
-Agora você.
+00:02:29.810 --> 00:02:32.303
+programações, as amostras, as peças e o
+valor.
 
 44
-00:02:24.208 --> 00:02:27.688
-Pause o vídeo e abra o pedido pai a partir
-de um pedido filho.
+00:02:32.623 --> 00:02:34.903
+Por produto, as peças de cada programação.
 
 45
-00:02:29.004 --> 00:02:33.984
+00:02:35.257 --> 00:02:39.784
+Em "Pedidos filhos", cada um com a
+situação. O contrato, o sinal, a
+
+46
+00:02:39.804 --> 00:02:44.060
+produção e o embarque acontecem em cada
+filho; o Master control
+
+47
+00:02:44.080 --> 00:02:47.677
+guarda o total, a negociação, a embalagem
+e as artes.
+
+48
+00:02:48.998 --> 00:02:50.348
+Agora você.
+
+49
+00:02:50.668 --> 00:02:53.958
+Pause o vídeo e abra o Master control de
+um pedido.
+
+50
+00:02:55.264 --> 00:03:00.074
 Resumindo: na compra programada, você
 responde uma vez só, para o total.
 
-46
-00:02:34.304 --> 00:02:38.184
-O pedido pai guarda o total, e cada
-programação vira um pedido filho.
+51
+00:03:00.394 --> 00:03:04.140
+O Master control guarda o total, e cada
+programação vira um
 
-47
-00:02:38.534 --> 00:02:42.014
+52
+00:03:04.160 --> 00:03:07.224
+pedido filho, além dos cinco pedidos de
+amostra.
+
+53
+00:03:07.574 --> 00:03:11.054
 Com isso, você viu o caminho inteiro do
 pedido.
 
-48
-00:02:42.334 --> 00:02:47.084
+54
+00:03:11.374 --> 00:03:16.124
 Agora responda ao quiz deste módulo e,
 depois, ao quiz final.

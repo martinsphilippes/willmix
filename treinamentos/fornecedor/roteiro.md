@@ -874,172 +874,138 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 9. *(clique no lugar certo)* As fotos que faltavam já estão na lista da rodada 2. Clique no botão que manda a rodada para a Wellmix.
    - Retorno: "Enviar para a validação" manda a rodada. O selo passa a "Esperando a validação da Wellmix".
 
-# Módulo 8 · Pedido de compra: Die Cut e amostras
+# Módulo 8 · Pedido de compra: contrato e Embalagem
 
 ## Boas-vindas
 
-**Cartão (abertura):** Pedido de compra: Die Cut e amostras · Módulo 8
+**Cartão (abertura):** Pedido de compra: contrato e Embalagem · Módulo 8
 
-- *(fala)* A Wellmix aprovou os seus itens e criou o pedido de compra. Aqui você aprende as duas primeiras tarefas do pedido: o Die Cut e o aceite do pedido de amostras.
-- *(fala)* Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.
-
-## 1 · Die Cut
-
-**Cartão (capitulo):** Die Cut · A faca da caixa, a foto em alta, o pedido mínimo e o prazo
-
-- *(fala)* Primeiro: o Die Cut.
-
-- *(mostra na tela)* A primeira tarefa do pedido é o Die Cut: a faca da caixa e a foto do produto em alta. Sem elas, a agência não começa a arte.
-- **Passo 1** (clica) Na linha do Die Cut, clique no ícone de abrir, à direita.
-- *(mostra na tela)* O quadro tem um cartão por produto e avisa o que falta. Aqui faltam os quatro itens.
-- **Passo 2** (anexa o arquivo) No item "Die Cut", envie a faca da caixa. Para um PDF, use "Escolher arquivo". Para uma imagem, "Tirar ou escolher foto". O envio é automático.
-- *(mostra na tela)* O arquivo foi enviado e o item passou para "Feito".
-- **Passo 3** (anexa o arquivo) Em "Foto em alta", envie a foto do produto em alta resolução.
-- *(mostra na tela)* Depois do primeiro arquivo, o sinal de mais acrescenta outras fotos, e a lixeira exclui a que foi por engano.
-- *(mostra na tela)* Por último, o pedido mínimo e o prazo de entrega. Os campos já vêm com o que foi negociado: mínimo de 1.200 e prazo de 35 dias.
-- **Passo 4** (clica) Se os números estiverem certos, é só confirmar. Se mudaram, corrija antes. Clique em "Confirmar pedido mínimo e prazo".
-- *(mostra na tela)* Pronto: os quatro itens estão feitos. A Wellmix e a agência são avisadas, e a arte pode começar.
-
-**Cuidado (erro comum, mostrado de verdade):**
-
-- *(mostra na tela)* Um cuidado com o prazo de entrega: ele vai em dias inteiros. Voltei para o começo do Die Cut.
-- *(digita: `0`)* Veja o que acontece com um prazo de zero dias.
-- *(clica)* Tento confirmar.
-- *(mostra na tela)* O portal avisa que o prazo é inválido: tem de ser um número de 1 a 720 dias. Corrija e confirme de novo.
-
-**Cartão (suavez):** Fazer o Die Cut
-
-- Em Pendências, clique no ícone de abrir na linha do Die Cut
-- Envie a faca no item "Die Cut" e a foto em "Foto em alta"
-- Confira o pedido mínimo e o prazo de entrega
-- Clique em "Confirmar pedido mínimo e prazo"
-
-- *(fala)* Agora é com você: pause o vídeo e faça o Die Cut de um pedido.
-
-## 2 · Aceitar o pedido de amostras
-
-**Cartão (capitulo):** Aceitar o pedido de amostras · Um contrato à parte do pedido de compra
-
-- *(fala)* Agora: o pedido de amostras.
-
-- *(mostra na tela)* Com a arte e o certificado prontos, a Wellmix gera o pedido de amostras e assina o contrato. As duas tarefas que chegam para você ficam no passo "Contrato".
-- **Passo 1** (clica) No menu, abra o grupo "Pedido".
-- **Passo 2** (clica) E clique em "Contrato".
-- **Passo 3** (clica) A lista tem uma linha por pedido, com quantas ações são suas e a próxima. Abra o pedido pelo ícone no fim da linha.
-- *(mostra na tela)* Em "Ações deste passo", as duas são suas: o aceite do pedido de amostras e a assinatura do documento. Comece pelo aceite.
-- **Passo 4** (clica) Clique em "Abrir o pedido de amostras".
-- *(mostra na tela)* É um contrato separado do pedido de compra: amostras para o show room no Brasil e para a agência de marketing na China. A regra é de quinze peças por variante de cada produto.
-- **Passo 5** (digita: `Li Wei`) Para dar o aceite, escreva o nome completo de quem aceita.
-- **Passo 6** (marca) Marque a caixinha: você confirma a leitura do pedido de amostras e concorda em produzir e separar essas quantidades.
-- **Passo 7** (clica) E clique em "Aceitar o pedido de amostras".
-- *(mostra na tela)* Pedido de amostras aceito. Essas amostras voltam mais adiante, depois da inspeção.
-
-**Cartão (suavez):** Aceitar o pedido de amostras
-
-- No menu, em "Pedido", clique em "Contrato" e abra o pedido pelo ícone no fim da linha
-- Na ação "Pedido de amostras aceito pelo fornecedor", clique em "Abrir o pedido de amostras"
-- Escreva o nome completo e marque a caixinha "Li o pedido de amostras e concordo…"
-- Clique em "Aceitar o pedido de amostras"
-
-- *(fala)* Sua vez. Pause o vídeo e aceite um pedido de amostras.
-
-## Resumo
-
-**Cartão (encerramento):** Die Cut feito e amostras aceitas · A faca, a foto em alta, o mínimo, o prazo e o pedido de amostras.
-
-- *(fala)* Resumindo: no Die Cut, você envia a faca e a foto em alta e confirma o pedido mínimo e o prazo. Depois, aceita o pedido de amostras no passo "Contrato".
-- *(fala)* Agora responda ao quiz deste módulo. No próximo, o contrato e o sinal.
-
-## Quiz do módulo 8 (6 perguntas, nota mínima 80%)
-
-1. *(cenário)* A Wellmix gerou o pedido de compra e apareceu a pendência "Die Cut". Por que ela vem primeiro?
-   - A) Porque libera o embarque
-   - B) Porque sem ela o pagamento não sai
-   - **C) Porque a agência só faz a arte da caixa depois da faca e da foto em alta** (certa)
-   - D) Porque ela substitui o contrato
-   - Retorno: A arte da embalagem é feita em cima da faca (die-cut) e usa a foto do produto em alta resolução.
-2. *(clique no lugar certo)* Você tem a faca da caixa em PDF. Clique no botão certo para enviar.
-   - Retorno: No item "Die Cut", "Escolher arquivo" aceita PDF. "Tirar ou escolher foto" é para imagem.
-3. *(cenário)* No Die Cut, os campos de pedido mínimo e prazo já vêm preenchidos com 1.200 peças e 35 dias, e o prazo mudou para 40 dias. O que fazer?
-   - A) Confirmar como está e avisar depois
-   - **B) Corrigir o prazo para 40 e clicar em "Confirmar pedido mínimo e prazo"** (certa)
-   - C) Recusar o pedido
-   - D) Deixar o item sem confirmar
-   - Retorno: Os campos vêm com o negociado. Se os números mudaram, corrija antes de confirmar: são eles que valem para o pedido.
-4. *(cenário)* Você digitou 0 no prazo de entrega e o portal respondeu "Prazo inválido: informe um número inteiro de dias, de 1 a 720". O que fazer?
-   - A) Esperar a Wellmix corrigir
-   - B) Deixar em branco
-   - C) Enviar a faca outra vez
-   - **D) Digitar o prazo em dias inteiros, de 1 a 720, e confirmar de novo** (certa)
-   - Retorno: O prazo de entrega é um número inteiro de dias, de 1 a 720.
-5. *(cenário)* Chegou a hora de aceitar o pedido de amostras. Como você chega até ele hoje?
-   - A) Pela Conta corrente
-   - B) Pela conversa da solicitação
-   - **C) Pelo menu "Pedido", "Contrato": abrir o pedido e clicar em "Abrir o pedido de amostras"** (certa)
-   - D) Pelo menu "Meus books"
-   - Retorno: As ações do contrato ficam no passo "Contrato": abra o pedido pelo ícone da linha e, na ação do aceite, clique em "Abrir o pedido de amostras".
-6. *(ordene os passos)* Ponha em ordem os passos para aceitar o pedido de amostras.
-   - 1º Abrir o pedido no passo "Contrato"
-   - 2º Clicar em "Abrir o pedido de amostras"
-   - 3º Escrever o nome completo e marcar a caixinha de leitura e concordância
-   - 4º Clicar em "Aceitar o pedido de amostras"
-   - Retorno: Primeiro o pedido, depois a tela do pedido de amostras; o aceite pede o nome completo e a marcação de que você leu e concorda.
-
-# Módulo 9 · Pedido de compra: contrato e sinal
-
-## Boas-vindas
-
-**Cartão (abertura):** Pedido de compra: contrato e sinal · Módulo 9
-
-- *(fala)* Com o Die Cut feito e as amostras aceitas, falta fechar o pedido. Aqui você assina o contrato, sempre depois da Wellmix, e confirma o recebimento do sinal.
+- *(fala)* A Wellmix aprovou os seus itens e criou o pedido de compra. Aqui você aprende as duas primeiras tarefas do pedido: assinar o contrato e enviar a embalagem.
 - *(fala)* Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.
 
 ## 1 · Assinar o contrato
 
-**Cartão (capitulo):** Assinar o contrato · Baixar, assinar, carimbar e enviar o arquivo
+**Cartão (capitulo):** Assinar o contrato · A Wellmix já assinou: baixe, assine, carimbe e envie
 
-- *(fala)* Agora: a assinatura do contrato.
+- *(fala)* Primeiro: o contrato.
 
-- *(mostra na tela)* A outra pendência é a assinatura. A Wellmix assina primeiro e você assina em seguida. O pedido só segue com as duas assinaturas.
-- **Passo 1** (clica) Na linha "Assinar o pedido", clique no ícone de abrir, à direita.
-- *(mostra na tela)* Este é o documento do pedido. O selo mostra que ele foi enviado a você e espera a sua assinatura.
-- *(mostra na tela)* Confira o que foi combinado: o produto, a quantidade, o preço por unidade, o total e a condição de pagamento. Hoje, o pedido mínimo e o prazo aparecem em branco nesta tela: os números são os que você confirmou no Die Cut.
-- **Passo 2** (aponta) No quadro "Sua vez de assinar", que hoje mostra só a "Opção 2", baixe o documento em PDF. Imprima, assine e carimbe.
+- **Passo 1** (clica) O contrato fica no menu. Abra o grupo "Pedido".
+- **Passo 2** (clica) E clique em "Contrato".
+- *(mostra na tela)* O pedido nasce como um Master control, o pedido pai, com um pedido filho por entrega e, no pedido de book, cinco pedidos de amostra. Cada filho tem o seu contrato: aqui, a Entrega 1 e as Amostras 1 a 5.
+- *(mostra na tela)* O contrato já nasce assinado pela Wellmix, com a data. Agora é a sua vez.
+- *(mostra na tela)* Na mesma linha, o contrato em PDF e em Excel, para baixar e conferir.
+- **Passo 3** (clica) Abra o contrato da Entrega 1 pelo ícone no fim da linha.
+- *(mostra na tela)* Confira o que foi combinado: o produto, o Incoterm, o preço por unidade, as caixas, a quantidade, o total, o container e a condição de pagamento.
+- **Passo 4** (aponta) Em "Sua vez de assinar", baixe o documento em PDF. Imprima, assine e carimbe.
 - *(mostra na tela)* De volta ao portal, confira o nome de quem assinou.
-- **Passo 3** (anexa o arquivo) Depois, use o botão "Enviar o documento assinado" e escolha o arquivo: o PDF ou uma foto do contrato assinado e carimbado. Atenção: escolher o arquivo já registra a assinatura.
-- *(mostra na tela)* Assinatura registrada. O selo agora mostra o contrato assinado pelos dois, e a Wellmix é avisada. O resto do texto do selo é um passo interno dela.
-
-**Cuidado (erro comum, mostrado de verdade):**
-
-- *(mostra na tela)* Agora um cuidado. Você só assina depois da Wellmix. Voltei no tempo, para logo depois do Die Cut.
-- *(clica)* Pelo menu, abro "Pedido".
-- *(clica)* Depois "Pedidos".
-- *(clica)* E "Lista de todos os pedidos".
-- *(clica)* O número do pedido abre o documento.
-- *(mostra na tela)* O portal avisa que a Wellmix ainda não assinou, e o campo de envio não aparece. É só esperar: quando for a sua vez, a pendência chega.
+- **Passo 5** (anexa o arquivo) Depois, clique em "Enviar o documento assinado" e escolha o arquivo: o PDF ou uma foto do contrato assinado e carimbado. Atenção: escolher o arquivo já registra a assinatura.
+- *(mostra na tela)* Pronto: o contrato está assinado pelos dois. Os contratos dos cinco pedidos de amostra se assinam do mesmo jeito, na mesma lista.
 
 **Cartão (suavez):** Assinar o contrato
 
-- Em Pendências, clique no ícone de abrir na linha "Assinar o pedido"
-- Confira o documento e baixe o PDF
-- Imprima, assine e carimbe
-- Use "Enviar o documento assinado" para subir o arquivo
+- No menu, em "Pedido", clique em "Contrato"
+- Abra o contrato pelo ícone no fim da linha e confira
+- Baixe o PDF, imprima, assine e carimbe
+- Clique em "Enviar o documento assinado" e escolha o arquivo
 
-- *(fala)* Agora você. Pause o vídeo e assine o contrato de um pedido.
+- *(fala)* Agora é com você: pause o vídeo e assine o contrato de um pedido.
 
-## 2 · Confirmar o recebimento do sinal
+## 2 · Embalagem
 
-**Cartão (capitulo):** Confirmar o recebimento do sinal · A Conta corrente e a primeira parcela
+**Cartão (capitulo):** Embalagem · A faca, a foto em alta e o prazo de produção
 
-- *(fala)* Por fim: o sinal.
+- *(fala)* Agora: a Embalagem.
 
-- *(mostra na tela)* Com o contrato assinado, a Wellmix paga o sinal, que é a primeira parcela. Quando ela registra o pagamento, chega a pendência "Confirmar recebimento".
+- *(mostra na tela)* Com o contrato assinado, começa a Embalagem, no menu "Pedido". A lista mostra o pedido, o que falta de cada parte e a próxima ação: aguardando você, enviar o die cut.
+- **Passo 1** (clica) Abra o pedido pelo ícone no fim da linha.
+- *(mostra na tela)* "Como este passo anda" mostra as três partes, todas com você: o die cut, a foto em alta e o prazo de produção.
+- *(mostra na tela)* Na tabela, uma linha por produto. Com muitos produtos, marque as linhas e use "Preencher" no alto da coluna: o mesmo arquivo ou número vai para todos os marcados.
+- **Passo 2** (anexa o arquivo) Em "Ações deste passo", a faca da caixa, o die cut. Para um PDF, use "Escolher arquivo". O envio é automático.
+- **Passo 3** (anexa o arquivo) Depois, a foto do produto em alta resolução, em "Tirar ou escolher foto".
+- *(mostra na tela)* Por último, o prazo de produção, em dias. O campo já vem com o que foi combinado na Pre-order: 35 dias.
+- **Passo 4** (clica) Se estiver certo, clique em "Enviar". Se mudou, corrija antes.
+- *(mostra na tela)* Tudo o que você envia vai na hora para "Já feito", com a miniatura. Ali, o lápis edita e a lixeira limpa, enquanto a próxima etapa não começou.
+- *(mostra na tela)* E o "Histórico do passo" registra quem enviou o quê, e quando. Com o die cut, a foto e o prazo de todos os produtos, a agência começa a arte.
+
+**Cartão (suavez):** Enviar a embalagem
+
+- No menu, em "Pedido", clique em "Embalagem" e abra o pedido
+- Envie a faca em "Faca (die cut)" e a foto em "Foto em alta resolução"
+- Confira o prazo de produção e clique em "Enviar"
+- Com muitos produtos, use "Preencher" na tabela
+
+- *(fala)* Sua vez. Pause o vídeo e envie a embalagem de um pedido.
+
+## Resumo
+
+**Cartão (encerramento):** Contrato assinado e embalagem enviada · O contrato de cada pedido filho e a Embalagem do Master control.
+
+- *(fala)* Resumindo: o contrato de cada pedido filho já vem assinado pela Wellmix, e você assina e envia no passo "Contrato". Depois, na Embalagem, envia a faca, a foto em alta e o prazo de produção.
+- *(fala)* Agora responda ao quiz deste módulo. No próximo, o sinal.
+
+## Quiz do módulo 8 (7 perguntas, nota mínima 80%)
+
+1. *(cenário)* Você abriu o passo "Contrato". Quem assina o contrato primeiro?
+   - A) Ninguém: o contrato não é assinado
+   - B) Você, e depois a Wellmix
+   - **C) A Wellmix: o contrato já nasce assinado por ela, e a vez é sua** (certa)
+   - D) O despachante
+   - Retorno: O contrato nasce com a assinatura da Wellmix. Você baixa, assina, carimba e envia.
+2. *(cenário)* Por que a lista do passo "Contrato" tem seis contratos para um pedido só?
+   - **A) O pedido pai tem um filho por entrega e cinco pedidos de amostra, e cada filho tem o seu contrato** (certa)
+   - B) Cada produto tem um contrato
+   - C) É um erro do portal
+   - D) São seis fornecedores
+   - Retorno: O Master control tem os pedidos filhos: as entregas e as amostras. Cada um tem o seu contrato.
+3. *(cenário)* No documento do pedido, o que registra a sua assinatura?
+   - A) Clicar em "Baixar o documento em PDF"
+   - **B) Escolher o arquivo assinado em "Enviar o documento assinado"** (certa)
+   - C) Abrir o contrato
+   - D) Digitar o nome de quem assinou
+   - Retorno: Escolher o arquivo já registra a assinatura, com o arquivo guardado no pedido. Confira antes de escolher.
+4. *(clique no lugar certo)* Você tem a faca da caixa em PDF. Clique no botão certo para enviar.
+   - Retorno: Na "Faca (die cut)", "Escolher arquivo" aceita PDF. "Tirar ou escolher foto" é para imagem.
+5. *(cenário)* O prazo de produção veio com 35 dias, mas a fábrica precisa de 40. O que fazer?
+   - A) Enviar 35 e avisar depois
+   - B) Recusar o pedido
+   - **C) Corrigir para 40 e clicar em "Enviar"** (certa)
+   - D) Deixar em branco
+   - Retorno: O campo vem com o combinado. Se mudou, corrija antes de enviar: é ele que vale para o pedido.
+6. *(cenário)* O pedido tem 18 produtos com a mesma faca. Qual é o jeito mais rápido?
+   - A) Mandar por e-mail
+   - B) Enviar produto por produto
+   - C) Pedir à Wellmix
+   - **D) Marcar os produtos na tabela e usar "Preencher" no alto da coluna** (certa)
+   - Retorno: "Preencher" leva o mesmo arquivo ou número para todos os produtos marcados.
+7. *(cenário)* Quando a agência começa a arte?
+   - A) Depois do embarque
+   - **B) Quando todos os produtos do pedido têm o die cut, a foto em alta e o prazo** (certa)
+   - C) Quando o sinal é pago
+   - D) Logo depois do contrato
+   - Retorno: A arte espera a Embalagem completa de todos os produtos do pedido.
+
+# Módulo 9 · Pedido de compra: o sinal
+
+## Boas-vindas
+
+**Cartão (abertura):** Pedido de compra: o sinal · Módulo 9
+
+- *(fala)* Com o contrato assinado e a arte pronta, vem o sinal: a primeira parcela do pedido. Aqui você confirma que o dinheiro chegou.
+- *(fala)* Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.
+
+## 1 · Confirmar o recebimento do sinal
+
+**Cartão (capitulo):** Confirmar o recebimento do sinal · A pendência, a Conta corrente e a primeira parcela
+
+- *(fala)* Vamos ao sinal.
+
+- *(mostra na tela)* Com o contrato assinado e a arte pronta, o Financeiro da Wellmix paga o sinal, que é a primeira parcela, e anexa o comprovante. Quando ela registra o pagamento, chega a pendência "Confirmar recebimento".
 - **Passo 1** (clica) Na linha dela, clique no ícone de abrir, à direita.
 - *(mostra na tela)* Esta é a Conta corrente. No alto, o total dos pedidos, o que você já recebeu e o saldo.
 - *(mostra na tela)* A previsão mostra as parcelas pela condição combinada. Aqui, trinta por cento na data do pedido. O restante, noventa dias após a entrega ao cliente.
 - *(mostra na tela)* Mais abaixo fica o pagamento que a Wellmix registrou, ainda pendente. Antes de confirmar, confira no seu banco se o dinheiro chegou.
 - **Passo 2** (clica) Se chegou, use o botão "Confirmar recebimento".
-- *(mostra na tela)* Recebimento confirmado. Com o sinal quitado, a produção está liberada, e a inspeção abre para você.
+- *(mostra na tela)* Recebimento confirmado. Depois, a Diretoria de compras aprova o sinal, e o pedido segue para a Pré-produção: a produção e o ETD, no próximo módulo.
 
 **Cartão (suavez):** Confirmar um recebimento
 
@@ -1052,45 +1018,37 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## Resumo
 
-**Cartão (encerramento):** Pedido pronto para produzir · Contrato assinado pelos dois e sinal confirmado.
+**Cartão (encerramento):** Sinal confirmado · O pagamento conferido no banco e confirmado no portal.
 
-- *(fala)* Resumindo: você assina o contrato depois da Wellmix e confirma o recebimento do sinal, depois de conferir no banco.
+- *(fala)* Resumindo: a Wellmix paga o sinal e anexa o comprovante; você confere no banco e confirma o recebimento. Cada pedido de amostra tem o seu sinal, do mesmo jeito.
 - *(fala)* Agora responda ao quiz deste módulo. No próximo, a produção e o ETD.
 
-## Quiz do módulo 9 (6 perguntas, nota mínima 80%)
+## Quiz do módulo 9 (4 perguntas, nota mínima 80%)
 
-1. *(cenário)* Você abriu o documento do pedido e leu: "A Wellmix ainda não assinou. Você assina depois dela." O que fazer?
-   - A) Enviar o contrato assinado por mensagem
-   - B) Refazer o Die Cut
-   - C) Assinar outro pedido no lugar
-   - **D) Esperar: quando for a sua vez, chega a pendência "Assinar o pedido"** (certa)
-   - Retorno: A Wellmix assina primeiro. O campo de envio só aparece quando é a sua vez, e a pendência avisa.
-2. *(ordene os passos)* Ponha em ordem os passos para assinar o contrato.
-   - 1º Abrir a pendência "Assinar o pedido"
-   - 2º Conferir o documento e baixar o PDF
-   - 3º Imprimir, assinar e carimbar
-   - 4º Subir o arquivo em "Enviar o documento assinado"
-   - Retorno: Confira antes de baixar; assine e carimbe no papel; e só então suba o arquivo.
-3. *(cenário)* No documento do pedido, o que registra a sua assinatura?
-   - A) Abrir a pendência
-   - B) Clicar em "Baixar o documento em PDF"
-   - **C) Escolher o arquivo assinado em "Enviar o documento assinado"** (certa)
-   - D) Digitar o nome de quem assinou
-   - Retorno: Escolher o arquivo já registra a assinatura, com o arquivo guardado no pedido. Confira o arquivo antes de escolher.
-4. *(clique no lugar certo)* O contrato está assinado e carimbado, salvo em PDF. Clique no lugar por onde ele sobe.
-   - Retorno: "Enviar o documento assinado (PDF ou foto)" abre a escolha do arquivo e registra a assinatura.
-5. *(cenário)* Apareceu a pendência "Confirmar recebimento: pedido #1". Quando você clica em "Confirmar recebimento"?
+1. *(cenário)* Apareceu a pendência "Confirmar recebimento: pedido #2". Quando você clica em "Confirmar recebimento"?
    - A) Assim que a pendência aparece
-   - B) Só depois do embarque
-   - **C) Depois de conferir no banco que o dinheiro chegou** (certa)
-   - D) Nunca: quem confirma é a Wellmix
+   - **B) Depois de conferir no banco que o dinheiro chegou** (certa)
+   - C) Nunca: quem confirma é a Wellmix
+   - D) Só depois do embarque
    - Retorno: A confirmação é um registro seu de que o dinheiro chegou. Confira no banco antes.
-6. *(cenário)* Você confirmou o recebimento do sinal. O que acontece no pedido?
-   - **A) A produção é liberada e a inspeção abre para você** (certa)
-   - B) O pedido é encerrado
-   - C) O Die Cut volta a pendente
-   - D) O contrato precisa ser assinado de novo
-   - Retorno: Com o sinal quitado, a produção está liberada e a etapa de inspeção abre para o fornecedor.
+2. *(cenário)* Na previsão das parcelas, a condição é "30% na data do pedido + 70% 90 dias após a entrega ao cliente". O que é o sinal?
+   - **A) A primeira parcela, de 30%** (certa)
+   - B) A comissão
+   - C) Os 70% finais
+   - D) O valor do frete
+   - Retorno: O sinal é a primeira parcela da condição combinada.
+3. *(ordene os passos)* Ponha em ordem os passos para confirmar o recebimento do sinal.
+   - 1º Abrir a pendência "Confirmar recebimento"
+   - 2º Conferir a parcela na Conta corrente
+   - 3º Conferir no banco que o dinheiro chegou
+   - 4º Clicar em "Confirmar recebimento"
+   - Retorno: Primeiro a pendência e a Conta corrente, depois o banco, e só então a confirmação.
+4. *(cenário)* Você confirmou o recebimento do sinal. O que vem depois?
+   - **A) A Diretoria de compras aprova o sinal, e o pedido segue para a Pré-produção** (certa)
+   - B) O contrato é assinado de novo
+   - C) A Embalagem volta para você
+   - D) O pedido é encerrado
+   - Retorno: Com o sinal aprovado, o pedido vai para a Pré-produção: a produção e o ETD.
 
 # Módulo 10 · Produção e ETD
 
@@ -1109,7 +1067,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(mostra na tela)* Com o sinal confirmado, a produção começa. O primeiro passo é seu: informar os dados da produção e a data de saída, o ETD. Hoje esse passo ainda não aparece nas Pendências: o caminho é o aviso do sino.
 - **Passo 1** (clica) Clique no sino, no alto.
-- *(mostra na tela)* O aviso "Pedido de compra número 1: produção liberada" diz que o sinal foi pago e a produção pode começar.
+- *(mostra na tela)* O aviso "Pedido de compra número 2: produção liberada" diz que o sinal foi pago e a produção pode começar.
 - **Passo 2** (clica) Na linha dele, clique em "Resolver".
 - **Passo 3** (clica) O pedido abre. As abas organizam o pedido: o cartão "Produção" fica em "Operação".
 - *(mostra na tela)* Aqui fica o cartão "Produção". É nele que você informa a data prevista de saída da carga, o ETD.
@@ -1137,11 +1095,12 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - **Passo 1** (clica) A produção atrasou e a carga vai sair depois. Volte ao cartão "Produção" pelo menu: abra o grupo "Produção".
 - **Passo 2** (clica) E clique em "Produção".
 - **Passo 3** (clica) Sem pendência, a lista começa vazia. Clique em "Todos no passo": ali estão os seus pedidos em produção.
-- **Passo 4** (clica) Na linha do pedido, clique em "Ver o pedido".
+- **Passo 4** (clica) A linha é do Master control, o pedido pai. Clique em "1 entrega no passo" para abrir a entrega embaixo dele.
+- **Passo 5** (clica) Na linha da Entrega 1, clique no ícone de abrir.
 - *(mostra na tela)* É o mesmo formulário do cartão "Produção", com o ETD que está valendo.
-- **Passo 5** (preenche a data) Informe a nova data de saída.
-- **Passo 6** (digita: `Atraso na entrega do vidro.`) Em "Motivo da mudança do ETD", escreva por que a data mudou. Ele é obrigatório sempre que o ETD muda.
-- **Passo 7** (clica) E clique em "Salvar produção".
+- **Passo 6** (preenche a data) Informe a nova data de saída.
+- **Passo 7** (digita: `Atraso na entrega do vidro.`) Em "Motivo da mudança do ETD", escreva por que a data mudou. Ele é obrigatório sempre que o ETD muda.
+- **Passo 8** (clica) E clique em "Salvar produção".
 - *(mostra na tela)* Salvo. A mudança fica registrada em "Mudanças do ETD", e a Wellmix é avisada a cada mudança.
 
 **Cuidado (erro comum, mostrado de verdade):**
@@ -1156,7 +1115,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 **Cartão (suavez):** Mudar o ETD
 
 - No menu, abra "Produção" e clique em "Produção"
-- Clique em "Todos no passo" e, na linha do pedido, em "Ver o pedido"
+- Clique em "Todos no passo", abra a entrega embaixo do Master control e clique no ícone de abrir
 - Informe o novo ETD e escreva o motivo
 - Clique em "Salvar produção"
 
@@ -1193,7 +1152,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - 1º No menu, abrir o grupo "Produção"
    - 2º Clicar em "Produção"
    - 3º Clicar em "Todos no passo"
-   - 4º Na linha do pedido, clicar em "Ver o pedido"
+   - 4º Abrir a entrega e clicar no ícone de abrir
    - Retorno: Sem pendência, a lista do passo começa vazia: "Todos no passo" mostra os seus pedidos em produção.
 5. *(clique no lugar certo)* Você já informou o novo ETD. Clique no campo onde vai o motivo da mudança.
    - Retorno: O motivo vai em "Motivo da mudança do ETD", logo abaixo da data. Sem ele, nada é gravado.
@@ -1277,7 +1236,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - **Passo 1** (clica) O vídeo e a declaração ficam na mesma tela da Inspeção. No menu, abra o grupo "Produção".
 - **Passo 2** (clica) Clique em "Inspeção".
-- **Passo 3** (clica) A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 1. Abra pelo ícone no fim da linha.
+- **Passo 3** (clica) A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 2. Abra pelo ícone no fim da linha.
 - **Passo 4** (anexa o arquivo) Em "Vídeo da produção", use "Escolher arquivo" e mande o vídeo da linha de produção.
 - *(mostra na tela)* Com o relatório e o vídeo enviados, a declaração "Produto conforme o pedido" fica liberada.
 - **Passo 5** (clica) Confira o produto e clique em "Confirmar".
@@ -1390,7 +1349,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (abertura):** Amostras do pedido · Módulo 12
 
-- *(fala)* Inspeção aprovada, chegam as amostras do pedido: as peças do pedido de amostras que você aceitou no começo do pedido.
+- *(fala)* Inspeção aprovada, chegam as amostras do pedido: as peças dos pedidos de amostra, que nasceram com o pedido.
 - *(fala)* Aqui você registra a retirada e os dois envios, ao Brasil e à China, e valida a devolução da amostra que volta da agência.
 - *(fala)* Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.
 
@@ -1400,7 +1359,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(fala)* Primeiro: as amostras do pedido.
 
-- *(mostra na tela)* Com a inspeção aprovada, é hora das amostras do pedido: as peças do pedido de amostras que você aceitou junto com o contrato.
+- *(mostra na tela)* Com a inspeção aprovada, é hora das amostras do pedido: as peças dos pedidos de amostra, cujos contratos você assinou no começo do pedido.
 - **Passo 1** (clica) Na linha "Retirada das amostras", clique no ícone de abrir, à direita.
 - *(mostra na tela)* O cartão "Amostras" mostra a divisão por produto: quantas peças vão para o show room no Brasil e quantas para a agência de marketing na China.
 - **Passo 2** (preenche a data) Na tabela de passos, comece pela retirada: informe a data em que as amostras foram separadas.
@@ -1779,26 +1738,26 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(mostra na tela)* Quando tudo o que dependia de você está feito, a lista de pendências fica vazia. Mas o pedido continua andando, e você pode acompanhar.
 - **Passo 1** (clica) No menu, abra o grupo "Pedido".
 - **Passo 2** (clica) E clique em "Pedidos".
-- *(mostra na tela)* Esta tela mostra só os pedidos que esperam algo neste passo. Agora, nenhum.
-- **Passo 3** (clica) Para ver todos os seus pedidos, clique em "Lista de todos os pedidos".
-- *(mostra na tela)* A lista mostra todos os seus pedidos: a data, a situação, com quem está a vez, o prazo e os itens.
-- *(mostra na tela)* Com muitos pedidos, use os filtros do cabeçalho de cada coluna: o número, o status, a situação, que é o marco do pedido, o prazo e os itens.
-- **Passo 4** (clica) Para abrir um pedido, clique no número dele.
-- *(mostra na tela)* O número abre o documento do pedido, que é o contrato.
-- **Passo 5** (clica) Para ver o pedido inteiro, use o link "Etapas e pendências do pedido".
-- **Passo 6** (clica) O pedido abre em abas: Resumo, Produtos, Marcos, Documentos, Operação e Financeiro. Clique em "Marcos".
+- **Passo 3** (clica) Para ver todos os seus pedidos, abra a aba "Todos os pedidos".
+- *(mostra na tela)* A lista mostra todos os seus pedidos, em andamento, concluídos e cancelados. Cada linha é um Master control, o pedido pai, com o marco atual, a situação e o prazo.
+- *(mostra na tela)* Com muitos pedidos, busque pelo número ou pelo produto, e filtre pelo marco, por com quem está e pela situação.
+- **Passo 4** (clica) Os pedidos filhos abrem embaixo do pai: clique no número de entregas.
+- **Passo 5** (clica) Abra a Entrega 1 pelo ícone no fim da linha dela.
+- *(mostra na tela)* O ícone abre o documento do pedido, que é o contrato.
+- **Passo 6** (clica) Para ver o pedido inteiro, use o link "Etapas e pendências do pedido".
+- **Passo 7** (clica) O pedido abre em abas: Resumo, Produtos, Marcos, Documentos, Operação e Financeiro. Clique em "Marcos".
 - *(mostra na tela)* A tabela mostra cada marco em que você atua ou acompanha, em dois blocos, Pedido e Produção: a situação, o andamento, o prazo e com quem está. Aqui, a inspeção já está concluída, e o embarque segue em andamento, com a companhia marítima.
 - *(mostra na tela)* A página do pedido só acompanha. A ação se faz na tela do passo: o ícone no fim da linha leva até ela.
 - *(mostra na tela)* Logo abaixo ficam as partes do pedido com tela própria, cada uma com "Abrir": a Ficha de compra, o documento do pedido e a produção.
-- **Passo 7** (clica) Os arquivos do pedido ficam na aba "Documentos".
+- **Passo 8** (clica) Os arquivos do pedido ficam na aba "Documentos".
 - *(mostra na tela)* A lista mostra os arquivos do pedido, com a data de envio e se já foram vistos e confirmados.
 - *(mostra na tela)* E para falar sobre este pedido, use "Conversar com a Wellmix", no alto da página.
 
 **Cartão (suavez):** Acompanhar um pedido
 
 - No menu, abra "Pedido" e clique em "Pedidos"
-- Clique em "Lista de todos os pedidos"
-- Clique no número de um pedido
+- Abra a aba "Todos os pedidos"
+- Abra os pedidos filhos e a entrega pelo ícone da linha
 - Clique em "Etapas e pendências do pedido"
 - Veja a aba "Marcos" e a aba "Documentos"
 
@@ -1839,20 +1798,20 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## Quiz do módulo 15 (8 perguntas, nota mínima 80%)
 
-1. *(cenário)* A sua lista de pendências está vazia, mas você quer saber em que etapa está o pedido #1. Por onde vai?
+1. *(cenário)* A sua lista de pendências está vazia, mas você quer saber em que etapa está o pedido #2. Por onde vai?
    - **A) Pelo menu "Pedido", em "Pedidos"** (certa)
    - B) Pelo sino de avisos
    - C) Não dá: sem pendência, o pedido some
    - D) Pela tela de login
-   - Retorno: Pendências mostra só o que depende de você. Em "Pedido", "Pedidos", a "Lista de todos os pedidos" mostra todos, com a etapa e o prazo.
+   - Retorno: Pendências mostra só o que depende de você. Em "Pedido", "Pedidos", a aba "Todos os pedidos" mostra todos, com o marco e o prazo.
 2. *(clique no lugar certo)* Você quer ver os seus pedidos. Clique no item certo do menu.
-   - Retorno: Em "Pedido", "Pedidos" leva aos pedidos; de lá, "Lista de todos os pedidos" mostra todos.
-3. *(cenário)* Na lista de pedidos, você clicou no número de um pedido. O que abre?
-   - A) A solicitação original
-   - B) A Conta corrente
-   - C) O book
-   - **D) O documento do pedido, que é o contrato** (certa)
-   - Retorno: A linha abre o documento do pedido. De lá, "Etapas e pendências do pedido" leva ao pedido, com as abas.
+   - Retorno: Em "Pedido", "Pedidos" leva aos pedidos; de lá, a aba "Todos os pedidos" mostra todos.
+3. *(cenário)* Na aba "Todos os pedidos", você só vê o Master control. Onde estão as entregas e as amostras?
+   - A) Na Conta corrente
+   - B) Sumiram
+   - C) Em outra aba
+   - **D) Embaixo do pai: o botão com o número de entregas abre os pedidos filhos** (certa)
+   - Retorno: Os filhos abrem embaixo do pai. Cada um abre pelo ícone no fim da linha.
 4. *(clique no lugar certo)* Você está no documento do pedido e quer ver todas as etapas. Clique no lugar certo.
    - Retorno: "Etapas e pendências do pedido" abre o pedido, com as abas Marcos, Documentos, Operação e as outras.
 5. *(cenário)* Você está na aba "Marcos" do pedido e quer fazer uma ação do embarque. Onde ela é feita?
@@ -1862,7 +1821,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - D) No sino
    - Retorno: A página do pedido só acompanha. As ações ficam na tela de cada passo, aberta pelo ícone no fim da linha.
 6. *(cenário)* Sua fábrica renovou a ISO 9001. Onde você registra o novo certificado?
-   - A) No Die Cut
+   - A) Na Embalagem
    - B) Nos documentos do embarque
    - C) Na solicitação ao fornecedor
    - **D) Na Conta corrente, no quadro "Certificações do fornecedor"** (certa)
@@ -1974,7 +1933,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - A) Logo na resposta da solicitação
    - **B) Depois da reserva no navio** (certa)
    - C) Só depois da invoice
-   - D) Antes do Die Cut
+   - D) Antes da Embalagem
    - Retorno: Até a reserva no navio, o caminho é o mesmo de sempre. Depois dela, a compra EXW traz o transporte da fábrica até o porto.
 7. *(cenário)* Você vai registrar os custos do transporte na origem, pagos em RMB. O que conferir antes de digitar o valor?
    - A) Nada: o valor é sempre em reais
@@ -2015,34 +1974,39 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(fala)* Sua vez. Pause o vídeo e leia a programação de compra de uma solicitação.
 
-## 2 · Pedido pai e pedidos filhos
+## 2 · Master control e pedidos filhos
 
-**Cartão (capitulo):** Pedido pai e pedidos filhos · O Die Cut uma vez só; um contrato por programação
+**Cartão (capitulo):** Master control e pedidos filhos · Uma entrega por programação, mais os pedidos de amostra
 
 - *(fala)* Por fim: o pedido pai e os pedidos filhos.
 
-- *(mostra na tela)* Fechada a negociação, o pedido de compra nasce como pedido pai. Nele, o Die Cut é feito uma vez só. Na confirmação, cada programação vira um pedido filho. O filho de data futura fica em espera até o dia dele.
-- *(mostra na tela)* O pedido filho chega com as pendências que você já conhece, aqui do pedido número 2: a assinatura do contrato e, no passo "Contrato", o aceite do pedido de amostras.
-- **Passo 1** (clica) Use o ícone de abrir da linha que leva à página do pedido.
-- *(mostra na tela)* No alto do pedido filho, a faixa mostra de onde ele vem: a primeira de duas programações do pedido pai.
-- **Passo 2** (clica) Para ver o pai, use o link "Abrir o pedido pai".
-- *(mostra na tela)* No pedido pai, o cartão "Programação de compra" lista os pedidos filhos. O número 2, da primeira programação, já começou. O número 3, da segunda, fica em espera até a data dele.
-- *(mostra na tela)* O pedido pai guarda o total, a negociação e as artes. O contrato, o sinal, a produção e o embarque acontecem em cada pedido filho, um por programação.
+- **Passo 1** (clica) Fechada a negociação, a Wellmix cria o pedido. Para acompanhar, abra o grupo "Pedido" no menu.
+- **Passo 2** (clica) Clique em "Pedidos".
+- **Passo 3** (clica) E abra a aba "Todos os pedidos".
+- *(mostra na tela)* O pedido nasce como Master control, o pedido pai. Na linha dele, quantos pedidos filhos ele tem: sete.
+- **Passo 4** (clica) Clique em "7 entregas" para abrir os filhos embaixo do pai.
+- *(mostra na tela)* Os filhos: uma entrega por programação, e os cinco pedidos de amostra. A entrega de data futura fica em espera até o dia dela.
+- **Passo 5** (clica) Abra o Master control pelo ícone no fim da linha dele.
+- *(mostra na tela)* O Master control não tem contrato. O documento de cada pedido filho fica aqui, com o PDF e o Excel.
+- **Passo 6** (clica) Abra a Entrega 1 pelo número dela.
+- **Passo 7** (clica) No alto, a origem do pedido numa linha: o book, a Pre-order, o Master control e cada pedido filho. Clique no Master control.
+- *(mostra na tela)* A "Visão geral do Master control" soma os produtos, as programações, as amostras, as peças e o valor. Por produto, as peças de cada programação.
+- *(mostra na tela)* Em "Pedidos filhos", cada um com a situação. O contrato, o sinal, a produção e o embarque acontecem em cada filho; o Master control guarda o total, a negociação, a embalagem e as artes.
 
-**Cartão (suavez):** Pedido pai e pedidos filhos
+**Cartão (suavez):** Master control e pedidos filhos
 
-- Em Pendências, clique no ícone de abrir numa linha do pedido filho
-- Veja na faixa do alto de qual programação ele é
-- Clique em "Abrir o pedido pai"
-- Leia o cartão "Programação de compra"
+- No menu, em "Pedido", clique em "Pedidos" e abra "Todos os pedidos"
+- Abra os pedidos filhos embaixo do pai
+- Abra o Master control e, pela origem do pedido, a página dele
+- Leia a "Visão geral do Master control" e os "Pedidos filhos"
 
-- *(fala)* Agora você. Pause o vídeo e abra o pedido pai a partir de um pedido filho.
+- *(fala)* Agora você. Pause o vídeo e abra o Master control de um pedido.
 
 ## Resumo
 
 **Cartão (encerramento):** Compra programada · Uma negociação, um pedido pai e um pedido filho por programação.
 
-- *(fala)* Resumindo: na compra programada, você responde uma vez só, para o total. O pedido pai guarda o total, e cada programação vira um pedido filho.
+- *(fala)* Resumindo: na compra programada, você responde uma vez só, para o total. O Master control guarda o total, e cada programação vira um pedido filho, além dos cinco pedidos de amostra.
 - *(fala)* Com isso, você viu o caminho inteiro do pedido. Agora responda ao quiz deste módulo e, depois, ao quiz final.
 
 ## Quiz do módulo 17 (6 perguntas, nota mínima 80%)
@@ -2054,28 +2018,28 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - D) Nenhuma: a Wellmix responde
    - Retorno: A resposta é uma só. O preço, o pedido mínimo e o prazo valem para todas as programações.
 2. *(cenário)* Você quer saber a data de cada programação. Onde olhar, na solicitação?
-   - A) No Die Cut
+   - A) Na Embalagem
    - B) No sino de avisos
    - C) Na Conta corrente
    - **D) No quadro "Programação de compra", na tela do produto** (certa)
    - Retorno: O quadro "Programação de compra" mostra cada programação, com a data do pedido e as peças.
-3. *(cenário)* Numa compra com três programações, quantas vezes você faz o Die Cut?
+3. *(cenário)* Numa compra com três programações, quantas vezes você envia a embalagem (faca, foto em alta e prazo)?
    - A) Nenhuma
    - B) Uma por caixa
    - C) Três: uma em cada pedido filho
-   - **D) Uma só, no pedido pai** (certa)
-   - Retorno: O Die Cut é feito uma vez só, no pedido pai. Os filhos já nascem com ele feito.
-4. *(cenário)* O pedido número 2 nasceu da primeira programação. O que acontece nele?
+   - **D) Uma só, no Master control** (certa)
+   - Retorno: A Embalagem é feita uma vez só, no Master control.
+4. *(cenário)* A Entrega 1 é um pedido filho. O que acontece nela?
    - **A) O contrato, o sinal, a produção e o embarque dessa programação** (certa)
    - B) Nada: tudo fica no pedido pai
-   - C) Só o Die Cut
+   - C) Só a embalagem
    - D) Só a negociação do preço
-   - Retorno: O pedido pai guarda o total, a negociação e as artes. Contrato, sinal, produção e embarque acontecem em cada pedido filho.
-5. *(clique no lugar certo)* Você está num pedido filho e quer ver todas as programações. Clique no lugar certo.
-   - Retorno: O link "Abrir o pedido pai", na faixa do alto, leva ao cartão "Programação de compra".
-6. *(cenário)* No pedido pai, o pedido número 3 aparece em espera. O que isso quer dizer?
-   - A) Que foi cancelado
+   - Retorno: O Master control guarda o total, a negociação, a embalagem e as artes. Contrato, sinal, produção e embarque acontecem em cada filho.
+5. *(clique no lugar certo)* Na aba "Todos os pedidos", você quer ver os filhos de um pedido. Clique no lugar certo.
+   - Retorno: O botão com o número de entregas, na linha do pai, abre os filhos embaixo dele.
+6. *(cenário)* A Entrega 2 aparece "Em espera". O que isso quer dizer?
+   - A) Que foi cancelada
    - B) Que falta você assinar o pai
    - C) Que a Wellmix recusou o produto
    - **D) Que é de uma programação com data futura e começa no dia dela** (certa)
-   - Retorno: Os filhos nascem na confirmação. O de data futura fica em espera e começa na data da programação.
+   - Retorno: Os filhos nascem com o pedido. O de data futura fica em espera e começa na data da programação.
