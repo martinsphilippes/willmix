@@ -219,3 +219,15 @@ As datas da programação de compra não são do produto: são as datas em que *
 - **Cada produto, a sua programação** (campos `p<n>.schedule.*`; sem o teto de 6 desde a atualização). As datas usam o intervalo e a 1ª data de sempre; "Sem programação (pedido único)" continua.
 - **Produto trocado depois de gerar**: a programação sai da tela, o card avisa para gerar de novo, e o servidor recusa a programação gerada para outro produto (`p<n>.schedule.for`, erro `schedule_product_changed`).
 - Testes: `tests/e2e/request-schedule-generator.spec.ts` (gerar pelo produto, sobra, ajuste manual, troca do produto, dois produtos, envio e reabertura) e `tests/unit/request-schedule-generator.test.ts`.
+
+## Visão geral do Master control (dono, 18/12/2026)
+
+No pedido pai (`/app/orders/<id>`), acima da Programação de compra, o quadro
+"Visão geral do Master control", para a Wellmix e o fornecedor do pedido:
+números (produtos, programações, amostras, peças e valor), a tabela por
+produto com as peças de cada programação, o total das entregas, as amostras,
+a moeda, o preço e o valor (preço e valor só com `canSeeOrderPurchasePrice`,
+nunca o cliente) e a lista de todos os pedidos filhos (entregas e amostras)
+com o número, a data, o marco atual, "Em espera", as peças e o valor
+(`src/app/app/orders/[id]/_components/master-overview.tsx`). Em Pedido →
+Pedidos ("Todos no passo"), o ícone do Master control abre sempre esse pedido.
