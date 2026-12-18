@@ -27,11 +27,9 @@ describe("arte por produto", () => {
       ["die_cut__a", "supplier"],
       ["hd_photo__a", "supplier"],
       ["art__a", "agency"],
-      ["art_review__a", "operator"],
       ["die_cut__b", "supplier"],
       ["hd_photo__b", "supplier"],
       ["art__b", "agency"],
-      ["art_review__b", "operator"],
     ]);
     expect(
       artLaneRequirements([{ id: "a", name: "Copo" }], "operator")[2].role,

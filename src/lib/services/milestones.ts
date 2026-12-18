@@ -21,7 +21,12 @@ import {
   type MilestoneView,
   type Subtask,
 } from "@/lib/milestones";
-import { baseKeyOf, LANE_KEYS, SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
+import {
+  baseKeyOf,
+  isRetiredArtReview,
+  LANE_KEYS,
+  SAMPLE_ORDER_KEY,
+} from "@/lib/purchase-lanes";
 import { parseSampleOrder } from "@/lib/sample-order";
 import { isRoundsParent } from "@/lib/purchase-rounds";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
@@ -117,6 +122,8 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
   for (const r of input.requirements) {
     const stage = legacy && r.stageId ? legacy.get(r.stageId) : undefined;
     if (stage?.status === "cancelled") continue;
+    // A validação da arte pendente saiu (dono, 17/12/2026).
+    if (isRetiredArtReview(r)) continue;
     // Fase 5d: o item opcional (e o do pagamento antigo, fora do fluxo) não
     // segura os marcos seguintes.
     const optional =

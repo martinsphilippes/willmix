@@ -158,15 +158,28 @@ export const RETIRED_ART_KEYS: readonly string[] = [
   "approval_art_material",
 ];
 
+/**
+ * A validação da arte pela Wellmix saiu também dos pedidos antigos (dono,
+ * 17/12/2026: "não existe validação de arte por parte da Wellmix mais"): a
+ * que ficou pendente não segura nada e some das telas; a feita fica como
+ * histórico.
+ */
+export const isRetiredArtReview = (r: {
+  key: string;
+  status?: string | null;
+}) => baseKeyOf(r.key) === "art_review" && r.status !== "done";
+
 /** Item antigo aposentado (Inspeção ou arte): pendente e não obrigatório. */
 export const isRetiredInspectionItem = (r: {
   key: string;
   required?: boolean | null;
   status?: string | null;
 }) =>
-  r.required === false &&
-  r.status !== "done" &&
-  (RETIRED_INSPECTION_KEYS.includes(r.key) || RETIRED_ART_KEYS.includes(r.key));
+  isRetiredArtReview(r) ||
+  (r.required === false &&
+    r.status !== "done" &&
+    (RETIRED_INSPECTION_KEYS.includes(r.key) ||
+      RETIRED_ART_KEYS.includes(r.key)));
 
 /**
  * Itens que o sistema confere sozinho (ninguém marca à mão): o NCM validado
@@ -879,13 +892,8 @@ export function artLaneRequirements(
         "photo",
         "supplier",
       ),
+      // Sem a validação da Wellmix (dono, 17/12/2026).
       req(laneKey(LANE_KEYS.art, item.id), of("Arte"), "file", artRole),
-      req(
-        laneKey(LANE_KEYS.artReview, item.id),
-        of("Validação da arte pela Wellmix"),
-        "approval",
-        "operator",
-      ),
     ];
   });
 }

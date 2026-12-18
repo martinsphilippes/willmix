@@ -82,6 +82,11 @@ export const pt = {
   "flow.contract.send": "Enviar assinado",
   "flow.contract.sendSupplier": "Enviar o do fornecedor",
   "flow.contract.signed": "Contrato assinado e carimbado recebido.",
+  "flow.contractSign.title": "Contrato do pedido #{n}",
+  "flow.contractSign.wellmix":
+    "Subir o contrato assinado e carimbado pela Wellmix (antes da Embalagem)",
+  "flow.contractSign.supplier":
+    "Subir o contrato assinado e carimbado pelo fornecedor (antes da Embalagem)",
   "flow.work.error": "Não foi possível concluir. Tente de novo ou abra o pedido.",
   "flow.all.view": "Ver o pedido",
   "flow.all.elsewhere": "{where}: {item}",
@@ -479,6 +484,11 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.contract.send": "Upload signed",
   "flow.contract.sendSupplier": "Upload supplier's",
   "flow.contract.signed": "Signed and stamped contract received.",
+  "flow.contractSign.title": "Contract of order #{n}",
+  "flow.contractSign.wellmix":
+    "Upload the contract signed and stamped by Wellmix (before Packaging)",
+  "flow.contractSign.supplier":
+    "Upload the contract signed and stamped by the supplier (before Packaging)",
   "flow.work.error": "It could not be done. Try again or open the order.",
   "flow.all.view": "View order",
   "flow.all.elsewhere": "{where}: {item}",
@@ -873,6 +883,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.contract.send": "上传已签合同",
   "flow.contract.sendSupplier": "上传供应商合同",
   "flow.contract.signed": "已收到签字盖章的合同。",
+  "flow.contractSign.title": "订单 #{n} 的合同",
+  "flow.contractSign.wellmix": "上传 Wellmix 签字盖章的合同（包装之前）",
+  "flow.contractSign.supplier": "上传供应商签字盖章的合同（包装之前）",
   "flow.work.error": "无法完成。请重试或打开订单。",
   "flow.all.view": "查看订单",
   "flow.all.elsewhere": "{where}：{item}",

@@ -118,9 +118,10 @@ import {
  */
 
 /** Passos com o "Baixar o contrato" no bloco do pedido (dono, 17/12/2026). */
-const CONTRACT_DOWNLOAD_STEPS: ReadonlySet<string> = new Set([
-  "order/art-material",
-]);
+// O contrato vem antes da Embalagem (dono, 17/12/2026: "podemos remover os
+// botões de baixar os contratos, uma vez que isso já tem que estar resolvido
+// antes"): o PDF e o Excel ficam só no passo Contrato e em Pedidos.
+const CONTRACT_DOWNLOAD_STEPS: ReadonlySet<string> = new Set<string>([]);
 
 const IMPORT_GROUPS = [
   "certification",

@@ -165,21 +165,14 @@ describe("fluxo completo: solicitação → entrega", () => {
     const packItems = await groupItems(pack.orderId, pack.key);
     expect(packItems.some((r) => r.key === "art_approval")).toBe(false);
     const art = packItems.find((r) => r.key.startsWith("art__"))!;
-    const artReview = packItems.find((r) => r.key.startsWith("art_review__"))!;
     expect(art.role).toBe("agency");
-    expect(artReview.role).toBe("operator");
-    // Nada a validar antes de a arte chegar; o fornecedor não envia a arte.
-    await expect(
-      decideRequirement(by("admin"), artReview.id, "approve"),
-    ).rejects.toThrow("art_missing");
+    // Sem a validação da arte pela Wellmix (dono, 17/12/2026).
+    expect(packItems.some((r) => r.key.startsWith("art_review__"))).toBe(false);
+    // O fornecedor não envia a arte.
     await expect(
       submitRequirement(supplierA, art.id, { documentId: "x" }),
     ).rejects.toThrow();
     await fillStage(agency, order.id, "PACKAGING");
-    await decideRequirement(by("admin"), artReview.id, "reject", "Logo errado");
-    expect((await store.get("requirements", art.id))!.status).toBe("rejected");
-    await fillStage(agency, order.id, "PACKAGING");
-    await decideRequirement(by("admin"), artReview.id, "approve");
     // Arte aprovada: a etapa ainda espera o documento do pedido (ordem nova:
     // selo na arte, "Enviar para assinatura", Wellmix e fornecedor assinam).
     expect((await store.get("orders", order.id))!.status).toBe("PACKAGING");

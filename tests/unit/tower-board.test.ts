@@ -394,8 +394,10 @@ describe("as três raias da Preparação, arte e certificação", () => {
     // A arte espera a faca e a foto em alta (o pedido A ainda não tem a faca);
     // a arte final só é pedida quando validada e certificada (não conta antes).
     expect(ids(board, "lnSupplier")).toEqual([a.id]);
-    expect(ids(board, "lnArt")).toEqual([c.id]);
-    expect(ids(board, "lnArtReview")).toEqual([b.id]);
+    // Sem a validação da arte (dono, 17/12/2026): a de B não segura a arte
+    // final, e ninguém fica na raia da validação.
+    expect(ids(board, "lnArt")).toEqual([b.id, c.id]);
+    expect(ids(board, "lnArtReview") ?? []).toEqual([]);
     expect(ids(board, "lnCert")).toEqual([a.id]);
     // Cadastro e fiscal: o NCM ainda sem validação.
     expect(ids(board, "lnRegistration")).toEqual([a.id]);

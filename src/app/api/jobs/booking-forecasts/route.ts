@@ -33,6 +33,14 @@ export async function GET(request: Request) {
   const hop = Number(url.searchParams.get("hop") ?? "0") || 0;
   const sinceParam = url.searchParams.get("since") ?? "";
   const since = ISO.test(sinceParam) ? sinceParam : new Date().toISOString();
+  // Regra nova dos marcos (dono, 17/12/2026): os pedidos de compra abertos
+  // são refeitos uma vez, na 1ª rodada de hora em hora depois da publicação.
+  if (hop === 0)
+    after(async () => {
+      const { resyncMilestonesOnRuleChange } =
+        await import("@/lib/services/order-milestones");
+      await resyncMilestonesOnRuleChange();
+    });
   const { fillBookingForecasts } =
     await import("@/lib/services/booking-price-forecast");
   const result = await fillBookingForecasts({ budgetMs: BUDGET_MS, since });
