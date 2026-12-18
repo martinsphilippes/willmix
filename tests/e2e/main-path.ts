@@ -2009,6 +2009,15 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Pedido entregue no CD: o recebimento aparece em Entrega → Armazenagem
   // (descarga e contagem), sem as partes do Retorno (docs/FLOW_MENU.md).
   // Só a lista para a Wellmix; o "Resolver" abre o pedido no passo.
+  // DEBUG-TEMP
+  await page.goto(orderUrl);
+  await page.waitForLoadState("networkidle");
+  require("node:fs").writeFileSync(
+    "/tmp/claude-0/s/144547298995/scratchpad/order-dump.txt",
+    await page.evaluate(() =>
+      [...document.querySelectorAll("[data-tab-panel]")].forEach((el) => el.removeAttribute("hidden")) as unknown as string || document.body.innerText,
+    ),
+  );
   await page.goto("/app/flow/delivery/storage");
   const deliveredId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
   await expect(page.locator("[data-flow-receiving]")).toHaveCount(0);
