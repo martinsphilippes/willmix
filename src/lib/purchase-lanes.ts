@@ -68,6 +68,13 @@ export const LANE_KEYS = {
   artDownloaded: "art_downloaded",
   ncmValidated: "ncm_validated",
   sheetComplete: "sheet_complete",
+  /**
+   * Data da retirada das amostras de cada produto do pedido de amostras
+   * (dono, 18/12/2026; docs/SAMPLE_FLOW.md, "Retirada por produto"): o
+   * fornecedor informa na tabela de produtos do passo Amostra. Com todas
+   * informadas, o passo "Retirada das amostras" do pedido fecha sozinho.
+   */
+  samplePickup: "sample_pickup",
 } as const;
 
 /**

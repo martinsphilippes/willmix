@@ -397,7 +397,12 @@ export async function FlowOrderInStep({
               : r.type === "number" && Number.isFinite(Number(r.value))
                 ? Number(r.value).toLocaleString(t.intl)
                 : r.value;
-          return { text, images: [], file: null };
+          return {
+            text,
+            images: [],
+            file: null,
+            ...(r.type === "date" ? { day: r.value.slice(0, 10) } : {}),
+          };
         },
         redo: mayRedo,
       }).catch(() => [])
@@ -447,6 +452,11 @@ export async function FlowOrderInStep({
             const s = flowStepOfImportKey(v.template.key);
             return s && stepId(s) === id;
           })
+          // Retirada das amostras por produto (dono, 18/12/2026): a data vai
+          // na tabela de produtos; o passo do pedido fecha sozinho.
+          .filter(
+            (v) => !(v.template.key === "samples_picked" && productRows.length),
+          )
           // Do pedido inteiro: fora da visão de um produto (têm linha própria).
           .filter(() => !focusOn);
 

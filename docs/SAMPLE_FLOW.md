@@ -96,3 +96,12 @@ conferência e o aviso a vendas.
   esperado/recebido, `divergent`, observação, foto, quem e quando.
 
 ## Fica para depois
+
+## Retirada por produto (dono, 18/12/2026)
+
+Pedido do dono: no passo Amostra (`/app/flow/production/sample`), o pedido de amostras aberto no passo mostra a mesma tabela de produtos da Embalagem (foto, nº, produto, de quem é a vez, prazo, 1º acesso e 1º download), e nessa tabela o fornecedor informa a **data da retirada das amostras** de cada produto.
+
+- Cada produto do pedido de amostras (`orders.sampleOrder`) tem o item `sample_pickup__<item do pedido>` (data, do fornecedor, passo `production/sample`, marco Amostras; `LANE_KEYS.samplePickup`). O pedido novo nasce com eles; o já aberto ganha ao abrir o passo (`adoptSamplePickupLanesFor`, `src/lib/services/sample-pickup.ts`).
+- A coluna "Retirada das amostras" tem o campo de data na própria linha, com "Salvar" (`LaneDateField`), e o "Preencher" no alto da coluna para os produtos marcados (`STEP_BULK_FILL`, tipo `date`). A data já informada vem no campo e pode ser alterada por quem a informou.
+- Com a data de todos os produtos, o passo "Retirada das amostras" do pedido (`samples_picked`) é enviado sozinho com a data mais tarde (`afterSamplePickup`), e os envios ao Brasil e à China abrem como sempre. O formulário desse passo sai da tela quando o pedido tem a tabela.
+- O pedido que não é de amostras não muda.

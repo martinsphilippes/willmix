@@ -239,6 +239,26 @@ export function BulkFillButton({
         ) : null}
         {!ids.length ? (
           <p className="text-xs text-amber-700">{labels.none}</p>
+        ) : kind === "date" ? (
+          <form
+            action={bulkFillStepAction}
+            className="flex flex-wrap items-end gap-2"
+          >
+            {hidden}
+            <label className="text-xs font-medium text-zinc-700">
+              {labels.number}
+              <Input
+                name="value"
+                type="date"
+                required
+                className="mt-1 w-44"
+                data-bulk-fill-value
+              />
+            </label>
+            <SubmitButton pendingText={labels.sending} data-bulk-fill-apply>
+              {fill(labels.apply, ids.length)}
+            </SubmitButton>
+          </form>
         ) : kind === "number" ? (
           <form
             action={bulkFillStepAction}
@@ -299,5 +319,64 @@ export function BulkFillButton({
         )}
       </div>
     </QuickDialog>
+  );
+}
+
+/**
+ * O campo de data na própria linha (dono, 18/12/2026, passo Amostra: "nesta
+ * mesma tabela já deve ter um campo onde o fornecedor vai colocar a data da
+ * Retirada das amostras"): grava a data só daquele produto, pelo mesmo envio
+ * do preenchimento em massa. Com a data já informada, o campo vem com ela e
+ * o envio a altera.
+ */
+export function LaneDateField({
+  stepId,
+  orderId,
+  returnTo,
+  lane,
+  itemId,
+  value,
+  labels,
+}: {
+  stepId: string;
+  orderId: string;
+  returnTo: string | null;
+  lane: string;
+  itemId: string;
+  /** A data já gravada (AAAA-MM-DD), se houver. */
+  value: string | null;
+  labels: { field: string; save: string; sending: string };
+}) {
+  return (
+    <form
+      action={bulkFillStepAction}
+      className="mt-1 flex items-center gap-1"
+      data-lane-date={`${lane}:${itemId}`}
+    >
+      <input type="hidden" name="stepId" value={stepId} />
+      <input type="hidden" name="orderId" value={orderId} />
+      <input type="hidden" name="lane" value={lane} />
+      <input type="hidden" name="itemId" value={itemId} />
+      {returnTo ? (
+        <input type="hidden" name="returnTo" value={returnTo} />
+      ) : null}
+      <Input
+        name="value"
+        type="date"
+        required
+        defaultValue={value ?? undefined}
+        aria-label={labels.field}
+        title={labels.field}
+        className="w-40 px-2! py-1! text-xs"
+        data-lane-date-value
+      />
+      <SubmitButton
+        pendingText={labels.sending}
+        className="px-2! py-1! text-xs"
+        data-lane-date-save
+      >
+        {labels.save}
+      </SubmitButton>
+    </form>
   );
 }

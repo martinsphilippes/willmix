@@ -35,6 +35,9 @@ export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
     LANE_KEYS.artDownloaded,
   ],
   "order/certification": [LANE_KEYS.memorial, LANE_KEYS.certificate],
+  // Pedido de amostras (dono, 18/12/2026): a data da retirada das amostras
+  // de cada produto, informada pelo fornecedor na própria tabela.
+  "production/sample": [LANE_KEYS.samplePickup],
 };
 
 /** Os itens por produto do passo; nulo nos passos sem produto. */

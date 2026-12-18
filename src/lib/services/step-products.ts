@@ -30,6 +30,8 @@ export interface LaneValue {
   text: string | null;
   images: string[];
   file: { id: string; name: string } | null;
+  /** Coluna de data: o dia gravado (AAAA-MM-DD), para o campo da linha. */
+  day?: string | null;
 }
 
 export interface StepProductRow {

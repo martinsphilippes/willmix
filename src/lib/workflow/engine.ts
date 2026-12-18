@@ -599,6 +599,12 @@ export async function submitRequirement(
     const { afterLaneStep } = await import("@/lib/services/purchase-order");
     await afterLaneStep(order, requirement.key, before.status, before.value);
   }
+  // Retirada das amostras por produto (dono, 18/12/2026): com a data de
+  // todos, o passo "Retirada das amostras" do pedido fecha sozinho.
+  if (baseKeyOf(requirement.key) === LANE_KEYS.samplePickup) {
+    const { afterSamplePickup } = await import("@/lib/services/sample-pickup");
+    await afterSamplePickup(user, order, requirement.key);
+  }
 
   // Documento enviado para assinatura: a vez é da Wellmix (assina primeiro).
   if (requirement.key === ORDER_SIGN_SEND) {
