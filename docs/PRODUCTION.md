@@ -49,3 +49,41 @@ Pedidos abertos antes desta entrega não ganham os itens novos. Prazos e o limit
 **Relatório de inspeção por produto** (dono, 29/11/2026; docs/INSPECTION_SHEET.md): antes da declaração de conformidade, o fornecedor envia as fotos e os dados de cada produto na tabela da planilha FOR-CI-0001 (`inspection_sheet_sent`); a Wellmix valida linha a linha (`inspection_sheet_approved`), e o passo só conclui com ele validado.
 
 **O relatório é o passo** (dono, 30/11/2026; docs/INSPECTION_SHEET.md, seção 6): as fotos, o peso e as medidas por pedido saíram do passo, a aprovação e a reprovação de cada SKU passaram para a tabela do relatório (validar, devolver ou reprovar o produto) e o cartão Produção ficou só com a data da inspeção. As regras de tentativas, ETD + 1 dia e cancelamento desta seção continuam valendo para a reprovação do produto.
+
+## Pré-produção automática (dono, 18/12/2026)
+
+Vale para o pedido de compra que vai para a fábrica (entregas e amostras;
+nunca o Master control nem a amostra emergencial, `autoPreProduction` em
+`src/lib/pre-production.ts`). Ninguém digita nada nesta etapa.
+
+| Dado | Regra |
+| :--- | :--- |
+| Início da produção | dia do pagamento do sinal + 1 |
+| ETD | início + prazo de produção declarado pelo fornecedor na Embalagem (o maior entre os produtos do pedido) |
+| Prazo da inspeção | início + 7 dias |
+| Fábrica | a Factory do book quando o pedido está em nome do Supplier; senão, o próprio fornecedor |
+
+- **Quando grava:** no pagamento do sinal (`applyProductionStart`, em
+  `src/lib/services/order-signature.ts`); o pedido com o sinal pago antes
+  desta regra ganha os dados ao abrir a tela do passo
+  (`ensurePendingAutoPlans`). O ETD já informado não é trocado; sem prazo de
+  produção declarado, o ETD fica em branco.
+- **Wellmix:** não tem ação. A tela do passo abre em "Todos no passo", com
+  as colunas Pagamento do sinal, Início da produção, Ciência do fornecedor,
+  ETD e Prazo da inspeção. A aprovação do Planner
+  (`approval_pre_production`) saiu: a pendente não segura nada e some das
+  telas (`isRetiredPreProductionApproval`); a feita fica como histórico.
+- **Supplier:** dá ciência de que a produção começou, com um botão na
+  própria linha da tabela (`acknowledgeProductionStart`,
+  `production_tracks.startAckAt`). A ciência não muda o início da produção,
+  mesmo atrasada; a Wellmix vê as duas datas.
+- **Marco:** a Pré-produção conclui com a ciência (subtarefa
+  `production_ack`); só então a Inspeção e a Produção começam.
+- **Tela do pedido no passo:** só consulta (`PreProductionSummary`), sem o
+  formulário dos dados da produção.
+
+Nas tabelas dos passos (Pendências e "Todos no passo"), no pedido de compra:
+a Situação é o marco atual gravado do pedido, os Itens são os produtos do
+próprio pedido e o Valor total é o valor de compra dele, só para quem pode
+ver o preço de compra (`purchaseOrderCells`). Nas Pendências, o Master
+control abre e fecha os filhos, como no "Todos no passo".

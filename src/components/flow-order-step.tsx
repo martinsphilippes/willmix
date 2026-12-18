@@ -81,6 +81,8 @@ import { stepWaiting } from "@/lib/requirement-waiting";
 import { RequirementForm } from "./requirement-form";
 import { ImportFlowCard } from "./import-flow-card";
 import { ProductionCard } from "./production-card";
+import { PreProductionSummary } from "./pre-production-summary";
+import { autoPreProduction } from "@/lib/pre-production";
 import { ReceivingCard } from "./receiving-card";
 import { ArtworkCard } from "./artwork-card";
 import { FreightOrderCard } from "./freight-order-card";
@@ -186,7 +188,9 @@ export async function FlowOrderInStep({
   const inspection = step.block === "production" && step.key === "inspection";
   const sheet =
     inspection && order.status !== "CANCELLED"
-      ? await (await import("@/lib/services/inspection-sheet"))
+      ? await (
+          await import("@/lib/services/inspection-sheet")
+        )
           .inspectionSheetView(user, order.id)
           .catch(() => null)
       : null;
@@ -467,7 +471,9 @@ export async function FlowOrderInStep({
       (user.role === "supplier" && ownsParty(user, order.supplierId))) &&
     step.block === "production" &&
     ["pre-production", "production", "inspection"].includes(step.key)
-      ? await (await import("@/lib/services/production"))
+      ? await (
+          await import("@/lib/services/production")
+        )
           .productionView(order)
           .catch(() => null)
       : null;
@@ -519,7 +525,9 @@ export async function FlowOrderInStep({
   // histórico, quando o pedido tem algo enviado nele.
   const legacyReport =
     wellmix && inspection
-      ? await (await import("@/lib/services/inspection-report"))
+      ? await (
+          await import("@/lib/services/inspection-report")
+        )
           .inspectionReport(order.id)
           .catch(() => null)
       : null;
@@ -556,7 +564,9 @@ export async function FlowOrderInStep({
   // Wellmix e para quem faz a arte do pedido.
   const artBrief =
     step.block === "order" && step.key === "art" && order.status !== "CANCELLED"
-      ? await (await import("@/lib/services/art-brief"))
+      ? await (
+          await import("@/lib/services/art-brief")
+        )
           .artBriefView(user, order)
           .catch(() => null)
       : null;
@@ -564,7 +574,9 @@ export async function FlowOrderInStep({
   // para a Wellmix, a certificadora e o despachante do pedido.
   const certAgenda =
     step.block === "order" && step.key === "certification"
-      ? await (await import("@/lib/services/cert-agenda"))
+      ? await (
+          await import("@/lib/services/cert-agenda")
+        )
           .certAgendaOf(user, order)
           .catch(() => null)
       : null;
@@ -572,7 +584,9 @@ export async function FlowOrderInStep({
   // Certificação, para a Wellmix e a certificadora do pedido.
   const certMemorial =
     step.block === "order" && step.key === "certification"
-      ? await (await import("@/lib/services/cert-memorial"))
+      ? await (
+          await import("@/lib/services/cert-memorial")
+        )
           .certMemorialView(user, order)
           .catch((error) => {
             console.error("certMemorialView", order.id, error);
@@ -731,7 +745,9 @@ export async function FlowOrderInStep({
   const negotiated =
     order.flow === "supplier_request" &&
     mine.some((r) => r.status !== "done" && isTerms(r))
-      ? await (await import("@/lib/services/die-cut-step"))
+      ? await (
+          await import("@/lib/services/die-cut-step")
+        )
           .negotiatedTerms(order)
           .catch(() => null)
       : null;
@@ -995,7 +1011,9 @@ export async function FlowOrderInStep({
   // Histórico do passo (dono, 17/12/2026): acima das conversas, o que
   // aconteceu com as ações do passo (ou do produto aberto) que quem vê
   // enxerga, pela auditoria.
-  const history = await (await import("@/lib/services/step-history"))
+  const history = await (
+    await import("@/lib/services/step-history")
+  )
     .stepHistory(focusOn ? focused : mine)
     .catch((error: unknown) => {
       console.error("stepHistory", order.id, error);
@@ -1047,7 +1065,9 @@ export async function FlowOrderInStep({
       : null;
   const firstFills =
     productRows.length && !focusRow && id === "order/art-material"
-      ? await (await import("@/lib/services/step-products"))
+      ? await (
+          await import("@/lib/services/step-products")
+        )
           .firstSupplierFills(order, id, requirements)
           .catch((error: unknown) => {
             console.error("firstSupplierFills", order.id, error);
@@ -1617,7 +1637,17 @@ export async function FlowOrderInStep({
               <InspectionResultCard t={t} report={report} userName={name} />
             </details>
           ) : null}
-          {production ? (
+          {production &&
+          step.key === "pre-production" &&
+          autoPreProduction(order) ? (
+            // Pedido de compra (dono, 18/12/2026): nada a preencher aqui.
+            <PreProductionSummary
+              t={t}
+              user={user}
+              order={order}
+              returnTo={returnTo}
+            />
+          ) : production ? (
             <ProductionCard
               t={t}
               user={user}

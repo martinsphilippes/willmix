@@ -96,6 +96,19 @@ export default async function FlowStepPage({
       redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
     }
   }
+  // Pré-produção automática (dono, 18/12/2026): o pedido com o sinal pago
+  // ganha o início, o ETD e a fábrica antes da lista.
+  if (stepId(step) === "production/pre-production") {
+    const { ensurePendingAutoPlans } =
+      await import("@/lib/services/order-signature");
+    if ((await ensurePendingAutoPlans().catch(() => 0)) > 0) {
+      const query = new URLSearchParams();
+      for (const [k, v] of Object.entries(await searchParams))
+        if (typeof v === "string") query.set(k, v);
+      const qs = query.toString();
+      redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
+    }
+  }
   const all = await flowCasesOf(user, step);
   const filter = (DUES as readonly string[]).includes(String(due))
     ? String(due)
@@ -115,8 +128,12 @@ export default async function FlowStepPage({
   // concluídos e cancelados e, para a Wellmix, das solicitações que ainda
   // não viraram pedido; era a tela antiga /app/orders, que leva para cá.
   const showList = allFirst && tab === "list";
+  // Pré-produção (dono, 18/12/2026): nada a fazer do lado da Wellmix, que
+  // abre direto em "Todos no passo"; as Pendências ficam a um clique.
+  const watchOnly = wellmix && stepId(step) === "production/pre-production";
+  const allDefault = allFirst || watchOnly;
   const showAll =
-    !showList && (tab === "all" || (allFirst && tab !== "pending"));
+    !showList && (tab === "all" || (allDefault && tab !== "pending"));
   const current = showList ? "list" : showAll ? "all" : "pending";
   // Wellmix: só a página mostrada é lida (com o histórico do Sankhya são
   // milhares de pedidos no passo); na aba Pendências, só a contagem.
@@ -163,7 +180,7 @@ export default async function FlowStepPage({
     >
       {(
         [
-          ["pending", allFirst ? `${base}?tab=pending` : base, all.length],
+          ["pending", allDefault ? `${base}?tab=pending` : base, all.length],
           ["all", `${base}?tab=all`, allCount],
           ...(allFirst ? [["list", `${base}?tab=list`, null] as const] : []),
         ] as const

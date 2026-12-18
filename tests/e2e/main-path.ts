@@ -1529,40 +1529,40 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await approveMilestoneRows(page, orderUrl, [
     /Sinal aprovado pela Diretoria de compras/,
   ]);
-  // Sinal pago e a produção sem ETD: o pedido aparece em Produção →
-  // Pré-produção, com os dados da produção e o ETD (docs/FLOW_MENU.md).
-  // Para a Wellmix a tela do passo é só a lista (dono, 14/11/2026: "no acesso
-  // dos ADMs e gestores"); o "Resolver" abre o pedido no passo.
+  // Pré-produção automática (dono, 18/12/2026; docs/PRODUCTION.md): com o
+  // sinal pago, o início da produção, o ETD e o prazo da inspeção nascem
+  // sozinhos. A Wellmix não tem o que fazer: a tela abre em "Todos no
+  // passo", com as datas na linha e "Aguardando fornecedor" na ciência.
   await login(page, "admin@wellmix.com");
   await page.goto("/app/flow/production/pre-production");
   const preId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
-  await expect(page.locator("[data-flow-production]")).toHaveCount(0);
-  await Promise.all([
-    page.waitForURL(
-      new RegExp(`/app/flow/production/pre-production/${preId}$`),
-    ),
-    page
-      .locator(`[data-step-order="${preId}"] [data-step-order-open]`)
-      .first()
-      .click(),
-  ]);
-  await expect(page.locator("[data-production-plan]")).toBeVisible();
-  await expect(page.locator("[data-production-etd]")).toBeVisible();
-  // Os dados da produção e o ETD (a Wellmix pode registrar no lugar do
-  // fornecedor): só com eles a aprovação do Planner aparece (Mapa, R1).
-  const plan = page.locator("[data-production-plan] form");
-  await plan.locator("select[name=mode]").selectOption("factory");
-  await plan.locator("[data-production-etd]").fill("2026-10-01");
-  await Promise.all([
-    page.waitForLoadState("networkidle"),
-    plan.locator("[data-production-save]").click(),
-  ]);
-  expect(page.url()).not.toContain("error=");
-  // O Planner aprova a pré-produção (docs/MILESTONES.md). Fase 5d: a
-  // Inspeção espera o marco Pré-produção, com a aprovação.
-  await approveMilestoneRows(page, orderUrl, [
-    /Pré-produção \(dados e ETD\) aprovada pelo Planner/,
-  ]);
+  await openChildRows(page);
+  const preRow = page.locator(`[data-flow-all-order="${preId}"]`).first();
+  await expect(preRow).toBeVisible();
+  await expect(preRow.locator('[data-pre-production="start"]')).toContainText(
+    /\d{2}\/\d{2}\/\d{4}/,
+  );
+  await expect(preRow.locator('[data-pre-production="etd"]')).toContainText(
+    /\d{2}\/\d{2}\/\d{4}/,
+  );
+  await expect(
+    preRow.locator('[data-pre-production="inspection"]'),
+  ).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+  await expect(preRow.locator("[data-pre-production-ack]")).toHaveCount(0);
+  // O pedido no passo: só consulta, sem o formulário dos dados da produção.
+  await page.goto(`/app/flow/production/pre-production/${preId}`);
+  await expect(page.locator("[data-pre-production-summary]")).toBeVisible();
+  await expect(page.locator("[data-production-plan]")).toHaveCount(0);
+  // O Supplier dá ciência na própria linha: a produção começou.
+  await login(page, "supplier.a@china.com");
+  await page.goto("/app/flow/production/pre-production");
+  const ack = page
+    .locator(`[data-step-order="${preId}"] [data-pre-production-ack]`)
+    .first();
+  await expect(ack).toBeVisible();
+  await Promise.all([page.waitForURL(/saved=1/), ack.click()]);
+  await expect(page.locator(`[data-step-order="${preId}"]`)).toHaveCount(0);
+  await login(page, "admin@wellmix.com");
 
   await stop("production", "admin@wellmix.com");
 

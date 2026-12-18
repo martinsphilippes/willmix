@@ -9619,6 +9619,21 @@
           "default": null,
           "type": "varchar",
           "size": 36
+        },
+        {
+          "key": "startAckAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "startAckByUserId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
         }
       ],
       "indexes": [

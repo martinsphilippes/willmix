@@ -62,6 +62,10 @@ export const pt = {
   "production.done.fixed": "Correção enviada à Wellmix.",
   "production.notify.etd.subject": "Pedido #{n}: ETD mudou",
   "production.notify.etd.body": "ETD de {from} para {to}. Motivo: {reason}",
+  "production.notify.startAck.subject":
+    "Pedido #{n}: o fornecedor deu ciência do início da produção",
+  "production.notify.startAck.body":
+    "Início da produção combinado: {start}. ETD: {etd}.",
   "production.notify.delayed.subject": "Pedido #{n}: produção atrasada",
   "production.notify.delayed.body": "Follow de {day} dias: {note}",
   "production.notify.scheduled.subject": "Pedido #{n}: inspeção agendada",
@@ -75,6 +79,8 @@ export const pt = {
     "O fornecedor informou: {action}. Inspecione de novo.",
   "production.error.etd_reason_required": "Informe o motivo da mudança do ETD.",
   "production.error.no_start": "Informe primeiro o início da produção.",
+  "production.error.start_ack_not_applicable":
+    "A ciência do início da produção ainda não vale para este pedido (o sinal precisa estar pago).",
   "production.error.followup_done": "Este follow já foi registrado.",
   "production.error.invalid_day": "Dia de follow inválido.",
   "production.error.note_required": "Escreva a observação.",
@@ -153,6 +159,10 @@ export const en: Record<keyof typeof pt, string> = {
   "production.done.fixed": "Fix sent to Wellmix.",
   "production.notify.etd.subject": "Order #{n}: ETD changed",
   "production.notify.etd.body": "ETD from {from} to {to}. Reason: {reason}",
+  "production.notify.startAck.subject":
+    "Order #{n}: the supplier acknowledged the production start",
+  "production.notify.startAck.body":
+    "Agreed production start: {start}. ETD: {etd}.",
   "production.notify.delayed.subject": "Order #{n}: production delayed",
   "production.notify.delayed.body": "{day}-day follow-up: {note}",
   "production.notify.scheduled.subject": "Order #{n}: inspection scheduled",
@@ -167,6 +177,8 @@ export const en: Record<keyof typeof pt, string> = {
   "production.error.etd_reason_required":
     "Enter the reason for the ETD change.",
   "production.error.no_start": "Enter the production start first.",
+  "production.error.start_ack_not_applicable":
+    "The production start cannot be acknowledged for this order yet (the down payment must be paid).",
   "production.error.followup_done": "This follow-up was already recorded.",
   "production.error.invalid_day": "Invalid follow-up day.",
   "production.error.note_required": "Write the note.",
@@ -243,6 +255,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.done.fixed": "整改已提交给 Wellmix。",
   "production.notify.etd.subject": "订单 #{n}：ETD 已变更",
   "production.notify.etd.body": "ETD 由 {from} 改为 {to}。原因：{reason}",
+  "production.notify.startAck.subject": "订单 #{n}：供应商已确认生产开始",
+  "production.notify.startAck.body":
+    "约定的生产开始日期：{start}。ETD：{etd}。",
   "production.notify.delayed.subject": "订单 #{n}：生产延误",
   "production.notify.delayed.body": "第 {day} 天跟进：{note}",
   "production.notify.scheduled.subject": "订单 #{n}：已安排验货",
@@ -254,6 +269,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.notify.fixed.body": "供应商说明：{action}。请重新验货。",
   "production.error.etd_reason_required": "请填写 ETD 变更原因。",
   "production.error.no_start": "请先填写开始生产日期。",
+  "production.error.start_ack_not_applicable":
+    "该订单暂不能确认生产开始（需先支付定金）。",
   "production.error.followup_done": "该跟进已记录。",
   "production.error.invalid_day": "跟进天数无效。",
   "production.error.note_required": "请填写备注。",

@@ -3405,6 +3405,14 @@ export interface ProductionTrack extends BaseRow {
   inspectionScheduledAt: string | null;
   inspectionNote: string | null;
   updatedByUserId: string | null;
+  /**
+   * Ciência do Supplier de que a produção começou (dono, 18/12/2026;
+   * docs/PRODUCTION.md, "Pré-produção automática"): o dia em que ele clicou.
+   * Não muda `productionStartAt` (o início combinado, pagamento + 1); a
+   * Wellmix vê as duas datas.
+   */
+  startAckAt?: string | null;
+  startAckByUserId?: string | null;
 }
 
 /*
@@ -7283,6 +7291,8 @@ export const TABLES: Record<TableName, TableDef> = {
       inspectionScheduledAt: datetime(),
       inspectionNote: text(),
       updatedByUserId: id(false),
+      startAckAt: datetime(),
+      startAckByUserId: id(false),
     },
     indexes: [{ key: "order_unique", type: "unique", columns: ["orderId"] }],
   },

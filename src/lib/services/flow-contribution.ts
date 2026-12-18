@@ -20,6 +20,8 @@ import {
 } from "@/lib/flow-progress";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { isRoundsParent } from "@/lib/purchase-rounds";
+import { isRetiredPreProductionApproval } from "@/lib/purchase-lanes";
+import { autoPreProduction } from "@/lib/pre-production";
 import { parseSampleOrder } from "@/lib/sample-order";
 import { salesPendingKey } from "@/lib/sales-pending";
 import { openCertKeys, openImportStepKeys } from "./import-flow";
@@ -143,6 +145,8 @@ export function openMilestoneItems(
   }> = [];
   for (const r of open) {
     if (r.status === "done") continue;
+    // A aprovação da Pré-produção pelo Planner saiu (dono, 18/12/2026).
+    if (isRetiredPreProductionApproval(r)) continue;
     const key = milestoneOfStoredItem(r);
     const row = key ? rowOf.get(key) : undefined;
     if (!key || !row || (row.status !== "active" && row.status !== "blocked"))
@@ -243,7 +247,10 @@ const parentOwnStep = (step: string): boolean => {
 };
 
 export function productionFlowEntries(input: {
-  order: Pick<Order, "number" | "status" | "purchaseRounds" | "sampleUrgent">;
+  order: Pick<
+    Order,
+    "number" | "status" | "purchaseRounds" | "sampleUrgent" | "flow"
+  >;
   track: ProductionTrack | null;
   downPayment: Pick<Requirement, "submittedAt" | "updatedAt"> | null;
   milestones?: OrderFlowInput["milestones"];
@@ -252,8 +259,16 @@ export function productionFlowEntries(input: {
   const reached = (from: MilestoneKey) =>
     milestoneReached(order, input.milestones, from);
   const out: FlowEntry[] = [];
+  // Pedido de compra (dono, 18/12/2026): o início e o ETD são automáticos e
+  // a Pré-produção espera só a ciência do Supplier; a Produção começa com ela.
+  const auto = autoPreProduction(order);
   // Produção em andamento: com ETD, da pré-produção até o booking.
-  if (track?.etd && reached("pre-production") && !reached("booking")) {
+  if (
+    track?.etd &&
+    (!auto || !!track.startAckAt) &&
+    reached("pre-production") &&
+    !reached("booking")
+  ) {
     const next = nextFollowupOf(track);
     out.push({
       step: "production/production",
@@ -279,14 +294,18 @@ export function productionFlowEntries(input: {
     });
   }
   // Pré-produção: sinal pago e a produção sem ETD.
-  if (input.downPayment && !track?.etd && preProductionApplies(order))
+  if (
+    input.downPayment &&
+    (auto ? !track?.startAckAt : !track?.etd) &&
+    preProductionApplies(order)
+  )
     out.push({
       step: "production/pre-production",
       item: {
         kind: "case",
         title: {
           title: "flow.preproduction.title",
-          detail: "flow.preproduction.detail",
+          detail: auto ? "flow.preproduction.ack" : "flow.preproduction.detail",
           values: { n: order.number },
         },
       },

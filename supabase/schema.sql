@@ -1606,6 +1606,8 @@ alter table public."production_tracks" add column if not exists "followups" json
 alter table public."production_tracks" add column if not exists "inspectionScheduledAt" timestamptz;
 alter table public."production_tracks" add column if not exists "inspectionNote" text;
 alter table public."production_tracks" add column if not exists "updatedByUserId" text;
+alter table public."production_tracks" add column if not exists "startAckAt" timestamptz;
+alter table public."production_tracks" add column if not exists "startAckByUserId" text;
 create unique index if not exists "production_tracks_order_unique" on public."production_tracks" ("orderId");
 create index if not exists "production_tracks_created" on public."production_tracks" ("createdAt");
 create index if not exists "production_tracks_created_id" on public."production_tracks" ("createdAt", "id");
