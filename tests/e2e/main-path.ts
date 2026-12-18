@@ -718,8 +718,14 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // O contrato da entrega em espera está nas Pendências do passo Contrato
   // do fornecedor (dono, 18/12/2026: o passo não ficava vazio).
   await login(page, "supplier.a@china.com");
-  await page.goto("/app/flow/order/contract?tab=pending");
-  await expect(page.locator(`[data-step-order="${firstId}"]`)).toBeVisible();
+  await page.goto("/app/flow/order/contract");
+  const contractRow = page.locator(`[data-contract-row="${firstId}"]`);
+  await expect(contractRow).toHaveAttribute("data-contract-side", "supplier");
+  await expect(contractRow.locator("[data-contract-pdf]")).toBeVisible();
+  await expect(contractRow.locator("[data-contract-open]")).toHaveAttribute(
+    "href",
+    `/app/orders/${firstId}/purchase-order`,
+  );
   await uploadSignedContract(page, firstUrl);
   await login(page, "admin@wellmix.com");
   await openOrder(page, parentUrl);

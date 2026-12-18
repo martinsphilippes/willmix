@@ -194,6 +194,76 @@ export default async function FlowStepPage({
       })}
     </nav>
   );
+  // Contrato (dono, 18/12/2026): a tela de trabalho do passo, uma linha por
+  // contrato, com o PDF, o Excel e o envio do assinado na linha.
+  if (stepId(step) === "order/contract") {
+    const { ContractDesk, contractRowIsMine, loadContractRows } =
+      await import("@/components/contract-desk");
+    const rows = await loadContractRows(user);
+    const mine = rows.filter(contractRowIsMine);
+    const allTab = tab === "all";
+    const shown = allTab ? rows : mine;
+    const deskBack = allTab ? `${base}?tab=all` : base;
+    return (
+      <div data-flow-step={`${block}/${key}`} data-contract-desk="">
+        <PageHeader
+          title={t(stepLabelKey(step))}
+          subtitle={t(stepHelpKey(step))}
+          actions={headerActions}
+        />
+        <nav
+          aria-label={t("flow.tabs")}
+          className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
+          data-flow-tabs
+        >
+          {(
+            [
+              ["pending", base, mine.length],
+              ["all", `${base}?tab=all`, rows.length],
+            ] as const
+          ).map(([id, href, n]) => {
+            const active = (id === "all") === allTab;
+            return (
+              <a
+                key={id}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                data-flow-tab={id}
+                className={`-mb-px border-b-2 px-3 py-2 ${
+                  active
+                    ? "border-brand-600 font-semibold text-brand-700"
+                    : "border-transparent text-zinc-600 hover:text-zinc-900"
+                }`}
+              >
+                {t(id === "all" ? "flow.tab.all" : "flow.tab.pending")} ({n})
+              </a>
+            );
+          })}
+        </nav>
+        {typeof signed === "string" && signed ? (
+          <div className="mb-3">
+            <Alert tone="success">{t("flow.contract.signed")}</Alert>
+          </div>
+        ) : null}
+        {typeof error === "string" && error ? (
+          <div className="mb-3">
+            <ActionError
+              t={t}
+              code={error}
+              text={(() => {
+                const k = `orderSign.error.${error}` as DictionaryKey;
+                const text = t(k);
+                return text !== k ? text : t("flow.work.error");
+              })()}
+              fields={null}
+            />
+          </div>
+        ) : null}
+        <p className="mb-2 text-sm text-zinc-600">{t("contractDesk.hint")}</p>
+        <ContractDesk t={t} rows={shown} back={deskBack} />
+      </div>
+    );
+  }
   if (showList)
     return (
       <div data-flow-step={`${block}/${key}`}>

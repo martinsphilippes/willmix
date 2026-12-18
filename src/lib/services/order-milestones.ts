@@ -512,9 +512,11 @@ export async function roundsContractOf(
   const signedOrders = new Set(signed.map((r) => r.orderId));
   for (const p of parents) {
     const mine = children.filter((c) => c.parentOrderId === p.id);
-    // Sem entrega nascida (as que nascem só no dia delas): o pai não espera
-    // um contrato que ainda não existe.
-    if (!mine.length) continue;
+    // Todo Master control tem filhos (dono, 18/12/2026; os de origem book
+    // sempre com as amostras): o do pedido da consulta (`samplesApart`), sem
+    // nenhum ainda (o instante da criação, antes de os filhos nascerem), já
+    // espera o contrato. O pai antigo, de filhos que nascem no dia, não.
+    if (!mine.length && !p.samplesApart) continue;
     out.set(
       p.id,
       mine.some((c) => signedOrders.has(c.id)),
