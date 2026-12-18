@@ -291,14 +291,50 @@ const CONTRACT_FIRST_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
   "pre-production": ["new-order", "certification", "art", "down-payment"],
 };
 
+/**
+ * Amostra emergencial (dono, 18/12/2026): contrato com as duas assinaturas,
+ * depois o sinal; com o sinal pago, abrem juntas a etapa Amostras (o envio
+ * ao show room ou à agência) e o Booking do agente de carga. Embalagem,
+ * arte, certificação, pré-produção e inspeção nascem concluídas
+ * (`startUrgentSample`); a produção conclui com o sinal.
+ */
+const URGENT_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
+  "pre-production": ["down-payment"],
+  inspection: ["down-payment"],
+  production: ["down-payment"],
+  samples: ["down-payment"],
+  booking: ["down-payment"],
+};
+
+/**
+ * Ordem das dependências do pedido: `false` a de sempre, `true` a do pedido
+ * de compra (contrato antes da Embalagem), `"urgent"` a da amostra
+ * emergencial (a do pedido de compra com `URGENT_SAMPLE_DEPS` por cima).
+ */
+export type DepsMode = boolean | "urgent";
+
 /** O pedido segue a ordem nova (contrato antes da Embalagem)? Pedido de compra. */
-export const contractFirst = (order: { flow?: string | null }) =>
-  order.flow === "supplier_request";
+export const contractFirst = (order: {
+  flow?: string | null;
+  sampleUrgent?: boolean | null;
+}): DepsMode =>
+  order.flow === "supplier_request"
+    ? order.sampleUrgent
+      ? "urgent"
+      : true
+    : false;
 
 /** Dependências do marco: as do pedido de compra ou as de sempre. */
-export function depsOf(key: MilestoneKey, first = false): MilestoneKey[] {
+export function depsOf(
+  key: MilestoneKey,
+  first: DepsMode = false,
+): MilestoneKey[] {
   const def = MILESTONES.find((d) => d.key === key)!;
-  return (first ? CONTRACT_FIRST_DEPS[key] : undefined) ?? def.deps;
+  return (
+    (first === "urgent" ? URGENT_SAMPLE_DEPS[key] : undefined) ??
+    (first ? CONTRACT_FIRST_DEPS[key] : undefined) ??
+    def.deps
+  );
 }
 
 const BY_STEP = new Map<string, MilestoneKey>();
@@ -396,7 +432,7 @@ export function orderMilestones(
   /** Situação do pedido: encerrado conclui tudo; cancelado não se aplica. */
   status?: string,
   /** Pedido de compra: o contrato antes da Embalagem (`contractFirst`). */
-  first = false,
+  first: DepsMode = false,
 ): MilestoneView[] {
   const groups = new Map<MilestoneKey, Subtask[]>();
   for (const s of subtasks) {

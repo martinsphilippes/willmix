@@ -2430,6 +2430,7 @@ export default async function OrderPage({
                 <OrderRoundsSection
                   order={order}
                   wellmix={wellmix}
+                  canGenerate={wellmix && can(user!, "purchaseOrder.generate")}
                   spawned={
                     typeof roundsSpawned === "string" &&
                     /^\d+$/.test(roundsSpawned)

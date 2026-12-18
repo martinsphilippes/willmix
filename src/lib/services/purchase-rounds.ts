@@ -25,6 +25,7 @@ import {
   SAMPLE_ORDER_COUNT,
   sampleChildQuantity,
   sampleOrderHash,
+  urgentSampleDestination,
   type SampleLine,
   type SampleOrderDoc,
 } from "@/lib/sample-order";
@@ -352,9 +353,12 @@ async function createSampleChild(
  * mais um grupo de cinco pedidos de amostra, com a mesma quantidade e
  * distribuição dos outros, e o ETD de hoje + `urgentSampleEtdDays` dias
  * (Configurações → Pedido e produção). Uma vez só por pai; só com as
- * amostras da criação (pedido de origem book). Vão direto para o Booking
- * (dono, 17/12/2026): não esperam a Preparação do pai, e os marcos antes do
- * Booking nascem concluídos. O pai já no Sankhya leva as cinco também.
+ * amostras da criação (pedido de origem book). Não esperam a Preparação do
+ * pai (dono, 18/12/2026; corrige o "direto para o Booking" de 17/12): cada
+ * uma começa no Contrato (as duas assinaturas), depois o Sinal, e com o
+ * sinal pago abrem juntas a etapa Amostras (as quatro primeiras para o show
+ * room no Brasil, a quinta para a agência na China) e o Booking do agente
+ * de carga. O pai já no Sankhya leva as cinco também.
  */
 export async function spawnUrgentSampleOrders(
   user: User,
@@ -401,9 +405,10 @@ export async function spawnUrgentSampleOrders(
       .map((o) => `#${o.number}`)
       .join(", ")}), ETD ${etd}`,
   );
-  // Direto para o Booking (dono, 17/12/2026).
+  // Começa no Contrato; depois o Sinal, e então a etapa Amostras e o
+  // Booking juntos (dono, 18/12/2026).
   for (const [i, child] of created.entries())
-    created[i] = await startAtBooking(user, parent, child);
+    created[i] = await startUrgentSample(user, parent, child, lines);
   let sankhya = "off";
   if (parent.sankhyaCode) {
     const { sendOrderToSankhya } = await import("./inquiry-order");
@@ -521,35 +526,53 @@ export async function splitLegacySampleOrder(
 export const legacySampleOf = (samples: Order[]): Order | null =>
   samples.length === 1 && !samples[0].sampleIndex ? samples[0] : null;
 
-const URGENT_SKIP_NOTE = "Amostra emergencial: direto para o Booking";
+const URGENT_SKIP_NOTE =
+  "Amostra emergencial: não passa por esta etapa (contrato, sinal, amostras e booking)";
 
 /**
- * A amostra emergencial começa no Booking (dono, 17/12/2026): sai da espera
- * sem a Preparação do pai, e o que é dos marcos antes do Booking (itens e
- * passos do embarque) nasce concluído, com a nota de por quê.
+ * Marcos que a amostra emergencial não percorre (dono, 18/12/2026): nascem
+ * concluídos. Ficam o Contrato, o Sinal, a etapa Amostras, o Booking e os
+ * seguintes; a ordem entre eles está em `URGENT_SAMPLE_DEPS`
+ * (src/lib/milestones.ts).
  */
-async function startAtBooking(
+const URGENT_SKIPPED_MILESTONES: readonly string[] = [
+  "new-order",
+  "certification",
+  "art-material",
+  "art",
+  "pre-production",
+  "inspection",
+  "production",
+];
+
+/**
+ * A amostra emergencial sai da espera sem a Preparação do pai e começa no
+ * Contrato (dono, 18/12/2026): o que é dos marcos que ela não percorre
+ * (itens e passos) nasce concluído, com a nota de por quê, e ela ganha o
+ * registro do que foi pedido com o destino dela, que abre os passos da
+ * etapa Amostras desse destino.
+ */
+async function startUrgentSample(
   user: User,
   parent: Order,
   child: Order,
+  lines: SampleLine[],
 ): Promise<Order> {
   const store = getStore();
-  const [{ milestoneOfItem }, { MILESTONE_KEYS, milestoneOfStep }, flow] =
-    await Promise.all([
-      import("@/lib/milestone-release"),
-      import("@/lib/milestones"),
-      import("@/lib/flow"),
-    ]);
-  const before = new Set<string>(
-    MILESTONE_KEYS.slice(0, MILESTONE_KEYS.indexOf("booking")),
-  );
+  const [{ milestoneOfItem }, { milestoneOfStep }, flow] = await Promise.all([
+    import("@/lib/milestone-release"),
+    import("@/lib/milestones"),
+    import("@/lib/flow"),
+  ]);
+  const skipped = new Set<string>(URGENT_SKIPPED_MILESTONES);
   const at = new Date().toISOString();
   const writes: Array<() => Promise<unknown>> = [];
-  for (const req of await store.list("requirements", {
+  const requirements = await store.list("requirements", {
     filter: { orderId: child.id },
-  })) {
+  });
+  for (const req of requirements) {
     const key = milestoneOfItem(req);
-    const skip = req.status === "pending" && !!key && before.has(key);
+    const skip = req.status === "pending" && !!key && skipped.has(key);
     writes.push(() =>
       store.update("requirements", req.id, {
         held: null,
@@ -578,7 +601,7 @@ async function startAtBooking(
     if (have.has(t.key)) continue;
     const step = flow.flowStepOfImportKey(t.key);
     const milestone = step ? milestoneOfStep(flow.stepId(step)) : null;
-    if (!milestone || !before.has(milestone)) continue;
+    if (!milestone || !skipped.has(milestone)) continue;
     writes.push(() =>
       store.create("import_steps", {
         orderId: child.id,
@@ -599,6 +622,50 @@ async function startAtBooking(
   // Em lotes, como a carga do Sankhya: são dezenas de itens por pedido.
   for (let i = 0; i < writes.length; i += 8)
     await Promise.all(writes.slice(i, i + 8).map((w) => w()));
+  // O que foi pedido, com o destino desta amostra: abre a etapa Amostras.
+  if (!requirements.some((r) => r.key === SAMPLE_ORDER_KEY)) {
+    const destination = urgentSampleDestination(child.sampleIndex);
+    const items = await store.list("order_items", {
+      filter: { orderId: child.id },
+    });
+    const own: SampleLine[] = items
+      .filter((i) => i.quantity > 0)
+      .map((i) => ({
+        itemId: i.id,
+        productId: i.productId ?? null,
+        name: i.name,
+        variants:
+          lines.find((l) => l.productId && l.productId === i.productId)
+            ?.variants ?? 1,
+        quantity: i.quantity,
+        destination,
+      }));
+    const doc: SampleOrderDoc = {
+      status: "ordered",
+      lines: own,
+      note: `Amostra emergencial ${child.sampleIndex ?? ""} (${destination === "china" ? "agência na China" : "show room no Brasil"})`,
+      at,
+      userId: user.id,
+      userName: user.name,
+      hash: sampleOrderHash(child.id, "ordered", own),
+    };
+    await store.create("requirements", {
+      orderId: child.id,
+      stageId: null,
+      key: SAMPLE_ORDER_KEY,
+      label: "Pedido de amostras definido (show room e agência na China)",
+      type: "confirm",
+      required: false,
+      role: "operator",
+      status: "done",
+      value: JSON.stringify(doc),
+      documentId: null,
+      submittedByUserId: user.id,
+      submittedAt: at,
+      note: null,
+      ...requirementFlowFields("PACKAGING", SAMPLE_ORDER_KEY),
+    });
+  }
   await store.update("orders", child.id, { held: null });
   const { syncMilestones } = await import("./order-milestones");
   await syncMilestones(child.id).catch((error) =>

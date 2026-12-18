@@ -749,20 +749,57 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       expect(items.map((i) => i.quantity)).toEqual([3]);
     }
     expect(await rounds.sampleOrdersOf(parent.id)).toHaveLength(10);
-    // Direto para o Booking (dono, 17/12/2026): fora da espera, e nada dos
-    // marcos antes do Booking fica pendente.
+    // Dono, 18/12/2026: fora da espera, começa no Contrato; depois o Sinal;
+    // com o sinal pago, a etapa Amostras e o Booking juntos.
+    const { milestonesOf } = await import("@/lib/services/milestones");
+    const { syncMilestones } = await import("@/lib/services/order-milestones");
     const { milestoneOfItem } = await import("@/lib/milestone-release");
-    const { MILESTONE_KEYS } = await import("@/lib/milestones");
-    const before = new Set<string>(
-      MILESTONE_KEYS.slice(0, MILESTONE_KEYS.indexOf("booking")),
-    );
-    for (const o of created) {
-      expect(o.held ?? null).toBeNull();
-      const pending = (await requirementsOf(o.id)).filter(
-        (r) => r.status === "pending" && before.has(milestoneOfItem(r) ?? ""),
+    const { stepApplies } = await import("@/lib/services/import-flow");
+    const stateOf = async (id: string) =>
+      Object.fromEntries(
+        (await milestonesOf((await store.get("orders", id))!)).map((v) => [
+          v.key,
+          v.state,
+        ]),
       );
-      expect(pending).toEqual([]);
+    for (const o of created) expect(o.held ?? null).toBeNull();
+    const first = await stateOf(created[0].id);
+    expect(first.contract).toBe("active");
+    expect(first["down-payment"]).toBe("waiting");
+    expect(first.samples).toBe("waiting");
+    expect(first.booking).toBe("waiting");
+    for (const k of [
+      "new-order",
+      "certification",
+      "art-material",
+      "art",
+      "inspection",
+    ])
+      expect([k, first[k]]).toEqual([k, "done"]);
+    // As quatro primeiras para o Brasil, a quinta para a China.
+    const brazil = (await store.get("orders", created[0].id))!;
+    const china = (await store.get("orders", created[4].id))!;
+    expect(stepApplies(brazil, "samples_brazil")).toBe(true);
+    expect(stepApplies(brazil, "samples_china")).toBe(false);
+    expect(stepApplies(china, "samples_china")).toBe(true);
+    expect(stepApplies(china, "samples_brazil")).toBe(false);
+    // Contrato assinado e sinal pago: Amostras e Booking abrem juntas.
+    for (const r of await store.list("requirements", {
+      filter: { orderId: brazil.id },
+    })) {
+      const key = milestoneOfItem(r);
+      if (
+        r.status === "pending" &&
+        (key === "contract" || key === "down-payment")
+      )
+        await store.update("requirements", r.id, { status: "done" });
     }
+    await syncMilestones(brazil.id);
+    const after = await stateOf(brazil.id);
+    expect(after.contract).toBe("done");
+    expect(after["down-payment"]).toBe("done");
+    expect(after.samples).toBe("active");
+    expect(after.booking).toBe("active");
     await expect(
       rounds.spawnUrgentSampleOrders(admin, parent.id),
     ).rejects.toThrow("urgent_samples_already");

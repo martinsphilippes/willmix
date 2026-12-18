@@ -1,6 +1,7 @@
 import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
+import { sampleStepApplies } from "@/lib/sample-order";
 import {
   downPaymentStateOf,
   milestoneReached,
@@ -615,6 +616,9 @@ export function stepApplies(
 ): boolean {
   if (key === "cert_seal_art" && !sealArt) return false;
   if (key === "lpco") return lpco;
+  // Amostra emergencial (dono, 18/12/2026): só os passos do destino dela.
+  if (key.startsWith("samples_") && !sampleStepApplies(order, key))
+    return false;
   if (isDivergenceStep(key)) return !!steps?.some((s) => s.key === key);
   const purchase = isPurchaseFlow(order);
   if (EXW_STEPS.includes(key)) return isExwOrder(order);

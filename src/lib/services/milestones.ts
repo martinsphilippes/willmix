@@ -14,6 +14,7 @@ import { flowStepOfImportKey, flowStepsOf, stepId } from "@/lib/flow";
 import {
   MILESTONE_KEYS,
   contractFirst,
+  type DepsMode,
   depsOf,
   milestoneOfStep,
   orderMilestones,
@@ -266,7 +267,7 @@ const cleared = (v: Pick<MilestoneView, "state" | "subtasks">) =>
 export function finishedMilestones(
   views: readonly Pick<MilestoneView, "key" | "state" | "subtasks">[],
   /** Pedido de compra: as dependências do contrato antes da Embalagem. */
-  first = false,
+  first: DepsMode = false,
 ): Set<MilestoneKey> {
   const byKey = new Map(views.map((v) => [v.key, v]));
   const memo = new Map<MilestoneKey, boolean>();
