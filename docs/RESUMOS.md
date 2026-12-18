@@ -64,6 +64,7 @@ Uma falha no recálculo só vai para o log. A reconstrução noturna corrige.
 
 - **Job noturno:** `/api/jobs/summaries`, às 6h17 UTC (3h17 em Brasília; `vercel.json`, protegido por `CRON_SECRET`).
 - **Manual:** Configurações → **Resumos dos pedidos** → "Reconstruir agora" (só o administrador; auditoria `order_summaries.rebuild`).
+- **Pedido sem resumo (dono, 18/12/2026):** de hora em hora, no minuto 47, `/api/jobs/summaries?missing=1` resume só os pedidos que ficaram sem resumo (`repairMissingSummaries`) e refaz os indicadores. O pedido gravado fora das telas (o pedido de teste criado direto no banco em 18/12/2026) não marcava o resumo e ficava fora das telas dos passos, dos balões do menu e das Pendências até a madrugada, com a situação antiga ("Inspeção") no lugar do marco (Pré-produção).
 
 **Em partes (12/11/2026).** Com 15,7 mil pedidos, ler e gravar tudo de uma vez passava dos 5 minutos que a Vercel dá a uma requisição, e as tentativas pela tela eram cortadas sem terminar. Agora a reconstrução (`rebuildOrderSummariesStep`) anda em fatias de 500 pedidos, em ordem de id. Cada fatia lê só os dados desses pedidos, como o recálculo por evento.
 

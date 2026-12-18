@@ -1359,6 +1359,29 @@ export async function rebuildOrderSummariesStep(options: {
 }
 
 /**
+ * Pedido sem resumo (dono, 18/12/2026): o pedido gravado fora das telas (um
+ * pedido de teste criado direto no banco) não marcava o resumo e ficava fora
+ * dos passos, dos balões e das Pendências até a reconstrução da madrugada.
+ * Aqui só os que faltam são resumidos (uma fatia por vez), com os
+ * indicadores refeitos; a reconstrução em andamento cuida deles sozinha.
+ */
+export async function repairMissingSummaries(): Promise<number> {
+  if (!(await summariesReady())) return 0;
+  if (await readProgress()) return 0;
+  const { listColumns } = await import("@/lib/db/lookup");
+  const have = new Set(
+    (await listColumns(getStore(), "order_summaries", ["orderId"])).map(
+      (r) => r.id,
+    ),
+  );
+  const missing = (await orderIdsSorted())
+    .filter((id) => !have.has(id))
+    .slice(0, REBUILD_CHUNK);
+  if (!missing.length) return 0;
+  return applySummaryChanges({ orders: missing, parties: [] });
+}
+
+/**
  * Reconstrói todos os resumos de uma vez (testes e modo memória): as mesmas
  * fatias da reconstrução em partes, sem limite de tempo.
  */
