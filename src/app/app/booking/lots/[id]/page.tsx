@@ -108,6 +108,7 @@ import type { NcmSuggestion } from "@/lib/ncm-match";
 import { TableTools } from "@/components/table-tools";
 import {
   BookingBulkProvider,
+  BulkClearNcmButton,
   BulkFieldInput,
   BulkLoadButton,
   BulkRowCheck,
@@ -603,6 +604,9 @@ export default async function BookingLotPage({
      só o NCM; cancelado, nada. Larguras fixas: as duas partes alinham. */
   const bulkColumns = editable ? columns : [];
   const bulkOn = bulkColumns.length > 0 || ncmEditable;
+  // Vassoura do NCM (dono, 18/12/2026): só no rascunho, onde o NCM pode
+  // ficar vazio (o book fechado exige NCM em todos os itens).
+  const ncmClearable = bulkOn && lot.status === "draft";
   const th =
     "border-b border-zinc-200 bg-zinc-50 px-2 py-2 align-bottom text-[11px] font-semibold uppercase tracking-wide break-words text-zinc-500";
   const bulkTh =
@@ -657,6 +661,11 @@ export default async function BookingLotPage({
           <th className={th}>
             {t("bookingNcm.col")}
             <span className="text-brand-700"> *</span>
+            {ncmClearable ? (
+              <BulkClearNcmButton
+                filledIds={items.filter((i) => !!i.ncm).map((i) => i.id)}
+              />
+            ) : null}
           </th>
           {columns.map((c) => (
             <th key={c.field} className={th}>
