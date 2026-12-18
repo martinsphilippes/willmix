@@ -40,6 +40,9 @@ def vtt_para_lista(arq: Path) -> list[list]:
     return saida
 
 
+ROTULO_LINGUA = {"zh-CN": "中文", "en": "English", "pt-BR": "Português"}
+
+
 def quadro_jpg(pasta: Path, cena: str, passo: str) -> str:
     """Tela parada do ensaio (PNG) → JPEG leve em assets/quadros; devolve o caminho relativo."""
     origem = pasta / "_build" / "quadros" / cena / f"{passo}.png"
@@ -160,9 +163,20 @@ def empacotar(pasta: Path) -> None:
                 item.update(itens=q["itens"], embaralhado=ordem)
             perguntas.append(item)
 
+        # Vídeo em chinês: a legenda em chinês (a própria fala) vem primeiro e a em português
+        # fica para escolher no player (dono, 18/12/2026).
+        pt_vtt = vtt_para_lista(pasta / f"modulo-{n}.pt-BR.vtt")
+        faixas = []
+        for arq in sorted(pasta.glob(f"modulo-{n}.*.vtt")):
+            cod = arq.name.split(".")[1]
+            if cod != "pt-BR":
+                faixas.append({"lingua": cod, "rotulo": ROTULO_LINGUA.get(cod, cod), "legendas": vtt_para_lista(arq)})
+        if faixas:
+            faixas.append({"lingua": "pt-BR", "rotulo": "Português", "legendas": pt_vtt})
         modulos.append({"id": n, "titulo": mod["titulo"], "video": f"modulo-{n}.mp4",
                         "duracao": mapa["duracao"], "capitulos": capitulos,
-                        "legendas": vtt_para_lista(pasta / f"modulo-{n}.pt-BR.vtt"),
+                        "legendas": faixas[0]["legendas"] if faixas else pt_vtt,
+                        **({"faixas": faixas} if faixas else {}),
                         "pausas": pausas, "simulacoes": simulacoes,
                         "quiz": {"corte": quiz.get("corte", 0.8), "perguntas": perguntas}})
 

@@ -18,7 +18,7 @@ PAGINAS = {
                       "但询盘、样品和采购询价需经 Wellmix 授权。GP（合作伙伴）：第 1、2 和 3 单元，因为 GP 只上传并跟进自己的 Book，"
                       "不会收到询盘、采购询价或订单。第 6 单元和第 8 至 17 单元介绍的是门户上线后续阶段才开放的部分"
                       "（第 16 和 17 单元中的询盘回复已经开放）。"
-                      "视频为中文讲解，字幕为葡萄牙语。<br><span lang=\"pt-BR\">Versão em chinês, com legenda em português.</span>"),
+                      "视频为中文讲解，字幕可选中文或葡萄牙语。<br><span lang=\"pt-BR\">Versão em chinês, com legenda em chinês ou em português.</span>"),
 }
 for papel, (antigo, novo, texto) in PAGINAS.items():
     arq = TREINO / papel / "_build" / "artefato" / "index.html"

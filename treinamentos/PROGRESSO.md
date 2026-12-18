@@ -417,3 +417,12 @@ Pedido do dono (16/12/2026): "fizemos algumas alterações no sistema e preciso 
 - **Regravado:** Equipe (todos os módulos), Cadastrar produto (todos), Boas-vindas (pt e zh) e Fornecedor M1 a M7, M11, M16 e M17 (pt e zh). Os outros módulos do Fornecedor (8 a 10, 12 a 15) não mudaram e ficam como estavam; os quadros das práticas deles foram refeitos do `assets/dados.js` anterior por `_pipeline/restaurar_quadros.py` (o `empacotar.py` reusa o JPEG quando o PNG do ensaio não está nesta máquina).
 - **Chinês:** 105 textos novos traduzidos (`fornecedor-zh/traducao/textos-z1612-*.json`, a maior parte reaproveitando a tradução antiga com 询盘 → Pre-order, como a tela em chinês mostra), "Pre-order de compra nº 1" → "第 1 号采购 Pre-order" em `tela.json`, pontos `zh-f2-*` refeitos (`pontos_traduzidos.py`). Na fala, "Pre-order" vira 预订单 e "N/A" 不适用 (`_config/pronuncias.zh.json`; a voz chinesa não lê letras latinas).
 - **Cuidado ao narrar o chinês:** sempre `narrar.py ../<papel>-zh --voz ../_config/voice.zh.config.json`; sem o `--voz`, sai a voz portuguesa lendo o chinês.
+
+## Legenda em chinês nos cursos em chinês (18/12/2026)
+
+Pedido do dono: "a legenda dos vídeos do treinamento em chinês". Os cursos em chinês (Fornecedor e Boas-vindas) tinham só a legenda em português.
+
+- `montar.py`: no curso traduzido, além da `modulo-N.pt-BR.vtt`, grava a `modulo-N.zh-CN.vtt` com as próprias falas em chinês, quebradas em cerca de 20 caracteres por linha, depois da pontuação chinesa (`_quebrar_cjk`). `montar.py ../<papel> --so-legendas` refaz só as legendas, sem renderizar o vídeo.
+- `empacotar.py`: cada módulo leva as `faixas` (a língua do curso primeiro, depois o português). No player, os botões "字幕语言" (中文 | Português) ao lado da caixa "字幕"; a escolha fica guardada no navegador. `testar_pacote.mjs` confere os botões e a troca da faixa.
+- Textos: "字幕（葡萄牙语）" virou "字幕"; a apresentação da página e o portal de treinamento dizem "legenda em chinês ou em português".
+- Testes: `testar_pacote.mjs fornecedor-zh` passou (597 conferências nos três modos). Os vídeos não mudaram. Subiram ao bucket `training` só os textos, as legendas e o player, 798 arquivos sem os mp4.

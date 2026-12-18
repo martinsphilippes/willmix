@@ -135,9 +135,8 @@
     }
     // Legendas por script: valem também abrindo o arquivo direto do disco.
     if (trilha) trilha.mode = "disabled";
-    trilha = video.addTextTrack("subtitles", "Português", "pt-BR");
-    m.legendas.forEach(function (l) { trilha.addCue(new (window.VTTCue || window.TextTrackCue)(l[0], l[1], l[2])); });
-    trilha.mode = $("legendas").checked ? "showing" : "hidden";
+    montarTrilha();
+    montarFaixas();
     var ol = $("capitulos"); ol.innerHTML = "";
     m.capitulos.forEach(function (c, i) {
       var li = document.createElement("li"), b = document.createElement("button");
@@ -155,6 +154,50 @@
     video.currentTime = t + 0.05; var p = video.play(); if (p && p.catch) p.catch(function () {});
   }
   $("legendas").addEventListener("change", function () { if (trilha) trilha.mode = this.checked ? "showing" : "hidden"; });
+  // Legenda em mais de uma língua (vídeo em chinês: 中文 e Português; dono, 18/12/2026).
+  // A faixa escolhida fica lembrada no navegador; sem escolha, a primeira (a da fala).
+  function faixaAtual() {
+    var fs = modulo && modulo.faixas;
+    if (!fs || !fs.length) return null;
+    var pref = ler("legenda", null);
+    return fs.filter(function (f) { return f.lingua === pref; })[0] || fs[0];
+  }
+  function montarTrilha() {
+    if (trilha) trilha.mode = "disabled";
+    var f = faixaAtual();
+    trilha = video.addTextTrack("subtitles", f ? f.rotulo : "Português", f ? f.lingua : "pt-BR");
+    (f ? f.legendas : modulo.legendas).forEach(function (l) {
+      trilha.addCue(new (window.VTTCue || window.TextTrackCue)(l[0], l[1], l[2]));
+    });
+    trilha.mode = $("legendas").checked ? "showing" : "hidden";
+  }
+  function montarFaixas() {
+    var velha = document.querySelector(".legendas.faixas");
+    if (velha) velha.remove();
+    var fs = modulo && modulo.faixas;
+    if (!fs || fs.length < 2) return;
+    var linha = document.createElement("div");
+    linha.className = "legendas faixas";
+    linha.setAttribute("role", "group");
+    linha.setAttribute("aria-label", "Língua da legenda");
+    var rotulo = document.createElement("span");
+    rotulo.textContent = "Língua da legenda";
+    linha.appendChild(rotulo);
+    var atual = faixaAtual();
+    fs.forEach(function (f) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = f.rotulo; b.dataset.faixa = f.lingua;
+      b.setAttribute("aria-pressed", String(f === atual));
+      b.addEventListener("click", function () {
+        guardar("legenda", f.lingua);
+        montarTrilha();
+        linha.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      });
+      linha.appendChild(b);
+    });
+    var lg = $("legendas").closest(".legendas");
+    lg.parentNode.insertBefore(linha, lg.nextSibling);
+  }
   // Velocidade do vídeo (dono, 15/12/2026): 1x, 1,25x, 1,5x e 2x, lembrada no navegador.
   // Trocar o vídeo zera o playbackRate: o defaultPlaybackRate mantém a escolha entre módulos.
   (function velocidades() {

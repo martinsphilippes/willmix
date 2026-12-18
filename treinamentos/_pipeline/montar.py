@@ -108,6 +108,25 @@ def _quebrar(texto: str, largura: int = 42) -> list[str]:
     return ["\n".join(textwrap.wrap(b, max(largura, -(-len(b) // 2) + 2))[:2]) for b in blocos]
 
 
+def _cjk(texto: str) -> bool:
+    return sum(1 for ch in texto if "\u3400" <= ch <= "\u9fff") > len(texto) / 4
+
+
+def _quebrar_cjk(texto: str, largura: int = 20) -> list[str]:
+    """Chinês não tem espaço entre as palavras: blocos de até 2 linhas de ~20 caracteres,
+    cortando de preferência depois da pontuação (，。；：、！？）。"""
+    pont = "，。；：、！？）」』"
+    linhas, atual = [], ""
+    for ch in texto.strip():
+        atual += ch
+        if len(atual) >= largura or (ch in pont and len(atual) >= largura * 0.6):
+            linhas.append(atual.strip())
+            atual = ""
+    if atual.strip():
+        linhas.append(atual.strip())
+    return ["\n".join(linhas[i:i + 2]) for i in range(0, len(linhas), 2)]
+
+
 def _hora(t: float) -> str:
     h, r = divmod(max(0.0, t), 3600)
     m, s = divmod(r, 60)
@@ -116,7 +135,7 @@ def _hora(t: float) -> str:
 
 def _blocos_no_tempo(texto: str, ini: float, fim: float) -> list[tuple[float, float, str]]:
     """Divide o texto em blocos de legenda e reparte o tempo [ini, fim] pelo tamanho de cada um."""
-    blocos = _quebrar(texto)
+    blocos = _quebrar_cjk(texto) if _cjk(texto) else _quebrar(texto)
     total = sum(len(b) for b in blocos) or 1
     saida, t = [], ini
     for b in blocos:
@@ -152,7 +171,7 @@ def legendas_da_cena(linha: list[dict], tempos: dict, desloc: float,
             continue
         for fr in tp.get("frases", []):
             ini, fim = desloc + reg["inicio"] + fr["inicio"], desloc + reg["inicio"] + fr["fim"]
-            blocos = _quebrar(fr["texto"])
+            blocos = _quebrar_cjk(fr["texto"]) if _cjk(fr["texto"]) else _quebrar(fr["texto"])
             total = sum(len(b) for b in blocos) or 1
             t = ini
             for b in blocos:  # divide o tempo da frase pelo tamanho de cada bloco
@@ -307,6 +326,8 @@ def main() -> int:
     ap.add_argument("--cena", action="append")
     ap.add_argument("--so-cenas", action="store_true", help="não junta os módulos")
     ap.add_argument("--modulo", action="append", help="só este módulo (os outros nem são tocados)")
+    ap.add_argument("--so-legendas", action="store_true",
+                    help="só refaz as legendas .vtt dos módulos (sem montar cena nem juntar o vídeo)")
     a = ap.parse_args()
     caminho = Path(a.alvo).resolve()
     if caminho.is_dir():
@@ -322,7 +343,7 @@ def main() -> int:
         dados["cenas"] = [c for c in dados["cenas"] if str(c.get("modulo", 1)) in a.modulo]
     for cena in dados["cenas"]:
         # Com --cena, só essas são refeitas; as outras entram como já estavam montadas.
-        refazer = not a.cena or cena["id"] in a.cena
+        refazer = (not a.cena or cena["id"] in a.cena) and not a.so_legendas
         if cena.get("tipo", "tela") == "tela":
             r = montar_cena(pasta, cena, tempos.get(cena["id"], {}), render=refazer)
         else:
@@ -332,16 +353,28 @@ def main() -> int:
         prontas.setdefault(str(cena.get("modulo", 1)), []).append(r)
     if a.so_cenas:
         return 0
+    # Versão traduzida (fala em chinês, legenda em português): também a faixa com a própria
+    # fala, na língua do papel (dono, 18/12/2026: legenda em chinês nos vídeos em chinês).
+    lingua = (dados.get("conta") or {}).get("idioma", "pt")
+    traduzido = lingua != "pt" and any(legendas.values())
     for modulo, cenas in prontas.items():
         destino = pasta / f"modulo-{modulo}.mp4"
-        juntar(cenas, destino)
-        falas, desloc, capitulos = [], 0.0, []
+        if not a.so_legendas:
+            juntar(cenas, destino)
+        falas, faladas, desloc, capitulos = [], [], 0.0, []
         for c in cenas:
             falas += legendas_da_cena(c["linha"], tempos.get(c["cena"], {}), desloc, legendas.get(c["cena"]))
+            if traduzido:
+                faladas += legendas_da_cena(c["linha"], tempos.get(c["cena"], {}), desloc)
             capitulos.append({"cena": c["cena"], "inicio": round(desloc, 3),
                               "duracao": round(c["duracao"], 3), "capitulo": c.get("titulo")})
             desloc += c["duracao"]
         escrever_vtt(falas, pasta / f"modulo-{modulo}.pt-BR.vtt")
+        if traduzido:
+            escrever_vtt(faladas, pasta / f"modulo-{modulo}.{'zh-CN' if lingua == 'zh' else lingua}.vtt")
+        if a.so_legendas:
+            print(f"módulo {modulo}: legendas refeitas")
+            continue
         (pasta / "_build" / f"modulo-{modulo}.json").write_text(
             json.dumps({"duracao": round(desloc, 3), "cenas": capitulos}, indent=1), encoding="utf-8")
         print(f"módulo {modulo}: {destino.name} · {desloc:.1f} s")

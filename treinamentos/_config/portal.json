@@ -59,8 +59,8 @@
     {
       "id": "fornecedor", "lingua": "zh", "pasta": "fornecedor-zh", "grupo": "parceiros",
       "titulo": {"pt": "Fornecedor em chinês", "zh": "供应商"},
-      "publico": {"pt": "O mesmo curso do Fornecedor, narrado em chinês e com legenda em português, para os parceiros da China.",
-                  "zh": "与葡萄牙语版相同的课程，中文讲解，葡萄牙语字幕。"},
+      "publico": {"pt": "O mesmo curso do Fornecedor, narrado em chinês, com legenda em chinês ou em português, para os parceiros da China.",
+                  "zh": "与葡萄牙语版相同的课程，中文讲解，中文或葡萄牙语字幕。"},
       "cobre": ["book", "consulta", "pedido", "producao", "embarque"],
       "artefato": "https://claude.ai/artifact/Tvmb9SwvmpEQYdyf43HLrD"
     },

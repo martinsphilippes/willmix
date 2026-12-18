@@ -113,6 +113,16 @@ async function testarModulo(page, m, modo, completo) {
   conferir(Math.abs(t1 - m.capitulos[1].inicio) < 2, `${R} clicar no capítulo leva ao trecho (${t1.toFixed(1)} s)`);
   const cue = await page.evaluate(async (t) => { const x = document.getElementById("video"); x.pause(); x.currentTime = t; await new Promise((r) => setTimeout(r, 500)); const k = [...x.textTracks].find((z) => z.mode === "showing"); return k.activeCues?.[0]?.text ?? ""; }, m.legendas[2][0] + 0.2);
   conferir(cue.length > 0, `${R} legenda aparece no tempo certo (“${cue.replace(/\n/g, " ").slice(0, 40)}…”)`);
+  // Legenda em duas línguas (vídeo em chinês): começa na da fala e troca pelo botão.
+  if (m.faixas && m.faixas.length > 1) {
+    const botoes = page.locator(".faixas button");
+    conferir((await botoes.count()) === m.faixas.length, `${R} escolha da língua da legenda (${m.faixas.map((f) => f.rotulo).join(" / ")})`);
+    conferir((await botoes.first().getAttribute("aria-pressed")) === "true", `${R} legenda começa em ${m.faixas[0].rotulo}`);
+    await botoes.last().click();
+    const lingua = await page.evaluate(() => [...document.getElementById("video").textTracks].find((z) => z.mode === "showing")?.language ?? "");
+    conferir(lingua === m.faixas[m.faixas.length - 1].lingua, `${R} troca a legenda para ${m.faixas[m.faixas.length - 1].rotulo}`);
+    await botoes.first().click();
+  }
 
   // Pausa "Sua vez": o vídeo para sozinho, mostra o checklist e só segue com "Continuar"
   // (módulo sem "Sua vez", como um curto de visão geral: o trecho é pulado)

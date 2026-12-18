@@ -73,3 +73,6 @@ video { display:block; width:100%; aspect-ratio:16/9; background:#000; }
 .velocidade .vel { font:inherit; font-size:13px; padding:4px 10px; border-radius:999px; border:1px solid #d4d4d8; background:#fff; color:#3f3f46; cursor:pointer; min-height:32px; }
 .velocidade .vel[aria-pressed="true"] { background:#b91c1c; border-color:#b91c1c; color:#fff; font-weight:600; }
 .velocidade .vel:focus-visible { outline:2px solid #b91c1c; outline-offset:2px; }
+.faixas { flex-wrap:wrap; gap:6px; }
+.faixas button { font:inherit; font-size:13px; padding:4px 10px; border-radius:999px; border:1px solid #d4d4d8; background:#fff; color:#3f3f46; cursor:pointer; min-height:32px; }
+.faixas button[aria-pressed="true"] { background:#b91c1c; border-color:#b91c1c; color:#fff; font-weight:600; }

@@ -82,7 +82,8 @@
   "Ir para a prova final": "进入期末考试",
   "Próximo: Módulo ": "下一步：单元 ",
   "Voltar aos cursos": "返回课程列表",
-  "Voltar ao Módulo 1": "返回单元 1"
+  "Voltar ao Módulo 1": "返回单元 1",
+  "Língua da legenda": "字幕语言"
  },
  "pagina": {
   "<html lang=\"pt-BR\">": "<html lang=\"zh-CN\">",
@@ -96,7 +97,7 @@
   ">Praticar na simulação<": ">在模拟中练习<",
   ">Continuar<": ">继续<",
   ">Capítulos<": ">章节<",
-  "> Legendas<": "> 字幕（葡萄牙语）<",
+  "> Legendas<": "> 字幕<",
   ">Voltar às práticas<": ">返回练习列表<",
   "alt=\"Tela do portal\"": "alt=\"门户页面\"",
   "Narração em voz sintética. Telas gravadas em ambiente de demonstração, com dados fictícios.": "旁白为合成语音。页面在演示环境中录制，数据均为虚构。"
