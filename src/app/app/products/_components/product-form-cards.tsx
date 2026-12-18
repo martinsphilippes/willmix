@@ -79,6 +79,7 @@ export function ProductFormCards({
   supplierControl,
   status,
   sourcing,
+  features = null,
 }: {
   t: Translate;
   /** O produto (no "Novo produto", um em branco). */
@@ -103,6 +104,11 @@ export function ProductFormCards({
   status: ReactNode;
   /** Item de sourcing de origem (só na ficha). */
   sourcing: { name: string; foundAt: string | null } | null;
+  /**
+   * Quadro Características (só na ficha; dono, 18/12/2026): logo abaixo de
+   * Fornecedor e negociação, no espaço ao lado do quadro Produto.
+   */
+  features?: ReactNode;
 }) {
   return (
     <div className="grid items-start gap-2 lg:grid-cols-2">
@@ -306,113 +312,124 @@ export function ProductFormCards({
         </div>
       </FoldCard>
 
-      <FoldCard
-        title={t("catalog.section.supplier")}
-        fold="supplier"
-        defaultOpen
-      >
-        <div className="space-y-2">
-          <FieldRow
-            label={t("common.supplier")}
-            size="lg"
-            {...sheetRequired("supplierName")}
-            hint={
-              supplier ? (
-                <TextLink href={`/app/parties/${supplier.id}`}>
-                  {t("catalog.openSupplier")}
-                </TextLink>
-              ) : undefined
-            }
-          >
-            {supplierControl}
-          </FieldRow>
-          <FieldRow
-            label={t("catalog.supplierSku")}
-            size="md"
-            {...sheetField("factoryItemCode")}
-          >
-            <Input
-              name="supplierSku"
-              maxLength={60}
-              defaultValue={product.supplierSku ?? ""}
-              dense
-            />
-          </FieldRow>
-          <FieldRow
-            label={t("catalog.moq")}
-            size="sm"
-            {...sheetRequired("moq")}
-          >
-            <NumberInput name="moq" integer defaultValue={product.moq ?? ""} />
-          </FieldRow>
-          {seesPrice ? (
-            <>
-              <FieldRow
-                label={t("common.currency")}
-                size="sm"
-                {...sheetRequired("currency")}
-              >
-                <CurrencySelect
-                  name="currency"
-                  value={product.currency}
-                  t={t}
-                  allowEmpty
-                  dense
-                />
-              </FieldRow>
-              <FieldRow
-                label={t("common.price")}
-                size="md"
-                {...sheetRequired("price")}
-              >
-                <MoneyInput
-                  locale={t.intl}
-                  name="price"
-                  watchField="currency"
-                  defaultAmount={product.price ?? null}
-                  decimals={4}
-                  size="sm"
-                />
-              </FieldRow>
-            </>
-          ) : null}
-          <FieldRow label={t("catalog.negotiatedAt")} size="sm">
-            <Input
-              name="negotiatedAt"
-              type="date"
-              defaultValue={product.negotiatedAt?.slice(0, 10) ?? ""}
-              dense
-            />
-          </FieldRow>
-          <FieldRow
-            label={t("catalog.source")}
-            size="md"
-            hint={t("catalog.readOnly")}
-          >
-            <Input
-              readOnly
-              value={
-                product.source
-                  ? t(`catalog.source.${product.source}` as DictionaryKey)
-                  : "—"
+      <div className="grid min-w-0 items-start gap-2">
+        <FoldCard
+          title={t("catalog.section.supplier")}
+          fold="supplier"
+          defaultOpen
+        >
+          <div className="space-y-2">
+            <FieldRow
+              label={t("common.supplier")}
+              size="lg"
+              {...sheetRequired("supplierName")}
+              hint={
+                supplier ? (
+                  <TextLink href={`/app/parties/${supplier.id}`}>
+                    {t("catalog.openSupplier")}
+                  </TextLink>
+                ) : undefined
               }
-              className="bg-zinc-50 text-zinc-600"
-              dense
-            />
-          </FieldRow>
-          {product.sourcingItemId ? (
-            <p className="pt-1 text-xs text-zinc-600">
-              <span className="font-semibold uppercase tracking-wide text-zinc-500">
-                {t("catalog.sourcingOrigin")}
-              </span>{" "}
-              <TextLink href={`/app/sourcing/items/${product.sourcingItemId}`}>
-                {sourcing?.name ?? t("catalog.openSourcing")}
-              </TextLink>
-              {sourcing?.foundAt ? ` · ${formatDate(sourcing.foundAt, t)}` : ""}
-            </p>
-          ) : null}
-        </div>
-      </FoldCard>
+            >
+              {supplierControl}
+            </FieldRow>
+            <FieldRow
+              label={t("catalog.supplierSku")}
+              size="md"
+              {...sheetField("factoryItemCode")}
+            >
+              <Input
+                name="supplierSku"
+                maxLength={60}
+                defaultValue={product.supplierSku ?? ""}
+                dense
+              />
+            </FieldRow>
+            <FieldRow
+              label={t("catalog.moq")}
+              size="sm"
+              {...sheetRequired("moq")}
+            >
+              <NumberInput
+                name="moq"
+                integer
+                defaultValue={product.moq ?? ""}
+              />
+            </FieldRow>
+            {seesPrice ? (
+              <>
+                <FieldRow
+                  label={t("common.currency")}
+                  size="sm"
+                  {...sheetRequired("currency")}
+                >
+                  <CurrencySelect
+                    name="currency"
+                    value={product.currency}
+                    t={t}
+                    allowEmpty
+                    dense
+                  />
+                </FieldRow>
+                <FieldRow
+                  label={t("common.price")}
+                  size="md"
+                  {...sheetRequired("price")}
+                >
+                  <MoneyInput
+                    locale={t.intl}
+                    name="price"
+                    watchField="currency"
+                    defaultAmount={product.price ?? null}
+                    decimals={4}
+                    size="sm"
+                  />
+                </FieldRow>
+              </>
+            ) : null}
+            <FieldRow label={t("catalog.negotiatedAt")} size="sm">
+              <Input
+                name="negotiatedAt"
+                type="date"
+                defaultValue={product.negotiatedAt?.slice(0, 10) ?? ""}
+                dense
+              />
+            </FieldRow>
+            <FieldRow
+              label={t("catalog.source")}
+              size="md"
+              hint={t("catalog.readOnly")}
+            >
+              <Input
+                readOnly
+                value={
+                  product.source
+                    ? t(`catalog.source.${product.source}` as DictionaryKey)
+                    : "—"
+                }
+                className="bg-zinc-50 text-zinc-600"
+                dense
+              />
+            </FieldRow>
+            {product.sourcingItemId ? (
+              <p className="pt-1 text-xs text-zinc-600">
+                <span className="font-semibold uppercase tracking-wide text-zinc-500">
+                  {t("catalog.sourcingOrigin")}
+                </span>{" "}
+                <TextLink
+                  href={`/app/sourcing/items/${product.sourcingItemId}`}
+                >
+                  {sourcing?.name ?? t("catalog.openSourcing")}
+                </TextLink>
+                {sourcing?.foundAt
+                  ? ` · ${formatDate(sourcing.foundAt, t)}`
+                  : ""}
+              </p>
+            ) : null}
+          </div>
+        </FoldCard>
+        {features}
+      </div>
 
       <FoldCard
         title={t("catalog.section.packaging")}

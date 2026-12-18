@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { productNameText } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -95,6 +96,10 @@ import {
 import { productApprovalView } from "@/lib/services/product-approval";
 import { entityLinkAccess } from "@/lib/services/entity-links";
 import { SuppliersCard } from "../_components/suppliers-card";
+import {
+  ProductFeaturesCard,
+  ProductFeaturesLoading,
+} from "../_components/features-card";
 import { VariantsCard } from "../_components/variants-card";
 import { listProductVariants } from "@/lib/services/product-variants";
 import { SheetPhotoChecklist } from "../_components/sheet-photo-checklist";
@@ -562,6 +567,20 @@ export default async function ProductSheetPage({
               )
             }
             sourcing={sourcing}
+            features={
+              // Características do Sankhya (dono, 18/12/2026): lidas na hora,
+              // sem segurar o resto da ficha enquanto o Sankhya responde.
+              isWellmix(user) ? (
+                <Suspense fallback={<ProductFeaturesLoading t={t} />}>
+                  <ProductFeaturesCard
+                    user={user}
+                    product={product}
+                    failed={typeof error === "string" && !!error}
+                    t={t}
+                  />
+                </Suspense>
+              ) : null
+            }
           />
 
           {/* Salvar sempre à vista, numa barra fixa no pé da tela (dono,

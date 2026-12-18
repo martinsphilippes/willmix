@@ -33,6 +33,8 @@ import {
 } from "../../supplier-requests/_components/request-product";
 import {
   RegistrationForm,
+  colorCreateLabels,
+  registrationGroupLabels,
   type FormExtras,
 } from "../_components/registration-form";
 import { groupTuple, type GroupTuple } from "@/lib/sankhya-registry";
@@ -228,18 +230,7 @@ export default async function ProductRegistrationDetailPage({
   }
   // "Incluir na lista de cores do Sankhya" (dono, 15/12/2026).
   const colorCreate: MultiCreate | null =
-    ctx.registry.canCreate && !readOnly
-      ? {
-          label: t("productRegistration.multi.createColor"),
-          busy: t("productRegistration.multi.creatingColor"),
-          errors: {
-            forbidden: t("registry.error.forbidden"),
-            sankhya_off: t("registry.error.sankhya_off"),
-            invalid: t("productRegistration.multi.colorInvalid"),
-            failed: t("registry.error.failed"),
-          },
-        }
-      : null;
+    ctx.registry.canCreate && !readOnly ? colorCreateLabels(t) : null;
   const extras: FormExtras = {
     fiscal,
     lines: ctx.lines,
@@ -254,24 +245,7 @@ export default async function ProductRegistrationDetailPage({
     },
     family: ctx.family,
     hiddenFields: variants ? VARIANT_FIELDS : undefined,
-    groupLabels: {
-      picker: {
-        placeholder: t("productRegistration.picker.placeholder"),
-        typeMore: t("productRegistration.picker.typeMore"),
-        none: t("productRegistration.picker.none"),
-        loading: t("productRegistration.picker.loading"),
-        pick: t("productRegistration.picker.pick"),
-        clear: t("productRegistration.picker.clear"),
-      },
-      group: t("productRegistration.groupInfo.group"),
-      subgroup: t("productRegistration.groupInfo.subgroup"),
-      collection: t("productRegistration.groupInfo.collection"),
-      category: t("productRegistration.groupInfo.category"),
-      fromFamily: t("productRegistration.groupInfo.fromFamily"),
-      otherFamilies: t("productRegistration.groupInfo.otherFamilies"),
-      mismatch: t("productRegistration.groupInfo.mismatch"),
-      family: t("productRegistration.groupInfo.family"),
-    },
+    groupLabels: registrationGroupLabels(t),
   };
   const deal = seesPrice
     ? agreedConditions(r)
