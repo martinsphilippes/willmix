@@ -159,7 +159,22 @@ export async function launchBookingAction(form: FormData) {
     const parsed = z
       .object({ currency: z.enum(SHEET_CURRENCIES).nullable() })
       .parse({ currency: str(form, "currency") || null });
-    const meta = bookMeta(form);
+    // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): nada é obrigatório
+    // além da planilha; sem loja, sem Supplier e sem FOB/EXW. A família
+    // (linha de produtos) é o que liga o book aos Suppliers convidados.
+    const { isGpUser } = await import("@/lib/services/gp-book");
+    const gp = await isGpUser(user);
+    const meta = gp
+      ? {
+          storeNumber: null,
+          supplierName: null,
+          itemType: str(form, "itemType").slice(0, 80) || null,
+          incoterm: null,
+          exwValue: null,
+          familyCode:
+            z.string().trim().max(40).parse(str(form, "familyCode")) || null,
+        }
+      : bookMeta(form);
     const { SheetImportError } =
       await import("@/lib/services/product-sheet-import");
     const sources = sheetSources(form);

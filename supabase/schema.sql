@@ -2087,8 +2087,12 @@ alter table public."booking_lots" add column if not exists "sheetFiles" jsonb;
 alter table public."booking_lots" add column if not exists "familyCode" text;
 alter table public."booking_lots" add column if not exists "productLineCode" text;
 alter table public."booking_lots" add column if not exists "productLineName" text;
+alter table public."booking_lots" add column if not exists "gpPartyId" text;
+alter table public."booking_lots" add column if not exists "gpOfferDueAt" timestamptz;
+alter table public."booking_lots" add column if not exists "gpOfferClosedAt" timestamptz;
 create index if not exists "booking_lots_by_status" on public."booking_lots" ("status");
 create index if not exists "booking_lots_by_supplier" on public."booking_lots" ("supplierId");
+create index if not exists "booking_lots_by_gp" on public."booking_lots" ("gpPartyId");
 create index if not exists "booking_lots_created" on public."booking_lots" ("createdAt");
 create index if not exists "booking_lots_created_id" on public."booking_lots" ("createdAt", "id");
 
@@ -2229,6 +2233,7 @@ alter table public."booking_items" add column if not exists "refusedByUserId" te
 alter table public."booking_items" add column if not exists "sheetStore" text;
 alter table public."booking_items" add column if not exists "extraPhotoDocumentIds" jsonb;
 alter table public."booking_items" add column if not exists "videoDocumentId" text;
+alter table public."booking_items" add column if not exists "artDocumentId" text;
 create index if not exists "booking_items_by_lot" on public."booking_items" ("lotId");
 create index if not exists "booking_items_by_product" on public."booking_items" ("productId");
 create index if not exists "booking_items_created" on public."booking_items" ("createdAt");
@@ -2467,6 +2472,29 @@ create index if not exists "booking_invites_by_partner" on public."booking_invit
 create index if not exists "booking_invites_by_group" on public."booking_invites" ("groupId");
 create index if not exists "booking_invites_created" on public."booking_invites" ("createdAt");
 create index if not exists "booking_invites_created_id" on public."booking_invites" ("createdAt", "id");
+
+create table if not exists public."booking_gp_offers" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."booking_gp_offers" enable row level security;
+alter table public."booking_gp_offers" add column if not exists "lotId" text;
+alter table public."booking_gp_offers" add column if not exists "partnerId" text;
+alter table public."booking_gp_offers" add column if not exists "status" text;
+alter table public."booking_gp_offers" add column if not exists "dueAt" timestamptz;
+alter table public."booking_gp_offers" add column if not exists "currency" text;
+alter table public."booking_gp_offers" add column if not exists "incoterm" text;
+alter table public."booking_gp_offers" add column if not exists "prices" jsonb;
+alter table public."booking_gp_offers" add column if not exists "totalUsd" double precision;
+alter table public."booking_gp_offers" add column if not exists "note" text;
+alter table public."booking_gp_offers" add column if not exists "answeredAt" timestamptz;
+alter table public."booking_gp_offers" add column if not exists "answeredByUserId" text;
+alter table public."booking_gp_offers" add column if not exists "chat" jsonb;
+create index if not exists "booking_gp_offers_by_lot" on public."booking_gp_offers" ("lotId");
+create index if not exists "booking_gp_offers_by_partner" on public."booking_gp_offers" ("partnerId");
+create index if not exists "booking_gp_offers_created" on public."booking_gp_offers" ("createdAt");
+create index if not exists "booking_gp_offers_created_id" on public."booking_gp_offers" ("createdAt", "id");
 
 create table if not exists public."supplier_requests" (
   "id" text primary key,

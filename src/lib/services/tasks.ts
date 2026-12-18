@@ -1262,6 +1262,10 @@ export async function pendingTasksFor(
   if (supplier || (wellmix && can(user, "sampling.validate")))
     tasks.push(...(await samplingTasks(user, supplier, now)));
   if (supplier) tasks.push(...(await bookingInviteTasks(user, now)));
+  // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o aceite do Supplier
+  // convidado e, para o GP, o book a enviar, a amostra e a inspeção a validar.
+  if (supplier)
+    tasks.push(...(await gpBookTasks(user, now).catch(() => [] as Task[])));
   // Pós-venda aberto: o cliente avalia a compra (pedido cancelado não conta;
   // os cancelados antes de o cancelamento encerrar o pós-venda ainda o têm aberto).
   for (const a of openAfterSales) {
@@ -2345,6 +2349,91 @@ const MISSING_TASK_TEXT: Record<
  * Convite para booking concorrente (docs/BOOKING_INVITES.md): o convidado
  * sobe a planilha do booking até o prazo do convite.
  */
+async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
+  const { pendingGpOffersFor, gpPendingFor } = await import("./gp-book");
+  const out: Task[] = [];
+  for (const offer of await pendingGpOffersFor(user))
+    out.push(
+      finish(
+        {
+          kind: "booking_invite",
+          title: `Dar o aceite no book do GP nº ${offer.number}`,
+          detail: `${offer.itemCount} item(ns): diga se faz e o preço de cada um`,
+          text: {
+            title: "gpBook.task.offer.title",
+            detail: "gpBook.task.offer.detail",
+            values: { n: offer.number, items: offer.itemCount },
+          },
+          link: `/app/booking/gp/${offer.lotId}`,
+          dueAt: offer.dueAt,
+          supplierStep: "booking",
+        },
+        now,
+      ),
+    );
+  const pending = await gpPendingFor(user);
+  for (const lot of pending.preparing)
+    out.push(
+      finish(
+        {
+          kind: "booking_invite",
+          title: "Enviar o book que você está preenchendo",
+          detail: `${lot.itemCount} item(ns) · ${lot.fileName}`,
+          text: {
+            title: "gpBook.task.send.title",
+            detail: "gpBook.task.send.detail",
+            values: { items: lot.itemCount, file: lot.fileName },
+          },
+          link: `/app/booking/lots/${lot.id}`,
+          dueAt: null,
+          sinceAt: lot.createdAt,
+          supplierStep: "booking",
+        },
+        now,
+      ),
+    );
+  for (const s of pending.samplings)
+    out.push(
+      finish(
+        {
+          kind: "sampling_validate",
+          title: `Validar a amostra: ${s.item}`,
+          detail: `Consulta nº ${s.requestNumber}`,
+          text: {
+            title: "gpBook.task.sampling.title",
+            detail: "gpBook.task.sampling.detail",
+            values: { item: s.item, n: s.requestNumber },
+          },
+          link: `/app/booking/gp/${s.lotId}#amostragem`,
+          dueAt: null,
+          supplierStep: "sampling",
+        },
+        now,
+      ),
+    );
+  for (const i of pending.inspections)
+    out.push(
+      finish(
+        {
+          kind: "import_step",
+          stepKey: "inspection_sheet",
+          title: `Validar o relatório de inspeção do pedido #${i.orderNumber}`,
+          detail: `${i.submitted} produto(s) enviados para validar`,
+          text: {
+            title: "gpBook.task.inspection.title",
+            detail: "gpBook.task.inspection.detail",
+            values: { n: i.orderNumber, count: i.submitted },
+          },
+          link: `/app/orders/${i.orderId}/inspection-sheet`,
+          dueAt: null,
+          supplierStep: "inspection",
+        },
+        now,
+      ),
+    );
+  return out;
+}
+
 async function bookingInviteTasks(user: User, now: Date): Promise<Task[]> {
   const { openInvitesFor } = await import("./booking-invites");
   const rows = await openInvitesFor(user);

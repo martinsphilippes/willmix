@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { GpArtCard, GpLaunchFields, GpOffersCard } from "./gp-book";
+import { isGpUser } from "@/lib/services/gp-book";
 import {
   SHEET_CURRENCIES,
   SHEET_INCOTERMS,
@@ -321,6 +323,8 @@ export async function PartnerBookingList({
           <Alert tone="success">{t("bookingLots.partner.discarded")}</Alert>
         </div>
       ) : null}
+      {/* Books de GP que esperam o aceite deste Supplier (docs/GP_BOOK.md). */}
+      <GpOffersCard user={user} t={t} />
       {lots?.some((lot) => bookingLotPreparing(lot.status)) ? (
         <div className="mb-3" data-partner-booking-unsent>
           <Alert tone="warning">{t("bookingLots.partner.unsentHint")}</Alert>
@@ -371,6 +375,8 @@ export async function PartnerBookingLaunch({
   error: string;
 }) {
   if (!(await canLaunchBooking(user))) return null;
+  // Book do GP (docs/GP_BOOK.md): só a planilha e a família.
+  const gp = await isGpUser(user);
   // Sugestões do tipo de item: só os dos books da empresa dele.
   const types = [
     ...new Set(
@@ -438,20 +444,26 @@ export async function PartnerBookingLaunch({
                 countLabel={t("bookWork.import.files")}
               />
             </Field>
-            <BookMetaFields t={t} types={types} withSupplier={false} />
-            {/* A moeda depois do FOB/EXW (dono, 07/12/2026). */}
-            <Field
-              label={t("bookingLots.import.currency")}
-              hint={t("bookingLots.import.currencyHint")}
-            >
-              <Select name="currency" defaultValue="USD">
-                {SHEET_CURRENCIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            {gp ? (
+              <GpLaunchFields t={t} />
+            ) : (
+              <>
+                <BookMetaFields t={t} types={types} withSupplier={false} />
+                {/* A moeda depois do FOB/EXW (dono, 07/12/2026). */}
+                <Field
+                  label={t("bookingLots.import.currency")}
+                  hint={t("bookingLots.import.currencyHint")}
+                >
+                  <Select name="currency" defaultValue="USD">
+                    {SHEET_CURRENCIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </>
+            )}
             <SubmitButton
               pendingText={t("bookingLots.import.submitting")}
               data-partner-booking-launch-submit
@@ -500,6 +512,8 @@ export async function PartnerBookingLotView({
   const { lot, items, partnerName, factoryName, manufacturer, videoRequired } =
     detail;
   const preparing = bookingLotPreparing(lot.status);
+  // Book do GP já enviado: o GP acompanha na tela dele (docs/GP_BOOK.md).
+  if (lot.gp === "owner" && !preparing) redirect(`/app/booking/gp/${lot.id}`);
   // Histórico do passo Book (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª
   // vez de cada login da empresa dele e da Wellmix na tela e nos arquivos.
   const touchHistory = await stepTouchHistory({
@@ -533,18 +547,30 @@ export async function PartnerBookingLotView({
                 <span>{formatDate(lot.bookingDate, t)}</span>
               ) : null}
             </span>
-            <span>
-              {partnerName
-                ? t("bookingLots.detail.headingSupplier", {
-                    name: partnerName,
-                  })
-                : t("bookingLots.detail.headingSupplierNone")}
-            </span>
-            <span>
-              {factoryName
-                ? t("bookingLots.detail.headingFactory", { name: factoryName })
-                : t("bookingLots.detail.headingFactoryNone")}
-            </span>
+            {lot.gp === "owner" ? (
+              // O GP não vê o Supplier nem a fábrica (docs/GP_BOOK.md).
+              <span>{t("gpBook.heading.owner")}</span>
+            ) : (
+              <>
+                {lot.gp === "supplier" ? (
+                  <span>{t("gpBook.heading.supplier")}</span>
+                ) : null}
+                <span>
+                  {partnerName
+                    ? t("bookingLots.detail.headingSupplier", {
+                        name: partnerName,
+                      })
+                    : t("bookingLots.detail.headingSupplierNone")}
+                </span>
+                <span>
+                  {factoryName
+                    ? t("bookingLots.detail.headingFactory", {
+                        name: factoryName,
+                      })
+                    : t("bookingLots.detail.headingFactoryNone")}
+                </span>
+              </>
+            )}
           </span>
         }
         actions={
@@ -564,6 +590,9 @@ export async function PartnerBookingLotView({
             {t("bookingLots.partner.sent", { n: lot.number })}
           </Alert>
         </div>
+      ) : null}
+      {preparing && lot.gp === "owner" ? (
+        <GpArtCard t={t} lotId={lot.id} items={items} />
       ) : null}
       {preparing ? (
         <PreparingItems

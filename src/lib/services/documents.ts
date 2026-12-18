@@ -351,6 +351,18 @@ export async function canAccessDocument(
   // nem pelo endereço do arquivo.
   if (user.role === "customer" && (await isScalePhotoDocument(doc.id)))
     return false;
+  // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): a foto e a arte dos
+  // itens para o GP e os Suppliers convidados; a amostragem e o relatório
+  // de inspeção dos itens do book para o GP, que os valida.
+  if (
+    user.role === "supplier" &&
+    user.partyId &&
+    !doc.conversationTopicId &&
+    !doc.kitId
+  ) {
+    const { gpBookSeesFile } = await import("./gp-book");
+    if (await gpBookSeesFile(user, doc)) return true;
+  }
   if (doc.conversationTopicId) {
     // Anexo do chat: só quem vê o assunto (empresa da conversa e, no assunto
     // de solicitação/pedido, só quem vê a solicitação/o pedido).

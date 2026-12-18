@@ -3902,6 +3902,57 @@ export interface BookingLot extends BaseRow {
    * e `fileDocumentId`.
    */
   sheetFiles?: BookingLotSheetFile[] | null;
+  /**
+   * Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o parceiro do tipo GP
+   * que subiu o book. O vínculo é permanente; o Supplier (`partnerId`) é
+   * escolhido depois, pelo menor preço entre os aceites. Nulo: book comum.
+   */
+  gpPartyId?: string | null;
+  /** Até quando os Suppliers convidados respondem o book do GP. */
+  gpOfferDueAt?: string | null;
+  /** Quando o prazo fechou e o portal escolheu (ou ficou sem aceite). */
+  gpOfferClosedAt?: string | null;
+}
+
+/** Situações do aceite de um Supplier no book do GP. */
+export const GP_OFFER_STATUSES = [
+  "invited",
+  "accepted",
+  "declined",
+  "won",
+  "lost",
+] as const;
+export type GpOfferStatus = (typeof GP_OFFER_STATUSES)[number];
+
+/** Mensagem da conversa do book do GP (GP ↔ Fornecedor, sem nomes). */
+export interface GpOfferMessage {
+  id: string;
+  side: "gp" | "supplier";
+  authorUserId: string;
+  body: string;
+  at: string;
+}
+
+/**
+ * Convite e aceite de um Supplier no book do GP (dono, 18/12/2026;
+ * docs/GP_BOOK.md): um por Supplier da família do book. No aceite ele
+ * declara que faz e diz o preço de cada item.
+ */
+export interface BookingGpOffer extends BaseRow {
+  lotId: string;
+  partnerId: string;
+  status: GpOfferStatus;
+  dueAt: string;
+  currency: SheetCurrency | null;
+  incoterm: SheetIncoterm | null;
+  /** Preço por item do book: id do item → preço unitário. */
+  prices: Record<string, number> | null;
+  /** Soma dos preços em USD (pelo câmbio do dia do aceite), para comparar. */
+  totalUsd: number | null;
+  note: string | null;
+  answeredAt: string | null;
+  answeredByUserId: string | null;
+  chat?: GpOfferMessage[] | null;
 }
 
 /** Uma das planilhas de um book feito de várias. */
@@ -4053,6 +4104,8 @@ export interface BookingItem extends BaseRow {
    * (`bookVideoRequired`). Antigos: nulo.
    */
   videoDocumentId?: string | null;
+  /** Arte do item no book do GP (dono, 18/12/2026; docs/GP_BOOK.md). */
+  artDocumentId?: string | null;
   cardDocumentId: string | null;
   /** Colunas da planilha sem campo próprio: cabeçalho → valor. Não aparecem na tela. */
   extras: Record<string, string> | null;
@@ -5596,6 +5649,7 @@ export interface Tables {
   video_watches: VideoWatch;
   supplier_requests: SupplierRequest;
   booking_invites: BookingInvite;
+  booking_gp_offers: BookingGpOffer;
   purchase_decisions: PurchaseDecision;
   purchase_strategy_sends: PurchaseStrategySend;
   purchase_quotes: PurchaseQuote;
@@ -7670,10 +7724,14 @@ export const TABLES: Record<TableName, TableDef> = {
       familyCode: str(40),
       productLineCode: str(12),
       productLineName: str(160),
+      gpPartyId: id(false),
+      gpOfferDueAt: datetime(),
+      gpOfferClosedAt: datetime(),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
       { key: "by_supplier", type: "key", columns: ["supplierId"] },
+      { key: "by_gp", type: "key", columns: ["gpPartyId"] },
     ],
   },
   booking_locks: {
@@ -7800,6 +7858,7 @@ export const TABLES: Record<TableName, TableDef> = {
       sheetStore: str(60),
       extraPhotoDocumentIds: json(),
       videoDocumentId: id(false),
+      artDocumentId: id(false),
     },
     indexes: [
       { key: "by_lot", type: "key", columns: ["lotId"] },
@@ -8029,6 +8088,27 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_item", type: "key", columns: ["bookingItemId"] },
       { key: "by_partner", type: "key", columns: ["partnerId"] },
       { key: "by_group", type: "key", columns: ["groupId"] },
+    ],
+  },
+  booking_gp_offers: {
+    label: "Aceites dos Suppliers no book do GP",
+    columns: {
+      lotId: id(),
+      partnerId: id(),
+      status: enumOf(GP_OFFER_STATUSES),
+      dueAt: datetime(true),
+      currency: enumOf(SHEET_CURRENCIES, false),
+      incoterm: enumOf(SHEET_INCOTERMS, false),
+      prices: json(),
+      totalUsd: float(),
+      note: text(),
+      answeredAt: datetime(),
+      answeredByUserId: id(false),
+      chat: jsonLarge(),
+    },
+    indexes: [
+      { key: "by_lot", type: "key", columns: ["lotId"] },
+      { key: "by_partner", type: "key", columns: ["partnerId"] },
     ],
   },
   supplier_requests: {
