@@ -1059,6 +1059,11 @@ async function createRoundOrder(
     { shadow: !!options.waiting },
   );
   const fresh = (await store.get("orders", child.id)) ?? child;
+  // Pedido de amostras: a data da retirada de cada produto (dono, 18/12/2026).
+  if (fresh.sampleOrder) {
+    const { adoptSamplePickupLanesFor } = await import("./sample-pickup");
+    await adoptSamplePickupLanesFor([fresh.id]);
+  }
   if (!options.waiting) await notifyRoundBorn(parent, fresh);
   return fresh;
 }

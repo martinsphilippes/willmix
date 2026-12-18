@@ -835,6 +835,44 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     expect(after["down-payment"]).toBe("done");
     expect(after.samples).toBe("active");
     expect(after.booking).toBe("active");
+    // Retirada das amostras por produto (dono, 18/12/2026): o pedido de
+    // amostras nasce com a data da retirada de cada produto; o fornecedor a
+    // informa na tabela e, com todas, o passo do pedido fecha sozinho.
+    const { bulkFillLane } = await import("@/lib/services/step-bulk-fill");
+    const brazilItems = await store.list("order_items", {
+      filter: { orderId: brazil.id },
+    });
+    const pickups = (
+      await store.list("requirements", { filter: { orderId: brazil.id } })
+    ).filter((r) => r.key.startsWith("sample_pickup__"));
+    expect(pickups.map((r) => r.key)).toEqual(
+      brazilItems.map((i) => `sample_pickup__${i.id}`),
+    );
+    expect(
+      pickups.every((r) => r.type === "date" && r.role === "supplier"),
+    ).toBe(true);
+    const fill = (value: string) =>
+      bulkFillLane(supplierA, {
+        stepId: "production/sample",
+        orderId: brazil.id,
+        lane: "sample_pickup",
+        itemIds: brazilItems.map((i) => i.id),
+        value,
+      });
+    await expect(fill("31/12/2026")).rejects.toThrow("date_invalid");
+    const day = addDaysIso(todayIso(), 2);
+    expect(await fill(day)).toMatchObject({
+      filled: brazilItems.length,
+      failed: 0,
+    });
+    const [picked] = await store.list("import_steps", {
+      filter: { orderId: brazil.id, key: "samples_picked" },
+    });
+    expect(picked?.value).toBe(day);
+    // O pedido que não é de amostras não ganha a retirada por produto.
+    const { adoptSamplePickupLanesFor } =
+      await import("@/lib/services/sample-pickup");
+    expect(await adoptSamplePickupLanesFor([parent.id, brazil.id])).toBe(0);
     await expect(
       rounds.spawnUrgentSampleOrders(admin, parent.id),
     ).rejects.toThrow("urgent_samples_already");

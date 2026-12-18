@@ -81,6 +81,13 @@ export default async function FlowOrderStepPage({
       await import("@/lib/services/cert-memorial");
     await adoptMemorialLanesFor([orderId]);
   }
+  // Retirada das amostras por produto (dono, 18/12/2026): o pedido de
+  // amostras já aberto ganha a data da retirada de cada produto.
+  if (block === "production" && step.key === "sample") {
+    const { adoptSamplePickupLanesFor } =
+      await import("@/lib/services/sample-pickup");
+    await adoptSamplePickupLanesFor([orderId]);
+  }
   const view = await FlowOrderInStep({
     user,
     step,

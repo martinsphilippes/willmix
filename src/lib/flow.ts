@@ -185,6 +185,8 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   art_approval: "order/art",
   // Artwork baixado pelo Supplier (dono, 17/12/2026): fecha o Artwork pronto.
   art_downloaded: "order/art",
+  // Retirada das amostras por produto (dono, 18/12/2026).
+  sample_pickup: "production/sample",
   // Certificação com o OCP (P15).
   certificate: "order/certification",
   cert_memorial_item: "order/certification",

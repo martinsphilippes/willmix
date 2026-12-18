@@ -6,6 +6,7 @@ import { laneKey } from "@/lib/purchase-lanes";
 import {
   BULK_FILL_MAX,
   bulkFillKind,
+  parseBulkDate,
   parseBulkNumber,
   type BulkFillResult,
 } from "@/lib/step-bulk-fill";
@@ -89,6 +90,20 @@ export async function bulkFillLane(
     for (const r of targets) {
       try {
         await submitRequirement(user, r.id, { value: String(n) });
+        filled++;
+      } catch (e) {
+        fail(e);
+      }
+    }
+    return { filled, skipped, failed, error };
+  }
+
+  if (kind === "date") {
+    const day = parseBulkDate(input.value ?? "");
+    if (!day) throw new BulkFillError("date_invalid");
+    for (const r of targets) {
+      try {
+        await submitRequirement(user, r.id, { value: day });
         filled++;
       } catch (e) {
         fail(e);
