@@ -212,3 +212,32 @@ subir o dele.
 - A tabela de Pedidos (coluna Contrato) e a tela do passo Contrato já mostram
   "✓ Wellmix" e a vez do fornecedor; o administrador ainda pode subir o do
   fornecedor recebido por fora.
+
+## Tela do contrato no padrão (dono, 18/12/2026)
+
+Na tela do contrato do pedido filho (`/app/orders/<id>/purchase-order`):
+
+- Os produtos do documento vão para a tabela padrão das telas novas
+  (`Table`/`Th`/`Td`): Nº, Foto, Código, Produto (variação embaixo e as cores
+  em sublinhas, `data-doc-color`), Incoterm | Moeda | Preço por unidade,
+  Peças/caixa, Caixas master, Quantidade, M³, % do container e Total, com a
+  linha de totais (caixas, peças quando a unidade é a mesma, M³ e o total
+  do documento, `data-order-total`).
+- O % do container é o M³ do produto sobre o container de referência das
+  Configurações (o 40HC, `referenceContainer`); embaixo da tabela, os
+  containers do pedido enchidos produto a produto em caixas inteiras
+  (`containerComposition`, uma programação), com a ocupação de cada um
+  (verde a partir de 98%) e os produtos sem caixa master ou M³ fora da conta.
+- Quantidade, preço e total são os do documento que as partes assinam (a
+  mesma ordem dos itens; o hash não muda). Caixas e M³ vêm da variação do
+  item ou do cadastro (`itemLogistics`).
+- Foto da linha pela regra da tabela do passo (Foto Marketing; para o
+  fornecedor, a foto do item do book; depois o catálogo), num helper comum
+  (`orderLinePhotos`, `src/lib/services/order-line-photos.ts`). O código é o
+  SKU Wellmix para a Wellmix e o código da fábrica para quem é de fora.
+- Saiu da tela o quadro "Folha do pedido (modelo Wellmix)". O PDF e o Excel
+  do contrato não mudam (`buildOrderSheet` segue neles; o componente
+  `OrderSheetView` ficou no código, sem uso na tela).
+- A tela usa a largura do portal (sem o limite de largura antigo).
+- Código: `src/lib/services/contract-products.ts` (`contractProducts`) e a
+  página `src/app/app/orders/[id]/purchase-order/page.tsx`.

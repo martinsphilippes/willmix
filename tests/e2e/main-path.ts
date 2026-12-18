@@ -1457,6 +1457,12 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(
     page.locator("[data-order-signature=supplier][data-signed=yes]"),
   ).toBeVisible();
+  // Tabela dos produtos no padrão e sem a folha (dono, 18/12/2026;
+  // docs/ORDER_SIGNATURE.md, "Tela do contrato no padrão").
+  await expect(page.locator("[data-contract-products]")).toBeVisible();
+  await expect(page.locator("[data-contract-product]").first()).toBeVisible();
+  await expect(page.locator("[data-order-total]")).toBeVisible();
+  await expect(page.locator("[data-order-sheet]")).toHaveCount(0);
   await login(page, "supplier.a@china.com");
   const pdfResponse = await page.request.get(
     `${orderUrl.replace("/app/orders/", "/api/orders/")}/purchase-order`,
