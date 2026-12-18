@@ -26,7 +26,7 @@ import type { OrderSheet, OrderSheetItem } from "./order-sheet";
  * A folha do pedido em Excel (docs/ORDER_SIGNATURE.md, seção 2f), igual à
  * planilha que o Sankhya gera (`Pedido_Compra_Planilha`, Order_117653.xls):
  * uma aba só, o cabeçalho nas linhas 1 a 13, os títulos na linha 14, uma
- * linha por item com as 42 colunas (A a AP), a linha TOTALS, os totais de
+ * linha por item com as colunas do modelo menos a L (A a AO na planilha), a linha TOTALS, os totais de
  * valor à direita e "Comments / Observações" no pé. Mesmas larguras,
  * mesclas, fontes e formatos de número do modelo; os dados são os mesmos do
  * PDF (`buildOrderSheet`). Medidas, pesos, quantidades e valores vão como
@@ -43,16 +43,41 @@ const fromBase64 = (asset: {
   height: asset.height,
 });
 
-/** "A" → 0, "AP" → 41. */
-const col = (letters: string) =>
+/** Coluna do modelo ("A" → 0, "AP" → 41). */
+const modelCol = (letters: string) =>
   [...letters].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
 
-/** Larguras do modelo (caracteres), de A a AP. */
+/**
+ * A coluna L do modelo saiu (dono, 18/12/2026): o código continua com as
+ * letras do modelo e esta conta leva cada uma para a coluna da planilha
+ * gerada (de M em diante, uma para a esquerda; L cai em K, o fim das mesclas
+ * que iam até L).
+ */
+const REMOVED = modelCol("L");
+const col = (letters: string) => {
+  const c = modelCol(letters);
+  return c >= REMOVED ? c - 1 : c;
+};
+/** Quantas colunas da planilha gerada uma mescla do modelo ocupa. */
+const spanOf = (letter: string, span: number) =>
+  col(modelEnd(letter, span)) - col(letter) + 1;
+const modelEnd = (letter: string, span: number) => {
+  let n = modelCol(letter) + span;
+  let out = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    out = String.fromCharCode(65 + r) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+};
+
+/** Larguras do modelo (caracteres), de A a AP, sem a coluna L. */
 const WIDTHS = [
   5.0, 8.4, 13.4, 26.9, 13.4, 8.4, 8.4, 0.2, 8.2, 11.8, 3.4, 0.2, 0.2, 8.1,
   11.8, 20.2, 20.2, 8.4, 8.4, 8.4, 10.1, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4, 8.4,
   13.4, 8.4, 13.4, 8.4, 13.4, 8.4, 8.4, 10.1, 10.1, 8.4, 16.8, 18.0, 18.0,
-];
+].filter((_, i) => i !== REMOVED);
 const COLUMNS = col("AP") + 1;
 
 /** Alturas das linhas do cabeçalho e dos títulos (pontos), do modelo. */
@@ -69,11 +94,13 @@ const box = (size: number, extra: XlsxStyle = {}): XlsxStyle => ({
 const label = box(9);
 const small = box(7);
 const strong = box(9, { bold: true, h: "center" });
-const title = box(7, { h: "center" });
-const cell = box(7, { h: "center" });
-const left = box(7);
+// Títulos da linha 14 alinhados embaixo; a linha do item, no meio da
+// célula (dono, 18/12/2026).
+const title = box(7, { h: "center", v: "bottom" });
+const cell = box(7, { h: "center", v: "center" });
+const left = box(7, { v: "center" });
 const num = (format: string, bold = false): XlsxStyle =>
-  box(7, { h: "center", format, bold });
+  box(7, { h: "center", v: "center", format, bold });
 
 /** Data do dia (AAAA-MM-DD) como no modelo, "15/02/2027". */
 const day = (ymd: string | null) =>
@@ -98,8 +125,8 @@ function itemCells(item: OrderSheetItem): Column[] {
   const m3 = num("#,##0.000");
   const cbm = num("#,##0.00000");
   return [
-    ["A", item.n, box(7, { bold: true, h: "center" })],
-    ["B", item.contact, box(6, { h: "center" })],
+    ["A", item.n, box(7, { bold: true, h: "center", v: "center" })],
+    ["B", item.contact, box(6, { h: "center", v: "center" })],
     ["C", "", cell],
     [
       "D",
@@ -276,13 +303,13 @@ export function renderOrderSheetXlsx(input: {
   /* Títulos (linha 14) ---------------------------------------------- */
   const HEAD = 13;
   for (const [letter, text, span = 1] of titles(sign))
-    merge(ws, HEAD, col(letter), 1, span, text, title);
+    merge(ws, HEAD, col(letter), 1, spanOf(letter, span), text, title);
 
   /* Itens: uma linha por item --------------------------------------- */
   let row = HEAD + 1;
   for (const item of sheet.items) {
     for (const [letter, value, style, span = 1] of itemCells(item))
-      merge(ws, row, col(letter), 1, span, value, style);
+      merge(ws, row, col(letter), 1, spanOf(letter, span), value, style);
     const artUrl = input.artworkUrlFor?.(item) ?? input.artworkUrl;
     if (artUrl) ws.links.push({ ref: cellRef(row, col("D")), url: artUrl });
     const photo = item.photoDocumentId
@@ -304,11 +331,14 @@ export function renderOrderSheetXlsx(input: {
     [t.commission, "Commission Value:"],
     [t.valueWithCommission, `Total Value + Commission Value - ${sign}`],
   ];
+  const moneyFormat = `"${sign.replace(/"/g, "")} "#,##0.0000`;
   values.forEach(([v, text], i) => {
     // Moeda antes do valor (dono, 07/12/2026): o rótulo com a moeda à
     // esquerda e o valor à direita, como no PDF.
     put(ws, row + i, col("AO"), text, label);
-    put(ws, row + i, col("AP"), v, num("#,##0.0000", true));
+    // A moeda do pedido antes do valor, pela formatação (dono, 18/12/2026):
+    // a célula segue número.
+    put(ws, row + i, col("AP"), v, num(moneyFormat, true));
   });
   ws.heights![row] = 20;
   ws.heights![row + 1] = 20;
