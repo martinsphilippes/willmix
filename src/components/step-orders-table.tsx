@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore, type Order, type Requirement, type User } from "@/lib/db";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/flow";
 import { orderMilestoneText } from "@/lib/milestones";
 import { orderPartnersHref } from "@/lib/assign-href";
+import { childKindLabel, childSortKey } from "@/lib/order-kind";
 import { baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
 import {
   laneProgress,
@@ -145,11 +147,58 @@ export async function StepOrdersTable({
     rows.set(order.id, row);
   }
   // Atrasados primeiro, depois pelo prazo mais próximo.
-  const list = [...rows.values()].sort(
+  const sorted = [...rows.values()].sort(
     (a, b) =>
       Number(b.overdue) - Number(a.overdue) ||
       (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999"),
   );
+  /* Pai e filhos (dono, 18/12/2026): como no "Todos no passo", as entregas e
+     as amostras ficam embaixo do Master control delas, numa linha só dele
+     (o pai não tem nada a fazer do contrato em diante). O grupo fica no
+     lugar do filho mais urgente; dentro dele, entregas e depois amostras.
+     O parceiro só vê o pai do mesmo fornecedor. */
+  const parentIds = [
+    ...new Set(
+      sorted.map((r) => r.order.parentOrderId).filter((x): x is string => !!x),
+    ),
+  ];
+  const missingParents = parentIds.filter((x) => !orderById.has(x));
+  const loadedParents = missingParents.length
+    ? await store
+        .list("orders", { filter: { id: missingParents } })
+        .catch(() => [] as Order[])
+    : [];
+  const parentById = new Map(
+    [...orders, ...loadedParents]
+      .filter((o) => parentIds.includes(o.id))
+      .map((o) => [o.id, o]),
+  );
+  const parentOf = (order: Order): Order | null => {
+    const parent = order.parentOrderId
+      ? parentById.get(order.parentOrderId)
+      : undefined;
+    return parent && (wellmix || parent.supplierId === order.supplierId)
+      ? parent
+      : null;
+  };
+  const groupKeyOf = (row: OrderRow) => parentOf(row.order)?.id ?? row.order.id;
+  const groupRank = new Map<string, number>();
+  for (const row of sorted) {
+    const key = groupKeyOf(row);
+    if (!groupRank.has(key)) groupRank.set(key, groupRank.size);
+  }
+  const list = [...sorted].sort(
+    (a, b) =>
+      groupRank.get(groupKeyOf(a))! - groupRank.get(groupKeyOf(b))! ||
+      // O próprio pai (com algo dele no passo) antes dos filhos.
+      Number(!!parentOf(a.order)) - Number(!!parentOf(b.order)) ||
+      childSortKey(a.order) - childSortKey(b.order),
+  );
+  const childCount = new Map<string, number>();
+  for (const row of list) {
+    const parent = parentOf(row.order);
+    if (parent) childCount.set(parent.id, (childCount.get(parent.id) ?? 0) + 1);
+  }
   const reqsByOrder = new Map<string, Requirement[]>();
   for (const r of requirements)
     reqsByOrder.set(r.orderId, [...(reqsByOrder.get(r.orderId) ?? []), r]);
@@ -267,8 +316,18 @@ export async function StepOrdersTable({
                 </tr>
               </thead>
               <tbody>
-                {list.map((row) => {
+                {list.map((row, index) => {
                   const { order } = row;
+                  const parent = parentOf(order);
+                  // Linha do Master control: antes do primeiro filho, quando
+                  // o pai não tem linha própria no passo.
+                  const parentHead =
+                    parent &&
+                    !rows.has(parent.id) &&
+                    (index === 0 ||
+                      parentOf(list[index - 1].order)?.id !== parent.id)
+                      ? parent
+                      : null;
                   const href = orderInStepHref(step, order.id);
                   const reqs = reqsByOrder.get(order.id) ?? [];
                   const progress = laneProgress(stepId(step), reqs);
@@ -326,172 +385,231 @@ export async function StepOrdersTable({
                     "—"
                   );
                   const cell = cells?.byKey.get(order.id);
+                  const kind = parent
+                    ? childKindLabel(t, order)
+                    : (childCount.get(order.id) ?? 0) > 0
+                      ? t("orderKind.master")
+                      : null;
                   return (
-                    <tr
-                      key={order.id}
-                      className={cx(rowClass, pin.row)}
-                      data-step-order={order.id}
-                      data-step-order-overdue={row.overdue ? "1" : "0"}
-                    >
-                      <Td
-                        className={cx(pin.cell(0), "font-medium text-zinc-900")}
-                        style={pin.style(0)}
-                      >
-                        <div style={pin.box(0)}>#{order.number}</div>
-                      </Td>
-                      {wellmix ? (
-                        <>
-                          <Td className={pin.cell(1)} style={pin.style(1)}>
-                            <div
-                              style={pin.box(1)}
-                              className="truncate"
-                              title={supplier?.name ?? undefined}
-                            >
-                              {supplier?.name ?? "—"}
-                            </div>
-                          </Td>
-                          <OrderTermsTds
-                            t={t}
-                            cells={cell}
-                            createdAt={order.createdAt}
-                            compact
-                          />
-                          <Td className={nowrap}>
-                            {turn ? (
-                              <StatusLink tone={turnTone(turn)} href={href}>
-                                {turnIsMine
-                                  ? t("turn.waiting.you")
-                                  : t(turnWaitingKey(turn))}
-                              </StatusLink>
-                            ) : (
-                              "—"
-                            )}
-                          </Td>
-                          <Td className={nowrap}>
-                            {orderMilestoneText(t, order.status)}
-                          </Td>
-                          <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
-                          <Td className={num}>{cell?.items ?? "—"}</Td>
-                          <Td className={num}>{cell?.deliveries ?? "—"}</Td>
-                          <OrderTotalsTds
-                            t={t}
-                            cells={cell}
-                            seeValue={seeValue}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <Td className={nowrap}>
-                            {orderMilestoneText(t, order.status)}
-                          </Td>
-                          <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
-                        </>
-                      )}
-                      {byProduct ? (
-                        <>
-                          <Td className={num} data-step-order-products>
-                            {row.mineProducts.size} / {productTotal || "—"}
-                          </Td>
-                          {lanes.map((lane) => {
-                            const p = progress.find((x) => x.lane === lane);
-                            return (
-                              <Td
-                                key={lane}
-                                className={num}
-                                data-step-order-lane={lane}
-                              >
-                                {p ? (
-                                  <Badge
-                                    tone={
-                                      p.done === p.total ? "success" : "neutral"
-                                    }
-                                  >
-                                    {p.done}/{p.total}
-                                  </Badge>
-                                ) : (
-                                  <span className="text-zinc-400">—</span>
-                                )}
-                              </Td>
-                            );
-                          })}
+                    <Fragment key={order.id}>
+                      {parentHead ? (
+                        <tr
+                          className={pin.row}
+                          data-step-order-parent={parentHead.id}
+                        >
                           <Td
-                            className="min-w-[16rem] text-xs"
-                            data-step-order-next
+                            className={cx(
+                              pin.cell(0),
+                              "font-medium text-zinc-900",
+                            )}
+                            style={pin.style(0)}
                           >
-                            {next.length ? (
-                              <ul className="space-y-1">
-                                {next.map((n) => (
-                                  <li
-                                    key={`${n.state}|${n.party}|${n.action}`}
-                                    className="flex flex-wrap items-center gap-1"
-                                    data-step-order-next-item={`${n.state}:${n.action}`}
-                                  >
-                                    {n.party ? (
-                                      <Badge tone={turnTone(n.party)}>
-                                        {n.state === "todo"
-                                          ? t("turn.waiting.you")
-                                          : t(turnWaitingKey(n.party))}
-                                      </Badge>
-                                    ) : null}
-                                    <span
-                                      className={
-                                        n.state === "todo"
-                                          ? "font-semibold text-zinc-900"
-                                          : "text-zinc-700"
+                            <div style={pin.box(0)}>#{parentHead.number}</div>
+                          </Td>
+                          <Td colSpan={99} className="text-xs text-zinc-600">
+                            <a
+                              href={`/app/orders/${parentHead.id}`}
+                              className="font-medium text-brand-700 hover:underline"
+                            >
+                              {t("orderKind.master")}
+                            </a>
+                            {" · "}
+                            {t("stepOrders.children", {
+                              n: childCount.get(parentHead.id) ?? 0,
+                            })}
+                          </Td>
+                        </tr>
+                      ) : null}
+                      <tr
+                        className={cx(rowClass, pin.row)}
+                        data-step-order={order.id}
+                        data-step-order-overdue={row.overdue ? "1" : "0"}
+                        data-step-order-child={parent ? parent.id : undefined}
+                      >
+                        <Td
+                          className={cx(
+                            pin.cell(0),
+                            "font-medium text-zinc-900",
+                          )}
+                          style={pin.style(0)}
+                        >
+                          <div style={pin.box(0)}>
+                            {parent ? (
+                              <span className="text-zinc-500" aria-hidden>
+                                ↳{" "}
+                              </span>
+                            ) : null}
+                            #{order.number}
+                            {kind ? (
+                              <span
+                                className="block text-xs font-normal text-zinc-500"
+                                data-step-order-kind
+                              >
+                                {kind}
+                              </span>
+                            ) : null}
+                          </div>
+                        </Td>
+                        {wellmix ? (
+                          <>
+                            <Td className={pin.cell(1)} style={pin.style(1)}>
+                              <div
+                                style={pin.box(1)}
+                                className="truncate"
+                                title={supplier?.name ?? undefined}
+                              >
+                                {supplier?.name ?? "—"}
+                              </div>
+                            </Td>
+                            <OrderTermsTds
+                              t={t}
+                              cells={cell}
+                              createdAt={order.createdAt}
+                              compact
+                            />
+                            <Td className={nowrap}>
+                              {turn ? (
+                                <StatusLink tone={turnTone(turn)} href={href}>
+                                  {turnIsMine
+                                    ? t("turn.waiting.you")
+                                    : t(turnWaitingKey(turn))}
+                                </StatusLink>
+                              ) : (
+                                "—"
+                              )}
+                            </Td>
+                            <Td className={nowrap}>
+                              {orderMilestoneText(t, order.status)}
+                            </Td>
+                            <Td className={cx(nowrap, "tabular-nums")}>
+                              {due}
+                            </Td>
+                            <Td className={num}>{cell?.items ?? "—"}</Td>
+                            <Td className={num}>{cell?.deliveries ?? "—"}</Td>
+                            <OrderTotalsTds
+                              t={t}
+                              cells={cell}
+                              seeValue={seeValue}
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <Td className={nowrap}>
+                              {orderMilestoneText(t, order.status)}
+                            </Td>
+                            <Td className={cx(nowrap, "tabular-nums")}>
+                              {due}
+                            </Td>
+                          </>
+                        )}
+                        {byProduct ? (
+                          <>
+                            <Td className={num} data-step-order-products>
+                              {row.mineProducts.size} / {productTotal || "—"}
+                            </Td>
+                            {lanes.map((lane) => {
+                              const p = progress.find((x) => x.lane === lane);
+                              return (
+                                <Td
+                                  key={lane}
+                                  className={num}
+                                  data-step-order-lane={lane}
+                                >
+                                  {p ? (
+                                    <Badge
+                                      tone={
+                                        p.done === p.total
+                                          ? "success"
+                                          : "neutral"
                                       }
                                     >
-                                      {n.state === "waiting"
-                                        ? t("stepProducts.now.waitingFor", {
-                                            action: actionName(n.action),
-                                          })
-                                        : actionName(n.action)}{" "}
-                                      ({n.count})
-                                    </span>
-                                  </li>
-                                ))}
-                                {agencyMissing ? (
-                                  <li data-step-order-next-item="agency-missing">
-                                    <a
-                                      href={orderPartnersHref(order.id)}
-                                      className="text-red-700 underline"
+                                      {p.done}/{p.total}
+                                    </Badge>
+                                  ) : (
+                                    <span className="text-zinc-400">—</span>
+                                  )}
+                                </Td>
+                              );
+                            })}
+                            <Td
+                              className="min-w-[16rem] text-xs"
+                              data-step-order-next
+                            >
+                              {next.length ? (
+                                <ul className="space-y-1">
+                                  {next.map((n) => (
+                                    <li
+                                      key={`${n.state}|${n.party}|${n.action}`}
+                                      className="flex flex-wrap items-center gap-1"
+                                      data-step-order-next-item={`${n.state}:${n.action}`}
                                     >
-                                      {t("stepOrders.noAgency")}
-                                    </a>
-                                  </li>
-                                ) : null}
-                              </ul>
-                            ) : (
-                              "—"
-                            )}
-                          </Td>
-                        </>
-                      ) : (
-                        <>
-                          <Td className={num} data-step-order-mine>
-                            {row.labels.length}
-                          </Td>
-                          <Td
-                            className="min-w-[14rem] font-medium text-zinc-900"
-                            data-step-order-next-action
-                          >
-                            {row.labels[0] ?? "—"}
-                          </Td>
-                        </>
-                      )}
-                      <StepTouchTds t={t} cells={touches?.get(order.id)} />
-                      <Td className={nowrap}>
-                        {days === null
-                          ? "—"
-                          : t("flow.cases.days", { n: days })}
-                      </Td>
-                      <Td className="text-right">
-                        <OpenLink
-                          href={href}
-                          label={t("stepOrders.open")}
-                          data-step-order-open
-                        />
-                      </Td>
-                    </tr>
+                                      {n.party ? (
+                                        <Badge tone={turnTone(n.party)}>
+                                          {n.state === "todo"
+                                            ? t("turn.waiting.you")
+                                            : t(turnWaitingKey(n.party))}
+                                        </Badge>
+                                      ) : null}
+                                      <span
+                                        className={
+                                          n.state === "todo"
+                                            ? "font-semibold text-zinc-900"
+                                            : "text-zinc-700"
+                                        }
+                                      >
+                                        {n.state === "waiting"
+                                          ? t("stepProducts.now.waitingFor", {
+                                              action: actionName(n.action),
+                                            })
+                                          : actionName(n.action)}{" "}
+                                        ({n.count})
+                                      </span>
+                                    </li>
+                                  ))}
+                                  {agencyMissing ? (
+                                    <li data-step-order-next-item="agency-missing">
+                                      <a
+                                        href={orderPartnersHref(order.id)}
+                                        className="text-red-700 underline"
+                                      >
+                                        {t("stepOrders.noAgency")}
+                                      </a>
+                                    </li>
+                                  ) : null}
+                                </ul>
+                              ) : (
+                                "—"
+                              )}
+                            </Td>
+                          </>
+                        ) : (
+                          <>
+                            <Td className={num} data-step-order-mine>
+                              {row.labels.length}
+                            </Td>
+                            <Td
+                              className="min-w-[14rem] font-medium text-zinc-900"
+                              data-step-order-next-action
+                            >
+                              {row.labels[0] ?? "—"}
+                            </Td>
+                          </>
+                        )}
+                        <StepTouchTds t={t} cells={touches?.get(order.id)} />
+                        <Td className={nowrap}>
+                          {days === null
+                            ? "—"
+                            : t("flow.cases.days", { n: days })}
+                        </Td>
+                        <Td className="text-right">
+                          <OpenLink
+                            href={href}
+                            label={t("stepOrders.open")}
+                            data-step-order-open
+                          />
+                        </Td>
+                      </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>
