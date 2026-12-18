@@ -591,3 +591,11 @@ Regra: `CONTRACT_FIRST_DEPS` e `depsOf` em `src/lib/milestones.ts` (os marcos an
 ## Pedidos → "Todos no passo": visão gerencial (dono, 17/12/2026)
 
 Em `/app/flow/order/orders?tab=all`: sem a coluna do marco ("Situação"/"Marco atual"); no lugar das colunas do passo (que ficavam vazias em Pedidos), **Completude do marco atual** (% e feitas/total, o nome do marco na dica), **Marcos concluídos**, **Frentes em andamento** (marcos em paralelo), **Próximo prazo** (em vermelho quando atrasado) e **Criado há**, mais a coluna Contrato. O Master control abre e fecha **todos** os pedidos filhos (entregas e amostras, também os "Em espera"); o mesmo em Contrato (`src/components/flow-all.tsx`).
+
+### Respostas do dono (18/12/2026; vale por cima)
+
+- A ordem nova vale também para os pedidos em andamento: os marcos gravados dos pedidos de compra abertos são refeitos uma vez na regra nova, em sombra, pela rodada de hora em hora (`resyncMilestonesOnRuleChange`, marcador `milestones.rulesVersion`).
+- Não existe Master control sem entrega: o pedido de origem book sempre tem os pedidos de amostra como filhos.
+- Não existe mais validação da arte pela Wellmix, nem nos pedidos antigos nem no clássico: a pendente não segura nada nem aparece (`isRetiredArtReview`); a feita fica como histórico.
+- O passo Contrato mostra o contrato das entregas e amostras em espera: nas Pendências (`contract_sign`, `flowContractCasesFor`: a Wellmix com "Assinar o contrato"; depois, o fornecedor do pedido) e em "Todos no passo", pelo Master control com os filhos (`heldContractChildren`).
+- A Embalagem não tem mais os botões do contrato (resolvido antes, no Contrato).
