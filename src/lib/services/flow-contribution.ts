@@ -374,6 +374,31 @@ function receivingFlowEntries(input: OrderFlowInput): FlowEntry[] {
 }
 
 /**
+ * O pedido só aparece no passo quando chega ao marco dele (dono,
+ * 18/12/2026): com o contrato e o sinal resolvidos, o Booking, a Presença
+ * de carga e o Canal (passos sem passo anterior) abriam para o pedido ainda
+ * na Pré-produção. Agora o passo do embarque, da origem e do desembaraço
+ * entra na lista com o marco dele começado (Booking com a produção
+ * concluída; Presença de carga e Canal com o embarque) ou quando alguém já
+ * começou o passo (o trabalho adiantado não some da lista). Passo fora dos
+ * marcos: como antes.
+ */
+export function importStepReached(
+  order: { status: string | null | undefined },
+  milestones: OrderFlowInput["milestones"],
+  step: string,
+  key: string,
+  steps: readonly { key: string }[],
+): boolean {
+  const milestone = milestoneOfStep(step);
+  if (!milestone) return true;
+  return (
+    milestoneReached(order, milestones, milestone) ||
+    steps.some((s) => s.key === key)
+  );
+}
+
+/**
  * Tudo o que está aberto no pedido, passo a passo: os itens abertos dos
  * marcos em andamento (ou travados), os passos do embarque, da origem, da
  * certificação e das amostras prontos e não concluídos, a produção em
@@ -458,7 +483,10 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   ]);
   for (const key of keys) {
     const step = flowStepOfImportKey(key);
-    if (step)
+    if (
+      step &&
+      importStepReached(order, input.milestones, stepId(step), key, steps)
+    )
       out.push({
         step: stepId(step),
         item: { kind: "import", key },

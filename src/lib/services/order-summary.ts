@@ -112,7 +112,7 @@ import { releaseOf } from "@/lib/milestone-release";
  * (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do dono sobre os passos
  * parados"); antes, o encerrado não contribuía.
  */
-export const SUMMARY_VERSION = 24;
+export const SUMMARY_VERSION = 25;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";

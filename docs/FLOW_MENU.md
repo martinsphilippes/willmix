@@ -617,3 +617,18 @@ está em cada passo são os filhos (entregas e amostras).
   control nem da amostra emergencial, que do sinal vai para Amostras e
   Booking (`preProductionApplies`).
 
+## Pedido no passo só com o marco (dono, 18/12/2026)
+
+Com o contrato concluído e o sinal resolvido, os passos do embarque, da origem e do desembaraço que não têm passo anterior (Booking, Canal e, na Presença de carga, numerário, DI, CE Mercante e CI) abriam na hora. O pedido ainda na Pré-produção aparecia em "Todos no passo" e no Overview de Booking, Presença de carga e Canal, sem data.
+
+Decisão do dono: o pedido só aparece no passo quando chega ao marco dele.
+
+- Booking e Logística de origem: com o marco Booking começado (a produção concluída).
+- Carregamento e Documentos de carga: com o marco Carregamento.
+- Embarque: com o marco Embarque.
+- LPCO, Presença de carga e Canal: com o marco Desembaraço (depois do embarque).
+- Nota fiscal: com o marco Nota fiscal e transporte.
+- O passo que alguém já começou (linha gravada em `import_steps`) continua na lista, mesmo antes do marco: o trabalho adiantado não some.
+- Certificação e Amostra não mudam (a certificação começa com o pedido; a amostra já esperava o marco Amostras).
+
+Vale para a Wellmix ("Todos no passo" e Overview, `orderFlowEntries`) e para o parceiro (`flowPartnerAllFor`), pela mesma função (`importStepReached`, em `src/lib/services/flow-contribution.ts`). As Pendências e os balões do menu não mudaram. O resumo dos pedidos subiu para o formato 25 (docs/RESUMOS.md). Teste: `tests/unit/flow-step-milestone.test.ts`.
