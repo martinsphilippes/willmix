@@ -67,6 +67,8 @@ const ORDER = [
   "/app/flow/order/certification",
   "/app/flow/order/art-material",
   "/app/flow/order/art",
+  // Sinal depois do Artwork pronto (dono, 18/12/2026).
+  "/app/flow/order/down-payment",
   "/app/reviews",
 ];
 const PRODUCTION = [
@@ -355,6 +357,7 @@ describe("menu lateral", () => {
           "/app/flow/order/art-material",
           // Artwork pronto: o Supplier baixa o artwork (dono, 17/12/2026).
           "/app/flow/order/art",
+          "/app/flow/order/down-payment",
         ],
       },
       {
