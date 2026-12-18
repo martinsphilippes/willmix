@@ -497,6 +497,37 @@ describe("programação de compra de ponta a ponta", () => {
     });
     expect(waitingReqs.length).toBeGreaterThan(0);
     expect(waitingReqs.every((r) => r.held === true)).toBe(true);
+    // O contrato das entregas em espera vem antes da Embalagem (dono,
+    // 18/12/2026): está no passo Contrato (balão do menu e Pendências) e na
+    // tela de trabalho do passo, uma linha por contrato.
+    const flowSvc = await import("@/lib/services/flow");
+    const flow = await import("@/lib/flow");
+    const step = flow.findStep("order", "contract")!;
+    const bornIds = new Set(born.map((o) => o.id));
+    expect(
+      (await flowSvc.flowCasesOf(admin, step)).filter(
+        (c) => c.kind === "contract_sign" && bornIds.has(c.orderId ?? ""),
+      ),
+    ).toHaveLength(2);
+    expect(
+      (await flowSvc.flowCountsFor(admin)).get("order/contract")?.count,
+    ).toBeGreaterThanOrEqual(2);
+    const { loadContractRows } = await import("@/components/contract-desk");
+    const desk = await loadContractRows(admin);
+    expect(
+      desk
+        .filter((r) => r.parent?.id === parent.id)
+        .map((r) => [r.order.roundIndex, r.side]),
+    ).toEqual([
+      [1, "wellmix"],
+      [2, "wellmix"],
+    ]);
+    // O fornecedor só depois da Wellmix.
+    expect(
+      (await loadContractRows(supplierA)).filter(
+        (r) => r.parent?.id === parent.id && r.side,
+      ),
+    ).toHaveLength(0);
     // Sem a Preparação do pai, ninguém começa.
     expect(await rounds.spawnDueRounds(null)).toEqual([]);
 

@@ -93,35 +93,39 @@ export async function heldContractChildren(): Promise<
   }>
 > {
   const store = getStore();
+  // Pelos pedidos (dono, 18/12/2026): os itens em espera do histórico do
+  // Sankhya passam de mil e cortavam a leitura pelos itens.
+  const orders = (
+    await store
+      .list("orders", { filter: { held: true, flow: "supplier_request" } })
+      .catch(() => [])
+  ).filter((o) => !!o.parentOrderId && isOrderOpen(o.status));
+  if (!orders.length) return [];
   const reqs = await store
     .list("requirements", {
       filter: {
-        held: true,
+        orderId: orders.map((o) => o.id),
         key: ["order_signed_wellmix", "order_signed_supplier"],
       },
     })
     .catch(() => []);
-  const open = reqs.filter((r) => r.status !== "done");
-  const ids = [...new Set(open.map((r) => r.orderId))];
-  if (!ids.length) return [];
-  const orders = (await store.list("orders", { filter: { id: ids } })).filter(
-    (o) =>
-      o.held &&
-      !!o.parentOrderId &&
-      o.flow === "supplier_request" &&
-      isOrderOpen(o.status),
-  );
-  return orders.map((order) => ({
-    order,
-    wellmix:
-      reqs.find(
-        (r) => r.orderId === order.id && r.key === "order_signed_wellmix",
-      ) ?? null,
-    supplier:
-      reqs.find(
-        (r) => r.orderId === order.id && r.key === "order_signed_supplier",
-      ) ?? null,
-  }));
+  return orders
+    .map((order) => ({
+      order,
+      wellmix:
+        reqs.find(
+          (r) => r.orderId === order.id && r.key === "order_signed_wellmix",
+        ) ?? null,
+      supplier:
+        reqs.find(
+          (r) => r.orderId === order.id && r.key === "order_signed_supplier",
+        ) ?? null,
+    }))
+    .filter(
+      (c) =>
+        (!!c.wellmix && c.wellmix.status !== "done") ||
+        (!!c.supplier && c.supplier.status !== "done"),
+    );
 }
 
 export const flowContractCasesFor = cache(
