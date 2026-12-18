@@ -240,6 +240,45 @@ describe("folha do pedido no modelo da Wellmix", () => {
     });
   });
 
+  it("produto sem medidas no cadastro (filho da variação): as medidas vêm do Cadastrar produto", async () => {
+    const store = getStore();
+    const products = await store.list("products", { limit: 2 });
+    const product = products[1];
+    await store.update("products", product.id, {
+      lengthCm: null,
+      widthCm: null,
+      heightCm: null,
+      packLengthCm: null,
+      packWidthCm: null,
+      packHeightCm: null,
+    } as never);
+    await store.create("supplier_requests", {
+      productId: product.id,
+      supplierId: "outro",
+      registration: {
+        values: {
+          height: "0,2",
+          width: "0,25",
+          depth: "0,11",
+          packHeight: "0,3",
+          packWidth: "0,26",
+          packDepth: "0,12",
+        },
+      },
+    } as never);
+    const order = await newOrder(product.id);
+    const view = (await sig.getOrderSignatureView(admin, order.id))!;
+    const sheet = await buildOrderSheet(order, view.document, view.wellmix);
+    expect(sheet.items[0]).toMatchObject({
+      lengthM: 0.11,
+      widthM: 0.25,
+      heightM: 0.2,
+      packLengthM: 0.12,
+      packWidthM: 0.26,
+      packHeightM: 0.3,
+    });
+  });
+
   it("a mesma folha em Excel, como a planilha do Sankhya: uma linha por item com os números como número", async () => {
     const store = getStore();
     const [product] = await store.list("products", { limit: 1 });
@@ -270,21 +309,31 @@ describe("folha do pedido no modelo da Wellmix", () => {
           /<v>(.*?)<\/v>/.exec(inner))?.[1]?.replace(/&amp;/g, "&") ?? ""
       );
     };
-    // Cabeçalho e títulos nas células do modelo.
+    // Cabeçalho e títulos nas células do modelo, sem a coluna L (dono,
+    // 18/12/2026): de M em diante, uma coluna para a esquerda.
     expect(at("D3")).toBe("Order Issued by:");
-    expect(at("U4")).toBe("WELLMIX Number:");
-    expect(at("AO6")).toBe("Ana");
+    expect(at("T4")).toBe("WELLMIX Number:");
+    expect(at("AN6")).toBe("Ana");
     expect(at("A14")).toBe("Item\nList\nNº");
-    expect(at("AP14")).toBe("Factory");
-    // O item na linha 15, de A a AP.
+    expect(at("AO14")).toBe("Factory");
+    expect(order1).not.toMatch(/<c r="AP14"/);
+    // O item na linha 15, de A a AO.
     expect(at("A15")).toBe("1");
     expect(at("F15")).toBe("BLB-4030");
-    expect(at("T15")).toBe("44219100");
-    expect(at("V15")).toBe("KRAFT WINDOW BOX");
-    expect(at("Q16")).toBe("TOTALS");
+    expect(at("S15")).toBe("44219100");
+    expect(at("U15")).toBe("KRAFT WINDOW BOX");
+    expect(at("P16")).toBe("TOTALS");
     // Medidas e quantidades como número (0,37 m e 1.850 peças).
-    expect(order1).toMatch(/<c r="W15"[^>]*><v>0.37<\/v>/);
-    expect(order1).toMatch(/<c r="AL15"[^>]*><v>1850<\/v>/);
+    expect(order1).toMatch(/<c r="V15"[^>]*><v>0.37<\/v>/);
+    expect(order1).toMatch(/<c r="AK15"[^>]*><v>1850<\/v>/);
+    // Títulos embaixo, itens no meio e a moeda antes do Total Amount, pela
+    // formatação (dono, 18/12/2026).
+    const styles = new TextDecoder().decode(
+      xlsx.zipEntry(bytes, "xl/styles.xml")!,
+    );
+    expect(styles).toContain('vertical="bottom"');
+    expect(styles).toContain('vertical="center"');
+    expect(styles).toMatch(/formatCode="&quot;[^&]+ &quot;#,##0\.0000"/);
     expect(
       new TextDecoder().decode(
         xlsx.zipEntry(bytes, "xl/worksheets/_rels/sheet1.xml.rels")!,
