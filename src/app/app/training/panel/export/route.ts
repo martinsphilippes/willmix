@@ -4,25 +4,31 @@ import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { trainingAccessOf, trainingPanelRows } from "@/lib/services/training";
 import { filterTrainingPanel } from "@/lib/training-panel";
+import { trainingPanelScope } from "@/lib/training";
 
 export const dynamic = "force-dynamic";
 
 /**
  * O painel do treinamento em CSV (docs/TRAINING.md, seção 7.2), com os mesmos
- * filtros da tela. Só os administradores e o Well.
+ * filtros da tela. Os administradores e o Well veem todos; o fornecedor, só o time
+ * da empresa dele (dono, 18/12/2026).
  */
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
-  if (!(await trainingAccessOf(user)).panel)
+  const access = await trainingAccessOf(user);
+  if (!access.panel)
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   const t = await getT();
   const sp = request.nextUrl.searchParams;
-  const rows = filterTrainingPanel(await trainingPanelRows(), {
-    course: sp.get("course"),
-    status: sp.get("status"),
-    kind: sp.get("kind"),
-    q: sp.get("q"),
-  });
+  const rows = filterTrainingPanel(
+    trainingPanelScope(await trainingPanelRows(), access),
+    {
+      course: sp.get("course"),
+      status: sp.get("status"),
+      kind: sp.get("kind"),
+      q: sp.get("q"),
+    },
+  );
   const cell = (v: string | number | null | undefined) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

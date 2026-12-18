@@ -215,6 +215,8 @@ export interface TrainingPanelRow {
   role: string;
   /** Equipe Wellmix ou o nome da empresa do parceiro. */
   company: string | null;
+  /** A empresa do login (o painel do fornecedor só mostra a dele). */
+  partyId: string | null;
   partyType: string | null;
   active: boolean;
   course: TrainingCourseId;
@@ -267,6 +269,7 @@ export async function trainingPanelRows(): Promise<TrainingPanelRow[]> {
         email: u.email,
         role: u.role,
         company: party?.name ?? null,
+        partyId: u.partyId ?? null,
         partyType: party?.type ?? null,
         active: u.active !== false && !u.loginSuspended,
         course,

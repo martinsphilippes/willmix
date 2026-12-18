@@ -90,7 +90,9 @@ export default async function TrainingPage({
       className="text-sm font-medium text-brand-700 hover:underline"
       data-training-panel-link
     >
-      {t("training.panel.link")}
+      {access.panelParty
+        ? t("training.panel.teamLink")
+        : t("training.panel.link")}
     </Link>
   ) : null;
 
