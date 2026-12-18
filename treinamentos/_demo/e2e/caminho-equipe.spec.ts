@@ -1,3 +1,4 @@
+import { comListas, preencherLinha } from "./capa";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -12,6 +13,7 @@ type Lib = {
   zerarDados(): Promise<void>;
   subirServidor(): Promise<void>;
   pararServidor(): void;
+  DADOS: string;
 };
 const LIB_PATH = path.resolve(__dirname, "../../_pipeline/lib.mjs");
 let lib: Lib;
@@ -210,6 +212,7 @@ async function preencherNcm(page: Page, ncm = "7013.37.00") {
 /** Família na capa e "Fechar e analisar". */
 async function fecharBook(page: Page, familia = "20000000") {
   await page.locator("select[data-book-family]").selectOption(familia);
+  await preencherLinha(page);
   await page.locator("[data-book-family-save]").click();
   await page.waitForURL(/[?&]family=1/);
   await concluir(page, /[?&]closed=1/, "fechar o book", () => page.click("[data-booking-lot-close-submit]"));
@@ -341,7 +344,16 @@ const roda = (etapa: string) => ORDEM.indexOf(etapa) > ORDEM.indexOf(DESDE) && O
 test("caminho da equipe: do book ao pedido da consulta", async ({ page }) => {
   gerarArquivos();
   page.on("dialog", (d) => d.accept().catch(() => {}));
-  if (DESDE === "zero") await lib.zerarDados();
+  if (DESDE === "zero") {
+    await lib.zerarDados();
+    // As listas do Sankhya do treino: a Linha de produto do book em lista com busca.
+    lib.pararServidor();
+    const arq = path.join(lib.DADOS, "db.json");
+    const db = JSON.parse(fs.readFileSync(arq, "utf8"));
+    comListas(db);
+    fs.writeFileSync(arq, JSON.stringify(db));
+    await lib.subirServidor();
+  }
   else await lib.restaurarPonto(DESDE);
 
   if (roda("eq-base")) {

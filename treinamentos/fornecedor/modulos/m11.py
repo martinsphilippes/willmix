@@ -6,7 +6,7 @@ C1 = '1 · Relatório de inspeção'
 C2 = '2 · Vídeo e declaração'
 C3 = '3 · Produto reprovado'
 PLANO = "[data-production-plan] "
-ABRIR_PEDIDO = abrir_na_linha("Pedido #1: Inspeção")
+ABRIR_PEDIDO = abrir_na_linha("Pedido #2: Inspeção")
 ABRIR_RELATORIO = abrir_na_linha("Preencher o relatório de inspeção")
 ABRIR_CORRIGIR = abrir_na_linha("Corrigir o relatório de inspeção")
 NO_PEDIDO = {"url": "/app/orders/[^/?#]+", "rede": True}
@@ -130,7 +130,7 @@ cenas = [
                resumo='No menu, abra "Produção"', espera={"seletor": "aside a[href='/app/flow/production/inspection']"}),
         clicar("p0b", 'Clique em "Inspeção".', "aside a[href='/app/flow/production/inspection']", resumo='Clique em "Inspeção"',
                espera={"url": "/app/flow/production/inspection$", "rede": True}),
-        clicar("p1", 'A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 1. Abra pelo ícone no fim da linha.',
+        clicar("p1", 'A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 2. Abra pelo ícone no fim da linha.',
                "main a[data-step-order-open]", rotulo="Abrir o pedido no passo", rotulo_lado="esquerda",
                resumo='Na linha do pedido, clique no ícone "Abrir o pedido no passo"', espera=NA_INSPECAO),
         anexar("p2", 'Em "Vídeo da produção", use "Escolher arquivo" e mande o vídeo da linha de produção.', VIDEO + 'input[aria-label="Escolher arquivo"]',

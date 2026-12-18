@@ -3,7 +3,7 @@
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = '1 · Compra programada: a solicitação'
-C2 = '2 · Pedido pai e pedidos filhos'
+C2 = '2 · Master control e pedidos filhos'
 FORM = "form:has([data-supplier-answer-submit]) "
 K = "#container-origin-step-"
 ABRIR_1 = abrir_na_linha("Solicitação nº 1")
@@ -50,34 +50,44 @@ cenas = [
         "Responda uma vez só, para o total",
     ], "Sua vez. Pause o vídeo e leia a programação de compra de uma solicitação."),
 
-    # ------------------------------------------- 2 · Pedido pai e pedidos filhos
-    capitulo("m17-c2-cartao", C2, 2, 2, "Pedido pai e pedidos filhos", "O Die Cut uma vez só; um contrato por programação",
+    # ------------------------------------------- 2 · Master control e pedidos filhos
+    capitulo("m17-c2-cartao", C2, 2, 2, "Master control e pedidos filhos", "Uma entrega por programação, mais os pedidos de amostra",
              "Por fim: o pedido pai e os pedidos filhos."),
-    tela("m17-c2-pai", C2, "f2-prog-filhos", tarefa="Acompanhar o pedido pai e os pedidos filhos", passos=[
-        mostrar("p1", 'Fechada a negociação, o pedido de compra nasce como pedido pai. Nele, o Die Cut é feito uma vez só. Na confirmação, cada programação vira um pedido filho. O filho de data futura fica em espera até o dia dele.',
-                "main table tbody", foco=False),
-        mostrar("p2", 'O pedido filho chega com as pendências que você já conhece, aqui do pedido número 2: a assinatura do contrato e, no passo "Contrato", o aceite do pedido de amostras.',
-                "main table tbody", cursor=False),
-        clicar("p3", 'Use o ícone de abrir da linha que leva à página do pedido.', sel("a[data-open-link]", dentro=LINHA_FILHO), alvo_visual=LINHA_FILHO,
-               resumo='Em Pendências, clique no ícone de abrir numa linha do pedido filho',
-               espera={"url": "/app/orders/[^/?#]+$", "seletor": "[data-order-round-of]", "rede": True}),
-        mostrar("p4", 'No alto do pedido filho, a faixa mostra de onde ele vem: a primeira de duas programações do pedido pai.', "[data-order-round-of]"),
-        clicar("p5", 'Para ver o pai, use o link "Abrir o pedido pai".', "[data-order-round-of] a", rotulo="Abrir o pedido pai #1", rotulo_lado="abaixo",
-               resumo='Na faixa do alto, clique em "Abrir o pedido pai"', espera={"seletor": "[data-order-rounds]", "rede": True}),
-        mostrar("p6", 'No pedido pai, o cartão "Programação de compra" lista os pedidos filhos. O número 2, da primeira programação, já começou. O número 3, da segunda, fica em espera até a data dele.',
-                "[data-order-rounds]"),
-        mostrar("p7", 'O pedido pai guarda o total, a negociação e as artes. O contrato, o sinal, a produção e o embarque acontecem em cada pedido filho, um por programação.',
-                "[data-order-rounds]", pausa=0.6),
+    tela("m17-c2-pai", C2, "f2-prog-filhos", inicio="/app/tasks", tarefa="Acompanhar o Master control e os pedidos filhos", passos=[
+        clicar("p1", 'Fechada a negociação, a Wellmix cria o pedido. Para acompanhar, abra o grupo "Pedido" no menu.', sel("aside button", "Pedido"), rotulo="Pedido",
+               resumo='No menu, abra "Pedido"', espera={"seletor": "aside a[href='/app/flow/order/orders']"}),
+        clicar("p2", 'Clique em "Pedidos".', "aside a[href='/app/flow/order/orders']", rotulo="Pedidos", rotulo_lado="direita",
+               resumo='Clique em "Pedidos"', espera={"url": "/app/flow/order/orders", "rede": True}),
+        clicar("p3", 'E abra a aba "Todos os pedidos".', "[data-flow-tab='list']", rotulo="Todos os pedidos", rotulo_lado="abaixo",
+               resumo='Abra a aba "Todos os pedidos"', espera={"url": "tab=list", "rede": True}),
+        mostrar("p4", 'O pedido nasce como Master control, o pedido pai. Na linha dele, quantos pedidos filhos ele tem: sete.', "main table tbody tr", foco=False),
+        clicar("p5", 'Clique em "7 entregas" para abrir os filhos embaixo do pai.', "[data-children-toggle]", rotulo="Pedidos filhos", rotulo_lado="direita",
+               resumo="Abra os pedidos filhos do pai", espera={"seletor": "tr[data-child-row]"}),
+        mostrar("p6", 'Os filhos: uma entrega por programação, e os cinco pedidos de amostra. A entrega de data futura fica em espera até o dia dela.',
+                "tr[data-child-row]", foco=False),
+        clicar("p7", 'Abra o Master control pelo ícone no fim da linha dele.', "main table tbody tr:not([data-child-row]) a[data-all-orders-view]",
+               rotulo="Abrir", rotulo_lado="esquerda", resumo="Abra o Master control pelo ícone", espera={"url": "/purchase-order", "rede": True}),
+        mostrar("p7b", 'O Master control não tem contrato. O documento de cada pedido filho fica aqui, com o PDF e o Excel.',
+                {"texto": "Documentos dos pedidos filhos", "exato": True, "acima": 2}, foco=False),
+        clicar("p7c", 'Abra a Entrega 1 pelo número dela.', sel("main a", "Pedido #2"), rotulo="Pedido #2", rotulo_lado="direita",
+               resumo="Abra a entrega pelo número", espera={"url": "/app/orders/[0-9a-f-]{36}$", "rede": True}),
+        clicar("p8", 'No alto, a origem do pedido numa linha: o book, a Pre-order, o Master control e cada pedido filho. Clique no Master control.',
+               sel("[data-order-origin] a", "Master control"), rotulo="Master control", rotulo_lado="abaixo", resumo="Na origem, clique no Master control",
+               espera={"seletor": "[data-master-overview]", "rede": True}),
+        mostrar("p9", 'A "Visão geral do Master control" soma os produtos, as programações, as amostras, as peças e o valor. Por produto, as peças de cada programação.',
+                {"texto": "Visão geral do Master control", "exato": True, "acima": 2}, foco=False),
+        mostrar("p10", 'Em "Pedidos filhos", cada um com a situação. O contrato, o sinal, a produção e o embarque acontecem em cada filho; o Master control guarda o total, a negociação, a embalagem e as artes.',
+                {"texto": "Pedidos filhos", "exato": True, "acima": 2}, pausa=0.6),
     ]),
-    sua_vez("m17-c2-suavez", C2, "Pedido pai e pedidos filhos", [
-        'Em Pendências, clique no ícone de abrir numa linha do pedido filho',
-        "Veja na faixa do alto de qual programação ele é",
-        'Clique em "Abrir o pedido pai"',
-        'Leia o cartão "Programação de compra"',
-    ], "Agora você. Pause o vídeo e abra o pedido pai a partir de um pedido filho."),
+    sua_vez("m17-c2-suavez", C2, "Master control e pedidos filhos", [
+        'No menu, em "Pedido", clique em "Pedidos" e abra "Todos os pedidos"',
+        'Abra os pedidos filhos embaixo do pai',
+        'Abra o Master control e, pela origem do pedido, a página dele',
+        'Leia a "Visão geral do Master control" e os "Pedidos filhos"',
+    ], "Agora você. Pause o vídeo e abra o Master control de um pedido."),
 
     encerramento("m17-z9-resumo", 'Compra programada', 'Uma negociação, um pedido pai e um pedido filho por programação.', [
-        'Resumindo: na compra programada, você responde uma vez só, para o total. O pedido pai guarda o total, e cada programação vira um pedido filho.',
+        'Resumindo: na compra programada, você responde uma vez só, para o total. O Master control guarda o total, e cada programação vira um pedido filho, além dos cinco pedidos de amostra.',
         'Com isso, você viu o caminho inteiro do pedido. Agora responda ao quiz deste módulo e, depois, ao quiz final.',
     ]),
 ]
@@ -89,23 +99,23 @@ perguntas = [
             'A resposta é uma só. O preço, o pedido mínimo e o prazo valem para todas as programações.'),
     cenario("q7", "Onde ver as datas das programações", ("m17-c1-solicitacao", "p5"),
             'Você quer saber a data de cada programação. Onde olhar, na solicitação?',
-            ['No sino de avisos', 'No quadro "Programação de compra", na tela do produto', 'Na Conta corrente', 'No Die Cut'], 1,
+            ['No sino de avisos', 'No quadro "Programação de compra", na tela do produto', 'Na Conta corrente', 'Na Embalagem'], 1,
             'O quadro "Programação de compra" mostra cada programação, com a data do pedido e as peças.'),
-    cenario("q8", "Die Cut na compra programada", ("m17-c2-pai", "p1"),
-            'Numa compra com três programações, quantas vezes você faz o Die Cut?',
-            ['Três: uma em cada pedido filho', 'Uma só, no pedido pai', 'Nenhuma', 'Uma por caixa'], 1,
-            'O Die Cut é feito uma vez só, no pedido pai. Os filhos já nascem com ele feito.'),
-    cenario("q9", "O que acontece em cada filho", ("m17-c2-pai", "p7"),
-            'O pedido número 2 nasceu da primeira programação. O que acontece nele?',
-            ['Nada: tudo fica no pedido pai', 'O contrato, o sinal, a produção e o embarque dessa programação', 'Só a negociação do preço', 'Só o Die Cut'], 1,
-            'O pedido pai guarda o total, a negociação e as artes. Contrato, sinal, produção e embarque acontecem em cada pedido filho.'),
-    clique("q10", "Voltar ao pedido pai", ("m17-c2-pai", "p5"),
-           'Você está num pedido filho e quer ver todas as programações. Clique no lugar certo.',
-           'O link "Abrir o pedido pai", na faixa do alto, leva ao cartão "Programação de compra".'),
+    cenario("q8", "A embalagem na compra programada", ("m17-c2-pai", "p10"),
+            'Numa compra com três programações, quantas vezes você envia a embalagem (faca, foto em alta e prazo)?',
+            ['Três: uma em cada pedido filho', 'Uma só, no Master control', 'Nenhuma', 'Uma por caixa'], 1,
+            'A Embalagem é feita uma vez só, no Master control.'),
+    cenario("q9", "O que acontece em cada filho", ("m17-c2-pai", "p10"),
+            'A Entrega 1 é um pedido filho. O que acontece nela?',
+            ['Nada: tudo fica no pedido pai', 'O contrato, o sinal, a produção e o embarque dessa programação', 'Só a negociação do preço', 'Só a embalagem'], 1,
+            'O Master control guarda o total, a negociação, a embalagem e as artes. Contrato, sinal, produção e embarque acontecem em cada filho.'),
+    clique("q10", "Ver os pedidos filhos", ("m17-c2-pai", "p5"),
+           'Na aba "Todos os pedidos", você quer ver os filhos de um pedido. Clique no lugar certo.',
+           'O botão com o número de entregas, na linha do pai, abre os filhos embaixo dele.'),
     cenario("q11", "Pedido filho em espera", ("m17-c2-pai", "p6"),
-            'No pedido pai, o pedido número 3 aparece em espera. O que isso quer dizer?',
-            ['Que foi cancelado', 'Que é de uma programação com data futura e começa no dia dela', 'Que falta você assinar o pai', 'Que a Wellmix recusou o produto'], 1,
-            'Os filhos nascem na confirmação. O de data futura fica em espera e começa na data da programação.'),
+            'A Entrega 2 aparece "Em espera". O que isso quer dizer?',
+            ['Que foi cancelada', 'Que é de uma programação com data futura e começa no dia dela', 'Que falta você assinar o pai', 'Que a Wellmix recusou o produto'], 1,
+            'Os filhos nascem com o pedido. O de data futura fica em espera e começa na data da programação.'),
 ]
 
 MODULO = {"modulo": {"id": 17, "titulo": 'Compra programada'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

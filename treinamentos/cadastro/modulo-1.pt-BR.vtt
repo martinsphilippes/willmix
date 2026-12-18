@@ -5,251 +5,273 @@ WEBVTT
 Olá!
 
 2
-00:00:01.160 --> 00:00:05.181
+00:00:01.160 --> 00:00:04.336
 Este treinamento é para quem cadastra os
-produtos novos da Wellmix: o
+produtos novos da
 
 3
-00:00:05.201 --> 00:00:08.540
-time de Cadastro e as compras, o analista
-e o assistente.
+00:00:04.356 --> 00:00:06.890
+Wellmix: o analista e o assistente de
+compras.
 
 4
-00:00:08.890 --> 00:00:11.326
+00:00:07.210 --> 00:00:10.284
+Quem inicia o cadastro de uma Pre-order
+cadastra todos
+
+5
+00:00:10.304 --> 00:00:12.710
+os produtos dela e, depois, cria o pedido.
+
+6
+00:00:13.060 --> 00:00:15.496
 Neste primeiro módulo, você aprende a
 entrar e a
 
-5
-00:00:11.346 --> 00:00:13.240
+7
+00:00:15.516 --> 00:00:17.410
 ler a lista do que há para cadastrar.
 
-6
-00:00:14.550 --> 00:00:16.670
+8
+00:00:18.717 --> 00:00:20.837
 Para começar: a entrada e o menu.
 
-7
-00:00:17.984 --> 00:00:19.534
+9
+00:00:22.151 --> 00:00:23.701
 Esta é a entrada do portal.
 
-8
-00:00:19.854 --> 00:00:21.604
+10
+00:00:24.021 --> 00:00:25.771
 O idioma se escolhe aqui no alto.
 
-9
-00:00:21.959 --> 00:00:23.989
+11
+00:00:26.131 --> 00:00:28.161
 Em "Login ou e-mail", digite o seu login.
 
-10
-00:00:26.008 --> 00:00:27.568
+12
+00:00:30.071 --> 00:00:31.631
 Logo abaixo, a sua senha.
 
-11
-00:00:29.958 --> 00:00:31.328
+13
+00:00:33.937 --> 00:00:35.307
 Depois, clique em "Entrar".
 
-12
-00:00:33.501 --> 00:00:36.951
+14
+00:00:37.644 --> 00:00:41.094
 O portal abre no Control Tower, o painel
 geral da Wellmix.
 
-13
-00:00:37.304 --> 00:00:39.314
+15
+00:00:41.453 --> 00:00:43.463
 O seu trabalho está no menu da esquerda.
 
-14
-00:00:39.634 --> 00:00:41.774
+16
+00:00:43.783 --> 00:00:45.923
 "Pendências" mostra o que espera por você.
 
-15
-00:00:42.129 --> 00:00:44.509
-E "Cadastrar produto" é a sua tela
-principal.
-
-16
-00:00:44.829 --> 00:00:47.579
-O número diz quantos produtos esperam o
-cadastro.
-
 17
-00:00:47.931 --> 00:00:50.910
+00:00:46.277 --> 00:00:48.117
+O cadastro fica no grupo "Backlog".
+
+18
+00:00:48.437 --> 00:00:49.237
+Abra o grupo.
+
+19
+00:00:50.542 --> 00:00:53.642
+E "Cadastrar produto" é a sua tela
+principal neste curso.
+
+20
+00:00:53.962 --> 00:00:56.902
+As outras telas do menu são do seu
+trabalho de compras.
+
+21
+00:00:57.257 --> 00:01:00.235
 No alto, à direita, o sino mostra os
 avisos, como a
 
-18
-00:00:50.930 --> 00:00:53.751
+22
+00:01:00.255 --> 00:01:03.077
 resposta do gerente de produto a uma
 dúvida sua.
 
-19
-00:00:55.054 --> 00:00:57.234
+23
+00:01:04.383 --> 00:01:06.563
 Agora: a lista do Cadastrar produto.
 
-20
-00:00:58.535 --> 00:01:02.385
+24
+00:01:07.866 --> 00:01:11.716
 Em Pendências, cada produto aprovado vira
 uma linha "Cadastrar o produto".
 
-21
-00:01:02.705 --> 00:01:04.335
+25
+00:01:12.036 --> 00:01:13.666
 O detalhe diz qual é o produto.
 
-22
-00:01:04.688 --> 00:01:07.448
+26
+00:01:14.018 --> 00:01:16.778
 Para trabalhar, abra "Cadastrar produto",
 no menu.
 
-23
-00:01:08.919 --> 00:01:12.679
+27
+00:01:18.270 --> 00:01:22.030
 Aqui estão os produtos aprovados na Pre-
 order, que vieram dos books.
 
-24
-00:01:12.999 --> 00:01:16.929
+28
+00:01:22.350 --> 00:01:26.280
 O que o processo já juntou vem preenchido:
 você confere e completa.
 
-25
-00:01:17.291 --> 00:01:22.029
+29
+00:01:26.633 --> 00:01:31.371
 Os cartões do alto resumem o passo:
 quantos há a cadastrar, quantos faltam ir
 
-26
-00:01:22.049 --> 00:01:26.251
+30
+00:01:31.391 --> 00:01:35.593
 Sankhya, os atrasados, com prazo de três
 dias, e a completude média.
 
-27
-00:01:26.605 --> 00:01:29.965
+31
+00:01:35.945 --> 00:01:39.305
 Logo abaixo, "O que mais falta": os campos
 em branco mais
 
-28
-00:01:29.985 --> 00:01:32.595
+32
+00:01:39.325 --> 00:01:41.935
 comuns, com quantos produtos estão sem
 eles.
 
-29
-00:01:32.951 --> 00:01:37.841
+33
+00:01:42.289 --> 00:01:47.179
 A lista tem duas abas: "A cadastrar" e
 "Cadastrados", os que já estão no Sankhya.
 
-30
-00:01:38.193 --> 00:01:42.159
+34
+00:01:47.535 --> 00:01:51.501
 Cada linha é uma Pre-order: o fornecedor,
 o book de origem, quantos
 
-31
-00:01:42.179 --> 00:01:46.463
+35
+00:01:51.521 --> 00:01:55.805
 produtos, quantos já estão cadastrados, a
 completude e o que mais falta.
 
-32
-00:01:46.816 --> 00:01:48.736
+36
+00:01:56.157 --> 00:01:58.077
 No fim da linha, a próxima ação.
 
-33
-00:01:49.056 --> 00:01:51.377
+37
+00:01:58.397 --> 00:02:00.718
 Ela é um botão: "Completar o cadastro"
 abre o
 
-34
-00:01:51.397 --> 00:01:53.426
+38
+00:02:00.738 --> 00:02:02.767
 produto já no primeiro campo que falta.
 
-35
-00:01:53.746 --> 00:01:55.566
+39
+00:02:03.087 --> 00:02:04.907
 Depois, com quem está e o prazo.
 
-36
-00:01:56.878 --> 00:01:58.788
+40
+00:02:06.209 --> 00:02:08.119
 Agora: os produtos de uma Pre-order.
 
-37
-00:02:00.090 --> 00:02:01.520
+41
+00:02:09.420 --> 00:02:10.850
 Clique no número da Pre-order.
 
-38
-00:02:03.214 --> 00:02:05.720
+42
+00:02:12.492 --> 00:02:14.998
 Agora a tabela mostra os três produtos da
 
-39
-00:02:05.740 --> 00:02:08.574
+43
+00:02:15.018 --> 00:02:17.852
 Pre-order número 1: o pote, o copo e a
 tigela.
 
-40
-00:02:08.931 --> 00:02:12.263
+44
+00:02:18.203 --> 00:02:21.535
 Logo depois da situação, a próxima ação: o
 botão "Completar o
 
-41
-00:02:12.283 --> 00:02:15.361
+45
+00:02:21.555 --> 00:02:24.633
 cadastro" abre o produto já no primeiro
 campo que falta.
 
-42
-00:02:15.723 --> 00:02:18.923
+46
+00:02:24.985 --> 00:02:28.185
 A completude mostra quanto do cadastro já
 está preenchido.
 
-43
-00:02:19.291 --> 00:02:22.171
+47
+00:02:28.539 --> 00:02:31.419
 Em "O que falta", os campos obrigatórios
 que ainda faltam.
 
-44
-00:02:22.491 --> 00:02:27.091
+48
+00:02:31.739 --> 00:02:36.339
 Ao lado, "Faltam", quantos são, e "Em
 branco", quantos campos estão vazios.
 
-45
-00:02:27.447 --> 00:02:29.987
-Responsável é quem gravou o último
-rascunho.
+49
+00:02:36.690 --> 00:02:39.717
+O responsável: antes de alguém iniciar o
+cadastro da
 
-46
-00:02:30.307 --> 00:02:34.057
-Antes do primeiro rascunho, é o gerente de
-produto do book, o GP.
+50
+00:02:39.737 --> 00:02:42.550
+Pre-order, é o gerente de produto do book,
+o GP.
 
-47
-00:02:34.410 --> 00:02:37.150
+51
+00:02:42.870 --> 00:02:46.250
+Depois, é quem iniciou, com o prazo de
+horas por produto.
+
+52
+00:02:46.603 --> 00:02:49.343
 Para começar o cadastro, clique no nome do
 produto.
 
-48
-00:02:38.679 --> 00:02:40.739
+53
+00:02:50.970 --> 00:02:53.030
 Esta é a tela do cadastro do produto.
 
-49
-00:02:41.059 --> 00:02:42.969
+54
+00:02:53.350 --> 00:02:55.260
 Ela é o assunto dos próximos módulos.
 
-50
-00:02:44.288 --> 00:02:48.978
+55
+00:02:56.563 --> 00:03:01.253
 Agora é com você: pause o vídeo e abra o
 cadastro de um produto pela lista.
 
-51
-00:02:50.288 --> 00:02:52.971
+56
+00:03:02.563 --> 00:03:05.246
 Resumindo: as pendências avisam, e a tela
 "Cadastrar
 
-52
-00:02:52.991 --> 00:02:55.278
+57
+00:03:05.266 --> 00:03:07.553
 produto" organiza o trabalho por Pre-
 order.
 
-53
-00:02:55.598 --> 00:02:59.678
+58
+00:03:07.873 --> 00:03:11.953
 Em cada Pre-order, você vê o que falta de
 cada produto e abre o cadastro.
 
-54
-00:03:00.028 --> 00:03:01.518
+59
+00:03:12.303 --> 00:03:13.793
 Responda ao quiz deste módulo.
 
-55
-00:03:01.838 --> 00:03:06.638
+60
+00:03:14.113 --> 00:03:18.913
 No próximo, você abre o produto e traz
 dados de um produto parecido do catálogo.

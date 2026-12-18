@@ -1,8 +1,9 @@
 # Cadastro · Módulo 1 · Entrar e a lista do Cadastrar produto
-# O time de Cadastro (função Cadastro; o Analista e o Assistente de compras também cadastram) no portal de 10/12/2026:
+# Quem cadastra: o Analista ou o Assistente de compras (portal de 16/12/2026: quem inicia o cadastro da
+# Pre-order fica com ela e cria o pedido). Telas de 18/12/2026:
 # login, Pendências "Cadastrar o produto", a lista /app/product-registration (cartões, "O que
 # mais falta", uma linha por Pre-order) e os produtos da Pre-order (docs/PRODUCT_REGISTRATION.md,
-# "Lista rica" e "Uma linha por Pre-order"). Dados: ponto cad-base (`_demo/e2e/caminho-cad.spec.ts`).
+# "Lista rica" e "Uma linha por Pre-order"). Dados: ponto cad-livre, antes de alguém iniciar o cadastro (`_demo/e2e/caminho-cad.spec.ts`).
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))  # noqa: E702
 from comum import *  # noqa: F401,F403,E402
 
@@ -16,17 +17,17 @@ LINHA_POTE = sel("main table tbody tr", POTE)
 
 cenas = [
     abertura("m1-a0-abertura", "Cadastro", "Entrar e a lista do Cadastrar produto", 1, [
-        'Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o time de Cadastro e as compras, o analista e o assistente.',
+        'Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o analista e o assistente de compras. Quem inicia o cadastro de uma Pre-order cadastra todos os produtos dela e, depois, cria o pedido.',
         'Neste primeiro módulo, você aprende a entrar e a ler a lista do que há para cadastrar.',
     ]),
 
     # ---------------------------------------------------- 1 · Entrar e se localizar
     capitulo("m1-t0-cartao", T1, 1, 3, "Entrar e se localizar", "O login e o menu",
              "Para começar: a entrada e o menu."),
-    {**tela("m1-t1-entrar", T1, "cad-base", inicio="/login?intro=off", tarefa="Entrar no portal", sim=False, passos=[
+    {**tela("m1-t1-entrar", T1, "cad-livre", inicio="/login?intro=off", tarefa="Entrar no portal", sim=False, passos=[
         mostrar("p1", 'Esta é a entrada do portal. O idioma se escolhe aqui no alto.',
                 {"papel": "button", "nome": "Português", "acima": 1}, rotulo="Idioma", rotulo_lado="esquerda", destaque_em={"em": "idioma"}),
-        digitar("p2", 'Em "Login ou e-mail", digite o seu login.', {"rotulo": "Login ou e-mail"}, "cadastro@wellmix.com",
+        digitar("p2", 'Em "Login ou e-mail", digite o seu login.', {"rotulo": "Login ou e-mail"}, "compras@wellmix.com",
                 rotulo="Login ou e-mail", rotulo_lado="esquerda", resumo="Digite o seu login", acao_em={"apos": "digite"}, pausa=0.6),
         digitar("p3", 'Logo abaixo, a sua senha.', {"rotulo": "Senha"}, "wellmix123", rotulo="Senha", rotulo_lado="esquerda",
                 resumo="Digite a sua senha", acao_em=1.0),
@@ -35,7 +36,9 @@ cenas = [
         mostrar("p5", 'O portal abre no Control Tower, o painel geral da Wellmix.', {"papel": "heading", "nome": "Control Tower"}, foco=False),
         mostrar("p6", 'O seu trabalho está no menu da esquerda. "Pendências" mostra o que espera por você.', "aside a[href='/app/tasks']",
                 rotulo="Pendências", destaque_em={"em": "Pendências"}),
-        mostrar("p7", 'E "Cadastrar produto" é a sua tela principal. O número diz quantos produtos esperam o cadastro.', MENU,
+        clicar("p7a", 'O cadastro fica no grupo "Backlog". Abra o grupo.', sel("aside button", "Backlog"), rotulo="Backlog",
+               resumo='Abra o grupo "Backlog"', espera={"seletor": MENU}),
+        mostrar("p7", 'E "Cadastrar produto" é a sua tela principal neste curso. As outras telas do menu são do seu trabalho de compras.', MENU,
                 rotulo="Cadastrar produto", destaque_em={"em": "Cadastrar"}),
         mostrar("p8", 'No alto, à direita, o sino mostra os avisos, como a resposta do gerente de produto a uma dúvida sua.',
                 "header a[href='/app/notifications']", rotulo="Notificações", rotulo_lado="esquerda", destaque_em={"em": "sino"}, pausa=0.6),
@@ -44,7 +47,8 @@ cenas = [
     # ------------------------------------------------------ 2 · A lista de Pre-orders
     capitulo("m1-c1-cartao", C1, 2, 3, "A lista de Pre-orders", "O que há para cadastrar, e o que mais falta",
              "Agora: a lista do Cadastrar produto."),
-    tela("m1-c1-lista", C1, "cad-base", inicio="/app/tasks", tarefa="Ler a lista do Cadastrar produto", passos=[
+    tela("m1-c1-lista", C1, "cad-livre", inicio="/app/tasks", antes=[pre("clicar", sel("aside button", "Backlog"), espera={"seletor": MENU})],
+         tarefa="Ler a lista do Cadastrar produto", passos=[
         mostrar("p1",
                 'Em Pendências, cada produto aprovado vira uma linha "Cadastrar o produto". O detalhe diz qual é o produto.',
                 sel("main table tbody tr", "Cadastrar o produto"), foco=False),
@@ -68,7 +72,7 @@ cenas = [
     # -------------------------------------------------- 3 · Os produtos da Pre-order
     capitulo("m1-c2-cartao", C2, 3, 3, "Os produtos da Pre-order", "Uma linha por produto, com o que falta",
              "Agora: os produtos de uma Pre-order."),
-    tela("m1-c2-produtos", C2, "cad-base", inicio=LISTA, tarefa="Abrir os produtos de uma Pre-order", passos=[
+    tela("m1-c2-produtos", C2, "cad-livre", inicio=LISTA, tarefa="Abrir os produtos de uma Pre-order", passos=[
         clicar("p1", 'Clique no número da Pre-order.', "[data-registration-inquiry-open]", rotulo="Pre-order nº 1",
                resumo="Clique no número da Pre-order", espera={"url": "consulta=", "rede": True}),
         mostrar("p2", 'Agora a tabela mostra os três produtos da Pre-order número 1: o pote, o copo e a tigela.',
@@ -77,10 +81,10 @@ cenas = [
                            {"alvo": sel("a[data-registration-product]", "Glass bowl 500ml"), "rotulo": "Tigela", "rotulo_lado": "direita", "em": {"em": "tigela"}}]),
         mostrar("p2b", 'Logo depois da situação, a próxima ação: o botão "Completar o cadastro" abre o produto já no primeiro campo que falta.',
                 sel("td", "Completar o cadastro", dentro=LINHA_POTE), rotulo="Próxima ação"),
-        mostrar("p3", 'A completude mostra quanto do cadastro já está preenchido.', sel("td", "36%", dentro=LINHA_POTE), rotulo="Completude"),
+        mostrar("p3", 'A completude mostra quanto do cadastro já está preenchido.', sel("td", "39%", dentro=LINHA_POTE), rotulo="Completude"),
         mostrar("p4", 'Em "O que falta", os campos obrigatórios que ainda faltam. Ao lado, "Faltam", quantos são, e "Em branco", quantos campos estão vazios.',
                 sel("td", "Marca, Grupo", dentro=LINHA_POTE), rotulo="O que falta"),
-        mostrar("p5", 'Responsável é quem gravou o último rascunho. Antes do primeiro rascunho, é o gerente de produto do book, o GP.',
+        mostrar("p5", 'O responsável: antes de alguém iniciar o cadastro da Pre-order, é o gerente de produto do book, o GP. Depois, é quem iniciou, com o prazo de horas por produto.',
                 sel("td", "Otávio Operador", dentro=LINHA_POTE), rotulo="Responsável"),
         clicar("p6", 'Para começar o cadastro, clique no nome do produto.', sel("a[data-registration-product]", POTE), rotulo=POTE,
                resumo="Clique no nome do produto", espera=NO_PRODUTO),

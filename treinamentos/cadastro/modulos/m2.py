@@ -1,7 +1,8 @@
 # Cadastro · Módulo 2 · Abrir o produto e o semelhante do catálogo
 # O cabeçalho do cadastro (foto, arte da Wellmix, situação, Supplier e código, condições, GP),
 # o texto de abertura, "Ligar outro item do book" (dono, 10/12/2026) e "É semelhante a algum do
-# catálogo?" (Associar e "Trazer do produto semelhante", dono, 27/11/2026). Dados: cad-base → cad-s1.
+# catálogo?" (Associar e "Trazer do produto semelhante", dono, 27/11/2026); a trava da Pre-order
+# ("Iniciar o cadastro desta Pre-order", 16/12/2026). Dados: cad-livre; cad-base (travado) → cad-s1.
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))  # noqa: E702
 from comum import *  # noqa: F401,F403,E402
 
@@ -20,11 +21,18 @@ cenas = [
     ]),
 
     # --------------------------------------------------- 1 · O cabeçalho do produto
-    capitulo("m2-c1-cartao", C1, 1, 2, "O cabeçalho do produto", "Foto, arte, fornecedor e o GP",
+    capitulo("m2-c1-cartao", C1, 1, 2, "O cabeçalho do produto", "Iniciar o cadastro, foto, arte e o GP",
              "Para começar: o alto da tela."),
-    tela("m2-c1-cabecalho", C1, "cad-base", inicio=PRODUTO, tarefa="Ler o cabeçalho do cadastro", passos=[
+    tela("m2-c1-cabecalho", C1, "cad-livre", inicio=PRODUTO, tarefa="Iniciar o cadastro e ler o cabeçalho", passos=[
         mostrar("p1", 'No alto, o produto: o pote de vidro de um litro e meio, da Pre-order número 1.',
                 {"papel": "heading", "nome": "Cadastrar produto · Pre-order nº 1"}, foco=False),
+        mostrar("p1b", 'Antes de tudo, o quadro "Cadastro desta Pre-order": ninguém iniciou ainda, e o formulário está só para leitura. Quem iniciar fica com todos os produtos da Pre-order até o último ser cadastrado, e é quem cria o pedido.',
+                "[data-registration-lock]", foco=False),
+        clicar("p1c", 'Clique em "Iniciar o cadastro desta Pre-order". Só o analista ou o assistente de compras inicia.', "[data-registration-lock-start]",
+               rotulo="Iniciar o cadastro desta Pre-order", rotulo_lado="direita", resumo='Clique em "Iniciar o cadastro desta Pre-order"',
+               espera={"url": "lock=started", "rede": True}),
+        mostrar("p1d", 'Pronto: a Pre-order está com você, com o prazo de cada produto. Se precisar, "Liberar a trava" devolve; o seu gestor e o administrador também liberam.',
+                "[data-registration-lock]", rotulo="Liberar a trava", rotulo_lado="direita", zoom=1.2),
         mostrar("p2", 'À esquerda, a foto do item, que veio do book. Ao lado, a arte da Wellmix, gravada na Seleção de itens. As duas ampliam com um clique.',
                 sel("[data-gallery-open]", dentro=CAB), rotulo="Foto", rotulo_lado="direita",
                 destaques=[{"alvo": sel('[data-gallery-open][aria-label="Arte da Wellmix"]'), "rotulo": "Arte da Wellmix", "rotulo_lado": "direita", "em": {"em": "arte"}}]),
@@ -65,7 +73,7 @@ cenas = [
                 destaques=[{"alvo": busca("Marca"), "rotulo": "Marca", "em": {"em": "marca"}}], pausa=0.6),
     ]),
     sua_vez("m2-c2-suavez", C2, "O semelhante do catálogo", [
-        'Abra o cadastro de um produto e leia o cabeçalho',
+        'Abra o cadastro de um produto e clique em "Iniciar o cadastro desta Pre-order"',
         'Em "É semelhante a algum do catálogo?", busque um produto parecido',
         'Marque o produto e clique em "Associar"',
         'Confira os campos marcados e clique em "Trazer os marcados"',
@@ -79,6 +87,10 @@ cenas = [
 
 H, S = "m2-c1-cabecalho", "m2-c2-semelhante"
 perguntas = [
+    cenario("q0", "Iniciar o cadastro", (H, "p1b"),
+            'Você abriu o produto e o formulário está só para leitura. O quadro diz que ninguém iniciou o cadastro da Pre-order. O que fazer?',
+            ['Esperar o GP', 'Clicar em "Iniciar o cadastro desta Pre-order"', 'Gravar o rascunho assim mesmo', 'Pedir ao fornecedor'], 1,
+            'Quem inicia fica com todos os produtos da Pre-order até o último ser cadastrado, e é quem cria o pedido.'),
     cenario("q1", "A arte da Wellmix", (H, "p2"),
             'De onde vem a arte que aparece ao lado da foto do produto?',
             ['Do fornecedor', 'Da Seleção de itens, onde a Wellmix gravou a arte do item', 'Do Sankhya', 'Da agência, depois do pedido'], 1,

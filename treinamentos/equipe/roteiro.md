@@ -316,7 +316,8 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - *(mostra na tela)* Agora, o NCM, que falta em todos os itens. Esta é a coluna dele.
 - **Passo 10** (digita: `7013.37.00`) Digite o NCM acima da coluna
 - **Passo 11** (clica) e clique em "Carregar". Sem linha marcada, todos os itens recebem o NCM.
-- **Passo 12** (clica) A coluna "Função / bateria / 110 / 220" também é obrigatória. Item sem energia, como estes de vidro: acima da coluna, clique em "N/A"
+- *(mostra na tela)* A coluna "Função / bateria / 110 / 220" também é obrigatória.
+- **Passo 12** (clica) Item sem energia, como estes de vidro: acima da coluna, clique em "N/A"
 - **Passo 13** (clica) e em "Carregar". Na linha de um item, o mesmo "N/A" fica ao lado da célula.
 - *(mostra na tela)* Pronto: a lista do que falta para fechar diminuiu. Ficou só o que é da capa do book.
 
@@ -402,15 +403,17 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 ## 1 · Fechar o book
 
-**Cartão (capitulo):** Fechar o book · A Família do produto e o "Fechar e analisar"
+**Cartão (capitulo):** Fechar o book · Família, linha e o "Fechar e analisar"
 
 - *(fala)* Primeiro: fechar o book.
 
-- *(mostra na tela)* O botão "Fechar e analisar" está cinza, e o card diz o que falta: a Família do produto, na capa do book.
+- *(mostra na tela)* O botão "Fechar e analisar" está cinza, e o card diz o que falta: a Família do produto e a Linha de produto, as duas na capa do book.
 - **Passo 1** (escolhe) Em "Família do produto", escolha a família dos itens. Ela é obrigatória para fechar, e a Pre-order dos itens é do Supplier e da família.
-- **Passo 2** (clica) Depois, clique no botão "Gravar família".
+- **Passo 2** (digita: `vid`) Ao lado, a Linha de produto: é o Cód. Linha do Sankhya, também obrigatório, e o Cadastrar produto usa esta. Digite o começo do nome...
+- **Passo 3** (clica) ... e escolha "104 - VIDROS". Se a linha ainda não existe, o fim da lista tem "Criar novo".
+- **Passo 4** (clica) Depois, clique no botão "Gravar família e linha".
 - *(mostra na tela)* Agora o card diz: "Tudo preenchido: o book pode ser fechado."
-- **Passo 3** (clica) Agora, clique em "Fechar e analisar". Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável.
+- **Passo 5** (clica) Agora, clique em "Fechar e analisar". Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável.
 - *(mostra na tela)* Book fechado. O Sankhya calcula a previsão de preço de cada item; o que ficar sem previsão, o portal completa sozinho, de hora em hora.
 
 ## 2 · Travar e autorizar
@@ -430,28 +433,28 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 **Cartão (suavez):** Fechar e travar
 
-- No book, escolha a "Família do produto" e clique em "Gravar família"
+- No book, escolha a "Família do produto" e a "Linha de produto"
+- Clique em "Gravar família e linha"
 - Confira o card "Fechar o book" e clique em "Fechar e analisar"
 - Na lista dos books, trave o book ou o tipo de item
-- Veja o prazo na coluna "Prazo"
 
 - *(fala)* Sua vez. Pause o vídeo, feche e trave um book.
 
 ## Resumo
 
-**Cartão (encerramento):** Book fechado e travado · Família, fechar, travar e autorizar.
+**Cartão (encerramento):** Book fechado e travado · Família, linha, fechar, travar e autorizar.
 
-- *(fala)* Resumindo: o book só fecha com a Família do produto e tudo preenchido; fechado, vai para a previsão de preço e para a Seleção. A trava deixa o book com você, com três horas de prazo.
+- *(fala)* Resumindo: o book só fecha com a Família, a Linha de produto e tudo preenchido; fechado, vai para a previsão de preço e para a Seleção. A trava deixa o book com você, com três horas de prazo.
 - *(fala)* A fábrica só age com a autorização da Wellmix. Agora responda ao quiz deste módulo.
 
 ## Quiz do módulo 5 (7 perguntas, nota mínima 80%)
 
-1. *(cenário)* "Fechar e analisar" está cinza, e o card diz "a Família do produto (na capa do book)". O que fazer?
-   - **A) Escolher a "Família do produto" e clicar em "Gravar família"** (certa)
+1. *(cenário)* "Fechar e analisar" está cinza, e o card diz "a Família do produto" e "a Linha de produto (na capa do book)". O que fazer?
+   - **A) Escolher a família e a linha e clicar em "Gravar família e linha"** (certa)
    - B) Pedir ao fornecedor
    - C) Importar o book de novo
    - D) Fechar pelo "Mudar status"
-   - Retorno: A Família do produto é obrigatória para fechar.
+   - Retorno: A Família e a Linha de produto são obrigatórias para fechar.
 2. *(clique no lugar certo)* Tudo preenchido. Clique onde o book é fechado.
    - Retorno: "Fechar e analisar" fecha o book e pede a previsão de preço.
 3. *(cenário)* O que acontece quando o book é fechado?
@@ -620,14 +623,15 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - *(mostra na tela)* O escolhido fica no alto, e os outros três são recolhidos. "Rever opções" traz todos de volta.
 - *(mostra na tela)* "Alterar" muda a quantidade de peças da mesma caixa master, e o CBM acompanha. Já o botão "Mais Embalagem" cria uma embalagem com várias peças, e o preço é multiplicado pela quantidade. Se o produto vai num display, informe as "Peças no display": elas seguem até o cadastro do produto.
 - *(mostra na tela)* Em "Variações", uma linha por cor e uma coluna por embalagem. "Mais Variação" acrescenta uma cor, com o Pantone dela ao lado, e "Mix de cores" põe as cores sortidas na mesma embalagem. Cada combinação é pedida ao fornecedor.
+- **Passo 2** (digita: `Arte no padrão da linha, logo Wellmix na frente e foto do pote em uso.`) Logo abaixo das Variações, o "Briefing da arte para a agência": o que a agência precisa saber para a arte final, como o estilo, os textos, os selos e o que evitar. Ele vai com a escolha, e a agência lê no pedido.
 - *(mostra na tela)* Em "Programação de compra", o total de caixas e o número de programações. O portal divide igualmente, em caixas master inteiras.
-- **Passo 2** (clica) Aqui, 200 caixas em duas programações, num container 40HC. Clique em "Gerar programação".
+- **Passo 3** (clica) Aqui, 200 caixas em duas programações, num container 40HC. Clique em "Gerar programação".
 - *(mostra na tela)* O resultado mostra cada programação: caixas, peças, volume, o peso bruto e a ocupação do container. E o peso bruto por caixa. Se as Configurações têm um limite de peso, a caixa acima dele fica em vermelho, ou não deixa gravar.
-- **Passo 3** (clica) Agora as datas. Escolha o intervalo entre as programações: 30 dias.
-- **Passo 4** (preenche a data) E a data da 1ª programação.
-- **Passo 5** (digita: `Tampa preta e caixa colorida com a marca Wellmix.`) Em "O que a Wellmix precisa no produto", escreva o que o fornecedor deve atender: cor, embalagem, logo. Ele lê este texto.
+- **Passo 4** (clica) Agora as datas. Escolha o intervalo entre as programações: 30 dias.
+- **Passo 5** (preenche a data) E a data da 1ª programação.
+- **Passo 6** (digita: `Tampa preta e caixa colorida com a marca Wellmix.`) Em "O que a Wellmix precisa no produto", escreva o que o fornecedor deve atender: cor, embalagem, logo. Ele lê este texto.
 - *(mostra na tela)* Aqui, o portal avisa que ainda não há Pre-order aberta deste Supplier e desta família: o item abre uma Pre-order nova.
-- **Passo 6** (clica) Clique em "Salvar". A Pre-order sai na hora para o Supplier do book.
+- **Passo 7** (clica) Clique em "Salvar". A Pre-order sai na hora para o Supplier do book.
 - *(mostra na tela)* A Pre-order número 1 nasceu, com o pote e a programação. A partir daqui, a negociação é na Pre-order.
 
 ## 3 · Recusar um item
@@ -646,6 +650,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - Em "Seleção de itens", busque os itens parecidos e marque-os
 - Clique em "Agrupar para seleção" e compare
 - Clique em "Escolher" no vencedor
+- Escreva o briefing da arte para a agência
 - Gere a programação de compra e escolha as datas
 - Escreva o que a Wellmix precisa e clique em "Salvar"
 
@@ -655,10 +660,10 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 **Cartão (encerramento):** Seleção feita · Agrupar, comparar, escolher, programar e salvar.
 
-- *(fala)* Resumindo: na aba "Itens" você junta os itens parecidos; na "Seleção", escolhe o vencedor, ajusta a caixa, as variações e a programação, e "Salvar" abre a Pre-order com o Supplier do book.
+- *(fala)* Resumindo: na aba "Itens" você junta os itens parecidos; na "Seleção", escolhe o vencedor, ajusta a caixa, as variações, o briefing da arte e a programação, e "Salvar" abre a Pre-order com o Supplier do book.
 - *(fala)* O que não interessa, você recusa. Agora responda ao quiz deste módulo.
 
-## Quiz do módulo 7 (7 perguntas, nota mínima 80%)
+## Quiz do módulo 7 (8 perguntas, nota mínima 80%)
 
 1. *(cenário)* O que conta o número ao lado de "Seleção de itens", no menu?
    - A) As mensagens
@@ -698,6 +703,12 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
    - C) Volta para o book
    - D) Vai para a Pre-order
    - Retorno: O item recusado sai da fila, conta como trabalhado e fica na aba "Recusados".
+8. *(cenário)* Onde a Wellmix escreve o que a agência precisa saber para a arte final do produto?
+   - A) No passo Embalagem do pedido
+   - B) No Cadastrar produto
+   - C) Na conversa com o fornecedor
+   - **D) Na Seleção, no "Briefing da arte para a agência", logo abaixo das Variações** (certa)
+   - Retorno: O briefing da arte fica na Seleção, abaixo das Variações, e vai com a escolha. A agência lê no pedido.
 
 # Módulo 8 · Pre-order conjunta e containers
 
@@ -953,7 +964,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - *(mostra na tela)* Na linha dela, logo abaixo do prazo, com quem está: criar o pedido. E o botão "Criar pedido". Com um rascunho salvo, ele vira "Abrir rascunho do pedido".
 - **Passo 2** (clica) Antes, abra a Pre-order pelo ícone.
 - *(mostra na tela)* Na linha do tempo, o quadro "Pedido da Pre-order": 3 itens, 3 aprovados, 3 cadastrados.
-- *(mostra na tela)* O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. O cadastro é do time de Cadastro e de Compras, em "Cadastrar produto"; o gerente de produto só consulta.
+- *(mostra na tela)* O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. Quem cadastra é o analista ou o assistente de compras que inicia o cadastro da Pre-order, em "Cadastrar produto". E é ele quem cria o pedido.
 - **Passo 3** (clica) Tudo pronto: clique em "Criar pedido".
 - *(mostra na tela)* Abre a página de conferência. Nada é criado ainda.
 
@@ -963,8 +974,8 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 - *(fala)* Agora: conferir e criar o pedido.
 
-- *(mostra na tela)* Em "Fornecedor e condições", o Supplier, o importador, o Incoterm, a moeda e a TOP do pedido, 1100. A condição de pagamento, o porto de embarque e o despachante já vêm prontos, cada um com a origem: o cadastro do fornecedor no Sankhya, a resposta da Pre-order ou o último pedido, e a regra das Configurações.
-- *(mostra na tela)* Em "Dados do pedido", nada se digita: tudo vem da Pre-order, das Configurações e do Sankhya. O comprador é quem abre esta tela, e só o analista ou o assistente de compras cria o pedido.
+- *(mostra na tela)* Em "Fornecedor e condições", o Supplier, o importador, o Incoterm, a moeda e a TOP do pedido, 1100. O importador segue o despachante: com o despachante padrão, é a filial da Wellmix em Santa Catarina, com o código embaixo. A condição de pagamento, o porto e o despachante já vêm prontos, cada um com a origem.
+- *(mostra na tela)* Em "Dados do pedido", nada se digita. O analista de compras é quem cadastrou os produtos da Pre-order. A "Origem de Compra" mostra se veio de Book, Encomenda ou Reposição. A comissão e o plus charge só aparecem quando o pedido é EXW.
 - *(mostra na tela)* As datas das entregas saem da programação da Pre-order: o embarque na data de cada entrega, a chegada ao porto 50 dias depois e na Wellmix 10 dias depois. Cada entrega vira um pedido filho.
 - *(mostra na tela)* O quadro "Itens do pedido" traz o que foi combinado na Pre-order. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.
 - *(mostra na tela)* E a Composição de containers: cada container está com 28%.
@@ -975,9 +986,10 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - *(mostra na tela)* Caixas, CBM e valor acompanham, e cada container chega a 98%.
 - **Passo 4** (clica) Para continuar depois, "Salvar rascunho": ele guarda os itens marcados e as quantidades, na Pre-order, até o pedido ser criado.
 - *(mostra na tela)* Rascunho salvo.
+- *(mostra na tela)* Antes do botão, o aviso: como o pedido vem de book, nascem junto cinco pedidos de amostra, cada um com três peças de cada variação.
 - **Passo 5** (clica) Agora, "Criar pedido".
 - *(mostra na tela)* Pedido de compra número 1 criado. Neste ambiente, o Sankhya está desligado; com ele ligado, o portal inclui o pedido no Sankhya sozinho.
-- *(mostra na tela)* Em "Pedidos desta Pre-order", o pedido pai e um pedido filho por entrega, em espera até a Preparação do pai e o dia da entrega.
+- *(mostra na tela)* Em "Pedidos desta Pre-order", o pedido pai, o Master control, um pedido filho por entrega e os cinco pedidos de amostra. Os filhos esperam a Preparação do pai e o dia de cada um.
 
 ## 3 · Depois do pedido
 
@@ -1002,7 +1014,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 **Cartão (encerramento):** Pedido criado · Da Pre-order ao pedido de compra.
 
-- *(fala)* Resumindo: com todos os itens decididos e os aprovados cadastrados, "Criar pedido" abre a conferência; cada container precisa de 98%; e cada entrega vira um pedido filho.
+- *(fala)* Resumindo: com todos os itens decididos e os aprovados cadastrados, quem cadastrou clica em "Criar pedido"; cada container precisa de 98%; cada entrega vira um pedido filho, e o pedido de book ganha cinco pedidos de amostra.
 - *(fala)* Agora responda ao quiz deste módulo e, depois, à prova final.
 
 ## Quiz do módulo 10 (8 perguntas, nota mínima 80%)
@@ -1013,12 +1025,12 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
    - C) Só o administrador
    - **D) Não: todos precisam estar decididos e os aprovados cadastrados** (certa)
    - Retorno: O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados.
-2. *(cenário)* Quem cadastra o produto aprovado em "Cadastrar produto"?
+2. *(cenário)* Quem cadastra o produto aprovado em "Cadastrar produto" e, depois, cria o pedido?
    - A) O fornecedor
    - B) O despachante
-   - **C) O time de Cadastro e Compras** (certa)
+   - **C) O analista ou assistente de compras que iniciou o cadastro da Pre-order** (certa)
    - D) O gerente de produto
-   - Retorno: O cadastro é do time de Cadastro e de Compras; o gerente de produto só consulta.
+   - Retorno: Quem inicia o cadastro da Pre-order cadastra os produtos e cria o pedido; o gerente de produto só consulta.
 3. *(cenário)* Cada container está com 28%. O que acontece no "Criar pedido"?
    - A) O pedido é criado
    - B) Vai para o fornecedor
@@ -1027,24 +1039,24 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
    - Retorno: Cada container de cada entrega precisa ter no mínimo 98%.
 4. *(clique no lugar certo)* Você precisa parar e continuar amanhã. Clique onde guarda o que já preencheu.
    - Retorno: "Salvar rascunho" guarda o pedido na Pre-order até ele ser criado.
-5. *(cenário)* A Pre-order tem duas entregas. Como o pedido nasce?
+5. *(cenário)* A Pre-order de book tem duas entregas. Como o pedido nasce?
    - A) Dois pedidos sem ligação
    - B) Um pedido só, sem divisão
-   - **C) Um pedido pai e um pedido filho por entrega** (certa)
+   - **C) O pedido pai, um filho por entrega e cinco pedidos de amostra** (certa)
    - D) Um pedido por produto
-   - Retorno: O pedido pai e um filho por entrega, cada um com as datas dele.
+   - Retorno: O pai (Master control), um filho por entrega e, no pedido de book, cinco pedidos de amostra.
 6. *(cenário)* Quem pode criar o pedido da Pre-order?
    - A) Qualquer pessoa da Wellmix
    - B) O fornecedor
-   - C) Só o administrador
-   - **D) O analista ou o assistente de compras** (certa)
-   - Retorno: Só o analista ou o assistente de compras cria o pedido; o comprador do pedido é quem abre a tela.
+   - C) Qualquer analista de compras
+   - **D) Quem cadastrou os produtos da Pre-order, ou o administrador** (certa)
+   - Retorno: Cria o pedido quem cadastrou os produtos da Pre-order (o analista de compras do pedido), ou o administrador.
 7. *(cenário)* O que você digita em "Dados do pedido"?
    - **A) Nada: tudo vem da Pre-order, das Configurações e do Sankhya** (certa)
-   - B) O comprador e a condição de pagamento
+   - B) O analista e a condição de pagamento
    - C) O porto e o despachante
    - D) As datas das entregas
-   - Retorno: Nada se digita: comprador, condição, porto, despachante, moeda e datas vêm prontos.
+   - Retorno: Nada se digita: analista, origem, condição, porto, despachante, moeda e datas vêm prontos.
 8. *(cenário)* Com o Sankhya ligado, quem inclui o pedido no Sankhya?
    - **A) O portal, sozinho, ao criar o pedido** (certa)
    - B) Você, digitando no Sankhya

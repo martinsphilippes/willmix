@@ -67,6 +67,9 @@ cenas = [
         mostrar("p4", 'Em "Variações", uma linha por cor e uma coluna por embalagem. "Mais Variação" acrescenta uma cor, com o Pantone dela ao lado, e "Mix de cores" põe as cores sortidas na mesma embalagem. Cada combinação é pedida ao fornecedor.',
                 "[data-packing-variation-add]", rotulo="+ Variação", rotulo_lado="direita",
                 destaques=[{"alvo": {"seletor": "[data-packing-switch='mix']"}, "rotulo": "Mix de cores", "em": {"em": "Mix"}}]),
+        digitar("p4b", 'Logo abaixo das Variações, o "Briefing da arte para a agência": o que a agência precisa saber para a arte final, como o estilo, os textos, os selos e o que evitar. Ele vai com a escolha, e a agência lê no pedido.',
+                "[data-selection-art-brief-text]", "Arte no padrão da linha, logo Wellmix na frente e foto do pote em uso.",
+                rotulo="Briefing da arte para a agência", rotulo_lado="acima", resumo="Escreva o briefing da arte"),
         mostrar("p5", 'Em "Programação de compra", o total de caixas e o número de programações. O portal divide igualmente, em caixas master inteiras.',
                 f"{GERADOR} [data-generate-total]", rotulo="Total de caixas", rotulo_lado="acima",
                 destaques=[{"alvo": {"seletor": f"{GERADOR} [data-generate-rounds]"}, "rotulo": "Programações", "em": {"em": "número"}}]),
@@ -108,11 +111,12 @@ cenas = [
         'Em "Seleção de itens", busque os itens parecidos e marque-os',
         'Clique em "Agrupar para seleção" e compare',
         'Clique em "Escolher" no vencedor',
+        'Escreva o briefing da arte para a agência',
         'Gere a programação de compra e escolha as datas',
         'Escreva o que a Wellmix precisa e clique em "Salvar"',
     ], "Sua vez. Pause o vídeo e faça uma seleção."),
     encerramento("m7-z9-resumo", "Seleção feita", "Agrupar, comparar, escolher, programar e salvar.", [
-        'Resumindo: na aba "Itens" você junta os itens parecidos; na "Seleção", escolhe o vencedor, ajusta a caixa, as variações e a programação, e "Salvar" abre a Pre-order com o Supplier do book.',
+        'Resumindo: na aba "Itens" você junta os itens parecidos; na "Seleção", escolhe o vencedor, ajusta a caixa, as variações, o briefing da arte e a programação, e "Salvar" abre a Pre-order com o Supplier do book.',
         'O que não interessa, você recusa. Agora responda ao quiz deste módulo.',
     ]),
 ]
@@ -147,6 +151,10 @@ perguntas = [
             'Você recusou a tigela. Onde ela fica?',
             ['Some do portal', 'Na aba "Recusados", e conta como trabalhada', 'Volta para o book', 'Vai para a Pre-order'], 1,
             'O item recusado sai da fila, conta como trabalhado e fica na aba "Recusados".'),
+    cenario("q8", "Briefing da arte", (E, "p4b"),
+            'Onde a Wellmix escreve o que a agência precisa saber para a arte final do produto?',
+            ['No passo Embalagem do pedido', 'Na Seleção, no "Briefing da arte para a agência", logo abaixo das Variações', 'Na conversa com o fornecedor', 'No Cadastrar produto'], 1,
+            'O briefing da arte fica na Seleção, abaixo das Variações, e vai com a escolha. A agência lê no pedido.'),
 ]
 
 MODULO = {"modulo": {"id": 7, "titulo": "Seleção de itens"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

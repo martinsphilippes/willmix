@@ -1,139 +1,143 @@
-# Fornecedor · Módulo 8 · Pedido de compra: Die Cut e amostras
-# Parte do antigo módulo (trilha de 12 módulos, até 10/12/2026), separado para dar mais ênfase.
+# Fornecedor · Módulo 8 · Pedido de compra: contrato e Embalagem
+# Portal de 18/12/2026: o pedido nasce Master control, com a Entrega 1 e os cinco pedidos de amostra;
+# o contrato de cada filho nasce assinado pela Wellmix e vem antes da Embalagem (passo Contrato);
+# a Embalagem do Master control tem a faca, a foto em alta e o prazo de produção na própria tela (o
+# quadro Die Cut e o pedido mínimo saíram). Dados: `_demo/e2e/caminho-pedido.spec.ts`, pontos
+# f2-m8-contrato e f2-m8-embalagem.
 from roteiro_util import *  # noqa: F401,F403
 
-C1 = '1 · Die Cut'
-C2 = '2 · Aceitar o pedido de amostras'
-FACA = '[data-die-cut-item="dieline"] '
-FOTO = '[data-die-cut-item="hd"] '
-TERMOS = '[data-die-cut-item="terms"] '
-ABRIR_DIECUT = abrir_na_linha("Die Cut:")
-LINHA_AMOSTRAS = sel('main table tbody tr:has(a[data-open-link]:not([href*="purchase-order"]))', "Pedido #1: Assinar o pedido")
-LINHA_CONTRATO = sel('main table tbody tr:has(a[data-open-link][href$="/purchase-order"])', "Pedido #1: Assinar o pedido")
-ABRIR_AMOSTRAS = sel("a[data-open-link]", dentro=LINHA_AMOSTRAS)
-ABRIR_CONTRATO = sel("a[data-open-link]", dentro=LINHA_CONTRATO)
-ABRIR_RECEBIMENTO = abrir_na_linha("Confirmar recebimento: pedido #1")
-ACEITE = "form[data-sample-order-accept] "
+C1 = '1 · Assinar o contrato'
+C2 = '2 · Embalagem'
+LINHA_ENTREGA = sel("main table tbody tr", "Entrega 1")
+ABRIR_CONTRATO = sel("[data-contract-open]", dentro=LINHA_ENTREGA)
 ASSINAR = "[data-order-sign-file] "
+REQ = lambda chave: f'[data-flow-order-requirement^="{chave}__"]'  # noqa: E731
+FACA, FOTO, PRAZO = REQ("die_cut"), REQ("hd_photo"), REQ("lead_time_confirmed")
 
 cenas = [
-    abertura("m8-a0-abertura", "Fornecedor", 'Pedido de compra: Die Cut e amostras', 8, [
-        'A Wellmix aprovou os seus itens e criou o pedido de compra. Aqui você aprende as duas primeiras tarefas do pedido: o Die Cut e o aceite do pedido de amostras.',
+    abertura("m8-a0-abertura", "Fornecedor", 'Pedido de compra: contrato e Embalagem', 8, [
+        'A Wellmix aprovou os seus itens e criou o pedido de compra. Aqui você aprende as duas primeiras tarefas do pedido: assinar o contrato e enviar a embalagem.',
         'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
     ]),
 
-    # ------------------------------------------------------------------ 1 · Die Cut
-    capitulo("m8-c1-cartao", C1, 1, 2, "Die Cut", "A faca da caixa, a foto em alta, o pedido mínimo e o prazo",
-             "Primeiro: o Die Cut."),
-    tela("m8-c1-diecut", C1, "f2-m6-diecut", salvar="f2-m6-s1", tarefa="Fazer o Die Cut do pedido", passos=[
-        mostrar("p1", 'A primeira tarefa do pedido é o Die Cut: a faca da caixa e a foto do produto em alta. Sem elas, a agência não começa a arte.',
-                linha("Die Cut:")),
-        clicar("p2", 'Na linha do Die Cut, clique no ícone de abrir, à direita.', ABRIR_DIECUT, alvo_visual=linha("Die Cut:"), 
-               resumo='Em Pendências, clique no ícone de abrir na linha do Die Cut', espera={"url": "/die-cut", "rede": True}),
-        mostrar("p3", 'O quadro tem um cartão por produto e avisa o que falta. Aqui faltam os quatro itens.', texto("Falta:"), rotulo="O que falta", rotulo_lado="acima"),
-        anexar("p4", 'No item "Die Cut", envie a faca da caixa. Para um PDF, use "Escolher arquivo". Para uma imagem, "Tirar ou escolher foto". O envio é automático.',
-               FACA + 'input[aria-label="Escolher arquivo"]', "faca-caixa-pote-1500ml.pdf", alvo_visual=FACA + "[data-file-button]",
-               rotulo="Escolher arquivo", rotulo_lado="acima", resumo='No item "Die Cut", escolha o arquivo da faca', destaque_em={"em": "Escolher"},
-               acao_em="fim", espera={"seletor": FACA.strip()[:-1] + '][data-done="yes"]', "rede": True}),
-        mostrar("p5", 'O arquivo foi enviado e o item passou para "Feito".', FACA.strip()),
-        anexar("p6", 'Em "Foto em alta", envie a foto do produto em alta resolução.', FOTO + "input[type=file]", "foto-alta-pote-1500ml.jpg",
-               alvo_visual=FOTO + "[data-photo-button]", rotulo="Tirar ou escolher foto", rotulo_lado="acima",
-               resumo='Em "Foto em alta", escolha a foto do produto', acao_em="fim", espera={"seletor": FOTO.strip()[:-1] + '][data-done="yes"]', "rede": True}),
-        mostrar("p7", 'Depois do primeiro arquivo, o sinal de mais acrescenta outras fotos, e a lixeira exclui a que foi por engano.', FOTO.strip()),
-        mostrar("p8", 'Por último, o pedido mínimo e o prazo de entrega. Os campos já vêm com o que foi negociado: mínimo de 1.200 e prazo de 35 dias.',
-                TERMOS.strip(), rotulo="Pedido mínimo e prazo", rotulo_lado="acima"),
-        clicar("p9", 'Se os números estiverem certos, é só confirmar. Se mudaram, corrija antes. Clique em "Confirmar pedido mínimo e prazo".',
-               TERMOS + "[data-die-cut-terms] button[type=submit]", rotulo="Confirmar pedido mínimo e prazo", rotulo_lado="direita",
-               resumo='Confira os números e clique em "Confirmar pedido mínimo e prazo"', acao_em={"apos": "antes."}, espera={"url": "saved=terms", "rede": True}),
-        mostrar("p10", 'Pronto: os quatro itens estão feitos. A Wellmix e a agência são avisadas, e a arte pode começar.',
-                texto("Os quatro itens estão feitos"), pausa=0.6),
+    # ------------------------------------------------------------ 1 · Assinar o contrato
+    capitulo("m8-c1-cartao", C1, 1, 2, "Assinar o contrato", "A Wellmix já assinou: baixe, assine, carimbe e envie",
+             "Primeiro: o contrato."),
+    tela("m8-c1-contrato", C1, "f2-m8-contrato", inicio="/app/tasks", salvar="f2-m8-s1", tarefa="Assinar o contrato de um pedido", passos=[
+        clicar("p1", 'O contrato fica no menu. Abra o grupo "Pedido".', sel("aside button", "Pedido"), rotulo="Pedido", resumo='No menu, abra "Pedido"',
+               espera={"seletor": "aside a[href='/app/flow/order/contract']"}),
+        clicar("p2", 'E clique em "Contrato".', "aside a[href='/app/flow/order/contract']", rotulo="Contrato", rotulo_lado="direita",
+               resumo='Clique em "Contrato"', espera={"url": "/app/flow/order/contract", "rede": True}),
+        mostrar("p3", 'O pedido nasce como um Master control, o pedido pai, com um pedido filho por entrega e, no pedido de book, cinco pedidos de amostra. Cada filho tem o seu contrato: aqui, a Entrega 1 e as Amostras 1 a 5.',
+                "main table tbody", foco=False),
+        mostrar("p4", 'O contrato já nasce assinado pela Wellmix, com a data. Agora é a sua vez.', sel("td:nth-child(4)", dentro=LINHA_ENTREGA),
+                rotulo="Assinado pela Wellmix", rotulo_lado="acima"),
+        mostrar("p5", 'Na mesma linha, o contrato em PDF e em Excel, para baixar e conferir.', sel("[data-contract-pdf]", dentro=LINHA_ENTREGA),
+                rotulo="PDF e Excel", rotulo_lado="acima"),
+        clicar("p6", 'Abra o contrato da Entrega 1 pelo ícone no fim da linha.', ABRIR_CONTRATO, alvo_visual=LINHA_ENTREGA, rotulo="Abrir o contrato",
+               rotulo_lado="esquerda", resumo='Clique no ícone "Abrir o contrato" da linha', espera={"url": "/purchase-order", "rede": True}),
+        mostrar("p7", 'Confira o que foi combinado: o produto, o Incoterm, o preço por unidade, as caixas, a quantidade, o total, o container e a condição de pagamento.',
+                sel("main table", "Glass jar 1.5L with lid"), rotulo="O que foi combinado", rotulo_lado="acima", foco=False),
+        apontar("p8", 'Em "Sua vez de assinar", baixe o documento em PDF. Imprima, assine e carimbe.', "[data-order-pdf-step]",
+                rotulo="Baixar o documento em PDF", rotulo_lado="direita", resumo='Baixe o documento em PDF, imprima, assine e carimbe',
+                destaque_em={"em": "baixe"}),
+        mostrar("p9", 'De volta ao portal, confira o nome de quem assinou.', ASSINAR + "input[name=name]", rotulo="Nome de quem assinou", rotulo_lado="acima"),
+        anexar("p10", 'Depois, clique em "Enviar o documento assinado" e escolha o arquivo: o PDF ou uma foto do contrato assinado e carimbado. Atenção: escolher o arquivo já registra a assinatura.',
+               ASSINAR + "input[type=file]", "contrato-assinado-e-carimbado.pdf", alvo_visual=ASSINAR + "[data-file-button]",
+               rotulo="Enviar o documento assinado (PDF ou foto)", rotulo_lado="acima", resumo='Clique em "Enviar o documento assinado" e escolha o arquivo',
+               destaque_em={"em": "clique"}, acao_em="fim", espera={"url": "signed=1", "rede": True}),
+        mostrar("p11", 'Pronto: o contrato está assinado pelos dois. Os contratos dos cinco pedidos de amostra se assinam do mesmo jeito, na mesma lista.',
+                '[data-order-signature="supplier"]', rotulo="Assinado", rotulo_lado="acima", pausa=0.6),
     ], cuidados=[
-        {"erro": '"Prazo inválido: informe um número inteiro de dias, de 1 a 720."',
-         "solucao": "O prazo de entrega é em dias inteiros, de 1 a 720. Corrija o número e confirme de novo."},
+        {"erro": '"O arquivo assinado precisa ser PDF ou foto (JPG, PNG ou WebP)."',
+         "solucao": "Envie o contrato assinado em PDF ou como foto, com até 50 MB."},
+        {"erro": "Assinei o arquivo errado",
+         "solucao": 'Escolher o arquivo já registra a assinatura. Confira antes; se enviou o errado, fale com a Wellmix pela conversa do pedido.'},
+    ]),
+    sua_vez("m8-c1-suavez", C1, "Assinar o contrato", [
+        'No menu, em "Pedido", clique em "Contrato"',
+        'Abra o contrato pelo ícone no fim da linha e confira',
+        'Baixe o PDF, imprima, assine e carimbe',
+        'Clique em "Enviar o documento assinado" e escolha o arquivo',
+    ], "Agora é com você: pause o vídeo e assine o contrato de um pedido."),
+
+    # ---------------------------------------------------------------------- 2 · Embalagem
+    capitulo("m8-c2-cartao", C2, 2, 2, "Embalagem", "A faca, a foto em alta e o prazo de produção",
+             "Agora: a Embalagem."),
+    tela("m8-c2-embalagem", C2, "f2-m8-embalagem", inicio="/app/flow/order/art-material", salvar="f2-m8-s2", tarefa="Enviar a embalagem do pedido", passos=[
+        mostrar("p1", 'Com o contrato assinado, começa a Embalagem, no menu "Pedido". A lista mostra o pedido, o que falta de cada parte e a próxima ação: aguardando você, enviar o die cut.',
+                "main table tbody tr", foco=False),
+        clicar("p2", 'Abra o pedido pelo ícone no fim da linha.', "[data-step-order-open]", rotulo="Abrir o pedido no passo", rotulo_lado="esquerda",
+               resumo='Clique no ícone "Abrir o pedido no passo"', espera={"url": "/app/flow/order/art-material/", "rede": True}),
+        mostrar("p3", '"Como este passo anda" mostra as três partes, todas com você: o die cut, a foto em alta e o prazo de produção.',
+                {"texto": "Como este passo anda", "exato": True, "acima": 2}, foco=False),
+        mostrar("p4", 'Na tabela, uma linha por produto. Com muitos produtos, marque as linhas e use "Preencher" no alto da coluna: o mesmo arquivo ou número vai para todos os marcados.',
+                sel("button", "Preencher"), rotulo="Preencher", rotulo_lado="acima"),
+        anexar("p5", 'Em "Ações deste passo", a faca da caixa, o die cut. Para um PDF, use "Escolher arquivo". O envio é automático.',
+               FACA + ' input[aria-label="Escolher arquivo"]', "faca-caixa-pote-1500ml.pdf", alvo_visual=FACA + " [data-file-button]",
+               rotulo="Escolher arquivo", rotulo_lado="acima", resumo='Na "Faca (die cut)", escolha o arquivo', destaque_em={"em": "Escolher"},
+               acao_em="fim", espera={"seletor": FACA + '[data-step-action="done"]', "rede": True}),
+        anexar("p6", 'Depois, a foto do produto em alta resolução, em "Tirar ou escolher foto".', FOTO + " input[type=file]", "foto-alta-pote-1500ml.jpg",
+               alvo_visual=FOTO + " [data-photo-button]", rotulo="Tirar ou escolher foto", rotulo_lado="acima",
+               resumo='Na "Foto em alta resolução", escolha a foto', acao_em="fim",
+               espera={"seletor": FOTO + '[data-step-action="done"]', "rede": True}),
+        mostrar("p7", 'Por último, o prazo de produção, em dias. O campo já vem com o que foi combinado na Pre-order: 35 dias.', PRAZO + " input[name=value]",
+                rotulo="Prazo de produção (dias)", rotulo_lado="acima"),
+        clicar("p8", 'Se estiver certo, clique em "Enviar". Se mudou, corrija antes.', PRAZO + " button[type=submit]", rotulo="Enviar", rotulo_lado="direita",
+               resumo='Confira o prazo e clique em "Enviar"', espera={"seletor": PRAZO + '[data-step-action="done"]', "rede": True}),
+        mostrar("p9", 'Tudo o que você envia vai na hora para "Já feito", com a miniatura. Ali, o lápis edita e a lixeira limpa, enquanto a próxima etapa não começou.',
+                {"texto": "Já feito", "exato": False, "acima": 2}, foco=False),
+        mostrar("p10", 'E o "Histórico do passo" registra quem enviou o quê, e quando. Com o die cut, a foto e o prazo de todos os produtos, a agência começa a arte.',
+                {"texto": "Histórico do passo", "exato": True, "acima": 2}, pausa=0.6),
+    ], cuidados=[
         {"erro": '"Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado."',
          "solucao": "Cada arquivo pode ter até 50 MB. Reduza o arquivo e envie de novo."},
+        {"erro": "A arte ainda não começou",
+         "solucao": "A agência só começa quando todos os produtos do pedido têm o die cut, a foto em alta e o prazo. Confira a tabela do passo."},
     ]),
-    cuidado("m8-c1-cuidado", C1, "f2-m6-diecut", antes=[pre("clicar", ABRIR_DIECUT, {"url": "/die-cut", "rede": True})], passos=[
-        mostrar("p1", 'Um cuidado com o prazo de entrega: ele vai em dias inteiros. Voltei para o começo do Die Cut.', TERMOS.strip(), foco=False),
-        digitar("p2", 'Veja o que acontece com um prazo de zero dias.', TERMOS + "[data-die-cut-terms] input[name=leadTimeDays]", "0",
-                rotulo="Prazo de entrega (dias)", rotulo_lado="acima"),
-        clicar("p3", 'Tento confirmar.', TERMOS + "[data-die-cut-terms] button[type=submit]", espera={"texto": "Prazo inválido", "ms": 300}),
-        mostrar("p4", 'O portal avisa que o prazo é inválido: tem de ser um número de 1 a 720 dias. Corrija e confirme de novo.',
-                texto("Prazo inválido"), pausa=0.6),
-    ]),
-    sua_vez("m8-c1-suavez", C1, "Fazer o Die Cut", [
-        'Em Pendências, clique no ícone de abrir na linha do Die Cut',
-        'Envie a faca no item "Die Cut" e a foto em "Foto em alta"',
-        "Confira o pedido mínimo e o prazo de entrega",
-        'Clique em "Confirmar pedido mínimo e prazo"',
-    ], "Agora é com você: pause o vídeo e faça o Die Cut de um pedido."),
+    sua_vez("m8-c2-suavez", C2, "Enviar a embalagem", [
+        'No menu, em "Pedido", clique em "Embalagem" e abra o pedido',
+        'Envie a faca em "Faca (die cut)" e a foto em "Foto em alta resolução"',
+        'Confira o prazo de produção e clique em "Enviar"',
+        'Com muitos produtos, use "Preencher" na tabela',
+    ], "Sua vez. Pause o vídeo e envie a embalagem de um pedido."),
 
-    # ------------------------------------------- 2 · Aceitar o pedido de amostras
-    capitulo("m8-c2-cartao", C2, 2, 2, "Aceitar o pedido de amostras", "Um contrato à parte do pedido de compra",
-             "Agora: o pedido de amostras."),
-    tela("m8-c2-amostras", C2, "f2-m6-contrato", salvar="f2-m6-s2", tarefa="Aceitar o pedido de amostras", passos=[
-        mostrar("p1", 'Com a arte e o certificado prontos, a Wellmix gera o pedido de amostras e assina o contrato. As duas tarefas que chegam para você ficam no passo "Contrato".',
-                "main table tbody", foco=False),
-        clicar("p2", 'No menu, abra o grupo "Pedido".', sel("aside button", "Pedido"), resumo='No menu, abra "Pedido"',
-               espera={"seletor": "aside a[href='/app/flow/order/contract']"}),
-        clicar("p2b", 'E clique em "Contrato".', "aside a[href='/app/flow/order/contract']", rotulo="Contrato", rotulo_lado="direita",
-               resumo='Clique em "Contrato"', espera={"url": "/app/flow/order/contract$", "rede": True}),
-        clicar("p3", 'A lista tem uma linha por pedido, com quantas ações são suas e a próxima. Abra o pedido pelo ícone no fim da linha.',
-               "main a[data-step-order-open]", rotulo="Abrir o pedido no passo", rotulo_lado="esquerda",
-               resumo='Na linha do pedido, clique no ícone "Abrir o pedido no passo"', espera={"url": "/app/flow/order/contract/", "rede": True}),
-        mostrar("p3b", 'Em "Ações deste passo", as duas são suas: o aceite do pedido de amostras e a assinatura do documento. Comece pelo aceite.',
-                'li[data-flow-order-requirement="sample_order_supplier"]'),
-        clicar("p4", 'Clique em "Abrir o pedido de amostras".', sel("a", dentro={"seletor": 'li[data-flow-order-requirement="sample_order_supplier"]'}),
-               rotulo="Abrir o pedido de amostras", rotulo_lado="abaixo", resumo='Clique em "Abrir o pedido de amostras"',
-               espera={"url": "/samples", "rede": True}),
-        mostrar("p5", 'É um contrato separado do pedido de compra: amostras para o show room no Brasil e para a agência de marketing na China. A regra é de quinze peças por variante de cada produto.',
-                texto("Regra: 15 peças")),
-        digitar("p6", 'Para dar o aceite, escreva o nome completo de quem aceita.', ACEITE + "input[name=name]", "Li Wei", rotulo="Nome completo de quem aceita",
-                rotulo_lado="acima", resumo="Escreva o nome completo de quem aceita"),
-        marcar("p7", 'Marque a caixinha: você confirma a leitura do pedido de amostras e concorda em produzir e separar essas quantidades.', ACEITE + "input[name=agree]",
-               alvo_visual=sel(ACEITE + "label", "Li o pedido de amostras"), resumo='Marque a caixinha "Li o pedido de amostras e concordo…"'),
-        clicar("p8", 'E clique em "Aceitar o pedido de amostras".', ACEITE + "button[type=submit]", rotulo="Aceitar o pedido de amostras",
-               rotulo_lado="direita", resumo='Clique em "Aceitar o pedido de amostras"', espera={"url": "accepted=1", "rede": True}),
-        mostrar("p9", 'Pedido de amostras aceito. Essas amostras voltam mais adiante, depois da inspeção.', texto("Pedido de amostras aceito."), pausa=0.6),
-    ]),
-    sua_vez("m8-c2-suavez", C2, "Aceitar o pedido de amostras", [
-        'No menu, em "Pedido", clique em "Contrato" e abra o pedido pelo ícone no fim da linha',
-        'Na ação "Pedido de amostras aceito pelo fornecedor", clique em "Abrir o pedido de amostras"',
-        'Escreva o nome completo e marque a caixinha "Li o pedido de amostras e concordo…"',
-        'Clique em "Aceitar o pedido de amostras"',
-    ], "Sua vez. Pause o vídeo e aceite um pedido de amostras."),
-
-    encerramento("m8-z9-resumo", 'Die Cut feito e amostras aceitas', 'A faca, a foto em alta, o mínimo, o prazo e o pedido de amostras.', [
-        'Resumindo: no Die Cut, você envia a faca e a foto em alta e confirma o pedido mínimo e o prazo. Depois, aceita o pedido de amostras no passo "Contrato".',
-        'Agora responda ao quiz deste módulo. No próximo, o contrato e o sinal.',
+    encerramento("m8-z9-resumo", 'Contrato assinado e embalagem enviada', 'O contrato de cada pedido filho e a Embalagem do Master control.', [
+        'Resumindo: o contrato de cada pedido filho já vem assinado pela Wellmix, e você assina e envia no passo "Contrato". Depois, na Embalagem, envia a faca, a foto em alta e o prazo de produção.',
+        'Agora responda ao quiz deste módulo. No próximo, o sinal.',
     ]),
 ]
 
+K = "m8-c1-contrato"
+E = "m8-c2-embalagem"
 perguntas = [
-    cenario("q1", "Para que serve o Die Cut", ("m8-c1-diecut", "p1"),
-            'A Wellmix gerou o pedido de compra e apareceu a pendência "Die Cut". Por que ela vem primeiro?',
-            ['Porque sem ela o pagamento não sai', 'Porque a agência só faz a arte da caixa depois da faca e da foto em alta', 'Porque ela substitui o contrato', 'Porque libera o embarque'], 1,
-            'A arte da embalagem é feita em cima da faca (die-cut) e usa a foto do produto em alta resolução.'),
-    clique("q2", "Enviar a faca em PDF", ("m8-c1-diecut", "p4"),
+    cenario("q1", "Quem assina primeiro", (K, "p4"),
+            'Você abriu o passo "Contrato". Quem assina o contrato primeiro?',
+            ['Você, e depois a Wellmix', 'A Wellmix: o contrato já nasce assinado por ela, e a vez é sua', 'O despachante', 'Ninguém: o contrato não é assinado'], 1,
+            'O contrato nasce com a assinatura da Wellmix. Você baixa, assina, carimba e envia.'),
+    cenario("q2", "Os pedidos filhos", (K, "p3"),
+            'Por que a lista do passo "Contrato" tem seis contratos para um pedido só?',
+            ['É um erro do portal', 'O pedido pai tem um filho por entrega e cinco pedidos de amostra, e cada filho tem o seu contrato', 'São seis fornecedores', 'Cada produto tem um contrato'], 1,
+            'O Master control tem os pedidos filhos: as entregas e as amostras. Cada um tem o seu contrato.'),
+    cenario("q3", "O que registra a assinatura", (K, "p10"),
+            'No documento do pedido, o que registra a sua assinatura?',
+            ['Clicar em "Baixar o documento em PDF"', 'Escolher o arquivo assinado em "Enviar o documento assinado"', 'Digitar o nome de quem assinou', 'Abrir o contrato'], 1,
+            'Escolher o arquivo já registra a assinatura, com o arquivo guardado no pedido. Confira antes de escolher.'),
+    clique("q4", "Enviar a faca em PDF", (E, "p5"),
            'Você tem a faca da caixa em PDF. Clique no botão certo para enviar.',
-           'No item "Die Cut", "Escolher arquivo" aceita PDF. "Tirar ou escolher foto" é para imagem.'),
-    cenario("q3", "Pedido mínimo e prazo no Die Cut", ("m8-c1-diecut", "p9"),
-            'No Die Cut, os campos de pedido mínimo e prazo já vêm preenchidos com 1.200 peças e 35 dias, e o prazo mudou para 40 dias. O que fazer?',
-            ['Confirmar como está e avisar depois', 'Corrigir o prazo para 40 e clicar em "Confirmar pedido mínimo e prazo"', 'Deixar o item sem confirmar', 'Recusar o pedido'], 1,
-            'Os campos vêm com o negociado. Se os números mudaram, corrija antes de confirmar: são eles que valem para o pedido.'),
-    cenario("q4", "Prazo inválido", ("m8-c1-cuidado", "p4"),
-            'Você digitou 0 no prazo de entrega e o portal respondeu "Prazo inválido: informe um número inteiro de dias, de 1 a 720". O que fazer?',
-            ['Deixar em branco', 'Digitar o prazo em dias inteiros, de 1 a 720, e confirmar de novo', 'Enviar a faca outra vez', 'Esperar a Wellmix corrigir'], 1,
-            'O prazo de entrega é um número inteiro de dias, de 1 a 720.'),
-    cenario("q5", "Onde aceitar o pedido de amostras", ("m8-c2-amostras", "p3b"),
-            'Chegou a hora de aceitar o pedido de amostras. Como você chega até ele hoje?',
-            ['Pela Conta corrente', 'Pelo menu "Pedido", "Contrato": abrir o pedido e clicar em "Abrir o pedido de amostras"', 'Pelo menu "Meus books"', 'Pela conversa da solicitação'], 1,
-            'As ações do contrato ficam no passo "Contrato": abra o pedido pelo ícone da linha e, na ação do aceite, clique em "Abrir o pedido de amostras".'),
-    ordenar("q6", "Passos para aceitar o pedido de amostras", ("m8-c2-amostras", "p4"),
-            'Ponha em ordem os passos para aceitar o pedido de amostras.',
-            ['Abrir o pedido no passo "Contrato"', 'Clicar em "Abrir o pedido de amostras"',
-             'Escrever o nome completo e marcar a caixinha de leitura e concordância', 'Clicar em "Aceitar o pedido de amostras"'],
-            'Primeiro o pedido, depois a tela do pedido de amostras; o aceite pede o nome completo e a marcação de que você leu e concorda.'),
+           'Na "Faca (die cut)", "Escolher arquivo" aceita PDF. "Tirar ou escolher foto" é para imagem.'),
+    cenario("q5", "O prazo de produção", (E, "p8"),
+            'O prazo de produção veio com 35 dias, mas a fábrica precisa de 40. O que fazer?',
+            ['Enviar 35 e avisar depois', 'Corrigir para 40 e clicar em "Enviar"', 'Deixar em branco', 'Recusar o pedido'], 1,
+            'O campo vem com o combinado. Se mudou, corrija antes de enviar: é ele que vale para o pedido.'),
+    cenario("q6", "Muitos produtos", (E, "p4"),
+            'O pedido tem 18 produtos com a mesma faca. Qual é o jeito mais rápido?',
+            ['Enviar produto por produto', 'Marcar os produtos na tabela e usar "Preencher" no alto da coluna', 'Mandar por e-mail', 'Pedir à Wellmix'], 1,
+            '"Preencher" leva o mesmo arquivo ou número para todos os produtos marcados.'),
+    cenario("q7", "Quando a arte começa", (E, "p10"),
+            'Quando a agência começa a arte?',
+            ['Logo depois do contrato', 'Quando todos os produtos do pedido têm o die cut, a foto em alta e o prazo', 'Depois do embarque', 'Quando o sinal é pago'], 1,
+            'A arte espera a Embalagem completa de todos os produtos do pedido.'),
 ]
 
-MODULO = {"modulo": {"id": 8, "titulo": 'Pedido de compra: Die Cut e amostras'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 8, "titulo": 'Pedido de compra: contrato e Embalagem'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

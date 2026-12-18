@@ -1697,7 +1697,7 @@
     "tipo": "capitulo",
     "sobretitulo": "Parte 1 de 2",
     "titulo": "Fechar o book",
-    "subtitulo": "A Família do produto e o \"Fechar e analisar\""
+    "subtitulo": "Família, linha e o \"Fechar e analisar\""
    },
    "passos": [
     {
@@ -1730,7 +1730,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "O botão \"Fechar e analisar\" está cinza, e o card diz o que falta: a Família do produto, na capa do book.",
+     "fala": "O botão \"Fechar e analisar\" está cinza, e o card diz o que falta: a Família do produto e a Linha de produto, as duas na capa do book.",
      "alvo": {
       "texto": "Falta para fechar",
       "exato": false
@@ -1756,15 +1756,39 @@
      "resumo": "Escolha a \"Família do produto\""
     },
     {
+     "id": "p2b",
+     "fala": "Ao lado, a Linha de produto: é o Cód. Linha do Sankhya, também obrigatório, e o Cadastrar produto usa esta. Digite o começo do nome...",
+     "alvo": {
+      "seletor": "[data-book-line] input[data-registration-lookup-input]"
+     },
+     "acao": "digitar",
+     "valor": "vid",
+     "rotulo": "Linha de produto",
+     "rotulo_lado": "acima",
+     "resumo": "Busque a \"Linha de produto\""
+    },
+    {
+     "id": "p2c",
+     "fala": "... e escolha \"104 - VIDROS\". Se a linha ainda não existe, o fim da lista tem \"Criar novo\".",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "104 - VIDROS"
+     },
+     "acao": "clicar",
+     "rotulo": "104 - VIDROS",
+     "rotulo_lado": "direita",
+     "resumo": "Escolha a linha na lista"
+    },
+    {
      "id": "p3",
-     "fala": "Depois, clique no botão \"Gravar família\".",
+     "fala": "Depois, clique no botão \"Gravar família e linha\".",
      "alvo": {
       "seletor": "[data-book-family-save]"
      },
      "acao": "clicar",
-     "rotulo": "Gravar família",
+     "rotulo": "Gravar família e linha",
      "rotulo_lado": "direita",
-     "resumo": "Clique em \"Gravar família\"",
+     "resumo": "Clique em \"Gravar família e linha\"",
      "espera": {
       "url": "family=1",
       "rede": true
@@ -1964,10 +1988,10 @@
     "tipo": "suavez",
     "titulo": "Fechar e travar",
     "itens": [
-     "No book, escolha a \"Família do produto\" e clique em \"Gravar família\"",
+     "No book, escolha a \"Família do produto\" e a \"Linha de produto\"",
+     "Clique em \"Gravar família e linha\"",
      "Confira o card \"Fechar o book\" e clique em \"Fechar e analisar\"",
-     "Na lista dos books, trave o book ou o tipo de item",
-     "Veja o prazo na coluna \"Prazo\""
+     "Na lista dos books, trave o book ou o tipo de item"
     ]
    },
    "passos": [
@@ -1985,12 +2009,12 @@
    "cartao": {
     "tipo": "encerramento",
     "titulo": "Book fechado e travado",
-    "subtitulo": "Família, fechar, travar e autorizar."
+    "subtitulo": "Família, linha, fechar, travar e autorizar."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: o book só fecha com a Família do produto e tudo preenchido; fechado, vai para a previsão de preço e para a Seleção. A trava deixa o book com você, com três horas de prazo."
+     "fala": "Resumindo: o book só fecha com a Família, a Linha de produto e tudo preenchido; fechado, vai para a previsão de preço e para a Seleção. A trava deixa o book com você, com três horas de prazo."
     },
     {
      "id": "f2",
@@ -2652,6 +2676,18 @@
      ]
     },
     {
+     "id": "p4b",
+     "fala": "Logo abaixo das Variações, o \"Briefing da arte para a agência\": o que a agência precisa saber para a arte final, como o estilo, os textos, os selos e o que evitar. Ele vai com a escolha, e a agência lê no pedido.",
+     "alvo": {
+      "seletor": "[data-selection-art-brief-text]"
+     },
+     "acao": "digitar",
+     "valor": "Arte no padrão da linha, logo Wellmix na frente e foto do pote em uso.",
+     "rotulo": "Briefing da arte para a agência",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva o briefing da arte"
+    },
+    {
      "id": "p5",
      "fala": "Em \"Programação de compra\", o total de caixas e o número de programações. O portal divide igualmente, em caixas master inteiras.",
      "alvo": {
@@ -2875,6 +2911,7 @@
      "Em \"Seleção de itens\", busque os itens parecidos e marque-os",
      "Clique em \"Agrupar para seleção\" e compare",
      "Clique em \"Escolher\" no vencedor",
+     "Escreva o briefing da arte para a agência",
      "Gere a programação de compra e escolha as datas",
      "Escreva o que a Wellmix precisa e clique em \"Salvar\""
     ]
@@ -2899,7 +2936,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: na aba \"Itens\" você junta os itens parecidos; na \"Seleção\", escolhe o vencedor, ajusta a caixa, as variações e a programação, e \"Salvar\" abre a Pre-order com o Supplier do book."
+     "fala": "Resumindo: na aba \"Itens\" você junta os itens parecidos; na \"Seleção\", escolhe o vencedor, ajusta a caixa, as variações, o briefing da arte e a programação, e \"Salvar\" abre a Pre-order com o Supplier do book."
     },
     {
      "id": "f2",
@@ -3408,14 +3445,14 @@
      "id": "p6",
      "fala": "Abra a Pre-order pelo ícone.",
      "alvo": {
-      "seletor": "[data-supplier-request-open='431595d9-90ef-481d-b698-2d3ac0825d4c']"
+      "seletor": "[data-supplier-request-open='8b357010-8b7d-47a1-81ed-e367d234bed4']"
      },
      "acao": "clicar",
      "rotulo": "Abrir",
      "rotulo_lado": "esquerda",
      "resumo": "Abra a Pre-order",
      "espera": {
-      "url": "431595d9-90ef-481d-b698-2d3ac0825d4c",
+      "url": "8b357010-8b7d-47a1-81ed-e367d234bed4",
       "rede": true
      }
     },
@@ -3468,7 +3505,7 @@
      "id": "p11",
      "fala": "Em cada linha, o balão manda uma mensagem ao fornecedor",
      "alvo": {
-      "seletor": "[data-supplier-table-message='431595d9-90ef-481d-b698-2d3ac0825d4c']"
+      "seletor": "[data-supplier-table-message='8b357010-8b7d-47a1-81ed-e367d234bed4']"
      },
      "acao": "mostrar",
      "rotulo": "Mensagem",
@@ -3479,7 +3516,7 @@
      "id": "p12",
      "fala": "e a seta abre a tela do produto. Abra o pote.",
      "alvo": {
-      "seletor": "[data-supplier-table-open='431595d9-90ef-481d-b698-2d3ac0825d4c']"
+      "seletor": "[data-supplier-table-open='8b357010-8b7d-47a1-81ed-e367d234bed4']"
      },
      "acao": "clicar",
      "rotulo": "Abrir produto",
@@ -3518,7 +3555,7 @@
    "capitulo": "2 · Conversar e negociar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/431595d9-90ef-481d-b698-2d3ac0825d4c?view=item"
+    "url": "/app/supplier-requests/8b357010-8b7d-47a1-81ed-e367d234bed4?view=item"
    },
    "passos": [
     {
@@ -3692,7 +3729,7 @@
    "capitulo": "3 · Aprovar ou recusar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/4fb5ffc8-38d1-4da4-b34b-1722defee9d2?view=item"
+    "url": "/app/supplier-requests/9dbac085-a37e-4308-8831-c82f22a29eb7?view=item"
    },
    "passos": [
     {
@@ -3781,7 +3818,7 @@
    "capitulo": "3 · Aprovar ou recusar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/54aaf16c-f7ea-4c9c-8d23-fc7de2940446?view=item"
+    "url": "/app/supplier-requests/ff4e031c-abc5-4c5d-b0d2-7d70fa16c7f4?view=item"
    },
    "passos": [
     {
@@ -3901,7 +3938,7 @@
    "capitulo": "4 · Containers e programações",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/431595d9-90ef-481d-b698-2d3ac0825d4c"
+    "url": "/app/supplier-requests/8b357010-8b7d-47a1-81ed-e367d234bed4"
    },
    "passos": [
     {
@@ -3933,7 +3970,7 @@
      "id": "p3",
      "fala": "Cada linha é um produto: as caixas master em cada programação, com as peças e o percentual do container.",
      "alvo": {
-      "seletor": "[data-consulta-containers-row='431595d9-90ef-481d-b698-2d3ac0825d4c']"
+      "seletor": "[data-consulta-containers-row='8b357010-8b7d-47a1-81ed-e367d234bed4']"
      },
      "acao": "mostrar",
      "foco": false
@@ -3942,7 +3979,7 @@
      "id": "p4",
      "fala": "Para encher o container, mude o percentual da linha, que vale igual em todas as programações. O pote vai a 30%.",
      "alvo": {
-      "seletor": "[data-consulta-containers-share='431595d9-90ef-481d-b698-2d3ac0825d4c']"
+      "seletor": "[data-consulta-containers-share='8b357010-8b7d-47a1-81ed-e367d234bed4']"
      },
      "acao": "digitar",
      "valor": "30",
@@ -4146,7 +4183,7 @@
      "id": "p2",
      "fala": "Na linha dela, logo abaixo do prazo, com quem está: criar o pedido. E o botão \"Criar pedido\". Com um rascunho salvo, ele vira \"Abrir rascunho do pedido\".",
      "alvo": {
-      "seletor": "[data-request-to-order='431595d9-90ef-481d-b698-2d3ac0825d4c']"
+      "seletor": "[data-request-to-order='8b357010-8b7d-47a1-81ed-e367d234bed4']"
      },
      "acao": "mostrar",
      "rotulo": "Criar pedido",
@@ -4169,14 +4206,14 @@
      "id": "p3",
      "fala": "Antes, abra a Pre-order pelo ícone.",
      "alvo": {
-      "seletor": "[data-supplier-request-open='431595d9-90ef-481d-b698-2d3ac0825d4c']"
+      "seletor": "[data-supplier-request-open='8b357010-8b7d-47a1-81ed-e367d234bed4']"
      },
      "acao": "clicar",
      "rotulo": "Abrir",
      "rotulo_lado": "esquerda",
      "resumo": "Abra a Pre-order",
      "espera": {
-      "url": "431595d9-90ef-481d-b698-2d3ac0825d4c",
+      "url": "8b357010-8b7d-47a1-81ed-e367d234bed4",
       "rede": true
      }
     },
@@ -4193,7 +4230,7 @@
     },
     {
      "id": "p5",
-     "fala": "O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. O cadastro é do time de Cadastro e de Compras, em \"Cadastrar produto\"; o gerente de produto só consulta.",
+     "fala": "O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. Quem cadastra é o analista ou o assistente de compras que inicia o cadastro da Pre-order, em \"Cadastrar produto\". E é ele quem cria o pedido.",
      "alvo": {
       "seletor": "aside a[href='/app/product-registration']"
      },
@@ -4255,12 +4292,12 @@
    "capitulo": "2 · Conferir e criar o pedido",
    "estado": "eq-m10-base",
    "inicio": {
-    "url": "/app/supplier-requests/431595d9-90ef-481d-b698-2d3ac0825d4c/order"
+    "url": "/app/supplier-requests/8b357010-8b7d-47a1-81ed-e367d234bed4/order"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "Em \"Fornecedor e condições\", o Supplier, o importador, o Incoterm, a moeda e a TOP do pedido, 1100. A condição de pagamento, o porto de embarque e o despachante já vêm prontos, cada um com a origem: o cadastro do fornecedor no Sankhya, a resposta da Pre-order ou o último pedido, e a regra das Configurações.",
+     "fala": "Em \"Fornecedor e condições\", o Supplier, o importador, o Incoterm, a moeda e a TOP do pedido, 1100. O importador segue o despachante: com o despachante padrão, é a filial da Wellmix em Santa Catarina, com o código embaixo. A condição de pagamento, o porto e o despachante já vêm prontos, cada um com a origem.",
      "alvo": {
       "texto": "Fornecedor e condições",
       "exato": true,
@@ -4271,7 +4308,7 @@
     },
     {
      "id": "p2",
-     "fala": "Em \"Dados do pedido\", nada se digita: tudo vem da Pre-order, das Configurações e do Sankhya. O comprador é quem abre esta tela, e só o analista ou o assistente de compras cria o pedido.",
+     "fala": "Em \"Dados do pedido\", nada se digita. O analista de compras é quem cadastrou os produtos da Pre-order. A \"Origem de Compra\" mostra se veio de Book, Encomenda ou Reposição. A comissão e o plus charge só aparecem quando o pedido é EXW.",
      "alvo": {
       "texto": "Dados do pedido",
       "exato": true,
@@ -4345,7 +4382,7 @@
      "id": "p8",
      "fala": "Ajuste as quantidades. O pote vai a 9.480 peças na entrega 1",
      "alvo": {
-      "seletor": "[data-inquiry-order-round='431595d9-90ef-481d-b698-2d3ac0825d4c:1']"
+      "seletor": "[data-inquiry-order-round='8b357010-8b7d-47a1-81ed-e367d234bed4:1']"
      },
      "acao": "digitar",
      "valor": "9480",
@@ -4357,7 +4394,7 @@
      "id": "p9",
      "fala": "e 9.480 na entrega 2.",
      "alvo": {
-      "seletor": "[data-inquiry-order-round='431595d9-90ef-481d-b698-2d3ac0825d4c:2']"
+      "seletor": "[data-inquiry-order-round='8b357010-8b7d-47a1-81ed-e367d234bed4:2']"
      },
      "acao": "digitar",
      "valor": "9480",
@@ -4405,6 +4442,21 @@
      "zoom": 1.3
     },
     {
+     "id": "p13b",
+     "fala": "Antes do botão, o aviso: como o pedido vem de book, nascem junto cinco pedidos de amostra, cada um com três peças de cada variação.",
+     "alvo": {
+      "texto": "Pedido de amostras:",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Pedido de amostras:",
+      "exato": false,
+      "acima": 1
+     },
+     "zoom": 1.2
+    },
+    {
      "id": "p13",
      "fala": "Agora, \"Criar pedido\".",
      "alvo": {
@@ -4431,7 +4483,7 @@
     },
     {
      "id": "p15",
-     "fala": "Em \"Pedidos desta Pre-order\", o pedido pai e um pedido filho por entrega, em espera até a Preparação do pai e o dia da entrega.",
+     "fala": "Em \"Pedidos desta Pre-order\", o pedido pai, o Master control, um pedido filho por entrega e os cinco pedidos de amostra. Os filhos esperam a Preparação do pai e o dia de cada um.",
      "alvo": {
       "texto": "Pedidos desta Pre-order",
       "exato": true,
@@ -4449,8 +4501,8 @@
      "solucao": "Ajuste as quantidades das entregas ou ponha mais itens do mesmo Supplier e família na Pre-order, até cada container chegar a 98%."
     },
     {
-     "erro": "\"Criar pedido\" desligado: só o analista ou o assistente de compras cria",
-     "solucao": "Peça ao administrador a função Analista ou Assistente de compras e o seu código de comprador do Sankhya na sua ficha da Equipe."
+     "erro": "\"Criar pedido\" desligado: só quem cadastrou os produtos cria",
+     "solucao": "O pedido é de quem iniciou o cadastro da Pre-order. Peça a essa pessoa, ou ao administrador, que também cria em nome dela."
     },
     {
      "erro": "Fornecedor sem condição de pagamento",
@@ -4558,7 +4610,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: com todos os itens decididos e os aprovados cadastrados, \"Criar pedido\" abre a conferência; cada container precisa de 98%; e cada entrega vira um pedido filho."
+     "fala": "Resumindo: com todos os itens decididos e os aprovados cadastrados, quem cadastrou clica em \"Criar pedido\"; cada container precisa de 98%; cada entrega vira um pedido filho, e o pedido de book ganha cinco pedidos de amostra."
     },
     {
      "id": "f2",

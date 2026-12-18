@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { login, setBookFamily } from "../../../tests/e2e/helpers";
 import { xlsxBytes } from "../../../tests/unit/xlsx-fixture";
 import { pathToFileURL } from "node:url";
+import { familiaELinha } from "./capa";
 
 /** O pipeline é ESM (.mjs) e o teste roda como CommonJS: importa na hora. */
 type Lib = {
@@ -142,7 +143,7 @@ async function importar(page: Page, file: ReturnType<typeof planilha>, loja: str
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   // A família na capa (o filtro "Família" da Mesa do NCM).
-  await setBookFamily(page);
+  await familiaELinha(page);
   return page.url().split("?")[0];
 }
 

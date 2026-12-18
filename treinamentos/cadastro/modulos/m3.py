@@ -36,11 +36,8 @@ cenas = [
         clicar("p7", 'E escolha "WELLMIX".', opcao("WELLMIX"), rotulo="WELLMIX", resumo="Escolha na lista"),
         mostrar("p8", 'O Grupo é obrigatório. Em produção, você escolhe na lista de grupos do Sankhya. Aqui, no ambiente de treino, essa lista não está disponível, e a tela avisa em vermelho: escolha a linha do portal, e o grupo dela vai ao Sankhya.',
                 '[data-registration-field="group"]', rotulo="Grupo"),
-        escolher("p9", 'Escolha "Utilidades domésticas".', GRUPO, "Utilidades domésticas (sem grupo do Sankhya)", rotulo="Grupo",
+        escolher("p9", 'Escolha "Utilidades domésticas". O Cód. linha não fica mais aqui: ele vem da Linha de produto, escolhida na capa do book.', GRUPO, "Utilidades domésticas (sem grupo do Sankhya)", rotulo="Grupo",
                  resumo='Escolha o Grupo "Utilidades domésticas"'),
-        digitar("p10", 'O Cód. linha também é uma lista do Sankhya. Digite "vid"...', busca("Cód. linha"), "vid", rotulo="Cód. linha",
-                resumo="Busque o Cód. linha", acao_em={"apos": "Digite"}),
-        clicar("p11", '... e escolha "104 - VIDROS".', opcao("104 - VIDROS"), rotulo="104 - VIDROS", resumo="Escolha na lista"),
         digitar("p12", 'Na Sazonalidade, digite "ano"...', busca("Sazonalidade"), "ano", rotulo="Sazonalidade",
                 resumo="Busque a Sazonalidade", acao_em={"apos": "digite"}),
         clicar("p13", '... e escolha "ANO TODO".', opcao("ANO TODO"), rotulo="ANO TODO", resumo="Escolha na lista"),
@@ -55,7 +52,7 @@ cenas = [
     sua_vez("m3-c1-suavez", C1, "A identificação", [
         'Escreva a descrição em português e a descrição B2C',
         'Confira a marca e escolha a Marca Wellmix',
-        'Escolha o Grupo e o Cód. linha',
+        'Escolha o Grupo e a Sazonalidade',
         'Escolha a Sazonalidade; o formulário grava sozinho',
     ], "Agora é com você: pause o vídeo e complete a identificação de um produto."),
 
@@ -93,6 +90,10 @@ cenas = [
 
 I, M = "m3-c1-identificacao", "m3-c2-medidas"
 perguntas = [
+    cenario("q10", "O Cód. linha", (I, "p9"),
+            'Onde se escolhe o Cód. linha do produto?',
+            ['No Cadastrar produto, no bloco Identificação', 'Na capa do book, na "Linha de produto": o cadastro leva a do book', 'Na Pre-order', 'Ninguém escolhe'], 1,
+            'A Linha de produto é escolhida na capa do book, obrigatória para fechar, e o Cadastrar produto usa a dela.'),
     cenario("q1", "Códigos do Sankhya", (I, "p1"),
             'O "Código Wellmix" e o "Código Sankhya (CODPROD)" estão vazios. O que fazer?',
             ['Inventar um código', 'Nada: o Sankhya gera os dois quando o produto é incluído', 'Copiar o código da fábrica', 'Pedir ao fornecedor'], 1,
@@ -105,8 +106,8 @@ perguntas = [
             'O que vai na "Descrição B2C"?',
             ['O código do Sankhya', 'O texto de venda do produto', 'O nome do fornecedor', 'O NCM'], 1,
             'A Descrição B2C é o texto de venda.'),
-    ordenar("q4", "Listas com busca", (I, "p10"),
-            'Ponha em ordem como se preenche um campo de lista do Sankhya, como o Cód. linha.',
+    ordenar("q4", "Listas com busca", (I, "p12"),
+            'Ponha em ordem como se preenche um campo de lista do Sankhya, como a Sazonalidade.',
             ['Clicar no campo', 'Digitar o começo do nome', 'Escolher a opção certa na lista'],
             'Digite parte do nome e escolha na lista.'),
     cenario("q5", "Sem a lista de grupos", (I, "p8"),

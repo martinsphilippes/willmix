@@ -30,7 +30,7 @@ def abre(texto_da_linha: str, linha_do_cartao: str) -> dict:
 
 cenas = [
     abertura("m12-a0-abertura", "Fornecedor", 'Amostras do pedido', 12, [
-        'Inspeção aprovada, chegam as amostras do pedido: as peças do pedido de amostras que você aceitou no começo do pedido.',
+        'Inspeção aprovada, chegam as amostras do pedido: as peças dos pedidos de amostra, que nasceram com o pedido.',
         'Aqui você registra a retirada e os dois envios, ao Brasil e à China, e valida a devolução da amostra que volta da agência.',
         'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
     ]),
@@ -39,7 +39,7 @@ cenas = [
     capitulo("m12-c1-cartao", C1, 1, 2, "Amostras do pedido", "Retirada, envio ao Brasil e envio à China",
              "Primeiro: as amostras do pedido."),
     tela("m12-c1-amostras", C1, "f2-m8-amostras", salvar="f2-m8-s1", tarefa="Registrar a retirada e os envios das amostras", passos=[
-        mostrar("p1", 'Com a inspeção aprovada, é hora das amostras do pedido: as peças do pedido de amostras que você aceitou junto com o contrato.',
+        mostrar("p1", 'Com a inspeção aprovada, é hora das amostras do pedido: as peças dos pedidos de amostra, cujos contratos você assinou no começo do pedido.',
                 linha("Retirada das amostras")),
         clicar("p2", 'Na linha "Retirada das amostras", clique no ícone de abrir, à direita.', abrir_na_linha("Retirada das amostras"),
                resumo='Em Pendências, clique no ícone de abrir na linha "Retirada das amostras"', **abre("Retirada das amostras", A + "samples_picked")),

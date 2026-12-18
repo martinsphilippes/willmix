@@ -148,6 +148,24 @@
   "corte": 0.8,
   "perguntas": [
    {
+    "id": "q0",
+    "tipo": "cenario",
+    "tema": "Iniciar o cadastro",
+    "rever": {
+     "cena": "m2-c1-cabecalho",
+     "passo": "p1b"
+    },
+    "enunciado": "Você abriu o produto e o formulário está só para leitura. O quadro diz que ninguém iniciou o cadastro da Pre-order. O que fazer?",
+    "alternativas": [
+     "Esperar o GP",
+     "Gravar o rascunho assim mesmo",
+     "Pedir ao fornecedor",
+     "Clicar em \"Iniciar o cadastro desta Pre-order\""
+    ],
+    "correta": 3,
+    "feedback": "Quem inicia fica com todos os produtos da Pre-order até o último ser cadastrado, e é quem cria o pedido."
+   },
+   {
     "id": "q1",
     "tipo": "cenario",
     "tema": "A arte da Wellmix",
@@ -291,6 +309,24 @@
   "corte": 0.8,
   "perguntas": [
    {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "O Cód. linha",
+    "rever": {
+     "cena": "m3-c1-identificacao",
+     "passo": "p9"
+    },
+    "enunciado": "Onde se escolhe o Cód. linha do produto?",
+    "alternativas": [
+     "No Cadastrar produto, no bloco Identificação",
+     "Na capa do book, na \"Linha de produto\": o cadastro leva a do book",
+     "Na Pre-order",
+     "Ninguém escolhe"
+    ],
+    "correta": 1,
+    "feedback": "A Linha de produto é escolhida na capa do book, obrigatória para fechar, e o Cadastrar produto usa a dela."
+   },
+   {
     "id": "q1",
     "tipo": "cenario",
     "tema": "Códigos do Sankhya",
@@ -350,9 +386,9 @@
     "tema": "Listas com busca",
     "rever": {
      "cena": "m3-c1-identificacao",
-     "passo": "p10"
+     "passo": "p12"
     },
-    "enunciado": "Ponha em ordem como se preenche um campo de lista do Sankhya, como o Cód. linha.",
+    "enunciado": "Ponha em ordem como se preenche um campo de lista do Sankhya, como a Sazonalidade.",
     "itens": [
      "Clicar no campo",
      "Digitar o começo do nome",

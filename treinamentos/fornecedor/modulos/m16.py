@@ -122,7 +122,7 @@ perguntas = [
            'O valor vai no passo dos custos do transporte na origem, junto com a moeda e o comprovante.'),
     cenario("q6", "Quando chega a transportadora na origem", ("m16-c2-origem", "p1"),
             'Num pedido EXW, quando aparece a pendência "Transportadora na origem (EXW)"?',
-            ['Logo na resposta da solicitação', 'Depois da reserva no navio', 'Antes do Die Cut', 'Só depois da invoice'], 1,
+            ['Logo na resposta da solicitação', 'Depois da reserva no navio', 'Antes da Embalagem', 'Só depois da invoice'], 1,
             'Até a reserva no navio, o caminho é o mesmo de sempre. Depois dela, a compra EXW traz o transporte da fábrica até o porto.'),
     cenario("q7", "Moeda dos custos", ("m16-c2-origem", "p8"),
             'Você vai registrar os custos do transporte na origem, pagos em RMB. O que conferir antes de digitar o valor?',

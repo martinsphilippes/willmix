@@ -13,8 +13,8 @@ REGISTRAR = "form[data-shipping-load-form] button[type=submit]"
 PL = "form[data-shipping-form=packing_list] "
 INV = "form[data-shipping-form=invoice] "
 NOS_DOCS = {"url": "/shipping-docs", "rede": True}
-ABRIR_PACKING = abrir_na_linha("Packing list: pedido #1")
-ABRIR_INVOICE = abrir_na_linha("Invoice: pedido #1")
+ABRIR_PACKING = abrir_na_linha("Packing list: pedido #2")
+ABRIR_INVOICE = abrir_na_linha("Invoice: pedido #2")
 
 cenas = [
     abertura("m14-a0-abertura", "Fornecedor", "Documentos de carga", 14, [
@@ -57,8 +57,8 @@ cenas = [
     capitulo("m14-c2-cartao", C2, 2, 3, "Packing list", "Caixas, peças e pesos de cada item",
              "Agora: o packing list."),
     tela("m14-c2-packing", C2, "f2-m9-s1", salvar="f2-m9-s2", tarefa="Enviar o packing list", passos=[
-        mostrar("p1", 'Com a carga completa, a pendência passa a ser o packing list.', linha("Packing list: pedido #1")),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_PACKING, alvo_visual=linha("Packing list: pedido #1"), 
+        mostrar("p1", 'Com a carga completa, a pendência passa a ser o packing list.', linha("Packing list: pedido #2")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_PACKING, alvo_visual=linha("Packing list: pedido #2"), 
                resumo='Em Pendências, clique no ícone de abrir na linha "Packing list"', espera=NOS_DOCS),
         mostrar("p3", 'O packing list é a lista da carga: caixas, peças e pesos de cada item. As caixas já vêm do check list.', DOC("packing_list"), foco=False),
         mostrar("p4", 'Confira as peças, o peso líquido e o peso bruto. Os campos já vêm preenchidos pelo portal. Corrija, se a carga real for diferente.',
@@ -80,8 +80,8 @@ cenas = [
     capitulo("m14-c3-cartao", C3, 3, 3, "Invoice", "A fatura comercial, conferida com o packing list",
              "Por fim: a invoice."),
     tela("m14-c3-invoice", C3, "f2-m9-s2", salvar="f2-m9-s3", tarefa="Enviar a invoice", passos=[
-        mostrar("p1", 'Com o packing list conferido, chega a pendência da invoice. A linha do packing list continua na lista até a invoice ser enviada, mas ele já está conferido.', linha("Invoice: pedido #1")),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_INVOICE, alvo_visual=linha("Invoice: pedido #1"), 
+        mostrar("p1", 'Com o packing list conferido, chega a pendência da invoice. A linha do packing list continua na lista até a invoice ser enviada, mas ele já está conferido.', linha("Invoice: pedido #2")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_INVOICE, alvo_visual=linha("Invoice: pedido #2"), 
                resumo='Em Pendências, clique no ícone de abrir na linha "Invoice"', espera=NOS_DOCS),
         mostrar("p3", 'A invoice é a fatura comercial da carga. Na tela, ela aparece como "Invoice (trading)": a trading é você, que entra com o login do fornecedor. A invoice precisa bater com o packing list, linha por linha.', DOC("invoice"), foco=False),
         mostrar("p4", 'Veja se as caixas, as peças, os pesos e o preço por peça estão certos.', INV + "[data-doc-line]"),

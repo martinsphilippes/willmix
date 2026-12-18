@@ -25,321 +25,341 @@ para a Pre-order.
 Primeiro, você agrupa e compara.
 
 6
-00:00:20.700 --> 00:00:22.040
+00:00:20.702 --> 00:00:22.042
 No menu, abra "Backlog".
 
 7
-00:00:23.708 --> 00:00:26.736
+00:00:23.800 --> 00:00:26.827
 O número ao lado de "Seleção de itens"
 conta os itens que
 
 8
-00:00:26.756 --> 00:00:29.268
+00:00:26.847 --> 00:00:29.360
 esperam por você: os dos books que você
 travou.
 
 9
-00:00:29.588 --> 00:00:30.688
+00:00:29.680 --> 00:00:30.780
 Clique nele para abrir.
 
 10
-00:00:32.148 --> 00:00:36.752
+00:00:32.382 --> 00:00:36.986
 As abas vão na ordem do trabalho: "Itens",
 para agrupar; "Blocos Sugeridos";
 
 11
-00:00:36.772 --> 00:00:40.788
+00:00:37.006 --> 00:00:41.022
 "Seleção", para escolher; "Com Solicitação
 Aberta"; e "Recusados".
 
 12
-00:00:41.141 --> 00:00:45.491
+00:00:41.375 --> 00:00:45.725
 A aba "Itens" mostra só os itens ainda não
 trabalhados dos books fechados.
 
 13
-00:00:45.811 --> 00:00:49.571
+00:00:46.045 --> 00:00:49.805
 Dá para filtrar pelo fornecedor, pela
 origem e pelo número do book.
 
 14
-00:00:49.924 --> 00:00:51.684
+00:00:50.158 --> 00:00:51.918
 A busca olha todos os campos.
 
 15
-00:00:52.004 --> 00:00:53.914
+00:00:52.238 --> 00:00:54.148
 Digite "jar", para achar os potes
 
 16
-00:00:55.894 --> 00:00:58.114
+00:00:56.257 --> 00:00:58.477
 Quatro potes, de dois fornecedores.
 
 17
-00:00:58.434 --> 00:01:03.524
+00:00:58.797 --> 00:01:03.887
 Cada linha traz preço, MOQ, caixa, CBM e
 peso da caixa.
 
 18
-00:01:03.875 --> 00:01:06.095
+00:01:04.242 --> 00:01:06.462
 Marque todos os da tela, aqui em cima
 
 19
-00:01:07.473 --> 00:01:10.573
+00:01:07.842 --> 00:01:10.942
 e clique em "Agrupar para seleção", na
 barra do pé da tela.
 
 20
-00:01:11.968 --> 00:01:15.256
+00:01:12.369 --> 00:01:15.657
 A aba "Seleção" abre com o grupo: quatro
 itens de dois
 
 21
-00:01:15.276 --> 00:01:17.788
+00:01:15.677 --> 00:01:18.189
 fornecedores, lado a lado, para comparar.
 
 22
-00:01:18.140 --> 00:01:23.230
+00:01:18.542 --> 00:01:23.632
 A coluna "Custo/peça" traz a previsão de
 preço do Sankhya, pedida ao fechar o book.
 
 23
-00:01:23.550 --> 00:01:25.902
+00:01:23.952 --> 00:01:26.305
 Neste ambiente de treino o Sankhya não
 está
 
 24
-00:01:25.922 --> 00:01:28.130
+00:01:26.325 --> 00:01:28.532
 ligado, por isso aparece "Sem previsão".
 
 25
-00:01:29.433 --> 00:01:32.123
+00:01:29.835 --> 00:01:32.525
 Agora: escolher o vencedor e programar a
 compra.
 
 26
-00:01:33.435 --> 00:01:35.795
+00:01:33.835 --> 00:01:36.195
 O pote com tampa da Shenzhen tem o menor
 preço.
 
 27
-00:01:36.115 --> 00:01:37.765
+00:01:36.515 --> 00:01:38.165
 Clique em "Escolher" na linha dele.
 
 28
-00:01:39.181 --> 00:01:42.431
+00:01:39.605 --> 00:01:42.855
 O escolhido fica no alto, e os outros três
 são recolhidos.
 
 29
-00:01:42.751 --> 00:01:44.591
+00:01:43.175 --> 00:01:45.015
 "Rever opções" traz todos de volta.
 
 30
-00:01:44.944 --> 00:01:50.144
+00:01:45.371 --> 00:01:50.571
 "Alterar" muda a quantidade de peças da
 mesma caixa master, e o CBM acompanha.
 
 31
-00:01:50.464 --> 00:01:53.723
+00:01:50.891 --> 00:01:54.150
 Já o botão "Mais Embalagem" cria uma
 embalagem com várias
 
 32
-00:01:53.743 --> 00:01:56.504
+00:01:54.170 --> 00:01:56.931
 peças, e o preço é multiplicado pela
 quantidade.
 
 33
-00:01:56.824 --> 00:01:59.585
+00:01:57.251 --> 00:02:00.011
 Se o produto vai num display, informe as
 "Peças no
 
 34
-00:01:59.605 --> 00:02:02.274
+00:02:00.031 --> 00:02:02.701
 display": elas seguem até o cadastro do
 produto.
 
 35
-00:02:02.626 --> 00:02:06.046
+00:02:03.063 --> 00:02:06.483
 Em "Variações", uma linha por cor e uma
 coluna por embalagem.
 
 36
-00:02:06.366 --> 00:02:09.966
+00:02:06.803 --> 00:02:10.404
 "Mais Variação" acrescenta uma cor, com o
 Pantone dela ao lado, e
 
 37
-00:02:09.986 --> 00:02:13.106
+00:02:10.424 --> 00:02:13.543
 "Mix de cores" põe as cores sortidas na
 mesma embalagem.
 
 38
-00:02:13.426 --> 00:02:15.426
+00:02:13.863 --> 00:02:15.863
 Cada combinação é pedida ao fornecedor.
 
 39
-00:02:15.777 --> 00:02:19.807
+00:02:16.218 --> 00:02:19.260
+Logo abaixo das Variações, o "Briefing da
+arte para a
+
+40
+00:02:19.280 --> 00:02:22.610
+agência": o que a agência precisa saber
+para a arte final,
+
+41
+00:02:22.630 --> 00:02:25.518
+como o estilo, os textos, os selos e o que
+evitar.
+
+42
+00:02:25.838 --> 00:02:28.608
+Ele vai com a escolha, e a agência lê no
+pedido.
+
+43
+00:02:35.747 --> 00:02:39.777
 Em "Programação de compra", o total de
 caixas e o número de programações.
 
-40
-00:02:20.127 --> 00:02:23.247
+44
+00:02:40.097 --> 00:02:43.217
 O portal divide igualmente, em caixas
 master inteiras.
 
-41
-00:02:23.599 --> 00:02:27.979
+45
+00:02:43.570 --> 00:02:47.950
 Aqui, 200 caixas em duas programações, num
 container 40HC.
 
-42
-00:02:28.299 --> 00:02:29.789
+46
+00:02:48.270 --> 00:02:49.760
 Clique em "Gerar programação".
 
-43
-00:02:31.222 --> 00:02:34.470
+47
+00:02:51.341 --> 00:02:54.590
 O resultado mostra cada programação:
 caixas, peças,
 
-44
-00:02:34.490 --> 00:02:37.502
+48
+00:02:54.610 --> 00:02:57.621
 volume, o peso bruto e a ocupação do
 container.
 
-45
-00:02:37.822 --> 00:02:39.292
+49
+00:02:57.941 --> 00:02:59.411
 E o peso bruto por caixa.
 
-46
-00:02:39.612 --> 00:02:42.901
+50
+00:02:59.731 --> 00:03:03.021
 Se as Configurações têm um limite de peso,
 a caixa acima
 
-47
-00:02:42.921 --> 00:02:45.462
+51
+00:03:03.041 --> 00:03:05.581
 dele fica em vermelho, ou não deixa
 gravar.
 
-48
-00:02:45.813 --> 00:02:46.783
+52
+00:03:05.938 --> 00:03:06.908
 Agora as datas.
 
-49
-00:02:47.103 --> 00:02:50.413
+53
+00:03:07.228 --> 00:03:10.538
 Escolha o intervalo entre as programações:
 30 dias.
 
-50
-00:02:51.792 --> 00:02:53.632
+54
+00:03:11.905 --> 00:03:13.745
 E a data da 1ª programação.
 
-51
-00:02:55.972 --> 00:02:59.301
+55
+00:03:16.117 --> 00:03:19.446
 Em "O que a Wellmix precisa no produto",
 escreva o que o
 
-52
-00:02:59.321 --> 00:03:02.072
+56
+00:03:19.466 --> 00:03:22.217
 fornecedor deve atender: cor, embalagem,
 logo.
 
-53
-00:03:02.392 --> 00:03:03.562
+57
+00:03:22.537 --> 00:03:23.707
 Ele lê este texto.
 
-54
-00:03:08.773 --> 00:03:12.139
+58
+00:03:29.081 --> 00:03:32.447
 Aqui, o portal avisa que ainda não há Pre-
 order aberta deste
 
-55
-00:03:12.159 --> 00:03:15.323
+59
+00:03:32.467 --> 00:03:35.631
 Supplier e desta família: o item abre uma
 Pre-order nova.
 
-56
-00:03:15.676 --> 00:03:16.486
+60
+00:03:35.985 --> 00:03:36.795
 Clique em "Salvar".
 
-57
-00:03:16.806 --> 00:03:19.226
+61
+00:03:37.115 --> 00:03:39.535
 A Pre-order sai na hora para o Supplier do
 book.
 
-58
-00:03:20.848 --> 00:03:24.198
+62
+00:03:41.262 --> 00:03:44.612
 A Pre-order número 1 nasceu, com o pote e
 a programação.
 
-59
-00:03:24.518 --> 00:03:27.098
+63
+00:03:44.932 --> 00:03:47.512
 A partir daqui, a negociação é na Pre-
 order.
 
-60
-00:03:28.405 --> 00:03:30.485
+64
+00:03:48.814 --> 00:03:50.894
 Por último: recusar o que não interessa.
 
-61
-00:03:31.786 --> 00:03:33.196
+65
+00:03:52.194 --> 00:03:53.604
 A tigela não interessa.
 
-62
-00:03:33.516 --> 00:03:34.446
+66
+00:03:53.924 --> 00:03:54.854
 Marque a linha dela.
 
-63
-00:03:35.822 --> 00:03:38.882
+67
+00:03:56.261 --> 00:03:59.321
 Na barra do pé da tela, clique em
 "Recusar" e confirme.
 
-64
-00:03:41.054 --> 00:03:43.544
+68
+00:04:01.579 --> 00:04:04.069
 O item sai da fila e conta como
 trabalhado.
 
-65
-00:03:43.864 --> 00:03:45.604
+69
+00:04:04.389 --> 00:04:06.129
 Ele fica na aba "Recusados".
 
-66
-00:03:46.992 --> 00:03:51.022
+70
+00:04:07.595 --> 00:04:11.625
 Aqui ficam os itens recusados, com o
 motivo, quem recusou e quando.
 
-67
-00:03:51.342 --> 00:03:54.412
+71
+00:04:11.945 --> 00:04:15.015
 Se mudar de ideia, "Voltar para a seleção"
 devolve o item.
 
-68
-00:03:55.719 --> 00:03:56.519
+72
+00:04:16.327 --> 00:04:17.127
 Sua vez.
 
-69
-00:03:56.759 --> 00:03:58.819
+73
+00:04:17.367 --> 00:04:19.427
 Pause o vídeo e faça uma seleção.
 
-70
-00:04:00.219 --> 00:04:03.621
+74
+00:04:20.827 --> 00:04:24.980
 Resumindo: na aba "Itens" você junta os
-itens parecidos; na
+itens parecidos; na "Seleção",
 
-71
-00:04:03.641 --> 00:04:07.276
-"Seleção", escolhe o vencedor, ajusta a
-caixa, as variações e a
+75
+00:04:25.000 --> 00:04:29.272
+escolhe o vencedor, ajusta a caixa, as
+variações, o briefing da arte e a
 
-72
-00:04:07.296 --> 00:04:11.009
+76
+00:04:29.292 --> 00:04:33.107
 programação, e "Salvar" abre a Pre-order
 com o Supplier do book.
 
-73
-00:04:11.359 --> 00:04:13.269
+77
+00:04:33.457 --> 00:04:35.367
 O que não interessa, você recusa.
 
-74
-00:04:13.589 --> 00:04:15.389
+78
+00:04:35.687 --> 00:04:37.487
 Agora responda ao quiz deste módulo.

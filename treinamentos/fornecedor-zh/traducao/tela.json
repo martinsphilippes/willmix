@@ -112,7 +112,19 @@
   "Trocamos o molde da tampa.": "我们更换了盖子的模具。",
   "Atraso na entrega do vidro.": "玻璃交货延迟。",
   "975 caixas, sem avarias.": "975 箱，无破损。",
-  "Pre-order de compra nº 1": "第 1 号采购 Pre-order"
+  "Pre-order de compra nº 1": "第 1 号采购 Pre-order",
+  "Entrega 1": "交货 1",
+  "Como este passo anda": "本步骤的流程",
+  "Documentos dos pedidos filhos": "子订单单据",
+  "Packing list: pedido #2": "装箱单：订单 #2",
+  "Invoice: pedido #2": "发票：订单 #2",
+  "Documento do pedido #2": "订单文件 #2",
+  "Pedido #2: Inspeção": "订单 #2：验货",
+  "Visão geral do Master control": "主控订单总览",
+  "Pedidos filhos": "子订单",
+  "Histórico do passo": "步骤历史",
+  "Já feito": "已完成",
+  "Preencher": "填写"
  },
  "seletores": {
   "div:has(> div > div:text-is(\"Total\")):has(> div > div:text-is(\"Saldo\"))": "div:has(> div > div:text-is(\"合计\")):has(> div > div:text-is(\"余额\"))",
@@ -121,6 +133,7 @@
   "main button:has-text('Confirmar recebimento')": "main button:has-text('确认收款')",
   "[data-die-cut-item=\"dieline\"] input[aria-label=\"Escolher arquivo\"]": "[data-die-cut-item=\"dieline\"] input[aria-label=\"选择文件\"]",
   "li[data-flow-order-requirement=\"production_video\"] input[aria-label=\"Escolher arquivo\"]": "li[data-flow-order-requirement=\"production_video\"] input[aria-label=\"选择文件\"]",
-  "dialog[open] button[aria-label='Fechar']": "dialog[open] button[aria-label='关闭']"
+  "dialog[open] button[aria-label='Fechar']": "dialog[open] button[aria-label='关闭']",
+  "[data-flow-order-requirement^=\"die_cut__\"] input[aria-label=\"Escolher arquivo\"]": "[data-flow-order-requirement^=\"die_cut__\"] input[aria-label=\"选择文件\"]"
  }
 }

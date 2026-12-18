@@ -11,6 +11,7 @@ import {
 } from "../../../tests/e2e/helpers";
 import { xlsxBytes } from "../../../tests/unit/xlsx-fixture";
 import { pathToFileURL } from "node:url";
+import { comListas, familiaELinha } from "./capa";
 
 /** O pipeline é ESM (.mjs) e o teste roda como CommonJS: importa na hora. */
 type Lib = {
@@ -49,7 +50,7 @@ test.beforeAll(async () => {
 const WELLMIX = "operador@wellmix.com";
 const ADMIN = "admin@wellmix.com";
 const FORNECEDOR = "supplier.a@china.com";
-export const CADASTRO = { nome: "Renata Cadastro", email: "cadastro@wellmix.com" };
+export const CADASTRO = { nome: "Renata Compras", email: "compras@wellmix.com" };
 const DEMO = path.resolve(__dirname, "..");
 const ARQUIVOS = path.join(DEMO, "arquivos");
 const ENDERECOS = path.join(DEMO, "caminho-cad.enderecos.json");
@@ -115,48 +116,12 @@ const bookA = () =>
       "0.95", "36", "6", "0.28", "0.33", "0.085", "14", "14", "7", "500", "brown box", "glass", "1500", "3600", "CLEAR"],
   ]);
 
-/*
- * Listas do Sankhya do treino (Marca, Cód. linha, Tipo de embalagem, País,
- * Porto, Composição, Cores, Pantone, Sazonalidade, Unidades e Layout): no
- * portal da Wellmix elas vêm do Sankhya e ficam guardadas na cópia do portal
- * (`sankhya.productLookups`, src/lib/services/sankhya-lookups.ts). O modo
- * memória não fala com o Sankhya; como ele já faz com os vendedores
- * (`sankhyaSellers`, "demo"), a cópia nasce aqui com opções de demonstração,
- * para os campos aparecerem como no dia a dia (a busca na lista). O Grupo
- * (árvore TGFGRU) e o "Criar novo…" dependem do Sankhya ligado e não entram.
- */
-const op = (code: string, name: string) => ({ code, name });
-const LISTAS = {
-  line: [op("101", "CASA E COZINHA"), op("102", "MESA POSTA"), op("103", "ORGANIZACAO"), op("104", "VIDROS")],
-  packageType: [op("1", "BROWN BOX"), op("2", "COLOR BOX"), op("3", "WHITE BOX"), op("4", "BLISTER"), op("5", "DISPLAY")],
-  unit: [op("UN", "UNIDADE"), op("CX", "CAIXA"), op("PC", "PECA")],
-  brand: [op("1", "WELLMIX")],
-  brandWellmix: [op("1", "WELLMIX")],
-  country: [op("1", "BRASIL"), op("2", "CHINA"), op("3", "INDIA"), op("4", "VIETNA")],
-  port: [op("1", "NINGBO"), op("2", "SHANGHAI"), op("3", "SHENZHEN"), op("4", "YANTIAN")],
-  composition: [op("1", "VIDRO"), op("2", "PLASTICO PP"), op("3", "BAMBU"), op("4", "CERAMICA"), op("5", "ACO INOX")],
-  color: [op("1", "PRETO"), op("2", "TRANSPARENTE"), op("3", "BRANCO"), op("4", "NATURAL")],
-  pantone: [op("1", "BLACK 6 C"), op("2", "COOL GRAY 1 C")],
-  seasonality: [op("1", "ANO TODO"), op("2", "NATAL"), op("3", "DIA DAS MAES"), op("4", "VOLTA AS AULAS")],
-  layout: [op("1", "CAIXA COLORIDA WELLMIX"), op("2", "CAIXA PARDA WELLMIX")],
-};
-
 async function listasDoTreino() {
   lib.pararServidor();
   const arq = path.join(lib.DADOS, "db.json");
   const db = JSON.parse(fs.readFileSync(arq, "utf8"));
   const agora = new Date().toISOString();
-  const lists = Object.fromEntries(
-    Object.entries(LISTAS).map(([k, options]) => [k, { source: null, options, error: null }]),
-  );
-  db.settings = (db.settings ?? []).filter((s: { key: string }) => s.key !== "sankhya.productLookups");
-  db.settings.push({
-    key: "sankhya.productLookups",
-    value: { version: 3, loadedAt: agora, demo: true, lists },
-    id: "treino-listas-sankhya",
-    createdAt: agora,
-    updatedAt: agora,
-  });
+  comListas(db);
   // O produto do catálogo parecido com o pote ("Jarra de vidro 1,5 L", da carga de
   // demonstração) ganha marca, composição, cor e a caixa master, para o "É semelhante
   // a algum do catálogo?" ter o que trazer.
@@ -208,8 +173,9 @@ async function configurar(page: Page) {
   await sla.fill("2880");
   await sla.evaluate((el) => (el as HTMLInputElement).form!.requestSubmit());
   await page.waitForURL(/\/app\/settings\?ok=1/);
-  // O time de Cadastro (função Cadastro: tem a tela Cadastrar produto).
-  await createTeamLogin(page, CADASTRO.nome, CADASTRO.email, ["catalog"]);
+  // Quem cadastra (portal de 16/12/2026): só o Analista ou o Assistente de compras inicia
+  // o cadastro da Pre-order e fica com ela até o pedido. A Renata é Assistente de compras.
+  await createTeamLogin(page, CADASTRO.nome, CADASTRO.email, ["purchasing_assistant"]);
 }
 
 /** Importa a planilha, preenche o NCM de cada item, a família e fecha o book. */
@@ -232,7 +198,7 @@ async function importarEFechar(page: Page) {
     await ncm.nth(i).press("Enter");
     await expect(page.locator('[data-booking-row-note="saved"]').nth(i)).toBeVisible();
   }
-  await setBookFamily(page);
+  await familiaELinha(page);
   await concluir(page, /[?&]closed=1/, "fechar o book", () => page.click("[data-booking-lot-close-submit]"));
   return page.url().split("?")[0];
 }
@@ -324,6 +290,14 @@ test("caminho do cadastro: três produtos aprovados a cadastrar", async ({ page 
     await login(page, CADASTRO.email);
     await page.goto("/app/product-registration");
     await expect(page.locator("[data-registration-kpis]")).toBeVisible();
+    await salvar(page, "cad-livre");
+    // Iniciar o cadastro desta Pre-order: a trava fica com a Renata (os módulos 3 a 5).
+    await page.goto(CONSULTAS.pote.replace("/app/supplier-requests/", "/app/product-registration/"));
+    await concluir(page, /[?&]lock=started/, "iniciar o cadastro da Pre-order", () =>
+      page.click("[data-registration-lock-start]"),
+    );
+    await expect(page.locator("[data-registration-lock]")).toHaveAttribute("data-registration-lock", "mine");
+    await page.goto("/app/product-registration");
     await salvar(page, "cad-base");
   }
 

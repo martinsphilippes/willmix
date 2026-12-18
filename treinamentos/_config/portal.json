@@ -43,8 +43,8 @@
     {
       "id": "cadastro", "lingua": "pt", "pasta": "cadastro", "grupo": "equipe",
       "titulo": {"pt": "Cadastrar produto", "zh": "产品登记"},
-      "publico": {"pt": "Time de Cadastro, Analista e Assistente de compras: a lista, o formulário bloco a bloco, a conversa com o GP e o envio ao Sankhya.",
-                  "zh": "登记团队、采购分析师和采购助理：列表、逐块填写表单、与 GP 沟通以及发送到 Sankhya。"},
+      "publico": {"pt": "Analista e Assistente de compras: iniciar o cadastro da Pre-order, a lista, o formulário bloco a bloco, a conversa com o GP e o envio ao Sankhya.",
+                  "zh": "采购分析师和采购助理：开始 Pre-order 的产品登记、列表、逐块填写表单、与 GP 沟通以及发送到 Sankhya。"},
       "cobre": ["cadastro"],
       "artefato": "https://claude.ai/artifact/L25jmXbXyMKf96An84TAuL"
     },

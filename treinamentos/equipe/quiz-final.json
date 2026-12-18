@@ -31,12 +31,12 @@
    "enunciado": "\"Fechar e analisar\" está cinza, e todos os itens estão preenchidos. O que falta?",
    "alternativas": [
     "O preço de venda",
-    "A Família do produto, na capa do book",
+    "A Família e a Linha de produto, na capa do book",
     "A aprovação do gestor",
     "A foto da balança"
    ],
    "correta": 1,
-   "feedback": "A Família do produto é obrigatória para fechar o book."
+   "feedback": "A Família e a Linha de produto são obrigatórias para fechar o book."
   },
   {
    "id": "f3",

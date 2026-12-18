@@ -24,159 +24,182 @@ for preciso.
 Primeiro: fechar o book.
 
 6
-00:00:17.650 --> 00:00:21.110
+00:00:17.653 --> 00:00:21.582
 O botão "Fechar e analisar" está cinza, e
-o card diz o que
+o card diz o que falta: a
 
 7
-00:00:21.130 --> 00:00:23.830
-falta: a Família do produto, na capa do
-book.
+00:00:21.602 --> 00:00:25.433
+Família do produto e a Linha de produto,
+as duas na capa do book.
 
 8
-00:00:24.182 --> 00:00:27.072
+00:00:25.785 --> 00:00:28.675
 Em "Família do produto", escolha a família
 dos itens.
 
 9
-00:00:27.392 --> 00:00:29.957
+00:00:28.995 --> 00:00:31.560
 Ela é obrigatória para fechar, e a Pre-
 order
 
 10
-00:00:29.977 --> 00:00:32.102
+00:00:31.580 --> 00:00:33.705
 dos itens é do Supplier e da família.
 
 11
-00:00:33.429 --> 00:00:35.969
-Depois, clique no botão "Gravar família".
+00:00:35.083 --> 00:00:37.613
+Ao lado, a Linha de produto: é o Cód.
 
 12
-00:00:37.699 --> 00:00:41.309
+00:00:37.933 --> 00:00:42.023
+Linha do Sankhya, também obrigatório, e o
+Cadastrar produto usa esta.
+
+13
+00:00:42.343 --> 00:00:43.753
+Digite o começo do nome...
+
+14
+00:00:45.511 --> 00:00:47.531
+... e escolha "104 - VIDROS".
+
+15
+00:00:47.851 --> 00:00:51.011
+Se a linha ainda não existe, o fim da
+lista tem "Criar novo".
+
+16
+00:00:52.464 --> 00:00:55.414
+Depois, clique no botão "Gravar família e
+linha".
+
+17
+00:00:57.572 --> 00:01:01.182
 Agora o card diz: "Tudo preenchido: o book
 pode ser fechado."
 
-13
-00:00:41.661 --> 00:00:43.781
+18
+00:01:01.533 --> 00:01:03.653
 Agora, clique em "Fechar e analisar".
 
-14
-00:00:44.101 --> 00:00:48.361
+19
+00:01:03.973 --> 00:01:08.233
 Cada item vai à previsão de preço do
 Sankhya, e o book deixa de ser editável.
 
-15
-00:00:49.935 --> 00:00:50.825
+20
+00:01:09.847 --> 00:01:10.737
 Book fechado.
 
-16
-00:00:51.145 --> 00:00:54.860
+21
+00:01:11.057 --> 00:01:14.773
 O Sankhya calcula a previsão de preço de
 cada item; o que ficar sem
 
-17
-00:00:54.880 --> 00:00:57.835
+22
+00:01:14.793 --> 00:01:17.747
 previsão, o portal completa sozinho, de
 hora em hora.
 
-18
-00:00:59.150 --> 00:01:01.780
+23
+00:01:19.052 --> 00:01:21.682
 Agora: travar os books com que você vai
 trabalhar.
 
-19
-00:01:03.087 --> 00:01:05.857
+24
+00:01:22.987 --> 00:01:25.757
 Com o book fechado, trave os que você vai
 trabalhar.
 
-20
-00:01:06.177 --> 00:01:09.077
+25
+00:01:26.077 --> 00:01:28.977
 O que você trava some da lista dos outros
 analistas.
 
-21
-00:01:09.442 --> 00:01:13.442
+26
+00:01:29.332 --> 00:01:33.332
 Dá para travar um book, na linha dele, ou
 todos os books de um tipo de item.
 
-22
-00:01:13.762 --> 00:01:14.622
+27
+00:01:33.652 --> 00:01:34.512
 Escolha o tipo:
 
-23
-00:01:15.933 --> 00:01:17.323
+28
+00:01:35.900 --> 00:01:37.290
 e clique em "Travar o tipo".
 
-24
-00:01:19.070 --> 00:01:21.220
+29
+00:01:39.112 --> 00:01:41.262
 Os dois books de vidro ficaram com você.
 
-25
-00:01:21.540 --> 00:01:24.870
+30
+00:01:41.582 --> 00:01:44.912
 Na coluna "Prazo", quanto falta: são três
 horas por book.
 
-26
-00:01:25.222 --> 00:01:27.062
+31
+00:01:45.263 --> 00:01:47.103
 Quem libera a trava é o seu gestor.
 
-27
-00:01:27.382 --> 00:01:31.922
+32
+00:01:47.423 --> 00:01:51.963
 E ela sai sozinha quando todos os itens do
 book estiverem trabalhados, na Seleção.
 
-28
-00:01:32.284 --> 00:01:33.684
+33
+00:01:52.317 --> 00:01:53.717
 Abra o book número 2.
 
-29
-00:01:35.450 --> 00:01:37.840
+34
+00:01:55.584 --> 00:01:57.974
 Quem age do lado do fornecedor é o
 Supplier.
 
-30
-00:01:38.160 --> 00:01:42.860
+35
+00:01:58.294 --> 00:02:02.994
 A fábrica, mesmo com login, só consulta, a
 menos que a Wellmix a autorize aqui.
 
-31
-00:01:43.218 --> 00:01:47.998
+36
+00:02:03.358 --> 00:02:08.138
 Quem pode autorizar é o administrador e o
 analista que travou o book: agora, você.
 
-32
-00:01:48.318 --> 00:01:51.778
+37
+00:02:08.458 --> 00:02:11.918
 Só autorize quando a Wellmix combinou
 tratar direto com a fábrica.
 
-33
-00:01:53.084 --> 00:01:53.884
+38
+00:02:13.228 --> 00:02:14.028
 Sua vez.
 
-34
-00:01:54.124 --> 00:01:56.094
+39
+00:02:14.268 --> 00:02:16.238
 Pause o vídeo, feche e trave um book.
 
-35
-00:01:57.584 --> 00:02:00.984
-Resumindo: o book só fecha com a Família
-do produto e tudo
+40
+00:02:17.728 --> 00:02:21.568
+Resumindo: o book só fecha com a Família,
+a Linha de produto e tudo
 
-36
-00:02:01.004 --> 00:02:04.954
+41
+00:02:21.588 --> 00:02:25.448
 preenchido; fechado, vai para a previsão
 de preço e para a Seleção.
 
-37
-00:02:05.274 --> 00:02:08.244
+42
+00:02:25.768 --> 00:02:28.738
 A trava deixa o book com você, com três
 horas de prazo.
 
-38
-00:02:08.594 --> 00:02:11.214
+43
+00:02:29.088 --> 00:02:31.708
 A fábrica só age com a autorização da
 Wellmix.
 
-39
-00:02:11.534 --> 00:02:13.334
+44
+00:02:32.028 --> 00:02:33.828
 Agora responda ao quiz deste módulo.

@@ -1,7 +1,7 @@
 {
  "papel": "cadastro",
  "conta": {
-  "email": "cadastro@wellmix.com",
+  "email": "compras@wellmix.com",
   "idioma": "pt"
  },
  "titulo": "Treinamento do Cadastro de produto",
@@ -42,7 +42,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o time de Cadastro e as compras, o analista e o assistente."
+     "fala": "Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o analista e o assistente de compras. Quem inicia o cadastro de uma Pre-order cadastra todos os produtos dela e, depois, cria o pedido."
     },
     {
      "id": "f2",
@@ -73,7 +73,7 @@
    "id": "m1-t1-entrar",
    "tipo": "tela",
    "capitulo": "1 · Entrar e se localizar",
-   "estado": "cad-base",
+   "estado": "cad-livre",
    "inicio": {
     "url": "/login?intro=off"
    },
@@ -100,7 +100,7 @@
       "rotulo": "Login ou e-mail"
      },
      "acao": "digitar",
-     "valor": "cadastro@wellmix.com",
+     "valor": "compras@wellmix.com",
      "rotulo": "Login ou e-mail",
      "rotulo_lado": "esquerda",
      "resumo": "Digite o seu login",
@@ -161,8 +161,22 @@
      }
     },
     {
+     "id": "p7a",
+     "fala": "O cadastro fica no grupo \"Backlog\". Abra o grupo.",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Backlog"
+     },
+     "acao": "clicar",
+     "rotulo": "Backlog",
+     "resumo": "Abra o grupo \"Backlog\"",
+     "espera": {
+      "seletor": "aside a[href='/app/product-registration']"
+     }
+    },
+    {
      "id": "p7",
-     "fala": "E \"Cadastrar produto\" é a sua tela principal. O número diz quantos produtos esperam o cadastro.",
+     "fala": "E \"Cadastrar produto\" é a sua tela principal neste curso. As outras telas do menu são do seu trabalho de compras.",
      "alvo": {
       "seletor": "aside a[href='/app/product-registration']"
      },
@@ -214,9 +228,21 @@
    "id": "m1-c1-lista",
    "tipo": "tela",
    "capitulo": "2 · A lista de Pre-orders",
-   "estado": "cad-base",
+   "estado": "cad-livre",
    "inicio": {
-    "url": "/app/tasks"
+    "url": "/app/tasks",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "aside button",
+       "contem": "Backlog"
+      },
+      "espera": {
+       "seletor": "aside a[href='/app/product-registration']"
+      }
+     }
+    ]
    },
    "passos": [
     {
@@ -340,7 +366,7 @@
    "id": "m1-c2-produtos",
    "tipo": "tela",
    "capitulo": "3 · Os produtos da Pre-order",
-   "estado": "cad-base",
+   "estado": "cad-livre",
    "inicio": {
     "url": "/app/product-registration"
    },
@@ -413,7 +439,7 @@
      "fala": "A completude mostra quanto do cadastro já está preenchido.",
      "alvo": {
       "seletor": "td",
-      "contem": "36%",
+      "contem": "39%",
       "dentro": {
        "seletor": "main table tbody tr",
        "contem": "Glass jar 1.5L with lid"
@@ -438,7 +464,7 @@
     },
     {
      "id": "p5",
-     "fala": "Responsável é quem gravou o último rascunho. Antes do primeiro rascunho, é o gerente de produto do book, o GP.",
+     "fala": "O responsável: antes de alguém iniciar o cadastro da Pre-order, é o gerente de produto do book, o GP. Depois, é quem iniciou, com o prazo de horas por produto.",
      "alvo": {
       "seletor": "td",
       "contem": "Otávio Operador",
@@ -551,7 +577,7 @@
     "tipo": "capitulo",
     "sobretitulo": "Parte 1 de 2",
     "titulo": "O cabeçalho do produto",
-    "subtitulo": "Foto, arte, fornecedor e o GP"
+    "subtitulo": "Iniciar o cadastro, foto, arte e o GP"
    },
    "passos": [
     {
@@ -565,9 +591,9 @@
    "id": "m2-c1-cabecalho",
    "tipo": "tela",
    "capitulo": "1 · O cabeçalho do produto",
-   "estado": "cad-base",
+   "estado": "cad-livre",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -579,6 +605,41 @@
      },
      "acao": "mostrar",
      "foco": false
+    },
+    {
+     "id": "p1b",
+     "fala": "Antes de tudo, o quadro \"Cadastro desta Pre-order\": ninguém iniciou ainda, e o formulário está só para leitura. Quem iniciar fica com todos os produtos da Pre-order até o último ser cadastrado, e é quem cria o pedido.",
+     "alvo": {
+      "seletor": "[data-registration-lock]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p1c",
+     "fala": "Clique em \"Iniciar o cadastro desta Pre-order\". Só o analista ou o assistente de compras inicia.",
+     "alvo": {
+      "seletor": "[data-registration-lock-start]"
+     },
+     "acao": "clicar",
+     "rotulo": "Iniciar o cadastro desta Pre-order",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Iniciar o cadastro desta Pre-order\"",
+     "espera": {
+      "url": "lock=started",
+      "rede": true
+     }
+    },
+    {
+     "id": "p1d",
+     "fala": "Pronto: a Pre-order está com você, com o prazo de cada produto. Se precisar, \"Liberar a trava\" devolve; o seu gestor e o administrador também liberam.",
+     "alvo": {
+      "seletor": "[data-registration-lock]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Liberar a trava",
+     "rotulo_lado": "direita",
+     "zoom": 1.2
     },
     {
      "id": "p2",
@@ -668,7 +729,7 @@
      "pausa": 0.6
     }
    ],
-   "tarefa": "Ler o cabeçalho do cadastro",
+   "tarefa": "Iniciar o cadastro e ler o cabeçalho",
    "modulo": 2
   },
   {
@@ -695,7 +756,7 @@
    "capitulo": "2 · É semelhante a algum do catálogo?",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -842,7 +903,7 @@
     "tipo": "suavez",
     "titulo": "O semelhante do catálogo",
     "itens": [
-     "Abra o cadastro de um produto e leia o cabeçalho",
+     "Abra o cadastro de um produto e clique em \"Iniciar o cadastro desta Pre-order\"",
      "Em \"É semelhante a algum do catálogo?\", busque um produto parecido",
      "Marque o produto e clique em \"Associar\"",
      "Confira os campos marcados e clique em \"Trazer os marcados\""
@@ -919,7 +980,7 @@
    "capitulo": "1 · Identificação",
    "estado": "cad-s1",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -1022,7 +1083,7 @@
     },
     {
      "id": "p9",
-     "fala": "Escolha \"Utilidades domésticas\".",
+     "fala": "Escolha \"Utilidades domésticas\". O Cód. linha não fica mais aqui: ele vem da Linha de produto, escolhida na capa do book.",
      "alvo": {
       "seletor": "select[name=\"f.group\"]"
      },
@@ -1030,31 +1091,6 @@
      "valor": "Utilidades domésticas (sem grupo do Sankhya)",
      "rotulo": "Grupo",
      "resumo": "Escolha o Grupo \"Utilidades domésticas\""
-    },
-    {
-     "id": "p10",
-     "fala": "O Cód. linha também é uma lista do Sankhya. Digite \"vid\"...",
-     "alvo": {
-      "seletor": "input[data-registration-lookup-input][aria-label=\"Cód. linha\"]"
-     },
-     "acao": "digitar",
-     "valor": "vid",
-     "rotulo": "Cód. linha",
-     "resumo": "Busque o Cód. linha",
-     "acao_em": {
-      "apos": "Digite"
-     }
-    },
-    {
-     "id": "p11",
-     "fala": "... e escolha \"104 - VIDROS\".",
-     "alvo": {
-      "seletor": "[role=option]",
-      "contem": "104 - VIDROS"
-     },
-     "acao": "clicar",
-     "rotulo": "104 - VIDROS",
-     "resumo": "Escolha na lista"
     },
     {
      "id": "p12",
@@ -1152,7 +1188,7 @@
     "itens": [
      "Escreva a descrição em português e a descrição B2C",
      "Confira a marca e escolha a Marca Wellmix",
-     "Escolha o Grupo e o Cód. linha",
+     "Escolha o Grupo e a Sazonalidade",
      "Escolha a Sazonalidade; o formulário grava sozinho"
     ]
    },
@@ -1188,7 +1224,7 @@
    "capitulo": "2 · Medidas e pesos",
    "estado": "cad-s1b",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -1368,7 +1404,7 @@
    "capitulo": "1 · Características",
    "estado": "cad-s2",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -1589,7 +1625,7 @@
    "capitulo": "2 · Certificações",
    "estado": "cad-s2b",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -1745,7 +1781,7 @@
    "capitulo": "3 · Embalagem, fiscal e fornecedor",
    "estado": "cad-s2c",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -1999,7 +2035,7 @@
    "capitulo": "1 · Conversa com o GP",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -2184,7 +2220,7 @@
    "capitulo": "2 · Cadastrar o produto",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {
@@ -2228,7 +2264,7 @@
    "capitulo": "2 · Cadastrar o produto",
    "estado": "cad-s3",
    "inicio": {
-    "url": "/app/product-registration/41d535b2-94a7-498c-9812-71b5deeafbc3"
+    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
    },
    "passos": [
     {

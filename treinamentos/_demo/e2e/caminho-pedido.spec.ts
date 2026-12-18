@@ -12,11 +12,13 @@ import {
   fillMyRequirements,
   gotoProduct,
   openOrder,
+  openSettingsTab,
   sendInspectionSheet,
   setBookFamily,
   setManualFx,
 } from "../../../tests/e2e/helpers";
 import { pathToFileURL } from "node:url";
+import { familiaELinha } from "./capa";
 
 /* Portal de treino (modo memória): servidor, pasta de dados e pontos de
  * salvamento. lib.mjs é ESM com import.meta: carregado em tempo de execução. */
@@ -28,10 +30,20 @@ test.beforeAll(async () => {
 });
 
 /*
- * Caminho C do treinamento do Fornecedor (refeito nas telas de 02/12/2026):
- * o pedido de compra do pote SZ-JR15, da criação ao embarque, e os casos EXW
- * (copo SZ-CP35) e compra programada (tigela SZ-BW50). Tudo pela tela, como
- * cada papel faria; os pontos de salvamento ficam em `_demo/snapshots/`.
+ * Caminho C do treinamento do Fornecedor (refeito nas telas de 02/12/2026 e no
+ * fluxo de 16-18/12/2026): o pedido de compra do pote SZ-JR15, da criação ao
+ * embarque, e os casos EXW (copo SZ-CP35) e compra programada (tigela SZ-BW50).
+ * Tudo pela tela, como cada papel faria; os pontos de salvamento ficam em
+ * `_demo/snapshots/`.
+ *
+ * Fluxo novo do pedido (docs/INQUIRY_ORDER.md 18.x, docs/FLOW_MENU.md): o
+ * Comprador (operador) inicia o cadastro da Pre-order, cadastra e cria o
+ * pedido; o pedido nasce Master control com a Entrega 1 e as Amostras 1 a 5; o
+ * contrato é de cada filho, nasce assinado pela Wellmix e o fornecedor sobe o
+ * dele (Pedido → Contrato); a Embalagem (die cut, foto em alta e prazo) e o
+ * Artwork pronto correm no Master control; o sinal é da entrega, no passo
+ * Financeiro. Do contrato em diante, "o pedido" dos pontos é a Entrega 1
+ * (`pedidoPote` no caminho-pedido.enderecos.json).
  *
  * Cada etapa é um teste. Rodando o arquivo inteiro, uma segue da outra no
  * mesmo banco; rodando só uma (`--grep`), ela parte do ponto da anterior.
@@ -88,6 +100,8 @@ const H = {
   memorial: "memorial-descritivo-pote-1500ml.pdf",
   selo: { arquivo: "selo-de-certificacao-pote-1500ml.png", numero: "SELO-2026-0115" },
   contrato: "contrato-assinado-e-carimbado.pdf",
+  // Sinal (parcela 1, 30%): a Wellmix paga e registra com o comprovante; o fornecedor confirma.
+  sinal: { comprovante: "comprovante-sinal-pote-1500ml.pdf", cambio: "5.42" },
   quemAssina: "Li Wei",
   amostras: {
     rastreioBrasil: "784-5521 9034", comprovanteBrasil: "amostras-envio-brasil.pdf",
@@ -212,7 +226,7 @@ async function importarBookA(page: Page) {
     await campo.press("Enter");
     await expect(page.locator('[data-booking-row-note="saved"]').nth(i)).toBeVisible();
   }
-  await setBookFamily(page);
+  await familiaELinha(page);
   await concluir(page, /[?&]closed=1/, "fechar o book", () => page.click("[data-booking-lot-close-submit]"));
 }
 
@@ -272,14 +286,23 @@ async function responderSolicitacao(
   await expect(page.locator('[data-supplier-answer-form] [data-sent-mark="on"]')).toBeVisible({ timeout: 30_000 });
 }
 
-/** Wellmix: aprova a resposta (a amostragem fica desmarcada, o padrão) e cadastra o produto. */
+/**
+ * Wellmix: o administrador aprova a resposta (a amostragem fica desmarcada, o
+ * padrão); o Comprador (operador) inicia o cadastro da Pre-order e cadastra o
+ * produto (trava da Pre-order, 16/12/2026: o administrador não inicia).
+ */
 async function aprovarECadastrar(page: Page, url: string, linha: string) {
   const id = url.split("/").pop()!;
+  await entrar(page, ADMIN);
   await abrir(page, `${url}?view=item`);
   await concluir(page, /[?&]decided=approved/, "aprovar a resposta", () =>
     page.click("[data-supplier-decide=approved]"),
   );
+  await entrar(page, OPERADOR);
   await abrir(page, `/app/product-registration/${id}`);
+  const iniciar = page.locator("[data-registration-lock-start]");
+  if (await iniciar.count())
+    await concluir(page, /[?&]lock=started/, "iniciar o cadastro da Pre-order", () => iniciar.click());
   const nome = page.locator("[data-request-product-name]");
   if (!(await nome.inputValue())) throw new Error("cadastro do produto: o nome não veio sugerido");
   await page.selectOption("[data-request-product-line]", linha);
@@ -293,7 +316,7 @@ async function aprovarECadastrar(page: Page, url: string, linha: string) {
 async function criarPedido(page: Page, requestId: string) {
   // Só o Analista ou o Assistente de compras cria o pedido; o administrador não
   // (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção 18.3). O operador da
-  // demonstração tem a função de compras.
+  // demonstração tem a função de compras e é quem cadastrou o produto.
   await entrar(page, OPERADOR);
   await abrir(page, "/app/supplier-requests?tab=closed");
   await concluir(page, /\/app\/supplier-requests\/[^/?]+\/order$/, "ir à criação do pedido", () =>
@@ -382,7 +405,8 @@ async function preencherItens(
   const feitos: string[] = [];
   const pulados = new Set<string>();
   const formsDe = (p: Page) =>
-    p.locator("[data-step-actions] form:has(input[name=requirementId]):not([data-requirement-clear])");
+    // Só as ações abertas (o Editar e o Limpar do "Já feito" também são formulários; 17/12/2026).
+    p.locator('[data-step-actions] [data-step-action="open"] form:has(input[name=requirementId]):not([data-requirement-clear])');
   for (let g = 0; g < limite; g++) {
     let alvo = -1;
     let rotulo = "";
@@ -391,7 +415,7 @@ async function preencherItens(
         await page.goto(href);
         const forms = formsDe(page);
         for (let i = 0; i < (await forms.count()); i++) {
-          const r = ((await forms.nth(i).locator("xpath=ancestor::li[1]").locator("span.font-medium").first().textContent()) ?? "").trim();
+          const r = ((await forms.nth(i).locator('xpath=ancestor::*[@data-step-action="open"][1]').locator("span.font-medium, td.font-medium").first().textContent({ timeout: 5_000 }).catch(() => "")) ?? "").trim();
           if (pulados.has(r)) continue;
           alvo = i;
           rotulo = r;
@@ -519,12 +543,6 @@ async function aprovacoesLiberadas(page: Page, pedido: string, so: RegExp[]) {
 
 // ------------------------------------------------- produção e inspeção --
 
-/** Número do pedido (o "#" do título). */
-async function numeroDoPedido(page: Page, pedido: string) {
-  await abrir(page, pedido);
-  return (await page.getByText(/Pedido #\d+/).first().textContent())!.match(/#(\d+)/)![1];
-}
-
 /** Fornecedor: cartão Produção (tipo, ETD), no pedido. */
 async function salvarProducao(page: Page, pedido: string, etdEmDias: number) {
   // O cartão Produção fica na tela do passo (a página do pedido só acompanha, 06/12/2026).
@@ -612,6 +630,14 @@ async function configurar(page: Page) {
   await sla.fill("2880");
   await sla.evaluate((el) => (el as HTMLInputElement).form!.requestSubmit());
   await page.waitForURL(/\/app\/settings\?ok=1/);
+  // Reconferência do prazo no pedido (Configurações → Pedido e produção): o fornecedor
+  // confirma o prazo de produção na Embalagem, como nos vídeos (o padrão fecha sozinho
+  // com a resposta da consulta). O NCM segue o padrão (fecha com o NCM do book).
+  await openSettingsTab(page, "pedido");
+  const recheck = page.locator('select[name="orderRecheckMoqLeadTime"]');
+  await recheck.selectOption("true");
+  await recheck.evaluate((el) => (el as HTMLSelectElement).form!.requestSubmit());
+  await page.waitForURL(/\/app\/settings\?ok=1/);
   // O fornecedor A passa a usar o portal em português (grava na conta dele).
   await entrar(page, FORNECEDOR);
   await page.locator('header [data-locale="pt"]').first().click();
@@ -621,7 +647,56 @@ async function configurar(page: Page) {
   await importarBookA(page);
 }
 
-/** Da consulta respondida ao pedido criado, com os parceiros designados. */
+/** O pedido que a Consulta cria: o Master control, as entregas e os pedidos de amostra. */
+type PedidoDaConsulta = {
+  pai: string;
+  numeroPai: string;
+  entregas: { n: number; url: string; numero: string }[];
+  amostras: { rotulo: string; url: string; numero: string }[];
+};
+
+/** Lê, no Master control, as entregas ("Entrega N") e os pedidos de amostra ("Amostra N"). */
+async function filhosDoPai(page: Page, pai: string): Promise<PedidoDaConsulta> {
+  await abrir(page, pai);
+  const numeroPai = (await page.getByText(/Pedido #\d+/).first().textContent())!.match(/#(\d+)/)![1];
+  const entregas = await page.locator("[data-order-round-child]").evaluateAll((els) =>
+    els.map((el) => ({
+      n: Number(el.getAttribute("data-order-round-child")),
+      url: el.getAttribute("href")!,
+      numero: (el.textContent ?? "").match(/#(\d+)/)?.[1] ?? "",
+    })),
+  );
+  const amostras = await page.locator("[data-order-sample-child-link]").evaluateAll((els) =>
+    els.map((el) => ({
+      rotulo: (el.closest("li")?.textContent ?? "").split(":")[0].trim(),
+      url: el.getAttribute("href")!,
+      numero: (el.textContent ?? "").replace("#", "").trim(),
+    })),
+  );
+  if (!entregas.length) throw new Error(`o Master control ${pai} não tem entregas`);
+  return { pai, numeroPai, entregas, amostras };
+}
+
+/** Anota os endereços e os números do pedido (chave: Pote, Copo, Tigela). */
+function anotarPedido(chave: string, p: PedidoDaConsulta) {
+  const dados: Record<string, string> = {
+    [`pedido${chave}Master`]: p.pai,
+    [`numero${chave}Master`]: `#${p.numeroPai}`,
+  };
+  for (const e of p.entregas) {
+    dados[`pedido${chave}Entrega${e.n}`] = e.url;
+    dados[`numero${chave}Entrega${e.n}`] = `#${e.numero}`;
+  }
+  for (const a of p.amostras) {
+    const n = a.rotulo.match(/(\d+)\s*$/)?.[1] ?? a.rotulo;
+    dados[`pedido${chave}Amostra${n}`] = a.url;
+    dados[`numero${chave}Amostra${n}`] = `#${a.numero}`;
+  }
+  anotar(dados);
+  console.log(`  pedido ${chave}: Master control #${p.numeroPai} · ${p.entregas.map((e) => `Entrega ${e.n} #${e.numero}`).join(" · ")} · ${p.amostras.map((a) => `${a.rotulo} #${a.numero}`).join(" · ")}`);
+}
+
+/** Da consulta respondida ao pedido criado (Master control e filhos), com os parceiros designados. */
 async function consultaAtePedido(
   page: Page,
   consulta: string,
@@ -630,37 +705,196 @@ async function consultaAtePedido(
 ) {
   await entrar(page, FORNECEDOR);
   await responderSolicitacao(page, consulta, item.resposta, incoterm);
-  await entrar(page, ADMIN);
   const id = await aprovarECadastrar(page, consulta, item.linha);
-  const pedido = await criarPedido(page, id);
+  const pai = await criarPedido(page, id);
   await entrar(page, ADMIN);
-  await designarParceiros(page, pedido);
-  return pedido;
+  await designarParceiros(page, pai);
+  return filhosDoPai(page, pai);
 }
 
-/** Fornecedor: Die Cut (faca, foto em alta, mínimo e prazo, que vêm com o negociado). */
-async function fazerDieCut(page: Page, pedido: string, moq: string, prazo: string) {
+/** Contrato da entrega: nasce assinado pela Wellmix e espera o do fornecedor. */
+async function contratoEsperaFornecedor(page: Page, entrega: string) {
+  await entrar(page, ADMIN);
+  await abrir(page, `${entrega}/purchase-order`);
+  await expect(page.locator("[data-order-signature=wellmix][data-signed=yes]")).toBeVisible();
+  await expect(page.locator("[data-order-signature=supplier][data-signed=yes]")).toHaveCount(0);
+}
+
+/**
+ * Fornecedor: Pedido → Contrato (as Pendências do passo), abre o contrato da
+ * entrega e sobe o arquivo assinado e carimbado (escolher o arquivo já envia).
+ */
+async function fornecedorAssinaContrato(page: Page, entrega: string) {
+  const id = entrega.split("/").pop()!;
   await entrar(page, FORNECEDOR);
-  await abrir(page, `${pedido}/die-cut`);
-  const boards = page.locator("[data-die-cut-product]");
-  for (let b = 0; b < (await boards.count()); b++) {
-    const board = boards.nth(b);
-    for (const [item, nome] of [["dieline", H.dieCut.faca], ["hd", H.dieCut.fotoAlta]] as const) {
-      if ((await board.locator(`[data-die-cut-item="${item}"]`).getAttribute("data-done")) === "yes") continue;
-      await board.locator(`[data-die-cut-item="${item}"] input[type=file]`).last().setInputFiles(arquivo(nome));
-      await page.waitForURL(new RegExp(`saved=${item}`));
-      await expect(board.locator(`[data-die-cut-item="${item}"]`)).toHaveAttribute("data-done", "yes");
+  await abrir(page, "/app/flow/order/contract");
+  const linha = page.locator(`[data-contract-row="${id}"]`);
+  await expect(linha).toHaveAttribute("data-contract-side", "supplier");
+  await concluir(page, new RegExp(`/app/orders/${id}/purchase-order`), "abrir o contrato", () =>
+    linha.locator("[data-contract-open]").click(),
+  );
+  await expect(page.locator("[data-order-sign-turn]")).toBeVisible();
+  await Promise.all([
+    page.waitForURL(/signed=1/),
+    page.locator("[data-order-sign-file] input[type=file]").setInputFiles(arquivo(H.contrato)),
+  ]);
+  await expect(page.locator("[data-order-signature=supplier][data-signed=yes]")).toBeVisible();
+}
+
+/**
+ * Fornecedor: assina também os contratos dos pedidos de amostra (Amostra 1 a 5),
+ * que nascem com o pedido, assinados pela Wellmix (sem eles, ficam nas Pendências
+ * dele como "Assinar o pedido"; não seguram a produção da Entrega 1).
+ */
+async function fornecedorAssinaAmostras(page: Page, chave: string) {
+  const amostras = Object.entries(lerEnderecos())
+    .filter(([k]) => new RegExp(`^pedido${chave}Amostra\\d+$`).test(k))
+    .map(([, v]) => v);
+  for (const a of amostras) await fornecedorAssinaContrato(page, a);
+  console.log(`  fornecedor assinou ${amostras.length} contrato(s) de amostra`);
+}
+
+/** Marco do pedido (data-milestone) no estado esperado, na visão da Wellmix. */
+async function marco(page: Page, pedido: string, chave: string, estado: "active" | "waiting" | "done") {
+  await entrar(page, ADMIN);
+  await abrir(page, pedido);
+  await expect(page.locator(`[data-milestone="${chave}"]`)).toHaveAttribute("data-milestone-state", estado);
+}
+
+/**
+ * Fornecedor: Embalagem (Pedido → Embalagem, no Master control), produto a
+ * produto: a faca (die cut), a foto em alta e o prazo de produção, na própria
+ * tela do passo (o quadro Die Cut saiu em 17/12/2026).
+ */
+async function fazerEmbalagem(page: Page, pai: string, prazo: string) {
+  const id = pai.split("/").pop()!;
+  await entrar(page, FORNECEDOR);
+  const passo = `/app/flow/order/art-material/${id}`;
+  const produtos = (await stepPages(page, passo)).slice(1);
+  if (!produtos.length) throw new Error(`a Embalagem de ${pai} não lista produtos para o fornecedor`);
+  const linha = (rotulo: RegExp) =>
+    page.locator("[data-flow-order-requirement]", { has: page.locator("span.font-medium, td.font-medium", { hasText: rotulo }) }).first();
+  for (const href of produtos) {
+    await abrir(page, href);
+    for (const [rotulo, nome] of [
+      [/Faca \(die cut\)/, H.dieCut.faca],
+      [/Foto em alta resolução/, H.dieCut.fotoAlta],
+    ] as const) {
+      if ((await linha(rotulo).getAttribute("data-step-action")) !== "open") continue;
+      await linha(rotulo).locator("input[type=file]").last().setInputFiles(arquivo(nome));
+      await expect(linha(rotulo)).toHaveAttribute("data-step-action", "done", { timeout: 30_000 });
     }
-    const terms = board.locator('[data-die-cut-item="terms"] [data-die-cut-terms]');
-    if (await terms.count()) {
-      await expect(terms.locator("input[name=moq]")).toHaveValue(moq);
-      await expect(terms.locator("input[name=leadTimeDays]")).toHaveValue(prazo);
-      await terms.getByRole("button").click();
-      await page.waitForURL(/saved=terms/);
+    const prazoLinha = linha(/Prazo de produção confirmado/);
+    if ((await prazoLinha.count()) && (await prazoLinha.getAttribute("data-step-action")) === "open") {
+      const campo = prazoLinha.locator("input[name=value]");
+      if (!(await campo.inputValue())) await campo.fill(prazo);
+      await prazoLinha.locator("button[type=submit]").first().click();
+      await expect(prazoLinha).toHaveAttribute("data-step-action", "done", { timeout: 30_000 });
     }
-    await expect(board).toHaveAttribute("data-complete", "yes");
+    await expect(page.locator('[data-step-actions] [data-step-action="open"]')).toHaveCount(0);
   }
-  console.log(`  fornecedor, outros itens: ${(await preencherItens(page, pedido, () => null)).join(" · ") || "nenhum"}`);
+  console.log(`  fornecedor, outros itens: ${(await preencherItens(page, pai, () => null)).join(" · ") || "nenhum"}`);
+}
+
+/** Fornecedor: baixa o artwork de cada produto (o item "Artwork baixado pelo Supplier" fecha sozinho). */
+async function baixarArtwork(page: Page, pai: string) {
+  const id = pai.split("/").pop()!;
+  await entrar(page, ADMIN);
+  const links: string[] = [];
+  for (const href of (await stepPages(page, `/app/flow/order/art/${id}`)).slice(1)) {
+    await abrir(page, href);
+    const item = href.split("item=")[1];
+    for (const chave of [`art_final__${item}`, `art__${item}`]) {
+      const a = page.locator(`[data-flow-order-requirement="${chave}"] a[href^="/api/files/"]`);
+      if (await a.count()) {
+        links.push((await a.first().getAttribute("href"))!);
+        break;
+      }
+    }
+  }
+  if (!links.length) throw new Error(`nenhum artwork para baixar em ${pai}`);
+  await entrar(page, FORNECEDOR);
+  for (const l of links) expect((await page.request.get(l)).status()).toBe(200);
+  await entrar(page, ADMIN);
+  await expect(async () => {
+    const item = await findStepItem(page, pai, /^Artwork baixado pelo Supplier/);
+    await expect(item).toHaveAttribute("data-status", "done", { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  console.log(`  artwork baixado pelo fornecedor: ${links.length}`);
+}
+
+/** Comprovante da transferência do sinal (PDF de uma página, gerado na hora). */
+function comprovanteDoSinal(numero: string) {
+  const texto = [
+    "Comprovante de transferencia internacional",
+    `Sinal (30%) do pedido ${numero} - Shenzhen Supplier A`,
+    "Banco do Brasil - SWIFT BRASBRRJ",
+  ];
+  const conteudo = `BT /F1 14 Tf 60 760 Td ${texto.map((l, i) => `${i ? "0 -24 Td " : ""}(${l}) Tj`).join(" ")} ET`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const pos: number[] = [];
+  objs.forEach((o, i) => {
+    pos.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${pos.map((p) => `${String(p).padStart(10, "0")} 00000 n \n`).join("")}`;
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return { name: H.sinal.comprovante, mimeType: "application/pdf", buffer: Buffer.from(pdf, "latin1") };
+}
+
+/**
+ * Wellmix: no passo Financeiro da entrega (`/app/flow/order/down-payment/<id>`),
+ * "Copiar dados para o banco" registra o pedido ao banco da parcela 1 (o sinal)
+ * e "Marcar como pago", com o comprovante, registra o pagamento feito.
+ */
+async function sinalRegistrado(page: Page, entrega: string) {
+  const id = entrega.split("/").pop()!;
+  await entrar(page, ADMIN);
+  const passo = `/app/flow/order/down-payment/${id}`;
+  await abrir(page, passo);
+  const numero = (await page.getByText(/Pedido #\d+/).first().textContent().catch(() => ""))?.match(/#(\d+)/)?.[1] ?? "";
+  await concluir(page, /paid=transfer_copied/, "pedir o sinal ao banco", () =>
+    page.getByRole("button", { name: /Copiar dados para o banco/ }).first().click(),
+  );
+  await expect(page.locator('[data-installment="1"]')).toHaveAttribute("data-status", "requested");
+  const pendente = page.locator("[data-pending-payment]").first();
+  await pendente.locator('input[name="fxRate"]').fill(H.sinal.cambio);
+  await pendente.locator('input[name="proof"]').setInputFiles(comprovanteDoSinal(numero ? `#${numero}` : ""));
+  await concluir(page, /paid=marked/, "marcar o sinal como pago", () =>
+    pendente.getByRole("button", { name: /Marcar como pago/ }).click(),
+  );
+  await expect(page.locator("[data-down-payment-row]").first()).toBeVisible();
+  await expect(page.locator("[data-down-payment-proof]").first()).toBeVisible();
+}
+
+/** Fornecedor: no mesmo passo, "Confirmar recebimento"; a Wellmix aprova o sinal. */
+async function sinalConfirmado(page: Page, entrega: string) {
+  const id = entrega.split("/").pop()!;
+  await entrar(page, FORNECEDOR);
+  const passo = `/app/flow/order/down-payment/${id}`;
+  await abrir(page, passo);
+  const linha = page.locator("[data-down-payment-row]").first();
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST"),
+    linha.getByRole("button", { name: /Confirmar recebimento/ }).click(),
+  ]);
+  await page.waitForLoadState("networkidle");
+  await abrir(page, passo);
+  await expect(page.locator("[data-down-payment-row]").first().getByRole("button", { name: /Confirmar recebimento/ })).toHaveCount(0);
+  await entrar(page, ADMIN);
+  await openOrder(page, entrega);
+  await expect(page.locator('[data-installment="1"]')).toHaveAttribute("data-status", "received");
+  await approveMilestoneRows(page, entrega, [/Sinal aprovado pela Diretoria de compras/]);
+  // Desde 06/12/2026 a aprovação do Planner só aparece depois dos dados da produção e do
+  // ETD do fornecedor (docs/FLOW_MENU.md, rodada 3): ela fica para depois do cartão Produção.
 }
 
 /**
@@ -740,7 +974,10 @@ async function raiasDosOutros(page: Page, pedido: string, chave: string) {
         cert_seal_art: { arquivo: H.arteFinal },
       });
       if (login === ADMIN) feito += await validarNosPassos(page, pedido, ["cert_lab", "cert_seal_art"]);
-      const itens = await preencherItens(page, pedido, (r) => (/die.?cut|foto em alta|assinad|sinal|inspe|produ/i.test(r) ? null : arquivoPara(r)), 25);
+      // A Wellmix não faz no lugar da agência nem da certificadora (a arte, a arte final com o
+      // selo e o certificado são delas, na rodada seguinte).
+      const deOutro = login === ADMIN || login === OPERADOR ? /artwork|arte|certificad/i : /$^/;
+      const itens = await preencherItens(page, pedido, (r) => (/die.?cut|foto em alta|assinad|sinal|inspe|produ/i.test(r) || deOutro.test(r) ? null : arquivoPara(r)), 25);
       const aprov = login === ADMIN ? await aprovarNosPassos(page, pedido, /./, 15) : 0;
       if (itens.length || aprov) console.log(`  ${quem}: ${itens.join(" · ")}${aprov ? ` · ${aprov} aprovação(ões)` : ""}`);
       feito += itens.length + aprov;
@@ -869,77 +1106,6 @@ async function validarNosPassos(page: Page, pedido: string, chaves: string[]) {
   return n;
 }
 
-/** Wellmix: pedido de amostras e o contrato assinado por ela. */
-async function contratoDaWellmix(page: Page, pedido: string) {
-  await entrar(page, ADMIN);
-  await abrir(page, `${pedido}/samples`);
-  const criar = page.locator("form[data-sample-order-create] button[type=submit]");
-  if (await criar.count())
-    await concluir(page, /[?&]decided=ordered/, "gerar o pedido de amostras", () => criar.click());
-  if (process.env.TREINO_DEBUG) {
-    for (const passo of await orderStepHrefs(page, pedido, true)) {
-      for (const href of await stepPages(page, passo)) {
-        await page.goto(href);
-        console.log(`\nPASSO ${href}: ` + (await page.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 2500));
-        console.log((await page.locator("main form, main button, main a[href*=memorial], main input:not([type=hidden])").evaluateAll((els) => els.map((e) => `<${e.tagName.toLowerCase()} ${[...e.attributes].filter((a) => a.name.startsWith("data-") || ["name", "type", "href", "value"].includes(a.name)).map((a) => a.name + "=" + JSON.stringify(a.value.slice(0, 60))).join(" ")}> ${(e as HTMLElement).innerText?.replace(/\s+/g, " ").slice(0, 40) ?? ""}`))).slice(0, 60).join("\n"));
-      }
-    }
-    console.log("SAMPLES: " + (await page.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 1500));
-    await openOrder(page, pedido);
-    console.log("MARCOS: " + (await page.locator("[data-milestone]").allInnerTexts()).map((t) => t.replace(/\s+/g, " ")).join("\n"));
-  }
-  await abrir(page, `${pedido}/purchase-order`);
-  await expect(page.locator("[data-order-sign-turn]")).toBeVisible();
-  await Promise.all([
-    page.waitForURL(/signed=1/),
-    page.locator("[data-order-sign-file] input[type=file]").setInputFiles(arquivo(H.contrato)),
-  ]);
-  await expect(page.locator("[data-order-signature=wellmix][data-signed=yes]")).toBeVisible();
-}
-
-/** Fornecedor assina (sobe o contrato) e aceita o pedido de amostras; a Wellmix paga o sinal. */
-async function assinaturaESinal(page: Page, pedido: string) {
-  await entrar(page, FORNECEDOR);
-  await abrir(page, `${pedido}/purchase-order`);
-  await expect(page.locator("[data-order-sign-turn]")).toBeVisible();
-  await Promise.all([
-    page.waitForURL(/signed=1/),
-    page.locator("[data-order-sign-file] input[type=file]").setInputFiles(arquivo(H.contrato)),
-  ]);
-  await expect(page.locator("[data-order-document-status=signed]")).toBeVisible();
-  await abrir(page, `${pedido}/samples`);
-  const aceite = page.locator("form[data-sample-order-accept]");
-  if (await aceite.count()) {
-    await aceite.locator("input[name=name]").fill(H.quemAssina);
-    await aceite.locator("input[name=agree]").check();
-    await concluir(page, /[?&]accepted=1/, "aceitar o pedido de amostras", () => aceite.locator("button[type=submit]").click());
-  }
-  await entrar(page, ADMIN);
-  await openOrder(page, pedido);
-  await concluir(page, /paid=transfer_copied/, "registrar o pagamento do sinal", () =>
-    page.getByRole("button", { name: /Copiar dados para o banco/ }).first().click(),
-  );
-  await expect(page.locator('[data-installment="1"]')).toHaveAttribute("data-status", "requested");
-}
-
-/** Fornecedor confirma o sinal na Conta corrente; a Wellmix aprova o sinal e a pré-produção. */
-async function sinalConfirmado(page: Page, pedido: string) {
-  await entrar(page, FORNECEDOR);
-  const numero = await numeroDoPedido(page, pedido);
-  await abrir(page, "/app/account");
-  await page
-    .locator("tr", { has: page.locator("td", { hasText: new RegExp(`^#${numero}$`) }) })
-    .getByRole("button", { name: /Confirmar recebimento/ })
-    .click();
-  await page.waitForLoadState("networkidle");
-  await entrar(page, ADMIN);
-  await openOrder(page, pedido);
-  await expect(page.locator('[data-installment="1"]')).toHaveAttribute("data-status", "received");
-  await approveMilestoneRows(page, pedido, [/Sinal aprovado pela Diretoria de compras/]);
-  // Desde 06/12/2026 a aprovação do Planner só aparece depois dos dados da produção e do
-  // ETD do fornecedor (docs/FLOW_MENU.md, rodada 3): ela fica para depois do cartão Produção.
-}
-
 /** Wellmix: aprova a pré-produção (depois dos dados e do ETD do fornecedor). */
 async function preProducaoAprovada(page: Page, pedido: string) {
   await entrar(page, ADMIN);
@@ -1026,6 +1192,64 @@ async function documentosDeCarga(page: Page, pedido: string) {
     console.log(`  ${doc}: ${await page.locator(`[data-shipping-doc=${doc}] [data-shipping-status]`).getAttribute("data-shipping-status")}`);
 }
 
+/** A entrega n do pedido anotado (chave: Pote, Copo, Tigela). */
+const entregaDe = (chave: string, n = 1) => endereco(`pedido${chave}Entrega${n}`);
+const masterDe = (chave: string) => endereco(`pedido${chave}Master`);
+
+/**
+ * Da consulta ao pedido: o Master control nasce com a Entrega 1 e os pedidos de
+ * amostra; o contrato da Entrega 1 nasce assinado pela Wellmix e espera o
+ * fornecedor. `pedido<Chave>` (o pedido que vai à produção) = a Entrega 1.
+ */
+async function pedidoAteContrato(
+  page: Page,
+  consulta: string,
+  item: { resposta: { preco: string; moq: string; prazo: string; obs: string }; linha: string },
+  incoterm: "FOB" | "EXW",
+  chave: string,
+) {
+  const p = await consultaAtePedido(page, consulta, item, incoterm);
+  anotarPedido(chave, p);
+  const entrega1 = p.entregas.find((e) => e.n === 1)!;
+  anotar({ [`pedido${chave}`]: entrega1.url, [`numero${chave}`]: `#${entrega1.numero}` });
+  await contratoEsperaFornecedor(page, entrega1.url);
+  return p;
+}
+
+/** Contrato assinado pelo fornecedor: a Embalagem do Master control começa. */
+async function contratoAssinado(page: Page, chave: string) {
+  await fornecedorAssinaContrato(page, entregaDe(chave));
+  await marco(page, masterDe(chave), "art-material", "active");
+}
+
+/**
+ * Embalagem (fornecedor), as raias dos outros papéis (cadastro, certificação,
+ * artwork), o artwork baixado pelo fornecedor e as aprovações do mapa, no
+ * Master control.
+ */
+async function preparacao(page: Page, chave: string, prazo: string) {
+  const pai = masterDe(chave);
+  await fazerEmbalagem(page, pai, prazo);
+  await raiasDosOutros(page, pai, chave);
+  await baixarArtwork(page, pai);
+  await entrar(page, ADMIN);
+  const aprov = await aprovarNosPassos(page, pai, /./, 10);
+  if (aprov) console.log(`  Wellmix: ${aprov} aprovação(ões) depois do artwork`);
+  await abrir(page, pai);
+  console.log("  marcos do Master control: " + (await page.locator("[data-milestone]").evaluateAll((els) =>
+    els.map((el) => `${el.getAttribute("data-milestone")}=${el.getAttribute("data-milestone-state")}`))).join(" "));
+  await marco(page, pai, "art", "done");
+}
+
+/** Do contrato assinado ao sinal confirmado e aprovado (a Pré-produção da entrega começa). */
+async function contratoAteSinal(page: Page, chave: string, prazo: string) {
+  await contratoAssinado(page, chave);
+  await fornecedorAssinaAmostras(page, chave);
+  await preparacao(page, chave, prazo);
+  await sinalRegistrado(page, entregaDe(chave));
+  await sinalConfirmado(page, entregaDe(chave));
+}
+
 // ---------------------------------------------------------------- etapas --
 
 test.describe.configure({ mode: "serial" });
@@ -1038,33 +1262,34 @@ async function ponto(page: Page, nome: string) {
   await salvar(page, nome);
 }
 
-test("01 base: book, consulta do pote, resposta, aprovação, produto e pedido → f2-m6-diecut", async ({ page }) => {
+test("01 base: book, consulta do pote, resposta, cadastro e pedido (Master control e filhos) → f2-m8-contrato", async ({ page }) => {
   await partirDe(null);
   await configurar(page);
   const consulta = await abrirSolicitacao(page, H.pote);
   anotar({ consultaPote: consulta });
-  anotar({ pedidoPote: await consultaAtePedido(page, consulta, H.pote, "FOB") });
-  await ponto(page, "f2-m6-diecut");
+  await pedidoAteContrato(page, consulta, H.pote, "FOB", "Pote");
+  await ponto(page, "f2-m8-contrato");
 });
 
-test("02 Die Cut, raias e contrato da Wellmix → f2-m6-contrato", async ({ page }) => {
-  await partirDe("f2-m6-diecut");
-  const pedido = endereco("pedidoPote");
-  await fazerDieCut(page, pedido, H.pote.resposta.moq, H.pote.resposta.prazo);
-  await raiasDosOutros(page, pedido, "Pote");
-  await contratoDaWellmix(page, pedido);
-  await ponto(page, "f2-m6-contrato");
+test("02 fornecedor assina o contrato da Entrega 1 → f2-m8-embalagem", async ({ page }) => {
+  await partirDe("f2-m8-contrato");
+  await contratoAssinado(page, "Pote");
+  await ponto(page, "f2-m8-embalagem");
 });
 
-test("03 fornecedor assina e aceita; Wellmix paga o sinal → f2-m6-pagamento", async ({ page }) => {
-  await partirDe("f2-m6-contrato");
-  await assinaturaESinal(page, endereco("pedidoPote"));
-  await ponto(page, "f2-m6-pagamento");
+test("03 Embalagem, raias, Artwork pronto e o sinal pago pela Wellmix → f2-m9-sinal", async ({ page }) => {
+  await partirDe("f2-m8-embalagem");
+  await fornecedorAssinaAmostras(page, "Pote");
+  await preparacao(page, "Pote", H.pote.resposta.prazo);
+  await sinalRegistrado(page, entregaDe("Pote"));
+  await ponto(page, "f2-m9-sinal");
 });
 
-test("04 sinal confirmado e aprovações → f2-m7-base", async ({ page }) => {
-  await partirDe("f2-m6-pagamento");
-  await sinalConfirmado(page, endereco("pedidoPote"));
+test("04 fornecedor confirma o sinal e a Wellmix aprova → f2-m7-base", async ({ page }) => {
+  await partirDe("f2-m9-sinal");
+  const pedido = entregaDe("Pote");
+  await sinalConfirmado(page, pedido);
+  await marco(page, pedido, "pre-production", "active");
   await ponto(page, "f2-m7-base");
 });
 
@@ -1172,13 +1397,9 @@ test("12 EXW: consulta do copo por responder → f2-exw-solicitacao", async ({ p
 
 test("13 EXW: pedido até o booking validado → f2-exw-base", async ({ page }) => {
   await partirDe("f2-exw-solicitacao");
-  const pedido = await consultaAtePedido(page, endereco("consultaCopo"), H.copo, "EXW");
-  anotar({ pedidoCopo: pedido });
-  await fazerDieCut(page, pedido, H.copo.resposta.moq, H.copo.resposta.prazo);
-  await raiasDosOutros(page, pedido, "Copo");
-  await contratoDaWellmix(page, pedido);
-  await assinaturaESinal(page, pedido);
-  await sinalConfirmado(page, pedido);
+  await pedidoAteContrato(page, endereco("consultaCopo"), H.copo, "EXW", "Copo");
+  await contratoAteSinal(page, "Copo", H.copo.resposta.prazo);
+  const pedido = entregaDe("Copo");
   await inspecaoEnviada(page, pedido, Number(H.copo.resposta.prazo), RELATORIO_COPO);
   await entrar(page, ADMIN);
   await approveInspectionSheet(page, pedido);
@@ -1205,21 +1426,20 @@ test("14 programada: consulta da tigela com 2 programações → f2-prog-solicit
   await ponto(page, "f2-prog-solicitacao");
 });
 
-test("15 programada: pedido pai, Preparação e o filho nascido → f2-prog-filhos", async ({ page }) => {
+test("15 programada: Master control, Preparação e as entregas nascidas → f2-prog-filhos", async ({ page }) => {
   await partirDe("f2-prog-solicitacao");
-  const pai = await consultaAtePedido(page, endereco("consultaTigela"), H.tigela, "FOB");
-  anotar({ pedidoPai: pai });
-  await fazerDieCut(page, pai, H.tigela.resposta.moq, H.tigela.resposta.prazo);
-  await raiasDosOutros(page, pai, "Tigela");
-  // O filho da 1ª programação (hoje) começa com a Preparação do pai concluída.
+  const p = await pedidoAteContrato(page, endereco("consultaTigela"), H.tigela, "FOB", "Tigela");
+  anotar({ pedidoPai: p.pai, pedidoFilho: entregaDe("Tigela", 1) });
+  if (p.entregas.length < H.tigela.programacoes)
+    throw new Error(`o Master control tem ${p.entregas.length} entrega(s), esperava ${H.tigela.programacoes}`);
+  // A Embalagem do Master control espera um contrato de entrega assinado pelo fornecedor.
+  await contratoAssinado(page, "Tigela");
+  await fornecedorAssinaAmostras(page, "Tigela");
+  await preparacao(page, "Tigela", H.tigela.resposta.prazo);
   await entrar(page, ADMIN);
-  await openOrder(page, pai);
+  await openOrder(page, p.pai);
   const rounds = page.locator("[data-order-rounds]");
   await expect(rounds).toBeVisible();
-  console.log(`  programações do pai: ${(await rounds.innerText()).replace(/\s+/g, " ").slice(0, 400)}`);
-  const filho = await rounds.locator("[data-order-round-child]").first().getAttribute("href");
-  if (!filho) throw new Error("a programação 1 não virou pedido filho");
-  anotar({ pedidoFilho: filho });
-  await contratoDaWellmix(page, filho);
+  console.log(`  programações do Master control: ${(await rounds.innerText()).replace(/\s+/g, " ").slice(0, 400)}`);
   await ponto(page, "f2-prog-filhos");
 });

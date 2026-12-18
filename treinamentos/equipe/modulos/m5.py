@@ -1,13 +1,14 @@
 # Equipe · Módulo 5 · Fechar e travar o book
-# A Família do produto na capa (obrigatória), o card "Fechar o book" com o que falta, "Fechar e
+# A Família e a Linha de produto na capa (obrigatórias), o card "Fechar o book" com o que falta, "Fechar e
 # analisar" (a previsão de preço do Sankhya), a trava do book ou do tipo de item com o prazo de 3 h
 # e a autorização da Factory. Dados: `_demo/e2e/caminho-equipe.spec.ts` (ponto eq-m5-base: o book
-# nº 2 trabalhado, sem a família; o book nº 1 da Guangzhou já fechado). Telas de 16/12/2026.
+# nº 2 trabalhado, sem a família e a linha; o book nº 1 da Guangzhou já fechado). Telas de 18/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Fechar o book"
 C2 = "2 · Travar e autorizar"
 
+LINHA_BUSCA = '[data-book-line] input[data-registration-lookup-input]'
 ABRIR_BOOK2 = [pre("clicar", sel("main table tbody tr:first-child td:first-child a"), espera={"url": "/app/booking/lots/", "rede": True})]
 
 
@@ -18,16 +19,20 @@ cenas = [
     ]),
 
     # ------------------------------------------------------------------ 1 · Fechar o book
-    capitulo("m5-c1-cartao", C1, 1, 2, "Fechar o book", "A Família do produto e o \"Fechar e analisar\"",
+    capitulo("m5-c1-cartao", C1, 1, 2, "Fechar o book", "Família, linha e o \"Fechar e analisar\"",
              "Primeiro: fechar o book."),
     tela("m5-c1-fechar", C1, "eq-m5-base", inicio="/app/booking", antes=ABRIR_BOOK2, salvar="eq-m5-s1",
          tarefa="Fechar o book", passos=[
-        mostrar("p1", 'O botão "Fechar e analisar" está cinza, e o card diz o que falta: a Família do produto, na capa do book.',
+        mostrar("p1", 'O botão "Fechar e analisar" está cinza, e o card diz o que falta: a Família do produto e a Linha de produto, as duas na capa do book.',
                 texto("Falta para fechar", exato=False), alvo_visual={"texto": "Falta para fechar", "exato": False, "acima": 1}, zoom=1.2),
         escolher("p2", 'Em "Família do produto", escolha a família dos itens. Ela é obrigatória para fechar, e a Pre-order dos itens é do Supplier e da família.',
                  "select[data-book-family]", "20000000", rotulo="Família do produto", rotulo_lado="acima", resumo='Escolha a "Família do produto"'),
-        clicar("p3", 'Depois, clique no botão "Gravar família".', "[data-book-family-save]", rotulo="Gravar família", rotulo_lado="direita",
-               resumo='Clique em "Gravar família"', espera={"url": "family=1", "rede": True}),
+        digitar("p2b", 'Ao lado, a Linha de produto: é o Cód. Linha do Sankhya, também obrigatório, e o Cadastrar produto usa esta. Digite o começo do nome...',
+                LINHA_BUSCA, "vid", rotulo="Linha de produto", rotulo_lado="acima", resumo='Busque a "Linha de produto"'),
+        clicar("p2c", '... e escolha "104 - VIDROS". Se a linha ainda não existe, o fim da lista tem "Criar novo".', sel("[role=option]", "104 - VIDROS"),
+               rotulo="104 - VIDROS", rotulo_lado="direita", resumo="Escolha a linha na lista"),
+        clicar("p3", 'Depois, clique no botão "Gravar família e linha".', "[data-book-family-save]", rotulo="Gravar família e linha", rotulo_lado="direita",
+               resumo='Clique em "Gravar família e linha"', espera={"url": "family=1", "rede": True}),
         mostrar("p4", 'Agora o card diz: "Tudo preenchido: o book pode ser fechado."', texto("Tudo preenchido", exato=False), zoom=1.2),
         clicar("p5", 'Agora, clique em "Fechar e analisar". Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável.',
                "[data-booking-lot-close-submit]", rotulo="Fechar e analisar", rotulo_lado="acima", resumo='Clique em "Fechar e analisar"',
@@ -63,13 +68,13 @@ cenas = [
                 "[data-factory-authorization-toggle]", rotulo="Autorizar", rotulo_lado="direita", pausa=0.6),
     ]),
     sua_vez("m5-c2-suavez", C2, "Fechar e travar", [
-        'No book, escolha a "Família do produto" e clique em "Gravar família"',
+        'No book, escolha a "Família do produto" e a "Linha de produto"',
+        'Clique em "Gravar família e linha"',
         'Confira o card "Fechar o book" e clique em "Fechar e analisar"',
         'Na lista dos books, trave o book ou o tipo de item',
-        'Veja o prazo na coluna "Prazo"',
     ], "Sua vez. Pause o vídeo, feche e trave um book."),
-    encerramento("m5-z9-resumo", "Book fechado e travado", "Família, fechar, travar e autorizar.", [
-        'Resumindo: o book só fecha com a Família do produto e tudo preenchido; fechado, vai para a previsão de preço e para a Seleção. A trava deixa o book com você, com três horas de prazo.',
+    encerramento("m5-z9-resumo", "Book fechado e travado", "Família, linha, fechar, travar e autorizar.", [
+        'Resumindo: o book só fecha com a Família, a Linha de produto e tudo preenchido; fechado, vai para a previsão de preço e para a Seleção. A trava deixa o book com você, com três horas de prazo.',
         'A fábrica só age com a autorização da Wellmix. Agora responda ao quiz deste módulo.',
     ]),
 ]
@@ -77,10 +82,10 @@ cenas = [
 F = "m5-c1-fechar"
 T = "m5-c2-travar"
 perguntas = [
-    cenario("q1", "Família obrigatória", (F, "p1"),
-            '"Fechar e analisar" está cinza, e o card diz "a Família do produto (na capa do book)". O que fazer?',
-            ['Fechar pelo "Mudar status"', 'Escolher a "Família do produto" e clicar em "Gravar família"', 'Pedir ao fornecedor', 'Importar o book de novo'], 1,
-            'A Família do produto é obrigatória para fechar.'),
+    cenario("q1", "Família e linha obrigatórias", (F, "p1"),
+            '"Fechar e analisar" está cinza, e o card diz "a Família do produto" e "a Linha de produto (na capa do book)". O que fazer?',
+            ['Fechar pelo "Mudar status"', 'Escolher a família e a linha e clicar em "Gravar família e linha"', 'Pedir ao fornecedor', 'Importar o book de novo'], 1,
+            'A Família e a Linha de produto são obrigatórias para fechar.'),
     clique("q2", "Fechar o book", (F, "p5"),
            'Tudo preenchido. Clique onde o book é fechado.',
            '"Fechar e analisar" fecha o book e pede a previsão de preço.'),

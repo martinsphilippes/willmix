@@ -5,7 +5,7 @@ from roteiro_util import *  # noqa: F401,F403
 C1 = '1 · Produção e ETD'
 C2 = '2 · Mudar o ETD'
 PLANO = "[data-production-plan] "
-ABRIR_PEDIDO = abrir_na_linha("Pedido #1: Inspeção")
+ABRIR_PEDIDO = abrir_na_linha("Pedido #2: Inspeção")
 ABRIR_RELATORIO = abrir_na_linha("Preencher o relatório de inspeção")
 ABRIR_CORRIGIR = abrir_na_linha("Corrigir o relatório de inspeção")
 NO_PEDIDO = {"url": "/app/orders/[^/?#]+", "rede": True}
@@ -51,7 +51,7 @@ cenas = [
                 "main", foco=False),
         clicar("p2", 'Clique no sino, no alto.', "header a[href='/app/notifications']", rotulo="Avisos", rotulo_lado="esquerda",
                resumo="Clique no sino", espera={"url": "/app/notifications", "rede": True}),
-        mostrar("p2b", 'O aviso "Pedido de compra número 1: produção liberada" diz que o sinal foi pago e a produção pode começar.',
+        mostrar("p2b", 'O aviso "Pedido de compra número 2: produção liberada" diz que o sinal foi pago e a produção pode começar.',
                 sel("main tr", "produção liberada")),
         clicar("p2c", 'Na linha dele, clique em "Resolver".', AVISO_PRODUCAO, rotulo="Resolver", rotulo_lado="esquerda",
                resumo='No aviso "produção liberada", clique em "Resolver"', espera=NO_PEDIDO),
@@ -90,8 +90,10 @@ cenas = [
                resumo='Clique em "Produção"', espera={"url": "/app/flow/production/production$", "rede": True}),
         clicar("p3", 'Sem pendência, a lista começa vazia. Clique em "Todos no passo": ali estão os seus pedidos em produção.', 'main a[data-flow-tab="all"]',
                rotulo="Todos no passo", rotulo_lado="abaixo", resumo='Clique em "Todos no passo"', espera={"url": "tab=all", "rede": True}),
-        clicar("p4", 'Na linha do pedido, clique em "Ver o pedido".', "main a[data-flow-all-view]", rotulo="Ver o pedido", rotulo_lado="esquerda",
-               resumo='Na linha do pedido, clique em "Ver o pedido"', espera=NO_PASSO),
+        clicar("p4a", 'A linha é do Master control, o pedido pai. Clique em "1 entrega no passo" para abrir a entrega embaixo dele.', "[data-children-toggle]",
+               rotulo="1 entrega no passo", rotulo_lado="direita", resumo="Abra a entrega embaixo do Master control", espera={"seletor": "tr[data-child-row]"}),
+        clicar("p4", 'Na linha da Entrega 1, clique no ícone de abrir.', "tr[data-child-row] a[data-flow-all-view]", rotulo="Abrir o pedido no passo", rotulo_lado="esquerda",
+               resumo='Na linha da entrega, clique no ícone de abrir', espera=NO_PASSO),
         mostrar("p5", 'É o mesmo formulário do cartão "Produção", com o ETD que está valendo.', "main [data-production-etd]", rotulo="ETD (saída prevista)", rotulo_lado="acima"),
         data("p6", 'Informe a nova data de saída.', "main [data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima",
              resumo="Informe o novo ETD"),
@@ -104,7 +106,7 @@ cenas = [
         {"erro": '"Informe o motivo da mudança do ETD."',
          "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
     ]),
-    cuidado("m10-c2-cuidado", C2, "f2-m7-s1", inicio="/app/flow/production/production?tab=all", antes=[pre("clicar", "main a[data-flow-all-view]", NO_PASSO)], passos=[
+    cuidado("m10-c2-cuidado", C2, "f2-m7-s1", inicio="/app/flow/production/production?tab=all", antes=[pre("clicar", "[data-children-toggle]", {"seletor": "tr[data-child-row]"}), pre("clicar", "tr[data-child-row] a[data-flow-all-view]", NO_PASSO)], passos=[
         mostrar("p1", 'Agora um cuidado. Voltei para antes da mudança, para mostrar o que acontece sem o motivo.', "main [data-production-etd]", foco=False),
         data("p2", 'Veja: mudo o ETD para cinco dias depois.', "main " + "[data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima"),
         clicar("p3", 'E salvo sem escrever o motivo.', "main " + "[data-production-save]", espera={"url": "error=etd_reason_required", "rede": True}),
@@ -116,7 +118,7 @@ cenas = [
     ]),
     sua_vez("m10-c2-suavez", C2, "Mudar o ETD", [
         'No menu, abra "Produção" e clique em "Produção"',
-        'Clique em "Todos no passo" e, na linha do pedido, em "Ver o pedido"',
+        'Clique em "Todos no passo", abra a entrega embaixo do Master control e clique no ícone de abrir',
         'Informe o novo ETD e escreva o motivo',
         'Clique em "Salvar produção"',
     ], "Sua vez. Pause o vídeo e mude o ETD de um pedido, com o motivo."),
@@ -142,7 +144,7 @@ perguntas = [
             'Toda mudança do ETD pede o motivo. Sem ele, nada é gravado e a data volta para a anterior.'),
     ordenar("q13", "Voltar ao cartão Produção", ("m10-c2-mudar", "p4"),
             'O ETD mudou e não há pendência. Ponha em ordem o caminho até o formulário da produção.',
-            ['No menu, abrir o grupo "Produção"', 'Clicar em "Produção"', 'Clicar em "Todos no passo"', 'Na linha do pedido, clicar em "Ver o pedido"'],
+            ['No menu, abrir o grupo "Produção"', 'Clicar em "Produção"', 'Clicar em "Todos no passo"', 'Abrir a entrega e clicar no ícone de abrir'],
             'Sem pendência, a lista do passo começa vazia: "Todos no passo" mostra os seus pedidos em produção.'),
     clique("q14", "Onde vai o motivo", ("m10-c2-mudar", "p7"),
            'Você já informou o novo ETD. Clique no campo onde vai o motivo da mudança.',

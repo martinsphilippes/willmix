@@ -497,20 +497,20 @@
    {
     "id": "q1",
     "tipo": "cenario",
-    "tema": "Família obrigatória",
+    "tema": "Família e linha obrigatórias",
     "rever": {
      "cena": "m5-c1-fechar",
      "passo": "p1"
     },
-    "enunciado": "\"Fechar e analisar\" está cinza, e o card diz \"a Família do produto (na capa do book)\". O que fazer?",
+    "enunciado": "\"Fechar e analisar\" está cinza, e o card diz \"a Família do produto\" e \"a Linha de produto (na capa do book)\". O que fazer?",
     "alternativas": [
-     "Escolher a \"Família do produto\" e clicar em \"Gravar família\"",
+     "Escolher a família e a linha e clicar em \"Gravar família e linha\"",
      "Pedir ao fornecedor",
      "Importar o book de novo",
      "Fechar pelo \"Mudar status\""
     ],
     "correta": 0,
-    "feedback": "A Família do produto é obrigatória para fechar."
+    "feedback": "A Família e a Linha de produto são obrigatórias para fechar."
    },
    {
     "id": "q2",
@@ -874,6 +874,24 @@
     ],
     "correta": 0,
     "feedback": "O item recusado sai da fila, conta como trabalhado e fica na aba \"Recusados\"."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Briefing da arte",
+    "rever": {
+     "cena": "m7-c2-escolher",
+     "passo": "p4b"
+    },
+    "enunciado": "Onde a Wellmix escreve o que a agência precisa saber para a arte final do produto?",
+    "alternativas": [
+     "No passo Embalagem do pedido",
+     "No Cadastrar produto",
+     "Na conversa com o fornecedor",
+     "Na Seleção, no \"Briefing da arte para a agência\", logo abaixo das Variações"
+    ],
+    "correta": 3,
+    "feedback": "O briefing da arte fica na Seleção, abaixo das Variações, e vai com a escolha. A agência lê no pedido."
    }
   ]
  },
@@ -1147,15 +1165,15 @@
      "cena": "m10-c1-pronta",
      "passo": "p5"
     },
-    "enunciado": "Quem cadastra o produto aprovado em \"Cadastrar produto\"?",
+    "enunciado": "Quem cadastra o produto aprovado em \"Cadastrar produto\" e, depois, cria o pedido?",
     "alternativas": [
      "O fornecedor",
      "O despachante",
-     "O time de Cadastro e Compras",
+     "O analista ou assistente de compras que iniciou o cadastro da Pre-order",
      "O gerente de produto"
     ],
     "correta": 2,
-    "feedback": "O cadastro é do time de Cadastro e de Compras; o gerente de produto só consulta."
+    "feedback": "Quem inicia o cadastro da Pre-order cadastra os produtos e cria o pedido; o gerente de produto só consulta."
    },
    {
     "id": "q3",
@@ -1198,15 +1216,15 @@
      "cena": "m10-c2-criar",
      "passo": "p15"
     },
-    "enunciado": "A Pre-order tem duas entregas. Como o pedido nasce?",
+    "enunciado": "A Pre-order de book tem duas entregas. Como o pedido nasce?",
     "alternativas": [
      "Dois pedidos sem ligação",
      "Um pedido só, sem divisão",
-     "Um pedido pai e um pedido filho por entrega",
+     "O pedido pai, um filho por entrega e cinco pedidos de amostra",
      "Um pedido por produto"
     ],
     "correta": 2,
-    "feedback": "O pedido pai e um filho por entrega, cada um com as datas dele."
+    "feedback": "O pai (Master control), um filho por entrega e, no pedido de book, cinco pedidos de amostra."
    },
    {
     "id": "q7",
@@ -1220,11 +1238,11 @@
     "alternativas": [
      "Qualquer pessoa da Wellmix",
      "O fornecedor",
-     "Só o administrador",
-     "O analista ou o assistente de compras"
+     "Qualquer analista de compras",
+     "Quem cadastrou os produtos da Pre-order, ou o administrador"
     ],
     "correta": 3,
-    "feedback": "Só o analista ou o assistente de compras cria o pedido; o comprador do pedido é quem abre a tela."
+    "feedback": "Cria o pedido quem cadastrou os produtos da Pre-order (o analista de compras do pedido), ou o administrador."
    },
    {
     "id": "q8",
@@ -1237,12 +1255,12 @@
     "enunciado": "O que você digita em \"Dados do pedido\"?",
     "alternativas": [
      "Nada: tudo vem da Pre-order, das Configurações e do Sankhya",
-     "O comprador e a condição de pagamento",
+     "O analista e a condição de pagamento",
      "O porto e o despachante",
      "As datas das entregas"
     ],
     "correta": 0,
-    "feedback": "Nada se digita: comprador, condição, porto, despachante, moeda e datas vêm prontos."
+    "feedback": "Nada se digita: analista, origem, condição, porto, despachante, moeda e datas vêm prontos."
    },
    {
     "id": "q6",

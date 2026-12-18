@@ -10,6 +10,7 @@ import {
 } from "../../../tests/e2e/helpers";
 import { xlsxBytes } from "../../../tests/unit/xlsx-fixture";
 import { pathToFileURL } from "node:url";
+import { familiaELinha } from "./capa";
 
 /** O pipeline é ESM (.mjs) e o teste roda como CommonJS: importa na hora. */
 type Lib = {
@@ -241,7 +242,7 @@ async function importarEFechar(page: Page, file: ReturnType<typeof planilha>, lo
     await campo.press("Enter");
     await expect(page.locator('[data-booking-row-note="saved"]').nth(i)).toBeVisible();
   }
-  await setBookFamily(page);
+  await familiaELinha(page);
   await concluir(page, /[?&]closed=1/, "fechar o book", () => page.click("[data-booking-lot-close-submit]"));
   return lote;
 }

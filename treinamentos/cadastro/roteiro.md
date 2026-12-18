@@ -1,6 +1,6 @@
 # Roteiro · Treinamento do Cadastro de produto
 
-Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dados fictícios).
+Conta usada na gravação: `compras@wellmix.com` (conta de demonstração, dados fictícios).
 
 # Módulo 1 · Entrar e a lista do Cadastrar produto
 
@@ -8,7 +8,7 @@ Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dado
 
 **Cartão (abertura):** Entrar e a lista do Cadastrar produto · Módulo 1
 
-- *(fala)* Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o time de Cadastro e as compras, o analista e o assistente.
+- *(fala)* Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o analista e o assistente de compras. Quem inicia o cadastro de uma Pre-order cadastra todos os produtos dela e, depois, cria o pedido.
 - *(fala)* Neste primeiro módulo, você aprende a entrar e a ler a lista do que há para cadastrar.
 
 ## 1 · Entrar e se localizar
@@ -18,12 +18,13 @@ Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dado
 - *(fala)* Para começar: a entrada e o menu.
 
 - *(mostra na tela)* Esta é a entrada do portal. O idioma se escolhe aqui no alto.
-- **Passo 1** (digita: `cadastro@wellmix.com`) Em "Login ou e-mail", digite o seu login.
+- **Passo 1** (digita: `compras@wellmix.com`) Em "Login ou e-mail", digite o seu login.
 - **Passo 2** (digita: `wellmix123`) Logo abaixo, a sua senha.
 - **Passo 3** (clica) Depois, clique em "Entrar".
 - *(mostra na tela)* O portal abre no Control Tower, o painel geral da Wellmix.
 - *(mostra na tela)* O seu trabalho está no menu da esquerda. "Pendências" mostra o que espera por você.
-- *(mostra na tela)* E "Cadastrar produto" é a sua tela principal. O número diz quantos produtos esperam o cadastro.
+- **Passo 4** (clica) O cadastro fica no grupo "Backlog". Abra o grupo.
+- *(mostra na tela)* E "Cadastrar produto" é a sua tela principal neste curso. As outras telas do menu são do seu trabalho de compras.
 - *(mostra na tela)* No alto, à direita, o sino mostra os avisos, como a resposta do gerente de produto a uma dúvida sua.
 
 ## 2 · A lista de Pre-orders
@@ -52,7 +53,7 @@ Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dado
 - *(mostra na tela)* Logo depois da situação, a próxima ação: o botão "Completar o cadastro" abre o produto já no primeiro campo que falta.
 - *(mostra na tela)* A completude mostra quanto do cadastro já está preenchido.
 - *(mostra na tela)* Em "O que falta", os campos obrigatórios que ainda faltam. Ao lado, "Faltam", quantos são, e "Em branco", quantos campos estão vazios.
-- *(mostra na tela)* Responsável é quem gravou o último rascunho. Antes do primeiro rascunho, é o gerente de produto do book, o GP.
+- *(mostra na tela)* O responsável: antes de alguém iniciar o cadastro da Pre-order, é o gerente de produto do book, o GP. Depois, é quem iniciou, com o prazo de horas por produto.
 - **Passo 2** (clica) Para começar o cadastro, clique no nome do produto.
 - *(mostra na tela)* Esta é a tela do cadastro do produto. Ela é o assunto dos próximos módulos.
 
@@ -125,11 +126,14 @@ Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dado
 
 ## 1 · O cabeçalho do produto
 
-**Cartão (capitulo):** O cabeçalho do produto · Foto, arte, fornecedor e o GP
+**Cartão (capitulo):** O cabeçalho do produto · Iniciar o cadastro, foto, arte e o GP
 
 - *(fala)* Para começar: o alto da tela.
 
 - *(mostra na tela)* No alto, o produto: o pote de vidro de um litro e meio, da Pre-order número 1.
+- *(mostra na tela)* Antes de tudo, o quadro "Cadastro desta Pre-order": ninguém iniciou ainda, e o formulário está só para leitura. Quem iniciar fica com todos os produtos da Pre-order até o último ser cadastrado, e é quem cria o pedido.
+- **Passo 1** (clica) Clique em "Iniciar o cadastro desta Pre-order". Só o analista ou o assistente de compras inicia.
+- *(mostra na tela)* Pronto: a Pre-order está com você, com o prazo de cada produto. Se precisar, "Liberar a trava" devolve; o seu gestor e o administrador também liberam.
 - *(mostra na tela)* À esquerda, a foto do item, que veio do book. Ao lado, a arte da Wellmix, gravada na Seleção de itens. As duas ampliam com um clique.
 - *(mostra na tela)* Depois, a situação, "A cadastrar", o Supplier e o código do item na fábrica, e as condições combinadas na Pre-order.
 - *(mostra na tela)* À direita, o gerente de produto, o GP: quem gravou a escolha na Seleção de itens. É com ele que você tira as dúvidas.
@@ -155,7 +159,7 @@ Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dado
 
 **Cartão (suavez):** O semelhante do catálogo
 
-- Abra o cadastro de um produto e leia o cabeçalho
+- Abra o cadastro de um produto e clique em "Iniciar o cadastro desta Pre-order"
 - Em "É semelhante a algum do catálogo?", busque um produto parecido
 - Marque o produto e clique em "Associar"
 - Confira os campos marcados e clique em "Trazer os marcados"
@@ -169,47 +173,53 @@ Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dado
 - *(fala)* Resumindo: o cabeçalho mostra a foto, a arte, o fornecedor e o GP. Cada campo diz para onde vai. E o produto semelhante do catálogo traz o que o processo não preencheu.
 - *(fala)* Responda ao quiz. No próximo módulo, você completa a identificação e as medidas.
 
-## Quiz do módulo 2 (8 perguntas, nota mínima 80%)
+## Quiz do módulo 2 (9 perguntas, nota mínima 80%)
 
-1. *(cenário)* De onde vem a arte que aparece ao lado da foto do produto?
+1. *(cenário)* Você abriu o produto e o formulário está só para leitura. O quadro diz que ninguém iniciou o cadastro da Pre-order. O que fazer?
+   - A) Esperar o GP
+   - B) Gravar o rascunho assim mesmo
+   - C) Pedir ao fornecedor
+   - **D) Clicar em "Iniciar o cadastro desta Pre-order"** (certa)
+   - Retorno: Quem inicia fica com todos os produtos da Pre-order até o último ser cadastrado, e é quem cria o pedido.
+2. *(cenário)* De onde vem a arte que aparece ao lado da foto do produto?
    - A) Do Sankhya
    - **B) Da Seleção de itens, onde a Wellmix gravou a arte do item** (certa)
    - C) Da agência, depois do pedido
    - D) Do fornecedor
    - Retorno: A arte da Wellmix é a gravada na Seleção de itens. A foto vem do book.
-2. *(clique no lugar certo)* Você tem uma dúvida sobre o produto. Aponte quem é o gerente de produto dele.
+3. *(clique no lugar certo)* Você tem uma dúvida sobre o produto. Aponte quem é o gerente de produto dele.
    - Retorno: O GP aparece no canto direito do cabeçalho: quem gravou a escolha na Seleção de itens.
-3. *(cenário)* Embaixo de um campo está escrito "Só no portal". O que isso quer dizer?
+4. *(cenário)* Embaixo de um campo está escrito "Só no portal". O que isso quer dizer?
    - **A) O dado fica só no portal e não vai ao Sankhya** (certa)
    - B) O campo é obrigatório
    - C) O campo é do fornecedor
    - D) O campo está errado
    - Retorno: "Sankhya" mostra o campo de destino no Sankhya. "Só no portal" quer dizer que o dado não vai para lá.
-4. *(cenário)* Para que serve "Ligar outro item do book"?
+5. *(cenário)* Para que serve "Ligar outro item do book"?
    - A) Para apagar o item
    - B) Para trocar o fornecedor
    - C) Para abrir um book novo
    - **D) Para ligar a este produto o mesmo item que veio em outro book** (certa)
    - Retorno: Você busca nos books e marca o item que é o mesmo produto.
-5. *(ordene os passos)* Ponha em ordem os passos para trazer dados de um produto parecido.
+6. *(ordene os passos)* Ponha em ordem os passos para trazer dados de um produto parecido.
    - 1º Buscar no catálogo e clicar em "Buscar"
    - 2º Marcar o produto parecido
    - 3º Clicar em "Associar"
    - 4º Conferir os campos e clicar em "Trazer os marcados"
    - Retorno: Busque, marque, associe e traga só o que serve.
-6. *(cenário)* Quais campos aparecem no quadro "Trazer do produto semelhante"?
+7. *(cenário)* Quais campos aparecem no quadro "Trazer do produto semelhante"?
    - A) Todos os campos do produto parecido
    - B) Só as fotos
    - C) Só o NCM
    - **D) Só os que o processo não preencheu e que o produto parecido tem** (certa)
    - Retorno: O quadro não mexe no que o processo já preencheu: só oferece o que está faltando.
-7. *(cenário)* Um dos campos marcados no quadro não serve para o seu produto. O que fazer?
+8. *(cenário)* Um dos campos marcados no quadro não serve para o seu produto. O que fazer?
    - **A) Desmarcar o campo antes de clicar em "Trazer os marcados"** (certa)
    - B) Cancelar o cadastro
    - C) Trazer assim mesmo
    - D) Pedir ao fornecedor
    - Retorno: Só vem o que estiver marcado. Desmarque o que não serve.
-8. *(clique no lugar certo)* Os campos certos estão marcados. Clique no botão que traz os dados.
+9. *(clique no lugar certo)* Os campos certos estão marcados. Clique no botão que traz os dados.
    - Retorno: "Trazer os marcados" preenche os campos e grava o rascunho.
 
 # Módulo 3 · Identificação e medidas
@@ -234,21 +244,19 @@ Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dado
 - **Passo 3** (digita: `well`) A Marca Wellmix é uma lista do Sankhya com busca. Digite o começo do nome.
 - **Passo 4** (clica) E escolha "WELLMIX".
 - *(mostra na tela)* O Grupo é obrigatório. Em produção, você escolhe na lista de grupos do Sankhya. Aqui, no ambiente de treino, essa lista não está disponível, e a tela avisa em vermelho: escolha a linha do portal, e o grupo dela vai ao Sankhya.
-- **Passo 5** (escolhe) Escolha "Utilidades domésticas".
-- **Passo 6** (digita: `vid`) O Cód. linha também é uma lista do Sankhya. Digite "vid"...
-- **Passo 7** (clica) ... e escolha "104 - VIDROS".
-- **Passo 8** (digita: `ano`) Na Sazonalidade, digite "ano"...
-- **Passo 9** (clica) ... e escolha "ANO TODO".
+- **Passo 5** (escolhe) Escolha "Utilidades domésticas". O Cód. linha não fica mais aqui: ele vem da Linha de produto, escolhida na capa do book.
+- **Passo 6** (digita: `ano`) Na Sazonalidade, digite "ano"...
+- **Passo 7** (clica) ... e escolha "ANO TODO".
 - *(mostra na tela)* Hotsell e Combate são Sim ou Não. Para este pote, ficam em Não.
 - *(mostra na tela)* Repare na barra de baixo: o formulário grava sozinho a cada pausa, e mostra "Salvo automaticamente". Pode sair e voltar: o que você digitou continua aqui.
-- **Passo 10** (clica) Para gravar na hora, use "Gravar rascunho", na mesma barra.
+- **Passo 8** (clica) Para gravar na hora, use "Gravar rascunho", na mesma barra.
 - *(mostra na tela)* O portal confirma: "Rascunho gravado."
 
 **Cartão (suavez):** A identificação
 
 - Escreva a descrição em português e a descrição B2C
 - Confira a marca e escolha a Marca Wellmix
-- Escolha o Grupo e o Cód. linha
+- Escolha o Grupo e a Sazonalidade
 - Escolha a Sazonalidade; o formulário grava sozinho
 
 - *(fala)* Agora é com você: pause o vídeo e complete a identificação de um produto.
@@ -281,56 +289,62 @@ Conta usada na gravação: `cadastro@wellmix.com` (conta de demonstração, dado
 - *(fala)* Resumindo: na identificação, você escreve as descrições e escolhe a marca, o grupo, a linha e a sazonalidade nas listas. Nas medidas, confere a peça e as peças por caixa; as caixas e a embalagem são medidas na inspeção. E o formulário grava sozinho.
 - *(fala)* Responda ao quiz. No próximo módulo, as características, as certificações, a embalagem e o fiscal.
 
-## Quiz do módulo 3 (9 perguntas, nota mínima 80%)
+## Quiz do módulo 3 (10 perguntas, nota mínima 80%)
 
-1. *(cenário)* O "Código Wellmix" e o "Código Sankhya (CODPROD)" estão vazios. O que fazer?
+1. *(cenário)* Onde se escolhe o Cód. linha do produto?
+   - A) No Cadastrar produto, no bloco Identificação
+   - **B) Na capa do book, na "Linha de produto": o cadastro leva a do book** (certa)
+   - C) Na Pre-order
+   - D) Ninguém escolhe
+   - Retorno: A Linha de produto é escolhida na capa do book, obrigatória para fechar, e o Cadastrar produto usa a dela.
+2. *(cenário)* O "Código Wellmix" e o "Código Sankhya (CODPROD)" estão vazios. O que fazer?
    - A) Copiar o código da fábrica
    - B) Pedir ao fornecedor
    - C) Inventar um código
    - **D) Nada: o Sankhya gera os dois quando o produto é incluído** (certa)
    - Retorno: Esses códigos não se digitam: o Sankhya gera na inclusão.
-2. *(cenário)* A descrição veio do book em inglês. O que você faz no campo "Descrição (português)"?
+3. *(cenário)* A descrição veio do book em inglês. O que você faz no campo "Descrição (português)"?
    - A) Deixa em inglês
    - B) Apaga
    - **C) Escreve a descrição em português** (certa)
    - D) Copia o código
    - Retorno: A descrição em português é obrigatória: escreva o nome do produto em português.
-3. *(cenário)* O que vai na "Descrição B2C"?
+4. *(cenário)* O que vai na "Descrição B2C"?
    - **A) O texto de venda do produto** (certa)
    - B) O NCM
    - C) O código do Sankhya
    - D) O nome do fornecedor
    - Retorno: A Descrição B2C é o texto de venda.
-4. *(ordene os passos)* Ponha em ordem como se preenche um campo de lista do Sankhya, como o Cód. linha.
+5. *(ordene os passos)* Ponha em ordem como se preenche um campo de lista do Sankhya, como a Sazonalidade.
    - 1º Clicar no campo
    - 2º Digitar o começo do nome
    - 3º Escolher a opção certa na lista
    - Retorno: Digite parte do nome e escolha na lista.
-5. *(cenário)* A tela avisa "Sem a lista de grupos do Sankhya agora". O que fazer?
+6. *(cenário)* A tela avisa "Sem a lista de grupos do Sankhya agora". O que fazer?
    - A) Deixar o Grupo em branco
    - B) Escrever o grupo nas Observações
    - C) Desistir do cadastro
    - **D) Escolher a linha do portal: o grupo dela vai ao Sankhya** (certa)
    - Retorno: Sem a lista do Sankhya, escolha a linha do portal, e o grupo dela vai ao Sankhya.
-6. *(cenário)* As medidas e os pesos da peça já estão preenchidos. De onde vieram?
+7. *(cenário)* As medidas e os pesos da peça já estão preenchidos. De onde vieram?
    - **A) Da ficha do item, no book** (certa)
    - B) De um cálculo do portal
    - C) Do cliente
    - D) Do Sankhya
    - Retorno: As medidas e os pesos da peça vêm da ficha do item, no book.
-7. *(cenário)* Onde entram as medidas da caixa master, da inner e da embalagem?
+8. *(cenário)* Onde entram as medidas da caixa master, da inner e da embalagem?
    - A) Ninguém informa
    - **B) No relatório de inspeção: o fornecedor informa e a Wellmix valida** (certa)
    - C) No book
    - D) Aqui, no cadastro
    - Retorno: As caixas e a embalagem são medidas na inspeção; no cadastro, só a peça e as peças por caixa.
-8. *(cenário)* O Sankhya pede o M3 do produto. Como ele é preenchido?
+9. *(cenário)* O Sankhya pede o M3 do produto. Como ele é preenchido?
    - A) Você digita o M3
    - B) O fornecedor manda
    - **C) O portal calcula pela altura, largura e profundidade da peça** (certa)
    - D) Vem da caixa master
    - Retorno: Com as três medidas da peça, o portal calcula o M3; não há campo para digitar.
-9. *(cenário)* O DUN-14 da caixa master está em branco. O que você faz?
+10. *(cenário)* O DUN-14 da caixa master está em branco. O que você faz?
    - A) Pede ao fornecedor
    - B) Digita o código da caixa
    - **C) Nada: o Sankhya gera, e o portal lê** (certa)
