@@ -715,7 +715,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       .locator('[data-flow-contract-upload="wellmix"] button[type=submit]')
       .click(),
   ]);
+  // O contrato da entrega em espera está nas Pendências do passo Contrato
+  // do fornecedor (dono, 18/12/2026: o passo não ficava vazio).
   await login(page, "supplier.a@china.com");
+  await page.goto("/app/flow/order/contract?tab=pending");
+  await expect(page.locator(`[data-step-order="${firstId}"]`)).toBeVisible();
   await uploadSignedContract(page, firstUrl);
   await login(page, "admin@wellmix.com");
   await openOrder(page, parentUrl);
@@ -729,22 +733,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "supplier.a@china.com");
   const artMaterialUrl = `/app/flow/order/art-material/${orderPath.split("/").pop()}?item=${artItemId}`;
   await page.goto(artMaterialUrl);
-  // Passo Embalagem (dono, 17/12/2026): o contrato em PDF e em Excel no
-  // bloco do alto, também para o fornecedor; o Excel baixa. O pedido é pai:
-  // os documentos são os dos filhos já nascidos, a 1ª entrega e o pedido de
-  // amostras; o do pai não existe.
+  // O contrato vem antes (dono, 18/12/2026): a Embalagem não tem os botões
+  // do contrato; o do pai não existe.
   const orderIdOf = orderPath.split("/").pop();
-  for (const doc of ["1", "sample-1"]) {
-    const files = page.locator(`[data-step-contract-doc="${doc}"]`);
-    await expect(
-      files.locator('[data-step-contract-file="pdf"]'),
-    ).toBeVisible();
-    const xlsxHref = await files
-      .locator('[data-step-contract-file="xlsx"]')
-      .getAttribute("href");
-    expect(xlsxHref).not.toContain(orderIdOf!);
-    expect((await page.request.get(xlsxHref!)).status()).toBe(200);
-  }
+  await expect(page.locator("[data-step-contract-doc]")).toHaveCount(0);
   expect(
     (
       await page.request.get(`/api/orders/${orderIdOf}/purchase-order/xlsx`)
