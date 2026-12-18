@@ -2627,6 +2627,11 @@ export interface ProductChatMessage extends BaseRow {
   /** Lado de quem escreveu: "wellmix", "supplier" ou "agency". */
   side: string;
   body: string;
+  /**
+   * Anexo (dono, 17/12/2026): o documento do pedido (`documents.orderId`),
+   * aberto só pela Wellmix, pelo Supplier e pela Agência do pedido.
+   */
+  attachmentDocumentId?: string | null;
 }
 
 export interface FormDraft extends BaseRow {
@@ -8398,6 +8403,7 @@ export const TABLES: Record<TableName, TableDef> = {
       authorUserId: id(),
       side: str(20, true),
       body: text(true),
+      attachmentDocumentId: id(false),
     },
     indexes: [
       { key: "by_item", type: "key", columns: ["orderItemId"] },

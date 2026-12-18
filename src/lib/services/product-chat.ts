@@ -40,6 +40,8 @@ export function productChatSideOf(
 
 export interface ProductChatEntry {
   id: string;
+  /** Anexo: o documento (abre por /api/files/<id>), o nome e se é imagem. */
+  attachment: { id: string; name: string; image: boolean } | null;
   at: string;
   side: ProductChatSide;
   author: string;
@@ -95,6 +97,17 @@ export async function productChatView(
       : Promise.resolve([]),
   ]);
   const userOf = new Map(users.map((u) => [u.id, u]));
+  const docIds = rows
+    .map((r) => r.attachmentDocumentId)
+    .filter((x): x is string => !!x);
+  const docs = new Map(
+    (docIds.length
+      ? await store
+          .list("documents", { filter: { id: docIds } })
+          .catch(() => [])
+      : []
+    ).map((d) => [d.id, d]),
+  );
   const partyName = (id: string | null | undefined) =>
     (id && parties.find((p) => p.id === id)?.name) || null;
   const supplierName = partyName(order.supplierId);
@@ -118,24 +131,81 @@ export async function productChatView(
               ? agencyName
               : "Wellmix",
         body: r.body,
+        attachment: (() => {
+          const d = r.attachmentDocumentId
+            ? docs.get(r.attachmentDocumentId)
+            : null;
+          return d
+            ? {
+                id: d.id,
+                name: d.name,
+                image: (d.mime ?? "").startsWith("image/"),
+              }
+            : null;
+        })(),
         mine: r.authorUserId === user.id,
       };
     }),
   };
 }
 
+/** O anexo: o arquivo no formulário ou já subido direto ao armazenamento. */
+export type ProductChatAttachment = File | { fileKey: string };
+
+/** O anexo da conversa do produto pertence ao documento? (acesso ao arquivo) */
+export async function productChatDocumentOrder(
+  documentId: string,
+): Promise<string | null> {
+  const [row] = await getStore()
+    .list("product_chat_messages", {
+      filter: { attachmentDocumentId: documentId },
+      limit: 1,
+    })
+    .catch(() => []);
+  return row?.orderId ?? null;
+}
+
 export async function postProductChat(
   user: User,
-  input: { orderId: string; orderItemId: string; stepId: string; body: string },
+  input: {
+    orderId: string;
+    orderItemId: string;
+    stepId: string;
+    body: string;
+    attachment?: ProductChatAttachment | null;
+  },
 ): Promise<void> {
   const { order, item, side } = await load(
     user,
     input.orderId,
     input.orderItemId,
   );
-  const body = input.body.trim().slice(0, MESSAGE_MAX_LENGTH);
-  if (!body) throw new Error("product_chat_empty");
+  const text = input.body.trim().slice(0, MESSAGE_MAX_LENGTH);
+  if (!text && !input.attachment) throw new Error("product_chat_empty");
   const store = getStore();
+  let attachmentDocumentId: string | null = null;
+  let fileName = "";
+  if (input.attachment) {
+    const { uploadDocument, registerUploadedDocument } =
+      await import("./documents");
+    const upload = {
+      orderId: order.id,
+      type: "attachment" as const,
+      visibility: "internal" as const,
+      video: true,
+    };
+    const doc =
+      input.attachment instanceof File
+        ? await uploadDocument(user, input.attachment, upload)
+        : await registerUploadedDocument(
+            user,
+            input.attachment.fileKey,
+            upload,
+          );
+    attachmentDocumentId = doc.id;
+    fileName = doc.name;
+  }
+  const body = (text || `📎 ${fileName}`).slice(0, MESSAGE_MAX_LENGTH);
   await store.create("product_chat_messages", {
     orderId: order.id,
     orderItemId: item.id,
@@ -145,6 +215,7 @@ export async function postProductChat(
     authorUserId: user.id,
     side,
     body,
+    attachmentDocumentId,
   });
   // Aviso aos logins do outro lado (a Wellmix escreve: os dois lados).
   const targets: Exclude<ProductChatSide, "wellmix">[] =

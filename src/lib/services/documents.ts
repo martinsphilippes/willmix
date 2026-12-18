@@ -379,6 +379,14 @@ export async function canAccessDocument(
   if (doc.orderId) {
     const order = await store.get("orders", doc.orderId);
     if (!order || !canViewOrder(user, order)) return false;
+    // Anexo da conversa do produto (dono, 17/12/2026): só a Wellmix, o
+    // Supplier e a Agência do pedido.
+    if (doc.type === "attachment" && !doc.requirementId) {
+      const { productChatDocumentOrder, productChatSideOf } =
+        await import("./product-chat");
+      if ((await productChatDocumentOrder(doc.id)) === order.id)
+        return productChatSideOf(user, order) !== null;
+    }
     // Cliente: o arquivo de uma ação de outra empresa (documentos
     // aduaneiros, BL, die cut...) não abre; ele vê só a situação dela
     // (dono, 06/12/2026).

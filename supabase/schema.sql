@@ -2909,6 +2909,7 @@ alter table public."product_chat_messages" add column if not exists "stepId" tex
 alter table public."product_chat_messages" add column if not exists "authorUserId" text;
 alter table public."product_chat_messages" add column if not exists "side" text;
 alter table public."product_chat_messages" add column if not exists "body" text;
+alter table public."product_chat_messages" add column if not exists "attachmentDocumentId" text;
 create index if not exists "product_chat_messages_by_item" on public."product_chat_messages" ("orderItemId");
 create index if not exists "product_chat_messages_by_order" on public."product_chat_messages" ("orderId");
 create index if not exists "product_chat_messages_created" on public."product_chat_messages" ("createdAt");

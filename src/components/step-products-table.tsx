@@ -151,6 +151,9 @@ function productChatLabels(t: Translate, name: string): ProductChatLabels {
     loading: t("productChat.loading"),
     error: t("productChat.error"),
     noAgency: t("productChat.noAgency"),
+    attach: t("productChat.attach"),
+    uploading: t("productChat.uploading"),
+    fileError: t("productChat.fileError"),
     side: {
       wellmix: t("productChat.side.wellmix"),
       supplier: t("productChat.side.supplier"),

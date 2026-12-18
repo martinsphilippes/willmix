@@ -566,3 +566,46 @@ describe("passo Embalagem: conversa do produto e 1º envio do fornecedor", () =>
     expect(first.has(b)).toBe(false);
   });
 });
+
+describe("passo Embalagem: anexo na conversa do produto", () => {
+  it("o arquivo abre só para a Wellmix, o Supplier e a Agência do pedido", async () => {
+    const store = getStore();
+    const { order, items } = await threeProductOrder("PKF");
+    const [a] = items.map((i) => i.id);
+    const users = await store.list("users");
+    const agency = users.find((u) => u.email === "agencia@design.com")!;
+    await store.update("orders", order.id, { agencyId: agency.partyId });
+    const chat = await import("@/lib/services/product-chat");
+    await chat.postProductChat(supplierA, {
+      orderId: order.id,
+      orderItemId: a,
+      stepId: "order/art-material",
+      body: "",
+      attachment: new File([new Uint8Array([137, 80, 78, 71])], "faca.png", {
+        type: "image/png",
+      }),
+    });
+    const view = await chat.productChatView(agency, order.id, a);
+    const attachment = view.messages[0].attachment!;
+    expect(attachment).toMatchObject({ name: "faca.png", image: true });
+    expect(view.messages[0].body).toBe("📎 faca.png");
+    const doc = (await store.get("documents", attachment.id))!;
+    const { canAccessDocument } = await import("@/lib/services/documents");
+    expect(await canAccessDocument(admin, doc)).toBe(true);
+    expect(await canAccessDocument(supplierA, doc)).toBe(true);
+    expect(await canAccessDocument(agency, doc)).toBe(true);
+    const customer = users.find((u) => u.role === "customer")!;
+    expect(await canAccessDocument(customer, doc)).toBe(false);
+    const broker = users.find((u) => u.role === "broker");
+    if (broker) expect(await canAccessDocument(broker, doc)).toBe(false);
+    // Sem texto nem arquivo: recusado.
+    await expect(
+      chat.postProductChat(supplierA, {
+        orderId: order.id,
+        orderItemId: a,
+        stepId: "order/art-material",
+        body: " ",
+      }),
+    ).rejects.toThrow("product_chat_empty");
+  });
+});

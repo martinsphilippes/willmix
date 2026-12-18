@@ -148,6 +148,10 @@ export const pt = {
     "O pedido ainda não tem a Agência: ela lê a conversa quando for designada.",
   "productChat.notify.subject": "{name} escreveu na conversa do produto",
   "productChat.notify.body": "{product}: {text}",
+  "productChat.attach": "Anexar arquivo ou foto",
+  "productChat.uploading": "Enviando",
+  "productChat.fileError":
+    "Não foi possível enviar o arquivo (tipo não aceito ou grande demais). Tente de novo.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -286,6 +290,10 @@ export const en: Record<keyof typeof pt, string> = {
     "The order has no Agency yet: it will read the chat once assigned.",
   "productChat.notify.subject": "{name} wrote in the product chat",
   "productChat.notify.body": "{product}: {text}",
+  "productChat.attach": "Attach a file or photo",
+  "productChat.uploading": "Uploading",
+  "productChat.fileError":
+    "Could not send the file (type not accepted or too large). Try again.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -416,4 +424,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "productChat.noAgency": "订单还没有设计公司：指定后即可阅读对话。",
   "productChat.notify.subject": "{name} 在产品对话中留言",
   "productChat.notify.body": "{product}：{text}",
+  "productChat.attach": "附加文件或照片",
+  "productChat.uploading": "上传中",
+  "productChat.fileError": "无法发送文件（类型不支持或文件过大），请重试。",
 };
