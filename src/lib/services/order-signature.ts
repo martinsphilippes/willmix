@@ -33,6 +33,10 @@ import {
 import { canSubmitRequirement, submitRequirement } from "@/lib/workflow/engine";
 import { DOWN_PAYMENT_KEY, SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
 import { audit } from "./audit";
+import { contractDocumentReady } from "@/lib/purchase-rounds";
+import {
+  WELLMIX_SIGNATURE_NAME,
+} from "@/lib/wellmix-signature";
 import { notify, notifyWellmix } from "./notifications";
 import { servesFamilies } from "@/lib/party-families";
 
@@ -113,7 +117,7 @@ export interface OrderSignature {
    * Como assinou: aceite no portal ("accept") ou o PDF baixado, assinado e
    * anexado de volta ("file", com o arquivo em `documentId`).
    */
-  method?: "accept" | "file";
+  method?: "accept" | "file" | "stamp";
   documentId?: string | null;
 }
 
@@ -301,7 +305,8 @@ function parseSignature(
       at: v.at,
       hash: v.hash,
       onBehalf: v.onBehalf === true,
-      method: v.method === "file" ? "file" : "accept",
+      method:
+        v.method === "file" ? "file" : v.method === "stamp" ? "stamp" : "accept",
       documentId: typeof v.documentId === "string" ? v.documentId : null,
     };
   } catch {
@@ -1119,6 +1124,7 @@ export async function renderOrderDocumentXlsx(
     hash: view.hash,
     printedBy: options.printedBy ?? null,
     printedAt: options.printedAt ?? new Date().toISOString(),
+    wellmix: view.wellmix,
   });
 }
 
@@ -1128,4 +1134,78 @@ async function galleryLinkFor(orderId: string, origin?: string | null) {
   const { galleryPath } = await import("./product-gallery");
   return (item: { productId?: string | null }) =>
     item.productId ? `${origin}${galleryPath(orderId, item.productId)}` : null;
+}
+
+/**
+ * Contrato já assinado pela Wellmix (dono, 18/12/2026: "o contrato em pdf e
+ * excel já nascer com essa atividade feita do lado da Wellmix e aberta como
+ * pendência para o Supplier assinar do lado dele"; docs/ORDER_SIGNATURE.md,
+ * "Contrato já assinado pela Wellmix"): o pedido de compra que vai para a
+ * produção (não o Master control) nasce com a assinatura da Wellmix, a imagem
+ * no PDF e no Excel (`method: "stamp"`); a vez passa ao fornecedor, que é
+ * avisado. Espera o pedido de amostras definido, onde o pedido o tem. Nunca
+ * derruba quem chama.
+ */
+export async function autoSignWellmix(orderId: string): Promise<boolean> {
+  try {
+    const store = getStore();
+    const order = await store.get("orders", orderId);
+    if (
+      !order ||
+      order.flow !== "supplier_request" ||
+      !isOrderOpen(order.status) ||
+      !contractDocumentReady(order)
+    )
+      return false;
+    const reqs = await signatureRequirements(order.id);
+    if (!reqs.wellmix || reqs.wellmix.status === "done") return false;
+    if (reqs.send && reqs.send.status !== "done") return false;
+    if (reqs.samples && reqs.samples.status !== "done") return false;
+    const at = new Date().toISOString();
+    const hash = orderDocumentHash(await buildOrderDocument(order));
+    const signature: OrderSignature = {
+      side: "wellmix",
+      name: WELLMIX_SIGNATURE_NAME,
+      userId: "",
+      userName: WELLMIX_SIGNATURE_NAME,
+      at,
+      hash,
+      method: "stamp",
+    };
+    await store.update("requirements", reqs.wellmix.id, {
+      status: "done",
+      value: JSON.stringify(signature),
+      submittedByUserId: null,
+      submittedAt: at,
+    });
+    await audit(
+      null,
+      "order.signed",
+      "order",
+      order.id,
+      `Documento do pedido #${order.number} assinado pela Wellmix (assinatura padrão) (versão ${hash.slice(0, 12)})`,
+      null,
+      { side: "wellmix", method: "stamp", hash },
+    );
+    await notify(
+      { role: "supplier", partyId: order.supplierId },
+      {
+        kind: "action",
+        actor: "recipient",
+        link: `/app/orders/${order.id}/purchase-order`,
+        text: (t) => ({
+          subject: t("notif.orderSign.subject", { n: String(order.number) }),
+          body: t("notif.orderSign.body"),
+        }),
+      },
+    ).catch(() => undefined);
+    const { syncMilestones } = await import("./order-milestones");
+    await syncMilestones(order.id, { shadow: !!order.held }).catch(
+      () => null,
+    );
+    return true;
+  } catch (error) {
+    console.error("[order-signature] assinatura da Wellmix", orderId, error);
+    return false;
+  }
 }

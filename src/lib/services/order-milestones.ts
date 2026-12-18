@@ -1430,10 +1430,10 @@ export async function milestoneMigrationStatus() {
 const RULES_KEY = "milestones.rulesVersion";
 /**
  * 1: o contrato antes da Embalagem e sem a validação da arte (dono,
- * 17/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * 17/12/2026). 2: o contrato já assinado pela Wellmix (dono, 18/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 1;
+export const MILESTONE_RULES_VERSION = 2;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os
@@ -1453,7 +1453,9 @@ export async function resyncMilestonesOnRuleChange(): Promise<number> {
       await store.list("orders", { filter: { flow: "supplier_request" } })
     ).filter((o) => o.status !== "CANCELLED" && o.status !== "CLOSED");
     let n = 0;
+    const { autoSignWellmix } = await import("./order-signature");
     for (const o of orders) {
+      await autoSignWellmix(o.id);
       await syncMilestones(o.id, { shadow: true }).catch((error) =>
         console.error("[milestones] resync", o.id, error),
       );

@@ -312,6 +312,9 @@ export async function createOrderRequirements(
     const { notifyRegistrationOpen } =
       await import("@/lib/services/purchase-order");
     await notifyRegistrationOpen(order);
+    // O contrato já nasce assinado pela Wellmix (dono, 18/12/2026).
+    const { autoSignWellmix } = await import("@/lib/services/order-signature");
+    await autoSignWellmix(order.id);
   }
   // Fase 5d: os marcos que já nascem liberados (pedido novo, certificação,
   // material de arte...) avisam quem faz os itens deles.

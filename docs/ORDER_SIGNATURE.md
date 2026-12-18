@@ -190,3 +190,25 @@ Como foi lido: um link por produto, público e sem login, que não dá para adiv
 - O que não entra: o cartão de visita e o prompt.
 - Sem repetidas (dono, 17/12/2026): a mesma imagem copiada de uma etapa para outra (a foto do book e a arte da variação viram fotos do cadastro no Cadastrar produto) aparece uma vez só, com a etapa de onde veio primeiro; mesmo arquivo = mesmo nome e tamanho, ou a mesma impressão digital da imagem.
 - No PDF e no Excel, o link vale para cada linha de item (`artworkUrlFor`); a rota antiga `/api/orders/<id>/artwork` (o zip, com login) continua para quem a usa no portal.
+
+## Contrato já assinado pela Wellmix (dono, 18/12/2026; vale por cima)
+
+O contrato do pedido de compra (PDF e Excel) nasce com o lado da Wellmix
+assinado: a imagem da assinatura enviada pelo dono vai no quadro
+"WELLMIX signature" do PDF e nas colunas AM:AP do Excel, com a data. O item
+`order_signed_wellmix` fica concluído sozinho (`method: "stamp"`, nome
+"Wellmix", sem login) e a pendência abre direto para o Supplier assinar e
+subir o dele.
+
+- Quando: assim que o documento existe e nada o segura, isto é, na criação
+  dos requisitos do pedido (`createOrderRequirements`) e logo depois da
+  decisão do pedido de amostras (`decideSampleOrder`), que continua vindo
+  antes da assinatura (`autoSignWellmix`, `src/lib/services/order-signature.ts`).
+- Pedidos já abertos: a mesma assinatura entra na revisão única das regras
+  dos marcos (`MILESTONE_RULES_VERSION` = 2, `resyncMilestonesOnRuleChange`).
+- A imagem fica em `src/lib/wellmix-signature.ts` (como o logo do contrato);
+  trocar a assinatura é trocar esse arquivo.
+- O fornecedor recebe o aviso de que o contrato está pronto para ele assinar.
+- A tabela de Pedidos (coluna Contrato) e a tela do passo Contrato já mostram
+  "✓ Wellmix" e a vez do fornecedor; o administrador ainda pode subir o do
+  fornecedor recebido por fora.

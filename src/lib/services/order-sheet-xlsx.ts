@@ -1,3 +1,5 @@
+import type { OrderSignature } from "./order-signature";
+import { WELLMIX_SIGNATURE } from "@/lib/wellmix-signature";
 import "server-only";
 
 import {
@@ -199,6 +201,8 @@ export function renderOrderSheetXlsx(input: {
   artworkUrl?: string | null;
   /** O link de cada item (as imagens do produto, link público). */
   artworkUrlFor?: (item: OrderSheet["items"][number]) => string | null;
+  /** Assinatura da Wellmix (a imagem, quando assinada pela padrão). */
+  wellmix?: OrderSignature | null;
 }): Uint8Array {
   const { sheet } = input;
   const h = sheet.header;
@@ -253,6 +257,17 @@ export function renderOrderSheetXlsx(input: {
   area("X7:Z9", h.commissionPct, { ...strong, format: "#,##0.00" });
   area("U10:W11", "Lote:", label);
   area("X10:Z12", h.lot, strong);
+  // A assinatura da Wellmix (dono, 18/12/2026): a imagem no alto à direita.
+  if (input.wellmix?.method === "stamp") {
+    area("AM1:AP1", "WELLMIX signature:", label);
+    ws.images.push({
+      row: 1,
+      col: col("AM"),
+      cols: 4,
+      rows: 4,
+      jpeg: fromBase64(WELLMIX_SIGNATURE),
+    });
+  }
   area("AM6:AN9", "Order print by:", label);
   area("AO6:AP9", input.printedBy, label);
   area("AM10:AN13", "Sent to partner on:", label);
