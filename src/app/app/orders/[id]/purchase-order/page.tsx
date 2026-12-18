@@ -16,6 +16,7 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { isWellmix } from "@/lib/auth/permissions";
 import {
   getOrderSignatureView,
+  isOrderSupplier,
   releaseOrderBySignature,
   type OrderSignature,
 } from "@/lib/services/order-signature";
@@ -77,6 +78,12 @@ export default async function PurchaseOrderPage({
     view = (await getOrderSignatureView(user, id)) ?? view;
   const t = await getT();
   const { order, document: doc, hash } = view;
+  // O Excel do documento ao lado do PDF (dono, 18/12/2026): para a Wellmix e
+  // o fornecedor do pedido, a mesma regra da rota do Excel.
+  const xlsxHref =
+    isWellmix(user) || isOrderSupplier(user, order)
+      ? `/api/orders/${order.id}/purchase-order/xlsx`
+      : null;
   // O documento é só dos pedidos que vão para a produção (dono, 17/12/2026):
   // o pai e a entrega em espera mostram os documentos dos filhos.
   if (!contractDocumentReady(order))
@@ -269,9 +276,21 @@ export default async function PurchaseOrderPage({
         {t("orderSign.option.file")}
       </p>
       <p className="text-sm text-zinc-700">{t("orderSign.option.file.hint")}</p>
-      <a href={pdfHref} download className={linkClass} data-order-pdf-step>
-        {t("orderSign.download")}
-      </a>
+      <span className="flex flex-wrap items-center gap-3">
+        <a href={pdfHref} download className={linkClass} data-order-pdf-step>
+          {t("orderSign.download")}
+        </a>
+        {xlsxHref ? (
+          <a
+            href={xlsxHref}
+            download
+            className={linkClass}
+            data-order-xlsx-step
+          >
+            {t("orderSign.downloadXlsx")}
+          </a>
+        ) : null}
+      </span>
       <Field label={t("orderSign.option.file.name")}>
         <Input
           name="name"
@@ -407,10 +426,11 @@ export default async function PurchaseOrderPage({
             >
               {t("orderSign.download")}
             </a>
-            {/* A mesma folha em Excel, só para a Wellmix (seção 2f). */}
-            {isWellmix(user) ? (
+            {/* A mesma folha em Excel (seção 2f), para a Wellmix e o
+                fornecedor do pedido (dono, 18/12/2026). */}
+            {xlsxHref ? (
               <a
-                href={`/api/orders/${order.id}/purchase-order/xlsx`}
+                href={xlsxHref}
                 download
                 className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50"
                 data-order-xlsx
