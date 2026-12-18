@@ -95,6 +95,7 @@ const STEP_OF_FLOW: Readonly<Record<string, SupplierStep>> = {
   "order/art-material": "dieline",
   "order/contract": "sign",
   "finance/finance": "deposit",
+  "order/down-payment": "deposit",
   "production/pre-production": "inspection",
   "production/inspection": "inspection",
   "production/production": "inspection",
