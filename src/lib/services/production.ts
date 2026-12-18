@@ -483,9 +483,11 @@ export async function inspectSku(
     result: SkuInspectionResult;
     note: string | null;
   },
-  options: { viaSheet?: boolean } = {},
+  // `asGp`: o GP do book valida pelo relatório de inspeção (dono,
+  // 18/12/2026; docs/GP_BOOK.md); quem chama já conferiu que é ele.
+  options: { viaSheet?: boolean; asGp?: boolean } = {},
 ) {
-  if (!isWellmix(user)) throw new ForbiddenError();
+  if (!isWellmix(user) && !options.asGp) throw new ForbiddenError();
   const order = await loadOrder(orderId);
   const store = getStore();
   // Pedido com o relatório de inspeção por produto (dono, 29/11/2026;

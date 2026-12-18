@@ -1007,7 +1007,10 @@ export async function openGroupRequests(
       // 26/11/2026), também quando aberto pelos Blocos Sugeridos.
       const chosen = await store.get("booking_items", group.chosenItemId);
       const lot = chosen ? await store.get("booking_lots", chosen.lotId) : null;
-      if (lot && !(await lotUploadedByWellmix(lot))) {
+      // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o Supplier já foi
+      // escolhido pelo menor preço, então a consulta vai direto para ele,
+      // como no book da Wellmix.
+      if (lot && !lot.gpPartyId && !(await lotUploadedByWellmix(lot))) {
         const demandIds = await groupToStrategy(user, group);
         await store.update("selection_groups", group.id, {
           status: "requested",

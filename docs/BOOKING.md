@@ -202,6 +202,8 @@ Carga de muitos books de uma vez, em Book → "Importar vários books" (`/app/bo
 - Muda na tela do booking, campo "Responsável pelo booking", em qualquer situação menos cancelado; as solicitações já abertas ficam com quem as recebeu. Auditoria: `booking_lot.partner`.
 - Quem é: a Wellmix com a tela Booking (`setBookingLotPartner`); o parceiro tem de ser de um dos tipos acima (`booking_partner_invalid`).
 
+> **Book do GP (dono, 18/12/2026):** o book lançado por um parceiro do tipo GP segue docs/GP_BOOK.md: nasce sem Supplier e sem loja, com o vínculo em `gpPartyId`, e o Supplier é escolhido pelo menor preço entre os aceites.
+
 ### Booking do Trading (decisão do dono, 11 e 12/11/2026)
 
 Pedidos do dono: os logins de Trading têm de ver a tela Booking, **só com os bookings da empresa dele**; têm de poder **lançar o booking** que a Trading faz; ao lançar, os campos ficam **abertos e já preenchidos** para ele conferir, e só então ele aperta **"Enviar para Wellmix Conferir"**; e os tipos **Factory, GP e Supplier** recebem o mesmo Booking.

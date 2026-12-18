@@ -136,6 +136,7 @@ import * as booking from "./booking";
 import * as bookingScreen from "./booking-screen";
 import * as bookingLots from "./booking-lots";
 import * as bookingInvites from "./booking-invites";
+import * as gpBook from "./gp-book";
 import * as customerRequests from "./customer-requests";
 import * as supplierRequests from "./supplier-requests";
 import * as supplierRequestProduct from "./supplier-request-product";
@@ -347,6 +348,7 @@ export const modulesPt = {
   ...bookingScreen.pt,
   ...bookingLots.pt,
   ...bookingInvites.pt,
+  ...gpBook.pt,
   ...customerRequests.pt,
   ...supplierRequests.pt,
   ...supplierRequestProduct.pt,
@@ -564,6 +566,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...bookingScreen.en,
   ...bookingLots.en,
   ...bookingInvites.en,
+  ...gpBook.en,
   ...customerRequests.en,
   ...supplierRequests.en,
   ...supplierRequestProduct.en,
@@ -781,6 +784,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...bookingScreen.zh,
   ...bookingLots.zh,
   ...bookingInvites.zh,
+  ...gpBook.zh,
   ...customerRequests.zh,
   ...supplierRequests.zh,
   ...supplierRequestProduct.zh,

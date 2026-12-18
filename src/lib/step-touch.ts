@@ -192,6 +192,13 @@ export const STEP_SCREENS: readonly StepScreen[] = [
     pattern: new RegExp(`^/app/booking/lots/${ID}$`),
     context: (m) => ctx("new-product/books", "booking_lot", m[1]),
   },
+  // Book do GP (docs/GP_BOOK.md): o GP acompanha e o Supplier dá o aceite.
+  {
+    screen: "gpBook",
+    page: "src/app/app/booking/gp/[id]/page.tsx",
+    pattern: new RegExp(`^/app/booking/gp/${ID}$`),
+    context: (m) => ctx("new-product/books", "booking_lot", m[1]),
+  },
   // Seleção: a aba Seleção com os itens que se compõem (`ids`), um por item.
   {
     screen: "selection",

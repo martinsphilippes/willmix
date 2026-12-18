@@ -421,6 +421,9 @@ export async function createLotFromSheet(
     ownerUserId?: string | null;
     /** Lançado pelo parceiro: fica em preenchimento até ele enviar. */
     preparing?: boolean;
+    /** Book do GP (docs/GP_BOOK.md): o GP que subiu e a família escolhida. */
+    gpPartyId?: string | null;
+    familyCode?: string | null;
   } & BookingLotMeta = {},
 ): Promise<BookingLot> {
   const sources = Array.isArray(source) ? source : [source];
@@ -520,6 +523,8 @@ export async function createLotFromSheet(
       createdByUserId: user.id,
       // Colunas opcionais: só vão quando há valor.
       ...(options.partnerId ? { partnerId: options.partnerId } : {}),
+      ...(options.gpPartyId ? { gpPartyId: options.gpPartyId } : {}),
+      ...(options.familyCode ? { familyCode: options.familyCode } : {}),
       ...(clip(options.storeNumber, 60)
         ? { storeNumber: clip(options.storeNumber, 60) }
         : {}),
@@ -1555,6 +1560,19 @@ export async function setBookingLotFamily(
     },
     { familyCode: code, productLineCode: patch.productLineCode ?? null },
   );
+  // Book do GP enviado sem família (docs/GP_BOOK.md): com a família
+  // escolhida, os Suppliers dela são convidados.
+  if (
+    updated.gpPartyId &&
+    code &&
+    !updated.partnerId &&
+    !updated.gpOfferDueAt
+  ) {
+    const { openGpOffers } = await import("./gp-book");
+    await openGpOffers(updated.id, user).catch((error) =>
+      console.error("openGpOffers", error),
+    );
+  }
   return updated;
 }
 

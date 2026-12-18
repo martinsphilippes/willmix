@@ -74,6 +74,7 @@ import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { SuggestInput } from "@/components/suggest-input";
 import { FactoryAuthorizationCard } from "@/components/factory-authorization";
+import { GpBookPanelCard } from "../../_components/gp-book";
 import {
   BookingItemInput,
   BookingItemNcmInput,
@@ -1040,6 +1041,13 @@ export default async function BookingLotPage({
             </span>
           </Alert>
         ) : null}
+        {/* Book do GP (dono, 18/12/2026; docs/GP_BOOK.md). */}
+        <GpBookPanelCard
+          user={user}
+          lot={lot}
+          t={t}
+          invited={one("gp") === "invited"}
+        />
         <FactoryAuthorizationCard
           rows={factoryRows}
           canEdit={canAuthorize && lot.status !== "cancelled"}
