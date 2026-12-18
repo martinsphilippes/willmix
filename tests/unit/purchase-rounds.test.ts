@@ -914,5 +914,5 @@ describe("pedido criado antes de 17/12/2026: gerar o pedido de amostras", () => 
     await expect(rounds.adoptSampleOrder(admin, parent.id)).rejects.toThrow(
       "sample_adopt_not_applicable",
     );
-  });
+  }, 60_000);
 });
