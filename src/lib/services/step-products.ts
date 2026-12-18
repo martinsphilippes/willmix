@@ -1,8 +1,7 @@
 import "server-only";
 import { getStore, type Order, type Requirement, type User } from "@/lib/db";
 import { isWellmix } from "@/lib/auth/permissions";
-import { ownsParty } from "@/lib/auth/profile-view";
-import { PARTNER_HIDDEN_PHOTO_KINDS, productPhotoList } from "./product-list";
+import { orderLinePhotos } from "./order-line-photos";
 import { partyOfRole, type TurnParty } from "@/lib/turn";
 import { laneTurnRole } from "@/lib/purchase-lanes";
 import {
@@ -102,48 +101,15 @@ export async function stepProductRows(input: {
   ]);
   const wellmix = isWellmix(input.user);
   const trading = supplier?.type === "trading";
-  // Foto da linha (dono, 17/12/2026): a "Foto Marketing", a arte de cada
-  // variação que subiu na Seleção de itens (`variant.artDocumentId` da
-  // solicitação), para a Wellmix e o fornecedor do pedido (os dois a abrem,
-  // `canOpenRequestFile`). Sem ela, o fornecedor fica com a foto do item do
-  // book da solicitação dele (a da Consulta; as fotos do cadastro do produto
-  // do book são internas e ele não as abre). Rodada: as do pedido pai.
-  const supplierViewer = input.user.role === "supplier";
-  const marketingPhotos = new Map<string, string>();
-  const requestPhotos = new Map<string, string>();
-  if ((wellmix || supplierViewer) && productIds.length) {
-    const requests = await store
-      .list("supplier_requests", {
-        filter: { orderId: input.order.parentOrderId ?? input.order.id },
-      })
-      .catch(() => []);
-    for (const r of requests) {
-      if (!r.productId) continue;
-      if (supplierViewer && !ownsParty(input.user, r.supplierId)) continue;
-      const art = r.variant?.artDocumentId;
-      if (art && !marketingPhotos.has(r.productId))
-        marketingPhotos.set(r.productId, art);
-      const photoId = r.item?.photoDocumentId;
-      if (supplierViewer && photoId && !requestPhotos.has(r.productId))
-        requestPhotos.set(r.productId, photoId);
-    }
-  }
-  // Sem a foto do book, só as fotos do cadastro marcadas como públicas (as
-  // internas dariam a imagem quebrada); sem nenhuma, o espaço vazio.
-  const publicPhotos =
-    input.user.role === "supplier" && photos.length
-      ? new Set(
-          (
-            await store
-              .list("documents", {
-                filter: { id: photos.map((ph) => ph.documentId) },
-              })
-              .catch(() => [])
-          )
-            .filter((d) => d.visibility === "all")
-            .map((d) => d.id),
-        )
-      : null;
+  // Foto da linha: a regra comum da tabela do passo e do contrato
+  // (`orderLinePhotos`: Foto Marketing, foto do book para o fornecedor,
+  // depois o catálogo).
+  const photoOf = await orderLinePhotos({
+    user: input.user,
+    order: input.order,
+    products,
+    photos,
+  });
   const viewer: TurnParty | null = wellmix
     ? "wellmix"
     : partyOfRole(input.user.role, { trading });
@@ -155,25 +121,7 @@ export async function stepProductRows(input: {
     const product = item.productId
       ? (products.find((p) => p.id === item.productId) ?? null)
       : null;
-    // A Foto Marketing primeiro; depois, a principal do catálogo só para a
-    // Wellmix; quem é de fora, as fotos ligadas ao produto (a regra da
-    // tabela de itens do pedido), sem as que ele não abre; o fornecedor, a
-    // do item do book antes delas.
-    const photo = product
-      ? (marketingPhotos.get(product.id) ??
-        requestPhotos.get(product.id) ??
-        productPhotoList(
-          wellmix ? product : { ...product, primaryPhotoDocumentId: null },
-          wellmix
-            ? photos
-            : photos.filter(
-                (ph) =>
-                  !PARTNER_HIDDEN_PHOTO_KINDS.includes(ph.kind) &&
-                  (!publicPhotos || publicPhotos.has(ph.documentId)),
-              ),
-        )[0]?.documentId ??
-        null)
-      : null;
+    const photo = product ? photoOf(product.id) : null;
     const states: Record<string, LaneState> = {};
     const values: Record<string, LaneValue | null> = {};
     const redo: Record<string, boolean> = {};

@@ -19,10 +19,17 @@ import {
   releaseOrderBySignature,
   type OrderSignature,
 } from "@/lib/services/order-signature";
-import { buildOrderSheet } from "@/lib/services/order-sheet";
+import { contractProducts } from "@/lib/services/contract-products";
+import {
+  MIN_CONTAINER_SHARE,
+  roundShare,
+  sharePercent,
+} from "@/lib/container-composition";
+import { PhotoGallery } from "@/components/photo-gallery";
+import { galleryProps } from "@/components/photo-gallery-props";
+import { InfoTip } from "@/components/info-tip";
 import { getStore, type Order, type User } from "@/lib/db";
 import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
-import { OrderSheetView } from "@/components/order-sheet-view";
 import { describeTerms } from "@/components/supplier-terms-text";
 import {
   Alert,
@@ -31,9 +38,13 @@ import {
   Field,
   Input,
   PageHeader,
+  Table,
+  Td,
   Textarea,
+  Th,
   formatDate,
   linkClass,
+  rowClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
@@ -70,7 +81,10 @@ export default async function PurchaseOrderPage({
   // o pai e a entrega em espera mostram os documentos dos filhos.
   if (!contractDocumentReady(order))
     return <ChildrenDocuments order={order} user={user} />;
-  const sheet = await buildOrderSheet(order, doc, view.wellmix);
+  const lines = await contractProducts(user, order, doc);
+  const sameUnit =
+    lines.rows.length > 0 &&
+    lines.rows.every((r) => r.unit === lines.rows[0].unit);
   /* Fornecedor: entra no pedido por aqui. As pendências dele neste pedido
      aparecem no alto, cada uma com o atalho para a tela onde se resolve. */
   const isSupplier = user.role === "supplier";
@@ -92,7 +106,14 @@ export default async function PurchaseOrderPage({
           minimumFractionDigits: digits,
           maximumFractionDigits: digits,
         })}`;
-  const cell = "border border-zinc-300 px-2 py-1";
+  // Número sem a moeda (a coluna Moeda vem antes; docs/ARQUITETURA.md).
+  const num = (n: number | null, digits: number, min = digits) =>
+    n === null
+      ? "—"
+      : n.toLocaleString(t.intl, {
+          minimumFractionDigits: min,
+          maximumFractionDigits: digits,
+        });
   const signatureLine = (
     side: "wellmix" | "supplier",
     signature: OrderSignature | null,
@@ -302,7 +323,7 @@ export default async function PurchaseOrderPage({
   ) : null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="min-w-0 space-y-4">
       <PageHeader
         t={t}
         title={t("orderSign.title", { n: String(order.number) })}
@@ -491,73 +512,178 @@ export default async function PurchaseOrderPage({
               </div>
             ) : null}
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="bg-zinc-50 text-left">
-                  <th className={cell}>{t("orderSign.item")}</th>
-                  <th className={`${cell} text-right`}>{t("orderSign.qty")}</th>
-                  <th className={`${cell} text-right`}>
-                    {t("orderSign.unitPrice")}
-                  </th>
-                  <th className={`${cell} text-right`}>
-                    {t("orderSign.total")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {doc.items.map((item, i) => (
-                  <Fragment key={i}>
-                    <tr>
-                      <td className={cell}>
-                        {productNameText(t, item.name)}
-                        {item.variant ? ` · ${item.variant}` : ""}
-                      </td>
-                      <td className={`${cell} text-right tabular-nums`}>
-                        {item.quantity.toLocaleString(t.intl)} {item.unit}
-                      </td>
-                      <td className={`${cell} text-right tabular-nums`}>
-                        {money(item.unitPrice, 4)}
-                      </td>
-                      <td className={`${cell} text-right tabular-nums`}>
-                        {money(item.total)}
-                      </td>
+          {/* Produtos na tabela padrão das telas novas (dono, 18/12/2026;
+          docs/ORDER_SIGNATURE.md, "Tela do contrato no padrão"): foto,
+          código, caixas, M³ e o % do container de cada produto; preço,
+          quantidade e total são os do documento assinado. */}
+          <Table tools={false} sortable={false}>
+            <thead>
+              <tr data-contract-products>
+                <Th className="w-10 text-right">{t("orderSign.col.seq")}</Th>
+                <Th className="w-14">{t("orderSign.col.photo")}</Th>
+                <Th>{t("orderSign.col.code")}</Th>
+                <Th>{t("orderSign.item")}</Th>
+                <Th>{t("orderSign.col.incoterm")}</Th>
+                <Th>{t("orderSign.col.currency")}</Th>
+                <Th className="text-right">{t("orderSign.unitPrice")}</Th>
+                <Th className="text-right">{t("orderSign.col.perBox")}</Th>
+                <Th className="text-right">{t("orderSign.col.boxes")}</Th>
+                <Th className="text-right">{t("orderSign.qty")}</Th>
+                <Th className="text-right">{t("orderSign.col.cbm")}</Th>
+                <Th className="text-right">
+                  {t("orderSign.col.share")}
+                  {lines.container ? (
+                    <InfoTip label={t("orderSign.col.share")}>
+                      {t("orderSign.col.shareHint", {
+                        code: lines.container.code,
+                        cbm: String(lines.container.capacityCbm),
+                      })}
+                    </InfoTip>
+                  ) : null}
+                </Th>
+                <Th className="text-right">{t("orderSign.total")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.rows.map((row) => (
+                <Fragment key={row.itemId}>
+                  <tr className={rowClass} data-contract-product={row.seq}>
+                    <Td className="text-right tabular-nums">{row.seq}</Td>
+                    <Td className="w-14">
+                      <PhotoGallery
+                        name={productNameText(t, row.name)}
+                        {...galleryProps(
+                          t,
+                          row.photoId
+                            ? [{ documentId: row.photoId, kind: null }]
+                            : [],
+                        )}
+                      />
+                    </Td>
+                    <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
+                      {row.code ?? "—"}
+                    </Td>
+                    <Td className="min-w-44 font-medium">
+                      {productNameText(t, row.name)}
+                      {row.variant ? (
+                        <span className="block text-xs font-normal text-zinc-600">
+                          {row.variant}
+                        </span>
+                      ) : null}
+                    </Td>
+                    <Td className="whitespace-nowrap">{doc.incoterm ?? "—"}</Td>
+                    <Td className="whitespace-nowrap">{doc.currency}</Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {num(row.unitPrice, 4)}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {num(row.perBox, 0)}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {num(row.boxes, 0)}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
+                      {row.quantity.toLocaleString(t.intl)} {row.unit}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {num(row.cbm, 3, 0)}
+                    </Td>
+                    <Td
+                      className="whitespace-nowrap text-right tabular-nums"
+                      data-contract-share
+                    >
+                      {row.share !== null ? `${sharePercent(row.share)}%` : "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {money(row.total)}
+                    </Td>
+                  </tr>
+                  {/* Variações de cor: cada cor na própria linha, do mesmo
+                      produto (as peças somam a linha de cima). */}
+                  {row.colors.map((c) => (
+                    <tr
+                      key={`${row.itemId}-${c.color}`}
+                      className="text-zinc-600"
+                      data-doc-color={c.color}
+                    >
+                      <Td />
+                      <Td />
+                      <Td />
+                      <Td className="pl-6">
+                        {productNameText(t, row.name)} · {c.color}
+                      </Td>
+                      <Td colSpan={5} />
+                      <Td className="whitespace-nowrap text-right tabular-nums">
+                        {c.quantity.toLocaleString(t.intl)} {row.unit}
+                      </Td>
+                      <Td colSpan={3} />
                     </tr>
-                    {/* Variações de cor: cada cor na própria linha, do mesmo
-                        produto (as peças somam a linha de cima). */}
-                    {(item.colors ?? []).map((c) => (
-                      <tr
-                        key={`${i}-${c.color}`}
-                        className="text-zinc-600"
-                        data-doc-color={c.color}
-                      >
-                        <td className={`${cell} pl-6`}>
-                          {productNameText(t, item.name)} · {c.color}
-                        </td>
-                        <td className={`${cell} text-right tabular-nums`}>
-                          {c.quantity.toLocaleString(t.intl)} {item.unit}
-                        </td>
-                        <td className={cell} />
-                        <td className={cell} />
-                      </tr>
-                    ))}
-                  </Fragment>
-                ))}
-                <tr className="font-semibold">
-                  <td className={cell} colSpan={3}>
-                    {t("orderSign.total")}
-                    {doc.incoterm ? ` ${doc.incoterm}` : ""}
-                  </td>
-                  <td
-                    className={`${cell} text-right tabular-nums`}
-                    data-order-total
-                  >
-                    {money(doc.total)}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </Fragment>
+              ))}
+              <tr className="font-semibold" data-contract-totals>
+                <Td colSpan={8}>
+                  {t("orderSign.total")}
+                  {doc.incoterm ? ` ${doc.incoterm}` : ""}
+                </Td>
+                <Td className="whitespace-nowrap text-right tabular-nums">
+                  {num(lines.totals.boxes, 0)}
+                </Td>
+                <Td className="whitespace-nowrap text-right tabular-nums">
+                  {sameUnit
+                    ? `${lines.totals.quantity.toLocaleString(t.intl)} ${lines.rows[0].unit}`
+                    : "—"}
+                </Td>
+                <Td className="whitespace-nowrap text-right tabular-nums">
+                  {num(lines.totals.cbm, 3, 0)}
+                </Td>
+                <Td />
+                <Td
+                  className="whitespace-nowrap text-right tabular-nums"
+                  data-order-total
+                >
+                  {money(doc.total)}
+                </Td>
+              </tr>
+            </tbody>
+          </Table>
+          {lines.container && lines.containers.length ? (
+            <div
+              className="flex flex-wrap items-center gap-2 text-sm"
+              data-contract-containers={lines.containers.length}
+            >
+              <span className="font-semibold text-zinc-900">
+                {t("orderSign.containers", {
+                  code: lines.container.code,
+                  cbm: String(lines.container.capacityCbm),
+                })}
+              </span>
+              {lines.containers.map((c) => (
+                <Badge
+                  key={c.n}
+                  tone={
+                    roundShare(c.share) >= MIN_CONTAINER_SHARE
+                      ? "success"
+                      : "warning"
+                  }
+                >
+                  {t("orderSign.containerN", {
+                    n: String(c.n),
+                    pct: sharePercent(c.share),
+                  })}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+          {lines.missing.length ? (
+            <p className="text-xs text-amber-700" data-contract-missing>
+              {t("orderSign.containers.missing", {
+                names: lines.missing
+                  .map((n) => productNameText(t, n))
+                  .join(", "),
+              })}
+            </p>
+          ) : null}
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="font-semibold">{t("orderSign.moq")}</dt>
@@ -590,13 +716,6 @@ export default async function PurchaseOrderPage({
             {t("orderSign.version", { hash })}
           </p>
         </section>
-      </Card>
-      {/* A folha do pedido no modelo da Wellmix: é assim que sai no PDF. */}
-      <Card title={t("orderSign.sheet.title")} dense>
-        <p className="mb-2 text-xs text-zinc-600 print:hidden">
-          {t("orderSign.sheet.hint")}
-        </p>
-        <OrderSheetView sheet={sheet} />
       </Card>
       <Card title={t("orderSign.signatures")} dense>
         <div className="space-y-3">
