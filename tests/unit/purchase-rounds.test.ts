@@ -445,7 +445,9 @@ describe("programação de compra de ponta a ponta", () => {
     const view = (await signature.getOrderSignatureView(admin, child.id))!;
     expect(view.document.finalArts).toHaveLength(2);
     expect(view.document.items.every((i) => i.moq === 1000)).toBe(true);
-    expect(view.canSign).toBe("wellmix");
+    // A Wellmix já nasce assinada (dono, 18/12/2026): a vez é do fornecedor.
+    expect(view.canSign).toBeNull();
+    expect(view.wellmix?.method).toBe("stamp");
 
     // Rodar de novo no mesmo dia não duplica.
     expect(await rounds.spawnDueRounds(null)).toEqual([]);
@@ -499,7 +501,9 @@ describe("programação de compra de ponta a ponta", () => {
     expect(waitingReqs.every((r) => r.held === true)).toBe(true);
     // O contrato das entregas em espera vem antes da Embalagem (dono,
     // 18/12/2026): está no passo Contrato (balão do menu e Pendências) e na
-    // tela de trabalho do passo, uma linha por contrato.
+    // tela de trabalho do passo, uma linha por contrato. A Wellmix já nasce
+    // assinada (dono, 18/12/2026); a 1ª entrega espera antes a decisão do
+    // pedido de amostras, a 2ª já está com o fornecedor.
     const flowSvc = await import("@/lib/services/flow");
     const flow = await import("@/lib/flow");
     const step = flow.findStep("order", "contract")!;
@@ -508,10 +512,10 @@ describe("programação de compra de ponta a ponta", () => {
       (await flowSvc.flowCasesOf(admin, step)).filter(
         (c) => c.kind === "contract_sign" && bornIds.has(c.orderId ?? ""),
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       (await flowSvc.flowCountsFor(admin)).get("order/contract")?.count,
-    ).toBeGreaterThanOrEqual(2);
+    ).toBeGreaterThanOrEqual(1);
     const { loadContractRows } = await import("@/components/contract-desk");
     const desk = await loadContractRows(admin);
     expect(
@@ -520,14 +524,14 @@ describe("programação de compra de ponta a ponta", () => {
         .map((r) => [r.order.roundIndex, r.side]),
     ).toEqual([
       [1, "wellmix"],
-      [2, "wellmix"],
+      [2, "onBehalf"],
     ]);
-    // O fornecedor só depois da Wellmix.
+    // O fornecedor assina a que já tem a assinatura da Wellmix.
     expect(
-      (await loadContractRows(supplierA)).filter(
-        (r) => r.parent?.id === parent.id && r.side,
-      ),
-    ).toHaveLength(0);
+      (await loadContractRows(supplierA))
+        .filter((r) => r.parent?.id === parent.id && r.side)
+        .map((r) => r.order.roundIndex),
+    ).toEqual([2]);
     // Sem a Preparação do pai, ninguém começa.
     expect(await rounds.spawnDueRounds(null)).toEqual([]);
 

@@ -29,6 +29,7 @@ import {
   orderSheetValuesB,
 } from "@/lib/order-sheet-layout";
 import type { OrderSignature } from "./order-signature";
+import { WELLMIX_SIGNATURE } from "@/lib/wellmix-signature";
 import type { OrderSheet } from "./order-sheet";
 
 /*
@@ -243,6 +244,20 @@ export function renderOrderSheetPdf(input: {
   ) => {
     pdf.rect(sx, by, signW, bh, 0.6);
     pdf.text(sx + 4, by + 8, title, { size: 6 });
+    // A assinatura da Wellmix (dono, 18/12/2026): a imagem no quadro.
+    if (signature?.method === "stamp") {
+      const ih = bh - 12;
+      const iw = Math.min(
+        signW - 8,
+        (ih * WELLMIX_SIGNATURE.width) / WELLMIX_SIGNATURE.height,
+      );
+      pdf.image(sx + 4, by + 10, iw, ih, fromBase64(WELLMIX_SIGNATURE));
+      pdf.text(sx + signW - 4, by + bh - 5, orderSheetStamp(signature.at), {
+        size: 6,
+        align: "right",
+      });
+      return;
+    }
     if (signature) {
       pdf.text(
         sx + 4,

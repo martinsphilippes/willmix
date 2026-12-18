@@ -1008,20 +1008,15 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     ),
   ).toHaveCount(0);
 
-  // O contrato antes da Embalagem (dono, 17/12/2026): a Wellmix sobe o da
-  // 1ª entrega na coluna Contrato de Pedidos e o fornecedor, o dele.
+  // O contrato antes da Embalagem (dono, 17/12/2026): o da 1ª entrega nasce
+  // assinado pela Wellmix (dono, 18/12/2026) e o fornecedor sobe o dele.
   await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
   await openChildRows(page);
   const contractCell = page.locator(`[data-flow-contract="${deliveryId}"]`);
-  await contractCell
-    .locator('[data-flow-contract-upload="wellmix"] input[type=file]')
-    .setInputFiles(pdf);
-  await Promise.all([
-    page.waitForURL(/[?&]signed=/),
-    contractCell
-      .locator('[data-flow-contract-upload="wellmix"] button[type=submit]')
-      .click(),
-  ]);
+  // A Wellmix já nasce assinada (dono, 18/12/2026).
+  await expect(
+    contractCell.locator('[data-flow-contract-signed="wellmix"]'),
+  ).toBeVisible();
   await login(page, "supplier.a@china.com");
   await page.goto(`/app/orders/${deliveryId}/purchase-order`);
   await page

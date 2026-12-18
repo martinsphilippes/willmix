@@ -108,8 +108,9 @@ export function ContractTd({
             ? "onBehalf"
             : null
         : null;
-  const badge = (done: boolean, label: string) => (
+  const badge = (done: boolean, label: string, who: string) => (
     <span
+      data-flow-contract-signed={done ? who : undefined}
       className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
         done ? "bg-green-50 text-green-800" : "bg-zinc-100 text-zinc-600"
       }`}
@@ -139,9 +140,9 @@ export function ContractTd({
         >
           Excel
         </a>
-        {sig.wellmix ? badge(wellmixDone, t("flow.contract.wellmix")) : null}
+        {sig.wellmix ? badge(wellmixDone, t("flow.contract.wellmix"), "wellmix") : null}
         {sig.supplier
-          ? badge(supplierDone, t("flow.contract.supplier"))
+          ? badge(supplierDone, t("flow.contract.supplier"), "supplier")
           : null}
       </div>
       {side ? (

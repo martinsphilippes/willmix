@@ -685,10 +685,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     ),
   ).toHaveCount(0);
   // 6. O contrato antes da Embalagem (dono, 17/12/2026): com o pedido
-  // feito, a 1ª entrega (em espera) já tem o contrato. A Wellmix sobe o
-  // assinado e carimbado na coluna Contrato de Pedido → Pedidos, "Todos no
-  // passo", e o fornecedor sobe o dele; só então a Embalagem do Master
-  // control começa.
+  // feito, a 1ª entrega (em espera) já tem o contrato, que nasce assinado
+  // pela Wellmix (dono, 18/12/2026); o fornecedor sobe o dele e só então a
+  // Embalagem do Master control começa.
   const parentUrl = orderUrl;
   await login(page, "admin@wellmix.com");
   await openOrder(page, parentUrl);
@@ -706,15 +705,14 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   const contractCell = page.locator(`[data-flow-contract="${firstId}"]`);
   await expect(contractCell.locator("[data-flow-contract-pdf]")).toBeVisible();
   await expect(contractCell.locator("[data-flow-contract-xlsx]")).toBeVisible();
-  await contractCell
-    .locator('[data-flow-contract-upload="wellmix"] input[type=file]')
-    .setInputFiles(pdf);
-  await Promise.all([
-    page.waitForURL(/[?&]signed=/),
-    contractCell
-      .locator('[data-flow-contract-upload="wellmix"] button[type=submit]')
-      .click(),
-  ]);
+  // A Wellmix já nasce assinada (dono, 18/12/2026): nada a subir do lado
+  // dela; a vez é do fornecedor.
+  await expect(
+    contractCell.locator('[data-flow-contract-signed="wellmix"]'),
+  ).toBeVisible();
+  await expect(
+    contractCell.locator('[data-flow-contract-upload="wellmix"]'),
+  ).toHaveCount(0);
   // O contrato da entrega em espera está nas Pendências do passo Contrato
   // do fornecedor (dono, 18/12/2026: o passo não ficava vazio).
   await login(page, "supplier.a@china.com");

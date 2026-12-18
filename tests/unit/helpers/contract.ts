@@ -29,8 +29,10 @@ export async function signPurchaseContract(
   }
   const s = await import("@/lib/services/order-signature");
   const view = (await s.getOrderSignatureView(admin, orderId))!;
+  // A Wellmix pode já ter assinado sozinha (dono, 18/12/2026).
+  const fresh = await store.list("requirements", { filter: { orderId } });
   const signed = (key: string) =>
-    reqs.find((r) => r.key === key)?.status === "done";
+    fresh.find((r) => r.key === key)?.status === "done";
   if (!signed("order_signed_wellmix"))
     await s.signOrderDocument(admin, orderId, {
       name: admin.name,

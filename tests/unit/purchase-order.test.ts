@@ -343,21 +343,15 @@ describe("pedido de compra", () => {
     const view = (await signature.getOrderSignatureView(admin, order.id))!;
     // Assinado antes da Embalagem e do Artwork (dono, 17/12/2026).
     expect(view.document.finalArts).toHaveLength(0);
-    expect(view.canSign).toBe("wellmix");
-    // Sem arquivo não assina.
-    await expect(
-      signature.signOrderDocument(admin, order.id, {
-        name: "Ana Wellmix",
-        agree: true,
-        hash: view.hash,
-      }),
-    ).rejects.toThrow("signature_file_required");
-    await signature.signOrderDocument(admin, order.id, {
-      name: "Ana Wellmix",
-      agree: true,
-      hash: view.hash,
-      signedFile: pdf("contrato-wellmix.pdf"),
-    });
+    // A Wellmix já nasce assinada com a assinatura dela (dono, 18/12/2026);
+    // a pendência é só do fornecedor.
+    expect(view.canSign).toBeNull();
+    expect(view.wellmix?.method).toBe("stamp");
+    expect(
+      (await requirementsOf(order.id)).find(
+        (r) => r.key === "order_signed_wellmix",
+      )!.status,
+    ).toBe("done");
     await signature.signOrderDocument(supplierA, order.id, {
       name: "Li Supplier",
       agree: true,
@@ -562,10 +556,9 @@ async function signedPurchaseOrder(
     ).toMatchObject({ status: "done", value: "not_applicable" });
   }
   const view = (await signature.getOrderSignatureView(admin, order.id))!;
-  for (const [who, name] of [
-    [admin, "Ana Wellmix"],
-    [supplierA, "Li Supplier"],
-  ] as const)
+  // A Wellmix já nasce assinada (dono, 18/12/2026): só o fornecedor assina.
+  expect(view.wellmix?.method).toBe("stamp");
+  for (const [who, name] of [[supplierA, "Li Supplier"]] as const)
     await signature.signOrderDocument(who, order.id, {
       name,
       agree: true,
