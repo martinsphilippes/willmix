@@ -553,3 +553,11 @@ Quem cadastra os produtos de uma Pre-order fica com ela inteira e é quem cria o
 ## Linha de produto vem do book (dono, 17/12/2026)
 
 O campo Cód. Linha (`productLine`, `AD_CODLINHA`) saiu da tela: a linha é escolhida ou criada na capa do book, obrigatória lá (docs/BOOKING.md, "Linha de produto na capa do book"), e o cadastro a leva em toda gravação e no envio (`fromBook`, `withBookLine`).
+
+## Campos alterados fora da tela (dono, 18/12/2026)
+
+O dono pediu que os 18 produtos do pedido 10000007 (Master control, entregas e amostras) tivessem o tipo de embalagem **4 - COLOR BOX**, como se estivesse no Cadastrar produto, e que isso fosse ao Sankhya (`AD_CODTIPOEMB`) e ao Packing do contrato.
+
+- O valor fica no cadastro do produto (`supplier_requests.registration.values.packageType` = `"4"`), e `registration.pendingFields` lista os campos trocados fora da tela que ainda vão ao Sankhya.
+- `pushPendingRegistrationFields` (`src/lib/services/product-registration.ts`), pela rota `/api/jobs/registration-fields` (de hora em hora, minuto 41, ou na hora com a chave do agendador), envia só esses campos, na alteração do produto (`pk` CODPROD), e limpa a lista; o resultado fica no cadastro (`sendStatus`/`sendDetail`) e em `process_events`. Execução desligada ou sem credencial: nada vai e a lista espera.
+- O Packing da folha do pedido (PDF e Excel do contrato) passa a vir primeiro do tipo de embalagem do Cadastrar produto, pelo nome da lista do Sankhya (`AD_TIPOSEMBALAGEM`: "COLOR BOX"); sem ele, o da variação ou o da ficha de compra, como antes (`src/lib/services/order-sheet.ts`).
