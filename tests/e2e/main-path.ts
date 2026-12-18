@@ -725,6 +725,30 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     `/app/orders/${firstId}/purchase-order`,
   );
   await uploadSignedContract(page, firstUrl);
+  // O fornecedor abre o Master control pela lista de Pedidos e vê a visão
+  // geral de todos os filhos (dono, 18/12/2026): produtos com as peças de
+  // cada programação, o preço e o valor, e os pedidos filhos.
+  await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
+  await page
+    .locator(
+      `a[href="/app/orders/${new URL(parentUrl, "http://x").pathname.split("/").pop()}"]`,
+    )
+    .first()
+    .click();
+  await page.waitForURL(/\/app\/orders\/[^/?]+$/);
+  const overview = page.locator("[data-master-overview]");
+  await expect(overview).toBeVisible();
+  await expect(
+    overview.locator("[data-master-overview-product]").first(),
+  ).toBeVisible();
+  await expect(overview.locator("[data-master-overview-total]")).not.toHaveText(
+    "—",
+  );
+  await expect(
+    overview.locator(`[data-master-overview-order="${firstId}"]`),
+  ).toBeVisible();
+  if (process.env.E2E_SHOTS)
+    await overview.screenshot({ path: `${process.env.E2E_SHOTS}/master.png` });
   await login(page, "admin@wellmix.com");
   await openOrder(page, parentUrl);
   await expect(page.locator('[data-milestone="art-material"]')).toHaveAttribute(
@@ -1370,11 +1394,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "admin@wellmix.com");
   await expect(async () => {
     await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
-    await expect(stepItem(page, /^Artwork baixado pelo Supplier/)).toHaveAttribute(
-      "data-status",
-      "done",
-      { timeout: 1000 },
-    );
+    await expect(
+      stepItem(page, /^Artwork baixado pelo Supplier/),
+    ).toHaveAttribute("data-status", "done", { timeout: 1000 });
   }).toPass({ timeout: 20_000 });
   // 6f. Aprovações do mapa no fim dos marcos (docs/MILESTONES.md): o GP
   // aprova o cadastro e a certificação, o Comprador o material de arte.

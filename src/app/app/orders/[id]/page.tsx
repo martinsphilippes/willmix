@@ -2431,6 +2431,7 @@ export default async function OrderPage({
                   order={order}
                   wellmix={wellmix}
                   canGenerate={wellmix && can(user!, "purchaseOrder.generate")}
+                  showPrice={purchasePrice}
                   spawned={
                     typeof roundsSpawned === "string" &&
                     /^\d+$/.test(roundsSpawned)

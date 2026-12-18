@@ -209,7 +209,8 @@ export async function FlowAll({
   // marcos concluídos, o prazo mais próximo e há quantos dias o pedido existe.
   const milestoneViews = manager
     ? await (async () => {
-        const { ordersRelease } = await import("@/lib/services/order-milestones");
+        const { ordersRelease } =
+          await import("@/lib/services/order-milestones");
         return ordersRelease(allOrders.map((o) => o.id));
       })().catch(() => null)
     : null;
@@ -253,7 +254,11 @@ export async function FlowAll({
       ) : null}
       {closedBadge(order.status)}
       {order.held ? (
-        <span className="ml-2" title={t("flow.all.held.hint")} data-flow-all-held="">
+        <span
+          className="ml-2"
+          title={t("flow.all.held.hint")}
+          data-flow-all-held=""
+        >
           <Badge tone="neutral">{t("flow.all.held")}</Badge>
         </span>
       ) : null}
@@ -296,8 +301,12 @@ export async function FlowAll({
     // pai que só agrupa as entregas: abre o pedido.
     const elsewhere =
       items.length > 0 && items.every((i) => elsewhereOf(i, here) !== null);
+    // O Master control abre sempre no pedido, com a visão geral de todos os
+    // filhos (dono, 18/12/2026).
     const viewHref =
-      !e || elsewhere
+      !e ||
+      elsewhere ||
+      (here === "order/orders" && !!order.purchaseRounds?.length)
         ? `/app/orders/${encodeURIComponent(order.id)}`
         : orderInStepHref(step, order.id);
     // Uma informação por coluna (dono, 05/12/2026): quantos itens
@@ -322,8 +331,7 @@ export async function FlowAll({
         </Td>
       </>
     );
-    const views: MilestoneView[] =
-      milestoneViews?.get(order.id)?.views ?? [];
+    const views: MilestoneView[] = milestoneViews?.get(order.id)?.views ?? [];
     const currentKey = currentMilestone(views, order.status);
     const current = views.find((v) => v.key === currentKey) ?? null;
     const applicable = views.filter((v) => v.state !== "na");
@@ -378,7 +386,10 @@ export async function FlowAll({
         <Td className={num} data-flow-all-milestones="">
           {applicable.length ? `${doneCount}/${applicable.length}` : "—"}
         </Td>
-        <Td className="whitespace-nowrap text-zinc-700" data-flow-all-parallel="">
+        <Td
+          className="whitespace-nowrap text-zinc-700"
+          data-flow-all-parallel=""
+        >
           {activeKeys.size || "—"}
         </Td>
         <Td
@@ -567,7 +578,12 @@ export async function FlowAll({
             <tbody key={g.order.id} data-flow-all-group={g.order.id}>
               {renderRow(g.order, g.entity, false, g)}
               {g.children.map((c) =>
-                renderRow(c.order, inStep.has(c.order.id) ? c : null, true, null),
+                renderRow(
+                  c.order,
+                  inStep.has(c.order.id) ? c : null,
+                  true,
+                  null,
+                ),
               )}
             </tbody>
           ))
