@@ -849,7 +849,17 @@ const EXW_STEPS: readonly ImportStepKey[] = [
 function afterOf(key: ImportStepKey, order?: Order): ImportStepKey | undefined {
   if (key === "container_at_factory" && order && isExwOrder(order))
     return "origin_costs";
-  return stepTemplate(key).after;
+  const after = stepTemplate(key).after;
+  // Pedido de amostras sem o envio com rastreio (dono, 18/12/2026): o
+  // recebimento vem logo depois da retirada.
+  if (
+    after &&
+    order &&
+    after.startsWith("samples_") &&
+    !sampleStepApplies(order, after)
+  )
+    return stepTemplate(after).after;
+  return after;
 }
 
 /** O passo já pode ser feito (o anterior, ou os dois anteriores, concluídos)? */

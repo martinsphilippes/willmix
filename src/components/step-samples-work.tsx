@@ -1,6 +1,7 @@
 import type { Translate } from "@/i18n";
 import { getStore, type Order, type User } from "@/lib/db";
 import { isWellmix } from "@/lib/auth/permissions";
+import { brazilSendStep } from "@/lib/sample-order";
 import { recordSalesOfferAction } from "@/app/app/actions/sales-offers";
 import { scheduleSalesOrderAction } from "@/app/app/actions/sales-orders";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -56,7 +57,7 @@ export async function SalesSampleWork({
       .list("import_steps", {
         filter: {
           orderId: order.id,
-          key: ["samples_brazil", "samples_brazil_received"],
+          key: ["samples_brazil", "samples_picked", "samples_brazil_received"],
         },
       })
       .catch(() => []),
@@ -67,7 +68,9 @@ export async function SalesSampleWork({
       .list("sales_offers", { filter: { orderId: order.id, kind: "sample" } })
       .catch(() => []),
   ]);
-  const sent = stepDone(steps.find((s) => s.key === "samples_brazil"));
+  // No pedido de amostras, a retirada libera a conferência (dono, 18/12/2026).
+  const sendKey = brazilSendStep(order);
+  const sent = !!sendKey && stepDone(steps.find((s) => s.key === sendKey));
   // Quantos produtos a amostra traz (dono, 08/12/2026: "3 produtos").
   const products = new Set(
     (

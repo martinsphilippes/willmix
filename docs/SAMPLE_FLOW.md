@@ -105,3 +105,13 @@ Pedido do dono: no passo Amostra (`/app/flow/production/sample`), o pedido de am
 - A coluna "Retirada das amostras" tem o campo de data na própria linha, com "Salvar" (`LaneDateField`), e o "Preencher" no alto da coluna para os produtos marcados (`STEP_BULK_FILL`, tipo `date`). A data já informada vem no campo e pode ser alterada por quem a informou.
 - Com a data de todos os produtos, o passo "Retirada das amostras" do pedido (`samples_picked`) é enviado sozinho com a data mais tarde (`afterSamplePickup`), e os envios ao Brasil e à China abrem como sempre. O formulário desse passo sai da tela quando o pedido tem a tabela.
 - O pedido que não é de amostras não muda.
+
+## Sem o envio com rastreio no pedido de amostras (dono, 18/12/2026)
+
+Pedido do dono: dentro do pedido de amostras, o bloco "Amostra" pedia o rastreio do envio, que vinha do desenho de 14/11/2026 (amostras dentro do pedido principal, por courier). O pedido de amostras é um pedido próprio e segue o processo normal: Booking pelo operador logístico da Wellmix e despacho aéreo ou marítimo.
+
+- No pedido de amostras (`orders.sampleOrder`), os passos "Envio ao show room no Brasil" e "Envio à agência na China" (`samples_brazil`, `samples_china`) não valem mais (`sampleStepApplies`): saem da tela, das pendências e dos marcos. Nada é apagado.
+- Continuam (respostas do dono): a retirada por produto, o recebimento (show room no Brasil pela Wellmix, agência na China), as fotos e vídeos reais da agência com a aprovação do marketing e a devolução da amostra à trading.
+- O recebimento vem logo depois da retirada (`afterOf`), e a conferência do show room abre com a retirada feita (`brazilSendStep`).
+- As amostras de um pedido são enviadas juntas: os passos depois da retirada seguem por pedido, não por produto.
+- O pedido que não é de amostras não muda.
