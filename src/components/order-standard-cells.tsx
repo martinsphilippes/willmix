@@ -143,10 +143,17 @@ export function OrderTotalsTds({
   t,
   cells,
   seeValue,
+  purchase,
 }: {
   t: Translate;
   cells: OrderCells | null | undefined;
   seeValue: boolean;
+  /**
+   * Pedido de compra (dono, 18/12/2026): o valor de compra do próprio
+   * pedido, já com a moeda, só para quem pode vê-lo; entra no lugar do valor
+   * de venda, que a compra não tem.
+   */
+  purchase?: string | null;
 }) {
   const c = cells ?? null;
   return (
@@ -158,17 +165,19 @@ export function OrderTotalsTds({
       </Td>
       {seeValue ? (
         <Td className={num} data-order-col="value">
-          {c?.sale.amounts.length
-            ? c.sale.amounts
-                .map(
-                  (a) =>
-                    `${a.currency} ${a.amount.toLocaleString(t.intl, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}`,
-                )
-                .join(" · ")
-            : "—"}
+          {purchase
+            ? purchase
+            : c?.sale.amounts.length
+              ? c.sale.amounts
+                  .map(
+                    (a) =>
+                      `${a.currency} ${a.amount.toLocaleString(t.intl, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}`,
+                  )
+                  .join(" · ")
+              : "—"}
         </Td>
       ) : null}
     </>

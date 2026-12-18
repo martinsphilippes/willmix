@@ -65,6 +65,7 @@ import {
   baseKeyOf,
   blockedBy,
   isRetiredArtReview,
+  isRetiredPreProductionApproval,
   laneOf,
 } from "@/lib/purchase-lanes";
 import {
@@ -583,6 +584,7 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
         (r) =>
           r.status !== "done" &&
           !isRetiredArtReview(r) &&
+          !isRetiredPreProductionApproval(r) &&
           blockedBy(r.key, mine).length === 0,
       );
       const has = (pred: (base: string, lane: string) => boolean) =>

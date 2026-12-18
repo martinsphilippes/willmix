@@ -290,6 +290,7 @@ export const flowPreProductionCasesFor = cache(
     if (!wellmix && !user.partyId) return [];
     const { ownsParty } = await import("@/lib/auth/profile-view");
     const { preProductionApplies } = await import("./flow-contribution");
+    const { autoPreProduction } = await import("@/lib/pre-production");
     const store = getStore();
     const paid = await store.list("requirements", {
       filter: { key: "down_payment", status: "done" },
@@ -309,7 +310,10 @@ export const flowPreProductionCasesFor = cache(
       if (!preProductionApplies(order)) continue;
       if (!wellmix && !ownsParty(user, order.supplierId)) continue;
       const track = tracks.find((x) => x.orderId === order.id) ?? null;
-      if (track?.etd) continue;
+      // Pedido de compra (dono, 18/12/2026): nada a fazer do lado da
+      // Wellmix; o Supplier dá ciência de que a produção começou.
+      const auto = autoPreProduction(order);
+      if (auto ? wellmix || !!track?.startAckAt : !!track?.etd) continue;
       const since = paid.find((r) => r.orderId === order.id);
       out.push({
         kind: "preproduction_plan",
@@ -317,10 +321,14 @@ export const flowPreProductionCasesFor = cache(
         detail: "",
         text: {
           title: "flow.preproduction.title",
-          detail: "flow.preproduction.detail",
+          detail: auto
+            ? "flow.preproduction.ackMine"
+            : "flow.preproduction.detail",
           values: { n: order.number },
         },
-        link: `/app/orders/${order.id}#production`,
+        link: auto
+          ? "/app/flow/production/pre-production"
+          : `/app/orders/${order.id}#production`,
         dueAt: null,
         overdue: false,
         orderNumber: order.number,

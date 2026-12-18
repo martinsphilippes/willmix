@@ -54,6 +54,20 @@ export async function saveProductionPlanAction(form: FormData) {
   });
 }
 
+/** Ciência do Supplier de que a produção começou (dono, 18/12/2026). */
+export async function acknowledgeProductionStartAction(form: FormData) {
+  const user = await requireUser();
+  const to = back(form);
+  await run(to, async () => {
+    assertScreen(user, "orders");
+    const orderId = ID.parse(str(form, "orderId"));
+    const { acknowledgeProductionStart } =
+      await import("@/lib/services/production");
+    await acknowledgeProductionStart(user, orderId);
+    return `${to}${to.includes("?") ? "&" : "?"}saved=1`;
+  });
+}
+
 export async function recordFollowupAction(form: FormData) {
   const user = await requireUser();
   const to = back(form);

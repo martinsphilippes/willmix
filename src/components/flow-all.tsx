@@ -1,7 +1,11 @@
 import type { Translate } from "@/i18n";
 import { childKindLabel } from "@/lib/order-kind";
 import { laneTurnRole } from "@/lib/purchase-lanes";
-import { orderMilestoneText } from "@/lib/milestones";
+import {
+  MILESTONE_KEYS,
+  orderMilestoneText,
+  type MilestoneKey,
+} from "@/lib/milestones";
 import { getStore } from "@/lib/db";
 import type { FlowEntity } from "@/lib/services/flow";
 import { orderInStepHref, stepId, type FlowStep } from "@/lib/flow";
@@ -17,6 +21,15 @@ import {
   rowClass,
 } from "./ui";
 import { ChildrenToggle } from "./children-toggle";
+import {
+  preProductionCells,
+  purchaseOrderCells,
+} from "@/lib/services/pre-production-cells";
+import {
+  PreProductionHeads,
+  PreProductionTds,
+  purchaseValueText,
+} from "./pre-production-cells";
 import { loadOrderCells } from "@/lib/services/order-cells";
 import {
   OrderStandardHeads,
@@ -225,6 +238,23 @@ export async function FlowAll({
     ? await loadContractSignatures(allOrders.map((o) => o.id))
     : new Map();
   const tableBack = back ?? `/app/flow/${here}?tab=all`;
+  // Pré-produção (dono, 18/12/2026): pagamento, início, ciência, ETD e
+  // prazo da inspeção; itens e valor de compra do próprio pedido.
+  const preProduction = here === "production/pre-production";
+  const [pre, purchase] = await Promise.all([
+    preProduction
+      ? preProductionCells(user, allOrders).catch(() => null)
+      : Promise.resolve(null),
+    partner
+      ? Promise.resolve(null)
+      : purchaseOrderCells(user, allOrders).catch(() => null),
+  ]);
+  // Situação: o marco atual do pedido (o gravado; sem ele, pela situação).
+  const situation = (order: Order) =>
+    order.milestoneKey &&
+    (MILESTONE_KEYS as readonly string[]).includes(order.milestoneKey)
+      ? milestoneTitle(t, order.milestoneKey as MilestoneKey)
+      : orderMilestoneText(t, order.status);
   const num = "whitespace-nowrap text-right tabular-nums";
   // Encerrado (dono, 08/12/2026): o pedido encerrado que segue no passo
   // (recebimento no CD em Retorno e Armazenagem, ou Vendas em aberto) leva o
@@ -468,18 +498,31 @@ export async function FlowAll({
           {/* Situação: o marco atual do pedido (fora da visão gerencial de
               Pedidos, que mostra a completude; dono, 17/12/2026). */}
           {manager ? null : (
-            <Td className="whitespace-nowrap">
-              {orderMilestoneText(t, order.status)}
-            </Td>
+            <Td className="whitespace-nowrap">{situation(order)}</Td>
           )}
           {/* Prazo: o item do passo não guarda prazo próprio. */}
           <Td>—</Td>
-          <Td className={num}>{cell?.items ?? "—"}</Td>
+          <Td className={num}>
+            {purchase?.get(order.id)?.items ?? cell?.items ?? "—"}
+          </Td>
           <Td className={num}>{cell?.deliveries ?? "—"}</Td>
-          <OrderTotalsTds t={t} cells={cell} seeValue={seeValue} />
+          <OrderTotalsTds
+            t={t}
+            cells={cell}
+            seeValue={seeValue}
+            purchase={purchaseValueText(t, purchase?.get(order.id))}
+          />
           <Td>{supplierCell}</Td>
           {manager ? managerCells : openCells}
           {contractCell}
+          {preProduction ? (
+            <PreProductionTds
+              t={t}
+              orderId={order.id}
+              cell={pre?.get(order.id)}
+              returnTo={`/app/flow/${here}`}
+            />
+          ) : null}
           <StepTouchTds t={t} cells={touches?.get(order.id)} />
           {manager ? null : daysCell}
           {viewCell}
@@ -490,12 +533,18 @@ export async function FlowAll({
       <tr {...attrs}>
         {numberCell(order, child, g)}
         {manager ? null : (
-          <Td className="whitespace-nowrap">
-            {orderMilestoneText(t, order.status)}
-          </Td>
+          <Td className="whitespace-nowrap">{situation(order)}</Td>
         )}
         {manager ? managerCells : openCells}
         {contractCell}
+        {preProduction ? (
+          <PreProductionTds
+            t={t}
+            orderId={order.id}
+            cell={pre?.get(order.id)}
+            returnTo={`/app/flow/${here}`}
+          />
+        ) : null}
         <StepTouchTds t={t} cells={touches?.get(order.id)} />
         {manager ? null : daysCell}
         {viewCell}
@@ -534,6 +583,7 @@ export async function FlowAll({
                 </>
               )}
               {contractColumn ? <ContractHead t={t} /> : null}
+              {preProduction ? <PreProductionHeads t={t} /> : null}
               <StepTouchHeads t={t} />
               {manager ? null : <Th>{t("flow.all.since")}</Th>}
               <Th>
@@ -564,6 +614,7 @@ export async function FlowAll({
                 </>
               )}
               {contractColumn ? <ContractHead t={t} /> : null}
+              {preProduction ? <PreProductionHeads t={t} /> : null}
               <StepTouchHeads t={t} />
               {manager ? null : <Th>{t("flow.all.since")}</Th>}
               <Th>

@@ -25,11 +25,13 @@ import {
 import {
   baseKeyOf,
   isRetiredArtReview,
+  isRetiredPreProductionApproval,
   LANE_KEYS,
   SAMPLE_ORDER_KEY,
 } from "@/lib/purchase-lanes";
 import { parseSampleOrder } from "@/lib/sample-order";
 import { isRoundsParent } from "@/lib/purchase-rounds";
+import { autoPreProduction } from "@/lib/pre-production";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import {
   IMPORT_STEPS,
@@ -125,6 +127,8 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
     if (stage?.status === "cancelled") continue;
     // A validação da arte pendente saiu (dono, 17/12/2026).
     if (isRetiredArtReview(r)) continue;
+    // A aprovação da Pré-produção pelo Planner saiu (dono, 18/12/2026).
+    if (isRetiredPreProductionApproval(r)) continue;
     // Fase 5d: o item opcional (e o do pagamento antigo, fora do fluxo) não
     // segura os marcos seguintes.
     const optional =
@@ -222,6 +226,15 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
       step: "production/pre-production",
       key: "production_plan",
       done: !!input.track?.etd || inspecting,
+    });
+  // Pedido de compra (dono, 18/12/2026): a Pré-produção conclui com a
+  // ciência do Supplier de que a produção começou (o início e o ETD são
+  // automáticos).
+  if (autoPreProduction(order) && (paid || input.track))
+    out.push({
+      step: "production/pre-production",
+      key: "production_ack",
+      done: !!input.track?.startAckAt,
     });
   if (inspection && inspection.state !== "na")
     out.push({

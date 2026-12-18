@@ -890,8 +890,17 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       });
     }
+    // Pré-produção automática (dono, 18/12/2026): o Supplier dá ciência de
+    // que a produção começou, e a Inspeção abre.
+    await (
+      await import("@/lib/services/production")
+    ).acknowledgeProductionStart(supplierA, order.id);
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
-    await production.savePlan(admin, order.id, { etd: "2027-01-10" });
+    // O ETD já nasceu automático; trocá-lo pede o motivo.
+    await production.savePlan(admin, order.id, {
+      etd: "2027-01-10",
+      etdReason: "Ajuste do teste",
+    });
     const media = async () => {
       await submit(supplierA, order.id, "production_video", {
         file: "video.pdf",
@@ -983,6 +992,11 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       });
     }
+    // Pré-produção automática (dono, 18/12/2026): o Supplier dá ciência de
+    // que a produção começou, e a Inspeção abre.
+    await (
+      await import("@/lib/services/production")
+    ).acknowledgeProductionStart(supplierA, order.id);
     // As fotos e o peso por pedido saíram: o relatório os pede por produto.
     expect(
       (await requirementsOf(order.id)).some((r) =>
@@ -1043,6 +1057,11 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       });
     }
+    // Pré-produção automática (dono, 18/12/2026): o Supplier dá ciência de
+    // que a produção começou, e a Inspeção abre.
+    await (
+      await import("@/lib/services/production")
+    ).acknowledgeProductionStart(supplierA, order.id);
     const gate = async (key: string) =>
       (await requirementsOf(order.id)).find((r) => r.key === key)!;
     // A tela: a Wellmix e o fornecedor do pedido; outro fornecedor e o
