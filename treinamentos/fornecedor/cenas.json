@@ -36,11 +36,11 @@
   },
   {
    "id": 8,
-   "titulo": "Pedido de compra: Die Cut e amostras"
+   "titulo": "Pedido de compra: contrato e Embalagem"
   },
   {
    "id": 9,
-   "titulo": "Pedido de compra: contrato e sinal"
+   "titulo": "Pedido de compra: o sinal"
   },
   {
    "id": 10,
@@ -4183,13 +4183,13 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
-    "titulo": "Pedido de compra: Die Cut e amostras",
+    "titulo": "Pedido de compra: contrato e Embalagem",
     "subtitulo": "Módulo 8"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "A Wellmix aprovou os seus itens e criou o pedido de compra. Aqui você aprende as duas primeiras tarefas do pedido: o Die Cut e o aceite do pedido de amostras."
+     "fala": "A Wellmix aprovou os seus itens e criou o pedido de compra. Aqui você aprende as duas primeiras tarefas do pedido: assinar o contrato e enviar a embalagem."
     },
     {
      "id": "f2",
@@ -4201,333 +4201,46 @@
   {
    "id": "m8-c1-cartao",
    "tipo": "cartao",
-   "capitulo": "1 · Die Cut",
+   "capitulo": "1 · Assinar o contrato",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 1 de 2",
-    "titulo": "Die Cut",
-    "subtitulo": "A faca da caixa, a foto em alta, o pedido mínimo e o prazo"
+    "titulo": "Assinar o contrato",
+    "subtitulo": "A Wellmix já assinou: baixe, assine, carimbe e envie"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Primeiro: o Die Cut."
+     "fala": "Primeiro: o contrato."
     }
    ],
    "modulo": 8
   },
   {
-   "id": "m8-c1-diecut",
+   "id": "m8-c1-contrato",
    "tipo": "tela",
-   "capitulo": "1 · Die Cut",
-   "estado": "f2-m6-diecut",
+   "capitulo": "1 · Assinar o contrato",
+   "estado": "f2-m8-contrato",
    "inicio": {
-    "url": "/app"
+    "url": "/app/tasks"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "A primeira tarefa do pedido é o Die Cut: a faca da caixa e a foto do produto em alta. Sem elas, a agência não começa a arte.",
-     "alvo": {
-      "seletor": "main table tbody tr",
-      "contem": "Die Cut:"
-     },
-     "acao": "mostrar"
-    },
-    {
-     "id": "p2",
-     "fala": "Na linha do Die Cut, clique no ícone de abrir, à direita.",
-     "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr",
-       "contem": "Die Cut:"
-      }
-     },
-     "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "main table tbody tr",
-      "contem": "Die Cut:"
-     },
-     "resumo": "Em Pendências, clique no ícone de abrir na linha do Die Cut",
-     "espera": {
-      "url": "/die-cut",
-      "rede": true
-     }
-    },
-    {
-     "id": "p3",
-     "fala": "O quadro tem um cartão por produto e avisa o que falta. Aqui faltam os quatro itens.",
-     "alvo": {
-      "texto": "Falta:",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "rotulo": "O que falta",
-     "rotulo_lado": "acima"
-    },
-    {
-     "id": "p4",
-     "fala": "No item \"Die Cut\", envie a faca da caixa. Para um PDF, use \"Escolher arquivo\". Para uma imagem, \"Tirar ou escolher foto\". O envio é automático.",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"dieline\"] input[aria-label=\"Escolher arquivo\"]"
-     },
-     "acao": "anexar",
-     "valor": "{DEMO}/arquivos/faca-caixa-pote-1500ml.pdf",
-     "alvo_visual": "[data-die-cut-item=\"dieline\"] [data-file-button]",
-     "rotulo": "Escolher arquivo",
-     "rotulo_lado": "acima",
-     "resumo": "No item \"Die Cut\", escolha o arquivo da faca",
-     "destaque_em": {
-      "em": "Escolher"
-     },
-     "acao_em": "fim",
-     "espera": {
-      "seletor": "[data-die-cut-item=\"dieline\"][data-done=\"yes\"]",
-      "rede": true
-     }
-    },
-    {
-     "id": "p5",
-     "fala": "O arquivo foi enviado e o item passou para \"Feito\".",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"dieline\"]"
-     },
-     "acao": "mostrar"
-    },
-    {
-     "id": "p6",
-     "fala": "Em \"Foto em alta\", envie a foto do produto em alta resolução.",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"hd\"] input[type=file]"
-     },
-     "acao": "anexar",
-     "valor": "{DEMO}/arquivos/foto-alta-pote-1500ml.jpg",
-     "alvo_visual": "[data-die-cut-item=\"hd\"] [data-photo-button]",
-     "rotulo": "Tirar ou escolher foto",
-     "rotulo_lado": "acima",
-     "resumo": "Em \"Foto em alta\", escolha a foto do produto",
-     "acao_em": "fim",
-     "espera": {
-      "seletor": "[data-die-cut-item=\"hd\"][data-done=\"yes\"]",
-      "rede": true
-     }
-    },
-    {
-     "id": "p7",
-     "fala": "Depois do primeiro arquivo, o sinal de mais acrescenta outras fotos, e a lixeira exclui a que foi por engano.",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"hd\"]"
-     },
-     "acao": "mostrar"
-    },
-    {
-     "id": "p8",
-     "fala": "Por último, o pedido mínimo e o prazo de entrega. Os campos já vêm com o que foi negociado: mínimo de 1.200 e prazo de 35 dias.",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"terms\"]"
-     },
-     "acao": "mostrar",
-     "rotulo": "Pedido mínimo e prazo",
-     "rotulo_lado": "acima"
-    },
-    {
-     "id": "p9",
-     "fala": "Se os números estiverem certos, é só confirmar. Se mudaram, corrija antes. Clique em \"Confirmar pedido mínimo e prazo\".",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"terms\"] [data-die-cut-terms] button[type=submit]"
-     },
-     "acao": "clicar",
-     "rotulo": "Confirmar pedido mínimo e prazo",
-     "rotulo_lado": "direita",
-     "resumo": "Confira os números e clique em \"Confirmar pedido mínimo e prazo\"",
-     "acao_em": {
-      "apos": "antes."
-     },
-     "espera": {
-      "url": "saved=terms",
-      "rede": true
-     }
-    },
-    {
-     "id": "p10",
-     "fala": "Pronto: os quatro itens estão feitos. A Wellmix e a agência são avisadas, e a arte pode começar.",
-     "alvo": {
-      "texto": "Os quatro itens estão feitos",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "pausa": 0.6
-    }
-   ],
-   "salvar": "f2-m6-s1",
-   "tarefa": "Fazer o Die Cut do pedido",
-   "cuidados": [
-    {
-     "erro": "\"Prazo inválido: informe um número inteiro de dias, de 1 a 720.\"",
-     "solucao": "O prazo de entrega é em dias inteiros, de 1 a 720. Corrija o número e confirme de novo."
-    },
-    {
-     "erro": "\"Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado.\"",
-     "solucao": "Cada arquivo pode ter até 50 MB. Reduza o arquivo e envie de novo."
-    }
-   ],
-   "modulo": 8
-  },
-  {
-   "id": "m8-c1-cuidado",
-   "tipo": "tela",
-   "capitulo": "1 · Die Cut",
-   "estado": "f2-m6-diecut",
-   "inicio": {
-    "url": "/app",
-    "antes": [
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "a[data-open-link]",
-       "dentro": {
-        "seletor": "main table tbody tr",
-        "contem": "Die Cut:"
-       }
-      },
-      "espera": {
-       "url": "/die-cut",
-       "rede": true
-      }
-     }
-    ]
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "Um cuidado com o prazo de entrega: ele vai em dias inteiros. Voltei para o começo do Die Cut.",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"terms\"]"
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p2",
-     "fala": "Veja o que acontece com um prazo de zero dias.",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"terms\"] [data-die-cut-terms] input[name=leadTimeDays]"
-     },
-     "acao": "digitar",
-     "valor": "0",
-     "rotulo": "Prazo de entrega (dias)",
-     "rotulo_lado": "acima",
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p3",
-     "fala": "Tento confirmar.",
-     "alvo": {
-      "seletor": "[data-die-cut-item=\"terms\"] [data-die-cut-terms] button[type=submit]"
-     },
-     "acao": "clicar",
-     "espera": {
-      "texto": "Prazo inválido",
-      "ms": 300
-     },
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p4",
-     "fala": "O portal avisa que o prazo é inválido: tem de ser um número de 1 a 720 dias. Corrija e confirme de novo.",
-     "alvo": {
-      "texto": "Prazo inválido",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "pausa": 0.6,
-     "conta_passo": false,
-     "sim": false
-    }
-   ],
-   "sim": false,
-   "modulo": 8
-  },
-  {
-   "id": "m8-c1-suavez",
-   "tipo": "cartao",
-   "capitulo": "1 · Die Cut",
-   "sua_vez": true,
-   "duracao_min": 4.5,
-   "cartao": {
-    "tipo": "suavez",
-    "titulo": "Fazer o Die Cut",
-    "itens": [
-     "Em Pendências, clique no ícone de abrir na linha do Die Cut",
-     "Envie a faca no item \"Die Cut\" e a foto em \"Foto em alta\"",
-     "Confira o pedido mínimo e o prazo de entrega",
-     "Clique em \"Confirmar pedido mínimo e prazo\""
-    ]
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "Agora é com você: pause o vídeo e faça o Die Cut de um pedido."
-    }
-   ],
-   "modulo": 8
-  },
-  {
-   "id": "m8-c2-cartao",
-   "tipo": "cartao",
-   "capitulo": "2 · Aceitar o pedido de amostras",
-   "cartao": {
-    "tipo": "capitulo",
-    "sobretitulo": "Parte 2 de 2",
-    "titulo": "Aceitar o pedido de amostras",
-    "subtitulo": "Um contrato à parte do pedido de compra"
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "Agora: o pedido de amostras."
-    }
-   ],
-   "modulo": 8
-  },
-  {
-   "id": "m8-c2-amostras",
-   "tipo": "tela",
-   "capitulo": "2 · Aceitar o pedido de amostras",
-   "estado": "f2-m6-contrato",
-   "inicio": {
-    "url": "/app"
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "Com a arte e o certificado prontos, a Wellmix gera o pedido de amostras e assina o contrato. As duas tarefas que chegam para você ficam no passo \"Contrato\".",
-     "alvo": {
-      "seletor": "main table tbody"
-     },
-     "acao": "mostrar",
-     "foco": false
-    },
-    {
-     "id": "p2",
-     "fala": "No menu, abra o grupo \"Pedido\".",
+     "fala": "O contrato fica no menu. Abra o grupo \"Pedido\".",
      "alvo": {
       "seletor": "aside button",
       "contem": "Pedido"
      },
      "acao": "clicar",
+     "rotulo": "Pedido",
      "resumo": "No menu, abra \"Pedido\"",
      "espera": {
       "seletor": "aside a[href='/app/flow/order/contract']"
      }
     },
     {
-     "id": "p2b",
+     "id": "p2",
      "fala": "E clique em \"Contrato\".",
      "alvo": {
       "seletor": "aside a[href='/app/flow/order/contract']"
@@ -4537,260 +4250,85 @@
      "rotulo_lado": "direita",
      "resumo": "Clique em \"Contrato\"",
      "espera": {
-      "url": "/app/flow/order/contract$",
+      "url": "/app/flow/order/contract",
       "rede": true
      }
     },
     {
      "id": "p3",
-     "fala": "A lista tem uma linha por pedido, com quantas ações são suas e a próxima. Abra o pedido pelo ícone no fim da linha.",
+     "fala": "O pedido nasce como um Master control, o pedido pai, com um pedido filho por entrega e, no pedido de book, cinco pedidos de amostra. Cada filho tem o seu contrato: aqui, a Entrega 1 e as Amostras 1 a 5.",
      "alvo": {
-      "seletor": "main a[data-step-order-open]"
+      "seletor": "main table tbody"
      },
-     "acao": "clicar",
-     "rotulo": "Abrir o pedido no passo",
-     "rotulo_lado": "esquerda",
-     "resumo": "Na linha do pedido, clique no ícone \"Abrir o pedido no passo\"",
-     "espera": {
-      "url": "/app/flow/order/contract/",
-      "rede": true
-     }
-    },
-    {
-     "id": "p3b",
-     "fala": "Em \"Ações deste passo\", as duas são suas: o aceite do pedido de amostras e a assinatura do documento. Comece pelo aceite.",
-     "alvo": {
-      "seletor": "li[data-flow-order-requirement=\"sample_order_supplier\"]"
-     },
-     "acao": "mostrar"
+     "acao": "mostrar",
+     "foco": false
     },
     {
      "id": "p4",
-     "fala": "Clique em \"Abrir o pedido de amostras\".",
+     "fala": "O contrato já nasce assinado pela Wellmix, com a data. Agora é a sua vez.",
      "alvo": {
-      "seletor": "a",
+      "seletor": "td:nth-child(4)",
       "dentro": {
-       "seletor": "li[data-flow-order-requirement=\"sample_order_supplier\"]"
+       "seletor": "main table tbody tr",
+       "contem": "Entrega 1"
       }
      },
-     "acao": "clicar",
-     "rotulo": "Abrir o pedido de amostras",
-     "rotulo_lado": "abaixo",
-     "resumo": "Clique em \"Abrir o pedido de amostras\"",
-     "espera": {
-      "url": "/samples",
-      "rede": true
-     }
+     "acao": "mostrar",
+     "rotulo": "Assinado pela Wellmix",
+     "rotulo_lado": "acima"
     },
     {
      "id": "p5",
-     "fala": "É um contrato separado do pedido de compra: amostras para o show room no Brasil e para a agência de marketing na China. A regra é de quinze peças por variante de cada produto.",
+     "fala": "Na mesma linha, o contrato em PDF e em Excel, para baixar e conferir.",
      "alvo": {
-      "texto": "Regra: 15 peças",
-      "exato": false
+      "seletor": "[data-contract-pdf]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Entrega 1"
+      }
      },
-     "acao": "mostrar"
+     "acao": "mostrar",
+     "rotulo": "PDF e Excel",
+     "rotulo_lado": "acima"
     },
     {
      "id": "p6",
-     "fala": "Para dar o aceite, escreva o nome completo de quem aceita.",
+     "fala": "Abra o contrato da Entrega 1 pelo ícone no fim da linha.",
      "alvo": {
-      "seletor": "form[data-sample-order-accept] input[name=name]"
-     },
-     "acao": "digitar",
-     "valor": "Li Wei",
-     "rotulo": "Nome completo de quem aceita",
-     "rotulo_lado": "acima",
-     "resumo": "Escreva o nome completo de quem aceita"
-    },
-    {
-     "id": "p7",
-     "fala": "Marque a caixinha: você confirma a leitura do pedido de amostras e concorda em produzir e separar essas quantidades.",
-     "alvo": {
-      "seletor": "form[data-sample-order-accept] input[name=agree]"
-     },
-     "acao": "marcar",
-     "alvo_visual": {
-      "seletor": "form[data-sample-order-accept] label",
-      "contem": "Li o pedido de amostras"
-     },
-     "resumo": "Marque a caixinha \"Li o pedido de amostras e concordo…\""
-    },
-    {
-     "id": "p8",
-     "fala": "E clique em \"Aceitar o pedido de amostras\".",
-     "alvo": {
-      "seletor": "form[data-sample-order-accept] button[type=submit]"
-     },
-     "acao": "clicar",
-     "rotulo": "Aceitar o pedido de amostras",
-     "rotulo_lado": "direita",
-     "resumo": "Clique em \"Aceitar o pedido de amostras\"",
-     "espera": {
-      "url": "accepted=1",
-      "rede": true
-     }
-    },
-    {
-     "id": "p9",
-     "fala": "Pedido de amostras aceito. Essas amostras voltam mais adiante, depois da inspeção.",
-     "alvo": {
-      "texto": "Pedido de amostras aceito.",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "pausa": 0.6
-    }
-   ],
-   "salvar": "f2-m6-s2",
-   "tarefa": "Aceitar o pedido de amostras",
-   "modulo": 8
-  },
-  {
-   "id": "m8-c2-suavez",
-   "tipo": "cartao",
-   "capitulo": "2 · Aceitar o pedido de amostras",
-   "sua_vez": true,
-   "duracao_min": 4.5,
-   "cartao": {
-    "tipo": "suavez",
-    "titulo": "Aceitar o pedido de amostras",
-    "itens": [
-     "No menu, em \"Pedido\", clique em \"Contrato\" e abra o pedido pelo ícone no fim da linha",
-     "Na ação \"Pedido de amostras aceito pelo fornecedor\", clique em \"Abrir o pedido de amostras\"",
-     "Escreva o nome completo e marque a caixinha \"Li o pedido de amostras e concordo…\"",
-     "Clique em \"Aceitar o pedido de amostras\""
-    ]
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "Sua vez. Pause o vídeo e aceite um pedido de amostras."
-    }
-   ],
-   "modulo": 8
-  },
-  {
-   "id": "m8-z9-resumo",
-   "tipo": "cartao",
-   "capitulo": "Resumo",
-   "cartao": {
-    "tipo": "encerramento",
-    "titulo": "Die Cut feito e amostras aceitas",
-    "subtitulo": "A faca, a foto em alta, o mínimo, o prazo e o pedido de amostras."
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "Resumindo: no Die Cut, você envia a faca e a foto em alta e confirma o pedido mínimo e o prazo. Depois, aceita o pedido de amostras no passo \"Contrato\"."
-    },
-    {
-     "id": "f2",
-     "fala": "Agora responda ao quiz deste módulo. No próximo, o contrato e o sinal."
-    }
-   ],
-   "modulo": 8
-  },
-  {
-   "id": "m9-a0-abertura",
-   "tipo": "cartao",
-   "capitulo": "Boas-vindas",
-   "cartao": {
-    "tipo": "abertura",
-    "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
-    "titulo": "Pedido de compra: contrato e sinal",
-    "subtitulo": "Módulo 9"
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "Com o Die Cut feito e as amostras aceitas, falta fechar o pedido. Aqui você assina o contrato, sempre depois da Wellmix, e confirma o recebimento do sinal."
-    },
-    {
-     "id": "f2",
-     "fala": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
-    }
-   ],
-   "modulo": 9
-  },
-  {
-   "id": "m9-c1-cartao",
-   "tipo": "cartao",
-   "capitulo": "1 · Assinar o contrato",
-   "cartao": {
-    "tipo": "capitulo",
-    "sobretitulo": "Parte 1 de 2",
-    "titulo": "Assinar o contrato",
-    "subtitulo": "Baixar, assinar, carimbar e enviar o arquivo"
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "Agora: a assinatura do contrato."
-    }
-   ],
-   "modulo": 9
-  },
-  {
-   "id": "m9-c1-contrato",
-   "tipo": "tela",
-   "capitulo": "1 · Assinar o contrato",
-   "estado": "f2-m6-s2",
-   "inicio": {
-    "url": "/app"
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "A outra pendência é a assinatura. A Wellmix assina primeiro e você assina em seguida. O pedido só segue com as duas assinaturas.",
-     "alvo": {
-      "seletor": "main table tbody tr:has(a[data-open-link][href$=\"/purchase-order\"])",
-      "contem": "Pedido #1: Assinar o pedido"
-     },
-     "acao": "mostrar"
-    },
-    {
-     "id": "p2",
-     "fala": "Na linha \"Assinar o pedido\", clique no ícone de abrir, à direita.",
-     "alvo": {
-      "seletor": "a[data-open-link]",
+      "seletor": "[data-contract-open]",
       "dentro": {
-       "seletor": "main table tbody tr:has(a[data-open-link][href$=\"/purchase-order\"])",
-       "contem": "Pedido #1: Assinar o pedido"
+       "seletor": "main table tbody tr",
+       "contem": "Entrega 1"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
-      "seletor": "main table tbody tr:has(a[data-open-link][href$=\"/purchase-order\"])",
-      "contem": "Pedido #1: Assinar o pedido"
+      "seletor": "main table tbody tr",
+      "contem": "Entrega 1"
      },
-     "resumo": "Em Pendências, clique no ícone de abrir na linha \"Assinar o pedido\"",
+     "rotulo": "Abrir o contrato",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no ícone \"Abrir o contrato\" da linha",
      "espera": {
       "url": "/purchase-order",
       "rede": true
      }
     },
     {
-     "id": "p3",
-     "fala": "Este é o documento do pedido. O selo mostra que ele foi enviado a você e espera a sua assinatura.",
+     "id": "p7",
+     "fala": "Confira o que foi combinado: o produto, o Incoterm, o preço por unidade, as caixas, a quantidade, o total, o container e a condição de pagamento.",
      "alvo": {
-      "seletor": "[data-order-document-status]"
-     },
-     "acao": "mostrar"
-    },
-    {
-     "id": "p4",
-     "fala": "Confira o que foi combinado: o produto, a quantidade, o preço por unidade, o total e a condição de pagamento. Hoje, o pedido mínimo e o prazo aparecem em branco nesta tela: os números são os que você confirmou no Die Cut.",
-     "alvo": {
-      "seletor": "section[data-order-document]"
+      "seletor": "main table",
+      "contem": "Glass jar 1.5L with lid"
      },
      "acao": "mostrar",
      "rotulo": "O que foi combinado",
-     "rotulo_lado": "acima"
+     "rotulo_lado": "acima",
+     "foco": false
     },
     {
-     "id": "p5",
-     "fala": "No quadro \"Sua vez de assinar\", que hoje mostra só a \"Opção 2\", baixe o documento em PDF. Imprima, assine e carimbe.",
+     "id": "p8",
+     "fala": "Em \"Sua vez de assinar\", baixe o documento em PDF. Imprima, assine e carimbe.",
      "alvo": {
       "seletor": "[data-order-pdf-step]"
      },
@@ -4803,7 +4341,7 @@
      }
     },
     {
-     "id": "p6",
+     "id": "p9",
      "fala": "De volta ao portal, confira o nome de quem assinou.",
      "alvo": {
       "seletor": "[data-order-sign-file] input[name=name]"
@@ -4813,8 +4351,8 @@
      "rotulo_lado": "acima"
     },
     {
-     "id": "p7",
-     "fala": "Depois, use o botão \"Enviar o documento assinado\" e escolha o arquivo: o PDF ou uma foto do contrato assinado e carimbado. Atenção: escolher o arquivo já registra a assinatura.",
+     "id": "p10",
+     "fala": "Depois, clique em \"Enviar o documento assinado\" e escolha o arquivo: o PDF ou uma foto do contrato assinado e carimbado. Atenção: escolher o arquivo já registra a assinatura.",
      "alvo": {
       "seletor": "[data-order-sign-file] input[type=file]"
      },
@@ -4825,7 +4363,7 @@
      "rotulo_lado": "acima",
      "resumo": "Clique em \"Enviar o documento assinado\" e escolha o arquivo",
      "destaque_em": {
-      "em": "botão"
+      "em": "clique"
      },
      "acao_em": "fim",
      "espera": {
@@ -4834,130 +4372,33 @@
      }
     },
     {
-     "id": "p8",
-     "fala": "Assinatura registrada. O selo agora mostra o contrato assinado pelos dois, e a Wellmix é avisada. O resto do texto do selo é um passo interno dela.",
+     "id": "p11",
+     "fala": "Pronto: o contrato está assinado pelos dois. Os contratos dos cinco pedidos de amostra se assinam do mesmo jeito, na mesma lista.",
      "alvo": {
-      "seletor": "[data-order-document-status]"
+      "seletor": "[data-order-signature=\"supplier\"]"
      },
      "acao": "mostrar",
+     "rotulo": "Assinado",
+     "rotulo_lado": "acima",
      "pausa": 0.6
     }
    ],
-   "salvar": "f2-m6-s3",
-   "tarefa": "Assinar o contrato do pedido",
+   "salvar": "f2-m8-s1",
+   "tarefa": "Assinar o contrato de um pedido",
    "cuidados": [
-    {
-     "erro": "\"A Wellmix ainda não assinou. Você assina depois dela.\"",
-     "solucao": "O contrato ainda está com a Wellmix. Espere a pendência \"Assinar o pedido\" chegar: o campo de envio só aparece na sua vez."
-    },
     {
      "erro": "\"O arquivo assinado precisa ser PDF ou foto (JPG, PNG ou WebP).\"",
      "solucao": "Envie o contrato assinado em PDF ou como foto, com até 50 MB."
+    },
+    {
+     "erro": "Assinei o arquivo errado",
+     "solucao": "Escolher o arquivo já registra a assinatura. Confira antes; se enviou o errado, fale com a Wellmix pela conversa do pedido."
     }
    ],
-   "modulo": 9
+   "modulo": 8
   },
   {
-   "id": "m9-c1-cuidado",
-   "tipo": "tela",
-   "capitulo": "1 · Assinar o contrato",
-   "estado": "f2-m6-s1",
-   "inicio": {
-    "url": "/app"
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "Agora um cuidado. Você só assina depois da Wellmix. Voltei no tempo, para logo depois do Die Cut.",
-     "alvo": {
-      "seletor": "main"
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p2",
-     "fala": "Pelo menu, abro \"Pedido\".",
-     "alvo": {
-      "seletor": "aside button",
-      "contem": "Pedido"
-     },
-     "acao": "clicar",
-     "espera": {
-      "seletor": "aside a[href='/app/flow/order/orders']"
-     },
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p3",
-     "fala": "Depois \"Pedidos\".",
-     "alvo": {
-      "seletor": "aside a[href='/app/flow/order/orders']"
-     },
-     "acao": "clicar",
-     "espera": {
-      "url": "/app/flow/order/orders",
-      "rede": true
-     },
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p3b",
-     "fala": "E \"Lista de todos os pedidos\".",
-     "alvo": {
-      "seletor": "main a[data-flow-orders-list]"
-     },
-     "acao": "clicar",
-     "espera": {
-      "url": "/app/orders$",
-      "rede": true
-     },
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p4",
-     "fala": "O número do pedido abre o documento.",
-     "alvo": {
-      "seletor": "main table tbody tr a",
-      "n": 0
-     },
-     "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "main table tbody tr",
-      "contem": "#1"
-     },
-     "rotulo": "Nº do pedido",
-     "rotulo_lado": "acima",
-     "espera": {
-      "url": "/purchase-order",
-      "rede": true
-     },
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p5",
-     "fala": "O portal avisa que a Wellmix ainda não assinou, e o campo de envio não aparece. É só esperar: quando for a sua vez, a pendência chega.",
-     "alvo": {
-      "texto": "A Wellmix ainda não assinou",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "pausa": 0.6,
-     "conta_passo": false,
-     "sim": false
-    }
-   ],
-   "sim": false,
-   "modulo": 9
-  },
-  {
-   "id": "m9-c1-suavez",
+   "id": "m8-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Assinar o contrato",
    "sua_vez": true,
@@ -4966,53 +4407,294 @@
     "tipo": "suavez",
     "titulo": "Assinar o contrato",
     "itens": [
-     "Em Pendências, clique no ícone de abrir na linha \"Assinar o pedido\"",
-     "Confira o documento e baixe o PDF",
-     "Imprima, assine e carimbe",
-     "Use \"Enviar o documento assinado\" para subir o arquivo"
+     "No menu, em \"Pedido\", clique em \"Contrato\"",
+     "Abra o contrato pelo ícone no fim da linha e confira",
+     "Baixe o PDF, imprima, assine e carimbe",
+     "Clique em \"Enviar o documento assinado\" e escolha o arquivo"
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Agora você. Pause o vídeo e assine o contrato de um pedido."
+     "fala": "Agora é com você: pause o vídeo e assine o contrato de um pedido."
     }
    ],
-   "modulo": 9
+   "modulo": 8
   },
   {
-   "id": "m9-c2-cartao",
+   "id": "m8-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "2 · Confirmar o recebimento do sinal",
+   "capitulo": "2 · Embalagem",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 2 de 2",
-    "titulo": "Confirmar o recebimento do sinal",
-    "subtitulo": "A Conta corrente e a primeira parcela"
+    "titulo": "Embalagem",
+    "subtitulo": "A faca, a foto em alta e o prazo de produção"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Por fim: o sinal."
+     "fala": "Agora: a Embalagem."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m8-c2-embalagem",
+   "tipo": "tela",
+   "capitulo": "2 · Embalagem",
+   "estado": "f2-m8-embalagem",
+   "inicio": {
+    "url": "/app/flow/order/art-material"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Com o contrato assinado, começa a Embalagem, no menu \"Pedido\". A lista mostra o pedido, o que falta de cada parte e a próxima ação: aguardando você, enviar o die cut.",
+     "alvo": {
+      "seletor": "main table tbody tr"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Abra o pedido pelo ícone no fim da linha.",
+     "alvo": {
+      "seletor": "[data-step-order-open]"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir o pedido no passo",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no ícone \"Abrir o pedido no passo\"",
+     "espera": {
+      "url": "/app/flow/order/art-material/",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "\"Como este passo anda\" mostra as três partes, todas com você: o die cut, a foto em alta e o prazo de produção.",
+     "alvo": {
+      "texto": "Como este passo anda",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Na tabela, uma linha por produto. Com muitos produtos, marque as linhas e use \"Preencher\" no alto da coluna: o mesmo arquivo ou número vai para todos os marcados.",
+     "alvo": {
+      "seletor": "button",
+      "contem": "Preencher"
+     },
+     "acao": "mostrar",
+     "rotulo": "Preencher",
+     "rotulo_lado": "acima"
+    },
+    {
+     "id": "p5",
+     "fala": "Em \"Ações deste passo\", a faca da caixa, o die cut. Para um PDF, use \"Escolher arquivo\". O envio é automático.",
+     "alvo": {
+      "seletor": "[data-flow-order-requirement^=\"die_cut__\"] input[aria-label=\"Escolher arquivo\"]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/faca-caixa-pote-1500ml.pdf",
+     "alvo_visual": "[data-flow-order-requirement^=\"die_cut__\"] [data-file-button]",
+     "rotulo": "Escolher arquivo",
+     "rotulo_lado": "acima",
+     "resumo": "Na \"Faca (die cut)\", escolha o arquivo",
+     "destaque_em": {
+      "em": "Escolher"
+     },
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-flow-order-requirement^=\"die_cut__\"][data-step-action=\"done\"]",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Depois, a foto do produto em alta resolução, em \"Tirar ou escolher foto\".",
+     "alvo": {
+      "seletor": "[data-flow-order-requirement^=\"hd_photo__\"] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/foto-alta-pote-1500ml.jpg",
+     "alvo_visual": "[data-flow-order-requirement^=\"hd_photo__\"] [data-photo-button]",
+     "rotulo": "Tirar ou escolher foto",
+     "rotulo_lado": "acima",
+     "resumo": "Na \"Foto em alta resolução\", escolha a foto",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-flow-order-requirement^=\"hd_photo__\"][data-step-action=\"done\"]",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Por último, o prazo de produção, em dias. O campo já vem com o que foi combinado na Pre-order: 35 dias.",
+     "alvo": {
+      "seletor": "[data-flow-order-requirement^=\"lead_time_confirmed__\"] input[name=value]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Prazo de produção (dias)",
+     "rotulo_lado": "acima"
+    },
+    {
+     "id": "p8",
+     "fala": "Se estiver certo, clique em \"Enviar\". Se mudou, corrija antes.",
+     "alvo": {
+      "seletor": "[data-flow-order-requirement^=\"lead_time_confirmed__\"] button[type=submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Enviar",
+     "rotulo_lado": "direita",
+     "resumo": "Confira o prazo e clique em \"Enviar\"",
+     "espera": {
+      "seletor": "[data-flow-order-requirement^=\"lead_time_confirmed__\"][data-step-action=\"done\"]",
+      "rede": true
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "Tudo o que você envia vai na hora para \"Já feito\", com a miniatura. Ali, o lápis edita e a lixeira limpa, enquanto a próxima etapa não começou.",
+     "alvo": {
+      "texto": "Já feito",
+      "exato": false,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p10",
+     "fala": "E o \"Histórico do passo\" registra quem enviou o quê, e quando. Com o die cut, a foto e o prazo de todos os produtos, a agência começa a arte.",
+     "alvo": {
+      "texto": "Histórico do passo",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "f2-m8-s2",
+   "tarefa": "Enviar a embalagem do pedido",
+   "cuidados": [
+    {
+     "erro": "\"Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado.\"",
+     "solucao": "Cada arquivo pode ter até 50 MB. Reduza o arquivo e envie de novo."
+    },
+    {
+     "erro": "A arte ainda não começou",
+     "solucao": "A agência só começa quando todos os produtos do pedido têm o die cut, a foto em alta e o prazo. Confira a tabela do passo."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m8-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Embalagem",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Enviar a embalagem",
+    "itens": [
+     "No menu, em \"Pedido\", clique em \"Embalagem\" e abra o pedido",
+     "Envie a faca em \"Faca (die cut)\" e a foto em \"Foto em alta resolução\"",
+     "Confira o prazo de produção e clique em \"Enviar\"",
+     "Com muitos produtos, use \"Preencher\" na tabela"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e envie a embalagem de um pedido."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m8-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Contrato assinado e embalagem enviada",
+    "subtitulo": "O contrato de cada pedido filho e a Embalagem do Master control."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: o contrato de cada pedido filho já vem assinado pela Wellmix, e você assina e envia no passo \"Contrato\". Depois, na Embalagem, envia a faca, a foto em alta e o prazo de produção."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo. No próximo, o sinal."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m9-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
+    "titulo": "Pedido de compra: o sinal",
+    "subtitulo": "Módulo 9"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Com o contrato assinado e a arte pronta, vem o sinal: a primeira parcela do pedido. Aqui você confirma que o dinheiro chegou."
+    },
+    {
+     "id": "f2",
+     "fala": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
    "modulo": 9
   },
   {
-   "id": "m9-c2-sinal",
+   "id": "m9-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Confirmar o recebimento do sinal",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 1",
+    "titulo": "Confirmar o recebimento do sinal",
+    "subtitulo": "A pendência, a Conta corrente e a primeira parcela"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Vamos ao sinal."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-c1-sinal",
    "tipo": "tela",
-   "capitulo": "2 · Confirmar o recebimento do sinal",
-   "estado": "f2-m6-pagamento",
+   "capitulo": "1 · Confirmar o recebimento do sinal",
+   "estado": "f2-m9-sinal",
    "inicio": {
     "url": "/app"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "Com o contrato assinado, a Wellmix paga o sinal, que é a primeira parcela. Quando ela registra o pagamento, chega a pendência \"Confirmar recebimento\".",
+     "fala": "Com o contrato assinado e a arte pronta, o Financeiro da Wellmix paga o sinal, que é a primeira parcela, e anexa o comprovante. Quando ela registra o pagamento, chega a pendência \"Confirmar recebimento\".",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Confirmar recebimento: pedido #1"
+      "contem": "Confirmar recebimento: pedido #2"
      },
      "acao": "mostrar"
     },
@@ -5023,13 +4705,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Confirmar recebimento: pedido #1"
+       "contem": "Confirmar recebimento: pedido #2"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Confirmar recebimento: pedido #1"
+      "contem": "Confirmar recebimento: pedido #2"
      },
      "resumo": "Em Pendências, clique no ícone de abrir na linha \"Confirmar recebimento\"",
      "espera": {
@@ -5081,7 +4763,7 @@
     },
     {
      "id": "p7",
-     "fala": "Recebimento confirmado. Com o sinal quitado, a produção está liberada, e a inspeção abre para você.",
+     "fala": "Recebimento confirmado. Depois, a Diretoria de compras aprova o sinal, e o pedido segue para a Pré-produção: a produção e o ETD, no próximo módulo.",
      "alvo": {
       "seletor": "div:has(> div:text-is(\"Recebido\"))"
      },
@@ -5091,14 +4773,14 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "f2-m6-s4",
+   "salvar": "f2-m9-s0",
    "tarefa": "Confirmar o recebimento de um pagamento",
    "modulo": 9
   },
   {
-   "id": "m9-c2-suavez",
+   "id": "m9-c1-suavez",
    "tipo": "cartao",
-   "capitulo": "2 · Confirmar o recebimento do sinal",
+   "capitulo": "1 · Confirmar o recebimento do sinal",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -5125,13 +4807,13 @@
    "capitulo": "Resumo",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "Pedido pronto para produzir",
-    "subtitulo": "Contrato assinado pelos dois e sinal confirmado."
+    "titulo": "Sinal confirmado",
+    "subtitulo": "O pagamento conferido no banco e confirmado no portal."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: você assina o contrato depois da Wellmix e confirma o recebimento do sinal, depois de conferir no banco."
+     "fala": "Resumindo: a Wellmix paga o sinal e anexa o comprovante; você confere no banco e confirma o recebimento. Cada pedido de amostra tem o seu sinal, do mesmo jeito."
     },
     {
      "id": "f2",
@@ -5215,7 +4897,7 @@
     },
     {
      "id": "p2b",
-     "fala": "O aviso \"Pedido de compra número 1: produção liberada\" diz que o sinal foi pago e a produção pode começar.",
+     "fala": "O aviso \"Pedido de compra número 2: produção liberada\" diz que o sinal foi pago e a produção pode começar.",
      "alvo": {
       "seletor": "main tr",
       "contem": "produção liberada"
@@ -5430,15 +5112,29 @@
      }
     },
     {
-     "id": "p4",
-     "fala": "Na linha do pedido, clique em \"Ver o pedido\".",
+     "id": "p4a",
+     "fala": "A linha é do Master control, o pedido pai. Clique em \"1 entrega no passo\" para abrir a entrega embaixo dele.",
      "alvo": {
-      "seletor": "main a[data-flow-all-view]"
+      "seletor": "[data-children-toggle]"
      },
      "acao": "clicar",
-     "rotulo": "Ver o pedido",
+     "rotulo": "1 entrega no passo",
+     "rotulo_lado": "direita",
+     "resumo": "Abra a entrega embaixo do Master control",
+     "espera": {
+      "seletor": "tr[data-child-row]"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Na linha da Entrega 1, clique no ícone de abrir.",
+     "alvo": {
+      "seletor": "tr[data-child-row] a[data-flow-all-view]"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir o pedido no passo",
      "rotulo_lado": "esquerda",
-     "resumo": "Na linha do pedido, clique em \"Ver o pedido\"",
+     "resumo": "Na linha da entrega, clique no ícone de abrir",
      "espera": {
       "url": "/app/flow/production/production/[^/?#]+",
       "seletor": "main [data-production-etd]",
@@ -5525,7 +5221,16 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "main a[data-flow-all-view]"
+       "seletor": "[data-children-toggle]"
+      },
+      "espera": {
+       "seletor": "tr[data-child-row]"
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "tr[data-child-row] a[data-flow-all-view]"
       },
       "espera": {
        "url": "/app/flow/production/production/[^/?#]+",
@@ -5627,7 +5332,7 @@
     "titulo": "Mudar o ETD",
     "itens": [
      "No menu, abra \"Produção\" e clique em \"Produção\"",
-     "Clique em \"Todos no passo\" e, na linha do pedido, em \"Ver o pedido\"",
+     "Clique em \"Todos no passo\", abra a entrega embaixo do Master control e clique no ícone de abrir",
      "Informe o novo ETD e escreva o motivo",
      "Clique em \"Salvar produção\""
     ]
@@ -6312,7 +6017,7 @@
     },
     {
      "id": "p1",
-     "fala": "A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 1. Abra pelo ícone no fim da linha.",
+     "fala": "A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 2. Abra pelo ícone no fim da linha.",
      "alvo": {
       "seletor": "main a[data-step-order-open]"
      },
@@ -6591,7 +6296,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Inspeção aprovada, chegam as amostras do pedido: as peças do pedido de amostras que você aceitou no começo do pedido."
+     "fala": "Inspeção aprovada, chegam as amostras do pedido: as peças dos pedidos de amostra, que nasceram com o pedido."
     },
     {
      "id": "f2",
@@ -6633,7 +6338,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Com a inspeção aprovada, é hora das amostras do pedido: as peças do pedido de amostras que você aceitou junto com o contrato.",
+     "fala": "Com a inspeção aprovada, é hora das amostras do pedido: as peças dos pedidos de amostra, cujos contratos você assinou no começo do pedido.",
      "alvo": {
       "seletor": "main table tbody tr",
       "contem": "Retirada das amostras"
@@ -7778,7 +7483,7 @@
      "fala": "Com a carga completa, a pendência passa a ser o packing list.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Packing list: pedido #1"
+      "contem": "Packing list: pedido #2"
      },
      "acao": "mostrar"
     },
@@ -7789,13 +7494,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Packing list: pedido #1"
+       "contem": "Packing list: pedido #2"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Packing list: pedido #1"
+      "contem": "Packing list: pedido #2"
      },
      "resumo": "Em Pendências, clique no ícone de abrir na linha \"Packing list\"",
      "espera": {
@@ -7918,7 +7623,7 @@
      "fala": "Com o packing list conferido, chega a pendência da invoice. A linha do packing list continua na lista até a invoice ser enviada, mas ele já está conferido.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Invoice: pedido #1"
+      "contem": "Invoice: pedido #2"
      },
      "acao": "mostrar"
     },
@@ -7929,13 +7634,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Invoice: pedido #1"
+       "contem": "Invoice: pedido #2"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Invoice: pedido #1"
+      "contem": "Invoice: pedido #2"
      },
      "resumo": "Em Pendências, clique no ícone de abrir na linha \"Invoice\"",
      "espera": {
@@ -8046,7 +7751,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "Invoice: pedido #1"
+        "contem": "Invoice: pedido #2"
        }
       },
       "espera": {
@@ -8275,76 +7980,82 @@
     },
     {
      "id": "p3b",
-     "fala": "Esta tela mostra só os pedidos que esperam algo neste passo. Agora, nenhum.",
+     "fala": "Para ver todos os seus pedidos, abra a aba \"Todos os pedidos\".",
      "alvo": {
-      "texto": "Nada esperando ação neste passo.",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "foco": false
-    },
-    {
-     "id": "p3c",
-     "fala": "Para ver todos os seus pedidos, clique em \"Lista de todos os pedidos\".",
-     "alvo": {
-      "seletor": "main a[data-flow-orders-list]"
+      "seletor": "[data-flow-tab='list']"
      },
      "acao": "clicar",
-     "rotulo": "Lista de todos os pedidos",
+     "rotulo": "Todos os pedidos",
      "rotulo_lado": "abaixo",
-     "resumo": "Clique em \"Lista de todos os pedidos\"",
+     "resumo": "Abra a aba \"Todos os pedidos\"",
      "espera": {
-      "url": "/app/orders$",
+      "url": "tab=list",
       "rede": true
      }
     },
     {
      "id": "p4",
-     "fala": "A lista mostra todos os seus pedidos: a data, a situação, com quem está a vez, o prazo e os itens.",
+     "fala": "A lista mostra todos os seus pedidos, em andamento, concluídos e cancelados. Cada linha é um Master control, o pedido pai, com o marco atual, a situação e o prazo.",
      "alvo": {
-      "seletor": "main table tbody tr",
-      "contem": "#1"
+      "seletor": "main table tbody tr"
      },
      "acao": "mostrar",
      "foco": false
     },
     {
      "id": "p5",
-     "fala": "Com muitos pedidos, use os filtros do cabeçalho de cada coluna: o número, o status, a situação, que é o marco do pedido, o prazo e os itens.",
+     "fala": "Com muitos pedidos, busque pelo número ou pelo produto, e filtre pelo marco, por com quem está e pela situação.",
      "alvo": {
-      "seletor": "[data-orders-filter=\"ph\"]"
+      "seletor": "main form"
      },
      "acao": "mostrar",
-     "rotulo": "Filtro por situação",
-     "rotulo_lado": "abaixo"
+     "rotulo": "Busca e filtros",
+     "rotulo_lado": "abaixo",
+     "foco": false
     },
     {
      "id": "p6",
-     "fala": "Para abrir um pedido, clique no número dele.",
+     "fala": "Os pedidos filhos abrem embaixo do pai: clique no número de entregas.",
      "alvo": {
-      "seletor": "main table tbody tr a",
-      "contem": "#1",
-      "n": 0
+      "seletor": "[data-children-toggle]"
+     },
+     "acao": "clicar",
+     "rotulo": "Pedidos filhos",
+     "rotulo_lado": "direita",
+     "resumo": "Abra os pedidos filhos do pai",
+     "espera": {
+      "seletor": "tr[data-child-row]"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Abra a Entrega 1 pelo ícone no fim da linha dela.",
+     "alvo": {
+      "seletor": "a[data-all-orders-view]",
+      "dentro": {
+       "seletor": "tr[data-child-row]",
+       "contem": "Entrega 1"
+      }
      },
      "acao": "clicar",
      "alvo_visual": {
-      "seletor": "main table tbody tr",
-      "contem": "#1"
+      "seletor": "tr[data-child-row]",
+      "contem": "Entrega 1"
      },
-     "rotulo": "Nº do pedido",
-     "rotulo_lado": "abaixo",
-     "resumo": "Clique no número do pedido",
+     "rotulo": "Abrir",
+     "rotulo_lado": "esquerda",
+     "resumo": "Abra a entrega pelo ícone da linha",
      "espera": {
       "url": "/purchase-order",
       "rede": true
      }
     },
     {
-     "id": "p7",
-     "fala": "O número abre o documento do pedido, que é o contrato.",
+     "id": "p7b",
+     "fala": "O ícone abre o documento do pedido, que é o contrato.",
      "alvo": {
       "papel": "heading",
-      "nome": "Documento do pedido #1"
+      "nome": "Documento do pedido #2"
      },
      "acao": "mostrar"
     },
@@ -8456,8 +8167,8 @@
     "titulo": "Acompanhar um pedido",
     "itens": [
      "No menu, abra \"Pedido\" e clique em \"Pedidos\"",
-     "Clique em \"Lista de todos os pedidos\"",
-     "Clique no número de um pedido",
+     "Abra a aba \"Todos os pedidos\"",
+     "Abra os pedidos filhos e a entrega pelo ícone da linha",
      "Clique em \"Etapas e pendências do pedido\"",
      "Veja a aba \"Marcos\" e a aba \"Documentos\""
     ]
@@ -9280,12 +8991,12 @@
   {
    "id": "m17-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "2 · Pedido pai e pedidos filhos",
+   "capitulo": "2 · Master control e pedidos filhos",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 2 de 2",
-    "titulo": "Pedido pai e pedidos filhos",
-    "subtitulo": "O Die Cut uma vez só; um contrato por programação"
+    "titulo": "Master control e pedidos filhos",
+    "subtitulo": "Uma entrega por programação, mais os pedidos de amostra"
    },
    "passos": [
     {
@@ -9298,116 +9009,192 @@
   {
    "id": "m17-c2-pai",
    "tipo": "tela",
-   "capitulo": "2 · Pedido pai e pedidos filhos",
+   "capitulo": "2 · Master control e pedidos filhos",
    "estado": "f2-prog-filhos",
    "inicio": {
-    "url": "/app"
+    "url": "/app/tasks"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "Fechada a negociação, o pedido de compra nasce como pedido pai. Nele, o Die Cut é feito uma vez só. Na confirmação, cada programação vira um pedido filho. O filho de data futura fica em espera até o dia dele.",
+     "fala": "Fechada a negociação, a Wellmix cria o pedido. Para acompanhar, abra o grupo \"Pedido\" no menu.",
      "alvo": {
-      "seletor": "main table tbody"
+      "seletor": "aside button",
+      "contem": "Pedido"
      },
-     "acao": "mostrar",
-     "foco": false
+     "acao": "clicar",
+     "rotulo": "Pedido",
+     "resumo": "No menu, abra \"Pedido\"",
+     "espera": {
+      "seletor": "aside a[href='/app/flow/order/orders']"
+     }
     },
     {
      "id": "p2",
-     "fala": "O pedido filho chega com as pendências que você já conhece, aqui do pedido número 2: a assinatura do contrato e, no passo \"Contrato\", o aceite do pedido de amostras.",
+     "fala": "Clique em \"Pedidos\".",
      "alvo": {
-      "seletor": "main table tbody"
+      "seletor": "aside a[href='/app/flow/order/orders']"
      },
-     "acao": "mostrar",
-     "cursor": false
+     "acao": "clicar",
+     "rotulo": "Pedidos",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Pedidos\"",
+     "espera": {
+      "url": "/app/flow/order/orders",
+      "rede": true
+     }
     },
     {
      "id": "p3",
-     "fala": "Use o ícone de abrir da linha que leva à página do pedido.",
+     "fala": "E abra a aba \"Todos os pedidos\".",
      "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr:has(a[data-open-link]:not([href*=\"purchase-order\"]))",
-       "contem": "Pedido #2"
-      }
+      "seletor": "[data-flow-tab='list']"
      },
      "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "main table tbody tr:has(a[data-open-link]:not([href*=\"purchase-order\"]))",
-      "contem": "Pedido #2"
-     },
-     "resumo": "Em Pendências, clique no ícone de abrir numa linha do pedido filho",
+     "rotulo": "Todos os pedidos",
+     "rotulo_lado": "abaixo",
+     "resumo": "Abra a aba \"Todos os pedidos\"",
      "espera": {
-      "url": "/app/orders/[^/?#]+$",
-      "seletor": "[data-order-round-of]",
+      "url": "tab=list",
       "rede": true
      }
     },
     {
      "id": "p4",
-     "fala": "No alto do pedido filho, a faixa mostra de onde ele vem: a primeira de duas programações do pedido pai.",
+     "fala": "O pedido nasce como Master control, o pedido pai. Na linha dele, quantos pedidos filhos ele tem: sete.",
      "alvo": {
-      "seletor": "[data-order-round-of]"
+      "seletor": "main table tbody tr"
      },
-     "acao": "mostrar"
+     "acao": "mostrar",
+     "foco": false
     },
     {
      "id": "p5",
-     "fala": "Para ver o pai, use o link \"Abrir o pedido pai\".",
+     "fala": "Clique em \"7 entregas\" para abrir os filhos embaixo do pai.",
      "alvo": {
-      "seletor": "[data-order-round-of] a"
+      "seletor": "[data-children-toggle]"
      },
      "acao": "clicar",
-     "rotulo": "Abrir o pedido pai #1",
-     "rotulo_lado": "abaixo",
-     "resumo": "Na faixa do alto, clique em \"Abrir o pedido pai\"",
+     "rotulo": "Pedidos filhos",
+     "rotulo_lado": "direita",
+     "resumo": "Abra os pedidos filhos do pai",
      "espera": {
-      "seletor": "[data-order-rounds]",
-      "rede": true
+      "seletor": "tr[data-child-row]"
      }
     },
     {
      "id": "p6",
-     "fala": "No pedido pai, o cartão \"Programação de compra\" lista os pedidos filhos. O número 2, da primeira programação, já começou. O número 3, da segunda, fica em espera até a data dele.",
+     "fala": "Os filhos: uma entrega por programação, e os cinco pedidos de amostra. A entrega de data futura fica em espera até o dia dela.",
      "alvo": {
-      "seletor": "[data-order-rounds]"
+      "seletor": "tr[data-child-row]"
      },
-     "acao": "mostrar"
+     "acao": "mostrar",
+     "foco": false
     },
     {
      "id": "p7",
-     "fala": "O pedido pai guarda o total, a negociação e as artes. O contrato, o sinal, a produção e o embarque acontecem em cada pedido filho, um por programação.",
+     "fala": "Abra o Master control pelo ícone no fim da linha dele.",
      "alvo": {
-      "seletor": "[data-order-rounds]"
+      "seletor": "main table tbody tr:not([data-child-row]) a[data-all-orders-view]"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir",
+     "rotulo_lado": "esquerda",
+     "resumo": "Abra o Master control pelo ícone",
+     "espera": {
+      "url": "/purchase-order",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7b",
+     "fala": "O Master control não tem contrato. O documento de cada pedido filho fica aqui, com o PDF e o Excel.",
+     "alvo": {
+      "texto": "Documentos dos pedidos filhos",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p7c",
+     "fala": "Abra a Entrega 1 pelo número dela.",
+     "alvo": {
+      "seletor": "main a",
+      "contem": "Pedido #2"
+     },
+     "acao": "clicar",
+     "rotulo": "Pedido #2",
+     "rotulo_lado": "direita",
+     "resumo": "Abra a entrega pelo número",
+     "espera": {
+      "url": "/app/orders/[0-9a-f-]{36}$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "No alto, a origem do pedido numa linha: o book, a Pre-order, o Master control e cada pedido filho. Clique no Master control.",
+     "alvo": {
+      "seletor": "[data-order-origin] a",
+      "contem": "Master control"
+     },
+     "acao": "clicar",
+     "rotulo": "Master control",
+     "rotulo_lado": "abaixo",
+     "resumo": "Na origem, clique no Master control",
+     "espera": {
+      "seletor": "[data-master-overview]",
+      "rede": true
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "A \"Visão geral do Master control\" soma os produtos, as programações, as amostras, as peças e o valor. Por produto, as peças de cada programação.",
+     "alvo": {
+      "texto": "Visão geral do Master control",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p10",
+     "fala": "Em \"Pedidos filhos\", cada um com a situação. O contrato, o sinal, a produção e o embarque acontecem em cada filho; o Master control guarda o total, a negociação, a embalagem e as artes.",
+     "alvo": {
+      "texto": "Pedidos filhos",
+      "exato": true,
+      "acima": 2
      },
      "acao": "mostrar",
      "pausa": 0.6
     }
    ],
-   "tarefa": "Acompanhar o pedido pai e os pedidos filhos",
+   "tarefa": "Acompanhar o Master control e os pedidos filhos",
    "modulo": 17
   },
   {
    "id": "m17-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "2 · Pedido pai e pedidos filhos",
+   "capitulo": "2 · Master control e pedidos filhos",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Pedido pai e pedidos filhos",
+    "titulo": "Master control e pedidos filhos",
     "itens": [
-     "Em Pendências, clique no ícone de abrir numa linha do pedido filho",
-     "Veja na faixa do alto de qual programação ele é",
-     "Clique em \"Abrir o pedido pai\"",
-     "Leia o cartão \"Programação de compra\""
+     "No menu, em \"Pedido\", clique em \"Pedidos\" e abra \"Todos os pedidos\"",
+     "Abra os pedidos filhos embaixo do pai",
+     "Abra o Master control e, pela origem do pedido, a página dele",
+     "Leia a \"Visão geral do Master control\" e os \"Pedidos filhos\""
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Agora você. Pause o vídeo e abra o pedido pai a partir de um pedido filho."
+     "fala": "Agora você. Pause o vídeo e abra o Master control de um pedido."
     }
    ],
    "modulo": 17
@@ -9424,7 +9211,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: na compra programada, você responde uma vez só, para o total. O pedido pai guarda o total, e cada programação vira um pedido filho."
+     "fala": "Resumindo: na compra programada, você responde uma vez só, para o total. O Master control guarda o total, e cada programação vira um pedido filho, além dos cinco pedidos de amostra."
     },
     {
      "id": "f2",

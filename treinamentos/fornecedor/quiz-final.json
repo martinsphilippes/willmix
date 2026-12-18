@@ -13,12 +13,12 @@
    "itens": [
     "Responder à solicitação da Wellmix",
     "Enviar a amostragem",
-    "Fazer o Die Cut",
     "Assinar o contrato do pedido",
+    "Enviar a embalagem (faca, foto em alta e prazo)",
     "Registrar a inspeção do produto",
     "Registrar o container vazio na fábrica"
    ],
-   "feedback": "Primeiro a negociação (solicitação e amostragem). Depois o pedido (Die Cut e contrato), a produção com a inspeção e, por fim, o container."
+   "feedback": "Primeiro a negociação (solicitação e amostragem). Depois o pedido (contrato e embalagem), a produção com a inspeção e, por fim, o container."
   },
   {
    "id": "f2",
@@ -43,12 +43,12 @@
    "tipo": "clique",
    "tema": "Confirmar o sinal",
    "rever": {
-    "cena": "m9-c2-sinal",
+    "cena": "m9-c1-sinal",
     "passo": "p6"
    },
    "enunciado": "Você conferiu no banco: o sinal chegou. Clique no lugar certo para avisar a Wellmix.",
    "imagem": {
-    "cena": "m9-c2-sinal",
+    "cena": "m9-c1-sinal",
     "passo": "p6"
    },
    "feedback": "\"Confirmar recebimento\" quita o sinal. Com isso, a produção fica liberada e a inspeção abre para você."
@@ -58,7 +58,7 @@
    "tipo": "cenario",
    "tema": "Onde confirmar um pagamento",
    "rever": {
-    "cena": "m9-c2-sinal",
+    "cena": "m9-c1-sinal",
     "passo": "p3"
    },
    "enunciado": "Em que tela você confirma o recebimento de um pagamento?",
@@ -220,17 +220,17 @@
    "tema": "Compra programada",
    "rever": {
     "cena": "m17-c2-pai",
-    "passo": "p7"
+    "passo": "p10"
    },
    "enunciado": "Uma compra programada tem três programações. Como ela aparece para você?",
    "alternativas": [
-    "Um pedido pai, com o total e o Die Cut, e um pedido filho por programação, cada um com o seu contrato",
+    "Um Master control, com o total e a embalagem, e um pedido filho por programação, cada um com o seu contrato",
     "Um pedido só, com três contratos",
     "Três books",
     "Três solicitações separadas"
    ],
    "correta": 0,
-   "feedback": "O pedido pai guarda o total, a negociação e as artes. Cada programação vira um pedido filho, com contrato, sinal, produção e embarque próprios."
+   "feedback": "O Master control guarda o total, a negociação, a embalagem e as artes. Cada programação vira um pedido filho, com contrato, sinal, produção e embarque próprios."
   },
   {
    "id": "f17",

@@ -966,106 +966,125 @@
    {
     "id": "q1",
     "tipo": "cenario",
-    "tema": "Para que serve o Die Cut",
+    "tema": "Quem assina primeiro",
     "rever": {
-     "cena": "m8-c1-diecut",
-     "passo": "p1"
+     "cena": "m8-c1-contrato",
+     "passo": "p4"
     },
-    "enunciado": "A Wellmix gerou o pedido de compra e apareceu a pendência \"Die Cut\". Por que ela vem primeiro?",
+    "enunciado": "Você abriu o passo \"Contrato\". Quem assina o contrato primeiro?",
     "alternativas": [
-     "Porque libera o embarque",
-     "Porque sem ela o pagamento não sai",
-     "Porque a agência só faz a arte da caixa depois da faca e da foto em alta",
-     "Porque ela substitui o contrato"
+     "Ninguém: o contrato não é assinado",
+     "Você, e depois a Wellmix",
+     "A Wellmix: o contrato já nasce assinado por ela, e a vez é sua",
+     "O despachante"
     ],
     "correta": 2,
-    "feedback": "A arte da embalagem é feita em cima da faca (die-cut) e usa a foto do produto em alta resolução."
+    "feedback": "O contrato nasce com a assinatura da Wellmix. Você baixa, assina, carimba e envia."
    },
    {
     "id": "q2",
-    "tipo": "clique",
-    "tema": "Enviar a faca em PDF",
+    "tipo": "cenario",
+    "tema": "Os pedidos filhos",
     "rever": {
-     "cena": "m8-c1-diecut",
-     "passo": "p4"
+     "cena": "m8-c1-contrato",
+     "passo": "p3"
     },
-    "enunciado": "Você tem a faca da caixa em PDF. Clique no botão certo para enviar.",
-    "imagem": {
-     "cena": "m8-c1-diecut",
-     "passo": "p4"
-    },
-    "feedback": "No item \"Die Cut\", \"Escolher arquivo\" aceita PDF. \"Tirar ou escolher foto\" é para imagem."
+    "enunciado": "Por que a lista do passo \"Contrato\" tem seis contratos para um pedido só?",
+    "alternativas": [
+     "O pedido pai tem um filho por entrega e cinco pedidos de amostra, e cada filho tem o seu contrato",
+     "Cada produto tem um contrato",
+     "É um erro do portal",
+     "São seis fornecedores"
+    ],
+    "correta": 0,
+    "feedback": "O Master control tem os pedidos filhos: as entregas e as amostras. Cada um tem o seu contrato."
    },
    {
     "id": "q3",
     "tipo": "cenario",
-    "tema": "Pedido mínimo e prazo no Die Cut",
+    "tema": "O que registra a assinatura",
     "rever": {
-     "cena": "m8-c1-diecut",
-     "passo": "p9"
+     "cena": "m8-c1-contrato",
+     "passo": "p10"
     },
-    "enunciado": "No Die Cut, os campos de pedido mínimo e prazo já vêm preenchidos com 1.200 peças e 35 dias, e o prazo mudou para 40 dias. O que fazer?",
+    "enunciado": "No documento do pedido, o que registra a sua assinatura?",
     "alternativas": [
-     "Confirmar como está e avisar depois",
-     "Corrigir o prazo para 40 e clicar em \"Confirmar pedido mínimo e prazo\"",
-     "Recusar o pedido",
-     "Deixar o item sem confirmar"
+     "Clicar em \"Baixar o documento em PDF\"",
+     "Escolher o arquivo assinado em \"Enviar o documento assinado\"",
+     "Abrir o contrato",
+     "Digitar o nome de quem assinou"
     ],
     "correta": 1,
-    "feedback": "Os campos vêm com o negociado. Se os números mudaram, corrija antes de confirmar: são eles que valem para o pedido."
+    "feedback": "Escolher o arquivo já registra a assinatura, com o arquivo guardado no pedido. Confira antes de escolher."
    },
    {
     "id": "q4",
-    "tipo": "cenario",
-    "tema": "Prazo inválido",
+    "tipo": "clique",
+    "tema": "Enviar a faca em PDF",
     "rever": {
-     "cena": "m8-c1-cuidado",
-     "passo": "p4"
+     "cena": "m8-c2-embalagem",
+     "passo": "p5"
     },
-    "enunciado": "Você digitou 0 no prazo de entrega e o portal respondeu \"Prazo inválido: informe um número inteiro de dias, de 1 a 720\". O que fazer?",
-    "alternativas": [
-     "Esperar a Wellmix corrigir",
-     "Deixar em branco",
-     "Enviar a faca outra vez",
-     "Digitar o prazo em dias inteiros, de 1 a 720, e confirmar de novo"
-    ],
-    "correta": 3,
-    "feedback": "O prazo de entrega é um número inteiro de dias, de 1 a 720."
+    "enunciado": "Você tem a faca da caixa em PDF. Clique no botão certo para enviar.",
+    "imagem": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p5"
+    },
+    "feedback": "Na \"Faca (die cut)\", \"Escolher arquivo\" aceita PDF. \"Tirar ou escolher foto\" é para imagem."
    },
    {
     "id": "q5",
     "tipo": "cenario",
-    "tema": "Onde aceitar o pedido de amostras",
+    "tema": "O prazo de produção",
     "rever": {
-     "cena": "m8-c2-amostras",
-     "passo": "p3b"
+     "cena": "m8-c2-embalagem",
+     "passo": "p8"
     },
-    "enunciado": "Chegou a hora de aceitar o pedido de amostras. Como você chega até ele hoje?",
+    "enunciado": "O prazo de produção veio com 35 dias, mas a fábrica precisa de 40. O que fazer?",
     "alternativas": [
-     "Pela Conta corrente",
-     "Pela conversa da solicitação",
-     "Pelo menu \"Pedido\", \"Contrato\": abrir o pedido e clicar em \"Abrir o pedido de amostras\"",
-     "Pelo menu \"Meus books\""
+     "Enviar 35 e avisar depois",
+     "Recusar o pedido",
+     "Corrigir para 40 e clicar em \"Enviar\"",
+     "Deixar em branco"
     ],
     "correta": 2,
-    "feedback": "As ações do contrato ficam no passo \"Contrato\": abra o pedido pelo ícone da linha e, na ação do aceite, clique em \"Abrir o pedido de amostras\"."
+    "feedback": "O campo vem com o combinado. Se mudou, corrija antes de enviar: é ele que vale para o pedido."
    },
    {
     "id": "q6",
-    "tipo": "ordenar",
-    "tema": "Passos para aceitar o pedido de amostras",
+    "tipo": "cenario",
+    "tema": "Muitos produtos",
     "rever": {
-     "cena": "m8-c2-amostras",
+     "cena": "m8-c2-embalagem",
      "passo": "p4"
     },
-    "enunciado": "Ponha em ordem os passos para aceitar o pedido de amostras.",
-    "itens": [
-     "Abrir o pedido no passo \"Contrato\"",
-     "Clicar em \"Abrir o pedido de amostras\"",
-     "Escrever o nome completo e marcar a caixinha de leitura e concordância",
-     "Clicar em \"Aceitar o pedido de amostras\""
+    "enunciado": "O pedido tem 18 produtos com a mesma faca. Qual é o jeito mais rápido?",
+    "alternativas": [
+     "Mandar por e-mail",
+     "Enviar produto por produto",
+     "Pedir à Wellmix",
+     "Marcar os produtos na tabela e usar \"Preencher\" no alto da coluna"
     ],
-    "feedback": "Primeiro o pedido, depois a tela do pedido de amostras; o aceite pede o nome completo e a marcação de que você leu e concorda."
+    "correta": 3,
+    "feedback": "\"Preencher\" leva o mesmo arquivo ou número para todos os produtos marcados."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Quando a arte começa",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p10"
+    },
+    "enunciado": "Quando a agência começa a arte?",
+    "alternativas": [
+     "Depois do embarque",
+     "Quando todos os produtos do pedido têm o die cut, a foto em alta e o prazo",
+     "Quando o sinal é pago",
+     "Logo depois do contrato"
+    ],
+    "correta": 1,
+    "feedback": "A arte espera a Embalagem completa de todos os produtos do pedido."
    }
   ]
  },
@@ -1074,108 +1093,75 @@
   "corte": 0.8,
   "perguntas": [
    {
-    "id": "q7",
-    "tipo": "cenario",
-    "tema": "Quem assina primeiro",
-    "rever": {
-     "cena": "m9-c1-cuidado",
-     "passo": "p5"
-    },
-    "enunciado": "Você abriu o documento do pedido e leu: \"A Wellmix ainda não assinou. Você assina depois dela.\" O que fazer?",
-    "alternativas": [
-     "Enviar o contrato assinado por mensagem",
-     "Refazer o Die Cut",
-     "Assinar outro pedido no lugar",
-     "Esperar: quando for a sua vez, chega a pendência \"Assinar o pedido\""
-    ],
-    "correta": 3,
-    "feedback": "A Wellmix assina primeiro. O campo de envio só aparece quando é a sua vez, e a pendência avisa."
-   },
-   {
-    "id": "q8",
-    "tipo": "ordenar",
-    "tema": "Passos para assinar o contrato",
-    "rever": {
-     "cena": "m9-c1-contrato",
-     "passo": "p2"
-    },
-    "enunciado": "Ponha em ordem os passos para assinar o contrato.",
-    "itens": [
-     "Abrir a pendência \"Assinar o pedido\"",
-     "Conferir o documento e baixar o PDF",
-     "Imprimir, assinar e carimbar",
-     "Subir o arquivo em \"Enviar o documento assinado\""
-    ],
-    "feedback": "Confira antes de baixar; assine e carimbe no papel; e só então suba o arquivo."
-   },
-   {
-    "id": "q9",
-    "tipo": "cenario",
-    "tema": "O que registra a assinatura",
-    "rever": {
-     "cena": "m9-c1-contrato",
-     "passo": "p7"
-    },
-    "enunciado": "No documento do pedido, o que registra a sua assinatura?",
-    "alternativas": [
-     "Abrir a pendência",
-     "Clicar em \"Baixar o documento em PDF\"",
-     "Escolher o arquivo assinado em \"Enviar o documento assinado\"",
-     "Digitar o nome de quem assinou"
-    ],
-    "correta": 2,
-    "feedback": "Escolher o arquivo já registra a assinatura, com o arquivo guardado no pedido. Confira o arquivo antes de escolher."
-   },
-   {
-    "id": "q10",
-    "tipo": "clique",
-    "tema": "Subir o contrato assinado",
-    "rever": {
-     "cena": "m9-c1-contrato",
-     "passo": "p7"
-    },
-    "enunciado": "O contrato está assinado e carimbado, salvo em PDF. Clique no lugar por onde ele sobe.",
-    "imagem": {
-     "cena": "m9-c1-contrato",
-     "passo": "p7"
-    },
-    "feedback": "\"Enviar o documento assinado (PDF ou foto)\" abre a escolha do arquivo e registra a assinatura."
-   },
-   {
-    "id": "q11",
+    "id": "q1",
     "tipo": "cenario",
     "tema": "Quando confirmar o recebimento",
     "rever": {
-     "cena": "m9-c2-sinal",
+     "cena": "m9-c1-sinal",
      "passo": "p5"
     },
-    "enunciado": "Apareceu a pendência \"Confirmar recebimento: pedido #1\". Quando você clica em \"Confirmar recebimento\"?",
+    "enunciado": "Apareceu a pendência \"Confirmar recebimento: pedido #2\". Quando você clica em \"Confirmar recebimento\"?",
     "alternativas": [
      "Assim que a pendência aparece",
-     "Só depois do embarque",
      "Depois de conferir no banco que o dinheiro chegou",
-     "Nunca: quem confirma é a Wellmix"
+     "Nunca: quem confirma é a Wellmix",
+     "Só depois do embarque"
     ],
-    "correta": 2,
+    "correta": 1,
     "feedback": "A confirmação é um registro seu de que o dinheiro chegou. Confira no banco antes."
    },
    {
-    "id": "q12",
+    "id": "q2",
     "tipo": "cenario",
-    "tema": "O que o sinal libera",
+    "tema": "A condição de pagamento",
     "rever": {
-     "cena": "m9-c2-sinal",
-     "passo": "p7"
+     "cena": "m9-c1-sinal",
+     "passo": "p4"
     },
-    "enunciado": "Você confirmou o recebimento do sinal. O que acontece no pedido?",
+    "enunciado": "Na previsão das parcelas, a condição é \"30% na data do pedido + 70% 90 dias após a entrega ao cliente\". O que é o sinal?",
     "alternativas": [
-     "A produção é liberada e a inspeção abre para você",
-     "O pedido é encerrado",
-     "O Die Cut volta a pendente",
-     "O contrato precisa ser assinado de novo"
+     "A primeira parcela, de 30%",
+     "A comissão",
+     "Os 70% finais",
+     "O valor do frete"
     ],
     "correta": 0,
-    "feedback": "Com o sinal quitado, a produção está liberada e a etapa de inspeção abre para o fornecedor."
+    "feedback": "O sinal é a primeira parcela da condição combinada."
+   },
+   {
+    "id": "q3",
+    "tipo": "ordenar",
+    "tema": "Passos para confirmar o sinal",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p2"
+    },
+    "enunciado": "Ponha em ordem os passos para confirmar o recebimento do sinal.",
+    "itens": [
+     "Abrir a pendência \"Confirmar recebimento\"",
+     "Conferir a parcela na Conta corrente",
+     "Conferir no banco que o dinheiro chegou",
+     "Clicar em \"Confirmar recebimento\""
+    ],
+    "feedback": "Primeiro a pendência e a Conta corrente, depois o banco, e só então a confirmação."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Depois de confirmar",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p7"
+    },
+    "enunciado": "Você confirmou o recebimento do sinal. O que vem depois?",
+    "alternativas": [
+     "A Diretoria de compras aprova o sinal, e o pedido segue para a Pré-produção",
+     "O contrato é assinado de novo",
+     "A Embalagem volta para você",
+     "O pedido é encerrado"
+    ],
+    "correta": 0,
+    "feedback": "Com o sinal aprovado, o pedido vai para a Pré-produção: a produção e o ETD."
    }
   ]
  },
@@ -1250,7 +1236,7 @@
      "No menu, abrir o grupo \"Produção\"",
      "Clicar em \"Produção\"",
      "Clicar em \"Todos no passo\"",
-     "Na linha do pedido, clicar em \"Ver o pedido\""
+     "Abrir a entrega e clicar no ícone de abrir"
     ],
     "feedback": "Sem pendência, a lista do passo começa vazia: \"Todos no passo\" mostra os seus pedidos em produção."
    },
@@ -1913,7 +1899,7 @@
      "cena": "m15-c1-pedidos",
      "passo": "p1"
     },
-    "enunciado": "A sua lista de pendências está vazia, mas você quer saber em que etapa está o pedido #1. Por onde vai?",
+    "enunciado": "A sua lista de pendências está vazia, mas você quer saber em que etapa está o pedido #2. Por onde vai?",
     "alternativas": [
      "Pelo menu \"Pedido\", em \"Pedidos\"",
      "Pelo sino de avisos",
@@ -1921,7 +1907,7 @@
      "Pela tela de login"
     ],
     "correta": 0,
-    "feedback": "Pendências mostra só o que depende de você. Em \"Pedido\", \"Pedidos\", a \"Lista de todos os pedidos\" mostra todos, com a etapa e o prazo."
+    "feedback": "Pendências mostra só o que depende de você. Em \"Pedido\", \"Pedidos\", a aba \"Todos os pedidos\" mostra todos, com o marco e o prazo."
    },
    {
     "id": "q2",
@@ -1936,25 +1922,25 @@
      "cena": "m15-c1-pedidos",
      "passo": "p3"
     },
-    "feedback": "Em \"Pedido\", \"Pedidos\" leva aos pedidos; de lá, \"Lista de todos os pedidos\" mostra todos."
+    "feedback": "Em \"Pedido\", \"Pedidos\" leva aos pedidos; de lá, a aba \"Todos os pedidos\" mostra todos."
    },
    {
     "id": "q3",
     "tipo": "cenario",
-    "tema": "O que a linha do pedido abre",
+    "tema": "Pai e filhos na lista",
     "rever": {
      "cena": "m15-c1-pedidos",
-     "passo": "p7"
+     "passo": "p6"
     },
-    "enunciado": "Na lista de pedidos, você clicou no número de um pedido. O que abre?",
+    "enunciado": "Na aba \"Todos os pedidos\", você só vê o Master control. Onde estão as entregas e as amostras?",
     "alternativas": [
-     "A solicitação original",
-     "A Conta corrente",
-     "O book",
-     "O documento do pedido, que é o contrato"
+     "Na Conta corrente",
+     "Sumiram",
+     "Em outra aba",
+     "Embaixo do pai: o botão com o número de entregas abre os pedidos filhos"
     ],
     "correta": 3,
-    "feedback": "A linha abre o documento do pedido. De lá, \"Etapas e pendências do pedido\" leva ao pedido, com as abas."
+    "feedback": "Os filhos abrem embaixo do pai. Cada um abre pelo ícone no fim da linha."
    },
    {
     "id": "q4",
@@ -1999,7 +1985,7 @@
     },
     "enunciado": "Sua fábrica renovou a ISO 9001. Onde você registra o novo certificado?",
     "alternativas": [
-     "No Die Cut",
+     "Na Embalagem",
      "Nos documentos do embarque",
      "Na solicitação ao fornecedor",
      "Na Conta corrente, no quadro \"Certificações do fornecedor\""
@@ -2142,7 +2128,7 @@
      "Logo na resposta da solicitação",
      "Depois da reserva no navio",
      "Só depois da invoice",
-     "Antes do Die Cut"
+     "Antes da Embalagem"
     ],
     "correta": 1,
     "feedback": "Até a reserva no navio, o caminho é o mesmo de sempre. Depois dela, a compra EXW traz o transporte da fábrica até o porto."
@@ -2199,7 +2185,7 @@
     },
     "enunciado": "Você quer saber a data de cada programação. Onde olhar, na solicitação?",
     "alternativas": [
-     "No Die Cut",
+     "Na Embalagem",
      "No sino de avisos",
      "Na Conta corrente",
      "No quadro \"Programação de compra\", na tela do produto"
@@ -2210,20 +2196,20 @@
    {
     "id": "q8",
     "tipo": "cenario",
-    "tema": "Die Cut na compra programada",
+    "tema": "A embalagem na compra programada",
     "rever": {
      "cena": "m17-c2-pai",
-     "passo": "p1"
+     "passo": "p10"
     },
-    "enunciado": "Numa compra com três programações, quantas vezes você faz o Die Cut?",
+    "enunciado": "Numa compra com três programações, quantas vezes você envia a embalagem (faca, foto em alta e prazo)?",
     "alternativas": [
      "Nenhuma",
      "Uma por caixa",
      "Três: uma em cada pedido filho",
-     "Uma só, no pedido pai"
+     "Uma só, no Master control"
     ],
     "correta": 3,
-    "feedback": "O Die Cut é feito uma vez só, no pedido pai. Os filhos já nascem com ele feito."
+    "feedback": "A Embalagem é feita uma vez só, no Master control."
    },
    {
     "id": "q9",
@@ -2231,32 +2217,32 @@
     "tema": "O que acontece em cada filho",
     "rever": {
      "cena": "m17-c2-pai",
-     "passo": "p7"
+     "passo": "p10"
     },
-    "enunciado": "O pedido número 2 nasceu da primeira programação. O que acontece nele?",
+    "enunciado": "A Entrega 1 é um pedido filho. O que acontece nela?",
     "alternativas": [
      "O contrato, o sinal, a produção e o embarque dessa programação",
      "Nada: tudo fica no pedido pai",
-     "Só o Die Cut",
+     "Só a embalagem",
      "Só a negociação do preço"
     ],
     "correta": 0,
-    "feedback": "O pedido pai guarda o total, a negociação e as artes. Contrato, sinal, produção e embarque acontecem em cada pedido filho."
+    "feedback": "O Master control guarda o total, a negociação, a embalagem e as artes. Contrato, sinal, produção e embarque acontecem em cada filho."
    },
    {
     "id": "q10",
     "tipo": "clique",
-    "tema": "Voltar ao pedido pai",
+    "tema": "Ver os pedidos filhos",
     "rever": {
      "cena": "m17-c2-pai",
      "passo": "p5"
     },
-    "enunciado": "Você está num pedido filho e quer ver todas as programações. Clique no lugar certo.",
+    "enunciado": "Na aba \"Todos os pedidos\", você quer ver os filhos de um pedido. Clique no lugar certo.",
     "imagem": {
      "cena": "m17-c2-pai",
      "passo": "p5"
     },
-    "feedback": "O link \"Abrir o pedido pai\", na faixa do alto, leva ao cartão \"Programação de compra\"."
+    "feedback": "O botão com o número de entregas, na linha do pai, abre os filhos embaixo dele."
    },
    {
     "id": "q11",
@@ -2266,15 +2252,15 @@
      "cena": "m17-c2-pai",
      "passo": "p6"
     },
-    "enunciado": "No pedido pai, o pedido número 3 aparece em espera. O que isso quer dizer?",
+    "enunciado": "A Entrega 2 aparece \"Em espera\". O que isso quer dizer?",
     "alternativas": [
-     "Que foi cancelado",
+     "Que foi cancelada",
      "Que falta você assinar o pai",
      "Que a Wellmix recusou o produto",
      "Que é de uma programação com data futura e começa no dia dela"
     ],
     "correta": 3,
-    "feedback": "Os filhos nascem na confirmação. O de data futura fica em espera e começa na data da programação."
+    "feedback": "Os filhos nascem com o pedido. O de data futura fica em espera e começa na data da programação."
    }
   ]
  }
