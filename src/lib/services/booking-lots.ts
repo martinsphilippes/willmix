@@ -1328,10 +1328,24 @@ export async function setBookingItemsFields(
   const failed = new Set(result.failed.map((f) => f.itemId));
   const ncmIds = items.map((i) => i.id).filter((id) => !failed.has(id));
   if (!ncmIds.length) return result;
+  await applyNcmInChunks(user, ncmIds, ncm, result);
+  return result;
+}
+
+/**
+ * O NCM nos itens pelo serviço do NCM, que grava até 200 itens por vez: o
+ * lote recusado sai de "updated" e vai para "failed" com o motivo. Vazio
+ * tira o NCM (só no rascunho; o serviço recusa o resto).
+ */
+async function applyNcmInChunks(
+  user: User,
+  ids: readonly string[],
+  ncm: string,
+  result: BookingBulkResult,
+): Promise<void> {
   const { setBookingItemsNcm } = await import("./booking-ncm");
-  // O serviço do NCM grava até 200 itens por vez.
-  for (let start = 0; start < ncmIds.length; start += 200) {
-    const chunk = ncmIds.slice(start, start + 200);
+  for (let start = 0; start < ids.length; start += 200) {
+    const chunk = ids.slice(start, start + 200);
     try {
       await setBookingItemsNcm(user, chunk, ncm);
     } catch (error) {
@@ -1341,6 +1355,37 @@ export async function setBookingItemsFields(
         result.failed.push({ itemId, field: "ncm", error });
     }
   }
+}
+
+/**
+ * Vassoura do NCM (dono, 18/12/2026; docs/BOOKING.md, "NCM do item"): tira
+ * o NCM das linhas marcadas (ou de todas à vista) do book de uma vez, a
+ * mesma gravação da célula vazia. Só no rascunho: o book fechado exige NCM
+ * em todos os itens, e o pedido é recusado inteiro. Os itens sem NCM não
+ * mudam nem contam.
+ */
+export async function clearBookingItemsNcm(
+  user: User,
+  lotId: string,
+  itemIds: readonly string[],
+): Promise<BookingBulkResult> {
+  assertBooking(user);
+  const lot = await wellmixLot(lotId);
+  if (!lot) throw new BookingLotError("not_found");
+  if (lot.status !== "draft") {
+    const { BookingNcmError } = await import("./booking-ncm");
+    throw new BookingNcmError("booking_ncm_required");
+  }
+  const { items, ...result } = await applyBookingItemsBulk(
+    user,
+    lotId,
+    itemIds,
+    [],
+  );
+  const filled = new Set(items.filter((i) => !!i.ncm).map((i) => i.id));
+  result.updated = result.updated.filter((id) => filled.has(id));
+  if (result.updated.length)
+    await applyNcmInChunks(user, [...result.updated], "", result);
   return result;
 }
 

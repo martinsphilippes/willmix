@@ -494,6 +494,47 @@ export async function bulkSetBookingItemsAction(
   );
 }
 
+/**
+ * Vassoura do NCM no título da coluna (dono, 18/12/2026): tira o NCM das
+ * linhas marcadas, ou de todas à vista, do book em rascunho. Só a Wellmix
+ * com a tela Book; o resultado sai no mesmo aviso do "Carregar".
+ */
+export async function clearBookingItemsNcmAction(
+  lotId: string,
+  itemIds: string[],
+): Promise<BulkFillResult> {
+  const message = await bulkMessages();
+  let result: {
+    updated: string[];
+    failed: Array<{ itemId: string; field: string | null; error: unknown }>;
+  };
+  let lot: string;
+  try {
+    const user = await screenUser();
+    const input = BULK_INPUT.pick({ lotId: true, itemIds: true }).parse({
+      lotId,
+      itemIds,
+    });
+    lot = input.lotId;
+    const { clearBookingItemsNcm } =
+      await import("@/lib/services/booking-lots");
+    result = await clearBookingItemsNcm(user, input.lotId, input.itemIds);
+  } catch (error) {
+    return { ok: false, message: message(error) };
+  }
+  revalidatePath(detail(lot));
+  revalidatePath(LIST);
+  return {
+    ok: true,
+    updated: result.updated.length,
+    failed: result.failed.map((f) => ({
+      itemId: f.itemId,
+      field: f.field,
+      message: message(f.error),
+    })),
+  };
+}
+
 /** O parceiro: os valores acima das colunas nos itens marcados do booking dele. */
 export async function bulkSetPartnerBookingItemsAction(
   lotId: string,
