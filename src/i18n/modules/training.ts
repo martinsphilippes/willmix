@@ -73,6 +73,9 @@ export const pt = {
     "Visão por perfil: o curso aparece como o perfil vê, sem gravar andamento.",
   "training.panel.link": "Painel de acompanhamento",
   "training.panel.title": "Acompanhamento do treinamento",
+  "training.panel.teamTitle": "Treinamento do meu time",
+  "training.panel.teamHint": "O andamento de cada pessoa de {company} nos cursos do portal: quem concluiu, quem está parado e as notas.",
+  "training.panel.teamLink": "Treinamento do meu time",
   "training.panel.releasedOn": "Liberado para os usuários.",
   "training.panel.releasedOff":
     "Ainda não liberado: só os administradores e o Well veem os cursos. Para liberar, Configurações → Acesso e manutenção.",
@@ -236,6 +239,9 @@ export const en: typeof pt = {
     "Profile view: the course shows as the profile sees it, without recording progress.",
   "training.panel.link": "Tracking panel",
   "training.panel.title": "Training tracking",
+  "training.panel.teamTitle": "My team's training",
+  "training.panel.teamHint": "How each person at {company} is doing in the portal courses: who finished, who is idle and the scores.",
+  "training.panel.teamLink": "My team's training",
   "training.panel.releasedOn": "Released to users.",
   "training.panel.releasedOff":
     "Not released yet: only administrators and Well see the courses. To release, Settings → Access and maintenance.",
@@ -397,6 +403,9 @@ export const zh: typeof pt = {
   "training.viewOnly": "角色视图：按该角色所见显示课程，不记录进度。",
   "training.panel.link": "跟踪面板",
   "training.panel.title": "培训跟踪",
+  "training.panel.teamTitle": "我的团队培训",
+  "training.panel.teamHint": "{company} 每位成员在门户课程中的进度：谁已完成、谁停滞未学以及成绩。",
+  "training.panel.teamLink": "我的团队培训",
   "training.panel.releasedOn": "已向用户开放。",
   "training.panel.releasedOff":
     "尚未开放：仅管理员和 Well 可见课程。开放请前往 设置 → 访问与维护。",

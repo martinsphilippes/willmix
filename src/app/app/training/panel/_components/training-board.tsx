@@ -132,12 +132,15 @@ export function TrainingBoard({
   labels: L,
   initial,
   exportPath,
+  teamOnly = false,
 }: {
   rows: BoardRow[];
   courses: { id: string; title: string }[];
   labels: Record<string, string>;
   initial: BoardFilter;
   exportPath: string;
+  /** Painel do time de uma empresa (fornecedor): sem o filtro Equipe/Parceiros. */
+  teamOnly?: boolean;
 }) {
   const [filter, setFilter] = useState<BoardFilter>(initial);
   const [sort, setSort] = useState<Sort>("last");
@@ -413,16 +416,18 @@ export function TrainingBoard({
             className="h-9 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 sm:w-72"
             data-training-search
           />
-          <Chips
-            options={[
-              { v: "", label: L.all },
-              { v: "team", label: L.team },
-              { v: "external", label: L.external },
-            ]}
-            value={filter.kind}
-            onChange={(v) => set({ kind: v })}
-            name="kind"
-          />
+          {teamOnly ? null : (
+            <Chips
+              options={[
+                { v: "", label: L.all },
+                { v: "team", label: L.team },
+                { v: "external", label: L.external },
+              ]}
+              value={filter.kind}
+              onChange={(v) => set({ kind: v })}
+              name="kind"
+            />
+          )}
           <label className="ml-auto flex items-center gap-2 text-xs text-zinc-600">
             {L.sort}
             <select
