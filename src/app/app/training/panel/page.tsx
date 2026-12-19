@@ -23,6 +23,7 @@ import {
 } from "@/lib/services/training";
 import {
   TRAINING_COURSE_IDS,
+  TRAINING_GRANT_COURSES,
   TRAINING_PATH,
   trainingPanelScope,
   type TrainingCourseId,
@@ -329,7 +330,7 @@ function GrantsCard({
   ];
   const courseBoxes = (checked: readonly TrainingCourseId[] = []) => (
     <div className="flex flex-wrap gap-3">
-      {TRAINING_COURSE_IDS.map((c) => (
+      {TRAINING_GRANT_COURSES.map((c) => (
         <label key={c} className="inline-flex items-center gap-1.5 text-sm">
           <input
             type="checkbox"

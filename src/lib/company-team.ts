@@ -23,3 +23,24 @@ export function masterOf<T extends TeamLogin>(logins: readonly T[]): T | null {
   }
   return first;
 }
+
+/**
+ * Os masters de uma lista de logins (o painel do treinamento, que lê todos
+ * de uma vez): de cada cadastro parceiro (`partnerPartyIds`, sem os
+ * clientes), o login mais antigo, se estiver ativo.
+ */
+export function companyMasterIds<
+  T extends TeamLogin & { partyId?: string | null; active?: boolean },
+>(logins: readonly T[], partnerPartyIds: ReadonlySet<string>): Set<string> {
+  const byParty = new Map<string, T[]>();
+  for (const login of logins) {
+    if (!login.partyId || !partnerPartyIds.has(login.partyId)) continue;
+    byParty.set(login.partyId, [...(byParty.get(login.partyId) ?? []), login]);
+  }
+  const out = new Set<string>();
+  for (const team of byParty.values()) {
+    const master = masterOf(team);
+    if (master && master.active !== false) out.add(master.id);
+  }
+  return out;
+}
