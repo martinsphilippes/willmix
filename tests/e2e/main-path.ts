@@ -1515,12 +1515,15 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toBeVisible();
   // A linha pode estar noutra página da tabela (escondida): acha pelo texto
   // (o papel de botão não enxerga o que está escondido) e pede para aparecer.
-  const receiptRow = page.locator("tr", {
-    has: page.locator("button", {
-      hasText: /确认收款|Confirm receipt|Confirmar recebimento/,
-    }),
-    hasText: new RegExp(`#${orderNumber}(?!\\d)`),
-  });
+  const receiptRow = page
+    .locator("tr", {
+      has: page.locator("td", { hasText: new RegExp(`^#${orderNumber}$`) }),
+    })
+    .filter({
+      has: page.locator("button", {
+        hasText: /确认收款|Confirm receipt|Confirmar recebimento/,
+      }),
+    });
   await revealRow(receiptRow);
   await receiptRow
     .first()
