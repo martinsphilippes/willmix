@@ -7,18 +7,23 @@ import { setLocaleAction } from "@/app/app/actions";
  * do login, guardado em cookie). `dark` para o cabeçalho; claro no painel do
  * celular e na tela de entrada. `full` mostra o nome do idioma (Português,
  * English, 中文) com o ícone do globo, para quem ainda não entrou.
+ * `locales`: os idiomas que o login pode usar (regra do país,
+ * src/lib/locale-policy.ts); com um só, não há o que trocar e nada aparece.
  */
 export function LocaleSwitcher({
   locale,
   dark,
   label,
   full = false,
+  locales = LOCALES,
 }: {
   locale: Locale;
   dark: boolean;
   label: string;
   full?: boolean;
+  locales?: readonly Locale[];
 }) {
+  if (locales.length < 2) return null;
   const form = (
     <form
       action={setLocaleAction}
@@ -26,7 +31,7 @@ export function LocaleSwitcher({
       className={`inline-flex rounded-lg p-0.5 ${dark ? "bg-black/15" : "bg-zinc-100"}`}
       data-locale-switcher={locale}
     >
-      {LOCALES.map((l) => (
+      {locales.map((l) => (
         <button
           key={l}
           name="locale"

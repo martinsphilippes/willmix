@@ -45,7 +45,7 @@ import {
   type Order,
 } from "@/lib/db";
 import { isLocale } from "@/i18n";
-import { LOCALE_COOKIE, getT } from "@/i18n/server";
+import { LOCALE_COOKIE, getLocaleChoices, getT } from "@/i18n/server";
 import { realName } from "@/lib/placeholder-name";
 import {
   productTexts,
@@ -122,7 +122,9 @@ import {
 
 export async function setLocaleAction(form: FormData) {
   const locale = str(form, "locale");
-  if (isLocale(locale)) {
+  // Só os idiomas que a regra do país dá a este login (dono, 19/12/2026;
+  // src/lib/locale-policy.ts): o pedido de fora da lista não muda nada.
+  if (isLocale(locale) && (await getLocaleChoices()).includes(locale)) {
     const jar = await cookies();
     jar.set(LOCALE_COOKIE, locale, {
       path: "/",

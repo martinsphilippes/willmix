@@ -29,6 +29,8 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: async () => h.current,
+  // O idioma da tela é o do login de verdade (src/i18n/server.ts).
+  getSessionUser: async () => h.current,
 }));
 // A conferência das condições (país, família, transportadora) tem os testes
 // dela (tests/unit/order-terms.test.ts); aqui, o que a tela manda conferir.
