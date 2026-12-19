@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
 import { xlsxBytes } from "./xlsx-fixture";
@@ -398,10 +398,13 @@ describe("programação de compra de ponta a ponta", () => {
       [plan([1000, 1000, 1000]), plan([600, 400, 500])],
     );
     // Quantidade digitada não vale para quem tem programação: o total é a soma.
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: 7 },
       { requestId: requests[1].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     expect(parent.purchaseRounds).toHaveLength(3);
     const parentItems = await store.list("order_items", {
       filter: { orderId: parent.id },
@@ -482,9 +485,12 @@ describe("programação de compra de ponta a ponta", () => {
         }),
       ],
     );
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     const born = await rounds.spawnWaitingRounds(admin, parent.id);
     expect(born.map((o) => o.roundIndex)).toEqual([1, 2]);
     expect(born.every((o) => o.held === true)).toBe(true);
@@ -575,9 +581,12 @@ describe("programação de compra de ponta a ponta", () => {
       quantities: Array.from({ length: 13 }, () => 480),
     });
     const { requests } = await approvedWith(["R13-1"], [schedule]);
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     expect(parent.purchaseRounds).toHaveLength(13);
     expect(parent.purchaseRounds!.map((r) => r.expectedAt)).toEqual(
       schedule.items.map((i) => i.expectedAt),

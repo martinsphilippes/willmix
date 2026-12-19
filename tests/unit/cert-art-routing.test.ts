@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { xlsxBytes } from "./xlsx-fixture";
 
 /*
@@ -93,8 +93,15 @@ const row = (sku: string) => [
   "3000",
 ];
 
-/** Pedido de compra de um produto aprovado (linha que exige certificação). */
-async function purchaseOrder(sku: string): Promise<Order> {
+/**
+ * Pedido de compra de um produto aprovado (linha que exige certificação).
+ * Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência; aqui a
+ * agência inicia o trabalho logo (`takeAgency: false` deixa como nasceu).
+ */
+async function purchaseOrder(
+  sku: string,
+  { takeAgency = true }: { takeAgency?: boolean } = {},
+): Promise<Order> {
   const store = getStore();
   const lot = await lots.createBookingLotFromSheet(
     admin,
@@ -151,6 +158,7 @@ async function purchaseOrder(sku: string): Promise<Order> {
   const order = await po.createPurchaseOrder(admin, [
     { requestId: request.id, quantity: null },
   ]);
+  if (takeAgency) await agencyTakesOrder(order.id);
   // O analista do pedido é o responsável interno.
   return store.update("orders", order.id, { ownerUserId: analyst.id });
 }
@@ -224,14 +232,18 @@ beforeAll(async () => {
 describe("tudo designado: cada tarefa no login certo", () => {
   let order: Order;
   beforeAll(async () => {
-    order = await purchaseOrder("RT-1");
+    order = await purchaseOrder("RT-1", { takeAgency: false });
   });
 
-  it("o pedido nasce com certificadora, despachante e agência, e o analista pode validar arte", () => {
+  it("o pedido nasce com certificadora e despachante, sem agência (ela entra ao iniciar o trabalho), e o analista pode validar arte", async () => {
     expect(order.flow).toBe("supplier_request");
     expect(order.ocpId).toBe(ocp.partyId);
     expect(order.brokerId).toBe(broker.partyId);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência.
+    expect(order.agencyId).toBeNull();
+    order = await agencyTakesOrder(order.id, agency.partyId!);
     expect(order.agencyId).toBe(agency.partyId);
+    expect(order.ownerUserId).toBe(analyst.id);
     expect(can(analyst, "art.validate")).toBe(true);
     expect(can(noArt, "art.validate")).toBe(false);
   });

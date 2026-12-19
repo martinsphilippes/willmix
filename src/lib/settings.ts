@@ -69,6 +69,12 @@ export const DEFAULT_SETTINGS = {
    */
   registrationLockSlaHours: 4,
   /**
+   * Prazo da agência com um pedido travado, em dias corridos, contado de
+   * quando o login dela iniciou o trabalho (dono, 18/12/2026;
+   * docs/AGENCY_POOL.md). No fim do prazo o pedido volta ao bolsão.
+   */
+  agencyLockSlaDays: 5,
+  /**
    * Itens por importação de book (dono, 05/12/2026; docs/BOOKING.md,
    * "Itens por importação"): o total das planilhas de uma importação. Era
    * fixo em 80 por planilha; o padrão passou a 200.

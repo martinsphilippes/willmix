@@ -681,7 +681,6 @@ async function loadOrdersChunk(
   const productByCode = new Map(products.map((p) => [p.sankhyaCode, p]));
   const companies = new Map<string, Party>();
   const held = await holdState();
-  const { lineAgencyOf } = await import("@/lib/services/line-agency");
   const now = new Date().toISOString();
   let handled = 0;
   for (const row of rows.sort((a, b) => Number(a.key) - Number(b.key))) {
@@ -787,7 +786,8 @@ async function loadOrdersChunk(
           currentStageId: null,
           sellPrice: null,
           sellCurrency: null,
-          agencyId: await lineAgencyOf(first?.lineId),
+          // Sem agência: o pedido entra no bolsão (docs/AGENCY_POOL.md).
+          agencyId: null,
           brokerId: null,
           shippingLineId: null,
           carrierId: null,

@@ -12,6 +12,13 @@ import { lineWithRules } from "./family-rules";
  * única agência ativa, ou a designação no pedido).
  */
 
+/**
+ * Desligado desde 18/12/2026 (dono; docs/AGENCY_POOL.md): a Wellmix não
+ * vincula mais a agência ao pedido, nem pela família. O pedido fica no
+ * bolsão e a agência que inicia o trabalho fica com ele.
+ */
+const FAMILY_AGENCY_APPLIES: boolean = false;
+
 const OPEN_STATUSES = [
   "ORDER_CREATED",
   "PREPARATION",
@@ -24,7 +31,7 @@ const OPEN_STATUSES = [
 export async function lineAgencyOf(
   lineId: string | null | undefined,
 ): Promise<string | null> {
-  if (!lineId) return null;
+  if (!lineId || !FAMILY_AGENCY_APPLIES) return null;
   const store = getStore();
   const line = await lineWithRules(lineId);
   const agencyId = line?.agencyId ?? null;
@@ -57,6 +64,9 @@ export async function assignOrderAgency(order: Order, agencyId: string) {
  * família. Devolve quantos.
  */
 export async function applyFamilyAgency(familyCode: string): Promise<number> {
+  // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): a agência
+  // da família não é mais aplicada aos pedidos; fica só gravada na família.
+  if (!FAMILY_AGENCY_APPLIES) return 0;
   const store = getStore();
   const family = (
     await store.list("product_families", { filter: { code: familyCode } })

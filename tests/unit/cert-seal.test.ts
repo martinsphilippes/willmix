@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 
 /*
  * Selo de certificação (docs/CERTIFICATION.md): o pedido nasce na mão da
@@ -46,7 +46,10 @@ async function newOrder(): Promise<Order> {
     deadline: null,
     notes: null,
   });
-  const order = await orderFromRequest(admin, req, { sellPrice: 50_000 });
+  const born = await orderFromRequest(admin, req, { sellPrice: 50_000 });
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência; aqui
+  // a agência inicia o trabalho logo, antes do aviso do selo.
+  const order = await agencyTakesOrder(born.id);
   await f.notifySealRequested(order);
   return order;
 }

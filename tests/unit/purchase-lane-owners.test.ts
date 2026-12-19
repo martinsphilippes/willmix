@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { xlsxBytes } from "./xlsx-fixture";
 
@@ -164,6 +164,9 @@ async function purchaseOrder(
   const order = await po.createPurchaseOrder(admin, [
     { requestId: request.id, quantity: null },
   ]);
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência; aqui
+  // a agência assume o pedido, como ao iniciar o trabalho no bolsão.
+  await agencyTakesOrder(order.id);
   const owned = await store.update("orders", order.id, {
     ownerUserId: operator.id,
   });
