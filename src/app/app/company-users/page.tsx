@@ -17,6 +17,8 @@ import {
   Input,
   PageHeader,
   Table,
+  Td,
+  Th,
   formatDate,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -122,40 +124,40 @@ export default async function CompanyUsersPage({
             }}
           />
         </Card>
-        <Table>
+        <Table searchable={false} paginated={false}>
           <thead>
             <tr>
-              <th>{t("companyUsers.name")}</th>
-              <th>{t("companyUsers.login")}</th>
-              <th>{t("companyUsers.col.kind")}</th>
-              <th>{t("companyUsers.col.status")}</th>
-              <th>{t("companyUsers.col.created")}</th>
-              <th>{t("companyUsers.col.manage")}</th>
+              <Th>{t("companyUsers.name")}</Th>
+              <Th>{t("companyUsers.login")}</Th>
+              <Th>{t("companyUsers.col.kind")}</Th>
+              <Th>{t("companyUsers.col.status")}</Th>
+              <Th>{t("companyUsers.col.created")}</Th>
+              <Th>{t("companyUsers.col.manage")}</Th>
             </tr>
           </thead>
           <tbody>
             {logins.map((l) => (
               <tr key={l.id} data-company-user={l.id}>
-                <td>{l.name}</td>
-                <td className="font-mono" data-no-translate>
+                <Td>{l.name}</Td>
+                <Td className="font-mono" data-no-translate>
                   {loginLabel(l.email)}
-                </td>
-                <td>
+                </Td>
+                <Td>
                   {l.master ? (
                     <Badge tone="info">{t("companyUsers.kind.master")}</Badge>
                   ) : (
                     t("companyUsers.kind.user")
                   )}
-                </td>
-                <td>
+                </Td>
+                <Td>
                   {!l.active
                     ? t("companyUsers.status.off")
                     : l.mustChangePassword
                       ? t("companyUsers.status.provisional")
                       : t("companyUsers.status.on")}
-                </td>
-                <td>{formatDate(l.createdAt, t)}</td>
-                <td>
+                </Td>
+                <Td>{formatDate(l.createdAt, t)}</Td>
+                <Td wrap>
                   {l.master ? (
                     "—"
                   ) : (
@@ -247,7 +249,7 @@ export default async function CompanyUsersPage({
                       />
                     </div>
                   )}
-                </td>
+                </Td>
               </tr>
             ))}
           </tbody>

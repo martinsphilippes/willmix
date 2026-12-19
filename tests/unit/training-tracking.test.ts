@@ -5,6 +5,8 @@ import {
   parseTrainingGrants,
   TRAINING_CATALOG,
   TRAINING_COURSE_IDS,
+  TRAINING_GRANT_COURSES,
+  TRAINING_MASTER_COURSE,
   trainingAccessFor,
   trainingCoursesFor,
   trainingLangFor,
@@ -41,15 +43,53 @@ const op = (functions: string[] = []) => ({
 });
 
 describe("curso de cada login", () => {
-  it("o catálogo tem os cinco cursos, as boas-vindas primeiro, sem repetir", () => {
+  it("o catálogo tem os seis cursos, as boas-vindas primeiro, sem repetir", () => {
     expect([...TRAINING_COURSE_IDS]).toEqual([
       "boas-vindas",
+      "usuarios-empresa",
       "equipe",
       "cadastro",
       "fornecedor",
       "despachante",
     ]);
     expect(TRAINING_CATALOG.map((c) => c.id)).toEqual([...TRAINING_COURSE_IDS]);
+  });
+
+  it("Usuários da empresa: só o master da empresa, e fora da liberação a mais", () => {
+    // O login comum do fornecedor e do despachante não vê o curso.
+    expect(trainingRoleCourses({ role: "supplier" }, screens())).not.toContain(
+      TRAINING_MASTER_COURSE,
+    );
+    // O master vê, logo depois das boas-vindas.
+    expect(trainingRoleCourses({ role: "supplier" }, screens(), true)).toEqual([
+      "boas-vindas",
+      "usuarios-empresa",
+      "fornecedor",
+    ]);
+    expect(trainingRoleCourses({ role: "broker" }, screens(), true)).toEqual([
+      "boas-vindas",
+      "usuarios-empresa",
+      "despachante",
+    ]);
+    const user = { id: "u1", role: "supplier" as const, email: "a@b.c" };
+    expect(
+      trainingAccessFor(user, screens(), true, undefined, true).courses,
+    ).toContain(TRAINING_MASTER_COURSE);
+    expect(
+      trainingAccessFor(user, screens(), true, undefined, false).courses,
+    ).not.toContain(TRAINING_MASTER_COURSE);
+    // Antes da liberação, nem o master vê.
+    expect(
+      trainingAccessFor(user, screens(), false, undefined, true).courses,
+    ).toEqual([]);
+    // Não entra na liberação de cursos a mais: o que vier gravado é ignorado.
+    expect(TRAINING_GRANT_COURSES).not.toContain(TRAINING_MASTER_COURSE);
+    const grants = parseTrainingGrants({
+      users: { u1: ["usuarios-empresa", "equipe"] },
+      profiles: { "role:supplier": ["usuarios-empresa"] },
+    });
+    expect(grants.users.u1).toEqual(["equipe"]);
+    expect(grants.profiles["role:supplier"]).toBeUndefined();
   });
 
   it("pelo papel e pelas telas", () => {

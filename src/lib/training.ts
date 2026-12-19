@@ -44,6 +44,7 @@ export type TrainingLang = (typeof TRAINING_LANGS)[number];
 export const TRAINING_COURSES = [
   "inicio",
   "boas-vindas",
+  "usuarios-empresa",
   "fornecedor",
   "equipe",
   "cadastro",
@@ -121,6 +122,7 @@ export function trainingMime(path: string): string {
  */
 export const TRAINING_COURSE_IDS = [
   "boas-vindas",
+  "usuarios-empresa",
   "equipe",
   "cadastro",
   "fornecedor",
@@ -130,6 +132,18 @@ export type TrainingCourseId = (typeof TRAINING_COURSE_IDS)[number];
 
 export const isTrainingCourseId = (v: unknown): v is TrainingCourseId =>
   (TRAINING_COURSE_IDS as readonly unknown[]).includes(v);
+
+/**
+ * Curso só do usuário master de cada empresa parceira (dono, 19/12/2026;
+ * docs/TRAINING.md, 7.13, e docs/EQUIPE_ACESSOS.md, seção 15): como criar e
+ * cuidar dos acessos do time. Os outros logins da empresa não o veem, e ele
+ * não entra na liberação de cursos a mais (só o master precisa dele).
+ */
+export const TRAINING_MASTER_COURSE: TrainingCourseId = "usuarios-empresa";
+
+/** Os cursos que os administradores e o Well liberam a mais no painel. */
+export const TRAINING_GRANT_COURSES: readonly TrainingCourseId[] =
+  TRAINING_COURSE_IDS.filter((c) => c !== TRAINING_MASTER_COURSE);
 
 export interface TrainingCourseInfo {
   id: TrainingCourseId;
@@ -151,6 +165,12 @@ export const TRAINING_CATALOG: readonly TrainingCourseInfo[] = [
     langs: ["pt", "zh"],
     modules: 1,
     minutes: { pt: 4, zh: 4 },
+  },
+  {
+    id: "usuarios-empresa",
+    langs: ["pt", "zh"],
+    modules: 1,
+    minutes: { pt: 3, zh: 3 },
   },
   { id: "equipe", langs: ["pt"], modules: 10, minutes: { pt: 32 } },
   { id: "cadastro", langs: ["pt"], modules: 5, minutes: { pt: 15 } },
@@ -185,7 +205,15 @@ export const EMPTY_TRAINING_GRANTS: TrainingGrants = {
 };
 
 const courseList = (v: unknown): TrainingCourseId[] =>
-  Array.isArray(v) ? [...new Set(v.filter(isTrainingCourseId))] : [];
+  Array.isArray(v)
+    ? [
+        ...new Set(
+          v
+            .filter(isTrainingCourseId)
+            .filter((c) => c !== TRAINING_MASTER_COURSE),
+        ),
+      ]
+    : [];
 
 /** Lê o que está gravado, só com chaves e cursos válidos. */
 export function parseTrainingGrants(value: unknown): TrainingGrants {
@@ -214,7 +242,8 @@ export const trainingProfileKeys = (
  * - Cadastrar produto: equipe Wellmix que abre o Cadastrar produto;
  * - Fornecedor: login de fornecedor (Fornecedor, Trading, Supplier, Factory);
  * - Despachante: login de despachante (Mesa do NCM);
- * - Boas-vindas ao portal: todo login (também o cliente e os demais parceiros).
+ * - Boas-vindas ao portal: todo login (também o cliente e os demais parceiros);
+ * - Usuários da empresa: só o usuário master da empresa parceira (`master`).
  * O administrador tem todos. Por cima, o que foi liberado a mais para a
  * pessoa ou para o perfil dela (`grants`).
  */
@@ -225,9 +254,13 @@ export function trainingCoursesFor(
   },
   screens: ReadonlySet<string>,
   grants: TrainingGrants = EMPTY_TRAINING_GRANTS,
+  /** O login é o usuário master da empresa dele (`isCompanyMaster`). */
+  master = false,
 ): TrainingCourseId[] {
   if (user.role === "admin") return [...TRAINING_COURSE_IDS];
-  const set = new Set<TrainingCourseId>(trainingRoleCourses(user, screens));
+  const set = new Set<TrainingCourseId>(
+    trainingRoleCourses(user, screens, master),
+  );
   for (const c of (user.id && grants.users[user.id]) || []) set.add(c);
   for (const key of trainingProfileKeys(user))
     for (const c of grants.profiles[key] ?? []) set.add(c);
@@ -238,9 +271,11 @@ export function trainingCoursesFor(
 export function trainingRoleCourses(
   user: Pick<User, "role">,
   screens: ReadonlySet<string>,
+  master = false,
 ): TrainingCourseId[] {
   if (user.role === "admin") return [...TRAINING_COURSE_IDS];
   const out: TrainingCourseId[] = ["boas-vindas"];
+  if (master) out.push(TRAINING_MASTER_COURSE);
   if (user.role === "operator") {
     if (screens.has("booking") || screens.has("quotes")) out.push("equipe");
     if (screens.has("productRegistration")) out.push("cadastro");
@@ -289,6 +324,8 @@ export function trainingAccessFor(
   screens: ReadonlySet<string>,
   released: boolean,
   grants: TrainingGrants = EMPTY_TRAINING_GRANTS,
+  /** O login é o usuário master da empresa dele (`isCompanyMaster`). */
+  master = false,
 ): TrainingAccess {
   const none = {
     courses: [],
@@ -299,7 +336,7 @@ export function trainingAccessFor(
   };
   if (!user) return none;
   const extraOf = (courses: TrainingCourseId[]) => {
-    const byRole = new Set(trainingRoleCourses(user, screens));
+    const byRole = new Set(trainingRoleCourses(user, screens, master));
     return courses.filter((c) => !byRole.has(c));
   };
   if (isProfileView(user)) {
@@ -315,7 +352,7 @@ export function trainingAccessFor(
       extra: [],
     };
   if (!released) return none;
-  const courses = trainingCoursesFor(user, screens, grants);
+  const courses = trainingCoursesFor(user, screens, grants, master);
   // O fornecedor (Supplier, Trading, Factory e GP entram como fornecedor) acompanha o
   // time da própria empresa (dono, 18/12/2026).
   const team = user.role === "supplier" && user.partyId ? user.partyId : null;
