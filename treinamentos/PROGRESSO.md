@@ -437,3 +437,21 @@ Pedido do dono (18/12/2026): "também precisa atualizar com as mudanças mais re
 - **Dados:** `_demo/e2e/capa.ts` (família e linha na capa, as listas do Sankhya do treino também no caminho da Equipe), caminho do cadastro com os pontos `cad-livre` (antes da trava) e `cad-base` (travado), caminho do pedido refeito no fluxo novo (pontos `f2-m8-contrato`, `f2-m8-embalagem`, `f2-m9-sinal`; os `f2-m6-*` saíram). Os caminhos precisam de `TREINO_PORTA` e `TREINO_DADOS` (o comentário de cada `playwright.*.config.ts`).
 - **Chinês:** 202 textos novos (`fornecedor-zh/traducao/textos-z1812-*.json`), com os nomes da tela em chinês (主控订单, 交货, 样品, 包装, 合同, 财务, 本环节全部); pontos `zh-f2-*` refeitos.
 - **Achados do portal (para o dono):** o fornecedor com seis contratos a assinar vê "Nenhuma pendência agora" nas Pendências (só o menu Pedido mostra o número); a lista do Financeiro do fornecedor fica vazia (ele chega pela pendência "Confirmar recebimento", que leva à Conta corrente); em Produção → "Todos no passo", o Master control aparece "Encerrado", no marco 16; o subtítulo da Embalagem ainda fala em "pedido mínimo"; o documento do pedido mostra "Pedido mínimo" e "Prazo de produção" em branco.
+
+## Usuários da empresa: curso só do usuário master (19/12/2026, `wellmix` fbed8d2)
+
+Pedido do dono (19/12/2026): "atualizar os vídeos de treinamento das equipes externas, para saberem como criar os acessos do time"; e, em seguida, "este módulo só quem precisa ter acesso é o usuário master da empresa". Por isso é um curso à parte, que o portal mostra só ao master (docs/TRAINING.md, 7.13; docs/EQUIPE_ACESSOS.md, seção 15), e os cursos do Fornecedor e do Despachante não mudaram.
+
+| Curso | Pasta | Módulos | Duração |
+|---|---|---|---|
+| Usuários da empresa (português) | `usuarios-empresa` | 1 + quiz final | 3 min 11 s |
+| Usuários da empresa (chinês, legenda em chinês ou em português) | `usuarios-empresa-zh` | 1 + quiz final | 3 min 35 s |
+
+- **Roteiro** (`usuarios-empresa/modulos/m1.py`): abertura; cartão de lista "O usuário master"; criar um usuário (menu da conta no pé do menu → Usuários da empresa → Novo usuário → login e senha provisória para passar à pessoa); cuidar dos acessos (Desativar, Reativar, Trocar login e Nova senha); dois "Sua vez" e o resumo. Quiz do módulo com 8 perguntas (corte 80%) e quiz final com 5 (corte 60%).
+- **Contas:** em português, `despachante@comex.com`, o master de uma empresa do Brasil; em chinês, `supplier.a@china.com`. Desde o "idioma pelo país" (19/12/2026), o login de empresa da China não vê o portal em português, então o curso em português não pode ser gravado com o fornecedor A. Vale para as próximas regravações do Fornecedor em português.
+- **Dados:** ponto `ue-base` (`_demo/preparar-usuarios-empresa.mjs`: a carga de demonstração do zero); a cena de criar salva o `ue-time`. As confirmações do navegador ("Desativar", "Gravar a senha nova") são aceitas sozinhas pelo gravador e não aparecem no vídeo; a fala diz "e confirme".
+- **Chinês:** `usuarios-empresa-zh/traducao/` (174 textos, tela e âncoras), voz xiao_ya. A voz chinesa do Piper pede `uv pip install "piper-tts[zh]"` no `.venv-piper`; o `montar.py` pede `pillow` no `.venv-stt`.
+- **Conferência:** ensaio das duas cenas nas duas línguas, `testar_pacote.mjs` nos três modos (82 conferências em pt, 91 em zh), quadros revistos nesta sessão (sem a auditoria completa do `auditar.py`). Divergências do STT aceitas: "Wellmix", "login" (pt), homófonos e "轮到您" (zh).
+- **Portal de treinamento:** os dois no grupo "Parceiros" de `_config/portal.json`; o curso na expressão do `player.js`. No Storage subiu só `training/usuarios-empresa/<pt|zh>/` (40 arquivos). **A página de entrada (`inicio`) não foi refeita**: nesta máquina só estes dois cursos estavam empacotados, e refazê-la marcaria os outros como "Em produção". Refazer o `inicio` na próxima rodada com todos os pacotes.
+- **No vídeo:** o menu da conta fica aberto no canto enquanto o master digita o nome (ele fecha ao clicar fora); não atrapalha a leitura.
+
