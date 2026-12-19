@@ -33,6 +33,13 @@ export const pt = {
   "companyUsers.col.created": "Criado em",
   "companyUsers.col.manage": "Gerenciar",
   "companyUsers.changeLogin": "Trocar login",
+  "companyUsers.reset.open": "Nova senha",
+  "companyUsers.reset.submit": "Gravar a senha nova",
+  "companyUsers.reset.working": "Gravando…",
+  "companyUsers.reset.confirm":
+    "Dar uma senha provisória nova a {name}? A senha de hoje deixa de valer e a sessão aberta cai.",
+  "companyUsers.reset.done":
+    "Senha nova gravada. Passe o login e a senha à pessoa; ela troca no próximo acesso.",
   "companyUsers.kind.master": "Master",
   "companyUsers.kind.user": "Usuário",
   "companyUsers.status.on": "Ativo",
@@ -74,6 +81,13 @@ export const en: typeof pt = {
   "companyUsers.col.created": "Created on",
   "companyUsers.col.manage": "Manage",
   "companyUsers.changeLogin": "Change login",
+  "companyUsers.reset.open": "New password",
+  "companyUsers.reset.submit": "Save the new password",
+  "companyUsers.reset.working": "Saving…",
+  "companyUsers.reset.confirm":
+    "Give {name} a new temporary password? The current password stops working and the open session ends.",
+  "companyUsers.reset.done":
+    "New password saved. Give the login and password to the person; they change it on next access.",
   "companyUsers.kind.master": "Master",
   "companyUsers.kind.user": "User",
   "companyUsers.status.on": "Active",
@@ -112,6 +126,13 @@ export const zh: typeof pt = {
   "companyUsers.col.created": "创建日期",
   "companyUsers.col.manage": "管理",
   "companyUsers.changeLogin": "更改登录名",
+  "companyUsers.reset.open": "新密码",
+  "companyUsers.reset.submit": "保存新密码",
+  "companyUsers.reset.working": "正在保存…",
+  "companyUsers.reset.confirm":
+    "给 {name} 设置新的临时密码？当前密码将失效，已打开的会话将结束。",
+  "companyUsers.reset.done":
+    "新密码已保存。请把登录名和密码交给对方；对方下次登录时修改。",
   "companyUsers.kind.master": "主用户",
   "companyUsers.kind.user": "用户",
   "companyUsers.status.on": "启用",

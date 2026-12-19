@@ -70,6 +70,17 @@ test("o master do parceiro cria um usuário da mesma empresa", async ({
   await row.locator('[data-company-user-toggle="on"]').click();
   await expect(row.locator('[data-company-user-toggle="off"]')).toBeVisible();
 
+  // Senha provisória nova: a tela mostra a senha gravada.
+  await row.locator("[data-company-user-reset] summary").click();
+  await row
+    .locator('[data-company-user-reset] input[name="password"]')
+    .fill("novasenha456");
+  page.once("dialog", (d) => d.accept());
+  await row.locator("[data-company-user-reset] button").click();
+  await expect(row.locator("[data-company-user-reset-password]")).toHaveText(
+    "novasenha456",
+  );
+
   // Troca o login do usuário: o novo aparece na linha.
   const newLogin = `equipe2-${tag}@china.com`;
   await row.locator("[data-company-user-email] summary").click();

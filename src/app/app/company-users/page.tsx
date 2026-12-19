@@ -26,6 +26,7 @@ import {
   setPartnerLoginActiveAction,
 } from "@/app/app/actions/access-state";
 import { CompanyUserForm } from "@/components/company-user-form";
+import { CompanyUserPassword } from "@/components/company-user-password";
 
 /**
  * Usuários da empresa (dono, 19/12/2026; docs/EQUIPE_ACESSOS.md, seção 15):
@@ -225,6 +226,25 @@ export default async function CompanyUsersPage({
                           </SubmitButton>
                         </form>
                       </details>
+                      <CompanyUserPassword
+                        userId={l.id}
+                        suggestedPassword={suggestPassword()}
+                        minPassword={PORTAL_MIN_PASSWORD}
+                        texts={{
+                          open: t("companyUsers.reset.open"),
+                          password: t("companyUsers.password"),
+                          passwordHint: t("companyUsers.passwordHint", {
+                            n: PORTAL_MIN_PASSWORD,
+                          }),
+                          submit: t("companyUsers.reset.submit"),
+                          working: t("companyUsers.reset.working"),
+                          confirm: t("companyUsers.reset.confirm", {
+                            name: l.name,
+                          }),
+                          done: t("companyUsers.reset.done"),
+                          loginLabel: t("companyUsers.login"),
+                        }}
+                      />
                     </div>
                   )}
                 </td>
