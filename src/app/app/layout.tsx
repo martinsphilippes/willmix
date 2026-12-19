@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, getSessionUser } from "@/lib/auth/session";
 import { userFilter, viewLensOf } from "@/lib/auth/profile-view";
 import { listViewProfiles } from "@/lib/services/profile-view";
+import { isCompanyMaster } from "@/lib/services/company-team";
 import { ProfileViewSwitcher } from "@/components/profile-view-switcher";
 import { PortalTabs } from "@/components/portal-tabs";
 import { setProfileViewAction } from "./actions/profile-view";
@@ -222,6 +223,9 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app");
   const [t, locale] = await Promise.all([getT(), getLocale()]);
+  // Usuários da empresa: o link só para o master do parceiro (seção 15 de
+  // docs/EQUIPE_ACESSOS.md). A falha da leitura só esconde o link.
+  const companyMasterP = isCompanyMaster(user).catch(() => false);
   // As leituras do cabeçalho e do menu saem juntas (desempenho, 05/12/2026):
   // antes, uma esperava a outra. Cada uma segura a própria falha.
   const seesTasks = canOpen(user, "tasks");
@@ -492,9 +496,19 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   ) : null;
   const hasMessages = flattenNav(nav).some((l) => l.href === "/app/messages");
 
+  const companyMaster = await companyMasterP;
   // Cartão da conta no pé da barra lateral: senha e Sair.
   const account = (
     <>
+      {companyMaster ? (
+        <Link
+          href="/app/company-users"
+          className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+          data-company-users-link
+        >
+          {t("companyUsers.menu")}
+        </Link>
+      ) : null}
       <Link
         href="/app/password"
         className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
@@ -576,6 +590,15 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                       />
                     ) : null}
                   </div>
+                  {companyMaster ? (
+                    <Link
+                      href="/app/company-users"
+                      className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+                      data-company-users-link
+                    >
+                      {t("companyUsers.menu")}
+                    </Link>
+                  ) : null}
                   <Link
                     href="/app/password"
                     className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"

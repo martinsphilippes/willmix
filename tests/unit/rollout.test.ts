@@ -96,6 +96,7 @@ describe("fase 1: do book à criação do pedido", () => {
       "/app/notifications",
       "/app/training",
       "/app/password",
+      "/app/company-users",
     ])
       expect(isPathReleased(PHASE_ONE, operator, path), path).toBe(true);
   });

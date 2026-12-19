@@ -11,6 +11,7 @@ import * as sheetMissing from "./sheet-missing";
 import * as messageControl from "./message-control";
 import * as customers from "./customers";
 import * as passwordChange from "./password-change";
+import * as companyUsers from "./company-users";
 import * as suppliers from "./suppliers";
 import * as requestsList from "./requests-list";
 import * as productsList from "./products-list";
@@ -320,6 +321,7 @@ export const modulesPt = {
   ...messageControl.pt,
   ...customers.pt,
   ...passwordChange.pt,
+  ...companyUsers.pt,
   ...suppliers.pt,
   ...requestsList.pt,
   ...productsList.pt,
@@ -539,6 +541,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...messageControl.en,
   ...customers.en,
   ...passwordChange.en,
+  ...companyUsers.en,
   ...suppliers.en,
   ...requestsList.en,
   ...productsList.en,
@@ -758,6 +761,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...messageControl.zh,
   ...customers.zh,
   ...passwordChange.zh,
+  ...companyUsers.zh,
   ...suppliers.zh,
   ...requestsList.zh,
   ...productsList.zh,

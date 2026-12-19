@@ -285,3 +285,19 @@ Regras:
 - Envios seguidos para o mesmo e-mail o Supabase segura (`invite_rate`); falha do serviço, `invite_failed`.
 - Cada envio e cada link gerado ficam na Auditoria (`team.invite` e `team.invite_link`, com o tipo; o link não é gravado).
 - Código: `src/lib/services/team-invite.ts` (`sendTeamInvite`, `teamInviteLink`, `inviteBlock`), `supabaseSendInvite` e `supabaseGenerateLink` em `src/lib/auth/supabase-auth.ts`, a ação `teamInviteAction` em `src/app/app/actions/access-state.ts` e o quadro `src/app/app/team/_components/team-invite.tsx` (na página e no `TeamAccessDrawer`).
+
+## 15. Usuário master da equipe externa cria os usuários da empresa (dono, 19/12/2026)
+
+O **primeiro login** criado para um parceiro é o **usuário master** daquela empresa. Ele ganha, no menu da conta (ao lado de "Trocar senha"), o item **Usuários da empresa** (`/app/company-users`), com a lista dos logins da empresa (Nome, Login, Tipo, Situação, Criado em) e o quadro **Novo usuário** (nome, login por e-mail ou nome de usuário, senha provisória sugerida e idioma). Criado o usuário, a tela mostra o login e a senha para o master passar à pessoa, que troca a senha no primeiro acesso.
+
+Regras:
+
+- **Mesmos acessos do master, menos criar usuários**: o login novo nasce preso ao mesmo cadastro, com o papel do tipo da empresa. Abre as mesmas telas (o perfil de login do tipo, seção 5) e vê os mesmos dados da empresa. Só o master (e a Wellmix, como sempre) cria usuários: o login criado não vê o item do menu, o endereço dá "não encontrado" e a ação é recusada.
+- **Quem é o master**: o login mais antigo do cadastro, pela data de criação (`masterOf`, `src/lib/company-team.ts`), também o que o portal criou sozinho para o Supplier (`autoSupplierLogin`). Nada é gravado: não há coluna nova.
+- **Master desativado**: ninguém da empresa cria usuários; a vez não passa sozinha para o segundo login. A Wellmix cria os logins (Equipe Externa) ou reativa o master.
+- **Só parceiros**: o login de cliente não tem o item (os clientes saíram de Parceiros; decisão futura do dono). A equipe Wellmix e a visão por perfil também não.
+- **O que o master não faz** (por ora): desativar, reativar ou alterar o login dos outros. Isso continua com o administrador (seções 4 e 12).
+- **Go-live**: o endereço fica aberto em qualquer fase (`ROLLOUT_ALWAYS`), como "Trocar senha".
+- A criação fica na Auditoria (`user.create`, com o master como autor).
+- **Peças**: `src/lib/services/company-team.ts` (`masterParty`, `isCompanyMaster`, `companyLogins`, `createCompanyLogin`, sobre o `createPortalLogin`), a ação `createCompanyLoginAction` (`src/app/app/actions/company-team.ts`), a tela `src/app/app/company-users/page.tsx`, o formulário `src/components/company-user-form.tsx`, o link no layout (`data-company-users-link`) e os textos em `src/i18n/modules/company-users.ts`.
+- **Testes**: `tests/unit/company-team.test.ts` e `tests/e2e/company-users.spec.ts`.
