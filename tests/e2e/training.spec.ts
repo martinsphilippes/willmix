@@ -70,7 +70,7 @@ async function expectTrainingPage(page: Page, title = TITLE, email = "") {
   await expect(page).toHaveURL(/\/app\/training$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   if (PREVIEW.has(email))
-    await expect(page.locator("[data-training-course]")).toHaveCount(5);
+    await expect(page.locator("[data-training-course]")).toHaveCount(6);
   else await expect(page.locator("[data-training-content]")).toBeEmpty();
 }
 
@@ -174,7 +174,7 @@ test.describe("Treinamento do Portal", () => {
     await page.goto("/app/training?lang=pt");
     const preview = page.locator("[data-training-preview='inicio']");
     await expect(preview).toBeVisible();
-    await expect(page.locator("[data-training-course]")).toHaveCount(5);
+    await expect(page.locator("[data-training-course]")).toHaveCount(6);
     await expect(page.locator("[data-training-panel-link]")).toBeVisible();
     await expect(page.locator("[data-training-player]")).toHaveAttribute(
       "src",
@@ -328,15 +328,21 @@ test.describe("Treinamento do Portal", () => {
     );
     await setTrainingReleased(page, true);
 
-    // Fornecedor: as boas-vindas e o curso do Fornecedor, sem painel.
+    // Fornecedor (master da empresa): as boas-vindas, Usuários da empresa e
+    // o curso do Fornecedor.
     await login(page, "supplier.a@china.com");
     await page.goto("/app/training");
-    await expect(page.locator("[data-training-course]")).toHaveCount(2);
+    await expect(page.locator("[data-training-course]")).toHaveCount(3);
     await expect(
       page.locator("[data-training-course]").first(),
     ).toHaveAttribute("data-training-course", "boas-vindas");
     await expect(
       page.locator("[data-training-course='fornecedor']"),
+    ).toBeVisible();
+    // Ele é o usuário master da empresa (o primeiro login): vê também o
+    // curso "Usuários da empresa" (dono, 19/12/2026; seção 7.13).
+    await expect(
+      page.locator("[data-training-course='usuarios-empresa']"),
     ).toBeVisible();
     // O fornecedor acompanha o time da empresa dele (dono, 18/12/2026): o painel
     // abre só com os logins da empresa e sem liberar cursos.
@@ -392,10 +398,11 @@ test.describe("Treinamento do Portal", () => {
       (await page.request.get("/app/training/panel/export")).status(),
     ).toBe(200);
 
-    // Despachante: as boas-vindas e o curso dele; cliente: só as boas-vindas.
+    // Despachante (master da empresa): as boas-vindas, Usuários da empresa e
+    // o curso dele; cliente: só as boas-vindas.
     await login(page, "despachante@comex.com");
     await page.goto("/app/training");
-    await expect(page.locator("[data-training-course]")).toHaveCount(2);
+    await expect(page.locator("[data-training-course]")).toHaveCount(3);
     await expect(
       page.locator("[data-training-course='despachante']"),
     ).toBeVisible();
@@ -423,6 +430,10 @@ test.describe("Treinamento do Portal", () => {
     );
     expect(value).not.toBe("");
     await select.selectOption(value);
+    // O curso do master não entra na liberação a mais.
+    await expect(
+      form.locator("input[name='course'][value='usuarios-empresa']"),
+    ).toHaveCount(0);
     await form.locator("input[name='course'][value='despachante']").check();
     await form.getByRole("button").last().click();
     await page.waitForURL(/[?&]saved=1/);
@@ -432,7 +443,7 @@ test.describe("Treinamento do Portal", () => {
 
     await login(page, "supplier.a@china.com");
     await page.goto("/app/training");
-    await expect(page.locator("[data-training-course]")).toHaveCount(3);
+    await expect(page.locator("[data-training-course]")).toHaveCount(4);
 
     // Volta como estava: sem o liberado a mais e sem a liberação.
     await login(page, "admin@wellmix.com");
