@@ -1,0 +1,150 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { withTempStore } from "./setup";
+
+/*
+ * Usuários da empresa (dono, 19/12/2026; docs/EQUIPE_ACESSOS.md, seção 15):
+ * o primeiro login de um parceiro (o master) cria os outros logins da mesma
+ * empresa, com os mesmos acessos dele, menos criar logins.
+ */
+withTempStore();
+
+const { getStore, PARTY_EXTRA_DEFAULTS } = await import("@/lib/db");
+const { seedDemo } = await import("@/lib/seed");
+const { masterOf } = await import("@/lib/company-team");
+const { createPortalLogin } = await import("@/lib/services/portal-access");
+const { companyLogins, createCompanyLogin, isCompanyMaster } =
+  await import("@/lib/services/company-team");
+const { screensFor } = await import("@/lib/auth/screens");
+const { ROLLOUT_ALWAYS } = await import("@/lib/rollout");
+type User = import("@/lib/db").User;
+type Party = import("@/lib/db").Party;
+
+let admin: User;
+let operator: User;
+let party: Party;
+let master: User;
+let second: User;
+
+const code = async (fn: () => Promise<unknown>) => {
+  try {
+    await fn();
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return "ok";
+};
+
+const input = (login: string) => ({
+  login,
+  name: "Pessoa Nova",
+  password: "provisoria123",
+  locale: "zh" as const,
+});
+
+beforeAll(async () => {
+  const { users } = await seedDemo();
+  admin = users.find((u) => u.email === "admin@wellmix.com")!;
+  operator = users.find((u) => u.email === "operador@wellmix.com")!;
+  party = (await getStore().create("parties", {
+    ...PARTY_EXTRA_DEFAULTS,
+    type: "supplier",
+    name: "Ningbo Team Co",
+    country: "China",
+    email: null,
+    phone: null,
+    taxId: null,
+    notes: null,
+    city: null,
+    address: null,
+    contactName: null,
+    wechat: null,
+    storeNumber: null,
+    active: true,
+  } as never)) as Party;
+  master = await createPortalLogin(admin, {
+    partyId: party.id,
+    email: "master@ningbo-team.cn",
+    name: "Master",
+    role: "supplier",
+    locale: "zh",
+    password: "provisoria123",
+  });
+  // A data de criação decide quem é o master: o segundo nasce depois.
+  await new Promise((r) => setTimeout(r, 5));
+});
+
+describe("usuário master da equipe externa", () => {
+  it("o mais antigo é o master; empate, pelo id", () => {
+    expect(
+      masterOf([
+        { id: "b", createdAt: "2026-02-01" },
+        { id: "a", createdAt: "2026-01-01" },
+      ])?.id,
+    ).toBe("a");
+    expect(
+      masterOf([
+        { id: "b", createdAt: "2026-01-01" },
+        { id: "a", createdAt: "2026-01-01" },
+      ])?.id,
+    ).toBe("a");
+    expect(masterOf([])).toBeNull();
+  });
+
+  it("o master cria o login da mesma empresa, com o papel e as telas dele", async () => {
+    expect(await isCompanyMaster(master)).toBe(true);
+    second = await createCompanyLogin(master, input("Lily@Ningbo-Team.cn"));
+    expect(second.partyId).toBe(party.id);
+    expect(second.role).toBe(master.role);
+    expect(second.email).toBe("lily@ningbo-team.cn");
+    expect(second.mustChangePassword).toBe(true);
+    expect([...screensFor(second)].sort()).toEqual(
+      [...screensFor(master)].sort(),
+    );
+    const { logins } = await companyLogins(master);
+    expect(logins.map((l) => [l.email, l.master])).toEqual([
+      ["master@ningbo-team.cn", true],
+      ["lily@ningbo-team.cn", false],
+    ]);
+  });
+
+  it("o login criado não cria logins nem abre a lista", async () => {
+    expect(await isCompanyMaster(second)).toBe(false);
+    expect(await code(() => createCompanyLogin(second, input("x@n.cn")))).toBe(
+      "forbidden",
+    );
+    expect(await code(() => companyLogins(second))).toBe("forbidden");
+  });
+
+  it("login repetido e senha curta são recusados com o motivo", async () => {
+    expect(
+      await code(() =>
+        createCompanyLogin(master, input("lily@ningbo-team.cn")),
+      ),
+    ).toBe("user_email_taken");
+    expect(
+      await code(() =>
+        createCompanyLogin(master, { ...input("z@n.cn"), password: "curta" }),
+      ),
+    ).toBe("user_password_short");
+  });
+
+  it("a equipe Wellmix e o cliente não são master", async () => {
+    expect(await isCompanyMaster(admin)).toBe(false);
+    expect(await isCompanyMaster(operator)).toBe(false);
+    const all = await getStore().list("users");
+    const customer = all.find((u) => u.role === "customer" && u.partyId);
+    if (customer) expect(await isCompanyMaster(customer)).toBe(false);
+  });
+
+  it("com o master desativado, a vez não passa para o segundo", async () => {
+    await getStore().update("users", master.id, { active: false });
+    const off = (await getStore().get("users", master.id))!;
+    expect(await isCompanyMaster(off)).toBe(false);
+    expect(await isCompanyMaster(second)).toBe(false);
+    await getStore().update("users", master.id, { active: true });
+  });
+
+  it("a tela fica aberta em qualquer fase do go-live", () => {
+    expect(ROLLOUT_ALWAYS).toContain("/app/company-users");
+  });
+});

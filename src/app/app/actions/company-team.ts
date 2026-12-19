@@ -1,0 +1,74 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getT } from "@/i18n/server";
+import { errorTextFor } from "@/i18n/error-text";
+import { loginLabel } from "@/lib/auth/login-id";
+import { LOCALES } from "@/lib/db/schema";
+import { errorCode, requireUser, str } from "./helpers";
+
+/*
+ * Usuários da empresa (dono, 19/12/2026; docs/EQUIPE_ACESSOS.md, seção 15):
+ * o master do parceiro cria um login da mesma empresa. O serviço confere se
+ * quem pede é o master. A senha volta só na resposta, para quem criou.
+ */
+
+const ERROR_PREFIXES = ["companyUsers.error", "catalog.error"];
+
+export interface CompanyLoginState {
+  ok: boolean;
+  message: string | null;
+  login: string | null;
+  password: string | null;
+  values: { login: string; name: string; locale: string } | null;
+}
+
+export async function createCompanyLoginAction(
+  _prev: CompanyLoginState,
+  form: FormData,
+): Promise<CompanyLoginState> {
+  const user = await requireUser();
+  try {
+    const { PORTAL_MIN_PASSWORD } =
+      await import("@/lib/services/portal-access");
+    if (str(form, "password").length < PORTAL_MIN_PASSWORD)
+      throw new Error("user_password_short");
+    const parsed = z
+      .object({
+        login: z.string().trim().min(3).max(254),
+        name: z.string().trim().min(2).max(120),
+        password: z.string().min(PORTAL_MIN_PASSWORD).max(128),
+        locale: z.enum(LOCALES),
+      })
+      .parse({
+        login: str(form, "login"),
+        name: str(form, "name"),
+        password: str(form, "password"),
+        locale: str(form, "locale"),
+      });
+    const { createCompanyLogin } = await import("@/lib/services/company-team");
+    const created = await createCompanyLogin(user, parsed);
+    revalidatePath("/app/company-users");
+    return {
+      ok: true,
+      message: null,
+      login: loginLabel(created.email),
+      password: parsed.password,
+      values: null,
+    };
+  } catch (error) {
+    const code = errorCode("/app/company-users", error);
+    return {
+      ok: false,
+      message: errorTextFor(await getT(), code, ERROR_PREFIXES),
+      login: null,
+      password: null,
+      values: {
+        login: str(form, "login"),
+        name: str(form, "name"),
+        locale: str(form, "locale"),
+      },
+    };
+  }
+}

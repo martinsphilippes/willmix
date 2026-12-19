@@ -128,6 +128,8 @@ export const ROLLOUT_ALWAYS: readonly string[] = [
   "/app/messages",
   "/app/notifications",
   "/app/password",
+  // Usuários da empresa (docs/EQUIPE_ACESSOS.md, seção 15): só o master abre.
+  "/app/company-users",
   "/app/training",
   "/app/project-management",
   // Guia Wellmix (docs/GUIDE.md): quem usa o Guia o tem em qualquer fase.
