@@ -300,7 +300,9 @@ test.describe("Treinamento do Portal", () => {
           expect(bell!.right, where).toBeLessThanOrEqual(bar.viewport - 15);
           // Do celular (abaixo de 768 px) o idioma fica no menu; do iPad
           // para cima, na barra, logo antes do capelo.
-          if (size.width < 768) expect(locale, where).toBeNull();
+          // O cliente do Brasil só vê português: sem seletor (regra do país).
+          if (size.width < 768 || email !== "admin@wellmix.com")
+            expect(locale, where).toBeNull();
           else {
             expect(locale, where).not.toBeNull();
             expect(locale!.right, where).toBeLessThanOrEqual(training!.left);
