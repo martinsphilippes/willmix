@@ -72,3 +72,55 @@ export async function createCompanyLoginAction(
     };
   }
 }
+
+export interface CompanyPasswordState {
+  ok: boolean;
+  message: string | null;
+  login: string | null;
+  password: string | null;
+}
+
+/** O master dá uma senha provisória nova a um usuário do time dele. */
+export async function resetCompanyPasswordAction(
+  _prev: CompanyPasswordState,
+  form: FormData,
+): Promise<CompanyPasswordState> {
+  const user = await requireUser();
+  try {
+    const { PORTAL_MIN_PASSWORD } =
+      await import("@/lib/services/portal-access");
+    if (str(form, "password").length < PORTAL_MIN_PASSWORD)
+      throw new Error("user_password_short");
+    const parsed = z
+      .object({
+        userId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/),
+        password: z.string().min(PORTAL_MIN_PASSWORD).max(128),
+      })
+      .parse({
+        userId: str(form, "userId"),
+        password: str(form, "password"),
+      });
+    const { resetCompanyLoginPassword } =
+      await import("@/lib/services/company-team");
+    const updated = await resetCompanyLoginPassword(
+      user,
+      parsed.userId,
+      parsed.password,
+    );
+    revalidatePath("/app/company-users");
+    return {
+      ok: true,
+      message: null,
+      login: loginLabel(updated.email),
+      password: parsed.password,
+    };
+  } catch (error) {
+    const code = errorCode("/app/company-users", error);
+    return {
+      ok: false,
+      message: errorTextFor(await getT(), code, ERROR_PREFIXES),
+      login: null,
+      password: null,
+    };
+  }
+}

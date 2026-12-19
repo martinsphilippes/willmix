@@ -10,7 +10,10 @@ import {
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { isProfileView } from "@/lib/auth/profile-view";
 import { masterOf } from "@/lib/company-team";
-import { createPortalLogin } from "./portal-access";
+import { loginLabel } from "@/lib/auth/login-id";
+import { hashPassword } from "@/lib/auth/password";
+import { audit } from "./audit";
+import { createPortalLogin, PORTAL_MIN_PASSWORD } from "./portal-access";
 import { loginRoleOfParty } from "./partner-types";
 
 /*
@@ -92,4 +95,52 @@ export async function createCompanyLogin(
     password: input.password,
     mustChangePassword: true,
   });
+}
+
+/**
+ * O master dá uma senha provisória nova a um usuário do time dele (dono,
+ * 19/12/2026): nunca a própria (essa é em "Trocar senha") nem a de outra
+ * empresa. O usuário troca no próximo acesso e a sessão aberta dele cai.
+ */
+export async function resetCompanyLoginPassword(
+  user: User,
+  userId: string,
+  password: string,
+): Promise<User> {
+  const party = await masterParty(user);
+  const store = getStore();
+  const target = party ? await store.get("users", userId) : null;
+  if (!party || !target || target.partyId !== party.id || target.id === user.id)
+    throw new ForbiddenError();
+  if (password.length < PORTAL_MIN_PASSWORD)
+    throw new Error("user_password_short");
+  if (store.mode === "appwrite") throw new Error("login_email_unsupported");
+  if (store.mode === "supabase") {
+    const { supabaseAdminSetPassword, SupabaseAuthError } =
+      await import("@/lib/auth/supabase-auth");
+    try {
+      await supabaseAdminSetPassword(target.email, password, target.name);
+    } catch (error) {
+      // Senha recusada pelo Supabase (curta ou fraca demais).
+      if (error instanceof SupabaseAuthError && error.status === 422)
+        throw new Error("user_password_short");
+      throw error;
+    }
+  }
+  const updated = await store.update("users", target.id, {
+    ...(store.mode === "memory"
+      ? { passwordHash: hashPassword(password) }
+      : {}),
+    mustChangePassword: true,
+  });
+  const { forgetUserSessions } = await import("@/lib/auth/session");
+  forgetUserSessions(target.id);
+  await audit(
+    user,
+    "user.password_reset",
+    "user",
+    target.id,
+    `Senha provisória nova: ${target.name} (${loginLabel(target.email)})`,
+  );
+  return updated;
 }

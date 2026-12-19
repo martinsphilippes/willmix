@@ -140,6 +140,39 @@ describe("usuário master da equipe externa", () => {
     second = await changeLoginEmail(master, second.id, "lily@ningbo-team.cn");
   });
 
+  it("o master dá uma senha provisória nova ao usuário do time; nunca a própria nem a de fora", async () => {
+    const { resetCompanyLoginPassword } =
+      await import("@/lib/services/company-team");
+    const { verifyPassword } = await import("@/lib/auth/password");
+    await getStore().update("users", second.id, { mustChangePassword: false });
+    const updated = await resetCompanyLoginPassword(
+      master,
+      second.id,
+      "novasenha456",
+    );
+    expect(updated.mustChangePassword).toBe(true);
+    expect(verifyPassword("novasenha456", updated.passwordHash)).toBe(true);
+    expect(verifyPassword("provisoria123", updated.passwordHash)).toBe(false);
+    expect(
+      await code(() => resetCompanyLoginPassword(master, second.id, "curta")),
+    ).toBe("user_password_short");
+    expect(
+      await code(() =>
+        resetCompanyLoginPassword(master, master.id, "novasenha456"),
+      ),
+    ).toBe("forbidden");
+    expect(
+      await code(() =>
+        resetCompanyLoginPassword(second, master.id, "novasenha456"),
+      ),
+    ).toBe("forbidden");
+    expect(
+      await code(() =>
+        resetCompanyLoginPassword(admin, second.id, "novasenha456"),
+      ),
+    ).toBe("forbidden");
+  });
+
   it("o master não mexe no próprio login nem no de outra empresa; o usuário comum em nenhum", async () => {
     const { setPartnerLoginActive, changeLoginEmail } =
       await import("@/lib/services/access-state");
