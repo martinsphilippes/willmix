@@ -390,6 +390,7 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
   "notifications/": "Avisos",
   "account/": "Conta do login",
   "password/": "Troca de senha",
+  "company-users/": "Usuários da empresa (conta do master do parceiro)",
   "explore/":
     "Vitrine e carrinho do cliente (cria a encomenda: a linha ainda não existe)",
   "sourcing/": "Sourcing (visitas e itens antes do book)",
