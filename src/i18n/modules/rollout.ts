@@ -60,7 +60,7 @@ export const pt = {
     "Da pré-produção ao embarque, com a inspeção.",
   "rollout.area.delivery": "Entrega",
   "rollout.area.delivery.hint": "Da LPCO à armazenagem, Containers e Fretes.",
-  "rollout.area.sales": "Vendas",
+  "rollout.area.sales": "Comercial",
   "rollout.area.sales.hint":
     "Estoque, ofertas, ordens de venda, carteira, vitrine, pós-venda e marketing.",
   "rollout.area.finance": "Financeiro",
@@ -133,7 +133,7 @@ export const en = {
     "From pre-production to shipment, with inspection.",
   "rollout.area.delivery": "Delivery",
   "rollout.area.delivery.hint": "From LPCO to storage, Containers and Freight.",
-  "rollout.area.sales": "Sales",
+  "rollout.area.sales": "Commercial",
   "rollout.area.sales.hint":
     "Stock, offers, sales orders, portfolio, showcase, after-sales and marketing.",
   "rollout.area.finance": "Finance",
@@ -199,7 +199,7 @@ export const zh = {
   "rollout.area.production.hint": "从产前到装运，含验货。",
   "rollout.area.delivery": "交付",
   "rollout.area.delivery.hint": "从 LPCO 到仓储、集装箱和运费。",
-  "rollout.area.sales": "销售",
+  "rollout.area.sales": "商务",
   "rollout.area.sales.hint":
     "库存、报价、销售订单、客户组合、展示、售后和营销。",
   "rollout.area.finance": "财务",

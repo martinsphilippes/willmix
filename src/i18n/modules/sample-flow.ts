@@ -108,7 +108,7 @@ export const pt = {
     "Com peças a mais ou a menos, explique na observação.",
   "showroom.notify.sales.subject": "Pedido #{n}: amostras no show room",
   "showroom.notify.sales.body":
-    "Chegaram ao show room do Brasil as amostras de: {products}. Já dá para oferecer (Vendas → Amostras).",
+    "Chegaram ao show room do Brasil as amostras de: {products}. Já dá para oferecer (Comercial → Amostras).",
   "showroom.notify.divergent.subject":
     "Pedido #{n}: amostras do show room com diferença",
   "showroom.notify.divergent.body": "Recebidas/esperadas: {lines}. {note}",
@@ -223,7 +223,7 @@ export const en: Record<keyof typeof pt, string> = {
     "With pieces missing or extra, explain in the note.",
   "showroom.notify.sales.subject": "Order #{n}: samples at the showroom",
   "showroom.notify.sales.body":
-    "The samples of {products} reached the showroom in Brazil. They can be offered now (Sales → Samples).",
+    "The samples of {products} reached the showroom in Brazil. They can be offered now (Commercial → Samples).",
   "showroom.notify.divergent.subject":
     "Order #{n}: showroom samples with differences",
   "showroom.notify.divergent.body": "Received/expected: {lines}. {note}",
@@ -322,7 +322,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "showroom.error.showroom_note_required": "件数多或少时请在备注中说明。",
   "showroom.notify.sales.subject": "订单 #{n}：样品已到展厅",
   "showroom.notify.sales.body":
-    "以下产品的样品已到巴西展厅：{products}。现在可以推荐给客户（销售 → 样品）。",
+    "以下产品的样品已到巴西展厅：{products}。现在可以推荐给客户（商务 → 样品）。",
   "showroom.notify.divergent.subject": "订单 #{n}：展厅样品有差异",
   "showroom.notify.divergent.body": "实收/应收：{lines}。{note}",
   "showroom.task.title": "展厅收样：订单 #{n}",
