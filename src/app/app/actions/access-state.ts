@@ -26,8 +26,8 @@ function backOf(form: FormData): string {
   // A lista da Equipe Externa, a ficha do cliente ou do fornecedor e, desde
   // 06/12/2026 (os logins ficam só no Editar), o cadastro do parceiro
   // (/app/parties/<id>) e o do cliente (/app/customers/<id>/edit), com a
-  // âncora da aba Acesso.
-  return /^\/app\/(parties(\/[A-Za-z0-9_-]{1,64})?|customers\/[A-Za-z0-9_-]{1,64}(\/edit)?|suppliers\/[A-Za-z0-9_-]{1,64})(\?[^#\s]*)?(#[A-Za-z0-9_-]{1,40})?$/.test(
+  // âncora da aba Acesso. E a tela do master (Usuários da empresa).
+  return /^\/app\/(company-users|parties(\/[A-Za-z0-9_-]{1,64})?|customers\/[A-Za-z0-9_-]{1,64}(\/edit)?|suppliers\/[A-Za-z0-9_-]{1,64})(\?[^#\s]*)?(#[A-Za-z0-9_-]{1,40})?$/.test(
     back,
   )
     ? back

@@ -8,7 +8,22 @@ import {
   PORTAL_MIN_PASSWORD,
   suggestPassword,
 } from "@/lib/services/portal-access";
-import { Badge, Card, PageHeader, Table, formatDate } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Card,
+  Field,
+  Input,
+  PageHeader,
+  Table,
+  formatDate,
+} from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
+import { errorTextFor } from "@/i18n/error-text";
+import {
+  changeLoginEmailAction,
+  setPartnerLoginActiveAction,
+} from "@/app/app/actions/access-state";
 import { CompanyUserForm } from "@/components/company-user-form";
 
 /**
@@ -17,7 +32,9 @@ import { CompanyUserForm } from "@/components/company-user-form";
  * logins da empresa e cria os novos, com os mesmos acessos dele, menos esta
  * tela.
  */
-export default async function CompanyUsersPage() {
+export default async function CompanyUsersPage({
+  searchParams,
+}: PageProps<"/app/company-users">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app/company-users");
   if (!(await isCompanyMaster(user))) notFound();
@@ -25,6 +42,25 @@ export default async function CompanyUsersPage() {
     getT(),
     companyLogins(user),
   ]);
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined) =>
+    (Array.isArray(v) ? v[0] : v) ?? "";
+  const saved = one(sp.saved);
+  const error = one(sp.error);
+  const notice =
+    saved === "login_on" || saved === "login_off"
+      ? t(
+          saved === "login_off"
+            ? "access.login.saved.off"
+            : "access.login.saved.on",
+          { name: one(sp.login) },
+        )
+      : saved === "login_email"
+        ? t("access.login.email.saved", {
+            name: one(sp.who),
+            login: one(sp.login),
+          })
+        : null;
   return (
     <>
       <PageHeader
@@ -33,6 +69,18 @@ export default async function CompanyUsersPage() {
         subtitle={t("companyUsers.subtitle", { company: party.name })}
       />
       <div className="space-y-4">
+        {notice ? (
+          <div data-company-users-saved>
+            <Alert tone="success">{notice}</Alert>
+          </div>
+        ) : null}
+        {error ? (
+          <div data-company-users-error>
+            <Alert tone="danger">
+              {errorTextFor(t, error, ["companyUsers.error", "catalog.error"])}
+            </Alert>
+          </div>
+        ) : null}
         <Card title={t("companyUsers.new.title")}>
           <p className="mb-3 text-sm text-zinc-600">
             {t("companyUsers.new.hint")}
@@ -73,6 +121,7 @@ export default async function CompanyUsersPage() {
               <th>{t("companyUsers.col.kind")}</th>
               <th>{t("companyUsers.col.status")}</th>
               <th>{t("companyUsers.col.created")}</th>
+              <th>{t("companyUsers.col.manage")}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,6 +146,80 @@ export default async function CompanyUsersPage() {
                       : t("companyUsers.status.on")}
                 </td>
                 <td>{formatDate(l.createdAt, t)}</td>
+                <td>
+                  {l.master ? (
+                    "—"
+                  ) : (
+                    <div className="flex flex-wrap items-start gap-2">
+                      <form action={setPartnerLoginActiveAction}>
+                        <input type="hidden" name="userId" value={l.id} />
+                        <input
+                          type="hidden"
+                          name="active"
+                          value={l.active ? "0" : "1"}
+                        />
+                        <input
+                          type="hidden"
+                          name="back"
+                          value="/app/company-users"
+                        />
+                        <SubmitButton
+                          variant="secondary"
+                          className="px-2.5 py-1 text-xs"
+                          confirmText={
+                            l.active
+                              ? t("access.login.confirmOff", { name: l.name })
+                              : undefined
+                          }
+                          data-company-user-toggle={l.active ? "off" : "on"}
+                        >
+                          {l.active
+                            ? t("access.login.deactivate")
+                            : t("access.login.reactivate")}
+                        </SubmitButton>
+                      </form>
+                      <details data-company-user-email>
+                        <summary className="cursor-pointer rounded-lg border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+                          {t("companyUsers.changeLogin")}
+                        </summary>
+                        <form
+                          action={changeLoginEmailAction}
+                          className="mt-2 flex flex-wrap items-end gap-2"
+                        >
+                          <input type="hidden" name="userId" value={l.id} />
+                          <input
+                            type="hidden"
+                            name="back"
+                            value="/app/company-users"
+                          />
+                          <Field
+                            label={t("access.login.email.new")}
+                            hint={t("access.login.email.hint")}
+                          >
+                            <Input
+                              name="login"
+                              required
+                              minLength={3}
+                              maxLength={254}
+                              autoComplete="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                            />
+                          </Field>
+                          <SubmitButton
+                            variant="primary"
+                            className="px-2.5 py-1 text-xs"
+                            confirmText={t("access.login.email.confirm", {
+                              name: l.name,
+                            })}
+                          >
+                            {t("access.login.email.save")}
+                          </SubmitButton>
+                        </form>
+                      </details>
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
