@@ -3,6 +3,7 @@ import {
   SHEET_CURRENCIES,
   SHEET_INCOTERMS,
   type BookingLot,
+  type GpIndication,
   type GpOfferStatus,
   type User,
 } from "@/lib/db";
@@ -40,6 +41,7 @@ import {
   postGpChatAction,
   reopenGpOffersAction,
   reviewGpSamplingAction,
+  setGpIndicationAction,
   setGpItemArtAction,
 } from "../../actions/gp-book";
 
@@ -247,6 +249,105 @@ export function GpArtCard({
   );
 }
 
+/**
+ * O GP indica, se quiser, o Supplier e a fábrica dele (dono, 19/12/2026;
+ * docs/GP_BOOK.md, seção 6), enquanto preenche o book.
+ */
+export function GpIndicationCard({
+  t,
+  lotId,
+  indication,
+  saved,
+}: {
+  t: Translate;
+  lotId: string;
+  indication: GpIndication | null;
+  saved?: boolean;
+}) {
+  const supplier = indication?.supplier ?? null;
+  const factory = indication?.factory ?? null;
+  return (
+    <div className="mb-3 scroll-mt-24" id="indicacao" data-gp-indication>
+      <Card title={t("gpBook.indication.title")}>
+        <p className="mb-2 text-sm text-zinc-600">
+          {t("gpBook.indication.hint")}
+        </p>
+        {saved ? (
+          <div className="mb-2">
+            <Alert tone="success">{t("gpBook.indication.saved")}</Alert>
+          </div>
+        ) : null}
+        <form action={setGpIndicationAction} className="space-y-3">
+          <input type="hidden" name="lotId" value={lotId} />
+          <div className="grid gap-3 md:grid-cols-4">
+            <Field label={t("gpBook.indication.supplierName")}>
+              <Input
+                name="supplierName"
+                maxLength={160}
+                defaultValue={supplier?.name ?? ""}
+                data-no-translate
+              />
+            </Field>
+            <Field
+              label={t("gpBook.indication.supplierEmail")}
+              hint={t("gpBook.indication.supplierEmailHint")}
+            >
+              <Input
+                name="supplierEmail"
+                type="email"
+                maxLength={160}
+                defaultValue={supplier?.email ?? ""}
+                data-no-translate
+              />
+            </Field>
+            <Field label={t("gpBook.indication.supplierContact")}>
+              <Input
+                name="supplierContact"
+                maxLength={160}
+                defaultValue={supplier?.contactName ?? ""}
+                data-no-translate
+              />
+            </Field>
+            <Field
+              label={t("gpBook.indication.country")}
+              hint={t("gpBook.indication.countryHint")}
+            >
+              <Input
+                name="supplierCountry"
+                maxLength={60}
+                defaultValue={supplier?.country ?? ""}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-3 md:grid-cols-4">
+            <Field
+              label={t("gpBook.indication.factoryName")}
+              hint={t("gpBook.indication.factoryHint")}
+            >
+              <Input
+                name="factoryName"
+                maxLength={160}
+                defaultValue={factory?.name ?? ""}
+                data-no-translate
+              />
+            </Field>
+            <Field label={t("gpBook.indication.factoryCountry")}>
+              <Input
+                name="factoryCountry"
+                maxLength={60}
+                defaultValue={factory?.country ?? ""}
+              />
+            </Field>
+          </div>
+          <SubmitButton variant="secondary" data-gp-indication-save>
+            {t("gpBook.indication.save")}
+          </SubmitButton>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
 /** Os itens do book (arte, foto e especificação), sem preço. */
 function ItemsTable({
   t,
@@ -444,6 +545,25 @@ export function GpBookScreen({
             `gpBook.stage.${view.stage}.${gp ? "gp" : "supplier"}` as DictionaryKey,
           )}
         </p>
+        {gp && (view.indication?.supplier || view.indication?.factory) ? (
+          <p className="mt-2 text-sm" data-gp-own-indication data-no-translate>
+            {[
+              view.indication.supplier
+                ? t("gpBook.indication.yourSupplier", {
+                    name: view.indication.supplier,
+                  })
+                : null,
+              view.indication.factory
+                ? t("gpBook.indication.yourFactory", {
+                    name: view.indication.factory,
+                  })
+                : null,
+              view.indication.supplier ? t("gpBook.indication.rule") : null,
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+        ) : null}
         {offer ? (
           <p className="mt-2 text-sm">
             {t("gpBook.offer.yours")}{" "}
@@ -766,6 +886,39 @@ export async function GpBookPanelCard({
         <p className="mt-2 text-sm text-zinc-600">
           {t(`gpBook.stage.${panel.stage}.wellmix` as DictionaryKey)}
         </p>
+        {panel.gpSupplier || panel.gpFactory ? (
+          <p className="mt-2 text-sm" data-gp-panel-indication>
+            {panel.gpSupplier ? (
+              <>
+                {t("gpBook.panel.gpSupplier")}{" "}
+                <Link
+                  href={`/app/parties/${panel.gpSupplier.id}`}
+                  className={linkClass}
+                >
+                  {panel.gpSupplier.name}
+                </Link>
+                {". "}
+              </>
+            ) : null}
+            {panel.gpFactory ? (
+              <>
+                {t("gpBook.panel.gpFactory")}{" "}
+                <Link
+                  href={`/app/parties/${panel.gpFactory.id}`}
+                  className={linkClass}
+                >
+                  {panel.gpFactory.name}
+                </Link>
+                {". "}
+              </>
+            ) : null}
+            {panel.gpSupplier ? (
+              <span className="text-zinc-600">
+                {t("gpBook.panel.preference")}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
         {panel.arts.length ? (
           <p className="mt-2 text-sm">
             {t("gpBook.panel.arts")}{" "}
@@ -802,6 +955,13 @@ export async function GpBookPanelCard({
                   <tr key={o.id} data-gp-panel-offer={o.partnerId}>
                     <Td wrap>
                       {o.partnerName}
+                      {o.indicated ? (
+                        <span className="ml-1">
+                          <Badge tone="info">
+                            {t("gpBook.panel.indicated")}
+                          </Badge>
+                        </span>
+                      ) : null}
                       {o.hasLogin ? null : (
                         <span className="ml-1 text-xs text-amber-700">
                           {t("gpBook.panel.noLogin")}

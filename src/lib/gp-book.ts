@@ -73,17 +73,20 @@ export function gpPricesComplete(
 
 type Candidate = Pick<
   BookingGpOffer,
-  "id" | "status" | "totalUsd" | "answeredAt" | "prices"
+  "id" | "status" | "totalUsd" | "answeredAt" | "prices" | "partnerId"
 >;
 
 /**
  * O aceite vencedor: o de menor soma dos preços (em USD, pelo câmbio do dia
- * do aceite); no empate, o que respondeu primeiro. Só entram os aceites com
- * todos os itens com preço. Nulo: ninguém aceitou.
+ * do aceite). No empate do menor preço, o Supplier indicado pelo GP tem a
+ * preferência (dono, 19/12/2026); sem ele no empate, quem respondeu primeiro.
+ * Fora do empate a indicação não conta: vence o menor preço. Só entram os
+ * aceites com todos os itens com preço. Nulo: ninguém aceitou.
  */
 export function pickGpWinner<T extends Candidate>(
   offers: readonly T[],
   itemIds: readonly string[],
+  preferredPartnerId?: string | null,
 ): T | null {
   const valid = offers.filter(
     (o) =>
@@ -93,13 +96,40 @@ export function pickGpWinner<T extends Candidate>(
       gpPricesComplete(o.prices, itemIds),
   );
   if (!valid.length) return null;
+  const preferred = (o: T) =>
+    preferredPartnerId && o.partnerId === preferredPartnerId ? 0 : 1;
   return [...valid].sort(
     (a, b) =>
       (a.totalUsd as number) - (b.totalUsd as number) ||
+      preferred(a) - preferred(b) ||
       (a.answeredAt ?? "").localeCompare(b.answeredAt ?? "") ||
       a.id.localeCompare(b.id),
   )[0];
 }
+
+/**
+ * O Supplier indicado pelo GP venceu pela preferência: empatou no menor
+ * preço com outro(s) aceite(s).
+ */
+export function gpWonByPreference<T extends Candidate>(
+  winner: T,
+  offers: readonly T[],
+  itemIds: readonly string[],
+  preferredPartnerId?: string | null,
+): boolean {
+  if (!preferredPartnerId || winner.partnerId !== preferredPartnerId)
+    return false;
+  return offers.some(
+    (o) =>
+      o.id !== winner.id &&
+      o.status === "accepted" &&
+      o.totalUsd === winner.totalUsd &&
+      gpPricesComplete(o.prices, itemIds),
+  );
+}
+
+/** Tamanhos dos campos da indicação do GP. */
+export const GP_INDICATION_MAX = { name: 160, email: 160, country: 60 };
 
 /** Situações em que o Supplier ainda não respondeu. */
 export const gpOfferPending = (status: GpOfferStatus) => status === "invited";

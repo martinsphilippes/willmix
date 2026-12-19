@@ -201,6 +201,7 @@ export default async function BookingLotPage({
         t={await getT()}
         created={(await searchParams).created === "1"}
         sent={(await searchParams).sent === "1"}
+        indicationSaved={(await searchParams).indication === "saved"}
         error={
           typeof (await searchParams).error === "string"
             ? String((await searchParams).error)
