@@ -75,6 +75,41 @@ export async function setGpItemArtAction(form: FormData) {
   });
 }
 
+/**
+ * O GP indica (ou tira) o Supplier e a fábrica dele no book que preenche
+ * (dono, 19/12/2026; docs/GP_BOOK.md, seção 6). Opcional.
+ */
+export async function setGpIndicationAction(form: FormData) {
+  const user = await requireUser();
+  const lotId = lotIdOf(form);
+  const back = lotId ? `/app/booking/lots/${lotId}` : "/app/booking";
+  await run(back, async () => {
+    if (!lotId || isWellmix(user)) throw new ForbiddenError();
+    assertScreen(user, "booking");
+    const text = z.string().max(200);
+    const input = z
+      .object({
+        supplierName: text,
+        supplierEmail: text,
+        supplierContact: text,
+        supplierCountry: text,
+        factoryName: text,
+        factoryCountry: text,
+      })
+      .parse({
+        supplierName: str(form, "supplierName"),
+        supplierEmail: str(form, "supplierEmail"),
+        supplierContact: str(form, "supplierContact"),
+        supplierCountry: str(form, "supplierCountry"),
+        factoryName: str(form, "factoryName"),
+        factoryCountry: str(form, "factoryCountry"),
+      });
+    const { setGpIndication } = await import("@/lib/services/gp-book");
+    await setGpIndication(user, lotId, input);
+    return `${withQuery(back, "indication", "saved")}#indicacao`;
+  });
+}
+
 /** Mensagem na conversa do book do GP (GP ↔ Fornecedor). */
 export async function postGpChatAction(form: FormData) {
   const user = await requireUser();

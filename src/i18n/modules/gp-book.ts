@@ -208,6 +208,60 @@ export const pt = {
     "Diga o motivo para reprovar a amostra.",
   "gpBook.error.sampling_not_submitted": "A amostra ainda não foi enviada.",
   "gpBook.error.not_found": "Não encontrado.",
+  "gpBook.indication.title": "Meu Supplier e minha fábrica (opcional)",
+  "gpBook.indication.hint":
+    "Se quiser, indique o seu Supplier e a sua fábrica. Não é obrigatório. No envio do book, o Supplier indicado é cadastrado, recebe por e-mail o acesso dele ao portal e é convidado a dar o preço junto com os outros fornecedores. Continua vencendo o menor preço: o seu Supplier só tem a preferência se empatar no menor preço com outro fornecedor. Para tirar a indicação, apague os campos e grave.",
+  "gpBook.indication.saved":
+    "Indicação gravada. Ela vale quando você enviar o book.",
+  "gpBook.indication.supplierName": "Supplier (nome da empresa)",
+  "gpBook.indication.supplierEmail": "E-mail do Supplier",
+  "gpBook.indication.supplierEmailHint":
+    "É o login dele: o acesso ao portal chega neste e-mail.",
+  "gpBook.indication.supplierContact": "Pessoa de contato",
+  "gpBook.indication.country": "País do Supplier",
+  "gpBook.indication.countryHint": "Em branco: China.",
+  "gpBook.indication.factoryName": "Fábrica (nome)",
+  "gpBook.indication.factoryHint":
+    "Só registro para a Wellmix; a fábrica não recebe acesso.",
+  "gpBook.indication.factoryCountry": "País da fábrica",
+  "gpBook.indication.save": "Gravar a indicação",
+  "gpBook.indication.yourSupplier": "Supplier que você indicou: {name}.",
+  "gpBook.indication.yourFactory": "Fábrica que você indicou: {name}.",
+  "gpBook.indication.rule":
+    "Vence o menor preço; o seu Supplier só tem a preferência no empate.",
+  "gpBook.panel.gpSupplier": "Supplier indicado pelo GP:",
+  "gpBook.panel.gpFactory": "Fábrica indicada pelo GP:",
+  "gpBook.panel.preference":
+    "O indicado só tem a preferência no empate do menor preço; fora do empate, vence o menor preço.",
+  "gpBook.panel.indicated": "Indicado pelo GP",
+  "gpBook.notify.indication.subject":
+    "Book nº {n}: o GP indicou Supplier ou fábrica",
+  "gpBook.notify.indication.supplier":
+    "Supplier indicado: {name} (já era cadastrado).",
+  "gpBook.notify.indication.supplierNew":
+    "Supplier indicado: {name} (cadastro novo, criado pela indicação).",
+  "gpBook.notify.indication.login.has": "Ele já tinha login.",
+  "gpBook.notify.indication.login.created":
+    "O login dele foi criado e o e-mail de definir a senha foi enviado.",
+  "gpBook.notify.indication.login.missing":
+    "Ele está sem login: gere o acesso no cadastro para ele poder responder.",
+  "gpBook.notify.indication.factory":
+    "Fábrica indicada: {name} (já era cadastrada).",
+  "gpBook.notify.indication.factoryNew":
+    "Fábrica indicada: {name} (cadastro novo, sem login).",
+  "gpBook.notify.indication.rule":
+    "O Supplier indicado concorre com os da família e só tem a preferência no empate do menor preço.",
+  "gpBook.error.gp_indication_name_required": "Informe o nome do Supplier.",
+  "bookingLots.error.gp_indication_name_required":
+    "Informe o nome do Supplier.",
+  "gpBook.error.gp_indication_email_required":
+    "Informe um e-mail válido do Supplier: é por ele que o acesso ao portal chega.",
+  "bookingLots.error.gp_indication_email_required":
+    "Informe um e-mail válido do Supplier: é por ele que o acesso ao portal chega.",
+  "gpBook.error.gp_indication_email_taken":
+    "Este e-mail já é usado por outro acesso do portal. Informe outro e-mail do Supplier.",
+  "bookingLots.error.gp_indication_email_taken":
+    "Este e-mail já é usado por outro acesso do portal. Informe outro e-mail do Supplier.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -416,6 +470,58 @@ export const en: Record<keyof typeof pt, string> = {
     "Give the reason to reject the sample.",
   "gpBook.error.sampling_not_submitted": "The sample has not been sent yet.",
   "gpBook.error.not_found": "Not found.",
+  "gpBook.indication.title": "My Supplier and my factory (optional)",
+  "gpBook.indication.hint":
+    "If you wish, name your Supplier and your factory. It is not required. When you send the book, the Supplier you named is registered, receives their own portal access by e-mail and is invited to quote along with the other suppliers. The lowest price still wins: your Supplier only has preference when tied at the lowest price with another supplier. To remove it, clear the fields and save.",
+  "gpBook.indication.saved": "Saved. It takes effect when you send the book.",
+  "gpBook.indication.supplierName": "Supplier (company name)",
+  "gpBook.indication.supplierEmail": "Supplier e-mail",
+  "gpBook.indication.supplierEmailHint":
+    "This is their login: the portal access is sent to this e-mail.",
+  "gpBook.indication.supplierContact": "Contact person",
+  "gpBook.indication.country": "Supplier country",
+  "gpBook.indication.countryHint": "Blank: China.",
+  "gpBook.indication.factoryName": "Factory (name)",
+  "gpBook.indication.factoryHint":
+    "For Wellmix's records only; the factory gets no access.",
+  "gpBook.indication.factoryCountry": "Factory country",
+  "gpBook.indication.save": "Save",
+  "gpBook.indication.yourSupplier": "Supplier you named: {name}.",
+  "gpBook.indication.yourFactory": "Factory you named: {name}.",
+  "gpBook.indication.rule":
+    "The lowest price wins; your Supplier only has preference in a tie.",
+  "gpBook.panel.gpSupplier": "Supplier named by the GP:",
+  "gpBook.panel.gpFactory": "Factory named by the GP:",
+  "gpBook.panel.preference":
+    "The named Supplier only has preference when tied at the lowest price; otherwise the lowest price wins.",
+  "gpBook.panel.indicated": "Named by the GP",
+  "gpBook.notify.indication.subject":
+    "Book no. {n}: the GP named a Supplier or factory",
+  "gpBook.notify.indication.supplier":
+    "Supplier named: {name} (already registered).",
+  "gpBook.notify.indication.supplierNew":
+    "Supplier named: {name} (new record, created from the GP's entry).",
+  "gpBook.notify.indication.login.has": "They already had a login.",
+  "gpBook.notify.indication.login.created":
+    "Their login was created and the set-password e-mail was sent.",
+  "gpBook.notify.indication.login.missing":
+    "They have no login: create the access in the record so they can answer.",
+  "gpBook.notify.indication.factory":
+    "Factory named: {name} (already registered).",
+  "gpBook.notify.indication.factoryNew":
+    "Factory named: {name} (new record, no login).",
+  "gpBook.notify.indication.rule":
+    "The named Supplier competes with the family's suppliers and only has preference when tied at the lowest price.",
+  "gpBook.error.gp_indication_name_required": "Enter the Supplier's name.",
+  "bookingLots.error.gp_indication_name_required": "Enter the Supplier's name.",
+  "gpBook.error.gp_indication_email_required":
+    "Enter a valid Supplier e-mail: the portal access is sent to it.",
+  "bookingLots.error.gp_indication_email_required":
+    "Enter a valid Supplier e-mail: the portal access is sent to it.",
+  "gpBook.error.gp_indication_email_taken":
+    "This e-mail is already used by another portal login. Enter another Supplier e-mail.",
+  "bookingLots.error.gp_indication_email_taken":
+    "This e-mail is already used by another portal login. Enter another Supplier e-mail.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -597,4 +703,48 @@ export const zh: Record<keyof typeof pt, string> = {
   "gpBook.error.sampling_reason_required": "请说明驳回样品的原因。",
   "gpBook.error.sampling_not_submitted": "样品尚未提交。",
   "gpBook.error.not_found": "未找到。",
+  "gpBook.indication.title": "我的供应商和工厂（可选）",
+  "gpBook.indication.hint":
+    "如有需要，可填写您的供应商和工厂，非必填。发送 Book 时，所填供应商会被登记，通过电子邮件收到自己的门户访问权限，并与其他供应商一起受邀报价。仍以最低价为准：只有在与其他供应商并列最低价时，您的供应商才优先。如需取消，请清空字段并保存。",
+  "gpBook.indication.saved": "已保存。发送 Book 时生效。",
+  "gpBook.indication.supplierName": "供应商（公司名称）",
+  "gpBook.indication.supplierEmail": "供应商电子邮件",
+  "gpBook.indication.supplierEmailHint":
+    "这是对方的登录名：门户访问权限将发送到此邮箱。",
+  "gpBook.indication.supplierContact": "联系人",
+  "gpBook.indication.country": "供应商所在国家",
+  "gpBook.indication.countryHint": "留空：China。",
+  "gpBook.indication.factoryName": "工厂（名称）",
+  "gpBook.indication.factoryHint": "仅供 Wellmix 记录；工厂不会获得访问权限。",
+  "gpBook.indication.factoryCountry": "工厂所在国家",
+  "gpBook.indication.save": "保存",
+  "gpBook.indication.yourSupplier": "您填写的供应商：{name}。",
+  "gpBook.indication.yourFactory": "您填写的工厂：{name}。",
+  "gpBook.indication.rule": "最低价胜出；仅在并列时您的供应商优先。",
+  "gpBook.panel.gpSupplier": "GP 指定的供应商：",
+  "gpBook.panel.gpFactory": "GP 指定的工厂：",
+  "gpBook.panel.preference": "指定供应商仅在并列最低价时优先；否则最低价胜出。",
+  "gpBook.panel.indicated": "GP 指定",
+  "gpBook.notify.indication.subject": "Book {n} 号：GP 指定了供应商或工厂",
+  "gpBook.notify.indication.supplier": "指定供应商：{name}（已登记）。",
+  "gpBook.notify.indication.supplierNew":
+    "指定供应商：{name}（新登记，由 GP 填写创建）。",
+  "gpBook.notify.indication.login.has": "对方已有登录。",
+  "gpBook.notify.indication.login.created": "已创建登录并发送设置密码的邮件。",
+  "gpBook.notify.indication.login.missing":
+    "对方没有登录：请在登记中创建访问权限以便其答复。",
+  "gpBook.notify.indication.factory": "指定工厂：{name}（已登记）。",
+  "gpBook.notify.indication.factoryNew": "指定工厂：{name}（新登记，无登录）。",
+  "gpBook.notify.indication.rule":
+    "指定供应商与该品类供应商一同竞争，仅在并列最低价时优先。",
+  "gpBook.error.gp_indication_name_required": "请填写供应商名称。",
+  "bookingLots.error.gp_indication_name_required": "请填写供应商名称。",
+  "gpBook.error.gp_indication_email_required":
+    "请填写有效的供应商电子邮件：门户访问权限将发送到该邮箱。",
+  "bookingLots.error.gp_indication_email_required":
+    "请填写有效的供应商电子邮件：门户访问权限将发送到该邮箱。",
+  "gpBook.error.gp_indication_email_taken":
+    "该电子邮件已被门户的其他登录使用，请填写供应商的其他邮箱。",
+  "bookingLots.error.gp_indication_email_taken":
+    "该电子邮件已被门户的其他登录使用，请填写供应商的其他邮箱。",
 };

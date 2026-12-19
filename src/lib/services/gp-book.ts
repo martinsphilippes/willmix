@@ -11,6 +11,7 @@ import type {
   BookingItem,
   BookingLot,
   Document,
+  GpIndication,
   GpOfferMessage,
   Order,
   Party,
@@ -20,9 +21,18 @@ import type {
   SupplierRequestSampling,
   User,
 } from "@/lib/db/schema";
-import { BOOK_SUPPLIER_TYPES } from "@/lib/booking-lots";
+import {
+  BOOK_FACTORY_MATCH_TYPES,
+  BOOK_SUPPLIER_MATCH_TYPES,
+  BOOK_SUPPLIER_TYPES,
+  supplierKey,
+} from "@/lib/booking-lots";
+import { PARTY_EXTRA_DEFAULTS } from "@/lib/db/schema";
+import { isLoginName, loginToEmail } from "@/lib/auth/login-id";
 import {
   GP_CHAT_MAX,
+  GP_INDICATION_MAX,
+  gpWonByPreference,
   gpBookStage,
   gpOfferDueAt,
   gpOfferOpen,
@@ -155,6 +165,14 @@ export async function openGpOffers(
   const suppliers = (await familySuppliers(lot.familyCode)).filter(
     (p) => p.id !== lot.gpPartyId,
   );
+  // O Supplier indicado pelo GP concorre junto, mesmo fora da família.
+  if (lot.gpSupplierId && !suppliers.some((p) => p.id === lot.gpSupplierId)) {
+    const indicated = await store
+      .get("parties", lot.gpSupplierId)
+      .catch(() => null);
+    if (indicated?.active && indicated.id !== lot.gpPartyId)
+      suppliers.push(indicated);
+  }
   const invited: string[] = [];
   for (const supplier of suppliers) {
     const old = existing.find((o) => o.partnerId === supplier.id);
@@ -362,10 +380,9 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
     itemsOf(lot.id),
   ]);
   const now = new Date().toISOString();
-  const winner = pickGpWinner(
-    offers,
-    items.map((i) => i.id),
-  );
+  const itemIds = items.map((i) => i.id);
+  // No empate do menor preço, a preferência é do Supplier indicado pelo GP.
+  const winner = pickGpWinner(offers, itemIds, lot.gpSupplierId);
   if (!winner) {
     await store.update("booking_lots", lot.id, { gpOfferClosedAt: now });
     await safeNotify(
@@ -388,6 +405,12 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
     );
     return "none";
   }
+  const byPreference = gpWonByPreference(
+    winner,
+    offers,
+    itemIds,
+    lot.gpSupplierId,
+  );
   for (const item of items) {
     const price = winner.prices?.[item.id];
     if (typeof price !== "number") continue;
@@ -463,9 +486,11 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
     "booking_lot.gp_close",
     "booking_lot",
     lot.id,
-    `Book nº ${lot.number} (GP): Supplier escolhido pelo menor preço (USD ${winner.totalUsd})`,
+    byPreference
+      ? `Book nº ${lot.number} (GP): empate no menor preço (USD ${winner.totalUsd}); escolhido o Supplier indicado pelo GP`
+      : `Book nº ${lot.number} (GP): Supplier escolhido pelo menor preço (USD ${winner.totalUsd})`,
     null,
-    { partnerId: winner.partnerId, totalUsd: winner.totalUsd },
+    { partnerId: winner.partnerId, totalUsd: winner.totalUsd, byPreference },
   );
   return "chosen";
 }
@@ -669,6 +694,8 @@ export interface GpBookView {
   items: GpBookItemView[];
   /** GP: quantos convidados, quantos responderam e quantos aceitaram. */
   counts: { invited: number; answered: number; accepted: number } | null;
+  /** GP: o Supplier e a fábrica que ele indicou (o que ele digitou). */
+  indication: { supplier: string | null; factory: string | null } | null;
   /** Supplier: o convite dele. */
   offer: {
     status: BookingGpOffer["status"];
@@ -827,6 +854,7 @@ export async function getGpBookView(
       ...base,
       side: "supplier",
       counts: null,
+      indication: null,
       offer: {
         status: mine.status,
         open: gpOfferOpen(mine, lot, now),
@@ -861,6 +889,12 @@ export async function getGpBookView(
         ["accepted", "won", "lost"].includes(o.status),
       ).length,
     },
+    indication: lot.gpIndication
+      ? {
+          supplier: lot.gpIndication.supplier?.name ?? null,
+          factory: lot.gpIndication.factory?.name ?? null,
+        }
+      : null,
     offer: null,
     // Depois da escolha, só a conversa com o Fornecedor escolhido.
     threads: offers
@@ -1061,6 +1095,275 @@ export async function setGpItemArt(
 }
 
 /* ------------------------------------------------------------------------ */
+/* Indicação do GP: o Supplier e a fábrica dele (opcional)                   */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * Dono, 19/12/2026 (docs/GP_BOOK.md, seção 6): o GP pode indicar, sem
+ * obrigação, o Supplier e a fábrica dele enquanto preenche o book. O que ele
+ * digita fica no book até o envio; no envio vira cadastro, o Supplier ganha
+ * o login dele e é convidado junto com os da família. A preferência dele só
+ * vale no empate do menor preço (`pickGpWinner`).
+ *
+ * O GP não consulta o cadastro da Wellmix: ele digita, e o portal não diz se
+ * o Supplier já existia. Cadastro que já existe nunca é alterado pelo que o
+ * GP digitou, e o login dele só nasce pelo e-mail do próprio cadastro (o
+ * e-mail digitado só vira login num cadastro novo).
+ */
+
+export interface GpIndicationInput {
+  supplierName: string;
+  supplierEmail: string;
+  supplierContact: string;
+  supplierCountry: string;
+  factoryName: string;
+  factoryCountry: string;
+}
+
+const cut = (value: string, max: number) => value.trim().slice(0, max) || null;
+
+/** O e-mail já é login de alguém que não pode ser o Supplier de um book. */
+async function emailBlocked(email: string, gpPartyId: string) {
+  const store = getStore();
+  const [login] = await store.list("users", { filter: { email }, limit: 1 });
+  if (!login) return false;
+  if (!login.partyId || login.partyId === gpPartyId) return true;
+  const party = await store.get("parties", login.partyId).catch(() => null);
+  return !party || !BOOK_SUPPLIER_MATCH_TYPES.includes(party.type);
+}
+
+/** O GP grava (ou tira, com tudo em branco) a indicação do book que preenche. */
+export async function setGpIndication(
+  user: User,
+  lotId: string,
+  input: GpIndicationInput,
+): Promise<void> {
+  if (isWellmix(user)) throw new ForbiddenError();
+  assertScreen(user, "booking");
+  const store = getStore();
+  const lot = await store.get("booking_lots", lotId);
+  if (!lot || !ownsGpLot(user, lot)) throw new GpBookError("not_found");
+  if (lot.status !== "preparing") throw new GpBookError("booking_partner_sent");
+  const supplierName = cut(input.supplierName, GP_INDICATION_MAX.name);
+  const rawEmail = input.supplierEmail.trim().toLowerCase();
+  const factoryName = cut(input.factoryName, GP_INDICATION_MAX.name);
+  let supplier: GpIndication["supplier"] = null;
+  if (supplierName || rawEmail) {
+    if (!supplierName) throw new GpBookError("gp_indication_name_required");
+    // O login do Supplier é o e-mail dele: sem e-mail de verdade, não há
+    // como ele receber o acesso.
+    if (
+      !rawEmail ||
+      rawEmail.length > GP_INDICATION_MAX.email ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ||
+      loginToEmail(rawEmail) !== rawEmail ||
+      isLoginName(rawEmail)
+    )
+      throw new GpBookError("gp_indication_email_required");
+    if (await emailBlocked(rawEmail, lot.gpPartyId as string))
+      throw new GpBookError("gp_indication_email_taken");
+    supplier = {
+      name: supplierName,
+      email: rawEmail,
+      contactName: cut(input.supplierContact, GP_INDICATION_MAX.name),
+      country: cut(input.supplierCountry, GP_INDICATION_MAX.country),
+    };
+  }
+  const factory: GpIndication["factory"] = factoryName
+    ? {
+        name: factoryName,
+        country: cut(input.factoryCountry, GP_INDICATION_MAX.country),
+      }
+    : null;
+  await store.update("booking_lots", lot.id, {
+    gpIndication: supplier || factory ? { supplier, factory } : null,
+  });
+}
+
+/** A indicação do book, para o GP dono (o que ele mesmo digitou). */
+export async function gpIndicationOf(
+  user: User,
+  lotId: string,
+): Promise<GpIndication | null> {
+  if (isWellmix(user)) return null;
+  const lot = await getStore()
+    .get("booking_lots", lotId)
+    .catch(() => null);
+  return lot && ownsGpLot(user, lot) ? (lot.gpIndication ?? null) : null;
+}
+
+/** Antes do envio: a indicação ainda pode virar cadastro e login? */
+export async function assertGpIndicationSendable(lot: BookingLot) {
+  const email = lot.gpIndication?.supplier?.email;
+  if (email && lot.gpPartyId && (await emailBlocked(email, lot.gpPartyId)))
+    throw new GpBookError("gp_indication_email_taken");
+}
+
+/**
+ * No envio do book: a indicação do GP vira cadastro. O Supplier que já
+ * existe (pelo login, pelo e-mail ou pelo nome) é só ligado ao book; o novo
+ * nasce Supplier (Trading) com o e-mail digitado e ganha o login dele na
+ * hora, com o e-mail de definir a senha. A fábrica nova nasce Factory, sem
+ * login. A Wellmix é avisada.
+ */
+export async function resolveGpIndication(lotId: string): Promise<void> {
+  const store = getStore();
+  const lot = await store.get("booking_lots", lotId);
+  const indication = lot?.gpIndication;
+  if (!lot?.gpPartyId || !indication) return;
+  const gpParty = await store.get("parties", lot.gpPartyId).catch(() => null);
+  const origin = `Indicado pelo GP ${gpParty?.name ?? ""} no book nº ${lot.number}.`;
+  let supplier: Party | null = null;
+  let supplierNew = false;
+  let login: "has" | "created" | "missing" = "missing";
+  if (indication.supplier && !lot.gpSupplierId) {
+    const typed = indication.supplier;
+    const [account] = await store.list("users", {
+      filter: { email: typed.email },
+      limit: 1,
+    });
+    const candidates = (
+      await store.list("parties", {
+        filter: { type: BOOK_SUPPLIER_MATCH_TYPES as never, active: true },
+      })
+    ).filter((p) => p.id !== lot.gpPartyId);
+    const key = supplierKey(typed.name);
+    supplier =
+      (account?.partyId
+        ? candidates.find((p) => p.id === account.partyId)
+        : null) ??
+      candidates.find(
+        (p) => (p.email ?? "").trim().toLowerCase() === typed.email,
+      ) ??
+      candidates.find((p) => !!key && supplierKey(p.name) === key) ??
+      null;
+    // E-mail que já é login de outro tipo de cadastro: sem indicação (o
+    // envio já recusou; aqui só não se cria nada por cima).
+    if (!supplier && !account) {
+      supplier = await store.create("parties", {
+        ...PARTY_EXTRA_DEFAULTS,
+        type: BOOK_SUPPLIER_TYPES[0],
+        name: typed.name,
+        country: typed.country ?? "China",
+        email: typed.email,
+        phone: null,
+        taxId: null,
+        contactName: typed.contactName,
+        notes: origin,
+        active: true,
+      });
+      supplierNew = true;
+      await audit(
+        null,
+        "party.create",
+        "party",
+        supplier.id,
+        `${supplier.name} (Supplier indicado pelo GP no book nº ${lot.number})`,
+      );
+    }
+    if (supplier) {
+      const { ensureSupplierLogin } = await import("./supplier-primacy");
+      // Cadastro novo: o login nasce sempre. Cadastro que já existia: segue
+      // a chave das Configurações (o e-mail é o do cadastro, não o digitado).
+      const result = await ensureSupplierLogin(null, supplier.id, {
+        force: supplierNew,
+      });
+      login = !result.ok ? "missing" : result.created ? "created" : "has";
+    }
+  }
+  let factory: Party | null = null;
+  let factoryNew = false;
+  if (indication.factory && !lot.gpFactoryId) {
+    const typed = indication.factory;
+    const key = supplierKey(typed.name);
+    factory =
+      (
+        await store.list("parties", {
+          filter: { type: BOOK_FACTORY_MATCH_TYPES as never, active: true },
+        })
+      ).find(
+        (p) => p.id !== lot.gpPartyId && !!key && supplierKey(p.name) === key,
+      ) ?? null;
+    if (!factory) {
+      factory = await store.create("parties", {
+        ...PARTY_EXTRA_DEFAULTS,
+        type: "factory",
+        name: typed.name,
+        country: typed.country ?? "China",
+        email: null,
+        phone: null,
+        taxId: null,
+        notes: origin,
+        active: true,
+      });
+      factoryNew = true;
+      await audit(
+        null,
+        "party.create",
+        "party",
+        factory.id,
+        `${factory.name} (fábrica indicada pelo GP no book nº ${lot.number})`,
+      );
+    }
+  }
+  if (!supplier && !factory) return;
+  await store.update("booking_lots", lot.id, {
+    ...(supplier ? { gpSupplierId: supplier.id } : {}),
+    ...(factory ? { gpFactoryId: factory.id } : {}),
+  });
+  await safeNotify(
+    { userIds: await bookingTeamIds() },
+    {
+      kind: "info",
+      link: `/app/booking/lots/${lot.id}#book-gp`,
+      text: (t) => ({
+        subject: t("gpBook.notify.indication.subject", { n: lot.number }),
+        body: [
+          supplier
+            ? t(
+                supplierNew
+                  ? "gpBook.notify.indication.supplierNew"
+                  : "gpBook.notify.indication.supplier",
+                { name: supplier.name },
+              ) +
+              " " +
+              t(`gpBook.notify.indication.login.${login}`)
+            : null,
+          factory
+            ? t(
+                factoryNew
+                  ? "gpBook.notify.indication.factoryNew"
+                  : "gpBook.notify.indication.factory",
+                { name: factory.name },
+              )
+            : null,
+          t("gpBook.notify.indication.rule"),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      }),
+    },
+  );
+  await audit(
+    null,
+    "booking_lot.gp_indication",
+    "booking_lot",
+    lot.id,
+    `Book nº ${lot.number} (GP): indicação do GP` +
+      (supplier ? `, Supplier ${supplier.name}` : "") +
+      (factory ? `, fábrica ${factory.name}` : ""),
+    null,
+    {
+      gpSupplierId: supplier?.id ?? null,
+      gpFactoryId: factory?.id ?? null,
+      supplierNew,
+      factoryNew,
+      login,
+    },
+  );
+}
+
+/* ------------------------------------------------------------------------ */
 /* Conversa GP ↔ Fornecedor (sem nomes)                                      */
 /* ------------------------------------------------------------------------ */
 
@@ -1135,6 +1438,9 @@ export interface GpBookPanel {
   closedAt: string | null;
   familyCode: string | null;
   canReopen: boolean;
+  /** O Supplier e a fábrica indicados pelo GP (cadastros). */
+  gpSupplier: { id: string; name: string } | null;
+  gpFactory: { id: string; name: string } | null;
   arts: {
     itemId: string;
     position: number;
@@ -1145,6 +1451,8 @@ export interface GpBookPanel {
     id: string;
     partnerId: string;
     partnerName: string;
+    /** É o Supplier indicado pelo GP (preferência no empate). */
+    indicated: boolean;
     hasLogin: boolean;
     status: BookingGpOffer["status"];
     currency: SheetCurrency | null;
@@ -1170,7 +1478,13 @@ export async function gpBookPanel(
     offersOf(lot.id),
     itemsOf(lot.id),
   ]);
-  const partyIds = [lot.gpPartyId, ...offers.map((o) => o.partnerId)];
+  const partyIds = [
+    lot.gpPartyId,
+    ...offers.map((o) => o.partnerId),
+    ...[fresh.gpSupplierId, fresh.gpFactoryId].filter(
+      (id): id is string => !!id,
+    ),
+  ];
   const [parties, logins] = await Promise.all([
     listByIds(store, "parties", [...new Set(partyIds)]),
     offers.length
@@ -1201,6 +1515,12 @@ export async function gpBookPanel(
       !!fresh.familyCode &&
       fresh.status === "draft" &&
       (!!fresh.gpOfferClosedAt || !offers.length),
+    gpSupplier: fresh.gpSupplierId
+      ? { id: fresh.gpSupplierId, name: nameOf(fresh.gpSupplierId) }
+      : null,
+    gpFactory: fresh.gpFactoryId
+      ? { id: fresh.gpFactoryId, name: nameOf(fresh.gpFactoryId) }
+      : null,
     arts: items
       .filter((i) => !!i.artDocumentId)
       .map((i) => ({
@@ -1213,6 +1533,7 @@ export async function gpBookPanel(
       id: o.id,
       partnerId: o.partnerId,
       partnerName: nameOf(o.partnerId),
+      indicated: o.partnerId === fresh.gpSupplierId,
       hasLogin: logins.some((u) => u.partyId === o.partnerId),
       status: o.status,
       currency: o.currency,

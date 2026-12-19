@@ -3929,6 +3929,32 @@ export interface BookingLot extends BaseRow {
   gpOfferDueAt?: string | null;
   /** Quando o prazo fechou e o portal escolheu (ou ficou sem aceite). */
   gpOfferClosedAt?: string | null;
+  /**
+   * Indicação do GP (dono, 19/12/2026; docs/GP_BOOK.md, seção 6): o Supplier
+   * e a fábrica que o GP indica, se quiser, enquanto preenche o book. Fica
+   * como foi digitado até o envio, quando vira cadastro (`gpSupplierId`,
+   * `gpFactoryId`).
+   */
+  gpIndication?: GpIndication | null;
+  /**
+   * O Supplier indicado pelo GP: é convidado junto com os da família e tem a
+   * preferência só no empate do menor preço.
+   */
+  gpSupplierId?: string | null;
+  /** A fábrica indicada pelo GP (só registro; a Wellmix decide o uso). */
+  gpFactoryId?: string | null;
+}
+
+/** O que o GP digita ao indicar o Supplier e a fábrica dele. */
+export interface GpIndication {
+  supplier: {
+    name: string;
+    /** E-mail do login que o Supplier novo recebe. */
+    email: string;
+    contactName: string | null;
+    country: string | null;
+  } | null;
+  factory: { name: string; country: string | null } | null;
 }
 
 /** Situações do aceite de um Supplier no book do GP. */
@@ -7774,6 +7800,9 @@ export const TABLES: Record<TableName, TableDef> = {
       gpPartyId: id(false),
       gpOfferDueAt: datetime(),
       gpOfferClosedAt: datetime(),
+      gpIndication: json(),
+      gpSupplierId: id(false),
+      gpFactoryId: id(false),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
