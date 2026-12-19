@@ -10,6 +10,7 @@ import {
   fillInquiryOrderContainer,
   importAndClose,
   setOrderRecheck,
+  revealRow,
   testFamily,
   keepOrderTabsOpen,
   login,
@@ -1520,13 +1521,26 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // O fornecedor confirma o recebimento na conta corrente.
   await login(page, "supplier.a@china.com");
   await page.goto("/app/account");
+  // A tabela pagina (15 linhas): com os pedidos de outros testes, a linha
+  // pode estar noutra página; ela pede para aparecer.
+  await revealRow(page.locator(`[data-forecast-row="${orderNumber}-1"]`));
   await expect(
     page.locator(`[data-forecast-row="${orderNumber}-1"]`),
   ).toBeVisible();
-  await page
+  // A linha pode estar noutra página da tabela (escondida): acha pelo texto
+  // (o papel de botão não enxerga o que está escondido) e pede para aparecer.
+  const receiptRow = page
     .locator("tr", {
       has: page.locator("td", { hasText: new RegExp(`^#${orderNumber}$`) }),
     })
+    .filter({
+      has: page.locator("button", {
+        hasText: /确认收款|Confirm receipt|Confirmar recebimento/,
+      }),
+    });
+  await revealRow(receiptRow);
+  await receiptRow
+    .first()
     .getByRole("button", {
       name: /确认收款|Confirm receipt|Confirmar recebimento/,
     })
