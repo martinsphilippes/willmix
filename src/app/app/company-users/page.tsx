@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getT } from "@/i18n/server";
 import { LOCALE_NAMES } from "@/i18n";
 import { loginLabel } from "@/lib/auth/login-id";
+import { allowedLocales, pickLocale } from "@/lib/locale-policy";
 import { companyLogins, isCompanyMaster } from "@/lib/services/company-team";
 import {
   PORTAL_MIN_PASSWORD,
@@ -42,6 +43,11 @@ export default async function CompanyUsersPage({
     getT(),
     companyLogins(user),
   ]);
+  // Idioma pelo país da empresa (docs/ARQUITETURA.md, "Idioma pelo país").
+  const locales = allowedLocales(
+    { role: user.role, partyId: party.id },
+    party.country,
+  );
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) =>
     (Array.isArray(v) ? v[0] : v) ?? "";
@@ -87,7 +93,7 @@ export default async function CompanyUsersPage({
           </p>
           <CompanyUserForm
             suggestedPassword={suggestPassword()}
-            defaultLocale={user.locale}
+            defaultLocale={pickLocale(locales, user.locale)}
             minPassword={PORTAL_MIN_PASSWORD}
             texts={{
               login: t("companyUsers.login"),
@@ -98,7 +104,9 @@ export default async function CompanyUsersPage({
                 n: PORTAL_MIN_PASSWORD,
               }),
               locale: t("companyUsers.locale"),
-              localeNames: LOCALE_NAMES,
+              localeNames: Object.fromEntries(
+                locales.map((l) => [l, LOCALE_NAMES[l]]),
+              ),
               submit: t("companyUsers.submit"),
               working: t("companyUsers.working"),
               done: t("companyUsers.done"),

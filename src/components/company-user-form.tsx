@@ -161,15 +161,24 @@ export function CompanyUserForm({
             spellCheck={false}
           />
         </Field>
-        <Field label={texts.locale}>
-          <Select name="locale" defaultValue={values.locale}>
-            {Object.entries(texts.localeNames).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {/* Só os idiomas do país da empresa; com um só, não há escolha. */}
+        {Object.keys(texts.localeNames).length > 1 ? (
+          <Field label={texts.locale}>
+            <Select name="locale" defaultValue={values.locale}>
+              {Object.entries(texts.localeNames).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : (
+          <input
+            type="hidden"
+            name="locale"
+            value={Object.keys(texts.localeNames)[0] ?? values.locale}
+          />
+        )}
       </div>
       {state.message && !state.ok ? (
         <p
