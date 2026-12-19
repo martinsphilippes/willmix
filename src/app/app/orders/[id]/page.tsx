@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import { orderRequest } from "@/lib/services/order-request";
 import {
@@ -2137,36 +2138,58 @@ export default async function OrderPage({
                               : "—"}
                           </Td>
                           <Td>
-                            <form
-                              action={assignPartnerAction}
-                              className="flex min-w-64 items-center gap-2"
-                            >
-                              <input
-                                type="hidden"
-                                name="orderId"
-                                value={order.id}
-                              />
-                              <input type="hidden" name="field" value={field} />
-                              <Select
-                                search
-                                name="partyId"
-                                defaultValue={order[field] ?? ""}
-                                aria-label={t(`party.${type}`)}
-                                className="min-w-0 flex-1"
+                            {field === "agencyId" ? (
+                              /* Bolsão das agências (dono, 18/12/2026;
+                                 docs/AGENCY_POOL.md): a Wellmix não vincula
+                                 mais a agência. */
+                              <p
+                                className="min-w-64 text-xs text-zinc-600"
+                                data-order-agency-pool
                               >
-                                <option value="">—</option>
-                                {parties
-                                  .filter((p) => p.type === type && p.active)
-                                  .map((p) => (
-                                    <option key={p.id} value={p.id}>
-                                      {p.name}
-                                    </option>
-                                  ))}
-                              </Select>
-                              <SubmitButton variant="secondary">
-                                {t("orders.assign")}
-                              </SubmitButton>
-                            </form>
+                                {t("agencyPool.partnersNote")}{" "}
+                                <Link
+                                  href="/app/orders/agency-pool"
+                                  className="text-brand-700 underline"
+                                >
+                                  {t("agencyPool.title")}
+                                </Link>
+                              </p>
+                            ) : (
+                              <form
+                                action={assignPartnerAction}
+                                className="flex min-w-64 items-center gap-2"
+                              >
+                                <input
+                                  type="hidden"
+                                  name="orderId"
+                                  value={order.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="field"
+                                  value={field}
+                                />
+                                <Select
+                                  search
+                                  name="partyId"
+                                  defaultValue={order[field] ?? ""}
+                                  aria-label={t(`party.${type}`)}
+                                  className="min-w-0 flex-1"
+                                >
+                                  <option value="">—</option>
+                                  {parties
+                                    .filter((p) => p.type === type && p.active)
+                                    .map((p) => (
+                                      <option key={p.id} value={p.id}>
+                                        {p.name}
+                                      </option>
+                                    ))}
+                                </Select>
+                                <SubmitButton variant="secondary">
+                                  {t("orders.assign")}
+                                </SubmitButton>
+                              </form>
+                            )}
                           </Td>
                         </tr>
                       ))}

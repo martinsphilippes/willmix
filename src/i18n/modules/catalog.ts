@@ -301,8 +301,8 @@ export const pt = {
   "catalog.lines.certifications.none": "Nenhuma exigida",
   "catalog.lines.agency": "Agência de arte",
   "catalog.lines.agencyHint":
-    "Os pedidos dos produtos da família herdam esta agência para a arte da embalagem. Ao salvar, os pedidos abertos da família sem agência a recebem. Só aparecem as agências ativas em Parceiros.",
-  "catalog.lines.agency.none": "Sem agência (a Wellmix faz a arte)",
+    "Desde 18/12/2026 a agência não é mais vinculada ao pedido pela família: o pedido fica no bolsão das agências e a que iniciar o trabalho fica com ele. Este campo fica só para consulta.",
+  "catalog.lines.agency.none": "Sem agência",
   "catalog.lines.agency.applied":
     "Agência salva. Pedidos abertos que a receberam: {n}.",
   "help.catalog.lines.steps":
@@ -630,8 +630,8 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.lines.certifications.none": "None required",
   "catalog.lines.agency": "Artwork agency",
   "catalog.lines.agencyHint":
-    "Orders for the family's products inherit this agency for the packaging artwork. On save, the family's open orders without an agency receive it. Only agencies active in Partners are listed.",
-  "catalog.lines.agency.none": "No agency (Wellmix does the artwork)",
+    "Since 18/12/2026 the agency is no longer assigned to the order by the family: the order stays in the agency pool and the agency that starts work keeps it. This field is kept for reference only.",
+  "catalog.lines.agency.none": "No agency",
   "catalog.lines.agency.applied":
     "Agency saved. Open orders that received it: {n}.",
   "help.catalog.lines.steps":
@@ -945,8 +945,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.lines.certifications.none": "无要求",
   "catalog.lines.agency": "设计代理机构",
   "catalog.lines.agencyHint":
-    "该品类产品的订单继承此代理机构来制作包装设计。保存后，该品类中尚无代理机构的未完成订单将获得此机构。仅显示在“合作方”中处于启用状态的代理机构。",
-  "catalog.lines.agency.none": "无代理机构（由 Wellmix 制作设计）",
+    "自 2026/12/18 起，不再按品类为订单指定代理机构：订单进入代理机构订单池，由开始工作的机构持有。此字段仅供查阅。",
+  "catalog.lines.agency.none": "无代理机构",
   "catalog.lines.agency.applied":
     "代理机构已保存。获得该机构的未完成订单：{n}。",
   "help.catalog.lines.steps":

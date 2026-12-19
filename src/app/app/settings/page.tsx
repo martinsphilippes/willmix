@@ -714,6 +714,22 @@ export default async function SettingsPage({
                   {yesNo}
                 </Select>
               </Field>
+              {/* Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md). */}
+              <Field
+                label={t("agencyPool.settings.sla")}
+                hint={t("agencyPool.settings.slaHint")}
+              >
+                <Input
+                  name="agencyLockSlaDays"
+                  type="number"
+                  min={1}
+                  max={90}
+                  step="1"
+                  required
+                  defaultValue={s.agencyLockSlaDays}
+                  data-setting-agency-lock-sla
+                />
+              </Field>
               {days("purchaseArtSlaDays", t("purchaseOrder.settings.artDays"))}
               {days(
                 "purchaseArtReviewSlaDays",

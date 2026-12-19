@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -172,6 +173,27 @@ export default async function FlowStepPage({
       ) : null}
     </>
   );
+  // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): no passo
+  // Artwork, a agência e a Wellmix têm o atalho dos pedidos sem agência.
+  const poolCount =
+    stepId(step) === "order/art" && (isWellmix(user) || user.role === "agency")
+      ? await (await import("@/lib/services/agency-lock")).agencyPoolCount()
+      : null;
+  const poolLink =
+    poolCount === null ? null : (
+      <div className="mb-3" data-agency-pool-link>
+        <Alert tone={poolCount ? "warning" : "info"}>
+          <Link
+            href="/app/orders/agency-pool"
+            className="font-medium underline"
+          >
+            {t("agencyPool.link", { n: poolCount })}
+          </Link>
+          {" · "}
+          {t("agencyPool.linkHint")}
+        </Alert>
+      </div>
+    );
   const tabs = (
     <nav
       aria-label={t("flow.tabs")}
@@ -295,6 +317,7 @@ export default async function FlowStepPage({
           }
         />
         {tabs}
+        {poolLink}
         <AllOrders user={user} params={await searchParams} t={t} base={base} />
       </div>
     );
@@ -307,6 +330,7 @@ export default async function FlowStepPage({
           actions={headerActions}
         />
         {tabs}
+        {poolLink}
         {/* Contrato assinado pela tabela (dono, 17/12/2026). */}
         {typeof signed === "string" && signed ? (
           <div className="mb-3">
@@ -407,6 +431,7 @@ export default async function FlowStepPage({
         actions={headerActions}
       />
       {tabs}
+      {poolLink}
       <nav
         aria-label={t("flow.cases.filter")}
         className="mb-3 flex flex-wrap gap-2 text-sm"

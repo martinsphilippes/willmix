@@ -35,7 +35,7 @@ export const pt = {
   "stepProducts.wellmixDesigner":
     "A arte deste pedido é feita na Wellmix (designer: {name}). A conversa do portal é com quem é de fora; fale com o designer direto.",
   "stepProducts.noAgency":
-    "Este pedido ainda não tem agência: designe a agência do pedido para conversar sobre a arte. O fornecedor não entra nesta conversa.",
+    "Este pedido ainda está no bolsão das agências: a conversa sobre a arte começa quando uma agência iniciar o trabalho. O fornecedor não entra nesta conversa.",
   "stepProducts.focus": "Produto {n}: {name}",
   "stepProducts.back": "← Todos os produtos do pedido #{n}",
   "stepProducts.lane.die_cut": "Die cut",
@@ -57,7 +57,7 @@ export const pt = {
   "stepOrders.col.next": "Próxima ação",
   "stepOrders.brief": "Escrever o briefing para a agência",
   "stepOrders.noAgency":
-    "Sem agência no pedido: designe em Parceiros do pedido",
+    "No bolsão das agências: nenhuma iniciou o trabalho ainda",
   "stepProducts.col.now": "Agora",
   "stepProducts.now.done": "Concluído",
   "stepProducts.now.returned": "Devolvido: refazer",
@@ -81,7 +81,8 @@ export const pt = {
   "stepFlow.brief.missing": "Falta escrever",
   "stepFlow.by": "Faz: {who}",
   "stepFlow.now": "Agora",
-  "stepFlow.noAgency": "Pedido sem agência: designar em Parceiros do pedido",
+  "stepFlow.noAgency":
+    "No bolsão das agências: nenhuma iniciou o trabalho ainda",
   "stepFlow.count": "{done} de {total} produtos",
   "stepProducts.material.title": "Material do fornecedor para a arte",
   "stepProducts.material.empty": "Ainda não enviado",
@@ -150,7 +151,7 @@ export const pt = {
   "productChat.side.supplier": "Supplier",
   "productChat.side.agency": "Agência",
   "productChat.noAgency":
-    "O pedido ainda não tem a Agência: ela lê a conversa quando for designada.",
+    "O pedido está no bolsão das agências: a Agência lê a conversa quando iniciar o trabalho.",
   "productChat.notify.subject": "{name} escreveu na conversa do produto",
   "productChat.notify.body": "{product}: {text}",
   "productChat.attach": "Anexar arquivo ou foto",
@@ -188,7 +189,7 @@ export const en: Record<keyof typeof pt, string> = {
   "stepProducts.wellmixDesigner":
     "This order's artwork is made at Wellmix (designer: {name}). Portal chat is with outside parties; talk to the designer directly.",
   "stepProducts.noAgency":
-    "This order has no agency yet: assign the order's agency to chat about the artwork. The supplier does not join this chat.",
+    "This order is still in the agency pool: the artwork chat starts when an agency starts work. The supplier does not join this chat.",
   "stepProducts.focus": "Product {n}: {name}",
   "stepProducts.back": "← All products of order #{n}",
   "stepProducts.lane.die_cut": "Die cut",
@@ -209,7 +210,7 @@ export const en: Record<keyof typeof pt, string> = {
   "stepProducts.state.none": "—",
   "stepOrders.col.next": "Next action",
   "stepOrders.brief": "Write the brief for the agency",
-  "stepOrders.noAgency": "No agency on the order: assign one in Order partners",
+  "stepOrders.noAgency": "In the agency pool: no agency has started work yet",
   "stepProducts.col.now": "Now",
   "stepProducts.now.done": "Done",
   "stepProducts.now.returned": "Returned: redo",
@@ -233,7 +234,7 @@ export const en: Record<keyof typeof pt, string> = {
   "stepFlow.brief.missing": "Not written yet",
   "stepFlow.by": "Done by: {who}",
   "stepFlow.now": "Now",
-  "stepFlow.noAgency": "Order without an agency: assign one in Order partners",
+  "stepFlow.noAgency": "In the agency pool: no agency has started work yet",
   "stepFlow.count": "{done} of {total} products",
   "stepProducts.material.title": "Supplier material for the artwork",
   "stepProducts.material.empty": "Not sent yet",
@@ -296,7 +297,7 @@ export const en: Record<keyof typeof pt, string> = {
   "productChat.side.supplier": "Supplier",
   "productChat.side.agency": "Agency",
   "productChat.noAgency":
-    "The order has no Agency yet: it will read the chat once assigned.",
+    "The order is in the agency pool: the Agency reads the chat once it starts work.",
   "productChat.notify.subject": "{name} wrote in the product chat",
   "productChat.notify.body": "{product}: {text}",
   "productChat.attach": "Attach a file or photo",
@@ -332,7 +333,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepProducts.wellmixDesigner":
     "此订单的设计稿由 Wellmix 制作(设计师:{name})。门户对话仅用于外部方,请直接联系设计师。",
   "stepProducts.noAgency":
-    "此订单尚未指定设计公司:请先指定订单的设计公司再沟通设计稿。供应商不参与此对话。",
+    "此订单仍在代理机构订单池中：有机构开始工作后才能就设计稿对话。供应商不参与此对话。",
   "stepProducts.focus": "产品 {n}：{name}",
   "stepProducts.back": "← 订单 #{n} 的全部产品",
   "stepProducts.lane.die_cut": "刀模图",
@@ -353,7 +354,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepProducts.state.none": "—",
   "stepOrders.col.next": "下一步操作",
   "stepOrders.brief": "为设计公司撰写设计简报",
-  "stepOrders.noAgency": "订单尚无设计公司：请在订单合作方中指定",
+  "stepOrders.noAgency": "在代理机构订单池中：尚无机构开始工作",
   "stepProducts.col.now": "当前",
   "stepProducts.now.done": "已完成",
   "stepProducts.now.returned": "已退回：需重做",
@@ -377,7 +378,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepFlow.brief.missing": "尚未撰写",
   "stepFlow.by": "负责：{who}",
   "stepFlow.now": "当前",
-  "stepFlow.noAgency": "订单尚无设计公司：请在订单合作方中指定",
+  "stepFlow.noAgency": "在代理机构订单池中：尚无机构开始工作",
   "stepFlow.count": "{done} / {total} 个产品",
   "stepProducts.material.title": "供应商提供的设计资料",
   "stepProducts.material.empty": "尚未发送",
@@ -434,7 +435,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "productChat.side.wellmix": "Wellmix",
   "productChat.side.supplier": "供应商",
   "productChat.side.agency": "设计公司",
-  "productChat.noAgency": "订单还没有设计公司：指定后即可阅读对话。",
+  "productChat.noAgency":
+    "订单在代理机构订单池中：机构开始工作后即可阅读对话。",
   "productChat.notify.subject": "{name} 在产品对话中留言",
   "productChat.notify.body": "{product}：{text}",
   "productChat.attach": "附加文件或照片",

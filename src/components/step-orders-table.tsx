@@ -25,7 +25,7 @@ import {
   PreProductionTds,
   purchaseValueText,
 } from "./pre-production-cells";
-import { orderPartnersHref } from "@/lib/assign-href";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { childKindLabel, childSortKey } from "@/lib/order-kind";
 import { baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
 import {
@@ -517,7 +517,7 @@ export async function StepOrdersTable({
                     {agencyMissing ? (
                       <li data-step-order-next-item="agency-missing">
                         <a
-                          href={orderPartnersHref(order.id)}
+                          href={AGENCY_POOL_HREF}
                           className="text-red-700 underline"
                         >
                           {t("stepOrders.noAgency")}

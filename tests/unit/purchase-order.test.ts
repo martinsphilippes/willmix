@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { groupOf } from "./helpers/groups";
 import { itemGroupKey } from "@/lib/order-groups";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
 import { sendInspectionSheet } from "./helpers/inspection-sheet";
@@ -230,7 +230,10 @@ describe("pedido de compra", () => {
       fobCurrency: "USD",
       status: "PREPARATION",
     });
-    expect(order.agencyId).toBeTruthy();
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // aqui ela entra como quando inicia o trabalho.
+    expect(order.agencyId).toBeNull();
+    expect((await agencyTakesOrder(order.id)).agencyId).toBe(agency.partyId);
     expect(order.ocpId).toBeTruthy();
     const customer = await store.get("parties", order.customerId);
     // Comprador: o cadastro de cliente da Wellmix com o CODEMP do Sankhya (3).
@@ -514,10 +517,13 @@ async function signedPurchaseOrder(
 ) {
   const store = getStore();
   const [r1, r2] = await approvedProducts(null, codes, lineId);
-  const order = await po.createPurchaseOrder(admin, [
+  const createdOrder = await po.createPurchaseOrder(admin, [
     { requestId: r1.id, quantity: null },
     { requestId: r2.id, quantity: null },
   ]);
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+  // a agência entra quando inicia o trabalho.
+  const order = await agencyTakesOrder(createdOrder.id);
   const items = await store.list("order_items", {
     filter: { orderId: order.id },
   });
@@ -806,6 +812,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const order = await po.createPurchaseOrder(admin, [
       { requestId: r1.id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    await agencyTakesOrder(order.id);
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });
@@ -2174,6 +2183,9 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     const order = await po.createPurchaseOrder(admin, [
       { requestId: r1.id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    await agencyTakesOrder(order.id);
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });
@@ -2349,6 +2361,9 @@ describe("pedido de compra: aprovações do mapa no fim dos marcos", () => {
     const order = await po.createPurchaseOrder(admin, [
       { requestId: r1.id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    await agencyTakesOrder(order.id);
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });

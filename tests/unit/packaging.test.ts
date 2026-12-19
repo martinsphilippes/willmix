@@ -1,7 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { submitAny } from "./helpers/submit";
 import { groupItems, groupOf } from "./helpers/groups";
-import { completeOrderDocument, withTempStore } from "./setup";
+import {
+  agencyTakesOrder,
+  completeOrderDocument,
+  withTempStore,
+} from "./setup";
 
 /*
  * Arte e embalagem, um processo só (dono, 05/12/2026; docs/ARTWORK.md): em
@@ -17,8 +21,7 @@ const { getStore, DOCUMENT_EXTRA_DEFAULTS } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const { orderFromRequest } = await import("./helpers/order");
 const r = await import("@/lib/services/requests");
-const { submitRequirement } =
-  await import("@/lib/workflow/engine");
+const { submitRequirement } = await import("@/lib/workflow/engine");
 const { reassignOrderArt } = await import("@/lib/services/packaging");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 type User = import("@/lib/db").User;
@@ -46,6 +49,9 @@ async function inPackaging(): Promise<Order> {
   const order = await orderFromRequest(admin, request, {
     downPaymentAmount: 300,
   });
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência; aqui
+  // a agência assume o pedido, como ao iniciar o trabalho no bolsão.
+  await agencyTakesOrder(order.id);
   for (const key of ["ORDER_CREATED", "PREPARATION"]) {
     for (const req of (await groupItems(order.id, key)).filter(
       (r) => r.status === "pending",
@@ -130,6 +136,9 @@ describe("arte e embalagem", () => {
     const order = await orderFromRequest(admin, request, {
       downPaymentAmount: 300,
     });
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência; a
+    // agência assume o pedido antes de fazer a arte.
+    await agencyTakesOrder(order.id);
     const { dieCut, hd, art } = await packagingReqs(order.id);
     expect(hd.status).toBe("pending");
     await expect(uploadArt(agency, order.id, art.id)).rejects.toThrow();
@@ -173,8 +182,10 @@ describe("arte e embalagem", () => {
     // Idempotente.
     expect(await reassignOrderArt(order.id)).toBe(false);
 
-    await store.update("orders", order.id, { agencyId: "agencia" });
-    expect(await reassignOrderArt(order.id)).toBe(true);
+    // Bolsão das agências (dono, 18/12/2026): a agência assume o pedido
+    // depois (inicia o trabalho no bolsão) e a arte passa para ela.
+    expect((await agencyTakesOrder(order.id)).agencyId).toBe("agencia");
+    expect(await reassignOrderArt(order.id)).toBe(false);
     expect((await store.get("requirements", art.id))!.role).toBe("agency");
   });
 

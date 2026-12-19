@@ -455,6 +455,15 @@ export type BookingSourceKind = (typeof BOOKING_SOURCE_KINDS)[number];
 
 /** Trava de book: um book ou todos os de um tipo de item (docs/BOOKING.md, "Travar books"). */
 export const BOOKING_LOCK_SCOPES = ["lot", "type"] as const;
+/** Trava da agência no pedido (docs/AGENCY_POOL.md). */
+export const AGENCY_LOCK_STATUSES = ["active", "done", "expired"] as const;
+export type AgencyLockStatus = (typeof AGENCY_LOCK_STATUSES)[number];
+export const AGENCY_EXTENSION_STATUSES = [
+  "pending",
+  "approved",
+  "denied",
+] as const;
+export type AgencyExtensionStatus = (typeof AGENCY_EXTENSION_STATUSES)[number];
 /**
  * Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o
  * book inteiro, um item do book ou um produto do catálogo.
@@ -3972,6 +3981,33 @@ export interface BookingLotSheetFile {
 }
 
 /**
+ * Trava da agência no pedido (dono, 18/12/2026; docs/AGENCY_POOL.md): o login
+ * da agência inicia o trabalho de um pedido do bolsão, o pedido fica com a
+ * agência dele e o prazo começa a contar. No fim do prazo sem terminar, a
+ * trava vence e o pedido volta ao bolsão. A linha nunca é apagada: é o
+ * histórico de quem trabalhou o pedido.
+ */
+export interface AgencyLock extends BaseRow {
+  orderId: string;
+  /** A agência (parceiro) do login que travou. */
+  agencyId: string;
+  userId: string;
+  status: AgencyLockStatus;
+  lockedAt: string;
+  /** Fim do prazo (a postergação autorizada soma aqui). */
+  dueAt: string;
+  /** Quando terminou (feito) ou venceu. */
+  endedAt: string | null;
+  /** Postergação pedida: dias a mais, motivo e a decisão da Wellmix. */
+  extensionDays: number | null;
+  extensionReason: string | null;
+  extensionRequestedAt: string | null;
+  extensionStatus: AgencyExtensionStatus | null;
+  extensionDecidedByUserId: string | null;
+  extensionDecidedAt: string | null;
+}
+
+/**
  * Trava de book (dono, 23/11/2026; docs/BOOKING.md, "Travar books"): o
  * analista pega para si um book (`scope: "lot"`) ou todos os de um tipo de
  * item (`scope: "type"`, também os que chegarem depois). Liberar apaga a
@@ -5652,6 +5688,7 @@ export interface Tables {
   booking_lots: BookingLot;
   booking_items: BookingItem;
   booking_locks: BookingLock;
+  agency_locks: AgencyLock;
   booking_batches: BookingBatch;
   factory_authorizations: FactoryAuthorization;
   video_watches: VideoWatch;
@@ -7757,6 +7794,29 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_user", type: "key", columns: ["userId"] },
       { key: "by_lot", type: "key", columns: ["lotId"] },
+    ],
+  },
+  agency_locks: {
+    label: "Travas da agência no pedido (bolsão das agências)",
+    columns: {
+      orderId: id(),
+      agencyId: id(),
+      userId: id(),
+      status: enumOf(AGENCY_LOCK_STATUSES),
+      lockedAt: datetime(true),
+      dueAt: datetime(true),
+      endedAt: datetime(),
+      extensionDays: int(),
+      extensionReason: str(1000),
+      extensionRequestedAt: datetime(),
+      extensionStatus: enumOf(AGENCY_EXTENSION_STATUSES, false),
+      extensionDecidedByUserId: id(false),
+      extensionDecidedAt: datetime(),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "by_user", type: "key", columns: ["userId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
     ],
   },
   booking_batches: {

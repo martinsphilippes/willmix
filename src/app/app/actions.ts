@@ -910,6 +910,10 @@ export async function assignPartnerAction(form: FormData) {
     assertWellmix(user);
     assertScreen(user, "orders");
     const field = str(form, "field");
+    // A agência não é mais vinculada pela Wellmix (dono, 18/12/2026;
+    // docs/AGENCY_POOL.md): fica com o pedido a que inicia o trabalho no
+    // bolsão.
+    if (field === "agencyId") throw new Error("agency_pool_only");
     const allowed = [
       "agencyId",
       "brokerId",
@@ -1608,6 +1612,12 @@ export async function saveSettingsAction(form: FormData) {
         const n = Number(String(raw).replace(",", "."));
         if (!Number.isFinite(n) || n < 0.25 || n > 240)
           throw new Error("registration_lock_sla_invalid");
+        value = n;
+      } else if (key === "agencyLockSlaDays") {
+        // Prazo da agência com o pedido travado (docs/AGENCY_POOL.md).
+        const n = Number(raw);
+        if (!Number.isInteger(n) || n < 1 || n > 90)
+          throw new Error("agency_lock_sla_invalid");
         value = n;
       } else if (key === "bookingLockSlaHours") {
         // Prazo do analista com um book travado (docs/BOOKING.md).

@@ -2115,6 +2115,31 @@ create index if not exists "booking_locks_by_lot" on public."booking_locks" ("lo
 create index if not exists "booking_locks_created" on public."booking_locks" ("createdAt");
 create index if not exists "booking_locks_created_id" on public."booking_locks" ("createdAt", "id");
 
+create table if not exists public."agency_locks" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."agency_locks" enable row level security;
+alter table public."agency_locks" add column if not exists "orderId" text;
+alter table public."agency_locks" add column if not exists "agencyId" text;
+alter table public."agency_locks" add column if not exists "userId" text;
+alter table public."agency_locks" add column if not exists "status" text;
+alter table public."agency_locks" add column if not exists "lockedAt" timestamptz;
+alter table public."agency_locks" add column if not exists "dueAt" timestamptz;
+alter table public."agency_locks" add column if not exists "endedAt" timestamptz;
+alter table public."agency_locks" add column if not exists "extensionDays" bigint;
+alter table public."agency_locks" add column if not exists "extensionReason" text;
+alter table public."agency_locks" add column if not exists "extensionRequestedAt" timestamptz;
+alter table public."agency_locks" add column if not exists "extensionStatus" text;
+alter table public."agency_locks" add column if not exists "extensionDecidedByUserId" text;
+alter table public."agency_locks" add column if not exists "extensionDecidedAt" timestamptz;
+create index if not exists "agency_locks_by_order" on public."agency_locks" ("orderId");
+create index if not exists "agency_locks_by_user" on public."agency_locks" ("userId");
+create index if not exists "agency_locks_by_status" on public."agency_locks" ("status");
+create index if not exists "agency_locks_created" on public."agency_locks" ("createdAt");
+create index if not exists "agency_locks_created_id" on public."agency_locks" ("createdAt", "id");
+
 create table if not exists public."booking_batches" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

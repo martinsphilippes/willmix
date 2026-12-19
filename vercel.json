@@ -40,6 +40,10 @@
     {
       "path": "/api/jobs/gp-books",
       "schedule": "23 * * * *"
+    },
+    {
+      "path": "/api/jobs/agency-locks",
+      "schedule": "7,37 * * * *"
     }
   ]
 }

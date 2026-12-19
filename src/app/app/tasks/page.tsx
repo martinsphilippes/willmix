@@ -17,8 +17,40 @@ export default async function TasksPage({
   // Filtros: ?due=overdue|today|week|later|none e ?type=<etapa ou tipo>.
   const { due, type, heldPage, notyet } = await searchParams;
   const t = await getT();
+  // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): a agência
+  // chega ao bolsão pelas Pendências; a Wellmix vê as postergações pedidas.
+  const agencyPool =
+    user.role === "agency" || isWellmix(user)
+      ? await import("@/lib/services/agency-lock")
+      : null;
+  const poolCount =
+    user.role === "agency" ? await agencyPool!.agencyPoolCount() : null;
+  const extensions = isWellmix(user)
+    ? await agencyPool!.pendingAgencyExtensions().catch(() => [])
+    : [];
   return (
     <>
+      {poolCount !== null ? (
+        <div className="mb-3 flex justify-end">
+          <LinkButton
+            href="/app/orders/agency-pool"
+            variant={poolCount ? "primary" : "secondary"}
+            data-agency-pool-link
+          >
+            {t("agencyPool.link", { n: poolCount })}
+          </LinkButton>
+        </div>
+      ) : null}
+      {extensions.length ? (
+        <div className="mb-3 flex justify-end">
+          <LinkButton
+            href="/app/orders/agency-pool"
+            data-agency-extension-pending
+          >
+            {t("agencyPool.task.extension")} ({extensions.length})
+          </LinkButton>
+        </div>
+      ) : null}
       {/* Mesa de trabalho do papel (docs/DESKS.md): as filas da área. */}
       {desksFor(user).length ? (
         <div className="mb-3 flex justify-end">

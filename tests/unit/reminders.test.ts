@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 
 // A carga dos pedidos está pausada no portal (dono, 15/12/2026); aqui se
 // testa a carga em si.
@@ -86,7 +86,10 @@ async function overdueOrder(name: string) {
     deadline: null,
     notes: null,
   });
-  const order = await orderFromRequest(admin, request);
+  const created = await orderFromRequest(admin, request);
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência; aqui
+  // a agência assume o pedido, como ao iniciar o trabalho no bolsão.
+  const order = await agencyTakesOrder(created.id);
   const store = getStore();
   // Fase 5c: o prazo é o do marco gravado (order_milestones).
   await flushMilestoneSync();
