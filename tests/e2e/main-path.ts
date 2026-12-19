@@ -1513,10 +1513,17 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(
     page.locator(`[data-forecast-row="${orderNumber}-1"]`),
   ).toBeVisible();
-  await page
-    .locator("tr", {
-      has: page.locator("td", { hasText: new RegExp(`^#${orderNumber}$`) }),
-    })
+  // A linha pode estar noutra página da tabela (escondida): acha pelo texto
+  // (o papel de botão não enxerga o que está escondido) e pede para aparecer.
+  const receiptRow = page.locator("tr", {
+    has: page.locator("button", {
+      hasText: /确认收款|Confirm receipt|Confirmar recebimento/,
+    }),
+    hasText: new RegExp(`#${orderNumber}(?!\\d)`),
+  });
+  await revealRow(receiptRow);
+  await receiptRow
+    .first()
     .getByRole("button", {
       name: /确认收款|Confirm receipt|Confirmar recebimento/,
     })
