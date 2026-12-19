@@ -18,7 +18,7 @@
   // tentativas do quiz final: outro navegador não dá tentativa nova. Fora do portal (arquivo
   // local, artefato), nada muda.
   var portal = (function () {
-    var rota = /^\/app\/training\/(boas-vindas|equipe|cadastro|fornecedor|despachante)\/(pt|zh)\//.exec(location.pathname);
+    var rota = /^\/app\/training\/(boas-vindas|usuarios-empresa|equipe|cadastro|fornecedor|despachante)\/(pt|zh)\//.exec(location.pathname);
     var nada = { ligado: false, abrir: function () {}, pratica: function () {}, quiz: function () {}, final: function () {}, mesclar: function (st) { return st; } };
     if (!rota || !window.fetch) return nada;
     var curso = rota[1], lingua = rota[2], desligado = false, servidor = null;

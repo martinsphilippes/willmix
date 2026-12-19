@@ -49,6 +49,20 @@
       "artefato": "https://claude.ai/artifact/L25jmXbXyMKf96An84TAuL"
     },
     {
+      "id": "usuarios-empresa", "lingua": "pt", "pasta": "usuarios-empresa", "grupo": "parceiros",
+      "titulo": {"pt": "Usuários da empresa", "zh": "公司用户（葡萄牙语）"},
+      "publico": {"pt": "Só para o usuário master de cada empresa parceira (o primeiro login da empresa): criar os acessos do time e cuidar deles.",
+                  "zh": "仅供每家合作公司的主用户（公司的第一个账号）：为团队创建账号并管理这些账号。"},
+      "cobre": []
+    },
+    {
+      "id": "usuarios-empresa", "lingua": "zh", "pasta": "usuarios-empresa-zh", "grupo": "parceiros",
+      "titulo": {"pt": "Usuários da empresa em chinês", "zh": "公司用户"},
+      "publico": {"pt": "Só para o usuário master de cada empresa parceira (o primeiro login da empresa): criar os acessos do time e cuidar deles.",
+                  "zh": "仅供每家合作公司的主用户（公司的第一个账号）：为团队创建账号并管理这些账号。"},
+      "cobre": []
+    },
+    {
       "id": "fornecedor", "lingua": "pt", "pasta": "fornecedor", "grupo": "parceiros",
       "titulo": {"pt": "Fornecedor", "zh": "供应商（葡萄牙语）"},
       "publico": {"pt": "Fornecedor, Supplier/Trading e Factory: do convite do book até o embarque. O GP parceiro faz só os módulos de entrar e do book.",

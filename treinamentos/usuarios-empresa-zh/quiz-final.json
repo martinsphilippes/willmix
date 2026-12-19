@@ -1,0 +1,92 @@
+{
+ "corte": 0.6,
+ "perguntas": [
+  {
+   "id": "f1",
+   "tipo": "ordenar",
+   "tema": "创建用户，从头到尾",
+   "rever": {
+    "cena": "m1-c2-criar",
+    "passo": "p1"
+   },
+   "enunciado": "请按顺序排列为团队里的一个人创建账号的步骤。",
+   "itens": [
+    "点击菜单底部您的姓名",
+    "打开“公司用户”",
+    "输入对方的姓名和登录名",
+    "点击“创建用户”",
+    "把登录名和临时密码交给对方"
+   ],
+   "feedback": "从账号菜单到页面，从“新用户”栏到您交给对方的登录名和密码。"
+  },
+  {
+   "id": "f2",
+   "tipo": "cenario",
+   "tema": "谁可以创建用户",
+   "rever": {
+    "cena": "m1-c1-master",
+    "passo": "f4"
+   },
+   "enunciado": "在门户里，谁可以创建和管理贵公司的用户？",
+   "alternativas": [
+    "只有最新的用户",
+    "只有主用户（以及 Wellmix）",
+    "没有人",
+    "公司的所有用户"
+   ],
+   "correta": 1,
+   "feedback": "创建和管理用户只属于主用户。其他用户看不到这个页面。"
+  },
+  {
+   "id": "f3",
+   "tipo": "clique",
+   "tema": "更改登录名",
+   "rever": {
+    "cena": "m1-c3-gerenciar",
+    "passo": "p6"
+   },
+   "enunciado": "一位同事的邮箱变了。请点击更改他登录名的操作。",
+   "imagem": {
+    "cena": "m1-c3-gerenciar",
+    "passo": "p6"
+   },
+   "feedback": "“更改登录名”只改登录名，密码保持不变。"
+  },
+  {
+   "id": "f4",
+   "tipo": "cenario",
+   "tema": "停用会删除吗？",
+   "rever": {
+    "cena": "m1-c3-gerenciar",
+    "passo": "p4"
+   },
+   "enunciado": "您停用了离职人员的账号。对方在门户里做过的事会怎样？",
+   "alternativas": [
+    "被删除",
+    "仍保留在历史记录里；只是取消了对方的登录权限",
+    "转给 Wellmix",
+    "转给主用户"
+   ],
+   "correta": 1,
+   "feedback": "停用只是取消登录权限。不会删除任何内容，“重新启用”可以恢复账号。"
+  },
+  {
+   "id": "f5",
+   "tipo": "cenario",
+   "tema": "一个人，一个账号",
+   "rever": {
+    "cena": "m1-c1-master",
+    "passo": "f2"
+   },
+   "enunciado": "贵公司有三个人要使用门户。该怎么做？",
+   "alternativas": [
+    "三个人都用您的账号",
+    "为每个人创建一个账号",
+    "只有一个人能用",
+    "申请三个主用户账号"
+   ],
+   "correta": 1,
+   "feedback": "一个人，一个账号：这样历史记录才能显示谁做了什么。"
+  }
+ ]
+}
