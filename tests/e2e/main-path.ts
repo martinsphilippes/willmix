@@ -930,6 +930,20 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // cada produto na mão, a agência já tem a arte para enviar, sem a
   // aprovação do material pelo Comprador (que saiu).
   await login(page, "agencia@design.com");
+  // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): o pedido
+  // nasce sem agência; a agência o acha no bolsão e inicia o trabalho, e o
+  // pedido fica travado para ela, com o prazo contando.
+  const poolOrderId = orderPath.split("/").pop();
+  await page.goto("/app/orders/agency-pool");
+  await page
+    .locator(`[data-agency-pool-order="${poolOrderId}"] [data-agency-start]`)
+    .click();
+  await expect(
+    page.locator(`[data-agency-lock="${poolOrderId}"]`),
+  ).toBeVisible();
+  await expect(
+    page.locator(`[data-agency-pool-order="${poolOrderId}"]`),
+  ).toHaveCount(0);
   const artUrl = `/app/flow/order/art/${orderPath.split("/").pop()}?item=${artItemId}`;
   await page.goto(artUrl);
   await expect(
