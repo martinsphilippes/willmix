@@ -1,5 +1,6 @@
 import "server-only";
 
+import { allowedLocales, pickLocale } from "@/lib/locale-policy";
 import {
   getStore,
   type Locale,
@@ -83,12 +84,18 @@ export async function createCompanyLogin(
   if (!party) throw new ForbiddenError();
   const role = await loginRoleOfParty(party);
   if (!role) throw new Error("user_role_mismatch");
+  // Idioma pelo país da empresa (docs/ARQUITETURA.md, "Idioma pelo país"):
+  // o pedido de fora da regra vira o idioma de saída do país.
+  const locale = pickLocale(
+    allowedLocales({ role: role as Role, partyId: party.id }, party.country),
+    input.locale,
+  );
   return createPortalLogin(user, {
     partyId: party.id,
     email: input.login.trim().toLowerCase(),
     name: input.name.trim(),
     role: role as Role,
-    locale: input.locale,
+    locale,
     password: input.password,
     mustChangePassword: true,
   });

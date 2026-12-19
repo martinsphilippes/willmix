@@ -132,4 +132,5 @@ O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLo
 - A equipe da Wellmix (login sem empresa) conta como Brasil.
 - Na visão por perfil, vale o login de verdade: o administrador segue com os três idiomas (docs/PROFILE_VIEW.md).
 - Antes do login não há quem conferir: a tela de entrada segue com os três idiomas. Depois da entrada, o idioma escolhido ali só vale se a regra aceitar.
+- Em "Usuários da empresa" (`/app/company-users`), o master só escolhe entre os idiomas do país da empresa (com um só, o campo some), e `createCompanyLogin` grava o de saída quando o pedido vem de fora da regra (dono, 19/12/2026).
 - Onde a regra entra: `getLocale` e `getLocaleChoices` (`src/i18n/server.ts`) escolhem o idioma da tela; o seletor da barra (`LocaleSwitcher`, `locales`) mostra só os idiomas do login e some com um só; `setLocaleAction` recusa o idioma de fora da lista; na entrada (`alignLocale`, `src/lib/auth/session.ts`), o idioma gravado no login que a regra não aceita vira o de saída, para os avisos e e-mails saírem no mesmo idioma da tela.

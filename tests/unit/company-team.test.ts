@@ -180,6 +180,20 @@ describe("usuário master da equipe externa", () => {
     await getStore().update("users", master.id, { active: true });
   });
 
+  it("o idioma do login novo segue o país da empresa (dono, 19/12/2026)", async () => {
+    // Empresa da China: português não vale (vira chinês); inglês vale.
+    const pt = await createCompanyLogin(master, {
+      ...input("pt@ningbo-team.cn"),
+      locale: "pt",
+    });
+    expect(pt.locale).toBe("zh");
+    const en = await createCompanyLogin(master, {
+      ...input("en@ningbo-team.cn"),
+      locale: "en",
+    });
+    expect(en.locale).toBe("en");
+  });
+
   it("a tela fica aberta em qualquer fase do go-live", () => {
     expect(ROLLOUT_ALWAYS).toContain("/app/company-users");
   });
