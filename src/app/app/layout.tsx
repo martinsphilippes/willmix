@@ -9,7 +9,7 @@ import { ProfileViewSwitcher } from "@/components/profile-view-switcher";
 import { PortalTabs } from "@/components/portal-tabs";
 import { setProfileViewAction } from "./actions/profile-view";
 import { getStore } from "@/lib/db";
-import { getLocale, getT } from "@/i18n/server";
+import { getLocale, getLocaleChoices, getT } from "@/i18n/server";
 import type { Translate } from "@/i18n";
 import {
   flattenNav,
@@ -222,7 +222,11 @@ function demoAccounts(
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app");
-  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const [t, locale, localeChoices] = await Promise.all([
+    getT(),
+    getLocale(),
+    getLocaleChoices(),
+  ]);
   // Usuários da empresa: o link só para o master do parceiro (seção 15 de
   // docs/EQUIPE_ACESSOS.md). A falha da leitura só esconde o link.
   const companyMasterP = isCompanyMaster(user).catch(() => false);
@@ -573,6 +577,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                     {viewSwitcher("light")}
                     <LocaleSwitcher
                       locale={locale}
+                      locales={localeChoices}
                       dark={false}
                       label={t("nav.language")}
                     />
@@ -634,7 +639,12 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             {/* Visão por perfil: só o administrador, à esquerda do idioma. */}
             <div className="hidden md:block">{viewSwitcher("header")}</div>
             <div className="hidden md:block">
-              <LocaleSwitcher locale={locale} dark label={t("nav.language")} />
+              <LocaleSwitcher
+                locale={locale}
+                locales={localeChoices}
+                dark
+                label={t("nav.language")}
+              />
             </div>
             {showDemo ? (
               <div className="hidden md:block">
