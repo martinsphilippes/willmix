@@ -632,3 +632,9 @@ Decisão do dono: o pedido só aparece no passo quando chega ao marco dele.
 - Certificação e Amostra não mudam (a certificação começa com o pedido; a amostra já esperava o marco Amostras).
 
 Vale para a Wellmix ("Todos no passo" e Overview, `orderFlowEntries`) e para o parceiro (`flowPartnerAllFor`), pela mesma função (`importStepReached`, em `src/lib/services/flow-contribution.ts`). As Pendências e os balões do menu não mudaram. O resumo dos pedidos subiu para o formato 25 (docs/RESUMOS.md). Teste: `tests/unit/flow-step-milestone.test.ts`.
+
+## Vendas vira Comercial (dono, 19/12/2026)
+
+- O grupo do menu acima do Trade Sales passou a se chamar **Comercial** (Commercial, 商务; `nav.group.sales`), com os mesmos itens na mesma ordem: Trade Sales, Venda do Estoque, Estoque, Amostras e Ofertas.
+- O mesmo nome vale onde o portal mostra esse bloco do processo (`flow.block.sales`: Control Tower, marcos do pedido, linha do tempo, "Voltar para Comercial" nos passos), na área do go-live (Configurações → Fases do go-live, `rollout.area.sales`) e nos textos que apontam o caminho no menu ("Comercial → Amostras").
+- Não mudaram: as chaves, os endereços (`/app/flow/sales/…`), os acessos, os contadores, a função **Vendas** da equipe e os textos que falam das pessoas de Vendas ("Vendas foi avisada", "Quem faz: Comercial / Vendas"). Teste: `tests/unit/nav.test.ts` ("Comercial no lugar de Vendas").

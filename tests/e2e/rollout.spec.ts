@@ -79,7 +79,7 @@ test("go-live gradual: fase 1 esconde o que passa da criação do pedido", async
       "Pedido",
       "Produção",
       "Entrega",
-      "Vendas",
+      "Comercial",
       "Cadastros",
     ])
       await expect(group(page, label)).toHaveCount(0);

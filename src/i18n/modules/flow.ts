@@ -264,7 +264,7 @@ export const pt = {
   "nav.quotation": "Pre-order",
   "nav.group.order": "Pedido",
   "nav.group.arrival": "Entrega",
-  "nav.group.sales": "Vendas",
+  "nav.group.sales": "Comercial",
   "flow.overview": "Overview",
   "flow.badge": "{n} esperando ação",
   "flow.badge.overdue": "{n} esperando ação, {late} atrasada(s)",
@@ -291,7 +291,7 @@ export const pt = {
   "flow.block.order": "Pedido",
   "flow.block.production": "Produção",
   "flow.block.delivery": "Entrega",
-  "flow.block.sales": "Vendas",
+  "flow.block.sales": "Comercial",
   "flow.block.finance": "Financeiro",
   "flow.block.registry": "Cadastros",
   "flow.step.new-product.books": "Books",
@@ -430,7 +430,7 @@ export const pt = {
   "flow.all.sales.sale.one": "1 ordem de venda a agendar",
   "flow.all.closed": "Encerrado",
   "flow.all.closed.hint":
-    "Pedido encerrado: segue no passo só pelo que ainda está aberto aqui (recebimento no CD ou Vendas).",
+    "Pedido encerrado: segue no passo só pelo que ainda está aberto aqui (recebimento no CD ou Comercial).",
   "flow.sales.sample.detailCount":
     "Oferecer a amostra a um cliente e registrar a quem ({count} amostras)",
   "flow.sales.sample.detailCount.one":
@@ -717,7 +717,7 @@ export const en: Record<keyof typeof pt, string> = {
   "nav.quotation": "Pre-order",
   "nav.group.order": "Order",
   "nav.group.arrival": "Delivery",
-  "nav.group.sales": "Sales",
+  "nav.group.sales": "Commercial",
   "flow.overview": "Overview",
   "flow.badge": "{n} awaiting action",
   "flow.badge.overdue": "{n} awaiting action, {late} overdue",
@@ -744,7 +744,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.block.order": "Order",
   "flow.block.production": "Production",
   "flow.block.delivery": "Delivery",
-  "flow.block.sales": "Sales",
+  "flow.block.sales": "Commercial",
   "flow.block.finance": "Finance",
   "flow.block.registry": "Master data",
   "flow.step.new-product.books": "Books",
@@ -883,7 +883,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.all.sales.sale.one": "1 sales order to schedule",
   "flow.all.closed": "Closed",
   "flow.all.closed.hint":
-    "Closed order: it stays in the step only for what is still open here (DC receiving or Sales).",
+    "Closed order: it stays in the step only for what is still open here (DC receiving or Commercial).",
   "flow.sales.sample.detailCount":
     "Offer the sample to a customer and record to whom ({count} samples)",
   "flow.sales.sample.detailCount.one":
@@ -1155,7 +1155,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "nav.quotation": "Pre-order",
   "nav.group.order": "订单",
   "nav.group.arrival": "交付",
-  "nav.group.sales": "销售",
+  "nav.group.sales": "商务",
   "flow.overview": "概览",
   "flow.badge": "{n} 项待处理",
   "flow.badge.overdue": "{n} 项待处理，{late} 项逾期",
@@ -1182,7 +1182,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.block.order": "订单",
   "flow.block.production": "生产",
   "flow.block.delivery": "交付",
-  "flow.block.sales": "销售",
+  "flow.block.sales": "商务",
   "flow.block.finance": "财务",
   "flow.block.registry": "档案",
   "flow.step.new-product.books": "Book",
@@ -1305,7 +1305,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.all.sales.sale.one": "1 个销售订单待约定送货",
   "flow.all.closed": "已结束",
   "flow.all.closed.hint":
-    "订单已结束：仅因此步骤中仍未完成的事项（仓库收货或销售）而保留在此步骤。",
+    "订单已结束：仅因此步骤中仍未完成的事项（仓库收货或商务）而保留在此步骤。",
   "flow.sales.sample.detailCount":
     "向客户提供样品并记录提供给谁（{count} 个样品）",
   "flow.sales.sample.detailCount.one":

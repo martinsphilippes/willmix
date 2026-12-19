@@ -435,7 +435,9 @@ export function navFor(
           ],
         ]),
       ),
-      // Vendas: estoque, amostras, ofertas e venda.
+      // Comercial (antes "Vendas"; dono, 19/12/2026, docs/FLOW_MENU.md): Trade
+      // Sales, estoque, amostras, ofertas e venda. O nome é o do bloco do
+      // processo (`flow.block.sales`) e o da área do go-live.
       ...group("nav.group.sales", "tag", [
         // Trade Sales (as Encomendas) no alto de Vendas e, logo abaixo, a
         // Venda do Estoque (o passo "sale"; dono, 16/12/2026).

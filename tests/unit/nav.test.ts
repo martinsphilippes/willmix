@@ -16,6 +16,7 @@ import { teamAreaSections } from "@/components/team-area-nav";
 import { ROLES, WELLMIX_FUNCTIONS } from "@/lib/db/schema";
 import { attachAccess } from "@/lib/auth/access-cache";
 import { ROLE_SCREENS } from "@/lib/auth/screens";
+import { dictionaries } from "@/i18n/dictionaries";
 
 /* Menu lateral (12/11/2026; blocos do mapa desde 14/11/2026,
    docs/FLOW_MENU.md): Control Tower e Pendências no alto, blocos na ordem do
@@ -928,5 +929,37 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
     );
     expect(parentFor("/app/settings/phase", menu)).toBe("/app/settings");
     expect(parentFor("/app/settings/reset", menu)).toBe("/app/settings");
+  });
+});
+
+/* Comercial (dono, 19/12/2026; docs/FLOW_MENU.md, "Vendas vira Comercial"):
+   o grupo do menu acima do Trade Sales, o bloco do processo (Control Tower,
+   marcos, "Voltar para") e a área do go-live têm o mesmo nome, nas três
+   línguas; a função "Vendas" da equipe não muda. */
+describe("Comercial no lugar de Vendas", () => {
+  it("menu, bloco do processo e área do go-live com o mesmo nome", () => {
+    const names = { pt: "Comercial", en: "Commercial", zh: "商务" } as const;
+    for (const [locale, name] of Object.entries(names)) {
+      const d = dictionaries[locale as keyof typeof names];
+      expect(d["nav.group.sales"]).toBe(name);
+      expect(d["flow.block.sales"]).toBe(name);
+      expect(d["rollout.area.sales"]).toBe(name);
+    }
+  });
+
+  it("a função Vendas da equipe segue com o nome dela", () => {
+    expect(dictionaries.pt["function.sales"]).toBe("Vendas");
+  });
+
+  it("o grupo Comercial do administrador abre com o Trade Sales e a Venda do Estoque", () => {
+    const group = sidebarNav(navFor(ADMIN)).find(
+      (e) => isNavGroup(e) && e.key === "nav.group.sales",
+    );
+    expect(group && isNavGroup(group)).toBe(true);
+    if (!group || !isNavGroup(group)) return;
+    expect(group.items.slice(0, 2).map((i) => i.key)).toEqual([
+      "nav.tradeSales",
+      "flow.step.sales.sale",
+    ]);
   });
 });

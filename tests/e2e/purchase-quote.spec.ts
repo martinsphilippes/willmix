@@ -592,8 +592,9 @@ test("cotação unificada: quadro comparativo do produto, contraproposta em mass
     await entry.click();
   for (const href of ["/app/booking", "/app/replenishment"])
     await expect(sidebar.locator(`[data-nav-link="${href}"]`)).toBeVisible();
-  // Encomendas desceu para Vendas como "Trade Sales" (dono, 16/12/2026).
-  const sales = sidebar.locator('[data-nav-group="Vendas"]');
+  // Encomendas desceu para Vendas como "Trade Sales" (dono, 16/12/2026); o
+  // grupo Vendas virou Comercial (dono, 19/12/2026).
+  const sales = sidebar.locator('[data-nav-group="Comercial"]');
   await sales.locator("button").first().click();
   await expect(sales.locator('[data-nav-link="/app/requests"]')).toContainText(
     "Trade Sales",
