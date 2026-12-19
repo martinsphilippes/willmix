@@ -56,4 +56,30 @@ test("o master do parceiro cria um usuário da mesma empresa", async ({
   expect(ownMenu.sort()).toEqual(menu.sort());
   const response = await page.goto("/app/company-users");
   expect(response?.status()).toBe(404);
+
+  // O master gerencia o time: desativa (o usuário não entra) e reativa.
+  await login(page, "supplier.a@china.com");
+  await page.goto("/app/company-users");
+  const row = page.locator("[data-company-user]", { hasText: userLogin });
+  page.once("dialog", (d) => d.accept());
+  await row.locator('[data-company-user-toggle="off"]').click();
+  await expect(page.locator("[data-company-users-saved]")).toBeVisible();
+  await expect(row.locator('[data-company-user-toggle="on"]')).toBeVisible();
+  // O master não tem ações na própria linha.
+  await expect(page.locator("[data-company-user-toggle]")).toHaveCount(1);
+  await row.locator('[data-company-user-toggle="on"]').click();
+  await expect(row.locator('[data-company-user-toggle="off"]')).toBeVisible();
+
+  // Troca o login do usuário: o novo aparece na linha.
+  const newLogin = `equipe2-${tag}@china.com`;
+  await row.locator("[data-company-user-email] summary").click();
+  await row.locator('input[name="login"]').fill(newLogin);
+  page.once("dialog", (d) => d.accept());
+  await row.locator("[data-company-user-email] button").click();
+  await expect(page.locator("[data-company-users-saved]")).toContainText(
+    newLogin,
+  );
+  await expect(
+    page.locator("[data-company-user]", { hasText: newLogin }),
+  ).toHaveCount(1);
 });

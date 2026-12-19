@@ -128,6 +128,42 @@ describe("usuário master da equipe externa", () => {
     ).toBe("user_password_short");
   });
 
+  it("o master desativa, reativa e troca o login do time dele", async () => {
+    const { setPartnerLoginActive, changeLoginEmail } =
+      await import("@/lib/services/access-state");
+    const off = await setPartnerLoginActive(master, second.id, false);
+    expect(off.active).toBe(false);
+    const on = await setPartnerLoginActive(master, second.id, true);
+    expect(on.active).toBe(true);
+    const moved = await changeLoginEmail(master, second.id, "lily2@n.cn");
+    expect(moved.email).toBe("lily2@n.cn");
+    second = await changeLoginEmail(master, second.id, "lily@ningbo-team.cn");
+  });
+
+  it("o master não mexe no próprio login nem no de outra empresa; o usuário comum em nenhum", async () => {
+    const { setPartnerLoginActive, changeLoginEmail } =
+      await import("@/lib/services/access-state");
+    expect(
+      await code(() => setPartnerLoginActive(master, master.id, false)),
+    ).toBe("forbidden");
+    expect(
+      await code(() => changeLoginEmail(master, master.id, "m@n.cn")),
+    ).toBe("forbidden");
+    const all = await getStore().list("users");
+    const other = all.find(
+      (u) => u.partyId && u.partyId !== party.id && u.role === "supplier",
+    )!;
+    expect(
+      await code(() => setPartnerLoginActive(master, other.id, false)),
+    ).toBe("forbidden");
+    expect(
+      await code(() => setPartnerLoginActive(second, master.id, false)),
+    ).toBe("forbidden");
+    expect(
+      await code(() => changeLoginEmail(second, master.id, "m@n.cn")),
+    ).toBe("forbidden");
+  });
+
   it("a equipe Wellmix e o cliente não são master", async () => {
     expect(await isCompanyMaster(admin)).toBe(false);
     expect(await isCompanyMaster(operator)).toBe(false);
