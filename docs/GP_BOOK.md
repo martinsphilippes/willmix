@@ -17,7 +17,7 @@ Pedido do dono, 18/12/2026, para fechar a história H02 "Book de ponta a ponta" 
 
 ### O GP sobe o book
 
-- Em **Meus books → Books → Importar book**, o login do GP vê só a planilha e a **Linha de produtos (família)**. Não há loja, Supplier, FOB/EXW nem moeda, e o Tipo de item não é pedido. A família é opcional: em branco, a Wellmix escolhe na capa do book.
+- Em **Meus books → Books → Importar book**, o login do GP vê só a planilha e a **Linha de produtos (família)**. Não há loja, Supplier (a indicação opcional da seção 6 vem depois, na tela de preenchimento), FOB/EXW nem moeda, e o Tipo de item não é pedido. A família é opcional: em branco, a Wellmix escolhe na capa do book.
 - O book nasce "em preenchimento" com `booking_lots.gpPartyId` = o cadastro do GP e **sem** `partnerId` (o Supplier). Antes, o book lançado por um GP gravava o GP como responsável.
 - Na tela de preenchimento, o quadro **Arte dos itens**: um arquivo (imagem ou PDF) por item (`booking_items.artDocumentId`). As fotos vêm da planilha, como em todo book.
 - "Enviar para Wellmix Conferir" dá o número, põe o book em rascunho e **convida os Suppliers** na hora.
@@ -32,7 +32,7 @@ Pedido do dono, 18/12/2026, para fechar a história H02 "Book de ponta a ponta" 
 ### Fechamento do prazo e escolha
 
 - De hora em hora (`/api/jobs/gp-books`, minuto 23) e a cada abertura das telas do book do GP, a passada `sweepGpBooks` fecha os books com o prazo vencido.
-- Vence o aceite de **menor soma dos preços unitários**, convertida para USD pelo câmbio do portal do dia do aceite; no empate, quem respondeu primeiro (`pickGpWinner`, `src/lib/gp-book.ts`).
+- Vence o aceite de **menor soma dos preços unitários**, convertida para USD pelo câmbio do portal do dia do aceite; no empate, o Supplier indicado pelo GP (seção 6) e, sem ele no empate, quem respondeu primeiro (`pickGpWinner`, `src/lib/gp-book.ts`).
 - O vencedor vira o **Supplier do book** (`partnerId`), os preços, a moeda e o Incoterm dele entram nos itens, e são avisados o vencedor, os outros que aceitaram, o GP (sem o nome do Supplier) e quem abre o Book na Wellmix.
 - Sem nenhum aceite: o book fica "Prazo fechado sem aceite", a Wellmix é avisada e usa **"Convidar de novo"** (prazo novo para quem não aceitou) ou indica o Supplier no campo do book.
 - Dali em diante é um book comum: a Wellmix confere, fecha e leva à Seleção; a consulta vai direto ao Supplier escolhido (o book do GP não passa pela Estratégia de compra, porque o Supplier já foi escolhido).
@@ -85,3 +85,33 @@ Na tela do book do GP, uma conversa por Supplier convidado (`booking_gp_offers.c
 | Esquema            | `booking_lots.gpPartyId`, `gpOfferDueAt`, `gpOfferClosedAt`; `booking_items.artDocumentId`; tabela `booking_gp_offers` |
 | Textos             | `src/i18n/modules/gp-book.ts`                                                                                          |
 | Teste              | `tests/unit/gp-book.test.ts`                                                                                           |
+
+## 6. Indicação do GP: Supplier e fábrica opcionais
+
+Pedido do dono, 19/12/2026 (vale por cima do "sem indicar Supplier" das seções 1 e 2): o GP **pode** indicar um Supplier ou uma fábrica, sem obrigação. O Supplier indicado tem a **preferência só no empate** do menor preço; fora do empate, vence o menor preço. E o GP consegue **cadastrar** o Supplier, que ganha o acesso próprio ao portal.
+
+### Como ficou
+
+- Na tela de preenchimento do book (antes de "Enviar para Wellmix Conferir"), o quadro **"Meu Supplier e minha fábrica (opcional)"**: nome, e-mail, pessoa de contato e país do Supplier; nome e país da fábrica. Tudo em branco = sem indicação. Só o GP dono e só antes do envio (`setGpIndication`, `booking_lots.gpIndication`).
+- O GP **digita**; ele não consulta o cadastro de fornecedores da Wellmix e o portal não diz se o Supplier já existia.
+- Nada nasce antes do envio. No **envio** (`resolveGpIndication`):
+  - Supplier que já existe (pelo login com aquele e-mail, pelo e-mail do cadastro ou pelo nome): é só ligado ao book. O cadastro **não muda** com o que o GP digitou, e o login dele, se faltar, segue a chave "Criar o login do Supplier sozinho" das Configurações, pelo e-mail do próprio cadastro (nunca pelo e-mail digitado pelo GP).
+  - Supplier novo: nasce o cadastro (Trading, ativo, país China se em branco) com o e-mail digitado, e o **login dele é criado na hora**, com o e-mail de definir a senha, mesmo com a chave das Configurações desligada (`ensureSupplierLogin` com `force`).
+  - Fábrica: a que já existe pelo nome é ligada; a nova nasce Factory, **sem login** (a Factory só age com autorização da Wellmix, docs/SUPPLIER_PRIMACY.md).
+  - Ficam em `booking_lots.gpSupplierId` e `gpFactoryId`. Quem abre o Book na Wellmix é avisado (quem foi indicado, se o cadastro é novo, se o login foi criado).
+- O e-mail que já é login de quem não pode ser Supplier de book (a equipe, um cliente, o próprio GP) é recusado na gravação e no envio.
+- **Convite**: o Supplier indicado é convidado junto com os da família, mesmo sem estar ligado a ela. Sem família no book, ninguém é convidado até a Wellmix escolher (ele também espera, para não concorrer sozinho).
+- **Escolha** (`pickGpWinner` com o indicado): menor soma em USD; se o indicado **empata no menor preço** com outro(s), vence ele, mesmo tendo respondido depois; se o preço dele é maior, perde. O histórico do book diz quando a escolha foi pela preferência (`gpWonByPreference`).
+- **Quem vê**: o GP vê, no book dele, só o que ele mesmo digitou e a regra; continua sem saber quem venceu. Na Wellmix, o quadro "Book do GP" mostra o Supplier e a fábrica indicados (com o link do cadastro) e a marca "Indicado pelo GP" na tabela dos convidados.
+
+### Leituras feitas (o dono confirma ou corrige)
+
+1. **Empate** = a mesma soma em USD (4 casas) do menor preço. Não há margem ("quase igual" não é empate).
+2. A **fábrica** indicada é só registro: não concorre, não recebe login e não vira sozinha a Fábrica do book (a Wellmix a põe no campo do book se quiser). A preferência é só do Supplier.
+3. O Supplier indicado **não entra sozinho na família** do book no cadastro dele; é convidado só naquele book.
+4. A indicação **não muda depois do envio**.
+5. O cadastro novo **não vai ao Sankhya** por esta tela (como o Supplier cadastrado pelo book da Wellmix).
+
+### Onde está
+
+`GP_INDICATION_MAX`, `pickGpWinner`, `gpWonByPreference` (`src/lib/gp-book.ts`); `setGpIndication`, `gpIndicationOf`, `assertGpIndicationSendable`, `resolveGpIndication` (`src/lib/services/gp-book.ts`); `setGpIndicationAction`; `GpIndicationCard` (`_components/gp-book.tsx`); o envio em `sendPartnerBooking`.

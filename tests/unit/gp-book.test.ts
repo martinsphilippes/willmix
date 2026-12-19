@@ -157,6 +157,43 @@ describe("regras puras", () => {
   });
 });
 
+describe("indicação do GP: preferência só no empate", () => {
+  const ids = ["a"];
+  type Candidate = Parameters<typeof rules.pickGpWinner>[0][number];
+  const offer = (id: string, total: number, at: string): Candidate =>
+    ({
+      id,
+      partnerId: `p-${id}`,
+      status: "accepted",
+      totalUsd: total,
+      answeredAt: at,
+      prices: { a: total },
+    }) as Candidate;
+
+  it("no empate do menor preço vence o indicado, mesmo respondendo depois", () => {
+    const offers = [
+      offer("x", 8, "1"),
+      offer("mine", 8, "9"),
+      offer("z", 9, "0"),
+    ];
+    const winner = rules.pickGpWinner(offers, ids, "p-mine")!;
+    expect(winner.id).toBe("mine");
+    expect(rules.gpWonByPreference(winner, offers, ids, "p-mine")).toBe(true);
+    // Sem indicação, o empate segue com quem respondeu primeiro.
+    expect(rules.pickGpWinner(offers, ids)?.id).toBe("x");
+  });
+
+  it("fora do empate a indicação não conta: vence o menor preço", () => {
+    const offers = [offer("x", 7.99, "5"), offer("mine", 8, "1")];
+    expect(rules.pickGpWinner(offers, ids, "p-mine")?.id).toBe("x");
+    // O indicado sozinho no menor preço vence pelo preço, não pela preferência.
+    const alone = [offer("x", 9, "1"), offer("mine", 8, "2")];
+    const winner = rules.pickGpWinner(alone, ids, "p-mine")!;
+    expect(winner.id).toBe("mine");
+    expect(rules.gpWonByPreference(winner, alone, ids, "p-mine")).toBe(false);
+  });
+});
+
 describe("book do GP, do envio à escolha", () => {
   it("o GP sobe sem Supplier, sem loja e sem nada obrigatório; o vínculo é com ele", async () => {
     expect(await gp.isGpUser(gpUser)).toBe(true);
@@ -428,5 +465,167 @@ describe("book do GP, do envio à escolha", () => {
     expect(
       rules.gpBookStage((await store.get("booking_lots", launched.id))!),
     ).toBe("offers");
+  });
+});
+
+describe("indicação do GP: Supplier e fábrica opcionais", () => {
+  const INDICATED = "Supplier Amigo do GP";
+  const EMAIL = "amigo@supplier.com";
+  const blank = {
+    supplierName: "",
+    supplierEmail: "",
+    supplierContact: "",
+    supplierCountry: "",
+    factoryName: "",
+    factoryCountry: "",
+  };
+  const accept = (user: User, lot: string, itemIds: string[], price: number) =>
+    gp.answerGpOffer(user, lot, {
+      accept: true,
+      declared: true,
+      currency: "USD",
+      incoterm: "FOB",
+      prices: Object.fromEntries(itemIds.map((id) => [id, price])),
+      note: null,
+    });
+
+  it("só o GP dono indica, só antes do envio, e o e-mail precisa servir de login", async () => {
+    const store = getStore();
+    const launched = await partner.launchPartnerBooking(
+      gpUser,
+      sheet("indicado.xlsx", ["GP-21"]),
+      { familyCode: FAMILY },
+    );
+    await expect(
+      gp.setGpIndication(cheap, launched.id, { ...blank, factoryName: "X" }),
+    ).rejects.toThrow();
+    await expect(
+      gp.setGpIndication(gpUser, launched.id, {
+        ...blank,
+        supplierName: INDICATED,
+      }),
+    ).rejects.toThrow("gp_indication_email_required");
+    // E-mail que já é login de quem não é Supplier (aqui, o próprio GP).
+    await expect(
+      gp.setGpIndication(gpUser, launched.id, {
+        ...blank,
+        supplierName: INDICATED,
+        supplierEmail: "gp@estudio.com",
+      }),
+    ).rejects.toThrow("gp_indication_email_taken");
+    await gp.setGpIndication(gpUser, launched.id, {
+      ...blank,
+      supplierName: INDICATED,
+      supplierEmail: EMAIL.toUpperCase(),
+      supplierContact: "Sr. Amigo",
+      factoryName: "Fábrica do GP",
+    });
+    expect(
+      (await gp.gpIndicationOf(gpUser, launched.id))?.supplier?.email,
+    ).toBe(EMAIL);
+    expect(await gp.gpIndicationOf(cheap, launched.id)).toBeNull();
+    // Nada nasce antes do envio.
+    expect(
+      (await store.list("parties")).some((p) => p.name === INDICATED),
+    ).toBe(false);
+    // Em branco, a indicação sai.
+    await gp.setGpIndication(gpUser, launched.id, blank);
+    expect(await gp.gpIndicationOf(gpUser, launched.id)).toBeNull();
+  });
+
+  it("no envio o Supplier novo é cadastrado, ganha o login, é convidado fora da família e vence só no empate", async () => {
+    const store = getStore();
+    const launched = await partner.launchPartnerBooking(
+      gpUser,
+      sheet("empate.xlsx", ["GP-31"]),
+      { familyCode: FAMILY },
+    );
+    await gp.setGpIndication(gpUser, launched.id, {
+      ...blank,
+      supplierName: INDICATED,
+      supplierEmail: EMAIL,
+      supplierContact: "Sr. Amigo",
+      factoryName: "Fábrica do GP",
+    });
+    await partner.sendPartnerBooking(gpUser, launched.id);
+    const lot = (await store.get("booking_lots", launched.id))!;
+    const party = (await store.get("parties", lot.gpSupplierId!))!;
+    expect(party.name).toBe(INDICATED);
+    expect(party.type).toBe("trading");
+    expect(party.email).toBe(EMAIL);
+    const factory = (await store.get("parties", lot.gpFactoryId!))!;
+    expect(factory.type).toBe("factory");
+    // O book continua sem Supplier e sem fábrica: a indicação é só registro.
+    expect(lot.partnerId ?? null).toBeNull();
+    expect(lot.supplierId ?? null).toBeNull();
+    // O login do Supplier indicado nasceu, mesmo com a chave desligada.
+    const [account] = await store.list("users", { filter: { email: EMAIL } });
+    expect(account.partyId).toBe(party.id);
+    expect(account.role).toBe("supplier");
+    expect(account.mustChangePassword).toBe(true);
+    expect(
+      await store.list("users", { filter: { partyId: factory.id } }),
+    ).toEqual([]);
+    // Convidados: os dois da família e o indicado (fora da família).
+    const offers = await store.list("booking_gp_offers", {
+      filter: { lotId: lot.id },
+    });
+    expect(offers.map((o) => o.partnerId).sort()).toEqual(
+      [cheap.partyId, dear.partyId, party.id].sort(),
+    );
+    const itemIds = (
+      await store.list("booking_items", { filter: { lotId: lot.id } })
+    ).map((i) => i.id);
+    const indicated = await withAccess(account);
+    // O da família responde primeiro; o indicado empata depois.
+    await accept(cheap, lot.id, itemIds, 5);
+    await accept(dear, lot.id, itemIds, 6);
+    await accept(indicated, lot.id, itemIds, 5);
+    await gp.sweepGpBooks(new Date(Date.parse(lot.gpOfferDueAt!) + 1000));
+    const closed = (await store.get("booking_lots", lot.id))!;
+    expect(closed.partnerId).toBe(party.id);
+    // A Wellmix vê quem foi indicado; o GP vê só o que ele mesmo digitou.
+    const panel = (await gp.gpBookPanel(admin, closed))!;
+    expect(panel.gpSupplier?.name).toBe(INDICATED);
+    expect(panel.offers.find((o) => o.indicated)?.partnerId).toBe(party.id);
+    const view = (await gp.getGpBookView(gpUser, lot.id))!;
+    expect(view.indication?.supplier).toBe(INDICATED);
+    expect(json(view)).not.toContain(CHEAP);
+  });
+
+  it("com preço maior, o indicado perde; o cadastro que já existe não muda com o que o GP digitou", async () => {
+    const store = getStore();
+    const launched = await partner.launchPartnerBooking(
+      gpUser,
+      sheet("perde.xlsx", ["GP-41"]),
+      { familyCode: FAMILY },
+    );
+    // Mesmo nome (o cadastro do teste anterior), outro e-mail e contato.
+    await gp.setGpIndication(gpUser, launched.id, {
+      ...blank,
+      supplierName: INDICATED.toUpperCase(),
+      supplierEmail: "outro@gp.com",
+      supplierContact: "Outra pessoa",
+    });
+    const before = (await store.list("parties")).length;
+    await partner.sendPartnerBooking(gpUser, launched.id);
+    expect((await store.list("parties")).length).toBe(before);
+    const lot = (await store.get("booking_lots", launched.id))!;
+    const party = (await store.get("parties", lot.gpSupplierId!))!;
+    expect(party.email).toBe(EMAIL);
+    expect(
+      await store.list("users", { filter: { email: "outro@gp.com" } }),
+    ).toEqual([]);
+    const [account] = await store.list("users", { filter: { email: EMAIL } });
+    const indicated = await withAccess(account);
+    const itemIds = (
+      await store.list("booking_items", { filter: { lotId: lot.id } })
+    ).map((i) => i.id);
+    await accept(indicated, lot.id, itemIds, 5.01);
+    await accept(cheap, lot.id, itemIds, 5);
+    await gp.sweepGpBooks(new Date(Date.parse(lot.gpOfferDueAt!) + 1000));
+    expect((await store.get("booking_lots", lot.id))!.partnerId).toBe(
+      cheap.partyId,
+    );
   });
 });

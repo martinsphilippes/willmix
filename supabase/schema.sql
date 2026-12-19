@@ -2092,6 +2092,9 @@ alter table public."booking_lots" add column if not exists "productLineName" tex
 alter table public."booking_lots" add column if not exists "gpPartyId" text;
 alter table public."booking_lots" add column if not exists "gpOfferDueAt" timestamptz;
 alter table public."booking_lots" add column if not exists "gpOfferClosedAt" timestamptz;
+alter table public."booking_lots" add column if not exists "gpIndication" jsonb;
+alter table public."booking_lots" add column if not exists "gpSupplierId" text;
+alter table public."booking_lots" add column if not exists "gpFactoryId" text;
 create index if not exists "booking_lots_by_status" on public."booking_lots" ("status");
 create index if not exists "booking_lots_by_supplier" on public."booking_lots" ("supplierId");
 create index if not exists "booking_lots_by_gp" on public."booking_lots" ("gpPartyId");

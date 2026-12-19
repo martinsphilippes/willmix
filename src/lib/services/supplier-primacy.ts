@@ -329,10 +329,15 @@ export type SupplierLoginResult =
 export async function ensureSupplierLogin(
   actor: User | null,
   partyId: string,
+  /**
+   * `force`: cria mesmo com a chave desligada. Só para o Supplier que o GP
+   * cadastra ao indicar no book (dono, 19/12/2026; docs/GP_BOOK.md, seção 6).
+   */
+  options: { force?: boolean } = {},
 ): Promise<SupplierLoginResult> {
   if (!(await partiesWithoutLogin([partyId])).has(partyId))
     return { ok: true, created: false };
-  if (!(await getSettings()).autoSupplierLogin)
+  if (!options.force && !(await getSettings()).autoSupplierLogin)
     return { ok: false, reason: "no_login" };
   const store = getStore();
   const party = await store.get("parties", partyId);
@@ -367,7 +372,9 @@ export async function ensureSupplierLogin(
       {
         kind: "info",
         subject: `Login criado sozinho para o Supplier ${party.name}`,
-        body: `O portal criou o login ${created.email} (chave "Criar o login do Supplier sozinho" das Configurações) e mandou o e-mail para definir a senha.`,
+        body: options.force
+          ? `O portal criou o login ${created.email} (Supplier cadastrado por um GP ao indicar no book) e mandou o e-mail para definir a senha.`
+          : `O portal criou o login ${created.email} (chave "Criar o login do Supplier sozinho" das Configurações) e mandou o e-mail para definir a senha.`,
         link: `/app/parties/${party.id}#access`,
       },
     ).catch(() => undefined);

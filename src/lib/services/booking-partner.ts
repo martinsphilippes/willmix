@@ -651,11 +651,26 @@ export async function sendPartnerBooking(
     )
   )
     throw new PartnerBookingError("booking_video_required");
+  // Indicação do GP: o e-mail do Supplier ainda precisa estar livre.
+  if (lot.gpPartyId) {
+    const { GpBookError, assertGpIndicationSendable } =
+      await import("./gp-book");
+    await assertGpIndicationSendable(lot).catch((error) => {
+      throw error instanceof GpBookError
+        ? new PartnerBookingError(error.message)
+        : error;
+    });
+  }
   const sent = await releasePreparingLot(user, lot.id);
   // Book do GP: os Suppliers da família são convidados na hora; sem a
   // família, quando a Wellmix a escolher (docs/GP_BOOK.md).
   if (sent.gpPartyId) {
-    const { openGpOffers } = await import("./gp-book");
+    const { openGpOffers, resolveGpIndication } = await import("./gp-book");
+    // O Supplier e a fábrica indicados viram cadastro (e o Supplier ganha o
+    // login) antes dos convites, para ele ser convidado junto.
+    await resolveGpIndication(sent.id).catch((error) =>
+      console.error("resolveGpIndication", error),
+    );
     await openGpOffers(sent.id, user).catch((error) =>
       console.error("openGpOffers", error),
     );

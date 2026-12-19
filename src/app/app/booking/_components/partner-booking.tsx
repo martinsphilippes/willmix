@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
-import { GpArtCard, GpLaunchFields, GpOffersCard } from "./gp-book";
-import { isGpUser } from "@/lib/services/gp-book";
+import {
+  GpArtCard,
+  GpIndicationCard,
+  GpLaunchFields,
+  GpOffersCard,
+} from "./gp-book";
+import { gpIndicationOf, isGpUser } from "@/lib/services/gp-book";
 import {
   SHEET_CURRENCIES,
   SHEET_INCOTERMS,
@@ -494,11 +499,14 @@ export async function PartnerBookingLotView({
   t,
   created = false,
   sent = false,
+  indicationSaved = false,
   error = "",
 }: {
   user: User;
   lotId: string;
   t: Translate;
+  /** O GP acabou de gravar a indicação (?indication=saved). */
+  indicationSaved?: boolean;
   /** Acabou de subir a planilha (?created=1). */
   created?: boolean;
   /** Acabou de enviar para a Wellmix (?sent=1). */
@@ -592,7 +600,15 @@ export async function PartnerBookingLotView({
         </div>
       ) : null}
       {preparing && lot.gp === "owner" ? (
-        <GpArtCard t={t} lotId={lot.id} items={items} />
+        <>
+          <GpIndicationCard
+            t={t}
+            lotId={lot.id}
+            indication={await gpIndicationOf(user, lot.id)}
+            saved={indicationSaved}
+          />
+          <GpArtCard t={t} lotId={lot.id} items={items} />
+        </>
       ) : null}
       {preparing ? (
         <PreparingItems
