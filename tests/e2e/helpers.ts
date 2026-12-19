@@ -429,6 +429,16 @@ export function bookingSheet(
  * `checkSupplierPicker`, confere também a busca do fornecedor (filtra,
  * troca e volta, gravando a cada escolha).
  */
+/**
+ * Mostra uma linha de tabela paginada (docs/ARQUITETURA.md, tabelas): com os
+ * dados dos outros testes da rodada, a linha pode estar noutra página ou
+ * escondida por uma busca; a tabela vai à página dela (`TABLE_REVEAL_EVENT`).
+ */
+export async function revealRow(row: Locator) {
+  await row.first().waitFor({ state: "attached" });
+  await row.first().dispatchEvent("wellmix:table-reveal", { bubbles: true });
+}
+
 /*
  * Família só do teste (E2E_FAMILIES, playwright.config.ts; códigos 901000000,
  * 902000000…): a consulta é do Supplier e da família do book (dono,

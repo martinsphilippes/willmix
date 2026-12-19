@@ -42,6 +42,7 @@ import {
   ROLES,
   LOCALES,
   type DocumentType,
+  type Order,
 } from "@/lib/db";
 import { isLocale } from "@/i18n";
 import { LOCALE_COOKIE, getT } from "@/i18n/server";
@@ -926,6 +927,63 @@ export async function assignPartnerAction(form: FormData) {
     const store = getStore();
     const order = await store.get("orders", orderId);
     if (!order) throw new Error("not_found");
+    // Master control (dono, 17/12/2026): as entregas e as amostras nascem
+    // com o pedido, antes de a Wellmix designar os parceiros. O parceiro
+    // designado no pai vale para os filhos que ainda seguem o pai (o mesmo
+    // parceiro de antes, ou nenhum); o filho com outro parceiro fica como
+    // está. Sem isso, o filho ficava sem o parceiro e os itens dele com a
+    // Wellmix (19/12/2026: a transportadora designada no Master control não
+    // tinha o que preencher na entrega).
+    const previous =
+      (order as unknown as Record<string, string | null>)[field] ?? null;
+    const followers = (
+      await store
+        .list("orders", { filter: { parentOrderId: orderId } })
+        .catch(() => [])
+    ).filter(
+      (child) =>
+        ((child as unknown as Record<string, string | null>)[field] ?? null) ===
+        previous,
+    );
+    for (const target of [order, ...followers])
+      await assignPartnerTo(user, target, field, partyId);
+    await audit(
+      user,
+      "order.assign",
+      "order",
+      orderId,
+      `${field} = ${partyId ?? "—"}` +
+        (followers.length ? ` (e ${followers.length} pedido(s) filho(s))` : ""),
+    );
+    // Selo de certificação: o OCP novo é avisado do selo a emitir; quem
+    // passa a fazer a arte, do selo que já chegou. Só quando mudou de fato.
+    if (
+      (field === "ocpId" || field === "brokerId" || field === "agencyId") &&
+      (order[field] ?? null) !== partyId
+    ) {
+      try {
+        const updated = await store.get("orders", orderId);
+        const { notifySealPartner } =
+          await import("@/lib/services/import-flow");
+        if (updated)
+          await notifySealPartner(updated, field, order[field] ?? null);
+      } catch (error) {
+        console.error("[certification] aviso do selo ao parceiro novo", error);
+      }
+    }
+  });
+}
+
+/** Designa o parceiro num pedido e repassa a ele os itens abertos do papel. */
+async function assignPartnerTo(
+  user: Awaited<ReturnType<typeof requireUser>>,
+  order: Order,
+  field: string,
+  partyId: string | null,
+) {
+  const store = getStore();
+  const orderId = order.id;
+  {
     await store.update("orders", orderId, { [field]: partyId });
     // Os itens abertos do Desembaraço, do Embarque e do Transporte que o
     // operador assumiu por falta de parceiro voltam ao papel do parceiro
@@ -973,30 +1031,7 @@ export async function assignPartnerAction(form: FormData) {
       const { reassignOrderArt } = await import("@/lib/services/packaging");
       await reassignOrderArt(orderId);
     }
-    await audit(
-      user,
-      "order.assign",
-      "order",
-      orderId,
-      `${field} = ${partyId ?? "—"}`,
-    );
-    // Selo de certificação: o OCP novo é avisado do selo a emitir; quem
-    // passa a fazer a arte, do selo que já chegou. Só quando mudou de fato.
-    if (
-      (field === "ocpId" || field === "brokerId" || field === "agencyId") &&
-      (order[field] ?? null) !== partyId
-    ) {
-      try {
-        const updated = await store.get("orders", orderId);
-        const { notifySealPartner } =
-          await import("@/lib/services/import-flow");
-        if (updated)
-          await notifySealPartner(updated, field, order[field] ?? null);
-      } catch (error) {
-        console.error("[certification] aviso do selo ao parceiro novo", error);
-      }
-    }
-  });
+  }
 }
 
 export async function registerCustomerPaymentAction(form: FormData) {
