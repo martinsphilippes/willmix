@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -427,6 +429,16 @@ export function bookingSheet(
  * `checkSupplierPicker`, confere também a busca do fornecedor (filtra,
  * troca e volta, gravando a cada escolha).
  */
+/**
+ * Mostra uma linha de tabela paginada (docs/ARQUITETURA.md, tabelas): com os
+ * dados dos outros testes da rodada, a linha pode estar noutra página ou
+ * escondida por uma busca; a tabela vai à página dela (`TABLE_REVEAL_EVENT`).
+ */
+export async function revealRow(row: Locator) {
+  await row.first().waitFor({ state: "attached" });
+  await row.first().dispatchEvent("wellmix:table-reveal", { bubbles: true });
+}
+
 /*
  * Família só do teste (E2E_FAMILIES, playwright.config.ts; códigos 901000000,
  * 902000000…): a consulta é do Supplier e da família do book (dono,
@@ -434,14 +446,43 @@ export function bookingSheet(
  * teste entraria na consulta aberta de outro, com o mesmo Supplier de
  * demonstração. Mesma família durante o teste inteiro, outra no próximo.
  */
+/*
+ * A conta de quais famílias já saíram fica num arquivo ao lado dos dados do
+ * servidor do E2E (`.data-e2e`, apagado a cada rodada), e não na memória do
+ * processo dos testes: o Playwright reinicia esse processo depois de
+ * qualquer falha, a conta voltava para a primeira família e os testes
+ * seguintes caíam na consulta aberta de um teste anterior (18/12/2026: uma
+ * falha no caminho principal derrubava outros três testes adiante). Sem a
+ * pasta (servidor de fora, E2E_REUSE), vale a memória, como antes.
+ */
+const FAMILY_FILE = join(process.cwd(), ".data-e2e", "e2e-families.json");
+const FAMILY_COUNT = 99;
 const testFamilies = new Map<string, string>();
+function loadFamilies() {
+  try {
+    const saved = JSON.parse(readFileSync(FAMILY_FILE, "utf8")) as Record<
+      string,
+      string
+    >;
+    for (const [id, code] of Object.entries(saved))
+      if (!testFamilies.has(id)) testFamilies.set(id, code);
+  } catch {
+    // Primeira família da rodada (ou sem a pasta): nada gravado ainda.
+  }
+}
 export function testFamily(): string {
   const id = test.info().testId;
+  loadFamilies();
   let code = testFamilies.get(id);
   if (!code) {
-    const n = (testFamilies.size % 40) + 1;
+    const n = (testFamilies.size % FAMILY_COUNT) + 1;
     code = `9${String(n).padStart(2, "0")}000000`;
     testFamilies.set(id, code);
+    if (existsSync(dirname(FAMILY_FILE)))
+      writeFileSync(
+        FAMILY_FILE,
+        JSON.stringify(Object.fromEntries(testFamilies)),
+      );
   }
   return code;
 }

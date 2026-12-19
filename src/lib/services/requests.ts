@@ -809,15 +809,11 @@ export async function assignDefaultPartners(
 ) {
   const store = getStore();
   const patch: Partial<Order> = {};
-  // Agência de arte da linha do pedido (dono, 13/11/2026) vem antes da regra
-  // "a única agência ativa".
-  if (!order.agencyId && !options.skipAgency) {
-    const { lineAgencyOf } = await import("./line-agency");
-    const agencyId = await lineAgencyOf(order.lineId);
-    if (agencyId) patch.agencyId = agencyId;
-  }
+  // A agência não é mais designada (dono, 18/12/2026; docs/AGENCY_POOL.md):
+  // o pedido nasce sem agência, no bolsão, e fica com a que iniciar o
+  // trabalho. Antes vinha da família ou da única agência ativa.
+  void options;
   for (const [type, field] of [
-    ["agency", "agencyId"],
     ["broker", "brokerId"],
     ["shipping_line", "shippingLineId"],
     ["carrier", "carrierId"],
@@ -828,7 +824,6 @@ export async function assignDefaultPartners(
   ] as const) {
     // Já designado (ex.: agência do briefing de embalagem) não é sobrescrito.
     if (order[field] || patch[field]) continue;
-    if (field === "agencyId" && options.skipAgency) continue;
     const parties = await store.list("parties", {
       filter: { type, active: true },
     });

@@ -362,6 +362,21 @@ describe("resumo por pedido", () => {
     expect(again.removed).toBe(0);
   });
 
+  it("pedido sem resumo: o reparo resume só o que falta", async () => {
+    const store = getStore();
+    const before = await towerDirect();
+    expect(await summary.repairMissingSummaries()).toBe(0);
+    const [gone, other] = await store.list("order_summaries", { limit: 2 });
+    await store.remove("order_summaries", gone.id);
+    expect(await summary.repairMissingSummaries()).toBe(1);
+    const rows = await store.list("order_summaries");
+    expect(rows.some((r) => r.id === gone.id)).toBe(true);
+    expect(rows.find((r) => r.id === other.id)?.computedAt).toBe(
+      other.computedAt,
+    );
+    expect(await towerDirect()).toEqual(before);
+  });
+
   it("em partes: uma fatia por rodada, continua de onde parou e chega ao mesmo resultado", async () => {
     const store = getStore();
     const before = await towerDirect();

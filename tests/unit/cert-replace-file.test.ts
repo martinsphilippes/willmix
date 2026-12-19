@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 
 /*
  * Certificação, quadro do alto (dono, 14/11/2026): só a certificadora (OCP) do
@@ -37,7 +37,10 @@ async function newOrder(): Promise<Order> {
     deadline: null,
     notes: null,
   });
-  return orderFromRequest(admin, req, { sellPrice: 50_000 });
+  const born = await orderFromRequest(admin, req, { sellPrice: 50_000 });
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência.
+  // A agência assume o pedido.
+  return agencyTakesOrder(born.id);
 }
 
 async function doc(user: User, order: Order, name: string) {

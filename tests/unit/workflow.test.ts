@@ -9,6 +9,7 @@ import {
   ORDER_DOCUMENT_KEYS,
   completeOrderDocument,
   withTempStore,
+  agencyTakesOrder,
 } from "./setup";
 
 withTempStore();
@@ -119,7 +120,8 @@ describe("fluxo completo: solicitação → entrega", () => {
     });
     expect(order.status).toBe("ORDER_CREATED");
     expect(order.erpSyncStatus).toBe("pending");
-    expect(order.agencyId).toBe("agencia");
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência.
+    expect(order.agencyId).toBeNull();
 
     // isolamento
     expect(canViewOrder(customer, order)).toBe(true);
@@ -160,6 +162,8 @@ describe("fluxo completo: solicitação → entrega", () => {
     // valida (um processo só, dono, 05/12/2026; sem a aprovação do
     // fornecedor).
     const agency = by("agency", "agencia");
+    // Bolsão das agências (dono, 18/12/2026): a agência assume o pedido.
+    await agencyTakesOrder(order.id);
     const pack = await groupOf(order.id, "PACKAGING");
     expect((await groupOf(pack.orderId, pack.key)).status).toBe("active");
     const packItems = await groupItems(pack.orderId, pack.key);

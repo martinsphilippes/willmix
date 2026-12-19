@@ -19,12 +19,13 @@ const TEXT = {
 } as const;
 type Lang = keyof typeof TEXT;
 
-/** O idioma em que o login vê o portal (o seletor da barra marca o atual). */
+/**
+ * O idioma em que o login vê o portal (o `lang` da página). O seletor da
+ * barra só aparece para quem pode trocar (regra do país, dono, 19/12/2026).
+ */
 async function langOf(page: Page): Promise<Lang> {
-  const value = await page
-    .locator("[data-app-header] [data-locale-switcher]")
-    .first()
-    .getAttribute("data-locale-switcher");
+  const tag = await page.locator("html").getAttribute("lang");
+  const value = tag?.slice(0, 2);
   expect(value && value in TEXT, `idioma ${value}`).toBeTruthy();
   return value as Lang;
 }
@@ -134,8 +135,16 @@ test.describe("Treinamento do Portal", () => {
         await expect(icon(page)).toHaveAttribute("aria-label", text);
         // Entre o seletor de idiomas e as mensagens.
         const bar = await header(page);
-        expect(bar.locale, account.who).not.toBeNull();
-        expect(bar.training!.left).toBeGreaterThanOrEqual(bar.locale!.right);
+        // O seletor só existe para quem pode trocar de idioma: o
+        // administrador (os três) e a empresa da China (chinês e inglês).
+        const choices = await page
+          .locator("[data-app-header] [data-locale-switcher] button")
+          .count();
+        expect(choices, account.who).toBe(
+          account.email === "admin@wellmix.com" ? 3 : lang === "pt" ? 0 : 2,
+        );
+        if (bar.locale)
+          expect(bar.training!.left).toBeGreaterThanOrEqual(bar.locale.right);
         if (bar.messages)
           expect(bar.training!.right).toBeLessThanOrEqual(bar.messages.left);
         // O clique abre a tela dentro do layout do portal (barra e menu).
@@ -203,13 +212,23 @@ test.describe("Treinamento do Portal", () => {
   });
 
   test("PT, EN e ZH: o título e o texto do ícone", async ({ page }) => {
-    // O fornecedor da China entra em chinês; a troca pelo seletor termina no
-    // idioma dele, para não mudar o login dos outros testes.
+    // O fornecedor da China entra em chinês e só troca para o inglês (regra
+    // do país); a troca termina no idioma dele, para não mudar o login dos
+    // outros testes. O português, pelo administrador (os três idiomas).
     await login(page, "supplier.a@china.com");
     await page.goto("/app/training");
     await expectTrainingPage(page, TEXT.zh);
     const switcher = page.locator("[data-app-header] [data-locale-switcher]");
-    for (const lang of ["pt", "en", "zh"] as const) {
+    await expect(switcher.locator('button[data-locale="pt"]')).toHaveCount(0);
+    for (const lang of ["en", "zh"] as const) {
+      await switcher.locator(`button[data-locale="${lang}"]`).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        TEXT[lang],
+      );
+    }
+    await login(page, "admin@wellmix.com");
+    await page.goto("/app/training");
+    for (const lang of ["en", "zh", "pt"] as const) {
       await switcher.locator(`button[data-locale="${lang}"]`).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         TEXT[lang],
@@ -281,7 +300,9 @@ test.describe("Treinamento do Portal", () => {
           expect(bell!.right, where).toBeLessThanOrEqual(bar.viewport - 15);
           // Do celular (abaixo de 768 px) o idioma fica no menu; do iPad
           // para cima, na barra, logo antes do capelo.
-          if (size.width < 768) expect(locale, where).toBeNull();
+          // O cliente do Brasil só vê português: sem seletor (regra do país).
+          if (size.width < 768 || email !== "admin@wellmix.com")
+            expect(locale, where).toBeNull();
           else {
             expect(locale, where).not.toBeNull();
             expect(locale!.right, where).toBeLessThanOrEqual(training!.left);

@@ -116,3 +116,21 @@ Tabelas próprias que já ordenam e filtram (Pedidos, Bookings) ganharam só a p
 - `ClampText` nasce com uma linha (antes duas), com o "mais" para abrir; sem largura de fora, a mesma das células. As colunas padrão dos pedidos (`OrderStandardCells`) vêm compactas por padrão (forma de pagamento, grupo e cliente numa linha).
 - As tabelas montadas com `<td>`/`<th>` direto (Seleção de itens, variações e quantidades, programação, Equipe e telas, acessos, calendário, books, consulta, estratégia e as outras; 16/12/2026) passam o texto por `CellText` (`src/components/cell-text.tsx`): só texto e números viram uma linha com "…" e o `title`; link, botão ou campo passa como veio. Célula nova de texto usa `Td` ou `CellText`.
 - Fica de fora: a célula que ocupa a linha inteira (`colSpan`, como "Nada por aqui"), o texto que precisa ser lido inteiro (`<Td wrap>`/`<Th wrap>`) e os documentos para imprimir ou enviar (invoice, pedido de compra, folha do pedido e tabela de frete), onde cortar esconderia informação.
+
+## Idioma pelo país (dono, 19/12/2026)
+
+O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):
+
+| Quem entra | Idioma | Troca |
+| --- | --- | --- |
+| Administrador do portal | o que ele escolher | Português, inglês e chinês |
+| Equipe da Wellmix e empresa do Brasil | Português | não tem |
+| Empresa da China | Chinês de saída | Chinês e inglês |
+| Empresa de outro país | Inglês | não tem |
+
+- O país é o do cadastro da empresa do login (`parties.country`: "BR", "BRASIL", "Brazil"; "CN", "CHINA", "中国"). O cadastro sem país conta como Brasil, a mesma leitura de quando o login é gerado (`localeForCountry`).
+- A equipe da Wellmix (login sem empresa) conta como Brasil.
+- Na visão por perfil, vale o login de verdade: o administrador segue com os três idiomas (docs/PROFILE_VIEW.md).
+- Antes do login não há quem conferir: a tela de entrada segue com os três idiomas. Depois da entrada, o idioma escolhido ali só vale se a regra aceitar.
+- Em "Usuários da empresa" (`/app/company-users`), o master só escolhe entre os idiomas do país da empresa (com um só, o campo some), e `createCompanyLogin` grava o de saída quando o pedido vem de fora da regra (dono, 19/12/2026).
+- Onde a regra entra: `getLocale` e `getLocaleChoices` (`src/i18n/server.ts`) escolhem o idioma da tela; o seletor da barra (`LocaleSwitcher`, `locales`) mostra só os idiomas do login e some com um só; `setLocaleAction` recusa o idioma de fora da lista; na entrada (`alignLocale`, `src/lib/auth/session.ts`), o idioma gravado no login que a regra não aceita vira o de saída, para os avisos e e-mails saírem no mesmo idioma da tela.

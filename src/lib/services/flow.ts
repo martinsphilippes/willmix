@@ -27,6 +27,7 @@ import { receivingApplies } from "./receiving";
 import { compactMilestones } from "@/lib/milestones";
 import {
   flowClosedCounts,
+  importStepReached,
   orderFlowEntries,
   type OrderFlowInput,
 } from "./flow-contribution";
@@ -135,18 +136,25 @@ export const flowContractCasesFor = cache(
     const { can } = await import("@/lib/auth/function-access");
     const { ownsParty } = await import("@/lib/auth/profile-view");
     const out: FlowCase[] = [];
-    for (const { order, wellmix: w, supplier: sup } of
-      await heldContractChildren()) {
+    for (const {
+      order,
+      wellmix: w,
+      supplier: sup,
+    } of await heldContractChildren()) {
       const wellmixDone = w?.status === "done";
       const side = !wellmixDone
         ? wellmix && can(user, "contract.sign")
           ? "wellmix"
           : null
-        : sup && sup.status !== "done" && !wellmix && ownsParty(user, order.supplierId)
+        : sup &&
+            sup.status !== "done" &&
+            !wellmix &&
+            ownsParty(user, order.supplierId)
           ? "supplier"
           : null;
       if (!side) continue;
-      const since = side === "wellmix" ? order.createdAt : (w?.submittedAt ?? null);
+      const since =
+        side === "wellmix" ? order.createdAt : (w?.submittedAt ?? null);
       out.push({
         kind: "contract_sign",
         title: `Pedido #${order.number}`,
@@ -289,6 +297,8 @@ export const flowPreProductionCasesFor = cache(
       return [];
     if (!wellmix && !user.partyId) return [];
     const { ownsParty } = await import("@/lib/auth/profile-view");
+    const { preProductionApplies } = await import("./flow-contribution");
+    const { autoPreProduction } = await import("@/lib/pre-production");
     const store = getStore();
     const paid = await store.list("requirements", {
       filter: { key: "down_payment", status: "done" },
@@ -304,9 +314,14 @@ export const flowPreProductionCasesFor = cache(
     const out: FlowCase[] = [];
     for (const order of orders) {
       if (!LIVE(order.status) || order.held) continue;
+      // Nunca o Master control nem a amostra emergencial (dono, 18/12/2026).
+      if (!preProductionApplies(order)) continue;
       if (!wellmix && !ownsParty(user, order.supplierId)) continue;
       const track = tracks.find((x) => x.orderId === order.id) ?? null;
-      if (track?.etd) continue;
+      // Pedido de compra (dono, 18/12/2026): nada a fazer do lado da
+      // Wellmix; o Supplier dá ciência de que a produção começou.
+      const auto = autoPreProduction(order);
+      if (auto ? wellmix || !!track?.startAckAt : !!track?.etd) continue;
       const since = paid.find((r) => r.orderId === order.id);
       out.push({
         kind: "preproduction_plan",
@@ -314,10 +329,14 @@ export const flowPreProductionCasesFor = cache(
         detail: "",
         text: {
           title: "flow.preproduction.title",
-          detail: "flow.preproduction.detail",
+          detail: auto
+            ? "flow.preproduction.ackMine"
+            : "flow.preproduction.detail",
           values: { n: order.number },
         },
-        link: `/app/orders/${order.id}#production`,
+        link: auto
+          ? "/app/flow/production/pre-production"
+          : `/app/orders/${order.id}#production`,
         dueAt: null,
         overdue: false,
         orderNumber: order.number,
@@ -1581,7 +1600,16 @@ export const flowPartnerAllFor = cache(
       })) {
         if (!flow.canSeeStep(user, order, key)) continue;
         const step = flowStepOfImportKey(key);
-        if (step)
+        if (
+          step &&
+          importStepReached(
+            order,
+            milestoneRows.filter((m) => m.orderId === order.id),
+            stepId(step),
+            key,
+            steps,
+          )
+        )
           add(
             stepId(step),
             order.id,

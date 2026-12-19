@@ -108,8 +108,10 @@ export interface InspectionSheetView {
   progress: SheetProgress;
   /** Preenche e envia: o fornecedor do pedido (a Wellmix pode agir por ele). */
   canFill: boolean;
-  /** Valida: só a Wellmix. */
+  /** Valida: a Wellmix e, no pedido de um book do GP, o GP. */
   canReview: boolean;
+  /** Quem vê é o GP do book de onde o pedido saiu (docs/GP_BOOK.md). */
+  gp: boolean;
   /** Moeda e preço: só quem vê o preço de compra deste pedido. */
   showPrice: boolean;
   /** O pedido tem os itens do relatório no passo Inspeção. */
@@ -141,7 +143,13 @@ export async function inspectionSheetView(
 ): Promise<InspectionSheetView | null> {
   const store = getStore();
   const order = await store.get("orders", orderId);
-  if (!order || !canViewInspectionSheet(user, order)) return null;
+  if (!order) return null;
+  // O GP do book de onde o pedido saiu (dono, 18/12/2026; docs/GP_BOOK.md):
+  // vê o relatório e valida as linhas, como a Wellmix; nunca preenche.
+  const gp =
+    !canViewInspectionSheet(user, order) &&
+    (await (await import("./gp-book")).userIsGpOfOrder(user, order));
+  if (!canViewInspectionSheet(user, order) && !gp) return null;
   await adoptInspectionSheet(order);
   const [items, sheets, inspections, gates] = await Promise.all([
     itemsOf(order.id),
@@ -229,9 +237,10 @@ export async function inspectionSheetView(
     lines,
     progress,
     doneOutside,
-    canFill: live,
-    canReview: live && isWellmix(user),
-    showPrice: canSeeOrderPurchasePrice(user, order),
+    canFill: live && !gp,
+    canReview: live && (isWellmix(user) || gp),
+    showPrice: !gp && canSeeOrderPurchasePrice(user, order),
+    gp,
     gated,
     awaitingConformity: gated && !!conformity && conformity.status !== "done",
   };
@@ -561,7 +570,7 @@ export async function reviewInspectionSheet(
         user,
         view.order.id,
         { orderItemId: line.item.id, result: "approved", note: null },
-        { viaSheet: true },
+        { viaSheet: true, asGp: view.gp },
       );
     await store.update("inspection_sheets", line.sheet!.id, {
       status: decision,
@@ -680,11 +689,12 @@ export async function rejectInspectionProduct(
   if (line.row.status !== "submitted" || !line.sheet)
     throw new InspectionSheetError("inspection_sheet_not_submitted");
   const { inspectSku } = await import("./production");
-  await inspectSku(user, orderId, {
-    orderItemId: itemId,
-    result: "rejected",
-    note: reason,
-  });
+  await inspectSku(
+    user,
+    orderId,
+    { orderItemId: itemId, result: "rejected", note: reason },
+    { asGp: view.gp },
+  );
   await getStore().update("inspection_sheets", line.sheet.id, {
     status: "rejected",
     reviewNote: reason,

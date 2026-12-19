@@ -69,11 +69,27 @@ const BRAZIL_SAMPLE_STEPS = new Set([
   "samples_brazil_received",
 ]);
 
+/**
+ * Envio com rastreio (dono, 18/12/2026; docs/SAMPLE_FLOW.md, "Sem o envio
+ * com rastreio no pedido de amostras"): o pedido de amostras é um pedido
+ * próprio, que segue pelo Booking do operador logístico e pelo embarque
+ * aéreo ou marítimo; os dois passos de envio com rastreio e comprovante do
+ * fornecedor não valem nele. Depois da retirada vêm os recebimentos.
+ */
+const SAMPLE_SHIPMENT_STEPS = new Set(["samples_brazil", "samples_china"]);
+
+type SampleStepOrder = {
+  sampleOrder?: boolean | null;
+  sampleUrgent?: boolean | null;
+  sampleIndex?: number | null;
+};
+
 /** O passo das amostras vale no pedido? A emergencial só tem os do destino dela. */
 export function sampleStepApplies(
-  order: { sampleUrgent?: boolean | null; sampleIndex?: number | null },
+  order: SampleStepOrder,
   key: string,
 ): boolean {
+  if (order.sampleOrder && SAMPLE_SHIPMENT_STEPS.has(key)) return false;
   if (!order.sampleUrgent) return true;
   const to = urgentSampleDestination(order.sampleIndex);
   return to === "brazil"
@@ -203,3 +219,15 @@ export const sampleSplit = (line: SampleLine): SampleSplit => {
     total: line.quantity,
   };
 };
+
+/**
+ * O passo que libera a conferência no show room do Brasil: o envio ao
+ * Brasil; no pedido de amostras (sem o envio com rastreio), a retirada das
+ * amostras. Nulo quando o pedido não tem o recebimento no Brasil.
+ */
+export function brazilSendStep(
+  order: SampleStepOrder,
+): "samples_brazil" | "samples_picked" | null {
+  if (!sampleStepApplies(order, "samples_brazil_received")) return null;
+  return order.sampleOrder ? "samples_picked" : "samples_brazil";
+}

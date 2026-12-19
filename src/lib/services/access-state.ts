@@ -121,8 +121,22 @@ export async function setRequireActiveParty(
 }
 
 /**
- * Desativa ou reativa um login de parceiro ou de cliente (só o
- * administrador). O login da equipe Wellmix segue em Equipe Interna.
+ * Quem gerencia o login de um parceiro: o administrador e, desde 19/12/2026
+ * (docs/EQUIPE_ACESSOS.md, seção 15), o usuário master da empresa, só para
+ * os outros logins do cadastro dele (nunca o próprio, para não se trancar
+ * fora nem trocar o próprio login por aqui).
+ */
+async function assertManagesLogin(user: User, target: User | null) {
+  if (isAdmin(user)) return;
+  const { masterParty } = await import("./company-team");
+  const party = await masterParty(user);
+  if (!party || !target || target.partyId !== party.id || target.id === user.id)
+    throw new ForbiddenError();
+}
+
+/**
+ * Desativa ou reativa um login de parceiro ou de cliente (o administrador
+ * ou o master da empresa, `assertManagesLogin`). O login da equipe Wellmix segue em Equipe Interna.
  * Desativado, não entra mais e a sessão aberta cai na próxima página; nada é
  * apagado (o histórico e a autoria continuam).
  */
@@ -131,9 +145,9 @@ export async function setPartnerLoginActive(
   userId: string,
   active: boolean,
 ): Promise<User> {
-  if (!isAdmin(user)) throw new ForbiddenError();
   const store = getStore();
   const target = await store.get("users", userId);
+  await assertManagesLogin(user, target);
   if (
     !target ||
     !target.partyId ||
@@ -172,9 +186,9 @@ export async function changeLoginEmail(
   userId: string,
   login: string,
 ): Promise<User> {
-  if (!isAdmin(user)) throw new ForbiddenError();
   const store = getStore();
   const target = await store.get("users", userId);
+  await assertManagesLogin(user, target);
   if (
     !target ||
     !target.partyId ||

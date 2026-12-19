@@ -38,6 +38,7 @@ const track = (over: Partial<ProductionTrack> = {}) =>
     orderId: "o1",
     etd: "2026-12-30",
     productionStartAt: "2026-12-01T00:00:00.000Z",
+    startAckAt: "2026-12-01T10:00:00.000Z",
     followups: [],
     ...over,
   }) as unknown as ProductionTrack;

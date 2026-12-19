@@ -214,3 +214,16 @@ export async function signOrderAs(
     hash: view.hash,
   });
 }
+
+/**
+ * Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): o pedido
+ * nasce sem agência (antes, a única agência ativa era designada sozinha).
+ * Nos testes que precisam da agência no pedido, ela assume o pedido como se
+ * tivesse iniciado o trabalho no bolsão. Devolve o pedido atualizado.
+ */
+export async function agencyTakesOrder(orderId: string, agencyId = "agencia") {
+  const { getStore } = await import("@/lib/db");
+  const { setOrderAgency } = await import("@/lib/services/agency-lock");
+  const order = (await getStore().get("orders", orderId))!;
+  return setOrderAgency(order, agencyId);
+}

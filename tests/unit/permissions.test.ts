@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 
 withTempStore();
 
@@ -89,7 +89,12 @@ describe("isolamento entre papéis", () => {
     expect(canViewOrder(otherCustomer, order)).toBe(false);
     expect(canViewOrder(by("supplier", "fornecedor-a"), order)).toBe(true);
     expect(canViewOrder(by("supplier", "fornecedor-b"), order)).toBe(false);
-    expect(canViewOrder(by("agency", "agencia"), order)).toBe(true);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência.
+    // A agência só abre o pedido depois de assumi-lo no bolsão.
+    expect(canViewOrder(by("agency", "agencia"), order)).toBe(false);
+    expect(
+      canViewOrder(by("agency", "agencia"), await agencyTakesOrder(order.id)),
+    ).toBe(true);
     expect(canViewOrder(by("legal"), order)).toBe(true);
 
     // campos sensíveis

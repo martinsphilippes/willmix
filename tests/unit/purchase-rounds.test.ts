@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
 import { xlsxBytes } from "./xlsx-fixture";
@@ -398,10 +398,13 @@ describe("programação de compra de ponta a ponta", () => {
       [plan([1000, 1000, 1000]), plan([600, 400, 500])],
     );
     // Quantidade digitada não vale para quem tem programação: o total é a soma.
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: 7 },
       { requestId: requests[1].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     expect(parent.purchaseRounds).toHaveLength(3);
     const parentItems = await store.list("order_items", {
       filter: { orderId: parent.id },
@@ -482,9 +485,12 @@ describe("programação de compra de ponta a ponta", () => {
         }),
       ],
     );
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     const born = await rounds.spawnWaitingRounds(admin, parent.id);
     expect(born.map((o) => o.roundIndex)).toEqual([1, 2]);
     expect(born.every((o) => o.held === true)).toBe(true);
@@ -575,9 +581,12 @@ describe("programação de compra de ponta a ponta", () => {
       quantities: Array.from({ length: 13 }, () => 480),
     });
     const { requests } = await approvedWith(["R13-1"], [schedule]);
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     expect(parent.purchaseRounds).toHaveLength(13);
     expect(parent.purchaseRounds!.map((r) => r.expectedAt)).toEqual(
       schedule.items.map((i) => i.expectedAt),
@@ -814,10 +823,16 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     // As quatro primeiras para o Brasil, a quinta para a China.
     const brazil = (await store.get("orders", created[0].id))!;
     const china = (await store.get("orders", created[4].id))!;
-    expect(stepApplies(brazil, "samples_brazil")).toBe(true);
+    // Sem o envio com rastreio no pedido de amostras (dono, 18/12/2026):
+    // depois da retirada, o recebimento do destino dela.
+    expect(stepApplies(brazil, "samples_brazil")).toBe(false);
     expect(stepApplies(brazil, "samples_china")).toBe(false);
-    expect(stepApplies(china, "samples_china")).toBe(true);
+    expect(stepApplies(china, "samples_china")).toBe(false);
     expect(stepApplies(china, "samples_brazil")).toBe(false);
+    expect(stepApplies(brazil, "samples_brazil_received")).toBe(true);
+    expect(stepApplies(brazil, "samples_china_received")).toBe(false);
+    expect(stepApplies(china, "samples_china_received")).toBe(true);
+    expect(stepApplies(china, "samples_brazil_received")).toBe(false);
     // Contrato assinado e sinal pago: Amostras e Booking abrem juntas.
     for (const r of await store.list("requirements", {
       filter: { orderId: brazil.id },
@@ -835,6 +850,47 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     expect(after["down-payment"]).toBe("done");
     expect(after.samples).toBe("active");
     expect(after.booking).toBe("active");
+    // Retirada das amostras por produto (dono, 18/12/2026): o pedido de
+    // amostras nasce com a data da retirada de cada produto; o fornecedor a
+    // informa na tabela e, com todas, o passo do pedido fecha sozinho.
+    const { bulkFillLane } = await import("@/lib/services/step-bulk-fill");
+    const brazilItems = await store.list("order_items", {
+      filter: { orderId: brazil.id },
+    });
+    const pickups = (
+      await store.list("requirements", { filter: { orderId: brazil.id } })
+    ).filter((r) => r.key.startsWith("sample_pickup__"));
+    expect(pickups.map((r) => r.key)).toEqual(
+      brazilItems.map((i) => `sample_pickup__${i.id}`),
+    );
+    expect(
+      pickups.every((r) => r.type === "date" && r.role === "supplier"),
+    ).toBe(true);
+    const fill = (value: string) =>
+      bulkFillLane(supplierA, {
+        stepId: "production/sample",
+        orderId: brazil.id,
+        lane: "sample_pickup",
+        itemIds: brazilItems.map((i) => i.id),
+        value,
+      });
+    await expect(fill("31/12/2026")).rejects.toThrow("date_invalid");
+    const day = addDaysIso(todayIso(), 2);
+    expect(await fill(day)).toMatchObject({
+      filled: brazilItems.length,
+      failed: 0,
+    });
+    const [picked] = await store.list("import_steps", {
+      filter: { orderId: brazil.id, key: "samples_picked" },
+    });
+    expect(picked?.value).toBe(day);
+    // Com a retirada, a conferência no show room do Brasil já abre.
+    const { showroomView } = await import("@/lib/services/sample-flow");
+    expect((await showroomView(admin, brazil))?.open).toBe(true);
+    // O pedido que não é de amostras não ganha a retirada por produto.
+    const { adoptSamplePickupLanesFor } =
+      await import("@/lib/services/sample-pickup");
+    expect(await adoptSamplePickupLanesFor([parent.id, brazil.id])).toBe(0);
     await expect(
       rounds.spawnUrgentSampleOrders(admin, parent.id),
     ).rejects.toThrow("urgent_samples_already");

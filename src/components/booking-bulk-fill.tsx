@@ -14,6 +14,7 @@ import { bulkValueValid, type BookingItemField } from "@/lib/booking-lots";
 import {
   bulkSetBookingItemsAction,
   bulkSetPartnerBookingItemsAction,
+  clearBookingItemsNcmAction,
   refuseBookingItemsAction,
   type BulkFillResult,
 } from "@/app/app/actions/booking-lots";
@@ -60,6 +61,14 @@ export interface BulkFillLabels {
   refuse?: string;
   refuseAsk?: string;
   refusing?: string;
+  /**
+   * Vassoura do NCM (dono, 18/12/2026): o título do botão, a pergunta para
+   * todas as linhas e para as marcadas ("({n})") e o aviso sem NCM a limpar.
+   */
+  clearNcm?: string;
+  clearNcmAsk?: string;
+  clearNcmAskMarked?: string;
+  clearNcmNone?: string;
   /** Por que "Carregar" está desligado. */
   disabled: string;
   invalid: string;
@@ -78,18 +87,21 @@ export interface BulkFillLabels {
   close: string;
 }
 
+/** O que "Tentar de novo" refaz: o "Carregar" ou a vassoura do NCM (`clear`). */
+type Retry = { ids: string[]; values: Record<string, string>; clear?: boolean };
+
 type Status =
   | { kind: "ok"; updated: number }
   | {
       kind: "partial";
       updated: number;
       groups: string[];
-      retry: { ids: string[]; values: Record<string, string> };
+      retry: Retry;
     }
   | {
       kind: "refused";
       message: string;
-      retry: { ids: string[]; values: Record<string, string> };
+      retry: Retry;
     };
 
 interface BulkContext {
@@ -105,6 +117,10 @@ interface BulkContext {
   ready: boolean;
   pending: boolean;
   load: () => void;
+  /** As linhas de uma ação em massa: as marcadas ou, sem marcadas, as à vista. */
+  targetIds: () => string[];
+  /** Vassoura do NCM: tira o NCM destas linhas (o aviso é o do "Carregar"). */
+  clearNcm: (ids: string[]) => void;
   status: Status | null;
   retry: () => void;
   dismiss: () => void;
@@ -185,20 +201,21 @@ export function BookingBulkProvider({
     );
   };
 
-  const send = (ids: string[], sent: Record<string, string>) => {
+  const send = (ids: string[], sent: Record<string, string>, clear = false) => {
     setStatus(null);
     start(async () => {
       let result: BulkFillResult;
       try {
-        result =
-          mode === "wellmix"
+        result = clear
+          ? await clearBookingItemsNcmAction(lotId, ids)
+          : mode === "wellmix"
             ? await bulkSetBookingItemsAction(lotId, ids, sent)
             : await bulkSetPartnerBookingItemsAction(lotId, ids, sent);
       } catch {
         setStatus({
           kind: "refused",
           message: labels.offline,
-          retry: { ids, values: sent },
+          retry: { ids, values: sent, clear },
         });
         return;
       }
@@ -206,14 +223,15 @@ export function BookingBulkProvider({
         setStatus({
           kind: "refused",
           message: fill(labels.refused, { message: result.message }),
-          retry: { ids, values: sent },
+          retry: { ids, values: sent, clear },
         });
         return;
       }
       if (!result.failed.length) {
         setStatus({ kind: "ok", updated: result.updated });
         // Tudo gravado: os campos esvaziam (as linhas continuam marcadas).
-        setValues({});
+        // A vassoura não mexe no que foi digitado acima das colunas.
+        if (!clear) setValues({});
         return;
       }
       // Os que não gravaram, juntos pelo motivo: "linhas 5, 8 (Preço: ...)".
@@ -237,10 +255,14 @@ export function BookingBulkProvider({
         retry: {
           ids: result.failed.map((f) => f.itemId),
           values: sent,
+          clear,
         },
       });
     });
   };
+
+  /** Nenhuma marcada: todas as linhas que a busca deixa à vista. */
+  const targetIds = () => (marked.size ? [...marked] : shownIds());
 
   const ctx: BulkContext = {
     lotId,
@@ -264,15 +286,19 @@ export function BookingBulkProvider({
     pending,
     load: () => {
       if (!ready || pending) return;
-      // Nenhuma marcada: todas as linhas que a busca deixa à vista.
-      const ids = marked.size ? [...marked] : shownIds();
+      const ids = targetIds();
       if (!ids.length) return;
       send(ids, Object.fromEntries(filled));
+    },
+    targetIds,
+    clearNcm: (ids) => {
+      if (!ids.length || pending) return;
+      send(ids, {}, true);
     },
     status,
     retry: () => {
       if (!status || status.kind === "ok" || pending) return;
-      send(status.retry.ids, status.retry.values);
+      send(status.retry.ids, status.retry.values, status.retry.clear);
     },
     dismiss: () => setStatus(null),
     rowLabel,
@@ -530,6 +556,47 @@ export function BulkFieldInput({
         </span>
       ) : null}
     </span>
+  );
+}
+
+/**
+ * Vassoura do NCM (dono, 18/12/2026): botão pequeno no título da coluna NCM
+ * que tira o NCM das linhas marcadas ou, sem marcadas, de todas à vista,
+ * depois de perguntar. Só as linhas com NCM contam (`filledIds`). A tela só o
+ * mostra no book em rascunho (o fechado exige NCM). O clique não ordena a
+ * coluna (`data-table-nosort`).
+ */
+export function BulkClearNcmButton({ filledIds }: { filledIds: string[] }) {
+  const { selected, pending, labels, targetIds, clearNcm } = useBulk();
+  const title = labels.clearNcm ?? "";
+  const none = labels.clearNcmNone ?? "";
+  const empty = !filledIds.length;
+  return (
+    <button
+      type="button"
+      disabled={pending || empty}
+      title={empty ? none : title}
+      aria-label={title}
+      onClick={() => {
+        const filled = new Set(filledIds);
+        const ids = targetIds().filter((id) => filled.has(id));
+        if (!ids.length) {
+          window.alert(none);
+          return;
+        }
+        const ask = fill(
+          (selected.size ? labels.clearNcmAskMarked : labels.clearNcmAsk) ?? "",
+          { n: ids.length },
+        );
+        if (!window.confirm(ask)) return;
+        clearNcm(ids);
+      }}
+      className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-md align-middle text-sm leading-none normal-case tracking-normal transition hover:bg-zinc-200 active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
+      data-table-nosort=""
+      data-bulk-clear-ncm={filledIds.length}
+    >
+      <span aria-hidden>🧹</span>
+    </button>
   );
 }
 

@@ -31,6 +31,7 @@ export const pt = {
   "stepTouch.history.empty":
     "Ninguém abriu a tela nem baixou um arquivo deste passo ainda.",
   "stepTouch.screen.book": "a tela do book",
+  "stepTouch.screen.gpBook": "a tela do book do GP",
   "stepTouch.screen.selection": "a Seleção do item",
   "stepTouch.screen.bookInvite": "o convite de book do item",
   "stepTouch.screen.request": "a solicitação",
@@ -77,6 +78,7 @@ export const en: Record<keyof typeof pt, string> = {
   "stepTouch.history.empty":
     "No one has opened the screen or downloaded a file of this step yet.",
   "stepTouch.screen.book": "the book screen",
+  "stepTouch.screen.gpBook": "the GP book screen",
   "stepTouch.screen.selection": "the item selection",
   "stepTouch.screen.bookInvite": "the item book invitation",
   "stepTouch.screen.request": "the request",
@@ -122,6 +124,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepTouch.target.cert-memorial.csv": "认证说明（表格）",
   "stepTouch.history.empty": "尚无人打开此步骤的页面或下载其文件。",
   "stepTouch.screen.book": "Book 页面",
+  "stepTouch.screen.gpBook": "GP Book 页面",
   "stepTouch.screen.selection": "商品筛选",
   "stepTouch.screen.bookInvite": "商品的 Book 邀请",
   "stepTouch.screen.request": "需求单",

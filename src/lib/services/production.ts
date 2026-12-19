@@ -330,6 +330,75 @@ export async function savePlan(user: User, orderId: string, input: PlanInput) {
   return updated;
 }
 
+/**
+ * Ciência do Supplier de que a produção começou (dono, 18/12/2026;
+ * docs/PRODUCTION.md, "Pré-produção automática"): só o fornecedor do pedido,
+ * uma vez. Grava o dia do clique; o início da produção (pagamento + 1) não
+ * muda, mesmo com a ciência atrasada. Conclui a Pré-produção.
+ */
+export async function acknowledgeProductionStart(user: User, orderId: string) {
+  const order = await loadOrder(orderId);
+  const { ownsParty } = await import("@/lib/auth/profile-view");
+  if (user.role !== "supplier" || !ownsParty(user, order.supplierId))
+    throw new ForbiddenError();
+  const { autoPreProduction } = await import("@/lib/pre-production");
+  if (!autoPreProduction(order) || !isOrderOpen(order.status) || order.held)
+    throw new ProductionError("start_ack_not_applicable");
+  const store = getStore();
+  const { ensureAutoPlans } = await import("./order-signature");
+  await ensureAutoPlans([orderId]);
+  const track = await getTrack(orderId);
+  // Sem o início gravado, o sinal ainda não foi pago.
+  if (!track?.productionStartAt)
+    throw new ProductionError("start_ack_not_applicable");
+  if (track.startAckAt) return track;
+  const at = new Date().toISOString();
+  const updated = await store.update("production_tracks", track.id, {
+    startAckAt: at,
+    startAckByUserId: user.id,
+  });
+  // A aprovação antiga do Planner, se ficou no pedido, fecha junto.
+  for (const r of await store.list("requirements", {
+    filter: { orderId, key: "approval_pre_production" },
+  }))
+    if (r.status !== "done")
+      await store.update("requirements", r.id, {
+        status: "done",
+        note: "Ciência do fornecedor: produção começou",
+        submittedByUserId: user.id,
+        submittedAt: at,
+      });
+  await audit(
+    user,
+    "production.start_ack",
+    "order",
+    orderId,
+    `Ciência do início da produção (início combinado: ${day(track.productionStartAt)})`,
+    { startAckAt: null },
+    { startAckAt: at },
+  );
+  const { syncMilestones } = await import("./order-milestones");
+  await syncMilestones(orderId, { user });
+  await notify(
+    { userIds: await wellmixFor(order, ["planner", "buyer"]) },
+    {
+      kind: "info",
+      link: `/app/flow/production/pre-production?tab=all`,
+      actor: null,
+      text: (t) => ({
+        subject: t("production.notify.startAck.subject", {
+          n: String(order.number),
+        }),
+        body: t("production.notify.startAck.body", {
+          start: day(track.productionStartAt),
+          etd: day(track.etd),
+        }),
+      }),
+    },
+  );
+  return updated;
+}
+
 /** Follows ainda não registrados, vencidos ou não (com a data de cada um). */
 export function followupsOpen(
   track: Pick<ProductionTrack, "productionStartAt" | "followups"> | null,
@@ -483,9 +552,11 @@ export async function inspectSku(
     result: SkuInspectionResult;
     note: string | null;
   },
-  options: { viaSheet?: boolean } = {},
+  // `asGp`: o GP do book valida pelo relatório de inspeção (dono,
+  // 18/12/2026; docs/GP_BOOK.md); quem chama já conferiu que é ele.
+  options: { viaSheet?: boolean; asGp?: boolean } = {},
 ) {
-  if (!isWellmix(user)) throw new ForbiddenError();
+  if (!isWellmix(user) && !options.asGp) throw new ForbiddenError();
   const order = await loadOrder(orderId);
   const store = getStore();
   // Pedido com o relatório de inspeção por produto (dono, 29/11/2026;

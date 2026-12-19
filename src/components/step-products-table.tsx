@@ -10,6 +10,7 @@ import {
   BulkSelectAll,
   BulkSelectionBar,
   BulkSelectRow,
+  LaneDateField,
   type BulkFillLabels,
 } from "./step-bulk-fill";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
@@ -282,7 +283,7 @@ export function StepProductsTable({
                       kind={f.kind}
                       fillable={f.ids}
                       labels={
-                        f.kind === "number"
+                        f.kind === "number" || f.kind === "date"
                           ? {
                               ...labels,
                               number: t(
@@ -415,6 +416,12 @@ export function StepProductsTable({
                 </Td>
                 {shownLanes.map((lane) => {
                   const state = r.lanes[lane] ?? "none";
+                  // Coluna de data (passo Amostra): o campo na própria
+                  // linha, para quem tem a data a informar ou pode alterá-la.
+                  const dateField =
+                    bulk &&
+                    bulkFillKind(bulk.stepId, lane) === "date" &&
+                    (state === "todo" || (state === "done" && r.redo[lane]));
                   return (
                     <Td
                       key={lane}
@@ -428,7 +435,21 @@ export function StepProductsTable({
                           {t(`stepProducts.state.${state}` as DictionaryKey)}
                         </Badge>
                       )}
-                      {state === "done" && r.values[lane] ? (
+                      {dateField && bulk ? (
+                        <LaneDateField
+                          stepId={bulk.stepId}
+                          orderId={bulk.orderId}
+                          returnTo={bulk.returnTo}
+                          lane={lane}
+                          itemId={r.itemId}
+                          value={r.values[lane]?.day ?? null}
+                          labels={{
+                            field: `${r.name} · ${t(`stepProducts.lane.${lane}` as DictionaryKey)}`,
+                            save: t("stepProducts.date.save"),
+                            sending: t("requirement.sending"),
+                          }}
+                        />
+                      ) : state === "done" && r.values[lane] ? (
                         <LaneValueView
                           t={t}
                           label={`${r.name} · ${t(`stepProducts.lane.${lane}` as DictionaryKey)}`}

@@ -76,6 +76,7 @@ export async function signIn(email: string, password: string): Promise<User> {
     const { accessBlockFor } = await import("@/lib/services/access-state");
     const block = await accessBlockFor(user);
     if (block) throw new AuthError(block);
+    await alignLocale(user);
     const exp = Date.now() + SESSION_DAYS * 86_400_000;
     jar.set(
       MEMORY_COOKIE,
@@ -176,6 +177,28 @@ export async function forgetCurrentSession() {
 export function forgetUserSessions(userId: string) {
   for (const [key, hit] of recentSessions)
     if (hit.user.id === userId) recentSessions.delete(key);
+}
+
+/**
+ * Idioma pelo país (dono, 19/12/2026; src/lib/locale-policy.ts): na entrada,
+ * o idioma gravado no login que a regra não aceita passa a ser o de saída
+ * dele, para os avisos e e-mails saírem no idioma em que ele vê o portal.
+ * Falha aqui não impede a entrada.
+ */
+async function alignLocale(user: User) {
+  try {
+    const [{ localesForUser }, { pickLocale }] = await Promise.all([
+      import("@/i18n/server"),
+      import("@/lib/locale-policy"),
+    ]);
+    const locale = pickLocale(await localesForUser(user), user.locale);
+    if (locale !== user.locale) {
+      await getStore().update("users", user.id, { locale });
+      user.locale = locale;
+    }
+  } catch (error) {
+    console.error("alignLocale", error);
+  }
 }
 
 /** Usuário autenticado ou null. Nunca lança. Memoizado por requisição. */

@@ -112,7 +112,7 @@ import { releaseOf } from "@/lib/milestone-release";
  * (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do dono sobre os passos
  * parados"); antes, o encerrado não contribuía.
  */
-export const SUMMARY_VERSION = 24;
+export const SUMMARY_VERSION = 25;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";
@@ -1356,6 +1356,29 @@ export async function rebuildOrderSummariesStep(options: {
   await saveProgress({ ...progress, lockUntil: lock() });
   const marker = await finishRebuild(progress, ids, options.now ?? new Date());
   return { state: "done", marker };
+}
+
+/**
+ * Pedido sem resumo (dono, 18/12/2026): o pedido gravado fora das telas (um
+ * pedido de teste criado direto no banco) não marcava o resumo e ficava fora
+ * dos passos, dos balões e das Pendências até a reconstrução da madrugada.
+ * Aqui só os que faltam são resumidos (uma fatia por vez), com os
+ * indicadores refeitos; a reconstrução em andamento cuida deles sozinha.
+ */
+export async function repairMissingSummaries(): Promise<number> {
+  if (!(await summariesReady())) return 0;
+  if (await readProgress()) return 0;
+  const { listColumns } = await import("@/lib/db/lookup");
+  const have = new Set(
+    (await listColumns(getStore(), "order_summaries", ["orderId"])).map(
+      (r) => r.id,
+    ),
+  );
+  const missing = (await orderIdsSorted())
+    .filter((id) => !have.has(id))
+    .slice(0, REBUILD_CHUNK);
+  if (!missing.length) return 0;
+  return applySummaryChanges({ orders: missing, parties: [] });
 }
 
 /**

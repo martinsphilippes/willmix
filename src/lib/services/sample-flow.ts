@@ -16,6 +16,7 @@ import {
 } from "@/lib/db";
 import { SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
 import {
+  brazilSendStep,
   parseSampleOrder,
   sampleSplit,
   type SampleLine,
@@ -452,9 +453,11 @@ export async function showroomView(
       .list("showroom_receipts", { filter: { orderId: order.id } })
       .catch(() => [] as ShowroomReceipt[]),
   ]);
+  const sendKey = brazilSendStep(order);
   const open =
     isOrderOpen(order.status) &&
-    stepDone(steps.find((s) => s.key === "samples_brazil"));
+    !!sendKey &&
+    stepDone(steps.find((s) => s.key === sendKey));
   return {
     order,
     open,
@@ -600,12 +603,19 @@ export async function showroomTasks(user: User): Promise<Order[]> {
   if (!isWellmix(user)) return [];
   const store = getStore();
   const sent = await store
-    .list("import_steps", { filter: { key: "samples_brazil" } })
+    .list("import_steps", {
+      filter: { key: ["samples_brazil", "samples_picked"] },
+    })
     .catch(() => [] as ImportStep[]);
   const ids = [
     ...new Set(sent.filter((s) => stepDone(s)).map((s) => s.orderId)),
   ];
   if (!ids.length) return [];
+  // O passo que vale em cada pedido: o envio ao Brasil ou, no pedido de
+  // amostras, a retirada (dono, 18/12/2026).
+  const sentKeys = new Set(
+    sent.filter((s) => stepDone(s)).map((s) => `${s.orderId}:${s.key}`),
+  );
   const [orders, receipts] = await Promise.all([
     store.list("orders", { filter: { id: ids } }),
     store
@@ -614,6 +624,10 @@ export async function showroomTasks(user: User): Promise<Order[]> {
   ]);
   const done = new Set(receipts.map((r) => r.orderId));
   return orders.filter(
-    (o) => !done.has(o.id) && isOrderOpen(o.status) && !o.held,
+    (o) =>
+      !done.has(o.id) &&
+      isOrderOpen(o.status) &&
+      !o.held &&
+      sentKeys.has(`${o.id}:${brazilSendStep(o)}`),
   );
 }

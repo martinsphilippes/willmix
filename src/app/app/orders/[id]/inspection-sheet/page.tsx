@@ -32,9 +32,16 @@ export default async function InspectionSheetPage({
         title={t("inspectionSheet.title", { n: String(view.order.number) })}
         subtitle={t("inspectionSheet.subtitle")}
         actions={
-          <Link href={`/app/orders/${view.order.id}`} className={linkClass}>
-            {t("inspectionSheet.back")}
-          </Link>
+          // O GP do book não abre o pedido (docs/GP_BOOK.md): volta aos books.
+          view.gp ? (
+            <Link href="/app/booking" className={linkClass}>
+              {t("gpBook.backToBooks")}
+            </Link>
+          ) : (
+            <Link href={`/app/orders/${view.order.id}`} className={linkClass}>
+              {t("inspectionSheet.back")}
+            </Link>
+          )
         }
       />
       <InspectionSheetCard

@@ -68,6 +68,13 @@ export const LANE_KEYS = {
   artDownloaded: "art_downloaded",
   ncmValidated: "ncm_validated",
   sheetComplete: "sheet_complete",
+  /**
+   * Data da retirada das amostras de cada produto do pedido de amostras
+   * (dono, 18/12/2026; docs/SAMPLE_FLOW.md, "Retirada por produto"): o
+   * fornecedor informa na tabela de produtos do passo Amostra. Com todas
+   * informadas, o passo "Retirada das amostras" do pedido fecha sozinho.
+   */
+  samplePickup: "sample_pickup",
 } as const;
 
 /**
@@ -169,6 +176,17 @@ export const isRetiredArtReview = (r: {
   status?: string | null;
 }) => baseKeyOf(r.key) === "art_review" && r.status !== "done";
 
+/**
+ * A aprovação da Pré-produção pelo Planner saiu (dono, 18/12/2026: "nesta
+ * etapa não tem ação a ser feita do lado da Wellmix"): o início e o ETD são
+ * automáticos e o passo conclui com a ciência do Supplier. A que ficou
+ * pendente não segura nada e some das telas; a feita fica como histórico.
+ */
+export const isRetiredPreProductionApproval = (r: {
+  key: string;
+  status?: string | null;
+}) => r.key === "approval_pre_production" && r.status !== "done";
+
 /** Item antigo aposentado (Inspeção ou arte): pendente e não obrigatório. */
 export const isRetiredInspectionItem = (r: {
   key: string;
@@ -176,6 +194,7 @@ export const isRetiredInspectionItem = (r: {
   status?: string | null;
 }) =>
   isRetiredArtReview(r) ||
+  isRetiredPreProductionApproval(r) ||
   (r.required === false &&
     r.status !== "done" &&
     (RETIRED_INSPECTION_KEYS.includes(r.key) ||

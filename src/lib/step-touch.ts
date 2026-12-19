@@ -192,6 +192,13 @@ export const STEP_SCREENS: readonly StepScreen[] = [
     pattern: new RegExp(`^/app/booking/lots/${ID}$`),
     context: (m) => ctx("new-product/books", "booking_lot", m[1]),
   },
+  // Book do GP (docs/GP_BOOK.md): o GP acompanha e o Supplier dá o aceite.
+  {
+    screen: "gpBook",
+    page: "src/app/app/booking/gp/[id]/page.tsx",
+    pattern: new RegExp(`^/app/booking/gp/${ID}$`),
+    context: (m) => ctx("new-product/books", "booking_lot", m[1]),
+  },
   // Seleção: a aba Seleção com os itens que se compõem (`ids`), um por item.
   {
     screen: "selection",
@@ -383,6 +390,7 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
   "notifications/": "Avisos",
   "account/": "Conta do login",
   "password/": "Troca de senha",
+  "company-users/": "Usuários da empresa (conta do master do parceiro)",
   "explore/":
     "Vitrine e carrinho do cliente (cria a encomenda: a linha ainda não existe)",
   "sourcing/": "Sourcing (visitas e itens antes do book)",
@@ -412,6 +420,8 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
   "orders/page.tsx":
     "Lista antiga de pedidos (cliente e parceiros sem o passo Pedidos)",
   "orders/calendar/page.tsx": "Calendário das entregas (só consulta)",
+  "orders/agency-pool/page.tsx":
+    "Bolsão das agências: a lista dos pedidos sem agência e as travas (o 1º acesso conta na tela do pedido no passo Artwork)",
   "orders/[id]/page.tsx":
     "Página do pedido: só acompanha (as ações ficam nas telas dos passos; dono, 06/12/2026)",
   "orders/[id]/die-cut/page.tsx": "Endereço antigo: só leva ao passo Embalagem",

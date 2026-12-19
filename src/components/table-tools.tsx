@@ -210,11 +210,14 @@ function readShape(
       if (cell.colSpan > 1) return;
       if (!(cell.textContent ?? "").trim()) return;
       // Cabeçalho com botão, link ou campo (ex.: marcar todas) tem ação
-      // própria. A dica do título (`data-table-hint`, InfoTip) não conta.
+      // própria. A dica do título (`data-table-hint`, InfoTip) e o botão
+      // marcado com `data-table-nosort` (a vassoura do NCM no Book, dono,
+      // 18/12/2026) não contam: o título segue ordenando, e o clique neles
+      // não ordena (`pick`).
       if (
         Array.from(
           cell.querySelectorAll("a, button, input, select, label"),
-        ).some((el) => !el.closest("[data-table-hint]"))
+        ).some((el) => !el.closest("[data-table-hint], [data-table-nosort]"))
       )
         return;
       if (cell.dataset.sortable === "false") return;
@@ -474,8 +477,13 @@ export function TableTools({
     if (!table) return;
     const head = headTableRef.current;
     const pick = (target: EventTarget | null) => {
-      // A dica do título abre o balão dela, sem ordenar.
-      if ((target as HTMLElement | null)?.closest?.("[data-table-hint]"))
+      // A dica do título abre o balão dela, sem ordenar; o botão marcado
+      // com data-table-nosort (a vassoura do NCM no Book) também não ordena.
+      if (
+        (target as HTMLElement | null)?.closest?.(
+          "[data-table-hint], [data-table-nosort]",
+        )
+      )
         return null;
       const cell = (target as HTMLElement | null)?.closest?.(
         "th[data-table-sort]",

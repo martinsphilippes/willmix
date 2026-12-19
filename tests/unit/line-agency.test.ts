@@ -51,40 +51,34 @@ beforeAll(async () => {
   agencyId = agency.id;
 });
 
-describe("agência da família", () => {
-  it("sem agência na família: nada muda", async () => {
-    expect(await la.lineAgencyOf(lineId)).toBeNull();
-    expect(await la.applyFamilyAgency(familyCode)).toBe(0);
-  });
-
-  it("pedidos abertos da família sem agência a recebem; os outros ficam como estão", async () => {
+/*
+ * Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): a Wellmix
+ * não vincula mais a agência ao pedido, nem pela família nem pela única
+ * agência ativa. O pedido nasce sem agência e fica no bolsão.
+ */
+describe("agência da família: não é mais aplicada aos pedidos", () => {
+  it("a agência gravada na família não vai para o pedido aberto nem para o novo", async () => {
     const store = getStore();
     const open = await makeOrder({ lineId });
-    const other = await makeOrder({ lineId, agencyId: "outra-agencia" });
-    const closed = await makeOrder({ lineId, status: "CLOSED" });
-    // A agência antiga da linha não vale mais: só a da família.
-    await store.update("product_lines", lineId, { agencyId: "outra" });
-    expect(await la.lineAgencyOf(lineId)).toBeNull();
     await store.update("product_families", familyId, { agencyId });
-    expect(await la.lineAgencyOf(lineId)).toBe(agencyId);
-    expect(await la.applyFamilyAgency(familyCode)).toBeGreaterThanOrEqual(1);
-    expect((await store.get("orders", open.id))!.agencyId).toBe(agencyId);
-    expect((await store.get("orders", other.id))!.agencyId).toBe(
-      "outra-agencia",
-    );
-    expect((await store.get("orders", closed.id))!.agencyId).toBeNull();
+    expect(await la.lineAgencyOf(lineId)).toBeNull();
+    expect(await la.applyFamilyAgency(familyCode)).toBe(0);
+    expect((await store.get("orders", open.id))!.agencyId).toBeNull();
+    const fresh = await makeOrder({ lineId, status: "ORDER_CREATED" });
+    await assignDefaultPartners(fresh);
+    expect((await store.get("orders", fresh.id))!.agencyId).toBeNull();
   });
 
-  it("pedido novo herda a agência da família antes da regra da única agência ativa", async () => {
+  it("os outros parceiros únicos seguem designados sozinhos", async () => {
     const store = getStore();
     const order = await makeOrder({ lineId, status: "ORDER_CREATED" });
     await assignDefaultPartners(order);
-    expect((await store.get("orders", order.id))!.agencyId).toBe(agencyId);
-  });
-
-  it("agência inativa não vale", async () => {
-    await getStore().update("parties", agencyId, { active: false });
-    expect(await la.lineAgencyOf(lineId)).toBeNull();
-    await getStore().update("parties", agencyId, { active: true });
+    const brokers = await store.list("parties", {
+      filter: { type: "broker", active: true },
+    });
+    if (brokers.length === 1)
+      expect((await store.get("orders", order.id))!.brokerId).toBe(
+        brokers[0].id,
+      );
   });
 });

@@ -9,6 +9,24 @@ export const pt = {
   "productTabs.tax": "Fiscal e certificações",
   "productTabs.attributes": "Atributos e ciclo",
   "productTabs.saveHint": "Salva os quadros da aba Cadastro.",
+  // Características na ficha do produto (dono, 18/12/2026).
+  "productFeatures.hint":
+    "Lido do Sankhya agora (CODPROD {code}). Ao salvar a ficha, vai ao Sankhya só o que você mudar neste quadro.",
+  "productFeatures.loading": "Lendo as Características no Sankhya…",
+  "productFeatures.off":
+    "As Características ficam no Sankhya, e a integração está desligada: aqui elas não são lidas nem gravadas.",
+  "productFeatures.noCode":
+    "O produto ainda não tem código no Sankhya: as Características entram pelo Cadastrar produto ou depois da inclusão.",
+  "productFeatures.error":
+    "Não consegui ler as Características no Sankhya agora ({detail}). Recarregue a página para tentar de novo; até lá, elas não são gravadas por aqui.",
+  "productFeatures.typedKept":
+    "O que você mudou neste quadro ainda não foi para o Sankhya e continua aqui. Confira e salve a ficha de novo.",
+  "catalog.error.product_features_off":
+    "As Características não foram ao Sankhya porque a integração está desligada, e nada da ficha foi salvo. Desfaça a mudança nas Características para salvar o resto.",
+  "catalog.error.product_features_no_code":
+    "O produto não tem código no Sankhya: as Características não foram gravadas, e nada da ficha foi salvo.",
+  "catalog.error.product_features_failed":
+    "O Sankhya recusou ou não respondeu ao gravar as Características, e nada da ficha foi salvo. Tente de novo; se continuar, avise o administrador.",
   "catalog.brand": "Marca",
   /* Lista de produtos */
   "catalog.sheet": "Ficha do produto",
@@ -283,8 +301,8 @@ export const pt = {
   "catalog.lines.certifications.none": "Nenhuma exigida",
   "catalog.lines.agency": "Agência de arte",
   "catalog.lines.agencyHint":
-    "Os pedidos dos produtos da família herdam esta agência para a arte da embalagem. Ao salvar, os pedidos abertos da família sem agência a recebem. Só aparecem as agências ativas em Parceiros.",
-  "catalog.lines.agency.none": "Sem agência (a Wellmix faz a arte)",
+    "Desde 18/12/2026 a agência não é mais vinculada ao pedido pela família: o pedido fica no bolsão das agências e a que iniciar o trabalho fica com ele. Este campo fica só para consulta.",
+  "catalog.lines.agency.none": "Sem agência",
   "catalog.lines.agency.applied":
     "Agência salva. Pedidos abertos que a receberam: {n}.",
   "help.catalog.lines.steps":
@@ -332,6 +350,23 @@ export const en: Record<keyof typeof pt, string> = {
   "productTabs.tax": "Tax and certifications",
   "productTabs.attributes": "Attributes and cycle",
   "productTabs.saveHint": "Saves the Registration tab.",
+  "productFeatures.hint":
+    "Read from Sankhya now (CODPROD {code}). When you save the sheet, only what you change in this box goes to Sankhya.",
+  "productFeatures.loading": "Reading the Characteristics in Sankhya…",
+  "productFeatures.off":
+    "The Characteristics live in Sankhya, and the integration is off: they are not read or saved here.",
+  "productFeatures.noCode":
+    "The product has no Sankhya code yet: the Characteristics come in through Product registration or after it is created there.",
+  "productFeatures.error":
+    "Could not read the Characteristics in Sankhya now ({detail}). Reload the page to try again; until then they are not saved from here.",
+  "productFeatures.typedKept":
+    "What you changed in this card has not reached Sankhya yet and is kept here. Check it and save the sheet again.",
+  "catalog.error.product_features_off":
+    "The Characteristics did not go to Sankhya because the integration is off, and nothing on the sheet was saved. Undo the change in the Characteristics to save the rest.",
+  "catalog.error.product_features_no_code":
+    "The product has no Sankhya code: the Characteristics were not saved, and nothing on the sheet was saved.",
+  "catalog.error.product_features_failed":
+    "Sankhya refused or did not answer when saving the Characteristics, and nothing on the sheet was saved. Try again; if it keeps failing, tell the administrator.",
   "catalog.brand": "Brand",
   "catalog.sheet": "Product sheet",
   "catalog.open": "Open sheet",
@@ -595,8 +630,8 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.lines.certifications.none": "None required",
   "catalog.lines.agency": "Artwork agency",
   "catalog.lines.agencyHint":
-    "Orders for the family's products inherit this agency for the packaging artwork. On save, the family's open orders without an agency receive it. Only agencies active in Partners are listed.",
-  "catalog.lines.agency.none": "No agency (Wellmix does the artwork)",
+    "Since 18/12/2026 the agency is no longer assigned to the order by the family: the order stays in the agency pool and the agency that starts work keeps it. This field is kept for reference only.",
+  "catalog.lines.agency.none": "No agency",
   "catalog.lines.agency.applied":
     "Agency saved. Open orders that received it: {n}.",
   "help.catalog.lines.steps":
@@ -641,6 +676,23 @@ export const zh: Record<keyof typeof pt, string> = {
   "productTabs.tax": "税务与认证",
   "productTabs.attributes": "属性与周期",
   "productTabs.saveHint": "保存“登记”页签的内容。",
+  "productFeatures.hint":
+    "刚从 Sankhya 读取（CODPROD {code}）。保存资料时，只有您在此框中更改的内容会发送到 Sankhya。",
+  "productFeatures.loading": "正在从 Sankhya 读取特性…",
+  "productFeatures.off":
+    "特性保存在 Sankhya 中，而集成已关闭：此处不读取也不保存。",
+  "productFeatures.noCode":
+    "该产品还没有 Sankhya 代码：特性通过“登记产品”录入，或在 Sankhya 中创建后录入。",
+  "productFeatures.error":
+    "现在无法从 Sankhya 读取特性（{detail}）。请刷新页面重试；在此之前，这里不会保存它们。",
+  "productFeatures.typedKept":
+    "您在此卡片中的修改尚未保存到 Sankhya，仍保留在这里。请检查后再次保存。",
+  "catalog.error.product_features_off":
+    "集成已关闭，特性未发送到 Sankhya，资料的其他内容也未保存。请撤销特性中的更改以保存其余内容。",
+  "catalog.error.product_features_no_code":
+    "该产品没有 Sankhya 代码：特性未保存，资料的其他内容也未保存。",
+  "catalog.error.product_features_failed":
+    "保存特性时 Sankhya 拒绝或未响应，资料的其他内容也未保存。请重试；如果仍然失败，请通知管理员。",
   "catalog.brand": "品牌",
   "catalog.sheet": "产品档案",
   "catalog.open": "打开档案",
@@ -893,8 +945,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.lines.certifications.none": "无要求",
   "catalog.lines.agency": "设计代理机构",
   "catalog.lines.agencyHint":
-    "该品类产品的订单继承此代理机构来制作包装设计。保存后，该品类中尚无代理机构的未完成订单将获得此机构。仅显示在“合作方”中处于启用状态的代理机构。",
-  "catalog.lines.agency.none": "无代理机构（由 Wellmix 制作设计）",
+    "自 2026/12/18 起，不再按品类为订单指定代理机构：订单进入代理机构订单池，由开始工作的机构持有。此字段仅供查阅。",
+  "catalog.lines.agency.none": "无代理机构",
   "catalog.lines.agency.applied":
     "代理机构已保存。获得该机构的未完成订单：{n}。",
   "help.catalog.lines.steps":

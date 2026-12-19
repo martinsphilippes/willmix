@@ -27,8 +27,8 @@ export const ASSIGN_HREF: Record<
 };
 
 /**
- * Parceiros do pedido, onde a Wellmix designa a agência que faz a arte
- * (dono, 17/12/2026: a arte é da agência).
+ * Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): o pedido sem
+ * agência espera ali a agência que vai iniciar o trabalho. Antes (17/12/2026)
+ * a Wellmix designava a agência em Parceiros do pedido.
  */
-export const orderPartnersHref = (orderId: string) =>
-  `/app/orders/${orderId}#order-partners`;
+export const AGENCY_POOL_HREF = "/app/orders/agency-pool";

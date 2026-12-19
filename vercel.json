@@ -18,6 +18,10 @@
       "schedule": "5 3 * * *"
     },
     {
+      "path": "/api/jobs/summaries?missing=1",
+      "schedule": "47 * * * *"
+    },
+    {
       "path": "/api/jobs/customer-sales",
       "schedule": "40 4 * * *"
     },
@@ -32,6 +36,14 @@
     {
       "path": "/api/jobs/registration-fields",
       "schedule": "41 * * * *"
+    },
+    {
+      "path": "/api/jobs/gp-books",
+      "schedule": "23 * * * *"
+    },
+    {
+      "path": "/api/jobs/agency-locks",
+      "schedule": "7,37 * * * *"
     }
   ]
 }

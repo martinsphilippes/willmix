@@ -56,6 +56,31 @@ export const pt = {
   "flow.list.held": "Em espera",
   "flow.list.sample": "Amostras",
   "flow.all.children": "{n} entrega(s) no passo",
+  "stepOrders.children": "{n} pedido(s) filho(s) no passo",
+  "preProduction.col.paid": "Pagamento do sinal",
+  "preProduction.col.paid.hint": "Dia em que o sinal foi pago",
+  "preProduction.col.start": "Início da produção",
+  "preProduction.col.start.hint":
+    "Automático: o dia do pagamento do sinal + 1. Não muda com a ciência do fornecedor",
+  "preProduction.col.ack": "Ciência do fornecedor",
+  "preProduction.col.ack.hint":
+    "Dia em que o fornecedor deu ciência de que a produção começou",
+  "preProduction.col.etd": "ETD",
+  "preProduction.col.etd.hint":
+    "Automático: início da produção + prazo de produção declarado pelo fornecedor na Embalagem",
+  "preProduction.col.inspection": "Prazo da inspeção",
+  "preProduction.col.inspection.hint":
+    "Automático: 7 dias depois do início da produção",
+  "preProduction.ack.button": "Ciente: a produção começou",
+  "preProduction.ack.waiting": "Aguardando fornecedor",
+  "preProduction.ack.late": "depois do início",
+  "preProduction.card.title": "Pré-produção",
+  "preProduction.card.hint":
+    "Nada a preencher: o início da produção, o ETD e o prazo da inspeção são calculados pelo portal a partir do pagamento do sinal. O fornecedor só dá ciência de que a produção começou.",
+  "preProduction.card.supplier": "Supplier",
+  "preProduction.card.factory": "Fábrica",
+  "preProduction.card.leadTime": "Prazo de produção (Embalagem)",
+  "preProduction.card.days": "{n} dia(s)",
   "flow.list.children": "{n} entrega(s)",
   "flow.list.state": "Situação do pedido",
   "flow.tabs": "Visão do passo",
@@ -205,6 +230,10 @@ export const pt = {
   "flow.preproduction.title": "Pré-produção do pedido #{n}",
   "flow.preproduction.detail":
     "Sinal pago: dados da produção (fábrica ou trade) e ETD",
+  "flow.preproduction.ack":
+    "Aguardando o fornecedor dar ciência de que a produção começou",
+  "flow.preproduction.ackMine":
+    "Dê ciência de que a produção começou (botão na linha do pedido)",
   "flow.books.preparing.title": "Book em preenchimento: {name}",
   "flow.books.preparing.detail":
     "Confira os itens e envie o book para a Wellmix conferir",
@@ -481,6 +510,31 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.list.held": "On hold",
   "flow.list.sample": "Samples",
   "flow.all.children": "{n} delivery(ies) in this step",
+  "stepOrders.children": "{n} child order(s) in this step",
+  "preProduction.col.paid": "Down payment",
+  "preProduction.col.paid.hint": "Day the down payment was paid",
+  "preProduction.col.start": "Production start",
+  "preProduction.col.start.hint":
+    "Automatic: down payment day + 1. The supplier acknowledgment does not change it",
+  "preProduction.col.ack": "Supplier acknowledgment",
+  "preProduction.col.ack.hint":
+    "Day the supplier acknowledged that production has started",
+  "preProduction.col.etd": "ETD",
+  "preProduction.col.etd.hint":
+    "Automatic: production start + the lead time the supplier declared in Packaging",
+  "preProduction.col.inspection": "Inspection deadline",
+  "preProduction.col.inspection.hint":
+    "Automatic: 7 days after the production start",
+  "preProduction.ack.button": "Acknowledged: production started",
+  "preProduction.ack.waiting": "Waiting for supplier",
+  "preProduction.ack.late": "after the start",
+  "preProduction.card.title": "Pre-production",
+  "preProduction.card.hint":
+    "Nothing to fill in: the production start, the ETD and the inspection deadline are calculated by the portal from the down payment. The supplier only acknowledges that production has started.",
+  "preProduction.card.supplier": "Supplier",
+  "preProduction.card.factory": "Factory",
+  "preProduction.card.leadTime": "Production lead time (Packaging)",
+  "preProduction.card.days": "{n} day(s)",
   "flow.list.children": "{n} delivery(ies)",
   "flow.list.state": "Order state",
   "flow.tabs": "Step view",
@@ -628,6 +682,10 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.preproduction.title": "Pre-production for order #{n}",
   "flow.preproduction.detail":
     "Down payment cleared: production data (factory or trade) and ETD",
+  "flow.preproduction.ack":
+    "Waiting for the supplier to acknowledge that production has started",
+  "flow.preproduction.ackMine":
+    "Acknowledge that production has started (button on the order row)",
   "flow.books.preparing.title": "Book being filled in: {name}",
   "flow.books.preparing.detail":
     "Check the items and send the book for Wellmix to review",
@@ -903,6 +961,29 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.list.held": "等待中",
   "flow.list.sample": "样品",
   "flow.all.children": "本环节 {n} 批交货",
+  "stepOrders.children": "本环节 {n} 个子订单",
+  "preProduction.col.paid": "定金付款",
+  "preProduction.col.paid.hint": "定金支付日期",
+  "preProduction.col.start": "生产开始",
+  "preProduction.col.start.hint":
+    "自动：定金支付日 + 1 天。供应商确认不会改变该日期",
+  "preProduction.col.ack": "供应商确认",
+  "preProduction.col.ack.hint": "供应商确认生产已开始的日期",
+  "preProduction.col.etd": "ETD",
+  "preProduction.col.etd.hint":
+    "自动：生产开始 + 供应商在包装环节申报的生产周期",
+  "preProduction.col.inspection": "验货期限",
+  "preProduction.col.inspection.hint": "自动：生产开始后 7 天",
+  "preProduction.ack.button": "已知悉：生产已开始",
+  "preProduction.ack.waiting": "等待供应商",
+  "preProduction.ack.late": "晚于开始日期",
+  "preProduction.card.title": "产前",
+  "preProduction.card.hint":
+    "无需填写：生产开始日期、ETD 和验货期限由系统根据定金付款自动计算。供应商只需确认生产已开始。",
+  "preProduction.card.supplier": "Supplier",
+  "preProduction.card.factory": "工厂",
+  "preProduction.card.leadTime": "生产周期（包装环节）",
+  "preProduction.card.days": "{n} 天",
   "flow.list.children": "{n} 批交货",
   "flow.list.state": "订单状态",
   "flow.tabs": "环节视图",
@@ -1045,6 +1126,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.overview.inStep": "本环节 {n} 个",
   "flow.preproduction.title": "订单 #{n} 产前",
   "flow.preproduction.detail": "定金已付：生产信息（工厂或贸易）和 ETD",
+  "flow.preproduction.ack": "等待供应商确认生产已开始",
+  "flow.preproduction.ackMine": "请确认生产已开始（订单行上的按钮）",
   "flow.books.preparing.title": "填写中的Book：{name}",
   "flow.books.preparing.detail": "检查商品并将Book发送给 Wellmix 审核",
   "flow.books.draft.title": "Book {n} 号草稿",

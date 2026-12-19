@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { xlsxBytes } from "./xlsx-fixture";
 
@@ -302,6 +302,9 @@ describe("variações de cor do vencedor até o pedido", () => {
       ],
     ]);
 
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência.
+    // A agência assume o pedido antes de fazer a arte.
+    await agencyTakesOrder(parent.id);
     await finishLanes(parent.id);
     const first = (await store.get("orders", parent.id))!.purchaseRounds![0];
     const [childItem] = await store.list("order_items", {

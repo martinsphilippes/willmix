@@ -232,6 +232,42 @@ export async function createProductSheetAction(form: FormData) {
   });
 }
 
+/*
+ * Características na ficha do produto (dono, 18/12/2026; docs/PRODUCT_REGISTRATION.md,
+ * "Características na ficha do produto"): os campos "f.<campo>" do quadro e
+ * a base, o que o quadro mostrou do Sankhya ao abrir (só o que mudou vai).
+ */
+const FEATURE_BASE = z.record(z.string().max(80), z.string().max(4000));
+
+function featureForm(form: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of form.entries())
+    if (key.startsWith("f.") && typeof value === "string")
+      out[key.slice(2)] = value.slice(0, 4000);
+  return out;
+}
+
+function featureBase(form: FormData): Record<string, string> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(str(form, "features.base") || "{}");
+  } catch {
+    throw new Error("invalid_input");
+  }
+  return FEATURE_BASE.parse(raw);
+}
+
+/** O quadro das Características no envio (nulo se a base não for lida). */
+function featuresOf(
+  form: FormData,
+): { base: Record<string, string>; next: Record<string, string> } | null {
+  try {
+    return { base: featureBase(form), next: featureForm(form) };
+  } catch {
+    return null;
+  }
+}
+
 export async function updateProductSheetAction(form: FormData) {
   const user = await requireUser();
   const id = str(form, "id");
@@ -241,6 +277,25 @@ export async function updateProductSheetAction(form: FormData) {
     const store = getStore();
     const product = await store.get("products", id);
     if (!product) throw new Error("product_not_found");
+    // Características (dono, 18/12/2026): o que mudou no quadro fica guardado
+    // até o Sankhya gravar, para voltar ao quadro se a ficha não salvar (o
+    // quadro chega depois do rascunho da tela e não seria restaurado por ele).
+    const featuresOn = str(form, "features.on") === "1";
+    let typedKept = false;
+    const typed = featuresOn ? featuresOf(form) : null;
+    if (typed) {
+      const { rememberTypedFeatures } =
+        await import("@/lib/services/product-features");
+      typedKept = await rememberTypedFeatures(
+        user,
+        id,
+        typed.base,
+        typed.next,
+      ).catch((error) => {
+        console.error("[product-features] rascunho do digitado", id, error);
+        return false;
+      });
+    }
     // "XPTO" é texto de exemplo, não nome (docs/PURCHASE_ORDER.md).
     const { assertRealProductName } = await import("@/lib/placeholder-name");
     assertRealProductName(str(form, "name"));
@@ -285,6 +340,23 @@ export async function updateProductSheetAction(form: FormData) {
         sameSpec(typed, after)
       )
         next.specification = after || null;
+    }
+    // Características (dono, 18/12/2026): o Sankhya depois de ler e conferir
+    // a ficha inteira e antes de gravar no portal; recusado, nada da ficha é
+    // salvo e o que foi digitado volta pelo rascunho do formulário.
+    if (featuresOn) {
+      const { saveProductFeatures, forgetTypedFeatures } =
+        await import("@/lib/services/product-features");
+      await saveProductFeatures(
+        user,
+        product,
+        featureBase(form),
+        featureForm(form),
+      );
+      if (typedKept)
+        await forgetTypedFeatures(user, id).catch((error) =>
+          console.error("[product-features] rascunho do digitado", id, error),
+        );
     }
     const ps = await import("@/lib/services/product-suppliers");
     // Troca de fornecedor pelo cadastro: a mesma troca do "Tornar principal"

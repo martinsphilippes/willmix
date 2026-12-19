@@ -8,6 +8,7 @@ import {
   type User,
 } from "@/lib/db";
 import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";
+import { isBrazil, isChina } from "@/lib/locale-policy";
 import { loginToEmail, suggestLoginName } from "@/lib/auth/login-id";
 import { createPortalLogin, suggestPassword } from "./portal-access";
 import { loginRoleOfParty } from "./partner-types";
@@ -23,10 +24,6 @@ import { loginRoleOfParty } from "./partner-types";
 
 export class PartnerLoginError extends Error {}
 
-const isChina = (country: string | null | undefined) =>
-  /^(cn|china|中国)$/i.test((country ?? "").trim());
-const isBrazil = (country: string | null | undefined) =>
-  /^(br|brasil|brazil)$/i.test((country ?? "").trim());
 
 /** O idioma do login pelo país do parceiro: China em chinês, Brasil em português, os outros em inglês. */
 export function localeForCountry(country: string | null | undefined): Locale {
