@@ -24,6 +24,8 @@ const FIXED_LISTS: Record<string, string> = {
     "fases do fluxo (código)",
   "src/components/partner-login-fix.tsx|Object.entries(texts.localeNames":
     "idiomas",
+  "src/components/company-user-form.tsx|Object.entries(texts.localeNames":
+    "idiomas",
   "src/components/booking-row-fields.tsx|options":
     "SaveSelect: listas curtas fixas do book (o SaveCombobox busca)",
   "src/components/booking-bulk-fill.tsx|options": "listas fixas do book",
