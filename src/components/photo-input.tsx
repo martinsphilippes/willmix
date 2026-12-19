@@ -31,7 +31,10 @@ export function PhotoInput({
   uploadingLabel,
   failedLabel,
   plus = false,
+  icon = "📷",
 }: {
+  /** Com `compact`: o desenho do botão (a galeria usa outro que a câmera). */
+  icon?: string;
   /**
    * Com `compact`: botão quadrado só com "+" (o `label` vira o nome
    * acessível). Usado para acrescentar fotos a um item já enviado.
@@ -239,7 +242,7 @@ export function PhotoInput({
             aria-hidden
             className={plus ? "text-lg leading-none" : undefined}
           >
-            {plus ? "+" : "📷"}
+            {plus ? "+" : icon}
           </span>
         )}
         {plus ? null : (

@@ -1,6 +1,7 @@
 import { expect, type Page } from "./fixtures";
 import {
   approveInspectionSheet,
+  checkInspectionProductScreen,
   stepItem,
   approveMilestoneRows,
   bookingSheet,
@@ -1655,6 +1656,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       path: `${process.env.SHOT_DIR}/step-supplier-before.png`,
       fullPage: true,
     });
+  // O produto no passo (dono, 19/12/2026): o ícone padrão no fim da linha
+  // abre a tela do produto; no celular, fotos e dados um embaixo do outro.
+  await checkInspectionProductScreen(page, orderUrl);
   await sendInspectionSheet(page, orderUrl);
   // O vídeo e a declaração (os dois itens do fornecedor que sobram).
   await fillMyRequirements(page, orderUrl, {}, 6);

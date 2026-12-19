@@ -96,7 +96,10 @@ export default async function FlowOrderStepPage({
     tariffOrigin: str("tariffOrigin"),
     focus:
       item &&
-      (isPerProductStep(step) || stepProductLanes(stepId(step))) &&
+      // Inspeção: o produto é a linha do relatório (dono, 19/12/2026).
+      (isPerProductStep(step) ||
+        stepProductLanes(stepId(step)) ||
+        stepId(step) === "production/inspection") &&
       ID.test(item)
         ? item
         : null,

@@ -158,7 +158,9 @@ export const STEP_SCREENS: readonly StepScreen[] = [
     screen: "inspectionSheet",
     page: "src/app/app/orders/[id]/inspection-sheet/page.tsx",
     pattern: new RegExp(`^/app/orders/${ID}/inspection-sheet$`),
-    context: (m) => order("production/inspection", m[1]),
+    // Com o produto aberto (`?item=`), a 1ª vez é a do produto.
+    context: (m, q) =>
+      order("production/inspection", m[1], safe(q.get("item"))),
   },
   {
     screen: "shippingDocs",

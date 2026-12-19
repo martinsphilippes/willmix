@@ -1249,6 +1249,13 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
         els.map((el) => el.getAttribute("data-inspection-add")!),
       );
     for (const slot of slots) {
+      // Grupo que já tem foto (enviada pela tela do produto): segue.
+      if (
+        await row
+          .locator(`[data-inspection-slot="${slot}"] [data-inspection-photo]`)
+          .count()
+      )
+        continue;
       await row
         .locator(`[data-inspection-add="${slot}"] input[type=file]`)
         .setInputFiles(png);
@@ -1290,6 +1297,118 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
     await expect(
       page.locator(`[data-inspection-sheet-row="${id}"]`),
     ).toHaveAttribute("data-inspection-sheet-status", "submitted");
+}
+
+/**
+ * O produto no passo Inspeção (dono, 19/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 9): o ícone padrão no fim da linha da tabela abre a tela só daquele
+ * produto; no celular, as fotos e os dados ficam um embaixo do outro, a foto
+ * grava na hora sem sair do produto e "Salvar" volta para ele. O fornecedor
+ * está logado; a foto e o dado enviados aqui ficam (o `sendInspectionSheet`
+ * completa o resto).
+ */
+export async function checkInspectionProductScreen(
+  page: Page,
+  orderUrl: string,
+) {
+  const step = inspectionStepOf(orderUrl);
+  const desktop = page.viewportSize() ?? { width: 1280, height: 720 };
+  await page.goto(step);
+  const rows = page.locator("[data-inspection-sheet-row]");
+  await expect(rows.first()).toBeVisible();
+  // Toda linha termina no ícone de abrir, e o nome também abre.
+  const opens = page.locator("[data-inspection-sheet-open]");
+  await expect(opens).toHaveCount(await rows.count());
+  await expect(page.locator("[data-inspection-sheet-name]")).toHaveCount(
+    await rows.count(),
+  );
+  const itemId = (await rows
+    .first()
+    .getAttribute("data-inspection-sheet-row"))!;
+  await opens.first().click();
+  await page.waitForURL(new RegExp(`[?&]item=${itemId}`));
+  const product = page.locator(`[data-inspection-product="${itemId}"]`);
+  await expect(product).toBeVisible();
+  // Só o produto: a tabela do pedido não vem junto.
+  await expect(rows).toHaveCount(0);
+  await expect(product.locator("[data-flow-order-all]")).toHaveAttribute(
+    "href",
+    new RegExp(`${step}(#|$)`),
+  );
+
+  // Celular em pé: um grupo de foto embaixo do outro, na largura toda, e
+  // nada passa da largura da tela.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const slots = product.locator("[data-inspection-slot]");
+  await expect(slots).toHaveCount(10);
+  const boxes = await slots.evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: Math.round(r.left), top: r.top, width: r.width };
+    }),
+  );
+  expect(new Set(boxes.map((b) => b.left)).size).toBe(1);
+  for (let i = 1; i < boxes.length; i++)
+    expect(boxes[i].top).toBeGreaterThan(boxes[i - 1].top);
+  expect(boxes[0].width).toBeGreaterThan(280);
+  // Os dados também: um campo por linha.
+  const fields = await product
+    .locator("[data-inspection-product-form] [data-inspection-field]")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().left)),
+    );
+  expect(fields.length).toBeGreaterThan(5);
+  expect(new Set(fields).size).toBe(1);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+
+  // A foto grava na hora e a tela continua no produto.
+  await product
+    .locator('[data-inspection-add="packed_front"] input[type=file]')
+    .setInputFiles(png);
+  await expect(
+    product.locator(
+      '[data-inspection-slot="packed_front"] [data-inspection-photo]',
+    ),
+  ).toHaveCount(1, { timeout: 30_000 });
+  expect(page.url()).toContain(`item=${itemId}`);
+
+  // Salvar grava e volta para o mesmo produto.
+  await product
+    .locator('[data-inspection-field="factoryCode"] input')
+    .fill("F-E2E");
+  await product.locator("[data-inspection-product-save]").click();
+  await page.waitForURL(/sheetDone=saved/);
+  expect(page.url()).toContain(`item=${itemId}`);
+  await expect(
+    page.locator('[data-inspection-field="factoryCode"] input'),
+  ).toHaveValue("F-E2E");
+  // Incompleto não vai: o aviso aparece e o digitado continua no campo.
+  await page.locator('[data-inspection-field="masterQty"] input').fill("12");
+  await page.locator("[data-inspection-product-submit]").click();
+  await expect(
+    page.locator(
+      '[data-action-form-error="inspection_sheet_product_incomplete"]',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-inspection-field="masterQty"] input'),
+  ).toHaveValue("12");
+
+  // No celular, o pedido no passo mostra a lista dos produtos no lugar da
+  // tabela larga; o toque abre o produto.
+  await page.goto(step);
+  await expect(page.locator("[data-inspection-phone-list]")).toBeVisible();
+  await expect(rows.first()).toBeHidden();
+  await page.locator(`[data-inspection-phone-row="${itemId}"]`).click();
+  await page.waitForURL(new RegExp(`[?&]item=${itemId}`));
+  await expect(product).toBeVisible();
+  await page.setViewportSize(desktop);
 }
 
 /** A Wellmix (logada) valida todas as linhas enviadas do relatório. */

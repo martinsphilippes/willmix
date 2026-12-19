@@ -346,3 +346,42 @@ Todas as medidas de caixa e de embalagem saíram do Cadastrar produto (docs/PROD
 
 - Colunas novas, depois das medidas da master: **Comprimento, Largura e Altura da caixa inner (cm)** (`innerLengthCm`/`innerWidthCm`/`innerHeightCm`), exigidas quando a linha tem peças na inner (`INNER_SIZE_FIELDS`). A validação copia para o cadastro (`products.innerBoxLengthCm`/`innerBoxWidthCm`/`innerBoxHeightCm`, colunas novas) e leva a inner ao Sankhya (`syncProductCartons`, TGFVOA IN): nasce com as peças e as medidas, ou a que existe recebe as medidas; vai também quando só as medidas mudaram.
 - As medidas da **embalagem individual** (colunas que já existiam) seguem obrigatórias aqui; validadas, vão ao cadastro (`products.pack*Cm`) e ao Sankhya em `ALTURA`/`LARGURA`/`ESPESSURA` do produto pela sincronização.
+
+## 9. Abrir o produto no passo e a tela do produto no celular (dono, 19/12/2026)
+
+Pedido do dono, na tela do passo Inspeção vista pelo fornecedor: a tabela do relatório não tinha, no fim da linha, a caixa padrão das listas para abrir o produto; e, no celular, os lugares de carregar as fotos e as informações têm de ficar um em cima do outro (a pessoa tira a foto, carrega e, ao rolar, tira a próxima), dentro do passo do produto.
+
+### 9.1 Abrir o produto
+
+- A tabela do relatório ganhou a coluna padrão das listas, no fim da linha: o ícone de abrir (`OpenLink`, `data-inspection-sheet-open`). Como a tabela é muito larga, a coluna fica **presa à direita** (o ícone aparece sem rolar até o fim), e o nome do produto, na coluna presa à esquerda, também abre (`data-inspection-sheet-name`).
+- O endereço é o padrão dos passos por produto: `/app/flow/production/inspection/<pedido>?item=<item do pedido>` (`orderInStepHref`). A Inspeção não tem itens por produto, então o produto do endereço é a linha do relatório (`sheetLine` em `flow-order-step.tsx`). Na tela cheia, `/app/orders/<id>/inspection-sheet?item=<item>`.
+- No celular em pé (abaixo de `sm`), a tela do passo mostra a **lista dos produtos** no lugar da tabela larga (`ProductPhoneList`, `data-inspection-phone-list`: foto, nome, situação e quanto falta); o toque abre o produto. A tabela inteira continua em "Abrir em tela cheia" e do tablet para cima.
+
+### 9.2 A tela do produto (`InspectionProductCard`, `src/components/inspection-product-card.tsx`)
+
+A linha do relatório de um produto, numa tela só dela. As mesmas regras, campos e ações da tabela: nada muda no que se grava. De cima para baixo:
+
+1. **O produto**: "Produto N: nome", a situação, "produto N de total", a volta "← Todos os produtos do pedido" e o que falta ("Para enviar este produto faltam X foto(s) e Y dado(s)"; completo, "pronto para enviar").
+2. **Fotos**: os 10 grupos na ordem da planilha ("Foto 1 de 10"), cada um num quadro na largura toda; o que falta em amarelo, o que foi enviado com a miniatura e o "tirar". Em tela de toque, dois botões lado a lado: **Tirar foto** (abre a câmera direto, uma foto por vez) e **Escolher fotos** (as que já estão no aparelho, várias de uma vez); com mouse, só "Escolher fotos". A foto grava na hora, sem "Salvar", e a tela continua no produto, no mesmo ponto.
+3. **Dados a informar**: primeiro o que o portal não tem (em amarelo o que falta), um campo por linha, com o teclado numérico nos números; depois **Dados que o portal já tem**, com o campo do "medido" embaixo de cada um.
+4. **Salvar**, **Salvar e enviar este produto** (envia só este produto; os outros ficam como estão) e **← Anterior / Próximo →**, que gravam o que foi digitado antes de mudar de produto.
+5. **Validação** (Wellmix e GP): a mesma célula da tabela (validar, devolver, reprovar), na largura do quadro.
+
+Em tela larga, os quadros de foto e os campos ficam lado a lado pela largura do quadro (2 ou 3 colunas, `@container`); no celular, sempre um embaixo do outro.
+
+### 9.3 Regras
+
+- **Enviar pela tela do produto envia só aquele produto** (`submitInspectionSheet(..., only)`): incompleto, o erro fala do produto (`inspection_sheet_product_incomplete`); já enviado, `inspection_sheet_locked`. O "Salvar e enviar para validação" da tabela segue enviando todas as linhas completas.
+- **Erro não apaga o digitado**: o formulário da tela do produto é um `ActionForm` (`saveInspectionSheetStateAction`); o aviso aparece junto dos botões e entra na tela sozinho (o `ActionForm` rola até o aviso, em todo o portal).
+- As ações voltam para o produto aberto (`returnTo` com `?item=`, ou `focusItem` na tela cheia).
+- **1º acesso** (docs/STEP_TOUCHES.md): a tela do produto grava a 1ª vez com o produto (`?item=`), no passo e na tela cheia; o histórico do passo mostra o nome do produto.
+- A conversa da lateral é a do pedido no passo (uma só, a mesma da tabela), para não espalhar conversas por produto.
+- **Foto do produto na linha**: passou a seguir a regra das tabelas dos passos (`orderLinePhotos`: a arte da variação, depois a foto do item do book da solicitação do fornecedor). Antes vinha a foto do cadastro, que é interna e chegava quebrada para o fornecedor.
+
+### 9.4 Decisões tomadas na implementação (a confirmar com o dono)
+
+- "Tirar foto" abre a câmera direto só nesta tela (no resto do portal o botão de foto abre o seletor do aparelho). Motivo: menos toques por foto, e em alguns Android o seletor não oferece a câmera.
+- No celular em pé, a tabela dá lugar à lista de produtos só na tela do passo; a tela cheia mantém a tabela.
+- A coluna de abrir fica presa à direita só nesta tabela (as outras têm poucas colunas e não precisam).
+
+Testes: `tests/unit/inspection-product.test.ts` (envio de um produto só) e `checkInspectionProductScreen` no caminho principal do E2E (`tests/e2e/helpers.ts`: ícone em toda linha, celular empilhado sem rolagem lateral, foto e gravação sem sair do produto, lista no celular).

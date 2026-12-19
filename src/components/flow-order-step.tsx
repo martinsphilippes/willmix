@@ -89,6 +89,7 @@ import { FreightOrderCard } from "./freight-order-card";
 import { FreightTariffBox, FreightTariffUploadBox } from "./freight-tariff-box";
 import { InspectionResultCard } from "./inspection-result-card";
 import { InspectionSheetCard } from "./inspection-sheet-card";
+import { InspectionProductCard } from "./inspection-product-card";
 import { ownScreenOf } from "./flow-step-forms";
 import {
   Alert,
@@ -194,6 +195,13 @@ export async function FlowOrderInStep({
           .inspectionSheetView(user, order.id)
           .catch(() => null)
       : null;
+  // O produto aberto no relatório (dono, 19/12/2026; docs/INSPECTION_SHEET.md,
+  // seção 9): a Inspeção não tem itens por produto, então o produto do
+  // endereço (`?item=`) é a linha do relatório.
+  const sheetIndex =
+    sheet && focus ? sheet.lines.findIndex((l) => l.item.id === focus) : -1;
+  const sheetLine = sheet && sheetIndex >= 0 ? sheet.lines[sheetIndex] : null;
+  const sheetItemId = sheetLine?.item.id ?? null;
   const [requirements, supplier, customer] = await Promise.all([
     store.list("requirements", { filter: { orderId: order.id } }),
     order.supplierId
@@ -998,7 +1006,13 @@ export async function FlowOrderInStep({
     stepId: id,
     stepLabel: t(stepLabelKey(step)),
     orderItemId: focusRow?.itemId ?? null,
-    returnTo: focusRow ? formReturnTo : returnTo,
+    // No produto do relatório, a conversa é a do pedido no passo (uma só,
+    // à vista também na tabela); o envio volta ao produto aberto.
+    returnTo: focusRow
+      ? formReturnTo
+      : sheetItemId
+        ? orderInStepHref(step, order.id, sheetItemId)
+        : returnTo,
     notes:
       id === "order/art" && wellmixDesigner
         ? {
@@ -1029,7 +1043,7 @@ export async function FlowOrderInStep({
       stepId: id,
       subject: "order",
       subjectIds: [order.id],
-      itemId: focusRow ? focusRow.itemId : null,
+      itemId: focusRow ? focusRow.itemId : sheetItemId,
     })
     .catch((error: unknown) => {
       console.error("stepTouchHistory", order.id, error);
@@ -1081,7 +1095,15 @@ export async function FlowOrderInStep({
         t={t}
         entries={history}
         touches={touches}
-        itemNames={new Map(productRows.map((p) => [p.itemId, p.name]))}
+        itemNames={
+          new Map([
+            ...productRows.map((p) => [p.itemId, p.name] as const),
+            // Inspeção: o produto aberto pelo relatório.
+            ...(sheet?.lines ?? []).map(
+              (l) => [l.item.id, productNameText(t, l.item.name)] as const,
+            ),
+          ])
+        }
         product={!!focusRow}
       />
     ) : null;
@@ -1139,6 +1161,37 @@ export async function FlowOrderInStep({
         {orderSide}
       </aside>
     ) : null;
+
+  // O produto do relatório de inspeção: a tela só dele (as fotos e os dados
+  // um embaixo do outro, para o celular). O quadro do produto traz o nome, a
+  // situação e a volta para a tabela; o histórico e a conversa vêm depois.
+  if (sheet && sheetLine)
+    return (
+      <div
+        className={
+          aside
+            ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+            : undefined
+        }
+        data-flow-order={order.id}
+        data-flow-order-layout={aside ? "side" : "single"}
+        data-step-product-focus={sheetLine.item.id}
+      >
+        <div className="min-w-0 space-y-4">
+          <InspectionProductCard
+            t={t}
+            view={sheet}
+            line={sheetLine}
+            hrefOf={(itemId) => orderInStepHref(step, order.id, itemId)}
+            allHref={`${returnTo}#inspection-sheet`}
+            returnTo={orderInStepHref(step, order.id, sheetLine.item.id)}
+            error={notices.sheetError ?? null}
+            done={notices.sheetDone ?? null}
+          />
+        </div>
+        {aside}
+      </div>
+    );
 
   return (
     <div className="space-y-4" data-flow-order={order.id}>
@@ -1406,6 +1459,10 @@ export async function FlowOrderInStep({
                 returnTo={returnTo}
                 error={notices.sheetError ?? null}
                 done={notices.sheetDone ?? null}
+                // O ícone padrão no fim da linha abre o produto no passo; no
+                // celular, a lista dos produtos no lugar da tabela larga.
+                hrefOf={(itemId) => orderInStepHref(step, order.id, itemId)}
+                phoneList
               />
             </>
           ) : null}

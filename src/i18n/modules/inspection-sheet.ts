@@ -7,6 +7,41 @@ export const pt = {
   "inspectionSheet.doneOutside":
     "A inspeção deste pedido foi concluída pelo Sankhya (o pedido já está num marco adiante). O relatório por produto não é exigido e fica só para consulta.",
   "inspectionSheet.fullScreen": "Abrir em tela cheia",
+  "inspectionSheet.phone.hint":
+    "Toque no produto para enviar as fotos e informar os dados dele.",
+  "inspectionSheet.product.title": "produto {n} de {total}",
+  "inspectionSheet.product.position": "{n} de {total}",
+  "inspectionSheet.product.missingCount": "faltam {n}",
+  "inspectionSheet.product.missing":
+    "Para enviar este produto faltam {photos} foto(s) obrigatória(s) e {fields} dado(s).",
+  "inspectionSheet.product.weights":
+    "O peso bruto precisa ser maior que o peso líquido (peça e caixa master).",
+  "inspectionSheet.product.ready":
+    "Produto completo: pronto para enviar para validação.",
+  "inspectionSheet.product.photos": "Fotos",
+  "inspectionSheet.product.photosHint":
+    "Cada foto é gravada na hora, sem precisar salvar. Depois de enviar uma, a próxima está logo abaixo.",
+  "inspectionSheet.product.photoStep": "Foto {n} de {total}",
+  "inspectionSheet.product.take": "Tirar foto",
+  "inspectionSheet.product.choose": "Escolher fotos",
+  "inspectionSheet.product.sent": "{n} enviada(s)",
+  "inspectionSheet.product.fill": "Dados a informar",
+  "inspectionSheet.product.fillHint":
+    "O que o portal ainda não tem deste produto. Em amarelo: ainda falta.",
+  "inspectionSheet.product.portal": "Dados que o portal já tem",
+  "inspectionSheet.product.portalHint":
+    "Confira. Se o que você mediu for diferente, informe o medido no campo abaixo do dado.",
+  "inspectionSheet.product.data": "Dados do produto",
+  "inspectionSheet.product.submit": "Salvar e enviar este produto",
+  "inspectionSheet.product.submitHint":
+    "Depois de enviado, o produto só muda se a Wellmix devolver.",
+  "inspectionSheet.product.prev": "← Anterior",
+  "inspectionSheet.product.next": "Próximo →",
+  "inspectionSheet.product.all": "Todos os produtos",
+  "inspectionSheet.product.navHint":
+    "Ao mudar de produto, o que foi digitado é gravado.",
+  "inspectionSheet.error.inspection_sheet_product_incomplete":
+    "Este produto ainda não está completo: faltam fotos obrigatórias ou dados (em amarelo). O que foi digitado ficou gravado.",
   "inspectionSheet.walk.title": "Como anda a inspeção deste pedido",
   "inspectionSheet.walk.report":
     "Relatório por produto: fotos e dados de cada produto",
@@ -191,6 +226,41 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSheet.doneOutside":
     "The inspection of this order was completed by Sankhya (the order is already at a later milestone). The report by product is not required and is for reference only.",
   "inspectionSheet.fullScreen": "Open full screen",
+  "inspectionSheet.phone.hint":
+    "Tap a product to send its photos and fill in its data.",
+  "inspectionSheet.product.title": "product {n} of {total}",
+  "inspectionSheet.product.position": "{n} of {total}",
+  "inspectionSheet.product.missingCount": "{n} missing",
+  "inspectionSheet.product.missing":
+    "To send this product, {photos} required photo(s) and {fields} value(s) are still missing.",
+  "inspectionSheet.product.weights":
+    "Gross weight must be greater than net weight (piece and master carton).",
+  "inspectionSheet.product.ready":
+    "Product complete: ready to send for validation.",
+  "inspectionSheet.product.photos": "Photos",
+  "inspectionSheet.product.photosHint":
+    "Each photo is saved right away, no need to save. After sending one, the next is right below.",
+  "inspectionSheet.product.photoStep": "Photo {n} of {total}",
+  "inspectionSheet.product.take": "Take photo",
+  "inspectionSheet.product.choose": "Choose photos",
+  "inspectionSheet.product.sent": "{n} sent",
+  "inspectionSheet.product.fill": "Data to fill in",
+  "inspectionSheet.product.fillHint":
+    "What the portal does not have yet for this product. In yellow: still missing.",
+  "inspectionSheet.product.portal": "Data the portal already has",
+  "inspectionSheet.product.portalHint":
+    "Check it. If what you measured is different, enter the measured value in the field below.",
+  "inspectionSheet.product.data": "Product data",
+  "inspectionSheet.product.submit": "Save and send this product",
+  "inspectionSheet.product.submitHint":
+    "Once sent, the product only changes if Wellmix returns it.",
+  "inspectionSheet.product.prev": "← Previous",
+  "inspectionSheet.product.next": "Next →",
+  "inspectionSheet.product.all": "All products",
+  "inspectionSheet.product.navHint":
+    "When you move to another product, what you typed is saved.",
+  "inspectionSheet.error.inspection_sheet_product_incomplete":
+    "This product is not complete yet: required photos or values (in yellow) are missing. What you typed was saved.",
   "inspectionSheet.walk.title": "How the inspection of this order is going",
   "inspectionSheet.walk.report":
     "Report by product: photos and data of each product",
@@ -372,6 +442,37 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSheet.doneOutside":
     "该订单的验货已由 Sankhya 标记完成（订单已处于后续里程碑）。无需提交按产品的报告，仅供查阅。",
   "inspectionSheet.fullScreen": "全屏打开",
+  "inspectionSheet.phone.hint": "点击产品，上传该产品的照片并填写数据。",
+  "inspectionSheet.product.title": "第 {n} 个产品，共 {total} 个",
+  "inspectionSheet.product.position": "{n} / {total}",
+  "inspectionSheet.product.missingCount": "还缺 {n} 项",
+  "inspectionSheet.product.missing":
+    "发送此产品还缺 {photos} 张必填照片和 {fields} 项数据。",
+  "inspectionSheet.product.weights": "毛重必须大于净重（单件和外箱）。",
+  "inspectionSheet.product.ready": "产品已填写完整：可以发送验证。",
+  "inspectionSheet.product.photos": "照片",
+  "inspectionSheet.product.photosHint":
+    "每张照片上传后立即保存，无需点击保存。上传一张后，下一张就在下方。",
+  "inspectionSheet.product.photoStep": "照片 {n} / {total}",
+  "inspectionSheet.product.take": "拍照",
+  "inspectionSheet.product.choose": "选择照片",
+  "inspectionSheet.product.sent": "已上传 {n} 张",
+  "inspectionSheet.product.fill": "需填写的数据",
+  "inspectionSheet.product.fillHint":
+    "门户尚未掌握的该产品数据。黄色：仍未填写。",
+  "inspectionSheet.product.portal": "门户已有的数据",
+  "inspectionSheet.product.portalHint":
+    "请核对。如果您的测量值不同，请在数据下方的栏中填写实测值。",
+  "inspectionSheet.product.data": "产品数据",
+  "inspectionSheet.product.submit": "保存并发送此产品",
+  "inspectionSheet.product.submitHint":
+    "发送后，只有 Wellmix 退回时才能修改该产品。",
+  "inspectionSheet.product.prev": "← 上一个",
+  "inspectionSheet.product.next": "下一个 →",
+  "inspectionSheet.product.all": "全部产品",
+  "inspectionSheet.product.navHint": "切换产品时，已填写的内容会自动保存。",
+  "inspectionSheet.error.inspection_sheet_product_incomplete":
+    "此产品尚未填写完整：缺少必填照片或数据（黄色）。已填写的内容已保存。",
   "inspectionSheet.walk.title": "本订单验货进度",
   "inspectionSheet.walk.report": "按产品的报告：每个产品的照片和数据",
   "inspectionSheet.walk.statement": "生产视频和符合性声明",

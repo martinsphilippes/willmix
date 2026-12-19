@@ -181,8 +181,12 @@ export async function inspectionSheetView(
           .catch(() => []),
       ])
     : [[], []];
-  const { productPhotoList } = await import("./product-list");
-  const wellmixViewer = isWellmix(user);
+  // A foto da linha pela regra das tabelas dos passos (dono, 19/12/2026): a
+  // do cadastro é interna e chegava quebrada para o fornecedor; ele vê a
+  // arte da variação ou a foto do item do book da solicitação dele.
+  const photoOf = await (
+    await import("./order-line-photos")
+  ).orderLinePhotos({ user, order, products, photos: productPhotos });
   const documentIds = [
     ...new Set(sheets.flatMap((s) => Object.values(s.photos ?? {}).flat())),
   ];
@@ -211,16 +215,7 @@ export async function inspectionSheetView(
       inspection,
       needsFix:
         inspection?.result === "rejected" && !inspection.supplierRespondedAt,
-      // A principal do catálogo só para a Wellmix (a regra da tabela de
-      // itens do pedido); quem é de fora, as fotos ligadas ao produto.
-      photoId: product
-        ? (productPhotoList(
-            wellmixViewer
-              ? product
-              : { ...product, primaryPhotoDocumentId: null },
-            productPhotos,
-          )[0]?.documentId ?? null)
-        : null,
+      photoId: photoOf(item.productId),
     };
   });
   const progress = sheetProgress(lines.map((l) => l.row.status));
@@ -474,24 +469,34 @@ export async function submitInspectionSheet(
   orderId: string,
   /** Produto reprovado: o que o fornecedor corrigiu, por item do pedido. */
   fixes: Record<string, string> = {},
+  /**
+   * Só estes produtos (a tela do produto no passo envia só o dela; dono,
+   * 19/12/2026); nulo = todas as linhas completas do pedido.
+   */
+  only: readonly string[] | null = null,
 ): Promise<number> {
   const view = await fillContext(user, orderId);
   const fixOf = (l: InspectionSheetLine) => fixes[l.item.id]?.trim() ?? "";
-  const complete = view.lines.filter(
+  const scope = only ? only.map((id) => lineOf(view, id)) : view.lines;
+  const complete = scope.filter(
     (l) => sheetEditable(l.row.status) && l.row.complete,
   );
   // Produto reprovado só volta com o que foi corrigido.
   const ready = complete.filter((l) => !l.needsFix || fixOf(l));
   if (!ready.length) {
-    const open = view.lines.filter((l) => sheetEditable(l.row.status));
+    const open = scope.filter((l) => sheetEditable(l.row.status));
     throw new InspectionSheetError(
       !open.length
-        ? "inspection_sheet_nothing"
+        ? only
+          ? "inspection_sheet_locked"
+          : "inspection_sheet_nothing"
         : complete.length
           ? "inspection_sheet_fix_required"
           : open.some((l) => l.row.weightIssue)
             ? "inspection_sheet_weights"
-            : "inspection_sheet_incomplete",
+            : only
+              ? "inspection_sheet_product_incomplete"
+              : "inspection_sheet_incomplete",
     );
   }
   const store = getStore();

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { getT } from "@/i18n/server";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
@@ -24,6 +25,7 @@ import {
   Badge,
   Card,
   Input,
+  OpenLink,
   Select,
   Table,
   Td,
@@ -52,7 +54,7 @@ type T = Awaited<ReturnType<typeof getT>>;
 const FORM_ID = "inspection-sheet-form";
 const PRICE_FIELDS: InspectionField[] = ["currency", "price"];
 
-const statusTone = {
+export const inspectionStatusTone = {
   draft: "neutral",
   submitted: "warning",
   approved: "success",
@@ -65,6 +67,12 @@ const statusTone = {
  * É o passo Inspeção: aparece na tela do passo (Wellmix e fornecedor) e na
  * página do relatório. `returnTo` é a tela do passo, para as ações voltarem
  * a ela.
+ *
+ * Abrir o produto (dono, 19/12/2026; docs/INSPECTION_SHEET.md, seção 9): com
+ * `hrefOf`, o nome e o ícone padrão no fim da linha levam à tela só daquele
+ * produto (`InspectionProductCard`). Com `phoneList` (a tela do passo), o
+ * celular em pé vê a lista dos produtos no lugar da tabela larga; a tabela
+ * inteira continua em "Abrir em tela cheia".
  */
 export async function InspectionSheetCard({
   t,
@@ -72,12 +80,18 @@ export async function InspectionSheetCard({
   returnTo = null,
   error = null,
   done = null,
+  hrefOf = null,
+  phoneList = false,
 }: {
   t: T;
   view: InspectionSheetView;
   returnTo?: string | null;
   error?: string | null;
   done?: string | null;
+  /** A tela do produto (item do pedido); nulo: a linha não abre. */
+  hrefOf?: ((itemId: string) => string) | null;
+  /** No celular em pé, a lista dos produtos no lugar da tabela. */
+  phoneList?: boolean;
 }) {
   const { order, lines, progress, canFill, canReview, showPrice } = view;
   const awaitingConformity = view.awaitingConformity;
@@ -115,6 +129,8 @@ export async function InspectionSheetCard({
   const back = returnTo ? (
     <input type="hidden" name="returnTo" value={returnTo} />
   ) : null;
+  // A lista do celular só existe com a tela do produto para abrir.
+  const phoneOnly = phoneList && !!hrefOf && lines.length > 0;
 
   return (
     <div id="inspection-sheet" className="scroll-mt-24 space-y-3">
@@ -162,15 +178,29 @@ export async function InspectionSheetCard({
           </span>
         }
       >
-        <p className="mb-3 max-w-4xl text-xs leading-relaxed text-zinc-500">
+        <p
+          className={cx(
+            "mb-3 max-w-4xl text-xs leading-relaxed text-zinc-500",
+            phoneOnly && "hidden sm:block",
+          )}
+        >
           {t("inspectionSheet.legend")}
         </p>
+        {phoneOnly && hrefOf ? (
+          <ProductPhoneList t={t} lines={lines} hrefOf={hrefOf} />
+        ) : null}
         {lines.length === 0 ? (
           <p className="text-sm text-zinc-500">
             {t("inspectionSheet.noProducts")}
           </p>
         ) : (
-          <Table tools={false} className="max-h-[75vh] overflow-y-auto">
+          <Table
+            tools={false}
+            className={cx(
+              "max-h-[75vh] overflow-y-auto",
+              phoneOnly && "hidden sm:block",
+            )}
+          >
             <thead className="sticky top-0 z-20">
               <tr>
                 {/* Foto primeiro e uma informação por coluna (dono,
@@ -207,6 +237,14 @@ export async function InspectionSheetCard({
                     {t("inspectionSheet.col.review")}
                   </Th>
                 ) : null}
+                {/* Abrir o produto: a coluna padrão das tabelas, no fim. Fica
+                    presa à direita: a tabela é larga, e o ícone não pode
+                    depender de rolar até o fim. */}
+                {hrefOf ? (
+                  <Th className="sticky right-0 bg-zinc-50">
+                    <span className="sr-only">{t("stepProducts.open")}</span>
+                  </Th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -233,12 +271,22 @@ export async function InspectionSheetCard({
                       />
                     </Td>
                     <Td className="sticky left-14 z-10 bg-white">
-                      <p className="font-medium text-zinc-900">
-                        {index + 1}. {productNameText(t, line.item.name)}
-                      </p>
+                      {hrefOf ? (
+                        <Link
+                          href={hrefOf(line.item.id)}
+                          className="font-medium text-zinc-900 hover:text-brand-700 hover:underline"
+                          data-inspection-sheet-name
+                        >
+                          {index + 1}. {productNameText(t, line.item.name)}
+                        </Link>
+                      ) : (
+                        <p className="font-medium text-zinc-900">
+                          {index + 1}. {productNameText(t, line.item.name)}
+                        </p>
+                      )}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      <Badge tone={statusTone[line.row.status]}>
+                      <Badge tone={inspectionStatusTone[line.row.status]}>
                         {t(
                           `inspectionSheet.status.${line.row.status}` as DictionaryKey,
                         )}
@@ -366,6 +414,15 @@ export async function InspectionSheetCard({
                         />
                       </Td>
                     ) : null}
+                    {hrefOf ? (
+                      <Td className="sticky right-0 z-10 border-l border-zinc-100 bg-white text-right">
+                        <OpenLink
+                          href={hrefOf(line.item.id)}
+                          label={t("stepProducts.open")}
+                          data-inspection-sheet-open
+                        />
+                      </Td>
+                    ) : null}
                   </tr>
                 );
               })}
@@ -380,7 +437,12 @@ export async function InspectionSheetCard({
           <form
             id={FORM_ID}
             action={saveInspectionSheetAction}
-            className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center"
+            className={cx(
+              "mt-4 flex-col gap-2 sm:flex-row sm:items-center",
+              // No celular em pé a tabela dá lugar à lista: os dados se
+              // gravam na tela de cada produto.
+              phoneOnly ? "hidden sm:flex" : "flex",
+            )}
             data-inspection-sheet-form
           >
             <input type="hidden" name="orderId" value={order.id} />
@@ -438,6 +500,82 @@ export async function InspectionSheetCard({
           </form>
         ) : null}
       </Card>
+    </div>
+  );
+}
+
+/**
+ * Celular em pé: os produtos do pedido numa lista, no lugar da tabela larga.
+ * O toque na linha abre a tela do produto, onde as fotos e os dados ficam um
+ * embaixo do outro.
+ */
+function ProductPhoneList({
+  t,
+  lines,
+  hrefOf,
+}: {
+  t: T;
+  lines: InspectionSheetLine[];
+  hrefOf: (itemId: string) => string;
+}) {
+  return (
+    <div className="sm:hidden" data-inspection-phone-list>
+      <p className="mb-2 text-xs leading-relaxed text-zinc-500">
+        {t("inspectionSheet.phone.hint")}
+      </p>
+      <ul className="-mx-1 divide-y divide-zinc-200/80">
+        {lines.map((line, index) => {
+          const name = productNameText(t, line.item.name);
+          const missing =
+            line.row.missingSlots.length + line.row.missingFields.length;
+          return (
+            <li key={line.item.id}>
+              <Link
+                href={hrefOf(line.item.id)}
+                className="flex min-h-14 items-center gap-3 rounded-lg px-1 py-2 active:bg-brand-50"
+                data-inspection-phone-row={line.item.id}
+              >
+                {line.photoId ? (
+                  /* eslint-disable-next-line @next/next/no-img-element -- arquivo protegido em /api/files */
+                  <img
+                    src={`/api/files/${line.photoId}`}
+                    alt=""
+                    loading="lazy"
+                    className="h-11 w-11 shrink-0 rounded-md border border-zinc-200 bg-zinc-50 object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="h-11 w-11 shrink-0 rounded-md border border-zinc-200 bg-zinc-50"
+                  />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium leading-snug text-zinc-900">
+                    {index + 1}. {name}
+                  </span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <Badge tone={inspectionStatusTone[line.row.status]}>
+                      {t(
+                        `inspectionSheet.status.${line.row.status}` as DictionaryKey,
+                      )}
+                    </Badge>
+                    {sheetEditable(line.row.status) && missing ? (
+                      <span className="text-xs text-amber-700">
+                        {t("inspectionSheet.product.missingCount", {
+                          n: String(missing),
+                        })}
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+                <span aria-hidden className="shrink-0 text-lg text-zinc-400">
+                  ›
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -707,14 +845,19 @@ function PhotoSlot({
   );
 }
 
-/** Wellmix: valida a linha enviada (e aprova o SKU) ou devolve com o que corrigir. */
-function ReviewCell({
+/**
+ * Wellmix: valida a linha enviada (e aprova o SKU) ou devolve com o que
+ * corrigir. `wide`: na tela do produto, os campos ocupam a largura do quadro
+ * e a ação volta para o produto (`focusItem`).
+ */
+export function ReviewCell({
   t,
   orderId,
   returnTo,
   line,
   awaitingConformity,
   gated,
+  wide = false,
 }: {
   t: T;
   orderId: string;
@@ -722,6 +865,7 @@ function ReviewCell({
   line: InspectionSheetLine;
   awaitingConformity: boolean;
   gated: boolean;
+  wide?: boolean;
 }) {
   if (line.row.status !== "submitted")
     return (
@@ -735,12 +879,20 @@ function ReviewCell({
     <>
       <input type="hidden" name="orderId" value={orderId} />
       <input type="hidden" name="itemId" value={line.item.id} />
+      {wide ? (
+        <input type="hidden" name="focusItem" value={line.item.id} />
+      ) : null}
       {returnTo ? (
         <input type="hidden" name="returnTo" value={returnTo} />
       ) : null}
     </>
   );
   const divergent = line.row.divergent.length;
+  const noteClass = wide ? "w-full sm:max-w-xl" : "w-52";
+  const hintClass = cx(
+    "text-[11px] text-zinc-500",
+    wide ? "max-w-xl" : "max-w-52",
+  );
   return (
     <div className="space-y-2">
       {awaitingConformity ? (
@@ -774,7 +926,7 @@ function ReviewCell({
             {t("inspectionSheet.review.approve")}
           </SubmitButton>
           {gated ? (
-            <p className="max-w-52 text-[11px] text-zinc-500">
+            <p className={hintClass}>
               {t("inspectionSheet.review.approveHint")}
             </p>
           ) : null}
@@ -794,7 +946,7 @@ function ReviewCell({
             maxLength={1000}
             aria-label={t("inspectionSheet.review.note")}
             placeholder={t("inspectionSheet.review.note")}
-            className="w-52"
+            className={noteClass}
           />
           <SubmitButton
             variant="secondary"
@@ -812,7 +964,7 @@ function ReviewCell({
         </summary>
         <form action={rejectInspectionProductAction} className="mt-1 space-y-1">
           {hidden}
-          <p className="max-w-52 text-[11px] text-zinc-500">
+          <p className={hintClass}>
             {t("inspectionSheet.review.rejectProductHint")}
           </p>
           <Textarea
@@ -822,7 +974,7 @@ function ReviewCell({
             maxLength={1000}
             aria-label={t("inspectionSheet.review.rejectProductNote")}
             placeholder={t("inspectionSheet.review.rejectProductNote")}
-            className="w-52"
+            className={noteClass}
           />
           <SubmitButton
             variant="danger"
