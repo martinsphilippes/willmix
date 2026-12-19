@@ -61,6 +61,17 @@ export function ActionForm({
   useEffect(() => {
     if (!pending) busy.current = false;
   }, [pending, state]);
+  // O aviso do erro entra na tela (dono, 19/12/2026): no celular, o
+  // formulário comprido deixava o aviso abaixo da dobra, e o envio parecia
+  // não ter feito nada. Já à vista, nada rola.
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error)
+      errorRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+  }, [error, state.at]);
   return (
     <form
       {...props}
@@ -88,6 +99,7 @@ export function ActionForm({
       {error ? (
         <p
           key={state.at}
+          ref={errorRef}
           role="alert"
           className="mt-2 rounded-md bg-red-50 px-2 py-1 text-xs text-red-700"
           data-action-form-error={error}

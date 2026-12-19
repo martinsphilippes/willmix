@@ -7,6 +7,8 @@ import {
   InspectionSheetValueError,
   isInspectionPhotoSlot,
 } from "@/lib/inspection-sheet";
+import type { User } from "@/lib/db";
+import type { FormActionState } from "@/lib/form-action-state";
 import {
   files,
   flowReturnTo,
@@ -14,6 +16,7 @@ import {
   withQuery,
   run,
   runInPlace,
+  runState,
   str,
   uploadedPhotoKeys,
 } from "./helpers";
@@ -27,14 +30,33 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const pageOf = (orderId: string) =>
   ID.test(orderId) ? `/app/orders/${orderId}/inspection-sheet` : "/app";
 
+/** O produto aberto (`focusItem`, `nextItem`…): só o id, como no endereço. */
+const ITEM = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * A tela de um produto do relatório (dono, 19/12/2026): o passo Inspeção
+ * com `?item=`, ou a página do relatório com `?item=`.
+ */
+const productBack = (form: FormData, orderId: string, itemId: string) => {
+  const step = flowReturnTo(form);
+  return step
+    ? `${step.split("?")[0]}?item=${itemId}#inspection-sheet`
+    : `${pageOf(orderId)}?item=${itemId}`;
+};
+
 /**
  * Para onde a ação volta: a tela do passo Inspeção de onde ela veio
- * (`returnTo`, só /app/flow/...), na âncora da tabela, ou a página do
- * relatório.
+ * (`returnTo`, só /app/flow/..., com o produto aberto quando veio da tela
+ * dele), na âncora da tabela, ou a página do relatório (no produto aberto,
+ * `focusItem`).
  */
 const backFor = (form: FormData, orderId: string) => {
   const step = flowReturnTo(form);
-  return step ? `${step}#inspection-sheet` : pageOf(orderId);
+  if (step) return `${step}#inspection-sheet`;
+  const item = str(form, "focusItem");
+  return ID.test(orderId) && ITEM.test(item)
+    ? `${pageOf(orderId)}?item=${item}`
+    : pageOf(orderId);
 };
 
 function itemIds(form: FormData, key = "itemId") {
@@ -77,29 +99,63 @@ async function saving(fn: () => Promise<void>) {
   }
 }
 
-/** Grava os dados digitados e, com `intent=submit`, envia para a Wellmix. */
+/**
+ * Grava os dados digitados e, com `intent=submit`, envia para a Wellmix. Na
+ * tela do produto (`focusItem`), envia só o produto dela, e `intent=prev` ou
+ * `next` grava e leva ao produto vizinho (`prevItem`, `nextItem`).
+ */
+async function saveSheet(user: User, form: FormData, back: string) {
+  const orderId = str(form, "orderId");
+  assertScreen(user, "orders");
+  z.string().regex(ID).parse(orderId);
+  const service = await import("@/lib/services/inspection-sheet");
+  await saving(() =>
+    service.saveInspectionValues(user, orderId, entriesOf(form)),
+  );
+  const intent = str(form, "intent");
+  if (intent === "prev" || intent === "next") {
+    const go = str(form, intent === "next" ? "nextItem" : "prevItem");
+    return ITEM.test(go)
+      ? productBack(form, orderId, go)
+      : withDone(back, "saved");
+  }
+  if (intent !== "submit") return withDone(back, "saved");
+  const ids = itemIds(form);
+  // Produto reprovado: o que o fornecedor corrigiu (`fix_<item>`).
+  const fixes: Record<string, string> = {};
+  for (const itemId of ids) {
+    const raw = form.get(`fix_${itemId}`);
+    if (typeof raw === "string" && raw.trim())
+      fixes[itemId] = raw.trim().slice(0, 1000);
+  }
+  const focus = str(form, "focusItem");
+  await service.submitInspectionSheet(
+    user,
+    orderId,
+    fixes,
+    ITEM.test(focus) && ids.includes(focus) ? [focus] : null,
+  );
+  return withDone(back, "submitted");
+}
+
 export async function saveInspectionSheetAction(form: FormData) {
   const user = await requireUser();
-  const orderId = str(form, "orderId");
-  const back = backFor(form, orderId);
-  await run(back, async () => {
-    assertScreen(user, "orders");
-    z.string().regex(ID).parse(orderId);
-    const service = await import("@/lib/services/inspection-sheet");
-    await saving(() =>
-      service.saveInspectionValues(user, orderId, entriesOf(form)),
-    );
-    if (str(form, "intent") !== "submit") return withDone(back, "saved");
-    // Produto reprovado: o que o fornecedor corrigiu (`fix_<item>`).
-    const fixes: Record<string, string> = {};
-    for (const itemId of itemIds(form)) {
-      const raw = form.get(`fix_${itemId}`);
-      if (typeof raw === "string" && raw.trim())
-        fixes[itemId] = raw.trim().slice(0, 1000);
-    }
-    await service.submitInspectionSheet(user, orderId, fixes);
-    return withDone(back, "submitted");
-  });
+  const back = backFor(form, str(form, "orderId"));
+  await run(back, () => saveSheet(user, form, back));
+}
+
+/**
+ * A mesma gravação para a tela do produto (`ActionForm`): com erro, a tela
+ * não recarrega e o que foi digitado continua nos campos (celular na
+ * fábrica: um valor recusado não apaga os outros).
+ */
+export async function saveInspectionSheetStateAction(
+  _prev: FormActionState,
+  form: FormData,
+): Promise<FormActionState> {
+  const user = await requireUser();
+  const back = backFor(form, str(form, "orderId"));
+  return runState(back, () => saveSheet(user, form, back));
 }
 
 /** Foto (ou arquivo sem fundo) de um grupo de um produto. */
