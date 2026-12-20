@@ -8,9 +8,13 @@ import { errorTextFor } from "@/i18n/error-text";
 import { getStore } from "@/lib/db";
 import {
   INSPECTION_CHECK_FIELDS,
+  INSPECTION_FIELD_RULES,
+  INSPECTION_MEASURE_FIELDS,
   INSPECTION_UPLOAD_SLOTS,
+  canEditEvidence,
   fieldEvidence,
   sheetEditable,
+  type InspectionField,
 } from "@/lib/inspection-sheet";
 import type {
   InspectionSheetLine,
@@ -30,9 +34,26 @@ import {
 } from "@/components/ui";
 import { ActionError } from "@/components/action-error";
 import { SubmitButton } from "@/components/submit-button";
-import { reviewInspectionSheetAction } from "@/app/app/actions/inspection-sheet";
+import {
+  reviewInspectionSheetAction,
+  saveInspectionSheetAction,
+} from "@/app/app/actions/inspection-sheet";
+import { Input } from "@/components/ui";
+import { InspectionToleranceWatch } from "@/components/inspection-tolerance-watch";
+import {
+  codeAndName,
+  toleranceProps,
+} from "@/components/inspection-field-props";
 
 type T = Awaited<ReturnType<typeof getT>>;
+
+const FORM_ID = "inspection-sheet-form";
+
+/** Os dados na tabela: os do mapa (menos o código) e as medidas. */
+const TABLE_FIELDS: InspectionField[] = [
+  ...INSPECTION_CHECK_FIELDS.filter((f) => f !== "itemCode"),
+  ...INSPECTION_MEASURE_FIELDS,
+];
 
 export const inspectionStatusTone = {
   draft: "neutral",
@@ -116,6 +137,10 @@ export async function InspectionSheetCard({
     (l) => l.row.status === "submitted" && !l.row.rejectedEvidence.length,
   );
   const phoneOnly = phoneList && lines.length > 0;
+  // Linhas que o Supplier (ou a Wellmix por ele) preenche na tabela.
+  const fillable = lines.filter(
+    (l) => view.canFill && sheetEditable(l.row.status),
+  );
 
   return (
     <div id="inspection-sheet" className="scroll-mt-24 space-y-3">
@@ -197,6 +222,12 @@ export async function InspectionSheetCard({
                 <Th className="bg-zinc-50">{t("stepItems.col.status")}</Th>
                 <Th className="bg-zinc-50">{t("inspectionV2.col.photos")}</Th>
                 <Th className="bg-zinc-50">{t("inspectionV2.col.data")}</Th>
+                {/* Os dados preenchidos na própria tabela (dono, 20/12/2026). */}
+                {TABLE_FIELDS.map((f) => (
+                  <Th key={f} className="min-w-32 bg-zinc-50 normal-case">
+                    {t(`inspectionV2.field.${f}` as DictionaryKey)}
+                  </Th>
+                ))}
                 <Th className="bg-zinc-50">{t("inspectionV2.col.alerts")}</Th>
                 <Th className="bg-zinc-50">{t("inspectionV2.col.review")}</Th>
                 <Th className="min-w-48 bg-zinc-50">
@@ -240,7 +271,8 @@ export async function InspectionSheetCard({
                         className="font-medium text-zinc-900 hover:text-brand-700 hover:underline"
                         data-inspection-sheet-name
                       >
-                        {index + 1}. {productNameText(t, line.item.name)}
+                        {index + 1}.{" "}
+                        {codeAndName(line, productNameText(t, line.item.name))}
                       </Link>
                       {line.items.length > 1 ? (
                         <span className="block text-xs text-zinc-500">
@@ -261,6 +293,15 @@ export async function InspectionSheetCard({
                       {c.photos}
                     </Td>
                     <Td className="whitespace-nowrap tabular-nums">{c.data}</Td>
+                    {TABLE_FIELDS.map((f) => (
+                      <FieldCell
+                        key={f}
+                        t={t}
+                        view={view}
+                        line={line}
+                        field={f}
+                      />
+                    ))}
                     <Td className="whitespace-nowrap">
                       {c.alerts ? (
                         <Badge tone="danger">{String(c.alerts)}</Badge>
@@ -333,6 +374,61 @@ export async function InspectionSheetCard({
             </tbody>
           </Table>
         )}
+        {fillable.length ? (
+          <form
+            id={FORM_ID}
+            action={saveInspectionSheetAction}
+            className={cx(
+              "mt-4 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center",
+              phoneOnly ? "hidden sm:flex" : "flex",
+            )}
+            data-inspection-sheet-form
+          >
+            <InspectionToleranceWatch formId={FORM_ID} />
+            <input type="hidden" name="orderId" value={order.id} />
+            {returnTo ? (
+              <input type="hidden" name="returnTo" value={returnTo} />
+            ) : null}
+            {fillable.map((l) => (
+              <input
+                key={l.item.id}
+                type="hidden"
+                name="itemId"
+                value={l.item.id}
+              />
+            ))}
+            <SubmitButton
+              variant="secondary"
+              name="intent"
+              value="save"
+              pendingText={t("requirement.sending")}
+              data-inspection-sheet-save
+            >
+              {t("inspectionV2.table.save")}
+            </SubmitButton>
+            <SubmitButton
+              name="intent"
+              value="submit"
+              pendingText={t("requirement.sending")}
+              data-inspection-sheet-submit
+            >
+              {t("inspectionV2.table.submit")}
+            </SubmitButton>
+            <SubmitButton
+              variant="danger"
+              name="intent"
+              value="submit_anyway"
+              pendingText={t("requirement.sending")}
+              hidden={!fillable.some((l) => l.row.alerts.length)}
+              data-inspection-anyway
+            >
+              {t("inspectionV2.anyway")}
+            </SubmitButton>
+            <p className="text-xs text-zinc-500 sm:max-w-xl">
+              {t("inspectionV2.table.hint")}
+            </p>
+          </form>
+        ) : null}
         {canReview && approvable.length > 1 ? (
           <form action={reviewInspectionSheetAction} className="mt-4">
             <input type="hidden" name="orderId" value={order.id} />
@@ -432,5 +528,85 @@ function ProductPhoneList({
         })}
       </ul>
     </div>
+  );
+}
+
+/**
+ * Um dado na tabela (dono, 20/12/2026): o campo para quem preenche, já com
+ * o alerta dos 5% (conferência cega para quem é de fora); para os outros, o
+ * informado (em vermelho fora da tolerância).
+ */
+function FieldCell({
+  t,
+  view,
+  line,
+  field,
+}: {
+  t: T;
+  view: InspectionSheetView;
+  line: InspectionSheetLine;
+  field: InspectionField;
+}) {
+  const rule = INSPECTION_FIELD_RULES[field];
+  const cell = line.row.cells[field];
+  if (rule.inner && !line.row.inner && field !== "innerQty")
+    return <Td className="text-zinc-400">—</Td>;
+  const open =
+    view.canFill &&
+    sheetEditable(line.row.status) &&
+    cell.fillable &&
+    canEditEvidence(line.row, fieldEvidence(field));
+  const name = `${field}_${line.item.id}`;
+  const shown = rule.source === "check" ? cell.informed : cell.value;
+  if (!open)
+    return (
+      <Td
+        className={cx(
+          "whitespace-nowrap tabular-nums",
+          cell.outOfRange && "font-semibold text-red-700",
+        )}
+        data-inspection-cell={name}
+      >
+        {shown === null ? "—" : String(shown)}
+      </Td>
+    );
+  const missing = line.row.missingFields.includes(field);
+  return (
+    <Td className="align-top" data-inspection-cell={name}>
+      <Input
+        dense
+        form={FORM_ID}
+        name={name}
+        inputMode={rule.kind === "decimal" ? "decimal" : "numeric"}
+        maxLength={20}
+        defaultValue={
+          rule.source === "check"
+            ? cell.informed === null
+              ? ""
+              : String(cell.informed)
+            : cell.from === "supplier" && cell.value !== null
+              ? String(cell.value)
+              : ""
+        }
+        aria-label={t(`inspectionV2.field.${field}` as DictionaryKey)}
+        {...toleranceProps(view.blind, view.order.id, line, field)}
+        className={cx(
+          "w-28",
+          missing && "border-amber-300 bg-amber-50",
+          cell.outOfRange && "border-red-500 bg-red-50",
+        )}
+      />
+      {rule.tolerance ? (
+        <p
+          className="mt-0.5 max-w-28 text-[11px] font-medium text-red-700"
+          data-tolerance-alert={name}
+          hidden={!cell.outOfRange}
+        >
+          {rule.tolerance === "exact"
+            ? t("inspectionV2.data.alertCode")
+            : t("inspectionV2.data.alert")}
+        </p>
+      ) : null}
+    </Td>
   );
 }

@@ -16,6 +16,8 @@ import {
 } from "@/lib/db";
 import {
   AI_READ_TARGETS,
+  aiWeightFill,
+  portalValues,
   COMMERCIAL_KEY,
   INSPECTION_FIELDS,
   INSPECTION_FIELD_RULES,
@@ -163,6 +165,11 @@ export interface InspectionSheetView {
   canReview: boolean;
   /** Quem vê é o GP do book de onde o pedido saiu (docs/GP_BOOK.md). */
   gp: boolean;
+  /**
+   * Conferência cega (dono, 20/12/2026, seção 10.9): o Supplier (e quem é
+   * de fora) não vê o que o portal tem dos dados do mapa, só se bate.
+   */
+  blind: boolean;
   /** O pedido tem os itens do relatório no passo Inspeção. */
   gated: boolean;
   /** A Inspeção foi concluída fora do relatório (o Sankhya). */
@@ -306,6 +313,8 @@ export async function inspectionSheetView(
     progress,
     doneOutside,
     canFill: live && !gp,
+    // Conferência cega (dono, 20/12/2026): quem é de fora não vê o portal.
+    blind: !isWellmix(user) && !gp,
     canReview: live && (isWellmix(user) || gp),
     gp,
     gated,
@@ -463,13 +472,26 @@ export async function addInspectionPhotos(
   await getStore().update("inspection_sheets", sheet.id, {
     photos: { ...(sheet.photos ?? {}), [slot]: [...current, ...documentIds] },
   });
-  if (slot in AI_READ_TARGETS)
-    await scheduleAiRead(
+  // A leitura da IA antes de responder (dono, 20/12/2026, seção 10.9): o
+  // peso que ela escreve já aparece no campo quando a tela volta; passou de
+  // 25 s, a tela volta sem ela e a leitura termina depois.
+  if (slot in AI_READ_TARGETS) {
+    const reading = aiReadPhoto(
       view.order.id,
       line.item.id,
       slot,
       documentIds.at(-1)!,
     );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      reading,
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, 25_000);
+      }),
+    ]);
+    clearTimeout(timer);
+    await scheduleAfter(reading);
+  }
 }
 
 /** Pode subir foto agora neste grupo (confere antes de gravar o arquivo). */
@@ -511,22 +533,12 @@ export async function removeInspectionPhoto(
   });
 }
 
-/**
- * A IA lê a foto (seção 10.5): o peso na balança da foto 1, o EAN da
- * etiqueta da foto 4, os DUNs das caixas das fotos 5 e 6. Roda depois da
- * resposta (a foto grava na hora); sem IA ou fora de uma requisição, nada.
- */
-async function scheduleAiRead(
-  orderId: string,
-  itemId: string,
-  slot: string,
-  documentId: string,
-) {
+async function scheduleAfter(reading: Promise<void>) {
   try {
     const { after } = await import("next/server");
-    after(() => aiReadPhoto(orderId, itemId, slot, documentId));
+    after(() => reading);
   } catch {
-    // Fora de uma requisição (testes, jobs): sem a leitura.
+    // Fora de uma requisição (testes, jobs): a leitura já terminou ou segue.
   }
 }
 
@@ -536,11 +548,17 @@ const AI_PROMPTS: Record<string, string> = {
   ean13:
     'A foto mostra a etiqueta de um produto. Leia o código de barras EAN-13 (os 13 dígitos impressos abaixo das barras). Responda só com JSON: {"value": "<13 dígitos>" ou null}. Sem certeza, null.',
   dun14Master:
-    'A foto mostra uma caixa de embarque. Leia o código DUN-14 (os 14 dígitos impressos junto às barras ITF-14). Responda só com JSON: {"value": "<14 dígitos>" ou null}. Sem certeza, null.',
+    'A foto mostra uma caixa master de embarque em cima de uma balança. Leia o código DUN-14 (os 14 dígitos impressos junto às barras ITF-14) e o número do visor da balança com a unidade. Responda só com JSON: {"value": "<14 dígitos>" ou null, "weightKg": <peso em kg ou null>}. Converta gramas para kg. Sem certeza, null.',
   dun14Inner:
-    'A foto mostra uma caixa inner. Leia o código DUN-14 (os 14 dígitos impressos junto às barras ITF-14). Responda só com JSON: {"value": "<14 dígitos>" ou null}. Sem certeza, null.',
+    'A foto mostra uma caixa inner em cima de uma balança. Leia o código DUN-14 (os 14 dígitos impressos junto às barras ITF-14) e o número do visor da balança com a unidade. Responda só com JSON: {"value": "<14 dígitos>" ou null, "weightKg": <peso em kg ou null>}. Converta gramas para kg. Sem certeza, null.',
 };
 
+/**
+ * A IA lê a foto (seções 10.5 e 10.9): o peso na balança da foto 1 (vai para
+ * o peso líquido vazio), o EAN da etiqueta da foto 4 e, nas fotos 5 e 6, o
+ * DUN e o peso da caixa na balança (dividido pelas peças, vai para o peso
+ * bruto vazio). Sem IA em modo api, nada.
+ */
 export async function aiReadPhoto(
   orderId: string,
   itemId: string,
@@ -572,18 +590,55 @@ export async function aiReadPhoto(
     const raw = result?.json?.value;
     const read =
       raw === null || raw === undefined || raw === "" ? null : String(raw);
-    // Compara com o informado pelo Supplier (ou, sem ele, com o portal).
+    const num = (v: unknown) => {
+      const n = Number(String(v ?? "").replace(",", "."));
+      return v === null || v === undefined || v === "" || !Number.isFinite(n)
+        ? null
+        : n;
+    };
+    // Foto 1: o visor é o peso do produto; fotos 5 e 6: o da caixa.
+    const weightKg =
+      slot === "scale_unpacked" ? num(raw) : num(result?.json?.weightKg);
     const fresh = await store.get("inspection_sheets", sheet.id);
     if (!fresh) return;
-    const informed = fresh.values?.[field] ?? null;
+    const values = { ...(fresh.values ?? {}) };
+    // A IA escreve o peso no campo vazio (dono, 20/12/2026, seção 10.9),
+    // enquanto o Supplier ainda pode mexer nele.
+    const status = sheetStatusOf(fresh);
+    const qtyField = slot === "inner_dun" ? "innerQty" : "masterQty";
+    let qty = num(values[qtyField]);
+    if (qty === null && slot !== "scale_unpacked") {
+      const item = await store.get("order_items", itemId);
+      const product = item?.productId
+        ? await store.get("products", item.productId)
+        : null;
+      qty = item ? num(portalValues({ item, product })[qtyField]) : null;
+    }
+    const fill = aiWeightFill({ slot, weightKg, qty, values });
+    const open =
+      status === "draft" ||
+      (status === "rejected" &&
+        !!fill &&
+        fresh.review?.[fieldEvidence(fill.field)]?.ok === false);
+    if (fill && open) values[fill.field] = fill.value;
+    const informed = values[field] ?? null;
     const ok =
       read === null || informed === null
         ? null
         : withinTolerance(field, read, informed);
     await store.update("inspection_sheets", sheet.id, {
+      ...(fill && open ? { values } : {}),
       aiCheck: {
         ...(fresh.aiCheck ?? {}),
-        [slot]: { documentId, read, ok, at: new Date().toISOString() },
+        [slot]: {
+          documentId,
+          read,
+          ok,
+          at: new Date().toISOString(),
+          weightKg,
+          filled: fill && open ? fill.field : null,
+          filledValue: fill && open ? fill.value : null,
+        },
       },
     });
   } catch (error) {

@@ -43,6 +43,10 @@ import { SubmitButton } from "@/components/submit-button";
 import { InspectionToleranceWatch } from "@/components/inspection-tolerance-watch";
 import { inspectionStatusTone } from "@/components/inspection-sheet-card";
 import {
+  codeAndName,
+  toleranceProps,
+} from "@/components/inspection-field-props";
+import {
   addInspectionPhotoAction,
   rejectInspectionProductAction,
   removeInspectionPhotoAction,
@@ -108,6 +112,8 @@ export function InspectionProductCard({
   const ctx: EvidenceCtx = {
     t,
     line,
+    blind: view.blind,
+    orderId: order.id,
     editing,
     reviewing,
     formId,
@@ -211,7 +217,10 @@ export function InspectionProductCard({
       ) : null}
 
       <Card
-        title={t("stepProducts.focus", { n: String(index + 1), name })}
+        title={t("stepProducts.focus", {
+          n: String(index + 1),
+          name: codeAndName(line, name),
+        })}
         actions={
           <Badge tone={inspectionStatusTone[row.status]}>
             {t(k(`inspectionSheet.status.${row.status}`))}
@@ -694,6 +703,9 @@ interface EvidenceCtx {
   formId: string;
   reviewId: string;
   hidden: ReactNode;
+  /** Conferência cega: sem o valor do portal (dono, 20/12/2026). */
+  blind: boolean;
+  orderId: string;
 }
 
 /** Miniatura de um arquivo do portal (foto) que abre em outra aba. */
@@ -1052,6 +1064,16 @@ function CheckField({
     editing && cell.fillable && canEditEvidence(line.row, fieldEvidence(field));
   const name = `${field}_${line.item.id}`;
   const missing = line.row.missingFields.includes(field);
+  // O peso que a IA escreveu pela balança (seção 10.9), enquanto é ele.
+  const aiFilled = Object.entries(line.sheet?.aiCheck ?? {})
+    .filter(
+      ([, read]) =>
+        read?.filled === field &&
+        read.filledValue !== null &&
+        read.filledValue !== undefined &&
+        Number(cell.informed) === read.filledValue,
+    )
+    .map(([slot]) => t(k(`inspectionV2.slot.${slot}`)))[0];
   const inputMode =
     rule.kind === "decimal"
       ? "decimal"
@@ -1061,15 +1083,21 @@ function CheckField({
   return (
     <EvidenceBox ctx={ctx} evidenceKey={fieldEvidence(field)} missing={missing}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-sm">
-        <dt className="text-xs text-zinc-500">
-          {t("inspectionV2.data.system")}
-        </dt>
-        <dd
-          className="font-semibold tabular-nums break-all text-zinc-900"
-          data-system-value
-        >
-          {shown(cell.system)}
-        </dd>
+        {/* Conferência cega (dono, 20/12/2026): quem é de fora não vê o que
+            o portal tem; o código do item continua (é o produto). */}
+        {ctx.blind && rule.source !== "portal" ? null : (
+          <>
+            <dt className="text-xs text-zinc-500">
+              {t("inspectionV2.data.system")}
+            </dt>
+            <dd
+              className="font-semibold tabular-nums break-all text-zinc-900"
+              data-system-value
+            >
+              {shown(cell.system)}
+            </dd>
+          </>
+        )}
         {rule.source === "portal" ? null : (
           <>
             <dt className="text-xs text-zinc-500">
@@ -1098,13 +1126,17 @@ function CheckField({
           defaultValue={cell.informed === null ? "" : String(cell.informed)}
           placeholder={t("inspectionV2.data.placeholder")}
           aria-label={t(k(`inspectionV2.field.${field}`))}
-          data-tolerance={rule.tolerance}
-          data-system={cell.system === null ? "" : String(cell.system)}
+          {...toleranceProps(ctx.blind, ctx.orderId, line, field)}
           className={cx(
             "mt-1.5 min-h-11",
             cell.outOfRange && "border-red-500 bg-red-50",
           )}
         />
+      ) : null}
+      {aiFilled ? (
+        <p className="mt-1 text-xs text-zinc-600" data-inspection-ai-filled>
+          {t("inspectionV2.ai.filled", { photo: aiFilled })}
+        </p>
       ) : null}
       {rule.tolerance ? (
         <p

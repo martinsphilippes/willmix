@@ -355,6 +355,35 @@ export const AI_READ_TARGETS: Record<string, InspectionCheckField> = {
   inner_dun: "dun14Inner",
 };
 
+/**
+ * O que a IA escreve nos campos pelas balanças das fotos (dono, 20/12/2026,
+ * seção 10.9): o peso líquido pelo visor da foto 1; o peso bruto do item
+ * pelo peso da caixa master da foto 5 dividido pelas peças na master (sem
+ * ele, o da caixa inner da foto 6 pelas peças na inner). Só no campo vazio:
+ * o que o Supplier digitou fica.
+ */
+export function aiWeightFill(input: {
+  slot: string;
+  /** Leitura do visor: o peso do produto (foto 1) ou da caixa (5 e 6), em kg. */
+  weightKg: number | null;
+  /** Peças na caixa (informadas ou, sem elas, as do portal). */
+  qty: number | null;
+  values: Record<string, unknown>;
+}): { field: InspectionField; value: number } | null {
+  const { slot, weightKg, qty, values } = input;
+  if (!(typeof weightKg === "number" && weightKg > 0)) return null;
+  const empty = (f: string) => !known(values[f]);
+  if (slot === "scale_unpacked")
+    return empty("netUnitKg")
+      ? { field: "netUnitKg", value: round(weightKg, 4) }
+      : null;
+  if ((slot === "master_dun" || slot === "inner_dun") && empty("grossUnitKg"))
+    return qty && qty > 0
+      ? { field: "grossUnitKg", value: round(weightKg / qty, 4) }
+      : null;
+  return null;
+}
+
 /** A linha do relatório de um produto: cada dado, o que falta e a validação. */
 export function sheetRow(input: SheetRowInput): SheetRow {
   const portal = portalValues(input);

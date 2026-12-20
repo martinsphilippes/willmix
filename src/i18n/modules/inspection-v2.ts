@@ -22,7 +22,7 @@ export const pt = {
   "inspectionV2.missing":
     "Para enviar este produto faltam {photos} foto(s) ou vídeo e {fields} dado(s).",
   "inspectionV2.weights": "O peso bruto precisa ser maior que o peso líquido.",
-  "inspectionV2.system.title": "Fotos do sistema",
+  "inspectionV2.system.title": "Foto do book",
   "inspectionV2.system.hint":
     "A primeira foto do item no book (na balança, sobre a lousa com as anotações): compare com o que está sendo produzido.",
   "inspectionV2.system.none": "O book deste item não tem foto.",
@@ -133,6 +133,12 @@ export const pt = {
     "Tirar esta foto comercial? O arquivo fica no pedido.",
   "inspectionV2.commercial.missing":
     "A agência ainda não enviou a foto comercial no passo Artwork: a foto 7 entra na validação quando ela chegar.",
+  "inspectionV2.ai.filled":
+    "Preenchido pela IA com a balança da {photo}. Confira e corrija se precisar.",
+  "inspectionV2.table.save": "Salvar os dados",
+  "inspectionV2.table.submit": "Salvar e enviar os produtos completos",
+  "inspectionV2.table.hint":
+    "Os dados se preenchem aqui na tabela; as fotos e o vídeo, na tela de cada produto (ícone no fim da linha).",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -155,7 +161,7 @@ export const en: Record<keyof typeof pt, string> = {
     "To send this product, {photos} photo(s) or video and {fields} data field(s) are missing.",
   "inspectionV2.weights":
     "The gross weight must be greater than the net weight.",
-  "inspectionV2.system.title": "System photos",
+  "inspectionV2.system.title": "Book photo",
   "inspectionV2.system.hint":
     "The first photo of the item in the book (on the scale, over the whiteboard with the notes): compare it with what is being produced.",
   "inspectionV2.system.none": "The book of this item has no photo.",
@@ -267,6 +273,12 @@ export const en: Record<keyof typeof pt, string> = {
     "Remove this commercial photo? The file stays in the order.",
   "inspectionV2.commercial.missing":
     "The agency has not sent the commercial photo in the Artwork step yet: photo 7 enters the validation when it arrives.",
+  "inspectionV2.ai.filled":
+    "Filled in by AI from the scale in {photo}. Check it and fix it if needed.",
+  "inspectionV2.table.save": "Save the data",
+  "inspectionV2.table.submit": "Save and send the complete products",
+  "inspectionV2.table.hint":
+    "Fill in the data here in the table; the photos and the video on each product's screen (icon at the end of the row).",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -287,7 +299,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionV2.missing":
     "提交该产品还缺 {photos} 张照片或视频和 {fields} 项数据。",
   "inspectionV2.weights": "毛重必须大于净重。",
-  "inspectionV2.system.title": "系统照片",
+  "inspectionV2.system.title": "Book 照片",
   "inspectionV2.system.hint":
     "该产品在 book 中的第一张照片（放在秤上、白板上有标注）：请与正在生产的产品对比。",
   "inspectionV2.system.none": "该产品的 book 没有照片。",
@@ -387,4 +399,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "commercialPhoto.removeConfirm": "移除这张商业照片？文件仍保留在订单中。",
   "inspectionV2.commercial.missing":
     "设计公司尚未在 Artwork 步骤上传商业照片：照片到达后，照片 7 才参与审核。",
+  "inspectionV2.ai.filled":
+    "AI 已根据{photo}中的秤读数填写。请核对，必要时修改。",
+  "inspectionV2.table.save": "保存数据",
+  "inspectionV2.table.submit": "保存并提交已完成的产品",
+  "inspectionV2.table.hint":
+    "数据直接在表格中填写；照片和视频在各产品页面上传（行末图标）。",
 };
