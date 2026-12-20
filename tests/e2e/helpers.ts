@@ -1356,7 +1356,7 @@ export async function checkInspectionProductScreen(
     new RegExp(`${step}(#|$)`),
   );
   // Fotos do sistema no alto, antes das fotos 1 a 6.
-  await expect(page.locator("text=Fotos do sistema").first()).toBeVisible();
+  await expect(product.locator("[data-inspection-system]")).toBeVisible();
 
   // Celular em pé: uma evidência embaixo da outra, na largura toda.
   await page.setViewportSize({ width: 390, height: 844 });
