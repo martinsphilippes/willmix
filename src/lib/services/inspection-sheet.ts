@@ -298,7 +298,9 @@ export async function inspectionSheetView(
       inspection,
       needsFix:
         inspection?.result === "rejected" && !inspection.supplierRespondedAt,
-      photoId: photoOf(item.productId),
+      // A foto da linha é a foto do book (dono, 20/12/2026); sem ela, a
+      // regra das tabelas dos passos.
+      photoId: systemPhotoIds[0] ?? photoOf(item.productId),
     };
   });
   const progress = sheetProgress(lines.map((l) => l.row.status));

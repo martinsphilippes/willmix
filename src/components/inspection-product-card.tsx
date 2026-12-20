@@ -228,14 +228,23 @@ export function InspectionProductCard({
         }
       >
         <div className="flex items-start gap-3">
-          <PhotoGallery
-            name={name}
-            className="h-14 w-14 shrink-0"
-            {...galleryProps(
-              t,
-              line.photoId ? [{ documentId: line.photoId, kind: null }] : [],
-            )}
-          />
+          {/* A foto do book no cabeçalho (dono, 20/12/2026): a mesma da linha
+              da tabela; abre a galeria com as fotos do item no book. */}
+          <span data-inspection-book-photo>
+            <PhotoGallery
+              name={name}
+              className="h-14 w-14 shrink-0"
+              {...galleryProps(
+                t,
+                (line.systemPhotoIds.length
+                  ? line.systemPhotoIds
+                  : line.photoId
+                    ? [line.photoId]
+                    : []
+                ).map((documentId) => ({ documentId, kind: null })),
+              )}
+            />
+          </span>
           <div className="min-w-0 space-y-1.5">
             <p className="text-xs leading-snug text-zinc-500">
               {t("inspectionSheet.title", { n: String(order.number) })}
@@ -344,30 +353,6 @@ export function InspectionProductCard({
           </p>
         ) : null}
       </Card>
-
-      {/* 0. Fotos do sistema: o que nos foi vendido (a primeira foto do item
-          no book), para o Supplier comparar. Só para ver. */}
-      <div data-inspection-system>
-        <Card title={t("inspectionV2.system.title")}>
-          <p className="mb-2 text-xs leading-relaxed text-zinc-500">
-            {t("inspectionV2.system.hint")}
-          </p>
-          {line.systemPhotoIds.length ? (
-            <div
-              className="flex flex-wrap gap-2.5"
-              data-inspection-system-photos
-            >
-              {line.systemPhotoIds.map((id) => (
-                <Thumb key={id} id={id} alt={t("inspectionV2.system.title")} />
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-zinc-500">
-              {t("inspectionV2.system.none")}
-            </p>
-          )}
-        </Card>
-      </div>
 
       <div
         className="grid gap-3 @3xl:grid-cols-2"
