@@ -2411,6 +2411,26 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
         now,
       ),
     );
+  // A amostra de cada produto do pedido de amostras (dono, 20/12/2026).
+  for (const r of pending.sampleReviews)
+    out.push(
+      finish(
+        {
+          kind: "sampling_validate",
+          title: `Aprovar a amostra: ${r.item}`,
+          detail: `Pedido de amostras #${r.orderNumber}`,
+          text: {
+            title: "gpBook.task.sampleReview.title",
+            detail: "gpBook.task.sampleReview.detail",
+            values: { item: r.item, n: r.orderNumber },
+          },
+          link: `/app/booking/gp/${r.lotId}#amostra-pedido`,
+          dueAt: null,
+          supplierStep: "sampling",
+        },
+        now,
+      ),
+    );
   for (const i of pending.inspections)
     out.push(
       finish(

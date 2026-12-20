@@ -679,6 +679,23 @@ export interface GpInspectionView {
   total: number;
 }
 
+/**
+ * Amostra de um produto do pedido de amostras nascido do book, para o GP
+ * aprovar (dono, 20/12/2026; docs/SAMPLE_FLOW.md, "Fotos da amostra e
+ * aprovação"): as fotos (e o vídeo) que o fornecedor carregou.
+ */
+export interface GpSampleReviewView {
+  orderId: string;
+  orderNumber: number;
+  requirementId: string;
+  item: string;
+  status: "pending" | "done" | "rejected";
+  urgent: boolean;
+  files: { documentId: string; label: string; kind: "photo" | "file" }[];
+  note: string | null;
+  canReview: boolean;
+}
+
 export interface GpBookView {
   side: "gp" | "supplier";
   lot: {
@@ -717,6 +734,7 @@ export interface GpBookView {
   }[];
   samplings: GpSamplingView[];
   inspections: GpInspectionView[];
+  sampleReviews: GpSampleReviewView[];
 }
 
 async function familyNameOf(code: string | null | undefined) {
@@ -814,6 +832,62 @@ async function inspectionViews(
   });
 }
 
+/** A amostra de cada produto dos pedidos de amostras, para o GP aprovar. */
+async function sampleReviewViews(
+  orders: readonly Order[],
+): Promise<GpSampleReviewView[]> {
+  const samples = orders.filter(
+    (o) => o.sampleOrder && o.status !== "CANCELLED",
+  );
+  if (!samples.length) return [];
+  const { LANE_KEYS, SAMPLE_MEDIA_KEYS, baseKeyOf, itemIdOf, laneKey } =
+    await import("@/lib/purchase-lanes");
+  const store = getStore();
+  const ids = samples.map((o) => o.id);
+  const [requirements, items] = await Promise.all([
+    store.list("requirements", { filter: { orderId: ids } }).catch(() => []),
+    store.list("order_items", { filter: { orderId: ids } }).catch(() => []),
+  ]);
+  return samples.flatMap((order) => {
+    const own = requirements.filter((r) => r.orderId === order.id);
+    return own
+      .filter((r) => baseKeyOf(r.key) === LANE_KEYS.sampleReview)
+      .flatMap((review) => {
+        const itemId = itemIdOf(review.key)!;
+        const media = SAMPLE_MEDIA_KEYS.flatMap((m) => {
+          const r = own.find((x) => x.key === laneKey(m, itemId));
+          return r ? [r] : [];
+        });
+        const sent = media.filter((r) => r.status === "done");
+        const ready =
+          sent.length > 0 &&
+          media.every((r) => r.required === false || r.status === "done");
+        if (!ready && review.status !== "rejected" && review.status !== "done")
+          return [];
+        return [
+          {
+            orderId: order.id,
+            orderNumber: order.number,
+            requirementId: review.id,
+            item: items.find((i) => i.id === itemId)?.name?.trim() || "—",
+            status: review.status,
+            urgent: !!order.sampleUrgent,
+            files: sent
+              .filter((r) => !!r.documentId)
+              .map((r) => ({
+                documentId: r.documentId!,
+                label: baseKeyOf(r.key),
+                kind:
+                  r.type === "photo" ? ("photo" as const) : ("file" as const),
+              })),
+            note: review.status === "rejected" ? review.note : null,
+            canReview: ready && review.status !== "done" && !review.held,
+          },
+        ];
+      });
+  });
+}
+
 /**
  * O book do GP para quem é de fora: o GP dono (acompanha tudo, sem nomes) ou
  * um Supplier convidado (os itens, o convite dele e a conversa com o GP).
@@ -875,6 +949,7 @@ export async function getGpBookView(
       ],
       samplings: [],
       inspections: [],
+      sampleReviews: [],
     };
   }
   const requests = await requestsOfLots([lot.id]);
@@ -911,6 +986,7 @@ export async function getGpBookView(
       })),
     samplings: await samplingViews(requests),
     inspections: await inspectionViews(orders),
+    sampleReviews: await sampleReviewViews(orders),
   };
 }
 
@@ -931,9 +1007,11 @@ export async function gpPendingFor(user: User): Promise<{
   preparing: BookingLot[];
   samplings: (GpSamplingView & { lotId: string })[];
   inspections: GpInspectionView[];
+  sampleReviews: (GpSampleReviewView & { lotId: string })[];
 }> {
   const lots = (await ownGpLots(user)).filter((l) => l.status !== "cancelled");
-  if (!lots.length) return { preparing: [], samplings: [], inspections: [] };
+  if (!lots.length)
+    return { preparing: [], samplings: [], inspections: [], sampleReviews: [] };
   const requests = await requestsOfLots(lots.map((l) => l.id));
   const samplings = (await samplingViews(requests))
     .filter((s) => s.canReview)
@@ -942,13 +1020,25 @@ export async function gpPendingFor(user: User): Promise<{
       lotId:
         requests.find((r) => r.id === s.requestId)?.bookingLotId ?? lots[0].id,
     }));
-  const inspections = (
-    await inspectionViews(await ordersOfRequests(requests))
-  ).filter((i) => i.submitted > 0);
+  const orders = await ordersOfRequests(requests);
+  const inspections = (await inspectionViews(orders)).filter(
+    (i) => i.submitted > 0,
+  );
+  // A amostra de cada produto a aprovar: o book do pedido (o pai dele).
+  const lotOfOrder = (o: Order) =>
+    requests.find((r) => r.orderId && r.orderId === (o.parentOrderId ?? o.id))
+      ?.bookingLotId ?? lots[0].id;
+  const sampleReviews = (await sampleReviewViews(orders))
+    .filter((r) => r.canReview)
+    .map((r) => ({
+      ...r,
+      lotId: lotOfOrder(orders.find((o) => o.id === r.orderId)!),
+    }));
   return {
     preparing: lots.filter((l) => l.status === "preparing"),
     samplings,
     inspections,
+    sampleReviews,
   };
 }
 
@@ -1020,15 +1110,25 @@ export async function gpBookSeesFile(
       );
     }
     if (doc.orderId) {
-      // Só as fotos do relatório de inspeção.
-      const sheets = await store
-        .list("inspection_sheets", { filter: { orderId: doc.orderId } })
-        .catch(() => []);
+      // Só as fotos do relatório de inspeção e as fotos (e o vídeo) da
+      // amostra de cada produto (dono, 20/12/2026).
+      const [sheets, requirements] = await Promise.all([
+        store
+          .list("inspection_sheets", { filter: { orderId: doc.orderId } })
+          .catch(() => []),
+        store
+          .list("requirements", { filter: { orderId: doc.orderId } })
+          .catch(() => []),
+      ]);
+      const { isSampleMediaKey } = await import("@/lib/purchase-lanes");
       if (
         !sheets.some((s) =>
           Object.values(s.photos ?? {})
             .flat()
             .includes(doc.id),
+        ) &&
+        !requirements.some(
+          (r) => isSampleMediaKey(r.key) && r.documentId === doc.id,
         )
       )
         return false;

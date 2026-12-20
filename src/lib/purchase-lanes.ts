@@ -75,7 +75,41 @@ export const LANE_KEYS = {
    * informadas, o passo "Retirada das amostras" do pedido fecha sozinho.
    */
   samplePickup: "sample_pickup",
+  /**
+   * Fotos da amostra de cada produto e a aprovação (dono, 20/12/2026;
+   * docs/SAMPLE_FLOW.md, "Fotos da amostra e aprovação"): no pedido de
+   * amostras, o fornecedor carrega a foto da caixa (obrigatória) e, se
+   * quiser, a do produto fora da caixa; na amostra emergencial, a foto do
+   * produto na balança, a foto na balança com água (se houver, para validar
+   * os ml) e o vídeo do produto. A Wellmix (ou o GP do book) aprova a
+   * amostra, ou reprova com o motivo e a foto volta para o fornecedor. Sem
+   * a aprovação de todos os produtos, o passo seguinte não abre.
+   */
+  samplePhotoBox: "sample_photo_box",
+  samplePhotoOut: "sample_photo_out",
+  samplePhotoScale: "sample_photo_scale",
+  samplePhotoWater: "sample_photo_water",
+  sampleVideo: "sample_video",
+  sampleReview: "sample_review",
 } as const;
+
+/** O que o fornecedor envia de cada produto da amostra, para a aprovação. */
+export const SAMPLE_MEDIA_KEYS = [
+  LANE_KEYS.samplePhotoBox,
+  LANE_KEYS.samplePhotoOut,
+  LANE_KEYS.samplePhotoScale,
+  LANE_KEYS.samplePhotoWater,
+  LANE_KEYS.sampleVideo,
+] as const;
+/** O que a aprovação espera (o obrigatório de cada tipo de amostra). */
+const SAMPLE_REQUIRED_MEDIA: readonly string[] = [
+  LANE_KEYS.samplePhotoBox,
+  LANE_KEYS.samplePhotoScale,
+  LANE_KEYS.sampleVideo,
+];
+export const isSampleMediaKey = (key: string) =>
+  !!itemIdOf(key) &&
+  (SAMPLE_MEDIA_KEYS as readonly string[]).includes(baseKeyOf(key));
 
 /**
  * Sinal pago ao fornecedor ou conta corrente (passos P12?/P12 do mapa): item
@@ -413,6 +447,11 @@ export function prerequisitesOf(key: string): string[] {
       laneKey(LANE_KEYS.leadTime, item),
     ];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
+  // A aprovação da amostra espera o obrigatório do fornecedor (a foto da
+  // caixa; na emergencial, a foto na balança e o vídeo). `blockedBy` conta
+  // só o que existe no pedido.
+  if (base === LANE_KEYS.sampleReview)
+    return SAMPLE_REQUIRED_MEDIA.map((m) => laneKey(m, item));
   // O certificado espera o memorial de certificação da Wellmix (dono,
   // 06/12/2026: "o certificado deve esperar o memorial? Sim"). Pedido antigo
   // sem o memorial não prende o certificado (`blockedBy` conta só o que existe).
@@ -439,6 +478,17 @@ export function approvalSourceOf(key: string): string | null {
   if (item && baseKeyOf(key) === LANE_KEYS.artReview)
     return laneKey(LANE_KEYS.art, item);
   return null;
+}
+
+/**
+ * A aprovação da amostra de um produto e o que ela confere: o que o
+ * fornecedor enviou (fotos e vídeo). Reprovada, tudo o que foi enviado volta
+ * para ele com o motivo.
+ */
+export function sampleReviewSources(key: string): string[] {
+  const item = itemIdOf(key);
+  if (!item || baseKeyOf(key) !== LANE_KEYS.sampleReview) return [];
+  return SAMPLE_MEDIA_KEYS.map((m) => laneKey(m, item));
 }
 
 /**
@@ -855,12 +905,29 @@ export function laneInputKeys(
   key: string,
   requirements: readonly Pick<Requirement, "key" | "status" | "documentId">[],
 ): {
-  label: "lane.input.art" | "lane.input.review" | "lane.input.certificate";
+  label:
+    | "lane.input.art"
+    | "lane.input.review"
+    | "lane.input.certificate"
+    | `lane.input.${(typeof SAMPLE_MEDIA_KEYS)[number]}`;
   documentId: string;
 }[] {
   const item = itemIdOf(key);
   if (!item) return [];
   const base = baseKeyOf(key);
+  // A aprovação da amostra mostra as fotos e o vídeo enviados.
+  if (base === LANE_KEYS.sampleReview)
+    return SAMPLE_MEDIA_KEYS.flatMap((m) => {
+      const src = requirements.find((x) => x.key === laneKey(m, item));
+      return src?.status === "done" && src.documentId
+        ? [
+            {
+              label: `lane.input.${m}` as const,
+              documentId: src.documentId,
+            },
+          ]
+        : [];
+    });
   if (base !== LANE_KEYS.artReview && base !== LANE_KEYS.artFinal) return [];
   const sibling = (source: string) =>
     requirements.find((x) => x.key === laneKey(source, item));

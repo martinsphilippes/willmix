@@ -53,9 +53,12 @@ import {
   blockedBy,
   isAutoGateKey,
   isRoutedLaneKey,
+  isSampleMediaKey,
+  laneKey,
   isSampleOrderKey,
   itemIdOf,
   prerequisitesOf,
+  sampleReviewSources,
   type LaneItem,
   milestoneApprovalOf,
 } from "@/lib/purchase-lanes";
@@ -632,6 +635,22 @@ export async function submitRequirement(
     await compareInspection(user, order);
   }
 
+  // Amostra: foto ou vídeo reenviado volta para a aprovação (dono,
+  // 20/12/2026).
+  if (isSampleMediaKey(requirement.key)) {
+    const [review] = await store.list("requirements", {
+      filter: {
+        orderId: order.id,
+        key: laneKey(LANE_KEYS.sampleReview, itemIdOf(requirement.key)!),
+      },
+      limit: 1,
+    });
+    if (review && review.status !== "pending")
+      await store.update("requirements", review.id, {
+        status: "pending",
+        value: null,
+      });
+  }
   // Pedido de compra: a arte reenviada volta para a validação da Wellmix.
   if (itemIdOf(requirement.key) && baseKeyOf(requirement.key) === "art") {
     const reviewKey = requirement.key.replace(/^art__/, "art_review__");
@@ -848,7 +867,18 @@ export async function decideRequirement(
   const step = stepOfItem(requirement) ?? "";
   // Pedido pausado (canal cinza ou vermelho): só depois de o admin retomar.
   if (order.pausedAt) throw new WorkflowError("order_paused");
-  if (!canSubmitRequirement(user, order, requirement))
+  // A amostra do pedido de um book do GP: o GP também aprova (dono,
+  // 20/12/2026; docs/SAMPLE_FLOW.md, "Fotos da amostra e aprovação").
+  const sampleReview = baseKeyOf(requirement.key) === LANE_KEYS.sampleReview;
+  if (
+    !canSubmitRequirement(user, order, requirement) &&
+    !(
+      sampleReview &&
+      (await (
+        await import("@/lib/services/gp-book")
+      ).userIsGpOfOrder(user, order))
+    )
+  )
     throw new ForbiddenError();
   // Fase 5b: marcos do pedido em sombra, depois da resposta.
   queueMilestoneSync(order.id);
@@ -873,6 +903,18 @@ export async function decideRequirement(
     : [];
   if (sourceKey && (!source || source.status !== "done"))
     throw new WorkflowError("art_missing");
+  // Amostra: o que o fornecedor enviou de cada produto (fotos e vídeo).
+  const sampleSources = sampleReview
+    ? (
+        await store.list("requirements", { filter: { orderId: order.id } })
+      ).filter((r) => sampleReviewSources(requirement.key).includes(r.key))
+    : [];
+  if (
+    sampleReview &&
+    (!sampleSources.some((r) => r.status === "done") ||
+      sampleSources.some((r) => r.required !== false && r.status !== "done"))
+  )
+    throw new WorkflowError("sample_media_missing");
 
   const now = new Date().toISOString();
   if (decision === "approve") {
@@ -903,7 +945,22 @@ export async function decideRequirement(
       const { afterLaneStep } = await import("@/lib/services/purchase-order");
       await afterLaneStep(order, requirement.key);
     }
+    // A amostra aprovada: com a data e a aprovação de todos os produtos, o
+    // passo "Retirada das amostras" fecha e o seguinte abre.
+    if (sampleReview) {
+      const { afterSamplePickup } =
+        await import("@/lib/services/sample-pickup");
+      await afterSamplePickup(user, order, requirement.key);
+    }
   } else {
+    // Amostra reprovada: as fotos (e o vídeo) voltam para o fornecedor com
+    // o motivo; ele envia de novo e a aprovação volta a esperar.
+    for (const r of sampleSources)
+      if (r.status === "done")
+        await store.update("requirements", r.id, {
+          status: "rejected",
+          note: note ?? null,
+        });
     await store.update("requirements", requirement.id, {
       status: "rejected",
       value: "rejected",

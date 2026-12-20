@@ -880,10 +880,92 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       filled: brazilItems.length,
       failed: 0,
     });
-    const [picked] = await store.list("import_steps", {
-      filter: { orderId: brazil.id, key: "samples_picked" },
-    });
-    expect(picked?.value).toBe(day);
+    // Fotos da amostra e aprovação (dono, 20/12/2026): sem a amostra de
+    // cada produto aprovada, a retirada não fecha e o passo seguinte não
+    // abre. Na emergencial: a foto na balança, a balança com água
+    // (opcional) e o vídeo.
+    const pickedNow = async () =>
+      (
+        await store.list("import_steps", {
+          filter: { orderId: brazil.id, key: "samples_picked" },
+        })
+      )[0]?.value ?? null;
+    expect(await pickedNow()).toBeNull();
+    const reqs = () =>
+      store.list("requirements", { filter: { orderId: brazil.id } });
+    const laneOf = async (base: string, itemId: string) =>
+      (await reqs()).find((r) => r.key === `${base}__${itemId}`)!;
+    const kinds = (await reqs())
+      .filter((r) => r.key.endsWith(`__${brazilItems[0].id}`))
+      .map((r) => [r.key.split("__")[0], r.type, r.required]);
+    expect(kinds).toEqual(
+      expect.arrayContaining([
+        ["sample_photo_scale", "photo", true],
+        ["sample_photo_water", "photo", false],
+        ["sample_video", "file", true],
+        ["sample_review", "approval", true],
+      ]),
+    );
+    expect(kinds.some(([k]) => k === "sample_photo_box")).toBe(false);
+    const send = async (base: string, itemId: string) => {
+      const req = await laneOf(base, itemId);
+      const doc = await uploadDocument(
+        supplierA,
+        new File([new Uint8Array([1, 2, 3])], `${base}.jpg`, {
+          type: "image/jpeg",
+        }),
+        { orderId: brazil.id, requirementId: req.id, type: "photo" },
+      );
+      await engine.submitRequirement(supplierA, req.id, {
+        documentId: doc.id,
+      });
+    };
+    const one = brazilItems[0].id;
+    // Sem as fotos obrigatórias, nada a aprovar.
+    await expect(
+      engine.decideRequirement(
+        admin,
+        (await laneOf("sample_review", one)).id,
+        "approve",
+      ),
+    ).rejects.toThrow();
+    await send("sample_photo_scale", one);
+    await send("sample_video", one);
+    // Reprovada com o motivo: as fotos e o vídeo voltam para o fornecedor.
+    await engine.decideRequirement(
+      admin,
+      (await laneOf("sample_review", one)).id,
+      "reject",
+      "Foto sem a balança visível",
+    );
+    expect((await laneOf("sample_photo_scale", one)).status).toBe("rejected");
+    expect((await laneOf("sample_photo_scale", one)).note).toBe(
+      "Foto sem a balança visível",
+    );
+    await send("sample_photo_scale", one);
+    await send("sample_video", one);
+    expect((await laneOf("sample_review", one)).status).toBe("pending");
+    // O fornecedor não aprova a própria amostra.
+    await expect(
+      engine.decideRequirement(
+        supplierA,
+        (await laneOf("sample_review", one)).id,
+        "approve",
+      ),
+    ).rejects.toThrow();
+    for (const item of brazilItems) {
+      if (item.id !== one) {
+        await send("sample_photo_scale", item.id);
+        await send("sample_video", item.id);
+      }
+      expect(await pickedNow()).toBeNull();
+      await engine.decideRequirement(
+        admin,
+        (await laneOf("sample_review", item.id)).id,
+        "approve",
+      );
+    }
+    expect(await pickedNow()).toBe(day);
     // Com a retirada, a conferência no show room do Brasil já abre.
     const { showroomView } = await import("@/lib/services/sample-flow");
     expect((await showroomView(admin, brazil))?.open).toBe(true);

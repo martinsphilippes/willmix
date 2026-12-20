@@ -115,3 +115,17 @@ Pedido do dono: dentro do pedido de amostras, o bloco "Amostra" pedia o rastreio
 - O recebimento vem logo depois da retirada (`afterOf`), e a conferência do show room abre com a retirada feita (`brazilSendStep`).
 - As amostras de um pedido são enviadas juntas: os passos depois da retirada seguem por pedido, não por produto.
 - O pedido que não é de amostras não muda.
+
+## Fotos da amostra e aprovação (dono, 20/12/2026)
+
+Pedido do dono: além de agendar o dia da retirada, o Supplier carrega ao menos uma foto de cada produto da amostra; a Wellmix (ou o parceiro GP do book) aprova a amostra, ou reprova com o motivo para o Supplier ajustar. A próxima etapa do fluxo só abre com a amostra aprovada.
+
+- Cada produto do pedido de amostras (`orders.sampleOrder`) ganha, no passo Amostra (`production/sample`, marco Amostras), os itens do fornecedor e a aprovação (`sampleMediaSpecs`, `src/lib/services/sample-pickup.ts`; chaves em `LANE_KEYS`):
+  - **Amostra de sempre**: a foto da caixa da amostra (`sample_photo_box__<item>`, obrigatória) e a foto do produto fora da caixa (`sample_photo_out__<item>`, opcional).
+  - **Amostra emergencial** (`orders.sampleUrgent`; dono, 20/12/2026): a foto do produto na balança (`sample_photo_scale__<item>`, obrigatória), a foto na balança com água, se houver, para validar os ml (`sample_photo_water__<item>`, opcional) e o vídeo do produto (`sample_video__<item>`, obrigatório; arquivo de vídeo).
+  - **Aprovação da amostra** (`sample_review__<item>`, da Wellmix), liberada com o obrigatório enviado (`prerequisitesOf`).
+- As colunas aparecem na tabela de produtos do passo, ao lado da "Retirada das amostras", com a instrução no alto (`samplePhotos.hint`/`.urgent`); cada produto aberto (`?item=`) tem o envio das fotos e, para a Wellmix, o "Aprovar" e o "Reprovar" com o motivo (pelo menos 10 letras), com as fotos e o vídeo à vista (`laneInputKeys`).
+- Reprovada (`decideRequirement`), as fotos e o vídeo enviados voltam para o fornecedor com o motivo, e ele é avisado; reenviados, a aprovação volta a esperar.
+- **GP do book** (docs/GP_BOOK.md): no pedido de amostras nascido de um book do GP, o GP também aprova ou reprova, na tela do book dele (`/app/booking/gp/<book>#amostra-pedido`, quadro "Amostras do pedido para aprovar", `sampleReviewViews`, `reviewGpSampleAction`), abre só essas fotos e o vídeo (`gpBookSeesFile`) e tem a pendência "Aprovar a amostra". A Wellmix continua podendo aprovar.
+- O passo "Retirada das amostras" do pedido (`samples_picked`) só fecha com a data **e** a aprovação de todos os produtos (`afterSamplePickup`, chamado também pela aprovação); sem isso, o recebimento e os passos seguintes não abrem.
+- Pedido de amostras já aberto ganha os itens ao abrir o passo (`adoptSamplePickupLanesFor`), só enquanto a retirada não fechou; o que já passou dela não volta a esperar. O pedido que não é de amostras não muda.

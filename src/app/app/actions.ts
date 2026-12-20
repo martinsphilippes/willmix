@@ -8,7 +8,11 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { MILESTONE_KEYS } from "@/lib/milestones";
-import { PRODUCTION_VIDEO_KEY } from "@/lib/purchase-lanes";
+import {
+  LANE_KEYS,
+  PRODUCTION_VIDEO_KEY,
+  baseKeyOf,
+} from "@/lib/purchase-lanes";
 import { formatAmount, moneyValue, parseAmount } from "@/lib/workflow/money";
 import { CURRENCIES, isCurrency, parseCurrency } from "@/lib/currencies";
 import { QUOTE_SLA_MAX_DAYS, QUOTE_SLA_MIN_DAYS } from "@/lib/sla";
@@ -692,7 +696,9 @@ export async function submitRequirementAction(form: FormData) {
         requirementId,
         type,
         // Vídeo da produção (inspeção do pedido de compra).
-        video: requirement.key === PRODUCTION_VIDEO_KEY,
+        video:
+          requirement.key === PRODUCTION_VIDEO_KEY ||
+          baseKeyOf(requirement.key) === LANE_KEYS.sampleVideo,
       });
       documentId = doc.id;
     } else if (uploadedFileId) {
@@ -705,7 +711,9 @@ export async function submitRequirementAction(form: FormData) {
         requirementId,
         type,
         // Vídeo da produção (inspeção do pedido de compra).
-        video: requirement.key === PRODUCTION_VIDEO_KEY,
+        video:
+          requirement.key === PRODUCTION_VIDEO_KEY ||
+          baseKeyOf(requirement.key) === LANE_KEYS.sampleVideo,
       });
       documentId = doc.id;
     } else if (uploadedPhotoId) {

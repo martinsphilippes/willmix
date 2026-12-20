@@ -41,6 +41,7 @@ import {
   postGpChatAction,
   reopenGpOffersAction,
   reviewGpSamplingAction,
+  reviewGpSampleAction,
   setGpIndicationAction,
   setGpItemArtAction,
 } from "../../actions/gp-book";
@@ -768,6 +769,126 @@ export function GpBookScreen({
                           data-gp-sampling-reject
                         >
                           {t("gpBook.sampling.reject")}
+                        </SubmitButton>
+                      </div>
+                    </form>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Amostras do pedido de amostras (dono, 20/12/2026): o GP aprova a
+          amostra de cada produto pelas fotos (e o vídeo) do fornecedor. */}
+      {gp && view.sampleReviews.length ? (
+        <div id="amostra-pedido" className="scroll-mt-24">
+          <Card title={t("gpBook.card.sampleReview")}>
+            <p className="mb-2 text-sm text-zinc-600">
+              {t("gpBook.sampleReview.hint")}
+            </p>
+            <div className="space-y-3">
+              {view.sampleReviews.map((r) => (
+                <div
+                  key={r.requirementId}
+                  className="rounded border border-zinc-200 p-3"
+                  data-gp-sample-review={r.requirementId}
+                >
+                  <p className="text-sm font-medium">
+                    {r.item}{" "}
+                    <Badge
+                      tone={
+                        r.status === "done"
+                          ? "success"
+                          : r.status === "rejected"
+                            ? "danger"
+                            : "warning"
+                      }
+                    >
+                      {t(
+                        `gpBook.sampleReview.status.${r.status}` as DictionaryKey,
+                      )}
+                    </Badge>
+                    {r.urgent ? (
+                      <span className="ml-1">
+                        <Badge tone="danger">
+                          {t("gpBook.sampleReview.urgent")}
+                        </Badge>
+                      </span>
+                    ) : null}
+                    <span className="ml-2 text-xs text-zinc-500">
+                      {t("gpBook.sampleReview.order", { n: r.orderNumber })}
+                    </span>
+                  </p>
+                  {r.files.length ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      {r.files.map((f) => {
+                        const label = t(
+                          `gpBook.sampleReview.file.${f.label}` as DictionaryKey,
+                        );
+                        return (
+                          <span
+                            key={f.documentId}
+                            className="inline-flex items-center gap-1 text-xs text-zinc-600"
+                          >
+                            {f.kind === "photo" ? (
+                              <Thumb id={f.documentId} label={label} />
+                            ) : (
+                              <a
+                                href={fileHref(f.documentId)}
+                                target="_blank"
+                                rel="noopener"
+                                className={linkClass}
+                              >
+                                {label}
+                              </a>
+                            )}
+                            {f.kind === "photo" ? label : null}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                  {r.note ? (
+                    <p className="mt-1 text-xs text-red-700">
+                      {t("gpBook.sampleReview.lastNote", { note: r.note })}
+                    </p>
+                  ) : null}
+                  {r.canReview ? (
+                    <form
+                      action={reviewGpSampleAction}
+                      className="mt-2 space-y-2"
+                    >
+                      <input type="hidden" name="lotId" value={lot.id} />
+                      <input
+                        type="hidden"
+                        name="requirementId"
+                        value={r.requirementId}
+                      />
+                      <Textarea
+                        name="note"
+                        rows={2}
+                        maxLength={1000}
+                        aria-label={t("gpBook.sampleReview.note")}
+                        placeholder={t("gpBook.sampleReview.note")}
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <SubmitButton
+                          name="decision"
+                          value="approve"
+                          variant="primary"
+                          data-gp-sample-approve
+                        >
+                          {t("gpBook.sampleReview.approve")}
+                        </SubmitButton>
+                        <SubmitButton
+                          name="decision"
+                          value="reject"
+                          variant="secondary"
+                          data-gp-sample-reject
+                        >
+                          {t("gpBook.sampleReview.reject")}
                         </SubmitButton>
                       </div>
                     </form>
