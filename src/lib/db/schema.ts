@@ -3450,12 +3450,55 @@ export interface InspectionSheet extends BaseRow {
    * com dado no portal; igual ao portal não é gravado).
    */
   measured?: Record<string, number | string> | null;
+  /**
+   * Versão do relatório (docs/INSPECTION_SHEET.md, seção 10): 2 = o mapa de
+   * 20/12/2026; sem ela, a linha antiga (recomeça, salvo a já validada).
+   */
+  model?: number | null;
+  /** Sim ou Não da Wellmix (ou do GP) a cada foto, ao vídeo e a cada dado. */
+  review?: Record<string, InspectionEvidenceReview> | null;
+  /** Enviado assim mesmo com dados fora dos 5%: o alerta para a Wellmix. */
+  alerts?: InspectionSheetAlerts | null;
+  /** O que a IA leu nas fotos (peso, EAN e DUNs), por grupo de foto. */
+  aiCheck?: Record<string, InspectionAiRead> | null;
   /** Devolvido pela Wellmix: o que corrigir. */
   reviewNote: string | null;
   submittedByUserId: string | null;
   submittedAt: string | null;
   reviewedByUserId: string | null;
   reviewedAt: string | null;
+}
+
+/** Decisão sobre uma evidência do relatório de inspeção. */
+export interface InspectionEvidenceReview {
+  /** Sim, Não, ou nulo (reenviada, espera a nova decisão). */
+  ok: boolean | null;
+  /** O motivo do Não. */
+  note: string | null;
+  byUserId: string | null;
+  at: string | null;
+  /** O Não anterior, quando o Supplier reenviou. */
+  prevNote?: string | null;
+  /** O que o Supplier respondeu ao Não (obrigatório na foto comercial). */
+  reply?: string | null;
+}
+
+export interface InspectionSheetAlerts {
+  fields: string[];
+  /** Fotos em que a IA leu outro valor. */
+  ai?: string[];
+  at: string;
+  byUserId: string;
+}
+
+export interface InspectionAiRead {
+  /** A foto lida (outra foto no grupo pede outra leitura). */
+  documentId: string;
+  /** O que a IA leu (nulo: não deu para ler). */
+  read: string | null;
+  /** Bate com o dado (nulo: não deu para comparar). */
+  ok: boolean | null;
+  at: string;
 }
 
 /** Inspeção de um item (SKU) do pedido, rodada a rodada. */
@@ -7550,6 +7593,10 @@ export const TABLES: Record<TableName, TableDef> = {
       photos: json(),
       values: json(),
       measured: json(),
+      model: int(),
+      review: json(),
+      alerts: json(),
+      aiCheck: json(),
       reviewNote: text(),
       submittedByUserId: id(false),
       submittedAt: datetime(),

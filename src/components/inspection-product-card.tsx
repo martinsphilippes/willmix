@@ -4,14 +4,18 @@ import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { errorTextFor, errorTextsFor } from "@/i18n/error-text";
 import {
-  INNER_SIZE_FIELDS,
-  INSPECTION_CURRENCIES,
-  INSPECTION_FIELDS,
+  AI_READ_TARGETS,
+  COMMERCIAL_KEY,
+  INSPECTION_CHECK_FIELDS,
   INSPECTION_FIELD_RULES,
-  INSPECTION_PHOTO_COLUMNS,
-  INSPECTION_SLOT_MAX,
-  sheetEditable,
+  INSPECTION_MEASURE_FIELDS,
+  INSPECTION_PHOTO_SLOTS,
+  INSPECTION_VIDEO_SLOT,
+  canEditEvidence,
+  fieldEvidence,
+  slotMax,
   type InspectionField,
+  type PhotoSlot,
 } from "@/lib/inspection-sheet";
 import type {
   InspectionSheetLine,
@@ -23,7 +27,6 @@ import {
   Card,
   Input,
   LinkButton,
-  Select,
   TextLink,
   Textarea,
   cx,
@@ -37,28 +40,27 @@ import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
-import {
-  ReviewCell,
-  inspectionStatusTone,
-} from "@/components/inspection-sheet-card";
+import { InspectionToleranceWatch } from "@/components/inspection-tolerance-watch";
+import { inspectionStatusTone } from "@/components/inspection-sheet-card";
 import {
   addInspectionPhotoAction,
+  rejectInspectionProductAction,
   removeInspectionPhotoAction,
+  reviewInspectionEvidenceAction,
+  reviewInspectionSheetAction,
   saveInspectionSheetStateAction,
 } from "@/app/app/actions/inspection-sheet";
+import { isPlayableVideo } from "@/lib/file-kinds";
 
 type T = Awaited<ReturnType<typeof getT>>;
-
-const PRICE_FIELDS: InspectionField[] = ["currency", "price"];
+const k = (key: string) => key as DictionaryKey;
 
 /*
- * O produto no passo Inspeção (dono, 19/12/2026; docs/INSPECTION_SHEET.md,
- * seção 9): a linha do relatório de um produto numa tela só dela, aberta
- * pelo ícone padrão da tabela. Feita para o celular na fábrica: cada grupo
- * de foto e cada dado fica um embaixo do outro (a pessoa tira a foto, ela
- * grava na hora, e a próxima está logo abaixo); em tela larga, lado a lado
- * pela largura do quadro. As mesmas regras, ações e campos da tabela: nada
- * muda no que se grava.
+ * O produto no passo Inspeção (docs/INSPECTION_SHEET.md, seção 10; dono,
+ * 20/12/2026): tudo o que o mapa pede, na ordem dele, um embaixo do outro
+ * (feito para o celular na fábrica). Cada evidência tem a âncora `#ev-<chave>`:
+ * o aviso do Não leva o Supplier direto a ela. A Wellmix (ou o GP) diz Sim
+ * ou Não em cada uma, no mesmo lugar.
  */
 export function InspectionProductCard({
   t,
@@ -73,20 +75,22 @@ export function InspectionProductCard({
   t: T;
   view: InspectionSheetView;
   line: InspectionSheetLine;
-  /** A tela de outro produto do pedido (anterior e próximo). */
   hrefOf: (itemId: string) => string;
-  /** Todos os produtos do pedido (a tabela). */
   allHref: string;
-  /** A tela do passo com este produto aberto; nulo: a página do relatório. */
   returnTo?: string | null;
   error?: string | null;
   done?: string | null;
 }) {
-  const { order, lines, canFill, canReview, showPrice } = view;
+  const { order, lines, canFill, canReview } = view;
+  const { row } = line;
   const index = lines.findIndex((l) => l.item.id === line.item.id);
   const prev = index > 0 ? lines[index - 1] : null;
   const next = index >= 0 && index < lines.length - 1 ? lines[index + 1] : null;
-  const editable = canFill && sheetEditable(line.row.status);
+  const editing =
+    canFill && (row.status === "draft" || row.status === "rejected");
+  const reviewing = canReview && row.status === "submitted";
+  const formId = `inspection-fill-${line.item.id}`;
+  const reviewId = `inspection-review-${line.item.id}`;
   const name = productNameText(t, line.item.name);
   const errorCode = error ?? "";
   const errorText = errorCode
@@ -96,47 +100,60 @@ export function InspectionProductCard({
         "orders.error",
       ])
     : null;
-  const doneKey = `inspectionSheet.done.${done ?? ""}` as DictionaryKey;
+  const doneKey = k(`inspectionSheet.done.${done ?? ""}`);
   const number = (value: number) =>
     value.toLocaleString(intlOf(t), { maximumFractionDigits: 4 });
+  const shown = (v: string | number | null) =>
+    v === null ? "—" : typeof v === "number" ? number(v) : v;
+  const ctx: EvidenceCtx = {
+    t,
+    line,
+    editing,
+    reviewing,
+    formId,
+    reviewId,
+    hidden: (
+      <>
+        <input type="hidden" name="orderId" value={order.id} />
+        <input type="hidden" name="itemId" value={line.item.id} />
+        <input type="hidden" name="focusItem" value={line.item.id} />
+        {returnTo ? (
+          <input type="hidden" name="returnTo" value={returnTo} />
+        ) : null}
+      </>
+    ),
+  };
+  const slots = INSPECTION_PHOTO_SLOTS.filter((s) =>
+    row.evidence.includes(s.key),
+  );
+  const checkFields = INSPECTION_CHECK_FIELDS.filter((f) =>
+    row.evidence.includes(fieldEvidence(f)),
+  );
+  const measureFields = INSPECTION_MEASURE_FIELDS.filter(
+    (f) => !INSPECTION_FIELD_RULES[f].inner || row.inner,
+  );
+  const labelOf = (key: string) => {
+    const field = key.startsWith("f.") ? key.slice(2) : null;
+    return field
+      ? t(k(`inspectionV2.field.${field}`))
+      : t(k(`inspectionV2.slot.${key}`));
+  };
+  const counts = {
+    yes: row.evidence.filter((e) => row.reviews[e]?.ok === true).length,
+    no: row.rejectedEvidence.length,
+  };
+  const differing = INSPECTION_CHECK_FIELDS.filter((f) => {
+    const c = row.cells[f];
+    return (
+      c.informed !== null &&
+      c.system !== null &&
+      String(c.informed) !== String(c.system) &&
+      f !== "dun14Master" &&
+      f !== "dun14Inner"
+    );
+  }).length;
 
-  const fields = INSPECTION_FIELDS.filter(
-    (f) => showPrice || !PRICE_FIELDS.includes(f),
-  );
-  // Primeiro o que falta informar; o que o portal já tem vem depois.
-  const toFill = editable
-    ? fields.filter((f) => line.row.cells[f].fillable)
-    : [];
-  const known = fields.filter((f) => !toFill.includes(f));
-  const slots = INSPECTION_PHOTO_COLUMNS.flatMap((column) =>
-    column.slots.map((slot) => ({ column: column.key, slot })),
-  );
-  const missingPhotos = line.row.missingSlots.length;
-  const missingFields = line.row.missingFields.filter((f) =>
-    fields.includes(f),
-  ).length;
-
-  const hidden = (
-    <>
-      <input type="hidden" name="orderId" value={order.id} />
-      <input type="hidden" name="itemId" value={line.item.id} />
-      <input type="hidden" name="focusItem" value={line.item.id} />
-      {returnTo ? (
-        <input type="hidden" name="returnTo" value={returnTo} />
-      ) : null}
-    </>
-  );
-  const position = (
-    <span className="text-xs font-medium tabular-nums text-zinc-500">
-      {t("inspectionSheet.product.position", {
-        n: String(index + 1),
-        total: String(lines.length),
-      })}
-    </span>
-  );
-  // Sem nada a gravar, o anterior e o próximo são links; com campos abertos,
-  // são botões do formulário (gravam antes de mudar de produto).
-  const navLinks = (
+  const nav = (
     <nav
       className="grid grid-cols-[1fr_auto_1fr] items-center gap-2"
       data-inspection-product-nav="links"
@@ -152,43 +169,26 @@ export function InspectionProductCard({
           </LinkButton>
         ) : null}
       </span>
-      {position}
+      <span className="text-xs font-medium tabular-nums text-zinc-500">
+        {t("inspectionSheet.product.position", {
+          n: String(index + 1),
+          total: String(lines.length),
+        })}
+      </span>
       <span className="text-right">
-        {next ? (
-          <LinkButton
-            href={hrefOf(next.item.id)}
-            variant="primary"
-            className="min-h-11 w-full sm:w-auto"
-            data-inspection-product-next
-          >
-            {t("inspectionSheet.product.next")}
-          </LinkButton>
-        ) : (
-          <LinkButton
-            href={allHref}
-            className="min-h-11 w-full sm:w-auto"
-            data-inspection-product-all
-          >
-            {t("inspectionSheet.product.all")}
-          </LinkButton>
-        )}
+        <LinkButton
+          href={next ? hrefOf(next.item.id) : allHref}
+          variant={next ? "primary" : undefined}
+          className="min-h-11 w-full sm:w-auto"
+          data-inspection-product-next={next ? "" : undefined}
+          data-inspection-product-all={next ? undefined : ""}
+        >
+          {next
+            ? t("inspectionSheet.product.next")
+            : t("inspectionSheet.product.all")}
+        </LinkButton>
       </span>
     </nav>
-  );
-
-  const fieldGrid = (list: InspectionField[]) => (
-    <div className="grid gap-2.5 @xl:grid-cols-2 @4xl:grid-cols-3">
-      {list.map((f) => (
-        <ProductField
-          key={f}
-          t={t}
-          line={line}
-          field={f}
-          editable={editable}
-          number={number}
-        />
-      ))}
-    </div>
   );
 
   return (
@@ -196,7 +196,7 @@ export function InspectionProductCard({
       id="inspection-sheet"
       className="@container scroll-mt-24 space-y-3"
       data-inspection-product={line.item.id}
-      data-inspection-sheet-status={line.row.status}
+      data-inspection-sheet-status={row.status}
     >
       <ActionError t={t} code={errorCode} text={errorText} fields={null} />
       {t(doneKey) !== doneKey ? (
@@ -210,14 +210,11 @@ export function InspectionProductCard({
         <Alert tone="info">{t("inspectionSheet.doneOutside")}</Alert>
       ) : null}
 
-      {/* Um quadro só no alto (o celular não gasta a primeira tela com
-          cabeçalhos): o produto, a situação, onde ele está no pedido e a
-          volta para todos os produtos. */}
       <Card
         title={t("stepProducts.focus", { n: String(index + 1), name })}
         actions={
-          <Badge tone={inspectionStatusTone[line.row.status]}>
-            {t(`inspectionSheet.status.${line.row.status}` as DictionaryKey)}
+          <Badge tone={inspectionStatusTone[row.status]}>
+            {t(k(`inspectionSheet.status.${row.status}`))}
           </Badge>
         }
       >
@@ -233,11 +230,9 @@ export function InspectionProductCard({
           <div className="min-w-0 space-y-1.5">
             <p className="text-xs leading-snug text-zinc-500">
               {t("inspectionSheet.title", { n: String(order.number) })}
-              {" · "}
-              {t("inspectionSheet.product.title", {
-                n: String(index + 1),
-                total: String(lines.length),
-              })}
+              {line.items.length > 1
+                ? ` · ${t("inspectionV2.variants", { n: String(line.items.length) })}`
+                : null}
             </p>
             <p>
               <TextLink href={allHref} data-flow-order-all>
@@ -246,7 +241,35 @@ export function InspectionProductCard({
             </p>
           </div>
         </div>
-        {line.row.status === "rejected" && line.sheet?.reviewNote ? (
+        {row.rejectedEvidence.length ? (
+          <div
+            className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900"
+            data-inspection-redo
+          >
+            <p className="font-medium">{t("inspectionV2.redo.title")}</p>
+            <p className="text-xs">
+              {canFill
+                ? t("inspectionV2.redo.hint")
+                : t("inspectionV2.redo.wellmix")}
+            </p>
+            <ul className="mt-1.5 space-y-1">
+              {row.rejectedEvidence.map((key) => (
+                <li key={key}>
+                  <a
+                    href={`#ev-${key}`}
+                    className="font-medium underline"
+                    data-inspection-redo-link={key}
+                  >
+                    {labelOf(key)}
+                  </a>
+                  {row.reviews[key]?.note
+                    ? `: ${row.reviews[key]!.note}`
+                    : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : row.status === "rejected" && line.sheet?.reviewNote ? (
           <p
             className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
             data-inspection-sheet-note
@@ -273,69 +296,171 @@ export function InspectionProductCard({
             ) : null}
           </p>
         ) : null}
-        {editable ? (
+        {line.sheet?.alerts && row.status !== "draft" ? (
+          <p
+            className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            data-inspection-sent-alert
+          >
+            {t("inspectionV2.alerts.sent", {
+              n: String(
+                line.sheet.alerts.fields.length +
+                  (line.sheet.alerts.ai?.length ?? 0),
+              ),
+            })}
+          </p>
+        ) : null}
+        {editing ? (
           <p
             className={cx(
               "mt-3 rounded-lg px-3 py-2 text-sm",
-              line.row.complete
+              row.complete
                 ? "bg-emerald-50 text-emerald-900"
                 : "bg-amber-50 text-amber-900",
             )}
             data-inspection-product-missing={
-              line.row.complete ? "0" : String(missingPhotos + missingFields)
+              row.complete
+                ? "0"
+                : String(row.missingSlots.length + row.missingFields.length)
             }
           >
-            {line.row.complete
+            {row.complete
               ? t("inspectionSheet.product.ready")
-              : t("inspectionSheet.product.missing", {
-                  photos: String(missingPhotos),
-                  fields: String(missingFields),
+              : t("inspectionV2.missing", {
+                  photos: String(row.missingSlots.length),
+                  fields: String(row.missingFields.length),
                 })}
-            {line.row.weightIssue ? (
-              <span className="mt-0.5 block">
-                {t("inspectionSheet.product.weights")}
-              </span>
+            {row.weightIssue ? (
+              <span className="mt-0.5 block">{t("inspectionV2.weights")}</span>
             ) : null}
           </p>
         ) : null}
       </Card>
 
-      <Card title={t("inspectionSheet.product.photos")}>
-        {editable ? (
-          <p className="mb-3 text-xs leading-relaxed text-zinc-500">
-            {t("inspectionSheet.product.photosHint")}
+      {/* 0. Fotos do sistema: o que nos foi vendido (a primeira foto do item
+          no book), para o Supplier comparar. Só para ver. */}
+      <Card title={t("inspectionV2.system.title")}>
+        <p className="mb-2 text-xs leading-relaxed text-zinc-500">
+          {t("inspectionV2.system.hint")}
+        </p>
+        {line.systemPhotoIds.length ? (
+          <div className="flex flex-wrap gap-2.5" data-inspection-system-photos>
+            {line.systemPhotoIds.map((id) => (
+              <Thumb key={id} id={id} alt={t("inspectionV2.system.title")} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-zinc-500">
+            {t("inspectionV2.system.none")}
           </p>
+        )}
+      </Card>
+
+      <div
+        className="grid gap-3 @3xl:grid-cols-2"
+        data-inspection-product-photos
+      >
+        {slots.map((slot) => (
+          <UploadEvidence key={slot.key} ctx={ctx} slot={slot} />
+        ))}
+        {row.evidence.includes(COMMERCIAL_KEY) ? (
+          <EvidenceBox ctx={ctx} evidenceKey={COMMERCIAL_KEY}>
+            <p className="text-xs leading-relaxed text-zinc-500">
+              {t("inspectionV2.hint.commercial")}
+            </p>
+            {line.commercialPhotoId ? (
+              <div className="mt-2.5">
+                <Thumb
+                  id={line.commercialPhotoId}
+                  alt={t("inspectionV2.slot.commercial")}
+                  large
+                />
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-zinc-500">
+                {t("inspectionV2.commercial.hidden")}
+              </p>
+            )}
+          </EvidenceBox>
         ) : null}
+        <UploadEvidence ctx={ctx} slot={INSPECTION_VIDEO_SLOT} />
+      </div>
+
+      <Card title={t("inspectionV2.data.title")}>
+        <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+          {t("inspectionV2.data.hint")}
+        </p>
         <div
-          className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3"
-          data-inspection-product-photos
+          className="grid gap-2.5 @xl:grid-cols-2 @4xl:grid-cols-3"
+          data-inspection-data
         >
-          {slots.map(({ column, slot }, position) => (
-            <ProductPhotoSlot
-              key={slot.key}
-              t={t}
-              hidden={hidden}
-              line={line}
-              column={column}
-              slot={slot.key}
-              step={t("inspectionSheet.product.photoStep", {
-                n: String(position + 1),
-                total: String(slots.length),
-              })}
-              file={!!slot.file}
-              required={
-                slot.required === true ||
-                (slot.required === "assortment" && line.row.assortment)
-              }
-              editable={editable}
-            />
+          {checkFields.map((field) => (
+            <CheckField key={field} ctx={ctx} field={field} shown={shown} />
           ))}
         </div>
       </Card>
 
-      {editable ? (
-        <Card title={t("inspectionSheet.product.fill")}>
+      <Card title={t("inspectionV2.measures.title")}>
+        <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+          {t("inspectionV2.measures.hint")}
+        </p>
+        <div className="grid gap-2.5 @xl:grid-cols-3" data-inspection-measures>
+          {measureFields.map((field) => {
+            const cell = row.cells[field];
+            const label = t(k(`inspectionV2.field.${field}`));
+            const open =
+              editing &&
+              cell.fillable &&
+              canEditEvidence(row, fieldEvidence(field));
+            return (
+              <div
+                key={field}
+                className={cx(
+                  "min-w-0 rounded-lg border px-3 py-2",
+                  open && cell.value === null
+                    ? "border-amber-300 bg-amber-50"
+                    : "border-zinc-200 bg-white",
+                )}
+                data-inspection-field={field}
+              >
+                {open ? (
+                  <label className="block space-y-1">
+                    <span className="block text-sm font-medium text-zinc-800">
+                      {label}
+                    </span>
+                    <Input
+                      form={formId}
+                      name={`${field}_${line.item.id}`}
+                      inputMode="decimal"
+                      maxLength={20}
+                      defaultValue={
+                        cell.value === null ? "" : String(cell.value)
+                      }
+                      placeholder={t("inspectionSheet.value.missing")}
+                      className="min-h-11"
+                    />
+                  </label>
+                ) : (
+                  <>
+                    <p className="text-xs text-zinc-500">{label}</p>
+                    <p className="mt-0.5 text-sm font-semibold tabular-nums text-zinc-900">
+                      {shown(cell.value)}
+                    </p>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {editing ? (
+        <Card title={t("inspectionV2.send.title")}>
+          <InspectionToleranceWatch
+            formId={formId}
+            initial={row.aiAlerts.length > 0}
+          />
           <ActionForm
+            id={formId}
             action={saveInspectionSheetStateAction}
             errors={errorTextsFor(t, [
               "inspectionSheet.error",
@@ -346,8 +471,8 @@ export function InspectionProductCard({
             pendingLabel={t("requirement.sending")}
             data-inspection-product-form
           >
-            <div className="space-y-4">
-              {hidden}
+            <div className="space-y-3">
+              {ctx.hidden}
               {prev ? (
                 <input type="hidden" name="prevItem" value={prev.item.id} />
               ) : null}
@@ -367,31 +492,7 @@ export function InspectionProductCard({
                   />
                 </label>
               ) : null}
-              {toFill.length ? (
-                <div className="space-y-2">
-                  <p className="text-xs leading-relaxed text-zinc-500">
-                    {t("inspectionSheet.product.fillHint")}
-                  </p>
-                  {fieldGrid(toFill)}
-                </div>
-              ) : null}
-              {known.length ? (
-                <div
-                  className={cx(
-                    "space-y-2",
-                    toFill.length > 0 && "border-t border-zinc-200 pt-3",
-                  )}
-                >
-                  <h3 className="text-sm font-semibold text-zinc-900">
-                    {t("inspectionSheet.product.portal")}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-zinc-500">
-                    {t("inspectionSheet.product.portalHint")}
-                  </p>
-                  {fieldGrid(known)}
-                </div>
-              ) : null}
-              <div className="flex flex-col gap-2 border-t border-zinc-200 pt-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <SubmitButton
                   variant="secondary"
                   name="intent"
@@ -411,316 +512,413 @@ export function InspectionProductCard({
                 >
                   {t("inspectionSheet.product.submit")}
                 </SubmitButton>
-                <p className="text-xs text-zinc-500 sm:max-w-md">
-                  {t("inspectionSheet.product.submitHint")}
-                </p>
-              </div>
-              <div className="space-y-1.5 border-t border-zinc-200 pt-3">
-                <div
-                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2"
-                  data-inspection-product-nav="save"
+                <SubmitButton
+                  variant="danger"
+                  name="intent"
+                  value="submit_anyway"
+                  pendingText={t("requirement.sending")}
+                  className="min-h-11"
+                  hidden={!(row.alerts.length || row.aiAlerts.length)}
+                  data-inspection-anyway
                 >
-                  <span>
-                    {prev ? (
-                      <SubmitButton
-                        variant="secondary"
-                        name="intent"
-                        value="prev"
-                        pendingText={t("requirement.sending")}
-                        className="min-h-11 w-full sm:w-auto"
-                        data-inspection-product-prev
-                      >
-                        {t("inspectionSheet.product.prev")}
-                      </SubmitButton>
-                    ) : null}
-                  </span>
-                  {position}
-                  <span className="text-right">
-                    {next ? (
-                      <SubmitButton
-                        name="intent"
-                        value="next"
-                        pendingText={t("requirement.sending")}
-                        className="min-h-11 w-full sm:w-auto"
-                        data-inspection-product-next
-                      >
-                        {t("inspectionSheet.product.next")}
-                      </SubmitButton>
-                    ) : (
-                      <LinkButton
-                        href={allHref}
-                        className="min-h-11 w-full sm:w-auto"
-                        data-inspection-product-all
-                      >
-                        {t("inspectionSheet.product.all")}
-                      </LinkButton>
-                    )}
-                  </span>
-                </div>
-                <p className="text-center text-xs text-zinc-500">
-                  {t("inspectionSheet.product.navHint")}
-                </p>
+                  {t("inspectionV2.anyway")}
+                </SubmitButton>
+              </div>
+              <p className="text-xs text-zinc-500">
+                {t("inspectionV2.send.hint")}
+              </p>
+              <div
+                className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-zinc-200 pt-3"
+                data-inspection-product-nav="save"
+              >
+                <span>
+                  {prev ? (
+                    <SubmitButton
+                      variant="secondary"
+                      name="intent"
+                      value="prev"
+                      pendingText={t("requirement.sending")}
+                      className="min-h-11 w-full sm:w-auto"
+                      data-inspection-product-prev
+                    >
+                      {t("inspectionSheet.product.prev")}
+                    </SubmitButton>
+                  ) : null}
+                </span>
+                <span className="text-xs tabular-nums text-zinc-500">
+                  {t("inspectionSheet.product.position", {
+                    n: String(index + 1),
+                    total: String(lines.length),
+                  })}
+                </span>
+                <span className="text-right">
+                  {next ? (
+                    <SubmitButton
+                      name="intent"
+                      value="next"
+                      pendingText={t("requirement.sending")}
+                      className="min-h-11 w-full sm:w-auto"
+                      data-inspection-product-next
+                    >
+                      {t("inspectionSheet.product.next")}
+                    </SubmitButton>
+                  ) : (
+                    <LinkButton
+                      href={allHref}
+                      className="min-h-11 w-full sm:w-auto"
+                      data-inspection-product-all
+                    >
+                      {t("inspectionSheet.product.all")}
+                    </LinkButton>
+                  )}
+                </span>
               </div>
             </div>
           </ActionForm>
         </Card>
-      ) : (
-        <Card title={t("inspectionSheet.product.data")}>
-          {fieldGrid(known)}
-        </Card>
-      )}
+      ) : null}
 
-      {canReview ? (
+      {canReview && row.status === "submitted" ? (
         <Card title={t("inspectionSheet.col.review")}>
-          <div data-inspection-product-review>
-            <ReviewCell
-              t={t}
-              orderId={order.id}
-              returnTo={returnTo}
-              line={line}
-              awaitingConformity={view.awaitingConformity}
-              gated={view.gated}
-              wide
-            />
+          <div className="space-y-3" data-inspection-product-review>
+            <p className="text-sm text-zinc-700" data-inspection-review-summary>
+              {t("inspectionV2.review.summary", {
+                yes: String(counts.yes),
+                no: String(counts.no),
+                pending: String(row.pendingReview.length),
+              })}
+            </p>
+            <form
+              id={reviewId}
+              action={reviewInspectionEvidenceAction}
+              className="space-y-2"
+            >
+              {ctx.hidden}
+              {differing ? (
+                <label className="flex items-start gap-1.5 text-xs text-zinc-700">
+                  <input
+                    type="checkbox"
+                    name="useInformed"
+                    value="yes"
+                    className="mt-0.5"
+                    data-inspection-sheet-use-measured
+                  />
+                  <span>
+                    {t("inspectionV2.review.useInformed", {
+                      n: String(differing),
+                    })}
+                  </span>
+                </label>
+              ) : null}
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <SubmitButton
+                  pendingText={t("requirement.sending")}
+                  data-inspection-review-save
+                >
+                  {t("inspectionV2.review.save")}
+                </SubmitButton>
+                <p className="text-xs text-zinc-500 sm:max-w-md">
+                  {t("inspectionV2.review.saveHint")}
+                </p>
+              </div>
+            </form>
+            {row.rejectedEvidence.length === 0 ? (
+              <form action={reviewInspectionSheetAction}>
+                {ctx.hidden}
+                <input type="hidden" name="decision" value="approved" />
+                <SubmitButton
+                  variant="secondary"
+                  pendingText={t("requirement.sending")}
+                  data-inspection-sheet-approve
+                >
+                  {t("inspectionV2.review.approveAll")}
+                </SubmitButton>
+              </form>
+            ) : null}
+            <details>
+              <summary className="cursor-pointer text-xs font-medium text-red-700">
+                {t("inspectionSheet.review.rejectProduct")}
+              </summary>
+              <form
+                action={rejectInspectionProductAction}
+                className="mt-1 space-y-1"
+              >
+                {ctx.hidden}
+                <p className="max-w-xl text-[11px] text-zinc-500">
+                  {t("inspectionV2.review.rejectProductHint")}
+                </p>
+                <Textarea
+                  dense
+                  name="note"
+                  required
+                  maxLength={1000}
+                  aria-label={t("inspectionSheet.review.rejectProductNote")}
+                  placeholder={t("inspectionSheet.review.rejectProductNote")}
+                  className="w-full sm:max-w-xl"
+                />
+                <SubmitButton
+                  variant="danger"
+                  pendingText={t("requirement.sending")}
+                  data-inspection-sheet-reject-product
+                >
+                  {t("inspectionSheet.review.rejectProductSubmit")}
+                </SubmitButton>
+              </form>
+            </details>
           </div>
         </Card>
       ) : null}
 
-      {editable ? null : navLinks}
+      {editing ? null : nav}
     </div>
   );
 }
 
-/** Um dado do produto: o rótulo em cima e, embaixo, o valor ou o campo. */
-function ProductField({
-  t,
-  line,
-  field,
-  editable,
-  number,
-}: {
+interface EvidenceCtx {
   t: T;
   line: InspectionSheetLine;
-  field: InspectionField;
-  editable: boolean;
-  number: (value: number) => string;
+  editing: boolean;
+  reviewing: boolean;
+  formId: string;
+  reviewId: string;
+  hidden: ReactNode;
+}
+
+/** Miniatura de um arquivo do portal (foto) que abre em outra aba. */
+function Thumb({
+  id,
+  alt,
+  large = false,
+}: {
+  id: string;
+  alt: string;
+  large?: boolean;
 }) {
-  const cell = line.row.cells[field];
-  const rule = INSPECTION_FIELD_RULES[field];
-  const label = t(`inspectionSheet.field.${field}` as DictionaryKey);
-  const inputMode =
-    rule.kind === "text"
-      ? "text"
-      : rule.kind === "decimal"
-        ? "decimal"
-        : "numeric";
-  const box = (missing: boolean, children: ReactNode) => (
-    <div
-      className={cx(
-        "min-w-0 rounded-lg border px-3 py-2",
-        missing ? "border-amber-300 bg-amber-50" : "border-zinc-200 bg-white",
-      )}
-      data-inspection-field={field}
-      data-missing={missing || undefined}
-      data-inspection-divergent={cell.measured !== null ? "yes" : undefined}
+  return (
+    <a
+      href={`/api/files/${id}`}
+      target="_blank"
+      rel="noopener"
+      className="block"
     >
-      {children}
-    </div>
-  );
-  if (cell.fillable && editable) {
-    const name = `${field}_${line.item.id}`;
-    // As medidas da caixa inner são exigidas com peças na inner.
-    const required =
-      !rule.optional ||
-      (INNER_SIZE_FIELDS.includes(field) &&
-        Number(line.row.cells.innerQty.value) > 0);
-    const missing = required && cell.value === null;
-    return box(
-      missing,
-      <label className="block space-y-1">
-        <span className="block text-sm font-medium leading-snug text-zinc-800">
-          {label}
-          {required ? null : (
-            <span className="ml-1 text-xs font-normal text-zinc-500">
-              ({t("inspectionSheet.photo.optional")})
-            </span>
-          )}
-        </span>
-        {rule.kind === "currency" ? (
-          <Select
-            name={name}
-            defaultValue={String(cell.value ?? "")}
-            className="min-h-11"
-          >
-            <option value="">—</option>
-            {INSPECTION_CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-        ) : (
-          <Input
-            name={name}
-            inputMode={inputMode}
-            maxLength={rule.kind === "text" ? 60 : 20}
-            defaultValue={cell.value === null ? "" : String(cell.value)}
-            placeholder={required ? t("inspectionSheet.value.missing") : ""}
-            className="min-h-11"
-          />
-        )}
-      </label>,
-    );
-  }
-  const shown =
-    cell.value === null
-      ? "—"
-      : typeof cell.value === "number"
-        ? number(cell.value)
-        : cell.value;
-  const contest = cell.contestable && editable;
-  return box(
-    false,
-    <>
-      <p className="text-xs leading-snug text-zinc-500">{label}</p>
-      <p
+      {/* eslint-disable-next-line @next/next/no-img-element -- arquivo protegido em /api/files */}
+      <img
+        src={`/api/files/${id}`}
+        alt={alt}
+        loading="lazy"
         className={cx(
-          "mt-0.5 text-sm font-semibold tabular-nums break-words text-zinc-900",
-          cell.from === "supplier" && "text-brand-700",
-          cell.from === "calc" && "font-medium text-zinc-600",
+          "rounded-lg border border-zinc-200 bg-zinc-50 object-cover",
+          large ? "h-40 w-40" : "h-20 w-20",
         )}
-        title={
-          cell.from === "supplier"
-            ? t("inspectionSheet.fromSupplier")
-            : undefined
-        }
-      >
-        {shown}
-      </p>
-      {contest ? (
-        <label className="mt-1.5 block space-y-1">
-          <span className="block text-xs text-zinc-600">
-            {t("inspectionSheet.measured.label")}
-          </span>
-          <Input
-            name={`m_${field}_${line.item.id}`}
-            inputMode={inputMode}
-            maxLength={rule.kind === "text" ? 60 : 20}
-            defaultValue={cell.measured === null ? "" : String(cell.measured)}
-            placeholder={t("inspectionSheet.measured.placeholder")}
-            className="min-h-11"
-          />
-        </label>
-      ) : cell.measured !== null ? (
-        <p className="mt-0.5 text-xs font-medium text-red-700">
-          {t("inspectionSheet.measured.shown", {
-            value:
-              typeof cell.measured === "number"
-                ? number(cell.measured)
-                : cell.measured,
-          })}
-        </p>
-      ) : null}
-    </>,
+      />
+    </a>
   );
 }
 
 /**
- * Um grupo de fotos do produto, na largura toda: o que é, o que já foi
- * enviado e, embaixo, o botão de tirar a foto (no celular e no tablet, a
- * câmera abre direto) e o de escolher as que já estão no aparelho.
+ * Uma evidência (foto, vídeo, foto comercial ou dado): o título, a decisão
+ * da Wellmix (Sim, Não com o motivo, ou aguardando), a resposta do Supplier
+ * ao Não e, para quem valida, o Sim e o Não.
  */
-function ProductPhotoSlot({
-  t,
-  hidden,
-  line,
-  column,
-  slot,
-  step,
-  file,
-  required,
-  editable,
+function EvidenceBox({
+  ctx,
+  evidenceKey,
+  title,
+  missing = false,
+  children,
 }: {
-  t: T;
-  hidden: ReactNode;
-  line: InspectionSheetLine;
-  column: string;
-  slot: string;
-  step: string;
-  file: boolean;
-  required: boolean;
-  editable: boolean;
+  ctx: EvidenceCtx;
+  evidenceKey: string;
+  title?: string;
+  missing?: boolean;
+  children: ReactNode;
 }) {
-  const docs = line.photos[slot] ?? [];
-  const label = t(`inspectionSheet.slot.${slot}` as DictionaryKey);
-  const group = t(`inspectionSheet.photo.${column}` as DictionaryKey);
-  const missing = required && docs.length === 0;
+  const { t, line, editing, reviewing } = ctx;
+  const review = line.row.reviews[evidenceKey];
+  const refused = review?.ok === false;
+  const pending = reviewing && line.row.pendingReview.includes(evidenceKey);
+  const heading =
+    title ??
+    (evidenceKey.startsWith("f.")
+      ? t(k(`inspectionV2.field.${evidenceKey.slice(2)}`))
+      : t(k(`inspectionV2.slot.${evidenceKey}`)));
+  const needsReply = refused && evidenceKey === COMMERCIAL_KEY;
   return (
     <section
-      data-inspection-slot={slot}
+      id={`ev-${evidenceKey}`}
+      data-inspection-evidence={evidenceKey}
+      data-review={
+        review?.ok === true
+          ? "yes"
+          : refused
+            ? "no"
+            : pending
+              ? "pending"
+              : undefined
+      }
       data-missing={missing || undefined}
       className={cx(
-        "min-w-0 rounded-xl border p-3",
-        missing && editable
-          ? "border-amber-300 bg-amber-50"
-          : "border-zinc-200 bg-white",
+        "min-w-0 scroll-mt-24 rounded-xl border p-3 target:ring-2 target:ring-brand-500",
+        refused
+          ? "border-red-300 bg-red-50/60"
+          : missing && editing
+            ? "border-amber-300 bg-amber-50"
+            : "border-zinc-200 bg-white",
       )}
     >
       <header className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
-            {step}
-            {group === label ? null : ` · ${group}`}
-          </p>
-          <h3 className="mt-0.5 text-sm font-semibold leading-snug text-zinc-900">
-            {label}
-          </h3>
-        </div>
+        <h3 className="text-sm font-semibold leading-snug text-zinc-900">
+          {heading}
+        </h3>
         <span className="shrink-0 whitespace-nowrap">
-          {docs.length ? (
-            <Badge tone="success">
-              {t("inspectionSheet.product.sent", { n: String(docs.length) })}
-            </Badge>
+          {review?.ok === true ? (
+            <Badge tone="success">{t("inspectionV2.review.yes")}</Badge>
+          ) : refused ? (
+            <Badge tone="danger">{t("inspectionV2.review.no")}</Badge>
+          ) : line.row.status === "submitted" ? (
+            <Badge tone="warning">{t("inspectionV2.review.pending")}</Badge>
           ) : missing ? (
             <Badge tone="warning">{t("inspectionSheet.photo.missing")}</Badge>
-          ) : (
-            <Badge tone="neutral">{t("inspectionSheet.photo.optional")}</Badge>
-          )}
+          ) : null}
         </span>
       </header>
+      {refused && review?.note ? (
+        <p
+          className="mt-1.5 text-sm font-medium text-red-800"
+          data-evidence-note
+        >
+          {t("inspectionV2.review.refused", { note: review.note })}
+        </p>
+      ) : null}
+      {review?.prevNote ? (
+        <p className="mt-1.5 text-xs text-zinc-600">
+          {t("inspectionV2.review.prev", { note: review.prevNote })}
+          {review.reply ? (
+            <span className="block">
+              {t("inspectionV2.review.reply", { text: review.reply })}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      <div className="mt-2">{children}</div>
+      {editing && refused ? (
+        <label className="mt-2.5 block space-y-1">
+          <span className="block text-xs font-medium text-zinc-700">
+            {needsReply
+              ? t("inspectionV2.review.replyRequired")
+              : t("inspectionV2.review.replyLabel")}
+          </span>
+          <Textarea
+            dense
+            form={ctx.formId}
+            name={`reply_${line.item.id}_${evidenceKey}`}
+            maxLength={1000}
+            className={cx(
+              "w-full",
+              needsReply && "border-amber-400 bg-amber-50",
+            )}
+            data-evidence-reply={evidenceKey}
+          />
+        </label>
+      ) : null}
+      {pending ? (
+        <fieldset
+          className="mt-2.5 space-y-1.5 border-t border-zinc-200 pt-2"
+          data-evidence-review={evidenceKey}
+        >
+          <legend className="sr-only">{heading}</legend>
+          <div className="flex gap-4 text-sm">
+            <label className="flex items-center gap-1.5">
+              <input
+                type="radio"
+                form={ctx.reviewId}
+                name={`d.${evidenceKey}`}
+                value="yes"
+                data-evidence-yes={evidenceKey}
+              />
+              {t("inspectionV2.review.yes")}
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input
+                type="radio"
+                form={ctx.reviewId}
+                name={`d.${evidenceKey}`}
+                value="no"
+                data-evidence-no={evidenceKey}
+              />
+              {t("inspectionV2.review.no")}
+            </label>
+          </div>
+          <Textarea
+            dense
+            form={ctx.reviewId}
+            name={`n.${evidenceKey}`}
+            maxLength={1000}
+            placeholder={t("inspectionV2.review.note")}
+            aria-label={t("inspectionV2.review.note")}
+            className="w-full"
+            data-evidence-note-input={evidenceKey}
+          />
+        </fieldset>
+      ) : null}
+    </section>
+  );
+}
+
+/** Uma foto (1 a 6) ou o vídeo: o que já subiu e os botões de enviar. */
+function UploadEvidence({ ctx, slot }: { ctx: EvidenceCtx; slot: PhotoSlot }) {
+  const { t, line, editing, hidden } = ctx;
+  const docs = line.photos[slot.key] ?? [];
+  const open = editing && canEditEvidence(line.row, slot.key);
+  const missing = line.row.missingSlots.includes(slot.key);
+  const label = t(k(`inspectionV2.slot.${slot.key}`));
+  const ai = line.sheet?.aiCheck?.[slot.key];
+  const aiShown =
+    ai &&
+    docs.some((d) => d.id === ai.documentId) &&
+    slot.key in AI_READ_TARGETS;
+  const informed =
+    slot.key in AI_READ_TARGETS
+      ? line.row.cells[AI_READ_TARGETS[slot.key] as InspectionField].informed
+      : null;
+  return (
+    <EvidenceBox ctx={ctx} evidenceKey={slot.key} missing={missing}>
+      <p className="text-xs leading-relaxed text-zinc-500">
+        {t(k(`inspectionV2.hint.${slot.key}`))}
+      </p>
       {docs.length ? (
-        <div className="mt-2.5 flex flex-wrap gap-2.5">
+        <div
+          className="mt-2.5 flex flex-wrap gap-2.5"
+          data-inspection-slot={slot.key}
+        >
           {docs.map((d) => (
             <span key={d.id} className="relative" data-inspection-photo={d.id}>
-              <a
-                href={`/api/files/${d.id}`}
-                target="_blank"
-                rel="noopener"
-                title={d.name}
-                className="block"
-              >
-                {d.mime.startsWith("image/") &&
-                d.mime !== "image/vnd.adobe.photoshop" ? (
-                  /* eslint-disable-next-line @next/next/no-img-element -- arquivo protegido em /api/files */
-                  <img
-                    src={`/api/files/${d.id}`}
-                    alt={label}
-                    loading="lazy"
-                    className="h-20 w-20 rounded-lg border border-zinc-200 bg-zinc-50 object-cover"
-                  />
-                ) : (
-                  <span className="flex h-20 w-20 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 px-1 text-center text-[11px] break-all text-zinc-600">
-                    {d.name.slice(-16)}
-                  </span>
-                )}
-              </a>
-              {editable ? (
+              {slot.video && isPlayableVideo(d.mime) ? (
+                <video
+                  src={`/api/files/${d.id}`}
+                  controls
+                  preload="metadata"
+                  className="h-32 w-56 rounded-lg border border-zinc-200 bg-black"
+                />
+              ) : d.mime.startsWith("image/") ? (
+                <Thumb id={d.id} alt={label} />
+              ) : (
+                <a
+                  href={`/api/files/${d.id}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="flex h-20 w-20 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 px-1 text-center text-[11px] break-all text-zinc-600"
+                >
+                  {d.name.slice(-16)}
+                </a>
+              )}
+              {open ? (
                 <form
                   action={removeInspectionPhotoAction}
                   className="absolute -top-2 -right-2"
                 >
                   {hidden}
-                  <input type="hidden" name="slot" value={slot} />
+                  <input type="hidden" name="slot" value={slot.key} />
                   <input type="hidden" name="documentId" value={d.id} />
                   <ConfirmDeleteButton
                     label={t("inspectionSheet.photo.remove")}
@@ -732,20 +930,40 @@ function ProductPhotoSlot({
             </span>
           ))}
         </div>
+      ) : (
+        <span data-inspection-slot={slot.key} />
+      )}
+      {aiShown ? (
+        <p
+          className={cx(
+            "mt-2 text-xs",
+            ai!.ok === false ? "font-medium text-red-700" : "text-zinc-600",
+          )}
+          data-inspection-ai={ai!.ok === false ? "mismatch" : "ok"}
+        >
+          {ai!.read === null
+            ? t("inspectionV2.ai.unread")
+            : ai!.ok === false
+              ? t("inspectionV2.ai.mismatch", {
+                  read: ai!.read,
+                  value: String(informed ?? "—"),
+                })
+              : t("inspectionV2.ai.read", { read: ai!.read })}
+        </p>
       ) : null}
-      {editable && docs.length < INSPECTION_SLOT_MAX ? (
-        file ? (
+      {open && docs.length < slotMax(slot.key) ? (
+        slot.video ? (
           <form
             action={addInspectionPhotoAction}
             className="mt-2.5"
-            data-inspection-add={slot}
+            data-inspection-add={slot.key}
           >
             {hidden}
-            <input type="hidden" name="slot" value={slot} />
+            <input type="hidden" name="slot" value={slot.key} />
             <FileAutoInput
               name="photo"
-              accept=".png,.psd,image/png,image/vnd.adobe.photoshop"
-              label={t("inspectionSheet.photo.addFile")}
+              accept="video/mp4,video/quicktime,video/webm,video/x-m4v,video/*"
+              label={t("inspectionV2.video.add")}
               pendingLabel={t("requirement.sending")}
               uploadingLabel={t("requirement.file.uploading")}
               tooBigLabel={t("requirement.file.tooBig")}
@@ -755,19 +973,14 @@ function ProductPhotoSlot({
             />
           </form>
         ) : (
-          /* Tela de toque: "Tirar foto" abre a câmera direto, sem o menu do
-             aparelho (uma foto por vez), ao lado de "Escolher fotos" (as que
-             já estão no aparelho). Com mouse, só o seletor de arquivos. Um
-             formulário para cada botão: a foto de um nunca vai junto com a
-             do outro. */
           <div className="mt-2.5 grid gap-2 pointer-coarse:grid-cols-2">
             <form
               action={addInspectionPhotoAction}
               className="hidden pointer-coarse:block"
-              data-inspection-camera={slot}
+              data-inspection-camera={slot.key}
             >
               {hidden}
-              <input type="hidden" name="slot" value={slot} />
+              <input type="hidden" name="slot" value={slot.key} />
               <PhotoInput
                 name="photo"
                 multiple={false}
@@ -782,9 +995,12 @@ function ProductPhotoSlot({
                 failedLabel={t("photo.failed")}
               />
             </form>
-            <form action={addInspectionPhotoAction} data-inspection-add={slot}>
+            <form
+              action={addInspectionPhotoAction}
+              data-inspection-add={slot.key}
+            >
               {hidden}
-              <input type="hidden" name="slot" value={slot} />
+              <input type="hidden" name="slot" value={slot.key} />
               <PhotoInput
                 name="photo"
                 multiple
@@ -803,6 +1019,92 @@ function ProductPhotoSlot({
           </div>
         )
       ) : null}
-    </section>
+    </EvidenceBox>
+  );
+}
+
+/** Um dos nove dados: o que o portal tem, o informado e o alerta dos 5%. */
+function CheckField({
+  ctx,
+  field,
+  shown,
+}: {
+  ctx: EvidenceCtx;
+  field: InspectionField;
+  shown: (v: string | number | null) => string;
+}) {
+  const { t, line, editing, formId } = ctx;
+  const cell = line.row.cells[field];
+  const rule = INSPECTION_FIELD_RULES[field];
+  const open =
+    editing && cell.fillable && canEditEvidence(line.row, fieldEvidence(field));
+  const name = `${field}_${line.item.id}`;
+  const missing = line.row.missingFields.includes(field);
+  const inputMode =
+    rule.kind === "decimal"
+      ? "decimal"
+      : rule.kind === "text"
+        ? "text"
+        : "numeric";
+  return (
+    <EvidenceBox ctx={ctx} evidenceKey={fieldEvidence(field)} missing={missing}>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-sm">
+        <dt className="text-xs text-zinc-500">
+          {t("inspectionV2.data.system")}
+        </dt>
+        <dd
+          className="font-semibold tabular-nums break-all text-zinc-900"
+          data-system-value
+        >
+          {shown(cell.system)}
+        </dd>
+        {rule.source === "portal" ? null : (
+          <>
+            <dt className="text-xs text-zinc-500">
+              {t("inspectionV2.data.informed")}
+            </dt>
+            <dd
+              className={cx(
+                "tabular-nums break-all",
+                cell.outOfRange
+                  ? "font-semibold text-red-700"
+                  : "text-brand-700",
+              )}
+              data-informed-value
+            >
+              {open ? null : shown(cell.informed)}
+            </dd>
+          </>
+        )}
+      </dl>
+      {open ? (
+        <Input
+          form={formId}
+          name={name}
+          inputMode={inputMode}
+          maxLength={20}
+          defaultValue={cell.informed === null ? "" : String(cell.informed)}
+          placeholder={t("inspectionV2.data.placeholder")}
+          aria-label={t(k(`inspectionV2.field.${field}`))}
+          data-tolerance={rule.tolerance}
+          data-system={cell.system === null ? "" : String(cell.system)}
+          className={cx(
+            "mt-1.5 min-h-11",
+            cell.outOfRange && "border-red-500 bg-red-50",
+          )}
+        />
+      ) : null}
+      {rule.tolerance ? (
+        <p
+          className="mt-1 text-xs font-medium text-red-700"
+          data-tolerance-alert={name}
+          hidden={!cell.outOfRange}
+        >
+          {rule.tolerance === "exact"
+            ? t("inspectionV2.data.alertCode")
+            : t("inspectionV2.data.alert")}
+        </p>
+      ) : null}
+    </EvidenceBox>
   );
 }

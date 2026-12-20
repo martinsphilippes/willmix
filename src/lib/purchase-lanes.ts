@@ -148,6 +148,9 @@ export const RETIRED_INSPECTION_KEYS: readonly string[] = [
   "material_found",
   "color_found",
   SKU_APPROVED_KEY,
+  // O vídeo do produto no relatório os substitui (dono, 20/12/2026).
+  PRODUCTION_VIDEO_KEY,
+  SUPPLIER_CONFORMITY_KEY,
 ];
 
 /**

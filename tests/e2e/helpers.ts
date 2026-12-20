@@ -1229,70 +1229,94 @@ const inspectionStepOf = (orderUrl: string) =>
     .split("/")
     .pop()}`;
 
+/** Um vídeo curto de mentira (o portal só confere o tipo). */
+const mp4 = {
+  name: "produto.mp4",
+  mimeType: "video/mp4",
+  buffer: Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50]),
+};
+
 /**
- * Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): o fornecedor
- * logado envia uma foto em cada grupo de cada produto, informa o que o portal
- * não tem e envia para a Wellmix validar.
+ * Os dados de um produto na tela dele: os do mapa iguais ao portal (sem o
+ * alerta dos 5%), o resto padrão, com o bruto acima do líquido.
+ */
+async function fillProductData(page: Page) {
+  const inputs = page.locator(
+    "[data-inspection-data] input[data-tolerance], [data-inspection-measures] input",
+  );
+  const list = await inputs.evaluateAll((els) =>
+    els.map((el) => ({
+      name: (el as HTMLInputElement).name,
+      system: (el as HTMLInputElement).dataset.system ?? "",
+    })),
+  );
+  const defaults: Record<string, string> = {
+    ean13: "7891234567895",
+    dun14Master: "17891234567892",
+    dun14Inner: "27891234567899",
+    masterQty: "12",
+    innerQty: "6",
+    grossUnitKg: "1.2",
+    netUnitKg: "1",
+    cbmPerCarton: "0.05",
+  };
+  const values = new Map<string, string>();
+  for (const { name, system } of list) {
+    const key = name.split("_")[0];
+    values.set(name, system || defaults[key] || "10");
+  }
+  const named = (key: string) => list.find((f) => f.name.startsWith(`${key}_`));
+  const gross = named("grossUnitKg");
+  const net = named("netUnitKg");
+  if (gross && net) {
+    const g = Number(values.get(gross.name));
+    const n = Number(values.get(net.name));
+    if (!(g > n)) {
+      if (!gross.system) values.set(gross.name, String(n + 1));
+      else values.set(net.name, String(g / 2));
+    }
+  }
+  for (const [name, value] of values)
+    await page.locator(`input[name="${name}"]`).fill(value);
+}
+
+/**
+ * Inspeção pelo mapa (docs/INSPECTION_SHEET.md, seção 10): o fornecedor
+ * logado abre cada produto, envia as fotos 1 a 6 que valem e o vídeo,
+ * informa os dados e envia para a Wellmix validar.
  */
 export async function sendInspectionSheet(page: Page, orderUrl: string) {
-  await page.goto(inspectionStepOf(orderUrl));
+  const step = inspectionStepOf(orderUrl);
+  await page.goto(step);
   const rows = page.locator("[data-inspection-sheet-row]");
   await expect(rows.first()).toBeVisible();
   const ids = await rows.evaluateAll((els) =>
     els.map((el) => el.getAttribute("data-inspection-sheet-row")!),
   );
   for (const id of ids) {
-    const row = page.locator(`[data-inspection-sheet-row="${id}"]`);
-    const slots = await row
+    await page.goto(`${step}?item=${id}`);
+    const product = page.locator(`[data-inspection-product="${id}"]`);
+    await expect(product).toBeVisible();
+    const slots = await product
       .locator("[data-inspection-add]")
       .evaluateAll((els) =>
         els.map((el) => el.getAttribute("data-inspection-add")!),
       );
     for (const slot of slots) {
-      // Grupo que já tem foto (enviada pela tela do produto): segue.
-      if (
-        await row
-          .locator(`[data-inspection-slot="${slot}"] [data-inspection-photo]`)
-          .count()
-      )
-        continue;
-      await row
+      const sent = product.locator(
+        `[data-inspection-slot="${slot}"] [data-inspection-photo]`,
+      );
+      if (await sent.count()) continue;
+      await product
         .locator(`[data-inspection-add="${slot}"] input[type=file]`)
-        .setInputFiles(png);
-      await expect(
-        row.locator(`[data-inspection-slot="${slot}"] [data-inspection-photo]`),
-      ).toHaveCount(1, { timeout: 30_000 });
+        .setInputFiles(slot === "video" ? mp4 : png);
+      await expect(sent).toHaveCount(1, { timeout: 30_000 });
     }
-    // Dados que o portal não tem: bruto maior que o líquido, códigos com os
-    // dígitos certos.
-    const values: Record<string, string> = {
-      ean13: "7891234567895",
-      innerQty: "",
-      masterQty: "12",
-      grossUnitKg: "1,2",
-      netUnitKg: "1",
-      grossMasterKg: "15",
-      netMasterKg: "12",
-      cbmPerCarton: "0,05",
-      factoryCode: "F-E2E",
-      price: "2,5",
-    };
-    const fields = row.locator(
-      "[data-inspection-field] input, [data-inspection-field] select",
-    );
-    for (let i = 0; i < (await fields.count()); i++) {
-      const field = fields.nth(i);
-      const name = (await field.getAttribute("name")) ?? "";
-      // "Medido" (o portal já tem o dado): fica em branco.
-      if (name.startsWith("m_")) continue;
-      const key = name.split("_")[0];
-      if ((await field.evaluate((el) => el.tagName)) === "SELECT")
-        await field.selectOption("USD");
-      else await field.fill(key in values ? values[key] : "10");
-    }
+    await fillProductData(page);
+    await product.locator("[data-inspection-product-submit]").click();
+    await page.waitForURL(/sheetDone=submitted/);
   }
-  await page.locator("[data-inspection-sheet-submit]").click();
-  await page.waitForURL(/sheetDone=submitted/);
+  await page.goto(step);
   for (const id of ids)
     await expect(
       page.locator(`[data-inspection-sheet-row="${id}"]`),
@@ -1300,12 +1324,10 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
 }
 
 /**
- * O produto no passo Inspeção (dono, 19/12/2026; docs/INSPECTION_SHEET.md,
- * seção 9): o ícone padrão no fim da linha da tabela abre a tela só daquele
- * produto; no celular, as fotos e os dados ficam um embaixo do outro, a foto
- * grava na hora sem sair do produto e "Salvar" volta para ele. O fornecedor
- * está logado; a foto e o dado enviados aqui ficam (o `sendInspectionSheet`
- * completa o resto).
+ * O produto no passo Inspeção: o ícone padrão no fim da linha abre a tela
+ * só daquele produto; no celular, as evidências ficam uma embaixo da outra,
+ * a foto grava na hora sem sair do produto, "Salvar" volta para ele e o
+ * valor fora dos 5% acende o alerta na hora. O fornecedor está logado.
  */
 export async function checkInspectionProductScreen(
   page: Page,
@@ -1316,7 +1338,6 @@ export async function checkInspectionProductScreen(
   await page.goto(step);
   const rows = page.locator("[data-inspection-sheet-row]");
   await expect(rows.first()).toBeVisible();
-  // Toda linha termina no ícone de abrir, e o nome também abre.
   const opens = page.locator("[data-inspection-sheet-open]");
   await expect(opens).toHaveCount(await rows.count());
   await expect(page.locator("[data-inspection-sheet-name]")).toHaveCount(
@@ -1329,31 +1350,31 @@ export async function checkInspectionProductScreen(
   await page.waitForURL(new RegExp(`[?&]item=${itemId}`));
   const product = page.locator(`[data-inspection-product="${itemId}"]`);
   await expect(product).toBeVisible();
-  // Só o produto: a tabela do pedido não vem junto.
   await expect(rows).toHaveCount(0);
   await expect(product.locator("[data-flow-order-all]")).toHaveAttribute(
     "href",
     new RegExp(`${step}(#|$)`),
   );
+  // Fotos do sistema no alto, antes das fotos 1 a 6.
+  await expect(page.locator("text=Fotos do sistema").first()).toBeVisible();
 
-  // Celular em pé: um grupo de foto embaixo do outro, na largura toda, e
-  // nada passa da largura da tela.
+  // Celular em pé: uma evidência embaixo da outra, na largura toda.
   await page.setViewportSize({ width: 390, height: 844 });
-  const slots = product.locator("[data-inspection-slot]");
-  await expect(slots).toHaveCount(10);
-  const boxes = await slots.evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { left: Math.round(r.left), top: r.top, width: r.width };
-    }),
-  );
+  const boxes = await product
+    .locator("[data-inspection-product-photos] > [data-inspection-evidence]")
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: Math.round(r.left), top: r.top, width: r.width };
+      }),
+    );
+  expect(boxes.length).toBeGreaterThanOrEqual(5);
   expect(new Set(boxes.map((b) => b.left)).size).toBe(1);
   for (let i = 1; i < boxes.length; i++)
     expect(boxes[i].top).toBeGreaterThan(boxes[i - 1].top);
   expect(boxes[0].width).toBeGreaterThan(280);
-  // Os dados também: um campo por linha.
   const fields = await product
-    .locator("[data-inspection-product-form] [data-inspection-field]")
+    .locator("[data-inspection-data] > [data-inspection-evidence]")
     .evaluateAll((els) =>
       els.map((el) => Math.round(el.getBoundingClientRect().left)),
     );
@@ -1367,41 +1388,48 @@ export async function checkInspectionProductScreen(
     ),
   ).toBeLessThanOrEqual(0);
 
-  // A foto grava na hora e a tela continua no produto.
+  // A foto 1 grava na hora e a tela continua no produto.
   await product
-    .locator('[data-inspection-add="packed_front"] input[type=file]')
+    .locator('[data-inspection-add="scale_unpacked"] input[type=file]')
     .setInputFiles(png);
   await expect(
     product.locator(
-      '[data-inspection-slot="packed_front"] [data-inspection-photo]',
+      '[data-inspection-slot="scale_unpacked"] [data-inspection-photo]',
     ),
   ).toHaveCount(1, { timeout: 30_000 });
   expect(page.url()).toContain(`item=${itemId}`);
 
+  // A regra dos 5% na hora: o código diferente do portal fica vermelho.
+  const ean = page.locator(`input[name="ean13_${itemId}"]`);
+  const system = (await ean.getAttribute("data-system")) ?? "";
+  if (system) {
+    await ean.fill("0000000000000");
+    await expect(
+      page.locator(`[data-tolerance-alert="ean13_${itemId}"]`),
+    ).toBeVisible();
+    await expect(page.locator("[data-inspection-anyway]")).toBeVisible();
+  }
   // Salvar grava e volta para o mesmo produto.
-  await product
-    .locator('[data-inspection-field="factoryCode"] input')
-    .fill("F-E2E");
-  await product.locator("[data-inspection-product-save]").click();
+  await ean.fill(system || "7891234567895");
+  await page.locator("[data-inspection-product-save]").click();
   await page.waitForURL(/sheetDone=saved/);
   expect(page.url()).toContain(`item=${itemId}`);
-  await expect(
-    page.locator('[data-inspection-field="factoryCode"] input'),
-  ).toHaveValue("F-E2E");
+  await expect(page.locator(`input[name="ean13_${itemId}"]`)).toHaveValue(
+    system || "7891234567895",
+  );
   // Incompleto não vai: o aviso aparece e o digitado continua no campo.
-  await page.locator('[data-inspection-field="masterQty"] input').fill("12");
+  const qty = page.locator(`input[name="masterQty_${itemId}"]`);
+  const qtySystem = (await qty.getAttribute("data-system")) || "12";
+  await qty.fill(qtySystem);
   await page.locator("[data-inspection-product-submit]").click();
   await expect(
     page.locator(
       '[data-action-form-error="inspection_sheet_product_incomplete"]',
     ),
   ).toBeVisible();
-  await expect(
-    page.locator('[data-inspection-field="masterQty"] input'),
-  ).toHaveValue("12");
+  await expect(qty).toHaveValue(qtySystem);
 
-  // No celular, o pedido no passo mostra a lista dos produtos no lugar da
-  // tabela larga; o toque abre o produto.
+  // No celular, a lista dos produtos no lugar da tabela; o toque abre.
   await page.goto(step);
   await expect(page.locator("[data-inspection-phone-list]")).toBeVisible();
   await expect(rows.first()).toBeHidden();
@@ -1411,16 +1439,29 @@ export async function checkInspectionProductScreen(
   await page.setViewportSize(desktop);
 }
 
-/** A Wellmix (logada) valida todas as linhas enviadas do relatório. */
+/**
+ * A Wellmix (logada) valida cada produto enviado: Sim em cada foto, no
+ * vídeo e em cada dado, e "Gravar a validação".
+ */
 export async function approveInspectionSheet(page: Page, orderUrl: string) {
-  await page.goto(inspectionStepOf(orderUrl));
-  for (let guard = 0; guard < 50; guard++) {
-    const approve = page.locator("[data-inspection-sheet-approve]");
-    if (!(await approve.count())) break;
-    await approve.first().click();
+  const step = inspectionStepOf(orderUrl);
+  await page.goto(step);
+  const ids = await page
+    .locator(
+      '[data-inspection-sheet-row][data-inspection-sheet-status="submitted"]',
+    )
+    .evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-inspection-sheet-row")!),
+    );
+  for (const id of ids) {
+    await page.goto(`${step}?item=${id}`);
+    const yes = page.locator("[data-evidence-yes]");
+    await expect(yes.first()).toBeVisible();
+    for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
+    await page.locator("[data-inspection-review-save]").click();
     await page.waitForURL(/sheetDone=approved/);
-    await page.goto(inspectionStepOf(orderUrl));
   }
+  await page.goto(step);
   await expect(page.locator("[data-inspection-sheet-concluded]")).toBeVisible();
 }
 

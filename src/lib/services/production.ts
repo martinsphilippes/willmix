@@ -591,7 +591,13 @@ export async function inspectSku(
       filter: { orderId, key: SUPPLIER_CONFORMITY_KEY },
       limit: 1,
     });
-    if (conformity && conformity.status !== "done")
+    // A declaração saiu do passo (dono, 20/12/2026: o vídeo do produto na
+    // inspeção a substitui); a aposentada não segura a aprovação.
+    if (
+      conformity &&
+      conformity.required !== false &&
+      conformity.status !== "done"
+    )
       throw new ProductionError("conformity_required");
   }
   const row = await store.create("sku_inspections", {
@@ -703,7 +709,10 @@ async function afterPurchaseRejection(
     },
   });
   for (const r of reqs)
-    if (r.status === "done" || r.status === "rejected")
+    if (
+      r.required !== false &&
+      (r.status === "done" || r.status === "rejected")
+    )
       await store.update("requirements", r.id, {
         status: "pending",
         note: `Nova tentativa ${row.round + 1}: ${item.name} reprovado (${row.note ?? "—"})`,

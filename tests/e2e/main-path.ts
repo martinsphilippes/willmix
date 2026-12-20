@@ -1638,11 +1638,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     (await page.goto(`/app/flow/delivery/storage/${preId}`))?.status(),
   ).toBe(404);
 
-  // 9. Inspeção (dono, 30/11/2026; docs/INSPECTION_SHEET.md, seção 6): o
-  // relatório por produto é o passo. A tela do passo traz, em ordem, o
-  // relatório (fotos de cada grupo e os dados que o portal não tem), o vídeo
-  // da produção e a declaração de conformidade; os itens antigos por pedido
-  // (fotos, peso, medidas) não existem mais.
+  // 9. Inspeção pelo mapa (dono, 20/12/2026; docs/INSPECTION_SHEET.md,
+  // seção 10): por produto, as fotos 1 a 6, o vídeo e os dados, e a Wellmix
+  // diz Sim ou Não a cada um.
   const inspId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
   const inspStep = `/app/flow/production/inspection/${inspId}`;
   await page.goto(inspStep);
@@ -1659,9 +1657,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // O produto no passo (dono, 19/12/2026): o ícone padrão no fim da linha
   // abre a tela do produto; no celular, fotos e dados um embaixo do outro.
   await checkInspectionProductScreen(page, orderUrl);
+  // O vídeo do produto substitui o vídeo da produção e a declaração (dono,
+  // 20/12/2026): o fornecedor não tem outro item na Inspeção.
   await sendInspectionSheet(page, orderUrl);
-  // O vídeo e a declaração (os dois itens do fornecedor que sobram).
-  await fillMyRequirements(page, orderUrl, {}, 6);
   await page.goto(inspStep);
   if (process.env.SHOT_DIR)
     await page.screenshot({
@@ -1689,9 +1687,17 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-production-plan]")).toHaveCount(0);
   // Sem a tabela de SKUs à parte: as decisões ficam na tabela do relatório.
   await expect(page.locator("[data-sku-item]")).toHaveCount(0);
+  // A reprovação pela qualidade fica na tela do produto, com o Sim e o Não.
+  const firstRow = (await page
+    .locator("[data-inspection-sheet-row]")
+    .first()
+    .getAttribute("data-inspection-sheet-row"))!;
+  await page.goto(`${inspStep}?item=${firstRow}`);
   await expect(
     page.locator("[data-inspection-sheet-reject-product]").first(),
   ).toBeAttached();
+  await expect(page.locator("[data-evidence-yes]").first()).toBeVisible();
+  await page.goto(inspStep);
   if (process.env.SHOT_DIR)
     await page.screenshot({
       path: `${process.env.SHOT_DIR}/step-wellmix-review.png`,
