@@ -144,6 +144,23 @@ async function checkPhotos(page: Page) {
   const p0 = (await photo.boundingBox())!;
   expect(Math.abs(p0.x - (f0.x + f0.width))).toBeLessThan(2);
 
+  // Duas rolagens em quadros vizinhos (voltar ao início e ir ao fim): vale a
+  // última. O eco do cabeçalho, que ainda acompanhava a primeira, não pode
+  // puxar a tabela de volta (era a falha intermitente deste teste).
+  const quick = await body.evaluate(async (el) => {
+    const frame = () =>
+      new Promise<void>((done) => requestAnimationFrame(() => done()));
+    el.scrollLeft = el.scrollWidth / 2;
+    for (let i = 0; i < 4; i++) await frame();
+    el.scrollLeft = 0;
+    await frame();
+    el.scrollLeft = el.scrollWidth;
+    for (let i = 0; i < 4; i++) await frame();
+    return el.scrollLeft + el.clientWidth - el.scrollWidth;
+  });
+  expect(quick).toBeGreaterThanOrEqual(-1);
+  await body.evaluate((el) => (el.scrollLeft = 0));
+
   // Até a última coluna (o cabeçalho acompanha).
   await body.evaluate((el) => (el.scrollLeft = el.scrollWidth));
   await expect
