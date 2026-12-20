@@ -25,6 +25,18 @@ export const pt = {
   "training.settings.released": "Treinamento liberado para os usuários",
   "training.settings.releasedHint":
     "Não: só os administradores e o Well veem os cursos. Sim: cada login vê o curso do papel dele e o andamento é gravado.",
+  "training.gate.label": "Telas liberadas pelo treinamento",
+  "training.gate.hint":
+    "Sim: quem não é administrador só abre as telas do menu depois de concluir o curso delas (aprovado na prova final); até lá, o item fica com o cadeado. Só vale com o treinamento liberado.",
+  "training.gate.menuTip":
+    'Conclua o treinamento "{course}" para abrir esta tela',
+  "training.gate.lockedTitle":
+    "Esta tela abre quando você concluir o treinamento",
+  "training.gate.lockedBody":
+    'Para abrir a tela, conclua o curso "{course}": assista aos módulos, faça os quizzes e, quando o curso tiver, seja aprovado na prova final. As telas do menu com o cadeado abrem sozinhas quando o curso delas estiver concluído.',
+  "training.gate.notice":
+    "As telas do menu com o cadeado abrem quando você concluir o curso delas (aprovado na prova final).",
+  "training.gate.start": "Abrir o curso",
   "training.my.title": "Meus cursos",
   "training.my.empty": "Nenhum curso para o seu perfil por enquanto.",
   "training.course.boas-vindas.title": "Boas-vindas ao Portal Wellmix",
@@ -197,6 +209,18 @@ export const en: typeof pt = {
   "training.settings.released": "Training released to users",
   "training.settings.releasedHint":
     "No: only administrators and Well see the courses. Yes: each login sees the course for its role and progress is recorded.",
+  "training.gate.label": "Screens unlocked by training",
+  "training.gate.hint":
+    "Yes: anyone who is not an administrator only opens the menu screens after completing their course (passing the final exam); until then, the item shows a padlock. Only applies when training is released.",
+  "training.gate.menuTip":
+    'Complete the "{course}" training to open this screen',
+  "training.gate.lockedTitle":
+    "This screen opens when you complete the training",
+  "training.gate.lockedBody":
+    'To open the screen, complete the "{course}" course: watch the modules, take the quizzes and, when the course has one, pass the final exam. Menu screens with a padlock unlock on their own once their course is completed.',
+  "training.gate.notice":
+    "Menu screens with a padlock open when you complete their course (passing the final exam).",
+  "training.gate.start": "Open the course",
   "training.my.title": "My courses",
   "training.my.empty": "No course for your profile yet.",
   "training.course.boas-vindas.title": "Welcome to the Wellmix Portal",
@@ -366,6 +390,16 @@ export const zh: typeof pt = {
   "training.settings.released": "向用户开放培训",
   "training.settings.releasedHint":
     "否：仅管理员和 Well 可见课程。是：每个账号看到其角色对应的课程，并记录学习进度。",
+  "training.gate.label": "通过培训解锁页面",
+  "training.gate.hint":
+    "是：非管理员需完成对应课程（通过期末考试）后才能打开菜单中的页面；在此之前，该项显示锁形图标。仅在培训已开放时生效。",
+  "training.gate.menuTip": "完成“{course}”培训后即可打开此页面",
+  "training.gate.lockedTitle": "完成培训后即可打开此页面",
+  "training.gate.lockedBody":
+    "要打开此页面，请完成“{course}”课程：观看各模块、完成测验，如课程设有期末考试，还需通过考试。课程完成后，菜单中带锁的页面会自动解锁。",
+  "training.gate.notice":
+    "菜单中带锁的页面在您完成对应课程（通过期末考试）后开放。",
+  "training.gate.start": "打开课程",
   "training.my.title": "我的课程",
   "training.my.empty": "目前没有适合您角色的课程。",
   "training.course.boas-vindas.title": "欢迎使用 Wellmix 门户",

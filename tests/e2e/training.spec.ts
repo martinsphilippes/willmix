@@ -85,6 +85,17 @@ async function setTrainingReleased(page: Page, on: boolean) {
   await page.waitForURL(/\/app\/settings\?ok=1/);
 }
 
+/** Configurações → Acesso e manutenção: "Telas liberadas pelo treinamento" (seção 8). */
+async function setTrainingGate(page: Page, on: boolean) {
+  await openSettingsTab(page, "acesso");
+  const select = page.locator("[data-setting-training-gate]");
+  await select.selectOption(on ? "true" : "false");
+  await select.evaluate((el) =>
+    (el as HTMLSelectElement).form!.requestSubmit(),
+  );
+  await page.waitForURL(/\/app\/settings\?ok=1/);
+}
+
 /** Posição (na tela) do primeiro elemento à vista do seletor, ou null. */
 async function header(page: Page) {
   return page.evaluate(() => {
@@ -313,6 +324,63 @@ test.describe("Treinamento do Portal", () => {
         });
       }
     }
+  });
+
+  test("telas pelo treinamento: o menu mostra o cadeado e o endereço leva ao curso que falta", async ({
+    page,
+  }) => {
+    // docs/TRAINING.md, seção 8 (dono, 20/12/2026).
+    test.setTimeout(180_000);
+    await login(page, "admin@wellmix.com");
+    await setTrainingReleased(page, true);
+    await setTrainingGate(page, true);
+    try {
+      // O administrador nunca é travado.
+      await page.goto("/app/ncm-items");
+      await expect(page).toHaveURL(/\/app\/ncm-items/);
+      await expect(page.locator("[data-nav-locked]")).toHaveCount(0);
+
+      await login(page, "despachante@comex.com");
+      // O grupo com a Mesa do NCM abre pelo nome (fechado por padrão).
+      const ncm = page.locator(
+        '[data-sidebar] [data-nav-link="/app/ncm-items"]',
+      );
+      if (!(await ncm.count()))
+        await page
+          .locator("[data-sidebar] [data-nav-group]", {
+            has: page.locator("button"),
+          })
+          .filter({ hasText: /Meus|pedidos|books/i })
+          .first()
+          .locator("button")
+          .first()
+          .click();
+      await expect(ncm).toHaveAttribute("data-nav-locked", "1");
+      await expect(ncm.locator("[data-nav-lock]")).toBeVisible();
+      await expect(ncm).toHaveAttribute("href", /\/app\/training\?locked=/);
+      // Os passos soltos do menu (fora dos grupos) também.
+      await expect(
+        page.locator(
+          '[data-sidebar] [data-nav-link="/app/flow/delivery/cargo-presence"]',
+        ),
+      ).toHaveAttribute("data-nav-locked", "1");
+      // O início (as Pendências do parceiro) fica sempre aberto.
+      await expect(
+        page.locator('[data-sidebar] [data-nav-link="/app"]'),
+      ).not.toHaveAttribute("data-nav-locked", "1");
+      // Endereço direto: o Treinamento explica e abre o curso (as boas-vindas primeiro).
+      await page.goto("/app/ncm-items");
+      await expect(page).toHaveURL(/\/app\/training\?locked=boas-vindas/);
+      await expect(page.locator("[data-training-locked]")).toBeVisible();
+    } finally {
+      await login(page, "admin@wellmix.com");
+      await setTrainingGate(page, false);
+      await setTrainingReleased(page, false);
+    }
+    // Desligada a chave, o despachante volta a abrir a tela.
+    await login(page, "despachante@comex.com");
+    await page.goto("/app/ncm-items");
+    await expect(page).toHaveURL(/\/app\/ncm-items/);
   });
 
   test("liberado: cada login vê só o curso dele, o painel acompanha e o administrador libera a mais", async ({

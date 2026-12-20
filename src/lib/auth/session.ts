@@ -260,6 +260,9 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   // administrador leva a lente das áreas liberadas e o endereço pedido (o
   // proxy informa), para o menu e a guarda das páginas.
   if (user && user.role !== "admin") await attachPhase(user);
+  // Telas liberadas pelo treinamento (docs/TRAINING.md, seção 8): com a
+  // chave ligada, quem não é administrador leva os cursos concluídos.
+  if (user && user.role !== "admin") await attachTraining(user);
   return user;
 });
 
@@ -296,6 +299,24 @@ async function attachPhase(user: User) {
     }
     attachRollout(user, { areas: new Set(state.areas), path });
   }
+}
+
+/** Telas pelo treinamento: os cursos do papel, os concluídos e o endereço. */
+async function attachTraining(user: User) {
+  const [{ trainingGateLensOf }, { attachTrainingGate }] = await Promise.all([
+    import("@/lib/services/training"),
+    import("@/lib/auth/access-cache"),
+  ]);
+  const lens = await trainingGateLensOf(user);
+  if (!lens) return;
+  let path: string | null = null;
+  try {
+    const { headers } = await import("next/headers");
+    path = (await headers()).get(REQUEST_PATH_HEADER);
+  } catch {
+    // Fora de uma página (job, teste): sem endereço.
+  }
+  attachTrainingGate(user, { ...lens, path });
 }
 
 /**

@@ -39,6 +39,11 @@ export interface NavItemView {
   id?: string;
   /** Subitens: o item abre e fecha dentro do grupo (ex.: Entrada). */
   items?: NavItemView[];
+  /**
+   * Tela que ainda pede um curso do treinamento (docs/TRAINING.md, seção 8):
+   * o item fica com o cadeado e leva ao curso (`href`); `title` explica.
+   */
+  locked?: { href: string; title: string };
 }
 export interface NavEntryView {
   /** Chave estável do grupo (para lembrar se está aberto). */
@@ -53,6 +58,11 @@ export interface NavEntryView {
   badgeAlert?: boolean;
   /** Item pai: nome da seta para leitores de tela (mostrar / ocultar os subitens). */
   toggle?: { show: string; hide: string };
+  /**
+   * Tela que ainda pede um curso do treinamento (docs/TRAINING.md, seção 8):
+   * o item fica com o cadeado e leva ao curso (`href`); `title` explica.
+   */
+  locked?: { href: string; title: string };
 }
 
 const ICON_PATHS: Record<NavIcon, ReactNode> = {
@@ -180,6 +190,26 @@ function Icon({ name, className }: { name?: NavIcon; className?: string }) {
   );
 }
 
+/** Cadeado da tela que ainda pede o treinamento (docs/TRAINING.md, seção 8). */
+function LockIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      data-nav-lock
+      className={`shrink-0 text-zinc-400 ${className}`}
+    >
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
 /** Selo com o contador ao lado do item (no grupo, a soma dos itens). */
 function CountBadge({
   n,
@@ -263,6 +293,8 @@ const rowBase =
   "relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600";
 const rowIdle = "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900";
 const rowActive = "bg-brand-50 font-semibold text-brand-700";
+/** Tela travada pelo treinamento: apagada, com o cadeado. */
+const rowLocked = "text-zinc-400 hover:bg-zinc-50 hover:text-zinc-600";
 
 /** Link do menu (solto ou dentro do grupo). */
 function NavRow({
@@ -281,20 +313,29 @@ function NavRow({
 }) {
   const pathname = usePathname();
   const current = isActiveLink(item, pathname);
+  const locked = item.locked;
   return (
     <Link
-      href={item.href}
+      href={locked?.href ?? item.href}
       aria-current={current ? "page" : undefined}
-      title={collapsed ? item.label : undefined}
-      aria-label={collapsed ? item.label : undefined}
+      title={locked ? locked.title : collapsed ? item.label : undefined}
+      aria-label={
+        locked
+          ? `${item.label}: ${locked.title}`
+          : collapsed
+            ? item.label
+            : undefined
+      }
       onClick={onNavigate}
       data-nav-link={item.href}
-      className={`${rowBase} ${current ? rowActive : rowIdle} ${
+      data-nav-locked={locked ? "1" : undefined}
+      className={`${rowBase} ${current ? rowActive : locked ? rowLocked : rowIdle} ${
         nested ? (deep ? "py-1.5 pl-14" : "py-1.5 pl-10") : ""
       } ${collapsed ? "justify-center px-0" : ""}`}
     >
       {nested ? null : <Icon name={item.icon} className="h-5 w-5 shrink-0" />}
       {collapsed ? null : <span className="truncate">{item.label}</span>}
+      {locked && !collapsed ? <LockIcon className="ml-auto h-4 w-4" /> : null}
       <CountBadge
         n={item.badge}
         label={item.badgeLabel}
@@ -527,18 +568,33 @@ function ParentGroupRow({
     <div data-nav-group={entry.label} data-nav-parent={entry.href}>
       <div className="flex items-center gap-0.5">
         <Link
-          href={entry.href}
+          href={entry.locked?.href ?? entry.href}
           aria-current={here ? "page" : undefined}
-          title={collapsed ? entry.label : undefined}
-          aria-label={collapsed ? entry.label : undefined}
+          title={
+            entry.locked
+              ? entry.locked.title
+              : collapsed
+                ? entry.label
+                : undefined
+          }
+          aria-label={
+            entry.locked
+              ? `${entry.label}: ${entry.locked.title}`
+              : collapsed
+                ? entry.label
+                : undefined
+          }
           onClick={onNavigate}
           data-nav-link={entry.href}
+          data-nav-locked={entry.locked ? "1" : undefined}
           className={`${rowBase} min-w-0 flex-1 ${
             here
               ? rowActive
-              : childActive
-                ? "font-semibold text-brand-700 hover:bg-zinc-100"
-                : rowIdle
+              : entry.locked
+                ? rowLocked
+                : childActive
+                  ? "font-semibold text-brand-700 hover:bg-zinc-100"
+                  : rowIdle
           } ${collapsed ? "justify-center px-0" : ""}`}
         >
           <Icon name={entry.icon} className="h-5 w-5 shrink-0" />
@@ -547,6 +603,7 @@ function ParentGroupRow({
           ) : (
             <>
               <span className="truncate">{entry.label}</span>
+              {entry.locked ? <LockIcon className="ml-auto h-4 w-4" /> : null}
               {open ? null : <CountBadge n={badge} alert={alert} />}
             </>
           )}
@@ -666,6 +723,7 @@ function NavList({
                 badge: entry.badge,
                 badgeLabel: entry.badgeLabel,
                 badgeAlert: entry.badgeAlert,
+                ...(entry.locked ? { locked: entry.locked } : {}),
               }}
               collapsed={collapsed}
               onNavigate={onNavigate}
