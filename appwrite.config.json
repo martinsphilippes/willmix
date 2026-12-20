@@ -2588,6 +2588,13 @@
           "type": "text"
         },
         {
+          "key": "commercialPhotoIds",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
           "key": "colors",
           "required": false,
           "array": false,

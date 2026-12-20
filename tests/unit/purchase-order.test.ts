@@ -1087,6 +1087,39 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await expect(
       sheet.submitInspectionSheet(supplierA, order.id),
     ).rejects.toThrow("inspection_sheet_incomplete");
+    // Foto 7 (dono, 20/12/2026, seção 10.8): só a foto comercial que a
+    // agência envia no passo Artwork; sem ela, fica fora da validação.
+    expect(first.lines[0].row.evidence).not.toContain("commercial");
+    const commercial = await import("@/lib/services/commercial-photo");
+    const { uploadDocument: uploadDoc } =
+      await import("@/lib/services/documents");
+    await expect(
+      commercial.addCommercialPhotos(
+        supplierA,
+        order.id,
+        first.lines[0].item.id,
+        ["x"],
+      ),
+    ).rejects.toThrow();
+    const photo = await uploadDoc(
+      admin,
+      new File([new Uint8Array([7, 7, 7])], "comercial.png", {
+        type: "image/png",
+      }),
+      { orderId: order.id, type: "photo", visibility: "supplier" },
+    );
+    await commercial.addCommercialPhotos(
+      admin,
+      order.id,
+      first.lines[0].item.id,
+      [photo.id],
+    );
+    const withCommercial = (await sheet.inspectionSheetView(
+      supplierA,
+      order.id,
+    ))!.lines[0];
+    expect(withCommercial.commercialPhotoId).toBe(photo.id);
+    expect(withCommercial.row.evidence).toContain("commercial");
     await fillInspectionSheet(supplierA, order.id);
     expect(await sheet.submitInspectionSheet(supplierA, order.id)).toBe(2);
     expect(await gate("inspection_sheet_sent")).toMatchObject({

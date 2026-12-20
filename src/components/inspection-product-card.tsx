@@ -367,26 +367,33 @@ export function InspectionProductCard({
         {slots.map((slot) => (
           <UploadEvidence key={slot.key} ctx={ctx} slot={slot} />
         ))}
-        {row.evidence.includes(COMMERCIAL_KEY) ? (
+        {row.evidence.includes(COMMERCIAL_KEY) && line.commercialPhotoId ? (
           <EvidenceBox ctx={ctx} evidenceKey={COMMERCIAL_KEY}>
             <p className="text-xs leading-relaxed text-zinc-500">
               {t("inspectionV2.hint.commercial")}
             </p>
-            {line.commercialPhotoId ? (
-              <div className="mt-2.5">
-                <Thumb
-                  id={line.commercialPhotoId}
-                  alt={t("inspectionV2.slot.commercial")}
-                  large
-                />
-              </div>
-            ) : (
-              <p className="mt-2 text-xs text-zinc-500">
-                {t("inspectionV2.commercial.hidden")}
-              </p>
-            )}
+            <div className="mt-2.5">
+              <Thumb
+                id={line.commercialPhotoId}
+                alt={t("inspectionV2.slot.commercial")}
+                large
+              />
+            </div>
           </EvidenceBox>
-        ) : null}
+        ) : (
+          <section
+            id={`ev-${COMMERCIAL_KEY}`}
+            className="min-w-0 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-3"
+            data-inspection-commercial-missing
+          >
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {t("inspectionV2.slot.commercial")}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+              {t("inspectionV2.commercial.missing")}
+            </p>
+          </section>
+        )}
         <UploadEvidence ctx={ctx} slot={INSPECTION_VIDEO_SLOT} />
       </div>
 
