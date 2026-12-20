@@ -450,3 +450,11 @@ O dono viu um produto com uma foto 7 errada: a agência ainda não tinha enviado
 - **Não segura nada**: nem o Artwork nem a Pré-produção (o mapa diz que a agência faz a foto depois de 7 dias de produção).
 - **Na inspeção**: a foto 7 é a última foto comercial de um dos itens do produto no pedido; sem ela, a de um item do mesmo produto no pedido pai ou numa entrega irmã (`commercialPhotoOf`). **Sem nenhuma, a foto 7 fica fora da validação**, com o aviso "a agência ainda não enviou", e entra quando a foto chegar. A foto `commercial` do cadastro e a arte da Seleção não valem mais como foto 7.
 - Código: `src/lib/services/commercial-photo.ts`, `src/app/app/actions/commercial-photo.ts`, `src/components/commercial-photo-card.tsx`.
+
+### 10.9 Ajustes finos (dono, 20/12/2026)
+
+1. **Dados na tabela**: na lista dos produtos do pedido no passo (`/app/flow/production/inspection/<pedido>`), cada dado do mapa (menos o código) e cada medida tem o seu campo na própria linha, com "Salvar os dados", "Salvar e enviar os produtos completos" e o "Enviar assim mesmo" (`FieldCell`, `saveInspectionSheetAction`). As fotos e o vídeo continuam na tela de cada produto.
+2. **"Código - Nome"**: o código do item (SKU, ou o código do Sankhya) antes do nome, na lista e no título da tela do produto (`codeAndName`).
+3. **Pesos pela balança das fotos**: a IA escreve no campo vazio o peso líquido pelo visor da foto 1 e o peso bruto do item pelo peso da caixa master da foto 5 dividido pelas peças na master (sem ela, o da caixa inner da foto 6 pelas peças na inner; `aiWeightFill`). A leitura roda antes de a tela voltar (até 25 s), então o peso já aparece no campo; o campo mostra "Preenchido pela IA com a balança da foto N" e o Supplier corrige se precisar. O que ele já digitou não é trocado. Na restrição, só no dado recusado.
+4. **Conferência cega**: quem é de fora (o Supplier) não vê o que o portal tem dos dados do mapa (`view.blind`; a Wellmix e o GP do book veem). O alerta dos 5% continua na hora: a tela pergunta a `/api/inspection/check`, que responde só "bate" ou "não bate", nunca o valor. A validação da Wellmix não mudou.
+5. O quadro "Fotos do sistema" virou **"Foto do book"**.

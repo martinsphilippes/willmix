@@ -1066,6 +1066,12 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const first = (await sheet.inspectionSheetView(supplierA, order.id))!;
     expect(first.lines).toHaveLength(2);
     expect(first.canReview).toBe(false);
+    // Conferência cega (dono, 20/12/2026): o Supplier não vê o portal; a
+    // Wellmix vê.
+    expect(first.blind).toBe(true);
+    expect((await sheet.inspectionSheetView(admin, order.id))!.blind).toBe(
+      false,
+    );
     expect(first.gated).toBe(true);
     // Pendência do fornecedor: preencher o relatório.
     expect(await sheet.inspectionSheetTasks(supplierA)).toEqual(

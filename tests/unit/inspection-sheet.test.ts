@@ -281,3 +281,38 @@ describe("cadastro e valores", () => {
     });
   });
 });
+
+describe("pesos pela balança das fotos (seção 10.9)", () => {
+  it("foto 1 vai para o peso líquido; caixa ÷ peças vai para o bruto; só no campo vazio", async () => {
+    const { aiWeightFill } = await import("@/lib/inspection-sheet");
+    expect(
+      aiWeightFill({
+        slot: "scale_unpacked",
+        weightKg: 0.52,
+        qty: null,
+        values: {},
+      }),
+    ).toEqual({ field: "netUnitKg", value: 0.52 });
+    expect(
+      aiWeightFill({ slot: "master_dun", weightKg: 15, qty: 24, values: {} }),
+    ).toEqual({ field: "grossUnitKg", value: 0.625 });
+    expect(
+      aiWeightFill({ slot: "inner_dun", weightKg: 3.3, qty: 6, values: {} }),
+    ).toEqual({ field: "grossUnitKg", value: 0.55 });
+    // O que o Supplier digitou fica; sem as peças, não divide.
+    expect(
+      aiWeightFill({
+        slot: "master_dun",
+        weightKg: 15,
+        qty: 24,
+        values: { grossUnitKg: 0.6 },
+      }),
+    ).toBeNull();
+    expect(
+      aiWeightFill({ slot: "master_dun", weightKg: 15, qty: null, values: {} }),
+    ).toBeNull();
+    expect(
+      aiWeightFill({ slot: "package_label", weightKg: 1, qty: 1, values: {} }),
+    ).toBeNull();
+  });
+});

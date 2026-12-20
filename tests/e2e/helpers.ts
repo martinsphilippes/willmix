@@ -1314,7 +1314,19 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
     }
     await fillProductData(page);
     await product.locator("[data-inspection-product-submit]").click();
-    await page.waitForURL(/sheetDone=submitted/);
+    // Conferência cega (dono, 20/12/2026): o fornecedor não vê o portal; o
+    // que não bate vai com "Enviar assim mesmo" (o alerta à Wellmix).
+    const outOfRange = page.locator(
+      '[data-action-form-error="inspection_sheet_out_of_range"]',
+    );
+    await Promise.race([
+      page.waitForURL(/sheetDone=submitted/),
+      outOfRange.waitFor({ state: "visible" }),
+    ]);
+    if (!/sheetDone=submitted/.test(page.url())) {
+      await page.locator("[data-inspection-anyway]").first().click();
+      await page.waitForURL(/sheetDone=submitted/);
+    }
   }
   await page.goto(step);
   for (const id of ids)

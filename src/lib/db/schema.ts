@@ -3505,6 +3505,12 @@ export interface InspectionAiRead {
   /** Bate com o dado (nulo: não deu para comparar). */
   ok: boolean | null;
   at: string;
+  /** Peso da caixa no visor da balança (fotos 5 e 6), em kg. */
+  weightKg?: number | null;
+  /** Campo que a IA preencheu com esta leitura (dono, 20/12/2026). */
+  filled?: string | null;
+  /** O valor que ela pôs no campo. */
+  filledValue?: number | null;
 }
 
 /** Inspeção de um item (SKU) do pedido, rodada a rodada. */
