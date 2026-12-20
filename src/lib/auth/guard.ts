@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import type { User } from "@/lib/db/schema";
 import { isPathReleased } from "@/lib/rollout";
-import { rolloutOf } from "./access-cache";
+import { trainingLockFor } from "@/lib/training-gate";
+import { rolloutOf, trainingGateOf } from "./access-cache";
 import { canOpen, type Screen } from "./screens";
 
 /**
@@ -20,4 +21,9 @@ export function requireScreen(
   const lens = rolloutOf(user);
   if (lens?.path && !isPathReleased(lens.areas, user, lens.path))
     redirect("/app?notyet=1");
+  // Telas liberadas pelo treinamento (docs/TRAINING.md, seção 8): a tela
+  // ainda pede um curso; o Treinamento abre nele, com o aviso.
+  const gate = trainingGateOf(user);
+  const lock = gate?.path ? trainingLockFor(gate, gate.path) : null;
+  if (lock) redirect(`/app/training?locked=${lock}`);
 }

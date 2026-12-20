@@ -192,3 +192,29 @@ Pedido do dono: "atualizar os vídeos de treinamento das equipes externas, para 
 - **Línguas:** português (gravado com o master de uma empresa do Brasil, `despachante@comex.com`) e chinês com legenda em chinês ou em português (o master de uma empresa da China, `supplier.a@china.com`), por causa do idioma pelo país (docs/ARQUITETURA.md).
 - **No ramo dos treinamentos:** pastas `treinamentos/usuarios-empresa` e `usuarios-empresa-zh`, ponto de dados `ue-base` (`_demo/preparar-usuarios-empresa.mjs`), o curso no grupo "Parceiros" de `_config/portal.json` e na expressão do `player.js`; no Storage, `training/usuarios-empresa/<pt|zh>/`.
 - **Testes:** `tests/unit/training-tracking.test.ts` ("Usuários da empresa: só o master…").
+
+## 8. Telas liberadas pelo treinamento (dono, 20/12/2026)
+
+Pedido do dono: "qualquer usuário do portal (exceto admin) só ganhe acesso às telas e menu lateral daquilo que foi concluído e aprovado no quiz de treinamento. Antes de concluir todo o treinamento, mostramos que para abrir as telas (travadas, imagem de cadeado) do menu, é necessário a conclusão do treinamento".
+
+- **Chave:** Configurações → Acesso e manutenção → Treinamento do Portal → "Telas liberadas pelo treinamento" (`trainingGate`, padrão Não). Só vale com "Treinamento liberado para os usuários" também em Sim (sem o curso à vista, ninguém conseguiria destravar). Desligar devolve tudo como estava: nada gravado muda.
+- **Quem é travado:** todo login que não é administrador. Ficam de fora o administrador, os logins do Well (que conduzem o treinamento e veem tudo em prévia) e a visão por perfil.
+- **Concluído:** a situação "Concluído" do curso (seção 7.4): aprovado na prova final; no curso sem prova (boas-vindas), todos os módulos feitos. Reprovado nas 3 tentativas continua travado.
+- **Qual curso abre qual tela** (`TRAINING_GATE_PATHS`, `src/lib/training-gate.ts`):
+
+  | Curso                             | Telas                                                                |
+  | --------------------------------- | -------------------------------------------------------------------- |
+  | Boas-vindas (base, todo login)    | Todas as telas do portal: é pedido primeiro em qualquer tela travada |
+  | Equipe: do Book à Consulta        | Book (com a Seleção de itens), Consulta e o Overview do Backlog      |
+  | Cadastrar produto                 | Cadastrar produto                                                    |
+  | Fornecedor                        | Todas as telas do fornecedor                                         |
+  | Despachante                       | Mesa do NCM                                                          |
+  | Usuários da empresa (só o master) | Usuários da empresa                                                  |
+
+  A tela pede as boas-vindas e, se tiver curso próprio entre os cursos do papel do login, também o dele. O curso liberado a mais (seção 7.3) não trava nada: é para aprender. Tela sem curso próprio (ex.: Pedidos para a equipe) abre com as boas-vindas.
+
+- **Sempre abertas:** o início, o Treinamento, a troca de senha, as Pendências, as mensagens, os avisos, a Gestão do projeto e o Guia (`TRAINING_GATE_ALWAYS`).
+- **No menu:** o item travado aparece apagado, com o cadeado, e a dica "Conclua o treinamento X para abrir esta tela"; o clique leva ao Treinamento (`?locked=<curso>`), que explica e tem "Abrir o curso". Com algum curso por concluir, o Treinamento mostra o aviso dos cadeados.
+- **Endereço direto:** a guarda das páginas (`requireScreen`) leva ao Treinamento com o aviso, como faz a fase do go-live.
+- **Código:** regra em `src/lib/training-gate.ts`; lente por requisição em `getCurrentUser` (`attachTraining`, `trainingGateLensOf` em `src/lib/services/training.ts`, `trainingGateOf` em `src/lib/auth/access-cache.ts`); menu pelo `trainingLockOfLink` (`src/lib/auth/phase.ts`) e o `locked` do `NavItemView` (`src/components/app-nav.tsx`). Teste: `tests/unit/training-gate.test.ts`.
+- **Ainda não:** as Pendências, os avisos e as Server Actions não olham o treinamento (a tela travada não abre, mas a pendência aparece e leva ao Treinamento).

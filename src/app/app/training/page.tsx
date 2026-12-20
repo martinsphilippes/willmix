@@ -36,6 +36,7 @@ import {
 } from "@/lib/training";
 import type { TrainingSummary } from "@/lib/training-progress";
 import { TRAINING_STATUS_TONE } from "./_components/status";
+import { trainingGateOf } from "@/lib/auth/access-cache";
 
 /**
  * Treinamento do Portal (docs/TRAINING.md): todo login abre, pelo capelo da
@@ -84,6 +85,15 @@ export default async function TrainingPage({
     : locale === "zh"
       ? "zh"
       : "pt";
+  // Telas liberadas pelo treinamento (docs/TRAINING.md, seção 8): quem veio
+  // de uma tela travada (`?locked=<curso>`) lê o porquê e abre o curso; com
+  // algum curso por concluir, o aviso dos cadeados do menu.
+  const gate = trainingGateOf(user);
+  const lockedCourse =
+    gate && isTrainingCourseId(params.locked) && !gate.done.has(params.locked)
+      ? params.locked
+      : null;
+  const gatePending = !!gate && gate.courses.some((c) => !gate.done.has(c));
   const panelLink = access.panel ? (
     <Link
       href={`${TRAINING_PATH}/panel`}
@@ -106,6 +116,36 @@ export default async function TrainingPage({
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="warning">{t("training.preview.badge")}</Badge>
           </div>
+        ) : null}
+        {lockedCourse && !course ? (
+          <div
+            className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200"
+            data-training-locked={lockedCourse}
+          >
+            <p className="font-semibold">{t("training.gate.lockedTitle")}</p>
+            <p className="mt-1">
+              {t("training.gate.lockedBody", {
+                course: t(
+                  `training.course.${lockedCourse}.title` as DictionaryKey,
+                ),
+              })}
+            </p>
+            {access.courses.includes(lockedCourse) ? (
+              <Link
+                href={courseHref(lockedCourse)}
+                className="mt-2 inline-block font-medium text-brand-700 hover:underline"
+              >
+                {t("training.gate.start")}
+              </Link>
+            ) : null}
+          </div>
+        ) : gatePending && !course ? (
+          <p
+            className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-700 ring-1 ring-inset ring-zinc-200"
+            data-training-gate-notice
+          >
+            {t("training.gate.notice")}
+          </p>
         ) : null}
         {viewOptions && !course ? (
           <ViewAsForm current={view?.key ?? ""} options={viewOptions} t={t} />

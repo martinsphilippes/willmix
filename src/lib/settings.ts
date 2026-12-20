@@ -366,6 +366,13 @@ export const DEFAULT_SETTINGS = {
    */
   trainingReleased: false,
   /*
+   * Telas liberadas pelo treinamento (dono, 20/12/2026; docs/TRAINING.md,
+   * seção 8): ligado (e com o treinamento liberado), quem não é
+   * administrador só abre as telas do menu com o curso delas concluído.
+   * Nasce desligado: nada muda até o dono ligar.
+   */
+  trainingGate: false,
+  /*
    * Referências por IA na escolha do grupo (docs/SUPPLIER_REQUESTS.md,
    * "Referências por IA"): os três prompts padrão (editáveis em cada escolha)
    * e os modelos da OpenAI. Precisa de OPENAI_API_KEY; aiMode MOCK gera

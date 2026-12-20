@@ -54,3 +54,24 @@ export function attachRollout(user: object, lens: AttachedRollout) {
 export function rolloutOf(user: object): AttachedRollout | null {
   return rolloutByUser.get(user) ?? null;
 }
+
+/*
+ * Telas liberadas pelo treinamento (src/lib/training-gate.ts): a lente do
+ * login desta requisição, à parte das outras. Sem lente (administrador,
+ * chave desligada, visão por perfil, testes): nada é travado.
+ */
+export interface AttachedTrainingGate {
+  courses: readonly import("@/lib/training").TrainingCourseId[];
+  done: ReadonlySet<string>;
+  path: string | null;
+}
+
+const trainingGateByUser = new WeakMap<object, AttachedTrainingGate>();
+
+export function attachTrainingGate(user: object, lens: AttachedTrainingGate) {
+  trainingGateByUser.set(user, lens);
+}
+
+export function trainingGateOf(user: object): AttachedTrainingGate | null {
+  return trainingGateByUser.get(user) ?? null;
+}

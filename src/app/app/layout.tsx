@@ -10,6 +10,7 @@ import { PortalTabs } from "@/components/portal-tabs";
 import { setProfileViewAction } from "./actions/profile-view";
 import { getStore } from "@/lib/db";
 import { getLocale, getLocaleChoices, getT } from "@/i18n/server";
+import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { Translate } from "@/i18n";
 import {
   flattenNav,
@@ -50,7 +51,7 @@ import { StepTouchBeacon } from "@/components/step-touch-beacon";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { AutoTranslate } from "@/components/auto-translate";
 import { accessStamp } from "@/lib/auth/access-stamp";
-import { linkInPhase } from "@/lib/auth/phase";
+import { linkInPhase, trainingLockOfLink } from "@/lib/auth/phase";
 import { unreadBellCount } from "@/lib/services/notifications";
 import { ChatDrawer } from "@/components/chat-drawer";
 import { ChatAccess } from "@/components/chat-access";
@@ -409,12 +410,28 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       ...(c.overdue ? { badgeAlert: true } : {}),
     };
   };
+  // Telas liberadas pelo treinamento (docs/TRAINING.md, seção 8): o item
+  // da tela que ainda pede um curso fica com o cadeado e leva ao curso.
+  const lockOf = (href: string) => {
+    const course = trainingLockOfLink(user, href);
+    return course
+      ? {
+          locked: {
+            href: `/app/training?locked=${course}`,
+            title: t("training.gate.menuTip", {
+              course: t(`training.course.${course}.title` as DictionaryKey),
+            }),
+          },
+        }
+      : {};
+  };
   const leaf = (l: NavLink) => ({
     href: l.href,
     label: t(l.key),
     ...(l.icon ? { icon: l.icon } : {}),
     ...(l.match ? { match: l.match } : {}),
     ...badgeOf(l),
+    ...lockOf(l.href),
   });
   // Item com subitens (ex.: Entrada): abre e fecha dentro do grupo.
   const link = (l: NavLink) => ({
@@ -435,6 +452,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           ...(entry.href
             ? {
                 href: entry.href,
+                ...lockOf(entry.href),
                 toggle: {
                   show: t("nav.group.show", { name: t(entry.key) }),
                   hide: t("nav.group.hide", { name: t(entry.key) }),

@@ -1451,6 +1451,18 @@ export default async function SettingsPage({
                   {yesNo}
                 </Select>
               </Field>
+              <Field
+                label={t("training.gate.label")}
+                hint={t("training.gate.hint")}
+              >
+                <Select
+                  name="trainingGate"
+                  defaultValue={String(s.trainingGate)}
+                  data-setting-training-gate
+                >
+                  {yesNo}
+                </Select>
+              </Field>
             </div>
           </Group>
           {/* O seletor "Integração Sankhya" (MOCK/MANUAL) saiu da tela

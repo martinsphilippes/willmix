@@ -37,6 +37,7 @@ import {
   type TrainingProgressData,
   type TrainingSummary,
 } from "@/lib/training-progress";
+import { TRAINING_GATE_KEY, trainingGateApplies } from "@/lib/training-gate";
 
 /*
  * Treinamento por login (dono, 15/12/2026; docs/TRAINING.md, seção 7): quem
@@ -361,4 +362,42 @@ export async function trainingViewAs(key: string | null | undefined) {
     summaries: who.id ? await trainingSummariesOf(who.id, courses) : {},
     person: who.id ? { id: who.id, name: who.name } : null,
   };
+}
+
+/*
+ * Telas liberadas pelo treinamento (dono, 20/12/2026; docs/TRAINING.md,
+ * seção 8): a chave e os cursos concluídos do login, para a lente das telas
+ * (src/lib/training-gate.ts). Nulo = nada travado: chave desligada,
+ * treinamento não liberado, administrador, o Well (que conduz o
+ * treinamento), visão por perfil ou banco fora do ar.
+ */
+export async function trainingGateLensOf(
+  user: User,
+): Promise<{ courses: TrainingCourseId[]; done: Set<string> } | null> {
+  if (isAdmin(user) || isProfileView(user) || canSeeTrainingPreview(user))
+    return null;
+  try {
+    const rows = await getStore().list("settings", {
+      filter: { key: ["trainingReleased", TRAINING_GATE_KEY] },
+    });
+    const on = (key: string) => rows.find((r) => r.key === key)?.value === true;
+    if (
+      !trainingGateApplies(user, on("trainingReleased"), on(TRAINING_GATE_KEY))
+    )
+      return null;
+    const { isCompanyMaster } = await import("./company-team");
+    const courses = trainingRoleCourses(
+      user,
+      screensFor(user),
+      await isCompanyMaster(user),
+    );
+    const summaries = await trainingSummariesOf(user.id, courses);
+    const done = new Set(
+      courses.filter((c) => summaries[c]?.status === "passed"),
+    );
+    return { courses, done };
+  } catch (error) {
+    console.error("trainingGateLensOf", error);
+    return null;
+  }
 }
