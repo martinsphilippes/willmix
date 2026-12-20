@@ -902,11 +902,13 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       expect.arrayContaining([
         ["sample_photo_scale", "photo", true],
         ["sample_photo_water", "photo", false],
+        ["sample_photo_numbered", "photo", true],
         ["sample_video", "file", true],
         ["sample_review", "approval", true],
       ]),
     );
     expect(kinds.some(([k]) => k === "sample_photo_box")).toBe(false);
+    expect(kinds.some(([k]) => k === "sample_photo_package")).toBe(false);
     const send = async (base: string, itemId: string) => {
       const req = await laneOf(base, itemId);
       const doc = await uploadDocument(
@@ -930,6 +932,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       ),
     ).rejects.toThrow();
     await send("sample_photo_scale", one);
+    await send("sample_photo_numbered", one);
     await send("sample_video", one);
     // Reprovada com o motivo: as fotos e o vídeo voltam para o fornecedor.
     await engine.decideRequirement(
@@ -943,6 +946,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       "Foto sem a balança visível",
     );
     await send("sample_photo_scale", one);
+    await send("sample_photo_numbered", one);
     await send("sample_video", one);
     expect((await laneOf("sample_review", one)).status).toBe("pending");
     // O fornecedor não aprova a própria amostra.
@@ -956,6 +960,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     for (const item of brazilItems) {
       if (item.id !== one) {
         await send("sample_photo_scale", item.id);
+        await send("sample_photo_numbered", item.id);
         await send("sample_video", item.id);
       }
       expect(await pickedNow()).toBeNull();

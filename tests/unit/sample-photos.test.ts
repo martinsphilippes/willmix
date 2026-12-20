@@ -41,16 +41,39 @@ describe("fotos da amostra e aprovação", () => {
         status: "pending",
         required: false,
       },
+      { key: k(LANE_KEYS.samplePhotoNumbered), status: "pending" },
       { key: k(LANE_KEYS.sampleVideo), status: "pending" },
       { key: k(LANE_KEYS.sampleReview), status: "pending" },
     ];
     expect(blockedBy(k(LANE_KEYS.sampleReview), urgent)).toEqual([
+      k(LANE_KEYS.samplePhotoNumbered),
       k(LANE_KEYS.sampleVideo),
     ]);
   });
 
+  it("a amostra de sempre pede as da emergencial e a embalagem", () => {
+    // Ajuste do dono (20/12/2026, "Fotos pedidas na amostra").
+    const normal: Lane[] = [
+      { key: k(LANE_KEYS.samplePhotoScale), status: "done" },
+      {
+        key: k(LANE_KEYS.samplePhotoWater),
+        status: "pending",
+        required: false,
+      },
+      { key: k(LANE_KEYS.samplePhotoNumbered), status: "done" },
+      { key: k(LANE_KEYS.samplePhotoPackage), status: "pending" },
+      { key: k(LANE_KEYS.sampleVideo), status: "done" },
+      { key: k(LANE_KEYS.sampleReview), status: "pending" },
+    ];
+    expect(blockedBy(k(LANE_KEYS.sampleReview), normal)).toEqual([
+      k(LANE_KEYS.samplePhotoPackage),
+    ]);
+    normal[3].status = "done";
+    expect(blockedBy(k(LANE_KEYS.sampleReview), normal)).toEqual([]);
+  });
+
   it("a aprovação confere e mostra o que o fornecedor enviou", () => {
-    expect(sampleReviewSources(k(LANE_KEYS.sampleReview))).toHaveLength(5);
+    expect(sampleReviewSources(k(LANE_KEYS.sampleReview))).toHaveLength(7);
     expect(sampleReviewSources(k(LANE_KEYS.samplePickup))).toEqual([]);
     expect(isSampleMediaKey(k(LANE_KEYS.sampleVideo))).toBe(true);
     expect(isSampleMediaKey(k(LANE_KEYS.sampleReview))).toBe(false);
@@ -70,6 +93,8 @@ describe("fotos da amostra e aprovação", () => {
       LANE_KEYS.samplePickup,
       LANE_KEYS.samplePhotoBox,
       LANE_KEYS.samplePhotoScale,
+      LANE_KEYS.samplePhotoNumbered,
+      LANE_KEYS.samplePhotoPackage,
       LANE_KEYS.sampleVideo,
       LANE_KEYS.sampleReview,
     ]) {
