@@ -15,9 +15,7 @@ import { titleWithName } from "@/lib/placeholder-name";
  *
  * Fotos da amostra e aprovação (dono, 20/12/2026; docs/SAMPLE_FLOW.md,
  * "Fotos da amostra e aprovação"): além da data, cada produto tem as fotos
- * que o fornecedor carrega (a da caixa, obrigatória, e a do produto fora da
- * caixa, opcional; na amostra emergencial, a foto na balança, a foto na
- * balança com água, opcional, e o vídeo do produto) e a aprovação da Wellmix
+ * que o fornecedor carrega (`sampleMediaSpecs`) e a aprovação da Wellmix
  * ou do GP do book. O passo "Retirada das amostras" só fecha com as datas e
  * a aprovação de todos os produtos: sem ela, o passo seguinte não abre.
  */
@@ -51,53 +49,58 @@ const REVIEW: LaneSpec = {
 };
 
 /**
- * As fotos (e o vídeo) da amostra de cada produto: a amostra de sempre, a
- * caixa e o produto fora dela; a emergencial (dono, 20/12/2026), a balança,
- * a balança com água (se houver, para validar os ml) e o vídeo.
+ * As fotos (e o vídeo) da amostra de cada produto (dono, 20/12/2026, "Fotos
+ * pedidas na amostra"): a emergencial pede a balança, a balança com água (se
+ * houver, para validar os ml), as caixas com os itens dentro, numeradas, e o
+ * vídeo; a amostra de sempre pede as mesmas e a foto da embalagem. A foto da
+ * caixa e a de fora da caixa (o pedido de antes) ficam só nos pedidos que já
+ * as tinham.
  */
 export function sampleMediaSpecs(
   order: Pick<Order, "sampleUrgent">,
 ): LaneSpec[] {
-  return order.sampleUrgent
-    ? [
-        {
-          base: LANE_KEYS.samplePhotoScale,
-          label: "Foto do produto na balança",
-          type: "photo",
-          role: "supplier",
-          required: true,
-        },
-        {
-          base: LANE_KEYS.samplePhotoWater,
-          label: "Foto na balança com água, se houver (para validar os ml)",
-          type: "photo",
-          role: "supplier",
-          required: false,
-        },
-        {
-          base: LANE_KEYS.sampleVideo,
-          label: "Vídeo do produto",
-          type: "file",
-          role: "supplier",
-          required: true,
-        },
-      ]
-    : [
-        {
-          base: LANE_KEYS.samplePhotoBox,
-          label: "Foto da caixa da amostra",
-          type: "photo",
-          role: "supplier",
-          required: true,
-        },
-        {
-          base: LANE_KEYS.samplePhotoOut,
-          label: "Foto do produto fora da caixa",
-          type: "photo",
-          role: "supplier",
-          required: false,
-        },
-      ];
+  const urgent: LaneSpec[] = [
+    {
+      base: LANE_KEYS.samplePhotoScale,
+      label: "Foto do produto na balança",
+      type: "photo",
+      role: "supplier",
+      required: true,
+    },
+    {
+      base: LANE_KEYS.samplePhotoWater,
+      label: "Foto na balança com água, se houver (para validar os ml)",
+      type: "photo",
+      role: "supplier",
+      required: false,
+    },
+    {
+      base: LANE_KEYS.samplePhotoNumbered,
+      label: "Foto das caixas com os itens dentro, numeradas",
+      type: "photo",
+      role: "supplier",
+      required: true,
+    },
+    {
+      base: LANE_KEYS.sampleVideo,
+      label: "Vídeo do produto",
+      type: "file",
+      role: "supplier",
+      required: true,
+    },
+  ];
+  if (order.sampleUrgent) return urgent;
+  return [
+    ...urgent.slice(0, 3),
+    {
+      base: LANE_KEYS.samplePhotoPackage,
+      label: "Foto da embalagem",
+      type: "photo",
+      role: "supplier",
+      required: true,
+    },
+    ...urgent.slice(3),
+  ];
 }
 
 const closed = (order: Order) =>

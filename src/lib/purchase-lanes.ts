@@ -84,11 +84,17 @@ export const LANE_KEYS = {
    * os ml) e o vídeo do produto. A Wellmix (ou o GP do book) aprova a
    * amostra, ou reprova com o motivo e a foto volta para o fornecedor. Sem
    * a aprovação de todos os produtos, o passo seguinte não abre.
+   * Ajuste do dono (20/12/2026, "Fotos pedidas na amostra"): a emergencial
+   * pede também a foto das caixas com os itens dentro, numeradas; a amostra
+   * de sempre pede as mesmas da emergencial e a foto da embalagem (a foto da
+   * caixa e a de fora da caixa ficam só nos pedidos que já as tinham).
    */
   samplePhotoBox: "sample_photo_box",
   samplePhotoOut: "sample_photo_out",
   samplePhotoScale: "sample_photo_scale",
   samplePhotoWater: "sample_photo_water",
+  samplePhotoNumbered: "sample_photo_numbered",
+  samplePhotoPackage: "sample_photo_package",
   sampleVideo: "sample_video",
   sampleReview: "sample_review",
 } as const;
@@ -99,12 +105,16 @@ export const SAMPLE_MEDIA_KEYS = [
   LANE_KEYS.samplePhotoOut,
   LANE_KEYS.samplePhotoScale,
   LANE_KEYS.samplePhotoWater,
+  LANE_KEYS.samplePhotoNumbered,
+  LANE_KEYS.samplePhotoPackage,
   LANE_KEYS.sampleVideo,
 ] as const;
 /** O que a aprovação espera (o obrigatório de cada tipo de amostra). */
 const SAMPLE_REQUIRED_MEDIA: readonly string[] = [
   LANE_KEYS.samplePhotoBox,
   LANE_KEYS.samplePhotoScale,
+  LANE_KEYS.samplePhotoNumbered,
+  LANE_KEYS.samplePhotoPackage,
   LANE_KEYS.sampleVideo,
 ];
 export const isSampleMediaKey = (key: string) =>
@@ -451,7 +461,8 @@ export function prerequisitesOf(key: string): string[] {
     ];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
   // A aprovação da amostra espera o obrigatório do fornecedor (a foto da
-  // caixa; na emergencial, a foto na balança e o vídeo). `blockedBy` conta
+  // caixa nos antigos; a balança, as caixas numeradas, o vídeo e, na de
+  // sempre, a embalagem). `blockedBy` conta
   // só o que existe no pedido.
   if (base === LANE_KEYS.sampleReview)
     return SAMPLE_REQUIRED_MEDIA.map((m) => laneKey(m, item));

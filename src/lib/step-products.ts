@@ -41,6 +41,8 @@ export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
     LANE_KEYS.samplePhotoOut,
     LANE_KEYS.samplePhotoScale,
     LANE_KEYS.samplePhotoWater,
+    LANE_KEYS.samplePhotoNumbered,
+    LANE_KEYS.samplePhotoPackage,
     LANE_KEYS.sampleVideo,
     LANE_KEYS.sampleReview,
   ],

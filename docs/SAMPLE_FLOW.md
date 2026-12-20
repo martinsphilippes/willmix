@@ -129,3 +129,11 @@ Pedido do dono: além de agendar o dia da retirada, o Supplier carrega ao menos 
 - **GP do book** (docs/GP_BOOK.md): no pedido de amostras nascido de um book do GP, o GP também aprova ou reprova, na tela do book dele (`/app/booking/gp/<book>#amostra-pedido`, quadro "Amostras do pedido para aprovar", `sampleReviewViews`, `reviewGpSampleAction`), abre só essas fotos e o vídeo (`gpBookSeesFile`) e tem a pendência "Aprovar a amostra". A Wellmix continua podendo aprovar.
 - O passo "Retirada das amostras" do pedido (`samples_picked`) só fecha com a data **e** a aprovação de todos os produtos (`afterSamplePickup`, chamado também pela aprovação); sem isso, o recebimento e os passos seguintes não abrem.
 - Pedido de amostras já aberto ganha os itens ao abrir o passo (`adoptSamplePickupLanesFor`), só enquanto a retirada não fechou; o que já passou dela não volta a esperar. O pedido que não é de amostras não muda.
+
+### Fotos pedidas na amostra (dono, 20/12/2026; vale por cima da lista acima)
+
+Pedido do dono: "Para amostras emergenciais: adicionar uma foto das caixas com os itens dentro, numeradas. Para as amostras normais, vamos solicitar as mesmas da amostra emergencial, mais: foto da embalagem."
+
+- **Amostra emergencial**: a foto do produto na balança (obrigatória), a foto na balança com água, se houver (opcional), a **foto das caixas com os itens dentro, numeradas** (`sample_photo_numbered__<item>`, obrigatória) e o vídeo do produto (obrigatório).
+- **Amostra de sempre**: as mesmas da emergencial e a **foto da embalagem** (`sample_photo_package__<item>`, obrigatória). A foto da caixa e a do produto fora da caixa (`sample_photo_box`, `sample_photo_out`) deixam de ser pedidas; ficam, com o que já foi enviado, só nos pedidos que já as tinham.
+- A aprovação espera todo o obrigatório que existe no pedido (`SAMPLE_REQUIRED_MEDIA`, `blockedBy`). Pedido de amostras aberto, com a retirada ainda não fechada, ganha os itens novos ao abrir o passo (`adoptSamplePickupLanesFor`).
