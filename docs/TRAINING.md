@@ -78,15 +78,16 @@ Pedido do dono: "cada tipo de usuário e de permissão tenha acesso ao seu curso
 
 ### 7.1 Quem vê qual curso (`src/lib/training.ts`)
 
-| Login | Curso pelo papel |
-| --- | --- |
-| Todo login (equipe, fornecedores, parceiros e clientes) | Boas-vindas ao Portal Wellmix (português e chinês), primeiro da lista |
-| Administrador | Todos |
-| Equipe Wellmix que abre o Book ou a Consulta (`booking`, `quotes`) | Equipe: do Book à Consulta |
-| Equipe Wellmix que abre o Cadastrar produto (`productRegistration`) | Cadastrar produto |
-| Fornecedor (Fornecedor, Trading, Supplier, Factory: papel `supplier`) | Fornecedor (português e chinês) |
-| Despachante (`broker`) | Despachante: Mesa do NCM |
-| Os outros (cliente, agências, armador…) | Só as boas-vindas, até ganharem um curso a mais |
+| Login                                                                         | Curso pelo papel                                                      |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Todo login (equipe, fornecedores, parceiros e clientes)                       | Boas-vindas ao Portal Wellmix (português e chinês), primeiro da lista |
+| Administrador                                                                 | Todos                                                                 |
+| Equipe Wellmix que abre o Book ou a Consulta (`booking`, `quotes`)            | Equipe: do Book à Consulta                                            |
+| Equipe Wellmix que abre o Cadastrar produto (`productRegistration`)           | Cadastrar produto                                                     |
+| Fornecedor (Fornecedor, Trading, Supplier, Factory: papel `supplier`)         | Fornecedor (português e chinês)                                       |
+| Despachante (`broker`)                                                        | Despachante: Mesa do NCM                                              |
+| Usuário master da empresa parceira (o primeiro login do cadastro; seção 7.13) | Usuários da empresa (português e chinês), logo depois das boas-vindas |
+| Os outros (cliente, agências, armador…)                                       | Só as boas-vindas, até ganharem um curso a mais                       |
 
 - As telas são as do menu (`screensFor`), então mudar as funções da pessoa muda o curso dela.
 - **Cursos a mais** (seção 7.3) somam aos do papel: por pessoa ou por perfil inteiro (papel, como `role:customer`, ou função, como `fn:planner`).
@@ -180,3 +181,14 @@ O player é a página estática do bucket, dentro do iframe; não tem Server Act
 - O login de fornecedor (Supplier, Trading, Factory, Fornecedor) com a empresa no cadastro (`partyId`) ganha, depois da liberação (`trainingReleased`), o mesmo painel do Well em `/app/training/panel`, com o título "Treinamento do meu time" e só as pessoas da empresa dele: os logins com o mesmo `partyId` (`trainingAccessFor` devolve `panel` e `panelParty`; `trainingPanelScope` filtra as linhas na página e no CSV).
 - Sem a liberação de cursos a mais (isso segue dos administradores e do Well), sem o aviso de liberação e sem os botões Equipe/Parceiros; os cards de curso só com os cursos que o time tem. Na página do Treinamento, o botão vira "Treinamento do meu time".
 - A visão por perfil continua sem painel e sem gravar. Testes: `tests/unit/training-tracking.test.ts` (regra) e `tests/e2e/training.spec.ts` (o fornecedor vê a linha dele e não a de outra empresa).
+
+### 7.13 Usuários da empresa: curso só do usuário master (dono, 19/12/2026)
+
+Pedido do dono: "atualizar os vídeos de treinamento das equipes externas, para saberem como criar os acessos do time"; e, em seguida, "este módulo só quem precisa ter acesso é o usuário master da empresa".
+
+- Curso `usuarios-empresa`, de um módulo (cerca de 3 minutos), com o quiz do módulo e 5 perguntas no quiz final: o que é o usuário master, criar um usuário (menu da conta → Usuários da empresa → Novo usuário, login e senha provisória para passar à pessoa) e cuidar dos acessos (Desativar, Reativar, Trocar login e Nova senha), como está em docs/EQUIPE_ACESSOS.md, seção 15.
+- **Quem vê:** só o usuário master de cada empresa parceira, logo depois das boas-vindas (`TRAINING_MASTER_COURSE`; `trainingRoleCourses`, `trainingCoursesFor` e `trainingAccessFor` recebem `master`, que vem do `isCompanyMaster` na página e do `companyMasterIds` no painel). Os outros logins da empresa, o cliente e a equipe da Wellmix não o veem, e os arquivos respondem "não encontrado". Os administradores e o Well veem, como todos os cursos. Vale a chave `trainingReleased`, como nos outros.
+- **Fora da liberação a mais:** o curso não aparece nas caixas do painel (`TRAINING_GRANT_COURSES`) e o que vier gravado com ele é ignorado (`parseTrainingGrants`).
+- **Línguas:** português (gravado com o master de uma empresa do Brasil, `despachante@comex.com`) e chinês com legenda em chinês ou em português (o master de uma empresa da China, `supplier.a@china.com`), por causa do idioma pelo país (docs/ARQUITETURA.md).
+- **No ramo dos treinamentos:** pastas `treinamentos/usuarios-empresa` e `usuarios-empresa-zh`, ponto de dados `ue-base` (`_demo/preparar-usuarios-empresa.mjs`), o curso no grupo "Parceiros" de `_config/portal.json` e na expressão do `player.js`; no Storage, `training/usuarios-empresa/<pt|zh>/`.
+- **Testes:** `tests/unit/training-tracking.test.ts` ("Usuários da empresa: só o master…").

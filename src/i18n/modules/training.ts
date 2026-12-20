@@ -30,6 +30,9 @@ export const pt = {
   "training.course.boas-vindas.title": "Boas-vindas ao Portal Wellmix",
   "training.course.boas-vindas.about":
     "Para todos: o que é o portal, para que serve, o que você ganha e como se localizar nas telas.",
+  "training.course.usuarios-empresa.title": "Usuários da empresa",
+  "training.course.usuarios-empresa.about":
+    "Só para o usuário master da empresa: criar os acessos do time e cuidar deles (desativar, reativar, trocar o login e dar uma senha nova).",
   "training.course.equipe.title": "Equipe: do Book à Pre-order",
   "training.course.equipe.about":
     "Para quem trabalha o book e a Pre-order: importar, fechar, selecionar itens e acompanhar a Pre-order até o pedido.",
@@ -74,7 +77,8 @@ export const pt = {
   "training.panel.link": "Painel de acompanhamento",
   "training.panel.title": "Acompanhamento do treinamento",
   "training.panel.teamTitle": "Treinamento do meu time",
-  "training.panel.teamHint": "O andamento de cada pessoa de {company} nos cursos do portal: quem concluiu, quem está parado e as notas.",
+  "training.panel.teamHint":
+    "O andamento de cada pessoa de {company} nos cursos do portal: quem concluiu, quem está parado e as notas.",
   "training.panel.teamLink": "Treinamento do meu time",
   "training.panel.releasedOn": "Liberado para os usuários.",
   "training.panel.releasedOff":
@@ -198,6 +202,9 @@ export const en: typeof pt = {
   "training.course.boas-vindas.title": "Welcome to the Wellmix Portal",
   "training.course.boas-vindas.about":
     "For everyone: what the portal is, what it is for, what you gain and how to find your way around.",
+  "training.course.usuarios-empresa.title": "Company users",
+  "training.course.usuarios-empresa.about":
+    "Only for the company's master user: create the team's logins and look after them (deactivate, reactivate, change the login and set a new password).",
   "training.course.equipe.title": "Team: from the Book to the Pre-order",
   "training.course.equipe.about":
     "For those who work the book and the Pre-order: import, close, select items and follow the Pre-order up to the order.",
@@ -240,7 +247,8 @@ export const en: typeof pt = {
   "training.panel.link": "Tracking panel",
   "training.panel.title": "Training tracking",
   "training.panel.teamTitle": "My team's training",
-  "training.panel.teamHint": "How each person at {company} is doing in the portal courses: who finished, who is idle and the scores.",
+  "training.panel.teamHint":
+    "How each person at {company} is doing in the portal courses: who finished, who is idle and the scores.",
   "training.panel.teamLink": "My team's training",
   "training.panel.releasedOn": "Released to users.",
   "training.panel.releasedOff":
@@ -363,6 +371,9 @@ export const zh: typeof pt = {
   "training.course.boas-vindas.title": "欢迎使用 Wellmix 门户",
   "training.course.boas-vindas.about":
     "面向所有人：门户是什么、有什么用、您能得到什么，以及如何在页面中找到方向。",
+  "training.course.usuarios-empresa.title": "公司用户",
+  "training.course.usuarios-empresa.about":
+    "仅供公司的主用户：为团队创建账号并管理这些账号（停用、重新启用、更改登录名和设置新密码）。",
   "training.course.equipe.title": "团队：从 Book 到 Pre-order",
   "training.course.equipe.about":
     "适用于处理 Book 和 Pre-order 的人员：导入、关闭、选择商品并跟进 Pre-order 直至订单。",
@@ -404,7 +415,8 @@ export const zh: typeof pt = {
   "training.panel.link": "跟踪面板",
   "training.panel.title": "培训跟踪",
   "training.panel.teamTitle": "我的团队培训",
-  "training.panel.teamHint": "{company} 每位成员在门户课程中的进度：谁已完成、谁停滞未学以及成绩。",
+  "training.panel.teamHint":
+    "{company} 每位成员在门户课程中的进度：谁已完成、谁停滞未学以及成绩。",
   "training.panel.teamLink": "我的团队培训",
   "training.panel.releasedOn": "已向用户开放。",
   "training.panel.releasedOff":
