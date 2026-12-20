@@ -192,6 +192,8 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   sample_photo_out: "production/sample",
   sample_photo_scale: "production/sample",
   sample_photo_water: "production/sample",
+  sample_photo_numbered: "production/sample",
+  sample_photo_package: "production/sample",
   sample_video: "production/sample",
   sample_review: "production/sample",
   // Certificação com o OCP (P15).
