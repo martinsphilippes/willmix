@@ -26,6 +26,7 @@ import { pendingBefore, sequenceOrder } from "@/lib/step-sequence";
 import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
+import { CommercialPhotoCard } from "./commercial-photo-card";
 import { StepFlowBar } from "./step-flow-bar";
 import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { BulkFillNotice } from "./step-bulk-fill-notice";
@@ -424,6 +425,11 @@ export async function FlowOrderInStep({
   const focusRow = focusOn
     ? (productRows.find((p) => p.itemId === focus) ?? null)
     : null;
+  // Foto comercial da agência no produto aberto do Artwork (dono, 20/12/2026).
+  const commercialItem =
+    focusRow && id === "order/art"
+      ? await store.get("order_items", focusRow.itemId).catch(() => null)
+      : null;
 
   // Na Arte, o produto aberto mostra o die cut e a foto em alta do
   // fornecedor ao lado da arte (o material da agência).
@@ -1513,6 +1519,17 @@ export async function FlowOrderInStep({
                   ? { stepId: id, orderId: order.id, returnTo }
                   : null
               }
+            />
+          ) : null}
+          {/* Foto comercial da agência, além do artwork (dono, 20/12/2026):
+              vira a foto 7 da inspeção. */}
+          {commercialItem && commercialItem.orderId === order.id ? (
+            <CommercialPhotoCard
+              t={t}
+              user={user}
+              order={order}
+              item={commercialItem}
+              returnTo={formReturnTo}
             />
           ) : null}
           {focusRow && id === "order/art" ? (

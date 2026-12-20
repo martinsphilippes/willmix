@@ -363,6 +363,7 @@ alter table public."order_items" add column if not exists "sellUnitPrice" double
 alter table public."order_items" add column if not exists "saleQuote" jsonb;
 alter table public."order_items" add column if not exists "variantId" text;
 alter table public."order_items" add column if not exists "variant" jsonb;
+alter table public."order_items" add column if not exists "commercialPhotoIds" jsonb;
 alter table public."order_items" add column if not exists "colors" jsonb;
 alter table public."order_items" add column if not exists "sankhyaCode" text;
 alter table public."order_items" add column if not exists "sankhyaRefs" jsonb;

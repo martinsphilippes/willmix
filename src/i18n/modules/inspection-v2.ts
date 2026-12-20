@@ -48,10 +48,8 @@ export const pt = {
   "inspectionV2.hint.master_dun": "A caixa master, com o código DUN legível.",
   "inspectionV2.hint.inner_dun": "A caixa inner, com o código DUN legível.",
   "inspectionV2.hint.commercial":
-    "A foto comercial padrão, feita pela agência: o portal a traz para conferir se é o mesmo produto.",
+    "A foto comercial padrão que a agência enviou no passo Artwork: confira se é o mesmo produto.",
   "inspectionV2.hint.video": "O produto com e sem embalagem, funcionando.",
-  "inspectionV2.commercial.hidden":
-    "A Wellmix confere o produto com a foto comercial da agência.",
   "inspectionV2.video.add": "Enviar o vídeo",
   "inspectionV2.data.title": "Dados do produto",
   "inspectionV2.data.hint":
@@ -122,6 +120,19 @@ export const pt = {
     "Marque Sim ou Não em pelo menos uma evidência.",
   "inspectionSheet.notify.sentAlert.body":
     "{count} produto(s) enviado(s) para validar; {alerts} com valores fora da tolerância (enviados assim mesmo).",
+  "commercialPhoto.title": "Foto comercial (agência)",
+  "commercialPhoto.hint":
+    "Além do artwork, a agência envia a foto comercial padrão do produto (feita depois de 7 dias de produção). Ela vira a foto 7 da inspeção, para conferir se é o mesmo produto. Não segura este passo.",
+  "commercialPhoto.empty": "A agência ainda não enviou a foto comercial.",
+  "commercialPhoto.sent": "Enviada",
+  "commercialPhoto.waiting": "Aguardando a agência",
+  "commercialPhoto.current": "Vale esta",
+  "commercialPhoto.add": "Enviar a foto comercial",
+  "commercialPhoto.remove": "Tirar a foto",
+  "commercialPhoto.removeConfirm":
+    "Tirar esta foto comercial? O arquivo fica no pedido.",
+  "inspectionV2.commercial.missing":
+    "A agência ainda não enviou a foto comercial no passo Artwork: a foto 7 entra na validação quando ela chegar.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -170,11 +181,9 @@ export const en: Record<keyof typeof pt, string> = {
     "The master carton, with a readable DUN code.",
   "inspectionV2.hint.inner_dun": "The inner carton, with a readable DUN code.",
   "inspectionV2.hint.commercial":
-    "The standard commercial photo made by the agency: the portal brings it to check it is the same product.",
+    "The standard commercial photo the agency sent in the Artwork step: check it is the same product.",
   "inspectionV2.hint.video":
     "The product with and without the package, working.",
-  "inspectionV2.commercial.hidden":
-    "Wellmix checks the product against the agency's commercial photo.",
   "inspectionV2.video.add": "Send the video",
   "inspectionV2.data.title": "Product data",
   "inspectionV2.data.hint":
@@ -245,6 +254,19 @@ export const en: Record<keyof typeof pt, string> = {
     "Mark Yes or No on at least one piece of evidence.",
   "inspectionSheet.notify.sentAlert.body":
     "{count} product(s) sent for validation; {alerts} with values outside the tolerance (sent anyway).",
+  "commercialPhoto.title": "Commercial photo (agency)",
+  "commercialPhoto.hint":
+    "Besides the artwork, the agency sends the product's standard commercial photo (made after 7 days of production). It becomes photo 7 of the inspection, to check it is the same product. It does not hold this step.",
+  "commercialPhoto.empty": "The agency has not sent the commercial photo yet.",
+  "commercialPhoto.sent": "Sent",
+  "commercialPhoto.waiting": "Waiting for the agency",
+  "commercialPhoto.current": "This one counts",
+  "commercialPhoto.add": "Send the commercial photo",
+  "commercialPhoto.remove": "Remove the photo",
+  "commercialPhoto.removeConfirm":
+    "Remove this commercial photo? The file stays in the order.",
+  "inspectionV2.commercial.missing":
+    "The agency has not sent the commercial photo in the Artwork step yet: photo 7 enters the validation when it arrives.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -286,9 +308,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionV2.hint.master_dun": "外箱，DUN 码清晰可读。",
   "inspectionV2.hint.inner_dun": "内箱，DUN 码清晰可读。",
   "inspectionV2.hint.commercial":
-    "设计公司制作的标准商业照片：系统自动带出，用于确认是同一产品。",
+    "设计公司在 Artwork 步骤上传的标准商业照片：请确认是同一产品。",
   "inspectionV2.hint.video": "产品带包装和不带包装的运行视频。",
-  "inspectionV2.commercial.hidden": "Wellmix 会用设计公司的商业照片核对产品。",
   "inspectionV2.video.add": "上传视频",
   "inspectionV2.data.title": "产品数据",
   "inspectionV2.data.hint":
@@ -354,4 +375,16 @@ export const zh: Record<keyof typeof pt, string> = {
     "请至少对一项证据选择“是”或“否”。",
   "inspectionSheet.notify.sentAlert.body":
     "{count} 个产品已提交审核；其中 {alerts} 个数值超出容差（已强制提交）。",
+  "commercialPhoto.title": "商业照片（设计公司）",
+  "commercialPhoto.hint":
+    "除了 artwork，设计公司还需上传产品的标准商业照片（生产 7 天后拍摄）。它将作为验货的照片 7，用于确认是同一产品。不影响本步骤进度。",
+  "commercialPhoto.empty": "设计公司尚未上传商业照片。",
+  "commercialPhoto.sent": "已上传",
+  "commercialPhoto.waiting": "等待设计公司",
+  "commercialPhoto.current": "以此为准",
+  "commercialPhoto.add": "上传商业照片",
+  "commercialPhoto.remove": "移除照片",
+  "commercialPhoto.removeConfirm": "移除这张商业照片？文件仍保留在订单中。",
+  "inspectionV2.commercial.missing":
+    "设计公司尚未在 Artwork 步骤上传商业照片：照片到达后，照片 7 才参与审核。",
 };

@@ -591,6 +591,9 @@ describe("pedido com dois produtos na Arte", () => {
     const art = reqs.find((r) => r.key === `art__${item}`)!;
     expect(page).toContain(`value="${art.id}"`);
     expect(page).toMatch(/type="file"/);
+    // Foto comercial da agência, além do artwork (dono, 20/12/2026).
+    expect(page).toContain(`data-commercial-photo="${item}"`);
+    expect(page).toContain("data-commercial-photo-add");
     // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix; a arte
     // final e o download do Supplier esperam (quadro guiado), sem enviar.
     expect(reqs.some((r) => r.key === `art_review__${item}`)).toBe(false);

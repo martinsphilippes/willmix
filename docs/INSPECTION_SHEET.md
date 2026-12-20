@@ -401,7 +401,7 @@ O dono mandou o mapa "INSPEÇÃO" e pediu para **não manter nada do que havia**
 | 4 | Etiqueta do produto na embalagem | Supplier | `package_label` |
 | 5 | Caixa master, com o DUN legível | Supplier | `master_dun` |
 | 6 | Caixa inner, com o DUN da inner (só com caixa inner) | Supplier | `inner_dun` |
-| 7 | **Foto comercial** feita pela agência: o portal traz sozinho (a foto `commercial` mais nova do produto; sem ela, a "Foto Marketing" da Seleção) para conferir se é o mesmo produto | portal | `commercial` |
+| 7 | **Foto comercial** feita pela agência: a que ela enviou no passo Artwork (seção 10.8), que o portal traz para conferir se é o mesmo produto | portal | `commercial` |
 | — | **Vídeo** do produto com e sem embalagem, funcionando (até 3 arquivos) | Supplier | `video` |
 | — | **Dados** (os 9 do mapa): código do item (só o portal), EAN, DUN da master, peças na caixa, peso líquido, peso bruto, CBM, peças na inner e DUN da inner (os dois últimos só com inner) | Supplier informa o que leu; o portal mostra o que tem | `values` |
 | — | **Medidas** da embalagem e das caixas master e inner (resposta 6): continuam pedidas quando o portal não as tem (o Cadastrar produto e o Sankhya só as têm daqui), mas **não passam pela validação** | Supplier | `values` |
@@ -437,6 +437,16 @@ Passam para o modelo novo: a linha gravada antes (`model` vazio) volta a **rascu
 
 ### 10.7 Leituras minhas (a confirmar com o dono)
 
-- **Foto 7**: a resposta 3 fala da foto que sobe obrigatória no book (Excel), que é a das **fotos do sistema** (resposta 2). Mantive a foto 7 como diz o mapa: a foto comercial da agência, que o portal traz (a foto `commercial` do produto; sem ela, a arte da Seleção). Quando nenhuma existe, a foto 7 não entra na validação. O Supplier só vê a imagem quando é a arte da Seleção (as fotos do cadastro são internas).
+- **Foto 7**: ver a seção 10.8 (o dono, no mesmo dia: a foto vem do passo Artwork).
 - O código do item (só o portal) também recebe Sim ou Não, como os 9 quadradinhos do mapa.
 - Os dados de uma linha com variações vêm do primeiro item; o EAN aprovado só vai ao cadastro com uma variação na linha (cada variação tem o seu).
+
+### 10.8 Foto comercial enviada pela agência no passo Artwork (dono, 20/12/2026)
+
+O dono viu um produto com uma foto 7 errada: a agência ainda não tinha enviado a foto comercial, e o portal mostrava a arte da Seleção no lugar. Decisão: **além do artwork, a agência envia no passo Artwork a foto comercial padrão do produto**, e a foto 7 da inspeção lê **só essa foto**.
+
+- **Onde**: na tela do produto no passo Artwork (`/app/flow/order/art/<pedido>?item=<item>`), o quadro "Foto comercial (agência)" (`CommercialPhotoCard`). Envia a agência do pedido (ou a Wellmix); a última enviada vale; tirar não apaga o arquivo.
+- **Onde fica**: no item do pedido (`order_items.commercialPhotoIds`), fora das fotos do cadastro e do catálogo (o cliente não a vê). O arquivo é do pedido, visível ao Supplier e à agência.
+- **Não segura nada**: nem o Artwork nem a Pré-produção (o mapa diz que a agência faz a foto depois de 7 dias de produção).
+- **Na inspeção**: a foto 7 é a última foto comercial de um dos itens do produto no pedido; sem ela, a de um item do mesmo produto no pedido pai ou numa entrega irmã (`commercialPhotoOf`). **Sem nenhuma, a foto 7 fica fora da validação**, com o aviso "a agência ainda não enviou", e entra quando a foto chegar. A foto `commercial` do cadastro e a arte da Seleção não valem mais como foto 7.
+- Código: `src/lib/services/commercial-photo.ts`, `src/app/app/actions/commercial-photo.ts`, `src/components/commercial-photo-card.tsx`.

@@ -143,7 +143,7 @@ export interface InspectionSheetLine {
   photos: Record<string, Document[]>;
   /** Fotos do sistema: a primeira foto do item no book (só para ver). */
   systemPhotoIds: string[];
-  /** Foto 7: a foto comercial (nulo para quem não a abre). */
+  /** Foto 7: a foto comercial que a agência enviou no Artwork (nula sem ela). */
   commercialPhotoId: string | null;
   /** Última decisão de qualidade do produto (aprovado ou reprovado). */
   inspection: SkuInspection | null;
@@ -231,7 +231,14 @@ export async function inspectionSheetView(
     : [];
   const docById = new Map(documents.map((d) => [d.id, d]));
   const supplierViewer = user.role === "supplier";
-  const lines = groupsOf(items, requests).map((group): InspectionSheetLine => {
+  // Foto 7 (dono, 20/12/2026, seção 10.8): só a foto comercial que a
+  // agência enviou no passo Artwork; sem ela, a foto 7 fica de fora.
+  const { commercialPhotoOf } = await import("./commercial-photo");
+  const groups = groupsOf(items, requests);
+  const commercials = await Promise.all(
+    groups.map((g) => commercialPhotoOf(order, g).catch(() => null)),
+  );
+  const lines = groups.map((group, groupIndex): InspectionSheetLine => {
     const item = group[0];
     const groupProducts = group
       .map((i) => products.find((p) => p.id === i.productId))
@@ -258,15 +265,7 @@ export async function inspectionSheetView(
           .filter((id): id is string => !!id),
       ),
     ].slice(0, 4);
-    // Foto 7: a foto comercial do produto (a mais nova); sem ela, a arte
-    // da variação da Seleção ("Foto Marketing").
-    const commercial = productPhotos
-      .filter((ph) => ph.productId && ids.has(ph.productId))
-      .filter((ph) => ph.kind === "commercial")
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-    const art =
-      groupRequests.map((r) => r.variant?.artDocumentId).find(Boolean) ?? null;
-    const commercialId = commercial?.documentId ?? art;
+    const commercialId = commercials[groupIndex];
     const inspection =
       inspections
         .filter((r) => group.some((i) => i.id === r.orderItemId))
@@ -288,9 +287,7 @@ export async function inspectionSheetView(
       }),
       photos,
       systemPhotoIds,
-      // O Supplier abre a arte da Seleção, não as fotos do cadastro.
-      commercialPhotoId:
-        supplierViewer && commercial ? (art ?? null) : commercialId,
+      commercialPhotoId: commercialId,
       inspection,
       needsFix:
         inspection?.result === "rejected" && !inspection.supplierRespondedAt,

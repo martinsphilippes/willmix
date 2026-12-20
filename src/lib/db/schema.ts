@@ -1729,6 +1729,12 @@ export interface OrderItem extends BaseRow {
    * cor na tela, somando `quantity`. Nulo = sem variações.
    */
   colors?: ColorQuantity[] | null;
+  /**
+   * Foto comercial do produto enviada pela agência no passo Artwork (dono,
+   * 20/12/2026; docs/INSPECTION_SHEET.md, seção 10.8): ids dos documentos, a
+   * última vale. É a foto 7 da inspeção.
+   */
+  commercialPhotoIds?: string[] | null;
   /** SEQUENCIA do item na nota do Sankhya (a nota é o sankhyaCode do pedido). */
   sankhyaCode?: string | null;
   /**
@@ -6234,6 +6240,7 @@ export const TABLES: Record<TableName, TableDef> = {
       saleQuote: json(),
       variantId: id(false),
       variant: json(),
+      commercialPhotoIds: json(),
       colors: json(),
       sankhyaCode: str(40),
       sankhyaRefs: json(),
