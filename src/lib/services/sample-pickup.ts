@@ -12,11 +12,93 @@ import { titleWithName } from "@/lib/placeholder-name";
  * as datas informadas, o passo "Retirada das amostras" do pedido
  * (`samples_picked`) fecha sozinho com a data mais tarde, e os envios ao
  * Brasil e à China abrem como sempre.
+ *
+ * Fotos da amostra e aprovação (dono, 20/12/2026; docs/SAMPLE_FLOW.md,
+ * "Fotos da amostra e aprovação"): além da data, cada produto tem as fotos
+ * que o fornecedor carrega (a da caixa, obrigatória, e a do produto fora da
+ * caixa, opcional; na amostra emergencial, a foto na balança, a foto na
+ * balança com água, opcional, e o vídeo do produto) e a aprovação da Wellmix
+ * ou do GP do book. O passo "Retirada das amostras" só fecha com as datas e
+ * a aprovação de todos os produtos: sem ela, o passo seguinte não abre.
  */
 
 const STEP = "production/sample";
 const MILESTONE = "samples";
 const LABEL = "Data da retirada das amostras";
+
+/** Um item por produto: a chave, o rótulo, o tipo, o dono e se é obrigatório. */
+interface LaneSpec {
+  base: string;
+  label: string;
+  type: "date" | "photo" | "file" | "approval";
+  role: "supplier" | "operator";
+  required: boolean;
+}
+
+const PICKUP: LaneSpec = {
+  base: LANE_KEYS.samplePickup,
+  label: LABEL,
+  type: "date",
+  role: "supplier",
+  required: true,
+};
+const REVIEW: LaneSpec = {
+  base: LANE_KEYS.sampleReview,
+  label: "Aprovação da amostra",
+  type: "approval",
+  role: "operator",
+  required: true,
+};
+
+/**
+ * As fotos (e o vídeo) da amostra de cada produto: a amostra de sempre, a
+ * caixa e o produto fora dela; a emergencial (dono, 20/12/2026), a balança,
+ * a balança com água (se houver, para validar os ml) e o vídeo.
+ */
+export function sampleMediaSpecs(
+  order: Pick<Order, "sampleUrgent">,
+): LaneSpec[] {
+  return order.sampleUrgent
+    ? [
+        {
+          base: LANE_KEYS.samplePhotoScale,
+          label: "Foto do produto na balança",
+          type: "photo",
+          role: "supplier",
+          required: true,
+        },
+        {
+          base: LANE_KEYS.samplePhotoWater,
+          label: "Foto na balança com água, se houver (para validar os ml)",
+          type: "photo",
+          role: "supplier",
+          required: false,
+        },
+        {
+          base: LANE_KEYS.sampleVideo,
+          label: "Vídeo do produto",
+          type: "file",
+          role: "supplier",
+          required: true,
+        },
+      ]
+    : [
+        {
+          base: LANE_KEYS.samplePhotoBox,
+          label: "Foto da caixa da amostra",
+          type: "photo",
+          role: "supplier",
+          required: true,
+        },
+        {
+          base: LANE_KEYS.samplePhotoOut,
+          label: "Foto do produto fora da caixa",
+          type: "photo",
+          role: "supplier",
+          required: false,
+        },
+      ];
+}
 
 const closed = (order: Order) =>
   order.status === "CANCELLED" || order.status === "CLOSED";
@@ -47,20 +129,32 @@ export async function adoptSamplePickupLanesFor(
         store.list("requirements", { filter: { orderId: order.id } }),
       ]);
       const keys = new Set(requirements.map((r) => r.key));
-      const missing = items.filter(
-        (i) => !keys.has(laneKey(LANE_KEYS.samplePickup, i.id)),
+      // As fotos e a aprovação só entram enquanto a retirada não fechou (o
+      // pedido que já passou dela não volta a esperar).
+      const [picked] = await store.list("import_steps", {
+        filter: { orderId: order.id, key: "samples_picked" },
+        limit: 1,
+      });
+      const specs = [
+        PICKUP,
+        ...(picked?.value ? [] : [...sampleMediaSpecs(order), REVIEW]),
+      ];
+      const missing = items.flatMap((item) =>
+        specs
+          .filter((spec) => !keys.has(laneKey(spec.base, item.id)))
+          .map((spec) => ({ item, spec })),
       );
       if (!missing.length) continue;
       const stageId = requirements.find((r) => r.stageId)?.stageId ?? null;
-      for (const item of missing) {
+      for (const { item, spec } of missing) {
         await store.create("requirements", {
           orderId: order.id,
           stageId,
-          key: laneKey(LANE_KEYS.samplePickup, item.id),
-          label: titleWithName(LABEL, item.name),
-          type: "date",
-          required: true,
-          role: "supplier",
+          key: laneKey(spec.base, item.id),
+          label: titleWithName(spec.label, item.name),
+          type: spec.type,
+          required: spec.required,
+          role: spec.role,
           status: "pending",
           value: null,
           documentId: null,
@@ -86,7 +180,8 @@ export async function adoptSamplePickupLanesFor(
 }
 
 /**
- * Uma data da retirada foi informada: com a de todos os produtos, o passo
+ * Uma data da retirada foi informada (ou uma amostra aprovada): com a data
+ * e a aprovação de todos os produtos, o passo
  * "Retirada das amostras" do pedido é enviado com a data mais tarde (ou
  * atualizado, se uma data mudou). O que o passo ainda não aceita (amostras
  * fechadas, outro anterior) fica para depois; nunca derruba o envio da data.
@@ -96,13 +191,30 @@ export async function afterSamplePickup(
   order: Order,
   key: string,
 ): Promise<void> {
-  if (baseKeyOf(key) !== LANE_KEYS.samplePickup || !itemIdOf(key)) return;
+  const base = baseKeyOf(key);
+  if (
+    (base !== LANE_KEYS.samplePickup && base !== LANE_KEYS.sampleReview) ||
+    !itemIdOf(key)
+  )
+    return;
   try {
     const store = getStore();
-    const lanes = (
-      await store.list("requirements", { filter: { orderId: order.id } })
-    ).filter((r) => baseKeyOf(r.key) === LANE_KEYS.samplePickup);
+    const all = await store.list("requirements", {
+      filter: { orderId: order.id },
+    });
+    const lanes = all.filter(
+      (r) => baseKeyOf(r.key) === LANE_KEYS.samplePickup,
+    );
     if (!lanes.length || lanes.some((r) => r.status !== "done" || !r.value))
+      return;
+    // A amostra de cada produto aprovada (dono, 20/12/2026): sem isso, o
+    // passo seguinte não abre.
+    if (
+      all.some(
+        (r) =>
+          baseKeyOf(r.key) === LANE_KEYS.sampleReview && r.status !== "done",
+      )
+    )
       return;
     const last = lanes
       .map((r) => String(r.value).slice(0, 10))

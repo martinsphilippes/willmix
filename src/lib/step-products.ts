@@ -29,15 +29,21 @@ export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
   ],
   // Artwork pronto (dono, 17/12/2026): o artwork, a arte com o selo e o
   // download do Supplier (a validação da Wellmix saiu, também dos antigos).
-  "order/art": [
-    LANE_KEYS.art,
-    LANE_KEYS.artFinal,
-    LANE_KEYS.artDownloaded,
-  ],
+  "order/art": [LANE_KEYS.art, LANE_KEYS.artFinal, LANE_KEYS.artDownloaded],
   "order/certification": [LANE_KEYS.memorial, LANE_KEYS.certificate],
   // Pedido de amostras (dono, 18/12/2026): a data da retirada das amostras
   // de cada produto, informada pelo fornecedor na própria tabela.
-  "production/sample": [LANE_KEYS.samplePickup],
+  // As fotos (e, na emergencial, o vídeo) da amostra e a aprovação da
+  // Wellmix ou do GP (dono, 20/12/2026); cada coluna só aparece com o item.
+  "production/sample": [
+    LANE_KEYS.samplePickup,
+    LANE_KEYS.samplePhotoBox,
+    LANE_KEYS.samplePhotoOut,
+    LANE_KEYS.samplePhotoScale,
+    LANE_KEYS.samplePhotoWater,
+    LANE_KEYS.sampleVideo,
+    LANE_KEYS.sampleReview,
+  ],
 };
 
 /** Os itens por produto do passo; nulo nos passos sem produto. */

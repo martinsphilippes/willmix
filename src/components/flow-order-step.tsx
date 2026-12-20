@@ -63,6 +63,7 @@ import {
   itemIdOf,
   laneInputKeys,
   LANE_KEYS,
+  isSampleMediaKey,
   laneKey,
   baseKeyOf,
   isAutoGateKey,
@@ -1480,6 +1481,22 @@ export async function FlowOrderInStep({
                   : null
               }
             />
+          ) : null}
+          {/* Fotos da amostra e aprovação (dono, 20/12/2026): o que o
+              fornecedor carrega de cada produto, dito no alto. */}
+          {id === "production/sample" &&
+          order.sampleOrder &&
+          productRows.length &&
+          requirements.some((r) => isSampleMediaKey(r.key)) ? (
+            <div data-sample-photos-hint>
+              <Alert tone="info">
+                {t(
+                  order.sampleUrgent
+                    ? "samplePhotos.hint.urgent"
+                    : "samplePhotos.hint",
+                )}
+              </Alert>
+            </div>
           ) : null}
           {productRows.length && !focusRow ? (
             <StepProductsTable

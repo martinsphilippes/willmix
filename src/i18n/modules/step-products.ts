@@ -108,6 +108,32 @@ export const pt = {
   "stepProducts.lane.sample_pickup": "Retirada das amostras",
   "stepProducts.action.sample_pickup":
     "Informar a data da retirada das amostras",
+  "stepProducts.lane.sample_photo_box": "Foto da caixa",
+  "stepProducts.lane.sample_photo_out": "Fora da caixa",
+  "stepProducts.lane.sample_photo_scale": "Foto na balança",
+  "stepProducts.lane.sample_photo_water": "Balança com água",
+  "stepProducts.lane.sample_video": "Vídeo do produto",
+  "stepProducts.lane.sample_review": "Aprovação da amostra",
+  "stepProducts.action.sample_photo_box": "Carregar a foto da caixa da amostra",
+  "stepProducts.action.sample_photo_out":
+    "Carregar a foto do produto fora da caixa (opcional)",
+  "stepProducts.action.sample_photo_scale":
+    "Carregar a foto do produto na balança",
+  "stepProducts.action.sample_photo_water":
+    "Carregar a foto na balança com água, se houver (opcional)",
+  "stepProducts.action.sample_video": "Carregar o vídeo do produto",
+  "stepProducts.action.sample_review": "Aprovar ou reprovar a amostra",
+  "lane.input.sample_photo_box": "Foto da caixa",
+  "lane.input.sample_photo_out": "Produto fora da caixa",
+  "lane.input.sample_photo_scale": "Produto na balança",
+  "lane.input.sample_photo_water": "Balança com água",
+  "lane.input.sample_video": "Vídeo do produto",
+  "samplePhotos.hint":
+    "Carregue ao menos uma foto de cada produto: a foto da caixa da amostra e, se quiser, uma segunda do produto fora da caixa. A Wellmix (ou o GP do book) aprova a amostra, ou reprova com o motivo para você ajustar. O passo seguinte só abre com a amostra de todos os produtos aprovada.",
+  "samplePhotos.hint.urgent":
+    "Amostra emergencial: carregue a foto do produto na balança, a foto na balança com água (se houver, para validar os ml) e o vídeo do produto. A Wellmix (ou o GP do book) aprova a amostra, ou reprova com o motivo para você ajustar. O passo seguinte só abre com a amostra de todos os produtos aprovada.",
+  "orders.error.sample_media_missing":
+    "A amostra ainda não tem as fotos (ou o vídeo) obrigatórias do fornecedor: aprove ou reprove depois do envio.",
   "stepProducts.date.save": "Salvar",
   "bulkFill.selectAll": "Marcar todos os produtos",
   "bulkFill.select": "Marcar {name}",
@@ -256,6 +282,32 @@ export const en: Record<keyof typeof pt, string> = {
   "bulkFill.number.sample_pickup": "Sample pickup date",
   "stepProducts.lane.sample_pickup": "Sample pickup",
   "stepProducts.action.sample_pickup": "Enter the sample pickup date",
+  "stepProducts.lane.sample_photo_box": "Box photo",
+  "stepProducts.lane.sample_photo_out": "Out of the box",
+  "stepProducts.lane.sample_photo_scale": "Photo on the scale",
+  "stepProducts.lane.sample_photo_water": "Scale with water",
+  "stepProducts.lane.sample_video": "Product video",
+  "stepProducts.lane.sample_review": "Sample approval",
+  "stepProducts.action.sample_photo_box": "Upload the photo of the sample box",
+  "stepProducts.action.sample_photo_out":
+    "Upload the photo of the product out of the box (optional)",
+  "stepProducts.action.sample_photo_scale":
+    "Upload the photo of the product on the scale",
+  "stepProducts.action.sample_photo_water":
+    "Upload the photo on the scale with water, if any (optional)",
+  "stepProducts.action.sample_video": "Upload the product video",
+  "stepProducts.action.sample_review": "Approve or reject the sample",
+  "lane.input.sample_photo_box": "Box photo",
+  "lane.input.sample_photo_out": "Product out of the box",
+  "lane.input.sample_photo_scale": "Product on the scale",
+  "lane.input.sample_photo_water": "Scale with water",
+  "lane.input.sample_video": "Product video",
+  "samplePhotos.hint":
+    "Upload at least one photo of each product: the photo of the sample box and, optionally, a second one of the product out of the box. Wellmix (or the book's GP) approves the sample, or rejects it with the reason for you to adjust. The next step only opens once every product's sample is approved.",
+  "samplePhotos.hint.urgent":
+    "Urgent sample: upload the photo of the product on the scale, the photo on the scale with water (if any, to check the ml) and the product video. Wellmix (or the book's GP) approves the sample, or rejects it with the reason for you to adjust. The next step only opens once every product's sample is approved.",
+  "orders.error.sample_media_missing":
+    "The sample does not have the supplier's required photos (or video) yet: approve or reject after they are sent.",
   "stepProducts.date.save": "Save",
   "bulkFill.selectAll": "Check all products",
   "bulkFill.select": "Check {name}",
@@ -398,6 +450,30 @@ export const zh: Record<keyof typeof pt, string> = {
   "bulkFill.number.sample_pickup": "样品取件日期",
   "stepProducts.lane.sample_pickup": "样品取件",
   "stepProducts.action.sample_pickup": "填写样品取件日期",
+  "stepProducts.lane.sample_photo_box": "包装盒照片",
+  "stepProducts.lane.sample_photo_out": "拆盒照片",
+  "stepProducts.lane.sample_photo_scale": "称重照片",
+  "stepProducts.lane.sample_photo_water": "加水称重",
+  "stepProducts.lane.sample_video": "产品视频",
+  "stepProducts.lane.sample_review": "样品审批",
+  "stepProducts.action.sample_photo_box": "上传样品包装盒照片",
+  "stepProducts.action.sample_photo_out": "上传拆盒后的产品照片（可选）",
+  "stepProducts.action.sample_photo_scale": "上传产品在秤上的照片",
+  "stepProducts.action.sample_photo_water":
+    "上传加水后在秤上的照片（如有，可选）",
+  "stepProducts.action.sample_video": "上传产品视频",
+  "stepProducts.action.sample_review": "批准或驳回样品",
+  "lane.input.sample_photo_box": "包装盒照片",
+  "lane.input.sample_photo_out": "拆盒产品",
+  "lane.input.sample_photo_scale": "产品称重",
+  "lane.input.sample_photo_water": "加水称重",
+  "lane.input.sample_video": "产品视频",
+  "samplePhotos.hint":
+    "每个产品至少上传一张照片：样品包装盒的照片，另可选上传一张拆盒后的产品照片。Wellmix（或该 book 的 GP）批准样品，或说明原因驳回以便您调整。所有产品的样品获批后，下一步才会开启。",
+  "samplePhotos.hint.urgent":
+    "紧急样品：请上传产品在秤上的照片、加水后在秤上的照片（如有，用于核对毫升数）以及产品视频。Wellmix（或该 book 的 GP）批准样品，或说明原因驳回以便您调整。所有产品的样品获批后，下一步才会开启。",
+  "orders.error.sample_media_missing":
+    "样品尚未收到供应商必需的照片（或视频）：请在上传后批准或驳回。",
   "stepProducts.date.save": "保存",
   "bulkFill.selectAll": "勾选全部产品",
   "bulkFill.select": "勾选 {name}",

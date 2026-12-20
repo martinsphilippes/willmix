@@ -143,6 +143,28 @@ export async function reviewGpSamplingAction(form: FormData) {
   });
 }
 
+/**
+ * O GP aprova (ou reprova com o motivo) a amostra de um produto do pedido de
+ * amostras do book dele (dono, 20/12/2026; docs/SAMPLE_FLOW.md, "Fotos da
+ * amostra e aprovação"). O motor confere que ele é o GP do pedido.
+ */
+export async function reviewGpSampleAction(form: FormData) {
+  const user = await requireUser();
+  const lotId = lotIdOf(form);
+  const back = lotId ? gpPage(lotId) : "/app/booking";
+  await run(back, async () => {
+    const requirementId = ID.parse(str(form, "requirementId"));
+    const decision = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const note = str(form, "note").trim().slice(0, 1000) || null;
+    const { rejectNoteOk } = await import("@/lib/workflow/reject-note");
+    if (decision === "reject" && !rejectNoteOk(note))
+      throw new Error("reject_note_short");
+    const { decideRequirement } = await import("@/lib/workflow/engine");
+    await decideRequirement(user, requirementId, decision, note);
+    return `${withQuery(back, "saved", "sampleReview")}#amostra-pedido`;
+  });
+}
+
 /** A Wellmix convida de novo os Suppliers da família (prazo novo). */
 export async function reopenGpOffersAction(form: FormData) {
   const user = await requireUser();

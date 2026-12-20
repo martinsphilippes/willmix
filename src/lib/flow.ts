@@ -187,6 +187,13 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   art_downloaded: "order/art",
   // Retirada das amostras por produto (dono, 18/12/2026).
   sample_pickup: "production/sample",
+  // Fotos e vídeo da amostra e a aprovação (dono, 20/12/2026).
+  sample_photo_box: "production/sample",
+  sample_photo_out: "production/sample",
+  sample_photo_scale: "production/sample",
+  sample_photo_water: "production/sample",
+  sample_video: "production/sample",
+  sample_review: "production/sample",
   // Certificação com o OCP (P15).
   certificate: "order/certification",
   cert_memorial_item: "order/certification",

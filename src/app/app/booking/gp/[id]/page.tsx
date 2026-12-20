@@ -38,7 +38,9 @@ export default async function GpBookPage({
   const known = [`gpBook.error.${error}`, `bookingLots.error.${error}`].find(
     (k) => k in dictionaries.pt,
   ) as DictionaryKey | undefined;
-  const saved = ["accept", "decline", "sampling"].includes(one("saved"))
+  const saved = ["accept", "decline", "sampling", "sampleReview"].includes(
+    one("saved"),
+  )
     ? one("saved")
     : "";
   return (
