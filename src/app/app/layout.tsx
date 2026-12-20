@@ -717,7 +717,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               {t("app.demoBanner")}
             </div>
           ) : null}
-          <main className="mx-auto w-full portal-wide flex-1 py-6 sm:py-8">
+          <main className="mx-auto w-full portal-wide flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
             {/* "Voltar" em todas as telas: para a tela anterior desta aba. */}
             <Suspense fallback={null}>
               <BackButton label={t("common.back")} menu={menuHrefs} />
