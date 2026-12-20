@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { Requirement } from "@/lib/db/schema";
+
+type Lane = Pick<Requirement, "key" | "status"> & { required?: boolean };
 import {
   LANE_KEYS,
   blockedBy,
@@ -20,7 +23,7 @@ describe("fotos da amostra e aprovação", () => {
 
   it("a aprovação espera só o obrigatório que existe no pedido", () => {
     // Amostra comum: a foto da caixa; a de fora da caixa é opcional.
-    const common = [
+    const common: Lane[] = [
       { key: k(LANE_KEYS.samplePhotoBox), status: "pending" },
       { key: k(LANE_KEYS.samplePhotoOut), status: "pending", required: false },
       { key: k(LANE_KEYS.sampleReview), status: "pending" },
@@ -31,7 +34,7 @@ describe("fotos da amostra e aprovação", () => {
     common[0].status = "done";
     expect(blockedBy(k(LANE_KEYS.sampleReview), common)).toEqual([]);
     // Emergencial: a foto na balança e o vídeo.
-    const urgent = [
+    const urgent: Lane[] = [
       { key: k(LANE_KEYS.samplePhotoScale), status: "done" },
       {
         key: k(LANE_KEYS.samplePhotoWater),
