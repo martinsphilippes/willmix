@@ -537,9 +537,21 @@ export function TableTools({
     const body = bodyScrollRef.current;
     const frame = frameRef.current;
     if (!sticky || !head || !body || !frame) return;
+    // O aviso de rolagem chega um quadro depois. Quando uma parte acompanha
+    // a outra, o aviso dela é só o eco e não volta para quem rolou: com duas
+    // rolagens em quadros vizinhos (voltar ao início e ir ao fim), o eco da
+    // primeira chegava depois da segunda e puxava a tabela de volta.
+    const echo = new Map<HTMLElement, number>();
     const follow = (from: HTMLElement, to: HTMLElement) => () => {
-      if (Math.abs(to.scrollLeft - from.scrollLeft) > 0.5)
-        to.scrollLeft = from.scrollLeft;
+      const mine = echo.get(from);
+      echo.delete(from);
+      if (mine !== undefined && Math.abs(from.scrollLeft - mine) <= 0.5)
+        return;
+      if (Math.abs(to.scrollLeft - from.scrollLeft) <= 0.5) return;
+      const before = to.scrollLeft;
+      to.scrollLeft = from.scrollLeft;
+      // Só há eco se a parte saiu do lugar (no fim do curso, não sai).
+      if (to.scrollLeft !== before) echo.set(to, to.scrollLeft);
     };
     const fromBody = follow(body, head);
     const fromHead = follow(head, body);
