@@ -11,8 +11,6 @@ import {
   DOWN_PAYMENT_KEY,
   INSPECTION_SHEET_APPROVED_KEY,
   INSPECTION_SHEET_SENT_KEY,
-  PRODUCTION_VIDEO_KEY,
-  SUPPLIER_CONFORMITY_KEY,
   SAMPLE_ORDER_KEY,
   SAMPLE_ORDER_SUPPLIER_KEY,
   DOWN_PAYMENT_APPROVAL,
@@ -324,25 +322,13 @@ export const INSPECTION_SHEET_REQUIREMENTS: RequirementTemplate[] = [
 ];
 
 /**
- * Inspeção do pedido de compra: o relatório por produto, o vídeo, a
- * declaração de conformidade e a validação da Wellmix (que aprova os SKUs).
+ * Inspeção do pedido de compra: o relatório por produto e a validação da
+ * Wellmix (que aprova os SKUs). O vídeo da produção e a declaração de
+ * conformidade saíram (dono, 20/12/2026; docs/INSPECTION_SHEET.md, seção
+ * 10): o vídeo do produto, com e sem embalagem, está no relatório.
  */
 export const PURCHASE_INSPECTION_REQUIREMENTS: RequirementTemplate[] = [
   INSPECTION_SHEET_SENT,
-  {
-    key: PRODUCTION_VIDEO_KEY,
-    label: "Vídeo da produção",
-    type: "file",
-    required: true,
-    role: "supplier",
-  },
-  {
-    key: SUPPLIER_CONFORMITY_KEY,
-    label: "Produto conforme o pedido (declaração do fornecedor)",
-    type: "confirm",
-    required: true,
-    role: "supplier",
-  },
   INSPECTION_SHEET_APPROVED,
 ];
 

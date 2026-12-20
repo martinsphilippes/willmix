@@ -1,30 +1,39 @@
 import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
-import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import {
   getStore,
   type Document,
+  type InspectionEvidenceReview,
   type InspectionSheet,
   type Order,
   type OrderItem,
   type Product,
   type SkuInspection,
+  type SupplierRequest,
   type User,
 } from "@/lib/db";
 import {
+  AI_READ_TARGETS,
+  COMMERCIAL_KEY,
   INSPECTION_FIELDS,
   INSPECTION_FIELD_RULES,
-  INSPECTION_PHOTO_SLOTS,
-  INSPECTION_SLOT_MAX,
+  INSPECTION_MODEL,
+  INSPECTION_UPLOAD_SLOTS,
+  canEditEvidence,
+  fieldEvidence,
+  inspectionGroups,
   isInspectionPhotoSlot,
   parseSheetValue,
   productPatchOf,
-  sameSheetValue,
+  reviewOutcome,
   sheetEditable,
   sheetProgress,
   sheetRow,
+  sheetStatusOf,
+  slotMax,
+  withinTolerance,
   type InspectionField,
   type SheetProgress,
   type SheetRow,
@@ -33,6 +42,7 @@ import { isOrderOpen } from "@/lib/order-status";
 import {
   INSPECTION_SHEET_APPROVED_KEY,
   INSPECTION_SHEET_SENT_KEY,
+  PRODUCTION_VIDEO_KEY,
   RETIRED_INSPECTION_KEYS,
   SUPPLIER_CONFORMITY_KEY,
 } from "@/lib/purchase-lanes";
@@ -40,24 +50,23 @@ import { audit } from "./audit";
 import { notify, notifyWellmix } from "./notifications";
 
 /*
- * Relatório de inspeção por produto do pedido (planilha FOR-CI-0001_02;
- * docs/INSPECTION_SHEET.md). Dono, 29/11/2026:
+ * Inspeção por produto (docs/INSPECTION_SHEET.md). Desde 20/12/2026 (dono,
+ * seção 10; vale por cima do que está antes):
  *
- * 1. Fornecedor: envia cada foto da planilha (as colunas de foto divididas
- *    em grupos) e informa o que o portal ainda não tem de cada produto.
- * 2. Wellmix e fornecedor veem a mesma tabela da planilha, uma linha por
- *    produto do pedido.
- * 3. Wellmix: valida linha a linha (aprova ou devolve com o motivo). Com
- *    todas aprovadas, o item do passo Inspeção conclui sozinho.
- *
- * Respostas do dono (29/11/2026, docs/INSPECTION_SHEET.md, seção 5):
- * - validar a linha copia para o cadastro do produto o que o fornecedor
- *   informou e o cadastro não tinha;
- * - validar a linha é também aprovar o SKU (uma decisão só), depois da
- *   declaração de conformidade;
- * - no dado que o portal tem, o fornecedor informa o "medido" quando é
- *   diferente; a Wellmix vê a diferença e decide se o medido vai para o
- *   cadastro.
+ * 1. Supplier: em cada produto (uma linha por produto, com as variações
+ *    juntas), as fotos 1 a 6 do mapa, o vídeo e os dados que ele lê no
+ *    produto; o que passa de 5% do que o portal tem (o código: diferente)
+ *    acende o alerta na hora, e ele corrige ou envia assim mesmo (a Wellmix
+ *    vê o alerta).
+ * 2. Wellmix (ou o GP do book): Sim ou Não a cada foto (também a foto
+ *    comercial da agência, que o portal traz), ao vídeo e a cada dado; o Não
+ *    leva o motivo. Todas Sim: o produto está aprovado (o SKU aprovado e o
+ *    cadastro recebe o que faltava). Algum Não: restrição, parado até o
+ *    Supplier trocar o que foi recusado pelo link que leva direto a ele.
+ * 3. A reprovação do produto pela qualidade continua à parte (conta a
+ *    tentativa; no pedido de compra, ETD + 1 dia).
+ * O vídeo do produto substitui o vídeo da produção e a declaração de
+ * conformidade do pedido (resposta 4 do dono).
  */
 
 export class InspectionSheetError extends Error {}
@@ -74,6 +83,14 @@ export const canViewInspectionSheet = (user: User, order: Order) =>
 const hrefOf = (orderId: string) =>
   `/app/flow/production/inspection/${orderId}#inspection-sheet`;
 
+/** O produto no passo, aberto na evidência (`#ev-<chave>`). */
+export const inspectionEvidenceHref = (
+  orderId: string,
+  itemId: string,
+  key?: string | null,
+) =>
+  `/app/flow/production/inspection/${encodeURIComponent(orderId)}?item=${encodeURIComponent(itemId)}${key ? `#ev-${key.replace(/[^A-Za-z0-9_.-]/g, "")}` : "#inspection-sheet"}`;
+
 async function sheetsOf(orderId: string): Promise<InspectionSheet[]> {
   return getStore().list("inspection_sheets", { filter: { orderId } });
 }
@@ -84,21 +101,55 @@ async function itemsOf(orderId: string): Promise<OrderItem[]> {
   );
 }
 
+/** As solicitações da Consulta do pedido (a entrega lê as do pai). */
+async function requestsOf(order: Order): Promise<SupplierRequest[]> {
+  return getStore()
+    .list("supplier_requests", {
+      filter: { orderId: order.parentOrderId ?? order.id },
+    })
+    .catch(() => [] as SupplierRequest[]);
+}
+
+/**
+ * Os produtos do pedido (dono, 20/12/2026: uma linha por produto, não por
+ * variação): as variações do mesmo item do book, na mesma embalagem, ficam
+ * juntas; o primeiro item é a linha.
+ */
+function groupsOf(
+  items: OrderItem[],
+  requests: SupplierRequest[],
+): OrderItem[][] {
+  const byProduct = new Map<string, SupplierRequest>();
+  for (const r of requests)
+    if (r.productId && !byProduct.has(r.productId))
+      byProduct.set(r.productId, r);
+  return inspectionGroups(items, (item) => {
+    const request = item.productId ? byProduct.get(item.productId) : null;
+    if (!request?.bookingItemId) return null;
+    return `bk:${request.bookingItemId}:${request.variant?.units ?? 1}`;
+  });
+}
+
 export interface InspectionSheetLine {
+  /** O primeiro item do produto: a linha (o relatório fica nele). */
   item: OrderItem;
+  /** Todos os itens (variações) deste produto no pedido. */
+  items: OrderItem[];
   product: Product | null;
+  products: Product[];
   sheet: InspectionSheet | null;
   row: SheetRow;
-  /** Documentos das fotos de cada grupo (só os que ainda existem). */
+  /** Documentos de cada foto e do vídeo (só os que ainda existem). */
   photos: Record<string, Document[]>;
+  /** Fotos do sistema: a primeira foto do item no book (só para ver). */
+  systemPhotoIds: string[];
+  /** Foto 7: a foto comercial (nulo para quem não a abre). */
+  commercialPhotoId: string | null;
   /** Última decisão de qualidade do produto (aprovado ou reprovado). */
   inspection: SkuInspection | null;
-  /**
-   * Produto reprovado sem a correção informada: o fornecedor diz o que
-   * corrigiu ao reenviar a linha.
-   */
+  /** Produto reprovado sem a correção informada. */
   needsFix: boolean;
-  /** Foto do produto, a primeira coluna (dono, 05/12/2026). */
+  /** Foto do produto, a primeira coluna. */
   photoId?: string | null;
 }
 
@@ -112,19 +163,11 @@ export interface InspectionSheetView {
   canReview: boolean;
   /** Quem vê é o GP do book de onde o pedido saiu (docs/GP_BOOK.md). */
   gp: boolean;
-  /** Moeda e preço: só quem vê o preço de compra deste pedido. */
-  showPrice: boolean;
   /** O pedido tem os itens do relatório no passo Inspeção. */
   gated: boolean;
-  /**
-   * A Inspeção foi concluída fora do relatório (o Sankhya pôs o pedido num
-   * marco adiante): o relatório não é exigido e não aceita mais envio.
-   */
+  /** A Inspeção foi concluída fora do relatório (o Sankhya). */
   doneOutside: boolean;
-  /**
-   * Validar a linha aprova o SKU, e isso espera a declaração de conformidade
-   * do fornecedor (docs/PRODUCTION.md).
-   */
+  /** Mantido para as telas antigas: a declaração saiu (seção 10). */
   awaitingConformity: boolean;
 }
 
@@ -144,14 +187,14 @@ export async function inspectionSheetView(
   const store = getStore();
   const order = await store.get("orders", orderId);
   if (!order) return null;
-  // O GP do book de onde o pedido saiu (dono, 18/12/2026; docs/GP_BOOK.md):
-  // vê o relatório e valida as linhas, como a Wellmix; nunca preenche.
+  // O GP do book de onde o pedido saiu (docs/GP_BOOK.md): vê o relatório e
+  // valida, como a Wellmix; nunca preenche.
   const gp =
     !canViewInspectionSheet(user, order) &&
     (await (await import("./gp-book")).userIsGpOfOrder(user, order));
   if (!canViewInspectionSheet(user, order) && !gp) return null;
   await adoptInspectionSheet(order);
-  const [items, sheets, inspections, gates] = await Promise.all([
+  const [items, sheets, inspections, gates, requests] = await Promise.all([
     itemsOf(order.id),
     sheetsOf(order.id),
     store
@@ -160,16 +203,12 @@ export async function inspectionSheetView(
     store.list("requirements", {
       filter: {
         orderId: order.id,
-        key: [
-          INSPECTION_SHEET_SENT_KEY,
-          INSPECTION_SHEET_APPROVED_KEY,
-          SUPPLIER_CONFORMITY_KEY,
-        ],
+        key: [INSPECTION_SHEET_SENT_KEY, INSPECTION_SHEET_APPROVED_KEY],
       },
     }),
+    requestsOf(order),
   ]);
   const gated = gates.some((g) => g.key === INSPECTION_SHEET_SENT_KEY);
-  const conformity = gates.find((g) => g.key === SUPPLIER_CONFORMITY_KEY);
   const productIds = [
     ...new Set(items.map((i) => i.productId).filter(Boolean)),
   ] as string[];
@@ -181,9 +220,6 @@ export async function inspectionSheetView(
           .catch(() => []),
       ])
     : [[], []];
-  // A foto da linha pela regra das tabelas dos passos (dono, 19/12/2026): a
-  // do cadastro é interna e chegava quebrada para o fornecedor; ele vê a
-  // arte da variação ou a foto do item do book da solicitação dele.
   const photoOf = await (
     await import("./order-line-photos")
   ).orderLinePhotos({ user, order, products, photos: productPhotos });
@@ -194,24 +230,67 @@ export async function inspectionSheetView(
     ? await store.list("documents", { filter: { id: documentIds } })
     : [];
   const docById = new Map(documents.map((d) => [d.id, d]));
-  const lines = items.map((item): InspectionSheetLine => {
-    const product = products.find((p) => p.id === item.productId) ?? null;
+  const supplierViewer = user.role === "supplier";
+  const lines = groupsOf(items, requests).map((group): InspectionSheetLine => {
+    const item = group[0];
+    const groupProducts = group
+      .map((i) => products.find((p) => p.id === i.productId))
+      .filter((p): p is Product => !!p);
+    const product = groupProducts[0] ?? null;
     const sheet = sheets.find((s) => s.orderItemId === item.id) ?? null;
+    const legacy = (sheet?.model ?? 1) < INSPECTION_MODEL;
     const photos: Record<string, Document[]> = {};
-    for (const slot of INSPECTION_PHOTO_SLOTS)
+    for (const slot of INSPECTION_UPLOAD_SLOTS)
       photos[slot.key] = (sheet?.photos?.[slot.key] ?? [])
         .map((id) => docById.get(id))
         .filter((d): d is Document => !!d);
+    const ids = new Set(groupProducts.map((p) => p.id));
+    const groupRequests = requests.filter(
+      (r) => r.productId && ids.has(r.productId),
+    );
+    // Fotos do sistema: a primeira foto do item no book (a da balança
+    // sobre a lousa; dono, 20/12/2026, resposta 2).
+    const systemPhotoIds = [
+      ...new Set(
+        groupRequests
+          .filter((r) => !supplierViewer || ownsParty(user, r.supplierId))
+          .map((r) => r.item?.photoDocumentId)
+          .filter((id): id is string => !!id),
+      ),
+    ].slice(0, 4);
+    // Foto 7: a foto comercial do produto (a mais nova); sem ela, a arte
+    // da variação da Seleção ("Foto Marketing").
+    const commercial = productPhotos
+      .filter((ph) => ph.productId && ids.has(ph.productId))
+      .filter((ph) => ph.kind === "commercial")
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    const art =
+      groupRequests.map((r) => r.variant?.artDocumentId).find(Boolean) ?? null;
+    const commercialId = commercial?.documentId ?? art;
     const inspection =
       inspections
-        .filter((r) => r.orderItemId === item.id)
-        .sort((a, b) => b.round - a.round)[0] ?? null;
+        .filter((r) => group.some((i) => i.id === r.orderItemId))
+        .sort((a, b) => b.inspectedAt.localeCompare(a.inspectedAt))[0] ?? null;
     return {
       item,
+      items: group,
       product,
-      sheet,
-      row: sheetRow({ order, item, product, sheet }),
+      products: groupProducts,
+      sheet:
+        legacy && sheet ? { ...sheet, status: sheetStatusOf(sheet) } : sheet,
+      row: sheetRow({
+        order,
+        item,
+        product,
+        variants: group.length,
+        sheet,
+        hasCommercial: !!commercialId,
+      }),
       photos,
+      systemPhotoIds,
+      // O Supplier abre a arte da Seleção, não as fotos do cadastro.
+      commercialPhotoId:
+        supplierViewer && commercial ? (art ?? null) : commercialId,
       inspection,
       needsFix:
         inspection?.result === "rejected" && !inspection.supplierRespondedAt,
@@ -219,9 +298,6 @@ export async function inspectionSheetView(
     };
   });
   const progress = sheetProgress(lines.map((l) => l.row.status));
-  // Inspeção dada como concluída sem o relatório: o Sankhya pôs o pedido num
-  // marco que já a superou (dono, 30/11/2026; a carga conclui os itens). O
-  // relatório não é exigido e fica só para consulta.
   const doneOutside =
     gates.some(
       (g) => g.key === INSPECTION_SHEET_APPROVED_KEY && g.status === "done",
@@ -234,10 +310,9 @@ export async function inspectionSheetView(
     doneOutside,
     canFill: live && !gp,
     canReview: live && (isWellmix(user) || gp),
-    showPrice: !gp && canSeeOrderPurchasePrice(user, order),
     gp,
     gated,
-    awaitingConformity: gated && !!conformity && conformity.status !== "done",
+    awaitingConformity: false,
   };
 }
 
@@ -245,13 +320,16 @@ export async function inspectionSheetView(
 export async function inspectionSheetProgress(
   orderId: string,
 ): Promise<SheetProgress> {
-  const [items, sheets] = await Promise.all([
+  const order = await getStore().get("orders", orderId);
+  if (!order) return sheetProgress([]);
+  const [items, sheets, requests] = await Promise.all([
     itemsOf(orderId),
     sheetsOf(orderId).catch(() => [] as InspectionSheet[]),
+    requestsOf(order),
   ]);
   return sheetProgress(
-    items.map(
-      (i) => sheets.find((s) => s.orderItemId === i.id)?.status ?? "draft",
+    groupsOf(items, requests).map((g) =>
+      sheetStatusOf(sheets.find((s) => s.orderItemId === g[0].id) ?? null),
     ),
   );
 }
@@ -264,71 +342,90 @@ async function fillContext(user: User, orderId: string) {
 }
 
 function lineOf(view: InspectionSheetView, itemId: string) {
-  const line = view.lines.find((l) => l.item.id === itemId);
+  const line =
+    view.lines.find((l) => l.item.id === itemId) ??
+    view.lines.find((l) => l.items.some((i) => i.id === itemId));
   if (!line) throw new InspectionSheetError("item_not_found");
   return line;
 }
 
+/**
+ * O relatório da linha, já no modelo do mapa: cria o que falta e recomeça o
+ * antigo (as fotos que valem nos dois, como a balança e o sortimento, ficam).
+ */
 async function ensureSheet(
   order: Order,
   line: InspectionSheetLine,
 ): Promise<InspectionSheet> {
-  if (line.sheet) return line.sheet;
-  return getStore().create("inspection_sheets", {
-    orderId: order.id,
-    orderItemId: line.item.id,
-    status: "draft",
-    photos: {},
-    values: {},
-    measured: {},
+  const store = getStore();
+  const sheet = line.sheet;
+  if (!sheet)
+    return store.create("inspection_sheets", {
+      orderId: order.id,
+      orderItemId: line.item.id,
+      status: "draft",
+      photos: {},
+      values: {},
+      measured: {},
+      model: INSPECTION_MODEL,
+      review: {},
+      alerts: null,
+      aiCheck: {},
+      reviewNote: null,
+      submittedByUserId: null,
+      submittedAt: null,
+      reviewedByUserId: null,
+      reviewedAt: null,
+    });
+  if ((sheet.model ?? 1) >= INSPECTION_MODEL) return sheet;
+  const patch = {
+    model: INSPECTION_MODEL,
+    status: sheetStatusOf(sheet),
+    review: {},
+    alerts: null,
     reviewNote: null,
-    submittedByUserId: null,
-    submittedAt: null,
-    reviewedByUserId: null,
-    reviewedAt: null,
-  });
+  };
+  await store.update("inspection_sheets", sheet.id, patch);
+  return { ...sheet, ...patch };
 }
 
-/** Linha enviada ou aprovada não muda (a Wellmix devolve para corrigir). */
-function assertEditable(line: InspectionSheetLine) {
+function assertEvidence(line: InspectionSheetLine, key: string) {
   if (!sheetEditable(line.row.status))
     throw new InspectionSheetError("inspection_sheet_locked");
+  if (!canEditEvidence(line.row, key))
+    throw new InspectionSheetError("inspection_sheet_evidence_locked");
 }
 
 /**
- * Grava o que o fornecedor digitou: só as colunas que o portal não tem, e só
- * nas linhas em rascunho ou devolvidas. Vazio apaga o valor.
+ * Grava o que o Supplier digitou: os dados do mapa (o que ele leu) e as
+ * medidas que o portal não tem, só no que ele pode mexer agora. Vazio apaga.
  */
 export async function saveInspectionValues(
   user: User,
   orderId: string,
-  entries: Array<{
-    itemId: string;
-    values: Record<string, string>;
-    /** "Medido" das colunas que o portal já tem. */
-    measured?: Record<string, string>;
-  }>,
+  entries: Array<{ itemId: string; values: Record<string, string> }>,
 ): Promise<void> {
   const view = await fillContext(user, orderId);
   const store = getStore();
   for (const entry of entries) {
     const line = lineOf(view, entry.itemId);
     if (!sheetEditable(line.row.status)) continue;
+    const legacy = (line.sheet?.model ?? 1) < INSPECTION_MODEL;
     const next: Record<string, number | string> = {
-      ...(line.sheet?.values ?? {}),
+      ...(legacy ? {} : (line.sheet?.values ?? {})),
     };
-    let changed = false;
+    // Medidas da linha antiga continuam valendo.
+    if (legacy)
+      for (const [k, v] of Object.entries(line.sheet?.values ?? {}))
+        if (INSPECTION_FIELD_RULES[k as InspectionField]?.source === "fill")
+          next[k] = v;
+    let changed = legacy && !!line.sheet;
     for (const key of INSPECTION_FIELDS) {
       if (!(key in entry.values)) continue;
-      // Coluna que o portal já tem (ou que é conta): ignora o que vier.
-      if (
-        INSPECTION_FIELD_RULES[key].source !== "fill" ||
-        !line.row.cells[key].fillable
-      )
+      const cell = line.row.cells[key];
+      if (!cell.fillable || !canEditEvidence(line.row, fieldEvidence(key)))
         continue;
-      // Moeda e preço: só quem vê o preço de compra do pedido.
-      if ((key === "currency" || key === "price") && !view.showPrice) continue;
-      const value = parseSheetValue(key as InspectionField, entry.values[key]);
+      const value = parseSheetValue(key, entry.values[key]);
       if (value === null) {
         if (key in next) {
           delete next[key];
@@ -339,35 +436,13 @@ export async function saveInspectionValues(
         changed = true;
       }
     }
-    // Medido: só nas colunas que o portal tem; igual ao portal não grava.
-    const measured: Record<string, number | string> = {
-      ...(line.sheet?.measured ?? {}),
-    };
-    for (const key of INSPECTION_FIELDS) {
-      if (!entry.measured || !(key in entry.measured)) continue;
-      const cell = line.row.cells[key];
-      if (!cell.contestable) continue;
-      const value = parseSheetValue(key, entry.measured[key]);
-      if (value === null || sameSheetValue(value, cell.value)) {
-        if (key in measured) {
-          delete measured[key];
-          changed = true;
-        }
-      } else if (measured[key] !== value) {
-        measured[key] = value;
-        changed = true;
-      }
-    }
     if (!changed) continue;
     const sheet = await ensureSheet(view.order, line);
-    await store.update("inspection_sheets", sheet.id, {
-      values: next,
-      measured,
-    });
+    await store.update("inspection_sheets", sheet.id, { values: next });
   }
 }
 
-/** Fotos de um grupo de um produto (acrescenta às que já estão). */
+/** Fotos (ou o vídeo) de um grupo de um produto. */
 export async function addInspectionPhotos(
   user: User,
   orderId: string,
@@ -381,14 +456,23 @@ export async function addInspectionPhotos(
     throw new InspectionSheetError("inspection_sheet_no_file");
   const view = await fillContext(user, orderId);
   const line = lineOf(view, itemId);
-  assertEditable(line);
+  assertEvidence(line, slot);
   const sheet = await ensureSheet(view.order, line);
-  const current = sheet.photos?.[slot] ?? [];
-  if (current.length + documentIds.length > INSPECTION_SLOT_MAX)
+  const current = (sheet.photos?.[slot] ?? []).filter((id) =>
+    line.photos[slot]?.some((d) => d.id === id),
+  );
+  if (current.length + documentIds.length > slotMax(slot))
     throw new InspectionSheetError("inspection_sheet_slot_full");
   await getStore().update("inspection_sheets", sheet.id, {
     photos: { ...(sheet.photos ?? {}), [slot]: [...current, ...documentIds] },
   });
+  if (slot in AI_READ_TARGETS)
+    await scheduleAiRead(
+      view.order.id,
+      line.item.id,
+      slot,
+      documentIds.at(-1)!,
+    );
 }
 
 /** Pode subir foto agora neste grupo (confere antes de gravar o arquivo). */
@@ -403,8 +487,8 @@ export async function assertCanAddInspectionPhoto(
     throw new InspectionSheetError("invalid_input");
   const view = await fillContext(user, orderId);
   const line = lineOf(view, itemId);
-  assertEditable(line);
-  if ((line.sheet?.photos?.[slot]?.length ?? 0) + count > INSPECTION_SLOT_MAX)
+  assertEvidence(line, slot);
+  if ((line.photos[slot]?.length ?? 0) + count > slotMax(slot))
     throw new InspectionSheetError("inspection_sheet_slot_full");
 }
 
@@ -418,9 +502,9 @@ export async function removeInspectionPhoto(
 ): Promise<void> {
   const view = await fillContext(user, orderId);
   const line = lineOf(view, itemId);
-  assertEditable(line);
-  const sheet = line.sheet;
-  if (!sheet?.photos?.[slot]?.includes(documentId))
+  assertEvidence(line, slot);
+  const sheet = await ensureSheet(view.order, line);
+  if (!sheet.photos?.[slot]?.includes(documentId))
     throw new InspectionSheetError("not_found");
   await getStore().update("inspection_sheets", sheet.id, {
     photos: {
@@ -430,12 +514,90 @@ export async function removeInspectionPhoto(
   });
 }
 
+/**
+ * A IA lê a foto (seção 10.5): o peso na balança da foto 1, o EAN da
+ * etiqueta da foto 4, os DUNs das caixas das fotos 5 e 6. Roda depois da
+ * resposta (a foto grava na hora); sem IA ou fora de uma requisição, nada.
+ */
+async function scheduleAiRead(
+  orderId: string,
+  itemId: string,
+  slot: string,
+  documentId: string,
+) {
+  try {
+    const { after } = await import("next/server");
+    after(() => aiReadPhoto(orderId, itemId, slot, documentId));
+  } catch {
+    // Fora de uma requisição (testes, jobs): sem a leitura.
+  }
+}
+
+const AI_PROMPTS: Record<string, string> = {
+  netUnitKg:
+    'A foto mostra um produto sem embalagem numa balança. Leia o número do visor e a unidade. Responda só com JSON: {"value": <número em kg ou null>}. Converta gramas para kg. Sem certeza, null.',
+  ean13:
+    'A foto mostra a etiqueta de um produto. Leia o código de barras EAN-13 (os 13 dígitos impressos abaixo das barras). Responda só com JSON: {"value": "<13 dígitos>" ou null}. Sem certeza, null.',
+  dun14Master:
+    'A foto mostra uma caixa de embarque. Leia o código DUN-14 (os 14 dígitos impressos junto às barras ITF-14). Responda só com JSON: {"value": "<14 dígitos>" ou null}. Sem certeza, null.',
+  dun14Inner:
+    'A foto mostra uma caixa inner. Leia o código DUN-14 (os 14 dígitos impressos junto às barras ITF-14). Responda só com JSON: {"value": "<14 dígitos>" ou null}. Sem certeza, null.',
+};
+
+export async function aiReadPhoto(
+  orderId: string,
+  itemId: string,
+  slot: string,
+  documentId: string,
+): Promise<void> {
+  const field = AI_READ_TARGETS[slot];
+  if (!field) return;
+  try {
+    const store = getStore();
+    const [sheet] = await store.list("inspection_sheets", {
+      filter: { orderId, orderItemId: itemId },
+      limit: 1,
+    });
+    if (!sheet) return;
+    const { getSettings } = await import("@/lib/settings");
+    const { getAiAdapter } = await import("@/lib/integrations/ai");
+    const adapter = getAiAdapter(await getSettings());
+    if (adapter.mode !== "api") return;
+    const doc = await store.get("documents", documentId);
+    if (!doc || !doc.mime.startsWith("image/")) return;
+    const file = await store.getFile(doc.storageKey).catch(() => null);
+    if (!file) return;
+    const result = await adapter.complete(
+      AI_PROMPTS[field],
+      { bytes: file.bytes, mime: doc.mime },
+      { maxTokens: 200 },
+    );
+    const raw = result?.json?.value;
+    const read =
+      raw === null || raw === undefined || raw === "" ? null : String(raw);
+    // Compara com o informado pelo Supplier (ou, sem ele, com o portal).
+    const fresh = await store.get("inspection_sheets", sheet.id);
+    if (!fresh) return;
+    const informed = fresh.values?.[field] ?? null;
+    const ok =
+      read === null || informed === null
+        ? null
+        : withinTolerance(field, read, informed);
+    await store.update("inspection_sheets", sheet.id, {
+      aiCheck: {
+        ...(fresh.aiCheck ?? {}),
+        [slot]: { documentId, read, ok, at: new Date().toISOString() },
+      },
+    });
+  } catch (error) {
+    console.error("aiReadPhoto", orderId, slot, error);
+  }
+}
+
 /** Confere os dois itens do passo Inspeção (enviado e validado). */
 async function syncGates(order: Order, user: User) {
   const store = getStore();
   const progress = await inspectionSheetProgress(order.id);
-  // Linha devolvida (ou produto novo no pedido): a parte do fornecedor
-  // volta a pendente, e a validação com ela.
   const requirements = await store.list("requirements", {
     filter: {
       orderId: order.id,
@@ -455,50 +617,78 @@ async function syncGates(order: Order, user: User) {
       });
   }
   const { refreshPurchaseGates } = await import("./purchase-gates");
-  // Duas passadas: "validado" só libera com "enviado" já concluído.
   await refreshPurchaseGates(order.id, user);
   await refreshPurchaseGates(order.id, user);
 }
 
+export interface SubmitOptions {
+  /** Produto reprovado pela qualidade: o que foi corrigido, por linha. */
+  fixes?: Record<string, string>;
+  /** Respostas do Supplier aos Não, por linha e evidência. */
+  replies?: Record<string, Record<string, string>>;
+  /** Só estas linhas (a tela do produto envia só a dela). */
+  only?: readonly string[] | null;
+  /** "Enviar assim mesmo": com dados fora dos 5%, com o alerta à Wellmix. */
+  anyway?: boolean;
+}
+
 /**
- * Envia para a Wellmix as linhas completas (rascunho ou devolvidas). Linha
- * incompleta fica como está; sem nenhuma completa, recusa.
+ * Envia para a Wellmix as linhas completas (rascunho ou em restrição). Com
+ * dado fora dos 5% (ou a IA lendo outro valor na foto), só com "Enviar
+ * assim mesmo". Na foto comercial recusada, a resposta do Supplier é
+ * obrigatória (não há o que trocar).
  */
 export async function submitInspectionSheet(
   user: User,
   orderId: string,
-  /** Produto reprovado: o que o fornecedor corrigiu, por item do pedido. */
-  fixes: Record<string, string> = {},
-  /**
-   * Só estes produtos (a tela do produto no passo envia só o dela; dono,
-   * 19/12/2026); nulo = todas as linhas completas do pedido.
-   */
+  /** Compatível: as correções da qualidade (antigo segundo argumento). */
+  fixesOrOptions: Record<string, string> | SubmitOptions = {},
   only: readonly string[] | null = null,
 ): Promise<number> {
+  const options: SubmitOptions =
+    "fixes" in fixesOrOptions ||
+    "replies" in fixesOrOptions ||
+    "only" in fixesOrOptions ||
+    "anyway" in fixesOrOptions
+      ? (fixesOrOptions as SubmitOptions)
+      : { fixes: fixesOrOptions as Record<string, string>, only };
   const view = await fillContext(user, orderId);
-  const fixOf = (l: InspectionSheetLine) => fixes[l.item.id]?.trim() ?? "";
-  const scope = only ? only.map((id) => lineOf(view, id)) : view.lines;
-  const complete = scope.filter(
-    (l) => sheetEditable(l.row.status) && l.row.complete,
+  const fixOf = (l: InspectionSheetLine) =>
+    options.fixes?.[l.item.id]?.trim() ?? "";
+  const replyOf = (l: InspectionSheetLine, key: string) =>
+    options.replies?.[l.item.id]?.[key]?.trim() ?? "";
+  const scope = options.only
+    ? options.only.map((id) => lineOf(view, id))
+    : view.lines;
+  const open = scope.filter((l) => sheetEditable(l.row.status));
+  const complete = open.filter((l) => l.row.complete);
+  const needsReply = (l: InspectionSheetLine) =>
+    l.row.rejectedEvidence.includes(COMMERCIAL_KEY) &&
+    !replyOf(l, COMMERCIAL_KEY);
+  const ready = complete.filter(
+    (l) => (!l.needsFix || fixOf(l)) && !needsReply(l),
   );
-  // Produto reprovado só volta com o que foi corrigido.
-  const ready = complete.filter((l) => !l.needsFix || fixOf(l));
-  if (!ready.length) {
-    const open = scope.filter((l) => sheetEditable(l.row.status));
+  if (!ready.length)
     throw new InspectionSheetError(
       !open.length
-        ? only
+        ? options.only
           ? "inspection_sheet_locked"
           : "inspection_sheet_nothing"
-        : complete.length
-          ? "inspection_sheet_fix_required"
-          : open.some((l) => l.row.weightIssue)
-            ? "inspection_sheet_weights"
-            : only
-              ? "inspection_sheet_product_incomplete"
-              : "inspection_sheet_incomplete",
+        : complete.some(needsReply)
+          ? "inspection_sheet_reply_required"
+          : complete.length
+            ? "inspection_sheet_fix_required"
+            : open.some((l) => l.row.weightIssue)
+              ? "inspection_sheet_weights"
+              : options.only
+                ? "inspection_sheet_product_incomplete"
+                : "inspection_sheet_incomplete",
     );
-  }
+  const flagged = ready.filter(
+    (l) => l.row.alerts.length || l.row.aiAlerts.length,
+  );
+  if (flagged.length && !options.anyway)
+    throw new InspectionSheetError("inspection_sheet_out_of_range");
   const store = getStore();
   const now = new Date().toISOString();
   for (const line of ready) {
@@ -507,8 +697,32 @@ export async function submitInspectionSheet(
       await respondSku(user, line.inspection!.id, fixOf(line));
     }
     const sheet = await ensureSheet(view.order, line);
+    // O Não respondido volta a esperar a decisão; o Sim fica.
+    const review: Record<string, InspectionEvidenceReview> = {
+      ...(sheet.review ?? {}),
+    };
+    for (const key of line.row.rejectedEvidence)
+      review[key] = {
+        ok: null,
+        note: null,
+        byUserId: null,
+        at: null,
+        prevNote: review[key]?.note ?? null,
+        reply: replyOf(line, key) || null,
+      };
+    const alerted = line.row.alerts.length || line.row.aiAlerts.length;
     await store.update("inspection_sheets", sheet.id, {
       status: "submitted",
+      model: INSPECTION_MODEL,
+      review,
+      alerts: alerted
+        ? {
+            fields: line.row.alerts,
+            ai: line.row.aiAlerts,
+            at: now,
+            byUserId: user.id,
+          }
+        : null,
       reviewNote: null,
       submittedByUserId: user.id,
       submittedAt: now,
@@ -519,7 +733,7 @@ export async function submitInspectionSheet(
     "inspection_sheet.submit",
     "order",
     view.order.id,
-    `Relatório de inspeção: ${ready.length} produto(s) enviado(s) para validação`,
+    `Inspeção: ${ready.length} produto(s) enviado(s) para validação${flagged.length ? ` (${flagged.length} com alerta de valores fora dos 5%)` : ""}`,
   );
   await notifyWellmix({
     kind: "action",
@@ -528,18 +742,167 @@ export async function submitInspectionSheet(
       subject: t("inspectionSheet.notify.sent.subject", {
         n: String(view.order.number),
       }),
-      body: t("inspectionSheet.notify.sent.body", {
-        count: String(ready.length),
-      }),
+      body: flagged.length
+        ? t("inspectionSheet.notify.sentAlert.body", {
+            count: String(ready.length),
+            alerts: String(flagged.length),
+          })
+        : t("inspectionSheet.notify.sent.body", {
+            count: String(ready.length),
+          }),
     }),
   });
   await syncGates(view.order, user);
   return ready.length;
 }
 
+/** Decisão da Wellmix sobre uma evidência. */
+export interface EvidenceDecision {
+  ok: boolean;
+  note: string | null;
+}
+
 /**
- * Wellmix valida linhas enviadas: aprova, ou devolve com o que corrigir (o
- * fornecedor é avisado e a linha volta a aceitar fotos e dados).
+ * Wellmix (ou o GP) diz Sim ou Não a cada evidência de um produto enviado.
+ * O Não exige o motivo. Com todas decididas: todas Sim aprovam o produto;
+ * algum Não põe o produto em restrição e avisa o Supplier com o link que
+ * leva direto ao que foi recusado. Decisão parcial fica gravada.
+ */
+export async function reviewInspectionEvidence(
+  user: User,
+  orderId: string,
+  itemId: string,
+  decisions: Record<string, EvidenceDecision>,
+  options: { useInformed?: boolean } = {},
+): Promise<"approved" | "rejected" | "submitted"> {
+  const view = await inspectionSheetView(user, orderId);
+  if (!view || !view.canReview) throw new ForbiddenError();
+  const line = lineOf(view, itemId);
+  if (line.row.status !== "submitted" || !line.sheet)
+    throw new InspectionSheetError("inspection_sheet_not_submitted");
+  const now = new Date().toISOString();
+  const review: Record<string, InspectionEvidenceReview> = {
+    ...(line.sheet.review ?? {}),
+  };
+  let given = 0;
+  for (const [key, d] of Object.entries(decisions)) {
+    if (!line.row.evidence.includes(key)) continue;
+    const note = d.note?.trim() || null;
+    if (!d.ok && !note)
+      throw new InspectionSheetError("inspection_sheet_note_required");
+    review[key] = {
+      ...(review[key] ?? {}),
+      ok: d.ok,
+      note: d.ok ? null : note,
+      byUserId: user.id,
+      at: now,
+    };
+    given++;
+  }
+  if (!given) throw new InspectionSheetError("inspection_sheet_no_decision");
+  const outcome = reviewOutcome(line.row.evidence, review);
+  await applyOutcome(user, view, line, review, outcome, options);
+  return outcome;
+}
+
+async function applyOutcome(
+  user: User,
+  view: InspectionSheetView,
+  line: InspectionSheetLine,
+  review: Record<string, InspectionEvidenceReview>,
+  outcome: "approved" | "rejected" | "submitted",
+  options: { useInformed?: boolean },
+) {
+  const store = getStore();
+  const now = new Date().toISOString();
+  const rejected = line.row.evidence.filter((k) => review[k]?.ok === false);
+  if (outcome === "approved") await approveSkus(user, view, line);
+  await store.update("inspection_sheets", line.sheet!.id, {
+    review,
+    ...(outcome === "submitted"
+      ? {}
+      : {
+          status: outcome,
+          reviewNote:
+            outcome === "rejected"
+              ? rejected
+                  .map((k) => review[k]?.note)
+                  .filter(Boolean)
+                  .join(" · ")
+                  .slice(0, 1000)
+              : null,
+          reviewedByUserId: user.id,
+          reviewedAt: now,
+        }),
+  });
+  if (outcome === "approved")
+    for (const product of line.products)
+      await copyToProduct(
+        user,
+        view.order,
+        line,
+        product,
+        !!options.useInformed,
+        line.products.length <= 1,
+      );
+  if (outcome === "submitted") return;
+  await audit(
+    user,
+    `inspection_sheet.${outcome === "approved" ? "approve" : "return"}`,
+    "order",
+    view.order.id,
+    outcome === "approved"
+      ? `Inspeção aprovada: ${line.item.name}`
+      : `Inspeção em restrição: ${line.item.name} (${rejected.length} evidência(s) recusada(s))`,
+  );
+  if (outcome === "rejected") {
+    const note = rejected
+      .map((k) => review[k]?.note)
+      .filter(Boolean)
+      .join(" · ");
+    await notify(
+      { role: "supplier", partyId: view.order.supplierId },
+      {
+        kind: "action",
+        link: inspectionEvidenceHref(view.order.id, line.item.id, rejected[0]),
+        text: (t) => ({
+          subject: t("inspectionSheet.notify.returned.subject", {
+            n: String(view.order.number),
+          }),
+          body: t("inspectionSheet.notify.returned.body", { note }),
+        }),
+      },
+    );
+  }
+  await syncGates(view.order, user);
+}
+
+/** Aprovar o produto aprova o SKU de cada variação (uma decisão só). */
+async function approveSkus(
+  user: User,
+  view: InspectionSheetView,
+  line: InspectionSheetLine,
+) {
+  if (!view.gated) return;
+  const production = await import("./production");
+  const latest = production.latestByItem(
+    await production.inspectionsOf(view.order.id),
+  );
+  for (const item of line.items)
+    if (latest.get(item.id)?.result !== "approved")
+      await production.inspectSku(
+        user,
+        view.order.id,
+        { orderItemId: item.id, result: "approved", note: null },
+        { viaSheet: true, asGp: view.gp },
+      );
+}
+
+/**
+ * Compatível com a validação da linha inteira: "approved" diz Sim a tudo o
+ * que espera decisão (também o "Aprovar todos"); "rejected" põe o produto
+ * em restrição com o motivo, sem recusar uma evidência (o Supplier refaz o
+ * que for preciso).
  */
 export async function reviewInspectionSheet(
   user: User,
@@ -547,138 +910,132 @@ export async function reviewInspectionSheet(
   itemIds: string[],
   decision: "approved" | "rejected",
   note: string | null,
-  options: { useMeasured?: boolean } = {},
+  options: { useInformed?: boolean; useMeasured?: boolean } = {},
 ): Promise<number> {
   const view = await inspectionSheetView(user, orderId);
-  if (!view) throw new ForbiddenError();
-  if (!view.canReview) throw new ForbiddenError();
+  if (!view || !view.canReview) throw new ForbiddenError();
   if (decision === "rejected" && !note?.trim())
     throw new InspectionSheetError("inspection_sheet_note_required");
-  const lines = itemIds
-    .map((id) => lineOf(view, id))
-    .filter((l) => l.row.status === "submitted" && l.sheet);
+  const lines = [...new Set(itemIds.map((id) => lineOf(view, id)))].filter(
+    (l) => l.row.status === "submitted" && l.sheet,
+  );
   if (!lines.length)
     throw new InspectionSheetError("inspection_sheet_not_submitted");
-  const store = getStore();
   const now = new Date().toISOString();
-  // Uma decisão só (dono, 29/11/2026): validar a linha aprova o SKU. As
-  // regras da aprovação valem (declaração de conformidade, tentativas, a
-  // correção do reprovado); a recusa dela não valida a linha.
-  const production =
-    decision === "approved" && view.gated ? await import("./production") : null;
-  const latest = production
-    ? production.latestByItem(await production.inspectionsOf(view.order.id))
-    : null;
   for (const line of lines) {
-    if (production && latest?.get(line.item.id)?.result !== "approved")
-      await production.inspectSku(
-        user,
-        view.order.id,
-        { orderItemId: line.item.id, result: "approved", note: null },
-        { viaSheet: true, asGp: view.gp },
+    if (decision === "rejected") {
+      await getStore().update("inspection_sheets", line.sheet!.id, {
+        status: "rejected",
+        reviewNote: note!.trim(),
+        reviewedByUserId: user.id,
+        reviewedAt: now,
+      });
+      await notify(
+        { role: "supplier", partyId: view.order.supplierId },
+        {
+          kind: "action",
+          link: inspectionEvidenceHref(view.order.id, line.item.id),
+          text: (t) => ({
+            subject: t("inspectionSheet.notify.returned.subject", {
+              n: String(view.order.number),
+            }),
+            body: t("inspectionSheet.notify.returned.body", {
+              note: note!.trim(),
+            }),
+          }),
+        },
       );
-    await store.update("inspection_sheets", line.sheet!.id, {
-      status: decision,
-      reviewNote: decision === "rejected" ? note!.trim() : null,
-      reviewedByUserId: user.id,
-      reviewedAt: now,
-    });
-    if (decision === "approved")
-      await copyToProduct(user, view.order, line, !!options.useMeasured);
-  }
-  const names = lines.map((l) => l.item.name).join(", ");
-  await audit(
-    user,
-    `inspection_sheet.${decision === "approved" ? "approve" : "return"}`,
-    "order",
-    view.order.id,
-    decision === "approved"
-      ? `Relatório de inspeção validado: ${names}`
-      : `Relatório de inspeção devolvido: ${names} (${note!.trim()})`,
-  );
-  if (decision === "rejected")
-    await notify(
-      { role: "supplier", partyId: view.order.supplierId },
-      {
-        kind: "action",
-        link: hrefOf(view.order.id),
-        text: (t) => ({
-          subject: t("inspectionSheet.notify.returned.subject", {
-            n: String(view.order.number),
-          }),
-          body: t("inspectionSheet.notify.returned.body", {
-            note: note!.trim(),
-          }),
-        }),
-      },
+      continue;
+    }
+    const review: Record<string, InspectionEvidenceReview> = {
+      ...(line.sheet!.review ?? {}),
+    };
+    for (const key of line.row.evidence)
+      if (typeof review[key]?.ok !== "boolean")
+        review[key] = {
+          ...(review[key] ?? {}),
+          ok: true,
+          note: null,
+          byUserId: user.id,
+          at: now,
+        };
+    await applyOutcome(
+      user,
+      view,
+      line,
+      review,
+      reviewOutcome(line.row.evidence, review),
+      { useInformed: options.useInformed ?? options.useMeasured },
     );
-  await syncGates(view.order, user);
+  }
+  if (decision === "rejected") {
+    await audit(
+      user,
+      "inspection_sheet.return",
+      "order",
+      view.order.id,
+      `Inspeção em restrição: ${lines.map((l) => l.item.name).join(", ")} (${note!.trim()})`,
+    );
+    await syncGates(view.order, user);
+  }
   return lines.length;
 }
 
 /**
- * Linha validada: o cadastro do produto ganha o que o fornecedor informou e
- * ele não tinha (dono, 29/11/2026); com `useMeasured`, também o que o
- * fornecedor mediu diferente. Nunca moeda, preço ou dado do pedido.
+ * Produto aprovado: o cadastro ganha o que o Supplier informou e ele não
+ * tinha (dono, 20/12/2026, resposta 7); com `useInformed`, também o que ele
+ * informou diferente. Vai também ao Sankhya.
  */
 async function copyToProduct(
   user: User,
   order: Order,
   line: InspectionSheetLine,
-  useMeasured: boolean,
+  product: Product,
+  useInformed: boolean,
+  single: boolean,
 ) {
-  if (!line.product) return;
-  const patch = productPatchOf(line.row, line.product, useMeasured);
+  const patch = productPatchOf(line.row, product, useInformed, single);
   const keys = Object.keys(patch) as Array<keyof Product>;
   if (!keys.length) return;
-  const before = Object.fromEntries(keys.map((k) => [k, line.product![k]]));
-  await getStore().update("products", line.product.id, patch);
+  const before = Object.fromEntries(keys.map((k) => [k, product[k]]));
+  await getStore().update("products", product.id, patch);
   await audit(
     user,
     "inspection_sheet.product_update",
     "product",
-    line.product.id,
-    `Cadastro atualizado pelo relatório de inspeção do pedido #${order.number}: ${keys.join(", ")}`,
+    product.id,
+    `Cadastro atualizado pela inspeção do pedido #${order.number}: ${keys.join(", ")}`,
     before,
     patch,
   );
   const { refreshGatesForProduct } = await import("./purchase-gates");
-  await refreshGatesForProduct(line.product.id, user);
-  // A cópia vai também ao Sankhya (dono, 29/11/2026): o produto pelos campos
-  // que a sincronização já leva (EAN, pesos e medidas da peça) e as peças
-  // por caixa pelos volumes alternativos. Só com a execução ligada; nunca
-  // derruba a validação (o erro fica no registro da sincronização).
+  await refreshGatesForProduct(product.id, user);
   const { syncSoon, syncProductCartons } =
     await import("@/lib/integrations/sankhya-sync");
-  await syncSoon(user, "product", line.product.id);
-  // As medidas da master (dono, 11/12/2026: só o relatório as tem) levam a
-  // caixa ao Sankhya também quando as peças por caixa não mudaram.
+  await syncSoon(user, "product", product.id);
   const boxSized = !!(
     patch.boxHeightCm ||
     patch.boxWidthCm ||
     patch.boxLengthCm
   );
-  // Também as da inner (dono, 15/12/2026).
   const innerSized = !!(
     patch.innerBoxHeightCm ||
     patch.innerBoxWidthCm ||
     patch.innerBoxLengthCm
   );
-  await syncProductCartons(user, line.product.id, {
+  await syncProductCartons(user, product.id, {
     CX:
-      patch.masterBoxQty ??
-      (boxSized ? (line.product.masterBoxQty ?? null) : null),
+      patch.masterBoxQty ?? (boxSized ? (product.masterBoxQty ?? null) : null),
     IN:
-      patch.innerBoxQty ??
-      (innerSized ? (line.product.innerBoxQty ?? null) : null),
+      patch.innerBoxQty ?? (innerSized ? (product.innerBoxQty ?? null) : null),
   });
 }
 
 /**
- * Wellmix reprova o produto na qualidade (dono, 30/11/2026: as três decisões
- * no mesmo lugar). É a reprovação do SKU de docs/PRODUCTION.md (conta
- * tentativa; no pedido de compra, ETD + 1 dia e a volta à produção) e a
- * linha volta ao fornecedor, que corrige, diz o que corrigiu e reenvia.
+ * Wellmix reprova o produto na qualidade (dono, 20/12/2026, resposta 8:
+ * continua): é a reprovação do SKU de docs/PRODUCTION.md (conta a tentativa;
+ * no pedido de compra, ETD + 1 dia), contada uma vez pelo produto, e a linha
+ * volta ao Supplier, que corrige, diz o que corrigiu e reenvia.
  */
 export async function rejectInspectionProduct(
   user: User,
@@ -697,7 +1054,7 @@ export async function rejectInspectionProduct(
   await inspectSku(
     user,
     orderId,
-    { orderItemId: itemId, result: "rejected", note: reason },
+    { orderItemId: line.item.id, result: "rejected", note: reason },
     { asGp: view.gp },
   );
   await getStore().update("inspection_sheets", line.sheet.id, {
@@ -709,14 +1066,15 @@ export async function rejectInspectionProduct(
   await syncGates(view.order, user);
 }
 
+/** Vídeo da produção e declaração de conformidade: o vídeo do produto os substitui. */
+const RETIRED_BY_VIDEO = [PRODUCTION_VIDEO_KEY, SUPPLIER_CONFORMITY_KEY];
+
 /**
- * Pedido aberto antes de o relatório virar o passo (dono, 30/11/2026;
- * docs/INSPECTION_SHEET.md, seção 6): com a Inspeção ainda por fazer, ganha
- * os dois itens do relatório, e os itens antigos pendentes (fotos, peso e
- * medidas por pedido, aprovação dos SKUs à parte) deixam de ser obrigatórios
- * e saem das telas. O que já foi enviado fica como está. Não faz nada no
- * pedido encerrado, no que já tem o relatório e no que já concluiu a
- * Inspeção. Nunca derruba a tela.
+ * Pedido aberto antes do relatório (dono, 30/11/2026) ganha os dois itens
+ * dele; e, desde 20/12/2026 (resposta 4), o vídeo da produção e a
+ * declaração de conformidade pendentes deixam de ser obrigatórios (o vídeo
+ * do produto na inspeção os substitui). O que já foi enviado fica. Nunca
+ * derruba a tela.
  */
 export async function adoptInspectionSheet(order: Order): Promise<boolean> {
   try {
@@ -725,52 +1083,71 @@ export async function adoptInspectionSheet(order: Order): Promise<boolean> {
     const requirements = await store.list("requirements", {
       filter: { orderId: order.id },
     });
-    if (requirements.some((r) => r.key === INSPECTION_SHEET_SENT_KEY))
-      return false;
+    let changed = false;
+    for (const r of requirements)
+      if (
+        RETIRED_BY_VIDEO.includes(r.key) &&
+        r.status !== "done" &&
+        r.required !== false
+      ) {
+        await store.update("requirements", r.id, {
+          required: false,
+          note: "Substituído pelo vídeo do produto na inspeção",
+        });
+        changed = true;
+      }
+    const hasSheet = requirements.some(
+      (r) => r.key === INSPECTION_SHEET_SENT_KEY,
+    );
     const inspection = requirements.filter(
       (r) => r.milestoneKey === "inspection",
     );
-    // Sem itens de Inspeção (pedido sem o passo) ou com ela concluída.
-    if (!inspection.length) return false;
-    const [milestone] = await store.list("order_milestones", {
-      filter: { orderId: order.id, key: "inspection" },
-      limit: 1,
-    });
-    if (milestone?.status === "done") return false;
-    const { INSPECTION_SHEET_REQUIREMENTS } =
-      await import("@/lib/workflow/templates");
-    const { requirementFlowFields } = await import("@/lib/milestones");
-    for (const template of INSPECTION_SHEET_REQUIREMENTS)
-      await store.create("requirements", {
-        orderId: order.id,
-        stageId: null,
-        key: template.key,
-        label: template.label,
-        type: template.type,
-        required: true,
-        role: template.role,
-        status: "pending",
-        value: null,
-        documentId: null,
-        submittedByUserId: null,
-        submittedAt: null,
-        note: null,
-        held: order.held === true ? true : null,
-        ...requirementFlowFields("INSPECTION", template.key),
-      });
-    for (const r of inspection)
-      if (
-        RETIRED_INSPECTION_KEYS.includes(r.key) &&
-        r.status !== "done" &&
-        r.required !== false
-      )
-        await store.update("requirements", r.id, {
-          required: false,
-          note: "Substituído pelo relatório de inspeção por produto",
+    const [milestone] =
+      hasSheet || !inspection.length
+        ? []
+        : await store.list("order_milestones", {
+            filter: { orderId: order.id, key: "inspection" },
+            limit: 1,
+          });
+    if (!hasSheet && inspection.length && milestone?.status !== "done") {
+      const { INSPECTION_SHEET_REQUIREMENTS } =
+        await import("@/lib/workflow/templates");
+      const { requirementFlowFields } = await import("@/lib/milestones");
+      for (const template of INSPECTION_SHEET_REQUIREMENTS)
+        await store.create("requirements", {
+          orderId: order.id,
+          stageId: null,
+          key: template.key,
+          label: template.label,
+          type: template.type,
+          required: true,
+          role: template.role,
+          status: "pending",
+          value: null,
+          documentId: null,
+          submittedByUserId: null,
+          submittedAt: null,
+          note: null,
+          held: order.held === true ? true : null,
+          ...requirementFlowFields("INSPECTION", template.key),
         });
-    const { syncMilestones } = await import("./order-milestones");
-    await syncMilestones(order.id);
-    return true;
+      for (const r of inspection)
+        if (
+          RETIRED_INSPECTION_KEYS.includes(r.key) &&
+          r.status !== "done" &&
+          r.required !== false
+        )
+          await store.update("requirements", r.id, {
+            required: false,
+            note: "Substituído pelo relatório de inspeção por produto",
+          });
+      changed = true;
+    }
+    if (changed) {
+      const { syncMilestones } = await import("./order-milestones");
+      await syncMilestones(order.id);
+    }
+    return changed;
   } catch (error) {
     console.error("adoptInspectionSheet", order.id, error);
     return false;
@@ -784,9 +1161,8 @@ export interface InspectionSheetTask {
 }
 
 /**
- * Pendências do relatório: o fornecedor preenche (ou corrige o devolvido) e
- * a Wellmix valida o que foi enviado. Em todo pedido com o relatório e a
- * Inspeção em andamento (o pedido em espera do histórico fica de fora).
+ * Pendências do relatório: o Supplier preenche (ou corrige a restrição) e a
+ * Wellmix valida o que foi enviado.
  */
 export async function inspectionSheetTasks(
   user: User,
@@ -796,10 +1172,9 @@ export async function inspectionSheetTasks(
   if (!wellmix && (user.role !== "supplier" || !user.partyId)) return [];
   const out: InspectionSheetTask[] = [];
   if (wellmix) {
-    // Só o que foi enviado e espera a validação.
-    const sent = await store.list("inspection_sheets", {
-      filter: { status: "submitted" },
-    });
+    const sent = (
+      await store.list("inspection_sheets", { filter: { status: "submitted" } })
+    ).filter((s) => (s.model ?? 1) >= INSPECTION_MODEL);
     const count = new Map<string, number>();
     for (const s of sent) count.set(s.orderId, (count.get(s.orderId) ?? 0) + 1);
     const orders = count.size
@@ -833,12 +1208,16 @@ export async function inspectionSheetTasks(
   ]);
   for (const order of orders) {
     if (!gates.some((g) => g.orderId === order.id)) continue;
-    const progress = sheetProgress(
+    const groups = groupsOf(
       items
         .filter((i) => i.orderId === order.id)
-        .map(
-          (i) => sheets.find((s) => s.orderItemId === i.id)?.status ?? "draft",
-        ),
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      await requestsOf(order),
+    );
+    const progress = sheetProgress(
+      groups.map((g) =>
+        sheetStatusOf(sheets.find((s) => s.orderItemId === g[0].id) ?? null),
+      ),
     );
     if (progress.rejected)
       out.push({ order, kind: "redo", count: progress.rejected });

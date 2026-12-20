@@ -385,3 +385,58 @@ Em tela larga, os quadros de foto e os campos ficam lado a lado pela largura do 
 - A coluna de abrir fica presa à direita só nesta tabela (as outras têm poucas colunas e não precisam).
 
 Testes: `tests/unit/inspection-product.test.ts` (envio de um produto só) e `checkInspectionProductScreen` no caminho principal do E2E (`tests/e2e/helpers.ts`: ícone em toda linha, celular empilhado sem rolagem lateral, foto e gravação sem sair do produto, lista no celular).
+
+## 10. Inspeção pelo mapa do dono (20/12/2026; vale por cima das seções 1 a 9)
+
+O dono mandou o mapa "INSPEÇÃO" e pediu para **não manter nada do que havia**: o que se pede ao Supplier, a ordem e a validação seguem o mapa. Respostas dele no mesmo dia (perguntas 1 a 10 da conversa).
+
+### 10.1 O que se pede, nesta ordem (uma linha por produto)
+
+| Ordem | O quê | Quem | Chave |
+| ----- | ----- | ---- | ----- |
+| 0 | **Fotos do sistema**: a primeira foto do item no book (na balança, sobre a lousa branca com as anotações), para o Supplier comparar com o que foi vendido. Só para ver. | portal | `supplier_requests.item.photoDocumentId` |
+| 1 | Produto sem embalagem na balança | Supplier | `scale_unpacked` |
+| 2 | Produto com os 6 lados da embalagem | Supplier | `package_sides` |
+| 3 | Produto com as cores misturadas (só com mais de uma variação ou cor) | Supplier | `assortment` |
+| 4 | Etiqueta do produto na embalagem | Supplier | `package_label` |
+| 5 | Caixa master, com o DUN legível | Supplier | `master_dun` |
+| 6 | Caixa inner, com o DUN da inner (só com caixa inner) | Supplier | `inner_dun` |
+| 7 | **Foto comercial** feita pela agência: o portal traz sozinho (a foto `commercial` mais nova do produto; sem ela, a "Foto Marketing" da Seleção) para conferir se é o mesmo produto | portal | `commercial` |
+| — | **Vídeo** do produto com e sem embalagem, funcionando (até 3 arquivos) | Supplier | `video` |
+| — | **Dados** (os 9 do mapa): código do item (só o portal), EAN, DUN da master, peças na caixa, peso líquido, peso bruto, CBM, peças na inner e DUN da inner (os dois últimos só com inner) | Supplier informa o que leu; o portal mostra o que tem | `values` |
+| — | **Medidas** da embalagem e das caixas master e inner (resposta 6): continuam pedidas quando o portal não as tem (o Cadastrar produto e o Sankhya só as têm daqui), mas **não passam pela validação** | Supplier | `values` |
+
+- **Uma linha por produto, não por variação** (dono): as variações do mesmo item do book, na mesma embalagem, ficam numa linha só (`inspectionGroups`; chave `bookingItemId` + unidades da solicitação). O relatório fica no primeiro item; a foto 3 mostra as cores. O que o portal tem vem do primeiro item.
+- Saíram (nada apagado): os grupos de foto antigos (frente, verso, laterais, fora da embalagem, balança com embalagem, master com marcações, arquivo sem fundo), Track, Factory Code, medidas da peça, moeda e preço, caixas e CBM total, pesos da master e o "medido".
+
+### 10.2 A regra dos 5% (com a IA)
+
+- O Supplier informa os dados do mapa **sempre**, mesmo quando o portal os tem (é o que ele leu no produto). O portal compara (`withinTolerance`): número até **5% para cima ou para baixo**; código (EAN, DUN) **igual** (só os dígitos). Sem o dado no portal, não há comparação.
+- **Na hora**: enquanto digita, o campo fora fica vermelho com o aviso (`InspectionToleranceWatch`), e aparece o botão **"Enviar assim mesmo (com alerta para a Wellmix)"** (resposta 5). "Enviar" com valor fora recusa (`inspection_sheet_out_of_range`); "Enviar assim mesmo" envia e grava o alerta (`inspection_sheets.alerts`), que a Wellmix vê no produto e no aviso.
+- **IA** (`aiReadPhoto`, depois da resposta, sem segurar a foto): lê o peso no visor da foto 1 (compara com o peso líquido informado), o EAN da etiqueta da foto 4 e os DUNs das fotos 5 e 6 (`AI_READ_TARGETS`, `inspection_sheets.aiCheck`). A leitura que não bate vira alerta como o dos 5%. Só com a IA em modo api; sem leitura, nada acontece.
+
+### 10.3 A validação (Wellmix ou o GP do book)
+
+- **Sim ou Não em cada evidência**: cada foto que vale, a foto comercial, o vídeo e cada um dos dados (`inspection_sheets.review`). O **Não exige o motivo**. Decisão parcial fica gravada ("Gravar a validação").
+- **Todas Sim**: o produto está **Aprovado** (o SKU de cada variação aprovado e o cadastro recebe o que o Supplier informou e não tinha; com a marca, também o informado diferente; o EAN só com uma variação; nunca o DUN). Resposta 7.
+- **Algum Não**: o produto fica em **Restrição: parado até resolver** (resposta 1). O Supplier recebe o aviso com o link **direto na evidência recusada** (`?item=<produto>#ev-<chave>`), vê a lista do que foi recusado no alto do produto, e **só pode trocar o que foi recusado** (e as medidas). Pode responder a cada Não; na foto comercial a resposta é obrigatória (não há o que trocar). No reenvio, só o recusado volta a esperar a decisão, com o Não anterior e a resposta à vista.
+- **"Não" × "Reprovar o produto"** (resposta 8): o **Não** de uma foto ou de um dado diz que a **evidência** está ruim (foto tremida, ângulo errado, DUN ilegível, número errado): o Supplier manda de novo só ela, **sem contar tentativa nem mexer no ETD**. **Reprovar o produto** é **problema de qualidade no próprio produto**: continua como era (conta tentativa; no pedido de compra, ETD + 1 dia; o Supplier diz o que corrigiu), contada uma vez pelo produto.
+- "Sim para tudo o que falta" e o "Aprovar todos" da lista dizem Sim ao que espera decisão.
+
+### 10.4 Vídeo da produção e declaração de conformidade (resposta 4)
+
+O vídeo do produto na inspeção **substitui** o vídeo da produção e a declaração de conformidade do pedido de compra: o pedido novo não nasce com eles (`PURCHASE_INSPECTION_REQUIREMENTS`), e no pedido aberto os pendentes deixam de ser obrigatórios e saem das telas (`adoptInspectionSheet`, `RETIRED_INSPECTION_KEYS`); o enviado fica como histórico. A aprovação do SKU não espera mais a declaração.
+
+### 10.5 Pedidos já em inspeção (resposta 10)
+
+Passam para o modelo novo: a linha gravada antes (`model` vazio) volta a **rascunho**, a não ser que já tenha sido aprovada; as fotos com o mesmo sentido (balança sem embalagem e sortimento) e as medidas continuam valendo; o resto se envia de novo. Nada é apagado.
+
+### 10.6 Onde está
+
+`src/lib/inspection-sheet.ts` (regras), `src/lib/services/inspection-sheet.ts` (`reviewInspectionEvidence`, `submitInspectionSheet` com `anyway` e `replies`, `aiReadPhoto`), `src/components/inspection-product-card.tsx` (a tela do produto, na ordem do mapa), `src/components/inspection-sheet-card.tsx` (a lista: fotos e vídeo, dados, alertas e validação por produto), `src/components/inspection-tolerance-watch.tsx`, textos em `src/i18n/modules/inspection-v2.ts`. Colunas novas em `inspection_sheets`: `model`, `review`, `alerts`, `aiCheck`. Testes: `tests/unit/inspection-sheet.test.ts`, `tests/unit/purchase-order.test.ts` (o caminho do Não, do link e do "Enviar assim mesmo") e o E2E do caminho principal.
+
+### 10.7 Leituras minhas (a confirmar com o dono)
+
+- **Foto 7**: a resposta 3 fala da foto que sobe obrigatória no book (Excel), que é a das **fotos do sistema** (resposta 2). Mantive a foto 7 como diz o mapa: a foto comercial da agência, que o portal traz (a foto `commercial` do produto; sem ela, a arte da Seleção). Quando nenhuma existe, a foto 7 não entra na validação. O Supplier só vê a imagem quando é a arte da Seleção (as fotos do cadastro são internas).
+- O código do item (só o portal) também recebe Sim ou Não, como os 9 quadradinhos do mapa.
+- Os dados de uma linha com variações vêm do primeiro item; o EAN aprovado só vai ao cadastro com uma variação na linha (cada variação tem o seu).

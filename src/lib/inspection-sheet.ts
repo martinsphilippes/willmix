@@ -1,4 +1,5 @@
 import type {
+  InspectionEvidenceReview,
   InspectionSheet,
   InspectionSheetStatus,
   Order,
@@ -7,269 +8,209 @@ import type {
 } from "@/lib/db/schema";
 
 /*
- * Relatório de inspeção por produto do pedido (planilha FOR-CI-0001_02 da
- * Wellmix; docs/INSPECTION_SHEET.md). Aqui só a regra, sem banco: as colunas
- * da planilha na ordem dela, as fotos de cada coluna divididas em grupos, de
- * onde vem cada dado (o portal ou o fornecedor) e o que falta para enviar.
+ * Inspeção por produto (docs/INSPECTION_SHEET.md). Desde 20/12/2026 (dono,
+ * seção 10, o mapa "INSPEÇÃO"; vale por cima das seções anteriores), o que se
+ * pede ao Supplier é, nesta ordem:
+ *
+ * 0. Fotos do sistema: a primeira foto do item no book (na balança, sobre a
+ *    lousa branca com as anotações), para o Supplier comparar com o que foi
+ *    vendido. Só para ver.
+ * 1. Produto sem embalagem na balança.
+ * 2. Produto com os 6 lados da embalagem.
+ * 3. Produto com as cores misturadas (sortimento).
+ * 4. Etiqueta do produto na embalagem.
+ * 5. Caixa master, com o DUN legível.
+ * 6. Caixa inner, com o DUN da inner legível.
+ * 7. Foto comercial (a agência faz; o portal traz sozinho).
+ * Vídeo do produto com e sem embalagem, funcionando.
+ * Dados: código do item, EAN, DUN da master, peças na caixa, peso líquido,
+ * peso bruto, CBM, peças na inner e DUN da inner. O portal mostra o que tem,
+ * o Supplier informa o que leu, e o que passa de 5% (os códigos: diferente)
+ * acende o alerta na hora.
+ *
+ * A Wellmix (ou o GP do book) diz Sim ou Não a cada foto, ao vídeo e a cada
+ * dado; o Não leva o motivo, e o Supplier troca só o que foi recusado. Uma
+ * linha por produto, não por variação: a foto do sortimento mostra as cores.
+ * Aqui só a regra, sem banco.
  */
 
-/** Uma foto pedida dentro de uma coluna de foto da planilha. */
+/** Versão do relatório: a linha gravada antes do mapa recomeça (seção 10). */
+export const INSPECTION_MODEL = 2;
+
+/** Uma foto (ou o vídeo) pedida ao Supplier. */
 export interface PhotoSlot {
   key: string;
-  /** "assortment": só quando o item tem sortimento (cores ou variações). */
-  required: boolean | "assortment";
-  /** Arquivo sem fundo (PNG ou PSD): não passa pela redução de foto. */
-  file?: boolean;
+  /** Número no mapa (1 a 6; o vídeo não tem). */
+  n: number | null;
+  /**
+   * "assortment": só com mais de uma variação ou cor; "inner": só com caixa
+   * inner (peças na inner).
+   */
+  required: boolean | "assortment" | "inner";
+  /** Vídeo: arquivo, sem a redução de foto. */
+  video?: boolean;
 }
 
-/** Coluna de foto da planilha (D a H) e os grupos em que ela foi dividida. */
-export interface PhotoColumn {
-  key: string;
-  slots: PhotoSlot[];
-}
-
-export const INSPECTION_PHOTO_COLUMNS: PhotoColumn[] = [
-  {
-    // D: "The item inside the package (Front – Back – Sides)".
-    key: "packed",
-    slots: [
-      { key: "packed_front", required: true },
-      { key: "packed_back", required: true },
-      { key: "packed_sides", required: true },
-    ],
-  },
-  {
-    // E: "The item outside the package. In the case of assortment, photos
-    // are required".
-    key: "unpacked",
-    slots: [
-      { key: "unpacked", required: true },
-      { key: "assortment", required: "assortment" },
-    ],
-  },
-  {
-    // F: "The item on the scale without the package" (o exemplo da planilha
-    // traz também o item com a embalagem na balança).
-    key: "scale",
-    slots: [
-      { key: "scale_unpacked", required: true },
-      { key: "scale_packed", required: true },
-    ],
-  },
-  {
-    // G: "Photo of the master box on the scale, showing shipping marks".
-    key: "master",
-    slots: [
-      { key: "master_scale", required: true },
-      { key: "master_marks", required: true },
-    ],
-  },
-  {
-    // H: "Photo of the item without background (transparent). PSD or PNG".
-    key: "cutout",
-    slots: [{ key: "cutout", required: true, file: true }],
-  },
+export const INSPECTION_PHOTO_SLOTS: PhotoSlot[] = [
+  { key: "scale_unpacked", n: 1, required: true },
+  { key: "package_sides", n: 2, required: true },
+  { key: "assortment", n: 3, required: "assortment" },
+  { key: "package_label", n: 4, required: true },
+  { key: "master_dun", n: 5, required: true },
+  { key: "inner_dun", n: 6, required: "inner" },
 ];
-
-export const INSPECTION_PHOTO_SLOTS: PhotoSlot[] =
-  INSPECTION_PHOTO_COLUMNS.flatMap((c) => c.slots);
+export const INSPECTION_VIDEO_SLOT: PhotoSlot = {
+  key: "video",
+  n: null,
+  required: true,
+  video: true,
+};
+/** Tudo o que o Supplier sobe: as seis fotos e o vídeo. */
+export const INSPECTION_UPLOAD_SLOTS: PhotoSlot[] = [
+  ...INSPECTION_PHOTO_SLOTS,
+  INSPECTION_VIDEO_SLOT,
+];
+/** Foto 7: a foto comercial da agência, que o portal traz. */
+export const COMMERCIAL_KEY = "commercial";
 
 export const isInspectionPhotoSlot = (key: string) =>
-  INSPECTION_PHOTO_SLOTS.some((s) => s.key === key);
+  INSPECTION_UPLOAD_SLOTS.some((s) => s.key === key);
 
-/** Fotos por grupo: sobra para variações do sortimento e ângulos a mais. */
+/** Fotos por grupo (ângulos a mais; os 6 lados cabem). */
 export const INSPECTION_SLOT_MAX = 8;
+/** Vídeos: um basta; sobra para o com e o sem embalagem separados. */
+export const INSPECTION_VIDEO_MAX = 3;
+export const slotMax = (key: string) =>
+  key === INSPECTION_VIDEO_SLOT.key
+    ? INSPECTION_VIDEO_MAX
+    : INSPECTION_SLOT_MAX;
 
-/** Colunas de dado da planilha (A a C e I a AC), na ordem dela. */
-export const INSPECTION_FIELDS = [
-  "trackNumber",
-  "wellmixCode",
-  "factoryCode",
-  "productLengthCm",
-  "productWidthCm",
-  "productHeightCm",
+/** Os nove dados do mapa, na ordem dele (o Wellmix confere um a um). */
+export const INSPECTION_CHECK_FIELDS = [
+  "itemCode",
+  "ean13",
+  "dun14Master",
+  "masterQty",
+  "netUnitKg",
+  "grossUnitKg",
+  "cbmPerCarton",
+  "innerQty",
+  "dun14Inner",
+] as const;
+
+/**
+ * Medidas da embalagem e das caixas (dono, 20/12/2026, resposta 6): continuam
+ * pedidas (o Cadastrar produto e o Sankhya só as têm daqui), mas não passam
+ * pela validação.
+ */
+export const INSPECTION_MEASURE_FIELDS = [
   "packLengthCm",
   "packWidthCm",
   "packHeightCm",
-  "ean13",
-  "dun14Master",
-  "dun14Inner",
-  "currency",
-  "price",
-  "masterQty",
-  "innerQty",
-  "cartons",
-  "pieces",
-  // Medidas da caixa master (dono, 11/12/2026): só aqui; saíram do
-  // Cadastrar produto. A validação leva ao cadastro e ao Sankhya (TGFVOA CX).
   "masterLengthCm",
   "masterWidthCm",
   "masterHeightCm",
-  // Medidas da caixa inner (dono, 15/12/2026): também só aqui; exigidas
-  // quando o produto tem inner. A validação leva ao Sankhya (TGFVOA IN).
   "innerLengthCm",
   "innerWidthCm",
   "innerHeightCm",
-  "cbmPerCarton",
-  "cbmTotal",
-  "grossUnitKg",
-  "netUnitKg",
-  "grossMasterKg",
-  "netMasterKg",
+] as const;
+
+export const INSPECTION_FIELDS = [
+  ...INSPECTION_CHECK_FIELDS,
+  ...INSPECTION_MEASURE_FIELDS,
 ] as const;
 export type InspectionField = (typeof INSPECTION_FIELDS)[number];
+export type InspectionCheckField = (typeof INSPECTION_CHECK_FIELDS)[number];
 
-/** As três primeiras colunas ficam antes das fotos, como na planilha. */
-export const INSPECTION_LEAD_FIELDS: InspectionField[] = [
-  "trackNumber",
-  "wellmixCode",
-  "factoryCode",
-];
-export const INSPECTION_DATA_FIELDS: InspectionField[] =
-  INSPECTION_FIELDS.filter((f) => !INSPECTION_LEAD_FIELDS.includes(f));
-
-type FieldKind =
-  "text" | "decimal" | "integer" | "ean13" | "dun14" | "currency";
+type FieldKind = "text" | "decimal" | "integer" | "ean13" | "dun14";
 
 interface FieldRule {
   kind: FieldKind;
   /**
-   * "portal": só o portal informa; "fill": o fornecedor informa quando o
-   * portal não tem; "calc": conta feita das outras colunas.
+   * "portal": só o portal informa (o código do item); "check": o Supplier
+   * informa o que leu e o portal compara; "fill": o Supplier informa quando
+   * o portal não tem (as medidas).
    */
-  source: "portal" | "fill" | "calc";
-  /** Pode ficar em branco no envio (ex.: produto sem caixa inner). */
-  optional?: boolean;
+  source: "portal" | "check" | "fill";
+  /** Comparação com o portal: igual (códigos) ou até 5% (números). */
+  tolerance?: "exact" | "percent";
+  /** Só com caixa inner. */
+  inner?: boolean;
 }
 
 export const INSPECTION_FIELD_RULES: Record<InspectionField, FieldRule> = {
-  trackNumber: { kind: "text", source: "portal", optional: true },
-  wellmixCode: { kind: "text", source: "portal", optional: true },
-  factoryCode: { kind: "text", source: "fill" },
-  productLengthCm: { kind: "decimal", source: "fill" },
-  productWidthCm: { kind: "decimal", source: "fill" },
-  productHeightCm: { kind: "decimal", source: "fill" },
+  itemCode: { kind: "text", source: "portal" },
+  ean13: { kind: "ean13", source: "check", tolerance: "exact" },
+  dun14Master: { kind: "dun14", source: "check", tolerance: "exact" },
+  masterQty: { kind: "integer", source: "check", tolerance: "percent" },
+  netUnitKg: { kind: "decimal", source: "check", tolerance: "percent" },
+  grossUnitKg: { kind: "decimal", source: "check", tolerance: "percent" },
+  cbmPerCarton: { kind: "decimal", source: "check", tolerance: "percent" },
+  innerQty: {
+    kind: "integer",
+    source: "check",
+    tolerance: "percent",
+    inner: true,
+  },
+  dun14Inner: {
+    kind: "dun14",
+    source: "check",
+    tolerance: "exact",
+    inner: true,
+  },
   packLengthCm: { kind: "decimal", source: "fill" },
   packWidthCm: { kind: "decimal", source: "fill" },
   packHeightCm: { kind: "decimal", source: "fill" },
-  ean13: { kind: "ean13", source: "fill" },
-  // DUN-14 (dono, 15/12/2026): gerado pelo Sankhya (STP_CALCULA_EAN14) e
-  // lido da consulta de produto; o fornecedor não informa nem contesta.
-  dun14Master: { kind: "dun14", source: "portal", optional: true },
-  dun14Inner: { kind: "dun14", source: "portal", optional: true },
-  currency: { kind: "currency", source: "fill" },
-  price: { kind: "decimal", source: "fill" },
-  masterQty: { kind: "integer", source: "fill" },
-  innerQty: { kind: "integer", source: "fill", optional: true },
-  cartons: { kind: "integer", source: "calc", optional: true },
-  pieces: { kind: "integer", source: "portal", optional: true },
   masterLengthCm: { kind: "decimal", source: "fill" },
   masterWidthCm: { kind: "decimal", source: "fill" },
   masterHeightCm: { kind: "decimal", source: "fill" },
-  innerLengthCm: { kind: "decimal", source: "fill", optional: true },
-  innerWidthCm: { kind: "decimal", source: "fill", optional: true },
-  innerHeightCm: { kind: "decimal", source: "fill", optional: true },
-  cbmPerCarton: { kind: "decimal", source: "fill" },
-  cbmTotal: { kind: "decimal", source: "calc", optional: true },
-  grossUnitKg: { kind: "decimal", source: "fill" },
-  netUnitKg: { kind: "decimal", source: "fill" },
-  grossMasterKg: { kind: "decimal", source: "fill" },
-  netMasterKg: { kind: "decimal", source: "fill" },
+  innerLengthCm: { kind: "decimal", source: "fill", inner: true },
+  innerWidthCm: { kind: "decimal", source: "fill", inner: true },
+  innerHeightCm: { kind: "decimal", source: "fill", inner: true },
 };
 
-/** Moedas da planilha ("Currency USD/RMB"). */
-export const INSPECTION_CURRENCIES = ["USD", "RMB"] as const;
+/** A tolerância da regra do mapa: 5% para cima ou para baixo. */
+export const INSPECTION_TOLERANCE = 0.05;
 
 export type SheetValue = string | number | null;
 
 export interface SheetCell {
+  /** O que vale na linha: o informado pelo Supplier ou, sem ele, o portal. */
   value: SheetValue;
-  /** Quem informou: o portal, o fornecedor (no relatório) ou a conta. */
-  from: "portal" | "supplier" | "calc" | null;
-  /** O fornecedor informa esta coluna (o portal não tem o dado). */
+  /** O que o portal tem (linha roxa do mapa). */
+  system: SheetValue;
+  /** O que o Supplier informou (linha laranja do mapa). */
+  informed: SheetValue;
+  from: "portal" | "supplier" | null;
+  /** O Supplier informa este dado. */
   fillable: boolean;
-  /**
-   * O portal tem o dado e o fornecedor pode informar o que mediu, se for
-   * diferente (coluna "medido").
-   */
-  contestable: boolean;
-  /** O que o fornecedor mediu, diferente do portal; nulo = não contestou. */
-  measured: SheetValue;
+  /** Informado fora da tolerância do portal (alerta). */
+  outOfRange: boolean;
 }
 
-/**
- * Coluna do relatório → campo do cadastro do produto: o que a validação da
- * Wellmix copia para o cadastro e o que o fornecedor pode contestar. Track,
- * código Wellmix, moeda, preço e peças do pedido não são do cadastro.
- */
+/** Dado do relatório → campo do cadastro (o que a validação copia). */
 export const INSPECTION_PRODUCT_FIELDS: Partial<
   Record<InspectionField, keyof Product>
 > = {
-  factoryCode: "supplierSku",
-  productLengthCm: "lengthCm",
-  productWidthCm: "widthCm",
-  productHeightCm: "heightCm",
-  packLengthCm: "packLengthCm",
-  packWidthCm: "packWidthCm",
-  packHeightCm: "packHeightCm",
   ean13: "ean",
   masterQty: "masterBoxQty",
   innerQty: "innerBoxQty",
+  netUnitKg: "netWeightKg",
+  grossUnitKg: "grossWeightKg",
+  cbmPerCarton: "cbm",
+  packLengthCm: "packLengthCm",
+  packWidthCm: "packWidthCm",
+  packHeightCm: "packHeightCm",
   masterLengthCm: "boxLengthCm",
   masterWidthCm: "boxWidthCm",
   masterHeightCm: "boxHeightCm",
   innerLengthCm: "innerBoxLengthCm",
   innerWidthCm: "innerBoxWidthCm",
   innerHeightCm: "innerBoxHeightCm",
-  cbmPerCarton: "cbm",
-  grossUnitKg: "grossWeightKg",
-  netUnitKg: "netWeightKg",
-  grossMasterKg: "masterGrossWeightKg",
-  netMasterKg: "masterNetWeightKg",
 };
 
-/** Medidas da caixa inner: exigidas só com peças na inner. */
-export const INNER_SIZE_FIELDS: readonly InspectionField[] = [
-  "innerLengthCm",
-  "innerWidthCm",
-  "innerHeightCm",
-];
-
-export const isContestableField = (key: InspectionField) =>
-  key in INSPECTION_PRODUCT_FIELDS;
-
-/** Mesmo valor (número com vírgula ou ponto, texto sem caixa nem espaço). */
-export function sameSheetValue(a: SheetValue, b: SheetValue): boolean {
-  if (a === null || b === null) return a === b;
-  const [x, y] = [Number(a), Number(b)];
-  if (typeof a === "number" || typeof b === "number")
-    return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 1e-9;
-  return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
-}
-
-export interface SheetRowInput {
-  order: Pick<Order, "sankhyaTrackId" | "fobCurrency">;
-  item: Pick<OrderItem, "quantity" | "unitPrice" | "variant" | "colors">;
-  product: Partial<Product> | null;
-  sheet: Pick<
-    InspectionSheet,
-    "photos" | "values" | "status" | "measured"
-  > | null;
-}
-
-export interface SheetRow {
-  status: InspectionSheetStatus;
-  cells: Record<InspectionField, SheetCell>;
-  /** Item com sortimento: as fotos de cada variação são obrigatórias. */
-  assortment: boolean;
-  missingFields: InspectionField[];
-  missingSlots: string[];
-  /** Peso bruto menor ou igual ao líquido (peça ou caixa master). */
-  weightIssue: boolean;
-  complete: boolean;
-  /** Colunas em que o fornecedor mediu diferente do portal. */
-  divergent: InspectionField[];
-}
+/** Os dados de cada variação (o EAN é de cada SKU). */
+const PER_SKU_FIELDS: readonly InspectionField[] = ["ean13"];
 
 /** Tem valor: zero (ou negativo) no cadastro é dado que falta. */
 const known = (v: unknown): v is string | number =>
@@ -280,11 +221,84 @@ const round = (n: number, places: number) => {
   return Math.round(n * f) / f;
 };
 
-/** O que o portal já tem de cada coluna (variação do pedido antes do cadastro). */
+const digits = (v: SheetValue) => String(v ?? "").replace(/\D/g, "");
+
+/**
+ * O informado bate com o portal: o código igual (só os dígitos), o número
+ * dentro dos 5%. Sem um dos dois, não há o que comparar.
+ */
+export function withinTolerance(
+  field: InspectionField,
+  informed: SheetValue,
+  system: SheetValue,
+): boolean {
+  if (!known(informed) || !known(system)) return true;
+  const rule = INSPECTION_FIELD_RULES[field];
+  if (rule.tolerance === "exact") return digits(informed) === digits(system);
+  const [a, b] = [Number(informed), Number(system)];
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0) return true;
+  return Math.abs(a - b) <= Math.abs(b) * INSPECTION_TOLERANCE + 1e-9;
+}
+
+export interface SheetRowInput {
+  order: Pick<Order, "sankhyaTrackId">;
+  /** O primeiro item do produto (a linha); as variações em `variants`. */
+  item: Pick<OrderItem, "quantity" | "variant" | "colors">;
+  product: Partial<Product> | null;
+  /** Quantas variações (itens do pedido) a linha junta. */
+  variants?: number;
+  sheet: Pick<
+    InspectionSheet,
+    "photos" | "values" | "status" | "model" | "review" | "alerts" | "aiCheck"
+  > | null;
+  /** A foto comercial da agência existe (foto 7). */
+  hasCommercial?: boolean;
+}
+
+export interface SheetRow {
+  status: InspectionSheetStatus;
+  cells: Record<InspectionField, SheetCell>;
+  /** Mais de uma variação ou cor: a foto do sortimento é exigida. */
+  assortment: boolean;
+  /** Com caixa inner: a foto 6, as peças e o DUN da inner são exigidos. */
+  inner: boolean;
+  missingFields: InspectionField[];
+  missingSlots: string[];
+  /** Peso bruto menor ou igual ao líquido. */
+  weightIssue: boolean;
+  complete: boolean;
+  /** Dados fora da tolerância (alerta ao Supplier e, enviado, à Wellmix). */
+  alerts: InspectionField[];
+  /** Fotos que a IA leu e não batem com o dado (peso, EAN, DUN). */
+  aiAlerts: string[];
+  /** O que a Wellmix valida nesta linha, na ordem do mapa. */
+  evidence: string[];
+  reviews: Record<string, InspectionEvidenceReview>;
+  /** Evidências ainda sem decisão (enviada). */
+  pendingReview: string[];
+  /** Evidências com Não: o Supplier troca só estas. */
+  rejectedEvidence: string[];
+}
+
+/**
+ * A situação que vale: a linha gravada antes do mapa (sem `model`) volta a
+ * rascunho, a não ser que já tenha sido validada (dono: os pedidos em
+ * inspeção passam para o modelo novo).
+ */
+export function sheetStatusOf(
+  sheet: Pick<InspectionSheet, "status" | "model"> | null,
+): InspectionSheetStatus {
+  if (!sheet) return "draft";
+  if ((sheet.model ?? 1) < INSPECTION_MODEL && sheet.status !== "approved")
+    return "draft";
+  return sheet.status;
+}
+
+/** O que o portal já tem de cada dado (variação do pedido antes do cadastro). */
 export function portalValues(
-  input: Omit<SheetRowInput, "sheet">,
+  input: Pick<SheetRowInput, "item" | "product">,
 ): Record<InspectionField, SheetValue> {
-  const { order, item, product: p } = input;
+  const { item, product: p } = input;
   const v = item.variant ?? null;
   const pick = (...values: unknown[]): SheetValue => {
     for (const x of values) if (known(x)) return x;
@@ -295,38 +309,24 @@ export function portalValues(
       ? round((p.boxLengthCm * p.boxWidthCm * p.boxHeightCm) / 1_000_000, 4)
       : null;
   return {
-    trackNumber: pick(order.sankhyaTrackId),
-    wellmixCode: pick(p?.sku, p?.sankhyaCode),
-    factoryCode: pick(v?.factoryItemCode, p?.supplierSku),
-    productLengthCm: pick(v?.lengthCm, p?.lengthCm),
-    productWidthCm: pick(v?.widthCm, p?.widthCm),
-    productHeightCm: pick(v?.heightCm, p?.heightCm),
+    itemCode: pick(p?.sku, p?.sankhyaCode),
+    ean13: pick(p?.ean),
+    dun14Master: pick(p?.dun14Master),
+    masterQty: pick(v?.masterBoxQty, p?.masterBoxQty),
+    netUnitKg: pick(v?.netWeightKg, p?.netWeightKg),
+    grossUnitKg: pick(v?.grossWeightKg, p?.grossWeightKg),
+    cbmPerCarton: pick(v?.cbm, p?.cbm, boxCbm),
+    innerQty: pick(v?.innerBoxQty, p?.innerBoxQty),
+    dun14Inner: pick(p?.dun14Inner),
     packLengthCm: pick(p?.packLengthCm),
     packWidthCm: pick(p?.packWidthCm),
     packHeightCm: pick(p?.packHeightCm),
-    ean13: pick(p?.ean),
-    dun14Master: pick(p?.dun14Master),
-    dun14Inner: pick(p?.dun14Inner),
-    currency: known(item.unitPrice)
-      ? pick(v?.currency, order.fobCurrency, p?.currency)
-      : null,
-    price: pick(item.unitPrice),
-    masterQty: pick(v?.masterBoxQty, p?.masterBoxQty),
-    innerQty: pick(v?.innerBoxQty, p?.innerBoxQty),
-    cartons: null,
-    pieces: item.quantity,
     masterLengthCm: pick(p?.boxLengthCm),
     masterWidthCm: pick(p?.boxWidthCm),
     masterHeightCm: pick(p?.boxHeightCm),
     innerLengthCm: pick(p?.innerBoxLengthCm),
     innerWidthCm: pick(p?.innerBoxWidthCm),
     innerHeightCm: pick(p?.innerBoxHeightCm),
-    cbmPerCarton: pick(v?.cbm, p?.cbm, boxCbm),
-    cbmTotal: null,
-    grossUnitKg: pick(v?.grossWeightKg, p?.grossWeightKg),
-    netUnitKg: pick(v?.netWeightKg, p?.netWeightKg),
-    grossMasterKg: pick(p?.masterGrossWeightKg),
-    netMasterKg: pick(p?.masterNetWeightKg),
   };
 }
 
@@ -334,115 +334,186 @@ export function portalValues(
 export const hasAssortment = (item: SheetRowInput["item"]) =>
   (item.colors?.length ?? 0) > 1 || !!item.variant?.colorAssortment?.trim();
 
-/** A linha do relatório de um item: cada coluna, de onde veio e o que falta. */
+/** Chave da evidência de um dado na validação. */
+export const fieldEvidence = (field: InspectionField) => `f.${field}`;
+export const evidenceField = (key: string): InspectionField | null => {
+  const f = key.startsWith("f.") ? key.slice(2) : "";
+  return (INSPECTION_FIELDS as readonly string[]).includes(f)
+    ? (f as InspectionField)
+    : null;
+};
+
+/**
+ * Leitura da IA de cada foto (seção 10.5): a balança da foto 1 com o peso
+ * líquido, a etiqueta da foto 4 com o EAN, as caixas das fotos 5 e 6 com os
+ * DUNs.
+ */
+export const AI_READ_TARGETS: Record<string, InspectionCheckField> = {
+  scale_unpacked: "netUnitKg",
+  package_label: "ean13",
+  master_dun: "dun14Master",
+  inner_dun: "dun14Inner",
+};
+
+/** A linha do relatório de um produto: cada dado, o que falta e a validação. */
 export function sheetRow(input: SheetRowInput): SheetRow {
   const portal = portalValues(input);
+  const legacy = (input.sheet?.model ?? 1) < INSPECTION_MODEL;
   const supplied = input.sheet?.values ?? {};
-  const measuredBy = input.sheet?.measured ?? {};
   const cells = {} as Record<InspectionField, SheetCell>;
-  const plain = { contestable: false, measured: null };
   for (const key of INSPECTION_FIELDS) {
     const rule = INSPECTION_FIELD_RULES[key];
-    const fromPortal = portal[key];
-    if (rule.source === "calc") {
-      cells[key] = { value: null, from: null, fillable: false, ...plain };
-      continue;
-    }
-    if (known(fromPortal)) {
-      const contestable = isContestableField(key);
-      const own = contestable ? measuredBy[key] : null;
+    const system = portal[key];
+    // Na linha antiga, o dado do portal não foi lido pelo Supplier: o
+    // informado só conta nas medidas (o "preencher o que falta" de antes).
+    const own =
+      rule.source === "portal" || (legacy && rule.source === "check")
+        ? null
+        : (supplied[key] ?? null);
+    const informed = known(own) ? own : null;
+    if (rule.source === "fill" && known(system)) {
       cells[key] = {
-        value: fromPortal,
+        value: system,
+        system,
+        informed: null,
         from: "portal",
         fillable: false,
-        contestable,
-        measured: known(own) && !sameSheetValue(own, fromPortal) ? own : null,
+        outOfRange: false,
       };
       continue;
     }
-    const fillable = rule.source === "fill";
-    const own = fillable ? supplied[key] : null;
-    cells[key] = known(own)
-      ? { value: own, from: "supplier", fillable, ...plain }
-      : { value: null, from: null, fillable, ...plain };
+    cells[key] = {
+      value: informed ?? (known(system) ? system : null),
+      system: known(system) ? system : null,
+      informed,
+      from: informed !== null ? "supplier" : known(system) ? "portal" : null,
+      fillable: rule.source !== "portal",
+      outOfRange:
+        rule.source === "check" && !withinTolerance(key, informed, system),
+    };
   }
-  // Caixas do pedido e CBM total: conta das colunas já resolvidas.
-  const pieces = Number(cells.pieces.value);
-  const perBox = Number(cells.masterQty.value);
-  const cartons =
-    Number.isFinite(pieces) && perBox > 0 ? Math.ceil(pieces / perBox) : null;
-  cells.cartons = {
-    value: cartons,
-    from: cartons === null ? null : "calc",
-    fillable: false,
-    ...plain,
-  };
-  const cbm = Number(cells.cbmPerCarton.value);
-  const total = cartons !== null && cbm > 0 ? round(cbm * cartons, 3) : null;
-  cells.cbmTotal = {
-    value: total,
-    from: total === null ? null : "calc",
-    fillable: false,
-    ...plain,
-  };
-
-  const assortment = hasAssortment(input.item);
+  const assortment = (input.variants ?? 1) > 1 || hasAssortment(input.item);
+  const inner = Number(cells.innerQty.value) > 0;
+  const applies = (required: PhotoSlot["required"]) =>
+    required === true ||
+    (required === "assortment" && assortment) ||
+    (required === "inner" && inner);
   const photos = input.sheet?.photos ?? {};
-  const missingSlots = INSPECTION_PHOTO_SLOTS.filter(
-    (s) =>
-      (s.required === true || (s.required === "assortment" && assortment)) &&
-      !photos[s.key]?.length,
+  const missingSlots = INSPECTION_UPLOAD_SLOTS.filter(
+    (s) => applies(s.required) && !photos[s.key]?.length,
   ).map((s) => s.key);
-  // Com caixa inner (peças na inner), as medidas dela são exigidas.
-  const withInner = Number(cells.innerQty.value) > 0;
-  const missingFields = INSPECTION_FIELDS.filter(
-    (key) =>
-      cells[key].fillable &&
-      (!INSPECTION_FIELD_RULES[key].optional ||
-        (withInner && INNER_SIZE_FIELDS.includes(key))) &&
-      !known(cells[key].value),
-  );
-  const heavier = (gross: InspectionField, net: InspectionField) => {
-    const g = Number(cells[gross].value);
-    const n = Number(cells[net].value);
-    return known(cells[gross].value) && known(cells[net].value) && !(g > n);
-  };
-  // Só acusa o peso que o fornecedor pode corrigir aqui.
+  const missingFields = INSPECTION_FIELDS.filter((key) => {
+    const rule = INSPECTION_FIELD_RULES[key];
+    const cell = cells[key];
+    if (!cell.fillable || (rule.inner && !inner)) return false;
+    // Dado do mapa: o Supplier informa sempre (é o que ele leu no produto).
+    return rule.source === "check"
+      ? cell.informed === null
+      : !known(cell.value);
+  });
+  const g = Number(cells.grossUnitKg.value);
+  const n = Number(cells.netUnitKg.value);
   const weightIssue =
-    (heavier("grossUnitKg", "netUnitKg") &&
-      (cells.grossUnitKg.fillable || cells.netUnitKg.fillable)) ||
-    heavier("grossMasterKg", "netMasterKg");
+    known(cells.grossUnitKg.value) && known(cells.netUnitKg.value) && !(g > n);
+  const alerts = INSPECTION_CHECK_FIELDS.filter(
+    (k) => cells[k].outOfRange,
+  ) as InspectionField[];
+  const ai = input.sheet?.aiCheck ?? {};
+  const aiAlerts = Object.keys(AI_READ_TARGETS).filter(
+    (slot) =>
+      ai[slot]?.ok === false &&
+      (photos[slot] ?? []).includes(ai[slot]!.documentId),
+  );
+  const evidence = [
+    ...INSPECTION_PHOTO_SLOTS.filter((s) => applies(s.required)).map(
+      (s) => s.key,
+    ),
+    ...(input.hasCommercial ? [COMMERCIAL_KEY] : []),
+    INSPECTION_VIDEO_SLOT.key,
+    ...INSPECTION_CHECK_FIELDS.filter(
+      (k) => !INSPECTION_FIELD_RULES[k].inner || inner,
+    ).map(fieldEvidence),
+  ];
+  const status = sheetStatusOf(input.sheet);
+  const reviews = legacy ? {} : (input.sheet?.review ?? {});
   return {
-    status: input.sheet?.status ?? "draft",
+    status,
     cells,
     assortment,
+    inner,
     missingFields,
     missingSlots,
     weightIssue,
     complete: !missingFields.length && !missingSlots.length && !weightIssue,
-    divergent: INSPECTION_FIELDS.filter((k) => cells[k].measured !== null),
+    alerts,
+    aiAlerts,
+    evidence,
+    reviews,
+    pendingReview:
+      status === "submitted"
+        ? evidence.filter((k) => typeof reviews[k]?.ok !== "boolean")
+        : [],
+    rejectedEvidence: evidence.filter((k) => reviews[k]?.ok === false),
   };
 }
 
 /**
+ * O que o Supplier pode mexer agora: no rascunho, tudo; na linha com Não,
+ * só o que foi recusado (e as medidas, que não passam pela validação); na
+ * linha reprovada pela qualidade sem nenhum Não, tudo.
+ */
+export function editableEvidence(row: SheetRow): Set<string> | "all" | null {
+  if (row.status === "draft") return "all";
+  if (row.status !== "rejected") return null;
+  if (!row.rejectedEvidence.length) return "all";
+  return new Set([
+    ...row.rejectedEvidence,
+    ...INSPECTION_MEASURE_FIELDS.map(fieldEvidence),
+  ]);
+}
+
+export const canEditEvidence = (row: SheetRow, key: string) => {
+  const open = editableEvidence(row);
+  return open === "all" || (!!open && open.has(key));
+};
+
+/**
+ * O resultado da validação, com as decisões gravadas: todas Sim = aprovado;
+ * todas decididas e algum Não = restrição (volta ao Supplier); falta
+ * alguma = segue enviado.
+ */
+export function reviewOutcome(
+  evidence: string[],
+  reviews: Record<string, Pick<InspectionEvidenceReview, "ok">>,
+): "approved" | "rejected" | "submitted" {
+  const decided = evidence.filter((k) => typeof reviews[k]?.ok === "boolean");
+  if (decided.length < evidence.length) return "submitted";
+  return evidence.every((k) => reviews[k]!.ok === true)
+    ? "approved"
+    : "rejected";
+}
+
+/**
  * O que a validação da linha copia para o cadastro do produto: o que o
- * fornecedor informou e o cadastro não tem; com `useMeasured`, também o que
- * ele mediu diferente (por cima do cadastro).
+ * Supplier informou e o cadastro não tem; com `useInformed`, também o que
+ * ele informou diferente (por cima do cadastro). O EAN é de cada variação:
+ * só com uma variação na linha. Nunca o DUN (o Sankhya gera).
  */
 export function productPatchOf(
   row: SheetRow,
   product: Partial<Product>,
-  useMeasured: boolean,
+  useInformed: boolean,
+  single = true,
 ): Partial<Product> {
   const patch: Record<string, string | number> = {};
   for (const key of INSPECTION_FIELDS) {
     const column = INSPECTION_PRODUCT_FIELDS[key];
-    if (!column) continue;
+    if (!column || (!single && PER_SKU_FIELDS.includes(key))) continue;
     const cell = row.cells[key];
-    if (cell.from === "supplier" && known(cell.value)) {
-      if (!known(product[column])) patch[column] = cell.value;
-    } else if (useMeasured && known(cell.measured))
-      patch[column] = cell.measured;
+    if (cell.from !== "supplier" || !known(cell.informed)) continue;
+    if (!known(product[column])) patch[column] = cell.informed;
+    else if (useInformed && String(product[column]) !== String(cell.informed))
+      patch[column] = cell.informed;
   }
   return patch as Partial<Product>;
 }
@@ -454,8 +525,8 @@ export class InspectionSheetValueError extends Error {
 }
 
 /**
- * Valor digitado pelo fornecedor numa coluna: vazio = nulo (apaga); número
- * com vírgula ou ponto; EAN-13 e DUN-14 só com os dígitos certos.
+ * Valor digitado pelo Supplier: vazio = nulo (apaga); número com vírgula ou
+ * ponto; EAN-13 e DUN-14 só com os dígitos certos.
  */
 export function parseSheetValue(
   field: InspectionField,
@@ -470,17 +541,11 @@ export function parseSheetValue(
   switch (kind) {
     case "text":
       return text.length <= 60 ? text : fail();
-    case "currency": {
-      const code = text.toUpperCase();
-      return (INSPECTION_CURRENCIES as readonly string[]).includes(code)
-        ? code
-        : fail();
-    }
     case "ean13":
     case "dun14": {
-      const digits = text.replace(/[\s.-]/g, "");
-      return new RegExp(`^\\d{${kind === "ean13" ? 13 : 14}}$`).test(digits)
-        ? digits
+      const d = text.replace(/[\s.-]/g, "");
+      return new RegExp(`^\\d{${kind === "ean13" ? 13 : 14}}$`).test(d)
+        ? d
         : fail();
     }
     default: {
@@ -492,9 +557,28 @@ export function parseSheetValue(
   }
 }
 
-/** O fornecedor pode mexer na linha: rascunho ou devolvida pela Wellmix. */
+/** O Supplier pode mexer na linha: rascunho ou em restrição. */
 export const sheetEditable = (status: InspectionSheetStatus) =>
   status === "draft" || status === "rejected";
+
+/**
+ * Uma linha por produto, não por variação (dono, 20/12/2026): os itens do
+ * pedido com a mesma chave (o item do book de onde vieram) ficam juntos, na
+ * ordem do pedido; sem chave, cada item é um produto.
+ */
+export function inspectionGroups<T extends { id: string }>(
+  items: T[],
+  keyOf: (item: T) => string | null,
+): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item) ?? `item:${item.id}`;
+    const list = groups.get(key);
+    if (list) list.push(item);
+    else groups.set(key, [item]);
+  }
+  return [...groups.values()];
+}
 
 export interface SheetProgress {
   total: number;
@@ -502,7 +586,7 @@ export interface SheetProgress {
   submitted: number;
   approved: number;
   rejected: number;
-  /** Todas enviadas (ou já aprovadas): a parte do fornecedor está feita. */
+  /** Todas enviadas (ou já aprovadas): a parte do Supplier está feita. */
   sent: boolean;
   /** Todas aprovadas: a Wellmix validou o relatório. */
   approvedAll: boolean;

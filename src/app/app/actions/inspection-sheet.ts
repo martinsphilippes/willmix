@@ -78,14 +78,27 @@ function entriesOf(form: FormData) {
       const raw = form.get(`${key}_${itemId}`);
       if (typeof raw === "string") values[key] = raw.slice(0, 80);
     }
-    // "Medido" das colunas que o portal já tem: `m_<coluna>_<item>`.
-    const measured: Record<string, string> = {};
-    for (const key of INSPECTION_FIELDS) {
-      const raw = form.get(`m_${key}_${itemId}`);
-      if (typeof raw === "string") measured[key] = raw.slice(0, 80);
-    }
-    return { itemId, values, measured };
+    return { itemId, values };
   });
+}
+
+/** Evidências da validação (fotos, vídeo, foto comercial e os dados). */
+const EVIDENCE = /^(?:[a-z_]{1,32}|f\.[A-Za-z0-9]{1,32})$/;
+
+/** Respostas do Supplier aos Não: `reply_<item>_<evidência>`. */
+function repliesOf(form: FormData, ids: string[]) {
+  const out: Record<string, Record<string, string>> = {};
+  for (const [name, raw] of form.entries()) {
+    if (typeof raw !== "string" || !raw.trim() || !name.startsWith("reply_"))
+      continue;
+    const rest = name.slice("reply_".length);
+    const itemId = ids.find((id) => rest.startsWith(`${id}_`));
+    if (!itemId) continue;
+    const key = rest.slice(itemId.length + 1);
+    if (!EVIDENCE.test(key)) continue;
+    (out[itemId] ??= {})[key] = raw.trim().slice(0, 1000);
+  }
+  return out;
 }
 
 /** Valor recusado: o erro leva o nome do campo, para a tela apontar. */
@@ -119,7 +132,10 @@ async function saveSheet(user: User, form: FormData, back: string) {
       ? productBack(form, orderId, go)
       : withDone(back, "saved");
   }
-  if (intent !== "submit") return withDone(back, "saved");
+  // "Enviar assim mesmo" (dono, 20/12/2026): com dado fora dos 5%, envia
+  // com o alerta para a Wellmix.
+  if (intent !== "submit" && intent !== "submit_anyway")
+    return withDone(back, "saved");
   const ids = itemIds(form);
   // Produto reprovado: o que o fornecedor corrigiu (`fix_<item>`).
   const fixes: Record<string, string> = {};
@@ -129,12 +145,12 @@ async function saveSheet(user: User, form: FormData, back: string) {
       fixes[itemId] = raw.trim().slice(0, 1000);
   }
   const focus = str(form, "focusItem");
-  await service.submitInspectionSheet(
-    user,
-    orderId,
+  await service.submitInspectionSheet(user, orderId, {
     fixes,
-    ITEM.test(focus) && ids.includes(focus) ? [focus] : null,
-  );
+    replies: repliesOf(form, ids),
+    only: ITEM.test(focus) && ids.includes(focus) ? [focus] : null,
+    anyway: intent === "submit_anyway",
+  });
   return withDone(back, "submitted");
 }
 
@@ -190,6 +206,9 @@ export async function addInspectionPhotoAction(form: FormData) {
       orderId,
       type: "photo" as const,
       visibility: "supplier" as const,
+      // O vídeo do produto (com e sem embalagem, funcionando; dono,
+      // 20/12/2026) sobe direto ao armazenamento, como arquivo de vídeo.
+      video: slot === "video",
     };
     const ids: string[] = [];
     for (const file of sent)
@@ -240,9 +259,45 @@ export async function reviewInspectionSheetAction(form: FormData) {
     const { reviewInspectionSheet } =
       await import("@/lib/services/inspection-sheet");
     await reviewInspectionSheet(user, orderId, itemIds(form), decision, note, {
-      useMeasured: str(form, "useMeasured") === "yes",
+      useInformed: str(form, "useInformed") === "yes",
     });
     return withDone(back, decision);
+  });
+}
+
+/**
+ * Wellmix (ou o GP): Sim ou Não a cada evidência do produto (dono,
+ * 20/12/2026). Campos `d.<evidência>` = yes|no e `n.<evidência>` = motivo.
+ */
+export async function reviewInspectionEvidenceAction(form: FormData) {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const back = backFor(form, orderId);
+  await run(back, async () => {
+    assertScreen(user, "orders");
+    z.string().regex(ID).parse(orderId);
+    const itemId = z.string().regex(ID).parse(str(form, "itemId"));
+    const decisions: Record<string, { ok: boolean; note: string | null }> = {};
+    for (const [name, raw] of form.entries()) {
+      if (typeof raw !== "string" || !name.startsWith("d.")) continue;
+      const key = name.slice(2);
+      if (!EVIDENCE.test(key) || (raw !== "yes" && raw !== "no")) continue;
+      const note = z
+        .string()
+        .max(1000)
+        .parse(str(form, `n.${key}`));
+      decisions[key] = { ok: raw === "yes", note: note || null };
+    }
+    const { reviewInspectionEvidence } =
+      await import("@/lib/services/inspection-sheet");
+    const outcome = await reviewInspectionEvidence(
+      user,
+      orderId,
+      itemId,
+      decisions,
+      { useInformed: str(form, "useInformed") === "yes" },
+    );
+    return withDone(back, outcome === "submitted" ? "reviewSaved" : outcome);
   });
 }
 
