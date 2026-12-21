@@ -27,6 +27,8 @@ export const pt = {
   "goLive.rebuild": "Reconstruir os resumos dos pedidos",
   "goLive.error": "Não foi possível fazer o go-live: {detail}",
   "goLive.error.confirm": "Marque a confirmação para fazer o go-live.",
+  "goLive.hidden":
+    "Os pedidos que vieram da carga do Sankhya estão ocultos desde 15/12/2026 (a carga dos pedidos está pausada até o de-para da situação nova). Enquanto isso, nada sai da espera por aqui: as entregas que esperam o dia delas continuam em espera.",
   "goLive.held.title":
     "Histórico do Sankhya: atividade em aberto ({n} pedidos)",
   "goLive.held.hint":
@@ -63,6 +65,8 @@ export const en: Record<keyof typeof pt, string> = {
   "goLive.rebuild": "Rebuild order summaries",
   "goLive.error": "Go-live failed: {detail}",
   "goLive.error.confirm": "Tick the confirmation to go live.",
+  "goLive.hidden":
+    "The orders that came from the Sankhya load have been hidden since 15/12/2026 (the order load is paused until the new status mapping). Until then, nothing is released here: deliveries waiting for their day stay on hold.",
   "goLive.held.title": "Sankhya history: open activity ({n} orders)",
   "goLive.held.hint":
     "Tasks of the open activity of the history orders, on hold until go-live. They are worked like the others, but send no alerts and stay out of the menu badges and SLA.",
@@ -97,6 +101,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "goLive.rebuild": "重建订单摘要",
   "goLive.error": "无法正式上线：{detail}",
   "goLive.error.confirm": "请勾选确认后再正式上线。",
+  "goLive.hidden":
+    "自 2026-12-15 起，来自 Sankhya 导入的订单已隐藏（订单导入暂停，等待新状态的对应关系）。在此期间，这里不会释放任何内容：等待交付日期的批次仍保持暂停。",
   "goLive.held.title": "Sankhya 历史订单：进行中的活动（{n} 个订单）",
   "goLive.held.hint":
     "暂缓至上线的历史订单中进行中活动的待办。可像其他订单一样处理，但不发送提醒，也不计入菜单角标和 SLA。",

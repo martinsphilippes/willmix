@@ -2,6 +2,7 @@ import "server-only";
 
 import { getStore } from "@/lib/db";
 import type { Store } from "@/lib/db/store";
+import { fromSankhyaLoad, sankhyaLoadOrdersHidden } from "@/lib/sankhya-origin";
 
 /*
  * Go-live do histórico do Sankhya (docs/SANKHYA.md, "Histórico em espera").
@@ -10,7 +11,20 @@ import type { Store } from "@/lib/db/store";
  * Go-live tira a marca em partes (poucos milhares de linhas por gravação:
  * em 13/11/2026 uma gravação única de 613 mil linhas encheu o disco do
  * banco) e desliga a marca nas cargas seguintes.
+ *
+ * Só o histórico (limpeza do go-live, 21/12/2026): a marca `held` também
+ * guarda as entregas que esperam o dia delas e o original parado da
+ * inspeção parcial. A liberação tira a marca só dos pedidos da carga do
+ * Sankhya (`snk-…`) e fica travada enquanto eles estão ocultos
+ * (docs/SANKHYA_INTEGRACAO.md, 9.8): com eles ocultos, a lista dos pedidos em
+ * espera só achava os do portal e soltava as entregas antes do dia.
  */
+
+/** A liberação do histórico está travada (pedidos da carga ocultos)? */
+export const historyReleaseLocked = () => sankhyaLoadOrdersHidden();
+
+/** Linhas lidas por vez para achar as do histórico entre as outras em espera. */
+const HELD_SCAN = 5000;
 
 const SETTING_KEY = "sankhya_history_hold";
 
@@ -103,6 +117,7 @@ export async function releaseHistoryStep(opts: {
   budgetMs: number;
   userId: string;
 }): Promise<GoLiveStep> {
+  if (historyReleaseLocked()) throw new Error("history_hidden");
   const store = getStore();
   const started = Date.now();
   let state = await readState();
@@ -121,22 +136,29 @@ export async function releaseHistoryStep(opts: {
   while (orders < ORDERS_PER_STEP && Date.now() - started < opts.budgetMs) {
     // Os pedidos com algo em espera: das pendências e etapas primeiro, o
     // pedido por último (sai das pendências só com tudo liberado).
+    // Só os pedidos da carga do Sankhya: as entregas em espera e o
+    // original da inspeção parcial também têm `held` e ficam como estão.
+    const history = (id: string) => fromSankhyaLoad({ id });
     let ids: string[] = [];
     for (const table of ["stages", "requirements"] as const) {
       const rows = await store.list(table, {
         filter: { held: true },
-        limit: ORDERS_PER_WRITE * 10,
+        limit: HELD_SCAN,
+        includeSankhyaLoad: true,
       });
-      ids = [...new Set(rows.map((r) => r.orderId))];
+      ids = [...new Set(rows.map((r) => r.orderId))].filter(history);
       if (ids.length) break;
     }
     if (!ids.length)
       ids = (
         await store.list("orders", {
           filter: { held: true },
-          limit: ORDERS_PER_WRITE,
+          limit: HELD_SCAN,
+          includeSankhyaLoad: true,
         })
-      ).map((o) => o.id);
+      )
+        .map((o) => o.id)
+        .filter(history);
     ids = ids.slice(0, ORDERS_PER_WRITE);
     if (!ids.length) break;
     for (const table of HELD.slice().reverse()) {
@@ -170,7 +192,9 @@ export async function releaseHistoryStep(opts: {
     orders += ids.length;
   }
   const remaining = sum(await heldCount(store));
-  if (remaining > 0) {
+  // Nada do histórico nesta rodada: o que resta em espera é do portal
+  // (entregas, inspeção parcial), que esta liberação não solta.
+  if (remaining > 0 && orders > 0) {
     const total = Math.max(state.total, remaining);
     return {
       state: "running",

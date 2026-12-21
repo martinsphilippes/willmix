@@ -45,6 +45,8 @@ export async function startGoLiveAction(form: FormData) {
   // pedidos filhos que aguardam a Preparação do pai).
   const { areaReleased } = await import("@/lib/services/rollout");
   if (!(await areaReleased("order"))) redirect(`${BACK}?error=phase`);
+  const { historyReleaseLocked } = await import("@/lib/services/go-live");
+  if (historyReleaseLocked()) redirect(`${BACK}?error=hidden`);
   let target: string;
   try {
     const { releaseHistoryStep, goLiveStatus } =
@@ -80,11 +82,17 @@ export async function continueGoLiveAction(): Promise<
   const user = await requireUser();
   assertRole(user, ["admin"]);
   try {
-    const { releaseHistoryStep, historyHoldActive } =
+    const { releaseHistoryStep, historyHoldActive, historyReleaseLocked } =
       await import("@/lib/services/go-live");
     // Só continua uma liberação começada pelo botão.
     if (await historyHoldActive())
       return { state: "error", detail: "not-started" };
+    // Pedidos da carga ocultos: nada do histórico a soltar (e as entregas em
+    // espera não saem por aqui).
+    if (historyReleaseLocked()) return { state: "error", detail: "hidden" };
+    const { areaReleased } = await import("@/lib/services/rollout");
+    if (!(await areaReleased("order")))
+      return { state: "error", detail: "phase" };
     const result = await releaseHistoryStep({
       budgetMs: STEP_BUDGET_MS,
       userId: user.id,
