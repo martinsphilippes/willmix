@@ -86,6 +86,7 @@ export interface FunctionTexts {
   impactConfirm: string;
   impactCancel: string;
   impactError: string;
+  impactPending: string;
   saveAnyway: string;
 }
 
@@ -167,6 +168,12 @@ export function FunctionPermissions({
       return;
     }
     e.preventDefault();
+    // A prévia já está à vista para o que está marcado: Salvar de novo confirma.
+    // (Fora deste envio: o navegador ignora requestSubmit durante o submit.)
+    if (impact || impactFailed) {
+      setTimeout(submitNow, 0);
+      return;
+    }
     startChecking(async () => {
       const result = await previewFunctionImpactAction({
         key: fn.key,
@@ -512,9 +519,14 @@ export function FunctionPermissions({
 
         <p className="mt-3 text-xs text-zinc-500">{texts.adminNote}</p>
 
+        {/* Um botão só para as duas abas, sempre à vista no fim do painel. A
+            prévia de impacto aparece aqui dentro, junto do botão: no fim da
+            lista ela ficava fora da vista e o "Salvar" parecia não gravar
+            (dono, 21/12/2026). */}
+        <div className="sticky bottom-0 z-10 -mx-3.5 mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-3.5 py-3 backdrop-blur sm:-mx-4 sm:px-4">
         {impact ? (
           <div
-            className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3"
+            className="max-h-[45vh] w-full overflow-y-auto rounded-xl border border-amber-200 bg-amber-50/70 p-3"
             role="region"
             aria-label={texts.impactTitle}
             data-fn-impact={impact.rows.length}
@@ -605,7 +617,7 @@ export function FunctionPermissions({
           </div>
         ) : null}
         {impactFailed ? (
-          <div className="mt-3 space-y-2" data-fn-impact-error>
+          <div className="w-full space-y-2" data-fn-impact-error>
             <Alert tone="warning">{texts.impactError}</Alert>
             <Button type="button" variant="secondary" onClick={submitNow}>
               {texts.saveAnyway}
@@ -613,8 +625,6 @@ export function FunctionPermissions({
           </div>
         ) : null}
 
-        {/* Um botão só para as duas abas, sempre à vista no fim do painel. */}
-        <div className="sticky bottom-0 z-10 -mx-3.5 mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-3.5 py-3 backdrop-blur sm:-mx-4 sm:px-4">
           <span
             role="status"
             aria-live="polite"
@@ -639,6 +649,10 @@ export function FunctionPermissions({
               <span className="text-zinc-500">{texts.saving}</span>
             ) : checking ? (
               <span className="text-zinc-500">{texts.impactChecking}</span>
+            ) : impact ? (
+              <span className="font-medium text-amber-800">
+                {texts.impactPending}
+              </span>
             ) : dirty ? (
               <span className="text-amber-700">{texts.dirty}</span>
             ) : state.ok ? (

@@ -124,6 +124,9 @@ test("Designer: tela do Início e ação salvas valem no painel, no login e com 
     "data-fn-status",
     "impact",
   );
+  // A prévia fica à vista, junto do botão (no fim da lista ela sumia e o
+  // "Salvar" parecia não gravar; dono, 21/12/2026).
+  await expect(fn.locator("[data-fn-impact-confirm]")).toBeInViewport();
   await fn.locator("[data-fn-impact-confirm]").click();
   await expect(fn.locator("[data-fn-saved]")).toBeVisible();
   // Recarregada a tela, as duas mudanças continuam gravadas.

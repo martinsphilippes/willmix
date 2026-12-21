@@ -322,6 +322,57 @@ test("Cargo sugere funções e nível: aplicar só preenche, e vale ao salvar", 
   ).toHaveText("Funções: Analista de compras · Nível: Coordenador");
 });
 
+test("Funções padrão do cargo: editadas em Cargos, sugeridas ao escolher o cargo", async ({
+  page,
+}) => {
+  const tag = Date.now().toString(36).toUpperCase();
+  const position = `Coordenador de Compras ${tag}`;
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/team?tab=positions");
+  const form = page.locator("[data-position-new]");
+  await form.locator('input[name="name"]').fill(position);
+  await form.locator('button[type="submit"]').click();
+  await page.waitForURL(/saved=position_created/);
+  const row = page.locator(`tr[data-position-name="${position}"]`);
+  // Pela regra do nome: Compras → Analista de compras.
+  await expect(row.locator("[data-position-functions-list]")).toHaveText(
+    "Analista de compras",
+  );
+  // Editar: troca pelo Planner e grava.
+  await row.locator("[data-position-functions-edit] summary").click();
+  await row.locator('[data-position-function="buyer"]').uncheck();
+  await row.locator('[data-position-function="planner"]').check();
+  await row.locator("[data-position-functions-save]").click();
+  await page.waitForURL(/saved=position_functions/);
+  const saved = page.locator(`tr[data-position-name="${position}"]`);
+  await expect(saved.locator("[data-position-functions-list]")).toHaveText(
+    "Planner",
+  );
+  // Ao escolher o cargo em Editar acessos, a sugestão é a escolhida.
+  const id = await createTeamLogin(
+    page,
+    `Pad ${tag}`,
+    `pad-${tag.toLowerCase()}@wellmix.com`,
+    [],
+  );
+  await page.goto(`/app/team/${id}`);
+  await page.locator("[data-team-position]").selectOption({ label: position });
+  const suggestion = page.locator("[data-team-position-suggestion]");
+  await expect(suggestion).toContainText("Planner");
+  await expect(suggestion).not.toContainText("Analista de compras");
+  // Voltar à regra pelo nome.
+  await page.goto("/app/team?tab=positions");
+  const back = page.locator(`tr[data-position-name="${position}"]`);
+  await back.locator("[data-position-functions-edit] summary").click();
+  await back.locator("[data-position-functions-reset]").click();
+  await page.waitForURL(/saved=position_functions/);
+  await expect(
+    page
+      .locator(`tr[data-position-name="${position}"]`)
+      .locator("[data-position-functions-list]"),
+  ).toHaveText("Analista de compras");
+});
+
 test("Painel de SLA: cargo, função e área de cada pessoa; o gestor vê as mudanças da equipe; o administrador, a saúde da árvore", async ({
   page,
 }) => {

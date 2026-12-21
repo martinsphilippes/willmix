@@ -5644,6 +5644,12 @@ export interface TeamPosition extends BaseRow {
   /** Área do cargo; nulo = sem área (a área da pessoa é escolhida à mão). */
   areaId: string | null;
   active: boolean;
+  /**
+   * Funções padrão do cargo, escolhidas pelo administrador em Equipe →
+   * Cargos (dono, 21/12/2026). Nulo = a regra pelo nome (`suggestFromPosition`).
+   * Só sugere: entra na pessoa pelo "Aplicar sugestão" ou pela importação.
+   */
+  functions?: string[] | null;
   createdByUserId: string | null;
   updatedByUserId: string | null;
 }
@@ -8690,6 +8696,7 @@ export const TABLES: Record<TableName, TableDef> = {
       name: str(120, true),
       areaId: id(false),
       active: bool(),
+      functions: json(),
       createdByUserId: id(false),
       updatedByUserId: id(false),
     },

@@ -404,6 +404,81 @@ describe("cadastro de cargos", () => {
   });
 });
 
+describe("funções padrão do cargo (dono, 21/12/2026)", () => {
+  it("sem escolha vale a regra pelo nome; escolhidas, substituem; nulo volta; só sugere", async () => {
+    const { suggestForPosition, proposeTeamImport } =
+      await import("@/lib/team-import");
+    const created = await positions.createTeamPosition(
+      admin,
+      "Analista de Compras Teste",
+      null,
+    );
+    // A regra pelo nome: "Compras" → Comprador.
+    expect(suggestForPosition(created)).toMatchObject({
+      functions: ["buyer"],
+      custom: false,
+    });
+    const before = await getStore().list("users", {});
+    await positions.setTeamPositionFunctions(admin, created.id, [
+      "buyer",
+      "planner",
+    ]);
+    let row = (await positions.listTeamPositions()).find(
+      (p) => p.id === created.id,
+    )!;
+    expect(suggestForPosition(row)).toMatchObject({
+      functions: ["buyer", "planner"],
+      custom: true,
+      level: "analyst",
+    });
+    // A importação da planilha usa as escolhidas.
+    const [proposal] = proposeTeamImport(
+      [
+        {
+          line: 1,
+          name: "Fulana",
+          email: "f@x.com",
+          position: row.name,
+          area: "",
+        },
+      ],
+      [row],
+      [],
+    );
+    expect(proposal.functions).toEqual(["buyer", "planner"]);
+    // Nenhuma escolhida também vale (o cargo não sugere nada).
+    await positions.setTeamPositionFunctions(admin, created.id, []);
+    row = (await positions.listTeamPositions()).find(
+      (p) => p.id === created.id,
+    )!;
+    expect(suggestForPosition(row).functions).toEqual([]);
+    // Função que não existe: recusa.
+    expect(
+      await code(() =>
+        positions.setTeamPositionFunctions(admin, created.id, ["nao_existe"]),
+      ),
+    ).toBe("position_function");
+    // Nulo volta à regra pelo nome.
+    await positions.setTeamPositionFunctions(admin, created.id, null);
+    row = (await positions.listTeamPositions()).find(
+      (p) => p.id === created.id,
+    )!;
+    expect(suggestForPosition(row)).toMatchObject({
+      functions: ["buyer"],
+      custom: false,
+    });
+    // Ninguém mudou de função: só sugere.
+    const after = await getStore().list("users", {});
+    expect(after.map((u) => [u.id, u.functions])).toEqual(
+      before.map((u) => [u.id, u.functions]),
+    );
+    const log = await getStore().list("audit_log", {
+      filter: { action: "team.position_functions" },
+    });
+    expect(log.length).toBe(3);
+  });
+});
+
 describe("ação do cadastro em massa de cargos", () => {
   it("devolve o resumo com a área de cada um; área desconhecida fica de fora", async () => {
     jar.clear();

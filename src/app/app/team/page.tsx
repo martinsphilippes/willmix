@@ -68,6 +68,7 @@ import {
   setTeamAreaActiveAction,
   setTeamPositionActiveAction,
   setTeamPositionAreaAction,
+  setTeamPositionFunctionsAction,
 } from "../actions/team";
 import { TeamBulkForm } from "./_components/team-bulk-form";
 import { FunctionList } from "./_components/function-list";
@@ -91,7 +92,7 @@ import {
   type ScreensState,
 } from "./_components/screens-panel";
 import { LegacyTeamHash } from "./_components/legacy-hash";
-import { suggestFromPosition } from "@/lib/team-import";
+import { suggestForPosition } from "@/lib/team-import";
 import {
   editorFunctions,
   editorMember,
@@ -179,6 +180,7 @@ export default async function TeamPage({
           position_created: "position.saved.position_created",
           position_renamed: "position.saved.position_renamed",
           position_area: "position.saved.position_area",
+          position_functions: "position.saved.position_functions",
           position_deactivated: "position.saved.position_deactivated",
           position_activated: "position.saved.position_activated",
         } as Record<string, DictionaryKey>
@@ -308,6 +310,8 @@ export default async function TeamPage({
           team={team}
           areas={areas}
           positions={positions}
+          defs={defs}
+          label={label}
           areaFilter={one("area")}
         />
       ) : null}
@@ -461,9 +465,9 @@ function TeamTab({
   const functionDef =
     panel === "function" ? defs.find((d) => d.key === id) : null;
   // O que o cargo sugere (D13; as regras da importação), só as funções ativas.
-  const positionSuggestion = (name: string | null) => {
-    if (!name) return null;
-    const s = suggestFromPosition(name);
+  const positionSuggestion = (position: TeamPosition | null | undefined) => {
+    if (!position) return null;
+    const s = suggestForPosition(position);
     return {
       functions: s.functions.filter((f) => activeKeys.has(f)).map(label),
       level: t(`level.${s.level}` as DictionaryKey),
@@ -544,9 +548,7 @@ function TeamTab({
           team={team}
           links={links}
           admin={admin}
-          suggestion={positionSuggestion(
-            positions.find((p) => p.id === id)?.name ?? null,
-          )}
+          suggestion={positionSuggestion(positions.find((p) => p.id === id))}
         />
       ) : null}
       {panel === "area" ? (
@@ -948,6 +950,7 @@ function FunctionsTab({
               impactConfirm: t("fn.impact.confirm"),
               impactCancel: t("fn.impact.cancel"),
               impactError: t("fn.impact.error"),
+              impactPending: t("fn.impact.pending"),
               saveAnyway: t("fn.impact.saveAnyway"),
             }}
           />
@@ -1317,19 +1320,114 @@ function AreaOptions({
   );
 }
 
+/**
+ * Funções padrão de um cargo na tabela de Cargos (dono, 21/12/2026): o que
+ * ele sugere hoje e o "Editar" com as funções ativas e a volta à regra pelo
+ * nome. Só sugere: a pessoa recebe pelo "Aplicar sugestão" ou pela importação.
+ */
+function PositionFunctionsCell({
+  t,
+  position,
+  defs,
+  activeKeys,
+  label,
+}: {
+  t: Translate;
+  position: TeamPosition;
+  defs: FunctionDef[];
+  activeKeys: Set<string>;
+  label: (key: string) => string;
+}) {
+  const s = suggestForPosition(position);
+  const fns = s.functions.filter((f) => activeKeys.has(f));
+  const chosen = new Set(fns);
+  return (
+    <div className="min-w-0 text-sm" data-position-functions={position.id}>
+      <p className="text-zinc-800" data-position-functions-list>
+        {fns.length ? fns.map(label).join(", ") : "—"}
+      </p>
+      <p className="text-xs text-zinc-500" data-position-functions-origin>
+        {s.custom
+          ? t("position.functions.custom")
+          : t("position.functions.byName")}
+      </p>
+      <details className="mt-1" data-position-functions-edit={position.id}>
+        <summary className="cursor-pointer list-none text-xs font-semibold text-brand-700 hover:underline">
+          {t("position.functions.edit")}
+        </summary>
+        <form
+          action={setTeamPositionFunctionsAction}
+          className="mt-2 space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2"
+        >
+          <input type="hidden" name="positionId" value={position.id} />
+          <input type="hidden" name="mode" value="custom" />
+          <div className="grid max-h-56 gap-1 overflow-y-auto sm:grid-cols-2">
+            {defs.map((d) => (
+              <label
+                key={d.key}
+                className="flex items-center gap-1.5 text-xs text-zinc-700"
+              >
+                <input
+                  type="checkbox"
+                  name="functions"
+                  value={d.key}
+                  defaultChecked={chosen.has(d.key)}
+                  data-position-function={d.key}
+                />
+                {label(d.key)}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-zinc-500">
+            {t("position.functions.hint")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <SubmitButton
+              variant="secondary"
+              className="px-2.5 py-1 text-xs"
+              data-position-functions-save={position.id}
+            >
+              {t("team.save")}
+            </SubmitButton>
+            {s.custom ? (
+              <SubmitButton
+                variant="secondary"
+                className="px-2.5 py-1 text-xs"
+                name="mode"
+                value="name"
+                data-position-functions-reset={position.id}
+              >
+                {t("position.functions.reset")}
+              </SubmitButton>
+            ) : null}
+          </div>
+        </form>
+      </details>
+    </div>
+  );
+}
+
 function PositionsTab({
   t,
   team,
   areas,
   positions,
+  defs,
+  label,
   areaFilter,
 }: {
   t: Translate;
   team: User[];
   areas: TeamArea[];
   positions: TeamPosition[];
+  defs: FunctionDef[];
+  label: (key: string) => string;
   areaFilter: string | null;
 }) {
+  // Funções padrão do cargo (dono, 21/12/2026): as escolhidas ou, sem elas,
+  // as da regra pelo nome. Só sugerem; só as funções ativas.
+  const activeDefs = defs.filter((d) => !d.archived);
+  const activeKeys = new Set(activeDefs.map((d) => d.key));
   const filter = areas.find((a) => a.id === areaFilter) ?? null;
   const shown = filter
     ? positions.filter((p) => p.areaId === filter.id)
@@ -1399,6 +1497,7 @@ function PositionsTab({
                   <tr>
                     <Th>{t("position.col.name")}</Th>
                     <Th>{t("position.col.area")}</Th>
+                    <Th>{t("position.col.functions")}</Th>
                     <Th>{t("area.col.people")}</Th>
                     <Th>{t("area.col.status")}</Th>
                     <Th className="text-right">
@@ -1461,6 +1560,15 @@ function PositionsTab({
                               </SubmitButton>
                             </form>
                           </div>
+                        </Td>
+                        <Td>
+                          <PositionFunctionsCell
+                            t={t}
+                            position={position}
+                            defs={activeDefs}
+                            activeKeys={activeKeys}
+                            label={label}
+                          />
                         </Td>
                         <Td className="whitespace-nowrap">
                           {peopleText(people(position.id))}
