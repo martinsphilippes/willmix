@@ -1,5 +1,7 @@
 # Plano de evolução incremental
 
+> **Histórico.** A regra "aditivo sempre" deste documento foi substituída em 21/12/2026 pela regra "um caminho só, dados preservados" (CLAUDE.md, seção de mesmo nome; docs/LIMPEZA_GO_LIVE.md, D0). O que segue é o registro das etapas.
+
 Regra desta etapa: **preservar → analisar → reaproveitar → complementar → integrar → testar**. Nada foi removido: telas, rotas, campos, tabelas e fluxos anteriores continuam iguais. Tudo aqui é aditivo e compatível com registros antigos (colunas novas são opcionais; registros antigos ficam com `null`).
 
 ## Classificação dos requisitos (Prioridade Agora)

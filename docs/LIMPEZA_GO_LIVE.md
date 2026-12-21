@@ -17,6 +17,66 @@ levantamentos detalhados, com a evidência linha a linha, estão em
 - `data.md`: banco, dados de teste, tabelas sem uso, Configurações,
   agendamentos e armazenamento (só leitura no Supabase, com o SQL).
 
+## 0. Respostas do dono (21/12/2026; valem por cima das recomendações abaixo)
+
+Pela página de decisões. Onde a primeira mensagem do dono, interrompida, dizia outra coisa, vale o formulário, a resposta mais nova (D1b, D5 e D12a).
+
+**Decisões**
+
+| Item | Resposta                                                         | Como fica                                                                                                                                             |
+| ---- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D0   | Aprovar                                                          | A regra "um caminho só, dados preservados" no lugar da "evolução aditiva" (CLAUDE.md, seção de mesmo nome).                                           |
+| D1   | Parar a passagem                                                 | Feito no #1168: o pedido de importação não passa mais para outra TOP.                                                                                 |
+| D1b  | Cancelar lá sozinho, como hoje                                   | Nada muda: cancelar no portal cancela o 1100 no Sankhya.                                                                                              |
+| D2   | Tirar do portal                                                  | A tela "Histórico em espera" sai; o endereço leva às Configurações.                                                                                   |
+| D3   | Tirar as três limpezas; a cópia de teste só para o administrador | Saem "Limpar dados de teste", "Limpar os cadastros do Sankhya" e "Apagar os testes do portal".                                                        |
+| D4   | Manter por enquanto                                              | O pedido de homologação 10000023 a 10000038 fica.                                                                                                     |
+| D5   | Encerrar                                                         | As estratégias antigas "fornecedor da última compra" são encerradas e as encomendas voltam a virar cotação.                                           |
+| D6a  | Acabou                                                           | A tela do convite de book concorrente sai; os convites abertos (todos de teste) são apagados com cópia.                                               |
+| D6b  | Só quem travou faz a arte                                        | O Designer da Wellmix atua como uma agência: trava o pedido no bolsão como elas, faz a arte e recebe a mesma pendência.                               |
+| D6c  | Sai                                                              | O "Pedido à agência" sai do passo; recado é pelo chat.                                                                                                |
+| D7a  | Saem                                                             | Saem a importação genérica (`/app/import`) e a ficha de fornecedor (`/app/suppliers`); ficam a importação de produtos e a ficha de Parceiros.         |
+| D7b  | Deixa de nascer                                                  | A ficha de compra não nasce mais nos pedidos novos e sai dos pedidos antigos, com cópia.                                                              |
+| D8   | Ficam todas ocultas                                              | Sourcing, Marketing, Pós-venda e Histórico ficam fora do menu; voltam quando o Mapa chegar nessas etapas.                                             |
+| D10  | Saem da tela                                                     | As chaves sem efeito saem das Configurações e do código.                                                                                              |
+| D11  | Sem e-mail por enquanto                                          | Param as cópias simuladas; entra a configuração do provedor, os modelos das mensagens e uma chave geral, que nasce desligada.                         |
+| D12a | Tudo, com cópia                                                  | Limpeza do banco com cópia onde houver dado (tabelas e colunas sem uso, cópias antigas, a cópia bruta das views de compra, o histórico do agendador). |
+| D12b | Voltam com o de-para                                             | Os pedidos antigos do Sankhya voltam ao portal quando o técnico terminar o mapeamento da situação.                                                    |
+| D13a | Somem                                                            | Os links para áreas fechadas somem dentro das telas, como no menu.                                                                                    |
+| D13b | Some                                                             | A cotação de compra some da lista das Pre-orders enquanto a área estiver fechada.                                                                     |
+| D14  | Sai da tela                                                      | O preço máximo de compra sai até a volta da V2; o Superplan sai por completo do código.                                                               |
+| D15  | Esperar o de-para                                                | Previsto até 25/12/2026.                                                                                                                              |
+| D16a | Manter                                                           | O login de teste fica no fornecedor (ele sabe que é teste).                                                                                           |
+| D16b | Ligar a trava                                                    | RLS nas três tabelas de cópia.                                                                                                                        |
+| D17  | A equipe preenche na tela                                        | E procurar no Sankhya se a família do parceiro já existe lá.                                                                                          |
+
+**Padrões aprovados para o portal inteiro** (P1 e P3 a P10 e P14 também nas telas do Backlog)
+
+| Item | Padrão                                                 | Observação do dono                                                                                                                                      |
+| ---- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1   | Abas por estágio num desenho só (o da Pre-order)       |                                                                                                                                                         |
+| P2   | Paginação igual em toda tabela                         |                                                                                                                                                         |
+| P3   | Toda lista com busca ao digitar, ordenação e paginação | Uma busca só por tela (há telas com duas, como a Seleção e a Equipe).                                                                                   |
+| P4   | Um "Voltar" só, o do portal                            | Nenhum outro, nem num bloco no meio da tela.                                                                                                            |
+| P5   | Erro que leva ao campo e mantém o digitado             |                                                                                                                                                         |
+| P6   | Barra de Salvar fixa no pé, uma só                     |                                                                                                                                                         |
+| P7   | Conversa num modelo só                                 | Em toda tabela com produtos ou itens, o ícone do chat em cada linha, que abre a conversa só daquele produto ou item (como na tela do produto no passo). |
+| P8   | Foto: tocar abre a galeria, em todo lugar              | No celular e no tablet, a opção de abrir a câmera.                                                                                                      |
+| P9   | Envio de arquivo sempre direto                         |                                                                                                                                                         |
+| P10  | Cabeçalho padrão em toda tela                          |                                                                                                                                                         |
+| P11  | Modal e painel lateral num modelo só                   |                                                                                                                                                         |
+| P12  | Datas iguais (mesmo seletor; horário de Brasília)      |                                                                                                                                                         |
+| P13  | Tabelas com as peças padrão                            |                                                                                                                                                         |
+| P14  | Um nome só para cada coisa                             |                                                                                                                                                         |
+
+**Padrões novos do dono**
+
+- P15: os botões de ação de toda tabela (abrir o item do passo, abrir o chat) ficam fixos à direita, como na tabela da Inspeção, para não rolar até o fim das colunas.
+- P16: em toda tabela, o primeiro campo com o nome ou o código do item é o link para o item no passo, não para a tela do produto ou do pedido.
+- P17: onde a tabela tem produto ou pedido, o código do produto em cinza abaixo do nome, como na tabela "Produtos do pedido neste passo" do passo Amostra.
+
+Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execução vai em ondas, cada uma num PR (seção 8).
+
 ## 1. O que já saiu nesta entrega
 
 O usuário não percebe nenhuma destas mudanças, a não ser os dois links que
@@ -530,28 +590,35 @@ As perguntas estão em termos de negócio, com a recomendação.
   - **Recomendação:** eu monto a lista dos Suppliers ativos com a família
     sugerida pelos produtos que cada um já vendeu, para você conferir.
 
-## 8. As próximas ondas
+## 8. As próximas ondas (com as respostas de 21/12/2026)
 
-1. **Onda 2, só código, com a D0:**
-   - tirar o que nasce e é escondido em seguida e os ramos de funções
-     desligadas;
-   - tirar as 63 funções usadas só por testes, ligadas a funções que saíram;
-   - tirar os textos de tradução sem tela;
-   - tirar a volta para o Appwrite e a tela da cópia do Supabase;
-   - levar os endereços substituídos para as telas novas;
-   - tirar as sobras dos três arquivos do PR #1167, depois dele.
-2. **Onda 3, padrão fora do Backlog:**
-   - abas por estágio num componente só;
-   - o erro que leva ao campo nas 27 telas fora da fase 1;
-   - a barra de Salvar num componente só;
-   - o cabeçalho padrão em Equipe e Parceiros;
-   - a ampliação dupla das fotos;
-   - testes de regra para tabela crua, envio de arquivo cru e abas.
-3. **Onda 4, documentos:**
+Cada onda é um PR, mesclado e conferido como manda o CLAUDE.md.
+
+1. **A. Regra e decisões no papel:** o `CLAUDE.md` com a regra "um caminho só, dados preservados" e esta seção 0.
+2. **B. Telas e caminhos que saem (código):**
+   - D2, a tela do histórico em espera;
+   - D3, as três limpezas;
+   - D6a, o convite de book concorrente;
+   - D6c, o "Pedido à agência";
+   - D7a, a importação genérica e a ficha de fornecedor;
+   - D7b, a ficha de compra nos pedidos novos;
+   - D10, as chaves sem efeito;
+   - D13a e D13b, os links e a cotação de compra das áreas fechadas;
+   - D14, o preço máximo de compra e o Superplan;
+   - o que nasce e é escondido em seguida, as funções que só os testes usam e os textos sem tela;
+   - a volta para o Appwrite e a tela da cópia do Supabase.
+3. **C. Banco, sempre com cópia antes:**
+   - D5, as estratégias antigas encerradas;
+   - D6a, os convites de teste;
+   - D7b, as fichas de compra dos pedidos antigos;
+   - D12a, as tabelas e cópias antigas, a cópia bruta das views de compra e o histórico do agendador;
+   - D16b, a trava de leitura nas três cópias.
+4. **D. Funções que mudam:**
+   - D6b, o Designer da Wellmix como agência no bolsão;
+   - D11, a configuração do e-mail com os modelos e a chave desligada;
+   - D17, a família dos parceiros pelo Sankhya, se existir lá.
+5. **E em diante. Os padrões P1 a P17:** um componente padrão para cada um, aplicado no portal inteiro, com o teste de regra. A ordem: P15 a P17 e P3 (tabelas), P4 e P10 (cabeçalho e Voltar), P7 (chat por linha), P1, P2 e P13, P5, P6, P8, P9, P11, P12 e P14.
+6. **Documentos:**
    - a regra que vale no alto de cada documento;
    - os documentos obrigatórios reescritos;
-   - o `CLAUDE.md` enxuto, com as regras fixas e o índice.
-4. **Onda 5, com o sim de cada item:**
-   - as decisões D1 a D17;
-   - as mudanças nas telas do Backlog;
-   - a limpeza do banco com cópia.
+   - o `CLAUDE.md` enxuto.
