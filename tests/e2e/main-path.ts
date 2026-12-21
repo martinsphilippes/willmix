@@ -1155,7 +1155,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.keyboard.press("Escape");
   await page.goto(`/app/flow/order/art/${orderId}`);
   const orderSide = page.locator('[data-flow-order-side="order"]');
-  await expect(orderSide.locator("[data-artwork-designer]")).toBeVisible();
+  // Quem faz a arte é quem travou o pedido no bolsão (dono, 21/12/2026, D6b):
+  // o cartão só mostra com quem está, sem a escolha do designer à mão.
+  await expect(orderSide.locator("[data-artwork-designer-box]")).toBeVisible();
   await expect(orderSide.locator("[data-art-brief-product]")).toHaveCount(0);
   await expect(page.locator("[data-art-brief-text]")).toHaveCount(0);
   // 6d. Certificadora (OCP) do pedido: o certificado das raias e, no cartão
