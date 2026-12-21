@@ -1,0 +1,986 @@
+import "server-only";
+
+import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
+import { ownsParty } from "@/lib/auth/profile-view";
+import {
+  getStore,
+  type FreightBooking,
+  type FreightBookingLine,
+  type Order,
+  type User,
+} from "@/lib/db";
+import {
+  bookingPlan,
+  candidateCartons,
+  candidateCbm,
+  candidateComplete,
+  fullContainersOf,
+  groupKeyOf,
+  prospectsFor,
+  suggestBooking,
+  type BookingCandidate,
+  type BookingPlan,
+  type BookingProspect,
+} from "@/lib/freight-booking";
+import { isOrderOpen } from "@/lib/order-status";
+import { inspectionDueOf } from "@/lib/pre-production";
+import { getSettings } from "@/lib/settings";
+import { audit } from "./audit";
+import { notify } from "./notifications";
+import { referenceContainer } from "./request-occupancy";
+
+/*
+ * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md). As
+ * regras puras estão em src/lib/freight-booking.ts; aqui, o banco:
+ *
+ * - a fila: os pedidos de compra com o marco Booking aberto que ainda não
+ *   estão numa solicitação (nem com o booking já respondido);
+ * - as oportunidades: os pedidos do mesmo grupo em pré-produção com a
+ *   inspeção prevista em até 7 dias, ou com o sinal a pagar;
+ * - o rascunho, o envio ao agente de carga (que só então vê o pedido no
+ *   passo Booking), a resposta do booking para todos os pedidos e a
+ *   validação da Wellmix;
+ * - a amostra emergencial: uma solicitação aérea, enviada sozinha.
+ */
+
+export class FreightBookingError extends Error {
+  constructor(public code: string) {
+    super(code);
+    this.name = "FreightBookingError";
+  }
+}
+
+export const FREIGHT_BOOKING_PATH = "/app/production/booking-requests";
+const COUNTER = "freight_booking_number";
+
+const LIVE = ["draft", "sent"] as const;
+
+async function safeList<T>(fn: () => Promise<T[]>): Promise<T[]> {
+  try {
+    return await fn();
+  } catch (error) {
+    const { isSchemaMissing } = await import("@/lib/db/errors");
+    if (isSchemaMissing(error)) return [];
+    throw error;
+  }
+}
+
+/** Solicitações vivas (rascunho ou enviada). */
+export async function liveBookings(): Promise<FreightBooking[]> {
+  return safeList(() =>
+    getStore().list("freight_bookings", {
+      filter: { status: [...LIVE] },
+    }),
+  );
+}
+
+/**
+ * Pedidos já liberados para o agente de carga no passo Booking: numa
+ * solicitação enviada. A amostra emergencial vai direto (aéreo).
+ */
+export async function bookingReleasedIds(
+  orders: readonly Pick<Order, "id" | "sampleUrgent">[],
+): Promise<Set<string>> {
+  const out = new Set(orders.filter((o) => o.sampleUrgent).map((o) => o.id));
+  if (orders.length === out.size) return out;
+  const sent = await safeList(() =>
+    getStore().list("freight_bookings", { filter: { status: "sent" } }),
+  );
+  const wanted = new Set(orders.map((o) => o.id));
+  for (const b of sent)
+    for (const id of b.orderIds ?? []) if (wanted.has(id)) out.add(id);
+  return out;
+}
+
+/** O pedido segue a Solicitação de Booking (pedido de compra que embarca). */
+export const followsFreightBooking = (
+  order: Pick<Order, "flow" | "purchaseRounds" | "id">,
+) =>
+  order.flow === "supplier_request" &&
+  !order.purchaseRounds?.length &&
+  !order.id.startsWith("snk-");
+
+/* ------------------------------------------------------------------------ */
+/* Fila e oportunidades                                                      */
+/* ------------------------------------------------------------------------ */
+
+export interface PoolCandidate extends BookingCandidate {
+  cbm: number;
+  cartons: number;
+  complete: boolean;
+  etd: string | null;
+  sampleOrder: boolean;
+}
+
+export interface BookingGroup {
+  key: string;
+  supplierId: string | null;
+  supplierName: string | null;
+  originPort: string | null;
+  familyCode: string | null;
+  familyName: string | null;
+  candidates: PoolCandidate[];
+  totalCbm: number;
+  /** Containers cheios que a fila do grupo daria (até 5). */
+  possible: number;
+  suggestion: { orderIds: string[]; plan: BookingPlan } | null;
+  prospects: Array<
+    BookingProspect & { cbmWith: number; containersWith: number }
+  >;
+  /** Containers cheios com as oportunidades somadas. */
+  possibleWithProspects: number;
+}
+
+export interface BookingPool {
+  container: { code: string; capacityCbm: number } | null;
+  groups: BookingGroup[];
+  /** Pedidos da fila sem caixa ou CBM em algum produto. */
+  incomplete: number;
+}
+
+interface OrderFacts {
+  originPort: string | null;
+  familyCode: string | null;
+  lines: BookingCandidate["lines"];
+}
+
+/** Porto, família e as caixas de cada pedido. */
+async function orderFacts(orders: readonly Order[]) {
+  const store = getStore();
+  const ids = orders.map((o) => o.id);
+  const parentIds = [
+    ...new Set(
+      orders
+        .filter((o) => !o.importTerms && o.parentOrderId)
+        .map((o) => o.parentOrderId!),
+    ),
+  ];
+  const [items, parents, shippings] = await Promise.all([
+    ids.length
+      ? store.list("order_items", { filter: { orderId: ids } })
+      : Promise.resolve([]),
+    parentIds.length
+      ? store.list("orders", { filter: { id: parentIds } })
+      : Promise.resolve([] as Order[]),
+    // Dados do pedido para o booking que o Supplier informou na Inspeção
+    // (docs/INSPECTION_SHEET.md, seção 11): o porto de origem e as caixas
+    // de cada produto valem por cima do pedido de importação e da conta.
+    ids.length
+      ? safeList(() =>
+          store.list("order_shipping", { filter: { orderId: ids } }),
+        )
+      : Promise.resolve([]),
+  ]);
+  const shippingOf = new Map(shippings.map((x) => [x.orderId, x]));
+  const productIds = [
+    ...new Set(items.map((i) => i.productId).filter((x): x is string => !!x)),
+  ];
+  const products = productIds.length
+    ? await store.list("products", { filter: { id: productIds } })
+    : [];
+  const lineIds = [
+    ...new Set(
+      [...orders.map((o) => o.lineId), ...products.map((p) => p.lineId)].filter(
+        (x): x is string => !!x,
+      ),
+    ),
+  ];
+  const lines = lineIds.length
+    ? await store.list("product_lines", { filter: { id: lineIds } })
+    : [];
+  const familyOfLine = new Map(lines.map((l) => [l.id, l.familyCode ?? null]));
+  const productOf = new Map(products.map((p) => [p.id, p]));
+  const parentOf = new Map(parents.map((p) => [p.id, p]));
+  const out = new Map<string, OrderFacts>();
+  for (const order of orders) {
+    const mine = items
+      .filter((i) => i.orderId === order.id)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const terms =
+      order.importTerms ??
+      (order.parentOrderId
+        ? (parentOf.get(order.parentOrderId)?.importTerms ?? null)
+        : null);
+    const firstProduct = mine
+      .map((i) => (i.productId ? productOf.get(i.productId) : undefined))
+      .find((p) => !!p);
+    const familyCode =
+      (order.lineId ? familyOfLine.get(order.lineId) : null) ??
+      (firstProduct?.lineId ? familyOfLine.get(firstProduct.lineId) : null) ??
+      null;
+    const shipping = shippingOf.get(order.id);
+    out.set(order.id, {
+      originPort:
+        shipping?.originPort?.trim() ||
+        (terms as { portCode?: string } | null)?.portCode?.trim() ||
+        null,
+      familyCode,
+      // Com os totais da Inspeção (as caixas informadas pelo Supplier e a
+      // caixa master medida e aprovada), o pedido entra por eles: uma linha
+      // com todas as caixas e a caixa média.
+      lines:
+        shipping?.totals?.cartons && shipping.totals.cbm
+          ? [
+              {
+                itemId: `${order.id}:shipping`,
+                name: mine.map((i) => i.name).join(", "),
+                cartons: shipping.totals.cartons,
+                cbmPerCarton: shipping.totals.cbm / shipping.totals.cartons,
+              },
+            ]
+          : mine.map((item) => {
+              const product = item.productId
+                ? productOf.get(item.productId)
+                : null;
+              const perBox =
+                item.variant?.masterBoxQty ?? product?.masterBoxQty;
+              const cbmPerCarton = item.variant?.cbm ?? product?.cbm ?? null;
+              const informed = shipping?.cartons?.[item.id];
+              return {
+                itemId: item.id,
+                name: item.name,
+                cartons:
+                  typeof informed === "number" && informed > 0
+                    ? informed
+                    : perBox && perBox > 0
+                      ? Math.ceil(item.quantity / perBox - 1e-9)
+                      : null,
+                cbmPerCarton:
+                  cbmPerCarton && cbmPerCarton > 0 ? cbmPerCarton : null,
+              };
+            }),
+    });
+  }
+  return out;
+}
+
+async function activeMilestoneOrders(keys: string[]) {
+  const rows = await safeList(() =>
+    getStore().list("order_milestones", {
+      filter: { key: keys, status: "active" },
+    }),
+  );
+  return rows.filter((r) => !r.held);
+}
+
+async function liveOrders(ids: string[]): Promise<Order[]> {
+  if (!ids.length) return [];
+  const orders = await getStore().list("orders", { filter: { id: ids } });
+  return orders.filter(
+    (o) => !o.held && isOrderOpen(o.status) && followsFreightBooking(o),
+  );
+}
+
+/** Quantos pedidos esperam a Wellmix montar a solicitação (o atalho do passo). */
+export async function bookingQueueCount(): Promise<number> {
+  const [rows, live] = await Promise.all([
+    activeMilestoneOrders(["booking"]),
+    liveBookings(),
+  ]);
+  const taken = new Set(live.flatMap((b) => b.orderIds ?? []));
+  const ids = [...new Set(rows.map((r) => r.orderId))].filter(
+    (id) => !taken.has(id),
+  );
+  const orders = (await liveOrders(ids)).filter((o) => !o.sampleUrgent);
+  if (!orders.length) return 0;
+  const answered = new Set(
+    (
+      await safeList(() =>
+        getStore().list("import_steps", {
+          filter: { orderId: orders.map((o) => o.id), key: "booking" },
+        }),
+      )
+    ).map((s) => s.orderId),
+  );
+  return orders.filter((o) => !answered.has(o.id)).length;
+}
+
+/** A fila do Booking: os pedidos prontos, por grupo, com as oportunidades. */
+export async function bookingPool(
+  user: User,
+  now = new Date(),
+): Promise<BookingPool> {
+  assertWellmix(user);
+  const store = getStore();
+  const settings = await getSettings();
+  const container = referenceContainer([], settings.containerTypes);
+  const [bookingRows, prospectRows, live] = await Promise.all([
+    activeMilestoneOrders(["booking"]),
+    activeMilestoneOrders(["pre-production", "inspection", "down-payment"]),
+    liveBookings(),
+  ]);
+  const taken = new Set(live.flatMap((b) => b.orderIds ?? []));
+  const readyIds = [...new Set(bookingRows.map((r) => r.orderId))].filter(
+    (id) => !taken.has(id),
+  );
+  const ready = (await liveOrders(readyIds)).filter((o) => !o.sampleUrgent);
+  // O booking já respondido (antes da solicitação) fica de fora.
+  const answered = new Set(
+    (ready.length
+      ? await safeList(() =>
+          store.list("import_steps", {
+            filter: { orderId: ready.map((o) => o.id), key: "booking" },
+          }),
+        )
+      : []
+    ).map((s) => s.orderId),
+  );
+  const queue = ready.filter((o) => !answered.has(o.id));
+  const readySet = new Set(queue.map((o) => o.id));
+  const prospectIds = [...new Set(prospectRows.map((r) => r.orderId))].filter(
+    (id) => !readySet.has(id) && !taken.has(id),
+  );
+  const prospectOrders = (await liveOrders(prospectIds)).filter(
+    (o) => !o.sampleUrgent,
+  );
+  const all = [...queue, ...prospectOrders];
+  const allIds = all.map((o) => o.id);
+  const [facts, inspections, tracks] = await Promise.all([
+    orderFacts(all),
+    allIds.length
+      ? safeList(() =>
+          store.list("order_milestones", {
+            filter: { orderId: allIds, key: "inspection" },
+          }),
+        )
+      : Promise.resolve([]),
+    allIds.length
+      ? safeList(() =>
+          store.list("production_tracks", { filter: { orderId: allIds } }),
+        )
+      : Promise.resolve([]),
+  ]);
+  const inspectedOf = new Map(
+    inspections
+      .filter((m) => m.status === "done")
+      .map((m) => [m.orderId, m.completedAt]),
+  );
+  const trackOf = new Map(tracks.map((t) => [t.orderId, t]));
+  const candidates: PoolCandidate[] = queue.map((order) => {
+    const f = facts.get(order.id)!;
+    const etd = trackOf.get(order.id)?.etd ?? order.sampleEtd ?? null;
+    const inspectedAt = inspectedOf.get(order.id) ?? null;
+    const c: BookingCandidate = {
+      orderId: order.id,
+      orderNumber: order.number,
+      supplierId: order.supplierId ?? null,
+      originPort: f.originPort,
+      familyCode: f.familyCode,
+      readyAt: etd ?? inspectedAt,
+      inspectedAt,
+      lines: f.lines,
+    };
+    return {
+      ...c,
+      cbm: candidateCbm(c),
+      cartons: candidateCartons(c),
+      complete: candidateComplete(c),
+      etd,
+      sampleOrder: !!order.sampleOrder,
+    };
+  });
+  const stageOf = new Map<string, BookingProspect["stage"]>();
+  for (const r of prospectRows)
+    if (r.key === "down-payment") {
+      if (!stageOf.has(r.orderId)) stageOf.set(r.orderId, "down_payment");
+    } else stageOf.set(r.orderId, "pre_production");
+  const prospects: BookingProspect[] = prospectOrders.map((order) => {
+    const f = facts.get(order.id)!;
+    const track = trackOf.get(order.id);
+    const stage = stageOf.get(order.id) ?? "pre_production";
+    return {
+      orderId: order.id,
+      orderNumber: order.number,
+      groupKey: groupKeyOf({
+        supplierId: order.supplierId ?? null,
+        originPort: f.originPort,
+        familyCode: f.familyCode,
+      }),
+      cbm: candidateCbm({ lines: f.lines }),
+      expectedAt:
+        stage === "down_payment"
+          ? null
+          : (track?.inspectionScheduledAt ??
+            inspectionDueOf(track?.productionStartAt ?? null)),
+      stage,
+    };
+  });
+  // Nomes do Supplier e da família.
+  const supplierIds = [
+    ...new Set(
+      candidates.map((c) => c.supplierId).filter((x): x is string => !!x),
+    ),
+  ];
+  const familyCodes = [
+    ...new Set(
+      candidates.map((c) => c.familyCode).filter((x): x is string => !!x),
+    ),
+  ];
+  const [suppliers, families] = await Promise.all([
+    supplierIds.length
+      ? store.list("parties", { filter: { id: supplierIds } })
+      : Promise.resolve([]),
+    familyCodes.length
+      ? safeList(() =>
+          store.list("product_families", { filter: { code: familyCodes } }),
+        )
+      : Promise.resolve([]),
+  ]);
+  const byKey = new Map<string, PoolCandidate[]>();
+  for (const c of candidates) {
+    const k = groupKeyOf(c);
+    byKey.set(k, [...(byKey.get(k) ?? []), c]);
+  }
+  const cap = container?.capacityCbm ?? 0;
+  const groups: BookingGroup[] = [...byKey.entries()].map(([key, list]) => {
+    const first = list[0];
+    const sorted = [...list].sort(
+      (a, b) =>
+        (a.readyAt ?? "9999").localeCompare(b.readyAt ?? "9999") ||
+        a.orderNumber - b.orderNumber,
+    );
+    const totalCbm = sorted.reduce((a, c) => a + (c.complete ? c.cbm : 0), 0);
+    const near = prospectsFor(key, prospects, now);
+    let running = totalCbm;
+    return {
+      key,
+      supplierId: first.supplierId,
+      supplierName:
+        suppliers.find((s) => s.id === first.supplierId)?.name ?? null,
+      originPort: first.originPort,
+      familyCode: first.familyCode,
+      familyName:
+        families.find((f) => f.code === first.familyCode)?.name ?? null,
+      candidates: sorted,
+      totalCbm: Math.round(totalCbm * 1000) / 1000,
+      possible: fullContainersOf(totalCbm, cap),
+      suggestion: cap ? suggestBooking(sorted, cap) : null,
+      prospects: near.map((p) => {
+        running += p.cbm;
+        return {
+          ...p,
+          cbmWith: Math.round(running * 1000) / 1000,
+          containersWith: fullContainersOf(running, cap),
+        };
+      }),
+      possibleWithProspects: fullContainersOf(running, cap),
+    };
+  });
+  groups.sort(
+    (a, b) =>
+      b.possible - a.possible ||
+      b.totalCbm - a.totalCbm ||
+      a.key.localeCompare(b.key),
+  );
+  return {
+    container,
+    groups,
+    incomplete: candidates.filter((c) => !c.complete).length,
+  };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Rascunho, envio e resposta                                                */
+/* ------------------------------------------------------------------------ */
+
+function linesOf(candidates: readonly PoolCandidate[]): FreightBookingLine[] {
+  return candidates.flatMap((c) =>
+    c.lines.map((l) => ({
+      orderId: c.orderId,
+      orderNumber: c.orderNumber,
+      itemId: l.itemId,
+      name: l.name,
+      cartons: l.cartons,
+      cbm:
+        l.cartons && l.cbmPerCarton
+          ? Math.round(l.cartons * l.cbmPerCarton * 10_000) / 10_000
+          : null,
+    })),
+  );
+}
+
+/**
+ * Grava a solicitação marítima (rascunho) com os pedidos escolhidos: todos
+ * da fila, do mesmo grupo, de 1 a 5 containers a 98% ou mais.
+ */
+export async function saveSeaBooking(
+  user: User,
+  input: {
+    id?: string | null;
+    orderIds: string[];
+    logisticsId: string | null;
+    notes: string | null;
+  },
+): Promise<FreightBooking> {
+  assertWellmix(user);
+  const store = getStore();
+  const current = input.id
+    ? await store.get("freight_bookings", input.id)
+    : null;
+  if (input.id && (!current || current.status !== "draft"))
+    throw new FreightBookingError("freight_booking_not_draft");
+  const pool = await bookingPool(user);
+  if (!pool.container)
+    throw new FreightBookingError("freight_booking_no_container");
+  // Os pedidos do próprio rascunho voltam a valer como fila.
+  const own = new Set(current?.orderIds ?? []);
+  const available = new Map(
+    pool.groups.flatMap((g) => g.candidates).map((c) => [c.orderId, c]),
+  );
+  let ownCandidates: PoolCandidate[] = [];
+  if (own.size) {
+    // O que já está no rascunho não está na fila: refaz os fatos dele.
+    ownCandidates = await candidatesOf([...own]);
+    for (const c of ownCandidates) available.set(c.orderId, c);
+  }
+  const picked = [...new Set(input.orderIds)].map((id) => {
+    const c = available.get(id);
+    if (!c) throw new FreightBookingError("freight_booking_order_unavailable");
+    return c;
+  });
+  const plan = bookingPlan(picked, pool.container.capacityCbm);
+  if (!plan.ok)
+    throw new FreightBookingError(`freight_booking_${plan.problems[0]}`);
+  if (input.logisticsId) {
+    const party = await store.get("parties", input.logisticsId);
+    if (!party || party.type !== "logistics")
+      throw new FreightBookingError("freight_booking_agent_invalid");
+  }
+  const first = picked[0];
+  const data = {
+    mode: "sea" as const,
+    status: "draft" as const,
+    supplierId: first.supplierId,
+    originPort: first.originPort,
+    familyCode: first.familyCode,
+    logisticsId: input.logisticsId,
+    containerCode: pool.container.code,
+    containers: plan.containers,
+    totalCbm: plan.totalCbm,
+    orderIds: picked.map((c) => c.orderId),
+    lines: linesOf(picked),
+    shares: plan.shares,
+    notes: input.notes?.trim() || null,
+  };
+  const saved = current
+    ? await store.update("freight_bookings", current.id, data)
+    : await store.create("freight_bookings", {
+        ...data,
+        number: await store.nextNumber(COUNTER),
+        createdByUserId: user.id,
+        sentAt: null,
+        sentByUserId: null,
+        cancelledAt: null,
+        cancelledByUserId: null,
+      });
+  await audit(
+    user,
+    "freight_booking.saved",
+    "freight_booking",
+    saved.id,
+    `Solicitação de Booking #${saved.number}: ${plan.containers} container(s), ${picked.length} pedido(s)`,
+  );
+  return saved;
+}
+
+/** Os fatos de pedidos fora da fila (os do próprio rascunho). */
+async function candidatesOf(ids: string[]): Promise<PoolCandidate[]> {
+  const orders = await liveOrders(ids);
+  const facts = await orderFacts(orders);
+  const tracks = ids.length
+    ? await safeList(() =>
+        getStore().list("production_tracks", { filter: { orderId: ids } }),
+      )
+    : [];
+  return orders.map((order) => {
+    const f = facts.get(order.id)!;
+    const etd =
+      tracks.find((t) => t.orderId === order.id)?.etd ??
+      order.sampleEtd ??
+      null;
+    const c: BookingCandidate = {
+      orderId: order.id,
+      orderNumber: order.number,
+      supplierId: order.supplierId ?? null,
+      originPort: f.originPort,
+      familyCode: f.familyCode,
+      readyAt: etd,
+      inspectedAt: null,
+      lines: f.lines,
+    };
+    return {
+      ...c,
+      cbm: candidateCbm(c),
+      cartons: candidateCartons(c),
+      complete: candidateComplete(c),
+      etd,
+      sampleOrder: !!order.sampleOrder,
+    };
+  });
+}
+
+/** Põe o agente de carga nos pedidos da solicitação. */
+async function assignAgent(orderIds: readonly string[], logisticsId: string) {
+  const store = getStore();
+  for (const id of orderIds) {
+    const order = await store.get("orders", id);
+    if (order && order.logisticsId !== logisticsId)
+      await store.update("orders", id, { logisticsId });
+  }
+}
+
+async function notifyAgent(booking: FreightBooking) {
+  if (!booking.logisticsId) return;
+  await notify(
+    { role: "logistics", partyId: booking.logisticsId },
+    {
+      link: `${FREIGHT_BOOKING_PATH}/${booking.id}`,
+      kind: "action",
+      text: (t) => ({
+        subject: t("freightBooking.notify.sent.subject", {
+          n: String(booking.number),
+        }),
+        body: t(
+          booking.mode === "air"
+            ? "freightBooking.notify.sent.bodyAir"
+            : "freightBooking.notify.sent.body",
+          {
+            containers: String(booking.containers ?? 0),
+            orders: String(booking.orderIds.length),
+          },
+        ),
+      }),
+    },
+  );
+}
+
+/** Envia ao agente de carga: os pedidos aparecem no passo Booking dele. */
+export async function sendBooking(
+  user: User,
+  id: string,
+): Promise<FreightBooking> {
+  assertWellmix(user);
+  const store = getStore();
+  const booking = await store.get("freight_bookings", id);
+  if (!booking || booking.status !== "draft")
+    throw new FreightBookingError("freight_booking_not_draft");
+  // Sem agente de carga escolhido, a Wellmix faz o booking ela mesma
+  // (como no passo Booking sem agente no pedido): a solicitação segue
+  // enviada, e o booking é respondido nela.
+  // Confere de novo a ocupação com as caixas de agora.
+  const settings = await getSettings();
+  const container =
+    settings.containerTypes.find((c) => c.code === booking.containerCode) ??
+    referenceContainer([], settings.containerTypes);
+  const candidates = await candidatesOf(booking.orderIds);
+  if (candidates.length !== booking.orderIds.length)
+    throw new FreightBookingError("freight_booking_order_unavailable");
+  if (booking.mode === "sea") {
+    const plan = bookingPlan(candidates, container?.capacityCbm ?? 0);
+    if (!plan.ok)
+      throw new FreightBookingError(`freight_booking_${plan.problems[0]}`);
+  }
+  if (booking.logisticsId)
+    await assignAgent(booking.orderIds, booking.logisticsId);
+  const sent = await store.update("freight_bookings", id, {
+    status: "sent",
+    sentAt: new Date().toISOString(),
+    sentByUserId: user.id,
+    lines: linesOf(candidates),
+  });
+  await audit(
+    user,
+    "freight_booking.sent",
+    "freight_booking",
+    id,
+    `Solicitação de Booking #${sent.number} enviada ao agente de carga`,
+  );
+  await notifyAgent(sent);
+  return sent;
+}
+
+/** Cancela: os pedidos voltam para a fila do Booking. */
+export async function cancelBooking(
+  user: User,
+  id: string,
+): Promise<FreightBooking> {
+  assertWellmix(user);
+  const store = getStore();
+  const booking = await store.get("freight_bookings", id);
+  if (!booking || booking.status === "cancelled")
+    throw new FreightBookingError("freight_booking_not_found");
+  // Com o booking já respondido num pedido, não volta.
+  const steps = await safeList(() =>
+    store.list("import_steps", {
+      filter: { orderId: booking.orderIds, key: "booking" },
+    }),
+  );
+  if (steps.some((s) => s.status === "submitted" || s.status === "validated"))
+    throw new FreightBookingError("freight_booking_answered");
+  const done = await store.update("freight_bookings", id, {
+    status: "cancelled",
+    cancelledAt: new Date().toISOString(),
+    cancelledByUserId: user.id,
+  });
+  await audit(
+    user,
+    "freight_booking.cancelled",
+    "freight_booking",
+    id,
+    `Solicitação de Booking #${done.number} cancelada: os pedidos voltam para a fila`,
+  );
+  return done;
+}
+
+/**
+ * Amostra emergencial (dono, 21/12/2026): vai direto ao agente de carga como
+ * uma solicitação aérea, sozinha, assim que o Booking dela abre. Sem agente
+ * no pedido, a solicitação nasce em rascunho e a Wellmix escolhe o agente.
+ */
+export async function ensureAirBookings(): Promise<number> {
+  const store = getStore();
+  const rows = await activeMilestoneOrders(["booking"]);
+  if (!rows.length) return 0;
+  const orders = (
+    await liveOrders([...new Set(rows.map((r) => r.orderId))])
+  ).filter((o) => o.sampleUrgent);
+  if (!orders.length) return 0;
+  const live = await liveBookings();
+  const taken = new Set(live.flatMap((b) => b.orderIds ?? []));
+  let created = 0;
+  for (const order of orders.filter((o) => !taken.has(o.id))) {
+    const [c] = await candidatesOf([order.id]);
+    if (!c) continue;
+    const agent = order.logisticsId ?? null;
+    const booking = await store.create("freight_bookings", {
+      number: await store.nextNumber(COUNTER),
+      mode: "air",
+      status: agent ? "sent" : "draft",
+      supplierId: c.supplierId,
+      originPort: c.originPort,
+      familyCode: c.familyCode,
+      logisticsId: agent,
+      containerCode: null,
+      containers: null,
+      totalCbm: c.cbm || null,
+      orderIds: [order.id],
+      lines: linesOf([c]),
+      shares: null,
+      notes: null,
+      createdByUserId: null,
+      sentAt: agent ? new Date().toISOString() : null,
+      sentByUserId: null,
+      cancelledAt: null,
+      cancelledByUserId: null,
+    });
+    created++;
+    await audit(
+      null,
+      "freight_booking.air",
+      "freight_booking",
+      booking.id,
+      `Amostra emergencial #${order.number}: Solicitação de Booking aérea #${booking.number}${agent ? " enviada ao agente de carga" : " (falta o agente de carga)"}`,
+    );
+    if (agent) await notifyAgent(booking);
+  }
+  return created;
+}
+
+/** Escolhe o agente da solicitação aérea em rascunho e envia. */
+export async function setBookingAgent(
+  user: User,
+  id: string,
+  logisticsId: string,
+): Promise<FreightBooking> {
+  assertWellmix(user);
+  const store = getStore();
+  const booking = await store.get("freight_bookings", id);
+  if (!booking || booking.status !== "draft")
+    throw new FreightBookingError("freight_booking_not_draft");
+  const party = await store.get("parties", logisticsId);
+  if (!party || party.type !== "logistics")
+    throw new FreightBookingError("freight_booking_agent_invalid");
+  await store.update("freight_bookings", id, { logisticsId });
+  return booking;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Leitura                                                                   */
+/* ------------------------------------------------------------------------ */
+
+export const canSeeBooking = (user: User, booking: FreightBooking) =>
+  isWellmix(user) ||
+  (user.role === "logistics" &&
+    booking.status === "sent" &&
+    ownsParty(user, booking.logisticsId));
+
+/** As solicitações que o login vê (o agente, só as enviadas a ele). */
+export async function bookingsFor(user: User): Promise<FreightBooking[]> {
+  if (!isWellmix(user) && user.role !== "logistics") return [];
+  const rows = await safeList(() => getStore().list("freight_bookings"));
+  return rows
+    .filter((b) => canSeeBooking(user, b))
+    .sort((a, b) => b.number - a.number);
+}
+
+export interface BookingDetail {
+  booking: FreightBooking;
+  supplierName: string | null;
+  familyName: string | null;
+  agentName: string | null;
+  orders: Array<{
+    id: string;
+    number: number;
+    step: {
+      status: string;
+      value: string | null;
+      rejectReason: string | null;
+    } | null;
+  }>;
+  /** O booking respondido de todos os pedidos (o mesmo número). */
+  answer: string | null;
+  allSubmitted: boolean;
+  allValidated: boolean;
+}
+
+export async function bookingDetail(
+  user: User,
+  id: string,
+): Promise<BookingDetail | null> {
+  const store = getStore();
+  const booking = await safeList(async () => {
+    const b = await store.get("freight_bookings", id);
+    return b ? [b] : [];
+  }).then((r) => r[0] ?? null);
+  if (!booking || !canSeeBooking(user, booking)) return null;
+  const [orders, steps, supplier, agent, families] = await Promise.all([
+    booking.orderIds.length
+      ? store.list("orders", { filter: { id: booking.orderIds } })
+      : Promise.resolve([] as Order[]),
+    booking.orderIds.length
+      ? safeList(() =>
+          store.list("import_steps", {
+            filter: { orderId: booking.orderIds, key: "booking" },
+          }),
+        )
+      : Promise.resolve([]),
+    booking.supplierId ? store.get("parties", booking.supplierId) : null,
+    booking.logisticsId ? store.get("parties", booking.logisticsId) : null,
+    booking.familyCode
+      ? safeList(() =>
+          store.list("product_families", {
+            filter: { code: booking.familyCode! },
+          }),
+        )
+      : Promise.resolve([]),
+  ]);
+  const rows = orders
+    .sort((a, b) => a.number - b.number)
+    .map((o) => {
+      const s = steps.find((x) => x.orderId === o.id);
+      return {
+        id: o.id,
+        number: o.number,
+        step: s
+          ? {
+              status: s.status,
+              value: s.value,
+              rejectReason: s.rejectReason ?? null,
+            }
+          : null,
+      };
+    });
+  const values = [...new Set(rows.map((r) => r.step?.value).filter(Boolean))];
+  return {
+    booking,
+    supplierName: supplier?.name ?? null,
+    familyName: families[0]?.name ?? null,
+    agentName: agent?.name ?? null,
+    orders: rows,
+    answer: values.length === 1 ? (values[0] as string) : null,
+    allSubmitted:
+      rows.length > 0 &&
+      rows.every(
+        (r) => r.step?.status === "submitted" || r.step?.status === "validated",
+      ),
+    allValidated:
+      rows.length > 0 && rows.every((r) => r.step?.status === "validated"),
+  };
+}
+
+/** Agentes de carga ativos (para a escolha na solicitação). */
+export async function logisticsAgents() {
+  const parties = await getStore().list("parties", {
+    filter: { type: "logistics" },
+  });
+  return parties
+    .filter((p) => p.active)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * O agente responde o booking da solicitação: o mesmo número vai para o
+ * passo Booking de cada pedido (pelo envio de sempre, com as mesmas regras).
+ */
+export async function answerBooking(
+  user: User,
+  id: string,
+  value: string,
+  documentId: string | null,
+  /** Data do agendamento (dia ISO), com o número (PR 1161). */
+  bookingDate: string | null = null,
+): Promise<number> {
+  const detail = await bookingDetail(user, id);
+  if (!detail || detail.booking.status !== "sent")
+    throw new FreightBookingError("freight_booking_not_found");
+  const { submitStep } = await import("./import-flow");
+  let n = 0;
+  for (const o of detail.orders) {
+    if (o.step?.status === "validated" || o.step?.status === "submitted")
+      continue;
+    await submitStep(user, o.id, "booking", {
+      value,
+      documentId,
+      bookingDate,
+      containerCount: detail.booking.containers ?? null,
+    });
+    n++;
+  }
+  if (!n) throw new FreightBookingError("freight_booking_nothing_to_answer");
+  if (detail.booking.sentByUserId)
+    await notify(
+      { userIds: [detail.booking.sentByUserId] },
+      {
+        link: `${FREIGHT_BOOKING_PATH}/${id}`,
+        kind: "action",
+        text: (t) => ({
+          subject: t("freightBooking.notify.answered.subject", {
+            n: String(detail.booking.number),
+          }),
+          body: t("freightBooking.notify.answered.body", { value }),
+        }),
+      },
+    );
+  return n;
+}
+
+/** A Wellmix valida ou recusa o booking de todos os pedidos da solicitação. */
+export async function reviewBooking(
+  user: User,
+  id: string,
+  decision: "validated" | "rejected",
+  reason: string | null,
+): Promise<number> {
+  assertWellmix(user);
+  const detail = await bookingDetail(user, id);
+  if (!detail) throw new FreightBookingError("freight_booking_not_found");
+  const { validateStep } = await import("./import-flow");
+  let n = 0;
+  for (const o of detail.orders) {
+    if (o.step?.status !== "submitted") continue;
+    await validateStep(user, o.id, "booking", decision, reason);
+    n++;
+  }
+  if (!n) throw new FreightBookingError("freight_booking_nothing_to_review");
+  return n;
+}

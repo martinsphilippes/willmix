@@ -22,6 +22,9 @@ const SHIP_BOOKING: string[] = [
   "milestone.booking",
   // Visão geral da Control Tower dos marcos 11 a 13 (fase 4d): a mesma reserva.
   "milestone.bucket.shipping",
+  // Solicitação de Booking ao agente de carga (dono, 21/12/2026;
+  // docs/FREIGHT_BOOKING.md): a mesma reserva no navio.
+  "importFlow.error.freight_booking_required",
   // Dados do pedido para o booking (dono, 21/12/2026): a reserva no navio
   // que o agente de carga faz com eles.
   "orderShipping.title",
@@ -30,6 +33,12 @@ const SHIP_BOOKING: string[] = [
   "orderShipping.notify.returned.subject",
   "importFlow.shippingSummary",
 ];
+
+/** Módulos inteiros da reserva no navio. */
+const SHIP_BOOKING_PREFIXES = ["freightBooking."];
+const isShipBooking = (key: string) =>
+  SHIP_BOOKING.includes(key) ||
+  SHIP_BOOKING_PREFIXES.some((p) => key.startsWith(p));
 
 const LOCALES = ["pt", "en", "zh"] as const;
 
@@ -41,7 +50,7 @@ describe("etapa Book: o nome na tela", () => {
   it("nenhum texto chama a etapa de Booking (só a reserva no navio)", () => {
     for (const locale of LOCALES) {
       const wrong = Object.entries(dictionaries[locale])
-        .filter(([key]) => !SHIP_BOOKING.includes(key))
+        .filter(([key]) => !isShipBooking(key))
         .filter(([, text]) => BOOKING.test(text))
         .map(([key]) => key);
       expect(
@@ -70,7 +79,7 @@ describe("etapa Book: o nome na tela", () => {
   it("o chinês não chama esta etapa de reserva de navio (订舱) nem de 预订", () => {
     const keys = Object.keys(dictionaries.pt) as DictionaryKey[];
     const wrong = keys
-      .filter((key) => !SHIP_BOOKING.includes(key))
+      .filter((key) => !isShipBooking(key))
       .filter((key) => BOOK.test(dictionaries.zh[key]))
       .filter((key) => /订舱|预订/.test(dictionaries.zh[key]));
     expect(wrong).toEqual([]);

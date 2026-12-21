@@ -1,0 +1,42 @@
+# Solicitação de Booking (dono, 21/12/2026)
+
+Depois da Amostra ou da Inspeção o pedido vai para o Booking (o pedido de entrega também segue para a Produção). Antes de o agente de carga ver o pedido:
+
+1. **Amostra emergencial**: vai direto para o agente de carga como uma Solicitação de Booking do tipo **Aéreo**, sozinha (`ensureAirBookings`, ao abrir a tela das solicitações). Com o agente já no pedido, nasce enviada e o agente é avisado; sem ele, nasce em rascunho e a Wellmix escolhe o agente e envia.
+2. **Os outros pedidos de compra**: ficam no Booking com a ação da Wellmix, que junta as caixas dos pedidos já inspecionados (com a cubagem e a data de entrega) numa Solicitação de Booking **marítima**.
+
+## Regras da solicitação marítima
+
+- Um Supplier, um porto de origem (`importTerms.portCode` do pedido ou do pai) e uma família (a do grupo do pedido ou do 1º produto) por solicitação (`groupKeyOf`): nunca mistura.
+- De 1 a 5 containers inteiros, cada um com pelo menos 98% (o mesmo mínimo e o mesmo arredondamento da Composição de containers, `MIN_CONTAINER_SHARE`, `roundShare`). O container é o de referência das Configurações (40HC).
+- **Necessariamente 98%** (dono, 21/12/2026): o pedido que sozinho não chega a 98% espera outros do mesmo grupo; não há "enviar assim mesmo".
+- Com os dados do pedido para o booking da Inspeção (docs/INSPECTION_SHEET.md, seção 11), o pedido entra pelos totais conferidos ali (caixas informadas e CBM pela caixa master medida; uma linha com a caixa média); sem eles, pelas caixas e o CBM do cadastro do produto (ou da variação).
+- As caixas master enchem os containers em ordem, as maiores primeiro (`bookingPlan`, pela `containerComposition`). Pedido com produto sem caixa master ou CBM fica de fora da conta, com o aviso.
+- O pedido inteiro entra numa solicitação (o booking é do pedido, um por pedido) e um pedido fica numa solicitação viva (rascunho ou enviada) por vez.
+
+## A tela
+
+`/app/production/booking-requests` (atalho no alto do passo Produção → Booking, com quantos pedidos esperam):
+
+- **Montar** (Wellmix): filtros de Supplier, porto, família, janela de data (pronto de… até…, pela data de entrega ou, sem ela, o dia da inspeção) e nº do pedido; um quadro por grupo com os pedidos, CBM, quantos containers cheios dá e a **sugestão do portal** (`suggestBooking`: o maior número de containers cheios, até 5, com os pedidos mais antigos primeiro), "Marcar a sugestão", a caixa de marcar por pedido e os containers dos marcados na hora (quantos, a ocupação de cada um, quanto falta para os 98%). "Gravar o rascunho" só sai com o plano válido; o servidor confere de novo.
+- **Oportunidades** em cada grupo: os pedidos do mesmo grupo em pré-produção com a inspeção prevista em até 7 dias (`inspectionScheduledAt` ou início da produção + 7) e os com o sinal a pagar (a inspeção vem uns 8 dias depois), com o volume somado e os containers que daria; quando esperar fecha mais containers, o aviso diz quantos.
+- **Solicitações**: rascunhos, enviadas e canceladas. O agente de carga vê só as enviadas a ele.
+
+`/app/production/booking-requests/<id>`: resumo, ocupação de cada container, produtos com as caixas e os pedidos com o booking de cada um. A Wellmix escolhe o agente e **envia** (o agente entra no pedido, `orders.logisticsId`, e é avisado; sem agente escolhido, a solicitação vai enviada e a própria Wellmix responde o booking nela, como no passo Booking sem agente no pedido) ou **cancela** (os pedidos voltam à fila; não depois do booking respondido). O agente responde o **número do booking** uma vez, e ele vai para o passo Booking de cada pedido (`submitStep` de sempre). A Wellmix valida ou recusa o de todos de uma vez (`validateStep`).
+
+## A trava no passo Booking
+
+No pedido de compra (não o Master control nem os da carga do Sankhya), o passo `booking` só fica pronto com o pedido numa solicitação enviada (a amostra emergencial, sempre): `primeBookingGate`/`bookingHeld` em `src/lib/services/import-flow.ts`; o envio direto recusa com `freight_booking_required`. O pedido que já tinha o booking respondido antes segue como estava.
+
+## Onde está
+
+- Tabela `freight_bookings` (`FreightBooking` em `src/lib/db/schema.ts`).
+- Regras puras: `src/lib/freight-booking.ts` (testes em `tests/unit/freight-booking-rules.test.ts`).
+- Serviço: `src/lib/services/freight-booking.ts` (testes em `tests/unit/freight-booking.test.ts`); ações em `src/app/app/actions/freight-booking.ts`; montagem na tela em `src/components/freight-booking-builder.tsx`.
+- Textos: `src/i18n/modules/freight-booking.ts`.
+
+## Leituras a confirmar com o dono
+
+- "Linha de produto" lida como a **família** (o 1º nível do grupo do Sankhya, a mesma da consulta conjunta), não o grupo.
+- Quem tem a ação: a Wellmix com a tela Produção; a pendência nas Pendências ainda não existe (o atalho do passo mostra a contagem).
+- O agente responde só o número do booking (o passo é de texto); o arquivo do booking fica para depois, se o dono quiser.

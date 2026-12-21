@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { groupOf } from "./helpers/groups";
 import { itemGroupKey } from "@/lib/order-groups";
-import { agencyTakesOrder, withTempStore } from "./setup";
+import { agencyTakesOrder, releaseForBooking, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
 import {
@@ -1364,6 +1364,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       screens: null,
       mustChangePassword: false,
     } as never);
+    await releaseForBooking(order.id);
     await flow.submitStep(admin, order.id, "booking", { value: "BK-1" });
     await flow.validateStep(ops, order.id, "booking", "validated", null);
     // O fornecedor faz a sequência; cada passo só abre depois do anterior.
@@ -1519,6 +1520,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await expect(
       docs.addLoad(supplierA, order.id, [{ itemId: a.id, cartons: 1 }]),
     ).rejects.toThrow("shipping_load_closed");
+    await releaseForBooking(order.id);
     await flow.submitStep(admin, order.id, "booking", { value: "BK-9" });
     const ops = await store.create("users", {
       email: "comex.docs@wellmix.com",
@@ -2010,6 +2012,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       screens: null,
       mustChangePassword: false,
     } as never);
+    await releaseForBooking(order.id);
     await flow.submitStep(admin, order.id, "booking", { value: "BK-EXW" });
     await flow.validateStep(ops, order.id, "booking", "validated", null);
     // O container só chega à fábrica depois dos custos de origem validados.

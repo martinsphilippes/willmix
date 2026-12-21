@@ -464,6 +464,11 @@ export const AGENCY_EXTENSION_STATUSES = [
   "denied",
 ] as const;
 export type AgencyExtensionStatus = (typeof AGENCY_EXTENSION_STATUSES)[number];
+/** Solicitação de Booking (docs/FREIGHT_BOOKING.md). */
+export const FREIGHT_BOOKING_MODES = ["sea", "air"] as const;
+export type FreightBookingMode = (typeof FREIGHT_BOOKING_MODES)[number];
+export const FREIGHT_BOOKING_STATUSES = ["draft", "sent", "cancelled"] as const;
+export type FreightBookingStatus = (typeof FREIGHT_BOOKING_STATUSES)[number];
 /**
  * Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o
  * book inteiro, um item do book ou um produto do catálogo.
@@ -4146,6 +4151,49 @@ export interface BookingLotSheetFile {
  * trava vence e o pedido volta ao bolsão. A linha nunca é apagada: é o
  * histórico de quem trabalhou o pedido.
  */
+/** Uma linha (produto de um pedido) da Solicitação de Booking. */
+export interface FreightBookingLine {
+  orderId: string;
+  orderNumber: number;
+  itemId: string;
+  name: string;
+  cartons: number | null;
+  cbm: number | null;
+}
+
+/**
+ * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
+ * Wellmix junta os pedidos inspecionados de um mesmo Supplier, porto de
+ * origem e família num pedido de reserva ao agente de carga, de 1 a 5
+ * containers inteiros com pelo menos 98% cada (marítimo). A amostra
+ * emergencial vai sozinha, por aéreo, direto ao agente. Enviada, o agente vê
+ * os pedidos no passo Booking e responde o booking de todos de uma vez.
+ */
+export interface FreightBooking extends BaseRow {
+  number: number;
+  mode: FreightBookingMode;
+  status: FreightBookingStatus;
+  supplierId: string | null;
+  originPort: string | null;
+  familyCode: string | null;
+  /** Agente de carga (parceiro) que recebe a solicitação. */
+  logisticsId: string | null;
+  containerCode: string | null;
+  /** Containers da solicitação (marítimo). */
+  containers: number | null;
+  totalCbm: number | null;
+  orderIds: string[];
+  lines: FreightBookingLine[];
+  /** Ocupação de cada container (0 a 1), na ordem. */
+  shares: number[] | null;
+  notes: string | null;
+  createdByUserId: string | null;
+  sentAt: string | null;
+  sentByUserId: string | null;
+  cancelledAt: string | null;
+  cancelledByUserId: string | null;
+}
+
 export interface AgencyLock extends BaseRow {
   orderId: string;
   /** A agência (parceiro) do login que travou. */
@@ -5850,6 +5898,7 @@ export interface Tables {
   booking_items: BookingItem;
   booking_locks: BookingLock;
   agency_locks: AgencyLock;
+  freight_bookings: FreightBooking;
   booking_batches: BookingBatch;
   factory_authorizations: FactoryAuthorization;
   video_watches: VideoWatch;
@@ -7995,6 +8044,35 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_user", type: "key", columns: ["userId"] },
       { key: "by_lot", type: "key", columns: ["lotId"] },
+    ],
+  },
+  freight_bookings: {
+    label: "Solicitações de Booking (reserva ao agente de carga)",
+    columns: {
+      number: int(true),
+      mode: enumOf(FREIGHT_BOOKING_MODES),
+      status: enumOf(FREIGHT_BOOKING_STATUSES),
+      supplierId: id(false),
+      originPort: str(20),
+      familyCode: str(40),
+      logisticsId: id(false),
+      containerCode: str(20),
+      containers: int(),
+      totalCbm: float(),
+      orderIds: json(),
+      lines: jsonLarge(),
+      shares: json(),
+      notes: text(),
+      createdByUserId: id(false),
+      sentAt: datetime(),
+      sentByUserId: id(false),
+      cancelledAt: datetime(),
+      cancelledByUserId: id(false),
+    },
+    indexes: [
+      { key: "number_unique", type: "unique", columns: ["number"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+      { key: "by_logistics", type: "key", columns: ["logisticsId"] },
     ],
   },
   agency_locks: {
