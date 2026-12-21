@@ -16765,6 +16765,13 @@
           "type": "boolean"
         },
         {
+          "key": "functions",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
           "key": "createdByUserId",
           "required": false,
           "array": false,

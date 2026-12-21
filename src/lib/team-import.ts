@@ -149,7 +149,7 @@ export function parseTeamImport(text: string): TeamImportParse {
 /* ------------------------------------------------------------------ */
 
 export interface PositionSuggestion {
-  functions: WellmixFunction[];
+  functions: string[];
   level: JobLevel;
   /** Certo o bastante para não pedir conferência da função. */
   sure: boolean;
@@ -261,6 +261,26 @@ export function levelOfPosition(name: string): JobLevel {
   return "analyst";
 }
 
+/**
+ * O que o cargo cadastrado sugere: as funções padrão que o administrador
+ * escolheu em Equipe → Cargos (dono, 21/12/2026) ou, sem elas, a regra pelo
+ * nome. O nível vem sempre do nome.
+ */
+export function suggestForPosition(position: {
+  name: string;
+  functions?: string[] | null;
+}): PositionSuggestion & { custom: boolean } {
+  if (Array.isArray(position.functions))
+    return {
+      functions: [...position.functions],
+      level: levelOfPosition(position.name),
+      sure: true,
+      doubt: null,
+      custom: true,
+    };
+  return { ...suggestFromPosition(position.name), custom: false };
+}
+
 /** Funções e nível sugeridos pelo nome do cargo. */
 export function suggestFromPosition(name: string): PositionSuggestion {
   const key = areaNameKey(name);
@@ -298,7 +318,7 @@ export interface TeamImportProposal extends TeamImportLine {
   positionName: string;
   areaId: string | null;
   areaName: string | null;
-  functions: WellmixFunction[];
+  functions: string[];
   level: JobLevel;
   /** O que conferir à mão; vazio = nada a conferir. */
   review: string[];
@@ -361,7 +381,9 @@ export function proposeTeamImport(
       areaId = sheetArea.id;
       areaName = sheetArea.name;
     }
-    const suggestion = suggestFromPosition(position?.name ?? row.position);
+    const suggestion = position
+      ? suggestForPosition(position)
+      : suggestFromPosition(row.position);
     if (suggestion.doubt) review.push(`Função: ${suggestion.doubt}`);
     return {
       ...row,

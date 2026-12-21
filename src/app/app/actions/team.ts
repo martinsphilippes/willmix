@@ -498,6 +498,36 @@ export async function setTeamPositionAreaAction(form: FormData) {
   });
 }
 
+/**
+ * Funções padrão do cargo (Equipe → Cargos; dono, 21/12/2026): com um
+ * `mode=name`, volta à regra pelo nome; sem ele, grava as funções marcadas.
+ */
+export async function setTeamPositionFunctionsAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "positionId");
+  const valid = ID.safeParse(raw).success;
+  await run(valid ? `${POSITIONS}#p-${raw}` : POSITIONS, async () => {
+    assertRole(user, ["admin"]);
+    const positionId = ID.parse(raw);
+    // O botão "Voltar à regra pelo nome" manda mode=name junto do custom.
+    const custom = !form.getAll("mode").includes("name");
+    const functions = custom
+      ? z
+          .array(FN_KEY)
+          .max(100)
+          .parse(
+            form
+              .getAll("functions")
+              .filter((v): v is string => typeof v === "string"),
+          )
+      : null;
+    const { setTeamPositionFunctions } =
+      await import("@/lib/services/team-positions");
+    await setTeamPositionFunctions(user, positionId, functions);
+    return `${POSITIONS}&saved=position_functions#p-${positionId}`;
+  });
+}
+
 /** Desativa (sai das escolhas, fica em quem já está nele) ou reativa. */
 export async function setTeamPositionActiveAction(form: FormData) {
   const user = await requireUser();

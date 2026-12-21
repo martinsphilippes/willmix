@@ -2841,6 +2841,7 @@ alter table public."team_positions" enable row level security;
 alter table public."team_positions" add column if not exists "name" text;
 alter table public."team_positions" add column if not exists "areaId" text;
 alter table public."team_positions" add column if not exists "active" boolean;
+alter table public."team_positions" add column if not exists "functions" jsonb;
 alter table public."team_positions" add column if not exists "createdByUserId" text;
 alter table public."team_positions" add column if not exists "updatedByUserId" text;
 create index if not exists "team_positions_by_area" on public."team_positions" ("areaId");
