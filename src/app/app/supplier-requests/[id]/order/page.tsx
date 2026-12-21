@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { linkInPhase } from "@/lib/auth/phase";
+import { canOpenLink, linkInPhase } from "@/lib/auth/phase";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
@@ -160,7 +160,7 @@ export default async function InquiryOrderPage({
       label: i.label,
       name: productNameText(t, inquiryItemName(i)),
       productHref:
-        i.product && canOpen(user, "products")
+        i.product && canOpenLink(user, "products")
           ? `/app/products/${i.product.id}`
           : null,
       sku: i.product?.sku ?? null,

@@ -85,7 +85,7 @@ import { parseRequestSchedule } from "@/lib/workflow/request-schedule";
 import { MAX_PURCHASE_ROUNDS } from "@/lib/purchase-rounds";
 import { listSelectionGroups } from "@/lib/services/selection-groups";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
-import { canOpen } from "@/lib/auth/screens";
+import { canOpenLink } from "@/lib/auth/phase";
 import { consultaDesk } from "@/lib/services/consulta-desk";
 import { consultaScheduleLabels } from "@/components/consulta-schedule-labels";
 import { RequestedConsultaFilter } from "./_components/requested-consulta-filter";
@@ -1351,7 +1351,7 @@ export default async function BookingSelectionPage({
         <div className="mb-3" data-selection-strategy={strategyCount}>
           <Alert tone="success">
             {t("supplierRequests.selection.toStrategy", { n: strategyCount })}{" "}
-            {canOpen(user, "purchaseStrategy") ? (
+            {canOpenLink(user, "purchaseStrategy") ? (
               <Link href="/app/purchase-strategy" className={linkClass}>
                 {t("supplierRequests.selection.toStrategyLink")}
               </Link>
@@ -2075,7 +2075,8 @@ export default async function BookingSelectionPage({
                       rows={requestedRows}
                       rmbPerUsd={rmbPerUsd}
                       hrefOf={groupHref}
-                      canOpenOrders={canOpen(user, "orders")}
+                      canOpenOrders={canOpenLink(user, "orders")}
+                      canOpenStrategy={canOpenLink(user, "purchaseStrategy")}
                       showPrice={seesPrice}
                     />
                   </section>

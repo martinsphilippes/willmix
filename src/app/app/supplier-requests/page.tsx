@@ -4,6 +4,8 @@ import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
+import { purchaseQuotesInPhase } from "@/lib/auth/phase";
+import { PhaseLink } from "@/components/phase-link";
 import { isWellmix } from "@/lib/auth/permissions";
 import { listSupplierRequests } from "@/lib/services/supplier-requests";
 import { getT } from "@/i18n/server";
@@ -141,13 +143,20 @@ export default async function SupplierRequestsPage({
   const invitesTab = wellmix && query.tab === "invites";
   if (wellmix) await sweepQuotes(now).catch(() => null);
   const store = getStore();
-  const quotes = wellmix
-    ? (
-        await store
-          .list("purchase_quotes", { orderBy: "createdAt", direction: "desc" })
-          .catch(() => [] as PurchaseQuote[])
-      ).filter((q) => q.status !== "approved")
-    : [];
+  // A cotação de compra é da área "Estratégia e cotação de compra": com ela
+  // fechada na fase do go-live, as linhas dela somem da lista (dono,
+  // 21/12/2026, D13b de docs/LIMPEZA_GO_LIVE.md; o administrador vê tudo).
+  const quotes =
+    wellmix && purchaseQuotesInPhase(user)
+      ? (
+          await store
+            .list("purchase_quotes", {
+              orderBy: "createdAt",
+              direction: "desc",
+            })
+            .catch(() => [] as PurchaseQuote[])
+        ).filter((q) => q.status !== "approved")
+      : [];
   const quoteResponses = quotes.length
     ? await store.list("purchase_quote_responses", {
         filter: { quoteId: quotes.map((q) => q.id) },
@@ -859,14 +868,15 @@ export default async function SupplierRequestsPage({
                   <Td className="whitespace-nowrap">
                     {orderIds.length
                       ? orderIds.map((orderId) => (
-                          <Link
+                          <PhaseLink
                             key={orderId}
+                            user={user}
                             href={`/app/orders/${orderId}`}
                             className={`${linkClass} block text-xs`}
                             data-supplier-request-order={orderId}
                           >
                             {t("purchaseOrder.list.order")}
-                          </Link>
+                          </PhaseLink>
                         ))
                       : "—"}
                   </Td>

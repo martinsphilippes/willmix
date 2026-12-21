@@ -5,6 +5,7 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { User } from "@/lib/db";
 import { SUPPLIER_REQUEST_STATUSES } from "@/lib/db/schema";
 import { listSupplierRequests } from "@/lib/services/supplier-requests";
+import { purchaseQuotesInPhase } from "@/lib/auth/phase";
 import {
   slaOf,
   supplierRequestSlaMinutes,
@@ -122,10 +123,13 @@ export async function SupplierInquiries({
 }) {
   const now = new Date();
   await sweepQuotes(now).catch(() => null);
+  // A cotação de compra some com a área dela fechada na fase do go-live
+  // (dono, 21/12/2026, D13b de docs/LIMPEZA_GO_LIVE.md).
+  const quotesOpen = purchaseQuotesInPhase(user);
   const [entries, invites, quotes, slaMinutes] = await Promise.all([
     listSupplierRequests(user),
     listInvitesFor(user).then((x) => x ?? []),
-    supplierInvitations(user, now),
+    quotesOpen ? supplierInvitations(user, now) : Promise.resolve([]),
     supplierRequestSlaMinutes(),
   ]);
   const quoteProductIds = [

@@ -81,6 +81,8 @@ import { agreedConditions } from "@/lib/services/supplier-request-product";
 import { forecastNegotiatedItem } from "@/lib/services/booking-price-forecast";
 import { STATUS_TONE } from "../_components/status";
 import { canOpen } from "@/lib/auth/screens";
+import { PhaseLink } from "@/components/phase-link";
+import { purchaseQuotesInPhase } from "@/lib/auth/phase";
 import { getStore } from "@/lib/db";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { FactoryAuthorizationCard } from "@/components/factory-authorization";
@@ -207,7 +209,9 @@ export default async function SupplierRequestPage({
     const quote = await getStore()
       .get("purchase_quotes", id)
       .catch(() => null);
-    if (!quote) notFound();
+    // Com a área da cotação de compra fechada na fase, ela não abre aqui
+    // (dono, 21/12/2026, D13b; a lista também não a mostra).
+    if (!quote || !purchaseQuotesInPhase(user)) notFound();
     // O fornecedor responde a cotação de compra na tela dele (dono,
     // 27/11/2026: Consultas junta a lista; a cotação segue onde ele responde).
     if (!isWellmix(user)) redirect(`/app/purchase-quotes/${quote.id}`);
@@ -773,13 +777,14 @@ export default async function SupplierRequestPage({
                     : "srProduct.done.created",
                 )}
               </Badge>
-              <Link
+              <PhaseLink
+                user={user}
                 href={`/app/products/${registrationProduct.id}`}
                 className={linkClass}
                 data-request-product-open
               >
                 {productNameText(t, registrationProduct.name)}
-              </Link>
+              </PhaseLink>
               <span className="text-zinc-600" data-request-product-erp-code>
                 {registrationProduct.sankhyaCode
                   ? `CODPROD ${registrationProduct.sankhyaCode}`
@@ -2232,9 +2237,13 @@ export default async function SupplierRequestPage({
       {wellmix && r.orderId ? (
         <div className="mt-4" data-supplier-request-order>
           <Alert tone="info">
-            <Link href={`/app/orders/${r.orderId}`} className={linkClass}>
+            <PhaseLink
+              user={user}
+              href={`/app/orders/${r.orderId}`}
+              className={linkClass}
+            >
               {t("purchaseOrder.detail.inOrder")}
-            </Link>
+            </PhaseLink>
           </Alert>
         </div>
       ) : wellmix && r.status === "approved" && r.productId ? (

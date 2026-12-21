@@ -3,7 +3,7 @@ import "server-only";
 import { getStore, type User } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
 import { isWellmix } from "@/lib/auth/permissions";
-import { canOpen } from "@/lib/auth/screens";
+import { canOpenLink } from "@/lib/auth/phase";
 
 /*
  * Ligações entre book, seleção, produto e pedido (fase 4b,
@@ -72,7 +72,11 @@ export interface EntityLinks {
   orders: LinkedOrder[];
 }
 
-/** Telas que o login abre, para cada tipo de ligação (só a Wellmix vê as ligações). */
+/**
+ * Telas que o login abre, para cada tipo de ligação (só a Wellmix vê as
+ * ligações), com a área liberada na fase do go-live (dono, 21/12/2026,
+ * D13a: o link para a área fechada some, como no menu).
+ */
 export interface EntityLinkAccess {
   book: boolean;
   supplierRequests: boolean;
@@ -83,10 +87,11 @@ export interface EntityLinkAccess {
 export function entityLinkAccess(user: User): EntityLinkAccess {
   const wellmix = isWellmix(user);
   return {
-    book: wellmix && canOpen(user, "booking"),
-    supplierRequests: wellmix && canOpen(user, "quotes"),
-    products: wellmix && canOpen(user, "products"),
-    orders: wellmix && canOpen(user, "orders"),
+    book: wellmix && canOpenLink(user, "booking"),
+    supplierRequests:
+      wellmix && canOpenLink(user, "quotes", "/app/supplier-requests"),
+    products: wellmix && canOpenLink(user, "products"),
+    orders: wellmix && canOpenLink(user, "orders"),
   };
 }
 
