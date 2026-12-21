@@ -30,6 +30,7 @@ export const pt = {
   "flow.order.back": "Voltar a {step}",
   "flow.order.customer": "Cliente",
   "flow.order.created": "Criado em",
+  "flow.order.kind": "Tipo do pedido",
   "flow.order.hint":
     "Visão do passo: tudo o que este passo tem para o pedido, feito e aberto. O pedido inteiro fica na visão do pedido.",
   "flow.order.items": "Itens do pedido",
@@ -484,6 +485,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.order.back": "Back to {step}",
   "flow.order.customer": "Customer",
   "flow.order.created": "Created on",
+  "flow.order.kind": "Order type",
   "flow.order.hint":
     "Step view: everything this step has for the order, done and open. The whole order is in the order view.",
   "flow.order.items": "Order items",
@@ -936,6 +938,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.order.back": "返回{step}",
   "flow.order.customer": "客户",
   "flow.order.created": "创建于",
+  "flow.order.kind": "订单类型",
   "flow.order.hint":
     "环节视图：本环节针对该订单的全部事项（已完成和未完成）。完整订单见订单视图。",
   "flow.order.items": "订单商品",

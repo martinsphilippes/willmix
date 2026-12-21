@@ -554,8 +554,59 @@ export class InspectionSheetValueError extends Error {
 }
 
 /**
+ * Dígito verificador do GTIN (EAN-13 e DUN-14, módulo 10): da direita para a
+ * esquerda, sem o último, os dígitos valem 3, 1, 3, 1…
+ */
+export function gtinCheckDigitOk(code: string): boolean {
+  if (!/^\d{8,14}$/.test(code)) return false;
+  const body = code.slice(0, -1);
+  let sum = 0;
+  for (let i = 0; i < body.length; i++)
+    sum += Number(body[body.length - 1 - i]) * (i % 2 === 0 ? 3 : 1);
+  return (10 - (sum % 10)) % 10 === Number(code.slice(-1));
+}
+
+/**
+ * Por que o valor digitado não vale (dono, 21/12/2026: a validação na hora
+ * em que a célula muda, não só no Salvar): "eanLength" (EAN sem 13 dígitos),
+ * "dunLength" (DUN sem 14), "checkDigit" (o dígito verificador não confere), "integer"
+ * (inteiro maior que zero), "number" (número maior que zero), "text"
+ * (longo demais). Nulo: vale (vazio também, que apaga).
+ */
+export type SheetValueProblem =
+  "eanLength" | "dunLength" | "checkDigit" | "integer" | "number" | "text";
+
+export function sheetValueProblem(
+  field: InspectionField,
+  raw: string,
+): SheetValueProblem | null {
+  const text = raw.trim();
+  if (!text) return null;
+  const { kind } = INSPECTION_FIELD_RULES[field];
+  switch (kind) {
+    case "text":
+      return text.length <= 60 ? null : "text";
+    case "ean13":
+    case "dun14": {
+      const d = text.replace(/[\s.-]/g, "");
+      if (!new RegExp(`^\\d{${kind === "ean13" ? 13 : 14}}$`).test(d))
+        return kind === "ean13" ? "eanLength" : "dunLength";
+      return gtinCheckDigitOk(d) ? null : "checkDigit";
+    }
+    default: {
+      const n = Number(text.replace(/\s/g, "").replace(",", "."));
+      if (!Number.isFinite(n) || n <= 0 || n > 1e9)
+        return kind === "integer" ? "integer" : "number";
+      if (kind === "integer" && !Number.isInteger(n)) return "integer";
+      return null;
+    }
+  }
+}
+
+/**
  * Valor digitado pelo Supplier: vazio = nulo (apaga); número com vírgula ou
- * ponto; EAN-13 e DUN-14 só com os dígitos certos.
+ * ponto; EAN-13 e DUN-14 só com os dígitos certos e o dígito verificador
+ * que confere.
  */
 export function parseSheetValue(
   field: InspectionField,
@@ -563,27 +614,12 @@ export function parseSheetValue(
 ): string | number | null {
   const text = raw.trim();
   if (!text) return null;
-  const { kind } = INSPECTION_FIELD_RULES[field];
-  const fail = () => {
+  if (sheetValueProblem(field, text))
     throw new InspectionSheetValueError(field);
-  };
-  switch (kind) {
-    case "text":
-      return text.length <= 60 ? text : fail();
-    case "ean13":
-    case "dun14": {
-      const d = text.replace(/[\s.-]/g, "");
-      return new RegExp(`^\\d{${kind === "ean13" ? 13 : 14}}$`).test(d)
-        ? d
-        : fail();
-    }
-    default: {
-      const n = Number(text.replace(/\s/g, "").replace(",", "."));
-      if (!Number.isFinite(n) || n <= 0 || n > 1e9) return fail();
-      if (kind === "integer" && !Number.isInteger(n)) return fail();
-      return n;
-    }
-  }
+  const { kind } = INSPECTION_FIELD_RULES[field];
+  if (kind === "text") return text;
+  if (kind === "ean13" || kind === "dun14") return text.replace(/[\s.-]/g, "");
+  return Number(text.replace(/\s/g, "").replace(",", "."));
 }
 
 /** O Supplier pode mexer na linha: rascunho ou em restrição. */

@@ -44,6 +44,7 @@ import { InspectionToleranceWatch } from "@/components/inspection-tolerance-watc
 import { inspectionStatusTone } from "@/components/inspection-sheet-card";
 import {
   codeAndName,
+  sheetValueMessages,
   toleranceProps,
 } from "@/components/inspection-field-props";
 import {
@@ -443,6 +444,12 @@ export function InspectionProductCard({
                       }
                       placeholder={t("inspectionSheet.value.missing")}
                       className="min-h-11"
+                      data-sheet-field={field}
+                    />
+                    <span
+                      className="block text-xs font-medium text-red-700"
+                      data-field-error={`${field}_${line.item.id}`}
+                      hidden
                     />
                   </label>
                 ) : (
@@ -464,6 +471,7 @@ export function InspectionProductCard({
           <InspectionToleranceWatch
             formId={formId}
             initial={row.aiAlerts.length > 0}
+            messages={sheetValueMessages(t)}
           />
           <ActionForm
             id={formId}
@@ -1116,6 +1124,13 @@ function CheckField({
             "mt-1.5 min-h-11",
             cell.outOfRange && "border-red-500 bg-red-50",
           )}
+        />
+      ) : null}
+      {open ? (
+        <p
+          className="mt-1 text-xs font-medium text-red-700"
+          data-field-error={name}
+          hidden
         />
       ) : null}
       {aiFilled ? (

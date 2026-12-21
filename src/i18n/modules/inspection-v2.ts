@@ -59,6 +59,22 @@ export const pt = {
   "inspectionV2.data.placeholder": "O que você leu",
   "inspectionV2.data.alert": "Fora dos 5% do que o portal tem.",
   "inspectionV2.data.alertCode": "Diferente do código que o portal tem.",
+  "inspectionV2.invalid.eanLength": "O EAN tem 13 dígitos.",
+  "inspectionV2.invalid.dunLength": "O DUN tem 14 dígitos.",
+  "inspectionV2.invalid.checkDigit":
+    "O dígito verificador não confere: confira o código na etiqueta.",
+  "inspectionV2.invalid.integer": "Informe um número inteiro maior que zero.",
+  "inspectionV2.invalid.number": "Informe um número maior que zero.",
+  "inspectionV2.invalid.text": "Texto longo demais.",
+  "inspectionV2.bulk.hint":
+    'Marque os produtos e use "Preencher" no alto da coluna para escrever o mesmo valor em todos eles; depois, "Salvar" ou "Enviar".',
+  "inspectionV2.bulk.applies":
+    'O valor vai para os {n} produto(s) marcado(s), no lugar do que estiver no campo; só fica gravado com o "Salvar" ou o "Enviar" da tabela.',
+  "inspectionV2.bulk.skipped":
+    "{n} produto(s) marcado(s) ficam de fora: este dado não está aberto para você neles.",
+  "inspectionV2.bulk.none":
+    "Nenhum dos produtos marcados tem este dado aberto para você.",
+  "inspectionV2.bulk.value": "Valor",
   "inspectionV2.measures.title": "Medidas da embalagem e das caixas",
   "inspectionV2.measures.hint":
     "Vão para o cadastro do produto quando ele for aprovado. Não passam pela validação.",
@@ -199,6 +215,22 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionV2.data.placeholder": "What you read",
   "inspectionV2.data.alert": "Outside 5% of what the portal has.",
   "inspectionV2.data.alertCode": "Different from the code the portal has.",
+  "inspectionV2.invalid.eanLength": "The EAN has 13 digits.",
+  "inspectionV2.invalid.dunLength": "The DUN has 14 digits.",
+  "inspectionV2.invalid.checkDigit":
+    "The check digit does not match: check the code on the label.",
+  "inspectionV2.invalid.integer": "Enter a whole number greater than zero.",
+  "inspectionV2.invalid.number": "Enter a number greater than zero.",
+  "inspectionV2.invalid.text": "Text too long.",
+  "inspectionV2.bulk.hint":
+    'Tick the products and use "Fill in" at the top of the column to write the same value in all of them; then "Save" or "Send".',
+  "inspectionV2.bulk.applies":
+    'The value goes to the {n} ticked product(s), replacing what is in the field; it is only stored with the table\'s "Save" or "Send".',
+  "inspectionV2.bulk.skipped":
+    "{n} ticked product(s) are left out: this data is not open for you in them.",
+  "inspectionV2.bulk.none":
+    "None of the ticked products has this data open for you.",
+  "inspectionV2.bulk.value": "Value",
   "inspectionV2.measures.title": "Package and carton measurements",
   "inspectionV2.measures.hint":
     "They go to the product record when it is approved. They are not validated.",
@@ -331,6 +363,20 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionV2.data.placeholder": "您读到的数值",
   "inspectionV2.data.alert": "超出系统数据的 5%。",
   "inspectionV2.data.alertCode": "与系统中的编码不同。",
+  "inspectionV2.invalid.eanLength": "EAN 为 13 位数字。",
+  "inspectionV2.invalid.dunLength": "DUN 为 14 位数字。",
+  "inspectionV2.invalid.checkDigit": "校验位不符：请核对标签上的编码。",
+  "inspectionV2.invalid.integer": "请输入大于零的整数。",
+  "inspectionV2.invalid.number": "请输入大于零的数字。",
+  "inspectionV2.invalid.text": "文字过长。",
+  "inspectionV2.bulk.hint":
+    "勾选产品，点击列顶部的“填写”，为所有产品填写相同的值；然后点击“保存”或“提交”。",
+  "inspectionV2.bulk.applies":
+    "该值将填入已勾选的 {n} 个产品，替换字段中的内容；只有点击表格的“保存”或“提交”后才会保存。",
+  "inspectionV2.bulk.skipped":
+    "已勾选的 {n} 个产品不适用：您无法填写这些产品的此项数据。",
+  "inspectionV2.bulk.none": "已勾选的产品中没有您可以填写此项数据的。",
+  "inspectionV2.bulk.value": "数值",
   "inspectionV2.measures.title": "包装和箱子尺寸",
   "inspectionV2.measures.hint": "产品批准后写入产品档案。不参与审核。",
   "inspectionV2.field.itemCode": "产品编码",

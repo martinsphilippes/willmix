@@ -1,5 +1,10 @@
 import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
-import { childKey, childKindLabel, childSortKey } from "@/lib/order-kind";
+import {
+  childKey,
+  childKindLabel,
+  childSortKey,
+  orderKindLabel,
+} from "@/lib/order-kind";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
 import { gateHrefOf } from "@/lib/requirement-gate";
@@ -1226,6 +1231,7 @@ export async function FlowOrderInStep({
       </div>
     );
 
+  const kindLabel = orderKindLabel(t, order);
   return (
     <div className="space-y-4" data-flow-order={order.id}>
       <Card
@@ -1314,6 +1320,18 @@ export async function FlowOrderInStep({
         }
       >
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {/* O tipo do pedido (dono, 21/12/2026): "Amostra emergencial 1",
+              "Entrega 2", "Master control"; também na tela do produto. */}
+          {kindLabel ? (
+            <div>
+              <dt className="text-xs text-zinc-500">{t("flow.order.kind")}</dt>
+              <dd data-flow-order-kind>
+                <Badge tone={order.sampleUrgent ? "warning" : "info"}>
+                  {kindLabel}
+                </Badge>
+              </dd>
+            </div>
+          ) : null}
           {/* Fornecedor e cliente: só a Wellmix (o parceiro vê o pedido dele). */}
           {wellmix ? (
             <>

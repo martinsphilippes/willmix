@@ -31,3 +31,20 @@ export function childKindLabel(t: Translate, o: Kinded): string {
   }
   return t("orderKind.delivery", { n: o.roundIndex ?? "—" });
 }
+
+/**
+ * O tipo do pedido para o cabeçalho das telas do passo (dono, 21/12/2026:
+ * "no cabeçalho da página colocar o tipo de pedido, ex.: amostra
+ * emergencial"): o filho pelo nome dele ("Amostra emergencial 2", "Entrega
+ * 1"), o pai com filhos "Master control"; nulo no pedido sem filhos.
+ */
+export function orderKindLabel(
+  t: Translate,
+  o: Kinded & Pick<Order, "parentOrderId" | "purchaseRounds">,
+): string | null {
+  if (o.sampleOrder || (o.parentOrderId && o.roundIndex))
+    return childKindLabel(t, o);
+  if (!o.parentOrderId && o.purchaseRounds?.length)
+    return t("orderKind.master");
+  return null;
+}

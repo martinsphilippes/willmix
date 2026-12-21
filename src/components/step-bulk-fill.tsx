@@ -64,7 +64,7 @@ export function BulkFillScope({ children }: { children: ReactNode }) {
   );
 }
 
-function useSelection(): Selection {
+export function useBulkSelection(): Selection {
   const s = useContext(SelectionContext);
   if (!s) throw new Error("BulkFillScope missing");
   return s;
@@ -78,7 +78,7 @@ export function BulkSelectAll({
   ids: readonly string[];
   label: string;
 }) {
-  const { selected, set } = useSelection();
+  const { selected, set } = useBulkSelection();
   const marked = ids.filter((id) => selected.has(id)).length;
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -101,7 +101,7 @@ export function BulkSelectAll({
 
 /** A caixa de marcar de uma linha. */
 export function BulkSelectRow({ id, label }: { id: string; label: string }) {
-  const { selected, set } = useSelection();
+  const { selected, set } = useBulkSelection();
   return (
     <input
       type="checkbox"
@@ -120,7 +120,7 @@ export function BulkSelectionBar({
 }: {
   labels: { selected: string; clear: string; hint: string };
 }) {
-  const { selected, set } = useSelection();
+  const { selected, set } = useBulkSelection();
   const n = selected.size;
   return (
     <p
@@ -199,7 +199,7 @@ export function BulkFillButton({
   fillable: readonly string[];
   labels: BulkFillLabels;
 }) {
-  const { selected } = useSelection();
+  const { selected } = useBulkSelection();
   const ids = fillable.filter((id) => selected.has(id));
   const others = selected.size - ids.length;
   const hidden = (
@@ -281,6 +281,20 @@ export function BulkFillButton({
             <SubmitButton pendingText={labels.sending} data-bulk-fill-apply>
               {fill(labels.apply, ids.length)}
             </SubmitButton>
+          </form>
+        ) : kind === "video" ? (
+          <form action={bulkFillStepAction}>
+            {hidden}
+            <FileAutoInput
+              name="file"
+              accept="video/*"
+              label={labels.file}
+              pendingLabel={labels.sending}
+              uploadingLabel={labels.fileUploading}
+              tooBigLabel={labels.fileTooBig}
+              serverOnlyLabel={labels.fileServerOnly}
+              failedLabel={labels.fileFailed}
+            />
           </form>
         ) : (
           <div className="flex flex-wrap items-start gap-2">
