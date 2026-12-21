@@ -31,9 +31,12 @@ import {
   editorOptions,
   editorTexts,
   inviteTexts,
+  passwordTexts,
   permissionGroups,
 } from "../_components/access-payload";
 import { TeamInvite } from "../_components/team-invite";
+import { TeamPassword } from "../_components/team-password";
+import { PORTAL_MIN_PASSWORD } from "@/lib/services/portal-access";
 
 /*
  * Acessos de uma pessoa da equipe (só o administrador), na página própria: o
@@ -302,6 +305,19 @@ export default async function TeamMemberPage({
             login={loginLabel(member.email)}
             block={inviteBlock(member)}
             texts={inviteTexts(t)}
+          />
+        </div>
+      ) : null}
+      {/* Senha definida pelo administrador (dono, 21/12/2026;
+          docs/EQUIPE_ACESSOS.md, seção 16): escrita aqui, já vale. */}
+      {isAdmin(user) ? (
+        <div className="mb-3">
+          <TeamPassword
+            userId={member.id}
+            login={loginLabel(member.email)}
+            self={member.id === user.id}
+            minLength={PORTAL_MIN_PASSWORD}
+            texts={passwordTexts(t)}
           />
         </div>
       ) : null}

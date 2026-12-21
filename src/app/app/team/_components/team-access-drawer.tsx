@@ -12,6 +12,7 @@ import {
   type EditorTexts,
 } from "./team-access-editor";
 import { TeamInvite, type TeamInviteTexts } from "./team-invite";
+import { TeamPassword, type TeamPasswordTexts } from "./team-password";
 
 /*
  * "Editar acessos" em painel lateral na própria lista da equipe (dono,
@@ -39,6 +40,7 @@ export function TeamAccessDrawer({
   texts,
   savedText,
   invite,
+  password,
 }: {
   members: EditorMember[];
   functions: EditorFunction[];
@@ -60,6 +62,11 @@ export function TeamAccessDrawer({
       { login: string; block: "invite_no_email" | "invite_suspended" | null }
     >;
   };
+  /**
+   * Senha definida pelo administrador (docs/EQUIPE_ACESSOS.md, seção 16):
+   * só para o administrador; o próprio login fica de fora.
+   */
+  password?: { texts: TeamPasswordTexts; minLength: number; selfId: string };
 }) {
   const params = useSearchParams();
   const pathname = usePathname();
@@ -213,6 +220,18 @@ export function TeamAccessDrawer({
                   login={invite.people[member.id].login}
                   block={invite.people[member.id].block}
                   texts={invite.texts}
+                />
+              </div>
+            ) : null}
+            {password && invite?.people[member.id] ? (
+              <div className="px-4 pb-3 sm:px-5">
+                <TeamPassword
+                  key={member.id}
+                  userId={member.id}
+                  login={invite.people[member.id].login}
+                  self={member.id === password.selfId}
+                  minLength={password.minLength}
+                  texts={password.texts}
                 />
               </div>
             ) : null}

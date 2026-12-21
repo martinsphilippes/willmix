@@ -23,6 +23,23 @@ export const pt = {
   "team.invite.noEmail":
     "Sem convite: o login é um nome de usuário, sem e-mail.",
   "team.invite.suspended": "Reative o login para enviar o convite.",
+  "team.password.title": "Senha",
+  "team.password.label": "Senha nova",
+  "team.password.show": "Mostrar",
+  "team.password.hide": "Ocultar",
+  "team.password.mustChange": "Pedir a troca no próximo acesso",
+  "team.password.save": "Gravar senha",
+  "team.password.confirm":
+    "Gravar a senha nova de {login}? Ela já vale, a senha anterior deixa de valer e as sessões abertas da pessoa caem.",
+  "team.password.saved":
+    "Senha de {login} gravada. Passe a senha só para a pessoa.",
+  "team.password.hint":
+    "A senha nova vale na hora. Com a troca no próximo acesso, a pessoa entra com ela e define a própria.",
+  "team.password.self": 'A sua senha é em "Trocar senha", no menu da conta.',
+  "team.error.password_self":
+    'A sua própria senha é em "Trocar senha", no menu da conta.',
+  "team.error.password_unavailable":
+    "Gravar a senha não funciona neste banco de dados.",
   "team.error.invite_no_email":
     "O login desta pessoa não é um e-mail; não há para onde enviar o convite.",
   "team.error.invite_suspended":
@@ -256,6 +273,24 @@ export const en: Record<keyof typeof pt, string> = {
   "team.invite.noEmail":
     "No invitation: the login is a username, without e-mail.",
   "team.invite.suspended": "Reactivate the login to send the invitation.",
+  "team.password.title": "Password",
+  "team.password.label": "New password",
+  "team.password.show": "Show",
+  "team.password.hide": "Hide",
+  "team.password.mustChange": "Ask for a change at the next sign-in",
+  "team.password.save": "Save password",
+  "team.password.confirm":
+    "Save the new password of {login}? It works right away, the previous one stops working and the person's open sessions end.",
+  "team.password.saved":
+    "Password of {login} saved. Share it only with the person.",
+  "team.password.hint":
+    "The new password works right away. With the change at the next sign-in, the person signs in with it and sets their own.",
+  "team.password.self":
+    'Your own password is in "Change password", in the account menu.',
+  "team.error.password_self":
+    'Your own password is in "Change password", in the account menu.',
+  "team.error.password_unavailable":
+    "Saving the password does not work with this database.",
   "team.error.invite_no_email":
     "This person's login is not an e-mail; there is nowhere to send the invitation.",
   "team.error.invite_suspended":
@@ -492,6 +527,20 @@ export const zh: Record<keyof typeof pt, string> = {
   "team.invite.saved": "邀请邮件已发送至 {login}。",
   "team.invite.noEmail": "无法邀请：登录名是用户名，没有电子邮件。",
   "team.invite.suspended": "请先重新启用登录再发送邀请。",
+  "team.password.title": "密码",
+  "team.password.label": "新密码",
+  "team.password.show": "显示",
+  "team.password.hide": "隐藏",
+  "team.password.mustChange": "下次登录时要求更改",
+  "team.password.save": "保存密码",
+  "team.password.confirm":
+    "保存 {login} 的新密码？新密码立即生效，旧密码失效，此人已打开的会话将退出。",
+  "team.password.saved": "{login} 的密码已保存。请只告知本人。",
+  "team.password.hint":
+    "新密码立即生效。勾选下次登录时更改后，此人用它登录并设置自己的密码。",
+  "team.password.self": '您自己的密码请在账户菜单的"修改密码"中更改。',
+  "team.error.password_self": '您自己的密码请在账户菜单的"修改密码"中更改。',
+  "team.error.password_unavailable": "此数据库不支持保存密码。",
   "team.error.invite_no_email": "此人的登录不是电子邮件，无法发送邀请。",
   "team.error.invite_suspended": "登录已暂停。请先重新启用再发送邀请。",
   "team.error.invite_unavailable": "邀请仅在已发布的门户（Supabase）中可用。",

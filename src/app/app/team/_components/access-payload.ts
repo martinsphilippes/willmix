@@ -6,6 +6,7 @@ import { DIVISIONS, JOB_LEVELS } from "@/lib/db/schema";
 import { loginLabel } from "@/lib/auth/login-id";
 import { isAdmin } from "@/lib/auth/permissions";
 import type { TeamInviteTexts } from "./team-invite";
+import type { TeamPasswordTexts } from "./team-password";
 import {
   ADMIN_ONLY,
   SCREEN_LABEL,
@@ -272,6 +273,32 @@ export function inviteTexts(t: Translate): TeamInviteTexts {
     hint: t("team.invite.hint"),
     noEmail: t("team.invite.noEmail"),
     suspended: t("team.invite.suspended"),
+    errors: Object.fromEntries(
+      codes.map((c) => [c, t(`team.error.${c}` as DictionaryKey)]),
+    ),
+    fallbackError: t("common.unexpected"),
+  };
+}
+
+/** Textos da senha definida pelo administrador (docs/EQUIPE_ACESSOS.md, seção 16). */
+export function passwordTexts(t: Translate): TeamPasswordTexts {
+  const codes = [
+    "user_password_short",
+    "password_self",
+    "password_unavailable",
+    "not_found",
+  ] as const;
+  return {
+    title: t("team.password.title"),
+    label: t("team.password.label"),
+    show: t("team.password.show"),
+    hide: t("team.password.hide"),
+    mustChange: t("team.password.mustChange"),
+    save: t("team.password.save"),
+    confirm: t("team.password.confirm"),
+    saved: t("team.password.saved"),
+    hint: t("team.password.hint"),
+    self: t("team.password.self"),
     errors: Object.fromEntries(
       codes.map((c) => [c, t(`team.error.${c}` as DictionaryKey)]),
     ),
