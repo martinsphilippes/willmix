@@ -154,7 +154,7 @@ O layout segue o desenho do dono.
   - A posição foi confirmada pelo dono em 24/11/2026, com a planilha embaixo.
 - **Uma linha.** Moeda padrão | Nº da loja | Nome do supplier | Tipo de item ficam numa linha. Moeda e loja são estreitas (112 e 124 px; 110 e 110 px em card mais estreito), e supplier e tipo dividem o resto até a borda.
   - A troca de layout segue a largura do card (`@container`), não a da tela.
-  - A partir de 470 px de card, a linha é única. Ela cabe no computador e no iPad deitado, inclusive no iPad de 1080 px.
+  - A partir de 450 px de card, a linha é única. Ela cabe no computador e no iPad deitado, inclusive no iPad de 1080 px (o card tem 460 px ali desde o espaçamento lateral de 32 px do portal, #1153; antes o ponto era 470 px).
   - A partir de 590 px, a dica da moeda fica sob as três primeiras colunas e a do tipo sob o próprio campo.
   - Mais estreito, as duas dicas ficam abaixo da linha, a do tipo com o prefixo "Tipo de item:".
   - No celular ficam duas linhas, com a moeda sempre compacta.
