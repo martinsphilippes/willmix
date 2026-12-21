@@ -950,11 +950,6 @@ const FINANCE_FLOW_KEYS: ReadonlySet<string> = new Set([
 export const isOffFlowItem = (r: StoredItem): boolean =>
   stepOfItem(r) === "finance/finance" &&
   !FINANCE_FLOW_KEYS.has(baseKeyOf(r.key));
-
-/** Mesmo item: mesmo passo e mesma chave (fase 5g). */
-export const sameItem = (a: StoredItem, b: StoredItem): boolean =>
-  a.key === b.key && (stepOfItem(a) ?? "") === (stepOfItem(b) ?? "");
-
 /**
  * Valor antigo de `orders.status` equivalente a cada marco (fase 5g): a
  * coluna continua gravada para relatórios e integrações que ainda a leem,

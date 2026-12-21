@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import { IMPORT_LICENSES } from "@/lib/db/schema";
-import { errorCode, requireUser, run, str, withQuery } from "./helpers";
+import { errorCode, requireUser, run, str } from "./helpers";
 
 /*
  * NCM dos itens do booking (docs/BOOKING.md, "NCM do item"): a Wellmix grava
@@ -94,31 +94,6 @@ export async function applyNcmDeskAction(
         .find(([k, v]) => v !== k)?.[1] ?? fallbackError(t, code);
     return { ok: false, message };
   }
-}
-
-/** Despachante (ou Wellmix): um NCM para os itens marcados de um grupo. */
-export async function applyNcmGroupAction(form: FormData) {
-  const user = await requireUser();
-  await run(NCM_PAGE, async () => {
-    const input = z
-      .object({
-        itemIds: z.array(ID).min(1).max(200),
-        ncm: z.string().min(1).max(20),
-      })
-      .parse({
-        itemIds: form
-          .getAll("itemIds")
-          .filter((v): v is string => typeof v === "string"),
-        ncm: str(form, "ncm"),
-      });
-    const { setBookingItemsNcm } = await import("@/lib/services/booking-ncm");
-    const { updated } = await setBookingItemsNcm(
-      user,
-      input.itemIds,
-      input.ncm,
-    );
-    return withQuery(NCM_PAGE, "done", String(updated));
-  });
 }
 
 /** "Estimar o NCM de novo": refaz a aproximação dos itens sem NCM do booking. */

@@ -9,10 +9,9 @@ import {
   type User,
 } from "@/lib/db";
 import { PARTY_TYPES } from "@/lib/db/schema";
-import { canonicalPartyType, OTHER_PARTY_TYPES } from "@/lib/party-types";
+import { canonicalPartyType } from "@/lib/party-types";
 import { dictionaries } from "@/i18n/dictionaries";
 import {
-  CUSTOM_PREFIX,
   PARTNER_LOGIN_ROLE,
   partyTypeValue,
   partnerTypeCatalog,
@@ -228,11 +227,6 @@ export async function resolvePartyType(
   if (entry.builtin) return { type: entry.builtin, partnerTypeId: null };
   return { type: "partner", partnerTypeId: entry.rowId };
 }
-
-/** Valor do formulário é de um tipo de "Outros parceiros"? (para o filtro da lista) */
-export const isPartnerTypeValue = (value: string) =>
-  value.startsWith(CUSTOM_PREFIX) ||
-  (OTHER_PARTY_TYPES as readonly string[]).includes(canonicalPartyType(value));
 
 export type ImportedPartyType =
   | {

@@ -89,18 +89,6 @@ export const partyOfOrder = (type: PartyType, o: Order): string | null => {
   return field ? ((o[field] as string | null | undefined) ?? null) : null;
 };
 
-/** A primeira empresa do passo que o pedido tem (a conversa do item). */
-export function stepChatParty(
-  order: Order,
-  roles: PartyType[],
-): { type: PartyType; id: string } | null {
-  for (const type of roles) {
-    const id = partyOfOrder(type, order);
-    if (id) return { type, id };
-  }
-  return null;
-}
-
 /** Nomes das empresas do passo, lidos antes (o quadro é síncrono). */
 export async function orderStepChatNames(
   user: User,

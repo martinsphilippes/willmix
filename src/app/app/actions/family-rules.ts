@@ -228,49 +228,6 @@ async function applyPrompts(
   );
 }
 
-/** Checklist da Preparação da família (vazio = o padrão). */
-export async function saveFamilyRequirementsAction(form: FormData) {
-  const user = await requireUser();
-  await run(editBack(form), async () => {
-    const family = await familyOf(user, form);
-    await applyRequirements(user, family, readRequirements(form));
-    return back(family);
-  });
-}
-
-/** Lista separada por vírgula → certificações obrigatórias (nulo quando vazia). */
-export async function setFamilyCertificationsAction(form: FormData) {
-  const user = await requireUser();
-  await run(editBack(form), async () => {
-    const family = await familyOf(user, form);
-    await applyCertifications(user, family, readCertifications(form));
-    return back(family);
-  });
-}
-
-/**
- * Agência de arte da família: os pedidos dos grupos dela a herdam; ao salvar,
- * os pedidos abertos ainda sem agência a recebem.
- */
-export async function setFamilyAgencyAction(form: FormData) {
-  const user = await requireUser();
-  await run(editBack(form), async () => {
-    const family = await familyOf(user, form);
-    const applied = await applyAgency(user, family, await readAgency(form));
-    return back(family, `&agencyApplied=${applied}`);
-  });
-}
-
-/** Configuração de IA e regras da família (nulo quando tudo vazio). */
-export async function saveFamilyPromptsAction(form: FormData) {
-  const user = await requireUser();
-  await run(editBack(form), async () => {
-    const family = await familyOf(user, form);
-    await applyPrompts(user, family, readPrompts(form));
-    return back(family);
-  });
-}
-
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 

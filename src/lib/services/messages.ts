@@ -1230,16 +1230,6 @@ async function translationReader(
 }
 
 /**
- * Conversa padrão de quem é de fora (a da empresa), para abrir a tela sem
- * escolher. Wellmix: null (escolhe na lista).
- */
-export async function ownConversationId(user: User): Promise<string | null> {
-  if (isWellmix(user)) return null;
-  const [own] = await listConversationsFor(user);
-  return own?.id ?? null;
-}
-
-/**
  * Total de mensagens não lidas do login (selo do menu "Mensagens"). Não
  * cria nada: quem ainda não tem conversa tem zero.
  */
@@ -1339,23 +1329,6 @@ export async function unreadDigest(
       },
     };
   }, empty);
-}
-
-/** Empresas e logins sem empresa com quem a Wellmix pode abrir conversa. */
-export async function chatDirectory(user: User): Promise<{
-  parties: Party[];
-  users: User[];
-}> {
-  if (!isWellmix(user)) throw new ForbiddenError();
-  const store = getStore();
-  const [parties, users] = await Promise.all([
-    store.list("parties", { filter: { active: true }, orderBy: "name" }),
-    store.list("users", { filter: { active: true }, orderBy: "name" }),
-  ]);
-  return {
-    parties,
-    users: users.filter((u) => !u.partyId && !isWellmix(u)),
-  };
 }
 
 /** Tipos de empresa que a Wellmix chama numa conversa nova (ordem dos grupos). */

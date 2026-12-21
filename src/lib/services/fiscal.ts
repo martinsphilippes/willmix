@@ -4,7 +4,6 @@ import { getStore, type User } from "@/lib/db";
 import { getSettings, setSetting, type FiscalTableMeta } from "@/lib/settings";
 import {
   findSheetLink,
-  formatNcm,
   looksLikeHtml,
   normalizeNcm,
   parseFiscalFile,
@@ -306,11 +305,4 @@ export async function syncFiscalTables(
       link: "/app/settings#fiscal",
     });
   return { results, lastError };
-}
-
-/** Texto curto do NCM para telas: "8517.13.00 · descrição". */
-export function ncmLabel(rates: Pick<NcmRates, "ncm" | "description">) {
-  return rates.description
-    ? `${formatNcm(rates.ncm)} · ${rates.description}`
-    : formatNcm(rates.ncm);
 }

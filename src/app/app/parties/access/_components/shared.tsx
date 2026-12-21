@@ -1,11 +1,6 @@
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import {
-  SCREEN_GROUPS,
-  SCREEN_LABEL,
-  SCREEN_ROUTES,
-  type Screen,
-} from "@/lib/auth/screens";
+import { SCREEN_LABEL, SCREEN_ROUTES, type Screen } from "@/lib/auth/screens";
 import {
   ALWAYS_OPEN,
   baseRoleOf,
@@ -13,7 +8,6 @@ import {
   isAdaptedInternal,
   isGrantable,
   originRoles,
-  type AccessCell,
   type ProfileAccess,
 } from "@/lib/partner-access";
 import { partnerTypeName } from "@/lib/partner-types";
@@ -50,11 +44,6 @@ export function screenName(
 
 export const routesOf = (screen: Screen) =>
   SCREEN_ROUTES.filter(([, s]) => s === screen).map(([route]) => route);
-
-export const moduleOf = (screen: Screen): DictionaryKey =>
-  SCREEN_GROUPS.find((g) => g.screens.includes(screen))?.key ??
-  ("nav.group.home" as DictionaryKey);
-
 /** Nome do perfil: o do tipo de parceiro (como o administrador deu) ou o do papel. */
 export const profileLabel = (p: AccessProfileInfo, t: Translate) =>
   p.type
@@ -191,7 +180,3 @@ export function YesNo({
     </span>
   );
 }
-
-/** Uma célula de acesso (Abre ou No menu) para comparação e prévia. */
-export const cellOpen = (c: AccessCell) => c.open;
-export const cellMenu = (c: AccessCell) => c.menu;

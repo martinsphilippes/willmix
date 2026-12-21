@@ -91,17 +91,6 @@ function teamMemberInput(form: FormData) {
   };
 }
 
-export async function saveTeamMemberAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/team", async () => {
-    assertRole(user, ["admin"]);
-    const targetId = ID.parse(str(form, "userId"));
-    const { setTeamMember } = await import("@/lib/services/team");
-    await setTeamMember(user, targetId, teamMemberInput(form));
-    return `/app/team?saved=member#u-${targetId}`;
-  });
-}
-
 /** Resultado de "Salvar" no painel Editar acessos e em Funções e acessos. */
 export interface TeamSaveState {
   ok: boolean;
@@ -829,52 +818,6 @@ export async function renameFunctionAction(form: FormData) {
     const { renameFunction } = await import("@/lib/services/team-functions");
     await renameFunction(user, key, name);
     return `${fnBack(key)}&saved=renamed`;
-  });
-}
-
-export async function saveFunctionScreensAction(form: FormData) {
-  const user = await requireUser();
-  const key = str(form, "key");
-  await run(fnBack(key), async () => {
-    assertRole(user, ["admin"]);
-    FN_KEY.parse(key);
-    const screens = z
-      .array(z.enum(SCREENS))
-      .max(SCREENS.length)
-      .parse(
-        form
-          .getAll("screens")
-          .filter((v): v is string => typeof v === "string"),
-      );
-    const { setFunctionScreens } =
-      await import("@/lib/services/team-functions");
-    await setFunctionScreens(user, key, screens);
-    return `${fnBack(key)}&saved=screens`;
-  });
-}
-
-export async function saveFunctionActionsAction(form: FormData) {
-  const user = await requireUser();
-  const key = str(form, "key");
-  await run(fnBack(key, "actions"), async () => {
-    assertRole(user, ["admin"]);
-    FN_KEY.parse(key);
-    const actions = z
-      .array(z.enum(ACTION_KEYS as [string, ...string[]]))
-      .max(ACTION_KEYS.length)
-      .parse(
-        form
-          .getAll("actions")
-          .filter((v): v is string => typeof v === "string"),
-      );
-    const { setFunctionActions } =
-      await import("@/lib/services/team-functions");
-    await setFunctionActions(
-      user,
-      key,
-      actions as (typeof ACTION_KEYS)[number][],
-    );
-    return `${fnBack(key, "actions")}&saved=actions`;
   });
 }
 

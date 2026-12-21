@@ -32,7 +32,7 @@ import {
   discardSuggestionAction,
   requestProductSuggestionAction,
 } from "../../actions/vision";
-import { catalogError, userNameFor } from "./shared";
+import { userNameFor } from "./shared";
 import { AiChoiceInput, ApplyAutoTick } from "./ai-choice-input";
 
 /*
@@ -95,14 +95,6 @@ export function visionError(
   const key = `vision.error.${code}` as DictionaryKey;
   const text = t(key);
   return text === key ? null : text;
-}
-
-/** vision.error.* → catalog.error.* → genérica (mesmo padrão de catalogError). */
-export function visionOrCatalogError(
-  t: Translate,
-  code: string | string[] | undefined,
-): string | null {
-  return visionError(t, code) ?? catalogError(t, code);
 }
 
 const sourceTone: Record<AiSource, Tone> = { mock: "warning", api: "success" };

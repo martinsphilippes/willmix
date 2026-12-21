@@ -6,7 +6,6 @@ import { getStore } from "@/lib/db";
 import { parseNumberInput } from "@/lib/number-input";
 import {
   DEFAULT_BATCH_TEMPLATE,
-  batchProgress,
   type BookingBatchRules,
 } from "@/lib/booking-batch";
 import { requireUser, run, str } from "./helpers";
@@ -107,15 +106,6 @@ export async function replanBookingBatchAction(form: FormData) {
   });
 }
 
-export interface BatchStepResult {
-  ok: boolean;
-  /** Ainda há book na fila (a tela chama de novo). */
-  more: boolean;
-  done: number;
-  total: number;
-  error?: string;
-}
-
 /** "Começar a carga": a carga passa a rodar no servidor. */
 export async function startBookingBatchAction(form: FormData) {
   const user = await requireUser();
@@ -124,42 +114,6 @@ export async function startBookingBatchAction(form: FormData) {
     const { startBookingBatch } = await import("@/lib/services/booking-batch");
     await startBookingBatch(user, id);
   });
-}
-
-/**
- * Andamento da carga (a tela pergunta de tempos em tempos). Quem importa é
- * o servidor; uma aba antiga que ainda chama este passo só dá o toque para
- * a rodada começar, sem importar nada por conta própria (nunca dois ao
- * mesmo tempo).
- */
-export async function runBookingBatchStepAction(
-  batchId: string,
-): Promise<BatchStepResult> {
-  try {
-    const user = await requireUser();
-    const id = ID.parse(batchId);
-    const { getBatch, kickBookingBatch } =
-      await import("@/lib/services/booking-batch");
-    const batch = await getBatch(user, id);
-    if (batch.status === "running") kickBookingBatch();
-    const progress = batchProgress(batch.books);
-    return {
-      ok: true,
-      more:
-        (batch.status === "running" || batch.status === "ready") &&
-        progress.pending + progress.running > 0,
-      done: progress.done + progress.error,
-      total: progress.total,
-    };
-  } catch (error) {
-    return {
-      ok: false,
-      more: false,
-      done: 0,
-      total: 0,
-      error: error instanceof Error ? error.message.slice(0, 60) : "unexpected",
-    };
-  }
 }
 
 export async function retryBookingBatchAction(form: FormData) {

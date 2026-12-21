@@ -688,11 +688,6 @@ const auditLabel = (tpl: StepTemplate) =>
         : groupOf(tpl) === "divergence"
           ? "Divergência no recebimento"
           : "Embarque/desembaraço";
-
-/** Comex interno: permissão "Rastrear o container" (padrão: função Comex interno) ou admin. */
-export const isComexInternal = (user: User) =>
-  isAdmin(user) || (isWellmix(user) && can(user, "container.tracking"));
-
 /** Financeiro do pedido: permissão "Numerário" (padrão: função financeiro) ou admin. */
 export const isFinance = (user: User) =>
   isAdmin(user) || (isWellmix(user) && can(user, "numerario.manage"));

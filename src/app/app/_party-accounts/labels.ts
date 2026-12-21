@@ -16,8 +16,6 @@ export function accountLabels(t: Translate, side: AccountSide) {
   };
 }
 
-export type AccountLabel = ReturnType<typeof accountLabels>;
-
 /** Endereço base da tela de cada lado. */
 export const accountBase = (side: AccountSide) =>
   side === "supplier" ? "/app/suppliers" : "/app/customers";

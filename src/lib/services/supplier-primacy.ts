@@ -153,15 +153,6 @@ export async function userMayAct(
   return partyMayAct(user.partyId, refs);
 }
 
-/** Recusa a ação do login de fora sem a autorização (Factory). */
-export async function assertUserMayAct(
-  user: Pick<User, "partyId" | "role">,
-  refs: FactoryAuthRefs,
-): Promise<void> {
-  if (!(await userMayAct(user, refs)))
-    throw new SupplierPrimacyError("factory_not_authorized");
-}
-
 /** As referências de uma consulta (solicitação ao fornecedor) para a autorização. */
 export async function requestRefs(request: {
   bookingItemId: string | null;

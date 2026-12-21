@@ -793,33 +793,6 @@ export async function unlockBookingAction(form: FormData) {
 /* Fabricante: remover a linha ou confirmar a tela (dono, 24/11/2026)        */
 /* ------------------------------------------------------------------------ */
 
-/**
- * "A planilha estava errada": vale o Fabricante da tela nas linhas
- * divergentes (uma, com `itemId`, ou todas). Wellmix no rascunho; o parceiro
- * no book que ainda preenche.
- */
-export async function confirmBookingManufacturerAction(form: FormData) {
-  const raw = str(form, "lotId");
-  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
-  await run(back, async () => {
-    const user = await requireUser();
-    assertScreen(user, "booking");
-    const input = z
-      .object({ lotId: ID, itemId: ID.nullable() })
-      .parse({ lotId: raw, itemId: str(form, "itemId") || null });
-    if (isWellmix(user)) {
-      const { confirmBookingManufacturer } =
-        await import("@/lib/services/booking-lots");
-      await confirmBookingManufacturer(user, input.lotId, input.itemId);
-    } else {
-      const { confirmPartnerManufacturer } =
-        await import("@/lib/services/booking-partner");
-      await confirmPartnerManufacturer(user, input.lotId, input.itemId);
-    }
-    return withQuery(back, "manufacturer", "ok");
-  });
-}
-
 /** Remove um item do book (a linha de outro fabricante). */
 export async function removeBookingItemAction(form: FormData) {
   const raw = str(form, "lotId");

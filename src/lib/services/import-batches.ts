@@ -17,7 +17,7 @@ import { DEFAULT_PREPARATION_REQUIREMENTS } from "@/lib/workflow/templates";
 import { audit } from "./audit";
 import { parseCsv } from "./import";
 import { uploadDocument } from "./documents";
-import { listSheets, readSheet } from "./xlsx";
+import { readSheet } from "./xlsx";
 
 /**
  * Importação de planilhas do sistema chinês (e de qualquer origem) em etapas:
@@ -426,11 +426,6 @@ export async function createImportBatch(
     `${entity}: ${file.name} (${rows.length} linhas)`,
   );
   return batch;
-}
-
-export async function listSheetNames(file: File): Promise<string[]> {
-  if (!isXlsx(file)) return [];
-  return listSheets(new Uint8Array(await file.arrayBuffer()));
 }
 
 export async function setBatchMapping(

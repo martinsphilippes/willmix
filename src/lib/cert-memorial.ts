@@ -540,10 +540,6 @@ export const MEMORIAL_GROUP_TITLE: Record<MemorialGroup, string> = {
   extra: "INFORMAÇÕES COMPLEMENTARES",
   cert: "CERTIFICAÇÃO",
 };
-
-const BY_ID = new Map(MEMORIAL_COLUMNS.map((c) => [c.id, c]));
-export const memorialColumn = (id: string) => BY_ID.get(id);
-
 /** Colunas da Wellmix (os dois primeiros blocos). */
 export const WELLMIX_COLUMNS = MEMORIAL_COLUMNS.filter(
   (c) => c.group !== "cert",

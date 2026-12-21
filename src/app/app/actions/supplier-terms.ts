@@ -2,11 +2,7 @@
 
 import { z } from "zod";
 import { assertRole } from "@/lib/auth/permissions";
-import {
-  applySupplierTermsToOrder,
-  saveSupplierPaymentTerms,
-} from "@/lib/services/supplier-terms";
-import { parseSupplierTermsForm } from "@/lib/services/party-record-save";
+import { applySupplierTermsToOrder } from "@/lib/services/supplier-terms";
 import { flowReturnTo, num, requireUser, run, str, withQuery } from "./helpers";
 
 /*
@@ -14,67 +10,6 @@ import { flowReturnTo, num, requireUser, run, str, withQuery } from "./helpers";
  * cadastro do fornecedor e "usar a condição atual" num pedido. O servidor
  * confere tudo (soma 100%, marcos conhecidos, dias de 0 a 720).
  */
-
-/** Parcelas do formulário: termPercent/termBase/termDays repetidos, uma por linha. */
-export async function saveSupplierTermsAction(form: FormData) {
-  const user = await requireUser();
-  const id = str(form, "id");
-  await run(`/app/parties/${id}#payment-terms`, async () => {
-    assertRole(user, ["admin"]);
-    // A mesma leitura do Salvar único da ficha (dono, 06/12/2026).
-    const { terms, note } = parseSupplierTermsForm(form);
-    try {
-      await saveSupplierPaymentTerms(user, id, { terms, note });
-    } catch (error) {
-      // Coluna nova ainda não publicada: o aviso vai para o card da condição.
-      if (error instanceof Error && /unknown attribute/i.test(error.message))
-        throw new Error("terms_schema_outdated");
-      throw error;
-    }
-    return `/app/parties/${id}?saved=terms#payment-terms`;
-  });
-}
-
-/** No pedido: troca a condição copiada pela atual do cadastro do fornecedor. */
-/** Prazo de início da produção do fornecedor (só o administrador). */
-export async function saveSupplierProductionStartAction(form: FormData) {
-  const user = await requireUser();
-  const id = str(form, "id");
-  await run(`/app/parties/${id}#production-start`, async () => {
-    assertRole(user, ["admin"]);
-    const partyId = z
-      .string()
-      .regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/)
-      .parse(id);
-    const raw = str(form, "productionStartDays");
-    const days =
-      raw === "" ? null : z.coerce.number().int().min(0).max(365).parse(raw);
-    const { setSupplierProductionStartDays } =
-      await import("@/lib/services/order-signature");
-    await setSupplierProductionStartDays(user, partyId, days);
-    return `/app/parties/${partyId}?saved=production#production-start`;
-  });
-}
-
-/** Fatura ativa: dias depois dos documentos conferidos, por fornecedor (só o administrador). */
-export async function saveSupplierInvoiceDaysAction(form: FormData) {
-  const user = await requireUser();
-  const id = str(form, "id");
-  await run(`/app/parties/${id}#invoice-days`, async () => {
-    assertRole(user, ["admin"]);
-    const partyId = z
-      .string()
-      .regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/)
-      .parse(id);
-    const raw = str(form, "invoiceDays");
-    const days =
-      raw === "" ? null : z.coerce.number().int().min(0).max(365).parse(raw);
-    const { setSupplierInvoiceDays } =
-      await import("@/lib/services/supplier-invoice");
-    await setSupplierInvoiceDays(user, partyId, days);
-    return `/app/parties/${partyId}?saved=invoice#invoice-days`;
-  });
-}
 
 export async function applySupplierTermsAction(form: FormData) {
   const user = await requireUser();

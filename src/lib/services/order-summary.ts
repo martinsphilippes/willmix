@@ -1005,11 +1005,6 @@ async function readMarker(): Promise<SummaryMarker | null> {
   return marker;
 }
 
-/** Os resumos estão em uso (houve uma reconstrução completa)? */
-export async function summariesEnabled(): Promise<boolean> {
-  return !!(await readMarker());
-}
-
 export async function summaryStatus(): Promise<SummaryMarker | null> {
   return readMarker();
 }

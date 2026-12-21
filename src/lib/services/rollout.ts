@@ -6,7 +6,6 @@ import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";
 import {
   ROLLOUT_AREA_KEYS,
   ROLLOUT_KEY,
-  isPathReleased,
   rolloutFrom,
   type RolloutAreaKey,
   type RolloutState,
@@ -66,19 +65,6 @@ export async function saveRollout(
     state,
   );
   return state;
-}
-
-/**
- * O endereço está liberado para este login na fase de agora? Para quem não
- * é o login da requisição (avisos e lembretes). Administrador: sempre.
- */
-export async function releasedFor(
-  user: Pick<User, "role">,
-  link: string | null | undefined,
-): Promise<boolean> {
-  if (!link || isAdmin(user)) return true;
-  const state = await loadRollout();
-  return !state || isPathReleased(new Set(state.areas), user, link);
 }
 
 /** A área está liberada (ou a fase está desligada)? */

@@ -43,8 +43,6 @@ const marketingFieldsSchema = z.object({
   colors: z.array(z.string().max(60)).max(10).optional(),
   imagePrompt: z.string().max(2000).nullable().optional(),
 });
-export type MarketingFieldSuggestion = z.infer<typeof marketingFieldsSchema>;
-
 export type SuggestionEntity = "product" | "sourcing_item";
 
 export async function listSuggestions(

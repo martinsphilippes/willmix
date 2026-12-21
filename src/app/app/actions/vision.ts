@@ -4,7 +4,7 @@ import { z } from "zod";
 import { CURRENCIES } from "@/lib/currencies";
 import { assertRole, assertWellmix } from "@/lib/auth/permissions";
 import { assertAnyScreen, assertScreen } from "@/lib/auth/screens";
-import { getStore, OPERATION_MODES, RADAR_STATUSES } from "@/lib/db";
+import { getStore } from "@/lib/db";
 import { parseList } from "@/lib/ai/prompts";
 import {
   applyProductSuggestion,
@@ -23,7 +23,6 @@ import {
   releaseKit,
   updateKit,
 } from "@/lib/services/marketing";
-import { setCustomerOperation } from "@/lib/services/operations";
 import { files, num, requireUser, run, str } from "./helpers";
 
 /*
@@ -307,29 +306,6 @@ export async function cancelKitAction(form: FormData) {
 /* ------------------------------------------------------------------------ */
 /* Cliente: modalidade de operação (RADAR)                                   */
 /* ------------------------------------------------------------------------ */
-
-export async function saveCustomerOperationAction(form: FormData) {
-  const user = await requireUser();
-  const partyId = str(form, "partyId");
-  await run(`/app/parties/${partyId}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "parties");
-    const parsed = z
-      .object({
-        operationMode: z.enum(OPERATION_MODES).nullable(),
-        radar: z.enum(RADAR_STATUSES).nullable(),
-        radarNotes: z.string().max(2000).nullable(),
-      })
-      .parse({
-        operationMode: str(form, "operationMode") || null,
-        radar: str(form, "radar") || null,
-        radarNotes: str(form, "radarNotes") || null,
-      });
-    await setCustomerOperation(user, partyId, parsed);
-    return `/app/parties/${partyId}?saved=operation`;
-  });
-}
-
 /* ------------------------------------------------------------------------ */
 /* Teste da IA (configurações)                                               */
 /* ------------------------------------------------------------------------ */

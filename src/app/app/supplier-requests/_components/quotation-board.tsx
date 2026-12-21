@@ -1,6 +1,5 @@
 import { packLabels } from "@/components/request-variant";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import type { Translate } from "@/i18n";
 import { SHEET_CURRENCIES, SHEET_INCOTERMS } from "@/lib/db/schema";
 import type { QuoteHistoryEntry } from "@/lib/quote-negotiation";
@@ -582,23 +581,5 @@ export function QuoteHistoryList({
         );
       })}
     </ol>
-  );
-}
-
-/** Link de volta para o nível da cotação (todos os produtos). */
-export function BoardBackLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className="text-sm font-medium text-brand-700 hover:underline"
-    >
-      {children}
-    </Link>
   );
 }

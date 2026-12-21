@@ -26,57 +26,7 @@ import {
  */
 
 const ID = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/);
-const DAY = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((v) => !Number.isNaN(Date.parse(`${v}T12:00:00.000Z`)));
-
-/** Reposição aberta à mão pelo Planner: produto, quantidade e data desejada. */
-export async function openReplenishmentAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/replenishment", async () => {
-    assertScreen(user, "requests");
-    const productId = ID.parse(str(form, "productId"));
-    const quantity = z
-      .number()
-      .positive()
-      .max(10_000_000)
-      .parse(parseNumberInput(str(form, "quantity")));
-    const day = str(form, "desiredAt");
-    const desiredAt = day ? `${DAY.parse(day)}T12:00:00.000Z` : null;
-    const notes = field(form, "notes", z.string().trim().max(2000)) || null;
-    const { openReplenishment } =
-      await import("@/lib/services/purchase-demand");
-    const request = await openReplenishment(user, {
-      productId,
-      quantity,
-      desiredAt,
-      notes,
-    });
-    return `/app/replenishment?opened=${encodeURIComponent(request.id)}`;
-  });
-}
-
 // O pedido direto ("last_supplier") saiu (dono, 01/12/2026).
-const CHOICE = z.enum(["quote"]);
-
-/** Estratégia de compra (mapa B10?): o Comprador escolhe para as demandas marcadas. */
-export async function chooseStrategyAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/purchase-strategy", async () => {
-    assertScreen(user, "purchaseStrategy");
-    const demandIds = z
-      .array(ID)
-      .min(1)
-      .max(200)
-      .parse(form.getAll("demandIds").map(String));
-    const choice = CHOICE.parse(str(form, "choice"));
-    const note = field(form, "note", z.string().trim().max(2000)) || null;
-    const { chooseStrategy } = await import("@/lib/services/purchase-strategy");
-    const decision = await chooseStrategy(user, { demandIds, choice, note });
-    return `/app/purchase-strategy?tab=open&chosen=${decision.number}#decision-${decision.id}`;
-  });
-}
 
 /**
  * Encerrar a estratégia aprovada que parou (encomenda cancelada ou já em
@@ -370,7 +320,6 @@ export async function quoteNoAnswerAction(form: FormData) {
     return "/app/purchase-strategy?back=1";
   });
 }
-
 
 /* Estratégia de Compra por produto (dono, 18/11/2026; docs/PURCHASE_DEMAND.md). */
 

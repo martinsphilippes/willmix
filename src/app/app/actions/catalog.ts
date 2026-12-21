@@ -7,12 +7,7 @@ import { cutAtSeparator } from "@/lib/pantone/color-text";
 import { assertWellmix, ForbiddenError } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { assertScreen } from "@/lib/auth/screens";
-import {
-  getStore,
-  MEASUREMENT_KINDS,
-  PHOTO_KINDS,
-  SCHEDULE_STATUSES,
-} from "@/lib/db";
+import { getStore, MEASUREMENT_KINDS, PHOTO_KINDS } from "@/lib/db";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { audit } from "@/lib/services/audit";
 import { parsePriceTiers } from "@/lib/services/opportunities";
@@ -515,130 +510,6 @@ export async function addProductMeasurementAction(form: FormData) {
       photo: photo ?? null,
     });
     return `/app/products/${productId}#measurements`;
-  });
-}
-
-export async function savePurchaseScheduleAction(form: FormData) {
-  const user = await requireUser();
-  const productId = str(form, "productId");
-  await run(`/app/products/${productId}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "products");
-    const store = getStore();
-    const product = await store.get("products", productId);
-    if (!product) throw new Error("product_not_found");
-    const parsed = z
-      .object({
-        sequence: optionalInt,
-        quantity: z.number().finite().positive(),
-        unit: z.string().min(1).max(20),
-        scheduledFor: z.string().nullable(),
-        periodLabel: optionalText(60),
-        supplierId: z.string().nullable(),
-        customerId: z.string().nullable(),
-        price: optionalNumber,
-        currency: currencySchema,
-        status: z.enum(SCHEDULE_STATUSES),
-        notes: z.string().nullable(),
-      })
-      .parse({
-        sequence: num(form, "sequence"),
-        quantity: num(form, "quantity"),
-        unit: str(form, "unit") || "un",
-        scheduledFor: dateToIso(str(form, "scheduledFor")),
-        periodLabel: str(form, "periodLabel") || null,
-        supplierId: str(form, "supplierId") || null,
-        customerId: str(form, "customerId") || null,
-        price: num(form, "price"),
-        currency: str(form, "currency")
-          ? parseCurrency(str(form, "currency"))
-          : null,
-        status: str(form, "status") || "planned",
-        notes: str(form, "notes") || null,
-      });
-    // Fornecedor e cliente, quando informados, precisam existir com o tipo certo.
-    for (const [key, type] of [
-      ["supplierId", "supplier"],
-      ["customerId", "customer"],
-    ] as const) {
-      const partyId = parsed[key];
-      if (!partyId) continue;
-      const party = await store.get("parties", partyId);
-      if (!party || party.type !== type) throw new Error(`${type}_not_found`);
-    }
-    const existing = await store.list("purchase_schedules", {
-      filter: { productId },
-    });
-    const sequence =
-      parsed.sequence ??
-      existing.reduce((max, s) => Math.max(max, s.sequence), 0) + 1;
-    const schedule = await store.create("purchase_schedules", {
-      ...parsed,
-      sequence,
-      productId,
-      sourcingItemId: product.sourcingItemId ?? null,
-      requestId: null,
-      orderId: null,
-      createdByUserId: user.id,
-    });
-    await audit(
-      user,
-      "schedule.create",
-      "purchase_schedule",
-      schedule.id,
-      `${product.name}: #${sequence} ${parsed.quantity} ${parsed.unit}`,
-    );
-    return `/app/products/${productId}#schedules`;
-  });
-}
-
-export async function setScheduleStatusAction(form: FormData) {
-  const user = await requireUser();
-  const productId = str(form, "productId");
-  await run(`/app/products/${productId}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "products");
-    const parsed = z
-      .object({
-        scheduleId: z.string().min(1),
-        status: z.enum(SCHEDULE_STATUSES),
-      })
-      .parse({
-        scheduleId: str(form, "scheduleId"),
-        status: str(form, "status"),
-      });
-    const store = getStore();
-    const schedule = await store.get("purchase_schedules", parsed.scheduleId);
-    if (!schedule || schedule.productId !== productId)
-      throw new Error("schedule_not_found");
-    await store.update("purchase_schedules", parsed.scheduleId, {
-      status: parsed.status,
-    });
-    await audit(
-      user,
-      "schedule.status",
-      "purchase_schedule",
-      parsed.scheduleId,
-      `${schedule.status} → ${parsed.status}`,
-    );
-    return `/app/products/${productId}#schedules`;
-  });
-}
-
-/** Campos de sourcing do parceiro (cidade, endereço, contato, WeChat); o cadastro básico segue em savePartyAction. */
-export async function updatePartyExtraAction(form: FormData) {
-  const user = await requireUser();
-  const id = str(form, "id");
-  await run(`/app/parties/${id}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "parties");
-    const party = await getStore().get("parties", id);
-    if (!party) throw new Error("party_not_found");
-    // A mesma gravação do Salvar único da ficha (dono, 06/12/2026).
-    const { applyPartyExtra, parsePartyExtra } =
-      await import("@/lib/services/party-record-save");
-    await applyPartyExtra(user, party, parsePartyExtra(form), form);
-    return `/app/parties/${id}?saved=1`;
   });
 }
 

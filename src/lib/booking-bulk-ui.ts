@@ -23,9 +23,6 @@ export function colRem(width: string): number {
  * marcar e carregar sem voltar ao começo da linha. Largura: FIRST_COL_REM.
  */
 export const FIRST_COL_REM = 6;
-export const STICKY_FIRST =
-  "sticky left-0 z-10 shadow-[6px_0_8px_-6px_rgba(0,0,0,0.18)]";
-
 /**
  * Tela da Wellmix (dono, 16/11/2026): a coluna das fotos também fica presa,
  * logo depois da primeira (left = FIRST_COL_REM), para ver qual é o item

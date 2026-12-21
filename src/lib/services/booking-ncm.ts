@@ -567,17 +567,6 @@ export async function brokerSeesNcmPhoto(
   );
 }
 
-/** Contagem para as pendências do despachante e o aviso na tela da Wellmix. */
-export async function pendingNcmCount(): Promise<number> {
-  try {
-    const items = await getStore().list("booking_items");
-    return items.filter((i) => !normalizeNcm(i.ncm) && !!i.ncmRequestedAt)
-      .length;
-  } catch {
-    return 0;
-  }
-}
-
 /* ------------------------------------------------------------------------ */
 /* Estimar de novo e sugestões                                               */
 /* ------------------------------------------------------------------------ */

@@ -26,9 +26,6 @@ export const EXTENSION_WINDOW_MS = DAY;
 export const RELOCK_BLOCK_MS = DAY;
 /** Dias a mais que cabem num pedido de postergação. */
 export const EXTENSION_MAX_DAYS = 30;
-export const AGENCY_SLA_MIN_DAYS = 1;
-export const AGENCY_SLA_MAX_DAYS = 90;
-
 type Req = Pick<Requirement, "key" | "status"> & {
   required?: boolean | null;
 };
@@ -93,10 +90,6 @@ export function canRequestExtension(
   const left = Date.parse(lock.dueAt) - now;
   return left > 0 && left <= EXTENSION_WINDOW_MS;
 }
-
-/** Quando abre a janela do pedido de postergação (24 h antes do fim). */
-export const extensionOpensAt = (lock: Pick<AgencyLock, "dueAt">) =>
-  new Date(Date.parse(lock.dueAt) - EXTENSION_WINDOW_MS).toISOString();
 
 /** O prazo com os dias a mais autorizados. */
 export function extendedDueAt(dueAtIso: string, days: number): string {

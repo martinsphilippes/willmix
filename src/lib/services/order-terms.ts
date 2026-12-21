@@ -60,8 +60,6 @@ const RAW = z.object({
     .regex(/^(fm|sk|ln):[A-Za-z0-9_-]{1,64}$/, { error: "order_terms_origin" }),
 });
 
-export type OrderTermsInput = z.input<typeof RAW>;
-
 /**
  * Confere e completa (nomes) as condições vindas do formulário.
  *

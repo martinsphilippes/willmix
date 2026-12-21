@@ -52,17 +52,6 @@ export async function sendFreightBookingAction(form: FormData) {
   });
 }
 
-export async function setFreightBookingAgentAction(form: FormData) {
-  const user = await requireUser();
-  const id = ID.parse(str(form, "id"));
-  await run(`${BASE}/${id}`, async () => {
-    assertScreen(user, "production");
-    const { setBookingAgent } = await import("@/lib/services/freight-booking");
-    await setBookingAgent(user, id, ID.parse(str(form, "logisticsId")));
-    return `${BASE}/${id}?done=agent`;
-  });
-}
-
 export async function cancelFreightBookingAction(form: FormData) {
   const user = await requireUser();
   const id = ID.parse(str(form, "id"));
