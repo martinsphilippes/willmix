@@ -100,6 +100,7 @@ import * as sankhyaRegistry from "./sankhya-registry";
 import * as familyRules from "./family-rules";
 import * as purchaseCalendar from "./purchase-calendar";
 import * as partyRecord from "./party-record";
+import * as emailNotices from "./email-notices";
 import * as dieCutStep from "./die-cut-step";
 import * as sheetProgress from "./sheet-progress";
 import * as requirementFiles from "./requirement-files";
@@ -441,6 +442,7 @@ export const modulesPt = {
   ...familyRules.pt,
   ...purchaseCalendar.pt,
   ...partyRecord.pt,
+  ...emailNotices.pt,
 };
 export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...messages.en,
@@ -661,6 +663,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...familyRules.en,
   ...purchaseCalendar.en,
   ...partyRecord.en,
+  ...emailNotices.en,
 };
 export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...messages.zh,
@@ -881,4 +884,5 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...familyRules.zh,
   ...purchaseCalendar.zh,
   ...partyRecord.zh,
+  ...emailNotices.zh,
 };

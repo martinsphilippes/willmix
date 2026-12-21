@@ -104,7 +104,7 @@ export const pt = {
   "settings.option.MANUAL": "Manual",
   "settings.option.AUTO": "Automático",
   "settings.fixedModes":
-    "Pagamento: {payment} · WhatsApp: {whatsapp} · E-mail: {email} (fixos até haver integração)",
+    "Pagamento: {payment} (fixo até haver integração). O e-mail dos avisos tem quadro próprio, logo abaixo.",
   "app.demoBanner":
     "Modo demonstração: dados em memória, não persistentes. Configure o Appwrite para produção.",
   "app.description":
@@ -144,7 +144,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.option.MANUAL": "Manual",
   "settings.option.AUTO": "Auto",
   "settings.fixedModes":
-    "Payment: {payment} · WhatsApp: {whatsapp} · E-mail: {email} (fixed until there is an integration)",
+    "Payment: {payment} (fixed until there is an integration). The notification e-mails have their own box, just below.",
   "app.demoBanner":
     "Demo mode: in-memory data, not persisted. Configure Appwrite for production.",
   "app.description":
@@ -184,7 +184,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.option.MANUAL": "手动",
   "settings.option.AUTO": "自动",
   "settings.fixedModes":
-    "付款：{payment} · WhatsApp：{whatsapp} · 邮件：{email}（接入集成前固定）",
+    "付款：{payment}（接入集成前固定）。通知邮件有单独的设置，见下方。",
   "app.demoBanner":
     "演示模式：数据仅保存在内存中，不会持久化。生产环境请配置 Appwrite。",
   "app.description":

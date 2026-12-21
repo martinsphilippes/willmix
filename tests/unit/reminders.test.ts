@@ -246,15 +246,12 @@ describe("um aviso por pessoa por dia", () => {
     expect(lines).toHaveLength(3);
     for (const o of orders)
       expect(digest.body).toContain(`#${o.order.number} · `);
-    // E-mail e WhatsApp: um por pessoa também (não um por marco).
+    // Só o aviso do sino: as cópias simuladas de e-mail e WhatsApp pararam
+    // (dono, 21/12/2026, D11); o e-mail de verdade sai só com a chave ligada.
     const all = await getStore().list("notifications", {
       filter: { userId: buyer.id, subject: digest.subject },
     });
-    expect(all.map((n) => n.channel).sort()).toEqual([
-      "email",
-      "inapp",
-      "whatsapp",
-    ]);
+    expect(all.map((n) => n.channel)).toEqual(["inapp"]);
   });
 
   it("no mesmo dia não chega outro, nem com pedido novo atrasado; no dia seguinte, sim", async () => {

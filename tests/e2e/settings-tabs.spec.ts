@@ -63,6 +63,17 @@ test("Configurações em abas: um assunto por aba, um Salvar para todas e o camp
   await tab(page, "acesso").click();
   await expect(page.locator("[data-setting-partner-account]")).toBeVisible();
   await expect(page.locator("[data-demo-accounts]")).toBeVisible();
+  // E-mail dos avisos (dono, 21/12/2026, D11): nasce desligado, a senha é
+  // só escrita (o campo vem vazio) e o teste fica fora do formulário.
+  await expect(page.locator("[data-settings-email]")).toBeVisible();
+  await expect(page.locator("[data-setting-email-enabled]")).toHaveValue(
+    "false",
+  );
+  await expect(page.locator("[data-setting-email-password]")).toHaveValue("");
+  await expect(
+    page.locator("form[data-settings-form] [data-email-test]"),
+  ).toHaveCount(0);
+  await expect(page.locator("[data-email-test]")).toBeVisible();
   // As ferramentas em blocos, à vista (sem quadro recolhido), e sem o bloco
   // "Go-live gradual": o botão do alto da tela basta. O histórico em espera,
   // a cópia do Supabase e as limpezas de teste saíram (21/12/2026, D2 e D3

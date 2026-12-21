@@ -43,8 +43,16 @@ export const DEFAULT_SETTINGS = {
   /** Tolerância de divergência de peso entre preparação e inspeção (%). */
   weightTolerancePercent: 3,
   paymentMode: "MANUAL" as const,
-  whatsappMode: "MOCK" as const,
-  emailMode: "MOCK" as const,
+  /**
+   * Enviar avisos por e-mail (dono, 21/12/2026; D11 de docs/LIMPEZA_GO_LIVE.md,
+   * docs/SETTINGS.md, "E-mail dos avisos"): nasce desligada. Ligada (só com o
+   * provedor completo), cada aviso do sino também vai ao e-mail do login de
+   * quem recebe, no modelo do tipo do aviso. O provedor (com a senha cifrada)
+   * e os modelos ficam nas linhas `email.provider` e `email.templates`, fora
+   * daqui. Saíram os modos fixos `whatsappMode` e `emailMode` ("MOCK"), que só
+   * apareciam na tela.
+   */
+  emailEnabled: false,
   /** SLA de resposta da encomenda: dias úteis para a Wellmix responder uma solicitação (a chave ficou com o nome antigo). */
   quoteSlaBusinessDays: 5,
   /**

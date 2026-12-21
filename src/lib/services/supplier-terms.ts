@@ -28,6 +28,7 @@ import {
   type ScheduleInstallment,
   type SupplierSchedule,
 } from "@/lib/supplier-terms";
+import { readSetting, writeSetting } from "@/lib/integrations/sankhya-settings";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 import { servesFamilies } from "@/lib/party-families";
@@ -474,18 +475,28 @@ export function payableRows(payables: OrderPayable[]): PayableRow[] {
 const PAYABLES_DIGEST_SUBJECT = "Pagamento a fornecedores:";
 const CONFIRM_REMINDER_SUBJECT = "Wellmix: please confirm receipt of";
 
+/** Quando cada resumo saiu (linha de `settings`): "payables" e "confirm:<fornecedor>". */
+const SENT_MARKS_KEY = "supplierTerms.noticesSent";
+const SENT_WINDOW_MS = 20 * 3_600_000;
+
 /**
- * Já mandou este aviso nas últimas 20 horas? Olha o histórico de e-mail
- * (o in-app pode ser apagado pelo usuário; o e-mail fica como registro).
+ * Já mandou este aviso nas últimas 20 horas? Vale a marca de quando ele saiu
+ * (o aviso do sino pode ser apagado por quem recebe; as cópias de e-mail que
+ * faziam esse papel pararam em 21/12/2026, D11 de docs/LIMPEZA_GO_LIVE.md).
+ * Sem marca (o resumo de antes dela), olha o aviso do sino.
  */
 async function sentRecently(
+  mark: string,
   target: { partyId: string } | { role: Array<"admin" | "operator"> },
   subjectPrefix: string,
 ): Promise<boolean> {
   // Relógio real: o que conta é quando o aviso saiu de fato.
-  const since = Date.now() - 20 * 3_600_000;
+  const since = Date.now() - SENT_WINDOW_MS;
+  const marks =
+    (await readSetting<Record<string, string>>(SENT_MARKS_KEY)) ?? {};
+  if (typeof marks[mark] === "string") return Date.parse(marks[mark]) > since;
   const rows = await getStore().list("notifications", {
-    filter: { channel: "email", ...target },
+    filter: { channel: "inapp", ...target },
     orderBy: "createdAt",
     direction: "desc",
     limit: 200,
@@ -496,13 +507,27 @@ async function sentRecently(
   );
 }
 
+/** Marca que o aviso saiu agora; as marcas de mais de 2 dias saem da linha. */
+async function markSent(mark: string) {
+  const marks =
+    (await readSetting<Record<string, string>>(SENT_MARKS_KEY)) ?? {};
+  const keepFrom = Date.now() - 2 * 86_400_000;
+  const next: Record<string, string> = {};
+  for (const [key, at] of Object.entries(marks))
+    if (typeof at === "string" && Date.parse(at) > keepFrom) next[key] = at;
+  next[mark] = new Date().toISOString();
+  await writeSetting(SENT_MARKS_KEY, next);
+}
+
 /**
  * Aviso diário à Wellmix (job de lembretes): parcelas vencidas e as que vencem
  * nos próximos dias, num resumo só, com link para Contas a pagar.
  */
 export async function notifyPayablesDue(): Promise<number> {
   // Job chamado duas vezes no mesmo dia: um resumo só.
-  if (await sentRecently({ role: ["admin"] }, PAYABLES_DIGEST_SUBJECT))
+  if (
+    await sentRecently("payables", { role: ["admin"] }, PAYABLES_DIGEST_SUBJECT)
+  )
     return 0;
   const rows = payableRows(await listPayables()).filter(
     (r) =>
@@ -532,6 +557,7 @@ export async function notifyPayablesDue(): Promise<number> {
       link: overdue.length ? "/app/payables?status=overdue" : "/app/payables",
     },
   );
+  await markSent("payables");
   return rows.length;
 }
 
@@ -583,7 +609,13 @@ export async function notifySuppliersToConfirm(
   let sent = 0;
   for (const [supplierId, lines] of bySupplier) {
     // Job chamado duas vezes no mesmo dia: um lembrete só.
-    if (await sentRecently({ partyId: supplierId }, CONFIRM_REMINDER_SUBJECT))
+    if (
+      await sentRecently(
+        `confirm:${supplierId}`,
+        { partyId: supplierId },
+        CONFIRM_REMINDER_SUBJECT,
+      )
+    )
       continue;
     await notify(
       { role: "supplier", partyId: supplierId },
@@ -594,6 +626,7 @@ export async function notifySuppliersToConfirm(
         link: "/app/account",
       },
     );
+    await markSent(`confirm:${supplierId}`);
     sent++;
   }
   return sent;

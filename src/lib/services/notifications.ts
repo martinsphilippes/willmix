@@ -12,7 +12,6 @@ import {
 } from "@/lib/db";
 import type { NewRow } from "@/lib/db/store";
 import { WELLMIX_ROLES } from "@/lib/auth/permissions";
-import { isLoginName } from "@/lib/auth/login-id";
 import { isPathReleased } from "@/lib/rollout";
 import { isLocale, translator, type Translate } from "@/i18n";
 
@@ -68,7 +67,7 @@ export type NotifyMessage = {
   link?: string;
   kind?: NotificationKind;
   actor?: NotificationActor | null;
-  /** Só a lista do portal (sino), sem e-mail nem WhatsApp (ex.: mensagens do chat). */
+  /** Só a lista do portal (sino), sem e-mail (ex.: mensagens do chat). */
   inAppOnly?: boolean;
 } & (
   | { subject: string; body: string; text?: undefined }
@@ -80,10 +79,13 @@ export type NotifyMessage = {
 );
 
 /**
- * NotificationService. Canais: in-app (sempre), e-mail e WhatsApp
- * (`inAppOnly`: só in-app, ex.: mensagens do chat).
- * E-mail e WhatsApp estão em modo mock: registram a notificação com status
- * "mock" para inspeção. Quando houver provedor, substituir sendEmail/sendWhatsapp.
+ * NotificationService. O aviso do sino (canal in-app) sempre. O e-mail sai
+ * só com a chave "Enviar avisos por e-mail" ligada e o provedor completo
+ * (Configurações → Acesso e manutenção; `src/lib/services/email-notices.ts`),
+ * depois da resposta e sem gravar outra linha; `inAppOnly` (ex.: mensagens do
+ * chat) fica só no sino. As cópias simuladas de e-mail e WhatsApp (status
+ * "mock") pararam em 21/12/2026 (dono, D11 de docs/LIMPEZA_GO_LIVE.md); as
+ * antigas ficam no banco.
  */
 /** Pedido do link do aviso (`/app/orders/<id>…`), se houver. */
 const ORDER_LINK = /\/app\/orders\/([0-9a-zA-Z_-]{8,})/;
@@ -119,6 +121,7 @@ export async function notify(target: NotifyTarget, message: NotifyMessage) {
     : null;
   const phaseAreas = phase ? new Set<string>(phase.areas) : null;
   let sent = 0;
+  const mail: Array<{ user: User; subject: string; body: string }> = [];
   for (const user of users) {
     if (
       phaseAreas &&
@@ -141,17 +144,12 @@ export async function notify(target: NotifyTarget, message: NotifyMessage) {
       actor,
     };
     await createNotification({ ...row, channel: "inapp", status: "sent" });
-    if (message.inAppOnly) continue;
-    await createNotification({
-      ...row,
-      channel: "email",
-      status: await sendEmail(user, text),
-    });
-    await createNotification({
-      ...row,
-      channel: "whatsapp",
-      status: await sendWhatsapp(user, text),
-    });
+    if (!message.inAppOnly)
+      mail.push({ user, subject: row.subject, body: row.body });
+  }
+  if (mail.length) {
+    const { sendNoticeEmailsLater } = await import("./email-notices");
+    await sendNoticeEmailsLater(mail, { kind, link: message.link ?? null });
   }
   return sent;
 }
@@ -262,29 +260,6 @@ async function resolveUsers(target: NotifyTarget): Promise<User[]> {
   return [...found.values()];
 }
 
-async function sendEmail(
-  user: User,
-  message: NotifyText,
-): Promise<"sent" | "mock" | "failed"> {
-  // Login sem e-mail (nome de usuário): não há para onde enviar.
-  if (isLoginName(user.email)) return "mock";
-  // EXTERNAL DEPENDENCY PENDING: provedor de e-mail (ex.: Resend). Sem chave, modo mock.
-  if (process.env.NODE_ENV !== "test") {
-    console.info(`[email:mock] para ${user.email}: ${message.subject}`);
-  }
-  return "mock";
-}
-
-async function sendWhatsapp(
-  user: User,
-  message: NotifyText,
-): Promise<"sent" | "mock" | "failed"> {
-  // EXTERNAL DEPENDENCY PENDING: WhatsApp Business API. Modo mock.
-  void user;
-  void message;
-  return "mock";
-}
-
 /**
  * Abre um aviso da própria lista: marca como lido e devolve o link para
  * seguir (só caminhos do portal). Aviso de outra pessoa: null, nada muda.
@@ -307,8 +282,8 @@ export async function openNotification(
 /**
  * Exclui avisos da lista do portal (canal in-app) do próprio usuário: os de
  * `ids` ou, sem `ids`, todos. O filtro por userId garante o isolamento (id de
- * outra pessoa simplesmente não é encontrado). Os registros de e-mail e
- * WhatsApp do mesmo aviso ficam, como histórico do envio.
+ * outra pessoa simplesmente não é encontrado). As cópias simuladas antigas
+ * de e-mail e WhatsApp (até 21/12/2026) ficam no banco.
  */
 export async function deleteInAppNotifications(
   user: User,

@@ -64,8 +64,11 @@ de um por marco:
   em dd/mm/aaaa"), os atrasados primeiro e o mais antigo no alto. Até 20
   linhas; o resto vira "… e mais N" (a lista inteira está nas Pendências). O
   aviso abre as Pendências já no filtro "Atrasadas".
-- O texto sai no idioma do login (pt, en e zh). Sino, e-mail e WhatsApp: um
-  de cada por pessoa.
+- O texto sai no idioma do login (pt, en e zh). No sino, um por pessoa; por
+  e-mail, também um por pessoa, só com a chave "Enviar avisos por e-mail"
+  ligada (nasce desligada; dono, 21/12/2026, D11; docs/SETTINGS.md, seção 6),
+  no modelo do tipo do aviso. As cópias simuladas de e-mail e WhatsApp
+  pararam na mesma data.
 
 Quem já recebeu o aviso de hoje não recebe outro, mesmo que o job rode de
 novo ou que outro marco vença depois: o marco que ficou de fora entra no

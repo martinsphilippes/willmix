@@ -52,6 +52,8 @@ import {
 } from "@/lib/seed";
 import { testAiAction } from "../actions/vision";
 import { aiErrorText } from "@/i18n/ai-error";
+import { emailSettingsView } from "@/lib/services/email-notices";
+import { EmailNoticesGroup, EmailTestCard } from "./_components/email-notices";
 
 /**
  * Caixa de seleção com valor "false" de reserva: o checkbox marcado vem primeiro
@@ -161,7 +163,7 @@ export default async function SettingsPage({
   } = await searchParams;
   const t = await getT();
   const store = getStore();
-  const [s, lineRows, customerCount, fx, fiscalInfo, carrierRows] =
+  const [s, lineRows, customerCount, fx, fiscalInfo, carrierRows, emailView] =
     await Promise.all([
       getSettings(),
       store.list("product_lines", { orderBy: "name" }),
@@ -175,6 +177,9 @@ export default async function SettingsPage({
         filter: { type: "carrier", active: true },
         orderBy: "name",
       }),
+      // E-mail dos avisos (dono, 21/12/2026, D11): só o administrador; a
+      // senha nunca vem (só quando foi gravada).
+      user.role === "admin" ? emailSettingsView() : Promise.resolve(null),
     ]);
   const carrierNames = [...new Set(carrierRows.map((c) => c.name))];
   const carrierOptions = (current: string) =>
@@ -1449,10 +1454,12 @@ export default async function SettingsPage({
           <p className="rounded-lg bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-600 ring-1 ring-inset ring-zinc-200">
             {t("settings.fixedModes", {
               payment: DEFAULT_SETTINGS.paymentMode,
-              whatsapp: DEFAULT_SETTINGS.whatsappMode,
-              email: DEFAULT_SETTINGS.emailMode,
             })}
           </p>
+          {/* E-mail dos avisos (dono, 21/12/2026, D11; docs/SETTINGS.md):
+              a chave (nasce desligada), o provedor e os modelos, gravados
+              pelo Salvar do pé. O teste fica logo abaixo, fora do formulário. */}
+          {emailView ? <EmailNoticesGroup t={t} view={emailView} /> : null}
         </div>
 
         {/* Avisa o Salvar (fora do formulário, no pé da tela) que o envio
@@ -1489,6 +1496,9 @@ export default async function SettingsPage({
 
       {/* Acesso e manutenção, fora do formulário. */}
       <div data-tab-panel="acesso" hidden className="mt-4 space-y-4">
+        {emailView ? (
+          <EmailTestCard t={t} view={emailView} email={user.email} />
+        ) : null}
         {/* Ferramentas de implantação e manutenção (dono, 02/12/2026): em
             blocos, como os grupos das outras abas, cada uma com o que faz e
             o botão dela. Os endereços são os de sempre. O bloco "Go-live
