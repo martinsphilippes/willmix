@@ -22,6 +22,7 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { updatePenaltyStatusAction } from "../actions";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 export default async function PenaltiesPage() {
   const user = await getCurrentUser();
@@ -78,7 +79,7 @@ export default async function PenaltiesPage() {
               <Th>{t("common.date")}</Th>
               <Th>{t("common.status")}</Th>
               <Th />
-              <Th />
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -154,12 +155,12 @@ export default async function PenaltiesPage() {
                       </form>
                     ) : null}
                   </Td>
-                  <Td className="whitespace-nowrap text-right">
+                  <ActionsTd>
                     <ChatOpenButton
                       target={{ orderId: p.orderId }}
                       label={t("chat.open")}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               );
             })}

@@ -34,6 +34,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { SalesFreight } from "./_components/sales-freight";
 import { ServerPager, SortTh } from "@/components/server-table";
 import {
@@ -366,9 +367,7 @@ export default async function PayablesPage({
                 {header(t("payables.col.amount"), "amount", "text-right")}
                 {header(t("payables.col.paid"), "paid", "text-right")}
                 {header(t("payables.col.status"), "status")}
-                <Th>
-                  <span className="sr-only">{t("payables.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -376,6 +375,7 @@ export default async function PayablesPage({
                 const money = (n: number) =>
                   formatMoney(n, payable.schedule.currency, t);
                 const payable_ = OPEN.includes(i.status) && i.open > 0;
+                const payHref = `/app/orders/${payable.order.id}#supplier-payment`;
                 return (
                   <tr
                     key={`${payable.order.id}-${i.index}`}
@@ -414,10 +414,8 @@ export default async function PayablesPage({
                       )}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      <TextLink
-                        href={`/app/orders/${payable.order.id}`}
-                        className="font-medium"
-                      >
+                      {/* O nº leva ao mesmo lugar do ícone de abrir (P16). */}
+                      <TextLink href={payHref} className="font-medium">
                         #{payable.order.number}
                       </TextLink>
                     </Td>
@@ -449,27 +447,19 @@ export default async function PayablesPage({
                         {t(`supplierTerms.status.${i.status}` as DictionaryKey)}
                       </Badge>
                     </Td>
-                    <Td className="whitespace-nowrap text-right">
-                      <span className="inline-flex items-center gap-1.5">
-                        {payable_ ? (
-                          <LinkButton
-                            href={`/app/orders/${payable.order.id}#supplier-payment`}
-                            variant="primary"
-                          >
-                            {t("payables.pay")}
-                          </LinkButton>
-                        ) : (
-                          <OpenLink
-                            href={`/app/orders/${payable.order.id}#supplier-payment`}
-                            label={t("payables.open")}
-                          />
-                        )}
-                        <ChatOpenButton
-                          target={{ orderId: payable.order.id }}
-                          label={t("chat.open")}
-                        />
-                      </span>
-                    </Td>
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId: payable.order.id }}
+                        label={t("chat.open")}
+                      />
+                      {payable_ ? (
+                        <LinkButton href={payHref} variant="primary">
+                          {t("payables.pay")}
+                        </LinkButton>
+                      ) : (
+                        <OpenLink href={payHref} label={t("payables.open")} />
+                      )}
+                    </ActionsTd>
                   </tr>
                 );
               })}

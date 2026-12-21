@@ -40,6 +40,7 @@ import {
   visitTone,
 } from "./_components/shared";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /** Chip de filtro: selecionado na cor da marca, demais neutros (mesmo padrão de Parceiros). */
 const chipClass = (selected: boolean) =>
@@ -312,7 +313,7 @@ export default async function SourcingPage({
                     <Th>{t("sourcing.moq")}</Th>
                     <Th>{t("common.status")}</Th>
                     <Th>{t("sourcing.foundAt")}</Th>
-                    <Th />
+                    <ActionsTh label={t("tableParts.actions")} />
                   </tr>
                 </thead>
                 <tbody>
@@ -365,14 +366,14 @@ export default async function SourcingPage({
                         </Badge>
                       </Td>
                       <Td>{formatDate(item.foundAt ?? item.createdAt, t)}</Td>
-                      <Td className="whitespace-nowrap text-right">
+                      <ActionsTd>
                         {item.requestId ? (
                           <ChatOpenButton
                             target={{ requestId: item.requestId }}
                             label={t("chat.open")}
                           />
                         ) : null}
-                      </Td>
+                      </ActionsTd>
                     </tr>
                   ))}
                 </tbody>

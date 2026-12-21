@@ -38,6 +38,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { KitStatusBadge, marketingError } from "./_components/shared";
 
 /**
@@ -95,6 +96,7 @@ export default async function MarketingPage({
   const rows = status ? kits.filter((k) => k.status === status) : kits;
   const productById = new Map(products.map((p) => [p.id, p]));
   const productName = (id: string) => productById.get(id)?.name ?? "—";
+  const productSku = (id: string) => productById.get(id)?.sku ?? null;
   const filterProduct = productId ? productById.get(productId) : undefined;
   const customerName = (id: string | null) =>
     id
@@ -351,7 +353,7 @@ export default async function MarketingPage({
                   <Th>{t("marketing.col.created")}</Th>
                   <Th>{t("marketing.col.offered")}</Th>
                   <Th>{t("marketing.col.released")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -362,7 +364,15 @@ export default async function MarketingPage({
                         {kit.name}
                       </TextLink>
                     </Td>
-                    <Td>{productName(kit.productId)}</Td>
+                    <Td>
+                      {productName(kit.productId)}
+                      {/* Código Wellmix em cinza abaixo do nome (P17). */}
+                      {productSku(kit.productId) ? (
+                        <span className="block font-mono text-xs text-zinc-500">
+                          {productSku(kit.productId)}
+                        </span>
+                      ) : null}
+                    </Td>
                     {wellmix ? <Td>{customerName(kit.customerId)}</Td> : null}
                     <Td className="whitespace-nowrap font-medium">
                       {formatMoney(kit.price, kit.currency, t)}
@@ -379,12 +389,12 @@ export default async function MarketingPage({
                     <Td className="whitespace-nowrap">
                       {formatDate(kit.releasedAt, t)}
                     </Td>
-                    <Td className="text-right">
+                    <ActionsTd>
                       <OpenLink
                         href={`/app/marketing/${kit.id}`}
                         label={t("marketing.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>
