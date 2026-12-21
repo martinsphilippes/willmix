@@ -35,3 +35,27 @@ describe("portos por país", () => {
     expect(portsOfCountry(rows, "TURQUIA")).toEqual([]);
   });
 });
+
+describe("portsByCountry", () => {
+  it("é o mesmo que portsOfCountry, país a país", async () => {
+    const { portsByCountry } = await import("@/lib/ports");
+    const rows = [
+      {
+        sankhyaPorts: [
+          { port: "NINGBO", country: "CHINA" },
+          { port: "SHENZHEN", country: "CN" },
+        ],
+      },
+      {
+        sankhyaPorts: [
+          { port: "NINGBO", country: "China" },
+          { port: "NHAVA SHEVA", country: "INDIA" },
+        ],
+      },
+      { sankhyaPorts: null },
+    ] as never;
+    const index = portsByCountry(rows);
+    expect(index.CHINA).toEqual(portsOfCountry(rows, "CHINA"));
+    expect(index.INDIA).toEqual(["NHAVA SHEVA"]);
+  });
+});

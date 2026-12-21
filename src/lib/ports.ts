@@ -56,3 +56,31 @@ export function portsOfCountry(
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([name]) => name);
 }
+
+/**
+ * Os portos de todos os países de uma vez (desempenho, 21/12/2026): país →
+ * portos na ordem de `portsOfCountry`. Pequeno, para guardar no lugar das
+ * ~140 mil linhas do vínculo produto × fornecedor.
+ */
+export function portsByCountry(
+  rows: ReadonlyArray<{
+    sankhyaPorts?: readonly SankhyaProductSupplierPort[] | null;
+  }>,
+): Record<string, string[]> {
+  const counts = new Map<string, Map<string, number>>();
+  for (const row of rows)
+    for (const port of row.sankhyaPorts ?? []) {
+      const name = port.port?.trim();
+      const key = countryKey(port.country);
+      if (!name || !key) continue;
+      const count = counts.get(key) ?? new Map<string, number>();
+      count.set(name, (count.get(name) ?? 0) + 1);
+      counts.set(key, count);
+    }
+  const out: Record<string, string[]> = {};
+  for (const [key, count] of counts)
+    out[key] = [...count.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([name]) => name);
+  return out;
+}
