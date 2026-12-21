@@ -39,6 +39,8 @@ export function ActionsTh({
     <Th
       className={cx(ACTIONS, "bg-zinc-50", className)}
       data-row-actions-head=""
+      // O nome só para o leitor de tela não faz da coluna uma ordenação.
+      data-sortable="false"
       {...rest}
     >
       <span className="sr-only">{label}</span>
