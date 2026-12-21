@@ -199,7 +199,7 @@ describe("casos do menu lidos do banco", () => {
     await lot({ status: "draft", number: 503, ownerUserId: "outro-login" });
 
     const partner = await flowBookCasesFor(supplierA);
-    expect(partner.map((c) => c.link)).toEqual([`/app/booking/${mine.id}`]);
+    expect(partner.map((c) => c.link)).toEqual([`/app/booking/lots/${mine.id}`]);
     expect(partner[0].kind).toBe("partner_book_preparing");
 
     // O administrador supervisiona: todos os rascunhos, também os de outro
@@ -210,7 +210,7 @@ describe("casos do menu lidos do banco", () => {
       "Book nº 502",
       "Book nº 503",
     ]);
-    expect(wellmix.some((c) => c.link === `/app/booking/${own.id}`)).toBe(true);
+    expect(wellmix.some((c) => c.link === `/app/booking/lots/${own.id}`)).toBe(true);
   });
 
   it("Consulta: criar o pedido só com todos os itens decididos e cadastrados", async () => {

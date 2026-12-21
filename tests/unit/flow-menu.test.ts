@@ -141,6 +141,23 @@ describe("passos do menu", () => {
         orderId: "o1",
       }),
     ).toBe("/app/orders/o1/shipping-docs#packing");
+    // Amostra: a tela do pedido no passo; a página do pedido de amostras
+    // antigo só quando a pendência já aponta para ela (a página dá "não
+    // encontrado" nos pedidos sem o item dela).
+    const sample = {
+      kind: "import_step",
+      link: "/app/orders/o1",
+      orderId: "o1",
+    };
+    expect(caseHref(of("production/sample"), sample)).toBe(
+      "/app/flow/production/sample/o1",
+    );
+    expect(
+      caseHref(of("production/sample"), {
+        ...sample,
+        link: "/app/orders/o1/samples",
+      }),
+    ).toBe("/app/orders/o1/samples");
   });
 
   it("todo passo tem nome e explicação nos três idiomas", () => {
