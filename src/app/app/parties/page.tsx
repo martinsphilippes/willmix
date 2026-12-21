@@ -483,18 +483,9 @@ export default async function PartiesPage({
               <ActionsTh label={t("tableParts.actions")} />
             </tr>
             <tr data-parties-filters>
-              <th className={filterTh}>
-                <Input
-                  dense
-                  name="name"
-                  type="search"
-                  defaultValue={filters.name}
-                  placeholder={t("externalTeam.filter.text")}
-                  aria-label={by(t("externalTeam.col.name"))}
-                  className="min-w-32"
-                  data-parties-filter-name
-                />
-              </th>
+              {/* Sem filtro de texto no Nome e no E-mail: a busca acima acha
+                  pelos dois (dono, 21/12/2026, P3: uma busca só por tela). */}
+              <th className={filterTh} />
               <th className={filterTh}>
                 {/* Os tipos com aba própria não têm seletor; em Outros, ele
                     escolhe um dos tipos da aba. */}
@@ -573,18 +564,7 @@ export default async function PartiesPage({
                   ) : null}
                 </Select>
               </th>
-              <th className={filterTh}>
-                <Input
-                  dense
-                  name="email"
-                  type="search"
-                  defaultValue={filters.email}
-                  placeholder={t("externalTeam.filter.text")}
-                  aria-label={by(t("externalTeam.col.email"))}
-                  className="min-w-32"
-                  data-parties-filter-email
-                />
-              </th>
+              <th className={filterTh} />
               <th className={filterTh} />
             </tr>
           </thead>

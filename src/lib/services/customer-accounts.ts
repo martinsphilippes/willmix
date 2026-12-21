@@ -251,6 +251,8 @@ export async function customerAccounts(
 ): Promise<{ rows: CustomerAccount[]; totals: AccountTotals }> {
   const data = await load();
   const q = norm(filter.q).trim();
+  // O CNPJ acha também só pelos números ("12345678" acha "12.345.678/0001-90").
+  const qDigits = q.replace(/\D/g, "");
   const status = filter.status ?? "active";
   const rows = data.parties
     .filter((p) =>
@@ -261,7 +263,9 @@ export async function customerAccounts(
         !q ||
         [p.name, p.email, p.phone, p.taxId, p.contactName, p.city]
           .map(norm)
-          .some((v) => v.includes(q)),
+          .some((v) => v.includes(q)) ||
+        (qDigits.length >= 3 &&
+          (p.taxId ?? "").replace(/\D/g, "").includes(qDigits)),
     )
     .map((p) => accountOf(p, data));
   return { rows, totals: sumTotals(rows.map((r) => r.totals)) };
