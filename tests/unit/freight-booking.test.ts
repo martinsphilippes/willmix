@@ -209,4 +209,17 @@ describe("Solicitação de Booking", () => {
     expect(air.status).toBe("sent");
     await flow.submitStep(agent, urgent.id, "booking", { value: "AWB-1" });
   });
+
+  it("amostra emergencial só do portal (teste): nada vai ao agente", async () => {
+    const test = await purchaseOrder(2, "booking", {
+      sampleUrgent: true,
+      sampleOrder: true,
+      portalOnly: true,
+      logisticsId: agentPartyId,
+    } as Partial<Order>);
+    expect(await svc.ensureAirBookings()).toBe(0);
+    expect(
+      (await svc.bookingsFor(agent)).some((x) => x.orderIds.includes(test.id)),
+    ).toBe(false);
+  });
 });

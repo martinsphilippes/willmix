@@ -13,16 +13,15 @@ levantamentos detalhados, com a evidência linha a linha, estão em
 - `routes.md`: telas e rotas;
 - `ui.md`: padrões de tela;
 - `legacy.md`: caminhos antigos no código;
-- `docs.md`: documentação e regras.
-
-O quinto, o do banco (dados de teste, tabelas sem uso, configurações), ficou
-para quando a consulta ao Supabase for liberada na sessão. Os pontos que
-dependem dele estão marcados "a confirmar no banco".
+- `docs.md`: documentação e regras;
+- `data.md`: banco, dados de teste, tabelas sem uso, Configurações,
+  agendamentos e armazenamento (só leitura no Supabase, com o SQL).
 
 ## 1. O que já saiu nesta entrega
 
 O usuário não percebe nenhuma destas mudanças, a não ser os dois links que
-voltaram a funcionar e a tela de histórico, que agora fica travada.
+voltaram a funcionar, a tela de histórico, que agora fica travada, e a
+amostra de teste, que não vai mais ao agente de carga.
 
 1. **Código que nenhuma tela chama mais.** Saíram cerca de 100 ações,
    funções e componentes e 4 arquivos, perto de 2.800 linhas. Nenhuma tela,
@@ -60,7 +59,15 @@ voltaram a funcionar e a tela de histórico, que agora fica travada.
    jobs, ela criava no banco de produção empresas falsas e o login de
    demonstração do administrador. Agora recusa no Supabase e vale só nos
    testes.
-5. **docs/GO_LIVE.md** atualizado para hoje:
+5. **Amostras emergenciais de teste e o agente de carga.** Os pedidos de
+   homologação 10000034 a 10000038 são amostras emergenciais no Booking,
+   com o agente NEXT SHIPPING, que tem login real. Quando alguém da Wellmix
+   abrisse a tela Solicitação de Booking, o portal criaria sozinho uma
+   solicitação aérea para cada um, já como enviada, e avisaria o agente.
+   Agora a criação automática pula os pedidos só do portal (os de teste);
+   a Wellmix monta a solicitação deles à mão, se quiser. Ninguém tinha
+   aberto a tela ainda: não havia nenhuma solicitação gravada.
+6. **docs/GO_LIVE.md** atualizado para hoje:
    - Condições de pagamento e Famílias no lugar de Formas de pagamento e
      Linhas;
    - a área Pre-order (antes Consulta);
@@ -249,9 +256,10 @@ Detalhe em `legacy.md`, com o caso concreto e a evidência de cada um.
 - **Preço máximo de compra:** ainda sai da conta antiga do Superplan, a
   "inversa" (D14).
 - **O tipo antigo "Supplier" (`supplier_partner`)** é tratado diferente em
-  alguns lugares. A confirmar no banco.
+  alguns lugares. Nenhum cadastro tem esse tipo no banco: só código, para a
+  onda 2.
 - **Encomendas antigas** na RFQ ou no sinal aparecem como "Encomenda nova".
-  A confirmar no banco.
+  Nenhuma encomenda está nessas situações no banco: só código, para a onda 2.
 - **Duas fontes da verdade:** a situação antiga do pedido (`orders.status`)
   ainda filtra jobs, ao lado dos marcos.
 
@@ -277,27 +285,80 @@ Detalhe em `legacy.md`, com o caso concreto e a evidência de cada um.
 - a conferência pela chave `WMX-` dos documentos enviados entre 01/12 e
   17/12.
 
-## 5. Dados (a confirmar no banco)
+## 5. Dados (conferido no banco, só leitura)
 
-Sem a consulta ao Supabase nesta sessão, ficam para conferir:
+Detalhe e SQL em `data.md`. As 119 tabelas do `schema.ts` existem no banco;
+nenhum produto, parceiro ou login duplicado; 98 logins no portal e no Auth,
+casados pelo e-mail; os 10 crons da Vercel e os 2 do pg_cron apontam para
+rotas que existem.
 
-- **Dados de teste que o usuário real veria:**
-  - os registros só do portal (`portalOnly`), entre eles o pedido de
-    homologação;
-  - produtos e pedidos com "[TESTE]";
-  - logins de demonstração (`admin@wellmix.com`, `supplier.a@china.com`…);
-- **Cópias fora do portal:** os esquemas `backup_golive_20261202` e
-  `backup_partners_20261203`.
-- **Tabelas sem uso:** `supplier_lines`, `payment_plans`,
-  `purchase_schedules` e as etapas antigas (`stages`, a fase 5f dos marcos).
-- **Configurações gravadas que o código não lê mais.**
-- **Agendamentos do pg_cron** (`wellmix-booking-batch`,
-  `wellmix-sankhya-load`) × as rotas de job.
-- **Estado da tela do histórico:** se a liberação já começou e quantos
-  pedidos `snk-` ainda estão em espera.
+**Dados de teste que o usuário real vê:**
+
+- **O pedido de homologação 10000023 a 10000038**, com 18 produtos
+  "[TESTE]", ativos e só do portal. As áreas Pedido, Produção e Financeiro
+  já estão liberadas, e ele tem pendências vivas:
+  - 127 da Wellmix;
+  - 87 do fornecedor NINGBO HOME-IN, que tem login real;
+  - 12 da companhia marítima e 12 do cliente (a própria Wellmix).
+
+  Os 18 produtos podem aparecer na busca de produtos e na vitrine. A
+  decisão é a D4.
+
+- **O login "Hi Test"** está no fornecedor real NINGBO HOME-IN e entrou
+  hoje. O que ele faz conta como o Supplier (D16).
+- **Os logins de demonstração** (`admin@wellmix.com` e os outros) não
+  existem em produção.
+- **A confirmar com o dono:**
+  - a encomenda nº 19 (FC DISTRIBUIDORA), aguardando o cliente desde
+    07/12: se for teste, o cliente recebe os lembretes;
+  - o acordo de comissão nº 1, "3%", rascunho de 12/11;
+  - os parceiros genéricos "Despachante" e "Gp", sem código.
+
+**Uma falta que não é limpeza: as famílias dos parceiros estão vazias**
+(`party_families`, 0 linhas). O Book do GP convida os Suppliers da família
+do book por ela, e a cotação e a Estratégia também. Com ela vazia, ninguém
+é convidado (D17).
+
+**Segurança: três cópias sem a trava de leitura** (RLS). A ferramenta do
+Supabase marca como erro as tabelas de cópia `backup_carriers_20261207`
+(12 transportadoras, com dados bancários), `backup_partners_20261203` e
+`backup_sankhya_settings_20261203`: a chave pública do banco consegue
+lê-las. O portal só usa essa chave no servidor, e ela não vai ao navegador,
+mas a trava deve ser ligada (D16).
+
+**Sem uso, confirmado:**
+
+- **`payment_plans`**: 3 linhas (as formas de pagamento antigas), que nada
+  lê. Apagar com cópia.
+- **Só tirar do código:** `supplier_lines` (0 linhas), `stages` (0 linhas),
+  `purchase_schedules` e `manufacturer_cards` (0 linhas, nada cria).
+- **Colunas vazias e sem uso:** `products.masterGrossWeightKg` e
+  `masterNetWeightKg` (o Relatório de inspeção deveria copiá-las; a
+  confirmar se ligar ou tirar), `orders.sankhyaImportProcesses`,
+  `booking_lots.sourceKind` e os `importerId`.
+- **Configurações gravadas que nada lê:** `sankhyaMode`, `reviewOnZeroPrice`
+  e duas cópias antigas. As chaves "Gate de compliance" e "Gate do RADAR"
+  estão ligadas, mas sem efeito (D10).
+- **Sourcing:** visitas, itens e medições estão vazios (D8).
+
+**Cópias e volume** (D12):
+
+- 11 tabelas `backup_*` no `public` e os esquemas `backup_golive_20261202`,
+  `backup_testcopy_20261217` e `backup`.
+- O banco tem 2,95 GB. A cópia bruta das views de compra
+  (`sankhya_stage_rows`, 2,0 GB) está parada desde 15/12 e pode ser
+  recarregada do Sankhya.
+- O histórico do pg_cron tem 144 MB, sem limpeza desde 11/11.
+- No armazenamento, 364 arquivos (382 MB) não têm documento.
+
+**Os avisos simulados** são 2.973 e-mails e 2.973 WhatsApp "mock", dois
+terços da tabela de avisos (D11).
+
+**A tela "Histórico em espera"** nunca começou a liberação (a chave dela não
+existe no banco), e nenhum pedido `snk-` está em espera.
 
 Apagar qualquer dado de produção só com a cópia antes e o sim do dono para
-aquela operação (D12).
+aquela operação.
 
 ## 6. A regra de "não apagar nada" e a documentação
 
@@ -450,6 +511,16 @@ As perguntas estão em termos de negócio, com a recomendação.
   existe a volta da cotação V2 com o técnico?
 - **D15. A Reposição do Sankhya,** parada desde 15/12, espera o de-para da
   situação nova? Quando ele sai?
+- **D16. Logins e cópias.**
+  - O login "Hi Test" sai do fornecedor real NINGBO HOME-IN?
+  - Posso ligar a trava de leitura (RLS) nas três tabelas de cópia ou
+    mudá-las para o esquema `backup`? Não apaga nada.
+  - **Recomendação:** sim para os dois.
+- **D17. As famílias dos parceiros.** Quem preenche o "Grupo de produto
+  (família)" dos Suppliers? Sem ele, o Book do GP e a cotação por família
+  não convidam ninguém.
+  - **Recomendação:** eu monto a lista dos Suppliers ativos com a família
+    sugerida pelos produtos que cada um já vendeu, para você conferir.
 
 ## 8. As próximas ondas
 
@@ -473,6 +544,6 @@ As perguntas estão em termos de negócio, com a recomendação.
    - os documentos obrigatórios reescritos;
    - o `CLAUDE.md` enxuto, com as regras fixas e o índice.
 4. **Onda 5, com o sim de cada item:**
-   - as decisões D1 a D15;
+   - as decisões D1 a D17;
    - as mudanças nas telas do Backlog;
    - a limpeza do banco com cópia.
