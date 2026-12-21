@@ -126,6 +126,14 @@ Padrões P15 a P17 de docs/LIMPEZA_GO_LIVE.md (seção 0), em toda tabela do por
 - **Código do produto em cinza (P17).** Onde a linha mostra o nome de um produto, o código Wellmix (`products.sku`) vem embaixo, em cinza e na fonte de código (`ItemName`), como em "Produtos do pedido neste passo".
 - O teste `tests/unit/table-parts-rule.test.ts` reprova o ícone de abrir ou de chat numa célula comum da tabela; o ícone que não é das ações da linha (um quadro dentro da célula) entra em `OUTSIDE_ROW` com o motivo.
 
+## Uma busca só por tela (dono, 21/12/2026)
+
+Padrão P3 de docs/LIMPEZA_GO_LIVE.md (seção 0): a lista tem uma busca só à vista, que busca ao digitar.
+
+- A tela com a busca dela (o campo `q`, com `LiveSearch` ou o filtro por endereço) liga a tabela com `searchable={false}`: a busca da tabela (`TableTools`, `[data-table-search]`) não aparece junto. A tabela sem a busca da tela segue com a dela.
+- Nada de filtro de texto numa coluna quando a busca geral já acha por ela: Equipe, Parceiros e Clientes ficaram só com os filtros de opções (tipo, situação, logins, país, modalidade). O endereço antigo do filtro de texto (`?name=`, `?email=`…) vira a busca.
+- O observador dos testes de ponta a ponta (`tests/e2e/fixtures.ts`, `oneSearch`) reprova a tela com mais de uma busca à vista; o que não é busca da lista fica dentro de `[data-no-search-check]`, com o motivo no código.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):
