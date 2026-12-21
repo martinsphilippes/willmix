@@ -44,20 +44,37 @@ const REOPEN_MILESTONES = new Set(["inspection", "production"]);
 export async function takenBySplits(
   orderId: string,
 ): Promise<Map<string, number>> {
+  return (await splitTakes(orderId)).pieces;
+}
+
+/**
+ * O que as inspeções anteriores já levaram de cada item: as peças e, por cor,
+ * as peças de cada cor (dono, 21/12/2026).
+ */
+export async function splitTakes(orderId: string): Promise<{
+  pieces: Map<string, number>;
+  colors: Map<string, Map<string, number>>;
+}> {
   const store = getStore();
-  const out = new Map<string, number>();
+  const pieces = new Map<string, number>();
+  const colors = new Map<string, Map<string, number>>();
   const splits = await store
     .list("orders", { filter: { splitOfOrderId: orderId } })
     .catch(() => [] as Order[]);
   const live = splits.filter((o) => o.status !== "CANCELLED");
-  if (!live.length) return out;
+  if (!live.length) return { pieces, colors };
   const items = await store.list("order_items", {
     filter: { orderId: live.map((o) => o.id) },
   });
-  for (const i of items)
-    if (i.sourceItemId)
-      out.set(i.sourceItemId, (out.get(i.sourceItemId) ?? 0) + i.quantity);
-  return out;
+  for (const i of items) {
+    if (!i.sourceItemId) continue;
+    pieces.set(i.sourceItemId, (pieces.get(i.sourceItemId) ?? 0) + i.quantity);
+    const byColor = colors.get(i.sourceItemId) ?? new Map<string, number>();
+    for (const c of i.colors ?? [])
+      byColor.set(c.color, (byColor.get(c.color) ?? 0) + c.quantity);
+    colors.set(i.sourceItemId, byColor);
+  }
+  return { pieces, colors };
 }
 
 /** Os pedidos que nasceram das inspeções do pedido, em ordem. */
@@ -113,12 +130,38 @@ export async function applyInspectionSplit(
   const originalItems = await store.list("order_items", {
     filter: { orderId: original.id },
   });
+  // As cores de cada item da parte (dono, 21/12/2026): as que o Supplier
+  // informou na parcial; o item que vai com tudo o que falta leva o que
+  // falta de cada cor.
+  const colorsOf = new Map<
+    string,
+    Array<{ color: string; quantity: number }>
+  >();
+  for (const line of view.cartonLines)
+    for (const item of line.items) {
+      const pieces = inspected.get(item.id) ?? 0;
+      if (!pieces || !item.colors.length) continue;
+      const informed = view.shipping.colorPieces?.[item.id];
+      if (item.needsColors && informed)
+        colorsOf.set(
+          item.id,
+          item.colors
+            .map((c) => ({ color: c.color, quantity: informed[c.color] ?? 0 }))
+            .filter((c) => c.quantity > 0),
+        );
+      else if (pieces >= remainingOf(item)) colorsOf.set(item.id, item.colors);
+      else if (item.colors.length === 1)
+        colorsOf.set(item.id, [
+          { color: item.colors[0].color, quantity: pieces },
+        ]);
+    }
   const split = await createSplitOrder(
     user,
     original,
     part,
     originalItems,
     inspected,
+    colorsOf,
   );
   const splitItems = await store.list("order_items", {
     filter: { orderId: split.id },
@@ -178,6 +221,7 @@ async function createSplitOrder(
   part: number,
   originalItems: readonly OrderItem[],
   inspected: ReadonlyMap<string, number>,
+  colorsOf: ReadonlyMap<string, Array<{ color: string; quantity: number }>>,
 ): Promise<Order> {
   const store = getStore();
   const lines = originalItems
@@ -254,7 +298,7 @@ async function createSplitOrder(
   } as never);
   await store.update("requests", backing.id, { orderId: split.id });
   for (const l of lines) {
-    const whole = l.quantity === l.item.quantity;
+    const colors = colorsOf.get(l.item.id) ?? null;
     await store.create("order_items", {
       orderId: split.id,
       productId: l.item.productId,
@@ -266,8 +310,8 @@ async function createSplitOrder(
       ...(l.item.variantId
         ? { variantId: l.item.variantId, variant: l.item.variant ?? null }
         : {}),
-      // As peças por cor só seguem quando o item vai inteiro.
-      ...(whole && l.item.colors?.length ? { colors: l.item.colors } : {}),
+      // As peças de cada cor desta inspeção (informadas na parcial).
+      ...(colors?.length ? { colors } : {}),
     } as never);
   }
   const { createOrderRequirements } = await import("@/lib/workflow/engine");
@@ -410,14 +454,13 @@ async function reopenOriginal(original: Order, nextAt: string | null) {
   for (const sheet of await store
     .list("inspection_sheets", { filter: { orderId: original.id } })
     .catch(() => []))
+    // O que a Wellmix aprovou fica aprovado (dono, 21/12/2026): o Supplier
+    // muda só o que for novo, e só isso volta para a conferência.
     await store.update("inspection_sheets", sheet.id, {
       status: "draft",
-      review: null,
       reviewNote: null,
       submittedAt: null,
       submittedByUserId: null,
-      reviewedAt: null,
-      reviewedByUserId: null,
     } as never);
   const [shipping] = await store
     .list("order_shipping", { filter: { orderId: original.id }, limit: 1 })
@@ -427,7 +470,16 @@ async function reopenOriginal(original: Order, nextAt: string | null) {
       status: "draft",
       cartons: {},
       totals: null,
-      review: {},
+      // O local e os portos aprovados ficam; as caixas, a parcial e as
+      // cores são desta inspeção.
+      review: Object.fromEntries(
+        Object.entries(shipping.review ?? {}).filter(
+          ([k, r]) =>
+            ["address", "originPort", "destinationPort"].includes(k) &&
+            r?.ok === true,
+        ),
+      ),
+      colorPieces: null,
       nextInspectionAt: null,
       submittedAt: null,
       submittedByUserId: null,

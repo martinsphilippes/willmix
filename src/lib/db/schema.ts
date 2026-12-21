@@ -3574,6 +3574,11 @@ export interface OrderShipping extends BaseRow {
    * falta, informada pelo Supplier (dia ISO).
    */
   nextInspectionAt?: string | null;
+  /**
+   * Inspeção parcial (dono, 21/12/2026): as peças de cada cor inspecionadas,
+   * por item do pedido, quando o item não vai inteiro.
+   */
+  colorPieces?: Record<string, Record<string, number>> | null;
   /** Pedido de compra: caixas de cada produto (chave: item que é a linha). */
   cartons: Record<string, number> | null;
   /** Pedido de amostras: as caixas montadas. */
@@ -7780,6 +7785,7 @@ export const TABLES: Record<TableName, TableDef> = {
       originPort: str(120),
       destinationPort: str(120),
       nextInspectionAt: str(10),
+      colorPieces: json(),
       cartons: json(),
       boxes: json(),
       totals: json(),

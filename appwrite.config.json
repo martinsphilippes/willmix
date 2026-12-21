@@ -11019,6 +11019,13 @@
           "size": 10
         },
         {
+          "key": "colorPieces",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
           "key": "cartons",
           "required": false,
           "array": false,

@@ -56,3 +56,8 @@ Como funciona:
 - O **original volta para a inspeção do que falta**: os itens da Inspeção e da Produção voltam a pendentes, o relatório e os dados do booking voltam a rascunho e o prazo da inspeção vira a data do Supplier. A próxima inspeção já mostra só o que falta (`takenBySplits`).
 - Quando **nada mais falta**, a última parte também vira pedido e o original fica **parado** (`held`, `splitDoneAt`): as partes seguem.
 - O pedido da parte **nunca vai ao Sankhya**: sem documento próprio, fora da sincronização dos itens e do envio das entregas (`sendRoundOrderToSankhya`, `sendNote`, assinatura).
+
+### Cores e o que a inspeção do resto reaproveita (dono, 21/12/2026)
+
+- **Cores**: na parcial, o item com mais de uma cor que não vai inteiro pede ao Supplier as peças de cada cor inspecionadas (cada uma até o que falta dela, a soma igual às peças do item nesta inspeção; `order_shipping.colorPieces`, `needsColors`, `colorsValid`). A parte leva essas cores; o item que vai com tudo o que falta leva o que falta de cada cor (`remainingColors`, pelo que as partes anteriores já levaram, `splitTakes`). As cores entram no Sim ou Não da parcial.
+- **Reaproveitar o aprovado**: na inspeção do resto, o relatório de cada produto volta a rascunho, mas o que a Wellmix aprovou fica aprovado. Mudar um dado ou uma foto devolve só aquilo para a conferência (`reopenChanged`), e o produto em que nada mudou volta aprovado no reenvio, sem a Wellmix (`submitInspectionSheet`). Nos dados do pedido para o booking, o local e os portos aprovados ficam (mudar devolve à conferência); as caixas, a parcial e as cores são de cada inspeção.

@@ -59,3 +59,27 @@ describe("inspeção parcial", () => {
     expect(q.get("a")).toBe(4);
   });
 });
+
+describe("cores na parcial", () => {
+  it("o que falta de cada cor e a conferência do que o Supplier informou", async () => {
+    const { remainingColors, needsColors, colorsValid } =
+      await import("@/lib/inspection-split");
+    const left = remainingColors(
+      [
+        { color: "Azul", quantity: 300 },
+        { color: "Rosa", quantity: 300 },
+      ],
+      new Map([["Azul", 100]]),
+    );
+    expect(left).toEqual([
+      { color: "Azul", quantity: 200 },
+      { color: "Rosa", quantity: 300 },
+    ]);
+    expect(needsColors(left, 250, 500)).toBe(true);
+    expect(needsColors(left, 500, 500)).toBe(false);
+    expect(colorsValid({ Azul: 100, Rosa: 150 }, left, 250)).toBe(true);
+    // A soma não bate, ou passa do que falta da cor.
+    expect(colorsValid({ Azul: 100, Rosa: 100 }, left, 250)).toBe(false);
+    expect(colorsValid({ Azul: 250, Rosa: 0 }, left, 250)).toBe(false);
+  });
+});

@@ -1852,6 +1852,7 @@ alter table public."order_shipping" add column if not exists "addressPartyId" te
 alter table public."order_shipping" add column if not exists "originPort" text;
 alter table public."order_shipping" add column if not exists "destinationPort" text;
 alter table public."order_shipping" add column if not exists "nextInspectionAt" text;
+alter table public."order_shipping" add column if not exists "colorPieces" jsonb;
 alter table public."order_shipping" add column if not exists "cartons" jsonb;
 alter table public."order_shipping" add column if not exists "boxes" jsonb;
 alter table public."order_shipping" add column if not exists "totals" jsonb;
