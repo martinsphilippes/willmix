@@ -135,7 +135,8 @@ async function requestOrigin(): Promise<string> {
 }
 
 export type TeamInviteResult =
-  { ok: true; login: string; link?: string } | { ok: false; error: string };
+  | { ok: true; login: string; link?: string }
+  | { ok: false; error: string };
 
 /**
  * Convite de primeiro acesso da equipe (dono, 15/12/2026;
@@ -163,6 +164,51 @@ export async function teamInviteAction(input: {
     }
     const { target, link } = await teamInviteLink(user, parsed.userId, origin);
     return { ok: true, login: loginLabel(target.email), link };
+  } catch (error) {
+    return { ok: false, error: errorCode("/app/team", error) };
+  }
+}
+
+export type TeamPasswordResult =
+  | { ok: true; login: string }
+  | { ok: false; error: string };
+
+/**
+ * Senha definida pelo administrador (dono, 21/12/2026; docs/EQUIPE_ACESSOS.md,
+ * seção 16): o administrador escreve a senha nova de um login da equipe
+ * interna e ela já vale; `mustChange` pede a troca no próximo acesso. Só o
+ * administrador (o serviço confere). A tela fica onde está.
+ */
+export async function teamPasswordAction(input: {
+  userId: string;
+  password: string;
+  mustChange: boolean;
+}): Promise<TeamPasswordResult> {
+  const user = await requireUser();
+  try {
+    const { PORTAL_MIN_PASSWORD } =
+      await import("@/lib/services/portal-access");
+    if (
+      typeof input.password === "string" &&
+      input.password.length < PORTAL_MIN_PASSWORD
+    )
+      throw new Error("user_password_short");
+    const parsed = z
+      .object({
+        userId: z.string().min(1).max(100),
+        password: z.string().min(PORTAL_MIN_PASSWORD).max(128),
+        mustChange: z.boolean(),
+      })
+      .parse(input);
+    const { setTeamMemberPassword } =
+      await import("@/lib/services/team-password");
+    const target = await setTeamMemberPassword(
+      user,
+      parsed.userId,
+      parsed.password,
+      parsed.mustChange,
+    );
+    return { ok: true, login: loginLabel(target.email) };
   } catch (error) {
     return { ok: false, error: errorCode("/app/team", error) };
   }

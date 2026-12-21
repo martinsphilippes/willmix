@@ -98,6 +98,7 @@ import {
   editorOptions,
   editorTexts,
   inviteTexts,
+  passwordTexts,
   functionScreenMarks,
   permissionGroups,
 } from "./_components/access-payload";
@@ -279,6 +280,7 @@ export default async function TeamPage({
           positions={positions}
           label={label}
           admin={isAdmin(user)}
+          selfId={user.id}
           sp={sp}
           former={former}
           pending={pending}
@@ -377,6 +379,7 @@ function TeamTab({
   positions,
   label,
   admin,
+  selfId,
   sp,
   former,
   pending,
@@ -390,6 +393,8 @@ function TeamTab({
   positions: TeamPosition[];
   label: (key: string) => string;
   admin: boolean;
+  /** O login de quem vê (a senha dele fica em "Trocar senha"). */
+  selfId: string;
   sp: Record<string, string | string[] | undefined>;
   /** Quem saiu da equipe (o painel para reativar). */
   former: User[];
@@ -489,6 +494,15 @@ function TeamTab({
                       { login: loginLabel(m.email), block: inviteBlock(m) },
                     ]),
                   ),
+                }
+              : undefined
+          }
+          password={
+            admin
+              ? {
+                  texts: passwordTexts(t),
+                  minLength: PORTAL_MIN_PASSWORD,
+                  selfId,
                 }
               : undefined
           }

@@ -301,3 +301,14 @@ Regras:
 - A criação fica na Auditoria (`user.create`, com o master como autor).
 - **Peças**: `src/lib/services/company-team.ts` (`masterParty`, `isCompanyMaster`, `companyLogins`, `createCompanyLogin`, sobre o `createPortalLogin`), a ação `createCompanyLoginAction` (`src/app/app/actions/company-team.ts`), a tela `src/app/app/company-users/page.tsx`, o formulário `src/components/company-user-form.tsx`, o link no layout (`data-company-users-link`) e os textos em `src/i18n/modules/company-users.ts`.
 - **Testes**: `tests/unit/company-team.test.ts` e `tests/e2e/company-users.spec.ts`.
+
+## 16. Senha definida pelo administrador (dono, 21/12/2026)
+
+Pedido do dono: "no portal seja possível o admin trocar a senha e já escrevê-la em /app/team, de um usuário qualquer do time interno".
+
+- Onde: em Equipe Interna (`/app/team`), no painel lateral da pessoa (`?panel=person&id=…`) e na página dela (`/app/team/<id>`), o quadro **Senha**, logo abaixo do "Primeiro acesso" (seção 14). Só o administrador vê o quadro.
+- O administrador escreve a senha nova (mínimo de 8 caracteres, com "Mostrar"), marca ou não **"Pedir a troca no próximo acesso"** (desmarcado de saída: a senha escrita fica valendo) e clica em **Gravar senha** (com confirmação).
+- A senha já vale: no Supabase, pela conta do Supabase Auth (`supabaseAdminSetPassword`; a conta é criada se a pessoa ainda não tinha); a anterior deixa de valer e as sessões abertas da pessoa caem (`forgetUserSessions`).
+- Vale para qualquer login ativo da equipe interna (administrador ou operador), também o suspenso (a senha muda, o login segue suspenso). O próprio login fica de fora: a senha de quem vê é em "Trocar senha", no menu da conta.
+- Fica na Auditoria (`user.password_reset`, sem a senha).
+- Código: `src/lib/services/team-password.ts` (`setTeamMemberPassword`), ação `teamPasswordAction` (`src/app/app/actions/access-state.ts`), quadro `src/app/app/team/_components/team-password.tsx`; teste `tests/unit/team-password.test.ts`.
