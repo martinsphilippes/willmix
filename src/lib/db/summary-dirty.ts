@@ -48,6 +48,10 @@ const KPI_TABLES = new Set<TableName>([
   "containers",
   "container_items",
   "settings",
+  // Solicitação de Booking e os dados do pedido para o booking: a pendência
+  // pronta "Montar a Solicitação de Booking" (docs/FREIGHT_BOOKING.md).
+  "freight_bookings",
+  "order_shipping",
 ]);
 /**
  * Tabelas que mudam a situação dos marcos fora do motor das etapas (fase 5c,

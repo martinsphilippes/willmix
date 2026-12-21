@@ -22,6 +22,10 @@ export const pt = {
     "As {pieces} peças inspecionadas viraram o pedido #{split}, que segue para o Booking. Nada mais falta inspecionar.",
   "inspectionSplit.kind": "{kind} · inspeção {part}",
   "inspectionSplit.label": "Inspeção parcial",
+  "freightBooking.task.title": "Montar a Solicitação de Booking",
+  "freightBooking.task.detail":
+    "{supplier} · {port} · {family}: {orders} pedidos inspecionados fecham {containers} container(s) cheio(s)",
+  "tasks.group.freight_booking": "Montar a Solicitação de Booking",
   "freightBooking.title": "Solicitações de Booking",
   "freightBooking.subtitle":
     "Junte os pedidos inspecionados de um mesmo Supplier, porto de origem e família em containers cheios e envie ao agente de carga.",
@@ -221,6 +225,10 @@ export const en: Record<keyof typeof pt, string> = {
     "The {pieces} inspected pieces became order #{split}, which goes on to Booking. Nothing is left to inspect.",
   "inspectionSplit.kind": "{kind} · inspection {part}",
   "inspectionSplit.label": "Partial inspection",
+  "freightBooking.task.title": "Build the Booking Request",
+  "freightBooking.task.detail":
+    "{supplier} · {port} · {family}: {orders} inspected orders fill {containers} full container(s)",
+  "tasks.group.freight_booking": "Build the Booking Request",
   "freightBooking.title": "Booking Requests",
   "freightBooking.subtitle":
     "Group inspected orders from the same Supplier, origin port and family into full containers and send them to the freight forwarder.",
@@ -417,6 +425,10 @@ export const zh: Record<keyof typeof pt, string> = {
     "已验货的 {pieces} 件成为订单 #{split}，进入订舱。已无剩余待验货。",
   "inspectionSplit.kind": "{kind} · 第 {part} 次验货",
   "inspectionSplit.label": "部分验货",
+  "freightBooking.task.title": "编制订舱申请",
+  "freightBooking.task.detail":
+    "{supplier} · {port} · {family}：{orders} 个已验货订单可装满 {containers} 个整柜",
+  "tasks.group.freight_booking": "编制订舱申请",
   "freightBooking.title": "订舱申请",
   "freightBooking.subtitle":
     "将同一供应商、同一起运港、同一产品族的已验货订单拼成整柜，发送给货代。",

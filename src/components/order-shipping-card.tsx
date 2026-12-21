@@ -503,24 +503,26 @@ export function OrderShippingCard({
                 {view.partial || can("nextInspectionAt") ? (
                   <div className="space-y-2" data-shipping-partial>
                     {view.partial ? (
-                      <Alert tone="warning">
-                        {t("inspectionSplit.partial", {
-                          inspected: number(
-                            view.cartonLines.reduce(
-                              (a, l) => a + l.inspected,
+                      <div data-shipping-partial-alert>
+                        <Alert tone="warning">
+                          {t("inspectionSplit.partial", {
+                            inspected: number(
+                              view.cartonLines.reduce(
+                                (a, l) => a + l.inspected,
+                                0,
+                              ),
                               0,
                             ),
-                            0,
-                          ),
-                          remaining: number(
-                            view.cartonLines.reduce(
-                              (a, l) => a + l.remaining,
+                            remaining: number(
+                              view.cartonLines.reduce(
+                                (a, l) => a + l.remaining,
+                                0,
+                              ),
                               0,
                             ),
-                            0,
-                          ),
-                        })}
-                      </Alert>
+                          })}
+                        </Alert>
+                      </div>
                     ) : null}
                     {field(
                       PARTIAL_KEY,

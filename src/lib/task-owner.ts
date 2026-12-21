@@ -139,6 +139,9 @@ export function kindGate(
     // Criar o pedido da consulta: quem gera o pedido de compra.
     case "inquiry_order":
       return { action: "purchaseOrder.generate" };
+    // Montar a Solicitação de Booking: quem abre a tela Produção.
+    case "freight_booking":
+      return { screen: "production" };
     case "production_follow":
     case "sku_inspection":
       return COMPRAS;
