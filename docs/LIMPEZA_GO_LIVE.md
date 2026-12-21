@@ -218,7 +218,8 @@ Detalhe em `legacy.md`, com o caso concreto e a evidência de cada um.
    - No cancelamento, o portal cancela o 1100 lá.
    - Hoje só acontece se o administrador assinar, porque a área Pedido está
      fechada.
-   - **Não mexido:** muda o que vai ao Sankhya e espera a leitura do dono.
+   - **Corrigido** com a resposta do dono (D1): a passagem para outra TOP
+     não roda mais no pedido de importação. O cancelamento segue como está.
 2. **Tela do histórico em espera:** corrigida nesta entrega (seção 1).
 3. **Ferramentas de teste no ar (D3).**
    - As três limpezas com a palavra APAGAR: vendas, cadastros do Sankhya e
@@ -450,6 +451,10 @@ As perguntas estão em termos de negócio, com a recomendação.
     só avisar.
   - **O que deixa de acontecer:** a passagem automática 1100 → 1101 e o
     cancelamento automático lá.
+  - **Resposta do dono (21/12/2026): parar a passagem.** Feito no PR #1168:
+    no pedido de importação (pai, entregas e amostras) e no pedido só do
+    portal, nenhuma regra de Processos passa o pedido para outra TOP no
+    Sankhya. O cancelamento segue como está até a resposta dessa parte.
 - **D2. A tela "Histórico em espera".** Já está travada. Pode sair do
   portal?
   - **Recomendação:** sim. Os pedidos do Sankhya estão ocultos e a carga

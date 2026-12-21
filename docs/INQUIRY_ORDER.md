@@ -320,6 +320,8 @@ No código, só mudou a TOP do pedido (`IMPORT_ORDER_FIXED.top`, de 1101 para 11
 
 A TOP do pedido de compra das Configurações → Integração Sankhya (`topOrder`, ainda 1101) é a da nota genérica, que o pedido de importação nunca usa (seção 13.3); não mudou.
 
+**A assinatura não passa o 1100 para 1101 (dono, 21/12/2026; docs/LIMPEZA_GO_LIVE.md, D1).** A regra padrão de Processos "Assinado pelos dois → faturar para a TOP 1101" (docs/PROCESSES.md) pedia ao Sankhya para faturar para 1101 o 1100 da entrega ou da amostra recém-assinada. No pedido de importação (o pai, as entregas e as amostras, `importOrderOf`) e no pedido só do portal, nenhuma regra de "faturar para a TOP" roda mais: o evento fica registrado como pulado (`IMPORT_ORDER_NO_ADVANCE`) e o pedido fica na TOP em que nasceu. O cancelamento pela regra ("cancelado → cancelar a nota") segue como estava, à espera da resposta do dono.
+
 ## 16. Comprador e condição de pagamento na tela de criação do pedido (dono, 16/12/2026; vale por cima)
 
 - **Comprador**: quem abriu a tela, pelo código de vendedor da ficha da pessoa (`users.sellerCode`, o CODVEND). Vale também sobre o rascunho salvo por outra pessoa. Sem código na ficha, o campo fica em branco e é obrigatório para ir ao Sankhya: escolhe-se na lista. Saíram o comprador do último pedido e o comprador fixo das Configurações como ponto de partida.
