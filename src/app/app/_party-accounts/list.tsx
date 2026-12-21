@@ -40,6 +40,7 @@ import {
 } from "@/components/customer-account";
 import { SelectAllCheckbox } from "@/components/select-all-checkbox";
 import { ChatIcon } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { AutoApply } from "@/components/auto-apply";
 import { FormUrlSync } from "@/components/form-url-sync";
 import { pinnedColumns } from "@/components/pinned-columns";
@@ -427,7 +428,7 @@ export async function PartyAccountList({
                   {header(L("card.received"), "received", "text-right")}
                 </>
               ) : null}
-              <Th className="text-right">{L("col.actions")}</Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
             <tr data-customer-filters>
               <th
@@ -625,7 +626,7 @@ export async function PartyAccountList({
                       </Td>
                     </>
                   ) : null}
-                  <Td className="whitespace-nowrap text-right">
+                  <ActionsTd>
                     <span className="inline-flex items-center gap-0.5">
                       <IconLink
                         href={`/app/requests/new?customerId=${encodeURIComponent(party.id)}`}
@@ -655,7 +656,7 @@ export async function PartyAccountList({
                         <ChatIcon />
                       </button>
                     </span>
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ),
             )}

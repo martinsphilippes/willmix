@@ -31,6 +31,7 @@ import {
 import { AccountBar, TabLink } from "@/components/customer-account";
 import { ACCOUNT_BASE, accountLabels } from "./labels";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { canSeeMoney } from "@/lib/auth/function-access";
 
 /*
@@ -214,7 +215,7 @@ export async function PartyAccountDetail({
                   ) : null}
                   <Th>{L("col.delivery")}</Th>
                   <Th>{L("col.milestone")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -275,17 +276,17 @@ export async function PartyAccountDetail({
                         ? orderMilestoneText(t, r.status)
                         : "—"}
                     </Td>
-                    <Td className="whitespace-nowrap text-right">
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId: r.orderId }}
+                        label={t("chat.open")}
+                      />
                       {/* Pedido completo (etapas, aprovações, registros). */}
                       <OpenLink
                         href={`/app/orders/${r.orderId}`}
                         label={t("sale.openFull")}
                       />
-                      <ChatOpenButton
-                        target={{ orderId: r.orderId }}
-                        label={t("chat.open")}
-                      />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>
@@ -310,7 +311,7 @@ export async function PartyAccountDetail({
                   <Th>{L("col.method")}</Th>
                   <Th>{L("col.status")}</Th>
                   <Th>{L("col.proof")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -362,7 +363,7 @@ export async function PartyAccountDetail({
                         "—"
                       )}
                     </Td>
-                    <Td className="whitespace-nowrap text-right">
+                    <ActionsTd>
                       {p.orderId ? (
                         <ChatOpenButton
                           target={{ orderId: p.orderId }}
@@ -374,7 +375,7 @@ export async function PartyAccountDetail({
                           label={t("chat.open")}
                         />
                       ) : null}
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>

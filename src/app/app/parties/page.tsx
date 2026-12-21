@@ -31,6 +31,7 @@ import { AutoApply } from "@/components/auto-apply";
 import { FormUrlSync } from "@/components/form-url-sync";
 import { FilterCombobox } from "@/components/filter-combobox";
 import { ServerPager, SortTh } from "@/components/server-table";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { PartiesHeader } from "./_components/parties-header";
 import { PartyLoginsPanel } from "./_components/logins-panel";
 import { AccessRulePanel } from "./_components/access-rule-panel";
@@ -479,9 +480,7 @@ export default async function PartiesPage({
               {header(t("externalTeam.col.loginsInactive"), "inactiveLogins")}
               {header(t("externalTeam.col.country"), "country")}
               {header(t("externalTeam.col.email"), "email")}
-              <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2">
-                <span className="sr-only">{t("externalTeam.col.actions")}</span>
-              </th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
             <tr data-parties-filters>
               <th className={filterTh}>
@@ -657,13 +656,13 @@ export default async function PartiesPage({
                   <Td>
                     <span className="text-zinc-600">{r.email || "—"}</span>
                   </Td>
-                  <Td>
+                  <ActionsTd>
                     <OpenLink
                       href={detailHref(r.party)}
                       label={t("tasks.open")}
                       data-party-open={r.id}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               );
             })}

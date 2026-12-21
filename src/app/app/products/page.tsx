@@ -49,6 +49,7 @@ import {
 import { isAdmin } from "@/lib/auth/permissions";
 import { BulkDeleteBar, BulkSelectAll } from "@/components/bulk-delete";
 import { pinnedColumns } from "@/components/pinned-columns";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import {
@@ -623,7 +624,7 @@ export default async function ProductsPage({
                   <Th>{t("prodList.col.otherSuppliers")}</Th>
                   {sortTh(t("catalog.source"), "source")}
                   {sortTh(t("productSheet.column"), "sheet")}
-                  <Th className="text-right">{t("prodList.col.actions")}</Th>
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -671,6 +672,12 @@ export default async function ProductsPage({
                         >
                           {productNameText(t, p.name)}
                         </TextLink>
+                        {/* Código Wellmix em cinza abaixo do nome (P17). */}
+                        {p.sku ? (
+                          <span className="block font-mono text-xs font-normal text-zinc-500">
+                            {p.sku}
+                          </span>
+                        ) : null}
                       </div>
                     </Td>
                     <Td className="whitespace-nowrap">
@@ -842,13 +849,13 @@ export default async function ProductsPage({
                         t("productSheet.badge.none")
                       )}
                     </Td>
-                    <Td className="text-right">
+                    <ActionsTd>
                       <OpenLink
                         href={`/app/products/${p.id}`}
                         label={t("prodList.open")}
                         data-product-open={p.id}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>

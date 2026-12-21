@@ -25,6 +25,7 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { pinnedColumns } from "@/components/pinned-columns";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import { refreshFamilyRulesAction } from "../../actions/family-rules";
 import { catalogError } from "../../products/_components/shared";
 import { visionError } from "../../products/_components/ai-section";
@@ -160,15 +161,14 @@ export default async function FamilyRulesPage({
               <Th>{t("familyRules.col.prompts")}</Th>
               <Th>{t("team.col.division")}</Th>
               <Th>{t("familyRules.col.status")}</Th>
-              <Th className="w-10">
-                <span className="sr-only">{t("lines.actions")}</span>
-              </Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
             {families.map((f) => {
               const rules = rulesOfFamily(f);
               const prompts = rules.prompts;
+              const href = `${PAGE}/${encodeURIComponent(f.code)}`;
               return (
                 <tr
                   key={f.id}
@@ -180,7 +180,10 @@ export default async function FamilyRulesPage({
                     className={`tabular-nums ${pin.cell(0)}`}
                     style={pin.style(0)}
                   >
-                    <div style={pin.box(0)}>{f.code}</div>
+                    {/* O código leva à família, como o ícone de abrir (P16). */}
+                    <div style={pin.box(0)}>
+                      <ItemName name={f.code} href={href} />
+                    </div>
                   </Td>
                   <Td
                     className={`font-semibold text-zinc-900 ${pin.cell(1)}`}
@@ -276,14 +279,14 @@ export default async function FamilyRulesPage({
                         : t("familyRules.inactive")}
                     </Badge>
                   </Td>
-                  <Td className="whitespace-nowrap">
+                  <ActionsTd>
                     {/* Abre a página da família (dono, 06/12/2026). */}
                     <OpenLink
-                      href={`${PAGE}/${encodeURIComponent(f.code)}`}
+                      href={href}
                       label={t("familyRules.edit")}
                       data-family-open={f.code}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               );
             })}

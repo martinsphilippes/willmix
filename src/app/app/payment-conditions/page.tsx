@@ -21,6 +21,7 @@ import {
   Th,
   cx,
 } from "@/components/ui";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 
 /**
  * Cadastros → Condições de pagamento (dono, 03/12/2026;
@@ -90,15 +91,19 @@ export default async function PaymentConditionsPage({
                 </Th>
                 <Th>{t("paymentConditions.approval")}</Th>
                 <Th>{t("paymentConditions.notes")}</Th>
-                <Th />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
               {conditions.map((c) => {
                 const installments = c.installments ?? [];
+                const href = `${PAYMENT_CONDITIONS_PATH}/${encodeURIComponent(c.id)}`;
                 return (
                   <tr key={c.id} data-payment-condition={c.id}>
-                    <Td className="font-mono text-xs">{c.code}</Td>
+                    {/* O código leva à condição, como o ícone de abrir (P16). */}
+                    <Td className="font-mono text-xs">
+                      <ItemName name={c.code} href={href} />
+                    </Td>
                     <Td>{c.name}</Td>
                     <Td>
                       {c.active ? t("sankhyaInt.yes") : t("sankhyaInt.no")}
@@ -149,12 +154,12 @@ export default async function PaymentConditionsPage({
                       {c.requiresApproval ? nameOf(c.approverUserId) : "—"}
                     </Td>
                     <Td className="text-xs">{c.notes || "—"}</Td>
-                    <Td>
+                    <ActionsTd>
                       <OpenLink
-                        href={`${PAYMENT_CONDITIONS_PATH}/${encodeURIComponent(c.id)}`}
+                        href={href}
                         label={t("paymentConditions.edit")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}

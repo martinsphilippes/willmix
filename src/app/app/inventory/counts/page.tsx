@@ -25,6 +25,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { startStockCountAction } from "../../actions/stock";
 import { stockErrorText } from "../_errors";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { stepTouchCells } from "@/lib/services/step-touch";
 
 /**
@@ -108,7 +109,7 @@ export default async function StockCountsPage({
               ) : null}
               <Th>{t("stockCount.col.closed")}</Th>
               <StepTouchHeads t={t} />
-              <Th />
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -158,12 +159,12 @@ export default async function StockCountsPage({
                     {c.closedAt ? formatDate(c.closedAt, t) : "—"}
                   </Td>
                   <StepTouchTds t={t} cells={touches?.get(c.id)} />
-                  <Td className="text-right">
+                  <ActionsTd>
                     <OpenLink
                       href={`/app/inventory/counts/${c.id}`}
                       label={t("stockCount.open")}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               );
             })}

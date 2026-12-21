@@ -38,6 +38,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { IconLink } from "@/components/customer-account";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { QuickDialog } from "@/components/quick-dialog";
 import { galleryProps } from "@/components/photo-gallery-props";
@@ -341,7 +342,7 @@ export default async function InventoryPage({
               <Th>{t("inv.col.lastSale")}</Th>
               <Th className="text-right">{t("inv.col.containers")}</Th>
               <Th className="text-right">{t("inv.col.purchases")}</Th>
-              <Th className="text-right">{t("prodList.col.actions")}</Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -521,7 +522,7 @@ export default async function InventoryPage({
                   <Td className="text-right tabular-nums">
                     {num(l.orderIds.length)}
                   </Td>
-                  <Td className="whitespace-nowrap text-right">
+                  <ActionsTd>
                     {p ? (
                       <OpenLink
                         href={`/app/products/${p.id}`}
@@ -534,7 +535,6 @@ export default async function InventoryPage({
                         hint={t("inv.limit.edit")}
                         title={`${t("inv.limit.edit")}: ${p.name}`}
                         closeLabel={t("inv.limit.close")}
-                        className="ml-1"
                         data-inventory-limit-edit={p.id}
                       >
                         <form
@@ -576,7 +576,7 @@ export default async function InventoryPage({
                         label={t("inv.openContainer")}
                       />
                     ) : null}
-                  </Td>
+                  </ActionsTd>
                 </tr>
               );
             })}
