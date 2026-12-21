@@ -11,18 +11,31 @@ type Kinded = Pick<Order, "roundIndex"> & {
   sampleOrder?: boolean | null;
   sampleIndex?: number | null;
   sampleUrgent?: boolean | null;
+  /** Inspeção parcial (docs/FREIGHT_BOOKING.md): a vez da parte. */
+  inspectionPart?: number | null;
 };
 
 /** Ordem dos filhos: as entregas, depois as amostras pelo nº. */
 export const childSortKey = (o: Kinded): number =>
-  o.sampleOrder ? 1e6 + (o.sampleIndex ?? 1) : (o.roundIndex ?? 0);
+  (o.sampleOrder ? 1e6 + (o.sampleIndex ?? 1) : (o.roundIndex ?? 0)) +
+  (o.inspectionPart ?? 0) / 1000;
 
 /** Chave do filho para listas (única entre os filhos do pai). */
 export const childKey = (o: Kinded): string =>
-  o.sampleOrder ? `sample-${o.sampleIndex ?? 1}` : String(o.roundIndex ?? "");
+  (o.sampleOrder
+    ? `sample-${o.sampleIndex ?? 1}`
+    : String(o.roundIndex ?? "")) +
+  (o.inspectionPart ? `.i${o.inspectionPart}` : "");
 
 /** "Entrega 2", "Amostra 3", "Amostra emergencial 1". */
 export function childKindLabel(t: Translate, o: Kinded): string {
+  const base = baseKindLabel(t, o);
+  return o.inspectionPart
+    ? t("inspectionSplit.kind", { kind: base, part: o.inspectionPart })
+    : base;
+}
+
+function baseKindLabel(t: Translate, o: Kinded): string {
   if (o.sampleOrder) {
     const index = o.sampleIndex ?? 1;
     return o.sampleUrgent

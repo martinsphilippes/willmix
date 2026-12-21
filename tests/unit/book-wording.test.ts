@@ -35,7 +35,7 @@ const SHIP_BOOKING: string[] = [
 ];
 
 /** Módulos inteiros da reserva no navio. */
-const SHIP_BOOKING_PREFIXES = ["freightBooking."];
+const SHIP_BOOKING_PREFIXES = ["freightBooking.", "inspectionSplit."];
 const isShipBooking = (key: string) =>
   SHIP_BOOKING.includes(key) ||
   SHIP_BOOKING_PREFIXES.some((p) => key.startsWith(p));

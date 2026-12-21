@@ -345,6 +345,7 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
     : [];
   if (!gates.length) return 0;
   let done = 0;
+  let inspectionDone = false;
   for (const r of gates) {
     const base = baseKeyOf(r.key);
     let verdict: Verdict;
@@ -373,6 +374,7 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
                 : await certificateVerdict(productId);
     }
     if (!verdict.done) continue;
+    if (base === INSPECTION_SHEET_APPROVED_KEY) inspectionDone = true;
     await store.update("requirements", r.id, {
       status: "done",
       value: verdict.value,
@@ -411,6 +413,15 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
   if (done) {
     const { syncMilestones } = await import("./order-milestones");
     await syncMilestones(order.id, { user });
+  }
+  // Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): com a
+  // Inspeção concluída (os produtos e os dados do pedido para o booking
+  // aprovados, a parcial autorizada junto), a parte inspecionada vira um
+  // pedido que segue para o Booking e o original volta para a inspeção do
+  // que falta.
+  if (inspectionDone) {
+    const { applyInspectionSplit } = await import("./inspection-split");
+    await applyInspectionSplit(user, order.id);
   }
   return done;
 }

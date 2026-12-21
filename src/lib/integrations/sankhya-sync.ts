@@ -680,6 +680,7 @@ export async function listPendingSync(
     orders: orders.filter(
       (o) =>
         !o.portalOnly &&
+        !o.splitOfOrderId &&
         !fromSankhyaLoad(o) &&
         !!o.sankhyaCode &&
         /^\d+$/.test(o.sankhyaCode) &&

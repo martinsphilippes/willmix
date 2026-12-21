@@ -11,6 +11,7 @@ import {
 } from "@/lib/db";
 import { reviewOutcome } from "@/lib/inspection-sheet";
 import { isOrderOpen } from "@/lib/order-status";
+import { isPartial, linePieces, remainingOf } from "@/lib/inspection-split";
 import {
   addressKey,
   boxCbm,
@@ -116,8 +117,23 @@ export interface ShippingView {
   destinationPort: string | null;
   /** Pedido de compra: cada produto com as caixas e os dados da conta. */
   cartonLines: Array<
-    CartonLine & { name: string; code: string | null; suggested: number | null }
+    CartonLine & {
+      name: string;
+      code: string | null;
+      suggested: number | null;
+      /** Peças que ainda faltam inspecionar do produto. */
+      remaining: number;
+      /** Peças que as caixas informadas cobrem. */
+      inspected: number;
+      /** Os itens (variações) do produto, com o que já saiu em inspeções. */
+      items: Array<{ id: string; quantity: number; taken: number }>;
+    }
   >;
+  /**
+   * Inspeção parcial (dono, 21/12/2026): as caixas cobrem menos do que falta;
+   * o resto volta para a inspeção na nova data.
+   */
+  partial: boolean;
   totals: ReturnType<typeof cartonTotals>;
   /** Pedido de amostras: o que falta encaixotar. */
   units: ReturnType<typeof sampleRemaining>;
@@ -200,13 +216,18 @@ export async function orderShippingView(
       .find((p) => p.preferential && p.port)?.port ?? null;
   const destinationPort =
     order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null;
+  // O que as inspeções anteriores já levaram de cada item (inspeção parcial).
+  const { takenBySplits } = await import("./inspection-split");
+  const taken = kind === "purchase" ? await takenBySplits(order.id) : new Map();
   const cartonLines =
     kind === "purchase"
       ? sheet.lines.map((line) => {
-          const pieces = line.items.reduce(
-            (sum, i) => sum + (i.quantity || 0),
-            0,
-          );
+          const items = line.items.map((i) => ({
+            id: i.id,
+            quantity: i.quantity || 0,
+            taken: taken.get(i.id) ?? 0,
+          }));
+          const pieces = items.reduce((sum, i) => sum + remainingOf(i), 0);
           const num = (v: unknown) => {
             const n = Number(v);
             return Number.isFinite(n) && n > 0 ? n : null;
@@ -222,9 +243,17 @@ export async function orderShippingView(
             netUnitKg: num(line.row.cells.netUnitKg.value),
             grossUnitKg: num(line.row.cells.grossUnitKg.value),
             cbmPerCarton: num(line.row.cells.cbmPerCarton.value),
+            remaining: pieces,
+            inspected: linePieces({
+              items,
+              cartons: num(shipping?.cartons?.[line.item.id]),
+              masterQty,
+            }),
+            items,
           };
         })
       : [];
+  const partial = kind === "purchase" && isPartial(cartonLines);
   const items =
     kind === "sample"
       ? (
@@ -258,8 +287,10 @@ export async function orderShippingView(
     cartonKeys: cartonLines.map((l) => l.key),
     boxes,
     remaining: units.reduce((s, u) => s + u.remaining, 0),
+    partial,
+    nextInspectionAt: shipping?.nextInspectionAt ?? null,
   });
-  const evidence = shippingEvidence(kind, boxes);
+  const evidence = shippingEvidence(kind, boxes, partial);
   const review = shipping?.review ?? {};
   const live = isOrderOpen(order.status);
   return {
@@ -275,6 +306,7 @@ export async function orderShippingView(
     defaultPort,
     destinationPort,
     cartonLines,
+    partial,
     totals: cartonTotals(cartonLines),
     units,
     boxes,
@@ -336,6 +368,8 @@ export async function saveOrderShipping(
     saveAs?: string | null;
     originPort?: string | null;
     cartons?: Record<string, string>;
+    /** Inspeção parcial: a nova data de inspeção do que falta (dia ISO). */
+    nextInspectionAt?: string | null;
   },
 ): Promise<void> {
   const view = await fillContext(user, orderId);
@@ -365,6 +399,12 @@ export async function saveOrderShipping(
       else throw new OrderShippingError("shipping_invalid_cartons");
     }
     patch.cartons = next;
+  }
+  if (input.nextInspectionAt !== undefined && can("nextInspectionAt")) {
+    const day = input.nextInspectionAt?.trim() || null;
+    if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))
+      throw new OrderShippingError("shipping_invalid_next_inspection");
+    patch.nextInspectionAt = day;
   }
   if (Object.keys(patch).length)
     await getStore().update("order_shipping", row.id, patch);

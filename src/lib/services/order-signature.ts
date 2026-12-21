@@ -1096,7 +1096,9 @@ export async function sendOrderToErp(
     const { importOrderOf } = await import("./import-order");
     const importParent = await importOrderOf(order);
     // A cópia de teste só do portal nunca vai ao Sankhya (dono, 15/12/2026).
-    if (order.portalOnly) return { synced: false, erpNumber: null };
+    // A parte de uma inspeção parcial também não (dono, 21/12/2026).
+    if (order.portalOnly || order.splitOfOrderId)
+      return { synced: false, erpNumber: null };
     if (importParent) {
       const [inquiry] = await store
         .list("supplier_requests", {

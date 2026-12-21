@@ -6,6 +6,7 @@ import { errorTextFor } from "@/i18n/error-text";
 import {
   boxCbm,
   canEditShipping,
+  PARTIAL_KEY,
   shippingEditable,
 } from "@/lib/order-shipping";
 import type { ShippingView } from "@/lib/services/order-shipping";
@@ -361,6 +362,20 @@ export function OrderShippingCard({
                                 })}
                               </span>
                             ) : null}
+                            {/* Inspeção parcial (docs/FREIGHT_BOOKING.md):
+                                quanto falta e quanto as caixas cobrem. */}
+                            {l.items.some((i) => i.taken > 0) ||
+                            l.inspected < l.remaining ? (
+                              <span
+                                className="block text-[11px] text-zinc-600"
+                                data-shipping-pieces={l.key}
+                              >
+                                {t("inspectionSplit.line", {
+                                  inspected: number(l.inspected, 0),
+                                  remaining: number(l.remaining, 0),
+                                })}
+                              </span>
+                            ) : null}
                           </Td>
                           <Td className="tabular-nums">
                             {number(l.masterQty, 0)}
@@ -418,6 +433,57 @@ export function OrderShippingCard({
                     </p>,
                   )}
                 </div>
+                {/* Inspeção parcial (dono, 21/12/2026): as caixas cobrem
+                    menos do que falta; o Supplier informa a nova data do
+                    resto e a Wellmix autoriza junto com a validação. */}
+                {view.partial || can("nextInspectionAt") ? (
+                  <div className="space-y-2" data-shipping-partial>
+                    {view.partial ? (
+                      <Alert tone="warning">
+                        {t("inspectionSplit.partial", {
+                          inspected: number(
+                            view.cartonLines.reduce(
+                              (a, l) => a + l.inspected,
+                              0,
+                            ),
+                            0,
+                          ),
+                          remaining: number(
+                            view.cartonLines.reduce(
+                              (a, l) => a + l.remaining,
+                              0,
+                            ),
+                            0,
+                          ),
+                        })}
+                      </Alert>
+                    ) : null}
+                    {field(
+                      PARTIAL_KEY,
+                      t("inspectionSplit.nextAt"),
+                      can("nextInspectionAt") ? (
+                        <>
+                          <Input
+                            dense
+                            type="date"
+                            name="nextInspectionAt"
+                            defaultValue={shipping?.nextInspectionAt ?? ""}
+                            className="w-44"
+                            aria-label={t("inspectionSplit.nextAt")}
+                            data-shipping-next-inspection
+                          />
+                          <span className="mt-1 block text-[11px] text-zinc-500">
+                            {t("inspectionSplit.nextAtHint")}
+                          </span>
+                        </>
+                      ) : (
+                        <p className="text-sm font-semibold">
+                          {shipping?.nextInspectionAt ?? "—"}
+                        </p>
+                      ),
+                    )}
+                  </div>
+                ) : null}
               </div>
             ) : null}
 

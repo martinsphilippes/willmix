@@ -142,7 +142,9 @@ async function spawnParent(
     filter: { parentOrderId: parent.id },
   });
   const rounds: PurchaseRound[] = (parent.purchaseRounds ?? []).map((r) => {
-    const child = existing.find((o) => o.roundIndex === r.index);
+    const child = existing.find(
+      (o) => !o.splitOfOrderId && o.roundIndex === r.index,
+    );
     return child && !r.orderId
       ? { ...r, orderId: child.id, createdAt: child.createdAt }
       : r;
@@ -221,7 +223,9 @@ export async function spawnWaitingRounds(
   }));
   const created: Order[] = [];
   for (const round of rounds) {
-    const born = existing.find((o) => o.roundIndex === round.index);
+    const born = existing.find(
+      (o) => !o.splitOfOrderId && o.roundIndex === round.index,
+    );
     if (born) {
       round.orderId = born.id;
       round.createdAt = born.createdAt;
@@ -812,7 +816,7 @@ export async function adoptSampleOrder(
   // Os itens antigos deixam de esperar: o aceite não se aplica mais, e o do
   // pai (que não vai a contrato) também fecha. O da 1ª entrega guarda o que
   // foi pedido (`recordSamplesOnFirstRound`).
-  const first = children.find((o) => o.roundIndex === 1);
+  const first = children.find((o) => !o.splitOfOrderId && o.roundIndex === 1);
   const now = new Date().toISOString();
   for (const req of oldReqs) {
     if (req.status === "done") continue;
