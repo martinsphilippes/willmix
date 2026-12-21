@@ -10,7 +10,7 @@ Depois da Amostra ou da Inspeção o pedido vai para o Booking (o pedido de entr
 - Um Supplier, um porto de origem (`importTerms.portCode` do pedido ou do pai) e uma família (a do grupo do pedido ou do 1º produto) por solicitação (`groupKeyOf`): nunca mistura.
 - De 1 a 5 containers inteiros, cada um com pelo menos 98% (o mesmo mínimo e o mesmo arredondamento da Composição de containers, `MIN_CONTAINER_SHARE`, `roundShare`). O container é o de referência das Configurações (40HC).
 - **Necessariamente 98%** (dono, 21/12/2026): o pedido que sozinho não chega a 98% espera outros do mesmo grupo; não há "enviar assim mesmo".
-- O CBM da caixa vem do cadastro do produto (ou da variação); sem ele, o da caixa média dos dados do pedido para o booking da Inspeção (CBM ÷ caixas, docs/INSPECTION_SHEET.md, seção 11), e as caixas informadas ali valem por cima da conta pelas peças.
+- Com os dados do pedido para o booking da Inspeção (docs/INSPECTION_SHEET.md, seção 11), o pedido entra pelos totais conferidos ali (caixas informadas e CBM pela caixa master medida; uma linha com a caixa média); sem eles, pelas caixas e o CBM do cadastro do produto (ou da variação).
 - As caixas master enchem os containers em ordem, as maiores primeiro (`bookingPlan`, pela `containerComposition`). Pedido com produto sem caixa master ou CBM fica de fora da conta, com o aviso.
 - O pedido inteiro entra numa solicitação (o booking é do pedido, um por pedido) e um pedido fica numa solicitação viva (rascunho ou enviada) por vez.
 

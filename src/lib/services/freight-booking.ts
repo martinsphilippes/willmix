@@ -209,36 +209,46 @@ async function orderFacts(orders: readonly Order[]) {
       (firstProduct?.lineId ? familyOfLine.get(firstProduct.lineId) : null) ??
       null;
     const shipping = shippingOf.get(order.id);
-    // Sem o CBM da caixa no cadastro, o da caixa média dos dados do pedido
-    // para o booking (totais da Inspeção: CBM ÷ caixas).
-    const shippedCbmPerCarton =
-      shipping?.totals?.cbm && shipping.totals.cartons
-        ? shipping.totals.cbm / shipping.totals.cartons
-        : null;
     out.set(order.id, {
       originPort:
         shipping?.originPort?.trim() ||
         (terms as { portCode?: string } | null)?.portCode?.trim() ||
         null,
       familyCode,
-      lines: mine.map((item) => {
-        const product = item.productId ? productOf.get(item.productId) : null;
-        const perBox = item.variant?.masterBoxQty ?? product?.masterBoxQty;
-        const cbmPerCarton =
-          item.variant?.cbm ?? product?.cbm ?? shippedCbmPerCarton ?? null;
-        const informed = shipping?.cartons?.[item.id];
-        return {
-          itemId: item.id,
-          name: item.name,
-          cartons:
-            typeof informed === "number" && informed > 0
-              ? informed
-              : perBox && perBox > 0
-                ? Math.ceil(item.quantity / perBox - 1e-9)
-                : null,
-          cbmPerCarton: cbmPerCarton && cbmPerCarton > 0 ? cbmPerCarton : null,
-        };
-      }),
+      // Com os totais da Inspeção (as caixas informadas pelo Supplier e a
+      // caixa master medida e aprovada), o pedido entra por eles: uma linha
+      // com todas as caixas e a caixa média.
+      lines:
+        shipping?.totals?.cartons && shipping.totals.cbm
+          ? [
+              {
+                itemId: `${order.id}:shipping`,
+                name: mine.map((i) => i.name).join(", "),
+                cartons: shipping.totals.cartons,
+                cbmPerCarton: shipping.totals.cbm / shipping.totals.cartons,
+              },
+            ]
+          : mine.map((item) => {
+              const product = item.productId
+                ? productOf.get(item.productId)
+                : null;
+              const perBox =
+                item.variant?.masterBoxQty ?? product?.masterBoxQty;
+              const cbmPerCarton = item.variant?.cbm ?? product?.cbm ?? null;
+              const informed = shipping?.cartons?.[item.id];
+              return {
+                itemId: item.id,
+                name: item.name,
+                cartons:
+                  typeof informed === "number" && informed > 0
+                    ? informed
+                    : perBox && perBox > 0
+                      ? Math.ceil(item.quantity / perBox - 1e-9)
+                      : null,
+                cbmPerCarton:
+                  cbmPerCarton && cbmPerCarton > 0 ? cbmPerCarton : null,
+              };
+            }),
     });
   }
   return out;
