@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { login, openReplenishment } from "./helpers";
+import { login, openReplenishment, servePartyFamily } from "./helpers";
 
 /*
  * Gerar o login do parceiro na tela da Estratégia de compra (dono,
@@ -23,10 +23,7 @@ test("Estratégia de compra: o administrador gera o login do parceiro ali mesmo 
   await page.getByRole("button", { name: "Salvar" }).first().click();
   await page.waitForURL(/\/app\/parties\/[^/?#]+(#access)?$/);
   const id = new URL(page.url()).pathname.split("/").pop()!;
-  await page.goto(`/app/suppliers/${id}?tab=info`);
-  await page.locator('[data-party-family="20000000"]').check();
-  await page.locator("[data-party-families-save]").click();
-  await page.waitForURL(/[?&]families=saved/);
+  await servePartyFamily(page, id, "20000000");
 
   // Reposição da jarra; na Estratégia, cotar com outros fornecedores.
   const demandId = await openReplenishment(page, "UTL-001", "4000");

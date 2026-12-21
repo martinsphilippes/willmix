@@ -173,8 +173,6 @@ export async function FlowOrderInStep({
     sheetDone?: string | null;
     /** Dados do pedido para o booking (dono, 21/12/2026). */
     shippingDone?: string | null;
-    /** Briefing da arte gravado agora (?artBrief=saved). */
-    artBriefSaved?: boolean;
     /** Agenda da certificação mudou agora (?certAgenda=saved). */
     certAgendaSaved?: boolean;
     /** Memorial de certificação: o aviso e o erro da última ação. */
@@ -1002,21 +1000,12 @@ export async function FlowOrderInStep({
 
   // Coluna da direita (dono, 05/12/2026: "as ações de gravar o briefing e
   // vincular o designer deveriam ficar numa coluna à direita, como é de
-  // costume"): no pedido da Arte, o briefing (só o texto) e o designer, sem
-  // repetir os produtos; no produto aberto, a conversa dele.
+  // costume"): no pedido da Arte, o briefing da Seleção (só o texto) e o
+  // designer, sem repetir os produtos; no produto aberto, a conversa dele.
   const orderSide =
     !focusRow && productRows.length && (artBrief || artwork) ? (
       <>
-        {artBrief ? (
-          <ArtBriefCard
-            t={t}
-            orderId={order.id}
-            view={artBrief}
-            returnTo={returnTo}
-            saved={!!notices.artBriefSaved}
-            part="order"
-          />
-        ) : null}
+        {artBrief ? <ArtBriefCard t={t} view={artBrief} part="order" /> : null}
         {artwork ? (
           <ArtworkCard
             t={t}
@@ -1183,10 +1172,7 @@ export async function FlowOrderInStep({
         {focusRow && artBrief ? (
           <ArtBriefCard
             t={t}
-            orderId={order.id}
             view={artBrief}
-            returnTo={formReturnTo}
-            saved={!!notices.artBriefSaved}
             part="product"
             itemId={focusRow.itemId}
           />
@@ -1838,15 +1824,7 @@ export async function FlowOrderInStep({
           ) : null}
           {(artBrief || artwork) && !focusRow && !productRows.length ? (
             <>
-              {artBrief ? (
-                <ArtBriefCard
-                  t={t}
-                  orderId={order.id}
-                  view={artBrief}
-                  returnTo={returnTo}
-                  saved={!!notices.artBriefSaved}
-                />
-              ) : null}
+              {artBrief ? <ArtBriefCard t={t} view={artBrief} /> : null}
               {artwork ? (
                 <ArtworkCard
                   t={t}

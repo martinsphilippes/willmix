@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   completion,
-  inviteCompletion,
   quoteCompletion,
   quoteResponseCompletion,
   requestCompletion,
@@ -83,7 +82,7 @@ describe("completude das consultas", () => {
     ).toBe(100);
   });
 
-  it("Wellmix: as respostas e a escolha; convite: o book enviado", () => {
+  it("Wellmix: as respostas e a escolha", () => {
     expect(
       quoteCompletion({ status: "open" }, [
         { status: "answered" },
@@ -93,8 +92,6 @@ describe("completude das consultas", () => {
     expect(
       quoteCompletion({ status: "chosen" }, [{ status: "answered" }]).percent,
     ).toBe(100);
-    expect(inviteCompletion({ status: "open" }).percent).toBe(0);
-    expect(inviteCompletion({ status: "answered" }).percent).toBe(100);
   });
 });
 

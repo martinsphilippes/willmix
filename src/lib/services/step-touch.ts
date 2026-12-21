@@ -130,11 +130,6 @@ export async function resolveStepContext(
       });
       return mine.some((r) => ownsParty(user, r.supplierId)) ? ctx : null;
     }
-    case "booking_invite": {
-      const invite = await store.get("booking_invites", ctx.subjectId);
-      if (!invite) return null;
-      return wellmix || ownsParty(user, invite.partnerId) ? ctx : null;
-    }
     default:
       return null;
   }

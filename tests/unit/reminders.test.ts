@@ -1,5 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { agencyTakesOrder, withTempStore } from "./setup";
+import {
+  addSupplierChecklistItem,
+  agencyTakesOrder,
+  withTempStore,
+} from "./setup";
 
 // A carga dos pedidos está pausada no portal (dono, 15/12/2026); aqui se
 // testa a carga em si.
@@ -283,11 +287,14 @@ describe("um aviso por pessoa por dia", () => {
     const store = getStore();
     const a = await overdueOrder("Fornecedor A");
     const b = await overdueOrder("Fornecedor B");
-    // A Wellmix já fez a parte dela: a vez é do fornecedor (ficha de compra).
-    for (const o of [a, b])
+    // A Wellmix já fez a parte dela: a vez é do fornecedor (um item do
+    // checklist da família; a ficha de compra saiu em 21/12/2026).
+    for (const o of [a, b]) {
       for (const req of o.pending)
         if (req.role === "operator")
           await store.update("requirements", req.id, { status: "done" });
+      await addSupplierChecklistItem(o.order.id);
+    }
     const [toSupplier, toBuyer, toAdmin] = await received(
       [supplier, buyer, admin],
       () => runReminders(),

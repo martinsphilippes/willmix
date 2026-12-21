@@ -365,8 +365,8 @@ export default async function SettingsPage({
           <Group title={t("settingsTabs.group.book")}>
             <div className={grid}>
               <Field
-                label={t("bookingInvites.settings.sla")}
-                hint={t("bookingInvites.settings.slaHint")}
+                label={t("gpBook.settings.sla")}
+                hint={t("gpBook.settings.slaHint")}
               >
                 <Input
                   name="bookingInviteSlaDays"

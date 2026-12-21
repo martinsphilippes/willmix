@@ -239,8 +239,6 @@ export interface TimelineInput {
   /** Passos da certificação e do embarque que o login vê (cartões do pedido). */
   certSteps: StepView[];
   importSteps: StepView[];
-  /** Ficha de compra: campos que faltam (nulo: o pedido não tem a ficha). */
-  sheetMissing: number | null;
   /** Produção ainda por acompanhar (o cartão existe e falta aprovar SKU). */
   productionOpen: boolean;
   /** Não conformidades da arte do pedido (cartão Artes). */
@@ -356,12 +354,6 @@ export async function myOrderTimeline(
     mirror: true,
   };
 
-  // Ficha de compra: o lado da Wellmix é do analista enquanto falta campo.
-  parts.sheet = {
-    open: input.sheetMissing && mineAsAnalyst ? 1 : 0,
-    later: 0,
-    done: 0,
-  };
   // Produção: o follow e a reinspeção da Wellmix são do analista; antes de
   // haver o que fazer, o acompanhamento vem depois (em cinza).
   const { productionTasks } = await import("./production");

@@ -199,10 +199,7 @@ export default async function SupplierSheetPage({
               {t("supplierSheet.view.source.quote", { n: quote.number })}
             </Link>
           ) : sheet.orderId ? (
-            <Link
-              href={`/app/orders/${sheet.orderId}/purchase-sheet`}
-              className={linkClass}
-            >
+            <Link href={`/app/orders/${sheet.orderId}`} className={linkClass}>
               {t("supplierSheet.view.source.purchase_sheet")}
             </Link>
           ) : null}

@@ -4,6 +4,8 @@ Pedido do dono (14/11/2026): o menu lateral segue os blocos do mapa do processo 
 
 ## Estrutura
 
+> **21/12/2026 (docs/LIMPEZA_GO_LIVE.md, D6a, D6c e D7b):** o convite de book concorrente saiu (sem a aba Convites na Pre-order nem as linhas de convite nas Consultas do fornecedor; o book na Linha do tempo não tem mais o passo "Convites de book"); o "Pedido à agência" saiu do passo Arte (o briefing fica só na Seleção, o recado vai pela conversa); a ficha de compra do pedido saiu (não nasce na Preparação, sem a tela `/app/orders/<id>/purchase-sheet`, que leva ao pedido, nem a pendência "Fazer a programação de compra"). O que fala deles abaixo é o histórico.
+>
 > **27/11/2026 (docs/QUOTATION.md, seção 9):** o bloco "Cotação" passou a se chamar **Backlog** e o item da cotação, **Consulta**; no menu do fornecedor, **Consultas** juntou as solicitações, os convites e as cotações de compra, o `/app/orders` saiu (o passo Pedidos fica no bloco Pedido) e a Conta corrente ficou abaixo das Pendências, oculta até as Configurações ligarem.
 >
 > **22/11/2026 (docs/QUOTATION.md):** o bloco "Produto novo" passou a se chamar **Cotação**, com Overview, **Entrada** (Book, Reposição e Encomendas, que abre e fecha), Seleção de itens, Estratégia de compra e **Cotação**, que juntou Convites de book, Cotação de compra e Negociações num item só. A tabela abaixo descreve o bloco como era até então.
@@ -427,7 +429,7 @@ Pedido do dono: "Hoje, na etapa de Embalagem, depois do fornecedor subir o die c
 
 - **Na Seleção** (`/app/booking/selection?tab=selection`): o quadro "Briefing da arte para a agência" logo abaixo do card "Variações" (`data-selection-art-brief`), gravado na escolha com o "Gravar escolha" (`selection_groups.artBrief`, texto até 8000 caracteres) e no rascunho automático da seleção (`restoreFromDraft`). Sem o campo no formulário, a escolha fica com o que tinha.
 - **No passo Embalagem**: o briefing não é mais uma parte do passo. O produto com o die cut e a foto em alta vai direto para a agência (`productNow` sem `briefWritten`), e o "Como este passo anda" não tem mais a parte "Briefing" (`StepFlowBar` só a mostra quando quem chama passa `briefWritten`). A lista do passo e o "Agora" do produto também não esperam o briefing.
-- **O que a agência lê**: o quadro do briefing do pedido (`ArtBriefCard`) mostra no alto "Briefing escrito na Seleção de itens", um por escolha das solicitações do pedido (pelo `variant.selectionGroupId` da solicitação ou pelo `supplierRequestId` da escolha antiga), com o produto quando se sabe (`artBriefView().selection`, `src/lib/services/art-brief.ts`). O pedido da Wellmix à agência no próprio pedido (`orders.artBrief`) continua embaixo, para quem já escreveu ou quer completar.
+- **O que a agência lê**: o quadro do briefing do pedido (`ArtBriefCard`) mostra no alto "Briefing escrito na Seleção de itens", um por escolha das solicitações do pedido (pelo `variant.selectionGroupId` da solicitação ou pelo `supplierRequestId` da escolha antiga), com o produto quando se sabe (`artBriefView().selection`, `src/lib/services/art-brief.ts`). O pedido da Wellmix à agência no próprio pedido (`orders.artBrief`) saiu em 21/12/2026 (D6c): o recado vai pela conversa.
 - Escolhas gravadas antes de 17/12/2026 não têm briefing; os pedidos delas mostram só o quadro do pedido.
 
 ## Página do pedido (dono, 06/12/2026)

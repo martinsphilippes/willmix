@@ -343,7 +343,6 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   supplier_request: "new-product/negotiations",
   sampling: "new-product/negotiations",
   sampling_validate: "new-product/negotiations",
-  purchase_schedule: "order/orders",
   review: "order/review",
   art_fix: "order/art",
   art_review: "order/art",

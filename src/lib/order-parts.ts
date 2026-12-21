@@ -1,9 +1,9 @@
 import type { StageKey } from "@/lib/db/schema";
 
 /*
- * Partes do pedido que não são etapas: o documento do pedido, a ficha de
- * compra, a certificação, as artes, o pagamento ao fornecedor, a produção, o
- * embarque e desembaraço e o recebimento. Cada uma tem o seu cartão (ou a sua
+ * Partes do pedido que não são etapas: o documento do pedido, a
+ * certificação, as artes, o pagamento ao fornecedor, a produção, o embarque
+ * e desembaraço e o recebimento (a ficha de compra saiu em 21/12/2026, D7b). Cada uma tem o seu cartão (ou a sua
  * página); aqui fica só o lugar de cada uma na tabela "Etapas do pedido", na
  * ordem do negócio, e a situação em poucas palavras, para o fluxo inteiro
  * aparecer num lugar só.
@@ -11,7 +11,6 @@ import type { StageKey } from "@/lib/db/schema";
 
 export const ORDER_PART_KEYS = [
   "certification",
-  "sheet",
   "artwork",
   // Assinatura do documento: depois da arte (com o selo) e antes de produzir.
   "document",
@@ -30,7 +29,6 @@ export const ORDER_PART_STAGE: Record<OrderPartKey, StageKey> = {
   // A certificadora recebe o pedido quando ele nasce (decisão do dono,
   // docs/CERTIFICATION.md): o selo corre ao mesmo tempo que o resto.
   certification: "ORDER_CREATED",
-  sheet: "PREPARATION",
   artwork: "PACKAGING",
   supplier_payment: "PACKAGING",
   production: "PACKAGING",
@@ -109,22 +107,6 @@ export function stepsPart(
           : "pending",
     done,
     total: steps.length,
-    href,
-  };
-}
-
-/** Ficha de compra: completa, começada ou por preencher. */
-export function sheetPart(
-  sheet: { missing: number; started: boolean },
-  href: string,
-  detail: string | null,
-): OrderPart {
-  return {
-    key: "sheet",
-    state: sheet.missing === 0 ? "done" : sheet.started ? "active" : "pending",
-    done: null,
-    total: null,
-    detail,
     href,
   };
 }

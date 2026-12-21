@@ -146,7 +146,6 @@ export function kindGate(
     case "sku_inspection":
       return COMPRAS;
     case "supplier_payment":
-    case "purchase_schedule":
     // Venda aguardando o cliente sem login que possa confirmar: quem cria o
     // acesso do cliente (docs/TURNS.md).
     case "customer_login":

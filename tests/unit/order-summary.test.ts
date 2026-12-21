@@ -75,7 +75,6 @@ async function tower() {
     pipeline,
     supplierPipeline,
     customers,
-    suppliers,
     joaoDetail,
   ] = await Promise.all([
     loadFinance({ estimate: false }),
@@ -87,7 +86,6 @@ async function tower() {
     pipelineFor(admin),
     pipelineFor(supplier),
     customerAccounts({ status: "all" }),
-    customerAccounts({ status: "all" }, "supplier"),
     customerDetail("cliente-joao"),
   ]);
   return {
@@ -104,7 +102,6 @@ async function tower() {
     pipeline,
     supplierPipeline,
     customers,
-    suppliers,
     joaoDetail,
   };
 }

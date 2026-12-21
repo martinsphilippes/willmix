@@ -462,11 +462,12 @@ Pedido do dono para a tela do fornecedor (login externo):
   fornecedor** numa tela e numa tabela só, com a coluna **Tipo** ("Convite de
   book" ou "Solicitação"). O convite em aberto fica em "Em negociação" (com o
   item e o prazo); o respondido e o cancelado, em "Encerradas". O item
-  "Convites de book" saiu do menu do fornecedor; o endereço antigo
-  (`/app/supplier-requests/invites`) continua abrindo e acende "Solicitações
-  do cliente", e o convite volta para ela.
-- A Wellmix não muda: segue com a Cotação unificada (docs/QUOTATION.md), com
-  os convites na aba própria.
+  "Convites de book" saiu do menu do fornecedor. Desde 21/12/2026 (D6a de
+  docs/LIMPEZA_GO_LIVE.md) o convite de book concorrente saiu de vez: a
+  tabela tem as solicitações e as cotações de compra, e
+  `/app/supplier-requests/invites` leva para `/app/supplier-requests`.
+- A Wellmix não muda: segue com a Cotação unificada (docs/QUOTATION.md),
+  sem a aba dos convites desde 21/12/2026.
 - Fotos na conferência (dono, 23/11/2026): o book que o fornecedor importa
   já mostra a foto (e o cartão do fabricante) de cada item na tabela de
   conferência, antes de "Enviar para Wellmix Conferir", na coluna Foto presa

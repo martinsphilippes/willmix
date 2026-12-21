@@ -478,13 +478,8 @@ export async function submitRequirement(
   // Fase 5b: marcos do pedido em sombra, depois da resposta.
   queueMilestoneSync(order.id);
   await assertLaneAssignee(user, order, requirement);
-  // Validação da ficha pelo comprador: antes, a programação de compra
-  // (que é da Wellmix) tem de estar feita.
-  if (requirement.key === "sheet_validated") {
-    const { scheduleDone } = await import("@/lib/services/purchase-sheet");
-    if (!(await scheduleDone(order.id)))
-      throw new WorkflowError("schedule_required");
-  }
+  // A validação do comprador esperava a programação de compra, que ficava
+  // na ficha de compra do pedido; a ficha saiu em 21/12/2026 (D7b).
   // Assinatura do documento do pedido: só pela página do documento.
   if (isOrderSignatureKey(requirement.key) && !input.signature)
     throw new WorkflowError("signature_required");

@@ -26,7 +26,7 @@ Pedido do dono, 18/12/2026, para fechar a história H02 "Book de ponta a ponta" 
 
 - Convidados: os cadastros **ativos** de Supplier/Trading (`BOOK_SUPPLIER_TYPES`) ligados à família do book em "Grupo de produto (família)" (`party_families`), o mesmo vínculo da Estratégia de compra. Um convite por Supplier (`booking_gp_offers`).
 - Book enviado sem família: os convites saem quando a Wellmix grava a família na capa (`setBookingLotFamily`).
-- Prazo: o "Prazo do convite de book" das Configurações (`bookingInviteSlaDays`, 1 dia de fábrica), o mesmo do convite para book concorrente.
+- Prazo: o "Prazo do convite do book do GP" das Configurações (`bookingInviteSlaDays`, 1 dia de fábrica; o convite para book concorrente, que usava o mesmo prazo, saiu em 21/12/2026, D6a).
 - O Supplier vê, em **Books**, o quadro **"Books de GP para responder"** e a pendência "Dar o aceite no book do GP nº N". A tela `/app/booking/gp/<book>` mostra os itens (foto, arte, especificação, quantidade), sem preço, e o formulário do aceite: Incoterm, moeda, **preço unitário de cada item** e a declaração "posso fabricar". O aceite só vale com todos os itens com preço; ele pode corrigir até o fim do prazo, ou recusar ("Não vou fazer").
 
 ### Fechamento do prazo e escolha

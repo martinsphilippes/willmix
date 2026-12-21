@@ -1,5 +1,17 @@
 # Convite para booking concorrente
 
+> **Saiu em 21/12/2026 (D6a de docs/LIMPEZA_GO_LIVE.md; dono: "acabou").** A
+> tela do convite (`/app/booking/invite/<item>`), a lista e a resposta dos
+> convites (`/app/supplier-requests/invites` e `/<id>`), a aba Convites da
+> Pre-order, as linhas de convite nas Consultas do fornecedor, a pendência
+> "Enviar book concorrente", o aviso, as ações, o serviço, os textos e os
+> testes saíram do código. Os endereços antigos levam à Seleção de itens e à
+> Pre-order (Consultas, para o parceiro). A tabela `booking_invites` fica no
+> banco (os convites abertos, todos de teste, saem pela limpeza do banco, com
+> cópia). O prazo `bookingInviteSlaDays` das Configurações continua: é o
+> prazo do convite do book do GP (docs/GP_BOOK.md). O texto abaixo é o
+> histórico.
+
 Decisão do dono (11/11/2026). Na Seleção de itens, ao avaliar um item de booking, a Wellmix pode, além de agrupar para a seleção, **abrir cotação**: convidar fornecedores e tradings a subir um **booking concorrente** do item. Esse convite substitui a RFQ, que saiu (docs/QUOTE_FLOW.md).
 
 ## Fluxo

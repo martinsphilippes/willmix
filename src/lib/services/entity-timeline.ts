@@ -32,7 +32,7 @@ import {
 export type EntityStepState = "done" | "current" | "pending";
 
 export interface EntityTimelineStep {
-  key: "books" | "selection" | "quotes" | "negotiations";
+  key: "books" | "selection" | "negotiations";
   state: EntityStepState;
   /** Texto da situação: chave do dicionário e valores. */
   detail: { key: string; values?: Record<string, string | number> } | null;
@@ -95,17 +95,9 @@ export async function bookTimeline(
   now = new Date(),
 ): Promise<EntityTimeline> {
   const store = getStore();
-  const [invites, requests] = await Promise.all([
-    store
-      .list("booking_invites", { filter: { bookingLotId: lot.id } })
-      .catch(() => []),
-    store.list("supplier_requests", { filter: { bookingLotId: lot.id } }),
-  ]);
-  const openInvites = invites.filter((i) => i.status === "open");
-  const inviteLate = Math.max(
-    0,
-    ...openInvites.map((i) => lateDaysSince(i.dueAt, now)),
-  );
+  const requests = await store.list("supplier_requests", {
+    filter: { bookingLotId: lot.id },
+  });
   const minutes = (await getSettings()).supplierRequestSlaMinutes;
   const live = requests.filter((r) => requestPercent(r) !== null);
   const reqLate = Math.max(
@@ -140,24 +132,6 @@ export async function bookTimeline(
         lateDays: 0,
       },
       {
-        key: "quotes",
-        state: openInvites.length
-          ? "current"
-          : invites.some((i) => i.status === "answered")
-            ? "done"
-            : "pending",
-        detail: invites.length
-          ? {
-              key: "flow.np.invites",
-              values: {
-                open: openInvites.length,
-                answered: invites.filter((i) => i.status === "answered").length,
-              },
-            }
-          : null,
-        lateDays: inviteLate,
-      },
-      {
         key: "negotiations",
         state: !live.length
           ? "pending"
@@ -178,7 +152,7 @@ export async function bookTimeline(
     ],
     blocks: orders.blocks,
     orders: orders.orders,
-    lateDays: Math.max(inviteLate, reqLate),
+    lateDays: reqLate,
   };
 }
 

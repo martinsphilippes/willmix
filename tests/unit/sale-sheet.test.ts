@@ -144,41 +144,4 @@ describe("pedido de venda em lista", () => {
     // Pedido cancelado não soma no valor.
     expect(saleTotals([l]).amounts.size).toBe(0);
   });
-
-  it("fornecedor: preço FOB do item e embarcado conta como entregue", () => {
-    const [l] = buildSaleLines({
-      orders: [
-        {
-          id: "o",
-          number: 3,
-          status: "CUSTOMS",
-          sellPrice: 9000,
-          sellCurrency: "BRL",
-          fobCurrency: "USD",
-          notes: null,
-        },
-      ],
-      items: [
-        {
-          orderId: "o",
-          productId: "p1",
-          name: "Jarra",
-          quantity: 100,
-          unit: "un",
-          variant: null,
-          unitPrice: 1.5,
-        },
-      ],
-      products: [product],
-      requests: [],
-      photos: [],
-      side: "supplier",
-    });
-    expect(l).toMatchObject({
-      unitPrice: 1.5,
-      amount: 150,
-      currency: "USD",
-      delivered: 100,
-    });
-  });
 });

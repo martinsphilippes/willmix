@@ -215,7 +215,6 @@ export const pt = {
   "flow.np.timeline": "Linha do tempo",
   "flow.np.orders": "{n} pedido(s) desta origem",
   "flow.np.noOrder": "Ainda sem pedido",
-  "flow.np.invites": "{open} convite(s) aberto(s), {answered} respondido(s)",
   "flow.np.requests": "{n} solicitação(ões), {percent}% em média",
   "flow.np.fromBook": "Abrir o book de origem",
   "flow.np.selected": "Item escolhido na seleção",
@@ -252,7 +251,6 @@ export const pt = {
   "flow.work.openContract": "Abrir o documento do pedido",
   "flow.work.openSamples": "Abrir o pedido de amostras",
   "flow.work.openDieCut": "Abrir o quadro Die Cut",
-  "flow.work.openSheet": "Abrir a ficha de compra",
   "flow.work.saved": "Salvo.",
   "flow.work.title": "Resolver aqui",
   "flow.work.order": "Pedido #{n}",
@@ -301,9 +299,6 @@ export const pt = {
   "flow.step.new-product.selection": "Seleção de itens",
   "flow.help.new-product.selection":
     "Itens dos books comparados e escolhidos, com o produto filho.",
-  "flow.step.new-product.quotes": "Convites de book",
-  "flow.help.new-product.quotes":
-    "Convites de book concorrente: o parceiro manda o book do item. A consulta de preço é a Pre-order de compra.",
   "flow.step.new-product.demands": "Encomendas",
   "flow.help.new-product.demands":
     "Encomendas do cliente pela vitrine, pela tela dele ou lançadas por Vendas ou por um operador em nome dele. Seguem para a estratégia de compra.",
@@ -668,7 +663,6 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.np.timeline": "Timeline",
   "flow.np.orders": "{n} order(s) from here",
   "flow.np.noOrder": "No order yet",
-  "flow.np.invites": "{open} open invite(s), {answered} answered",
   "flow.np.requests": "{n} request(s), {percent}% on average",
   "flow.np.fromBook": "Open the source book",
   "flow.np.selected": "Item picked in the selection",
@@ -706,7 +700,6 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.work.openContract": "Open the order document",
   "flow.work.openSamples": "Open the sample order",
   "flow.work.openDieCut": "Open the Die Cut board",
-  "flow.work.openSheet": "Open the purchase sheet",
   "flow.work.saved": "Saved.",
   "flow.work.title": "Resolve here",
   "flow.work.order": "Order #{n}",
@@ -755,9 +748,6 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.new-product.selection": "Item selection",
   "flow.help.new-product.selection":
     "Book items compared and chosen, with the child product.",
-  "flow.step.new-product.quotes": "Book invites",
-  "flow.help.new-product.quotes":
-    "Competing book invitations: the partner sends the item's book. Price quotes are in Purchase Pre-order.",
   "flow.step.new-product.demands": "Customer orders",
   "flow.help.new-product.demands":
     "Customer orders from the storefront, from the customer's own screen, or placed by Sales or an operator on the customer's behalf. They go to the purchase strategy.",
@@ -1114,7 +1104,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.np.timeline": "时间线",
   "flow.np.orders": "由此产生 {n} 个订单",
   "flow.np.noOrder": "尚无订单",
-  "flow.np.invites": "{open} 个邀请未回复，{answered} 个已回复",
   "flow.np.requests": "{n} 个申请，平均 {percent}%",
   "flow.np.fromBook": "打开来源 book",
   "flow.np.selected": "已在筛选中选定",
@@ -1145,7 +1134,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.work.openContract": "打开订单文件",
   "flow.work.openSamples": "打开样品订单",
   "flow.work.openDieCut": "打开刀模图面板",
-  "flow.work.openSheet": "打开采购表",
   "flow.work.saved": "已保存。",
   "flow.work.title": "在此处理",
   "flow.work.order": "订单 #{n}",
@@ -1193,9 +1181,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "来自产品经理、Wellmix、贸易商或供应商的 Book。",
   "flow.step.new-product.selection": "选品",
   "flow.help.new-product.selection": "比较并选定 Book 中的商品及子商品。",
-  "flow.step.new-product.quotes": "Book 邀请",
-  "flow.help.new-product.quotes":
-    "竞争 Book 邀请：合作方提交商品的 Book。价格报价见采购 Pre-order。",
   "flow.step.new-product.demands": "客户订货",
   "flow.help.new-product.demands":
     "客户通过橱窗、自己的页面下的订货，或由销售或运营人员代客户录入。之后进入采购策略。",

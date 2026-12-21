@@ -44,13 +44,14 @@ O fornecedor manda o Die Cut e a foto em alta; a agência faz a arte; o **Market
 
 ## Briefing da arte (dono, 04/12/2026, card H05)
 
-"Tudo que fizer sentido para facilitar o trabalho do artista, além do chat." No passo Arte (`/app/flow/order/art/<pedido>`), o quadro **Briefing da arte** (`#art-brief`) junta o que o artista usa:
+"Tudo que fizer sentido para facilitar o trabalho do artista, além do chat." No passo Arte (`/app/flow/order/art/<pedido>`), o quadro **Briefing da arte** (`#art-brief`), só leitura, junta o que o artista usa:
 
-- **Pedido da Wellmix à agência**: texto livre (textos, idiomas, logos, referências, o que evitar, prazo), gravado em `orders.artBrief` (`{text, updatedAt, updatedByUserId}`) com quem escreveu e quando. Só a Wellmix (com a tela Pedidos) escreve; gravar avisa quem faz a arte (o designer do pedido ou a agência, `artMakerRoute`); texto vazio apaga.
+- **Briefing escrito na Seleção de itens** (`selection_groups.artBrief`, docs/FLOW_MENU.md, "Briefing da arte na Seleção"), um por escolha do pedido.
+- O **"Pedido da Wellmix à agência"** (texto livre do passo, `orders.artBrief`) **saiu em 21/12/2026** (D6c de docs/LIMPEZA_GO_LIVE.md; dono: "sai; o briefing fica só na Seleção; para recados deve-se usar o chat"): saíram o campo, a ação `saveArtBriefAction`, o aviso à agência e os textos. A coluna fica no banco, sem leitura.
 - **Por produto do pedido**: a faca (die cut) e a foto em alta que o fornecedor mandou (miniaturas que abrem o arquivo), código, EAN e material, medidas da peça e da caixa master com as peças por caixa, cor e Pantone, se a arte leva o selo da certificação (o item tem o certificado na raia).
 - **Prompts e regras da família** (descrição para imagem, marketing e as regras), recolhidos.
 
-Abre para a Wellmix e para quem faz a arte do pedido (`canFixArt`); o fornecedor e outras agências não abrem. Dúvidas vão pela conversa da tela do passo (docs/CHAT_IDENTITY.md, "Conversa nas telas de trabalho dos passos"). Código: `src/lib/services/art-brief.ts`, `src/components/art-brief-card.tsx`, `src/app/app/actions/art-brief.ts`; teste `tests/unit/art-brief.test.ts`.
+Abre para a Wellmix e para quem faz a arte do pedido (`canFixArt`); o fornecedor e outras agências não abrem. Dúvidas vão pela conversa da tela do passo (docs/CHAT_IDENTITY.md, "Conversa nas telas de trabalho dos passos"). Sem nada a mostrar (sem briefing da Seleção, produtos ou prompts), o quadro não aparece. Código: `src/lib/services/art-brief.ts`, `src/components/art-brief-card.tsx`; teste `tests/unit/art-brief.test.ts`.
 
 ## Cartão "Artes" no pedido
 

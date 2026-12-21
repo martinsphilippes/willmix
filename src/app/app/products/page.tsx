@@ -348,9 +348,8 @@ export default async function ProductsPage({
             >
               + {t("prodList.new")}
             </LinkButton>
-            <LinkButton href="/app/import?entity=products">
-              {t("parties.import")}
-            </LinkButton>
+            {/* A importação genérica saiu (dono, 21/12/2026, D7a): fica a
+                da ficha técnica. */}
             <LinkButton
               href="/app/products/import"
               variant="primary"

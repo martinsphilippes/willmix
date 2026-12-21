@@ -17,7 +17,6 @@ import {
   partnerTypeCatalog,
   partnerTypeName,
   partnerTypeKey,
-  matchPartnerType,
   partnerTypeNameTaken,
   type PartnerTypeEntry,
 } from "@/lib/partner-types";
@@ -226,47 +225,6 @@ export async function resolvePartyType(
   if (!entry.active && !same) throw new Error("partner_type_inactive");
   if (entry.builtin) return { type: entry.builtin, partnerTypeId: null };
   return { type: "partner", partnerTypeId: entry.rowId };
-}
-
-export type ImportedPartyType =
-  | {
-      ok: true;
-      /** Valor do tipo ("agency", "supplier" ou "custom:<id>"). */
-      value: string;
-      party: { type: PartyType; partnerTypeId?: string };
-    }
-  | { ok: false; reason: "unknown" | "ambiguous" | "inactive" };
-
-/**
- * Para a importação de parceiros (CSV): devolve a função que acha o tipo de
- * cada linha. Vale a chave legada (customer, supplier, agency...) e o nome em
- * qualquer idioma. Só cadastra o parceiro: nunca cria login nem acesso.
- */
-export async function importPartyType(): Promise<
-  (text: string) => ImportedPartyType
-> {
-  const catalog = await getPartnerTypeCatalog();
-  return (text) => {
-    const raw = text.trim().toLowerCase();
-    if (raw === "customer" || raw === "supplier")
-      return { ok: true, value: raw, party: { type: raw } };
-    // O valor exato ("custom:<id>") vale: a prévia já o resolveu.
-    const exact = catalog.find((e) => e.value === text.trim());
-    const match = exact
-      ? exact.active
-        ? ({ ok: true, entry: exact } as const)
-        : ({ ok: false, reason: "inactive" } as const)
-      : matchPartnerType(text, catalog);
-    if (!match.ok) return match;
-    const { entry } = match;
-    return {
-      ok: true,
-      value: entry.value,
-      party: entry.builtin
-        ? { type: entry.builtin }
-        : { type: "partner", partnerTypeId: entry.rowId as string },
-    };
-  };
 }
 
 /**

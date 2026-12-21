@@ -4,7 +4,8 @@ import { withTempStore } from "./setup";
 /*
  * Tipos de parceiro administráveis (docs/PARTNER_TYPES.md): catálogo com os
  * de fábrica e os criados no painel, renomear e inativar com histórico,
- * atribuição só de tipo ativo, CSV legado e que nada disso dá acesso ao portal.
+ * atribuição só de tipo ativo e que nada disso dá acesso ao portal (a
+ * importação CSV de parceiros saiu em 21/12/2026, D7a).
  */
 withTempStore();
 
@@ -61,13 +62,12 @@ describe("catálogo de tipos de parceiro", () => {
     expect(lib.partnerTypeName(agency, "en")).toBe("Agency");
     expect(lib.partnerTypeName(catalog[0], "pt")).toBe("Supplier/Trading");
     expect(lib.partnerTypeName(catalog[0], "zh")).toBe("Supplier/Trading");
-    // Cadastro e planilha antigos: a chave e os nomes de antes caem nele.
+    // Cadastro antigo: a chave e os nomes de antes caem nele (e só nele).
     expect(lib.partyTypeValue({ type: "supplier_partner" })).toBe("trading");
-    for (const text of ["supplier_partner", "Trading", "Supplier/Trading"])
-      expect(lib.matchPartnerType(text, catalog)).toMatchObject({
-        ok: true,
-        entry: { value: "trading" },
-      });
+    for (const text of ["supplier_partner", "Trading", "Supplier/Trading"]) {
+      expect(lib.partnerTypeNameTaken(text, catalog, null)).toBe(true);
+      expect(lib.partnerTypeNameTaken(text, catalog, "trading")).toBe(false);
+    }
     // Login: os novos entram com o papel do Fornecedor e perfil próprio; os
     // de sempre, com o papel de sempre.
     expect(catalog[0]).toMatchObject({
@@ -195,66 +195,6 @@ describe("catálogo de tipos de parceiro", () => {
       type: "supplier",
       partnerTypeId: null,
     });
-  });
-});
-
-describe("CSV de parceiros", () => {
-  it("vale a chave legada e o nome; desconhecido, ambíguo e inativo dão erro por linha", async () => {
-    const of = await svc.importPartyType();
-    expect(of("agency")).toMatchObject({ ok: true, value: "agency" });
-    expect(of("SUPPLIER")).toMatchObject({ ok: true, value: "supplier" });
-    // Nome antigo de fábrica continua valendo depois de renomear.
-    expect(of("Agência")).toMatchObject({ ok: true, value: "agency" });
-    expect(of("despachante")).toMatchObject({ ok: true, value: "broker" });
-    expect(of("Inspeção de Qualidade")).toMatchObject({
-      ok: true,
-      party: { type: "partner" },
-    });
-    expect(of("não existe")).toEqual({ ok: false, reason: "unknown" });
-
-    const catalog = await svc.getPartnerTypeCatalog();
-    const twin = {
-      ...catalog.find((e) => e.value === "agency")!,
-      value: "custom:x",
-      key: "x",
-      builtin: null,
-    };
-    expect(lib.matchPartnerType("Agência de arte", [...catalog, twin])).toEqual(
-      { ok: false, reason: "ambiguous" },
-    );
-    await svc.savePartnerType(admin, {
-      ...input("Jurídico", "legal"),
-      active: false,
-    });
-    expect((await svc.importPartyType())("legal")).toEqual({
-      ok: false,
-      reason: "inactive",
-    });
-  });
-
-  it("importar cadastra o parceiro e não cria login nenhum", async () => {
-    const store = getStore();
-    const usersBefore = (await store.list("users")).length;
-    const { importCsv } = await import("@/lib/services/import");
-    const result = await importCsv(
-      admin,
-      "parties",
-      [
-        "type,name,country,email",
-        "agency,Agência Legada,BR,a@x.com",
-        "Inspeção de Qualidade,Inspecta Sul,BR,i@x.com",
-        "tipo inventado,Ninguém,BR,n@x.com",
-      ].join("\n"),
-    );
-    expect(result).toMatchObject({ created: 2, skipped: 1 });
-    const parties = await store.list("parties");
-    expect(parties.find((p) => p.name === "Agência Legada")!.type).toBe(
-      "agency",
-    );
-    const custom = parties.find((p) => p.name === "Inspecta Sul")!;
-    expect(custom.type).toBe("partner");
-    expect(custom.partnerTypeId).toBeTruthy();
-    expect((await store.list("users")).length).toBe(usersBefore);
   });
 });
 

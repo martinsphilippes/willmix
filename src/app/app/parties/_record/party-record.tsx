@@ -854,9 +854,7 @@ export async function renderPartyRecord({
           {showFamilies ? (
             <div data-tab-panel="familias" hidden className="lg:col-span-2">
               <PartyFamiliesCard
-                embedded
                 partyId={party.id}
-                screen="parties"
                 t={t}
                 admin={admin}
                 notice={

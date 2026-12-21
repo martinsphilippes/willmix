@@ -1129,24 +1129,20 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator(`[data-step-product-focus="${artItem}"]`),
   ).toBeVisible();
   await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
-  // Briefing da arte e conversa do passo (dono, 04/12/2026, H05; roteiro
-  // I5 em docs/INTERACOES.md): a Wellmix escreve o pedido à agência na tela
-  // do passo, conversa com a agência ou o fornecedor sem sair dela, e a
-  // agência lê o briefing com os dados do produto. No passo Arte a conversa
-  // é só com a agência (dono, 05/12/2026).
-  const briefText = `Logo no topo ${TAG}`;
-  // O produto é uma tela só dele: a conversa dele na coluna da direita e o
-  // briefing daquele produto; o pedido à agência e o designer ficam na
-  // coluna da direita do pedido (dono, 05/12/2026).
+  // Conversa do passo (dono, 04/12/2026, H05; roteiro I5 em
+  // docs/INTERACOES.md): a Wellmix conversa com a agência ou o fornecedor
+  // sem sair da tela do passo. No passo Arte a conversa é só com a agência
+  // (dono, 05/12/2026). O "Pedido à agência" saiu do passo (dono,
+  // 21/12/2026, D6c): o briefing fica na Seleção e o recado vai pela
+  // conversa.
+  // O produto é uma tela só dele: a conversa dele na coluna da direita; o
+  // designer fica na coluna da direita do pedido (dono, 05/12/2026).
   await expect(
     page.locator('[data-flow-order-side="product"] [data-chat-preview]'),
   ).toBeVisible();
   await expect(page.locator("[data-step-products]")).toHaveCount(0);
-  // O briefing também na coluna da direita, sem a tabela dos produtos; os
-  // dados do produto ficam no quadro do material.
-  await expect(
-    page.locator('[data-flow-order-side="product"] [data-art-brief]'),
-  ).toBeVisible();
+  // Sem a tabela dos produtos no briefing; os dados do produto ficam no
+  // quadro do material.
   await expect(page.locator("[data-art-brief-product]")).toHaveCount(0);
   await expect(page.locator("[data-step-product-facts]")).toBeVisible();
   // A conversa do produto é com a agência e presa a este produto: sem a
@@ -1161,15 +1157,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   const orderSide = page.locator('[data-flow-order-side="order"]');
   await expect(orderSide.locator("[data-artwork-designer]")).toBeVisible();
   await expect(orderSide.locator("[data-art-brief-product]")).toHaveCount(0);
-  await page.locator("[data-art-brief] [data-art-brief-text]").fill(briefText);
-  await Promise.all([
-    page.waitForURL(/[?&]artBrief=saved/),
-    page.locator("[data-art-brief] form button[type=submit]").first().click(),
-  ]);
-  await expect(page.locator("[data-art-brief-text]")).toHaveValue(briefText);
-  await login(page, "agencia@design.com");
-  await page.goto(`/app/flow/order/art/${orderId}`);
-  await expect(page.locator("[data-art-brief-text]")).toContainText(briefText);
+  await expect(page.locator("[data-art-brief-text]")).toHaveCount(0);
   // 6d. Certificadora (OCP) do pedido: o certificado das raias e, no cartão
   // Certificação, o memorial e o selo (dono, 14/11/2026). O despachante não
   // envia nenhum deles.

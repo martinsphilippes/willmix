@@ -8,6 +8,7 @@ import {
   openOrder,
   openOrderFold,
   sendRequest,
+  servePartyFamily,
   setAutoQuote,
 } from "./helpers";
 
@@ -22,12 +23,7 @@ import {
 
 /** O fornecedor B passa a atender a família das utilidades. */
 async function serveUtilities(page: Page, supplierId: string) {
-  await page.goto(`/app/suppliers/${supplierId}?tab=info`);
-  const box = page.locator('[data-party-family="20000000"]');
-  if (await box.isChecked()) return;
-  await box.check();
-  await page.locator("[data-party-families-save]").click();
-  await page.waitForURL(/[?&]families=saved/);
+  await servePartyFamily(page, supplierId, "20000000");
 }
 
 test("pedido de venda: encomenda do cliente → cotação → Consulta → pedido com Venda e Pagamento do cliente", async ({

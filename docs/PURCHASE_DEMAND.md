@@ -34,7 +34,7 @@ V6 (vitrine) manda para a ordem de venda (V7) o que o estoque livre ou uma compr
 - **Pedido de compra** (`createPurchaseOrder`): só de solicitações ao fornecedor aprovadas e com amostragem aprovada; não guarda vínculo com a solicitação do cliente.
 - **Última compra**: espalhada entre `product_suppliers` (preço, moeda, MOQ, prazo; sem data nem incoterm), `orders.incoterm`, `purchase_sheets` e `supplier_requests`.
 - **Cotação**: as tabelas `quotes` e `approvals` já saíram do esquema (11/11). Restam a chave de tela `quotes` (que hoje quer dizer "Solicitações ao fornecedor e convites"), módulos de texto mortos e `quotationExpirationDays` (só texto). `quoteSlaBusinessDays` continua viva como SLA da solicitação do cliente.
-- **Convite de book** (docs/BOOKING_INVITES.md): até 30 parceiros, prazo de 1 dia, isolamento por fornecedor no servidor, sem lembrete nem vencimento automático; no menu aparece como "Cotações".
+- **Convite de book** (docs/BOOKING_INVITES.md; saiu em 21/12/2026, D6a): até 30 parceiros, prazo de 1 dia, isolamento por fornecedor no servidor, sem lembrete nem vencimento automático; no menu aparece como "Cotações".
 - **Fornecedor × linha**: não há vínculo explícito; só dá para deduzir pelos produtos da linha.
 - **Vendas**: não há papel nem função; "vender" é abrir a tela Produtos.
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isAdmin } from "@/lib/auth/permissions";
+import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { loginLabel } from "@/lib/auth/login-id";
 import { getStore, PARTY_TYPES, type Party, type User } from "@/lib/db";
 import { PARTY_TYPE_SCREEN } from "@/lib/party-types";
@@ -238,7 +238,7 @@ export default async function PartiesPage({
       panel: "logins",
       party: id,
     });
-  /** Ficha do parceiro: fornecedor na tela própria. */
+  /** Ficha do parceiro (o cliente, na tela própria). */
   const detailHref = (p: Party) => {
     const base = PARTY_TYPE_SCREEN[p.type as keyof typeof PARTY_TYPE_SCREEN];
     return `${base ?? "/app/parties"}/${p.id}`;
@@ -319,14 +319,16 @@ export default async function PartiesPage({
         subtitle={<span data-parties-all>{t("externalTeam.subtitle")}</span>}
         actions={
           <>
-            <LinkButton href="/app/suppliers" data-parties-suppliers>
-              {t("externalTeam.suppliers")}
-            </LinkButton>
+            {/* A tela Fornecedores e a importação genérica saíram (dono,
+                21/12/2026, D7a): o fornecedor fica na aba Fornecedor e a
+                avaliação deles, que ficava na tela Fornecedores, abre aqui. */}
+            {isWellmix(user) ? (
+              <LinkButton href="/app/suppliers/scorecard" data-scorecard-link>
+                {t("score.link")}
+              </LinkButton>
+            ) : null}
             <LinkButton href="/app/parties/types" data-parties-types-access>
               {t("externalTeam.typesAccess")}
-            </LinkButton>
-            <LinkButton href="/app/import?entity=parties">
-              {t("parties.import")}
             </LinkButton>
             <LinkButton
               // Filtrado por um tipo: o cadastro novo já vem com ele.

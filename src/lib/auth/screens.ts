@@ -46,7 +46,8 @@ export const SCREENS = [
   "products",
   "lines",
   "explore",
-  "import",
+  // "import" (a importação genérica, /app/import) saiu em 21/12/2026 (D7a):
+  // a marca gravada nas funções antigas é ignorada (validScreens).
   "dashboards",
   "finance",
   "payables",
@@ -144,7 +145,6 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/suppliers", "parties"],
   ["/app/lines", "lines"],
   ["/app/explore", "explore"],
-  ["/app/import", "import"],
   ["/app/dashboards", "dashboards"],
   ["/app/finance", "finance"],
   // Acordos comerciais e comissões (docs/COMMISSIONS.md): quem abre o Financeiro.
@@ -207,7 +207,6 @@ export const SCREEN_LABEL: Record<Screen, DictionaryKey> = {
   products: "nav.products",
   lines: "nav.lines",
   explore: "nav.explorePreview",
-  import: "nav.import",
   dashboards: "nav.dashboards",
   finance: "nav.finance",
   payables: "nav.payables",
@@ -387,7 +386,6 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "products",
     "lines",
     "parties",
-    "import",
     "explore",
   ],
   // Só o pedido: validar e pagar o numerário (docs/IMPORT_FLOW.md); o resto do financeiro é do admin.
@@ -439,7 +437,7 @@ export const SCREEN_GROUPS: ReadonlyArray<{
   },
   {
     key: "nav.group.registry",
-    screens: ["parties", "products", "lines", "explore", "import"],
+    screens: ["parties", "products", "lines", "explore"],
   },
   {
     key: "nav.group.management",

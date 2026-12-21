@@ -12,7 +12,6 @@ import * as messageControl from "./message-control";
 import * as customers from "./customers";
 import * as passwordChange from "./password-change";
 import * as companyUsers from "./company-users";
-import * as suppliers from "./suppliers";
 import * as requestsList from "./requests-list";
 import * as productsList from "./products-list";
 import * as inventory from "./inventory";
@@ -31,7 +30,6 @@ import * as tableTools from "./table-tools";
 import * as partyPicker from "./party-picker";
 import * as sheetSafety from "./sheet-safety";
 import * as productSpec from "./product-spec";
-import * as importing from "./import";
 import * as logistics from "./logistics";
 import * as orders from "./orders";
 import * as reviews from "./reviews";
@@ -134,7 +132,6 @@ import * as orderSignature from "./order-signature";
 import * as booking from "./booking";
 import * as bookingScreen from "./booking-screen";
 import * as bookingLots from "./booking-lots";
-import * as bookingInvites from "./booking-invites";
 import * as gpBook from "./gp-book";
 import * as customerRequests from "./customer-requests";
 import * as supplierRequests from "./supplier-requests";
@@ -230,7 +227,6 @@ export const modulesPt = {
   ...notifications.pt,
   ...sourcing.pt,
   ...catalog.pt,
-  ...importing.pt,
   ...logistics.pt,
   ...reviews.pt,
   ...orders.pt,
@@ -320,7 +316,6 @@ export const modulesPt = {
   ...customers.pt,
   ...passwordChange.pt,
   ...companyUsers.pt,
-  ...suppliers.pt,
   ...requestsList.pt,
   ...productsList.pt,
   ...inventory.pt,
@@ -348,7 +343,6 @@ export const modulesPt = {
   ...booking.pt,
   ...bookingScreen.pt,
   ...bookingLots.pt,
-  ...bookingInvites.pt,
   ...gpBook.pt,
   ...customerRequests.pt,
   ...supplierRequests.pt,
@@ -451,7 +445,6 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...notifications.en,
   ...sourcing.en,
   ...catalog.en,
-  ...importing.en,
   ...logistics.en,
   ...reviews.en,
   ...orders.en,
@@ -541,7 +534,6 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...customers.en,
   ...passwordChange.en,
   ...companyUsers.en,
-  ...suppliers.en,
   ...requestsList.en,
   ...productsList.en,
   ...inventory.en,
@@ -569,7 +561,6 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...booking.en,
   ...bookingScreen.en,
   ...bookingLots.en,
-  ...bookingInvites.en,
   ...gpBook.en,
   ...customerRequests.en,
   ...supplierRequests.en,
@@ -672,7 +663,6 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...notifications.zh,
   ...sourcing.zh,
   ...catalog.zh,
-  ...importing.zh,
   ...logistics.zh,
   ...reviews.zh,
   ...orders.zh,
@@ -762,7 +752,6 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...customers.zh,
   ...passwordChange.zh,
   ...companyUsers.zh,
-  ...suppliers.zh,
   ...requestsList.zh,
   ...productsList.zh,
   ...inventory.zh,
@@ -790,7 +779,6 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...booking.zh,
   ...bookingScreen.zh,
   ...bookingLots.zh,
-  ...bookingInvites.zh,
   ...gpBook.zh,
   ...customerRequests.zh,
   ...supplierRequests.zh,

@@ -8,6 +8,7 @@ import { withTempStore } from "./setup";
  */
 withTempStore();
 
+const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const pf = await import("@/lib/services/stock-party");
 const ca = await import("@/lib/services/customer-accounts");
@@ -33,18 +34,13 @@ describe("clientes e fornecedores separados", () => {
     expect(await ca.customerDetail(pf.STOCK_PARTY_ID)).toBeNull();
   });
 
-  it("Clientes só tem clientes e Fornecedores só tem fornecedores", async () => {
+  it("Clientes só tem clientes (a lista de Fornecedores saiu em 21/12/2026)", async () => {
     const customers = await ca.customerAccounts({ status: "all" });
-    const suppliers = await ca.customerAccounts({ status: "all" }, "supplier");
     expect(customers.rows.every((r) => r.party.type === "customer")).toBe(true);
-    expect(
-      suppliers.rows.every((r) =>
-        ["supplier", "trading", "supplier_partner", "factory"].includes(
-          r.party.type,
-        ),
-      ),
-    ).toBe(true);
-    expect(suppliers.rows.length).toBeGreaterThan(0);
+    const supplier = (await getStore().list("parties")).find(
+      (p) => p.type === "supplier",
+    )!;
+    expect(await ca.customerDetail(supplier.id)).toBeNull();
   });
 });
 

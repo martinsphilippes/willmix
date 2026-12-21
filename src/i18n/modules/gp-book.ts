@@ -46,6 +46,9 @@ export const pt = {
   "gpBook.col.note": "Observação",
   "gpBook.spec.carton": "{n} peças por caixa",
   "gpBook.offers.title": "Books de GP para responder",
+  "gpBook.settings.sla": "Prazo do convite do book do GP (dias)",
+  "gpBook.settings.slaHint":
+    "Dias corridos para os Suppliers convidados darem o aceite e o preço de cada item do book do GP.",
   "gpBook.offers.hint":
     "Um GP criou estes books. Abra, veja os itens e diga se você faz e o preço de cada um, dentro do prazo.",
   "gpBook.offers.answer": "Responder",
@@ -332,6 +335,9 @@ export const en: Record<keyof typeof pt, string> = {
   "gpBook.col.note": "Note",
   "gpBook.spec.carton": "{n} pieces per carton",
   "gpBook.offers.title": "GP books to answer",
+  "gpBook.settings.sla": "GP book invitation deadline (days)",
+  "gpBook.settings.slaHint":
+    "Calendar days for the invited Suppliers to accept and price each item of the GP book.",
   "gpBook.offers.hint":
     "A GP created these books. Open them, see the items and say whether you can make them and the price of each, within the deadline.",
   "gpBook.offers.answer": "Answer",
@@ -616,6 +622,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "gpBook.col.note": "备注",
   "gpBook.spec.carton": "每箱 {n} 件",
   "gpBook.offers.title": "待回复的 GP Book",
+  "gpBook.settings.sla": "GP Book 邀请期限（天）",
+  "gpBook.settings.slaHint":
+    "受邀供应商确认 GP Book 并为每个商品报价的自然日天数。",
   "gpBook.offers.hint":
     "以下 Book 由 GP 创建。请打开查看产品，并在截止前确认能否生产及每项价格。",
   "gpBook.offers.answer": "回复",

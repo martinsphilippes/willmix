@@ -1,6 +1,6 @@
 /**
  * Dicionário do módulo "inquiries" (Consultas, dono, 27/11/2026): a lista
- * única do fornecedor (convites de book, solicitações e cotações de compra)
+ * única do fornecedor (solicitações e cotações de compra)
  * com a coluna de completude, a marca "Necessita amostragem" da consulta, a
  * tela do item do fornecedor reorganizada e a conta corrente no menu do
  * parceiro. Mesmas chaves em pt, en e zh.

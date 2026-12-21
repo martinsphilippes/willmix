@@ -29,7 +29,6 @@ const engine = await import("@/lib/workflow/engine");
 const tl = await import("@/lib/services/order-timeline");
 const { loadRoutingContext, internalRoute } =
   await import("@/lib/services/cert-art-routing");
-const { sheetProgress } = await import("@/lib/services/purchase-sheet");
 const { uploadDocument } = await import("@/lib/services/documents");
 const { ORDER_PART_KEYS, ORDER_PART_STAGE } = await import("@/lib/order-parts");
 const { baseKeyOf } = await import("@/lib/purchase-lanes");
@@ -208,7 +207,6 @@ async function timelineOf(user: User, orderId: string) {
     (await orderRelease(orderId))?.release.states ?? new Map(),
     await store.list("order_milestones", { filter: { orderId } }),
   ).filter((s) => s.key !== "SUPPLIER_PAYMENT");
-  const sheet = await sheetProgress(order);
   const artwork = art.canFixArt(user, order)
     ? await art.artworkView(user, order)
     : null;
@@ -218,7 +216,6 @@ async function timelineOf(user: User, orderId: string) {
     requirements,
     certSteps: await f.importFlowView(user, order, "certification"),
     importSteps: await f.importFlowView(user, order),
-    sheetMissing: sheet ? sheet.missing.length : null,
     productionOpen: false,
     artIssues: artwork?.items.flatMap((i) => i.issues) ?? [],
     supplierPaymentOpen: false,
@@ -319,15 +316,15 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       parts: ["certification"],
       progress: { status: "pending", percent: 0, done: 0, total: 1 },
     });
-    // A validação da arte espera a arte: em cinza; a ficha de compra, liberada.
-    // Não há aprovação do material de arte (dono, 05/12/2026).
-    // O memorial de certificação da Wellmix corre junto (dono, 06/12/2026).
-    // Sem a validação da arte (dono, 17/12/2026).
+    // A validação da arte espera a arte: em cinza. Não há aprovação do
+    // material de arte (dono, 05/12/2026). O memorial de certificação da
+    // Wellmix corre junto (dono, 06/12/2026). Sem a validação da arte (dono,
+    // 17/12/2026). A ficha de compra saiu (dono, 21/12/2026, D7b).
     expect(rows.PREPARATION).toEqual({
       open: ["cert_memorial_item"],
       later: [],
-      parts: ["sheet"],
-      progress: { status: "active", percent: 0, done: 0, total: 2 },
+      parts: [],
+      progress: { status: "active", percent: 0, done: 0, total: 1 },
     });
     // O contrato antes da Embalagem (dono, 17/12/2026): o pedido de
     // amostras já está liberado.

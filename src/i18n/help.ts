@@ -84,8 +84,6 @@ export const helpPt = {
     "Produtos pertencem a uma linha. Quando o cliente escolhe um produto na solicitação, o pedido herda o checklist de preparação da linha.",
   "help.lines.body":
     'A família (Categoria do Sankhya, o 1º nível acima dos grupos) define as regras de todos os produtos dos grupos dela: o checklist que o fornecedor cumpre na preparação (vazio = o padrão). Formato de cada requisito: chave | rótulo | tipo (file, photo, text, number, date, confirm) | obrigatório (1/0). Cada família também define certificações obrigatórias, a agência de arte e, em "Prompts e regras (IA)", os prompts de descrição, marketing e imagem, os atributos exigidos (conferidos por código na ficha) e regras de validação. Nenhum prompt fica fixo em tela.',
-  "help.import.body":
-    "Importe cadastros em lote por CSV com cabeçalho. Separador vírgula ou ponto e vírgula. Linhas inválidas são ignoradas e contadas.",
   "help.settings.body":
     'Decisões de negócio parametrizadas: quem cria solicitação, quem confirma entrega, arte da embalagem feita pela agência, tolerância de peso, percentual do sinal, validade da RFQ, prazos por etapa e lembretes. Também: tolerâncias de dimensão, CBM e quantidade da inspeção, checagens estendidas, revisão por preço zerado, tipos de container e regra de consolidação. Mudanças valem para pedidos novos. Os assuntos ficam em abas (Book e consulta, Encomendas e vendas, Pedido e produção, Entrega e containers, Preços e fiscal, IA e marketing, Acesso e manutenção) e um Salvar só grava todas. Aba "IA e marketing": modo da IA (AUTO/MOCK/MANUAL) e modelo e o kit de marketing (preço padrão e moeda); o gate de RADAR e o nome da importadora ficam em "Pedido e produção".',
   "help.finance.body":
@@ -180,8 +178,6 @@ export const helpEn: Record<HelpKey, string> = {
     "Products belong to a line. When the customer picks a product in the request, the order inherits the line's preparation checklist.",
   "help.lines.body":
     'The family (Sankhya Category, the 1st level above the groups) defines the rules of every product in its groups: the checklist the supplier completes during preparation (empty = the default). Requirement format: key | label | type (file, photo, text, number, date, confirm) | mandatory (1/0). Each family also defines required certifications, the artwork agency and, under "Prompts and rules (AI)", the description, marketing and image prompts, required attributes (checked by code on the product sheet) and validation rules. No prompt is hardcoded in a screen.',
-  "help.import.body":
-    "Bulk import from CSV with header. Comma or semicolon separator. Invalid rows are skipped and counted.",
   "help.settings.body":
     'Parameterized business decisions: who creates requests, who confirms delivery, packaging artwork made by the agency, weight tolerance, down payment percentage, RFQ validity, stage due days and reminders. Also: inspection tolerances for dimensions, CBM and quantity, extended checks, review on zero price, container types and the consolidation rule. Changes apply to new orders. Subjects are split into tabs (Book and inquiry, Orders and sales, Purchase order and production, Delivery and containers, Pricing and tax, AI and marketing, Access and maintenance) and a single Save stores all of them. "AI and marketing" tab: AI mode (AUTO/MOCK/MANUAL) and model and the marketing kit (default price and currency); the RADAR gate and the importer name are under "Purchase order and production".',
   "help.finance.body":
@@ -272,8 +268,6 @@ export const helpZh: Record<HelpKey, string> = {
     "产品属于产品线。客户在需求中选择产品后，订单继承该产品线的备货清单。",
   "help.lines.body":
     "品类（Sankhya 类别，分组之上的第一级）为其所有分组的产品定义规则：供应商在备货阶段需完成的清单（留空 = 默认）。每项要求格式：键 | 标签 | 类型（file, photo, text, number, date, confirm）| 必填（1/0）。 每个品类还定义必需认证、设计代理机构，并在“提示词与规则（AI）”中定义描述、营销和图片提示词、必需属性（在产品档案中由代码核对）和校验规则。没有任何提示词写死在界面中。",
-  "help.import.body":
-    "通过带表头的 CSV 批量导入。分隔符为逗号或分号。无效行会被跳过并计数。",
   "help.settings.body":
     "参数化的业务决策：谁可创建需求、谁确认交付、包装设计稿由设计公司制作、重量容差、定金比例、询价有效期、各阶段期限和提醒。另有：验货的尺寸、体积和数量容差、扩展检查、零价复核、集装箱类型和拼箱规则。更改适用于新订单。各主题分在不同页签中（Book 与询价、订货与销售、采购订单与生产、交付与集装箱、价格与税务、AI 与营销、访问与维护），一个“保存”按钮保存全部。“AI 与营销”页签：AI 模式（AUTO/MOCK/MANUAL）与模型、营销套件（默认价格与币种）；RADAR 门槛和进口商名称在“采购订单与生产”页签。",
   "help.finance.body":

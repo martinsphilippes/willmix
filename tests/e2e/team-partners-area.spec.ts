@@ -167,12 +167,12 @@ test("links antigos de Parceiros abrem a mesma tela, com os filtros e os parâme
   await page.goto("/app/parties/access?profile=role:customer");
   await expect(homeName).toHaveText("Início (vitrine ou solicitações)");
 
-  // Tipos, cadastro novo, ficha do parceiro e a lista de Fornecedores
+  // Tipos, cadastro novo, ficha do parceiro e a avaliação de fornecedores
   // (Clientes é de Cadastros: tests/e2e/customers-registry.spec.ts).
   // O cadastro de cliente e o novo cliente passaram para Cadastros →
   // Clientes (etapa 4; os endereços de antes levam para lá: ver
   // tests/e2e/customers-registry.spec.ts).
-  for (const path of ["/app/parties/types", "/app/suppliers"]) {
+  for (const path of ["/app/parties/types", "/app/suppliers/scorecard"]) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(200);
     expect(page.url(), path).toContain(path.split("?")[0]);
@@ -181,6 +181,10 @@ test("links antigos de Parceiros abrem a mesma tela, com os filtros e os parâme
       "page",
     );
   }
+  // A lista de Fornecedores saiu (dono, 21/12/2026, D7a): o endereço antigo
+  // leva à aba Fornecedor de Parceiros.
+  await page.goto("/app/suppliers");
+  await page.waitForURL(/\/app\/parties\?type=supplier$/);
   await expect(page.locator("main")).toContainText("Shenzhen Supplier A");
 });
 

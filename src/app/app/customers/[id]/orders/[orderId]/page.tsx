@@ -4,5 +4,5 @@ import { PartySaleSheet } from "../../../../_party-accounts/sale-sheet";
 export default function Page({
   params,
 }: PageProps<"/app/customers/[id]/orders/[orderId]">) {
-  return <PartySaleSheet side="customer" params={params} />;
+  return <PartySaleSheet params={params} />;
 }

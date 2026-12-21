@@ -1336,8 +1336,8 @@ export const newProductEntities = cache(
 );
 
 /**
- * As linhas do Produto novo e os prazos que mudam o atraso delas (convite
- * vencido, SLA da negociação). Sem login (`null`): todas, para os
+ * As linhas do Produto novo e os prazos que mudam o atraso delas (o SLA
+ * da negociação). Sem login (`null`): todas, para os
  * indicadores prontos (flow-kpis.ts); com login, só as telas que ele abre.
  * `overall`: a completude geral dos pedidos em andamento, por id (ou a
  * função que a lê, com os ids dos pedidos das solicitações).
@@ -1351,7 +1351,7 @@ export async function newProductData(
 ): Promise<{ rows: OverviewEntity[]; dues: number[] }> {
   const store = getStore();
   const sees = (screen: "booking" | "quotes") => !user || canOpen(user, screen);
-  const [lots, invites, requests, minutes] = await Promise.all([
+  const [lots, requests, minutes] = await Promise.all([
     sees("booking")
       ? store.list("booking_lots", {
           filter: {
@@ -1360,29 +1360,12 @@ export async function newProductData(
         })
       : Promise.resolve([]),
     sees("quotes")
-      ? store
-          .list("booking_invites", { filter: { status: "open" } })
-          .catch(() => [])
-      : Promise.resolve([]),
-    sees("quotes")
       ? store.list("supplier_requests", {
           filter: { status: ["open", "answered", "approved"] },
         })
       : Promise.resolve([]),
     (async () => (await getSettings()).supplierRequestSlaMinutes)(),
   ]);
-  // Book já concluído com convite de book concorrente ainda aberto.
-  const missing = [
-    ...new Set(
-      invites
-        .map((i) => i.bookingLotId)
-        .filter((id) => !lots.some((l) => l.id === id)),
-    ),
-  ];
-  if (missing.length)
-    lots.push(
-      ...(await store.list("booking_lots", { filter: { id: missing } })),
-    );
   const orderIds = [
     ...new Set(requests.map((r) => r.orderId).filter((x): x is string => !!x)),
   ];
@@ -1403,9 +1386,7 @@ export async function newProductData(
       .filter((o): o is number => o !== undefined);
   for (const lot of lots) {
     const step = bookStep(lot.status);
-    const open = invites.filter((i) => i.bookingLotId === lot.id);
-    if (!step && !open.length) continue;
-    for (const i of open) dues.push(Date.parse(i.dueAt));
+    if (!step) continue;
     const orders = ordersOfLot(lot.id);
     out.push({
       kind: "book",
@@ -1413,13 +1394,10 @@ export async function newProductData(
       number: lot.number,
       href: `/app/booking/lots/${lot.id}#entity-timeline`,
       partyId: lot.supplierId ?? lot.partnerId ?? null,
-      steps: [
-        ...(step ? [step] : []),
-        ...(open.length ? ["negotiations"] : []),
-      ],
+      steps: [step],
       statusKey: `bookingLots.status.${lot.status}`,
       since: lot.statusChangedAt ?? lot.createdAt ?? null,
-      lateDays: Math.max(0, ...open.map((i) => lateDaysSince(i.dueAt, now))),
+      lateDays: 0,
       percent: BOOK_PERCENT[lot.status] ?? 0,
       overall: overallOf(
         BOOK_PERCENT[lot.status] ?? 0,

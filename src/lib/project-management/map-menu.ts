@@ -93,8 +93,8 @@ export const MAP_MENU: Record<string, MapMenuLink> = {
   // Book (no menu: Backlog).
   B11: { hrefs: [BOOK], note: "Book criado pelo GP." },
   B5: {
-    hrefs: [CONSULTA],
-    note: "Convites de book, na aba Convites da Consulta.",
+    hrefs: [SELECTION],
+    note: "Na Seleção de itens: a alternativa é outro item dos books. O convite de book concorrente saiu em 21/12/2026 (D6a).",
   },
   B2: { hrefs: [BOOK], note: "Book lançado pelo parceiro ou pela Wellmix." },
   B1: { hrefs: [BOOK], note: "Importar book e Importar vários books." },

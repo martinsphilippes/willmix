@@ -7,13 +7,12 @@ import {
 } from "@/lib/party-types";
 
 describe("Outros parceiros", () => {
-  it("clientes e fornecedores ficam de fora: têm telas próprias", () => {
+  it("clientes e fornecedores ficam de fora; só o cliente tem tela própria", () => {
     expect(OTHER_PARTY_TYPES).not.toContain("customer");
     expect(OTHER_PARTY_TYPES).not.toContain("supplier");
-    expect(PARTY_TYPE_SCREEN).toEqual({
-      customer: "/app/customers",
-      supplier: "/app/suppliers",
-    });
+    // A tela Fornecedores saiu em 21/12/2026 (D7a): o fornecedor abre na
+    // ficha de Parceiros.
+    expect(PARTY_TYPE_SCREEN).toEqual({ customer: "/app/customers" });
   });
 
   it("os demais tipos continuam listados", () => {

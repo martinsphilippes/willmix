@@ -218,11 +218,8 @@ const fill = (text: string, values: Record<string, string | number>) =>
     key in values ? String(values[key]) : all,
   );
 
-/** Cadastro do parceiro para regularizar (o Fornecedor tem a tela dele). */
-const recordHref = (check: RecipientCheck) =>
-  check.type === "supplier"
-    ? `/app/suppliers/${check.partyId}?tab=info`
-    : `/app/parties/${check.partyId}`;
+/** Cadastro do parceiro para regularizar (a ficha de Parceiros). */
+const recordHref = (check: RecipientCheck) => `/app/parties/${check.partyId}`;
 
 export function StrategyQueue({
   lines,

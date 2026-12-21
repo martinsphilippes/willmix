@@ -72,7 +72,7 @@ O cliente e o preço continuam invisíveis para OCP e agência.
 
 #### O que a certificadora vê: o pedido completo (decisão do dono, 10/11/2026)
 
-Para gerar o selo ela precisa de tudo o que é do produto e do pedido. No pedido em que é a certificadora, ela vê, só para ler:
+Para gerar o selo ela precisa de tudo o que é do produto e do pedido. No pedido em que é a certificadora, ela vê, só para ler (a ficha de compra do pedido e o atalho "Ver ficha de compra" saíram em 21/12/2026, D7b de docs/LIMPEZA_GO_LIVE.md):
 
 - **Resumo**: fornecedor, data do pedido e o atalho "Ver ficha de compra".
 - **Itens**: foto, nome, código, variação e quantidade. As fotos são as de vitrine do cadastro do produto mais, no pedido de um item só, as enviadas na ficha do pedido.

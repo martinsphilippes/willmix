@@ -1,5 +1,7 @@
 # Pedido de compra (das solicitações ao fornecedor)
 
+> **21/12/2026 (D7b de docs/LIMPEZA_GO_LIVE.md; dono: "deixa de nascer nos pedidos novos"):** a ficha de compra do pedido (planilha COMPRAS) saiu. O item "Ficha de compra" (`purchase_sheet`) não nasce mais na Preparação (nem pelo checklist da família; `DEFAULT_PREPARATION_REQUIREMENTS` vazio, `RETIRED_PREPARATION_KEYS`), a tela `/app/orders/<id>/purchase-sheet` leva ao pedido, e saíram os atalhos (checklist, partes do pedido, certificadora), a pendência "Fazer a programação de compra", a trava da validação do comprador pela programação e as ações da tela (salvar, fotos, cadastrar ou atualizar o produto pela ficha e aplicar a quantidade). Os itens que nasceram nos pedidos antigos saem pela limpeza do banco, com cópia. Ficam a tabela `purchase_sheets` e quem lê os dados já gravados (invoice, contrato, frete, inspeção, carga, NCM) e a ficha mestre do produto (a mesma tabela, pelo produto).
+
 Decisão do dono (11/11/2026). O portal começa para uso interno: a vitrine ainda não é aberta ao público e o Booking antigo saiu. O caminho de hoje é:
 
 1. Booking por planilha (docs/BOOKING.md, seção 0).

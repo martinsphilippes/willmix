@@ -5,9 +5,6 @@
  * o comparativo e a revisão do Cadastro. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "supplierSheet.disclaimer.title": "Revalidação do cadastro",
-  "supplierSheet.disclaimer.body":
-    "Estamos implantando o novo portal da Wellmix e, por isso, revalidando uma única vez as informações de cadastro dos produtos que já compramos de vocês. Confira os dados abaixo e confirme ou corrija. Depois de confirmados, não pediremos de novo: nas próximas Pre-orders deste produto, só as condições comerciais. Se algo mudar no produto ou na embalagem, avise pela conversa.",
   "supplierSheet.title": "Ficha técnica",
   "supplierSheet.hint.declare":
     "Preencha com o produto e a embalagem que vocês vão fornecer.",
@@ -125,7 +122,7 @@ export const pt = {
   "supplierSheet.view.title": "Ficha técnica: {product}",
   "supplierSheet.view.subtitle": "{supplier} · {kind} em {date}",
   "supplierSheet.view.source.quote": "Pre-order de compra nº {n}",
-  "supplierSheet.view.source.purchase_sheet": "Ficha de compra do pedido",
+  "supplierSheet.view.source.purchase_sheet": "Pedido de compra",
   "supplierSheet.view.soldBefore": "Já vendia o produto à Wellmix",
   "supplierSheet.view.firstTime": "Primeira vez com o produto",
   "supplierSheet.view.col.field": "Campo",
@@ -164,20 +161,9 @@ export const pt = {
   "sheet.prefilled.supplier": "Preenchida com a ficha técnica do fornecedor.",
   "sheet.prefilledNotice.supplier":
     "A ficha veio da ficha técnica que o fornecedor informou: confira, ajuste o que mudou e complete o que falta.",
-  "supplierSheet.purchaseSheet.hint":
-    "Salva completa, esta ficha vale como a confirmação dos dados deste produto, uma vez só.",
-  "supplierSheet.purchaseSheet.givenTitle":
-    "Foto na balança enviada na Pre-order",
-  "supplierSheet.purchaseSheet.givenNote":
-    "Vale como a foto na balança deste pedido. Se quiser, envie outra abaixo.",
-  "supplierSheet.purchaseSheet.scaleOwn":
-    "Primeiro pedido deste fornecedor com o produto: a foto na balança precisa ser da peça dele (a do cadastro não vale).",
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "supplierSheet.disclaimer.title": "Registration revalidation",
-  "supplierSheet.disclaimer.body":
-    "We are launching Wellmix's new portal and, for this reason, revalidating, one time only, the registration data of the products we have already bought from you. Please review the data below and confirm or correct it. Once confirmed, we will not ask again: future Pre-orders for this product will only ask for the commercial terms. If anything changes in the product or the packaging, let us know in the chat.",
   "supplierSheet.title": "Technical sheet",
   "supplierSheet.hint.declare":
     "Fill in with the product and packaging you will supply.",
@@ -299,7 +285,7 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierSheet.view.title": "Technical sheet: {product}",
   "supplierSheet.view.subtitle": "{supplier} · {kind} on {date}",
   "supplierSheet.view.source.quote": "Purchase Pre-order no. {n}",
-  "supplierSheet.view.source.purchase_sheet": "Order purchase sheet",
+  "supplierSheet.view.source.purchase_sheet": "Purchase order",
   "supplierSheet.view.soldBefore": "Already sold this product to Wellmix",
   "supplierSheet.view.firstTime": "First time with this product",
   "supplierSheet.view.col.field": "Field",
@@ -338,20 +324,9 @@ export const en: Record<keyof typeof pt, string> = {
   "sheet.prefilled.supplier": "Filled with the supplier's technical sheet.",
   "sheet.prefilledNotice.supplier":
     "The sheet came from the technical sheet the supplier entered: review it, adjust what changed and complete what is missing.",
-  "supplierSheet.purchaseSheet.hint":
-    "Saved complete, this sheet counts as the confirmation of this product's data, one time only.",
-  "supplierSheet.purchaseSheet.givenTitle":
-    "Photo on the scale sent in the Pre-order",
-  "supplierSheet.purchaseSheet.givenNote":
-    "It counts as the photo on the scale for this order. If you want, send another one below.",
-  "supplierSheet.purchaseSheet.scaleOwn":
-    "First order of this supplier with this product: the photo on the scale must be of their own piece (the one in our records does not count).",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "supplierSheet.disclaimer.title": "登记资料重新核实",
-  "supplierSheet.disclaimer.body":
-    "我们正在启用 Wellmix 新门户，因此将对我们曾向贵司采购过的产品的登记资料进行一次性重新核实。请核对以下资料并确认或更正。确认后我们不会再次要求：今后此产品的报价只需填写商务条件。如产品或包装有任何变化，请在对话中告知我们。",
   "supplierSheet.title": "技术资料",
   "supplierSheet.hint.declare": "请按贵司将要供应的产品和包装填写。",
   "supplierSheet.hint.confirm":
@@ -460,7 +435,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierSheet.view.title": "技术资料：{product}",
   "supplierSheet.view.subtitle": "{supplier} · {kind}（{date}）",
   "supplierSheet.view.source.quote": "采购 Pre-order 第 {n} 号",
-  "supplierSheet.view.source.purchase_sheet": "订单采购单",
+  "supplierSheet.view.source.purchase_sheet": "采购订单",
   "supplierSheet.view.soldBefore": "曾向 Wellmix 供应此产品",
   "supplierSheet.view.firstTime": "首次供应此产品",
   "supplierSheet.view.col.field": "项目",
@@ -495,11 +470,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "sheet.prefilled.supplier": "已按供应商的技术资料填写。",
   "sheet.prefilledNotice.supplier":
     "此采购单来自供应商填写的技术资料：请核对，修改有变化的地方，并补全缺少的内容。",
-  "supplierSheet.purchaseSheet.hint":
-    "完整保存后，此采购单即作为该产品资料的确认（仅此一次）。",
-  "supplierSheet.purchaseSheet.givenTitle": "报价时上传的称重照片",
-  "supplierSheet.purchaseSheet.givenNote":
-    "可作为本订单的称重照片。如需要，可在下方另传一张。",
-  "supplierSheet.purchaseSheet.scaleOwn":
-    "该供应商首次供应此产品：称重照片必须是其自己的产品（我们登记中的照片不算）。",
 };

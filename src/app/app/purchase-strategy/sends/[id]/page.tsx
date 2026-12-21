@@ -234,11 +234,7 @@ export default async function StrategySendPage({
                               <Td className="font-medium">
                                 {party ? (
                                   <Link
-                                    href={
-                                      party.type === "supplier"
-                                        ? `/app/suppliers/${party.id}?tab=info`
-                                        : `/app/parties/${party.id}`
-                                    }
+                                    href={`/app/parties/${party.id}`}
                                     className="text-zinc-900 hover:underline"
                                   >
                                     {party.name}

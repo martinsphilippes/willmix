@@ -47,7 +47,7 @@ const TOP = ["/app", "/app/tasks"];
 // Seção Cotação (antes "Produto novo"; dono, 22/11/2026,
 // docs/QUOTATION.md): Overview, Entrada (Book, Reposição e Encomendas, que
 // abre e fecha), Seleção de itens, Estratégia de compra e Cotação, que junta
-// Cotação de compra, Negociação e Convites de book.
+// Cotação de compra e Negociação.
 // Encomendas desceu para Vendas como "Trade Sales" (dono, 16/12/2026).
 // Vendas TS (o confirmado do Trade Sales) abaixo da Reposição (dono, 16/12/2026).
 const ENTRY = ["/app/booking", "/app/replenishment", "/app/sales-ts"];
@@ -390,9 +390,6 @@ describe("menu lateral", () => {
       (l) => l.href === "/app/supplier-requests",
     )!;
     expect(isActiveLink(inquiries, "/app/purchase-quotes/q1")).toBe(true);
-    expect(isActiveLink(inquiries, "/app/supplier-requests/invites/i1")).toBe(
-      true,
-    );
     expect(hrefsOf({ role: "supplier" })).not.toContain("/app/orders");
     expect(view({ role: "shipping_line" })).toEqual([
       ...top,
@@ -798,15 +795,8 @@ describe("Vitrine pelas caixas de acesso", () => {
       key: "nav.partnerBooks",
     });
     const links = flattenNav(navFor(supplier));
-    expect(links.map((l) => l.href)).not.toContain(
-      "/app/supplier-requests/invites",
-    );
     const requests = links.find((l) => l.href === "/app/supplier-requests");
     expect(requests?.key).toBe("nav.customerRequests");
-    // A tela antiga dos convites acende "Solicitações do cliente".
-    expect(isActiveLink(requests!, "/app/supplier-requests/invites/abc")).toBe(
-      true,
-    );
   });
 });
 

@@ -45,11 +45,10 @@ export const STEP_TOUCH_SUBJECTS = [
   // Estratégia: a decisão em andamento e o envio feito.
   "purchase_decision",
   "strategy_send",
-  // Consulta e Cadastrar produto (o grupo da consulta; item = cada produto),
-  // a cotação de compra (item = o produto) e o convite de book.
+  // Consulta e Cadastrar produto (o grupo da consulta; item = cada produto)
+  // e a cotação de compra (item = o produto).
   "supplier_request",
   "purchase_quote",
-  "booking_invite",
   // Revisão (a fila de itens para revisão), Estoque (a contagem), Carteira
   // (o cliente) e Plano de ação Trade (a ação).
   "review_item",
@@ -148,13 +147,6 @@ export const STEP_SCREENS: readonly StepScreen[] = [
     context: (m) => order("order/contract", m[1]),
   },
   {
-    // A ficha de compra (Cadastro e fiscal): aparece no passo Pedidos.
-    screen: "purchaseSheet",
-    page: "src/app/app/orders/[id]/purchase-sheet/page.tsx",
-    pattern: new RegExp(`^/app/orders/${ID}/purchase-sheet$`),
-    context: (m) => order("order/orders", m[1]),
-  },
-  {
     screen: "inspectionSheet",
     page: "src/app/app/orders/[id]/inspection-sheet/page.tsx",
     pattern: new RegExp(`^/app/orders/${ID}/inspection-sheet$`),
@@ -217,13 +209,6 @@ export const STEP_SCREENS: readonly StepScreen[] = [
         ? ids.map((id) => ctx("new-product/selection", "booking_item", id))
         : null;
     },
-  },
-  // Convite de outros parceiros para o item do book (da Seleção).
-  {
-    screen: "bookInvite",
-    page: "src/app/app/booking/invite/[itemId]/page.tsx",
-    pattern: new RegExp(`^/app/booking/invite/${ID}$`),
-    context: (m) => ctx("new-product/selection", "booking_item", m[1]),
   },
   // Encomendas: a solicitação (o grupo) e o produto dela; o NCM da encomenda.
   {
@@ -292,12 +277,6 @@ export const STEP_SCREENS: readonly StepScreen[] = [
     page: "src/app/app/supplier-requests/[id]/order/page.tsx",
     pattern: new RegExp(`^/app/supplier-requests/${ID}/order$`),
     context: (m) => ctx("new-product/negotiations", "supplier_request", m[1]),
-  },
-  {
-    screen: "bookInviteAnswer",
-    page: "src/app/app/supplier-requests/invites/[id]/page.tsx",
-    pattern: new RegExp(`^/app/supplier-requests/invites/${ID}$`),
-    context: (m) => ctx("new-product/negotiations", "booking_invite", m[1]),
   },
   {
     screen: "quote",
@@ -373,7 +352,8 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
   "team/": "Equipe interna e acessos",
   "parties/": "Cadastro de parceiros",
   "customers/": "Cadastro e consulta de clientes",
-  "suppliers/": "Cadastro, consulta e nota dos fornecedores",
+  "suppliers/":
+    "Avaliação dos fornecedores e endereços antigos da conta de fornecedores (levam a Parceiros)",
   "registry/": "Cadastros (grupos, linhas, layouts, famílias)",
   "payment-conditions/": "Cadastro das condições de pagamento",
   "materials/": "Cadastro dos materiais",
@@ -397,7 +377,7 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
     "Vitrine e carrinho do cliente (cria a encomenda: a linha ainda não existe)",
   "sourcing/": "Sourcing (visitas e itens antes do book)",
   "marketing/": "Marketing (kits e tabela de preço)",
-  "import/": "Importação de planilhas",
+  "import/": "Endereço antigo da importação genérica (leva à de produtos)",
   "commissions/": "Comissões",
   "finance/": "Financeiro (o passo é só contador no menu)",
   "payables/": "Contas a pagar (Financeiro)",
@@ -431,6 +411,8 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
   "orders/[id]/page.tsx":
     "Página do pedido: só acompanha (as ações ficam nas telas dos passos; dono, 06/12/2026)",
   "orders/[id]/die-cut/page.tsx": "Endereço antigo: só leva ao passo Embalagem",
+  // A ficha de compra do pedido saiu (dono, 21/12/2026, D7b).
+  "orders/[id]/purchase-sheet/page.tsx": "Endereço antigo: só leva ao pedido",
   "booking/page.tsx":
     "Lista dos books (a tabela do passo, com as duas colunas)",
   "booking/import/page.tsx":
@@ -448,7 +430,10 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
     "Lista da reposição (a tabela do passo, com as duas colunas)",
   "supplier-requests/page.tsx":
     "Lista da Consulta (a tabela do passo, com as duas colunas)",
-  "supplier-requests/invites/page.tsx": "Lista dos convites de book",
+  // O convite de book concorrente saiu (dono, 21/12/2026, D6a).
+  "supplier-requests/invites/":
+    "Endereço antigo dos convites de book (leva à Pre-order)",
+  "booking/invite/": "Endereço antigo do convite de book (leva à Seleção)",
   "purchase-quotes/page.tsx": "Lista antiga das cotações (com as duas colunas)",
   "product-registration/page.tsx":
     "Lista do Cadastrar produto (a tabela do passo, com as duas colunas)",

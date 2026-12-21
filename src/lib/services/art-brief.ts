@@ -1,16 +1,7 @@
 import "server-only";
-import { isWellmix, ForbiddenError } from "@/lib/auth/permissions";
-import { canOpen } from "@/lib/auth/screens";
-import {
-  getStore,
-  type Document,
-  type Order,
-  type OrderArtBrief,
-  type User,
-} from "@/lib/db";
+import { getStore, type Document, type Order, type User } from "@/lib/db";
 import { LANE_KEYS, baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
 import { realName } from "@/lib/placeholder-name";
-import { audit } from "./audit";
 import { canFixArt } from "./artwork";
 import { canAccessDocument } from "./documents";
 import { linesWithRules } from "./family-rules";
@@ -22,9 +13,14 @@ import { linesWithRules } from "./family-rules";
  * prompt pronto para IA"). Junta, por produto do pedido, o que o artista
  * precisa: a faca e a foto em alta que o fornecedor mandou, as medidas da
  * peça e das caixas, as cores e o Pantone, o EAN, se leva o selo de
- * certificação e os prompts e as regras da família. Em cima, o pedido da
- * Wellmix em texto livre (`orders.artBrief`). Abre para quem faz a arte (a
- * agência ou o designer do pedido) e para a Wellmix; só a Wellmix escreve.
+ * certificação e os prompts e as regras da família. Em cima, o briefing
+ * escrito na Seleção (`selection_groups.artBrief`, dono, 17/12/2026). Abre
+ * para quem faz a arte (a agência ou o designer do pedido) e para a Wellmix,
+ * só para ler.
+ *
+ * O "Pedido à agência" do passo (texto livre em `orders.artBrief`) saiu em
+ * 21/12/2026 (D6c de docs/LIMPEZA_GO_LIVE.md): o briefing fica só na
+ * Seleção e o recado vai pela conversa. A coluna fica no banco, sem leitura.
  */
 
 export interface ArtBriefFile {
@@ -60,18 +56,8 @@ export interface ArtBriefView {
    * pedido, com o produto quando se sabe qual é.
    */
   selection: Array<{ product: string | null; text: string }>;
-  text: string | null;
-  updatedAt: string | null;
-  updatedBy: string | null;
-  canEdit: boolean;
   products: ArtBriefProduct[];
 }
-
-export class ArtBriefError extends Error {}
-
-/** Escreve o briefing: a Wellmix com a tela Pedidos. */
-export const canEditArtBrief = (user: User) =>
-  isWellmix(user) && canOpen(user, "orders");
 
 export async function artBriefView(
   user: User,
@@ -132,10 +118,6 @@ export async function artBriefView(
       .map((d) => ({ id: d.id, name: d.name, mime: d.mime ?? null }));
   };
 
-  const updater = order.artBrief?.updatedByUserId
-    ? await store.get("users", order.artBrief.updatedByUserId)
-    : null;
-
   // Briefing da Seleção (dono, 17/12/2026): as escolhas das solicitações
   // deste pedido (o pai e as entregas são do mesmo pedido).
   const rootId = order.parentOrderId ?? order.id;
@@ -179,10 +161,6 @@ export async function artBriefView(
 
   return {
     selection,
-    text: order.artBrief?.text ?? null,
-    updatedAt: order.artBrief?.updatedAt ?? null,
-    updatedBy: updater?.name ?? null,
-    canEdit: canEditArtBrief(user),
     products: items.map((item) => {
       const p = item.productId ? productOf.get(item.productId) : undefined;
       const line = p?.lineId ? lineOf.get(p.lineId) : undefined;
@@ -219,50 +197,4 @@ export async function artBriefView(
       };
     }),
   };
-}
-
-/** Grava o pedido da Wellmix à agência (texto livre; vazio apaga). */
-export async function saveArtBrief(
-  user: User,
-  orderId: string,
-  text: string,
-): Promise<void> {
-  if (!canEditArtBrief(user)) throw new ForbiddenError();
-  const store = getStore();
-  const order = await store.get("orders", orderId);
-  if (!order) throw new ArtBriefError("order_not_found");
-  if (order.status === "CANCELLED") throw new ArtBriefError("order_cancelled");
-  const clean = text.trim().slice(0, 8000);
-  const artBrief: OrderArtBrief | null = clean
-    ? {
-        text: clean,
-        updatedAt: new Date().toISOString(),
-        updatedByUserId: user.id,
-      }
-    : null;
-  await store.update("orders", order.id, { artBrief });
-  await audit(
-    user,
-    "order.art_brief",
-    "order",
-    order.id,
-    `Briefing da arte do pedido #${order.number} ${clean ? "gravado" : "apagado"}`,
-    order.artBrief ?? null,
-    artBrief,
-  );
-  if (clean) {
-    // A agência (ou o designer) do pedido fica sabendo do briefing novo.
-    const { notify } = await import("./notifications");
-    const { artMakerRoute, loadRoutingContext, notifyTargetOf } =
-      await import("./cert-art-routing");
-    const route = artMakerRoute(order, await loadRoutingContext());
-    await notify(notifyTargetOf(route), {
-      link: `/app/flow/order/art/${order.id}#art-brief`,
-      kind: "info",
-      text: (t) => ({
-        subject: t("artBrief.notify.subject", { n: String(order.number) }),
-        body: t("artBrief.notify.body", { n: String(order.number) }),
-      }),
-    }).catch(() => undefined);
-  }
 }

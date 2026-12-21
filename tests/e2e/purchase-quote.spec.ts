@@ -6,6 +6,7 @@ import {
   login,
   openReplenishment,
   openSettingsTab,
+  servePartyFamily,
   setManualFx,
 } from "./helpers";
 
@@ -33,10 +34,7 @@ async function setQuoteHours(page: Page, hours: string) {
  * linhas dela e aparece vinculado na Estratégia de Compra.
  */
 async function serveUtilities(page: Page, supplierId: string) {
-  await page.goto(`/app/suppliers/${supplierId}?tab=info`);
-  await page.locator('[data-party-family="20000000"]').check();
-  await page.locator("[data-party-families-save]").click();
-  await page.waitForURL(/[?&]families=saved/);
+  await servePartyFamily(page, supplierId, "20000000");
 }
 
 /**
@@ -639,12 +637,13 @@ test("cotação unificada: quadro comparativo do produto, contraproposta em mass
     await page.waitForURL(/[?&]answered=1/);
   }
 
-  // A cotação de compra está na lista da Cotação, com a aba dos convites.
+  // A cotação de compra está na lista da Cotação (a aba dos convites de book
+  // saiu em 21/12/2026, D6a).
   await login(page, "operador@wellmix.com");
   await page.goto("/app/supplier-requests");
   await expect(
     page.locator('[data-supplier-request-tab="invites"]'),
-  ).toBeVisible();
+  ).toHaveCount(0);
   const row = page.locator(`[data-quotation-quote-row="${quoteId}"]`);
   await expect(row).toBeVisible();
   // Origem: três (Book, Encomenda ou Reposição); esta veio da Reposição.

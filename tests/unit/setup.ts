@@ -151,14 +151,6 @@ export async function reachSignature(
       await sendForSignature(admin, orderId);
       return;
     }
-    // A programação de compra é da Wellmix e vem antes de validar a ficha.
-    if (stage.key === "PREPARATION") {
-      const ps = await import("@/lib/services/purchase-sheet");
-      if (!(await ps.scheduleDone(orderId)))
-        await ps.saveSheet(admin, orderId, {
-          lots: [{ departureIntervalDays: 30, masterCartons: 10 }],
-        } as never);
-    }
     if (!pending.length) throw new Error(`stage_${stage.key}_stuck`);
     for (const r of pending) {
       const fresh = await getStore().get("orders", orderId);
@@ -213,6 +205,37 @@ export async function signOrderAs(
     agree: true,
     hash: view.hash,
   });
+}
+
+/**
+ * Um item do fornecedor no checklist da Preparação do pedido clássico (como
+ * o checklist da família). Até 21/12/2026 era a "Ficha de compra", que saiu
+ * (D7b de docs/LIMPEZA_GO_LIVE.md); os testes da vez do parceiro usam este.
+ */
+export async function addSupplierChecklistItem(orderId: string) {
+  const { getStore } = await import("@/lib/db");
+  const { requirementFlowFields } = await import("@/lib/milestones");
+  const { flushMilestoneSync } =
+    await import("@/lib/services/order-milestones");
+  const key = "supplier_checklist";
+  const row = await getStore().create("requirements", {
+    orderId,
+    stageId: null,
+    key,
+    label: "Item do fornecedor (checklist da família)",
+    type: "text",
+    required: true,
+    role: "supplier",
+    status: "pending",
+    value: null,
+    documentId: null,
+    submittedByUserId: null,
+    submittedAt: null,
+    note: null,
+    ...requirementFlowFields("PREPARATION", key),
+  });
+  await flushMilestoneSync();
+  return row;
 }
 
 /**

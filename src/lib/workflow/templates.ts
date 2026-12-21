@@ -96,20 +96,16 @@ export const purchaseWithoutArt = (
 export const isPurchaseFlow = (order: Pick<Order, "flow">) =>
   order.flow === "supplier_request";
 /**
- * Checklist padrão da Preparação (quando a linha não define o seu): só a ficha de compra (planilha COMPRAS). Ela reúne
- * fornecedor, preço, caixa, pesos, medidas, programação e fotos (a foto na
- * balança é obrigatória nela); o peso líquido por peça é o peso comparado na
- * inspeção. Dieline, foto profissional, peso e etiqueta saíram do checklist.
+ * Checklist padrão da Preparação (quando a família não define o seu): vazio.
+ * Até 21/12/2026 era só a ficha de compra (planilha COMPRAS); ela deixou de
+ * nascer nos pedidos (dono, D7b de docs/LIMPEZA_GO_LIVE.md): os dados
+ * técnicos da caixa, dos pesos e das medidas ficam no Relatório de inspeção.
+ * Dieline, foto profissional, peso e etiqueta já tinham saído do checklist.
  */
-export const DEFAULT_PREPARATION_REQUIREMENTS: RequirementTemplate[] = [
-  {
-    key: "purchase_sheet",
-    label: "Ficha de compra",
-    type: "text",
-    required: true,
-    role: "supplier",
-  },
-];
+export const DEFAULT_PREPARATION_REQUIREMENTS: RequirementTemplate[] = [];
+
+/** A ficha de compra antiga: não nasce mais, nem pelo checklist da família. */
+export const RETIRED_PREPARATION_KEYS: readonly string[] = ["purchase_sheet"];
 
 /**
  * Validações da Wellmix na Preparação (Fase B, fluxo de compras): o comprador
@@ -322,7 +318,8 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
         : [
             ...(line?.requirements?.length
               ? line.requirements
-              : DEFAULT_PREPARATION_REQUIREMENTS),
+              : DEFAULT_PREPARATION_REQUIREMENTS
+            ).filter((r) => !RETIRED_PREPARATION_KEYS.includes(r.key)),
             ...PREPARATION_VALIDATIONS,
           ],
   },
