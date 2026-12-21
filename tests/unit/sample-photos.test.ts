@@ -5,6 +5,8 @@ type Lane = Pick<Requirement, "key" | "status"> & { required?: boolean };
 import {
   LANE_KEYS,
   blockedBy,
+  isRetiredInspectionItem,
+  isRetiredSamplePhoto,
   isSampleMediaKey,
   laneInputKeys,
   laneKey,
@@ -22,17 +24,26 @@ describe("fotos da amostra e aprovação", () => {
   const k = (base: string) => laneKey(base, item);
 
   it("a aprovação espera só o obrigatório que existe no pedido", () => {
-    // Amostra comum: a foto da caixa; a de fora da caixa é opcional.
-    const common: Lane[] = [
-      { key: k(LANE_KEYS.samplePhotoBox), status: "pending" },
+    // A foto da caixa e a de fora da caixa (as de antes) não seguram mais a
+    // aprovação (dono, 21/12/2026) e, não obrigatórias e não enviadas,
+    // somem da tela.
+    const old: Lane[] = [
+      { key: k(LANE_KEYS.samplePhotoBox), status: "pending", required: false },
       { key: k(LANE_KEYS.samplePhotoOut), status: "pending", required: false },
       { key: k(LANE_KEYS.sampleReview), status: "pending" },
     ];
-    expect(blockedBy(k(LANE_KEYS.sampleReview), common)).toEqual([
-      k(LANE_KEYS.samplePhotoBox),
-    ]);
-    common[0].status = "done";
-    expect(blockedBy(k(LANE_KEYS.sampleReview), common)).toEqual([]);
+    expect(blockedBy(k(LANE_KEYS.sampleReview), old)).toEqual([]);
+    expect(isRetiredSamplePhoto(old[0])).toBe(true);
+    expect(isRetiredSamplePhoto(old[1])).toBe(true);
+    expect(isRetiredInspectionItem(old[0])).toBe(true);
+    expect(isRetiredSamplePhoto({ ...old[0], status: "done" })).toBe(false);
+    expect(
+      isRetiredSamplePhoto({
+        key: k(LANE_KEYS.samplePhotoPackage),
+        status: "pending",
+        required: false,
+      }),
+    ).toBe(false);
     // Emergencial: a foto na balança e o vídeo.
     const urgent: Lane[] = [
       { key: k(LANE_KEYS.samplePhotoScale), status: "done" },
