@@ -859,12 +859,7 @@ export async function FlowOrderInStep({
             !!pre &&
             requirements.some((x) => x.key === pre.key && x.status !== "done")
           );
-        })()) ||
-      // A aprovação da pré-produção pelo Planner só depois dos dados e do
-      // ETD do fornecedor (cartão de produção; Mapa, Pré-produção).
-      (r.key === "approval_pre_production" &&
-        !!production &&
-        !production.track?.etd);
+        })());
     const done = ordered.filter((r) => r.status === "done");
     const open = ordered.filter((r) => r.status !== "done" && !held(r));
     const later = ordered.filter((r) => r.status !== "done" && held(r));

@@ -37,9 +37,8 @@ export function requestStepHref(
     case "confirm":
     case "login":
       return can.requests ? `/app/requests/${enc(request.id)}` : null;
-    // Encomenda nova ou a enviar para cotação: a página dela, com o envio.
+    // Encomenda nova: a página dela.
     case "new":
-    case "send":
       return can.requests
         ? `/app/requests/batch/${enc(request.groupId ?? request.id)}`
         : null;

@@ -52,11 +52,7 @@ import {
 } from "@/lib/services/request-groups";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { deleteRequestsAction } from "../../actions/requests";
-import { sendToStrategyAction } from "../../actions/purchase-demand";
-import {
-  awaitingStrategySend,
-  inStrategyQueue,
-} from "@/lib/services/purchase-strategy";
+import { inStrategyQueue } from "@/lib/services/purchase-strategy";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore, type Request, type Role } from "@/lib/db";
 import { getT } from "@/i18n/server";
@@ -162,7 +158,6 @@ import {
   dueText,
 } from "@/components/request-responsible-tip";
 import { ClampText } from "@/components/clamp-text";
-import { SituationQuickSend } from "@/components/request-quick-action";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 
@@ -299,13 +294,7 @@ export async function RequestsList({
   // se é a vez dele ou da Wellmix (a compra é interna).
   const turnCtx = wellmix ? await requestTurnContext(byStatus) : null;
   const strategyOf = (r: Request) =>
-    wellmix
-      ? awaitingStrategySend(r)
-        ? ("send" as const)
-        : inStrategyQueue(r)
-          ? ("queue" as const)
-          : null
-      : null;
+    wellmix && inStrategyQueue(r) ? ("queue" as const) : null;
   const turnFilter = filtering ? turnFilterOf(sp.vez) : null;
   // As solicitações da lista (no filtro de um lote, só as dele).
   const pool = byStatus.filter((r) => !groupId || r.groupId === groupId);
@@ -355,7 +344,7 @@ export async function RequestsList({
     const step = requestNextStep({
       status: r.status,
       display: requestDisplayStatus(r, cancelled),
-      // Encomenda a enviar para cotação, ou já na Estratégia de Compra.
+      // Encomenda na fila da Estratégia de Compra.
       strategy: strategyOf(r),
       purchase: turnCtx?.purchaseOf(r) ?? null,
       customerLogin: turnCtx?.customerLoginOf(r) ?? null,
@@ -412,37 +401,23 @@ export async function RequestsList({
         first: cur?.first ?? r,
       });
     }
-    // Ação rápida (dono, 20/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 11):
-    // "Aguardando Wellmix" com a encomenda esperando o "Enviar para cotação",
-    // para quem pode enviar, abre o envio ali mesmo.
-    const toSend = list.filter((r) => canSend(r)).map((r) => r.id);
     return [...parts.values()].map(({ party, status, count: n, first }) =>
       party ? (
         <span
           key={party}
-          title={
-            party === "wellmix" && toSend.length
-              ? undefined
-              : t(`reqStatusLabel.${status}`)
-          }
+          title={t(`reqStatusLabel.${status}`)}
           data-request-turn={party}
         >
-          <SituationQuickSend ids={party === "wellmix" ? toSend : []} t={t}>
-            {/* O status leva ao lugar de agir (dono, 24/11/2026). */}
-            <StatusLink
-              tone={turnTone(party)}
-              href={
-                party === "wellmix" && toSend.length
-                  ? null
-                  : requestStepHref(nextOf(first), first, stepAccess)
-              }
-            >
-              {customer && party === "customer"
-                ? t("turn.waiting.you")
-                : t(turnWaitingKey(party))}
-              {n > 1 ? ` ×${n}` : ""}
-            </StatusLink>
-          </SituationQuickSend>
+          {/* O status leva ao lugar de agir (dono, 24/11/2026). */}
+          <StatusLink
+            tone={turnTone(party)}
+            href={requestStepHref(nextOf(first), first, stepAccess)}
+          >
+            {customer && party === "customer"
+              ? t("turn.waiting.you")
+              : t(turnWaitingKey(party))}
+            {n > 1 ? ` ×${n}` : ""}
+          </StatusLink>
         </span>
       ) : (
         <Badge key={status} tone={requestStatusTone(status)}>
@@ -1122,14 +1097,8 @@ export async function RequestsList({
     r.kind === "entry" ? rowsOf(r.entry) : [],
   );
   const anyDeletable = listedRequests.some((r) => canDeleteRequest(user, r));
-  // Enviar para cotação (dono, 18/11/2026; docs/PURCHASE_DEMAND.md): a
-  // encomenda Solicitado ainda não enviada entra na Estratégia de Compra. A
-  // mesma seleção serve para enviar e para excluir.
-  const canSend = (r: Request) =>
-    wellmix && !showDeleted && awaitingStrategySend(r);
-  const selectable = (r: Request) => canDeleteRequest(user, r) || canSend(r);
-  const anySendable = listedRequests.some(canSend);
-  const anySelectable = !showDeleted && (anyDeletable || anySendable);
+  const selectable = (r: Request) => canDeleteRequest(user, r);
+  const anySelectable = !showDeleted && anyDeletable;
   const count = (v: string | string[] | undefined) =>
     typeof v === "string" && /^\d+$/.test(v) ? Number(v) : 0;
   const errorKey = `reqDelete.error.${typeof error === "string" ? error : ""}`;
@@ -1355,25 +1324,6 @@ export async function RequestsList({
           </Alert>
         </div>
       ) : null}
-      {count(sp.strategySent) > 0 ? (
-        <div
-          className="mb-3"
-          role="status"
-          data-strategy-sent={count(sp.strategySent)}
-        >
-          <Alert tone="success">
-            {t("reqSend.done", { n: count(sp.strategySent) })}
-            {count(sp.strategySkipped) > 0
-              ? ` ${t("reqSend.skipped", { n: count(sp.strategySkipped) })}`
-              : ""}{" "}
-            {canOpen(user, "purchaseStrategy") ? (
-              <TextLink href="/app/purchase-strategy">
-                {t("reqSend.open")}
-              </TextLink>
-            ) : null}
-          </Alert>
-        </div>
-      ) : null}
       {typeof error === "string" && error ? (
         <div className="mb-3">
           <Alert tone="danger">
@@ -1524,18 +1474,7 @@ export async function RequestsList({
       {anySelectable ? (
         <BulkDeleteBar
           formId={BULK_FORM}
-          action={anyDeletable ? deleteRequestsAction : sendToStrategyAction}
-          showDelete={anyDeletable}
-          lead={
-            anySendable
-              ? {
-                  action: sendToStrategyAction,
-                  label: t("reqSend.button"),
-                  confirmText: t("reqSend.confirm"),
-                  marker: "strategy",
-                }
-              : undefined
-          }
+          action={deleteRequestsAction}
           labels={{
             selectAll: t("reqDelete.selectAll"),
             clear: t("reqDelete.clear"),

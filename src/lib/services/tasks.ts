@@ -1053,35 +1053,14 @@ export async function pendingTasksFor(
   // já está numa estratégia sai daqui.
   const strategist =
     wellmix && !options.team && can(user, "purchaseStrategy.choose");
-  const { awaitingStrategySend, inStrategyQueue } =
-    await import("./purchase-strategy");
-  // "Enviar para cotação" com o número da encomenda e o cliente (dono,
-  // 20/11/2026): só o produto não deixava reconhecer a encomenda.
-  const toSendCustomerIds = [
-    ...new Set(
-      newRequests
-        .filter((r) => !r.purchaseDecisionId && awaitingStrategySend(r))
-        .map((r) => r.customerId),
-    ),
-  ];
-  const customerNames = new Map(
-    (toSendCustomerIds.length
-      ? await (
-          await import("@/lib/db/lookup")
-        ).listByIds(store, "parties", toSendCustomerIds)
-      : []
-    ).map((p) => [p.id, p.name]),
-  );
+  const { inStrategyQueue } = await import("./purchase-strategy");
+  // A encomenda vai direto para a fila da Estratégia (dono, 22/11/2026): o
+  // "Enviar para cotação" saiu (o ramo, sempre falso, saiu em 21/12/2026).
   for (const request of newRequests.filter((r) => !r.purchaseDecisionId)) {
-    // Encomenda do cliente ainda não enviada (dono, 18/11/2026): "Enviar
-    // para cotação", para quem abre Encomendas (o Comprador também).
-    const toSend = awaitingStrategySend(request);
-    if (!toSend) {
-      if (strategist) continue;
-      // Já enviada: segue com quem escolhe a estratégia (passo Estratégia).
-      if (request.origin !== "replenishment" && inStrategyQueue(request))
-        continue;
-    }
+    if (strategist) continue;
+    // Na fila: segue com quem escolhe a estratégia (passo Estratégia).
+    if (request.origin !== "replenishment" && inStrategyQueue(request))
+      continue;
     tasks.push(
       finish(
         {
@@ -1089,45 +1068,10 @@ export async function pendingTasksFor(
             request.origin === "replenishment"
               ? "replenishment_request"
               : "new_request",
-          title: toSend
-            ? request.number
-              ? `Enviar para cotação: encomenda nº ${request.number} · ${customerNames.get(request.customerId) ?? "—"}`
-              : `Enviar para cotação: ${request.productName}`
-            : `${
-                request.origin === "replenishment"
-                  ? "Reposição"
-                  : "Encomenda nova"
-              }: ${request.productName}`,
-          detail: toSend
-            ? request.number
-              ? `${request.productName} · ${request.quantity.toLocaleString("pt-BR")} ${request.unit}`
-              : `Encomenda · ${request.quantity.toLocaleString("pt-BR")} ${request.unit}`
-            : `${request.quantity.toLocaleString("pt-BR")} ${request.unit}`,
-          ...(toSend
-            ? {
-                text: request.number
-                  ? {
-                      title: "strategy.task.toSend.titleNumbered",
-                      detail: "strategy.task.toSend.detailProduct",
-                      values: {
-                        n: request.number,
-                        customer: customerNames.get(request.customerId) ?? "—",
-                        product: request.productName,
-                        unit: request.unit,
-                      },
-                      numbers: { quantity: request.quantity },
-                    }
-                  : {
-                      title: "strategy.task.toSend.title",
-                      detail: "strategy.task.toSend.detail",
-                      values: {
-                        product: request.productName,
-                        unit: request.unit,
-                      },
-                      numbers: { quantity: request.quantity },
-                    },
-              }
-            : {}),
+          title: `${
+            request.origin === "replenishment" ? "Reposição" : "Encomenda nova"
+          }: ${request.productName}`,
+          detail: `${request.quantity.toLocaleString("pt-BR")} ${request.unit}`,
           link: `/app/requests/${request.id}`,
           dueAt: request.deadline,
           customerId: request.customerId,

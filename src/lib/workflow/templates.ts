@@ -14,7 +14,6 @@ import {
   SAMPLE_ORDER_KEY,
   SAMPLE_ORDER_SUPPLIER_KEY,
   DOWN_PAYMENT_APPROVAL,
-  PRE_PRODUCTION_APPROVAL,
   artLaneRequirements,
   laneRequirements,
   preparationApprovals,
@@ -406,10 +405,13 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     // pedido saíram (o relatório os pede por produto), e a aprovação dos
     // SKUs é a validação das linhas dele. Pedido de compra (mapa R3/R4?,
     // docs/PRODUCTION.md): também o vídeo da produção e a declaração de
-    // conformidade do fornecedor (ou da trading).
+    // conformidade do fornecedor (ou da trading). A aprovação da
+    // Pré-produção pelo Planner não nasce mais (dono, 18/12/2026; saiu do
+    // modelo em 21/12/2026): o início é automático e o passo fecha com a
+    // ciência do Supplier (`isRetiredPreProductionApproval` lê as antigas).
     requirements: ({ order }) =>
       isPurchaseFlow(order)
-        ? [PRE_PRODUCTION_APPROVAL, ...PURCHASE_INSPECTION_REQUIREMENTS]
+        ? PURCHASE_INSPECTION_REQUIREMENTS
         : INSPECTION_SHEET_REQUIREMENTS,
   },
   {

@@ -73,10 +73,6 @@ const line = (r: ReturnType<typeof responsibleOf>) => {
 
 describe("de quem é cada passo", () => {
   it("as etapas da Wellmix usam a porta das Pendências (kindGate)", () => {
-    expect(stepOwner("send")).toEqual({
-      kind: "team",
-      gate: kindGate("new_request"),
-    });
     expect(stepOwner("new")).toEqual({
       kind: "team",
       gate: kindGate("new_request"),

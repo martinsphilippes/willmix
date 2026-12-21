@@ -9,30 +9,13 @@ export const pt = {
   "nav.purchaseStrategy": "Estratégia de compra",
   "perm.note.purchaseStrategy":
     "Estratégia de Compra por produto e o resultado dos envios. Nasce aberta para quem abre Solicitações ao fornecedor.",
-  "reqSend.button": "Enviar para Pre-order",
-  "reqSend.confirm": "Enviar {n} produto(s) para a Estratégia de Compra?",
-  "reqSend.done": "{n} produto(s) enviado(s) para a Estratégia de Compra.",
-  "reqSend.skipped":
-    "{n} não foram enviados: só vão os produtos com a situação Solicitado que ainda não foram enviados (a reposição e a compra para estoque seguem sozinhas).",
-  "reqSend.open": "Abrir a Estratégia de Compra",
-  "reqSend.all": "Enviar todos para Pre-order ({n})",
   "reqSend.sentAt": "Enviado para Pre-order em {date}",
-  "reqBatch.error.nothing_sent":
-    "Nada foi enviado: marque produtos com a situação Solicitado que ainda não foram enviados para Pre-order.",
-  "reqList.next.send": "Enviar para Pre-order",
   "reqList.next.strategy": "Estratégia de compra",
   "tasks.group.purchase_strategy_send": "Envio da estratégia com pendência",
-  "strategy.task.toSend.title": "Enviar para Pre-order: {product}",
-  "strategy.task.toSend.detail": "Encomenda · {quantity} {unit}",
-  "strategy.task.toSend.titleNumbered":
-    "Enviar para Pre-order: encomenda nº {n} · {customer}",
-  "strategy.task.toSend.detailProduct": "{product} · {quantity} {unit}",
   "strategy.task.send.title":
     "Envio nº {n} da Estratégia de Compra: {count} parceiro(s) sem receber",
   "strategy.task.send.detail":
     'Regularize o parceiro ou escolha outro e use "Tentar de novo".',
-  "strategy.toSend": "{n} encomenda(s) ainda não enviada(s) para consulta.",
-  "strategy.toSendLink": "Abrir Encomendas",
   "strategy.queue.title": "Solicitações esperando a estratégia ({n})",
   "strategy.queue.empty":
     'Nenhum produto esperando a estratégia. Envie produtos pela tela Encomendas ("Enviar para cotação").',
@@ -160,8 +143,6 @@ export const pt = {
     "O mesmo produto apareceu duas vezes no envio.",
   "strategy.error.strategy_nothing_to_retry":
     "Ninguém ficou de fora: não há o que tentar de novo.",
-  "strategy.error.strategy_demand_not_sent":
-    "A encomenda ainda não foi enviada para Pre-order (Encomendas → Enviar para Pre-order).",
   "strategy.error.strategy_send_failed":
     'Erro ao gravar ou ao abrir a cotação. Use "Tentar de novo".',
   "quote.item.spec": "Especificação",
@@ -173,30 +154,13 @@ export const en: Record<keyof typeof pt, string> = {
   "nav.purchaseStrategy": "Purchase strategy",
   "perm.note.purchaseStrategy":
     "Purchase strategy per product and the result of each send. Starts open for those who open Supplier requests.",
-  "reqSend.button": "Send to Pre-order",
-  "reqSend.confirm": "Send {n} product(s) to the Purchase strategy?",
-  "reqSend.done": "{n} product(s) sent to the Purchase strategy.",
-  "reqSend.skipped":
-    "{n} were not sent: only products with the Requested status that were not sent yet go (replenishment and stock purchases move on by themselves).",
-  "reqSend.open": "Open the Purchase strategy",
-  "reqSend.all": "Send all to Pre-order ({n})",
   "reqSend.sentAt": "Sent to Pre-order on {date}",
-  "reqBatch.error.nothing_sent":
-    "Nothing was sent: tick products with the Requested status that were not sent to Pre-order yet.",
-  "reqList.next.send": "Send to Pre-order",
   "reqList.next.strategy": "Purchase strategy",
   "tasks.group.purchase_strategy_send": "Strategy send with issues",
-  "strategy.task.toSend.title": "Send to Pre-order: {product}",
-  "strategy.task.toSend.detail": "Customer order · {quantity} {unit}",
-  "strategy.task.toSend.titleNumbered":
-    "Send to Pre-order: order no. {n} · {customer}",
-  "strategy.task.toSend.detailProduct": "{product} · {quantity} {unit}",
   "strategy.task.send.title":
     "Purchase strategy send no. {n}: {count} partner(s) did not receive it",
   "strategy.task.send.detail":
     'Fix the partner or choose another one and use "Try again".',
-  "strategy.toSend": "{n} customer order(s) not sent to Pre-order yet.",
-  "strategy.toSendLink": "Open Customer orders",
   "strategy.queue.title": "Requests waiting for the strategy ({n})",
   "strategy.queue.empty":
     'No product waiting for the strategy. Send products from the Customer orders screen ("Send to quotation").',
@@ -325,8 +289,6 @@ export const en: Record<keyof typeof pt, string> = {
     "The same product appeared twice in the send.",
   "strategy.error.strategy_nothing_to_retry":
     "Nobody stayed out: there is nothing to try again.",
-  "strategy.error.strategy_demand_not_sent":
-    "The customer order was not sent to Pre-order yet (Customer orders → Send to Pre-order).",
   "strategy.error.strategy_send_failed":
     'Error while saving or opening the quote. Use "Try again".',
   "quote.item.spec": "Specification",
@@ -338,29 +300,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "nav.purchaseStrategy": "采购策略",
   "perm.note.purchaseStrategy":
     "按产品的采购策略和每次发送的结果。默认对能打开向供应商询价的人开放。",
-  "reqSend.button": "发送 Pre-order",
-  "reqSend.confirm": "将 {n} 个产品发送到采购策略？",
-  "reqSend.done": "已将 {n} 个产品发送到采购策略。",
-  "reqSend.skipped":
-    "{n} 个未发送：只发送状态为“已提交”且尚未发送的产品（补货和库存采购会自动进入）。",
-  "reqSend.open": "打开采购策略",
-  "reqSend.all": "全部发送 Pre-order（{n}）",
   "reqSend.sentAt": "{date} 已发送 Pre-order",
-  "reqBatch.error.nothing_sent":
-    "没有发送任何产品：请勾选状态为“已提交”且尚未发送 Pre-order 的产品。",
-  "reqList.next.send": "发送 Pre-order",
   "reqList.next.strategy": "采购策略",
   "tasks.group.purchase_strategy_send": "有问题的策略发送",
-  "strategy.task.toSend.title": "发送 Pre-order：{product}",
-  "strategy.task.toSend.detail": "客户订货 · {quantity} {unit}",
-  "strategy.task.toSend.titleNumbered":
-    "发送 Pre-order：订货 {n} 号 · {customer}",
-  "strategy.task.toSend.detailProduct": "{product} · {quantity} {unit}",
   "strategy.task.send.title": "采购策略第 {n} 次发送：{count} 个合作伙伴未收到",
   "strategy.task.send.detail":
     "请处理该合作伙伴的问题或另选一个，然后点击“重试”。",
-  "strategy.toSend": "{n} 个客户订货尚未发送 Pre-order。",
-  "strategy.toSendLink": "打开客户订货",
   "strategy.queue.title": "等待采购策略的申请（{n}）",
   "strategy.queue.empty":
     "没有等待采购策略的产品。请在客户订货页面发送产品（“发送 Pre-order”）。",
@@ -478,8 +423,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.error.strategy_line_duplicated": "同一产品在发送中出现了两次。",
   "strategy.error.strategy_nothing_to_retry":
     "没有未收到的合作伙伴：无需重试。",
-  "strategy.error.strategy_demand_not_sent":
-    "该客户订货尚未发送 Pre-order（客户订货 → 发送 Pre-order）。",
   "strategy.error.strategy_send_failed":
     "保存或打开 Pre-order 时出错。请点击“重试”。",
   "quote.item.spec": "规格",

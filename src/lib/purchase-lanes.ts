@@ -225,8 +225,10 @@ export const isRetiredArtReview = (r: {
 /**
  * A aprovação da Pré-produção pelo Planner saiu (dono, 18/12/2026: "nesta
  * etapa não tem ação a ser feita do lado da Wellmix"): o início e o ETD são
- * automáticos e o passo conclui com a ciência do Supplier. A que ficou
- * pendente não segura nada e some das telas; a feita fica como histórico.
+ * automáticos e o passo conclui com a ciência do Supplier. Não nasce mais
+ * nos pedidos novos (21/12/2026); nos antigos, a que ficou pendente não
+ * segura nada e some das telas (a ciência a fecha), e a feita fica como
+ * histórico.
  */
 export const isRetiredPreProductionApproval = (r: {
   key: string;
@@ -378,6 +380,8 @@ export const MILESTONE_APPROVALS = {
     requires: [LANE_KEYS.certificate],
     label: "Certificação aprovada pelo GP",
   },
+  // Só para ler os pedidos antigos: não nasce desde 05/12/2026
+  // (`RETIRED_ART_KEYS`; a ação `approve.buyer` está em RETIRED_ACTIONS).
   artMaterial: {
     key: "approval_art_material",
     action: "approve.buyer",
@@ -385,6 +389,8 @@ export const MILESTONE_APPROVALS = {
     requires: [LANE_KEYS.dieCut, LANE_KEYS.hdPhoto, LANE_KEYS.leadTime],
     label: "Embalagem aprovada pelo Comprador",
   },
+  // Só para ler os pedidos antigos: não nasce mais (21/12/2026,
+  // `isRetiredPreProductionApproval`).
   preProduction: {
     key: "approval_pre_production",
     action: "approve.planner",
@@ -416,19 +422,14 @@ const approvalTemplate = (a: MilestoneApproval): RequirementTemplate => ({
 });
 
 /**
- * Aprovações do fim da Preparação: cadastro, material de arte (só com a
- * faca entre os itens: sem arte, o marco não existe) e (se houver)
- * certificação.
+ * Aprovações do fim da Preparação: cadastro e (se houver) certificação. A do
+ * material de arte pelo Comprador saiu (dono, 05/12/2026: não existe no
+ * processo; o material enviado já libera a arte).
  */
 export function preparationApprovals(
   lanes: RequirementTemplate[],
 ): RequirementTemplate[] {
   const cert = lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.certificate);
-  const artMaterial =
-    !lanes.length || lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.dieCut);
-  // Sem a aprovação do material de arte pelo Comprador (dono, 05/12/2026:
-  // não existe no processo; o material enviado já libera a arte).
-  void artMaterial;
   return [
     approvalTemplate(MILESTONE_APPROVALS.registration),
     ...(cert ? [approvalTemplate(MILESTONE_APPROVALS.certification)] : []),
@@ -437,9 +438,6 @@ export function preparationApprovals(
 
 export const DOWN_PAYMENT_APPROVAL = approvalTemplate(
   MILESTONE_APPROVALS.downPayment,
-);
-export const PRE_PRODUCTION_APPROVAL = approvalTemplate(
-  MILESTONE_APPROVALS.preProduction,
 );
 
 /** O que precisa estar concluído antes (mesmo item): a ordem dentro das raias. */

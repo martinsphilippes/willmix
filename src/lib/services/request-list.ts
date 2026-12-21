@@ -133,7 +133,6 @@ export function matchesRequest(
 
 export type NextStepKey =
   | "new"
-  | "send"
   | "strategy"
   | "order"
   | "none"
@@ -327,10 +326,10 @@ export function requestNextStep(input: {
   } | null;
   today: string;
   /**
-   * Compra por demanda (dono, 18/11/2026): a encomenda ainda a enviar para
-   * cotação ("send") ou já na fila da Estratégia de Compra ("queue").
+   * Compra por demanda (dono, 18/11/2026): a encomenda na fila da Estratégia
+   * de Compra ("queue"; o "Enviar para cotação" saiu em 22/11/2026).
    */
-  strategy?: "send" | "queue" | null;
+  strategy?: "queue" | null;
   /** Estratégia, cotação e solicitação ao fornecedor da encomenda. */
   purchase?: PurchaseProgress | null;
   /**
@@ -362,8 +361,6 @@ export function requestNextStep(input: {
       : { key: "confirm", who: "customer" };
   const purchase = purchaseStep(input.purchase);
   if (purchase) return purchase;
-  if (status === "REQUESTED" && input.strategy === "send")
-    return { key: "send", who: "wellmix" };
   if (status === "REQUESTED" && input.strategy === "queue")
     return { key: "strategy", who: "wellmix" };
   return { key: "new", who: "wellmix" };

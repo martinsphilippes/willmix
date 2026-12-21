@@ -13,10 +13,7 @@ import {
 } from "@/lib/services/request-list-data";
 import { inRequestsStage, requestsStageOf } from "@/lib/request-stage";
 import { demandKind, type DemandKind } from "@/lib/purchase-demand";
-import {
-  awaitingStrategySend,
-  inStrategyQueue,
-} from "@/lib/services/purchase-strategy";
+import { inStrategyQueue } from "@/lib/services/purchase-strategy";
 import {
   LISTED_SITUATIONS,
   SALES_TS_SITUATIONS,
@@ -115,11 +112,7 @@ export async function GET(request: NextRequest) {
   // De quem é a vez (docs/TURNS.md): a mesma regra e o mesmo filtro da tela.
   const turnCtx = await requestTurnContext(visible);
   const strategyOf = (r: Request) =>
-    awaitingStrategySend(r)
-      ? ("send" as const)
-      : inStrategyQueue(r)
-        ? ("queue" as const)
-        : null;
+    inStrategyQueue(r) ? ("queue" as const) : null;
   const turnFilter = turnFilterOf(sp.get("vez"));
   const orderIds = visible.map((r) => r.orderId).filter(Boolean) as string[];
   const orders = orderIds.length
@@ -138,8 +131,8 @@ export async function GET(request: NextRequest) {
     const step = requestNextStep({
       status: r.status,
       display: requestDisplayStatus(r, cancelled),
-      // Como na tela: a enviar para cotação ou já na Estratégia de Compra,
-      // a compra da encomenda e o login que confirma.
+      // Como na tela: na fila da Estratégia de Compra, a compra da
+      // encomenda e o login que confirma.
       strategy: strategyOf(r),
       purchase: turnCtx.purchaseOf(r),
       customerLogin: turnCtx.customerLoginOf(r),

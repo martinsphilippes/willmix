@@ -481,8 +481,7 @@ export async function pipelineFor(
   if (wellmix) {
     const { activeRequests } = await import("./request-list-data");
     const { requestTurnContext } = await import("./request-turns");
-    const { awaitingStrategySend, inStrategyQueue } =
-      await import("./purchase-strategy");
+    const { inStrategyQueue } = await import("./purchase-strategy");
     const { requestNextStep, todayBrazil } = await import("./request-list");
     const active = await activeRequests();
     const ctx = await requestTurnContext(active);
@@ -493,11 +492,7 @@ export async function pipelineFor(
         requestNextStep({
           status: r.status,
           display: r.status,
-          strategy: awaitingStrategySend(r)
-            ? "send"
-            : inStrategyQueue(r)
-              ? "queue"
-              : null,
+          strategy: inStrategyQueue(r) ? "queue" : null,
           purchase: ctx.purchaseOf(r),
           customerLogin: ctx.customerLoginOf(r),
           order: null,

@@ -323,30 +323,6 @@ export async function quoteNoAnswerAction(form: FormData) {
 
 /* Estratégia de Compra por produto (dono, 18/11/2026; docs/PURCHASE_DEMAND.md). */
 
-/**
- * Encomendas → "Enviar para cotação" (dono, 18/11/2026): as encomendas
- * marcadas (produtos soltos ou o lote) entram na Estratégia de Compra.
- */
-export async function sendToStrategyAction(form: FormData) {
-  const user = await requireUser();
-  const group = str(form, "groupId");
-  const back = ID.safeParse(group).success
-    ? `/app/requests/batch/${encodeURIComponent(group)}`
-    : "/app/requests";
-  await run(back, async () => {
-    assertScreen(user, "requests");
-    const ids = z
-      .array(ID)
-      .min(1)
-      .max(500)
-      .parse(form.getAll("ids").map(String));
-    const { sendToStrategy } = await import("@/lib/services/purchase-strategy");
-    const { sent, skipped } = await sendToStrategy(user, ids);
-    if (!sent.length) throw new Error("nothing_sent");
-    return `${back}?strategySent=${sent.length}${skipped ? `&strategySkipped=${skipped}` : ""}`;
-  });
-}
-
 /** Resposta da confirmação do envio (a tela guarda as escolhas se der erro). */
 export interface StrategySendState {
   ok: boolean;

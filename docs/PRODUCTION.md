@@ -71,8 +71,10 @@ nunca o Master control nem a amostra emergencial, `autoPreProduction` em
 - **Wellmix:** não tem ação. A tela do passo abre em "Todos no passo", com
   as colunas Pagamento do sinal, Início da produção, Ciência do fornecedor,
   ETD e Prazo da inspeção. A aprovação do Planner
-  (`approval_pre_production`) saiu: a pendente não segura nada e some das
-  telas (`isRetiredPreProductionApproval`); a feita fica como histórico.
+  (`approval_pre_production`) saiu e não nasce mais nos pedidos novos
+  (21/12/2026, fora do modelo do passo Inspeção); nos antigos, a pendente
+  não segura nada e some das telas (`isRetiredPreProductionApproval`), e a
+  feita fica como histórico.
 - **Supplier:** dá ciência de que a produção começou, com um botão na
   própria linha da tabela (`acknowledgeProductionStart`,
   `production_tracks.startAckAt`). A ciência não muda o início da produção,

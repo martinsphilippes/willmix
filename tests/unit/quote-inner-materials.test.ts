@@ -213,7 +213,6 @@ describe("na cotação de compra", () => {
       });
       ids.push(d.id);
     }
-    await strategy.sendToStrategy(buyer, ids);
     const decision = await strategy.chooseStrategy(buyer, {
       demandIds: ids,
       choice: "quote",
