@@ -1258,7 +1258,10 @@ async function fillProductData(page: Page) {
     innerQty: "6",
     grossUnitKg: "1.2",
     netUnitKg: "1",
-    cbmPerCarton: "0.05",
+    // Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
+    // caixa medida na inspeção faz a entrega do caminho principal (2.227
+    // caixas) fechar 2 containers 40HC cheios (98% ou mais cada).
+    cbmPerCarton: "0.061",
   };
   const values = new Map<string, string>();
   for (const { name, system } of list) {
