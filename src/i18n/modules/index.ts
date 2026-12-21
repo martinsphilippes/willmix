@@ -221,6 +221,7 @@ import * as inquiries from "./inquiries";
 import * as inquiryOrder from "./inquiry-order";
 import * as registrationLock from "./registration-lock";
 import * as agencyPool from "./agency-pool";
+import * as freightBooking from "./freight-booking";
 import * as settingsTabs from "./settings-tabs";
 
 export const modulesPt = {
@@ -439,6 +440,7 @@ export const modulesPt = {
   ...inquiryOrder.pt,
   ...registrationLock.pt,
   ...agencyPool.pt,
+  ...freightBooking.pt,
   ...settingsTabs.pt,
   ...familyRules.pt,
   ...purchaseCalendar.pt,
@@ -660,6 +662,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...inquiryOrder.en,
   ...registrationLock.en,
   ...agencyPool.en,
+  ...freightBooking.en,
   ...settingsTabs.en,
   ...familyRules.en,
   ...purchaseCalendar.en,
@@ -881,6 +884,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...inquiryOrder.zh,
   ...registrationLock.zh,
   ...agencyPool.zh,
+  ...freightBooking.zh,
   ...settingsTabs.zh,
   ...familyRules.zh,
   ...purchaseCalendar.zh,

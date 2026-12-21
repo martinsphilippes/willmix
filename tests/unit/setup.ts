@@ -227,3 +227,38 @@ export async function agencyTakesOrder(orderId: string, agencyId = "agencia") {
   const order = (await getStore().get("orders", orderId))!;
   return setOrderAgency(order, agencyId);
 }
+
+/**
+ * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
+ * booking do pedido de compra só sai com o pedido numa solicitação enviada
+ * pela Wellmix. Nos testes que fazem o booking direto, a solicitação enviada
+ * entra pronta.
+ */
+export async function releaseForBooking(
+  orderId: string,
+  logisticsId: string | null = null,
+) {
+  const { getStore } = await import("@/lib/db");
+  const store = getStore();
+  return store.create("freight_bookings", {
+    number: await store.nextNumber("freight_booking_number"),
+    mode: "sea",
+    status: "sent",
+    supplierId: null,
+    originPort: null,
+    familyCode: null,
+    logisticsId,
+    containerCode: null,
+    containers: 1,
+    totalCbm: null,
+    orderIds: [orderId],
+    lines: [],
+    shares: null,
+    notes: null,
+    createdByUserId: null,
+    sentAt: new Date().toISOString(),
+    sentByUserId: null,
+    cancelledAt: null,
+    cancelledByUserId: null,
+  });
+}

@@ -95,6 +95,8 @@ export const pt = {
   "importFlow.notify.channel.body":
     "A DI caiu em canal com conferência; acompanhe o prazo de liberação e os custos de armazenagem.",
   "importFlow.error.previous_step": "Conclua antes o passo anterior.",
+  "importFlow.error.freight_booking_required":
+    "O booking deste pedido espera a Solicitação de Booking da Wellmix.",
   "importFlow.error.already_validated": "Este passo já foi validado.",
   "importFlow.error.value_required": "Preencha o número/data.",
   "importFlow.error.invalid_channel": "Canal inválido.",
@@ -217,6 +219,8 @@ export const en: Record<keyof typeof pt, string> = {
   "importFlow.notify.channel.body":
     "The declaration fell into an inspection channel; watch the release time and storage costs.",
   "importFlow.error.previous_step": "Finish the previous step first.",
+  "importFlow.error.freight_booking_required":
+    "This order's booking waits for the Wellmix Booking Request.",
   "importFlow.error.already_validated": "This step is already validated.",
   "importFlow.error.value_required": "Fill in the number/date.",
   "importFlow.error.invalid_channel": "Invalid channel.",
@@ -335,6 +339,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "importFlow.notify.channel.body":
     "报关单进入查验通道，请关注放行时间和仓储费用。",
   "importFlow.error.previous_step": "请先完成上一步。",
+  "importFlow.error.freight_booking_required":
+    "此订单的订舱需等待 Wellmix 的订舱申请。",
   "importFlow.error.already_validated": "该步骤已审核。",
   "importFlow.error.value_required": "请填写编号/日期。",
   "importFlow.error.invalid_channel": "通道无效。",

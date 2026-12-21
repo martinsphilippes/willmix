@@ -2123,6 +2123,37 @@ create index if not exists "booking_locks_by_lot" on public."booking_locks" ("lo
 create index if not exists "booking_locks_created" on public."booking_locks" ("createdAt");
 create index if not exists "booking_locks_created_id" on public."booking_locks" ("createdAt", "id");
 
+create table if not exists public."freight_bookings" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."freight_bookings" enable row level security;
+alter table public."freight_bookings" add column if not exists "number" bigint;
+alter table public."freight_bookings" add column if not exists "mode" text;
+alter table public."freight_bookings" add column if not exists "status" text;
+alter table public."freight_bookings" add column if not exists "supplierId" text;
+alter table public."freight_bookings" add column if not exists "originPort" text;
+alter table public."freight_bookings" add column if not exists "familyCode" text;
+alter table public."freight_bookings" add column if not exists "logisticsId" text;
+alter table public."freight_bookings" add column if not exists "containerCode" text;
+alter table public."freight_bookings" add column if not exists "containers" bigint;
+alter table public."freight_bookings" add column if not exists "totalCbm" double precision;
+alter table public."freight_bookings" add column if not exists "orderIds" jsonb;
+alter table public."freight_bookings" add column if not exists "lines" jsonb;
+alter table public."freight_bookings" add column if not exists "shares" jsonb;
+alter table public."freight_bookings" add column if not exists "notes" text;
+alter table public."freight_bookings" add column if not exists "createdByUserId" text;
+alter table public."freight_bookings" add column if not exists "sentAt" timestamptz;
+alter table public."freight_bookings" add column if not exists "sentByUserId" text;
+alter table public."freight_bookings" add column if not exists "cancelledAt" timestamptz;
+alter table public."freight_bookings" add column if not exists "cancelledByUserId" text;
+create unique index if not exists "freight_bookings_number_unique" on public."freight_bookings" ("number");
+create index if not exists "freight_bookings_by_status" on public."freight_bookings" ("status");
+create index if not exists "freight_bookings_by_logistics" on public."freight_bookings" ("logisticsId");
+create index if not exists "freight_bookings_created" on public."freight_bookings" ("createdAt");
+create index if not exists "freight_bookings_created_id" on public."freight_bookings" ("createdAt", "id");
+
 create table if not exists public."agency_locks" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

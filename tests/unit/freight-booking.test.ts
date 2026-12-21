@@ -1,0 +1,189 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { withTempStore } from "./setup";
+
+/*
+ * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
+ * pedido inspecionado entra no Booking com a ação da Wellmix, que junta os
+ * pedidos de um Supplier, porto e família em containers cheios e envia ao
+ * agente de carga; só então o agente faz o booking, de todos de uma vez. A
+ * amostra emergencial vai direto, por aéreo.
+ */
+withTempStore();
+
+const { getStore } = await import("@/lib/db");
+const { seedDemo } = await import("@/lib/seed");
+const svc = await import("@/lib/services/freight-booking");
+const flow = await import("@/lib/services/import-flow");
+type User = import("@/lib/db").User;
+type Order = import("@/lib/db").Order;
+
+let admin: User;
+let agent: User;
+let agentPartyId: string;
+let productId: string;
+
+/** Pedido de compra com o marco `milestone` aberto e `cartons` caixas. */
+async function purchaseOrder(
+  cartons: number,
+  milestone = "booking",
+  extra: Partial<Order> = {},
+) {
+  const store = getStore();
+  const order = await store.create("orders", {
+    number: await store.nextNumber("order_number"),
+    requestId: null,
+    customerId: "cliente-joao",
+    supplierId: "fornecedor-a",
+    status: "INSPECTION",
+    currentStageId: null,
+    flow: "supplier_request",
+    importTerms: { portCode: "CNNGB" },
+    ...extra,
+  } as never);
+  await store.create("order_items", {
+    orderId: order.id,
+    productId,
+    name: "Produto teste",
+    quantity: cartons * 10,
+    unit: "UN",
+  } as never);
+  await store.create("order_milestones", {
+    orderId: order.id,
+    key: milestone,
+    status: "active",
+  } as never);
+  return order;
+}
+
+beforeAll(async () => {
+  const seeded = await seedDemo();
+  const store = getStore();
+  admin = seeded.users.find((u) => u.role === "admin")!;
+  const party = await store.create("parties", {
+    type: "logistics",
+    name: "Agente de Carga Teste",
+    active: true,
+  } as never);
+  agentPartyId = party.id;
+  agent = await store.create("users", {
+    email: "agente@carga.com",
+    name: "Agente",
+    role: "logistics",
+    partyId: party.id,
+    locale: "pt",
+    passwordHash: "x",
+    active: true,
+    importerId: null,
+    functions: [],
+    screens: null,
+    mustChangePassword: false,
+  } as never);
+  // 10 peças por caixa, 0,68 m³ por caixa: 100 caixas enchem um 40HC (68 m³).
+  const product = await store.create("products", {
+    name: "Produto teste",
+    lineId: null,
+    masterBoxQty: 10,
+    cbm: 0.68,
+    active: true,
+  } as never);
+  productId = product.id;
+});
+
+describe("Solicitação de Booking", () => {
+  let a: Order;
+  let b: Order;
+  let bookingId: string;
+
+  it("a fila agrupa por Supplier, porto e família, com sugestão e oportunidade", async () => {
+    a = await purchaseOrder(50);
+    b = await purchaseOrder(49);
+    const soon = await purchaseOrder(20, "pre-production");
+    await getStore().create("production_tracks", {
+      orderId: soon.id,
+      inspectionScheduledAt: new Date(
+        Date.now() + 2 * 86_400_000,
+      ).toISOString(),
+    } as never);
+    const pool = await svc.bookingPool(admin);
+    const group = pool.groups.find((g) =>
+      g.candidates.some((c) => c.orderId === a.id),
+    )!;
+    expect(group.candidates.map((c) => c.orderId).sort()).toEqual(
+      [a.id, b.id].sort(),
+    );
+    expect(group.possible).toBe(1);
+    expect(group.suggestion?.orderIds.sort()).toEqual([a.id, b.id].sort());
+    expect(group.prospects.map((p) => p.orderId)).toEqual([soon.id]);
+  });
+
+  it("o agente não faz o booking antes da solicitação", async () => {
+    await expect(
+      flow.submitStep(admin, a.id, "booking", { value: "X" }),
+    ).rejects.toThrow("freight_booking_required");
+  });
+
+  it("recusa container abaixo de 98% e grava com os dois", async () => {
+    await expect(
+      svc.saveSeaBooking(admin, {
+        orderIds: [a.id],
+        logisticsId: agentPartyId,
+        notes: null,
+      }),
+    ).rejects.toThrow("freight_booking_under_min");
+    const saved = await svc.saveSeaBooking(admin, {
+      orderIds: [a.id, b.id],
+      logisticsId: agentPartyId,
+      notes: "urgente",
+    });
+    bookingId = saved.id;
+    expect(saved.status).toBe("draft");
+    expect(saved.containers).toBe(1);
+    // Fora da fila enquanto está na solicitação.
+    const pool = await svc.bookingPool(admin);
+    expect(
+      pool.groups.flatMap((g) => g.candidates).some((c) => c.orderId === a.id),
+    ).toBe(false);
+    // O agente ainda não vê o rascunho.
+    expect(await svc.bookingDetail(agent, bookingId)).toBeNull();
+  });
+
+  it("enviada, o agente responde o booking de todos e a Wellmix valida", async () => {
+    await svc.sendBooking(admin, bookingId);
+    const order = await getStore().get("orders", a.id);
+    expect(order?.logisticsId).toBe(agentPartyId);
+    expect((await svc.bookingsFor(agent)).map((x) => x.id)).toContain(
+      bookingId,
+    );
+    expect(await svc.answerBooking(agent, bookingId, "BK-77", null)).toBe(2);
+    const detail = await svc.bookingDetail(admin, bookingId);
+    expect(detail?.answer).toBe("BK-77");
+    expect(detail?.allSubmitted).toBe(true);
+    // Respondido, não cancela.
+    await expect(svc.cancelBooking(admin, bookingId)).rejects.toThrow(
+      "freight_booking_answered",
+    );
+    expect(await svc.reviewBooking(admin, bookingId, "validated", null)).toBe(
+      2,
+    );
+    expect((await svc.bookingDetail(admin, bookingId))?.allValidated).toBe(
+      true,
+    );
+  });
+
+  it("amostra emergencial: solicitação aérea direto ao agente", async () => {
+    const urgent = await purchaseOrder(1, "booking", {
+      sampleUrgent: true,
+      sampleOrder: true,
+      logisticsId: agentPartyId,
+    } as Partial<Order>);
+    expect(await svc.ensureAirBookings()).toBe(1);
+    // Uma vez só.
+    expect(await svc.ensureAirBookings()).toBe(0);
+    const air = (await svc.bookingsFor(agent)).find((x) =>
+      x.orderIds.includes(urgent.id),
+    )!;
+    expect(air.mode).toBe("air");
+    expect(air.status).toBe("sent");
+    await flow.submitStep(agent, urgent.id, "booking", { value: "AWB-1" });
+  });
+});

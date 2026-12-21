@@ -422,6 +422,10 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
   "orders/page.tsx":
     "Lista antiga de pedidos (cliente e parceiros sem o passo Pedidos)",
   "orders/calendar/page.tsx": "Calendário das entregas (só consulta)",
+  "production/booking-requests/page.tsx":
+    "Solicitações de Booking: a fila para montar e a lista (o 1º acesso conta no pedido no passo Booking)",
+  "production/booking-requests/[id]/page.tsx":
+    "Uma Solicitação de Booking: os pedidos abrem no passo Booking, onde conta o 1º acesso",
   "orders/agency-pool/page.tsx":
     "Bolsão das agências: a lista dos pedidos sem agência e as travas (o 1º acesso conta na tela do pedido no passo Artwork)",
   "orders/[id]/page.tsx":

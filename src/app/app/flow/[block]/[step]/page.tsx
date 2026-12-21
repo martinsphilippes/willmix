@@ -179,8 +179,39 @@ export default async function FlowStepPage({
     stepId(step) === "order/art" && (isWellmix(user) || user.role === "agency")
       ? await (await import("@/lib/services/agency-lock")).agencyPoolCount()
       : null;
+  // Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): no
+  // passo Booking, a Wellmix monta as solicitações e o agente de carga abre
+  // as que recebeu.
+  const freightLink =
+    stepId(step) === "production/booking" &&
+    (isWellmix(user) || user.role === "logistics") ? (
+      <div className="mb-3" data-freight-booking-link>
+        <Alert tone="info">
+          <Link
+            href="/app/production/booking-requests"
+            className="font-medium underline"
+          >
+            {isWellmix(user)
+              ? t("freightBooking.link", {
+                  n: String(
+                    await (
+                      await import("@/lib/services/freight-booking")
+                    )
+                      .bookingQueueCount()
+                      .catch(() => 0),
+                  ),
+                })
+              : t("freightBooking.title")}
+          </Link>
+          {" · "}
+          {t("freightBooking.linkHint")}
+        </Alert>
+      </div>
+    ) : null;
   const poolLink =
-    poolCount === null ? null : (
+    poolCount === null ? (
+      freightLink
+    ) : (
       <div className="mb-3" data-agency-pool-link>
         <Alert tone={poolCount ? "warning" : "info"}>
           <Link

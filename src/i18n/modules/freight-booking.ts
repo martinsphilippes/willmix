@@ -1,0 +1,526 @@
+/**
+ * Dicionário do módulo "freight-booking" (dono, 21/12/2026;
+ * docs/FREIGHT_BOOKING.md): a Solicitação de Booking que a Wellmix monta com
+ * os pedidos inspecionados e envia ao agente de carga. Mesmas chaves em pt,
+ * en e zh.
+ */
+export const pt = {
+  "freightBooking.title": "Solicitações de Booking",
+  "freightBooking.subtitle":
+    "Junte os pedidos inspecionados de um mesmo Supplier, porto de origem e família em containers cheios e envie ao agente de carga.",
+  "freightBooking.subtitleAgent":
+    "Os pedidos que a Wellmix juntou para você reservar. Informe o booking de cada solicitação.",
+  "freightBooking.link":
+    "Solicitações de Booking: {n} pedido(s) esperando a Wellmix montar",
+  "freightBooking.linkHint":
+    "o agente de carga só recebe o pedido numa solicitação enviada",
+  "freightBooking.tab.build": "Montar",
+  "freightBooking.tab.list": "Solicitações",
+  "freightBooking.rules":
+    "Regras: um Supplier, um porto de origem e uma família por solicitação; de 1 a {max} containers {container} inteiros, cada um com pelo menos 98%. A amostra emergencial vai sozinha, por aéreo, direto ao agente.",
+  "freightBooking.filters": "Filtros",
+  "freightBooking.filter.supplier": "Supplier",
+  "freightBooking.filter.port": "Porto de origem",
+  "freightBooking.filter.family": "Família",
+  "freightBooking.filter.from": "Pronto de",
+  "freightBooking.filter.to": "até",
+  "freightBooking.filter.q": "Nº do pedido",
+  "freightBooking.filter.all": "Todos",
+  "freightBooking.filter.apply": "Filtrar",
+  "freightBooking.filter.clear": "Limpar",
+  "freightBooking.empty":
+    "Nenhum pedido esperando a solicitação de booking com estes filtros.",
+  "freightBooking.noContainer":
+    "Sem tipo de container nas Configurações: não há como contar os containers.",
+  "freightBooking.incomplete":
+    "{n} pedido(s) sem caixa master ou CBM em algum produto: ficam de fora da conta até o cadastro ter esses dados.",
+  "freightBooking.group.orders": "{n} pedido(s)",
+  "freightBooking.group.cbm": "{cbm} m³",
+  "freightBooking.group.possible": "dá {n} container(s) cheio(s)",
+  "freightBooking.group.none": "ainda não fecha um container",
+  "freightBooking.group.noPort": "sem porto",
+  "freightBooking.group.noFamily": "sem família",
+  "freightBooking.group.noSupplier": "sem Supplier",
+  "freightBooking.suggestion": "Sugestão do portal",
+  "freightBooking.suggestion.text":
+    "{containers} container(s) com {orders} pedido(s): {numbers}",
+  "freightBooking.suggestion.use": "Marcar a sugestão",
+  "freightBooking.suggestion.none":
+    "Com os pedidos de agora não fecha nenhum container a 98%.",
+  "freightBooking.col.pick": "Marcar",
+  "freightBooking.col.order": "Pedido",
+  "freightBooking.col.kind": "Tipo",
+  "freightBooking.col.products": "Produtos",
+  "freightBooking.col.cartons": "Caixas",
+  "freightBooking.col.cbm": "CBM",
+  "freightBooking.col.share": "% container",
+  "freightBooking.col.inspected": "Inspecionado",
+  "freightBooking.col.etd": "Entrega (ETD)",
+  "freightBooking.col.stage": "Situação",
+  "freightBooking.col.expected": "Inspeção prevista",
+  "freightBooking.col.with": "Somando",
+  "freightBooking.kind.delivery": "Entrega",
+  "freightBooking.kind.sample": "Amostra",
+  "freightBooking.missingPacking": "sem caixa/CBM",
+  "freightBooking.plan.title": "Containers dos marcados",
+  "freightBooking.plan.none": "Marque os pedidos para ver os containers.",
+  "freightBooking.plan.ok": "{n} container(s), todos com 98% ou mais",
+  "freightBooking.plan.containers": "{n} container(s)",
+  "freightBooking.plan.missing":
+    "Faltam {cbm} m³ para o último container chegar a 98% (ou desmarque {free} m³).",
+  "freightBooking.problem.empty": "Marque pelo menos um pedido.",
+  "freightBooking.problem.mixed_group":
+    "Os pedidos têm Supplier, porto ou família diferentes.",
+  "freightBooking.problem.missing_packing":
+    "Há pedido sem caixa master ou CBM em algum produto.",
+  "freightBooking.problem.too_big": "Há caixa maior que o container.",
+  "freightBooking.problem.over_max": "Passa de {max} containers.",
+  "freightBooking.problem.under_min": "Há container abaixo de 98%.",
+  "freightBooking.agent": "Agente de carga",
+  "freightBooking.agent.choose": "Escolha o agente",
+  "freightBooking.notes": "Observação ao agente",
+  "freightBooking.save": "Gravar o rascunho",
+  "freightBooking.opportunities": "Oportunidades (até {days} dias)",
+  "freightBooking.opportunities.hint":
+    "Pedidos do mesmo grupo que logo entram no Booking: esperar por eles pode fechar mais containers.",
+  "freightBooking.opportunities.better":
+    "Esperando estes pedidos, o grupo daria {n} container(s) cheio(s) em vez de {now}.",
+  "freightBooking.opportunities.none":
+    "Nenhum pedido do grupo para os próximos {days} dias.",
+  "freightBooking.stage.pre_production": "Pré-produção",
+  "freightBooking.stage.down_payment": "Sinal a pagar",
+  "freightBooking.stage.down_payment.hint":
+    "a inspeção vem uns 8 dias depois do sinal",
+  "freightBooking.with": "{cbm} m³ · {n} container(s)",
+  "freightBooking.list.empty": "Nenhuma solicitação ainda.",
+  "freightBooking.col.number": "Nº",
+  "freightBooking.col.mode": "Modo",
+  "freightBooking.col.status": "Situação",
+  "freightBooking.col.supplier": "Supplier",
+  "freightBooking.col.port": "Porto de origem",
+  "freightBooking.col.family": "Família",
+  "freightBooking.col.containers": "Containers",
+  "freightBooking.col.orders": "Pedidos",
+  "freightBooking.col.agent": "Agente de carga",
+  "freightBooking.col.booking": "Booking",
+  "freightBooking.col.open": "Abrir",
+  "freightBooking.mode.sea": "Marítimo",
+  "freightBooking.mode.air": "Aéreo",
+  "freightBooking.status.draft": "Rascunho",
+  "freightBooking.status.sent": "Enviada ao agente",
+  "freightBooking.status.cancelled": "Cancelada",
+  "freightBooking.detail.title": "Solicitação de Booking #{n}",
+  "freightBooking.detail.back": "Voltar às solicitações",
+  "freightBooking.detail.summary": "Resumo",
+  "freightBooking.detail.lines": "Produtos e caixas",
+  "freightBooking.detail.ordersTitle": "Pedidos e o booking de cada um",
+  "freightBooking.detail.noAgent":
+    "Escolha o agente de carga para enviar a solicitação.",
+  "freightBooking.detail.send": "Enviar ao agente de carga",
+  "freightBooking.detail.setAgent": "Gravar o agente",
+  "freightBooking.detail.cancel": "Cancelar a solicitação",
+  "freightBooking.detail.cancelHint":
+    "Os pedidos voltam para a fila do Booking.",
+  "freightBooking.detail.answer": "Responder o booking",
+  "freightBooking.detail.answerField": "Número do booking",
+  "freightBooking.detail.answerHint":
+    "O mesmo booking vai para todos os pedidos da solicitação.",
+  "freightBooking.detail.answerSend": "Enviar o booking",
+  "freightBooking.detail.review": "Conferir o booking",
+  "freightBooking.detail.validate": "Validar o booking de todos",
+  "freightBooking.detail.reject": "Recusar",
+  "freightBooking.detail.rejectReason": "Motivo da recusa",
+  "freightBooking.detail.answered": "Booking informado: {value}",
+  "freightBooking.detail.allValidated": "Booking validado em todos os pedidos.",
+  "freightBooking.step.none": "a responder",
+  "freightBooking.step.pending": "a responder",
+  "freightBooking.step.submitted": "respondido, a validar",
+  "freightBooking.step.validated": "validado",
+  "freightBooking.step.rejected": "recusado: {reason}",
+  "freightBooking.done.saved": "Rascunho gravado. Confira e envie ao agente.",
+  "freightBooking.done.sent": "Solicitação enviada ao agente de carga.",
+  "freightBooking.done.cancelled": "Solicitação cancelada.",
+  "freightBooking.done.agent": "Agente gravado.",
+  "freightBooking.done.answered": "Booking enviado. A Wellmix vai validar.",
+  "freightBooking.done.validated": "Booking validado.",
+  "freightBooking.done.rejected": "Booking recusado: o agente foi avisado.",
+  "freightBooking.error.generic":
+    "Não deu para gravar. Confira e tente de novo.",
+  "freightBooking.error.freight_booking_empty": "Marque pelo menos um pedido.",
+  "freightBooking.error.freight_booking_mixed_group":
+    "Os pedidos têm Supplier, porto ou família diferentes.",
+  "freightBooking.error.freight_booking_missing_packing":
+    "Há pedido sem caixa master ou CBM em algum produto.",
+  "freightBooking.error.freight_booking_too_big":
+    "Há caixa maior que o container.",
+  "freightBooking.error.freight_booking_over_max": "Passa de 5 containers.",
+  "freightBooking.error.freight_booking_under_min":
+    "Há container abaixo de 98%: marque mais pedidos ou desmarque algum.",
+  "freightBooking.error.freight_booking_order_unavailable":
+    "Algum pedido já não está na fila (outra solicitação ou fora do Booking).",
+  "freightBooking.error.freight_booking_not_draft":
+    "A solicitação já não é rascunho.",
+  "freightBooking.error.freight_booking_agent_required":
+    "Escolha o agente de carga antes de enviar.",
+  "freightBooking.error.freight_booking_agent_invalid":
+    "O parceiro escolhido não é agente de carga.",
+  "freightBooking.error.freight_booking_answered":
+    "O booking já foi respondido: a solicitação não pode ser cancelada.",
+  "freightBooking.error.freight_booking_nothing_to_answer":
+    "Todos os pedidos já têm o booking.",
+  "freightBooking.error.freight_booking_nothing_to_review":
+    "Nenhum booking esperando a validação.",
+  "freightBooking.error.freight_booking_no_container":
+    "Sem tipo de container nas Configurações.",
+  "freightBooking.error.freight_booking_not_found":
+    "Solicitação não encontrada.",
+  "freightBooking.notify.sent.subject": "Solicitação de Booking #{n}",
+  "freightBooking.notify.sent.body":
+    "A Wellmix enviou uma solicitação de booking: {containers} container(s), {orders} pedido(s). Informe o booking.",
+  "freightBooking.notify.sent.bodyAir":
+    "Amostra emergencial, por aéreo: {orders} pedido. Informe o booking.",
+  "freightBooking.notify.answered.subject":
+    "Booking respondido na solicitação #{n}",
+  "freightBooking.notify.answered.body":
+    "O agente de carga informou o booking {value}. Confira e valide.",
+};
+
+export const en: Record<keyof typeof pt, string> = {
+  "freightBooking.title": "Booking Requests",
+  "freightBooking.subtitle":
+    "Group inspected orders from the same Supplier, origin port and family into full containers and send them to the freight forwarder.",
+  "freightBooking.subtitleAgent":
+    "The orders Wellmix grouped for you to reserve. Enter the booking for each request.",
+  "freightBooking.link":
+    "Booking Requests: {n} order(s) waiting for Wellmix to group",
+  "freightBooking.linkHint":
+    "the freight forwarder only gets an order in a sent request",
+  "freightBooking.tab.build": "Build",
+  "freightBooking.tab.list": "Requests",
+  "freightBooking.rules":
+    "Rules: one Supplier, one origin port and one family per request; 1 to {max} whole {container} containers, each at least 98% full. An urgent sample goes alone, by air, straight to the forwarder.",
+  "freightBooking.filters": "Filters",
+  "freightBooking.filter.supplier": "Supplier",
+  "freightBooking.filter.port": "Origin port",
+  "freightBooking.filter.family": "Family",
+  "freightBooking.filter.from": "Ready from",
+  "freightBooking.filter.to": "to",
+  "freightBooking.filter.q": "Order no.",
+  "freightBooking.filter.all": "All",
+  "freightBooking.filter.apply": "Filter",
+  "freightBooking.filter.clear": "Clear",
+  "freightBooking.empty":
+    "No order waiting for a booking request with these filters.",
+  "freightBooking.noContainer":
+    "No container type in Settings: containers cannot be counted.",
+  "freightBooking.incomplete":
+    "{n} order(s) without master carton or CBM on some product: left out until the product has them.",
+  "freightBooking.group.orders": "{n} order(s)",
+  "freightBooking.group.cbm": "{cbm} m³",
+  "freightBooking.group.possible": "makes {n} full container(s)",
+  "freightBooking.group.none": "not yet a full container",
+  "freightBooking.group.noPort": "no port",
+  "freightBooking.group.noFamily": "no family",
+  "freightBooking.group.noSupplier": "no Supplier",
+  "freightBooking.suggestion": "Portal suggestion",
+  "freightBooking.suggestion.text":
+    "{containers} container(s) with {orders} order(s): {numbers}",
+  "freightBooking.suggestion.use": "Tick the suggestion",
+  "freightBooking.suggestion.none":
+    "With the current orders no container reaches 98%.",
+  "freightBooking.col.pick": "Pick",
+  "freightBooking.col.order": "Order",
+  "freightBooking.col.kind": "Type",
+  "freightBooking.col.products": "Products",
+  "freightBooking.col.cartons": "Cartons",
+  "freightBooking.col.cbm": "CBM",
+  "freightBooking.col.share": "% container",
+  "freightBooking.col.inspected": "Inspected",
+  "freightBooking.col.etd": "Delivery (ETD)",
+  "freightBooking.col.stage": "Status",
+  "freightBooking.col.expected": "Expected inspection",
+  "freightBooking.col.with": "Adding up",
+  "freightBooking.kind.delivery": "Delivery",
+  "freightBooking.kind.sample": "Sample",
+  "freightBooking.missingPacking": "no carton/CBM",
+  "freightBooking.plan.title": "Containers of the ticked orders",
+  "freightBooking.plan.none": "Tick orders to see the containers.",
+  "freightBooking.plan.ok": "{n} container(s), all at 98% or more",
+  "freightBooking.plan.containers": "{n} container(s)",
+  "freightBooking.plan.missing":
+    "{cbm} m³ missing for the last container to reach 98% (or untick {free} m³).",
+  "freightBooking.problem.empty": "Tick at least one order.",
+  "freightBooking.problem.mixed_group":
+    "The orders have different Supplier, port or family.",
+  "freightBooking.problem.missing_packing":
+    "An order lacks master carton or CBM on some product.",
+  "freightBooking.problem.too_big": "A carton is bigger than the container.",
+  "freightBooking.problem.over_max": "More than {max} containers.",
+  "freightBooking.problem.under_min": "A container is below 98%.",
+  "freightBooking.agent": "Freight forwarder",
+  "freightBooking.agent.choose": "Choose the forwarder",
+  "freightBooking.notes": "Note to the forwarder",
+  "freightBooking.save": "Save draft",
+  "freightBooking.opportunities": "Opportunities (up to {days} days)",
+  "freightBooking.opportunities.hint":
+    "Orders of the same group soon entering Booking: waiting for them may fill more containers.",
+  "freightBooking.opportunities.better":
+    "Waiting for these orders, the group would make {n} full container(s) instead of {now}.",
+  "freightBooking.opportunities.none":
+    "No order of the group in the next {days} days.",
+  "freightBooking.stage.pre_production": "Pre-production",
+  "freightBooking.stage.down_payment": "Down payment due",
+  "freightBooking.stage.down_payment.hint":
+    "inspection comes about 8 days after the down payment",
+  "freightBooking.with": "{cbm} m³ · {n} container(s)",
+  "freightBooking.list.empty": "No request yet.",
+  "freightBooking.col.number": "No.",
+  "freightBooking.col.mode": "Mode",
+  "freightBooking.col.status": "Status",
+  "freightBooking.col.supplier": "Supplier",
+  "freightBooking.col.port": "Origin port",
+  "freightBooking.col.family": "Family",
+  "freightBooking.col.containers": "Containers",
+  "freightBooking.col.orders": "Orders",
+  "freightBooking.col.agent": "Freight forwarder",
+  "freightBooking.col.booking": "Booking",
+  "freightBooking.col.open": "Open",
+  "freightBooking.mode.sea": "Sea",
+  "freightBooking.mode.air": "Air",
+  "freightBooking.status.draft": "Draft",
+  "freightBooking.status.sent": "Sent to forwarder",
+  "freightBooking.status.cancelled": "Cancelled",
+  "freightBooking.detail.title": "Booking Request #{n}",
+  "freightBooking.detail.back": "Back to requests",
+  "freightBooking.detail.summary": "Summary",
+  "freightBooking.detail.lines": "Products and cartons",
+  "freightBooking.detail.ordersTitle": "Orders and their booking",
+  "freightBooking.detail.noAgent":
+    "Choose the freight forwarder to send the request.",
+  "freightBooking.detail.send": "Send to the freight forwarder",
+  "freightBooking.detail.setAgent": "Save forwarder",
+  "freightBooking.detail.cancel": "Cancel the request",
+  "freightBooking.detail.cancelHint":
+    "The orders go back to the Booking queue.",
+  "freightBooking.detail.answer": "Answer the booking",
+  "freightBooking.detail.answerField": "Booking number",
+  "freightBooking.detail.answerHint":
+    "The same booking goes to every order of the request.",
+  "freightBooking.detail.answerSend": "Send booking",
+  "freightBooking.detail.review": "Check the booking",
+  "freightBooking.detail.validate": "Validate the booking of all",
+  "freightBooking.detail.reject": "Reject",
+  "freightBooking.detail.rejectReason": "Reason",
+  "freightBooking.detail.answered": "Booking entered: {value}",
+  "freightBooking.detail.allValidated": "Booking validated on every order.",
+  "freightBooking.step.none": "to answer",
+  "freightBooking.step.pending": "to answer",
+  "freightBooking.step.submitted": "answered, to validate",
+  "freightBooking.step.validated": "validated",
+  "freightBooking.step.rejected": "rejected: {reason}",
+  "freightBooking.done.saved":
+    "Draft saved. Check it and send to the forwarder.",
+  "freightBooking.done.sent": "Request sent to the freight forwarder.",
+  "freightBooking.done.cancelled": "Request cancelled.",
+  "freightBooking.done.agent": "Forwarder saved.",
+  "freightBooking.done.answered": "Booking sent. Wellmix will validate it.",
+  "freightBooking.done.validated": "Booking validated.",
+  "freightBooking.done.rejected":
+    "Booking rejected: the forwarder was notified.",
+  "freightBooking.error.generic": "Could not save. Check and try again.",
+  "freightBooking.error.freight_booking_empty": "Tick at least one order.",
+  "freightBooking.error.freight_booking_mixed_group":
+    "The orders have different Supplier, port or family.",
+  "freightBooking.error.freight_booking_missing_packing":
+    "An order lacks master carton or CBM on some product.",
+  "freightBooking.error.freight_booking_too_big":
+    "A carton is bigger than the container.",
+  "freightBooking.error.freight_booking_over_max": "More than 5 containers.",
+  "freightBooking.error.freight_booking_under_min":
+    "A container is below 98%: tick more orders or untick some.",
+  "freightBooking.error.freight_booking_order_unavailable":
+    "Some order is no longer in the queue (another request or out of Booking).",
+  "freightBooking.error.freight_booking_not_draft":
+    "The request is no longer a draft.",
+  "freightBooking.error.freight_booking_agent_required":
+    "Choose the freight forwarder before sending.",
+  "freightBooking.error.freight_booking_agent_invalid":
+    "The chosen partner is not a freight forwarder.",
+  "freightBooking.error.freight_booking_answered":
+    "The booking was already answered: the request cannot be cancelled.",
+  "freightBooking.error.freight_booking_nothing_to_answer":
+    "Every order already has the booking.",
+  "freightBooking.error.freight_booking_nothing_to_review":
+    "No booking waiting for validation.",
+  "freightBooking.error.freight_booking_no_container":
+    "No container type in Settings.",
+  "freightBooking.error.freight_booking_not_found": "Request not found.",
+  "freightBooking.notify.sent.subject": "Booking Request #{n}",
+  "freightBooking.notify.sent.body":
+    "Wellmix sent a booking request: {containers} container(s), {orders} order(s). Enter the booking.",
+  "freightBooking.notify.sent.bodyAir":
+    "Urgent sample, by air: {orders} order. Enter the booking.",
+  "freightBooking.notify.answered.subject": "Booking answered on request #{n}",
+  "freightBooking.notify.answered.body":
+    "The freight forwarder entered booking {value}. Check and validate.",
+};
+
+export const zh: Record<keyof typeof pt, string> = {
+  "freightBooking.title": "订舱申请",
+  "freightBooking.subtitle":
+    "将同一供应商、同一起运港、同一产品族的已验货订单拼成整柜，发送给货代。",
+  "freightBooking.subtitleAgent":
+    "Wellmix 为您拼好的待订舱订单。请填写每个申请的订舱号。",
+  "freightBooking.link": "订舱申请：{n} 个订单等待 Wellmix 拼柜",
+  "freightBooking.linkHint": "货代只在申请发出后才收到订单",
+  "freightBooking.tab.build": "拼柜",
+  "freightBooking.tab.list": "申请",
+  "freightBooking.rules":
+    "规则：每个申请只含一个供应商、一个起运港、一个产品族；1 到 {max} 个整柜 {container}，每柜至少 98%。紧急样品单独走空运，直接发给货代。",
+  "freightBooking.filters": "筛选",
+  "freightBooking.filter.supplier": "供应商",
+  "freightBooking.filter.port": "起运港",
+  "freightBooking.filter.family": "产品族",
+  "freightBooking.filter.from": "就绪自",
+  "freightBooking.filter.to": "至",
+  "freightBooking.filter.q": "订单号",
+  "freightBooking.filter.all": "全部",
+  "freightBooking.filter.apply": "筛选",
+  "freightBooking.filter.clear": "清除",
+  "freightBooking.empty": "按此筛选没有等待订舱申请的订单。",
+  "freightBooking.noContainer": "设置中没有集装箱类型：无法计算柜数。",
+  "freightBooking.incomplete":
+    "{n} 个订单有产品缺少外箱或体积：在资料补齐前不计入。",
+  "freightBooking.group.orders": "{n} 个订单",
+  "freightBooking.group.cbm": "{cbm} m³",
+  "freightBooking.group.possible": "可拼 {n} 个整柜",
+  "freightBooking.group.none": "尚不足一个整柜",
+  "freightBooking.group.noPort": "无港口",
+  "freightBooking.group.noFamily": "无产品族",
+  "freightBooking.group.noSupplier": "无供应商",
+  "freightBooking.suggestion": "门户建议",
+  "freightBooking.suggestion.text":
+    "{containers} 个柜，{orders} 个订单：{numbers}",
+  "freightBooking.suggestion.use": "勾选建议",
+  "freightBooking.suggestion.none": "以现有订单无法拼成 98% 的整柜。",
+  "freightBooking.col.pick": "勾选",
+  "freightBooking.col.order": "订单",
+  "freightBooking.col.kind": "类型",
+  "freightBooking.col.products": "产品",
+  "freightBooking.col.cartons": "箱数",
+  "freightBooking.col.cbm": "体积",
+  "freightBooking.col.share": "% 柜",
+  "freightBooking.col.inspected": "验货日",
+  "freightBooking.col.etd": "交货 (ETD)",
+  "freightBooking.col.stage": "状态",
+  "freightBooking.col.expected": "预计验货",
+  "freightBooking.col.with": "累计",
+  "freightBooking.kind.delivery": "交货",
+  "freightBooking.kind.sample": "样品",
+  "freightBooking.missingPacking": "缺外箱/体积",
+  "freightBooking.plan.title": "已勾选订单的集装箱",
+  "freightBooking.plan.none": "勾选订单以查看集装箱。",
+  "freightBooking.plan.ok": "{n} 个柜，全部 98% 以上",
+  "freightBooking.plan.containers": "{n} 个柜",
+  "freightBooking.plan.missing":
+    "最后一个柜还差 {cbm} m³ 才到 98%（或取消勾选 {free} m³）。",
+  "freightBooking.problem.empty": "请至少勾选一个订单。",
+  "freightBooking.problem.mixed_group": "订单的供应商、港口或产品族不同。",
+  "freightBooking.problem.missing_packing": "有订单的产品缺少外箱或体积。",
+  "freightBooking.problem.too_big": "有外箱大于集装箱。",
+  "freightBooking.problem.over_max": "超过 {max} 个柜。",
+  "freightBooking.problem.under_min": "有集装箱低于 98%。",
+  "freightBooking.agent": "货代",
+  "freightBooking.agent.choose": "选择货代",
+  "freightBooking.notes": "给货代的备注",
+  "freightBooking.save": "保存草稿",
+  "freightBooking.opportunities": "机会（{days} 天内）",
+  "freightBooking.opportunities.hint":
+    "同组即将进入订舱的订单：等待它们可能拼出更多整柜。",
+  "freightBooking.opportunities.better":
+    "等待这些订单，该组可拼 {n} 个整柜，而不是 {now} 个。",
+  "freightBooking.opportunities.none": "该组未来 {days} 天内没有订单。",
+  "freightBooking.stage.pre_production": "产前",
+  "freightBooking.stage.down_payment": "待付定金",
+  "freightBooking.stage.down_payment.hint": "付定金后约 8 天验货",
+  "freightBooking.with": "{cbm} m³ · {n} 个柜",
+  "freightBooking.list.empty": "还没有申请。",
+  "freightBooking.col.number": "编号",
+  "freightBooking.col.mode": "方式",
+  "freightBooking.col.status": "状态",
+  "freightBooking.col.supplier": "供应商",
+  "freightBooking.col.port": "起运港",
+  "freightBooking.col.family": "产品族",
+  "freightBooking.col.containers": "集装箱",
+  "freightBooking.col.orders": "订单",
+  "freightBooking.col.agent": "货代",
+  "freightBooking.col.booking": "订舱号",
+  "freightBooking.col.open": "打开",
+  "freightBooking.mode.sea": "海运",
+  "freightBooking.mode.air": "空运",
+  "freightBooking.status.draft": "草稿",
+  "freightBooking.status.sent": "已发货代",
+  "freightBooking.status.cancelled": "已取消",
+  "freightBooking.detail.title": "订舱申请 #{n}",
+  "freightBooking.detail.back": "返回申请列表",
+  "freightBooking.detail.summary": "摘要",
+  "freightBooking.detail.lines": "产品与箱数",
+  "freightBooking.detail.ordersTitle": "订单及各自的订舱",
+  "freightBooking.detail.noAgent": "请选择货代后再发送申请。",
+  "freightBooking.detail.send": "发送给货代",
+  "freightBooking.detail.setAgent": "保存货代",
+  "freightBooking.detail.cancel": "取消申请",
+  "freightBooking.detail.cancelHint": "订单将回到订舱队列。",
+  "freightBooking.detail.answer": "回复订舱",
+  "freightBooking.detail.answerField": "订舱号",
+  "freightBooking.detail.answerHint": "同一订舱号适用于申请内所有订单。",
+  "freightBooking.detail.answerSend": "发送订舱号",
+  "freightBooking.detail.review": "核对订舱",
+  "freightBooking.detail.validate": "全部确认订舱",
+  "freightBooking.detail.reject": "拒绝",
+  "freightBooking.detail.rejectReason": "拒绝原因",
+  "freightBooking.detail.answered": "已填订舱号：{value}",
+  "freightBooking.detail.allValidated": "所有订单的订舱已确认。",
+  "freightBooking.step.none": "待回复",
+  "freightBooking.step.pending": "待回复",
+  "freightBooking.step.submitted": "已回复，待确认",
+  "freightBooking.step.validated": "已确认",
+  "freightBooking.step.rejected": "已拒绝：{reason}",
+  "freightBooking.done.saved": "草稿已保存。请核对后发给货代。",
+  "freightBooking.done.sent": "申请已发送给货代。",
+  "freightBooking.done.cancelled": "申请已取消。",
+  "freightBooking.done.agent": "货代已保存。",
+  "freightBooking.done.answered": "订舱号已发送，Wellmix 将确认。",
+  "freightBooking.done.validated": "订舱已确认。",
+  "freightBooking.done.rejected": "订舱已拒绝，已通知货代。",
+  "freightBooking.error.generic": "无法保存，请检查后重试。",
+  "freightBooking.error.freight_booking_empty": "请至少勾选一个订单。",
+  "freightBooking.error.freight_booking_mixed_group":
+    "订单的供应商、港口或产品族不同。",
+  "freightBooking.error.freight_booking_missing_packing":
+    "有订单的产品缺少外箱或体积。",
+  "freightBooking.error.freight_booking_too_big": "有外箱大于集装箱。",
+  "freightBooking.error.freight_booking_over_max": "超过 5 个柜。",
+  "freightBooking.error.freight_booking_under_min":
+    "有集装箱低于 98%：请多勾选订单或取消部分。",
+  "freightBooking.error.freight_booking_order_unavailable":
+    "有订单已不在队列中（另一个申请或已离开订舱）。",
+  "freightBooking.error.freight_booking_not_draft": "该申请已不是草稿。",
+  "freightBooking.error.freight_booking_agent_required": "发送前请选择货代。",
+  "freightBooking.error.freight_booking_agent_invalid": "所选伙伴不是货代。",
+  "freightBooking.error.freight_booking_answered": "订舱已回复：申请不能取消。",
+  "freightBooking.error.freight_booking_nothing_to_answer":
+    "所有订单都已有订舱号。",
+  "freightBooking.error.freight_booking_nothing_to_review":
+    "没有待确认的订舱。",
+  "freightBooking.error.freight_booking_no_container": "设置中没有集装箱类型。",
+  "freightBooking.error.freight_booking_not_found": "未找到该申请。",
+  "freightBooking.notify.sent.subject": "订舱申请 #{n}",
+  "freightBooking.notify.sent.body":
+    "Wellmix 发出了订舱申请：{containers} 个柜，{orders} 个订单。请填写订舱号。",
+  "freightBooking.notify.sent.bodyAir":
+    "紧急样品，空运：{orders} 个订单。请填写订舱号。",
+  "freightBooking.notify.answered.subject": "申请 #{n} 的订舱已回复",
+  "freightBooking.notify.answered.body":
+    "货代填写了订舱号 {value}。请核对并确认。",
+};

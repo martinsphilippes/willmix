@@ -863,7 +863,34 @@ function afterOf(key: ImportStepKey, order?: Order): ImportStepKey | undefined {
 }
 
 /** O passo já pode ser feito (o anterior, ou os dois anteriores, concluídos)? */
+/*
+ * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): no
+ * pedido de compra, o agente de carga só faz o booking com o pedido numa
+ * solicitação enviada pela Wellmix (a amostra emergencial vai direto, por
+ * aéreo). `primeBookingGate` lê isso antes das contas de cada entrada
+ * (envio, tela e Pendências); o pedido não lido segue como antes.
+ */
+const bookingGate = new Map<string, boolean>();
+
+async function primeBookingGate(orders: readonly Order[]) {
+  try {
+    const { bookingReleasedIds, followsFreightBooking } =
+      await import("./freight-booking");
+    const watched = orders.filter(followsFreightBooking);
+    if (!watched.length) return;
+    const released = await bookingReleasedIds(watched);
+    for (const o of watched) bookingGate.set(o.id, released.has(o.id));
+  } catch (error) {
+    console.error("[import-flow] solicitação de booking", error);
+  }
+}
+
+/** O booking do pedido espera a Solicitação de Booking da Wellmix. */
+const bookingHeld = (key: ImportStepKey, order?: Order) =>
+  key === "booking" && !!order && bookingGate.get(order.id) === false;
+
 function ready(key: ImportStepKey, steps: ImportStep[], order?: Order) {
+  if (bookingHeld(key, order)) return false;
   const after = afterOf(key, order);
   const also = stepTemplate(key).alsoAfter;
   return (
@@ -1037,6 +1064,11 @@ export async function submitStep(
   (await import("./delivery")).assertNotPaused(order);
   const store = getStore();
   const steps = await stepsOf(orderId);
+  if (key === "booking") {
+    await primeBookingGate([order]);
+    if (bookingHeld(key, order))
+      throw new ImportFlowError("freight_booking_required");
+  }
   if (!ready(key, steps, order)) throw new ImportFlowError("previous_step");
   await assertSampleGates(order, key, steps);
   // Pedido de compra de antes, sem incoterm: o booking decide pelos produtos.
@@ -1609,6 +1641,7 @@ export async function importFlowView(
     if (!(await samplesApply(order))) return [];
   }
   const steps = await stepsOf(order.id);
+  if (group === "import") await primeBookingGate([order]);
   // Divergência no recebimento: só no pedido em que a contagem a achou.
   if (group === "divergence" && !hasDivergence(steps)) return [];
   // Pedido encerrado: só leitura.
@@ -1847,6 +1880,7 @@ export async function importTasks(
 ): Promise<ImportTaskDraft[]> {
   const open = orders.filter((o) => isOrderOpen(o.status));
   if (!open.length) return [];
+  await primeBookingGate(open);
   let rows: ImportStep[] = [];
   try {
     rows = await getStore().list("import_steps", {
