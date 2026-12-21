@@ -11,7 +11,15 @@ import {
 } from "@/lib/db";
 import { reviewOutcome } from "@/lib/inspection-sheet";
 import { isOrderOpen } from "@/lib/order-status";
-import { isPartial, linePieces, remainingOf } from "@/lib/inspection-split";
+import {
+  colorsValid,
+  isPartial,
+  linePieces,
+  needsColors,
+  remainingColors,
+  remainingOf,
+  splitQuantities,
+} from "@/lib/inspection-split";
 import {
   addressKey,
   boxCbm,
@@ -126,7 +134,18 @@ export interface ShippingView {
       /** Peças que as caixas informadas cobrem. */
       inspected: number;
       /** Os itens (variações) do produto, com o que já saiu em inspeções. */
-      items: Array<{ id: string; quantity: number; taken: number }>;
+      items: Array<{
+        id: string;
+        name: string;
+        quantity: number;
+        taken: number;
+        /** O que falta de cada cor do item. */
+        colors: Array<{ color: string; quantity: number }>;
+        /** Peças do item nesta inspeção (na parcial). */
+        share: number;
+        /** Na parcial, o Supplier informa as peças de cada cor. */
+        needsColors: boolean;
+      }>;
     }
   >;
   /**
@@ -217,15 +236,24 @@ export async function orderShippingView(
   const destinationPort =
     order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null;
   // O que as inspeções anteriores já levaram de cada item (inspeção parcial).
-  const { takenBySplits } = await import("./inspection-split");
-  const taken = kind === "purchase" ? await takenBySplits(order.id) : new Map();
+  const { splitTakes } = await import("./inspection-split");
+  const takes =
+    kind === "purchase"
+      ? await splitTakes(order.id)
+      : { pieces: new Map<string, number>(), colors: new Map() };
+  const taken = takes.pieces;
   const cartonLines =
     kind === "purchase"
       ? sheet.lines.map((line) => {
           const items = line.items.map((i) => ({
             id: i.id,
+            name: i.variant?.name ?? i.name,
             quantity: i.quantity || 0,
             taken: taken.get(i.id) ?? 0,
+            // O que falta de cada cor (inspeção parcial, dono, 21/12/2026).
+            colors: remainingColors(i.colors, takes.colors.get(i.id)),
+            share: 0,
+            needsColors: false,
           }));
           const pieces = items.reduce((sum, i) => sum + remainingOf(i), 0);
           const num = (v: unknown) => {
@@ -254,6 +282,27 @@ export async function orderShippingView(
         })
       : [];
   const partial = kind === "purchase" && isPartial(cartonLines);
+  // As peças de cada item nesta inspeção e, na parcial, as cores que o
+  // Supplier informa quando o item não vai inteiro.
+  if (partial) {
+    const shares = splitQuantities(cartonLines);
+    for (const line of cartonLines)
+      for (const item of line.items) {
+        item.share = shares.get(item.id) ?? 0;
+        item.needsColors = needsColors(
+          item.colors,
+          item.share,
+          remainingOf(item),
+        );
+      }
+  }
+  const colorsMissing = cartonLines.some((l) =>
+    l.items.some(
+      (i) =>
+        i.needsColors &&
+        !colorsValid(shipping?.colorPieces?.[i.id], i.colors, i.share),
+    ),
+  );
   const items =
     kind === "sample"
       ? (
@@ -289,6 +338,7 @@ export async function orderShippingView(
     remaining: units.reduce((s, u) => s + u.remaining, 0),
     partial,
     nextInspectionAt: shipping?.nextInspectionAt ?? null,
+    colorsMissing,
   });
   const evidence = shippingEvidence(kind, boxes, partial);
   const review = shipping?.review ?? {};
@@ -370,6 +420,8 @@ export async function saveOrderShipping(
     cartons?: Record<string, string>;
     /** Inspeção parcial: a nova data de inspeção do que falta (dia ISO). */
     nextInspectionAt?: string | null;
+    /** Inspeção parcial: peças de cada cor por item (`item → cor → peças`). */
+    colorPieces?: Record<string, Record<string, string>>;
   },
 ): Promise<void> {
   const view = await fillContext(user, orderId);
@@ -400,11 +452,42 @@ export async function saveOrderShipping(
     }
     patch.cartons = next;
   }
+  if (input.colorPieces && view.kind === "purchase" && can("colors")) {
+    const next: Record<string, Record<string, number>> = {
+      ...(row.colorPieces ?? {}),
+    };
+    for (const line of view.cartonLines)
+      for (const item of line.items) {
+        const raw = input.colorPieces[item.id];
+        if (!raw) continue;
+        const counts: Record<string, number> = {};
+        for (const c of item.colors) {
+          const text = (raw[c.color] ?? "").replace(/\s/g, "");
+          if (!text) continue;
+          const n = Number(text);
+          if (!Number.isInteger(n) || n < 0 || n > c.quantity)
+            throw new OrderShippingError("shipping_invalid_colors");
+          counts[c.color] = n;
+        }
+        next[item.id] = counts;
+      }
+    patch.colorPieces = next;
+  }
   if (input.nextInspectionAt !== undefined && can("nextInspectionAt")) {
     const day = input.nextInspectionAt?.trim() || null;
     if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))
       throw new OrderShippingError("shipping_invalid_next_inspection");
     patch.nextInspectionAt = day;
+  }
+  // O dado aprovado que muda volta a esperar a conferência (inspeção do que
+  // falta, dono, 21/12/2026).
+  const changedKeys = (["address", "originPort"] as const).filter(
+    (k) => k in patch && (patch[k] ?? null) !== (row[k] ?? null),
+  );
+  if (changedKeys.some((k) => row.review?.[k]?.ok === true)) {
+    const review = { ...(row.review ?? {}) };
+    for (const k of changedKeys) delete review[k];
+    patch.review = review;
   }
   if (Object.keys(patch).length)
     await getStore().update("order_shipping", row.id, patch);

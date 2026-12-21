@@ -5,6 +5,9 @@
  * en e zh.
  */
 export const pt = {
+  "inspectionSplit.colors":
+    "{name}: {share} pcs nesta inspeção. Informe as peças de cada cor:",
+  "inspectionSplit.colorLeft": "faltam {n}",
   "inspectionSplit.line":
     "as caixas cobrem {inspected} de {remaining} pcs que faltam",
   "inspectionSplit.partial":
@@ -201,6 +204,9 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "inspectionSplit.colors":
+    "{name}: {share} pcs in this inspection. Enter the pieces of each color:",
+  "inspectionSplit.colorLeft": "{n} left",
   "inspectionSplit.line":
     "the cartons cover {inspected} of the {remaining} pcs left",
   "inspectionSplit.partial":
@@ -396,6 +402,9 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inspectionSplit.colors":
+    "{name}：本次验货 {share} 件。请填写每种颜色的件数：",
+  "inspectionSplit.colorLeft": "剩余 {n}",
   "inspectionSplit.line": "箱数覆盖剩余 {remaining} 件中的 {inspected} 件",
   "inspectionSplit.partial":
     "部分验货：箱数覆盖剩余 {remaining} 件中的 {inspected} 件。Wellmix 批准后，已验货部分成为新订单进入订舱，剩余部分在新日期重新验货。",

@@ -1345,9 +1345,25 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       .acknowledgeProductionStart(supplierA, order.id)
       .catch(() => null);
     const total = items.reduce((a, i) => a + i.quantity, 0);
-    const inspect = async (half: boolean, nextAt: string | null) => {
-      await fillInspectionSheet(supplierA, order.id);
-      await sheet.submitInspectionSheet(supplierA, order.id);
+    // O 1º item em duas cores: na parcial, o Supplier informa as peças de
+    // cada cor (dono, 21/12/2026).
+    const colored = items[0];
+    const azul = Math.floor(colored.quantity / 2);
+    await store.update("order_items", colored.id, {
+      colors: [
+        { color: "Azul", quantity: azul },
+        { color: "Rosa", quantity: colored.quantity - azul },
+      ],
+    });
+    const inspect = async (
+      half: boolean,
+      nextAt: string | null,
+      refill = true,
+    ) => {
+      if (refill) {
+        await fillInspectionSheet(supplierA, order.id);
+        await sheet.submitInspectionSheet(supplierA, order.id);
+      }
       const view = (await ship.orderShippingView(supplierA, order.id))!;
       await ship.saveOrderShipping(supplierA, order.id, {
         address: "Fábrica de teste, Ningbo",
@@ -1364,6 +1380,26 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         ),
         nextInspectionAt: nextAt,
       });
+      if (half) {
+        // Sem as cores do item que não vai inteiro, não envia.
+        await expect(
+          ship.submitOrderShipping(supplierA, order.id),
+        ).rejects.toThrow("shipping_missing_colors");
+        const partial = (await ship.orderShippingView(supplierA, order.id))!;
+        const item = partial.cartonLines
+          .flatMap((l) => l.items)
+          .find((i) => i.id === colored.id)!;
+        expect(item.needsColors).toBe(true);
+        const first = Math.min(item.colors[0].quantity, item.share);
+        await ship.saveOrderShipping(supplierA, order.id, {
+          colorPieces: {
+            [colored.id]: {
+              Azul: String(first),
+              Rosa: String(item.share - first),
+            },
+          },
+        });
+      }
       await ship.submitOrderShipping(supplierA, order.id);
       const sent = (await ship.orderShippingView(admin, order.id))!;
       expect(sent.partial).toBe(half);
@@ -1377,13 +1413,15 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         "SANTOS",
       );
       const lines = (await sheet.inspectionSheetView(admin, order.id))!.lines;
-      await sheet.reviewInspectionSheet(
-        admin,
-        order.id,
-        lines.map((l) => l.item.id),
-        "approved",
-        null,
-      );
+      const pending = lines.filter((l) => l.row.status === "submitted");
+      if (pending.length)
+        await sheet.reviewInspectionSheet(
+          admin,
+          order.id,
+          pending.map((l) => l.item.id),
+          "approved",
+          null,
+        );
     };
     const splits = async () =>
       (
@@ -1436,11 +1474,38 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       total - firstPieces,
     );
 
+    // A parte leva as peças de cada cor informadas.
+    const firstColored = (
+      await store.list("order_items", { filter: { orderId: first.id } })
+    ).find((i) => i.sourceItemId === colored.id)!;
+    expect(
+      (firstColored.colors ?? []).reduce((a, c) => a + c.quantity, 0),
+    ).toBe(firstColored.quantity);
+
+    // Inspeção do resto: o que a Wellmix aprovou fica aprovado; sem mudar
+    // nada, o produto volta aprovado no reenvio.
+    const reopened = (await sheet.inspectionSheetView(supplierA, order.id))!;
+    expect(reopened.lines.every((l) => l.row.status === "draft")).toBe(true);
+    await sheet.submitInspectionSheet(supplierA, order.id);
+    const resent = (await sheet.inspectionSheetView(admin, order.id))!;
+    expect(resent.lines.every((l) => l.row.status === "approved")).toBe(true);
+
     // 2ª inspeção: o resto inteiro; vira a 2ª parte e o original para.
-    await inspect(false, null);
+    await inspect(false, null, false);
     const all = await splits();
     expect(all.map((o) => o.inspectionPart)).toEqual([1, 2]);
     expect((await pieces(all[0].id)) + (await pieces(all[1].id))).toBe(total);
+    // A última parte leva o que faltava de cada cor.
+    const lastColored = (
+      await store.list("order_items", { filter: { orderId: all[1].id } })
+    ).find((i) => i.sourceItemId === colored.id)!;
+    const byColor = (color: string) =>
+      [firstColored, lastColored]
+        .flatMap((i) => i.colors ?? [])
+        .filter((c) => c.color === color)
+        .reduce((a, c) => a + c.quantity, 0);
+    expect(byColor("Azul")).toBe(azul);
+    expect(byColor("Rosa")).toBe(colored.quantity - azul);
     const parked = (await store.get("orders", order.id))!;
     expect(parked.held).toBe(true);
     expect(parked.splitDoneAt).toBeTruthy();

@@ -159,6 +159,8 @@ export function shippingMissing(input: {
   /** Inspeção parcial: a nova data de inspeção do que falta é obrigatória. */
   partial?: boolean;
   nextInspectionAt?: string | null;
+  /** Na parcial, falta informar as peças de cada cor de algum item. */
+  colorsMissing?: boolean;
 }): string[] {
   const missing: string[] = [];
   if (!input.address?.trim()) missing.push("address");
@@ -168,6 +170,7 @@ export function shippingMissing(input: {
       missing.push("cartons");
     if (input.partial && !input.nextInspectionAt)
       missing.push("nextInspection");
+    if (input.partial && input.colorsMissing) missing.push("colors");
   } else {
     if (!input.boxes?.length) missing.push("boxes");
     if (input.remaining > 0) missing.push("unboxed");
@@ -201,8 +204,8 @@ export function canEditShipping(
         k,
       ),
     );
-  // A nova data de inspeção vai com a parcial.
-  if (key === "nextInspectionAt")
+  // A nova data de inspeção e as cores vão com a parcial.
+  if (key === "nextInspectionAt" || key === "colors")
     return refused.some(([k]) => k === PARTIAL_KEY || k === "cartons");
   return refused.some(([k]) => k === key);
 }

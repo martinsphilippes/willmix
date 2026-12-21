@@ -397,6 +397,31 @@ async function ensureSheet(
   return { ...sheet, ...patch };
 }
 
+/**
+ * Inspeção do que falta (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o que
+ * a Wellmix já aprovou fica aprovado; o dado ou a foto que o Supplier muda
+ * volta a esperar a conferência. Nada aprovado entre as chaves: igual.
+ */
+function reopenChanged(
+  review: InspectionSheet["review"],
+  keys: readonly string[],
+): InspectionSheet["review"] | null {
+  const current = review ?? {};
+  const hit = keys.filter((k) => current[k]?.ok === true);
+  if (!hit.length) return null;
+  const next = { ...current };
+  for (const k of hit)
+    next[k] = {
+      ok: null,
+      note: null,
+      byUserId: null,
+      at: null,
+      prevNote: null,
+      reply: null,
+    };
+  return next;
+}
+
 function assertEvidence(line: InspectionSheetLine, key: string) {
   if (!sheetEditable(line.row.status))
     throw new InspectionSheetError("inspection_sheet_locked");
@@ -428,6 +453,7 @@ export async function saveInspectionValues(
         if (INSPECTION_FIELD_RULES[k as InspectionField]?.source === "fill")
           next[k] = v;
     let changed = legacy && !!line.sheet;
+    const touched: string[] = [];
     for (const key of INSPECTION_FIELDS) {
       if (!(key in entry.values)) continue;
       const cell = line.row.cells[key];
@@ -438,15 +464,21 @@ export async function saveInspectionValues(
         if (key in next) {
           delete next[key];
           changed = true;
+          touched.push(fieldEvidence(key));
         }
       } else if (next[key] !== value) {
         next[key] = value;
         changed = true;
+        touched.push(fieldEvidence(key));
       }
     }
     if (!changed) continue;
     const sheet = await ensureSheet(view.order, line);
-    await store.update("inspection_sheets", sheet.id, { values: next });
+    const review = reopenChanged(sheet.review, touched);
+    await store.update("inspection_sheets", sheet.id, {
+      values: next,
+      ...(review ? { review } : {}),
+    });
   }
 }
 
@@ -471,8 +503,10 @@ export async function addInspectionPhotos(
   );
   if (current.length + documentIds.length > slotMax(slot))
     throw new InspectionSheetError("inspection_sheet_slot_full");
+  const reviewed = reopenChanged(sheet.review, [slot]);
   await getStore().update("inspection_sheets", sheet.id, {
     photos: { ...(sheet.photos ?? {}), [slot]: [...current, ...documentIds] },
+    ...(reviewed ? { review: reviewed } : {}),
   });
   // A leitura da IA antes de responder (dono, 20/12/2026, seção 10.9): o
   // peso que ela escreve já aparece no campo quando a tela volta; passou de
@@ -527,11 +561,13 @@ export async function removeInspectionPhoto(
   const sheet = await ensureSheet(view.order, line);
   if (!sheet.photos?.[slot]?.includes(documentId))
     throw new InspectionSheetError("not_found");
+  const reviewed = reopenChanged(sheet.review, [slot]);
   await getStore().update("inspection_sheets", sheet.id, {
     photos: {
       ...sheet.photos,
       [slot]: sheet.photos[slot].filter((id) => id !== documentId),
     },
+    ...(reviewed ? { review: reviewed } : {}),
   });
 }
 
@@ -765,8 +801,14 @@ export async function submitInspectionSheet(
         reply: replyOf(line, key) || null,
       };
     const alerted = line.row.alerts.length || line.row.aiAlerts.length;
+    // Inspeção do que falta: com tudo já aprovado e nada mudado, o produto
+    // volta aprovado (a Wellmix só confere o que é novo).
+    const allApproved =
+      line.row.evidence.length > 0 &&
+      line.row.evidence.every((k) => review[k]?.ok === true);
     await store.update("inspection_sheets", sheet.id, {
-      status: "submitted",
+      status: allApproved ? "approved" : "submitted",
+      ...(allApproved ? { reviewedAt: now } : {}),
       model: INSPECTION_MODEL,
       review,
       alerts: alerted

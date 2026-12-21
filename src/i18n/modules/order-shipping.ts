@@ -57,6 +57,11 @@ export const pt = {
   "orderShipping.missing.cartons": "as caixas de cada produto",
   "orderShipping.missing.nextInspection":
     "a nova data de inspeção do que falta",
+  "orderShipping.missing.colors": "as peças de cada cor",
+  "orderShipping.error.shipping_missing_colors":
+    "Inspeção parcial: informe as peças de cada cor; a soma precisa dar as peças do item.",
+  "orderShipping.error.shipping_invalid_colors":
+    "As peças de cada cor são um número inteiro, até o que falta da cor.",
   "orderShipping.missing.boxes": "montar as caixas",
   "orderShipping.missing.unboxed": "pôr todas as peças nas caixas",
   "orderShipping.destinationInput": "Porto de destino (o pedido não tem)",
@@ -174,6 +179,11 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.missing.cartons": "the cartons of each product",
   "orderShipping.missing.nextInspection":
     "the new inspection date for the rest",
+  "orderShipping.missing.colors": "the pieces of each color",
+  "orderShipping.error.shipping_missing_colors":
+    "Partial inspection: enter the pieces of each color; they must add up to the item pieces.",
+  "orderShipping.error.shipping_invalid_colors":
+    "The pieces of each color must be a whole number, up to what is left of the color.",
   "orderShipping.missing.boxes": "packing the cartons",
   "orderShipping.missing.unboxed": "putting every piece in a carton",
   "orderShipping.destinationInput": "Destination port (the order has none)",
@@ -288,6 +298,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.missing.originPort": "起运港",
   "orderShipping.missing.cartons": "每个产品的箱数",
   "orderShipping.missing.nextInspection": "剩余部分的新验货日期",
+  "orderShipping.missing.colors": "每种颜色的件数",
+  "orderShipping.error.shipping_missing_colors":
+    "部分验货：请填写每种颜色的件数，合计须等于该项件数。",
+  "orderShipping.error.shipping_invalid_colors":
+    "每种颜色的件数须为整数，且不超过该颜色剩余数量。",
   "orderShipping.missing.boxes": "装箱",
   "orderShipping.missing.unboxed": "所有件数装箱",
   "orderShipping.destinationInput": "目的港（订单没有）",

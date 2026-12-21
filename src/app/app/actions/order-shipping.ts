@@ -46,6 +46,19 @@ export async function saveOrderShippingAction(form: FormData) {
         const key = name.slice("cartons_".length);
         if (ID.test(key)) cartons[key] = raw.slice(0, 12);
       }
+    // Inspeção parcial: as peças de cada cor (item → cor → peças).
+    const colorPieces: Record<string, Record<string, string>> = {};
+    for (const [name, raw] of form.entries()) {
+      const m =
+        typeof raw === "string" ? /^color_(.+)_(\d{1,3})$/.exec(name) : null;
+      if (!m || !ID.test(m[1])) continue;
+      const color = str(form, `colorname_${m[1]}_${m[2]}`).slice(0, 80);
+      if (!color) continue;
+      colorPieces[m[1]] = {
+        ...(colorPieces[m[1]] ?? {}),
+        [color]: String(raw).slice(0, 12),
+      };
+    }
     const saveAs = str(form, "saveAs");
     const svc = await import("@/lib/services/order-shipping");
     await svc.saveOrderShipping(user, orderId, {
@@ -57,6 +70,7 @@ export async function saveOrderShippingAction(form: FormData) {
       nextInspectionAt: form.has("nextInspectionAt")
         ? str(form, "nextInspectionAt")
         : undefined,
+      colorPieces: Object.keys(colorPieces).length ? colorPieces : undefined,
     });
     if (str(form, "intent") === "submit") {
       await svc.submitOrderShipping(user, orderId);

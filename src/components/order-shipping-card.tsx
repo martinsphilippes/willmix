@@ -376,6 +376,70 @@ export function OrderShippingCard({
                                 })}
                               </span>
                             ) : null}
+                            {/* Parcial: as peças de cada cor do item que não
+                                vai inteiro (dono, 21/12/2026). */}
+                            {l.items
+                              .filter((i) => i.needsColors)
+                              .map((i) => (
+                                <div
+                                  key={i.id}
+                                  className="mt-2 space-y-1 rounded-md border border-amber-200 bg-amber-50/60 p-2"
+                                  data-shipping-colors={i.id}
+                                >
+                                  <p className="text-[11px] font-medium text-zinc-700">
+                                    {t("inspectionSplit.colors", {
+                                      name: i.name,
+                                      share: number(i.share, 0),
+                                    })}
+                                  </p>
+                                  {i.colors.map((c, idx) => (
+                                    <label
+                                      key={c.color}
+                                      className="flex items-center gap-2 text-[11px] text-zinc-700"
+                                    >
+                                      <span className="w-24 truncate">
+                                        {c.color}
+                                      </span>
+                                      {can("colors") ? (
+                                        <>
+                                          <input
+                                            type="hidden"
+                                            name={`colorname_${i.id}_${idx}`}
+                                            value={c.color}
+                                          />
+                                          <Input
+                                            dense
+                                            name={`color_${i.id}_${idx}`}
+                                            inputMode="numeric"
+                                            maxLength={7}
+                                            defaultValue={String(
+                                              shipping?.colorPieces?.[i.id]?.[
+                                                c.color
+                                              ] ?? "",
+                                            )}
+                                            className="w-20"
+                                            aria-label={c.color}
+                                            data-shipping-color={`${i.id}:${idx}`}
+                                          />
+                                        </>
+                                      ) : (
+                                        <span className="font-semibold tabular-nums">
+                                          {String(
+                                            shipping?.colorPieces?.[i.id]?.[
+                                              c.color
+                                            ] ?? "—",
+                                          )}
+                                        </span>
+                                      )}
+                                      <span className="text-zinc-500">
+                                        {t("inspectionSplit.colorLeft", {
+                                          n: number(c.quantity, 0),
+                                        })}
+                                      </span>
+                                    </label>
+                                  ))}
+                                </div>
+                              ))}
                           </Td>
                           <Td className="tabular-nums">
                             {number(l.masterQty, 0)}

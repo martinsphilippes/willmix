@@ -83,3 +83,52 @@ export function exhausts(
 ): boolean {
   return items.every((i) => remainingOf(i) - (inspected.get(i.id) ?? 0) <= 0);
 }
+
+/* ------------------------------------------------------------------------ */
+/* Cores (dono, 21/12/2026: na parcial, o Supplier informa quantas peças de   */
+/* cada cor foram inspecionadas quando o item não vai inteiro)               */
+/* ------------------------------------------------------------------------ */
+
+export interface ColorCount {
+  color: string;
+  quantity: number;
+}
+
+/** O que falta de cada cor do item: as cores do pedido menos as já levadas. */
+export function remainingColors(
+  colors: readonly ColorCount[] | null | undefined,
+  taken: ReadonlyMap<string, number> | undefined,
+): ColorCount[] {
+  return (colors ?? [])
+    .map((c) => ({
+      color: c.color,
+      quantity: Math.max(0, c.quantity - (taken?.get(c.color) ?? 0)),
+    }))
+    .filter((c) => c.quantity > 0);
+}
+
+/** O item pede as cores na parcial: tem mais de uma cor e não vai inteiro. */
+export const needsColors = (
+  colors: readonly ColorCount[],
+  share: number,
+  remaining: number,
+) => colors.length > 1 && share > 0 && share < remaining;
+
+/**
+ * As cores informadas valem: cada uma até o que falta dela e a soma igual às
+ * peças do item nesta inspeção.
+ */
+export function colorsValid(
+  informed: Readonly<Record<string, number>> | undefined,
+  colors: readonly ColorCount[],
+  share: number,
+): boolean {
+  if (!informed) return false;
+  let sum = 0;
+  for (const c of colors) {
+    const n = informed[c.color] ?? 0;
+    if (!Number.isInteger(n) || n < 0 || n > c.quantity) return false;
+    sum += n;
+  }
+  return sum === share;
+}
