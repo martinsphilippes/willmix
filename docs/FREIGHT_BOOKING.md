@@ -40,3 +40,19 @@ No pedido de compra (não o Master control nem os da carga do Sankhya), o passo 
 - "Linha de produto" lida como a **família** (o 1º nível do grupo do Sankhya, a mesma da consulta conjunta), não o grupo.
 - Quem tem a ação: a Wellmix com a tela Produção; a pendência nas Pendências ainda não existe (o atalho do passo mostra a contagem).
 - O agente responde só o número do booking (o passo é de texto); o arquivo do booking fica para depois, se o dono quiser.
+
+## Inspeção parcial (dono, 21/12/2026)
+
+O que entra na Solicitação de Booking é a quantidade **inspecionada**, que pode ser menor que a do pedido. Respostas do dono:
+
+1. **Só no portal**: o Sankhya fica só com o pedido original, que não muda (nem a quantidade dos itens: mudar o item no portal iria ao Sankhya na sincronização).
+2. **A nova data**: o Supplier informa a nova data de inspeção do que falta.
+3. **A Wellmix autoriza** a parcial junto com a validação da inspeção.
+
+Como funciona:
+
+- Nos dados do pedido para o booking (passo Inspeção, docs/INSPECTION_SHEET.md, seção 11), as **caixas de cada produto** dizem quanto foi inspecionado (caixas × peças na caixa, até o que falta). Caixas que cobrem menos do que falta fazem a inspeção **parcial**: a tela mostra "as caixas cobrem X de Y pcs que faltam", o aviso da parcial, e o envio exige a **nova data de inspeção** (`order_shipping.nextInspectionAt`). A Wellmix dá Sim ou Não ao dado "Inspeção parcial" (`partial`, junto dos outros); o Não devolve ao Supplier as caixas e a data (`src/lib/inspection-split.ts`, `src/lib/order-shipping.ts`).
+- Com a **Inspeção concluída** (os produtos e os dados do pedido para o booking aprovados), a parte inspecionada vira um **pedido do portal** (`orders.splitOfOrderId`, `inspectionPart`; os itens com `sourceItemId`), "Entrega N · inspeção K", com tudo o que o original já fez (itens concluídos, passos, relatório de inspeção, dados do booking com as caixas, produção), e segue para o Booking como qualquer pedido. Nas variações de um produto, a parte se reparte pelo que falta de cada uma. As peças por cor só seguem com o item inteiro (`applyInspectionSplit`, chamado quando o item "Relatório de inspeção validado" fecha, `src/lib/services/inspection-split.ts`).
+- O **original volta para a inspeção do que falta**: os itens da Inspeção e da Produção voltam a pendentes, o relatório e os dados do booking voltam a rascunho e o prazo da inspeção vira a data do Supplier. A próxima inspeção já mostra só o que falta (`takenBySplits`).
+- Quando **nada mais falta**, a última parte também vira pedido e o original fica **parado** (`held`, `splitDoneAt`): as partes seguem.
+- O pedido da parte **nunca vai ao Sankhya**: sem documento próprio, fora da sincronização dos itens e do envio das entregas (`sendRoundOrderToSankhya`, `sendNote`, assinatura).

@@ -53,6 +53,10 @@ export async function saveOrderShippingAction(form: FormData) {
       saveAs: saveAs && ID.test(saveAs) ? saveAs : null,
       originPort: form.has("originPort") ? str(form, "originPort") : undefined,
       cartons,
+      // Inspeção parcial (docs/FREIGHT_BOOKING.md): a nova data do que falta.
+      nextInspectionAt: form.has("nextInspectionAt")
+        ? str(form, "nextInspectionAt")
+        : undefined,
     });
     if (str(form, "intent") === "submit") {
       await svc.submitOrderShipping(user, orderId);

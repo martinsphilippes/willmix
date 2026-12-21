@@ -2227,6 +2227,28 @@
           "size": 10
         },
         {
+          "key": "splitOfOrderId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "inspectionPart",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "integer"
+        },
+        {
+          "key": "splitDoneAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
           "key": "samplesApart",
           "required": false,
           "array": false,
@@ -2636,6 +2658,14 @@
           "array": false,
           "default": null,
           "type": "double"
+        },
+        {
+          "key": "sourceItemId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
         }
       ],
       "indexes": [
@@ -10979,6 +11009,14 @@
           "default": null,
           "type": "varchar",
           "size": 120
+        },
+        {
+          "key": "nextInspectionAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 10
         },
         {
           "key": "cartons",

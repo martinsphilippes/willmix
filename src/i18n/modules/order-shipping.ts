@@ -55,6 +55,8 @@ export const pt = {
   "orderShipping.missing.address": "o local de envio",
   "orderShipping.missing.originPort": "o porto de origem",
   "orderShipping.missing.cartons": "as caixas de cada produto",
+  "orderShipping.missing.nextInspection":
+    "a nova data de inspeção do que falta",
   "orderShipping.missing.boxes": "montar as caixas",
   "orderShipping.missing.unboxed": "pôr todas as peças nas caixas",
   "orderShipping.destinationInput": "Porto de destino (o pedido não tem)",
@@ -85,6 +87,10 @@ export const pt = {
     "Os dados deste pedido não aceitam mais alteração.",
   "orderShipping.error.shipping_locked":
     "Enviado: só a Wellmix mexe agora (ou o que ela recusar).",
+  "orderShipping.error.shipping_missing_nextInspection":
+    "Inspeção parcial: informe a nova data de inspeção do que falta.",
+  "orderShipping.error.shipping_invalid_next_inspection":
+    "A nova data de inspeção é uma data válida.",
   "orderShipping.error.shipping_invalid_cartons":
     "A quantidade de caixas é um número inteiro maior que zero.",
   "orderShipping.error.shipping_box_empty": "Ponha ao menos uma peça na caixa.",
@@ -166,6 +172,8 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.missing.address": "the pickup location",
   "orderShipping.missing.originPort": "the origin port",
   "orderShipping.missing.cartons": "the cartons of each product",
+  "orderShipping.missing.nextInspection":
+    "the new inspection date for the rest",
   "orderShipping.missing.boxes": "packing the cartons",
   "orderShipping.missing.unboxed": "putting every piece in a carton",
   "orderShipping.destinationInput": "Destination port (the order has none)",
@@ -194,6 +202,10 @@ export const en: Record<keyof typeof pt, string> = {
     "The data of this order no longer accept changes.",
   "orderShipping.error.shipping_locked":
     "Sent: only Wellmix changes it now (or what it refuses).",
+  "orderShipping.error.shipping_missing_nextInspection":
+    "Partial inspection: enter the new inspection date for the rest.",
+  "orderShipping.error.shipping_invalid_next_inspection":
+    "The new inspection date must be a valid date.",
   "orderShipping.error.shipping_invalid_cartons":
     "The number of cartons is a whole number above zero.",
   "orderShipping.error.shipping_box_empty":
@@ -275,6 +287,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.missing.address": "出发地点",
   "orderShipping.missing.originPort": "起运港",
   "orderShipping.missing.cartons": "每个产品的箱数",
+  "orderShipping.missing.nextInspection": "剩余部分的新验货日期",
   "orderShipping.missing.boxes": "装箱",
   "orderShipping.missing.unboxed": "所有件数装箱",
   "orderShipping.destinationInput": "目的港（订单没有）",
@@ -301,6 +314,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.error.shipping_closed": "该订单的数据已不能修改。",
   "orderShipping.error.shipping_locked":
     "已提交：现在只有 Wellmix 可以修改（或修改被拒绝的项）。",
+  "orderShipping.error.shipping_missing_nextInspection":
+    "部分验货：请填写剩余部分的新验货日期。",
+  "orderShipping.error.shipping_invalid_next_inspection":
+    "新验货日期须为有效日期。",
   "orderShipping.error.shipping_invalid_cartons": "箱数须为大于零的整数。",
   "orderShipping.error.shipping_box_empty": "箱内至少放一件。",
   "orderShipping.error.shipping_box_too_many": "数量超过剩余未装箱数量。",

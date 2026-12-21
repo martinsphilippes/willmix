@@ -903,7 +903,8 @@ async function sendNote(
 ): Promise<InquirySendResult> {
   const store = getStore();
   // A cópia de teste só do portal nunca vai ao Sankhya (dono, 15/12/2026).
-  if (order.portalOnly) return { status: "off" };
+  // A parte de uma inspeção parcial também não (dono, 21/12/2026).
+  if (order.portalOnly || order.splitOfOrderId) return { status: "off" };
   const deadline = options.deadline ?? Date.now() + SEND_BUDGET_MS;
   // O pedido de amostras filho do pai (dono, 17/12/2026) vai junto, na TOP
   // do pedido (1100) com o tipo de importação A, depois das entregas.
@@ -1351,7 +1352,10 @@ export async function sendRoundOrderToSankhya(
   child: Order,
 ): Promise<void> {
   try {
-    if (!child.parentOrderId || child.sankhyaCode) return;
+    // O pedido de uma inspeção parcial fica só no portal: o documento da
+    // entrega é do original (dono, 21/12/2026; docs/FREIGHT_BOOKING.md).
+    if (!child.parentOrderId || child.sankhyaCode || child.splitOfOrderId)
+      return;
     const store = getStore();
     const parent = await store.get("orders", child.parentOrderId);
     const round = parent?.purchaseRounds?.find(

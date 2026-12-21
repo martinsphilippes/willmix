@@ -1315,6 +1315,137 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(view.progress.approvedAll).toBe(true);
   });
 
+  it("inspeção parcial: a parte inspecionada vira um pedido do portal; o resto volta para a inspeção", async () => {
+    // Dono, 21/12/2026 (docs/FREIGHT_BOOKING.md, "Inspeção parcial").
+    const store = getStore();
+    const terms = await import("@/lib/services/supplier-terms");
+    const sheet = await import("@/lib/services/inspection-sheet");
+    const ship = await import("@/lib/services/order-shipping");
+    const { fillInspectionSheet } = await import("./helpers/inspection-sheet");
+    await terms.saveSupplierPaymentTerms(admin, "fornecedor-a", {
+      terms: [{ percent: 100, base: "delivered", days: 60 }],
+      note: null,
+    });
+    let order;
+    let items;
+    try {
+      ({ order, items } = await signedPurchaseOrder(["SP-1", "SP-2"]));
+    } finally {
+      await terms.saveSupplierPaymentTerms(admin, "fornecedor-a", {
+        terms: [
+          { percent: 30, base: "order_created", days: 0 },
+          { percent: 70, base: "delivered", days: 90 },
+        ],
+        note: null,
+      });
+    }
+    await (
+      await import("@/lib/services/production")
+    )
+      .acknowledgeProductionStart(supplierA, order.id)
+      .catch(() => null);
+    const total = items.reduce((a, i) => a + i.quantity, 0);
+    const inspect = async (half: boolean, nextAt: string | null) => {
+      await fillInspectionSheet(supplierA, order.id);
+      await sheet.submitInspectionSheet(supplierA, order.id);
+      const view = (await ship.orderShippingView(supplierA, order.id))!;
+      await ship.saveOrderShipping(supplierA, order.id, {
+        address: "Fábrica de teste, Ningbo",
+        originPort: view.defaultPort ?? view.ports[0] ?? "NINGBO",
+        cartons: Object.fromEntries(
+          view.cartonLines.map((l) => [
+            l.key,
+            String(
+              half
+                ? Math.max(1, Math.floor((l.suggested ?? 2) / 2))
+                : (l.suggested ?? 1),
+            ),
+          ]),
+        ),
+        nextInspectionAt: nextAt,
+      });
+      await ship.submitOrderShipping(supplierA, order.id);
+      const sent = (await ship.orderShippingView(admin, order.id))!;
+      expect(sent.partial).toBe(half);
+      expect(sent.evidence.includes("partial")).toBe(half);
+      await ship.reviewOrderShipping(
+        admin,
+        order.id,
+        Object.fromEntries(
+          sent.pendingReview.map((k) => [k, { ok: true, note: null }]),
+        ),
+        "SANTOS",
+      );
+      const lines = (await sheet.inspectionSheetView(admin, order.id))!.lines;
+      await sheet.reviewInspectionSheet(
+        admin,
+        order.id,
+        lines.map((l) => l.item.id),
+        "approved",
+        null,
+      );
+    };
+    const splits = async () =>
+      (
+        await store.list("orders", { filter: { splitOfOrderId: order.id } })
+      ).sort((a, b) => (a.inspectionPart ?? 0) - (b.inspectionPart ?? 0));
+    const pieces = async (orderId: string) =>
+      (await store.list("order_items", { filter: { orderId } })).reduce(
+        (a, i) => a + i.quantity,
+        0,
+      );
+
+    // Parcial sem a nova data: não envia.
+    await fillInspectionSheet(supplierA, order.id);
+    const draft = (await ship.orderShippingView(supplierA, order.id))!;
+    await ship.saveOrderShipping(supplierA, order.id, {
+      address: "Fábrica de teste, Ningbo",
+      originPort: "NINGBO",
+      cartons: Object.fromEntries(draft.cartonLines.map((l) => [l.key, "1"])),
+    });
+    await expect(ship.submitOrderShipping(supplierA, order.id)).rejects.toThrow(
+      "shipping_missing_nextInspection",
+    );
+
+    // 1ª inspeção, parcial, autorizada junto com a validação.
+    await inspect(true, "2027-01-10");
+    const [first] = await splits();
+    expect(first).toBeTruthy();
+    expect(first.inspectionPart).toBe(1);
+    expect(first.sankhyaCode ?? null).toBe(null);
+    const firstPieces = await pieces(first.id);
+    expect(firstPieces).toBeGreaterThan(0);
+    expect(firstPieces).toBeLessThan(total);
+    // A parte segue para o Booking; o original não muda e volta à inspeção.
+    const milestone = async (orderId: string, key: string) =>
+      (await store.list("order_milestones", { filter: { orderId, key } }))[0];
+    expect((await milestone(first.id, "booking"))?.status).toBe("active");
+    expect(await pieces(order.id)).toBe(total);
+    expect(
+      (await requirementsOf(order.id)).find(
+        (r) => r.key === "inspection_sheet_approved",
+      )?.status,
+    ).toBe("pending");
+    expect(await ship.orderShippingStatus(order.id)).toBe("draft");
+    const [track] = await store.list("production_tracks", {
+      filter: { orderId: order.id },
+    });
+    expect(track?.inspectionScheduledAt?.slice(0, 10)).toBe("2027-01-10");
+    const again = (await ship.orderShippingView(supplierA, order.id))!;
+    expect(again.cartonLines.reduce((a, l) => a + l.remaining, 0)).toBe(
+      total - firstPieces,
+    );
+
+    // 2ª inspeção: o resto inteiro; vira a 2ª parte e o original para.
+    await inspect(false, null);
+    const all = await splits();
+    expect(all.map((o) => o.inspectionPart)).toEqual([1, 2]);
+    expect((await pieces(all[0].id)) + (await pieces(all[1].id))).toBe(total);
+    const parked = (await store.get("orders", order.id))!;
+    expect(parked.held).toBe(true);
+    expect(parked.splitDoneAt).toBeTruthy();
+  });
+
   it("container na origem e o rastreio diário do Comex interno (R19 a R26)", async () => {
     const store = getStore();
     const terms = await import("@/lib/services/supplier-terms");

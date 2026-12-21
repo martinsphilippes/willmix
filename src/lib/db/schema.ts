@@ -1624,6 +1624,15 @@ export interface Order extends BaseRow {
   /** ETD da amostra emergencial (AAAA-MM-DD): hoje + `urgentSampleEtdDays`. */
   sampleEtd?: string | null;
   /**
+   * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o pedido
+   * que nasceu da parte inspecionada de outro (só no portal; o Sankhya fica
+   * com o original) e a vez dela (1, 2…).
+   */
+  splitOfOrderId?: string | null;
+  inspectionPart?: number | null;
+  /** O original que foi todo dividido em inspeções (fica parado). */
+  splitDoneAt?: string | null;
+  /**
    * O pedido é do jeito novo das amostras (dono, 17/12/2026): a amostra é um
    * pedido filho à parte, então o pai e as entregas nascem sem os itens
    * "Pedido de amostras definido" e "aceito pelo fornecedor".
@@ -1709,6 +1718,8 @@ export interface PurchaseRound {
 
 export interface OrderItem extends BaseRow {
   orderId: string;
+  /** Inspeção parcial: o item do pedido original de onde a parte saiu. */
+  sourceItemId?: string | null;
   productId: string | null;
   name: string;
   quantity: number;
@@ -3558,6 +3569,11 @@ export interface OrderShipping extends BaseRow {
   originPort: string | null;
   /** Porto de destino que a Wellmix pôs na validação (o pedido sem ele). */
   destinationPort: string | null;
+  /**
+   * Inspeção parcial (dono, 21/12/2026): a nova data de inspeção do que
+   * falta, informada pelo Supplier (dia ISO).
+   */
+  nextInspectionAt?: string | null;
   /** Pedido de compra: caixas de cada produto (chave: item que é a linha). */
   cartons: Record<string, number> | null;
   /** Pedido de amostras: as caixas montadas. */
@@ -6321,6 +6337,9 @@ export const TABLES: Record<TableName, TableDef> = {
       sampleIndex: int(),
       sampleUrgent: bool(),
       sampleEtd: str(10),
+      splitOfOrderId: id(false),
+      inspectionPart: int(),
+      splitDoneAt: datetime(),
       samplesApart: bool(),
       held: bool(),
       milestoneKey: str(40),
@@ -6382,6 +6401,7 @@ export const TABLES: Record<TableName, TableDef> = {
       shippedQty: float(),
       receivedQty: float(),
       pendingQty: float(),
+      sourceItemId: id(false),
     },
     indexes: [{ key: "by_order", type: "key", columns: ["orderId"] }],
   },
@@ -7759,6 +7779,7 @@ export const TABLES: Record<TableName, TableDef> = {
       addressPartyId: id(false),
       originPort: str(120),
       destinationPort: str(120),
+      nextInspectionAt: str(10),
       cartons: json(),
       boxes: json(),
       totals: json(),

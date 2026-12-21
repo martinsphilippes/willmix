@@ -640,7 +640,10 @@ export async function loadPurchaseHistory(
     const child = (r: PurchaseRound) => {
       const found =
         children.find((c) => r.orderId && c.id === r.orderId) ??
-        children.find((c) => !used.has(c.id) && c.roundIndex === r.index);
+        children.find(
+          (c) =>
+            !used.has(c.id) && !c.splitOfOrderId && c.roundIndex === r.index,
+        );
       if (found) used.add(found.id);
       return found ?? null;
     };

@@ -41,12 +41,19 @@ export const SAMPLE_SHIPPING_BASE_KEYS = [
 
 export const boxKey = (id: string) => `box.${id}`;
 
+/**
+ * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a Wellmix
+ * autoriza a parcial junto com a validação dos dados.
+ */
+export const PARTIAL_KEY = "partial";
+
 export function shippingEvidence(
   kind: ShippingKind,
   boxes: readonly Pick<ShippingBox, "id">[] | null,
+  partial = false,
 ): string[] {
   return kind === "purchase"
-    ? [...PURCHASE_SHIPPING_KEYS]
+    ? [...PURCHASE_SHIPPING_KEYS, ...(partial ? [PARTIAL_KEY] : [])]
     : [...SAMPLE_SHIPPING_BASE_KEYS, ...(boxes ?? []).map((b) => boxKey(b.id))];
 }
 
@@ -149,6 +156,9 @@ export function shippingMissing(input: {
   cartonKeys: readonly string[];
   boxes: readonly ShippingBox[] | null;
   remaining: number;
+  /** Inspeção parcial: a nova data de inspeção do que falta é obrigatória. */
+  partial?: boolean;
+  nextInspectionAt?: string | null;
 }): string[] {
   const missing: string[] = [];
   if (!input.address?.trim()) missing.push("address");
@@ -156,6 +166,8 @@ export function shippingMissing(input: {
   if (input.kind === "purchase") {
     if (input.cartonKeys.some((k) => !(Number(input.cartons?.[k]) > 0)))
       missing.push("cartons");
+    if (input.partial && !input.nextInspectionAt)
+      missing.push("nextInspection");
   } else {
     if (!input.boxes?.length) missing.push("boxes");
     if (input.remaining > 0) missing.push("unboxed");
@@ -182,11 +194,16 @@ export function canEditShipping(
   // As caixas: recusar uma caixa reabre a montagem das caixas.
   if (key.startsWith("box") || key === "boxes")
     return refused.some(([k]) => k.startsWith("box."));
-  // Caixas do pedido de compra: os totais saem delas.
+  // Caixas do pedido de compra: os totais e a parcial saem delas.
   if (key === "cartons")
     return refused.some(([k]) =>
-      ["cartons", "netTotal", "grossTotal", "cbmTotal"].includes(k),
+      ["cartons", "netTotal", "grossTotal", "cbmTotal", PARTIAL_KEY].includes(
+        k,
+      ),
     );
+  // A nova data de inspeção vai com a parcial.
+  if (key === "nextInspectionAt")
+    return refused.some(([k]) => k === PARTIAL_KEY || k === "cartons");
   return refused.some(([k]) => k === key);
 }
 

@@ -5,6 +5,20 @@
  * en e zh.
  */
 export const pt = {
+  "inspectionSplit.line":
+    "as caixas cobrem {inspected} de {remaining} pcs que faltam",
+  "inspectionSplit.partial":
+    "Inspeção parcial: as caixas cobrem {inspected} de {remaining} peças que faltam. Aprovada pela Wellmix, a parte inspecionada vira um pedido que segue para o Booking, e o que falta volta para a inspeção na nova data.",
+  "inspectionSplit.nextAt": "Nova data de inspeção do que falta",
+  "inspectionSplit.nextAtHint":
+    "Só na inspeção parcial (as caixas não cobrem tudo o que falta).",
+  "inspectionSplit.notify.subject": "Pedido #{n}: inspeção {part} aprovada",
+  "inspectionSplit.notify.body":
+    "As {pieces} peças inspecionadas viraram o pedido #{split}, que segue para o Booking. O que falta volta para a inspeção em {date}.",
+  "inspectionSplit.notify.bodyLast":
+    "As {pieces} peças inspecionadas viraram o pedido #{split}, que segue para o Booking. Nada mais falta inspecionar.",
+  "inspectionSplit.kind": "{kind} · inspeção {part}",
+  "inspectionSplit.label": "Inspeção parcial",
   "freightBooking.title": "Solicitações de Booking",
   "freightBooking.subtitle":
     "Junte os pedidos inspecionados de um mesmo Supplier, porto de origem e família em containers cheios e envie ao agente de carga.",
@@ -187,6 +201,20 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "inspectionSplit.line":
+    "the cartons cover {inspected} of the {remaining} pcs left",
+  "inspectionSplit.partial":
+    "Partial inspection: the cartons cover {inspected} of the {remaining} pieces left. Once Wellmix approves, the inspected part becomes an order that goes on to Booking, and the rest goes back to inspection on the new date.",
+  "inspectionSplit.nextAt": "New inspection date for the rest",
+  "inspectionSplit.nextAtHint":
+    "Only for a partial inspection (the cartons do not cover everything left).",
+  "inspectionSplit.notify.subject": "Order #{n}: inspection {part} approved",
+  "inspectionSplit.notify.body":
+    "The {pieces} inspected pieces became order #{split}, which goes on to Booking. The rest goes back to inspection on {date}.",
+  "inspectionSplit.notify.bodyLast":
+    "The {pieces} inspected pieces became order #{split}, which goes on to Booking. Nothing is left to inspect.",
+  "inspectionSplit.kind": "{kind} · inspection {part}",
+  "inspectionSplit.label": "Partial inspection",
   "freightBooking.title": "Booking Requests",
   "freightBooking.subtitle":
     "Group inspected orders from the same Supplier, origin port and family into full containers and send them to the freight forwarder.",
@@ -368,6 +396,18 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inspectionSplit.line": "箱数覆盖剩余 {remaining} 件中的 {inspected} 件",
+  "inspectionSplit.partial":
+    "部分验货：箱数覆盖剩余 {remaining} 件中的 {inspected} 件。Wellmix 批准后，已验货部分成为新订单进入订舱，剩余部分在新日期重新验货。",
+  "inspectionSplit.nextAt": "剩余部分的新验货日期",
+  "inspectionSplit.nextAtHint": "仅部分验货时填写（箱数未覆盖全部剩余）。",
+  "inspectionSplit.notify.subject": "订单 #{n}：第 {part} 次验货已批准",
+  "inspectionSplit.notify.body":
+    "已验货的 {pieces} 件成为订单 #{split}，进入订舱。剩余部分于 {date} 重新验货。",
+  "inspectionSplit.notify.bodyLast":
+    "已验货的 {pieces} 件成为订单 #{split}，进入订舱。已无剩余待验货。",
+  "inspectionSplit.kind": "{kind} · 第 {part} 次验货",
+  "inspectionSplit.label": "部分验货",
   "freightBooking.title": "订舱申请",
   "freightBooking.subtitle":
     "将同一供应商、同一起运港、同一产品族的已验货订单拼成整柜，发送给货代。",
