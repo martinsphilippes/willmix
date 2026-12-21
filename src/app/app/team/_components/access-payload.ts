@@ -28,7 +28,7 @@ import {
 } from "@/lib/auth/permission-modules";
 import { exceptionsOf, inheritedScreens } from "@/lib/auth/screen-picker";
 import { descendantsOf } from "@/lib/services/team";
-import { suggestFromPosition } from "@/lib/team-import";
+import { suggestForPosition } from "@/lib/team-import";
 import type { PermissionGroup } from "./permission-list";
 import type {
   EditorFunction,
@@ -180,7 +180,7 @@ export function editorOptions(
     // escolhido o cargo, a área vem junto. O desativado só aparece em quem
     // já está nele (o editor filtra).
     positions: positions.map((p) => {
-      const suggestion = suggestFromPosition(p.name);
+      const suggestion = suggestForPosition(p);
       return {
         value: p.id,
         label: p.name,

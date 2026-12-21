@@ -89,6 +89,16 @@ export const pt = {
   "position.saved.position_created": "Cargo criado.",
   "position.saved.position_renamed": "Nome do cargo salvo.",
   "position.saved.position_area": "Área do cargo salva.",
+  "position.col.functions": "Funções padrão",
+  "position.functions.custom": "Escolhidas aqui",
+  "position.functions.byName": "Pela regra do nome do cargo",
+  "position.functions.edit": "Editar",
+  "position.functions.hint":
+    'Só sugere: quem recebe o cargo ganha estas funções pelo "Aplicar sugestão" em Editar acessos ou pela Importar da planilha. Ninguém que já tem o cargo muda sozinho.',
+  "position.functions.reset": "Voltar à regra pelo nome",
+  "position.saved.position_functions": "Funções padrão do cargo salvas.",
+  "team.error.position_function":
+    "Uma das funções escolhidas não existe ou está desativada.",
   "position.saved.position_deactivated":
     "Cargo desativado: saiu das escolhas e continua em quem já está nele.",
   "position.saved.position_activated": "Cargo reativado.",
@@ -212,6 +222,16 @@ export const en: Record<keyof typeof pt, string> = {
   "position.saved.position_created": "Job title created.",
   "position.saved.position_renamed": "Job title name saved.",
   "position.saved.position_area": "Job title area saved.",
+  "position.col.functions": "Default functions",
+  "position.functions.custom": "Chosen here",
+  "position.functions.byName": "By the job title name rule",
+  "position.functions.edit": "Edit",
+  "position.functions.hint":
+    'Suggestion only: whoever gets the job title gets these functions through "Apply suggestion" in Edit access or through the spreadsheet import. Nobody who already has the job title changes on their own.',
+  "position.functions.reset": "Back to the name rule",
+  "position.saved.position_functions": "Job title default functions saved.",
+  "team.error.position_function":
+    "One of the chosen functions does not exist or is deactivated.",
   "position.saved.position_deactivated":
     "Job title deactivated: it left the choices and stays with whoever already has it.",
   "position.saved.position_activated": "Job title reactivated.",
@@ -332,6 +352,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "position.saved.position_created": "职位已创建。",
   "position.saved.position_renamed": "职位名称已保存。",
   "position.saved.position_area": "职位的部门已保存。",
+  "position.col.functions": "默认职能",
+  "position.functions.custom": "在此选择",
+  "position.functions.byName": "按职位名称规则",
+  "position.functions.edit": "编辑",
+  "position.functions.hint":
+    "仅为建议：获得该职位的人通过“编辑权限”中的“应用建议”或表格导入获得这些职能。已有该职位的人不会自动改变。",
+  "position.functions.reset": "恢复按名称规则",
+  "position.saved.position_functions": "职位的默认职能已保存。",
+  "team.error.position_function": "所选职能之一不存在或已停用。",
   "position.saved.position_deactivated":
     "职位已停用：不再出现在选项中，已有该职位的人员保持不变。",
   "position.saved.position_activated": "职位已重新启用。",
