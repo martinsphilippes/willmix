@@ -114,6 +114,8 @@ export const pt = {
   "fn.impact.error":
     "Não foi possível calcular a prévia agora. Você pode salvar mesmo assim.",
   "fn.impact.saveAnyway": "Salvar mesmo assim",
+  "fn.impact.pending":
+    "Ainda não gravado: confira quem é afetado e clique em Confirmar e salvar.",
   "internalTeam.nav": "Equipe Interna",
   "internalTeam.tabs": "Seções da Equipe Interna",
   "internalTeam.tab.team": "Equipe",
@@ -368,6 +370,8 @@ export const en: Record<keyof typeof pt, string> = {
   "fn.impact.error":
     "Could not work out the preview right now. You can save anyway.",
   "fn.impact.saveAnyway": "Save anyway",
+  "fn.impact.pending":
+    "Not saved yet: check who is affected and click Confirm and save.",
   "internalTeam.nav": "Internal team",
   "internalTeam.tabs": "Internal team sections",
   "internalTeam.tab.team": "Team",
@@ -604,6 +608,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "fn.impact.cancel": "返回调整",
   "fn.impact.error": "暂时无法计算预览。您仍可直接保存。",
   "fn.impact.saveAnyway": "仍然保存",
+  "fn.impact.pending": "尚未保存：请查看受影响的人员，然后点击“确认并保存”。",
   "internalTeam.nav": "内部团队",
   "internalTeam.tabs": "内部团队栏目",
   "internalTeam.tab.team": "团队",

@@ -187,6 +187,7 @@ A área ficou com **duas telas**: **Equipe Interna** (`/app/team`, quem abre Equ
 
 - **Prévia antes de salvar uma função** (R1): em Funções e acessos, "Salvar permissões" primeiro pede ao servidor a prévia, que **não grava nada** (`previewFunctionImpactAction`; regra pura em `src/lib/access-impact.ts`): quem tem a função e o que cada pessoa **ganha ou perde em telas e ações** com a mudança. A conta é a mesma de cada requisição: as outras funções da pessoa, o Início, o ajuste individual e a lista antiga contam; o administrador (inclui o Master) abre e faz tudo e nunca aparece.
   - Alguém afetado: a lista ("Ganha telas…", "Perde telas…", "Ganha ações…", "Perde ações…") com **Confirmar e salvar** e **Voltar e ajustar**; só grava ao confirmar. Mudar uma caixa depois da prévia a descarta.
+  - A prévia aparece **no rodapé fixo, junto do botão**, com rolagem própria, e o rodapé diz "Ainda não gravado: confira quem é afetado…"; com a prévia à vista, **Salvar permissões de novo também confirma** (21/12/2026: no fim da lista ela ficava fora da vista e o rodapé seguia em "alterações não salvas", e o dono via o Salvar "sem gravar" nas funções com gente, como a Comprador).
   - Ninguém afetado: grava direto.
   - Prévia indisponível: o aviso e "Salvar mesmo assim".
 - **Consultar e gravar**: a prévia e a gravação de regras são do administrador, conferido no servidor (a ação da prévia e a de salvar recusam os demais). A consulta do Gestor ao impacto na própria equipe (D2) entra com o Painel de SLA (etapa 5c).

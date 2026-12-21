@@ -948,6 +948,7 @@ function FunctionsTab({
               impactConfirm: t("fn.impact.confirm"),
               impactCancel: t("fn.impact.cancel"),
               impactError: t("fn.impact.error"),
+              impactPending: t("fn.impact.pending"),
               saveAnyway: t("fn.impact.saveAnyway"),
             }}
           />
