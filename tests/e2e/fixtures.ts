@@ -120,7 +120,86 @@ function observer([currencyPattern, incotermPattern]: readonly [
   else start();
 }
 
-export const test = base.extend<{ moneyOrder: void }>({
+/*
+ * Uma busca só por tela (dono, 21/12/2026; docs/LIMPEZA_GO_LIVE.md, P3): a
+ * busca da lista (o campo `q` da tela, a busca da tabela `[data-table-search]`
+ * ou o campo de busca de um filtro por endereço) aparece uma vez só na tela.
+ * O observador conta as buscas à vista e anota a tela com mais de uma. Fica
+ * de fora o que estiver dentro de `[data-no-search-check]` (com o motivo no
+ * código).
+ */
+function searchObserver() {
+  const seen = new Set<string>();
+  const visible = (el: Element) => {
+    const box = (el as HTMLElement).getBoundingClientRect();
+    return (
+      box.width > 0 &&
+      box.height > 0 &&
+      getComputedStyle(el as HTMLElement).visibility !== "hidden"
+    );
+  };
+  const check = () => {
+    if (!document.body) return;
+    const boxes = Array.from(
+      document.querySelectorAll(
+        '[data-table-search], input[name="q"], form[method="get"] input[type="search"]',
+      ),
+    ).filter(
+      (el, i, all) =>
+        all.indexOf(el) === i &&
+        !el.closest("[data-no-search-check], dialog, [role=dialog]") &&
+        visible(el),
+    );
+    if (boxes.length < 2) return;
+    const key = `${location.pathname}${location.search}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const names = boxes
+      .map(
+        (el) =>
+          el.getAttribute("name") ||
+          (el.hasAttribute("data-table-search") ? "tabela" : el.tagName),
+      )
+      .join(", ");
+    (
+      window as unknown as { __wmTwoSearches?: (v: string) => void }
+    ).__wmTwoSearches?.(`${key}: ${boxes.length} buscas (${names})`);
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const later = () => {
+    clearTimeout(timer);
+    timer = setTimeout(check, 400);
+  };
+  const start = () => {
+    new MutationObserver(later).observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class", "hidden", "style"],
+    });
+    later();
+  };
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", start);
+  else start();
+}
+
+export const test = base.extend<{ moneyOrder: void; oneSearch: void }>({
+  oneSearch: [
+    async ({ context }, use) => {
+      const found: string[] = [];
+      await context.exposeFunction("__wmTwoSearches", (v: string) => {
+        if (!found.includes(v)) found.push(v);
+      });
+      await context.addInitScript(searchObserver);
+      await use();
+      expect(
+        found,
+        "mais de uma busca na mesma tela (uma busca só por tela, P3)",
+      ).toEqual([]);
+    },
+    { auto: true },
+  ],
   moneyOrder: [
     async ({ context }, use) => {
       const found: string[] = [];
