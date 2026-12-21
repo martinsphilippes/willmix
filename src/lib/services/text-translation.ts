@@ -106,10 +106,25 @@ export function isUiText(target: Locale, text: string): boolean {
  */
 const NAMES_TTL_MS = 10 * 60 * 1000;
 let namesCache: { at: number; index: NameIndex } | null = null;
+/*
+ * Desempenho (21/12/2026): a leitura dos nomes traz todos os cadastros
+ * (~33 mil, 2 a 4 s). Uma leitura só por vez nesta instância (as traduções
+ * que chegam juntas esperam a mesma) e, vencido o prazo, a tela segue com os
+ * nomes guardados enquanto a leitura nova corre por trás.
+ */
+let namesLoading: Promise<NameIndex> | null = null;
 
-async function nameIndex(): Promise<NameIndex> {
+function nameIndex(): Promise<NameIndex> {
   if (namesCache && Date.now() - namesCache.at < NAMES_TTL_MS)
-    return namesCache.index;
+    return Promise.resolve(namesCache.index);
+  if (!namesLoading)
+    namesLoading = loadNameIndex().finally(() => {
+      namesLoading = null;
+    });
+  return namesCache ? Promise.resolve(namesCache.index) : namesLoading;
+}
+
+async function loadNameIndex(): Promise<NameIndex> {
   try {
     const store = getStore();
     const [users, parties] = await Promise.all([
@@ -141,6 +156,7 @@ async function nameIndex(): Promise<NameIndex> {
 /** Só nos testes: lê os nomes de novo na próxima tradução. */
 export function resetNameIndex(): void {
   namesCache = null;
+  namesLoading = null;
 }
 
 export interface ScreenTranslation {
