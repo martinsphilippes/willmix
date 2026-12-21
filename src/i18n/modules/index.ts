@@ -114,7 +114,6 @@ import * as sheetRecords from "./sheet-records";
 import * as navGroups from "./nav-groups";
 import * as flow from "./flow";
 import * as orderSummary from "./order-summary";
-import * as goLive from "./go-live";
 import * as replenishmentSankhya from "./replenishment-sankhya";
 import * as rollout from "./rollout";
 import * as autoTranslate from "./auto-translate";
@@ -303,7 +302,6 @@ export const modulesPt = {
   ...navGroups.pt,
   ...flow.pt,
   ...orderSummary.pt,
-  ...goLive.pt,
   ...replenishmentSankhya.pt,
   ...rollout.pt,
   ...autoTranslate.pt,
@@ -524,7 +522,6 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...navGroups.en,
   ...flow.en,
   ...orderSummary.en,
-  ...goLive.en,
   ...replenishmentSankhya.en,
   ...rollout.en,
   ...autoTranslate.en,
@@ -745,7 +742,6 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...navGroups.zh,
   ...flow.zh,
   ...orderSummary.zh,
-  ...goLive.zh,
   ...replenishmentSankhya.zh,
   ...rollout.zh,
   ...autoTranslate.zh,

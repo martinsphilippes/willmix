@@ -5,7 +5,6 @@ import { TaskList } from "@/components/task-list";
 import { LinkButton } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { desksFor } from "@/lib/services/desks";
-import { HeldTasks } from "@/components/held-tasks";
 import { isWellmix } from "@/lib/auth/permissions";
 
 export default async function TasksPage({
@@ -15,7 +14,7 @@ export default async function TasksPage({
   if (!user) redirect("/login?next=/app/tasks");
   requireScreen(user, "tasks");
   // Filtros: ?due=overdue|today|week|later|none e ?type=<etapa ou tipo>.
-  const { due, type, heldPage, notyet } = await searchParams;
+  const { due, type, notyet } = await searchParams;
   const t = await getT();
   // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): a agência
   // chega ao bolsão pelas Pendências; a Wellmix vê as postergações pedidas.
@@ -65,14 +64,6 @@ export default async function TasksPage({
         group={typeof type === "string" ? type : null}
         notYet={notyet === "1"}
       />
-      {/* Histórico do Sankhya em espera: a atividade em aberto, à parte. */}
-      {isWellmix(user) ? (
-        <HeldTasks
-          user={user}
-          page={Number(typeof heldPage === "string" ? heldPage : 1) || 1}
-          t={t}
-        />
-      ) : null}
     </>
   );
 }

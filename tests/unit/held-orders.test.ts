@@ -11,7 +11,7 @@ import { towerScenario } from "./helpers/tower-fixture";
 withTempStore();
 
 const { getStore } = await import("@/lib/db");
-const { pendingTasksFor, heldTasksFor } = await import("@/lib/services/tasks");
+const { pendingTasksFor } = await import("@/lib/services/tasks");
 const { notify } = await import("@/lib/services/notifications");
 
 const NOW = new Date();
@@ -32,7 +32,7 @@ async function hold(orderId: string) {
 }
 
 describe("pedido do histórico em espera", () => {
-  it("pendências da atividade em aberto à parte, fora da lista geral", async () => {
+  it("pedido em espera: fora da lista geral de pendências", async () => {
     const { admin } = scenario;
     const { b } = scenario.orders;
     const before = (await pendingTasksFor(admin)).filter(
@@ -44,13 +44,6 @@ describe("pedido do histórico em espera", () => {
       (t) => t.orderId === b.id,
     );
     expect(general).toEqual([]);
-    const held = await heldTasksFor(admin, 1, NOW);
-    expect(held.orders).toBe(1);
-    const mine = held.tasks.filter((t) => t.orderId === b.id);
-    // As mesmas pendências de etapa de antes, só na lista à parte.
-    expect(mine.map((t) => t.stageKey).sort()).toEqual(
-      before.map((t) => t.stageKey).sort(),
-    );
   });
 
   it("não gera aviso", async () => {
