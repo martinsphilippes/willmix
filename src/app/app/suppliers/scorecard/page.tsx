@@ -194,7 +194,7 @@ export default async function SupplierScorecardPage({
               <LiveSearch />
             </form>
           ) : null}
-          <Table tools={!serverMode}>
+          <Table tools={!serverMode} searchable={false}>
             <thead>
               <tr>
                 {header(t("score.col.supplier"), "supplier")}

@@ -234,18 +234,9 @@ export function TeamMembers({
               {header(t("internalTeam.col.screens"), "screens")}
             </tr>
             <tr data-team-filters>
-              <th className={filterTh}>
-                <Input
-                  dense
-                  name="name"
-                  type="search"
-                  defaultValue={filters.name}
-                  placeholder={t("internalTeam.filter.text")}
-                  aria-label={by(t("internalTeam.col.name"))}
-                  className="min-w-32"
-                  data-team-filter-name
-                />
-              </th>
+              {/* Sem filtro de texto no Nome: a busca acima já acha pelo
+                  nome e pelo login (dono, 21/12/2026, P3: uma busca só). */}
+              <th className={filterTh} />
               <FilterSelect
                 t={t}
                 name="position"

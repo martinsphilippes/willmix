@@ -58,7 +58,9 @@ export function RefusedItems({
   return (
     <div className="space-y-2" data-selection-refused={total}>
       <p className="text-sm text-zinc-600">{t("selectionRefuse.hint")}</p>
-      <TableTools className="" tableClassName="min-w-0">
+      {/* A busca da tela vale para os recusados: a tabela não tem a dela
+          (dono, 21/12/2026, P3: uma busca só por tela). */}
+      <TableTools className="" tableClassName="min-w-0" searchable={false}>
         <thead>
           <tr>
             <th className={th}>

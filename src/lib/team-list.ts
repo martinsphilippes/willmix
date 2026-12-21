@@ -1,10 +1,11 @@
-import { matchesQuery } from "./table-tools";
-
 /*
  * Equipe Interna (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md, etapa 5): a
  * equipe da Wellmix em linhas (Nome | Cargo | Área | Função | Responde a |
- * Telas), um filtro em cada coluna (texto no Nome; opções tiradas dos dados
- * no Cargo, na Área, na Função e no Responde a) e a busca em toda a tabela.
+ * Telas), um filtro de opções em cada coluna (tiradas dos dados no Cargo, na
+ * Área, na Função e no Responde a) e a busca em toda a tabela. O filtro de
+ * texto do Nome saiu (dono, 21/12/2026, padrão P3: uma busca só por tela): a
+ * busca geral acha pelo nome e pelo login, e o endereço antigo `?name=` vira
+ * a busca.
  * Os painéis abrem por parâmetro no endereço (?panel=…&id=…), e fechar volta
  * à lista como estava. Regras puras, sem banco: a página monta as linhas e
  * chama daqui.
@@ -12,7 +13,6 @@ import { matchesQuery } from "./table-tools";
 
 /** Filtros de coluna, na ordem das colunas (o nome é o parâmetro no endereço). */
 export const TEAM_FILTERS = [
-  "name",
   "position",
   "area",
   "function",
@@ -82,8 +82,8 @@ export function parseTeamFilters(
     return typeof value === "string" ? value.trim().slice(0, MAX) : "";
   };
   return {
-    q: one("q"),
-    name: one("name"),
+    // O antigo filtro do Nome (`?name=`) vale como a busca.
+    q: one("q") || one("name"),
     position: one("position"),
     area: one("area"),
     function: one("function"),
@@ -111,8 +111,6 @@ export function applyTeamFilters(
   filters: TeamFilters,
 ): TeamRow[] {
   return rows.filter((row) => {
-    if (filters.name && !matchesQuery(`${row.name} ${row.login}`, filters.name))
-      return false;
     if (filters.position && !matchesId(row.positionId, filters.position))
       return false;
     if (filters.area && !matchesId(row.areaId, filters.area)) return false;
