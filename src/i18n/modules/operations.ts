@@ -8,7 +8,7 @@ export const pt = {
   /* ---- Cliente: modalidade de operação (RADAR) ---- */
   "operations.mode.title": "Modalidade de operação",
   "operations.mode.hint":
-    'Não presumimos que o cliente tem ou não RADAR: cadastro sem resposta fica "não informado" e nenhuma regra dispara. Importação própria sem RADAR abre um item de revisão ao criar o pedido (radarGateEnabled), sem bloquear o fluxo. O pedido copia a modalidade do cliente no momento da criação.',
+    'Não presumimos que o cliente tem ou não RADAR: cadastro sem resposta fica "não informado". A modalidade e o RADAR ficam no cadastro do cliente para a Wellmix consultar.',
   "operations.mode.operationMode": "Modalidade",
   "operations.mode.radar": "Habilitação RADAR",
   "operations.mode.radarHint":
@@ -20,9 +20,7 @@ export const pt = {
   "operations.mode.save": "Salvar modalidade",
   "operations.mode.saved": "Modalidade de operação salva.",
   "operations.mode.warning":
-    '{problem}: importação própria exige RADAR habilitado. Enquanto isso, cada pedido novo deste cliente entra na fila de revisão (regra "Cliente: importação própria sem RADAR") para a Wellmix decidir; nada é bloqueado.',
-  "operations.mode.gateOff":
-    "O gate de RADAR está desligado nas configurações (radarGateEnabled): nenhum item de revisão será aberto.",
+    "{problem}: importação própria exige RADAR habilitado. Confira com o cliente antes de seguir com a operação.",
   "operations.mode.orderHint":
     "Copiada do cadastro do cliente ao criar o pedido; define quem é o importador de registro.",
   /* Texto do problema de RADAR (mesmos casos de radarProblem em services/operations.ts). */
@@ -68,8 +66,6 @@ export const pt = {
     "Código ISO de 3 letras (BRL, USD, CNY).",
   "operations.settings.hint.lookupPaused":
     "Pausa a busca de produto por foto/link na nova solicitação (botões inativos e aviso de que os tokens externos aguardam cartão de crédito). Desmarque quando a IA estiver liberada.",
-  "operations.settings.hint.radarGateEnabled":
-    "Cliente em importação própria sem RADAR informado ou sem habilitação: o pedido novo entra na fila de revisão (não bloqueia).",
   "operations.settings.hint.importerName":
     "Importadora dona da plataforma. Preparação multi-importador: hoje um só valor; nenhum filtro muda.",
 
@@ -87,7 +83,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "operations.mode.title": "Operation mode",
   "operations.mode.hint":
-    'We never assume whether the customer has RADAR: an unanswered record stays "not informed" and no rule fires. Own import without RADAR opens a review item when the order is created (radarGateEnabled), without blocking the flow. The order copies the customer\'s mode at creation time.',
+    'We never assume whether the customer has RADAR: an unanswered record stays "not informed". The mode and RADAR stay on the customer record for Wellmix to check.',
   "operations.mode.operationMode": "Mode",
   "operations.mode.radar": "RADAR registration",
   "operations.mode.radarHint":
@@ -99,9 +95,7 @@ export const en: Record<keyof typeof pt, string> = {
   "operations.mode.save": "Save operation mode",
   "operations.mode.saved": "Operation mode saved.",
   "operations.mode.warning":
-    '{problem}: own import requires an active RADAR. Until then, every new order for this customer enters the review queue (rule "Customer: own import without RADAR") for Wellmix to decide; nothing is blocked.',
-  "operations.mode.gateOff":
-    "The RADAR gate is switched off in settings (radarGateEnabled): no review item will be opened.",
+    "{problem}: own import requires an active RADAR. Check with the customer before going ahead with the operation.",
   "operations.mode.orderHint":
     "Copied from the customer record when the order was created; defines the importer of record.",
   "operations.radarProblem.not_informed": "Customer RADAR not informed",
@@ -145,8 +139,6 @@ export const en: Record<keyof typeof pt, string> = {
     "3-letter ISO code (BRL, USD, CNY).",
   "operations.settings.hint.lookupPaused":
     "Pauses product search by photo/link in new requests (buttons disabled with a notice that external tokens are waiting for a credit card). Uncheck when AI is available.",
-  "operations.settings.hint.radarGateEnabled":
-    "Customer on own import without RADAR informed or without registration: the new order enters the review queue (does not block).",
   "operations.settings.hint.importerName":
     "Importer that owns the platform. Multi-importer preparation: a single value today; no filter changes.",
 
@@ -163,7 +155,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "operations.mode.title": "运营模式",
   "operations.mode.hint":
-    "我们不预设客户是否持有 RADAR：未填写的记录保持“未填写”，不触发任何规则。自主进口且无 RADAR 时，创建订单会打开复核项（radarGateEnabled），但不阻塞流程。订单在创建时复制客户的模式。",
+    "我们不预设客户是否持有 RADAR：未填写的记录保持“未填写”。模式和 RADAR 保存在客户档案中，供 Wellmix 查阅。",
   "operations.mode.operationMode": "模式",
   "operations.mode.radar": "RADAR 资质",
   "operations.mode.radarHint":
@@ -175,9 +167,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "operations.mode.save": "保存运营模式",
   "operations.mode.saved": "运营模式已保存。",
   "operations.mode.warning":
-    "{problem}：自主进口需要有效的 RADAR。在此之前，该客户的每个新订单都会进入复核队列（规则“客户：自主进口但无 RADAR”）由 Wellmix 决定；不会阻塞。",
-  "operations.mode.gateOff":
-    "设置中的 RADAR 门控已关闭（radarGateEnabled）：不会打开复核项。",
+    "{problem}：自主进口需要有效的 RADAR。继续操作前请先与客户确认。",
   "operations.mode.orderHint": "创建订单时从客户档案复制；定义登记进口商。",
   "operations.radarProblem.not_informed": "客户 RADAR 未填写",
   "operations.radarProblem.none": "客户无 RADAR 资质",
@@ -218,8 +208,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "3 位 ISO 代码（BRL、USD、CNY）。",
   "operations.settings.hint.lookupPaused":
     "暂停新申请中的照片/链接产品查找（按钮不可用，并提示外部 token 正在等待信用卡）。AI 可用后取消勾选。",
-  "operations.settings.hint.radarGateEnabled":
-    "自主进口客户未填写 RADAR 或无资质：新订单进入复核队列（不阻塞）。",
   "operations.settings.hint.importerName":
     "平台所属进口商。多进口商准备：目前仅一个值；不改变任何筛选。",
 

@@ -74,9 +74,8 @@ equipe: fica guardado, e o administrador o vê em Pedidos. Quando a área
 Pedido for liberada, as pendências do pedido aparecem para quem deve agir.
 
 O "Histórico do Sankhya em espera" (Configurações → Ferramentas de
-implantação) não pode ser liberado enquanto a área Pedido estiver fechada:
-soltaria as pendências do histórico e também os pedidos filhos que aguardam
-a Preparação do pai.
+implantação) saiu do portal em 21/12/2026 (decisão D2 do dono,
+docs/LIMPEZA_GO_LIVE.md); `/app/settings/go-live` leva às Configurações.
 
 ## 4. Onde fica no código
 

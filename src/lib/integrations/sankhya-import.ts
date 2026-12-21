@@ -1524,10 +1524,3 @@ export async function auditImport(
       : null,
   );
 }
-
-/*
- * Histórico em espera até o go-live (decisão do dono, 13/11/2026): as etapas
- * e pendências dos pedidos da carga do histórico nascem com `held` e ficam
- * fora das listas gerais (store.ts, `hidesHeld`). O botão Configurações →
- * Go-live tira a marca e desliga esta (src/lib/services/go-live.ts).
- */

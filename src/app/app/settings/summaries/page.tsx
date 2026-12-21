@@ -63,7 +63,7 @@ export default async function OrderSummariesPage({
         subtitle={t("summaries.subtitle")}
         actions={
           <TextLink href="/app/settings" className="text-sm">
-            {t("reset.back")}
+            {t("settingsTabs.back")}
           </TextLink>
         }
       />

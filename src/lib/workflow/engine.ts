@@ -259,7 +259,6 @@ export async function createOrderRequirements(
     line,
     agencyValidationEnabled: settings.agencyValidationEnabled,
     deliveryConfirmationMode: settings.deliveryConfirmationMode,
-    inspectionExtendedChecks: settings.inspectionExtendedChecks,
     items,
     withoutArt,
   };

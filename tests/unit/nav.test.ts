@@ -877,7 +877,6 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
       "/app/settings",
       "/app/settings/phase",
       "/app/settings/summaries",
-      "/app/settings/reset",
     ])
       expect(isActiveLink(settings, path), path).toBe(true);
     for (const path of [
@@ -928,7 +927,7 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
       (l) => [l.href, ...(l.match ?? [])],
     );
     expect(parentFor("/app/settings/phase", menu)).toBe("/app/settings");
-    expect(parentFor("/app/settings/reset", menu)).toBe("/app/settings");
+    expect(parentFor("/app/settings/summaries", menu)).toBe("/app/settings");
   });
 });
 

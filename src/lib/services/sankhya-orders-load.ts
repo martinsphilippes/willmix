@@ -192,11 +192,6 @@ async function companyParty(
   return party;
 }
 
-async function holdState() {
-  const { historyHoldActive } = await import("@/lib/services/go-live");
-  return historyHoldActive();
-}
-
 const LOAD_DONE_NOTE = "Marco concluído no Sankhya (carga dos pedidos)";
 const LOAD_STEP_VALUE = "Concluído no Sankhya (carga dos pedidos)";
 
@@ -205,7 +200,6 @@ async function openRequirements(
   store: Store,
   order: Order,
   row: ProjectionOrder,
-  held: boolean,
   options: { create: boolean },
 ) {
   // Pedido novo: cria os itens. Já carregado: só avança o que o Sankhya
@@ -249,7 +243,6 @@ async function openRequirements(
       ...(reopen
         ? { status: "pending" as const, note: null, submittedAt: null }
         : {}),
-      ...(held ? { held: true } : {}),
     };
     if (Object.keys(patch).length)
       writes.push(() => store.update("requirements", req.id, patch));
@@ -680,7 +673,6 @@ async function loadOrdersChunk(
   const supplierByCode = sankhyaSuppliersByCode(suppliers);
   const productByCode = new Map(products.map((p) => [p.sankhyaCode, p]));
   const companies = new Map<string, Party>();
-  const held = await holdState();
   const now = new Date().toISOString();
   let handled = 0;
   for (const row of rows.sort((a, b) => Number(a.key) - Number(b.key))) {
@@ -770,9 +762,9 @@ async function loadOrdersChunk(
           : {}),
         ...(row.milestone ? { MARCO: row.milestone } : {}),
       },
-      // O pedido aparece nas listas na situação real; só as pendências ficam
-      // em espera até o go-live, sem avisos (docs/SANKHYA_INTEGRACAO.md, 5.2;
-      // 21/11/2026: com o pedido em espera ele sumia de Pedidos e dos Overviews).
+      // O pedido aparece nas listas na situação real, com as pendências
+      // (21/12/2026, decisões D2 e D12b do dono, docs/LIMPEZA_GO_LIVE.md: a
+      // espera do histórico até o go-live saiu; a carga não marca mais nada).
       held: null,
     };
     let order: Order | null = null;
@@ -834,7 +826,7 @@ async function loadOrdersChunk(
       // Novo, ou antes sem pendências ("Aguardando definição" que entrou no
       // de-para): cria os itens do portal.
       const create = !before || before.sankhyaSituation !== "in_progress";
-      await openRequirements(store, order, row, held, { create });
+      await openRequirements(store, order, row, { create });
       if (create) progress.withPending++;
     }
   }

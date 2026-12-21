@@ -134,8 +134,6 @@ export const pt = {
   "settings.section.inspection": "Inspeção e fila de revisão",
   "settings.section.containers": "Containers",
   "settings.section.compliance": "Conformidade e pós-venda",
-  "settings.hint.complianceGateEnabled":
-    "Produto sem certificação válida exigida pela família entra na fila de revisão e o pedido ganha uma conferência obrigatória.",
   "settings.hint.afterSalesEnabled":
     "Ao concluir a entrega, abre a avaliação de pós-venda para o cliente (experiência, problemas, interesse em repor).",
   "settings.hint.certificationExpiryWarningDays":
@@ -146,10 +144,6 @@ export const pt = {
     "Divergência aceita em CBM e peso bruto entre a compra e a inspeção.",
   "settings.hint.quantityTolerancePercent":
     "Divergência aceita em unidades por caixa (0 = exato).",
-  "settings.hint.inspectionExtendedChecks":
-    "A inspeção pede também dimensões, peso bruto, caixa, material e cor (opcionais) e compara com a compra.",
-  "settings.hint.reviewOnZeroPrice":
-    "Pedido com FOB zerado ou ausente entra na fila de revisão.",
   "settings.hint.containerAllowMultiCustomer":
     "Permite juntar pedidos de clientes diferentes no mesmo container (consolidação manual).",
   "settings.hint.containerMaxOccupancyPercent":
@@ -285,8 +279,6 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.section.inspection": "Inspection and review queue",
   "settings.section.containers": "Containers",
   "settings.section.compliance": "Compliance and after-sales",
-  "settings.hint.complianceGateEnabled":
-    "A product without a valid certification required by its line enters the review queue and the order gets a mandatory check.",
   "settings.hint.afterSalesEnabled":
     "When delivery completes, opens the after-sales review for the customer (experience, problems, repurchase interest).",
   "settings.hint.certificationExpiryWarningDays":
@@ -297,10 +289,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Accepted divergence in CBM and gross weight between purchase and inspection.",
   "settings.hint.quantityTolerancePercent":
     "Accepted divergence in units per box (0 = exact).",
-  "settings.hint.inspectionExtendedChecks":
-    "Inspection also asks for dimensions, gross weight, box, material and color (optional) and compares them with the purchase.",
-  "settings.hint.reviewOnZeroPrice":
-    "An order with zero or missing FOB enters the review queue.",
   "settings.hint.containerAllowMultiCustomer":
     "Allows orders from different customers in the same container (manual consolidation).",
   "settings.hint.containerMaxOccupancyPercent":
@@ -433,8 +421,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.section.inspection": "验货与复核队列",
   "settings.section.containers": "集装箱",
   "settings.section.compliance": "合规与售后",
-  "settings.hint.complianceGateEnabled":
-    "产品缺少品类要求的有效认证时进入复核队列，订单增加一项必需的核对。",
   "settings.hint.afterSalesEnabled":
     "交付完成后为客户打开售后评价（体验、问题、复购意向）。",
   "settings.hint.certificationExpiryWarningDays":
@@ -444,9 +430,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.hint.cbmTolerancePercent": "采购与验货之间 CBM 和毛重允许的偏差。",
   "settings.hint.quantityTolerancePercent":
     "每箱数量允许的偏差（0 = 必须一致）。",
-  "settings.hint.inspectionExtendedChecks":
-    "验货时还需填写尺寸、毛重、外箱、材质和颜色（可选），并与采购数据比较。",
-  "settings.hint.reviewOnZeroPrice": "FOB 为零或缺失的订单进入复核队列。",
   "settings.hint.containerAllowMultiCustomer":
     "允许不同客户的订单拼入同一个集装箱（手动拼柜）。",
   "settings.hint.containerMaxOccupancyPercent":

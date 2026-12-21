@@ -266,6 +266,9 @@ describe("carga dos pedidos do Sankhya", () => {
     expect(reqs.length).toBeGreaterThan(0);
     expect(reqs.some((r) => r.status === "done")).toBe(true);
     expect(reqs.some((r) => r.status === "pending")).toBe(true);
+    // Sem a espera do histórico (21/12/2026, D2 e D12b do dono): as
+    // pendências do pedido carregado não nascem em espera.
+    expect(reqs.filter((r) => r.held)).toEqual([]);
     // Embarque 35 com o que o pedido leva.
     const c = (await store.get("containers", "snk-35-3000"))!;
     expect(c.status).toBe("shipped");

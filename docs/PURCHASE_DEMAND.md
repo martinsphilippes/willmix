@@ -27,7 +27,7 @@ V6 (vitrine) manda para a ordem de venda (V7) o que o estoque livre ou uma compr
 
 ## Como era em 15/11/2026 (antes desta mudança)
 
-- **Solicitação do cliente** (`requests`, `/app/requests/new`, fora do menu): o cliente cria só para si (`customerCanCreateRequest`); a Wellmix cria para qualquer cliente indicando o login solicitante (`requestedForUserId`) ou "Compra para estoque". `wellmixCanCreateRequest` não é conferida em lugar nenhum. Depois da remoção da RFQ (11/11), a solicitação fica em "Solicitada" sem caminho até o pedido: o único movimento é cancelar.
+- **Solicitação do cliente** (`requests`, `/app/requests/new`, fora do menu): o cliente cria só para si (`customerCanCreateRequest`); a Wellmix cria para qualquer cliente indicando o login solicitante (`requestedForUserId`) ou "Compra para estoque". `wellmixCanCreateRequest` não era conferida em lugar nenhum e saiu em 21/12/2026 (decisão D10 do dono, docs/LIMPEZA_GO_LIVE.md). Depois da remoção da RFQ (11/11), a solicitação fica em "Solicitada" sem caminho até o pedido: o único movimento é cancelar.
 - **Carrinho da vitrine** (`cart_items`, `checkoutCart` em `src/lib/services/cart.ts`): gera só solicitações (lote com `groupId`, origem `manual`, status `REQUESTED`), nunca ordem de venda. O saldo livre e o que está a caminho (`availableStockByProduct`) só desenham os selos da vitrine.
 - **Ordem de venda** (docs/SALES_ORDERS.md): nasce da oferta ou é aberta pela Wellmix; ao confirmar, a linha com saldo livre ganha reserva e a sem saldo fica "na chegada" (`onArrival`), sem efeito.
 - **Reposição**: só pelo "Comprar de novo" do pedido encerrado ou entregue (`createFollowUpRequest`, origem `replenishment`), com o mesmo beco sem saída da solicitação.

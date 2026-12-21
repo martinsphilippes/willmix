@@ -105,6 +105,8 @@ A amostra (1 a 5 por entidade) é coerente: as últimas notas das TOPs de import
 
 ### Migração (10/11/2026)
 
+As duas limpezas desta seção saíram do portal em 21/12/2026 (decisão D3 do dono, docs/LIMPEZA_GO_LIVE.md); `/app/settings/reset` leva às Configurações. Fica o registro de como a migração foi feita.
+
 Decisão da Wellmix: o que hoje está no portal (vendas e cadastros equivalentes aos do Sankhya) é teste; o Sankhya passa a ser a fonte de todo o histórico.
 
 1. **Configurações → Limpar dados de teste**: apaga as vendas (como antes; agora também os eventos de processo).
@@ -112,6 +114,8 @@ Decisão da Wellmix: o que hoje está no portal (vendas e cadastros equivalentes
 3. **Carga do Sankhya → Carga completa**, nesta ordem: condições de pagamento, fornecedores (TGFPAR), clientes (VW_AD_CLIENTE_WELL, desde 18/11/2026; docs/ECONOMIC_GROUPS.md), produtos, locais de estoque, saldos por local, histórico de pedidos. "Rodar até o fim" reenvia sozinho enquanto a página estiver aberta.
 
 ### Limpar os testes do portal (12/11/2026)
+
+Saiu do portal em 21/12/2026 (decisão D3 do dono, docs/LIMPEZA_GO_LIVE.md). O texto abaixo é o histórico.
 
 **Configurações → Limpar dados de teste → "Apagar só os testes do portal (mantém o Sankhya)"** (`src/lib/services/portal-test-reset.ts`, ação `resetPortalTestsAction`, palavra APAGAR). Para refazer os testes e, no roll-out, zerar o que foi criado na fase de testes. A tela mostra antes quantos registros de cada tabela saem.
 
@@ -178,14 +182,12 @@ O que a carga guarda para não perder vínculos:
 - **Pedidos:** a marca não esconde o pedido. As telas de pedidos continuam mostrando todos, e só as pendências por pedido (produção, embarque, desembaraço, certificação, artes, pagamento a confirmar e a pagar) leem `held: null` (`src/lib/services/tasks.ts`, `artwork.ts`). Contas a pagar continua mostrando as parcelas.
 - **Resumos:** não trazem pendência de etapa em espera (`order_summaries.tasks` desses pedidos foi esvaziado).
 - **Avisos:** os gerados por esses pedidos foram apagados.
-- **Carga:** marca sozinha os pedidos novos do histórico até o go-live.
+- **Carga:** marcava sozinha os pedidos novos do histórico até o go-live; desde 21/12/2026 não marca mais (decisões D2 e D12b do dono, docs/LIMPEZA_GO_LIVE.md: os pedidos do Sankhya voltam ao portal, com as pendências, quando o de-para da situação sair).
 - **Situação real, sem avisos** (decisão do dono, 14/11/2026, fase 1 do plano dos marcos; docs/MAPA_PROCESSO.md): o pedido em espera é trabalhado como os outros. Aparece nos passos em que tem atividade no Overview dos blocos (marcado "Histórico") e na linha do tempo do pedido, com as tarefas de cada persona. Não gera avisos (sino, e-mail, WhatsApp): `notify` ignora o aviso cujo link é de pedido em espera (`isHeldOrderLink`, `src/lib/services/notifications.ts`). As pendências da atividade em aberto (itens das etapas em andamento ou bloqueadas) aparecem à parte na tela Pendências, por página de 50 pedidos e com a mesma regra de quem faz (`heldTasksFor`, `src/lib/services/tasks.ts`); ficam fora da lista geral, das bolinhas do menu, dos lembretes e do SLA, para a tela não voltar a pesar como em 13/11.
 
 - **Situação em 02/12/2026** (docs/REMINDERS.md, seção 4): os 513 pedidos abertos vieram do Sankhya e estão sem a marca (`orders.held` nulo desde a carga de 23/11/2026), mas 19.494 itens deles ainda a têm (`requirements.held`). A marca no item não tira o pedido do lembrete de prazo. Se os pedidos vindos do Sankhya devem gerar lembrete é decisão em aberto do dono.
 
-**Go-live** (Configurações → Go-live, `/app/settings/go-live`, só admin): mostra quantos pedidos, etapas e pendências estão em espera. Antes, traga a situação real do Sankhya; depois, marque a confirmação e clique em "Fazer o go-live". A liberação desliga a marca nas cargas seguintes e tira `held` em partes, 100 pedidos por gravação e até 1.500 por rodada, com barra de andamento (`src/lib/services/go-live.ts`). Em 13/11/2026 uma gravação única das 613 mil linhas encheu o disco do banco. Fechou a tela: para onde estava e continua na volta. No fim, reconstrua os resumos (Configurações → Resumos dos pedidos) ou espere a reconstrução da noite. Estado em `settings` (`sankhya_history_hold`); auditoria `sankhya.go_live.start` e `sankhya.go_live`.
-
-**Só o histórico, e travado com os pedidos da carga ocultos** (limpeza do go-live, 21/12/2026): a marca `held` também guarda as entregas que esperam o dia delas (`spawnWaitingRounds`) e o original parado da inspeção parcial. A liberação tira a marca só dos pedidos da carga do Sankhya (`snk-…`); as entregas e a inspeção parcial ficam como estão. Enquanto os pedidos da carga estiverem ocultos (docs/SANKHYA_INTEGRACAO.md, 9.8), a tela só mostra os números e o aviso, e o botão e as rodadas recusam (`historyReleaseLocked`): com eles ocultos, a lista dos pedidos em espera só achava os do portal e soltaria as Entregas 2 a 5 antes do dia.
+**Go-live** (Configurações → Go-live, `/app/settings/go-live`): a tela que tirava a marca saiu em 21/12/2026 (decisão D2 do dono, docs/LIMPEZA_GO_LIVE.md); o endereço leva às Configurações. Os itens dos pedidos `snk-` que ainda têm a marca (21.130 em 21/12/2026) ficam como estão até uma passada única, com a cópia e o sim do dono.
 
 **Incluir no Sankhya a partir do portal**: parceiro leva razão social, tipo de pessoa, inscrição estadual e os códigos de endereço (de `sankhyaRefs`; nascido no portal, o CODCID é procurado pela cidade "Nome - UF" em TSICID/TSIUFS); produto leva a marca; a nota leva a condição de pagamento do pedido (senão a da Integração), o Incoterm (CIF_FOB) e o câmbio (VLRMOEDA). Integração → **6. O que o Sankhya exige para incluir** (`sankhya-required.ts`) lê do catálogo do banco do ERP (SQL Server ou Oracle) as colunas NOT NULL sem padrão de TGFPAR, TGFPRO, TGFCAB e TGFITE e mostra, para cada uma, se o portal envia (cadastro, valor fixo, gerada pelo Sankhya) ou se falta. Faltando, o valor fixo vai em Processos → valores fixos dos cadastros. Resultado no ERP da Wellmix (SQL Server, 10/11/2026): faltavam só DTALTER/DTCAD (datas de controle), DHTIPOPER (versão da TOP), CODEMPNEGOC e NUMNOTA no cabeçalho e CODEMP no item. As datas e a versão da TOP o Sankhya preenche ao incluir (status "Preenchida pelo Sankhya"); CODEMPNEGOC (= empresa), NUMNOTA (0, o Sankhya numera) e o CODEMP do item passaram a ir explícitos. A conferência cobre também as tabelas que o portal só lê, com o motivo: grupos (TGFGRU) e condições (TGFTPV) nascem no Sankhya e vêm pela carga; locais (TGFLOC) são do Sankhya/WMS; o saldo (TGFEST) muda pelas notas e TOPs, nunca gravado direto; o financeiro (TGFFIN) é só consulta (decisão 16). Pedido e cotação são a nota (TGFCAB + TGFITE).
 

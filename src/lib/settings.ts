@@ -15,6 +15,11 @@ import {
 /**
  * Decisões em aberto parametrizadas (docs/OPEN_DECISIONS.md).
  * Valores padrão aqui; sobrescritos pela tabela `settings` (tela de configurações).
+ * Saíram em 21/12/2026, por não terem efeito (decisão D10 do dono,
+ * docs/LIMPEZA_GO_LIVE.md): `complianceGateEnabled`, `radarGateEnabled`,
+ * `reviewOnZeroPrice`, `inspectionExtendedChecks`, `sankhyaMode` e
+ * `wellmixCanCreateRequest`. A linha antiga delas na tabela é ignorada
+ * (`getSettings` só lê as chaves daqui).
  */
 export const DEFAULT_SETTINGS = {
   customerCanCreateRequest: true,
@@ -26,7 +31,6 @@ export const DEFAULT_SETTINGS = {
    * telas e os dados ficam; volta ao ligar na tela Pedidos → Sourcing.
    */
   sourcingEnabled: false,
-  wellmixCanCreateRequest: true,
   /**
    * Reposição automática pelo estoque (mapa B10; dono, 15/11/2026): desligada
    * e sem efeito. O estoque ainda não é controlado no portal; a reposição é
@@ -39,7 +43,6 @@ export const DEFAULT_SETTINGS = {
   /** Tolerância de divergência de peso entre preparação e inspeção (%). */
   weightTolerancePercent: 3,
   paymentMode: "MANUAL" as const,
-  sankhyaMode: "MOCK" as "MOCK" | "MANUAL",
   whatsappMode: "MOCK" as const,
   emailMode: "MOCK" as const,
   /** SLA de resposta da encomenda: dias úteis para a Wellmix responder uma solicitação (a chave ficou com o nome antigo). */
@@ -308,10 +311,6 @@ export const DEFAULT_SETTINGS = {
   cbmTolerancePercent: 5,
   /** Tolerância de quantidade por caixa (master/inner) entre snapshot e inspeção (%). 0 = exato. */
   quantityTolerancePercent: 0,
-  /** Inspeção pede também dimensões, peso bruto, caixa, material e cor (opcionais) para comparar com a compra. */
-  inspectionExtendedChecks: true,
-  /** Gate: pedido com FOB zerado/ausente entra na fila de revisão. */
-  reviewOnZeroPrice: true,
   /** Tipos de container e capacidade útil. Nada é fixo em código; ajuste aqui. */
   containerTypes: [
     { code: "20GP", capacityCbm: 28, maxWeightKg: 21700 },
@@ -329,8 +328,6 @@ export const DEFAULT_SETTINGS = {
   /* ---- Segunda Onda ---- */
   /** Abre o pós-venda automaticamente quando o pedido é entregue. */
   afterSalesEnabled: true,
-  /** Linha com certificação obrigatória sem certificação válida: pedido entra em revisão e exige conferência. */
-  complianceGateEnabled: true,
   /** Aviso de certificação a vencer (dias). */
   certificationExpiryWarningDays: 30,
   /**
@@ -393,8 +390,6 @@ export const DEFAULT_SETTINGS = {
   /** Preço padrão do kit de marketing por produto (editável por kit; nunca fixo em código). */
   marketingKitDefaultPrice: 200,
   marketingKitCurrency: "BRL",
-  /** Cliente em importação própria sem RADAR informado: pedido entra na fila de revisão. */
-  radarGateEnabled: true,
   /**
    * Busca de produto por foto/link pausada (nova solicitação): a IA externa
    * aguarda o cartão de crédito no AI Gateway. Desmarcar em Configurações reativa.

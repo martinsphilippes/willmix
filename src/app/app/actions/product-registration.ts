@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { assertRole } from "@/lib/auth/permissions";
 import { errorCode, invalidFieldNames, requireUser, run, str } from "./helpers";
 
 /*
@@ -220,7 +221,9 @@ export async function saveRegistrationFieldMapAction(form: FormData) {
 
 /**
  * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
- * "Cópia de teste só no portal"): só o administrador. Abre o pedido criado.
+ * "Cópia de teste só no portal"): só o administrador (decisão D3 do dono,
+ * 21/12/2026, docs/LIMPEZA_GO_LIVE.md; o serviço confere de novo). Abre o
+ * pedido criado.
  */
 export async function portalTestCopyAction(form: FormData) {
   const user = await requireUser();
@@ -228,6 +231,7 @@ export async function portalTestCopyAction(form: FormData) {
   const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
   let target = back;
   try {
+    assertRole(user, ["admin"]);
     const id = ID.parse(raw);
     const svc = await import("@/lib/services/product-registration");
     const copy = await svc.createPortalTestCopy(user, id);

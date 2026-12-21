@@ -130,7 +130,7 @@ Respostas do dono (07/12/2026):
 - **Fornecedor que vem de dentro da planilha da ficha técnica** (nome ou nº da loja, `resolveSupplier` em `product-sheet-import.ts`): é a fábrica. Procurado entre as Factory e o Fornecedor antigo; não achado, nasce **Factory**. A Factory não vira o fornecedor principal do produto (ele fica sem, se a tela não escolheu o Supplier); o nome e a loja dela ficam na ficha mestre, que separa os produtos de mesmo nome de fábricas diferentes na reimportação (`matchProduct`). O fornecedor escolhido no campo da tela (Supplier/Trading) é o principal.
 - **Book** (`createBookingLotFromSheet`): o nome de dentro da planilha vai só para a Fábrica do book (Factory); o Supplier fica em branco até a Wellmix escolher, também na importação de vários books sem o Supplier da carga (docs/BOOKING.md, "Importar vários books").
 
-- **Limpeza dos cadastros do Sankhya** (Configurações → Limpar, `catalog-reset.ts`): fica como está; Supplier/Trading e Factory **nunca** são apagados por ela (só Fornecedor, Cliente e Transportadora sem login).
+- **Limpeza dos cadastros do Sankhya** (Configurações → Limpar, `catalog-reset.ts`; saiu em 21/12/2026, decisão D3 do dono, docs/LIMPEZA_GO_LIVE.md): ficava como está; Supplier/Trading e Factory **nunca** são apagados por ela (só Fornecedor, Cliente e Transportadora sem login).
 
 ### Quadros da ficha do parceiro (dono, 07/12/2026)
 

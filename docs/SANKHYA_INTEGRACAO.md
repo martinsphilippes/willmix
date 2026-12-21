@@ -267,7 +267,7 @@ Os marcos que só existem no portal (Certificação, Amostras, Booking) seguem a
 - A pendência do item (saldo a embarcar, saldo a receber) aparece no pedido e no "Com quem está".
 - **Pedidos que chegam pela carga inicial:** só os em andamento (411 em produção, 15 em marketing, 47 pre-orders, 1 em check ETD/ETA, 46 embarques e 4 pré-notas) ganham pendências. Os encerrados entram sem pendências.
 - **"Aguardando definição"** (D11): os 1104 pendentes sem `STATUS_SHIPPING` (172) e as amostras 140 antigas pendentes (16) entram numa situação à parte. Ganham uma lista própria com exemplos dos dois casos, sem marco inventado, até a Wellmix dizer onde ficam.
-- Até o go-live, a carga respeita a marca "em espera" (`held`, docs/SANKHYA.md "Histórico em espera"): não gera aviso por e-mail ou WhatsApp, mas os pedidos aparecem na situação real.
+- Até o go-live, a carga respeita a marca "em espera" (`held`, docs/SANKHYA.md "Histórico em espera"): não gera aviso por e-mail ou WhatsApp, mas os pedidos aparecem na situação real. Desde 21/12/2026 a carga não marca mais (decisões D2 e D12b do dono, docs/LIMPEZA_GO_LIVE.md).
 
 ## 6. Escrita: portal → Sankhya
 

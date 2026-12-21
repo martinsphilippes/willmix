@@ -1,20 +1,17 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
-import { requirementFlowFields } from "@/lib/milestones";
 
 import {
   getStore,
   type Certification,
   type CertificationStatus,
-  type Order,
-  type Product,
   type User,
 } from "@/lib/db";
 import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
 import { audit } from "./audit";
 import { uploadDocument } from "./documents";
-import { openReview, resolveReviews } from "./reviews";
+import { resolveReviews } from "./reviews";
 import { lineWithRules } from "./family-rules";
 
 /**
@@ -212,67 +209,13 @@ async function refreshComplianceReviews(user: User, productId: string) {
   }
 }
 
-/**
- * Gate na criação do pedido: linha exige certificação e o produto não tem
- * certificação válida → item de revisão + requisito de conferência (Wellmix)
- * na etapa ORDER_CREATED. Pedidos antigos e linhas sem exigência: nada muda.
+/*
+ * O gate de conformidade na criação do pedido (`runComplianceGate`, chave
+ * `complianceGateEnabled`) saiu em 21/12/2026: nada o chamava desde que o
+ * pedido nasce pela Consulta (decisão D10 do dono, docs/LIMPEZA_GO_LIVE.md).
+ * Os itens de revisão e a conferência `compliance_check` dos pedidos antigos
+ * ainda fecham sozinhos com a certificação válida (`refreshComplianceReviews`).
  */
-export async function runComplianceGate(
-  user: User | null,
-  order: Order,
-  product: Product | null,
-) {
-  if (!product) return null;
-  const settings = await getSettings();
-  if (!settings.complianceGateEnabled) return null;
-  const check = await checkProductCompliance(product.id);
-  if (check.missing.length === 0) return check;
-  const store = getStore();
-  await openReview(user, {
-    orderId: order.id,
-    entity: "order",
-    entityId: order.id,
-    rule: "compliance.missingCertification",
-    problem: `Produto sem certificação válida exigida pela linha: ${check.missing.join(", ")}`,
-    expected: check.required.join(", "),
-    found: check.valid.length ? check.valid.join(", ") : "nenhuma",
-    responsibleRole: "operator",
-    action:
-      "Registrar a certificação (ou ensaio) na ficha do produto antes de liberar ao fornecedor.",
-    link: `/app/products/${product.id}`,
-  });
-  // Fase 5g: o item nasce no pedido com o passo e o marco dele (sem etapa).
-  {
-    const [existing] = await store.list("requirements", {
-      filter: { orderId: order.id, key: "compliance_check" },
-    });
-    if (!existing)
-      await store.create("requirements", {
-        orderId: order.id,
-        stageId: null,
-        key: "compliance_check",
-        label: "Conformidade: certificação obrigatória conferida",
-        type: "confirm",
-        required: true,
-        role: "operator",
-        status: "pending",
-        value: null,
-        documentId: null,
-        submittedByUserId: null,
-        submittedAt: null,
-        note: `Faltam: ${check.missing.join(", ")}`,
-        ...requirementFlowFields("ORDER_CREATED", "compliance_check"),
-      });
-  }
-  await audit(
-    user,
-    "compliance.gate",
-    "order",
-    order.id,
-    `Faltam: ${check.missing.join(", ")}`,
-  );
-  return check;
-}
 
 /** Certificações válidas a vencer (para exceções da Control Tower). */
 export async function expiringCertifications() {

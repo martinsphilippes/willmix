@@ -64,6 +64,8 @@ As contas dos usuários de hoje são criadas na etapa 4 (cópia), e cada um rece
 
 ## Cópia e virada
 
+A tela da cópia saiu do portal em 21/12/2026 (limpeza do go-live, docs/LIMPEZA_GO_LIVE.md, onda B): a virada foi em 11/11/2026, e `/app/settings/supabase` leva às Configurações. O texto abaixo é o histórico.
+
 Tela **Configurações → Supabase** (só admin; desligada quando o portal já está no Supabase). Usa as chaves do Appwrite e do Supabase que já estão na Vercel.
 
 1. **Tabelas**: todas as do `schema.ts`, 500 linhas por lote, na ordem interna do Appwrite (cursor pelo id), gravadas com o mesmo id, `createdAt` e `updatedAt` (`upsertRaw`: rodar de novo atualiza, não duplica). A marcação da própria cópia (`settings.supabase.copy`) não vai.

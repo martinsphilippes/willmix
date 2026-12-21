@@ -71,8 +71,6 @@ export interface StageContext {
   line: ProductLine | null;
   agencyValidationEnabled: boolean;
   deliveryConfirmationMode: "CUSTOMER" | "WELLMIX" | "BOTH";
-  /** Inspeção cega ampliada: medidas, peso bruto, caixa, material e cor (comparados com o snapshot da compra). */
-  inspectionExtendedChecks?: boolean;
   /** Produtos do pedido (pedido de compra: as raias são item a item). */
   items?: LaneItem[];
   /**

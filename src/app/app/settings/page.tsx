@@ -981,14 +981,6 @@ export default async function SettingsPage({
                 />
               </Field>
             </div>
-            <div className={checks}>
-              <Checkbox
-                name="inspectionExtendedChecks"
-                label={t("settings.label.inspectionExtendedChecks")}
-                checked={s.inspectionExtendedChecks}
-                hint={t("settings.hint.inspectionExtendedChecks")}
-              />
-            </div>
           </Group>
           <Group title={t("settingsTabs.group.compliance")}>
             <div className={grid}>
@@ -1028,20 +1020,6 @@ export default async function SettingsPage({
                   defaultValue={s.importerName}
                 />
               </Field>
-            </div>
-            <div className={checks}>
-              <Checkbox
-                name="complianceGateEnabled"
-                label={t("settings.label.complianceGateEnabled")}
-                checked={s.complianceGateEnabled}
-                hint={t("settings.hint.complianceGateEnabled")}
-              />
-              <Checkbox
-                name="radarGateEnabled"
-                label={t("settings.label.radarGateEnabled")}
-                checked={s.radarGateEnabled}
-                hint={t("operations.settings.hint.radarGateEnabled")}
-              />
             </div>
           </Group>
           {/* Pagamento ao fornecedor: destino do pedido ao financeiro. */}
@@ -1527,16 +1505,10 @@ export default async function SettingsPage({
               {(
                 [
                   // Resumo dos pedidos da Control Tower (docs/RESUMOS.md).
+                  // Saíram em 21/12/2026 (docs/LIMPEZA_GO_LIVE.md): o
+                  // histórico do Sankhya em espera (D2), a cópia do Appwrite
+                  // para o Supabase e as limpezas de teste (D3).
                   ["summaries", "/app/settings/summaries", "summaries.link"],
-                  // Histórico do Sankhya em espera (docs/SANKHYA.md).
-                  [
-                    "history",
-                    "/app/settings/go-live",
-                    "rollout.tools.historyHold",
-                  ],
-                  // Cópia do Appwrite para o Supabase: feita em 11/11/2026.
-                  ["supabase", "/app/settings/supabase", "supaCopy.link"],
-                  ["reset", "/app/settings/reset", "reset.link"],
                 ] as const
               ).map(([key, href, label]) => (
                 <div
@@ -1551,10 +1523,7 @@ export default async function SettingsPage({
                     {t(`settingsTabs.tool.${key}`)}
                   </p>
                   <div>
-                    <LinkButton
-                      href={href}
-                      variant={key === "reset" ? "danger" : "secondary"}
-                    >
+                    <LinkButton href={href} variant="secondary">
                       {t("settingsTabs.tool.open")}
                     </LinkButton>
                   </div>

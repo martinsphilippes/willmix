@@ -59,7 +59,7 @@ aberta é lembrada (inclusive depois de salvar).
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Book e consulta** (`book`)         | Book: prazo do convite, trabalhar o book na tela do book, prazo do book travado, itens por importação de book (`bookingMaxItems`, padrão 200, docs/BOOKING.md), peso máximo da caixa master e o que acontece acima dele (`cartonWeightLimitKg`, em branco = sem limite; `cartonWeightLimitMode`, alerta ou impedimento; docs/SUPPLIER_REQUESTS.md, "Peso da caixa na Seleção"). Consulta: SLA da negociação, prazo da amostragem, prazo de cadastro e fiscal                                         |
 | **Encomendas e vendas** (`vendas`)   | Encomendas: cliente cria solicitação, SLA da encomenda, lembretes da confirmação, busca automática pausada. Cotação de compra: prazo em horas, encomenda vira cotação sozinha. Venda e pós-venda: frete de entrega padrão, TOP de venda, prazo de atendimento da carteira, pós-venda |
-| **Pedido e produção** (`pedido`)     | Arte e certificação (arte pela agência e os prazos), Contrato e sinal, Produção e lembretes, Prazo por marco, Inspeção (prazos, tentativas, tolerâncias e checagens), Conformidade e importação (certificação, bloqueios, RADAR, importadora) e Pagamento ao fornecedor              |
+| **Pedido e produção** (`pedido`)     | Arte e certificação (arte pela agência e os prazos), Contrato e sinal, Produção e lembretes, Prazo por marco, Inspeção (prazos, tentativas e tolerâncias), Conformidade e importação (aviso e período da certificação, importadora) e Pagamento ao fornecedor                                   |
 | **Entrega e containers** (`entrega`) | Transportadoras; NCMs com LPCO, dias do faturamento e quem confirma a entrega; Containers (ocupação, vários clientes, tipos)                                                                                                                                                         |
 | **Preços e fiscal** (`precos`)       | Preço ao cliente (margem geral, por linha e por cliente, frete e câmbio), Tributos da importação e links, e a Tabela fiscal TEC/TIPI                                                                                                                                                 |
 | **IA e marketing** (`ia`)            | Modo e modelo da IA, prompts e modelos da OpenAI, Marketing (studio e kit) e o Teste da IA                                                                                                                                                                                           |
@@ -94,6 +94,14 @@ Regras da tela:
   `TabBar` passou a rolar até a âncora de dentro de um painel).
 - Saiu o seletor desligado "Reposição automática pelo estoque": não tinha
   `name` e não gravava nada.
+- Saíram em 21/12/2026 as chaves sem efeito (decisão D10 do dono,
+  docs/LIMPEZA_GO_LIVE.md): "Checagens estendidas na inspeção"
+  (`inspectionExtendedChecks`), "Bloqueio por conformidade"
+  (`complianceGateEnabled`), "Bloqueio por RADAR" (`radarGateEnabled`) e, só
+  no código, `reviewOnZeroPrice`, `sankhyaMode` e `wellmixCanCreateRequest`.
+  Na aba Acesso, das ferramentas fica só a dos resumos dos pedidos: o
+  histórico do Sankhya em espera (D2), a cópia do Appwrite para o Supabase e
+  as limpezas de teste (D3) saíram, e os endereços levam às Configurações.
 - Campo novo entra na aba do assunto dele, dentro de um `Group`; aba nova
   entra na lista do `TabBar` e ganha os painéis com o mesmo id.
 
