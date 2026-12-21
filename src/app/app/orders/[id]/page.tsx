@@ -125,6 +125,7 @@ import {
 } from "@/lib/order-parts";
 import { ChatButtons } from "@/components/chat-buttons";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import type { PartyType } from "@/lib/db/schema";
 import { cargoViewForOrder } from "@/lib/services/order-cargo";
 import { CargoCard } from "@/components/cargo-card";
@@ -815,6 +816,14 @@ export default async function OrderPage({
             .then((photos) => (wellmix ? photos : showcaseOf(photos))),
         ])
       : [[], []];
+  /* Código Wellmix do produto do item (P17: em cinza abaixo do nome), de
+     quem já leu os produtos acima (a Wellmix e a certificadora). */
+  const itemSku = (orderItemId: string) => {
+    const productId = items.find((i) => i.id === orderItemId)?.productId;
+    return productId
+      ? (itemProducts.find((p) => p.id === productId)?.sku ?? null)
+      : null;
+  };
   /* Peças por caixa de cada produto (a coluna e as caixas da tabela de
      itens, para todos que veem o pedido): só a caixa master do cadastro. */
   const itemBoxQty = new Map<string, number | null>(
@@ -2562,7 +2571,7 @@ export default async function OrderPage({
                   {purchasePrice ? (
                     <Th className="text-right">{t("orderView.col.total")}</Th>
                   ) : null}
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -2589,7 +2598,19 @@ export default async function OrderPage({
                       : "—";
                   return (
                     <tr key={i.id} className={rowClass} data-order-item>
-                      <Td className="text-right tabular-nums">{index + 1}</Td>
+                      <Td className="text-right tabular-nums">
+                        {/* O nº abre o item, como o ícone da linha (P16). */}
+                        {focusItem ? (
+                          index + 1
+                        ) : (
+                          <Link
+                            href={itemHref}
+                            className="text-zinc-900 hover:text-brand-700 hover:underline"
+                          >
+                            {index + 1}
+                          </Link>
+                        )}
+                      </Td>
                       {itemMedia ? (
                         <Td className="w-14">
                           <PhotoGallery
@@ -2734,20 +2755,20 @@ export default async function OrderPage({
                           </Td>
                         </>
                       ) : null}
-                      <Td className="w-20 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {focusItem ? null : (
-                            <OpenLink
-                              href={itemHref}
-                              label={`${t("orderView.openItem")}: ${i.name}`}
-                            />
-                          )}
-                          <ChatOpenButton
-                            target={{ orderId: order.id, orderItemId: i.id }}
-                            label={`${t("chat.openItem")}: ${i.name}`}
+                      {/* Conversa e abrir o item: a última coluna, presa à
+                          direita (P15). */}
+                      <ActionsTd>
+                        <ChatOpenButton
+                          target={{ orderId: order.id, orderItemId: i.id }}
+                          label={`${t("chat.openItem")}: ${i.name}`}
+                        />
+                        {focusItem ? null : (
+                          <OpenLink
+                            href={itemHref}
+                            label={`${t("orderView.openItem")}: ${i.name}`}
                           />
-                        </div>
-                      </Td>
+                        )}
+                      </ActionsTd>
                     </tr>
                   );
                 })}
@@ -3295,7 +3316,12 @@ export default async function OrderPage({
                     <tbody>
                       {samplesSplit.map((l) => (
                         <tr key={l.itemId} data-sample-split={l.itemId}>
-                          <Td>{productNameText(t, l.name)}</Td>
+                          <Td>
+                            <ItemName
+                              name={productNameText(t, l.name)}
+                              code={itemSku(l.itemId)}
+                            />
+                          </Td>
                           <Td className="text-right" data-split-brazil>
                             {l.brazil}
                           </Td>
@@ -3400,7 +3426,12 @@ export default async function OrderPage({
                           <tbody>
                             {showroom.lines.map((l) => (
                               <tr key={l.itemId} data-showroom-line={l.itemId}>
-                                <Td>{productNameText(t, l.name)}</Td>
+                                <Td>
+                                  <ItemName
+                                    name={productNameText(t, l.name)}
+                                    code={itemSku(l.itemId)}
+                                  />
+                                </Td>
                                 <Td className="text-right">{l.expected}</Td>
                                 <Td className="text-right">
                                   {showroom.canReceive ? (

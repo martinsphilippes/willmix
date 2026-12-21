@@ -33,6 +33,7 @@ import {
   formatDate,
 } from "@/components/ui";
 import { ActionError } from "@/components/action-error";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { SubmitButton } from "@/components/submit-button";
 import {
   reviewInspectionSheetAction,
@@ -51,7 +52,6 @@ import {
   type InspectionBulkLabels,
 } from "@/components/inspection-bulk-fill";
 import {
-  codeAndName,
   sheetValueMessages,
   toleranceProps,
 } from "@/components/inspection-field-props";
@@ -322,9 +322,7 @@ export async function InspectionSheetCard({
                     </Th>
                     <Th className="bg-zinc-50">{t("stepItems.col.sentBy")}</Th>
                     <Th className="bg-zinc-50">{t("stepItems.col.sentAt")}</Th>
-                    <Th className="sticky right-0 bg-zinc-50">
-                      <span className="sr-only">{t("stepProducts.open")}</span>
-                    </Th>
+                    <ActionsTh label={t("tableParts.actions")} />
                   </tr>
                 </thead>
                 <tbody>
@@ -377,12 +375,14 @@ export async function InspectionSheetCard({
                             className="font-medium text-zinc-900 hover:text-brand-700 hover:underline"
                             data-inspection-sheet-name
                           >
-                            {index + 1}.{" "}
-                            {codeAndName(
-                              line,
-                              productNameText(t, line.item.name),
-                            )}
+                            {index + 1}. {productNameText(t, line.item.name)}
                           </Link>
+                          {/* O código do produto em cinza abaixo do nome (P17). */}
+                          {line.row.cells.itemCode.system ? (
+                            <span className="block font-mono text-xs text-zinc-500">
+                              {line.row.cells.itemCode.system}
+                            </span>
+                          ) : null}
                           {line.items.length > 1 ? (
                             <span className="block text-xs text-zinc-500">
                               {t("inspectionV2.variants", {
@@ -473,13 +473,13 @@ export async function InspectionSheetCard({
                             ? formatDate(line.sheet?.submittedAt ?? null, t)
                             : "—"}
                         </Td>
-                        <Td className="sticky right-0 z-10 border-l border-zinc-100 bg-white text-right">
+                        <ActionsTd>
                           <OpenLink
                             href={hrefOf(line.item.id)}
                             label={t("stepProducts.open")}
                             data-inspection-sheet-open
                           />
-                        </Td>
+                        </ActionsTd>
                       </tr>
                     );
                   })}

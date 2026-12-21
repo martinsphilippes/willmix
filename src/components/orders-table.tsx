@@ -14,6 +14,7 @@ import {
   type Tone,
 } from "./ui";
 import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import { PhotoGallery, type GalleryPhoto } from "./photo-gallery";
 import { chatTargetFromHref } from "@/lib/chat-target";
 import { TableTools } from "@/components/table-tools";
@@ -235,6 +236,11 @@ export interface OrdersTableLabels {
   pickRow: string;
   /** Ícone de chat da linha ("Conversar sobre este pedido ou solicitação"). */
   chat: string;
+  /**
+   * Nome da coluna de ações presa à direita (P15), só para o leitor de tela
+   * (`tableParts.actions`); sem ele, a coluna fica sem nome, como antes.
+   */
+  actions?: string;
   price: string;
   seq: string;
   variant: string;
@@ -610,7 +616,7 @@ export function OrdersTable({
             {showTerms ? plain("cbm") : null}
             {showValue ? plain("value") : null}
             {showSupplier ? head("supplier", labels.std.supplier) : null}
-            <th className="w-10 border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2" />
+            <ActionsTh label={labels.actions ?? ""} />
           </tr>
           <tr>
             {filterCell(text("n", labels.std.number))}
@@ -664,7 +670,8 @@ export function OrdersTable({
             {showTerms ? filterCell(null) : null}
             {showValue ? filterCell(null) : null}
             {showSupplier ? filterCell(text("s", labels.supplier)) : null}
-            {filterCell(null)}
+            {/* A coluna de ações segue presa também na linha dos filtros. */}
+            <ActionsTh label="" className="pb-2 pt-1" />
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
@@ -848,8 +855,20 @@ export function OrdersTable({
                       <CellText>{r.supplier || "—"}</CellText>
                     </td>
                   ) : null}
-                  {/* Conversa do pedido/solicitação: sempre na última coluna. */}
-                  <td className={cx(td, "text-right")}>
+                  {/* Conversa e abrir o pedido/solicitação: a última coluna,
+                      presa à direita (P15). */}
+                  <ActionsTd
+                    className={cx(
+                      "align-middle",
+                      selected && "bg-brand-50 group-hover/row:bg-brand-50",
+                    )}
+                  >
+                    {chatTargetFromHref(r.href) ? (
+                      <ChatOpenButton
+                        target={chatTargetFromHref(r.href)!}
+                        label={labels.chat}
+                      />
+                    ) : null}
                     <OpenLink
                       href={r.href}
                       label={
@@ -857,13 +876,7 @@ export function OrdersTable({
                       }
                       className="align-middle"
                     />
-                    {chatTargetFromHref(r.href) ? (
-                      <ChatOpenButton
-                        target={chatTargetFromHref(r.href)!}
-                        label={labels.chat}
-                      />
-                    ) : null}
-                  </td>
+                  </ActionsTd>
                 </tr>
               );
             })
@@ -1040,7 +1053,10 @@ function ItemsPanel({
                     <CellText max="">{h.cbm}</CellText>
                   </th>
                 ) : null}
-                <th className="w-10 px-2.5 py-2" />
+                <ActionsTh
+                  label={labels.actions ?? ""}
+                  className="border-b-0 bg-white"
+                />
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -1175,8 +1191,9 @@ function ItemsPanel({
                         <CellText>{dash(d?.cbm)}</CellText>
                       </td>
                     ) : null}
-                    {/* Conversa do item (desce até o produto): última coluna. */}
-                    <td className={cx(cell, "text-right")}>
+                    {/* Conversa do item (desce até o produto): última coluna,
+                        presa à direita (P15). */}
+                    <ActionsTd className="align-middle">
                       {chatTargetFromHref(item.href) ? (
                         <ChatOpenButton
                           target={
@@ -1190,7 +1207,7 @@ function ItemsPanel({
                           label={labels.chat}
                         />
                       ) : null}
-                    </td>
+                    </ActionsTd>
                   </tr>
                 );
               })}
@@ -1218,7 +1235,9 @@ function ItemsPanel({
                   <td className={num}>
                     <CellText>{dash(row.itemsTotals.cbm)}</CellText>
                   </td>
-                  <td />
+                  <ActionsTd className="bg-[color-mix(in_srgb,var(--color-amber-50)_60%,white)]">
+                    {null}
+                  </ActionsTd>
                 </tr>
               ) : null}
             </tbody>

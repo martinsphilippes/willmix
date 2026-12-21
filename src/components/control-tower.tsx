@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/screens";
 import { getT } from "@/i18n/server";
 import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import { milestoneTitle } from "@/lib/milestones";
 import type { TowerRow } from "@/lib/services/control-tower";
 import {
@@ -440,7 +441,7 @@ export async function ControlTower({
                   <Th>{t("milestone.current")}</Th>
                   <Th>{t("common.responsible")}</Th>
                   <Th>{t("common.due")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -514,8 +515,9 @@ export async function ControlTower({
                         {formatDate(row.dueAt, t)}
                       </span>
                     </Td>
-                    {/* Conversa daquele pedido/solicitação: sempre na última coluna. */}
-                    <Td className="whitespace-nowrap text-right">
+                    {/* Conversa daquele pedido/solicitação: sempre na última
+                        coluna, presa à direita (P15). */}
+                    <ActionsTd>
                       {row.kind === "cert" ||
                       row.kind === "booking" ||
                       row.kind === "supplier_request" ? null : (
@@ -529,7 +531,7 @@ export async function ControlTower({
                           label={t("chat.open")}
                         />
                       )}
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>

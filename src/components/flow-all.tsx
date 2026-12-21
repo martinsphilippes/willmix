@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Translate } from "@/i18n";
 import { childKindLabel } from "@/lib/order-kind";
 import { laneTurnRole } from "@/lib/purchase-lanes";
@@ -21,6 +22,7 @@ import {
   rowClass,
 } from "./ui";
 import { ChildrenToggle } from "./children-toggle";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   preProductionCells,
   purchaseOrderCells,
@@ -269,14 +271,26 @@ export async function FlowAll({
         <Badge tone="neutral">{t("flow.all.closed")}</Badge>
       </span>
     ) : null;
-  const numberCell = (order: Order, child: boolean, g: Group | null) => (
+  const numberCell = (
+    order: Order,
+    child: boolean,
+    g: Group | null,
+    href: string,
+  ) => (
     <Td className="whitespace-nowrap font-medium text-zinc-900">
       {child ? (
         <span className="pl-5 text-zinc-500" aria-hidden>
           ↳{" "}
         </span>
       ) : null}
-      <span data-flow-all-number="">#{order.number}</span>
+      {/* O nº abre o mesmo lugar do ícone da linha (P16). */}
+      <Link
+        href={href}
+        className="hover:text-brand-700 hover:underline"
+        data-flow-all-number=""
+      >
+        #{order.number}
+      </Link>
       {child && (order.roundIndex || order.sampleOrder) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
           {childKindLabel(t, order)}
@@ -444,14 +458,15 @@ export async function FlowAll({
       />
     ) : null;
     const viewCell = (
-      <Td className="whitespace-nowrap text-right">
-        {/* O ícone padrão de abrir (dono, 17/12/2026). */}
+      <ActionsTd className={child ? "bg-zinc-50" : undefined}>
+        {/* O ícone padrão de abrir (dono, 17/12/2026), na coluna presa à
+            direita (P15). */}
         <OpenLink
           href={viewHref}
           label={t("flow.all.view")}
           data-flow-all-view=""
         />
-      </Td>
+      </ActionsTd>
     );
     const attrs = {
       key: order.id,
@@ -477,7 +492,7 @@ export async function FlowAll({
       });
       return (
         <tr {...attrs}>
-          {numberCell(order, child, g)}
+          {numberCell(order, child, g, viewHref)}
           <OrderTermsTds
             t={t}
             cells={cell}
@@ -531,7 +546,7 @@ export async function FlowAll({
     }
     return (
       <tr {...attrs}>
-        {numberCell(order, child, g)}
+        {numberCell(order, child, g, viewHref)}
         {manager ? null : (
           <Td className="whitespace-nowrap">{situation(order)}</Td>
         )}
@@ -586,9 +601,7 @@ export async function FlowAll({
               {preProduction ? <PreProductionHeads t={t} /> : null}
               <StepTouchHeads t={t} />
               {manager ? null : <Th>{t("flow.all.since")}</Th>}
-              <Th>
-                <span className="sr-only">{t("common.actions")}</span>
-              </Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           ) : (
             <tr data-order-table="flow">
@@ -617,9 +630,7 @@ export async function FlowAll({
               {preProduction ? <PreProductionHeads t={t} /> : null}
               <StepTouchHeads t={t} />
               {manager ? null : <Th>{t("flow.all.since")}</Th>}
-              <Th>
-                <span className="sr-only">{t("common.actions")}</span>
-              </Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           )}
         </thead>
