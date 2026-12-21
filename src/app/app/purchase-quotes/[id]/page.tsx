@@ -80,6 +80,7 @@ import { bookPhotoList } from "@/lib/purchase-demand";
 import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Uma cotação de compra (mapa B13; docs/PURCHASE_DEMAND.md).
@@ -735,9 +736,7 @@ export default async function PurchaseQuotePage({
                   <Th className="text-right">{itemHead("cbm")}</Th>
                   <Th>{t("quote.products.answer")}</Th>
                   <StepTouchHeads t={t} />
-                  <Th>
-                    <span className="sr-only">{t("quote.products.open")}</span>
-                  </Th>
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -784,7 +783,17 @@ export default async function PurchaseQuotePage({
                       )}
                     </Td>
                     <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
-                      {row.product?.sku ?? "—"}
+                      {/* O código também abre o produto na cotação (P16). */}
+                      {row.product?.sku ? (
+                        <TextLink
+                          href={itemHref(row.item.productId)}
+                          className="text-zinc-700 no-underline hover:underline"
+                        >
+                          {row.product.sku}
+                        </TextLink>
+                      ) : (
+                        "—"
+                      )}
                     </Td>
                     <Td className="min-w-44 font-medium">
                       <TextLink
@@ -835,12 +844,12 @@ export default async function PurchaseQuotePage({
                       t={t}
                       cells={productTouches?.get(row.item.productId)}
                     />
-                    <Td className="text-right">
+                    <ActionsTd>
                       <OpenLink
                         href={itemHref(row.item.productId)}
                         label={`${t("quote.products.open")}: ${row.name}`}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>

@@ -16,9 +16,11 @@ import {
   Select,
   Table,
   Td,
+  TextLink,
   Th,
   formatDate,
 } from "@/components/ui";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   FreightBookingBuilder,
   type BuilderTexts,
@@ -164,13 +166,21 @@ export default async function BookingRequestsPage({
                 <Th className="text-right">{t("freightBooking.col.cbm")}</Th>
                 <Th className="text-right">{t("freightBooking.col.orders")}</Th>
                 <Th>{t("freightBooking.col.agent")}</Th>
-                <Th>{t("freightBooking.col.open")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
               {rows.map((b) => (
                 <tr key={b.id} data-freight-booking={b.number}>
-                  <Td>#{b.number}</Td>
+                  {/* O nº abre a solicitação, como o ícone (P16). */}
+                  <Td>
+                    <TextLink
+                      href={`${FREIGHT_BOOKING_PATH}/${b.id}`}
+                      className="text-zinc-900 no-underline hover:underline"
+                    >
+                      #{b.number}
+                    </TextLink>
+                  </Td>
                   <Td>{tk(`freightBooking.mode.${b.mode}`)}</Td>
                   <Td>
                     <Badge
@@ -200,12 +210,12 @@ export default async function BookingRequestsPage({
                     {b.orderIds.length}
                   </Td>
                   <Td>{nameOf(b.logisticsId)}</Td>
-                  <Td>
+                  <ActionsTd>
                     <OpenLink
                       href={`${FREIGHT_BOOKING_PATH}/${b.id}`}
                       label={t("freightBooking.col.open")}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ))}
             </tbody>
