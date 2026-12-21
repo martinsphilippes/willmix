@@ -306,7 +306,7 @@ export default async function InventoryPage({
       {lines.length === 0 ? (
         <Empty>{hasAny ? t("inv.emptyFilter") : t("inv.empty")}</Empty>
       ) : (
-        <Table>
+        <Table searchable={false}>
           <thead>
             <tr>
               <Th className="w-14">{t("prodList.col.photo")}</Th>

@@ -112,11 +112,13 @@ test.describe("Equipe Externa", () => {
     await expect(page.locator("[data-parties-filters] th")).toHaveCount(9);
     await expect(page.locator("[data-parties-clear]")).toHaveCount(0);
 
-    // Nome (texto).
+    // Nome: sem filtro de texto na coluna (P3, uma busca só por tela); a
+    // busca acha pelo nome.
     const form = page.locator("[data-parties-filter]");
     await expect(form).toHaveAttribute("data-auto-apply-ready", "");
-    await page.locator("[data-parties-filter-name]").fill(tag);
-    await page.waitForURL(new RegExp(`name=${tag}`));
+    await expect(page.locator("[data-parties-filter-name]")).toHaveCount(0);
+    await page.locator("[data-parties-search]").fill(tag);
+    await page.waitForURL(new RegExp(`q=${tag}`));
     await expect(rows(page)).toHaveCount(3);
 
     // Login de Acesso: as opções vêm dos dados (0, 1, 2…).
@@ -168,7 +170,7 @@ test.describe("Equipe Externa", () => {
     await expect(page.locator("main")).toContainText("Ningbo Supplier C");
     await expect(page.locator("main")).not.toContainText(`Externa ${tag}`);
 
-    // E-mail (texto).
+    // O endereço antigo do filtro do E-mail vira a busca.
     await page.goto("/app/parties?email=rodo");
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText("Trans Rodo");

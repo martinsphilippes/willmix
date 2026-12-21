@@ -641,6 +641,7 @@ export async function OrdersList({
             updated: t("orders.panel.updated"),
             all: t("orders.panel.all"),
             search: t("orders.panel.search"),
+            actions: t("tableParts.actions"),
             states: {
               active: t("orders.panel.state.active"),
               blocked: t("orders.panel.state.blocked"),

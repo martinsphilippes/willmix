@@ -56,7 +56,6 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Clientes (Cadastros): cartões com a conta de todos os listados (contrato,

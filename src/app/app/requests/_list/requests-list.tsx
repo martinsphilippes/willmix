@@ -1498,7 +1498,7 @@ export async function RequestsList({
               : t("common.none")}
         </Empty>
       ) : (
-        <Table tools={!serverMode} returnKey="requests">
+        <Table tools={!serverMode} searchable={false} returnKey="requests">
           <thead>
             <tr>
               {anySelectable ? (

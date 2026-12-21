@@ -1311,8 +1311,9 @@ export async function renderPartyRecord({
                 /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
              SKU | Papel | Cód. fornecedor | Preço | MOQ, com a foto
              primeiro e o ícone de abrir o produto no fim. O preço segue
-             só para quem vê o preço de compra (seesPrice). */
-                <Table>
+             só para quem vê o preço de compra (seesPrice). A busca é a do
+             quadro, acima (dono, 21/12/2026, P3: uma busca só). */
+                <Table searchable={false}>
                   <thead>
                     <tr>
                       <Th className="w-14">
