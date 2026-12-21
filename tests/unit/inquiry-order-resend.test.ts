@@ -186,6 +186,8 @@ function fakeSankhya() {
     /** "saves": grava e não responde; "late": grava, não responde e demora a aparecer. */
     timeout: null as null | "saves" | "late",
     lookupFails: false,
+    /** Serviços do Sankhya chamados (o faturamento, o cancelamento…). */
+    services: [] as string[],
     trackFails: false,
     /** Cada inclusão leva este tempo (relógio falso). */
     includeMs: 0,
@@ -206,6 +208,7 @@ function fakeSankhya() {
         JSON.stringify({ access_token: "t", expires_in: 3000 }),
       );
     const body = JSON.parse(String(init.body));
+    erp.services.push(String(body.serviceName));
     if (body.serviceName === "DbExplorerSP.executeQuery") {
       const sql = String(body.requestBody.sql);
       if (sql.includes("TSIMOE"))
@@ -552,6 +555,43 @@ describe("3. nota genérica", () => {
     });
     expect(erp.includes).toBe(1);
     expect(erp.notes[0].observation).not.toContain("WMX-");
+  });
+});
+
+describe("3.1 assinatura da entrega já no Sankhya", () => {
+  it("a regra padrão 'assinado → 1101' não passa o 1100 da entrega nem do pai para outra TOP", async () => {
+    const erp = fakeSankhya();
+    const engine = await import("@/lib/services/process-engine");
+    const order = await importOrder({ sankhyaCode: "7100" });
+    // A entrega guarda o NUNOTA da 1100 dela; os dados são do pai.
+    const child = await importOrder({
+      parentOrderId: order.id,
+      roundIndex: 1,
+      importTerms: null,
+      sankhyaCode: "7101",
+    });
+    // A regra como nasce (DEFAULT_RULES): "Assinado pelos dois → 1101".
+    const rules = await engine.getProcessRules();
+    await engine.saveProcessRules(
+      admin,
+      rules.map((r) =>
+        r.event === "order:signed"
+          ? { ...r, active: true, sankhya: "advance" as const, top: 1101 }
+          : r,
+      ),
+    );
+    for (const target of [order, child]) {
+      await engine.emitProcessEvent(admin, "order:signed", {
+        orderId: target.id,
+      });
+      const [signed] = await getStore().list("process_events", {
+        filter: { orderId: target.id, event: "order:signed" },
+      });
+      expect(signed).toMatchObject({ status: "skipped" });
+      expect(signed.detail).toContain("não passa pela TOP");
+      expect((await fresh(target.id)).sankhyaCode).toBe(target.sankhyaCode);
+    }
+    expect(erp.services).not.toContain("SelecaoDocumentoSP.faturar");
   });
 });
 

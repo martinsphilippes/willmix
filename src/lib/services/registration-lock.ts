@@ -8,7 +8,7 @@ import {
   type SupplierRequest,
   type User,
 } from "@/lib/db";
-import { activeLock, inquiryRegistrant } from "@/lib/registration-lock";
+import { activeLock } from "@/lib/registration-lock";
 import { audit } from "./audit";
 
 /*
@@ -170,11 +170,4 @@ export async function assertRegistrationHolder(
   }
   if (lock.userId !== user.id)
     throw new RegistrationLockError("registration_locked");
-}
-
-/** Quem cadastrou os produtos da Pre-order (quem cria o pedido). */
-export async function registrantOf(
-  request: SupplierRequest,
-): Promise<string | null> {
-  return inquiryRegistrant(await inquiryRowsOf(request));
 }

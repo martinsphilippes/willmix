@@ -438,11 +438,3 @@ export const changesKey = (changes: readonly ScreenChange[]) =>
  */
 export const blockedFromDefault = (profileKey: string, screen: Screen) =>
   defaultScreens(profileKey).includes(screen);
-
-/** Perfil de um login externo: o do tipo do parceiro (se tiver) ou o do papel. */
-export function profileKeyOf(
-  role: string,
-  partyProfileKey: string | null | undefined,
-): string {
-  return partyProfileKey ?? `role:${role}`;
-}

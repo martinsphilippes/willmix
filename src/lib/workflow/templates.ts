@@ -27,8 +27,6 @@ export const SHIPPED_KEY = "shipped";
 export const BL_APPROVAL_KEY = "bl_approval";
 export const SHIPPED_APPROVAL_KEY = "shipped_approval";
 export const SHIPPED_LABEL = "Embarque confirmado";
-/** Dados do embarque que eram obrigatórios antes do "Embarque confirmado". */
-export const SHIPPING_OPTIONAL_KEYS = ["ship_date", "eta", "bl"] as const;
 /** Dados do embarque que ainda dá para completar depois de confirmado. */
 export const SHIPPING_LATE_KEYS = ["ship_date", "eta", "vessel", "bl"] as const;
 
@@ -101,77 +99,6 @@ export const purchaseWithoutArt = (
 /** Pedido de compra das solicitações ao fornecedor (docs/PURCHASE_ORDER.md). */
 export const isPurchaseFlow = (order: Pick<Order, "flow">) =>
   order.flow === "supplier_request";
-
-/**
- * Medidas extras da inspeção. Opcionais: só entram na comparação quando o
- * snapshot da compra tem o valor esperado. O inspetor nunca vê o esperado.
- */
-export const EXTENDED_INSPECTION_REQUIREMENTS: RequirementTemplate[] = [
-  {
-    key: "gross_weight_measured",
-    label: "Peso bruto medido (kg)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "length_measured",
-    label: "Comprimento medido (cm)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "width_measured",
-    label: "Largura medida (cm)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "height_measured",
-    label: "Altura medida (cm)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "master_box_cbm_measured",
-    label: "CBM da caixa master medido (m³)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "master_box_measured",
-    label: "Unidades por caixa master encontradas",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "inner_box_measured",
-    label: "Unidades por inner box encontradas",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "material_found",
-    label: "Material encontrado",
-    type: "text",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "color_found",
-    label: "Cor encontrada",
-    type: "text",
-    required: false,
-    role: "supplier",
-  },
-];
-
 /**
  * Checklist padrão da Preparação (quando a linha não define o seu): só a ficha de compra (planilha COMPRAS). Ela reúne
  * fornecedor, preço, caixa, pesos, medidas, programação e fotos (a foto na
@@ -244,8 +171,6 @@ export function artRole(
 ): Role {
   return agencyValidationEnabled && order.agencyId ? "agency" : "operator";
 }
-
-export const ART_APPROVAL_LABEL = "Aprovação da arte pelo fornecedor";
 
 /**
  * Pedido de compra: a etapa "Arte e embalagem" vira "Contrato e assinaturas".

@@ -26,5 +26,9 @@ export async function importOrderOf(
 }
 
 /** Motivo gravado quando um caminho genérico encontra um pedido de importação. */
+/** Motivo gravado quando uma regra de Processos mandaria o pedido de importação para outra TOP. */
+export const IMPORT_ORDER_NO_ADVANCE =
+  "pedido de importação: a etapa não passa pela TOP no Sankhya (o pedido fica na TOP em que nasceu)";
+
 export const IMPORT_ORDER_ONLY =
   "pedido de importação: só vai ao Sankhya pela tela de criação do pedido (Enviar ao Sankhya de novo)";

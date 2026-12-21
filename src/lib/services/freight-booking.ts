@@ -741,9 +741,12 @@ export async function ensureAirBookings(): Promise<number> {
   const store = getStore();
   const rows = await activeMilestoneOrders(["booking"]);
   if (!rows.length) return 0;
+  // Pedido só do portal (cópia de teste, homologação) nunca vai ao agente
+  // de carga de verdade (limpeza do go-live, 21/12/2026): a Wellmix monta a
+  // solicitação dele à mão, se quiser.
   const orders = (
     await liveOrders([...new Set(rows.map((r) => r.orderId))])
-  ).filter((o) => o.sampleUrgent);
+  ).filter((o) => o.sampleUrgent && !o.portalOnly);
   if (!orders.length) return 0;
   const live = await liveBookings();
   const taken = new Set(live.flatMap((b) => b.orderIds ?? []));

@@ -151,13 +151,6 @@ export interface RolloutState {
   areas: RolloutAreaKey[];
 }
 
-/** A lente do login nesta requisição (src/lib/auth/access-cache.ts). */
-export interface RolloutLens {
-  areas: ReadonlySet<string>;
-  /** Endereço da página pedida (o proxy informa); nulo fora de página. */
-  path: string | null;
-}
-
 const isAreaKey = (v: unknown): v is RolloutAreaKey =>
   typeof v === "string" && (ROLLOUT_AREA_KEYS as readonly string[]).includes(v);
 

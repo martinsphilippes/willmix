@@ -269,8 +269,7 @@ export async function saveSelectionGroupAction(form: FormData) {
       // "Variações"; sem o campo no formulário, fica o que estava.
       ...(form.has("artBrief")
         ? {
-            artBrief:
-              z.string().max(8000).parse(str(form, "artBrief")) || null,
+            artBrief: z.string().max(8000).parse(str(form, "artBrief")) || null,
           }
         : {}),
       colors: packing ? undefined : colors,
@@ -546,12 +545,6 @@ async function decideDo(user: User, form: FormData, back: string) {
   return withQuery(back, "decided", input.decision);
 }
 
-export async function decideSupplierRequestAction(form: FormData) {
-  const user = await requireUser();
-  const back = backFor(form);
-  await run(back, () => decideDo(user, form, back));
-}
-
 /** A mesma decisão, pela tela da negociação (com erro, a observação fica). */
 export async function decideSupplierRequestStateAction(
   _prev: FormActionState,
@@ -600,55 +593,6 @@ function productHome(form: FormData, raw: string) {
     : detail(raw);
 }
 
-function itemIds(form: FormData): string[] {
-  return z
-    .array(ID)
-    .max(60)
-    .parse(
-      form.getAll("itemIds").filter((v): v is string => typeof v === "string"),
-    );
-}
-
-/** Um formulário, dois botões: criar o produto novo ou associar ao escolhido. */
-export async function requestProductAction(form: FormData) {
-  const user = await requireUser();
-  const raw = str(form, "id");
-  const back = productHome(form, raw);
-  await run(back, async () => {
-    const id = ID.parse(raw);
-    const mode = z.enum(["create", "link"]).parse(str(form, "mode"));
-    const svc = await import("@/lib/services/supplier-request-product");
-    if (mode === "create") {
-      const input = z
-        .object({ name: z.string().max(160), lineId: ID })
-        .parse({ name: str(form, "name"), lineId: str(form, "lineId") });
-      await svc.createProductFromRequest(user, id, {
-        ...input,
-        itemIds: itemIds(form),
-      });
-      return withQuery(back, "product", "created");
-    }
-    const productId = str(form, "productId");
-    if (!productId) throw new Error("request_product_choose");
-    await svc.linkRequestToProduct(user, id, {
-      productId: ID.parse(productId),
-      itemIds: itemIds(form),
-    });
-    return withQuery(back, "product", "linked");
-  });
-}
-
-export async function linkMoreRequestItemsAction(form: FormData) {
-  const user = await requireUser();
-  const raw = str(form, "id");
-  const back = productHome(form, raw);
-  await run(back, async () => {
-    const svc = await import("@/lib/services/supplier-request-product");
-    await svc.linkMoreItems(user, ID.parse(raw), itemIds(form));
-    return withQuery(back, "product", "items");
-  });
-}
-
 export async function releaseRequestProductAction(form: FormData) {
   const user = await requireUser();
   const raw = str(form, "id");
@@ -657,26 +601,6 @@ export async function releaseRequestProductAction(form: FormData) {
     const svc = await import("@/lib/services/supplier-request-product");
     await svc.releaseRequestProduct(user, ID.parse(raw));
     return withQuery(back, "product", "released");
-  });
-}
-
-export async function setRequestErpCodeAction(form: FormData) {
-  const user = await requireUser();
-  const raw = str(form, "id");
-  const back = productHome(form, raw);
-  await run(back, async () => {
-    const code = z.string().max(20).parse(str(form, "erpCode"));
-    const svc = await import("@/lib/services/supplier-request-product");
-    const { checked } = await svc.setRequestProductErpCode(
-      user,
-      ID.parse(raw),
-      code,
-    );
-    return withQuery(
-      back,
-      "erp",
-      code ? (checked ? "checked" : "unchecked") : "cleared",
-    );
   });
 }
 
@@ -732,12 +656,6 @@ async function proposeDo(user: User, form: FormData) {
     await import("@/lib/services/supplier-request-negotiation");
   await proposeCounter(user, id, offerOf(form));
   return withQuery(back, "negotiation", "proposal");
-}
-
-/** A Wellmix devolve com contraproposta (comentário obrigatório). */
-export async function proposeSupplierRequestAction(form: FormData) {
-  const user = await requireUser();
-  await run(backOf(form).back, () => proposeDo(user, form));
 }
 
 /**

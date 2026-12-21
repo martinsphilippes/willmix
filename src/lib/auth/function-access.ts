@@ -108,10 +108,6 @@ export type ActionKey = (typeof ACTION_GROUPS)[number]["actions"][number];
 export const ACTION_KEYS: readonly ActionKey[] = ACTION_GROUPS.flatMap(
   (g) => g.actions as readonly ActionKey[],
 );
-
-export const isActionKey = (v: unknown): v is ActionKey =>
-  typeof v === "string" && (ACTION_KEYS as readonly string[]).includes(v);
-
 /** Funções de fábrica que têm a tela (para o padrão das ações = quem já fazia). */
 const withScreen = (...screens: Screen[]): WellmixFunction[] =>
   WELLMIX_FUNCTIONS.filter((f) =>

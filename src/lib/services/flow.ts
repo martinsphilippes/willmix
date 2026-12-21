@@ -567,7 +567,7 @@ export const flowBookCasesFor = cache(
             detail: "flow.books.preparing.detail",
             values: { name: lot.fileName },
           },
-          link: `/app/booking/${lot.id}`,
+          link: `/app/booking/lots/${lot.id}`,
           sinceAt: lot.createdAt,
           group: "partner_book_preparing",
         }));
@@ -598,7 +598,7 @@ export const flowBookCasesFor = cache(
             detail: "flow.books.draft.detail",
             values: { n: lot.number, name: lot.fileName },
           },
-          link: `/app/booking/${lot.id}`,
+          link: `/app/booking/lots/${lot.id}`,
           ownerUserId: lot.ownerUserId ?? null,
           sinceAt: lot.statusChangedAt ?? lot.createdAt,
           group: "book_draft",

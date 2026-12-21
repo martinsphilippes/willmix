@@ -1,8 +1,4 @@
-import type {
-  BookingGpOffer,
-  BookingLot,
-  GpOfferStatus,
-} from "@/lib/db/schema";
+import type { BookingGpOffer, BookingLot } from "@/lib/db/schema";
 
 /*
  * Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): regras puras.
@@ -13,10 +9,6 @@ import type {
  * prazo, o portal escolhe o aceite de menor preço e o book segue o caminho
  * normal, marcado com o GP.
  */
-
-/** O book é de um GP. */
-export const isGpBook = (lot: Pick<BookingLot, "gpPartyId">) => !!lot.gpPartyId;
-
 /** Em que ponto está o book do GP, para a tela. */
 export type GpBookStage =
   /** O GP ainda preenche (falta enviar). */
@@ -130,9 +122,5 @@ export function gpWonByPreference<T extends Candidate>(
 
 /** Tamanhos dos campos da indicação do GP. */
 export const GP_INDICATION_MAX = { name: 160, email: 160, country: 60 };
-
-/** Situações em que o Supplier ainda não respondeu. */
-export const gpOfferPending = (status: GpOfferStatus) => status === "invited";
-
 /** Tamanho máximo de uma mensagem da conversa do book do GP. */
 export const GP_CHAT_MAX = 2000;

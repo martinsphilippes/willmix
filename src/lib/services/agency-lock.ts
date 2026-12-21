@@ -379,13 +379,6 @@ export async function agencyPoolCount(): Promise<number> {
   }
 }
 
-/** A trava ativa do pedido, com quem está (a tela do pedido da Wellmix). */
-export async function activeAgencyLock(
-  orderId: string,
-): Promise<AgencyLock | null> {
-  return activeLockOfOrder(await allLocks({ orderId }), orderId);
-}
-
 /* ------------------------------------------------------------------------ */
 /* Ações                                                                     */
 /* ------------------------------------------------------------------------ */

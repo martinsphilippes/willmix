@@ -1931,40 +1931,6 @@ async function clearManufacturerOk(lotId: string) {
 }
 
 /**
- * "A planilha estava errada": confirma que vale o Fabricante da tela nas
- * linhas divergentes (uma, ou todas as do book com `itemId` nulo). Quem
- * chama conferiu o login e se o book aceita edição.
- */
-export async function confirmManufacturerItems(
-  user: User,
-  lot: BookingLot,
-  itemId: string | null,
-): Promise<number> {
-  const store = getStore();
-  const items = await store.list("booking_items", {
-    filter: { lotId: lot.id },
-  });
-  const wrong = (await manufacturerMismatches(lot, items)).filter(
-    (i) => !itemId || i.id === itemId,
-  );
-  const at = new Date().toISOString();
-  for (const item of wrong)
-    await store.update("booking_items", item.id, {
-      manufacturerOkAt: at,
-      manufacturerOkByUserId: user.id,
-    });
-  if (wrong.length)
-    await audit(
-      user,
-      "booking_item.manufacturer_ok",
-      "booking_lot",
-      lot.id,
-      `Fabricante confirmado pela tela em ${wrong.length} item(ns): a planilha trazia ${[...new Set(wrong.map((i) => i.sheetSupplier))].join(", ")}`,
-    );
-  return wrong.length;
-}
-
-/**
  * Remove um item do book (a linha de outro fabricante, por exemplo). Quem
  * chama conferiu o login e se o book aceita edição. Um item já trabalhado
  * ou ligado a um produto não sai.
@@ -1989,16 +1955,6 @@ export async function removeLotItem(
     lot.id,
     `Item removido do book: ${item.factoryItemCode ?? item.description ?? item.id} (linha ${item.position + 1}${item.sheetSupplier ? `, fabricante da planilha ${item.sheetSupplier}` : ""})`,
   );
-}
-
-/** Wellmix, no rascunho: confirma o Fabricante da tela (um item ou todos). */
-export async function confirmBookingManufacturer(
-  user: User,
-  lotId: string,
-  itemId: string | null,
-): Promise<number> {
-  assertBooking(user);
-  return confirmManufacturerItems(user, await editableLot(lotId), itemId);
 }
 
 /** Wellmix, no rascunho: remove um item do book. */

@@ -336,13 +336,6 @@ export const hasAssortment = (item: SheetRowInput["item"]) =>
 
 /** Chave da evidência de um dado na validação. */
 export const fieldEvidence = (field: InspectionField) => `f.${field}`;
-export const evidenceField = (key: string): InspectionField | null => {
-  const f = key.startsWith("f.") ? key.slice(2) : "";
-  return (INSPECTION_FIELDS as readonly string[]).includes(f)
-    ? (f as InspectionField)
-    : null;
-};
-
 /**
  * Leitura da IA de cada foto (seção 10.5): a balança da foto 1 com o peso
  * líquido, a etiqueta da foto 4 com o EAN, as caixas das fotos 5 e 6 com os

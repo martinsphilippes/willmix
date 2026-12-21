@@ -264,11 +264,6 @@ export async function sampleOrdersOf(parentId: string): Promise<Order[]> {
     );
 }
 
-/** O 1º pedido de amostra filho do pai (nulo: sem amostras). */
-export async function sampleOrderOf(parentId: string): Promise<Order | null> {
-  return (await sampleOrdersOf(parentId))[0] ?? null;
-}
-
 /**
  * Pedidos de amostra filhos do pai (dono, 17/12/2026; docs/SAMPLE_ORDER.md,
  * "Cinco pedidos de amostra e as amostras emergenciais"): só no pedido de

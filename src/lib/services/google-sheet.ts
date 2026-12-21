@@ -31,10 +31,6 @@ export function isPublishedSheetUrl(url: string): boolean {
   );
 }
 
-export function isGoogleSheetUrl(url: string): boolean {
-  return googleSheetId(url) !== null;
-}
-
 /** Endereço de exportação em .xlsx (planilha inteira, todas as abas). */
 export function googleSheetExportUrl(id: string): string {
   return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/export?format=xlsx`;

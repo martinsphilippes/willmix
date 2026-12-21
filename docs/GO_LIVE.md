@@ -42,24 +42,24 @@ ser posta numa área (o teste confere as pastas de `src/app/app`).
 Configurações → **Fases do go-live** (`/app/settings/phase`, só o
 administrador): a caixa "Ligar o go-live gradual" e uma caixa por área.
 
-| Área                           | Telas                                                                       |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| **Books** (fase 1)             | Books e Seleção de itens; para o fornecedor, Meus books e Importar book     |
-| **Consulta** (fase 1)          | Consultas (negociação, amostragem, convites de book) e a criação do pedido  |
-| **Cadastrar produto** (fase 1) | O cadastro do produto do book, enviado ao Sankhya                           |
-| **NCM dos itens** (fase 1)     | A classificação fiscal dos itens novos do book                              |
-| Control Tower                  | O início da equipe                                                          |
-| Overview do Backlog            | A linha do tempo do bloco                                                   |
-| Encomendas e Reposição         | Encomendas, Reposição e a Nova solicitação (TS e Venda)                     |
-| Estratégia e cotação de compra | Estratégia de compra, cotações de compra e fichas técnicas                  |
-| Pedido                         | Pedidos e os passos do bloco Pedido; liga também os lembretes de prazo      |
-| Produção                       | Da pré-produção ao embarque                                                 |
-| Entrega                        | Da LPCO à armazenagem, Containers e Fretes                                  |
-| Vendas                         | Estoque, ofertas, ordens de venda, carteira, vitrine, pós-venda e marketing |
-| Financeiro                     | Financeiro, Contas a pagar, comissões, multas e conta corrente              |
-| Painéis                        | Painéis por área e Painel de SLA                                            |
-| Cadastros                      | Produtos, Clientes, Formas de pagamento, Linhas, Materiais, tabelas Sankhya |
-| Gestão                         | Equipe, Parceiros, Configurações e Auditoria para quem não é administrador  |
+| Área                                   | Telas                                                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Books** (fase 1)                     | Books e Seleção de itens; para o fornecedor, Meus books e Importar book                      |
+| **Pre-order** (fase 1; antes Consulta) | Pre-orders (negociação, amostragem, convites de book) e a criação do pedido                  |
+| **Cadastrar produto** (fase 1)         | O cadastro do produto do book, enviado ao Sankhya                                            |
+| **NCM dos itens** (fase 1)             | A classificação fiscal dos itens novos do book                                               |
+| Control Tower                          | O início da equipe                                                                           |
+| Overview do Backlog                    | A linha do tempo do bloco                                                                    |
+| Encomendas e Reposição                 | Encomendas, Reposição e a Nova solicitação (TS e Venda)                                      |
+| Estratégia e cotação de compra         | Estratégia de compra, cotações de compra e fichas técnicas                                   |
+| Pedido                                 | Pedidos e os passos do bloco Pedido; liga também os lembretes de prazo                       |
+| Produção                               | Da pré-produção ao embarque                                                                  |
+| Entrega                                | Da LPCO à armazenagem, Containers e Fretes                                                   |
+| Vendas                                 | Estoque, ofertas, ordens de venda, carteira, vitrine, pós-venda e marketing                  |
+| Financeiro                             | Financeiro, Contas a pagar, comissões, multas e conta corrente                               |
+| Painéis                                | Painéis por área e Painel de SLA                                                             |
+| Cadastros                              | Produtos, Clientes, Condições de pagamento, Famílias (Categoria), Materiais, tabelas Sankhya |
+| Gestão                                 | Equipe, Parceiros, Configurações e Auditoria para quem não é administrador                   |
 
 Salvar muda o menu das sessões abertas sozinho, em até um minuto (o carimbo
 do acesso leva a fase). Cada gravação vai para a Auditoria
@@ -122,12 +122,14 @@ documentos apagados continuam no armazenamento.
 ## 6. Abrir a próxima fase
 
 1. Configurações → Fases do go-live: marcar a área e salvar.
-2. Pedido: antes de marcar, conferir a carga diária dos pedidos do Sankhya
-   (docs/SANKHYA_INTEGRACAO.md, 9.6) e lembrar que os lembretes de prazo
-   voltam no dia seguinte: um aviso por pessoa por dia, para o analista dono
-   do pedido e quem tem a função do item (sem dono, o administrador). Antes
-   de marcar, decidir se os pedidos vindos do Sankhya geram lembrete
-   (docs/REMINDERS.md, seção 4: hoje são 513 abertos, nenhum com analista
-   dono).
+2. Pedido: antes de marcar, lembrar que os pedidos que vieram da carga do
+   Sankhya (`snk-…`) estão ocultos e a carga dos pedidos está pausada desde
+   15/12/2026, até o de-para da situação nova (docs/SANKHYA_INTEGRACAO.md,
+   9.8): na área Pedido aparecem só os pedidos criados no portal. E os
+   lembretes de prazo voltam no dia seguinte: um aviso por pessoa por dia,
+   para o analista dono do pedido e quem tem a função do item (sem dono, o
+   administrador). Os pedidos da carga do Sankhya não geram lembrete
+   enquanto estão ocultos; quando a carga voltar, decidir se geram
+   (docs/REMINDERS.md, seção 4).
 3. Para um perfil ver uma tela que ele não tinha, o caminho é o de sempre
    (Funções e acessos, Acessos externos): a fase só esconde, nunca concede.

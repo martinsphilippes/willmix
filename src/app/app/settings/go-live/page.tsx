@@ -5,7 +5,7 @@ import { getT } from "@/i18n/server";
 import { Alert, Card, LinkButton, PageHeader, TextLink } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { SummaryRebuildProgress } from "@/components/summary-rebuild-progress";
-import { goLiveStatus } from "@/lib/services/go-live";
+import { goLiveStatus, historyReleaseLocked } from "@/lib/services/go-live";
 import { continueGoLiveAction, startGoLiveAction } from "../../actions/go-live";
 
 export const maxDuration = 300;
@@ -31,7 +31,10 @@ export default async function GoLivePage({
   const error = one(sp.error);
   const status = await goLiveStatus();
   const remaining = status.orders + status.stages + status.requirements;
-  const running = status.released && remaining > 0;
+  // Pedidos da carga do Sankhya ocultos (docs/SANKHYA_INTEGRACAO.md, 9.8):
+  // a liberação fica travada; a tela só mostra o que está em espera.
+  const locked = historyReleaseLocked();
+  const running = !locked && status.released && remaining > 0;
   const when = (iso: string) =>
     new Date(iso).toLocaleString(t.intl, { timeZone: "America/Sao_Paulo" });
   const stats: Array<[string, string]> = [
@@ -62,9 +65,11 @@ export default async function GoLivePage({
         <Alert tone="danger">
           {error === "phase"
             ? t("rollout.historyBlocked")
-            : error === "confirm"
-              ? t("goLive.error.confirm")
-              : t("goLive.error", { detail: error })}
+            : error === "hidden"
+              ? t("goLive.hidden")
+              : error === "confirm"
+                ? t("goLive.error.confirm")
+                : t("goLive.error", { detail: error })}
         </Alert>
       ) : null}
       <Card className="mt-3" title={t("goLive.status")}>
@@ -94,6 +99,10 @@ export default async function GoLivePage({
               }}
             />
             <p className="text-xs text-zinc-500">{t("goLive.runningHint")}</p>
+          </div>
+        ) : locked ? (
+          <div className="mt-4" data-go-live-locked>
+            <Alert tone="info">{t("goLive.hidden")}</Alert>
           </div>
         ) : remaining > 0 ? (
           <form action={startGoLiveAction} className="mt-4 space-y-3">

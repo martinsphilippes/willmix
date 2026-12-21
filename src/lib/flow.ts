@@ -576,14 +576,11 @@ export function caseHref(
     if (step.block === "order" && step.key === "contract")
       return `/app/orders/${order}/purchase-order`;
   }
-  if (
-    order &&
-    task.kind === "import_step" &&
-    step.block === "production" &&
-    step.key === "sample" &&
-    !task.link.includes("/samples")
-  )
-    return `/app/orders/${order}/samples`;
+  // Amostra: a tela do pedido no passo (retirada, fotos e aprovação por
+  // produto, docs/SAMPLE_FLOW.md). A página do pedido de amostras antigo
+  // (/samples) só abre com o item dele; a pendência que já aponta para lá
+  // segue direta (abaixo). Antes, todo caso do passo ia para /samples, que
+  // dava "não encontrado" nos pedidos novos.
   // Telas focadas do pedido que já existem (Die Cut, documento do pedido,
   // documentos do embarque, amostras, fotos reais, ficha): o atalho direto.
   if (/\/app\/orders\/[^/]+\/[a-z-]+/.test(task.link)) return task.link;

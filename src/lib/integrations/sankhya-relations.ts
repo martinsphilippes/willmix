@@ -193,25 +193,3 @@ export async function productExtras(
 }
 
 /* ---- Financeiro: tipo de título ---- */
-
-export async function titleTypeNames(
-  financial: SankhyaRow[],
-): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  const list = ints(financial.map((f) => f.CODTIPTIT));
-  if (list === "-1") return out;
-  for (const r of await rows(
-    `SELECT * FROM TGFTIT WHERE CODTIPTIT IN (${list})`,
-  )) {
-    const name = pick(r, "DESCRTIPTIT", "DESCRICAO");
-    if (name) out.set(code(r.CODTIPTIT), name);
-  }
-  return out;
-}
-
-/** Parceiros por código (transportadoras dos pedidos), com SELECT *. */
-export async function partnersByCode(codes: unknown[]): Promise<SankhyaRow[]> {
-  const list = ints(codes);
-  if (list === "-1") return [];
-  return rows(`SELECT * FROM TGFPAR WHERE CODPARC IN (${list})`);
-}

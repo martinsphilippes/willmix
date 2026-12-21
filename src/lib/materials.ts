@@ -380,11 +380,6 @@ export function materialLabel(
   return m.code ? `${m.code} - ${m.name}` : m.name;
 }
 
-/** O nome do material (um só; a tradução automática mostra no idioma da tela). */
-export function materialName(m: Pick<MaterialOption, "name">): string {
-  return m.name;
-}
-
 /**
  * Os materiais escolhidos por extenso ("PLASTICO / PAPEL"), na ordem da
  * escolha; os que não estão no catálogo ficam de fora.

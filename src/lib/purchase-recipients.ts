@@ -1,21 +1,11 @@
 import type { PartyType } from "@/lib/db/schema";
-import { FAMILY_PARTY_TYPES, servesFamilies } from "@/lib/party-families";
+import { servesFamilies } from "@/lib/party-families";
 
 /*
  * Quem recebe a cotação de compra na Estratégia de Compra (dono, 18/11/2026;
  * docs/PURCHASE_DEMAND.md, "Estratégia de Compra por produto"). Regras puras,
  * usadas pelo servidor, pela tela e pelos testes.
  */
-
-/**
- * Tipos de parceiro que recebem a cotação: Fornecedor, Trading, Supplier
- * ("supplier_partner") e Factory, os mesmos do "Grupo de produto (família)"
- * do cadastro (docs/PARTNER_FAMILIES.md). GP e os outros parceiros não cotam.
- * Quem vence vira o fornecedor da solicitação e do pedido, de qualquer
- * desses tipos (dono, 18/11/2026).
- */
-export const QUOTE_PARTY_TYPES: readonly PartyType[] = FAMILY_PARTY_TYPES;
-
 export const receivesQuote = servesFamilies;
 
 /**

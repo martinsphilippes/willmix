@@ -30,7 +30,7 @@ Procedimento do dono, regra por regra (nada é trocado sozinho):
 - **Estoque**: nada, entrada ou saída das quantidades do pedido (ou da solicitação), gravadas em `stock_movements` (`process_in` / `process_out`, com `processEventId`), que somam no "No Brasil" (docs/INVENTORY.md). Os containers já dão o estoque do que passa por container: use a regra para o que não passa, para não contar duas vezes.
 - **Sankhya** (`src/lib/services/process-engine.ts`, `src/lib/integrations/sankhya-orders.ts`):
   - **Incluir nota (TOP)**: `CACSP.incluirNota` com os códigos da Integração (empresa, condição, comprador, natureza, centro de resultado, projeto, moeda, volume UN), fornecedor e produtos pelo código do Sankhya (`sankhyaCode`, da carga). Sem código, a regra registra o erro e o fluxo segue.
-  - **Faturar para a TOP**: `SelecaoDocumentoSP.faturar` da nota ligada para a TOP da regra (o caminho do Sankhya para cotação 1002 → pre-order 1100 → pedido 1101 → nota); o NUNOTA novo vira o vínculo.
+  - **Faturar para a TOP**: `SelecaoDocumentoSP.faturar` da nota ligada para a TOP da regra (o caminho do Sankhya para cotação 1002 → pre-order 1100 → pedido 1101 → nota); o NUNOTA novo vira o vínculo. Nunca no pedido de importação nem no pedido só do portal: a etapa dele não passa pela TOP (dono, 21/12/2026; docs/INQUIRY_ORDER.md, seção 15).
   - **Cancelar a nota**: `CACSP.cancelarNota`.
   - A nota ligada é `orders.sankhyaCode` ou, antes de haver pedido, `requests.sankhyaCode`; o número exibido segue a escolha NUNOTA/NUMNOTA da Integração.
 

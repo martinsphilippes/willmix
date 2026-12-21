@@ -736,17 +736,6 @@ export async function discardPartnerBooking(
   );
 }
 
-/** O parceiro confirma que vale o Fabricante da tela (um item ou todos). */
-export async function confirmPartnerManufacturer(
-  user: User,
-  lotId: string,
-  itemId: string | null,
-): Promise<number> {
-  const lot = await ownPreparingLot(user, lotId);
-  const { confirmManufacturerItems } = await import("./booking-lots");
-  return confirmManufacturerItems(user, lot, itemId);
-}
-
 /** O parceiro remove um item do book que ainda preenche. */
 export async function removePartnerBookingItem(
   user: User,

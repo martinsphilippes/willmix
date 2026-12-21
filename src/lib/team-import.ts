@@ -382,7 +382,4 @@ export function reviewNoteOf(review: string[]): string | null {
   return text ? text.slice(0, 500) : null;
 }
 
-/** Chave do e-mail (para achar quem já tem login). */
-export const emailKey = (email: string) => email.trim().toLowerCase();
-
 export { areaNameKey };

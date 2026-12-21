@@ -279,6 +279,19 @@ async function sankhyaAction(
     if (!nunota)
       return { status: "skipped", detail: `Sankhya: ${what}: sem nota ligada` };
     if (rule.sankhya === "advance") {
+      // Pedido de importação (as entregas e as amostras, que nascem na TOP
+      // 1100) e pedido só do portal: a etapa não passa pela TOP no Sankhya
+      // (dono e técnico do Sankhya, 15/12/2026, docs/INQUIRY_ORDER.md, seção
+      // 15). A regra "Assinado pelos dois → 1101" pedia ao Sankhya para faturar
+      // o 1100 da entrega para 1101 (dono, 21/12/2026: parar a passagem;
+      // docs/LIMPEZA_GO_LIVE.md, D1).
+      const { importOrderOf, IMPORT_ORDER_NO_ADVANCE } =
+        await import("./import-order");
+      if (order?.portalOnly || (await importOrderOf(order)))
+        return {
+          status: "skipped",
+          detail: `Sankhya: ${IMPORT_ORDER_NO_ADVANCE}`,
+        };
       const { invoiceNotes, executeQuery } =
         await import("@/lib/integrations/sankhya-client");
       // Nota já na TOP de destino (ex.: o pedido nasceu direto como 1101):

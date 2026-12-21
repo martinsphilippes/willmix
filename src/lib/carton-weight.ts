@@ -17,8 +17,6 @@ export interface PieceWeight {
 }
 
 export const CARTON_WEIGHT_MODES = ["alert", "block"] as const;
-export type CartonWeightMode = (typeof CARTON_WEIGHT_MODES)[number];
-
 /** Limite aceito nas Configurações (kg por caixa master). */
 export const CARTON_WEIGHT_LIMIT_MAX = 1000;
 

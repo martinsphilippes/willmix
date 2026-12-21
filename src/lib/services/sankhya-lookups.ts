@@ -328,14 +328,3 @@ export async function saveLookupSources(
     out,
   );
 }
-
-/** Nome de um código numa lista (vazio quando não está nela). */
-export function lookupName(
-  lookups: RegistrationLookups,
-  kind: ListKind,
-  code: string,
-): string | null {
-  return (
-    lookups.lists[kind]?.options.find((o) => o.code === code)?.name ?? null
-  );
-}

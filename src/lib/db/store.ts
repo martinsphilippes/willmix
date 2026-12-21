@@ -259,18 +259,6 @@ export function pickColumns<T extends object, C extends keyof T & string>(
   return out as never;
 }
 
-/**
- * Teste de uma linha contra o filtro. Para filtrar muitas linhas, use
- * `rowMatcher` (monta os conjuntos do "igual a um destes" uma vez só: com
- * milhares de ids, o `includes` linha a linha levava segundos).
- */
-export function matchesFilter<T extends object>(
-  row: T,
-  filter?: Filter<T>,
-): boolean {
-  return rowMatcher(filter)(row);
-}
-
 export function rowMatcher<T extends object>(
   filter?: Filter<T>,
 ): (row: T) => boolean {

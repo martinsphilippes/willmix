@@ -91,7 +91,6 @@ import {
   PORTAL_MIN_PASSWORD,
 } from "@/lib/services/portal-access";
 import { importCsv } from "@/lib/services/import";
-import { confirmSupplierPaymentReceipt } from "@/lib/services/acknowledgements";
 import { customerEditHref } from "@/lib/customer-routes";
 
 /* Helpers compartilhados com src/app/app/actions/*.ts */
@@ -1202,16 +1201,6 @@ export async function quickSupplierPaymentAction(form: FormData) {
   });
 }
 
-export async function confirmSupplierPaymentAction(form: FormData) {
-  const user = await requireUser();
-  const paymentId = str(form, "paymentId");
-  const back = str(form, "back") || "/app/account";
-  await run(back, async () => {
-    // Mesma regra de sempre, agora num serviço único que também registra a confirmação ("confirmed").
-    await confirmSupplierPaymentReceipt(user, paymentId);
-  });
-}
-
 export async function createPenaltyAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
@@ -1405,52 +1394,6 @@ export async function createUserAction(form: FormData) {
     // O login (não a senha) volta na confirmação, para conferir o que passar.
     const login = encodeURIComponent(loginLabel(created.email));
     return `${back}${account ? "&" : "?"}saved=user&login=${login}#access`;
-  });
-}
-
-export async function saveProductAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/products", async () => {
-    assertWellmix(user);
-    assertScreen(user, "products");
-    const parsed = z
-      .object({
-        lineId: z.string().min(1),
-        name: z.string().min(2),
-        sku: z.string().nullable(),
-        specification: z.string().nullable(),
-      })
-      .parse({
-        lineId: str(form, "lineId"),
-        name: str(form, "name"),
-        sku: str(form, "sku") || null,
-        specification: str(form, "specification") || null,
-      });
-    // "XPTO" é texto de exemplo, não nome (docs/PURCHASE_ORDER.md).
-    const { assertRealProductName } = await import("@/lib/placeholder-name");
-    assertRealProductName(parsed.name);
-    const id = str(form, "id");
-    if (!id) {
-      // Produto novo (dono, 17/11/2026; docs/NEW_PRODUCT.md): nasce inativo
-      // e vai para a aprovação (o do administrador nasce ativo); só vai para
-      // o Sankhya depois de aprovado. Abre na própria ficha, com o aviso
-      // "Produto criado" (antes voltava à lista e sumia entre os milhares do
-      // catálogo). A tela é a de Novo produto (/app/products/new); este
-      // caminho curto não tem mais botão, mas segue a mesma regra.
-      const { createProductForApproval } =
-        await import("@/lib/services/product-approval");
-      const created = await createProductForApproval(user, parsed);
-      return `/app/products/${created.id}?created=1`;
-    }
-    const store = getStore();
-    const saved = await store.update("products", id, parsed);
-    // O nome chega aos pedidos e às tarefas que estavam sem ele.
-    const { fillProductNameCopies } =
-      await import("@/lib/services/product-name-copies");
-    await fillProductNameCopies(user, saved);
-    // Produto alterado vai para o Sankhya (fase 3).
-    const { syncSoon } = await import("@/lib/integrations/sankhya-sync");
-    await syncSoon(user, "product", saved.id);
   });
 }
 

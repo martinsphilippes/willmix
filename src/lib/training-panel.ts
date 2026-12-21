@@ -5,8 +5,6 @@ import type {
   TrainingStatus,
   TrainingSummary,
 } from "@/lib/training-progress";
-import { TRAINING_WATCHED_SHARE } from "@/lib/training-progress";
-
 /*
  * Painel de acompanhamento do treinamento (dono, 15/12/2026; docs/TRAINING.md,
  * seção 7.2): filtros, números do alto e o detalhe por módulo. Puro, para a
@@ -135,8 +133,3 @@ export function trainingModuleLines(
     };
   });
 }
-
-/** O vídeo do módulo conta como visto a partir desta parte (para a legenda). */
-export const TRAINING_WATCHED_PERCENT = Math.round(
-  TRAINING_WATCHED_SHARE * 100,
-);

@@ -11,11 +11,7 @@ import {
   type SheetCurrency,
   type User,
 } from "@/lib/db";
-import {
-  ForbiddenError,
-  assertWellmix,
-  isWellmix,
-} from "@/lib/auth/permissions";
+import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { getSettings } from "@/lib/settings";
 import { sheetQuantity } from "@/lib/supplier-requests";
@@ -384,10 +380,4 @@ export async function openInvitesFor(user: User): Promise<BookingInvite[]> {
   } catch {
     return [];
   }
-}
-
-/** Só para conferir quem chama (ações). */
-export function assertInviteManager(user: User) {
-  if (!isWellmix(user)) throw new ForbiddenError();
-  assertBookingScreen(user);
 }

@@ -29,8 +29,6 @@ export const MAX_PACKS = 10;
 export const MAX_VARIATIONS = 30;
 /** Combinações (cotações) por gravação. */
 export const MAX_COMBOS = 60;
-/** Tamanho do texto de uma variação digitada. */
-export const VARIATION_MAX = 60;
 
 /** Uma opção de embalagem: N peças por embalagem (1 = a unitária, a tabela pai). */
 export interface PackOption {

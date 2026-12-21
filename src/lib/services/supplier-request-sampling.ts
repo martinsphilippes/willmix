@@ -147,11 +147,6 @@ async function notifyTo(
   ).catch((error) => console.error(`notify(sampling.${key})`, error));
 }
 
-/** Aviso ao responsável quando a solicitação é aprovada: envie a amostra. */
-export async function notifySamplingOpened(request: SupplierRequest) {
-  await notifyTo(request, "supplier", "opened");
-}
-
 /**
  * Foto ou vídeo da amostra: arquivo no formulário (até ~4 MB) ou já subido
  * direto ao armazenamento (`uploadedFileId`, vídeos grandes).
