@@ -259,10 +259,11 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   // Go-live gradual (docs/GO_LIVE.md): com a fase ligada, quem não é
   // administrador leva a lente das áreas liberadas e o endereço pedido (o
   // proxy informa), para o menu e a guarda das páginas.
-  if (user && user.role !== "admin") await attachPhase(user);
   // Telas liberadas pelo treinamento (docs/TRAINING.md, seção 8): com a
-  // chave ligada, quem não é administrador leva os cursos concluídos.
-  if (user && user.role !== "admin") await attachTraining(user);
+  // chave ligada, quem não é administrador leva os cursos concluídos. As
+  // duas leituras são independentes e correm juntas (desempenho, 21/12/2026).
+  if (user && user.role !== "admin")
+    await Promise.all([attachPhase(user), attachTraining(user)]);
   return user;
 });
 
