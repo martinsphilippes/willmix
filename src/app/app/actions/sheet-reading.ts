@@ -19,7 +19,8 @@ const SCOPE = z.enum(SHEET_READING_SCOPES);
 
 function backFor(scope: (typeof SHEET_READING_SCOPES)[number], key: string) {
   const k = encodeURIComponent(key);
-  if (scope === "order") return `/app/orders/${k}/purchase-sheet`;
+  // A ficha de compra do pedido saiu em 21/12/2026 (D7b): volta ao pedido.
+  if (scope === "order") return `/app/orders/${k}`;
   return `/app/products/${k}`;
 }
 

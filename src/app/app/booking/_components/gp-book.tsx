@@ -36,6 +36,7 @@ import {
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { PhaseLink } from "@/components/phase-link";
 import {
   answerGpOfferAction,
   postGpChatAction,
@@ -497,11 +498,14 @@ function ChatThread({
 
 /** A tela do book do GP para quem é de fora: o GP ou um Supplier convidado. */
 export function GpBookScreen({
+  user,
   t,
   view,
   saved,
   errorText,
 }: {
+  /** Quem vê: os links para áreas fechadas na fase ficam em texto (D13a). */
+  user: User;
   t: Translate;
   view: GpBookView;
   saved: string;
@@ -908,12 +912,13 @@ export function GpBookScreen({
           <ul className="space-y-1 text-sm">
             {view.inspections.map((i) => (
               <li key={i.orderId} data-gp-inspection={i.orderId}>
-                <Link
+                <PhaseLink
+                  user={user}
                   href={`/app/orders/${i.orderId}/inspection-sheet`}
                   className={linkClass}
                 >
                   {t("gpBook.inspection.order", { n: i.orderNumber })}
-                </Link>{" "}
+                </PhaseLink>{" "}
                 {t("gpBook.inspection.progress", {
                   submitted: i.submitted,
                   approved: i.approved,
@@ -1012,24 +1017,26 @@ export async function GpBookPanelCard({
             {panel.gpSupplier ? (
               <>
                 {t("gpBook.panel.gpSupplier")}{" "}
-                <Link
+                <PhaseLink
+                  user={user}
                   href={`/app/parties/${panel.gpSupplier.id}`}
                   className={linkClass}
                 >
                   {panel.gpSupplier.name}
-                </Link>
+                </PhaseLink>
                 {". "}
               </>
             ) : null}
             {panel.gpFactory ? (
               <>
                 {t("gpBook.panel.gpFactory")}{" "}
-                <Link
+                <PhaseLink
+                  user={user}
                   href={`/app/parties/${panel.gpFactory.id}`}
                   className={linkClass}
                 >
                   {panel.gpFactory.name}
-                </Link>
+                </PhaseLink>
                 {". "}
               </>
             ) : null}

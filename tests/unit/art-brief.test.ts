@@ -3,8 +3,9 @@ import { withTempStore } from "./setup";
 
 /*
  * Briefing da arte (dono, 04/12/2026, card H05; docs/ARTWORK.md, "Briefing
- * da arte"): a Wellmix escreve o pedido à agência; a agência do pedido lê,
- * com os dados de cada produto; o fornecedor e as outras agências não abrem.
+ * da arte"): a agência do pedido lê o briefing da Seleção com os dados de
+ * cada produto; o fornecedor e as outras agências não abrem. O "Pedido à
+ * agência" do passo saiu em 21/12/2026 (D6c).
  */
 withTempStore();
 
@@ -15,7 +16,6 @@ const { PARTY_EXTRA_DEFAULTS } = await import("@/lib/db/schema");
 type User = import("@/lib/db").User;
 type Order = import("@/lib/db").Order;
 
-let admin: User;
 let operator: User;
 let supplier: User;
 let agency: User;
@@ -24,7 +24,6 @@ let order: Order;
 
 beforeAll(async () => {
   const { users } = await seedDemo();
-  admin = users.find((u) => u.email === "admin@wellmix.com")!;
   operator = users.find((u) => u.email === "operador@wellmix.com")!;
   supplier = users.find((u) => u.email === "supplier.a@china.com")!;
   agency = users.find((u) => u.email === "agencia@design.com")!;
@@ -89,34 +88,26 @@ beforeAll(async () => {
 });
 
 describe("briefing da arte", () => {
-  it("a Wellmix grava; a agência do pedido lê com os dados do produto", async () => {
-    await svc.saveArtBrief(
-      admin,
-      order.id,
-      "  Logo no topo, texto em PT e EN.  ",
-    );
+  it("a agência do pedido e a Wellmix leem com os dados do produto", async () => {
     const fresh = (await getStore().get("orders", order.id))!;
-    expect(fresh.artBrief?.text).toBe("Logo no topo, texto em PT e EN.");
     const view = (await svc.artBriefView(agency, fresh))!;
-    expect(view.text).toBe("Logo no topo, texto em PT e EN.");
-    expect(view.canEdit).toBe(false);
+    expect(view.selection).toEqual([]);
+    expect(view).not.toHaveProperty("text");
+    expect(view).not.toHaveProperty("canEdit");
     expect(view.products).toHaveLength(1);
     expect(view.products[0].pieceCm).toEqual([20, 10, 5]);
     expect(view.products[0].pantones).toEqual(["186 C"]);
     expect(view.products[0].ean).toBe("7890000000001");
-    expect((await svc.artBriefView(operator, fresh))!.canEdit).toBe(true);
+    expect(await svc.artBriefView(operator, fresh)).not.toBeNull();
   });
 
-  it("o fornecedor e outra agência não abrem; quem é de fora não grava", async () => {
+  it("o fornecedor e outra agência não abrem", async () => {
     const fresh = (await getStore().get("orders", order.id))!;
     expect(await svc.artBriefView(supplier, fresh)).toBeNull();
     expect(await svc.artBriefView(otherAgency, fresh)).toBeNull();
-    await expect(svc.saveArtBrief(agency, order.id, "x")).rejects.toThrow();
-    await expect(svc.saveArtBrief(supplier, order.id, "x")).rejects.toThrow();
   });
 
-  it("texto vazio apaga o briefing", async () => {
-    await svc.saveArtBrief(admin, order.id, "   ");
-    expect((await getStore().get("orders", order.id))!.artBrief).toBeNull();
+  it("o pedido à agência saiu: não há mais como gravar", () => {
+    expect(svc).not.toHaveProperty("saveArtBrief");
   });
 });

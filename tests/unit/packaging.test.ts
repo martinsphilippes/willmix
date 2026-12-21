@@ -4,16 +4,18 @@ import { groupItems, groupOf } from "./helpers/groups";
 import {
   agencyTakesOrder,
   completeOrderDocument,
+  designerTakesOrder,
   withTempStore,
 } from "./setup";
 
 /*
  * Arte e embalagem, um processo só (dono, 05/12/2026; docs/ARTWORK.md): em
  * todo pedido, a arte é por produto. O fornecedor manda o die cut (e a foto
- * em alta), a agência do pedido (ou a Wellmix, sem agência) faz a arte de
- * cada produto depois do die cut dele e a Wellmix aprova. Não há aprovação
- * da arte pelo fornecedor nem do material de arte pelo Comprador. Designar
- * ou trocar a agência passa a arte ainda não enviada para quem faz agora.
+ * em alta), quem travou o pedido no bolsão (a agência ou o Designer da
+ * Wellmix; dono, 21/12/2026, D6b) faz a arte de cada produto depois do die
+ * cut dele e a Wellmix aprova. Não há aprovação da arte pelo fornecedor nem
+ * do material de arte pelo Comprador. Travar ou vencer a trava passa a arte
+ * ainda não enviada para quem faz agora.
  */
 withTempStore();
 
@@ -23,6 +25,7 @@ const { orderFromRequest } = await import("./helpers/order");
 const r = await import("@/lib/services/requests");
 const { submitRequirement } = await import("@/lib/workflow/engine");
 const { reassignOrderArt } = await import("@/lib/services/packaging");
+const { setOrderDesigner } = await import("@/lib/services/agency-lock");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 type User = import("@/lib/db").User;
 type Order = import("@/lib/db").Order;
@@ -31,6 +34,8 @@ let admin: User;
 let joao: User;
 let supplierA: User;
 let agency: User;
+/** Designer da Wellmix: trava no bolsão como uma agência (D6b). */
+let designer: User;
 
 /** Pedido na Embalagem (fornecedor A). */
 async function inPackaging(): Promise<Order> {
@@ -101,6 +106,17 @@ beforeAll(async () => {
   joao = users.find((u) => u.email === "joao@lojista.com")!;
   supplierA = users.find((u) => u.email === "supplier.a@china.com")!;
   agency = users.find((u) => u.email === "agencia@design.com")!;
+  designer = await getStore().create("users", {
+    email: "designer.arte@wellmix.com",
+    name: "Designer da arte",
+    role: "operator",
+    partyId: null,
+    locale: "pt",
+    passwordHash: null,
+    active: true,
+    importerId: null,
+    functions: ["designer"],
+  } as never);
 });
 
 describe("arte e embalagem", () => {
@@ -172,39 +188,50 @@ describe("arte e embalagem", () => {
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
   });
 
-  it("sem agência no pedido, a Wellmix faz a arte; designar a agência depois passa a arte para ela", async () => {
+  it("no bolsão a arte espera uma agência; o Designer da Wellmix que trava fica com ela; a agência que trava depois também (D6b)", async () => {
     const store = getStore();
     const order = await inPackaging();
+    // O prazo da agência venceu: o pedido volta ao bolsão. A arte fica com o
+    // papel da agência (ninguém da Wellmix a recebe).
     await store.update("orders", order.id, { agencyId: null });
     const { art } = await packagingReqs(order.id);
-    expect(await reassignOrderArt(order.id)).toBe(true);
+    expect(await reassignOrderArt(order.id)).toBe(false);
+    expect((await store.get("requirements", art.id))!.role).toBe("agency");
+
+    // O Designer da Wellmix trava: a arte passa para ele.
+    expect((await designerTakesOrder(order.id, designer.id)).agencyId).toBe(
+      null,
+    );
     expect((await store.get("requirements", art.id))!.role).toBe("operator");
     // Idempotente.
     expect(await reassignOrderArt(order.id)).toBe(false);
 
-    // Bolsão das agências (dono, 18/12/2026): a agência assume o pedido
-    // depois (inicia o trabalho no bolsão) e a arte passa para ela.
+    // Vencida a trava do designer, a agência trava depois: a arte é dela.
+    await setOrderDesigner((await store.get("orders", order.id))!, null);
     expect((await agencyTakesOrder(order.id)).agencyId).toBe("agencia");
     expect(await reassignOrderArt(order.id)).toBe(false);
     expect((await store.get("requirements", art.id))!.role).toBe("agency");
   });
 
-  it("designar a agência com a arte liberada avisa a agência", async () => {
+  it("o Designer da Wellmix que trava com a arte liberada é avisado; no bolsão, ninguém", async () => {
     const store = getStore();
     const order = await inPackaging();
+    const inbox = async (user: User) =>
+      (
+        await store.list("notifications", {
+          filter: { userId: user.id, channel: "inapp" },
+        })
+      ).length;
     await store.update("orders", order.id, { agencyId: null });
-    await reassignOrderArt(order.id); // arte vai para a Wellmix
-    await store.update("orders", order.id, { agencyId: "agencia" });
-    const before = (
-      await store.list("notifications", {
-        filter: { userId: agency.id, channel: "inapp" },
-      })
-    ).length;
-    expect(await reassignOrderArt(order.id)).toBe(true);
-    const after = await store.list("notifications", {
-      filter: { userId: agency.id, channel: "inapp" },
-    });
-    expect(after.length).toBe(before + 1);
+    const before = await Promise.all([designer, agency, admin].map(inbox));
+    expect(await reassignOrderArt(order.id)).toBe(false);
+    await designerTakesOrder(order.id, designer.id);
+    expect(await inbox(designer)).toBe(before[0] + 1);
+    expect(await inbox(agency)).toBe(before[1]);
+    // De volta ao bolsão: a arte volta ao papel da agência sem avisar ninguém.
+    await setOrderDesigner((await store.get("orders", order.id))!, null);
+    expect(await inbox(agency)).toBe(before[1]);
+    expect(await inbox(admin)).toBe(before[2]);
   });
 
   it("pedido antigo mostra 'aprovação pela agência' no histórico; o novo, 'pelo fornecedor'", async () => {

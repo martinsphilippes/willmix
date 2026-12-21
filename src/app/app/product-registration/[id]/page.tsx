@@ -3,7 +3,7 @@ import type { MultiCreate } from "../_components/lookup-fields";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { canOpen } from "@/lib/auth/screens";
+import { canOpenLink } from "@/lib/auth/phase";
 import { ForbiddenError, isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
@@ -368,6 +368,7 @@ export default async function ProductRegistrationDetailPage({
         <SimilarModal
           requestId={r.id}
           similar={similar.similar}
+          showProduct={canOpenLink(user, "products")}
           fields={similar.fields}
           current={ctx.values}
           t={t}
@@ -567,7 +568,7 @@ export default async function ProductRegistrationDetailPage({
                   </span>
                   {/* Só os atalhos das telas que quem vê abre (o GP só
                       consultando pode não ter todas). */}
-                  {canOpen(user, "quotes") ? (
+                  {canOpenLink(user, "quotes", "/app/supplier-requests") ? (
                     <Link
                       href={`/app/supplier-requests/${r.id}?view=item`}
                       className={linkClass}
@@ -575,7 +576,7 @@ export default async function ProductRegistrationDetailPage({
                       {t("productRegistration.detail.quote")}
                     </Link>
                   ) : null}
-                  {ctx.lot && canOpen(user, "booking") ? (
+                  {ctx.lot && canOpenLink(user, "booking") ? (
                     <Link
                       href={`/app/booking/lots/${ctx.lot.id}`}
                       className={linkClass}
@@ -585,7 +586,7 @@ export default async function ProductRegistrationDetailPage({
                       })}
                     </Link>
                   ) : null}
-                  {ctx.product && canOpen(user, "products") ? (
+                  {ctx.product && canOpenLink(user, "products") ? (
                     <Link
                       href={`/app/products/${ctx.product.id}`}
                       className={linkClass}
@@ -748,7 +749,7 @@ export default async function ProductRegistrationDetailPage({
                         colorCreate={colorCreate}
                         readOnly={readOnly}
                         singleHref={`/app/product-registration/${r.id}?single=1`}
-                        showProducts={canOpen(user, "products")}
+                        showProducts={canOpenLink(user, "products")}
                         t={t}
                       />
                     ),

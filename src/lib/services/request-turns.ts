@@ -361,8 +361,7 @@ export async function requestStepsWithContext(
 }> {
   const wellmix = isWellmix(user);
   const ctx = wellmix ? await requestTurnContext(requests) : null;
-  const { awaitingStrategySend, inStrategyQueue } =
-    await import("./purchase-strategy");
+  const { inStrategyQueue } = await import("./purchase-strategy");
   const { orderNextInfoOf } = await import("./request-export");
   const info =
     wellmix && orders.length ? await orderNextInfoOf(orders) : new Map();
@@ -391,13 +390,7 @@ export async function requestStepsWithContext(
     const step = requestNextStep({
       status: request.status,
       display: requestDisplayStatus(request, cancelled),
-      strategy: wellmix
-        ? awaitingStrategySend(request)
-          ? "send"
-          : inStrategyQueue(request)
-            ? "queue"
-            : null
-        : null,
+      strategy: wellmix && inStrategyQueue(request) ? "queue" : null,
       purchase: ctx?.purchaseOf(request) ?? null,
       customerLogin: ctx?.customerLoginOf(request) ?? null,
       order:

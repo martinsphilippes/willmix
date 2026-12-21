@@ -5,10 +5,7 @@ import {
   listProductFamilies,
   partyFamilyCodes,
 } from "@/lib/services/product-families";
-import {
-  refreshPartyFamiliesAction,
-  setPartyFamiliesAction,
-} from "@/app/app/actions/party-families";
+import { refreshPartyFamiliesAction } from "@/app/app/actions/party-families";
 import { Card, formatDate } from "./ui";
 import { SubmitButton } from "./submit-button";
 import { PartyFamiliesPicker } from "./party-families-picker";
@@ -23,38 +20,33 @@ const FAMILY_ERRORS = [
 /*
  * Seção "Grupo de produto (família)" do cadastro do parceiro (dono,
  * 18/11/2026; docs/PARTNER_FAMILIES.md), no lugar das "Linhas atendidas":
- * Fornecedor (/app/suppliers/<id>, aba Informações) e Trading, Supplier e
- * Factory (/app/parties/<id>). As famílias são o cadastro do portal (1º
- * nível dos grupos do Sankhya); o parceiro marcado entra na cotação de
- * compra das linhas delas.
+ * Fornecedor, Trading, Supplier e Factory, na ficha de Parceiros
+ * (/app/parties/<id>, aba Grupo de produto). As famílias são o cadastro do
+ * portal (1º nível dos grupos do Sankhya); o parceiro marcado entra na
+ * cotação de compra das linhas delas.
+ *
+ * Fica dentro do formulário da ficha em abas (dono, 06/12/2026): o Salvar
+ * da barra fixa grava as famílias (`familiesForm`) e o "Atualizar do
+ * Sankhya" vai pelo `formAction`. A seção com formulário próprio, da ficha
+ * do Fornecedor (/app/suppliers/<id>), saiu com ela em 21/12/2026 (D7a).
  */
 export async function PartyFamiliesCard({
   partyId,
-  screen,
   t,
   admin,
   notice,
   error,
   synced,
-  embedded,
 }: {
   partyId: string;
-  /** Tela onde a seção está: gravar volta para ela. */
-  screen: "suppliers" | "parties";
   t: Translate;
   /** O administrador vê o "Atualizar do Sankhya". */
   admin: boolean;
-  /** ?families=saved | synced */
+  /** ?families=synced */
   notice: string | null;
   error: string | null;
   /** Quantas famílias vieram na atualização (?n=). */
   synced: string | null;
-  /**
-   * Dentro do formulário da ficha em abas (dono, 06/12/2026): sem os
-   * formulários próprios; o Salvar da barra fixa grava as famílias
-   * (`familiesForm`) e o "Atualizar do Sankhya" vai pelo `formAction`.
-   */
-  embedded?: boolean;
 }) {
   // Cadastro vazio: carrega do Sankhya uma vez (como os resumos dos pedidos).
   await ensureFamilyRegistry();
@@ -99,15 +91,6 @@ export async function PartyFamiliesCard({
       <Card title={t("partyFamilies.title")}>
         <div className="space-y-3" data-party-families={mine.length}>
           <p className="text-xs text-zinc-600">{t("partyFamilies.hint")}</p>
-          {notice === "saved" ? (
-            <p
-              className="text-xs font-medium text-emerald-700"
-              role="status"
-              data-party-families-saved
-            >
-              {t("partyFamilies.saved")}
-            </p>
-          ) : null}
           {notice === "synced" ? (
             <p className="text-xs font-medium text-emerald-700" role="status">
               {t("partyFamilies.synced", { n: synced ?? "0" })}
@@ -122,30 +105,18 @@ export async function PartyFamiliesCard({
             </p>
           ) : null}
           {families.length ? (
-            embedded ? (
-              <div className="space-y-3">
-                <input type="hidden" name="familiesForm" value="1" />
-                {picker}
-              </div>
-            ) : (
-              <form action={setPartyFamiliesAction} className="space-y-3">
-                <input type="hidden" name="partyId" value={partyId} />
-                <input type="hidden" name="screen" value={screen} />
-                {picker}
-                <SubmitButton data-party-families-save>
-                  {t("partyFamilies.save")}
-                </SubmitButton>
-              </form>
-            )
+            <div className="space-y-3">
+              <input type="hidden" name="familiesForm" value="1" />
+              {picker}
+            </div>
           ) : (
             <p className="text-sm text-zinc-600" data-party-families-empty>
               {t("partyFamilies.empty")}
             </p>
           )}
-          {admin && embedded ? (
+          {admin ? (
             <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
               <input type="hidden" name="partyId" value={partyId} />
-              <input type="hidden" name="screen" value={screen} />
               <SubmitButton
                 variant="secondary"
                 formAction={refreshPartyFamiliesAction}
@@ -162,25 +133,6 @@ export async function PartyFamiliesCard({
                 </span>
               ) : null}
             </div>
-          ) : null}
-          {admin && !embedded ? (
-            <form
-              action={refreshPartyFamiliesAction}
-              className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500"
-            >
-              <input type="hidden" name="partyId" value={partyId} />
-              <input type="hidden" name="screen" value={screen} />
-              <SubmitButton variant="secondary" data-party-families-sync>
-                {t("partyFamilies.sync")}
-              </SubmitButton>
-              {lastSync ? (
-                <span>
-                  {t("partyFamilies.syncedAt", {
-                    date: formatDate(lastSync, t),
-                  })}
-                </span>
-              ) : null}
-            </form>
           ) : null}
         </div>
       </Card>

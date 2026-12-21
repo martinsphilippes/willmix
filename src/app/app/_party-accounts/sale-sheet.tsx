@@ -8,8 +8,7 @@ import { getStore } from "@/lib/db";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { loadSaleSheet } from "@/lib/services/sale-sheet";
-import type { AccountSide } from "@/lib/services/customer-accounts";
-import { accountBase } from "./labels";
+import { ACCOUNT_BASE } from "./labels";
 import {
   Badge,
   Card,
@@ -46,10 +45,8 @@ const PAYMENT_TONE = {
  * completa do pedido. Só a Wellmix; valores só para quem abre Finanças.
  */
 export async function PartySaleSheet({
-  side,
   params,
 }: {
-  side: AccountSide;
   params: Promise<{ id: string; orderId: string }>;
 }) {
   const user = await getCurrentUser();
@@ -57,23 +54,15 @@ export async function PartySaleSheet({
   requireScreen(user, "parties");
   if (!isWellmix(user)) redirect("/app");
   const { id, orderId } = await params;
-  const sheet = await loadSaleSheet(id, orderId, side);
+  const sheet = await loadSaleSheet(id, orderId);
   if (!sheet || !sheet.party) notFound();
   const t = await getT();
   const money = canSeeMoney(user);
-  const supplier = side === "supplier";
-  const base = accountBase(side);
-  // Pagamento ao fornecedor fica numa parte própria do pedido.
-  const payAnchor = supplier ? "#supplier-payment" : "#payments";
-  /** Texto do pedido em lista; no fornecedor, a versão de compra quando existe. */
-  const S = (key: string, vars?: Record<string, string | number>) => {
-    if (supplier) {
-      const sk = `supp.sale.${key}` as DictionaryKey;
-      const v = t(sk, vars);
-      if (v !== sk) return v;
-    }
-    return t(`sale.${key}` as DictionaryKey, vars);
-  };
+  const base = ACCOUNT_BASE;
+  const payAnchor = "#payments";
+  /** Texto do pedido em lista. */
+  const S = (key: string, vars?: Record<string, string | number>) =>
+    t(`sale.${key}` as DictionaryKey, vars);
   const { order, orders, party, lines, totals, rows, payments } = sheet;
   const owner = order.ownerUserId
     ? await getStore().get("users", order.ownerUserId)

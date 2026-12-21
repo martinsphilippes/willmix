@@ -23,18 +23,15 @@ export const pt = {
   "rollout.error": "Não foi possível salvar a fase ({code}).",
   "rollout.notYet":
     "Esta tela ainda não foi liberada nesta fase do go-live. Ela abre quando a Wellmix liberar a área.",
-  "rollout.historyBlocked":
-    "O histórico continua em espera enquanto a área Pedido não estiver liberada em Configurações → Fases do go-live.",
   "rollout.tools.title": "Ferramentas de implantação e manutenção",
   "rollout.tools.hint":
     "Usadas na implantação ou em manutenção. Não fazem parte do dia a dia; leia a tela antes de confirmar qualquer uma.",
-  "rollout.tools.historyHold": "Histórico do Sankhya em espera",
   "rollout.area.books": "Books",
   "rollout.area.books.hint":
     "Books e Seleção de itens; para o fornecedor, Meus books e Importar book.",
   "rollout.area.inquiry": "Pre-order",
   "rollout.area.inquiry.hint":
-    "Pre-orders (negociação, amostragem, convites de book) e a criação do pedido.",
+    "Pre-orders (negociação e amostragem) e a criação do pedido.",
   "rollout.area.productRegistration": "Cadastrar produto",
   "rollout.area.productRegistration.hint":
     "O cadastro do produto do book, enviado ao Sankhya.",
@@ -97,18 +94,15 @@ export const en = {
   "rollout.error": "Could not save the phase ({code}).",
   "rollout.notYet":
     "This screen has not been released in this go-live phase yet. It opens when Wellmix releases the area.",
-  "rollout.historyBlocked":
-    "The history stays on hold while the Order area is not released in Settings → Go-live phases.",
   "rollout.tools.title": "Deployment and maintenance tools",
   "rollout.tools.hint":
     "Used during deployment or maintenance. Not part of daily work; read the screen before confirming any of them.",
-  "rollout.tools.historyHold": "Sankhya history on hold",
   "rollout.area.books": "Books",
   "rollout.area.books.hint":
     "Books and Item selection; for the supplier, My books and Import book.",
   "rollout.area.inquiry": "Pre-order",
   "rollout.area.inquiry.hint":
-    "Pre-orders (negotiation, sampling, book invitations) and order creation.",
+    "Pre-orders (negotiation and sampling) and order creation.",
   "rollout.area.productRegistration": "Register product",
   "rollout.area.productRegistration.hint":
     "The book product registration, sent to Sankhya.",
@@ -166,18 +160,14 @@ export const zh = {
   "rollout.error": "无法保存阶段（{code}）。",
   "rollout.notYet":
     "此页面在当前上线阶段尚未开放。Wellmix 放开该区域后即可打开。",
-  "rollout.historyBlocked":
-    "在“设置 → 上线阶段”中放开“订单”区域之前，历史记录保持等待状态。",
   "rollout.tools.title": "实施与维护工具",
   "rollout.tools.hint":
     "用于实施或维护，不属于日常工作；确认任何一项之前请先阅读页面说明。",
-  "rollout.tools.historyHold": "Sankhya 历史记录（等待中）",
   "rollout.area.books": "Book",
   "rollout.area.books.hint":
     "Book 和选品；供应商端为“我的 Book”和“导入 Book”。",
   "rollout.area.inquiry": "Pre-order",
-  "rollout.area.inquiry.hint":
-    "Pre-order（谈判、打样、Book 邀请）以及创建订单。",
+  "rollout.area.inquiry.hint": "Pre-order（谈判、打样）以及创建订单。",
   "rollout.area.productRegistration": "产品建档",
   "rollout.area.productRegistration.hint":
     "Book 产品的建档，并发送到 Sankhya。",

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Request, Role, StageKey } from "@/lib/db";
+import type { Request, StageKey } from "@/lib/db";
 import type {
   PurchaseDecisionChoice,
   PurchaseDecisionStatus,
@@ -12,6 +12,7 @@ import {
   turnWaitingKey,
   turnWithKey,
   type TurnParty,
+  type TurnRole,
 } from "@/lib/turn";
 import type { Translate } from "@/i18n";
 import type { RequestDisplayStatus } from "./order-status";
@@ -133,7 +134,6 @@ export function matchesRequest(
 
 export type NextStepKey =
   | "new"
-  | "send"
   | "strategy"
   | "order"
   | "none"
@@ -320,17 +320,17 @@ export function requestNextStep(input: {
   /** Pedido gerado: etapa atual, quem responde por ela e o prazo. */
   order: {
     status: StageKey | "CANCELLED";
-    responsibleRole: Role | null;
+    responsibleRole: TurnRole | null;
     dueAt: string | null;
     /** Fornecedor do pedido é uma Trading: a vez aparece como Trading. */
     trading?: boolean;
   } | null;
   today: string;
   /**
-   * Compra por demanda (dono, 18/11/2026): a encomenda ainda a enviar para
-   * cotação ("send") ou já na fila da Estratégia de Compra ("queue").
+   * Compra por demanda (dono, 18/11/2026): a encomenda na fila da Estratégia
+   * de Compra ("queue"; o "Enviar para cotação" saiu em 22/11/2026).
    */
-  strategy?: "send" | "queue" | null;
+  strategy?: "queue" | null;
   /** Estratégia, cotação e solicitação ao fornecedor da encomenda. */
   purchase?: PurchaseProgress | null;
   /**
@@ -362,8 +362,6 @@ export function requestNextStep(input: {
       : { key: "confirm", who: "customer" };
   const purchase = purchaseStep(input.purchase);
   if (purchase) return purchase;
-  if (status === "REQUESTED" && input.strategy === "send")
-    return { key: "send", who: "wellmix" };
   if (status === "REQUESTED" && input.strategy === "queue")
     return { key: "strategy", who: "wellmix" };
   return { key: "new", who: "wellmix" };

@@ -65,8 +65,6 @@ export const pt = {
     "Só o administrador cria ou altera tipos de parceiro.",
   "partnerTypes.error.schema_outdated":
     "A tabela de tipos de parceiro ainda não foi publicada no banco.",
-  "import.problem.ambiguous_type": "Mais de um tipo de parceiro com esse nome",
-  "import.problem.inactive_type": "Tipo de parceiro inativo",
   "parties.tabs": "Áreas de Parceiros",
   "parties.tab.registry": "Cadastros",
   "parties.tab.types": "Tipos de parceiro",
@@ -181,8 +179,6 @@ export const en: typeof pt = {
     "Only the administrator creates or changes partner types.",
   "partnerTypes.error.schema_outdated":
     "The partner types table has not been published to the database yet.",
-  "import.problem.ambiguous_type": "More than one partner type with that name",
-  "import.problem.inactive_type": "Inactive partner type",
   "parties.tabs": "Partner areas",
   "parties.tab.registry": "Records",
   "parties.tab.types": "Partner types",
@@ -290,8 +286,6 @@ export const zh: typeof pt = {
     "该类型已停用：新记录请选择启用的类型。",
   "partnerTypes.error.forbidden": "只有管理员可以新建或修改合作方类型。",
   "partnerTypes.error.schema_outdated": "合作方类型表尚未发布到数据库。",
-  "import.problem.ambiguous_type": "有多个同名的合作方类型",
-  "import.problem.inactive_type": "合作方类型已停用",
   "parties.tabs": "合作方区域",
   "parties.tab.registry": "档案",
   "parties.tab.types": "合作方类型",

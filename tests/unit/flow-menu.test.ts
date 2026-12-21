@@ -18,8 +18,9 @@ const ids = (task: Parameters<typeof flowStepsOf>[0]) =>
 
 describe("passos do menu", () => {
   it("tipo da pendência → passo", () => {
-    // Convites de book, Cotação de compra e Negociação são o mesmo passo
-    // (Cotação; dono, 22/11/2026, docs/QUOTATION.md).
+    // O aceite do book do GP (tipo "booking_invite"), Cotação de compra e
+    // Negociação são o mesmo passo (Cotação; dono, 22/11/2026,
+    // docs/QUOTATION.md).
     expect(ids({ kind: "booking_invite" })).toEqual([
       "new-product/negotiations",
     ]);
@@ -238,9 +239,8 @@ describe("itens com tela própria na tela do passo", () => {
     // quadro Die Cut saiu, dono, 17/12/2026).
     expect(ownScreenOf("moq_confirmed__i1", "o1")).toBeNull();
     expect(ownScreenOf("lead_time_confirmed__i1", "o1")).toBeNull();
-    expect(ownScreenOf("purchase_sheet", "o1")?.href).toBe(
-      "/app/orders/o1/purchase-sheet",
-    );
+    // A ficha de compra do pedido saiu (dono, 21/12/2026, D7b).
+    expect(ownScreenOf("purchase_sheet", "o1")).toBeNull();
     // Arte e medidas seguem com o formulário na própria tela do passo.
     expect(ownScreenOf("art__i1", "o1")).toBeNull();
     expect(ownScreenOf("gross_weight_measured", "o1")).toBeNull();

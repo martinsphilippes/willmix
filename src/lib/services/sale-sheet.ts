@@ -11,11 +11,7 @@ import type {
   Request,
 } from "@/lib/db";
 import { itemLogistics } from "./item-logistics";
-import {
-  customerDetail,
-  isDelivered,
-  type AccountSide,
-} from "./customer-accounts";
+import { customerDetail, isDelivered } from "./customer-accounts";
 import { productPhotoList, productThumbId } from "./product-list";
 
 /*
@@ -83,8 +79,6 @@ export function buildSaleLines(input: {
     | "unitPrice"
     | "sellUnitPrice"
   >[];
-  /** Cliente: preço de venda; fornecedor: preço FOB do item e embarque como entrega. */
-  side?: AccountSide;
   products: Product[];
   requests: Pick<Request, "orderId" | "specification" | "notes">[];
   photos: {
@@ -99,7 +93,6 @@ export function buildSaleLines(input: {
   for (const o of [...input.orders].sort((a, b) => a.number - b.number)) {
     const items = input.items.filter((i) => i.orderId === o.id);
     const orderQty = items.reduce((s, i) => s + i.quantity, 0);
-    const supplier = input.side === "supplier";
     const sellUnit =
       o.sellPrice !== null && orderQty > 0 ? o.sellPrice / orderQty : null;
     const req = input.requests.find((r) => r.orderId === o.id);
@@ -107,9 +100,7 @@ export function buildSaleLines(input: {
       const p = it.productId ? (product.get(it.productId) ?? null) : null;
       // Cliente: a venda gravada por produto (docs/ORDER_SALE.md); sem ela,
       // a média do pedido (total ÷ peças), como antes.
-      const unit = supplier
-        ? (it.unitPrice ?? null)
-        : (it.sellUnitPrice ?? sellUnit);
+      const unit = it.sellUnitPrice ?? sellUnit;
       const v = it.variant ?? null;
       // Mesma conta da lista de Pedidos (código, caixas, volume e peso).
       const l = itemLogistics({
@@ -139,11 +130,8 @@ export function buildSaleLines(input: {
         weightKg: l.weightKg,
         unitPrice: unit !== null ? round(unit, 4) : null,
         amount: unit !== null ? round(unit * it.quantity) : null,
-        currency: supplier ? o.fobCurrency : o.sellCurrency,
-        delivered:
-          o.status !== "CANCELLED" && isDelivered(o, input.side)
-            ? it.quantity
-            : 0,
+        currency: o.sellCurrency,
+        delivered: o.status !== "CANCELLED" && isDelivered(o) ? it.quantity : 0,
         notes: req?.notes ?? o.notes ?? null,
       });
     }
@@ -179,17 +167,11 @@ export function saleTotals(lines: SaleLine[]) {
  * Carrega o pedido de venda do cliente: o pedido pedido e os do mesmo lote.
  * Nulo quando o pedido não é deste cliente (ou não existe).
  */
-export async function loadSaleSheet(
-  partyId: string,
-  orderId: string,
-  side: AccountSide = "customer",
-) {
+export async function loadSaleSheet(partyId: string, orderId: string) {
   const store = getStore();
   const order = await store.get("orders", orderId);
-  const ownerOf = (o: Pick<Order, "customerId" | "supplierId">) =>
-    side === "supplier" ? o.supplierId : o.customerId;
-  if (!order || ownerOf(order) !== partyId) return null;
-  const detail = await customerDetail(partyId, side);
+  if (!order || order.customerId !== partyId) return null;
+  const detail = await customerDetail(partyId);
   if (!detail) return null;
   const request = order.requestId
     ? await store.get("requests", order.requestId)
@@ -198,7 +180,7 @@ export async function loadSaleSheet(
   const groupRequests = request?.groupId
     ? (
         await store.list("requests", { filter: { groupId: request.groupId } })
-      ).filter((r) => side === "supplier" || r.customerId === partyId)
+      ).filter((r) => r.customerId === partyId)
     : request
       ? [request]
       : [];
@@ -210,7 +192,7 @@ export async function loadSaleSheet(
   ];
   const orders = (
     await store.list("orders", { filter: { id: orderIds } })
-  ).filter((o) => ownerOf(o) === partyId);
+  ).filter((o) => o.customerId === partyId);
   const requestIds = groupRequests.map((r) => r.id);
   const [items, milestones, documents] = await Promise.all([
     store.list("order_items", { filter: { orderId: orderIds } }),
@@ -239,7 +221,6 @@ export async function loadSaleSheet(
     products,
     requests: groupRequests,
     photos,
-    side,
   });
   const rows = detail.orders.filter((r) => orderIds.includes(r.orderId));
   const payments = detail.payments.filter(

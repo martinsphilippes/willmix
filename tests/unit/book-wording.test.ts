@@ -104,8 +104,6 @@ describe("etapa Book: o nome na tela", () => {
     expect(zh["bookingLots.partner.launch"]).toBe("提交 Book");
     expect(pt["nav.group.myBookings"]).toBe("Meus books");
     expect(zh["nav.group.myBookings"]).toBe("我的 Book");
-    expect(pt["nav.bookingInvites"]).toBe("Convites de book");
-    expect(en["nav.bookingInvites"]).toBe("Book invitations");
     expect(pt["nav.ncmItems"]).toBe("NCM dos books");
     expect(pt["supplierRequests.table.col.bookingPrice"]).toBe("Preço do book");
   });

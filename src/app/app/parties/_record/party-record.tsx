@@ -165,29 +165,27 @@ export async function renderPartyRecord({
   // pagamento, início da produção e fatura também valem para ele.
   const ordersSupplier = servesFamilies(party.type);
   const isCustomer = party.type === "customer";
-  const [users, visits, products, certs, allUsers, settings] =
-    await Promise.all([
-      store.list("users", { filter: { partyId: id } }),
-      quadros.visits
-        ? store.list("supplier_visits", {
-            filter: { supplierId: id },
-            orderBy: "visitedAt",
-            direction: "desc",
-          })
-        : Promise.resolve([]),
-      // Só as colunas do quadro: a Trading pode ter milhares de produtos.
-      quadros.products
-        ? listColumns(store, "products", PRODUCT_COLUMNS, {
-            filter: { supplierId: id },
-            orderBy: "name",
-          })
-        : Promise.resolve([]),
-      quadros.certifications
-        ? listCertifications("party", id)
-        : Promise.resolve([]),
-      store.list("users"),
-      isCustomer ? getSettings() : Promise.resolve(null),
-    ]);
+  const [users, visits, products, certs, allUsers] = await Promise.all([
+    store.list("users", { filter: { partyId: id } }),
+    quadros.visits
+      ? store.list("supplier_visits", {
+          filter: { supplierId: id },
+          orderBy: "visitedAt",
+          direction: "desc",
+        })
+      : Promise.resolve([]),
+    // Só as colunas do quadro: a Trading pode ter milhares de produtos.
+    quadros.products
+      ? listColumns(store, "products", PRODUCT_COLUMNS, {
+          filter: { supplierId: id },
+          orderBy: "name",
+        })
+      : Promise.resolve([]),
+    quadros.certifications
+      ? listCertifications("party", id)
+      : Promise.resolve([]),
+    store.list("users"),
+  ]);
   // RCA responsável do cliente (docs/CUSTOMER_RCA.md): a lista de
   // vendedores do Sankhya guardada no portal e o RCA atual.
   const rcaList = isCustomer ? await loadRcaList() : null;
@@ -520,11 +518,6 @@ export async function renderPartyRecord({
                       {t("operations.mode.warning", {
                         problem: radarIssueText ?? radarIssue,
                       })}
-                      {settings && !settings.radarGateEnabled ? (
-                        <span className="mt-1 block text-xs">
-                          {t("operations.mode.gateOff")}
-                        </span>
-                      ) : null}
                     </Alert>
                   </div>
                 ) : null}
@@ -861,9 +854,7 @@ export async function renderPartyRecord({
           {showFamilies ? (
             <div data-tab-panel="familias" hidden className="lg:col-span-2">
               <PartyFamiliesCard
-                embedded
                 partyId={party.id}
-                screen="parties"
                 t={t}
                 admin={admin}
                 notice={

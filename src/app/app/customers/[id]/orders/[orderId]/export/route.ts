@@ -9,5 +9,5 @@ export async function GET(
   ctx: RouteContext<"/app/customers/[id]/orders/[orderId]/export">,
 ) {
   const { id, orderId } = await ctx.params;
-  return exportSaleSheet("customer", id, orderId);
+  return exportSaleSheet(id, orderId);
 }

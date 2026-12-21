@@ -28,13 +28,6 @@ const QUERY = z.object({
     .transform(Number)
     .refine((n) => n > 0)
     .optional(),
-  // Preço de venda desejado ao cliente final, por peça (R$).
-  target: z
-    .string()
-    .regex(/^\d{1,9}([.,]\d{1,4})?$/)
-    .transform((v) => Number(v.replace(",", ".")))
-    .refine((n) => n > 0)
-    .optional(),
   // Condições do pedido (cotação V2, dono, 16/11/2026): formato, nível e
   // quem chama o transportador.
   saleFormat: z.enum(["wd", "wellmix"]).optional(),
@@ -50,10 +43,10 @@ const QUERY = z.object({
 
 /**
  * Previsão de preço ao cliente final de um produto (Nova solicitação;
- * src/lib/integrations/price-forecast.ts, API de preço do Sankhya). Só a
- * Wellmix. Sem `target`: os preços de venda previstos; com `target` (só com
- * "Ver valores e margem"): o preço máximo de compra para o preço de venda
- * desejado. Sem o Sankhya configurado: `{ mode: "manual" }` (nenhum preço).
+ * src/lib/integrations/price-forecast.ts, cotação V2 do Sankhya). Só a
+ * Wellmix: os preços de venda previstos (o preço máximo de compra saiu até
+ * a volta da V2; dono, 21/12/2026, D14). Sem o Sankhya configurado:
+ * `{ mode: "manual" }` (nenhum preço).
  */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -66,7 +59,6 @@ export async function GET(request: Request) {
     customerId: params.get("customerId") || undefined,
     quantity: params.get("quantity") || undefined,
     containers: params.get("containers") || undefined,
-    target: params.get("target") || undefined,
     saleFormat: params.get("saleFormat") || undefined,
     tier: params.get("tier") || undefined,
     caller: params.get("caller") || undefined,
@@ -79,7 +71,6 @@ export async function GET(request: Request) {
     customerId,
     quantity,
     containers,
-    target,
     saleFormat,
     tier,
     caller,
@@ -105,15 +96,9 @@ export async function GET(request: Request) {
     freight: freight ?? null,
     defaultFreight: settings.deliveryFreightDefaultBrl ?? null,
   });
-  const money = canSeeMoney(user);
-  // O preço máximo de compra é custo do fornecedor: só com "Ver valores e
-  // margem" (a mesma regra das listas).
-  if (target && !money)
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  const adapter = getPriceForecastAdapter(money);
-  const answer = target
-    ? await adapter.solve({ ...query, targetFinalPriceBrl: target })
-    : await adapter.forecast(query);
+  const answer = await getPriceForecastAdapter(canSeeMoney(user)).forecast(
+    query,
+  );
   return NextResponse.json(answer, {
     headers: { "Cache-Control": "private, no-store" },
   });

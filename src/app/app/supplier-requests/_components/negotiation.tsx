@@ -164,13 +164,6 @@ export function NegotiationForms({
                 simCost: t("supplierRequests.negotiation.sim.cost"),
                 simMinimum: t("supplierRequests.negotiation.sim.minimum"),
                 simBooking: t("supplierRequests.negotiation.sim.booking"),
-                simTarget: t("supplierRequests.negotiation.sim.target"),
-                simTargetHint: t("supplierRequests.negotiation.sim.targetHint"),
-                simNeeded: t("supplierRequests.negotiation.sim.needed"),
-                simUse: t("supplierRequests.negotiation.sim.use"),
-                simUnreachable: t(
-                  "supplierRequests.negotiation.sim.unreachable",
-                ),
                 simCurrency: t("supplierRequests.negotiation.sim.currency"),
                 simMissing: t("supplierRequests.negotiation.sim.missing"),
                 simHint: t("supplierRequests.negotiation.sim.hint"),

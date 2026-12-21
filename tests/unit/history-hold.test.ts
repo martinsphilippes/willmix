@@ -2,9 +2,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
- * Histórico do Sankhya em espera até o go-live (docs/SANKHYA.md): etapas e
- * pendências com `held` saem das listas gerais (Pendências, lembretes), mas
- * a leitura do próprio pedido continua vendo tudo.
+ * Pedido em espera (`held`: a entrega que espera o dia dela, o original
+ * parado da inspeção parcial): etapas e pendências com `held` saem das
+ * listas gerais (Pendências, lembretes), mas a leitura do próprio pedido
+ * continua vendo tudo. A liberação do histórico do Sankhya pela tela
+ * "Go-live" saiu em 21/12/2026 (decisão D2 do dono, docs/LIMPEZA_GO_LIVE.md).
  */
 withTempStore();
 
@@ -14,8 +16,6 @@ const { orderFromRequest } = await import("./helpers/order");
 const r = await import("@/lib/services/requests");
 const { runReminders } = await import("@/lib/services/reminders");
 const { hidesHeld } = await import("@/lib/db/store");
-const { pendingTasksFor } = await import("@/lib/services/tasks");
-const goLive = await import("@/lib/services/go-live");
 type User = import("@/lib/db").User;
 
 let admin: User;
@@ -105,74 +105,5 @@ describe("histórico em espera", () => {
         .filter((n) => !before.some((b) => b.id === n.id))
         .some((n) => n.link === `/app/orders/${order.id}`),
     ).toBe(false);
-  });
-});
-
-describe("go-live", () => {
-  it("com os pedidos da carga ocultos, nada sai da espera", async () => {
-    delete process.env.SANKHYA_LOAD_ORDERS;
-    expect(goLive.historyReleaseLocked()).toBe(true);
-    await expect(
-      goLive.releaseHistoryStep({ budgetMs: 10_000, userId: admin.id }),
-    ).rejects.toThrow("history_hidden");
-  });
-
-  it("solta só o histórico do Sankhya; a entrega em espera continua esperando", async () => {
-    process.env.SANKHYA_LOAD_ORDERS = "on";
-    try {
-      // Pedido do portal em espera (a entrega que espera o dia dela).
-      const { order } = await heldOrder();
-      const mine = async () =>
-        (await pendingTasksFor(admin)).filter(
-          (t) => t.orderNumber === order.number,
-        );
-      expect(await mine()).toHaveLength(0);
-      // Pedido da carga do Sankhya em espera (o histórico).
-      const store = getStore();
-      await store.create("orders", {
-        id: "snk-h1",
-        number: 999_001,
-        status: "IN_PRODUCTION",
-        customerId: "cliente-joao",
-        supplierId: "s",
-        held: true,
-      } as never);
-      const req = await store.create("requirements", {
-        orderId: "snk-h1",
-        key: "x",
-        label: "x",
-        status: "pending",
-        held: true,
-      } as never);
-      expect(await goLive.historyHoldActive()).toBe(true);
-      const before = await goLive.goLiveStatus();
-      expect(before.orders).toBeGreaterThan(1);
-
-      let step = await goLive.releaseHistoryStep({
-        budgetMs: 10_000,
-        userId: admin.id,
-      });
-      for (let i = 0; step.state === "running" && i < 20; i++)
-        step = await goLive.releaseHistoryStep({
-          budgetMs: 10_000,
-          userId: admin.id,
-        });
-      expect(step.state).toBe("done");
-      // O histórico saiu da espera.
-      expect((await store.get("orders", "snk-h1"))?.held ?? null).toBeNull();
-      expect(
-        (await store.get("requirements", req.id))?.held ?? null,
-      ).toBeNull();
-      // A entrega do portal continua em espera, sem pendência.
-      expect((await store.get("orders", order.id))?.held).toBe(true);
-      expect(await mine()).toHaveLength(0);
-      const after = await goLive.goLiveStatus();
-      expect(after.released).toBe(true);
-      expect(after.doneAt).toBeTruthy();
-      // A carga seguinte não marca mais.
-      expect(await goLive.historyHoldActive()).toBe(false);
-    } finally {
-      delete process.env.SANKHYA_LOAD_ORDERS;
-    }
   });
 });

@@ -4,6 +4,8 @@ Pedido do dono (14/11/2026): o menu lateral segue os blocos do mapa do processo 
 
 ## Estrutura
 
+> **21/12/2026 (docs/LIMPEZA_GO_LIVE.md, D6a, D6c e D7b):** o convite de book concorrente saiu (sem a aba Convites na Pre-order nem as linhas de convite nas Consultas do fornecedor; o book na Linha do tempo não tem mais o passo "Convites de book"); o "Pedido à agência" saiu do passo Arte (o briefing fica só na Seleção, o recado vai pela conversa); a ficha de compra do pedido saiu (não nasce na Preparação, sem a tela `/app/orders/<id>/purchase-sheet`, que leva ao pedido, nem a pendência "Fazer a programação de compra"). O que fala deles abaixo é o histórico.
+>
 > **27/11/2026 (docs/QUOTATION.md, seção 9):** o bloco "Cotação" passou a se chamar **Backlog** e o item da cotação, **Consulta**; no menu do fornecedor, **Consultas** juntou as solicitações, os convites e as cotações de compra, o `/app/orders` saiu (o passo Pedidos fica no bloco Pedido) e a Conta corrente ficou abaixo das Pendências, oculta até as Configurações ligarem.
 >
 > **22/11/2026 (docs/QUOTATION.md):** o bloco "Produto novo" passou a se chamar **Cotação**, com Overview, **Entrada** (Book, Reposição e Encomendas, que abre e fecha), Seleção de itens, Estratégia de compra e **Cotação**, que juntou Convites de book, Cotação de compra e Negociações num item só. A tabela abaixo descreve o bloco como era até então.
@@ -170,7 +172,7 @@ Pedido do dono: o Overview de Pedido, Produção e Entrega (só a Wellmix) passa
   - A linha do tempo geral do Overview passa a ter os quatro blocos.
 - Os logins de fora da Wellmix seguem com o Overview das pendências.
 - **Marco atual na tabela do Overview** (fase 4d, 15/11/2026; docs/MILESTONES.md): nos blocos Pedido, Produção e Entrega, a coluna "Marco atual" mostra "N. Marco" (pelo resumo, `facts.m`, ou pela situação) no lugar do nome da etapa; o Produto novo continua com a situação do book ou da solicitação.
-- **Histórico do Sankhya em espera** (14/11/2026, decisão do dono): os pedidos da carga do histórico (`held`) aparecem na situação real, nos passos em que têm atividade, como os outros, com o selo "Histórico" na tabela; o indicador "Do histórico (sem avisos)" e o "N do histórico" em cada bloco e passo dizem quantos são. Sem avisos; as pendências deles ficam à parte na tela Pendências (docs/SANKHYA.md).
+- **Histórico do Sankhya em espera** (14/11/2026, decisão do dono): os pedidos da carga do histórico (`held`) aparecem na situação real, nos passos em que têm atividade, como os outros, com o selo "Histórico" na tabela; o indicador "Do histórico (sem avisos)" e o "N do histórico" em cada bloco e passo dizem quantos são. Sem avisos; o quadro à parte das Pendências saiu em 21/12/2026 (docs/SANKHYA.md).
 
 ## Ações paradas por perfil na Linha do tempo geral (dono, 10/12/2026)
 
@@ -216,7 +218,7 @@ Os parceiros (fornecedor, agência, certificadora, despachante, comex, agente de
 - **Entrega → LPCO** (mapa E5, E5?): passo novo do embarque, `lpco` (`IMPORT_STEPS`): o comex registra o pedido da licença (número e arquivo) e a Wellmix marca deferida ou indeferida. Só no pedido com produto cujo NCM começa por um dos prefixos de Configurações → "NCMs que exigem LPCO" (`lpcoNcmPrefixes`; vazio, em nenhum pedido). A regra é `lpcoApplies` / `lpcoOrderIds` em `src/lib/services/import-flow.ts`; `stepApplies` recebe o resultado (sem ele, o LPCO não aparece). Não segura a presença de carga (passo sem dependente). Também no menu do comex. O resumo do pedido subiu para a versão 11 (o LPCO entra na contribuição do Overview).
 - **Vendas → Amostras** (E23): a amostra que chegou ao Brasil (recebida e conferida no show room, passo `samples_brazil_received`; antes de 14/11/2026 contava o envio, `samples_brazil`) e ainda não foi oferecida. A tela tem a lista das ofertas registradas; o registro de a quem foi oferecida fica só no pedido no passo (desde 08/12/2026, decisão 5 da seção "Decisões do dono sobre os passos parados").
 - **Vendas → Ofertas** (V2): o produto com a venda ativada (foto real aprovada pelo marketing, R5, `real_media` aprovada) e ainda não oferecido, com o mesmo registro.
-- As ofertas ficam na tabela nova `sales_offers` (tipo amostra ou produto, pedido, produto, a quem, observação, quem e quando); `recordSalesOfferAction` (só a Wellmix, com a tela Produtos). Os casos contam no menu, fora das Pendências (`flowSalesCasesFor`). Limpar dados de teste apaga as ofertas.
+- As ofertas ficam na tabela nova `sales_offers` (tipo amostra ou produto, pedido, produto, a quem, observação, quem e quando); `recordSalesOfferAction` (só a Wellmix, com a tela Produtos). Os casos contam no menu, fora das Pendências (`flowSalesCasesFor`). Limpar dados de teste apagava as ofertas (a limpeza saiu em 21/12/2026, decisão D3 do dono, docs/LIMPEZA_GO_LIVE.md).
 
 ## De onde vem o contador
 
@@ -427,7 +429,7 @@ Pedido do dono: "Hoje, na etapa de Embalagem, depois do fornecedor subir o die c
 
 - **Na Seleção** (`/app/booking/selection?tab=selection`): o quadro "Briefing da arte para a agência" logo abaixo do card "Variações" (`data-selection-art-brief`), gravado na escolha com o "Gravar escolha" (`selection_groups.artBrief`, texto até 8000 caracteres) e no rascunho automático da seleção (`restoreFromDraft`). Sem o campo no formulário, a escolha fica com o que tinha.
 - **No passo Embalagem**: o briefing não é mais uma parte do passo. O produto com o die cut e a foto em alta vai direto para a agência (`productNow` sem `briefWritten`), e o "Como este passo anda" não tem mais a parte "Briefing" (`StepFlowBar` só a mostra quando quem chama passa `briefWritten`). A lista do passo e o "Agora" do produto também não esperam o briefing.
-- **O que a agência lê**: o quadro do briefing do pedido (`ArtBriefCard`) mostra no alto "Briefing escrito na Seleção de itens", um por escolha das solicitações do pedido (pelo `variant.selectionGroupId` da solicitação ou pelo `supplierRequestId` da escolha antiga), com o produto quando se sabe (`artBriefView().selection`, `src/lib/services/art-brief.ts`). O pedido da Wellmix à agência no próprio pedido (`orders.artBrief`) continua embaixo, para quem já escreveu ou quer completar.
+- **O que a agência lê**: o quadro do briefing do pedido (`ArtBriefCard`) mostra no alto "Briefing escrito na Seleção de itens", um por escolha das solicitações do pedido (pelo `variant.selectionGroupId` da solicitação ou pelo `supplierRequestId` da escolha antiga), com o produto quando se sabe (`artBriefView().selection`, `src/lib/services/art-brief.ts`). O pedido da Wellmix à agência no próprio pedido (`orders.artBrief`) saiu em 21/12/2026 (D6c): o recado vai pela conversa.
 - Escolhas gravadas antes de 17/12/2026 não têm briefing; os pedidos delas mostram só o quadro do pedido.
 
 ## Página do pedido (dono, 06/12/2026)

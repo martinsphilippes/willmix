@@ -336,12 +336,13 @@ export async function StepOrdersTable({
     const next = summarizeNow(nows);
     const head = next[0] ?? null;
     // A arte é da agência (dono, 17/12/2026): com produto na
-    // arte e o pedido ainda sem agência, a Wellmix vê onde
-    // designá-la.
+    // arte e o pedido no bolsão (sem agência nem o Designer da
+    // Wellmix que travou, D6b), a Wellmix vê o bolsão.
     const agencyMissing =
       wellmix &&
       stepId(step) === "order/art" &&
       !order.agencyId &&
+      !order.designerUserId &&
       next.some((n) => n.party === "agency");
     // Sem itens por produto, a lista são as pendências de quem
     // vê: a vez é dele.

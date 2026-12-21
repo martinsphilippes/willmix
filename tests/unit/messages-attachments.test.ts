@@ -12,7 +12,6 @@ const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const msg = await import("@/lib/services/messages");
 const { canAccessDocument } = await import("@/lib/services/documents");
-const { resetSalesData } = await import("@/lib/services/data-reset");
 type User = import("@/lib/db").User;
 
 let admin: User;
@@ -88,17 +87,5 @@ describe("anexo no chat", () => {
       msg.postMessage(supplierA, topicId, "oi", pdf()),
     ).rejects.toThrow();
     expect((await getStore().list("documents")).length).toBe(before);
-  });
-
-  it("limpeza dos dados de teste apaga mensagens, conversas e anexos", async () => {
-    const result = await resetSalesData(admin, "APAGAR");
-    expect(result.finished).toBe(true);
-    expect(result.remove.messages).toBeGreaterThanOrEqual(2);
-    const store = getStore();
-    expect(await store.list("messages")).toHaveLength(0);
-    expect(await store.list("conversation_topics")).toHaveLength(0);
-    expect(await store.list("conversations")).toHaveLength(0);
-    expect(await store.list("message_reads")).toHaveLength(0);
-    expect(await store.get("documents", documentId)).toBeNull();
   });
 });

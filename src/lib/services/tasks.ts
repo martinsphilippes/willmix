@@ -6,7 +6,6 @@ import {
 } from "@/lib/auth/profile-view";
 import "server-only";
 import { isHeld } from "@/lib/db/store";
-import { isOrderOpen } from "@/lib/order-status";
 
 import { translator } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -60,6 +59,8 @@ import {
 } from "@/lib/milestone-release";
 
 export type TaskKind =
+  // O book do GP (o aceite do Supplier e o book a enviar); o nome ficou do
+  // convite de book concorrente, que saiu em 21/12/2026 (D6a).
   | "booking_invite"
   | "new_request"
   | "replenishment_request"
@@ -89,7 +90,6 @@ export type TaskKind =
   | "cert_validate"
   | "message_reply"
   | "ncm_classify"
-  | "purchase_schedule"
   | "supplier_request"
   /** Consulta encerrada e pronta: criar o pedido (docs/INQUIRY_ORDER.md). */
   | "inquiry_order"
@@ -826,10 +826,13 @@ async function routeLaneTasks(
         items.push(item);
         continue;
       }
+      const route = laneRoute(item.key, order, ctx, siblings);
+      // Arte no bolsão das agências (D6b): ninguém recebe a tarefa, nem o
+      // administrador nem o painel da equipe, até alguém travar o pedido.
+      if (route?.via === "pool") continue;
       if (!team && !seesLaneTask(user, item.key, order, ctx, siblings))
         continue;
       items.push({ ...item, routed: true });
-      const route = laneRoute(item.key, order, ctx, siblings);
       if (!missing && route?.missing && route.missing !== "ocp")
         missing = route.missing;
     }
@@ -1022,8 +1025,8 @@ export async function pendingTasksFor(
   const drafts = readyList
     ? readyList.stage
     : stageTaskDrafts(user, {
-        // Pedido do histórico em espera: fora da lista geral (a lista à
-        // parte, `heldTasksFor`, passa os pedidos dela).
+        // Pedido em espera (entrega que espera o dia dela, original da
+        // inspeção parcial): fora da lista geral.
         orderById: new Map(
           orders
             .filter((o) => release.has(o.id) && (!!scope || !isHeld(o)))
@@ -1053,35 +1056,14 @@ export async function pendingTasksFor(
   // já está numa estratégia sai daqui.
   const strategist =
     wellmix && !options.team && can(user, "purchaseStrategy.choose");
-  const { awaitingStrategySend, inStrategyQueue } =
-    await import("./purchase-strategy");
-  // "Enviar para cotação" com o número da encomenda e o cliente (dono,
-  // 20/11/2026): só o produto não deixava reconhecer a encomenda.
-  const toSendCustomerIds = [
-    ...new Set(
-      newRequests
-        .filter((r) => !r.purchaseDecisionId && awaitingStrategySend(r))
-        .map((r) => r.customerId),
-    ),
-  ];
-  const customerNames = new Map(
-    (toSendCustomerIds.length
-      ? await (
-          await import("@/lib/db/lookup")
-        ).listByIds(store, "parties", toSendCustomerIds)
-      : []
-    ).map((p) => [p.id, p.name]),
-  );
+  const { inStrategyQueue } = await import("./purchase-strategy");
+  // A encomenda vai direto para a fila da Estratégia (dono, 22/11/2026): o
+  // "Enviar para cotação" saiu (o ramo, sempre falso, saiu em 21/12/2026).
   for (const request of newRequests.filter((r) => !r.purchaseDecisionId)) {
-    // Encomenda do cliente ainda não enviada (dono, 18/11/2026): "Enviar
-    // para cotação", para quem abre Encomendas (o Comprador também).
-    const toSend = awaitingStrategySend(request);
-    if (!toSend) {
-      if (strategist) continue;
-      // Já enviada: segue com quem escolhe a estratégia (passo Estratégia).
-      if (request.origin !== "replenishment" && inStrategyQueue(request))
-        continue;
-    }
+    if (strategist) continue;
+    // Na fila: segue com quem escolhe a estratégia (passo Estratégia).
+    if (request.origin !== "replenishment" && inStrategyQueue(request))
+      continue;
     tasks.push(
       finish(
         {
@@ -1089,45 +1071,10 @@ export async function pendingTasksFor(
             request.origin === "replenishment"
               ? "replenishment_request"
               : "new_request",
-          title: toSend
-            ? request.number
-              ? `Enviar para cotação: encomenda nº ${request.number} · ${customerNames.get(request.customerId) ?? "—"}`
-              : `Enviar para cotação: ${request.productName}`
-            : `${
-                request.origin === "replenishment"
-                  ? "Reposição"
-                  : "Encomenda nova"
-              }: ${request.productName}`,
-          detail: toSend
-            ? request.number
-              ? `${request.productName} · ${request.quantity.toLocaleString("pt-BR")} ${request.unit}`
-              : `Encomenda · ${request.quantity.toLocaleString("pt-BR")} ${request.unit}`
-            : `${request.quantity.toLocaleString("pt-BR")} ${request.unit}`,
-          ...(toSend
-            ? {
-                text: request.number
-                  ? {
-                      title: "strategy.task.toSend.titleNumbered",
-                      detail: "strategy.task.toSend.detailProduct",
-                      values: {
-                        n: request.number,
-                        customer: customerNames.get(request.customerId) ?? "—",
-                        product: request.productName,
-                        unit: request.unit,
-                      },
-                      numbers: { quantity: request.quantity },
-                    }
-                  : {
-                      title: "strategy.task.toSend.title",
-                      detail: "strategy.task.toSend.detail",
-                      values: {
-                        product: request.productName,
-                        unit: request.unit,
-                      },
-                      numbers: { quantity: request.quantity },
-                    },
-              }
-            : {}),
+          title: `${
+            request.origin === "replenishment" ? "Reposição" : "Encomenda nova"
+          }: ${request.productName}`,
+          detail: `${request.quantity.toLocaleString("pt-BR")} ${request.unit}`,
           link: `/app/requests/${request.id}`,
           dueAt: request.deadline,
           customerId: request.customerId,
@@ -1271,7 +1218,6 @@ export async function pendingTasksFor(
   // Amostragem: o responsável envia; a Wellmix (com a ação) valida.
   if (supplier || (wellmix && can(user, "sampling.validate")))
     tasks.push(...(await samplingTasks(user, supplier, now)));
-  if (supplier) tasks.push(...(await bookingInviteTasks(user, now)));
   // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o aceite do Supplier
   // convidado e, para o GP, o book a enviar, a amostra e a inspeção a validar.
   if (supplier)
@@ -1670,8 +1616,8 @@ export async function pendingTasksFor(
       // Selo e memorial: texto próprio, traduzido na tela.
       const seal =
         SEAL_TASK_TEXT[assignOcp ? "assign_ocp" : `${p.kind}:${p.key}`];
-      // Sem designer (arte feita pela Wellmix) ou sem analista: a pendência
-      // diz o que falta designar e onde (a certificadora tem texto próprio).
+      // Sem analista: a pendência diz o que falta designar e onde (a
+      // certificadora tem texto próprio).
       const missing =
         cert && p.missing && p.missing !== "ocp" && !assignOcp
           ? MISSING_TASK_TEXT[p.missing]
@@ -2073,76 +2019,6 @@ export async function pendingTasksFor(
       );
     }
   }
-  // Programação de compra (lotes, caixas, container): quem faz é a Wellmix,
-  // o administrador (dono, 10/11/2026). Pedido na Preparação, com ficha de
-  // compra e ainda sem o 1º lote, vira pendência dele.
-  if (isAdmin(user)) {
-    const { normalizeLots } = await import("./purchase-sheet-calc");
-    // Fase 5g: os marcos da Preparação em andamento (no lugar da etapa).
-    const prepRows = (
-      await store
-        .list("order_milestones", {
-          filter: {
-            key: ["new-order", "certification", "art-material", "art"],
-            status: ["active", "blocked"],
-          },
-        })
-        .catch(() => [] as OrderMilestone[])
-    ).filter((r) => !isHeld(r));
-    const dueOf = new Map<string, string | null>();
-    for (const r of prepRows) {
-      const was = dueOf.get(r.orderId);
-      dueOf.set(
-        r.orderId,
-        [was, r.dueAt].filter((d): d is string => !!d).sort()[0] ?? null,
-      );
-    }
-    const prep = [...dueOf.entries()].map(([orderId, dueAt]) => ({
-      orderId,
-      dueAt,
-    }));
-    const orderIds = prep.map((s) => s.orderId);
-    const [sheets, orders] = orderIds.length
-      ? await Promise.all([
-          store.list("purchase_sheets", { filter: { orderId: orderIds } }),
-          store.list("orders", { filter: { id: orderIds } }),
-        ])
-      : [[], []];
-    for (const stage of prep) {
-      const order = orders.find((o) => o.id === stage.orderId);
-      const sheet = sheets.find((x) => x.orderId === stage.orderId);
-      if (!order || !sheet) continue;
-      if (order.status === "CANCELLED" || order.status === "CLOSED") continue;
-      const first = normalizeLots(sheet.lots)[0];
-      const done =
-        typeof first.masterCartons === "number" &&
-        first.masterCartons > 0 &&
-        typeof first.departureIntervalDays === "number";
-      if (done) continue;
-      tasks.push(
-        finish(
-          {
-            kind: "purchase_schedule",
-            title: `Fazer a programação de compra: pedido #${order.number}`,
-            detail:
-              "Informe os lotes (caixas e dias de saída) na ficha de compra do pedido",
-            text: {
-              title: "tasks.schedule.title",
-              detail: "tasks.schedule.detail",
-              values: { n: order.number },
-            },
-            link: `/app/orders/${order.id}/purchase-sheet`,
-            dueAt: stage.dueAt,
-            orderId: order.id,
-            orderNumber: order.number,
-            customerId: order.customerId,
-            ownerUserId: order.ownerUserId,
-          },
-          now,
-        ),
-      );
-    }
-  }
   // Despachante: produto de solicitação aberta sem NCM (ele classifica; a
   // Wellmix também pode, na solicitação). Só o produto: sem cliente nem valor.
   if (user.role === "broker" && user.partyId) {
@@ -2341,10 +2217,10 @@ const ART_TASK_TEXT: Record<
 
 /** Pendência sem dono certo: o que falta designar e onde (traduzido na tela). */
 const MISSING_TASK_TEXT: Record<
-  "designer" | "analyst" | "certifier",
+  "pool" | "analyst" | "certifier",
   DictionaryKey
 > = {
-  designer: "tasks.missing.designer",
+  pool: "tasks.missing.pool",
   analyst: "tasks.missing.analyst",
   certifier: "tasks.missing.certifier",
 };
@@ -2356,8 +2232,8 @@ const MISSING_TASK_TEXT: Record<
  * da negociação. Banco sem a tabela (esquema antigo): nenhuma pendência.
  */
 /*
- * Convite para booking concorrente (docs/BOOKING_INVITES.md): o convidado
- * sobe a planilha do booking até o prazo do convite.
+ * Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o aceite do Supplier
+ * convidado, o book a enviar, a amostra e a inspeção a validar.
  */
 async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
   const { pendingGpOffersFor, gpPendingFor } = await import("./gp-book");
@@ -2462,39 +2338,6 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
       ),
     );
   return out;
-}
-
-async function bookingInviteTasks(user: User, now: Date): Promise<Task[]> {
-  const { openInvitesFor } = await import("./booking-invites");
-  const rows = await openInvitesFor(user);
-  return rows
-    .sort((a, b) => a.number - b.number)
-    .map((i) => {
-      const item =
-        i.item.description ??
-        i.item.productName ??
-        i.item.factoryItemCode ??
-        "—";
-      const qty = i.item.quantity ?? "?";
-      return finish(
-        {
-          kind: "booking_invite",
-          title: `Enviar book concorrente: ${item}`,
-          detail: `${qty} peças · convite nº ${i.number}`,
-          text: {
-            title: "bookingInvites.task.title",
-            detail: "bookingInvites.task.detail",
-            values: { item, qty, n: i.number },
-          },
-          link: `/app/supplier-requests/invites/${i.id}`,
-          dueAt: i.dueAt,
-          sinceAt: i.createdAt,
-          loadedAt: i.createdAt,
-          supplierStep: "booking",
-        },
-        now,
-      );
-    });
 }
 
 async function supplierRequestTasks(user: User, now: Date): Promise<Task[]> {
@@ -2808,90 +2651,4 @@ export function isInvolved(user: User, order: Order): boolean {
   // Login sem empresa não casa com pedido que ainda não tem esse parceiro.
   if (!field || !user.partyId) return false;
   return ownsParty(user, order[field]);
-}
-
-/** Pedidos do histórico mostrados por página na tela Pendências. */
-export const HELD_TASKS_PAGE = 50;
-
-/**
- * Pendências dos pedidos do histórico do Sankhya em espera até o go-live
- * (dono, 14/11/2026; docs/SANKHYA.md): só as da atividade em aberto (os
- * itens das etapas em andamento ou bloqueadas), com a mesma regra de quem
- * faz cada uma (`stageTaskDrafts` e o encaminhamento das raias). Ficam fora
- * das pendências gerais, das bolinhas do menu, do SLA e dos avisos: a tela
- * Pendências lê esta lista à parte, por página de pedidos (os 16 mil do
- * histórico de uma vez repetiriam a lentidão de 13/11/2026). Só a Wellmix.
- */
-export async function heldTasksFor(
-  user: User,
-  page = 1,
-  now = new Date(),
-): Promise<{ tasks: Task[]; orders: number; page: number; pages: number }> {
-  const empty = { tasks: [], orders: 0, page: 1, pages: 1 };
-  if (!isWellmix(user)) return empty;
-  const store = getStore();
-  const { listColumns } = await import("@/lib/db/lookup");
-  const held = (
-    await listColumns(store, "orders", ["number", "status", "held"], {
-      filter: { held: true },
-    })
-  )
-    .filter((o) => o.held && isOrderOpen(o.status))
-    .sort((a, b) => b.number - a.number);
-  if (!held.length) return empty;
-  const pages = Math.max(1, Math.ceil(held.length / HELD_TASKS_PAGE));
-  const current = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-  const ids = held
-    .slice((current - 1) * HELD_TASKS_PAGE, current * HELD_TASKS_PAGE)
-    .map((o) => o.id);
-  // Leituras pelo pedido (orderId): veem as linhas em espera.
-  const [orders, { rows: milestoneRows, release }, openRequirements, seals] =
-    await Promise.all([
-      store.list("orders", { filter: { id: ids } }),
-      releasedSources(ids),
-      store.list("requirements", {
-        filter: { orderId: ids, status: ["pending", "rejected"] },
-      }),
-      store
-        .list("import_steps", {
-          filter: { orderId: ids, key: "cert_seal_art" },
-        })
-        .catch(() => []),
-    ]);
-  const purchase = orders.filter((o) => isPurchaseFlow(o)).map((o) => o.id);
-  const lanes = purchase.length
-    ? {
-        ...(await import("@/lib/purchase-lanes")),
-        sla: await (await import("./purchase-order")).purchaseLaneSla(),
-        all: await store.list("requirements", {
-          filter: { orderId: purchase },
-        }),
-      }
-    : null;
-  const drafts = stageTaskDrafts(user, {
-    milestoneRows,
-    orderById: new Map(orders.map((o) => [o.id, o])),
-    openRequirements,
-    sealApplied: new Set(
-      seals
-        .filter((s) => s.status === "submitted" || s.status === "validated")
-        .map((s) => s.orderId),
-    ),
-    lanes,
-    release,
-  });
-  const tasks = await routeLaneTasks(
-    user,
-    drafts.map((d) => finish(d, now)),
-    false,
-  );
-  const { tasksForFunctions } = await import("@/lib/task-owner");
-  return {
-    tasks: tasksForFunctions(user, tasks).sort(
-      (a, b) => (b.orderNumber ?? 0) - (a.orderNumber ?? 0),
-    ),
-    orders: held.length,
-    page: current,
-    pages,
-  };
 }

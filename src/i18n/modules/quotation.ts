@@ -1,7 +1,6 @@
 /**
  * Dicionário do módulo "quotation" (Cotação unificada, dono, 22/11/2026;
- * docs/QUOTATION.md): a lista de todas as cotações com a aba dos convites de
- * book, o produto da cotação com o quadro comparativo (conversa e histórico
+ * docs/QUOTATION.md): a lista de todas as cotações, o produto da cotação com o quadro comparativo (conversa e histórico
  * de cada fornecedor num modal), a contraproposta em massa e a negociação
  * dentro da cotação de compra, para a Wellmix e para o fornecedor. Mesmas
  * chaves em pt, en e zh.
@@ -16,7 +15,6 @@ export const pt = {
   "quotation.list.suppliers": "{n} fornecedores",
   "quotation.tabs.open": "Em andamento",
   "quotation.tabs.closed": "Encerradas",
-  "quotation.tabs.invites": "Convites de book",
   "quotation.tabs.emptyOpen": "Nenhuma Pre-order em andamento.",
   "quotation.tabs.emptyClosed": "Nenhuma Pre-order encerrada ainda.",
   "quotation.col.origin": "Origem",
@@ -142,7 +140,6 @@ export const en: Record<keyof typeof pt, string> = {
   "quotation.list.suppliers": "{n} suppliers",
   "quotation.tabs.open": "In progress",
   "quotation.tabs.closed": "Closed",
-  "quotation.tabs.invites": "Book invitations",
   "quotation.tabs.emptyOpen": "No Pre-orders in progress.",
   "quotation.tabs.emptyClosed": "No closed Pre-orders yet.",
   "quotation.col.origin": "Origin",
@@ -265,7 +262,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "quotation.list.suppliers": "{n} 家供应商",
   "quotation.tabs.open": "进行中",
   "quotation.tabs.closed": "已结束",
-  "quotation.tabs.invites": "Book 邀请",
   "quotation.tabs.emptyOpen": "没有进行中的 Pre-order。",
   "quotation.tabs.emptyClosed": "暂无已结束的 Pre-order。",
   "quotation.col.origin": "来源",

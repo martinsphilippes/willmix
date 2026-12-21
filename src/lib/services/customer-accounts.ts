@@ -1,7 +1,3 @@
-import {
-  isSankhyaSupplierType,
-  SANKHYA_SUPPLIER_TYPES,
-} from "@/lib/sankhya-supplier";
 import "server-only";
 
 import {
@@ -26,6 +22,10 @@ import { STOCK_PARTY_ID } from "./stock-party";
  *   valor da venda) mais o sinal pago na solicitação, antes de virar pedido.
  * - A receber: venda menos o recebido de cada pedido (nunca negativo).
  * - Recebido: tudo o que entrou (confirmado ou recebido), inclusive o sinal.
+ *
+ * O lado do fornecedor (a tela Fornecedores, /app/suppliers, com FOB e os
+ * pagamentos) saiu em 21/12/2026 (D7a de docs/LIMPEZA_GO_LIVE.md): a ficha
+ * do fornecedor é a de Parceiros e o que falta pagar fica em Contas a pagar.
  */
 
 export type Money = Record<string, number>;
@@ -38,24 +38,9 @@ function add(m: Money, currency: string, value: number) {
   m[c] = cents((m[c] ?? 0) + value);
 }
 
-/**
- * Lado da conta. Cliente: venda e recebimentos (customer_in). Fornecedor:
- * FOB e pagamentos (supplier_out), como na tela Contas a pagar.
- */
-export type AccountSide = "customer" | "supplier";
-
 const DELIVERED: readonly string[] = ["DELIVERED", "CLOSED"];
-/** Fornecedor (FOB): a mercadoria é dele até o embarque; embarcou, entregou. */
-const SHIPPED: readonly string[] = [
-  "CUSTOMS",
-  "TRANSPORT",
-  "DELIVERED",
-  "CLOSED",
-];
-export const isDelivered = (
-  o: Pick<Order, "status">,
-  side: AccountSide = "customer",
-) => (side === "supplier" ? SHIPPED : DELIVERED).includes(o.status);
+export const isDelivered = (o: Pick<Order, "status">) =>
+  DELIVERED.includes(o.status);
 
 const settled = (p: Payment) =>
   p.status === "confirmed" || p.status === "received";
@@ -96,28 +81,21 @@ export interface CustomerOrderRow {
   delivery: DeliveryStatus;
 }
 
-/**
- * Uma linha por pedido, com as situações de recebimento e entrega. No lado
- * do fornecedor: FOB, pago e a pagar na moeda do FOB.
- */
-export function orderRow(
-  f: OrderFinance,
-  side: AccountSide = "customer",
-): CustomerOrderRow {
+/** Uma linha por pedido, com as situações de recebimento e entrega. */
+export function orderRow(f: OrderFinance): CustomerOrderRow {
   const o = f.order;
   const cancelled = o.status === "CANCELLED";
-  const delivered = isDelivered(o, side);
-  const supplier = side === "supplier";
-  const value = supplier ? f.fob : f.sell;
-  const moved = supplier ? f.paid : f.received;
-  const open = supplier ? f.payable : f.receivable;
+  const delivered = isDelivered(o);
+  const value = f.sell;
+  const moved = f.received;
+  const open = f.receivable;
   return {
     orderId: o.id,
     number: o.number,
     createdAt: o.createdAt,
     product: f.productName,
     status: o.status,
-    currency: supplier ? f.fobCurrency : f.sellCurrency,
+    currency: f.sellCurrency,
     contract: cancelled ? 0 : value,
     delivered: delivered && !cancelled ? value : 0,
     receivable: cancelled ? 0 : Math.max(0, open),
@@ -185,13 +163,10 @@ const OPEN_REQUEST: readonly string[] = [
 ];
 
 interface Loaded {
-  side: AccountSide;
   parties: Party[];
   finance: OrderFinance[];
   requests: Request[];
   requestPayments: Payment[];
-  /** Fornecedor: solicitações ao fornecedor em andamento (abertas ou respondidas). */
-  openQuotes: Map<string, number>;
   /**
    * Por empresa, na ordem das listas acima (auditoria de performance,
    * 14/11/2026): a conta de cada uma filtrava as listas inteiras, 26 mil
@@ -215,45 +190,25 @@ function groupInOrder<T>(rows: readonly T[], keyOf: (row: T) => string | null) {
   return map;
 }
 
-async function load(side: AccountSide): Promise<Loaded> {
+async function load(): Promise<Loaded> {
   const store = getStore();
-  const supplier = side === "supplier";
-  const [parties, { rows }, requests, payments, quotes] = await Promise.all([
+  const [parties, { rows }, requests, payments] = await Promise.all([
     store
-      .list("parties", {
-        // Fornecedor de qualquer tipo: a Trading é o fornecedor de verdade
-        // (dono, 07/12/2026).
-        filter: { type: supplier ? [...SANKHYA_SUPPLIER_TYPES] : side },
-        orderBy: "name",
-      })
+      .list("parties", { filter: { type: "customer" }, orderBy: "name" })
       // Cliente é quem compra da Wellmix: a empresa interna de estoque fica fora.
       .then((list) => list.filter((p) => p.id !== STOCK_PARTY_ID)),
     loadFinance({ estimate: false }),
-    supplier ? Promise.resolve([] as Request[]) : store.list("requests"),
-    supplier
-      ? Promise.resolve([] as Payment[])
-      : store.list("payments", { filter: { direction: "customer_in" } }),
-    supplier
-      ? store
-          .list("supplier_requests", {
-            filter: { status: ["open", "answered"] },
-          })
-          .catch(() => [])
-      : Promise.resolve([]),
+    store.list("requests"),
+    store.list("payments", { filter: { direction: "customer_in" } }),
   ]);
-  const openQuotes = new Map<string, number>();
-  for (const q of quotes)
-    openQuotes.set(q.supplierId, (openQuotes.get(q.supplierId) ?? 0) + 1);
   const requestPayments = payments.filter((p) => !p.orderId && p.requestId);
   const customerOfRequest = new Map(requests.map((r) => [r.id, r.customerId]));
   return {
-    side,
     parties,
     finance: rows,
     requests,
     requestPayments,
-    openQuotes,
-    financeByOwner: groupInOrder(rows, (f) => ownerOf(f, side)),
+    financeByOwner: groupInOrder(rows, (f) => f.order.customerId),
     requestsByCustomer: groupInOrder(requests, (r) => r.customerId),
     requestPaymentsByCustomer: groupInOrder(requestPayments, (p) =>
       p.requestId ? (customerOfRequest.get(p.requestId) ?? null) : null,
@@ -261,21 +216,16 @@ async function load(side: AccountSide): Promise<Loaded> {
   };
 }
 
-const ownerOf = (f: OrderFinance, side: AccountSide) =>
-  side === "supplier" ? f.order.supplierId : f.order.customerId;
-
 function accountOf(party: Party, data: Loaded): CustomerAccount {
   const mine = data.financeByOwner.get(party.id) ?? [];
-  const rows = mine.map((f) => orderRow(f, data.side));
+  const rows = mine.map((f) => orderRow(f));
   const myRequests = data.requestsByCustomer.get(party.id) ?? [];
   return {
     party,
     orders: rows.length,
     openOrders: rows.filter((r) => r.delivery === "in_progress").length,
-    openRequests:
-      data.side === "supplier"
-        ? (data.openQuotes.get(party.id) ?? 0)
-        : myRequests.filter((r) => OPEN_REQUEST.includes(r.status)).length,
+    openRequests: myRequests.filter((r) => OPEN_REQUEST.includes(r.status))
+      .length,
     lastOrderAt:
       rows.map((r) => r.createdAt).sort((a, b) => b.localeCompare(a))[0] ??
       null,
@@ -298,9 +248,8 @@ export interface CustomerListFilter {
 /** Lista de clientes com a conta de cada um e os totais de todos os listados. */
 export async function customerAccounts(
   filter: CustomerListFilter = {},
-  side: AccountSide = "customer",
 ): Promise<{ rows: CustomerAccount[]; totals: AccountTotals }> {
-  const data = await load(side);
+  const data = await load();
   const q = norm(filter.q).trim();
   const status = filter.status ?? "active";
   const rows = data.parties
@@ -328,24 +277,20 @@ export interface CustomerDetail {
 }
 
 /**
- * Ficha do cliente (ou do fornecedor, `side`): conta, pedidos e recebimentos
- * (pagamentos, no fornecedor). Nulo se a empresa não é daquele tipo.
+ * Ficha do cliente: conta, pedidos e recebimentos. Nulo se a empresa não é
+ * cliente.
  */
 export async function customerDetail(
   partyId: string,
-  side: AccountSide = "customer",
 ): Promise<CustomerDetail | null> {
   const store = getStore();
   const party = await store.get("parties", partyId);
-  const ofSide =
-    side === "supplier"
-      ? isSankhyaSupplierType(party?.type)
-      : party?.type === side;
-  if (!party || !ofSide || party.id === STOCK_PARTY_ID) return null;
-  const data = await load(side);
-  const mine = data.finance.filter((f) => ownerOf(f, side) === party.id);
+  if (!party || party.type !== "customer" || party.id === STOCK_PARTY_ID)
+    return null;
+  const data = await load();
+  const mine = data.finance.filter((f) => f.order.customerId === party.id);
   const orders = mine
-    .map((f) => orderRow(f, side))
+    .map((f) => orderRow(f))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const orderIds = mine.map((f) => f.order.id);
   const requestIds = data.requests
@@ -355,9 +300,7 @@ export async function customerDetail(
     orderIds.length || requestIds.length
       ? (
           await store.list("payments", {
-            filter: {
-              direction: side === "supplier" ? "supplier_out" : "customer_in",
-            },
+            filter: { direction: "customer_in" },
           })
         ).filter(
           (p) =>

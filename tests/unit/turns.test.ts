@@ -111,8 +111,7 @@ describe("encomenda: a ação e quem está com a vez", () => {
     expect(nextStepWaiting(t, n)).toBe("Sem responsável definido");
   });
 
-  it("confirmada: enviar para cotação e, depois, a estratégia, com a Wellmix", () => {
-    expect(step({ strategy: "send" })).toEqual({ key: "send", who: "wellmix" });
+  it("confirmada: a estratégia, com a Wellmix", () => {
     expect(step({ strategy: "queue" })).toEqual({
       key: "strategy",
       who: "wellmix",
@@ -255,7 +254,6 @@ describe("encomenda: a ação e quem está com a vez", () => {
   it("todo próximo passo tem texto nos três idiomas", () => {
     const keys = [
       "new",
-      "send",
       "strategy",
       "confirm",
       "login",

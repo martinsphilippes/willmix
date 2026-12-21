@@ -1,4 +1,5 @@
 import "server-only";
+import type { TurnRole } from "@/lib/turn";
 import { isOrderOpen } from "@/lib/order-status";
 
 import { realName } from "@/lib/placeholder-name";
@@ -16,7 +17,6 @@ import {
   type Receiving,
   type Requirement,
   type RequirementStatus,
-  type Role,
   type SkuInspection,
   type User,
 } from "@/lib/db";
@@ -150,7 +150,7 @@ export interface OrderFacts {
    * Quem age agora (fase 5g, no lugar da etapa em andamento): o papel do
    * próximo item obrigatório do marco atual.
    */
-  resp: Role | null;
+  resp: TurnRole | null;
   /** Itens que dividem os quadros de posição (journey.ts). */
   reqs: FactRequirement[];
   /** Todos os itens do pedido de compra (raias e contrato); nulo no importado. */

@@ -38,6 +38,9 @@ export const pt = {
     "Custo/peça: quanto cada peça custa, pela previsão de preço do Sankhya (a mesma API da Nova solicitação), pedida ao fechar o book com o NCM, os pesos, a caixa, o Incoterm, a moeda e o preço do item. Compare com o preço que o cliente paga para decidir o escolhido e as alternativas. Passe o mouse na previsão para ver a data.",
   "supplierRequests.detail.chosenCost": "Custo/peça {price}",
   "supplierRequests.selection.similar": "ver parecidos",
+  "supplierRequests.selection.openAlone": "Abrir Pre-order",
+  "supplierRequests.selection.openAloneHint":
+    "Abre este item sozinho na aba Seleção, como marcar só ele e Agrupar para seleção, para seguir com a Pre-order",
   "supplierRequests.selection.tab.items": "Itens",
   "supplierRequests.selection.tab.selection": "Seleção",
   "supplierRequests.selection.tab.blocks": "Blocos Sugeridos",
@@ -536,6 +539,9 @@ export const en: typeof pt = {
     "Cost/piece: what each piece costs, from Sankhya's price forecast (the same API as New request), requested when the book was closed with the item's NCM, weights, carton, Incoterm, currency and price. Compare with what the customer pays to decide the chosen item and the alternatives. Hover over the forecast to see the date.",
   "supplierRequests.detail.chosenCost": "Cost/piece {price}",
   "supplierRequests.selection.similar": "see similar",
+  "supplierRequests.selection.openAlone": "Open Pre-order",
+  "supplierRequests.selection.openAloneHint":
+    "Opens this item alone in the Selection tab, like ticking only it and Group for selection, to go on with the Pre-order",
   "supplierRequests.selection.tab.items": "Items",
   "supplierRequests.selection.tab.selection": "Selection",
   "supplierRequests.selection.tab.blocks": "Suggested Blocks",
@@ -1026,6 +1032,9 @@ export const zh: typeof pt = {
     "单件成本：每件产品的成本，来自 Sankhya 的价格预测（与新申请相同的 API），在关闭 Book 时按条目的 NCM、重量、箱子、贸易条款、币种和价格请求。与客户支付的价格比较，以决定选中条目和备选。鼠标悬停在预测上可查看日期。",
   "supplierRequests.detail.chosenCost": "单件成本 {price}",
   "supplierRequests.selection.similar": "查看相似",
+  "supplierRequests.selection.openAlone": "发起 Pre-order",
+  "supplierRequests.selection.openAloneHint":
+    "在“选择”标签中单独打开此商品，等同于只勾选它并点击“分组选择”，以继续 Pre-order",
   "supplierRequests.selection.tab.items": "项目",
   "supplierRequests.selection.tab.selection": "选择",
   "supplierRequests.selection.tab.blocks": "建议分组",

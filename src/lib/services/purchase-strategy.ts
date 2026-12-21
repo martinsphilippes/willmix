@@ -21,7 +21,7 @@ import {
   holdersOf,
 } from "@/lib/auth/function-access";
 import { translator } from "@/i18n";
-import { canViewRequest, isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import {
   AUTO_ACTOR_ID,
@@ -141,16 +141,6 @@ export function inStrategyQueue(r: QueueFields): boolean {
   const kind = demandKind(r);
   if (kind === "replenishment") return true;
   return kind === "order" && !isStockCustomer(r.customerId);
-}
-
-/**
- * Encomenda esperando o "Enviar para cotação": nenhuma desde 22/11/2026 (a
- * encomenda segue direto para a Estratégia). A função fica para as telas e
- * pendências que ainda perguntam; o envio manual não aparece mais.
- */
-export function awaitingStrategySend(r: QueueFields): boolean {
-  void r;
-  return false;
 }
 
 /** Demandas que esperam a estratégia (a fila da Estratégia de Compra). */
@@ -343,12 +333,9 @@ export async function chooseStrategy(
   const demands = await store.list("requests", { filter: { id: ids } });
   if (demands.length !== ids.length)
     throw new PurchaseStrategyError("not_found");
-  for (const d of demands) {
-    if (awaitingStrategySend(d))
-      throw new PurchaseStrategyError("strategy_demand_not_sent");
+  for (const d of demands)
     if (!inStrategyQueue(d))
       throw new PurchaseStrategyError("strategy_demand_taken");
-  }
   if (demands.some((d) => !d.productId))
     throw new PurchaseStrategyError("strategy_product_missing");
   const productIds = [...new Set(demands.map((d) => d.productId!))];
@@ -888,76 +875,6 @@ const unique = <T>(list: readonly (T | null | undefined)[]): T[] => [
 ];
 
 /**
- * Encomendas → "Enviar para cotação": as encomendas marcadas que podem ir
- * (situação Solicitado, ainda não enviadas, visíveis para quem envia) entram
- * na fila da Estratégia de Compra, com os outros produtos da mesma
- * solicitação (dono, 18/11/2026). As outras são contadas e ficam como estão.
- */
-export async function sendToStrategy(
-  user: User,
-  ids: readonly string[],
-): Promise<{ sent: Request[]; skipped: number }> {
-  if (!isWellmix(user)) throw new PurchaseStrategyError("forbidden");
-  assertScreen(user, "requests");
-  const store = getStore();
-  const wanted = unique(ids);
-  const picked = wanted.length
-    ? await store.list("requests", { filter: { id: wanted } })
-    : [];
-  // A solicitação vai inteira (dono, 18/11/2026): um produto marcado leva
-  // os outros do mesmo lote que ainda esperam o envio.
-  const groupIds = unique(picked.map((r) => r.groupId));
-  const siblings = groupIds.length
-    ? await store.list("requests", { filter: { groupId: groupIds } })
-    : [];
-  const rows = [
-    ...picked,
-    ...siblings.filter((r) => !picked.some((p) => p.id === r.id)),
-  ];
-  const now = new Date().toISOString();
-  const sent: Request[] = [];
-  for (const r of rows) {
-    if (!canViewRequest(user, r) || !awaitingStrategySend(r)) continue;
-    const updated = await store.update("requests", r.id, {
-      strategySentAt: now,
-      strategySentByUserId: user.id,
-    });
-    await audit(
-      user,
-      "purchase_strategy.send_request",
-      "request",
-      r.id,
-      `Encomenda nº ${r.number ?? "—"} (${r.productName}) enviada para cotação: entrou na Estratégia de Compra`,
-      { strategySentAt: null },
-      { strategySentAt: now },
-    );
-    sent.push(updated);
-  }
-  if (sent.length) {
-    const strategists = (await teamHolders("purchaseStrategy.choose")).filter(
-      (u) => u.id !== user.id,
-    );
-    if (strategists.length)
-      await notify(
-        { userIds: strategists.map((u) => u.id) },
-        {
-          kind: "action",
-          link: "/app/purchase-strategy",
-          subject: `${sent.length} produto(s) enviado(s) para a Estratégia de Compra`,
-          body: sent
-            .map((r) => `nº ${r.number ?? "—"} ${r.productName}`)
-            .join(", ")
-            .slice(0, 500),
-        },
-      );
-  }
-  return {
-    sent,
-    skipped: picked.filter((r) => !sent.some((x) => x.id === r.id)).length,
-  };
-}
-
-/**
  * Pedido confirmado pelo cliente (venda pela Wellmix): entra na fila da
  * Estratégia de Compra na hora, sem o "Enviar para cotação" (dono,
  * 22/11/2026), e a cotação sai sozinha para o fornecedor da última compra e
@@ -1187,13 +1104,12 @@ async function familiesForLines(lineIds: readonly string[]): Promise<{
  * A fila da Estratégia de Compra por produto: cada demanda com o produto, o
  * cliente, a família, a última compra e os parceiros candidatos, mais a
  * conferência de cada candidato (quem recebe e responde; o que falta a quem
- * não pode). `toSend`: encomendas ainda não enviadas para cotação.
+ * não pode).
  */
 export async function strategyBoard(t: Translate): Promise<{
   lines: StrategyLine[];
   groups: StrategyGroup[];
   checks: Map<string, RecipientCheck>;
-  toSend: number;
 }> {
   const store = getStore();
   const requested = await store.list("requests", {
@@ -1201,7 +1117,6 @@ export async function strategyBoard(t: Translate): Promise<{
     orderBy: "createdAt",
   });
   const waiting = requested.filter(inStrategyQueue);
-  const toSend = requested.filter(awaitingStrategySend).length;
   const productIds = unique(waiting.map((d) => d.productId));
   const [products, customers, references, productLinks] = await Promise.all([
     listByIds(store, "products", productIds),
@@ -1357,7 +1272,7 @@ export async function strategyBoard(t: Translate): Promise<{
     group.suggestedIds = group.suggestedIds.filter((id) =>
       receivesQuote(checks.get(id)?.type),
     );
-  return { lines, groups, checks, toSend };
+  return { lines, groups, checks };
 }
 
 export interface StrategySendInput {
@@ -1597,8 +1512,6 @@ export async function sendStrategy(
   if (demands.length !== demandIds.length)
     throw new PurchaseStrategyError("not_found");
   for (const d of demands) {
-    if (awaitingStrategySend(d))
-      throw new PurchaseStrategyError("strategy_demand_not_sent");
     if (!inStrategyQueue(d))
       throw new PurchaseStrategyError("strategy_demand_taken");
     // Sem produto, só o item de book enviado pelo parceiro (dono,

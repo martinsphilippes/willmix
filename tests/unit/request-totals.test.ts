@@ -445,7 +445,6 @@ describe("previsão de venda gravada no envio", () => {
         seen.push(q);
         return answer(q) as never;
       },
-      solve: async () => ({ mode: "manual" }),
     };
   }
 

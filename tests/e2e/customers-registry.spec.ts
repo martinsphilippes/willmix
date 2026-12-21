@@ -75,7 +75,8 @@ test("Cadastros → Clientes: página própria, só clientes, busca e ações", 
     "href",
     "/app/customers/new",
   );
-  await expect(page.locator("[data-customers-import]")).toBeVisible();
+  // O "Importar CSV" (a importação genérica) saiu (dono, 21/12/2026, D7a).
+  await expect(page.locator("[data-customers-import]")).toHaveCount(0);
   const joao = page.locator('[data-customer-row="cliente-joao"]');
   await expect(joao.locator("[data-party-logins]")).toHaveText("1 login(s)");
   await joao.locator("[data-party-logins]").click();

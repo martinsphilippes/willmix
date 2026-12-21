@@ -10,14 +10,10 @@ import {
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { isAdmin } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import {
-  customerAccounts,
-  sumTotals,
-  type AccountSide,
-} from "@/lib/services/customer-accounts";
+import { customerAccounts, sumTotals } from "@/lib/services/customer-accounts";
 import {
   Alert,
   Badge,
@@ -48,7 +44,7 @@ import { AutoApply } from "@/components/auto-apply";
 import { FormUrlSync } from "@/components/form-url-sync";
 import { pinnedColumns } from "@/components/pinned-columns";
 import { setCustomersActiveAction } from "../actions/customers";
-import { accountBase, accountLabels } from "./labels";
+import { ACCOUNT_BASE, accountLabels } from "./labels";
 import { startConversationAction } from "../actions/messages";
 import { canSeeMoney } from "@/lib/auth/function-access";
 import { getStore, OPERATION_MODES } from "@/lib/db";
@@ -62,7 +58,7 @@ import {
 import { CellText } from "@/components/cell-text";
 
 /*
- * Clientes e Fornecedores (Cadastros), a mesma tela dos dois lados (`side`): cartões com a conta de todos os listados (contrato,
+ * Clientes (Cadastros): cartões com a conta de todos os listados (contrato,
  * entregue, antecipado, a receber, recebido), busca, filtro ativo/inativo,
  * operação em lote (ativar, desativar, exportar) e uma linha por cliente com
  * a conta dele e os atalhos: nova solicitação, ficha, cadastro e conversa.
@@ -71,7 +67,10 @@ import { CellText } from "@/components/cell-text";
  * Clientes é a página de Cadastros → Clientes (dono, 15/11/2026; antes a
  * lista de clientes ficava em Parceiros, filtro Clientes). Dela vieram o
  * Login de acesso de cada cliente (os logins ativos, com o link para o
- * quadro de acesso do cadastro) e o Importar CSV.
+ * quadro de acesso do cadastro). O Importar CSV (a importação genérica) e a
+ * mesma tela do lado do fornecedor saíram em 21/12/2026 (D7a de
+ * docs/LIMPEZA_GO_LIVE.md): os clientes vêm do Sankhya e o fornecedor tem a
+ * ficha de Parceiros.
  *
  * Uma informação por coluna (dono, 06/12/2026; docs/FLOW_MENU.md,
  * "Cadastros → Clientes"): Nome | CNPJ/CPF | Cidade | Modalidade | Situação
@@ -98,18 +97,16 @@ const chipClass = (selected: boolean) =>
   );
 
 export async function PartyAccountList({
-  side,
   searchParams,
 }: {
-  side: AccountSide;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   requireScreen(user, "parties");
   const t = await getT();
-  const L = accountLabels(t, side);
-  const base = accountBase(side);
+  const L = accountLabels(t);
+  const base = ACCOUNT_BASE;
   const sp = await searchParams;
   const q = (param(sp.q) ?? "").slice(0, 120);
   const status: Status = STATUSES.includes(param(sp.status) as Status)
@@ -118,21 +115,17 @@ export async function PartyAccountList({
   const filters = readColumnFilters((k) => param(sp[k]));
   const hasFilters = hasColumnFilters(filters);
   const money = canSeeMoney(user);
-  const customers = side === "customer";
   const [account, logins] = await Promise.all([
-    customerAccounts({ q, status }, side),
+    customerAccounts({ q, status }),
     // Logins ativos de cada cliente (a coluna leva ao quadro de acesso).
-    customers
-      ? getStore()
-          .list("users", { filter: { role: "customer", active: true } })
-          .then((users) => {
-            const count = new Map<string, number>();
-            for (const u of users)
-              if (u.partyId)
-                count.set(u.partyId, (count.get(u.partyId) ?? 0) + 1);
-            return count;
-          })
-      : Promise.resolve(new Map<string, number>()),
+    getStore()
+      .list("users", { filter: { role: "customer", active: true } })
+      .then((users) => {
+        const count = new Map<string, number>();
+        for (const u of users)
+          if (u.partyId) count.set(u.partyId, (count.get(u.partyId) ?? 0) + 1);
+        return count;
+      }),
   ]);
   // Filtros de coluna por cima da busca e da situação; os cartões somam só
   // as linhas que ficaram.
@@ -171,14 +164,10 @@ export async function PartyAccountList({
     { key: "city", text: ({ party }) => party.city ?? "—" },
     { key: "mode", text: ({ party }) => modeText(party.operationMode) },
     { key: "status", text: ({ party }) => situationText(party.active) },
-    ...(customers
-      ? [
-          {
-            key: "logins",
-            text: ({ party }: Row) => String(logins.get(party.id) ?? 0),
-          },
-        ]
-      : []),
+    {
+      key: "logins",
+      text: ({ party }: Row) => String(logins.get(party.id) ?? 0),
+    },
     { key: "phone", text: ({ party }) => party.phone ?? "—" },
     { key: "email", text: ({ party }) => party.email ?? "—" },
     { key: "orders", text: ({ orders }) => String(orders) },
@@ -252,7 +241,7 @@ export async function PartyAccountList({
     />
   );
   /** Colunas da tabela (caixa, 10 de dados, ações; logins e valores). */
-  const columnCount = 12 + (customers ? 1 : 0) + (money ? 5 : 0);
+  const columnCount = 13 + (money ? 5 : 0);
   const back = `${base}${query({})}`;
   const batch = param(sp.batch);
   const error = param(sp.error);
@@ -266,14 +255,9 @@ export async function PartyAccountList({
         subtitle={L("subtitle")}
         actions={
           <>
-            {side === "supplier" && isWellmix(user) ? (
-              <LinkButton href="/app/suppliers/scorecard" data-scorecard-link>
-                {t("score.link")}
-              </LinkButton>
-            ) : null}
             {/* Telas dos logins de cliente (o perfil do papel Cliente), só o
                 administrador (docs/EQUIPE_ACESSOS.md, etapa 4). */}
-            {customers && isAdmin(user) ? (
+            {isAdmin(user) ? (
               <LinkButton
                 href="/app/parties/access?profile=role%3Acustomer"
                 data-customers-access
@@ -281,21 +265,9 @@ export async function PartyAccountList({
                 {t("customers.accessProfile")}
               </LinkButton>
             ) : null}
-            {customers ? (
-              <LinkButton
-                href="/app/import?entity=parties"
-                data-customers-import
-              >
-                {t("parties.import")}
-              </LinkButton>
-            ) : null}
             <LinkButton
-              // Cliente: o cadastro novo em Cadastros → Clientes (etapa 4).
-              href={
-                customers
-                  ? "/app/customers/new"
-                  : `/app/parties/new?type=${side}`
-              }
+              // O cadastro novo em Cadastros → Clientes (etapa 4).
+              href="/app/customers/new"
               variant="primary"
               data-customers-new
             >
@@ -333,7 +305,6 @@ export async function PartyAccountList({
         className="hidden"
       >
         <input type="hidden" name="back" value={back} />
-        <input type="hidden" name="type" value={side} />
       </form>
       <form
         id={CHAT_FORM}
@@ -441,7 +412,7 @@ export async function PartyAccountList({
               {header(L("col.city"), "city")}
               {header(L("col.mode"), "mode")}
               {header(L("col.situation"), "status")}
-              {customers ? header(L("col.logins"), "logins") : null}
+              {header(L("col.logins"), "logins")}
               {header(L("col.phone"), "phone")}
               {header(L("col.email"), "email")}
               {header(L("col.orders"), "orders", "text-right")}
@@ -513,17 +484,14 @@ export async function PartyAccountList({
                   ))}
                 </Select>
               </th>
-              {customers ? <th className={filterTh} /> : null}
+              <th className={filterTh} />
               <th className={filterTh} />
               <th className={filterTh}>
                 <CellText max="">
                   {textFilter("email", L("col.email"))}
                 </CellText>
               </th>
-              <th
-                className={filterTh}
-                colSpan={columnCount - 8 - (customers ? 1 : 0)}
-              />
+              <th className={filterTh} colSpan={columnCount - 9} />
             </tr>
           </thead>
           <tbody>
@@ -585,20 +553,18 @@ export async function PartyAccountList({
                       {situationText(party.active)}
                     </Badge>
                   </Td>
-                  {customers ? (
-                    <Td className="whitespace-nowrap">
-                      {/* Login de acesso (vindo de Parceiros): os logins
-                          ativos e o quadro de acesso do cadastro. */}
-                      <TextLink
-                        href={`/app/customers/${party.id}/edit#access`}
-                        title={t("partnerAccess.login.col")}
-                      >
-                        <span data-party-logins={logins.get(party.id) ?? 0}>
-                          {loginsLabel(party.id)}
-                        </span>
-                      </TextLink>
-                    </Td>
-                  ) : null}
+                  <Td className="whitespace-nowrap">
+                    {/* Login de acesso (vindo de Parceiros): os logins
+                        ativos e o quadro de acesso do cadastro. */}
+                    <TextLink
+                      href={`/app/customers/${party.id}/edit#access`}
+                      title={t("partnerAccess.login.col")}
+                    >
+                      <span data-party-logins={logins.get(party.id) ?? 0}>
+                        {loginsLabel(party.id)}
+                      </span>
+                    </TextLink>
+                  </Td>
                   <Td className="whitespace-nowrap text-zinc-700">
                     {party.phone || dash}
                   </Td>
@@ -661,23 +627,17 @@ export async function PartyAccountList({
                   ) : null}
                   <Td className="whitespace-nowrap text-right">
                     <span className="inline-flex items-center gap-0.5">
-                      {side === "customer" ? (
-                        <IconLink
-                          href={`/app/requests/new?customerId=${encodeURIComponent(party.id)}`}
-                          icon="plus"
-                          label={L("action.request")}
-                        />
-                      ) : null}
+                      <IconLink
+                        href={`/app/requests/new?customerId=${encodeURIComponent(party.id)}`}
+                        icon="plus"
+                        label={L("action.request")}
+                      />
                       <OpenLink
                         href={`${base}/${party.id}`}
                         label={L("action.view")}
                       />
                       <IconLink
-                        href={
-                          customers
-                            ? `/app/customers/${party.id}/edit`
-                            : `/app/parties/${party.id}`
-                        }
+                        href={`/app/customers/${party.id}/edit`}
                         icon="pencil"
                         label={L("action.edit")}
                       />

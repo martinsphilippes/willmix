@@ -32,8 +32,7 @@ Nomes repetidos são grupos diferentes do Sankhya, como BRINQUEDOS 10000000 e BR
    - Supplier (`supplier_partner`);
    - Factory (`factory`).
 2. **Onde fica a seção** (âncora `#families`):
-   - na ficha do Fornecedor (`/app/suppliers/<id>`, aba Informações), no lugar das "Linhas atendidas";
-   - na ficha da Trading, do Supplier e da Factory (`/app/parties/<id>`), antes das certificações.
+   - na ficha de Parceiros (`/app/parties/<id>`, aba Grupo de produto) do Fornecedor, da Trading, do Supplier e da Factory, gravada pelo Salvar da ficha (a ficha do Fornecedor em `/app/suppliers/<id>`, com o botão próprio, saiu em 21/12/2026, D7a).
 3. **Seleção**:
    - várias famílias por parceiro;
    - busca por nome (sem acento e sem caixa) ou por código;
@@ -124,13 +123,13 @@ Código novo que pergunta "é fornecedor?" pelo `parties.type` usa `isSankhyaSup
 
 Respostas do dono (07/12/2026):
 
-- **Conta de fornecedores** (`/app/suppliers` e `/app/suppliers/<id>`, `customer-accounts.ts`): lista e abre os quatro tipos; o "Top fornecedores" do Painel do dono e a Avaliação de fornecedores levam a ela; ativar e desativar em massa também.
+- **Conta de fornecedores** (`/app/suppliers` e `/app/suppliers/<id>`): saiu em 21/12/2026 (D7a); o "Top fornecedores" do Painel do dono e a Avaliação de fornecedores levam à ficha de Parceiros.
 - **Ficha de compra** (`sheet-records.ts`; correção do dono no mesmo dia): a cidade, o nº da loja e o telefone do bloco Fornecedor são da **fábrica**, como o que já vem dentro do book. Completam só a Factory ou o cadastro antigo de Fornecedor (o que o cadastro não tem), **nunca o Supplier/Trading**.
 - **Comissões por tipo** (`buildOperation`, `commissions.ts`): o acordo por tipo Supplier/Trading (ou Factory) paga o fornecedor do pedido quando o cadastro dele é desse tipo; o tipo Fornecedor continua pagando o fornecedor do pedido, seja qual for o tipo.
 - **Fornecedor que vem de dentro da planilha da ficha técnica** (nome ou nº da loja, `resolveSupplier` em `product-sheet-import.ts`): é a fábrica. Procurado entre as Factory e o Fornecedor antigo; não achado, nasce **Factory**. A Factory não vira o fornecedor principal do produto (ele fica sem, se a tela não escolheu o Supplier); o nome e a loja dela ficam na ficha mestre, que separa os produtos de mesmo nome de fábricas diferentes na reimportação (`matchProduct`). O fornecedor escolhido no campo da tela (Supplier/Trading) é o principal.
 - **Book** (`createBookingLotFromSheet`): o nome de dentro da planilha vai só para a Fábrica do book (Factory); o Supplier fica em branco até a Wellmix escolher, também na importação de vários books sem o Supplier da carga (docs/BOOKING.md, "Importar vários books").
 
-- **Limpeza dos cadastros do Sankhya** (Configurações → Limpar, `catalog-reset.ts`): fica como está; Supplier/Trading e Factory **nunca** são apagados por ela (só Fornecedor, Cliente e Transportadora sem login).
+- **Limpeza dos cadastros do Sankhya** (Configurações → Limpar, `catalog-reset.ts`; saiu em 21/12/2026, decisão D3 do dono, docs/LIMPEZA_GO_LIVE.md): ficava como está; Supplier/Trading e Factory **nunca** são apagados por ela (só Fornecedor, Cliente e Transportadora sem login).
 
 ### Quadros da ficha do parceiro (dono, 07/12/2026)
 

@@ -15,7 +15,24 @@ import {
  * não. No fim do prazo sem terminar, o pedido volta ao bolsão e essa agência
  * fica 24 h sem poder travar o mesmo pedido. Quem fecha a arte de todos os
  * produtos fica vinculada ao pedido. Cada login trabalha um pedido por vez.
+ *
+ * Designer da Wellmix no bolsão (dono, 21/12/2026, D6b): quem tem "Fazer a
+ * arte" na Wellmix atua como uma agência. Trava, prazo, postergação, fim do
+ * prazo e o bloqueio de 24 h valem igual; a trava dele leva a "agência"
+ * `WELLMIX_AGENCY_ID` (a Wellmix inteira é uma agência para o bloqueio) e o
+ * pedido ganha o designer (`orders.designerUserId`), nunca a agência.
  */
+
+/**
+ * A "agência" da trava do Designer da Wellmix (D6b): não é um parceiro;
+ * marca a trava como da Wellmix e faz o bloqueio de 24 h valer para todos
+ * os designers dela, como vale para todos os logins de uma agência.
+ */
+export const WELLMIX_AGENCY_ID = "wellmix";
+
+/** A trava é de um Designer da Wellmix (e não de uma agência)? */
+export const isWellmixLock = (lock: Pick<AgencyLock, "agencyId">) =>
+  lock.agencyId === WELLMIX_AGENCY_ID;
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

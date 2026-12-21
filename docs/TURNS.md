@@ -8,14 +8,14 @@ Nada é gravado de novo. A vez é calculada na leitura, a partir do estado atual
 
 As fontes são as regras que já existiam, agora usadas em todo lugar:
 
-| Registro                       | Regra (fonte única)                                                                                                           | Onde está                                                              |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Partes, textos, tom e filtro   | `TURN_PARTIES`, `partyOfRole`, `turnWaitingKey`, `turnWithKey`, `turnNameKey`, `turnTone`, `turnCounts`                       | `src/lib/turn.ts`                                                      |
-| Encomenda (solicitação)        | `requestNextStep`: a ação (`key`) e quem está com a vez (`who`)                                                               | `src/lib/services/request-list.ts`                                     |
-| O que a encomenda precisa ler  | `requestTurnContext`, `requestStepsFor` e `canConfirmAs` (o mesmo `canConfirm` do cartão de confirmação)                      | `src/lib/services/request-turns.ts`                                    |
-| Estratégia e cotação de compra | `inStrategyQueue`, `awaitingStrategySend`, `quoteClosed` e `quoteEmpty` (as regras das pendências da estratégia e da cotação) | `services/purchase-strategy.ts`, `services/purchase-quote.ts`          |
-| Solicitação ao fornecedor      | `negotiationTurn` (com a contraproposta) e `samplingTurn`                                                                     | `src/lib/supplier-requests.ts`, `src/lib/supplier-request-sampling.ts` |
-| Pedido                         | `responsibleOfItems`: o papel do próximo item obrigatório do marco atual (guardado no resumo do pedido como `resp`)           | `src/lib/milestones.ts`, `services/order-summary.ts`                   |
+| Registro                       | Regra (fonte única)                                                                                                 | Onde está                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Partes, textos, tom e filtro   | `TURN_PARTIES`, `partyOfRole`, `turnWaitingKey`, `turnWithKey`, `turnNameKey`, `turnTone`, `turnCounts`             | `src/lib/turn.ts`                                                      |
+| Encomenda (solicitação)        | `requestNextStep`: a ação (`key`) e quem está com a vez (`who`)                                                     | `src/lib/services/request-list.ts`                                     |
+| O que a encomenda precisa ler  | `requestTurnContext`, `requestStepsFor` e `canConfirmAs` (o mesmo `canConfirm` do cartão de confirmação)            | `src/lib/services/request-turns.ts`                                    |
+| Estratégia e cotação de compra | `inStrategyQueue`, `quoteClosed` e `quoteEmpty` (as regras das pendências da estratégia e da cotação)               | `services/purchase-strategy.ts`, `services/purchase-quote.ts`          |
+| Solicitação ao fornecedor      | `negotiationTurn` (com a contraproposta) e `samplingTurn`                                                           | `src/lib/supplier-requests.ts`, `src/lib/supplier-request-sampling.ts` |
+| Pedido                         | `responsibleOfItems`: o papel do próximo item obrigatório do marco atual (guardado no resumo do pedido como `resp`) | `src/lib/milestones.ts`, `services/order-summary.ts`                   |
 
 Cada papel vira uma parte (`partyOfRole`):
 

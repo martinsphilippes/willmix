@@ -2634,16 +2634,17 @@ describe("pedido de compra: aprovações do mapa no fim dos marcos", () => {
     const req = async (key: string) =>
       (await requirementsOf(order.id)).find((r) => r.key === key)!;
     // Nasce com as aprovações do mapa; a do material de arte pelo Comprador
-    // saiu (dono, 05/12/2026: "Mandou, pode iniciar a arte").
+    // saiu (dono, 05/12/2026: "Mandou, pode iniciar a arte") e a da
+    // Pré-produção pelo Planner não nasce mais (dono, 18/12/2026; 21/12/2026).
     const keys = (await requirementsOf(order.id)).map((r) => r.key);
     expect(keys).toEqual(
       expect.arrayContaining([
         "approval_registration",
         "approval_down_payment",
-        "approval_pre_production",
       ]),
     );
     expect(keys).not.toContain("approval_art_material");
+    expect(keys).not.toContain("approval_pre_production");
     // Só quem tem a ação aprova: um operador sem função não aprova o cadastro.
     const outsider = await store.create("users", {
       email: "sem-acao@wellmix.com",

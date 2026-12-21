@@ -137,13 +137,11 @@ describe("certificação com o OCP", () => {
 });
 
 describe("artes do pedido", () => {
-  it("designer: só candidatos (função designer ou agência do pedido)", async () => {
-    await expect(art.assignDesigner(admin, order.id, joao.id)).rejects.toThrow(
-      "invalid_designer",
-    );
-    await art.assignDesigner(admin, order.id, agency.id);
-    order = (await getStore().get("orders", order.id))!;
-    expect(order.designerUserId).toBe(agency.id);
+  it("quem faz a arte é quem travou o pedido (a agência); a Wellmix não escolhe o designer (D6b)", async () => {
+    expect("assignDesigner" in art).toBe(false);
+    const view = await art.artworkView(admin, order);
+    expect(view.maker).toMatchObject({ via: "agency", missing: null });
+    expect(view.designer).toBeNull();
   });
 
   it("não conformidade por SKU: designer corrige, Wellmix reabre e aceita", async () => {

@@ -4,7 +4,7 @@ import { itemGroupKey } from "@/lib/order-groups";
 import { sendForSignature, withTempStore } from "./setup";
 
 /*
- * Segunda Onda: NCM com validação humana, gate de conformidade, pós-venda,
+ * Segunda Onda: NCM com validação humana, certificações, pós-venda,
  * recompra/nova proposta, sourcing sob demanda, histórico e oportunidades.
  */
 const { getStore } = await import("@/lib/db");
@@ -24,7 +24,6 @@ const {
 const { checkProductCompliance, addCertification } =
   await import("@/lib/services/compliance");
 const { canAccessDocument } = await import("@/lib/services/documents");
-const { listOpenReviews } = await import("@/lib/services/reviews");
 const { getAfterSales, answerAfterSales } =
   await import("@/lib/services/after-sales");
 const { loadCommercialHistory } = await import("@/lib/services/history");
@@ -69,9 +68,6 @@ async function orderFor(
     sellPrice: quantity * 60,
     downPaymentAmount: 1000,
   });
-  // Ao nascer o pedido: gate de conformidade da linha.
-  const { runComplianceGate } = await import("@/lib/services/compliance");
-  await runComplianceGate(admin, order, product);
   return (await store.get("orders", order.id)) ?? order;
 }
 
@@ -171,37 +167,24 @@ describe("NCM com validação humana", () => {
   });
 });
 
-describe("certificações e gate de conformidade", () => {
-  it("linha exige Inmetro: boneca (válido) passa, piscina (sem) entra em revisão e exige conferência", async () => {
+describe("certificações", () => {
+  // O gate de conformidade na criação do pedido saiu em 21/12/2026 (decisão
+  // D10 do dono, docs/LIMPEZA_GO_LIVE.md); a conferência da certificação
+  // pela linha continua.
+  it("linha exige Inmetro: boneca (válido) passa, piscina (sem) falta até registrar", async () => {
     const boneca = await checkProductCompliance("prod-boneca");
     expect(boneca.required).toEqual(["Inmetro"]);
     expect(boneca.missing).toEqual([]);
     const piscina = await checkProductCompliance("prod-piscina");
     expect(piscina.missing).toEqual(["Inmetro"]);
-
-    const order = await orderFor("prod-piscina", 300, "fornecedor-c");
-    const open = await listOpenReviews(order.id);
-    expect(open.map((r) => r.rule)).toContain(
-      "compliance.missingCertification",
-    );
-    const progress = (await loadOrderProgress(order.id))!;
-    const check = progress.requirements.find(
-      (r) => r.key === "compliance_check",
-    );
-    expect(check?.required).toBe(true);
-    expect(check?.status).toBe("pending");
-
-    // Registrar a certificação válida resolve o item e conclui a conferência sozinha.
+    // O pedido da piscina: o cliente já a comprou (oportunidades, abaixo).
+    await orderFor("prod-piscina", 300, "fornecedor-c");
     await addCertification(admin, "product", "prod-piscina", {
       kind: "Inmetro",
       number: "INMETRO-2026-9",
       validUntil: new Date(Date.now() + 200 * 86400000).toISOString(),
     });
-    expect(await listOpenReviews(order.id)).toHaveLength(0);
-    const after = (await loadOrderProgress(order.id))!;
-    expect(
-      after.requirements.find((r) => r.key === "compliance_check")?.status,
-    ).toBe("done");
+    expect((await checkProductCompliance("prod-piscina")).missing).toEqual([]);
   });
 
   it("certificado: despachante e o fornecedor dono abrem; outro fornecedor e cliente não", async () => {

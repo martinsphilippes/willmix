@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isWellmix } from "@/lib/auth/permissions";
 import { requireScreen } from "@/lib/auth/guard";
+import { linkInPhase, phaseHref } from "@/lib/auth/phase";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -42,7 +43,12 @@ export default async function DeskPage({
   const desk =
     isDeskKey(asked) && desks.includes(asked) ? asked : defaultDesk(user)!;
   const t = await getT();
-  const loaded = await loadDesk(user, desk);
+  // Go-live gradual (dono, 21/12/2026, D13a): o que leva a uma área fechada
+  // na fase não aparece, como nas Pendências (docs/GO_LIVE.md).
+  const loaded = (await loadDesk(user, desk)).map((q) => ({
+    ...q,
+    rows: q.rows.filter((r) => linkInPhase(user, r.link)),
+  }));
   // Filtro do prazo (dono, 04/12/2026: as filas no padrão das tabelas, com
   // busca e filtros): todas, atrasadas ou no prazo.
   const due = askedDue === "late" || askedDue === "onTime" ? askedDue : null;
@@ -161,7 +167,9 @@ export default async function DeskPage({
                             {r.note || <span className="text-zinc-400">—</span>}
                           </Td>
                           <Td>
-                            {r.orderNumber && r.orderId ? (
+                            {r.orderNumber &&
+                            r.orderId &&
+                            phaseHref(user, `/app/orders/${r.orderId}`) ? (
                               <TextLink href={`/app/orders/${r.orderId}`}>
                                 #{r.orderNumber}
                               </TextLink>

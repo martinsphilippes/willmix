@@ -257,9 +257,7 @@ export async function createOrderRequirements(
   const ctx = {
     order,
     line,
-    agencyValidationEnabled: settings.agencyValidationEnabled,
     deliveryConfirmationMode: settings.deliveryConfirmationMode,
-    inspectionExtendedChecks: settings.inspectionExtendedChecks,
     items,
     withoutArt,
   };
@@ -480,13 +478,8 @@ export async function submitRequirement(
   // Fase 5b: marcos do pedido em sombra, depois da resposta.
   queueMilestoneSync(order.id);
   await assertLaneAssignee(user, order, requirement);
-  // Validação da ficha pelo comprador: antes, a programação de compra
-  // (que é da Wellmix) tem de estar feita.
-  if (requirement.key === "sheet_validated") {
-    const { scheduleDone } = await import("@/lib/services/purchase-sheet");
-    if (!(await scheduleDone(order.id)))
-      throw new WorkflowError("schedule_required");
-  }
+  // A validação do comprador esperava a programação de compra, que ficava
+  // na ficha de compra do pedido; a ficha saiu em 21/12/2026 (D7b).
   // Assinatura do documento do pedido: só pela página do documento.
   if (isOrderSignatureKey(requirement.key) && !input.signature)
     throw new WorkflowError("signature_required");
@@ -972,10 +965,10 @@ export async function decideRequirement(
     if (requirement.key === "inspection_review")
       await reopenInspectionMeasures(user, order.id, note ?? null);
     // O requisito que originou a aprovação volta para quem o refaz: a arte,
-    // para quem faz a arte hoje (a agência do pedido ou, sem ela, a Wellmix).
+    // para quem faz a arte hoje (quem travou o pedido no bolsão, `artRole`).
     const redoRoleNow: Role | null =
       source?.key === "art" || (source && baseKeyOf(source.key) === "art")
-        ? artRole(order, (await getSettings()).agencyValidationEnabled)
+        ? artRole(order)
         : (source?.role ?? null);
     if (source)
       await store.update("requirements", source.id, {

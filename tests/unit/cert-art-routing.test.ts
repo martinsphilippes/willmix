@@ -1,14 +1,15 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { agencyTakesOrder, withTempStore } from "./setup";
+import { agencyTakesOrder, designerTakesOrder, withTempStore } from "./setup";
 import { xlsxBytes } from "./xlsx-fixture";
 
 /*
  * Pedido de compra: cada tarefa dos cartões Certificação e Artes no login
  * certo (docs/CERTIFICATION.md, "Quem recebe cada tarefa"; dono, 13/11/2026).
  * Selo e memorial → a certificadora (OCP) vinculada ao pedido, só ela envia
- * (dono, 14/11/2026); aplicar o selo → designer do pedido, agência que faz a
- * arte ou Wellmix; validar a arte → analista que pode validar arte. O
+ * (dono, 14/11/2026); aplicar o selo → quem travou o pedido no bolsão das
+ * agências (a agência ou o Designer da Wellmix; sem trava, ninguém; dono,
+ * 21/12/2026, D6b); validar a arte → analista que pode validar arte. O
  * fornecedor fica só com o que é dele. Sem responsável, a equipe fica com a
  * tarefa e a tela aponta onde designar (sem certificadora, uma pendência só,
  * a de vincular). Trocar o responsável move a pendência aberta.
@@ -26,7 +27,7 @@ const f = await import("@/lib/services/import-flow");
 const art = await import("@/lib/services/artwork");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 const { canAccessDocument } = await import("@/lib/services/documents");
-const { setSetting } = await import("@/lib/settings");
+const pool = await import("@/lib/services/agency-lock");
 const { can } = await import("@/lib/auth/function-access");
 type User = import("@/lib/db").User;
 type Order = import("@/lib/db").Order;
@@ -197,9 +198,6 @@ const featured = (order: Order) =>
 const stepRow = (order: Order, key: string) =>
   `/app/orders/${order.id}#certification-step-${key}`;
 
-const fresh = async (order: Order) =>
-  (await getStore().get("orders", order.id))!;
-
 beforeAll(async () => {
   const { users } = await seedDemo();
   const by = (email: string) => users.find((u) => u.email === email)!;
@@ -346,20 +344,24 @@ describe("tudo designado: cada tarefa no login certo", () => {
       expect(await tasksOf(user, order)).toHaveLength(0);
   });
 
-  it("designer do pedido escolhido: a pendência muda de login, sem duplicar", async () => {
-    await art.assignDesigner(admin, order.id, designer.id);
-    order = await fresh(order);
-    expect(await tasksOf(agency, order)).toHaveLength(0);
-    expect(shape(await tasksOf(designer, order))).toEqual([
+  it("trava trocada (D6b): no bolsão ninguém aplica o selo; o designer que trava recebe, sem duplicar", async () => {
+    const apply = [
       ["cert_step", "tasks.seal.apply.title", stepRow(order, "cert_seal_art")],
-    ]);
-    for (const user of [admin, operator, analyst])
+    ];
+    // O prazo da agência venceu: o pedido volta ao bolsão, sem ninguém.
+    order = await pool.setOrderAgency(order, null);
+    for (const user of [agency, designer, admin, operator, analyst])
       expect(await tasksOf(user, order)).toHaveLength(0);
-    // Designer trocado para o login da agência: volta para ele, uma vez só.
-    await art.assignDesigner(admin, order.id, agency.id);
-    order = await fresh(order);
+    // O Designer da Wellmix trava: a pendência é dele, e só dele.
+    order = await designerTakesOrder(order.id, designer.id);
+    expect(shape(await tasksOf(designer, order))).toEqual(apply);
+    for (const user of [agency, admin, operator, analyst])
+      expect(await tasksOf(user, order)).toHaveLength(0);
+    // O designer sai e a agência trava de novo: volta para ela, uma vez só.
+    order = await pool.setOrderDesigner(order, null);
+    order = await agencyTakesOrder(order.id, agency.partyId!);
     expect(await tasksOf(designer, order)).toHaveLength(0);
-    expect(await tasksOf(agency, order)).toHaveLength(1);
+    expect(shape(await tasksOf(agency, order))).toEqual(apply);
   });
 
   it("arte com o selo enviada: a validação vai para o analista; o servidor confere quem valida", async () => {
@@ -421,9 +423,10 @@ describe("pedido sem responsável designado", () => {
   let order: Order;
   beforeAll(async () => {
     order = await purchaseOrder("RT-2");
-    // Parceiros retirados em Parceiros do pedido: a arte e a arte final
-    // abertas voltam para a Wellmix, como na tela; o certificado das raias
-    // continua da certificadora (dono, 14/11/2026).
+    // Parceiros retirados em Parceiros do pedido e a arte de volta ao bolsão:
+    // a arte e a arte final abertas ficam com o papel da agência, sem
+    // ninguém com elas (D6b); o certificado das raias continua da
+    // certificadora (dono, 14/11/2026).
     order = await getStore().update("orders", order.id, {
       ocpId: null,
       brokerId: null,
@@ -431,7 +434,7 @@ describe("pedido sem responsável designado", () => {
       designerUserId: null,
       ownerUserId: null,
     });
-    expect(await po.syncLaneRoles(admin, order)).toBe(2);
+    expect(await po.syncLaneRoles(admin, order)).toBe(0);
   });
 
   it("sem certificadora, a equipe fica com uma pendência só, a de vincular, que diz onde", async () => {
@@ -462,11 +465,11 @@ describe("pedido sem responsável designado", () => {
     for (const key of ["cert_seal", "cert_memorial"])
       expect(of(key)).toMatchObject({ via: "team", missing: "certifier" });
     const artwork = await art.artworkView(admin, order);
-    // Arte feita pela Wellmix sem designer: fica com a função Designer.
+    // A arte no bolsão das agências (D6b): ninguém, nem a função Designer.
     expect(artwork.maker).toMatchObject({
-      via: "art_design",
-      label: "designer",
-      missing: "designer",
+      via: "pool",
+      label: null,
+      missing: "pool",
     });
   });
 
@@ -499,63 +502,57 @@ describe("pedido sem responsável designado", () => {
     expect(await po.syncLaneRoles(admin, order)).toBe(0);
   });
 
-  it("agência designada depois: as raias de arte abertas passam para ela; o que foi feito fica", async () => {
+  it("Designer da Wellmix trava depois (D6b): as raias de arte abertas passam para ele; o que foi feito fica", async () => {
     const store = getStore();
     const reqs = await store.list("requirements", {
       filter: { orderId: order.id },
     });
     const artReq = reqs.find((r) => r.key.startsWith("art__"))!;
     const finalReq = reqs.find((r) => r.key.startsWith("art_final__"))!;
-    // A arte já foi feita pela Wellmix: fica com quem fez.
+    // A arte já foi feita (pela agência antes do fim do prazo): fica.
     await store.update("requirements", artReq.id, {
       status: "done",
-      submittedByUserId: admin.id,
+      submittedByUserId: agency.id,
       submittedAt: new Date().toISOString(),
     });
-    order = await store.update("orders", order.id, {
-      agencyId: agency.partyId,
+    order = await designerTakesOrder(order.id, designer.id);
+    expect(await po.syncLaneRoles(admin, order)).toBe(0);
+    expect((await store.get("requirements", artReq.id))!.role).toBe("agency");
+    expect((await store.get("requirements", finalReq.id))!.role).toBe(
+      "operator",
+    );
+    expect((await art.artworkView(admin, order)).maker).toMatchObject({
+      via: "designer",
+      label: "designer",
+      missing: null,
     });
-    expect(await po.syncLaneRoles(admin, order)).toBe(1);
-    expect((await store.get("requirements", artReq.id))!.role).toBe("operator");
-    expect((await store.get("requirements", finalReq.id))!.role).toBe("agency");
   });
 
-  it("selo enviado com a arte da Wellmix e sem designer: aplicar vai para a função Designer", async () => {
-    await setSetting("agencyValidationEnabled", false);
-    try {
-      await f.submitStep(ocp, order.id, "cert_seal", {
-        documentId: (await doc(ocp, order, "selo.pdf")).id,
-      });
-      const apply = async (user: User) =>
-        (await tasksOf(user, order)).filter(
-          (t) => t.link === stepRow(order, "cert_seal_art"),
-        );
-      const tasks = await apply(designer);
-      expect(shape(tasks)).toEqual([
-        [
-          "cert_step",
-          "tasks.seal.apply.title",
-          stepRow(order, "cert_seal_art"),
-        ],
-      ]);
-      expect(tasks[0].text?.detailExtra).toBe("tasks.missing.designer");
-      for (const user of [admin, operator, agency, broker, supplierA])
-        expect(await apply(user)).toHaveLength(0);
-      // A agência do pedido só acompanha: não envia a arte com o selo.
-      await expect(
-        f.submitStep(agency, order.id, "cert_seal_art", {
-          documentId: (await doc(agency, order, "a.pdf")).id,
-        }),
-      ).rejects.toThrow();
-      // O login da agência escolhido como designer do pedido envia.
-      await art.assignDesigner(admin, order.id, agency.id);
-      order = await fresh(order);
-      expect(await apply(designer)).toHaveLength(0);
-      expect(await apply(agency)).toHaveLength(1);
-      expect(await f.canSubmitStep(agency, order, "cert_seal_art")).toBe(true);
-    } finally {
-      await setSetting("agencyValidationEnabled", true);
-    }
+  it("selo enviado com a arte no bolsão: ninguém aplica o selo; a agência que trava recebe, também com a arte antes feita pela Wellmix", async () => {
+    // O designer sai (fim do prazo): de volta ao bolsão.
+    order = await pool.setOrderDesigner(order, null);
+    await f.submitStep(ocp, order.id, "cert_seal", {
+      documentId: (await doc(ocp, order, "selo.pdf")).id,
+    });
+    const apply = async (user: User) =>
+      (await tasksOf(user, order)).filter(
+        (t) => t.link === stepRow(order, "cert_seal_art"),
+      );
+    for (const user of [designer, admin, operator, agency, broker, supplierA])
+      expect(await apply(user)).toHaveLength(0);
+    // Ninguém envia a arte com o selo no lugar de quem vai travar.
+    for (const user of [designer, agency])
+      expect(await f.canSubmitStep(user, order, "cert_seal_art")).toBe(false);
+    // A agência trava: a pendência é dela (a chave "Arte feita pela agência"
+    // saiu; a agência que trava sempre faz a arte).
+    order = await agencyTakesOrder(order.id, agency.partyId!);
+    expect(shape(await apply(agency))).toEqual([
+      ["cert_step", "tasks.seal.apply.title", stepRow(order, "cert_seal_art")],
+    ]);
+    for (const user of [designer, admin, operator])
+      expect(await apply(user)).toHaveLength(0);
+    expect(await f.canSubmitStep(agency, order, "cert_seal_art")).toBe(true);
+    expect(await f.canSubmitStep(designer, order, "cert_seal_art")).toBe(false);
   });
 });
 

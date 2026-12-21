@@ -4,7 +4,6 @@
  * Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "nav.import": "Importar planilha",
   "team.edit": "Editar acessos",
   "team.person.title": "Acessos de {name}",
   "team.person.back": "Voltar à equipe",
@@ -82,7 +81,6 @@ export const pt = {
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
-  "nav.import": "Import spreadsheet",
   "team.edit": "Edit access",
   "team.person.title": "Access for {name}",
   "team.person.back": "Back to team",
@@ -160,7 +158,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "nav.import": "导入表格",
   "team.edit": "编辑权限",
   "team.person.title": "{name} 的权限",
   "team.person.back": "返回团队",

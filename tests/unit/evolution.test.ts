@@ -6,7 +6,8 @@ import { sendForSignature, withTempStore } from "./setup";
 
 /*
  * Prioridade Agora: snapshot da compra, inspeção cega com comparação
- * comprado × inspecionado, fila de revisão, container e importação.
+ * comprado × inspecionado, fila de revisão e container. (A importação
+ * genérica de planilhas saiu em 21/12/2026, D7a.)
  */
 const { getStore, PRODUCT_EXTRA_DEFAULTS } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -21,15 +22,6 @@ const { compareWithSnapshot, summarizeResult, latestInspectionResult } =
 const { listOpenReviews } = await import("@/lib/services/reviews");
 const { createContainer, addContainerItem, loadContainer } =
   await import("@/lib/services/containers");
-const {
-  suggestMapping,
-  normalizeRow,
-  parseNumber,
-  createImportBatch,
-  setBatchMapping,
-  previewBatch,
-  applyImportBatch,
-} = await import("@/lib/services/import-batches");
 type User = import("@/lib/db").User;
 
 withTempStore();
@@ -303,100 +295,5 @@ describe("container", () => {
     const after = (await loadContainer(container.id))!;
     expect(after.split.availableCbm).toBeCloseTo(0.5, 3);
     expect(after.split.soldPercent).toBeLessThan(100);
-  });
-});
-
-describe("importação: mapeamento e normalização", () => {
-  it("sugere campos por cabeçalhos em chinês e normaliza números e moeda", () => {
-    const headers = [
-      "产品名称",
-      "供应商",
-      "单价",
-      "起订量",
-      "材质",
-      "外箱装量",
-      "净重(kg)",
-      "长(cm)",
-      "备注",
-    ];
-    const mapping = suggestMapping(headers, "products");
-    expect(mapping["产品名称"]).toBe("name");
-    expect(mapping["供应商"]).toBe("supplier");
-    expect(mapping["单价"]).toBe("price");
-    expect(mapping["起订量"]).toBe("moq");
-    expect(mapping["材质"]).toBe("material");
-    expect(mapping["外箱装量"]).toBe("masterBoxQty");
-    expect(mapping["净重(kg)"]).toBe("netWeightKg");
-    expect(mapping["长(cm)"]).toBe("lengthCm");
-    expect(mapping["备注"]).toBe("notes");
-    const row = normalizeRow(
-      { 产品名称: "Caneca", 单价: "¥12,50", 起订量: "1.000", 材质: "Cerâmica" },
-      mapping,
-      "products",
-    );
-    expect(row.fields.price).toBe(12.5);
-    expect(row.fields.currency).toBe("CNY");
-    expect(row.fields.moq).toBe(1000);
-    expect(row.problems).toEqual([]);
-    expect(parseNumber("US$ 2.35")).toBe(2.35);
-    expect(normalizeRow({ 单价: "x" }, mapping, "products").problems).toContain(
-      "missing:name",
-    );
-  });
-});
-
-describe("importação: lote XLSX de ponta a ponta", () => {
-  it("lê a planilha chinesa, casa o fornecedor por nome e cria/atualiza sem duplicar", async () => {
-    const { readFileSync } = await import("node:fs");
-    const bytes = readFileSync("tests/fixtures/produtos-china.xlsx");
-    const file = new File([bytes], "produtos-china.xlsx", {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    });
-    const store = getStore();
-    // "深圳供应商A" não existe; renomeamos o fornecedor A para casar por nome.
-    await store.update("parties", "fornecedor-a", { name: "深圳供应商A" });
-    const batch = await createImportBatch(admin, "products", file);
-    expect(batch.rowCount).toBe(2);
-    expect(batch.mapping["产品名称"]).toBe("name");
-    const mapped = await setBatchMapping(admin, batch.id, {
-      ...batch.mapping,
-      __defaultLineId: "linha-utilidades",
-    });
-    const preview = await previewBatch(mapped);
-    expect(preview[0].supplierId).toBe("fornecedor-a");
-    expect(preview[0].problems).toEqual([]);
-    expect(preview[0].suggested).toBe("create");
-    expect(preview[1].problems).toContain("supplier_not_found");
-    const summary = await applyImportBatch(admin, batch.id, {});
-    expect(summary).toMatchObject({
-      created: 2,
-      updated: 0,
-      skipped: 0,
-      errors: 0,
-    });
-    const [mug] = await store.list("products", {
-      filter: { supplierSku: "MK-350" },
-    });
-    expect(mug.name).toBe("陶瓷马克杯 350ml");
-    expect(mug.price).toBe(2.35);
-    expect(mug.moq).toBe(3000);
-    expect(mug.source).toBe("import");
-    expect(mug.cbm).toBeNull();
-    // Reimportar: agora casa por código do fornecedor e atualiza em vez de duplicar.
-    const again = await createImportBatch(admin, "products", file);
-    const preview2 = await previewBatch(
-      await setBatchMapping(admin, again.id, {
-        ...again.mapping,
-        __defaultLineId: "linha-utilidades",
-      }),
-    );
-    expect(preview2[0].match?.reason).toBe("supplierSku");
-    expect(preview2[0].suggested).toBe("update");
-    const summary2 = await applyImportBatch(admin, again.id, { "1": "skip" });
-    expect(summary2).toMatchObject({ created: 0, updated: 1, skipped: 1 });
-    expect(
-      (await store.list("products", { filter: { supplierSku: "MK-350" } }))
-        .length,
-    ).toBe(1);
   });
 });

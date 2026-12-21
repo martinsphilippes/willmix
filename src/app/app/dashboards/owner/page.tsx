@@ -312,7 +312,7 @@ export default async function OwnerPanelPage() {
                 <li key={c.key} className="flex items-baseline gap-2">
                   <span className="w-5 text-zinc-400">{i + 1}.</span>
                   <TextLink
-                    href={`/app/suppliers/${c.key}`}
+                    href={`/app/parties/${c.key}`}
                     className="min-w-0 flex-1 truncate"
                   >
                     {c.name}

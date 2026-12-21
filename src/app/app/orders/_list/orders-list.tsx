@@ -710,7 +710,7 @@ export async function OrdersList({
             perBox: t("sale.col.perBox"),
             boxes: t("sale.col.boxes"),
             cbm: t("sale.col.cbm"),
-            amount: t("supp.sale.col.amount"),
+            amount: t("sale.col.fobAmount"),
             total: t("sale.total"),
             more: t("sale.more"),
             std: Object.fromEntries(

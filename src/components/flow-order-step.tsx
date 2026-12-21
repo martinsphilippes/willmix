@@ -173,8 +173,6 @@ export async function FlowOrderInStep({
     sheetDone?: string | null;
     /** Dados do pedido para o booking (dono, 21/12/2026). */
     shippingDone?: string | null;
-    /** Briefing da arte gravado agora (?artBrief=saved). */
-    artBriefSaved?: boolean;
     /** Agenda da certificação mudou agora (?certAgenda=saved). */
     certAgendaSaved?: boolean;
     /** Memorial de certificação: o aviso e o erro da última ação. */
@@ -859,12 +857,7 @@ export async function FlowOrderInStep({
             !!pre &&
             requirements.some((x) => x.key === pre.key && x.status !== "done")
           );
-        })()) ||
-      // A aprovação da pré-produção pelo Planner só depois dos dados e do
-      // ETD do fornecedor (cartão de produção; Mapa, Pré-produção).
-      (r.key === "approval_pre_production" &&
-        !!production &&
-        !production.track?.etd);
+        })());
     const done = ordered.filter((r) => r.status === "done");
     const open = ordered.filter((r) => r.status !== "done" && !held(r));
     const later = ordered.filter((r) => r.status !== "done" && held(r));
@@ -1007,21 +1000,12 @@ export async function FlowOrderInStep({
 
   // Coluna da direita (dono, 05/12/2026: "as ações de gravar o briefing e
   // vincular o designer deveriam ficar numa coluna à direita, como é de
-  // costume"): no pedido da Arte, o briefing (só o texto) e o designer, sem
-  // repetir os produtos; no produto aberto, a conversa dele.
+  // costume"): no pedido da Arte, o briefing da Seleção (só o texto) e o
+  // designer, sem repetir os produtos; no produto aberto, a conversa dele.
   const orderSide =
     !focusRow && productRows.length && (artBrief || artwork) ? (
       <>
-        {artBrief ? (
-          <ArtBriefCard
-            t={t}
-            orderId={order.id}
-            view={artBrief}
-            returnTo={returnTo}
-            saved={!!notices.artBriefSaved}
-            part="order"
-          />
-        ) : null}
+        {artBrief ? <ArtBriefCard t={t} view={artBrief} part="order" /> : null}
         {artwork ? (
           <ArtworkCard
             t={t}
@@ -1188,10 +1172,7 @@ export async function FlowOrderInStep({
         {focusRow && artBrief ? (
           <ArtBriefCard
             t={t}
-            orderId={order.id}
             view={artBrief}
-            returnTo={formReturnTo}
-            saved={!!notices.artBriefSaved}
             part="product"
             itemId={focusRow.itemId}
           />
@@ -1539,7 +1520,11 @@ export async function FlowOrderInStep({
               // O briefing foi para a Seleção (dono, 17/12/2026).
               briefWritten={null}
               agencyMissingHref={
-                id === "order/art" && wellmix && !order.agencyId
+                // No bolsão: sem agência nem o Designer da Wellmix (D6b).
+                id === "order/art" &&
+                wellmix &&
+                !order.agencyId &&
+                !order.designerUserId
                   ? AGENCY_POOL_HREF
                   : null
               }
@@ -1839,15 +1824,7 @@ export async function FlowOrderInStep({
           ) : null}
           {(artBrief || artwork) && !focusRow && !productRows.length ? (
             <>
-              {artBrief ? (
-                <ArtBriefCard
-                  t={t}
-                  orderId={order.id}
-                  view={artBrief}
-                  returnTo={returnTo}
-                  saved={!!notices.artBriefSaved}
-                />
-              ) : null}
+              {artBrief ? <ArtBriefCard t={t} view={artBrief} /> : null}
               {artwork ? (
                 <ArtworkCard
                   t={t}

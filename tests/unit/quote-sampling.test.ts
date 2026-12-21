@@ -64,7 +64,6 @@ async function openQuote(need = true) {
     quantity: 1000,
     unit: "un",
   });
-  await strategy.sendToStrategy(buyer, [d.id]);
   const decision = await strategy.chooseStrategy(buyer, {
     demandIds: [d.id],
     choice: "quote",

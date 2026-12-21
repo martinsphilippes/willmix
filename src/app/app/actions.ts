@@ -90,7 +90,6 @@ import {
   createPortalLogin,
   PORTAL_MIN_PASSWORD,
 } from "@/lib/services/portal-access";
-import { importCsv } from "@/lib/services/import";
 import { customerEditHref } from "@/lib/customer-routes";
 
 /* Helpers compartilhados com src/app/app/actions/*.ts */
@@ -676,9 +675,8 @@ export async function submitRequirementAction(form: FormData) {
         await import("@/lib/services/cert-art-routing");
       await assertLaneActor(user, order, requirement);
     }
-    // "Ficha de compra" só se conclui pela própria ficha (campos e foto na balança).
-    if (requirement.key === "purchase_sheet")
-      throw new Error("use_purchase_sheet");
+    // A "Ficha de compra" antiga (saiu em 21/12/2026, D7b) não se conclui à mão.
+    if (requirement.key === "purchase_sheet") throw new Error("invalid_input");
     let documentId: string | null = null;
     const file = form.get("file");
     const uploadedFileId = str(form, "uploadedFileId");
@@ -1397,20 +1395,6 @@ export async function createUserAction(form: FormData) {
   });
 }
 
-export async function importCsvAction(form: FormData) {
-  const user = await requireUser();
-  const entity = str(form, "entity");
-  await run(`/app/import?entity=${entity}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "import");
-    const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0)
-      throw new Error("file_required");
-    const result = await importCsv(user, entity, await file.text());
-    return `/app/import?entity=${entity}&created=${result.created}&skipped=${result.skipped}`;
-  });
-}
-
 export async function saveSettingsAction(form: FormData) {
   const user = await requireUser();
   await run("/app/settings", async () => {
@@ -1432,7 +1416,9 @@ export async function saveSettingsAction(form: FormData) {
         // Gravado ao ligar o vídeo obrigatório no book (docs/BOOKING.md).
         key === "bookVideoRequiredSince" ||
         // Prazo por etapa (legado, fase 5e): o editor agora é por marco.
-        key === "stageDueDays"
+        key === "stageDueDays" ||
+        // E-mail dos avisos: gravado com o provedor (planEmailSettings).
+        key === "emailEnabled"
       )
         continue;
       if (key === "milestoneDueDays") {
@@ -1730,6 +1716,16 @@ export async function saveSettingsAction(form: FormData) {
     const aiKeyClear = form.get("aiApiKeyClear") === "1";
     if (aiKey && !/^[\x21-\x7e]{20,300}$/.test(aiKey))
       throw new Error("ai_key_invalid");
+    // E-mail dos avisos (dono, 21/12/2026, D11): a chave, o provedor (senha
+    // cifrada, só escrita) e os modelos, validados com o resto.
+    const emailNotices = form.has("email.__form")
+      ? await import("@/lib/services/email-notices")
+      : null;
+    const emailPlan = emailNotices
+      ? await emailNotices.planEmailSettings(
+          emailNotices.emailInputFromForm(form),
+        )
+      : null;
     // Vídeo obrigatório no book: ligar marca a hora (vale para os books que
     // sobem dali em diante); desligar apaga a marca.
     const video = pairs.find(([key]) => key === "bookVideoRequired");
@@ -1741,6 +1737,8 @@ export async function saveSettingsAction(form: FormData) {
         pairs.push(["bookVideoRequiredSince", null]);
     }
     for (const [key, value] of pairs) await setSetting(key, value as never);
+    if (emailNotices && emailPlan)
+      await emailNotices.saveEmailSettings(emailPlan, user);
     if (aiKey || aiKeyClear) {
       const { saveAiCredential } = await import("@/lib/services/ai-credential");
       await saveAiCredential(aiKey || null, user.id);

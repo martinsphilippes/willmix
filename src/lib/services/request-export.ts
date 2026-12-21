@@ -1,7 +1,8 @@
 import "server-only";
 
+import type { TurnRole } from "@/lib/turn";
 import type { Translate } from "@/i18n";
-import { getStore, type Order, type Requirement, type Role } from "@/lib/db";
+import { getStore, type Order, type Requirement } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
 import {
   milestoneDueOf,
@@ -55,11 +56,11 @@ export const exportMilestoneCell = (
 export async function orderNextInfoOf(
   orders: readonly Pick<Order, "id" | "status" | "milestoneKey">[],
 ): Promise<
-  Map<string, { responsibleRole: Role | null; dueAt: string | null }>
+  Map<string, { responsibleRole: TurnRole | null; dueAt: string | null }>
 > {
   const out = new Map<
     string,
-    { responsibleRole: Role | null; dueAt: string | null }
+    { responsibleRole: TurnRole | null; dueAt: string | null }
   >();
   const ids = orders.map((o) => o.id);
   if (!ids.length) return out;
@@ -77,7 +78,7 @@ export async function orderNextInfoOf(
   for (const row of rows) {
     const f = row.facts as {
       m?: CompactMilestone[];
-      resp?: Role | null;
+      resp?: TurnRole | null;
     } | null;
     if (row.version !== SUMMARY_VERSION || !f) continue;
     out.set(row.id, {

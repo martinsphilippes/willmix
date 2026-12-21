@@ -179,7 +179,6 @@ describe("cliente confirma: a cotação sai sozinha", () => {
       expect(r.strategySentAt).toBeTruthy();
       expect(r.strategySentByUserId).toBe(AUTO_ACTOR_ID);
       expect(r.status).toBe("RFQ_OPEN");
-      expect(strategy.awaitingStrategySend(r)).toBe(false);
     }
     const decisionId = after[0].purchaseDecisionId!;
     expect(after.every((r) => r.purchaseDecisionId === decisionId)).toBe(true);
@@ -356,7 +355,6 @@ describe("cliente confirma: a cotação sai sozinha", () => {
     expect(after.status).toBe("REQUESTED");
     expect(after.strategySentAt).toBeTruthy();
     expect(after.purchaseDecisionId ?? null).toBeNull();
-    expect(strategy.awaitingStrategySend(after)).toBe(false);
     expect(strategy.inStrategyQueue(after)).toBe(true);
     // Um aviso só a quem escolhe a estratégia (o da entrada na fila).
     const notices = (

@@ -13,7 +13,7 @@ describe("links que não pré-carregam", () => {
       "/api/orders/o1/artwork",
       "/app/customers/export",
       "/app/customers/export?q=jo%C3%A3o&status=all",
-      "/app/suppliers/s1/orders/o1/export",
+      "/app/customers/c1/orders/o1/export",
       "/app/products/export#x",
       { pathname: "/api/files/abc" },
     ])

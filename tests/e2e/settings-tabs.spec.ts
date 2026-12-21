@@ -63,12 +63,31 @@ test("Configurações em abas: um assunto por aba, um Salvar para todas e o camp
   await tab(page, "acesso").click();
   await expect(page.locator("[data-setting-partner-account]")).toBeVisible();
   await expect(page.locator("[data-demo-accounts]")).toBeVisible();
+  // E-mail dos avisos (dono, 21/12/2026, D11): nasce desligado, a senha é
+  // só escrita (o campo vem vazio) e o teste fica fora do formulário.
+  await expect(page.locator("[data-settings-email]")).toBeVisible();
+  await expect(page.locator("[data-setting-email-enabled]")).toHaveValue(
+    "false",
+  );
+  await expect(page.locator("[data-setting-email-password]")).toHaveValue("");
+  await expect(
+    page.locator("form[data-settings-form] [data-email-test]"),
+  ).toHaveCount(0);
+  await expect(page.locator("[data-email-test]")).toBeVisible();
   // As ferramentas em blocos, à vista (sem quadro recolhido), e sem o bloco
-  // "Go-live gradual": o botão do alto da tela basta.
+  // "Go-live gradual": o botão do alto da tela basta. O histórico em espera,
+  // a cópia do Supabase e as limpezas de teste saíram (21/12/2026, D2 e D3
+  // do dono, docs/LIMPEZA_GO_LIVE.md): fica o resumo dos pedidos.
   await expect(
     page.locator("[data-settings-tools] [data-settings-tool]"),
-  ).toHaveCount(4);
-  await expect(page.locator('[data-settings-tool="reset"] a')).toBeVisible();
+  ).toHaveCount(1);
+  await expect(
+    page.locator('[data-settings-tool="summaries"] a'),
+  ).toBeVisible();
+  for (const gone of ["go-live", "supabase", "reset"])
+    await expect(page.locator(`a[href="/app/settings/${gone}"]`)).toHaveCount(
+      0,
+    );
   await expect(page.locator('a[href="/app/settings/phase"]')).toHaveCount(1);
   // A barra do Salvar é a última coisa da aba, abaixo dos quadros com
   // formulário próprio (aqui, as contas de demonstração).

@@ -8,7 +8,7 @@ import { xlsxBytes } from "./xlsx-fixture";
  * de um fornecedor vira um booking em rascunho com os itens (nenhum produto
  * do cadastro); fornecedor, origem e data são estimados da planilha; colunas
  * sem campo próprio ficam guardadas no item; fechar exige os campos
- * obrigatórios e roda o Superplan em todos os itens.
+ * obrigatórios (a previsão de preço dos itens fica com o job da cotação V2).
  */
 withTempStore();
 

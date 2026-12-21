@@ -1,8 +1,9 @@
 import { productNameText } from "@/i18n";
 import type { Order } from "@/lib/db";
 import type { ArtworkView } from "@/lib/services/artwork";
+import Link from "next/link";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import {
-  assignDesignerAction,
   fixArtIssueAction,
   reportArtIssueAction,
   reviewArtFixAction,
@@ -24,11 +25,16 @@ import type { getT } from "@/i18n/server";
 import { DistributeLink } from "@/components/distribute-link";
 
 /*
- * Artes do pedido (Fase F): designer, não conformidade por SKU com a volta ao
- * designer e "baixar todas as artes" (zip só com o que o usuário pode abrir).
+ * Artes do pedido (Fase F): quem faz a arte, não conformidade por SKU com a
+ * volta a quem faz a arte e "baixar todas as artes" (zip só com o que o
+ * usuário pode abrir).
+ *
+ * Quem faz a arte é quem travou o pedido no bolsão das agências (dono,
+ * 21/12/2026, D6b): a agência ou o Designer da Wellmix. A Wellmix não escolhe
+ * mais o designer aqui; o cartão só diz com quem está a arte.
  *
  * No passo Arte (dono, 05/12/2026: sem repetir os produtos): `designer`, só
- * o designer do pedido e o zip, na coluna da direita; `item`, só as não
+ * quem faz a arte e o zip, na coluna da direita; `item`, só as não
  * conformidades do produto aberto, na tela dele.
  */
 
@@ -104,47 +110,19 @@ export function ArtworkCard({
             {t("artwork.itemHint")}
           </p>
         ) : null}
-        {/* Designer do pedido numa linha. */}
+        {/* Quem faz a arte (quem travou o pedido no bolsão; D6b). */}
         {showDesigner ? (
-          // Formulário empilhado, sem tabela: cabe na coluna da direita sem
-          // rolagem lateral (dono, 05/12/2026).
+          // Empilhado, sem tabela: cabe na coluna da direita sem rolagem
+          // lateral (dono, 05/12/2026).
           <div className="space-y-2" data-artwork-designer-box>
             <div className="text-xs font-medium text-zinc-600">
               {t("artwork.col.designer")}
             </div>
             {wellmix ? (
-              <form action={assignDesignerAction} className="space-y-2">
-                {hidden}
-                <Select
-                  search
-                  name="designerUserId"
-                  defaultValue={order.designerUserId ?? ""}
-                  aria-label={t("artwork.designer")}
-                  className="w-full min-w-0 max-w-full"
-                >
-                  <option value="">—</option>
-                  {view.candidates.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                      {u.role === "agency" ? ` (${t("role.agency")})` : ""}
-                    </option>
-                  ))}
-                </Select>
-                <SubmitButton
-                  variant="secondary"
-                  className="px-2.5 py-1 text-xs"
-                  data-artwork-designer
-                >
-                  {t("artwork.saveDesigner")}
-                </SubmitButton>
-                {!view.candidates.length ? (
-                  <p className="text-xs text-zinc-500">
-                    {t("artwork.noCandidates")}
-                  </p>
-                ) : null}
-                {/* Visão interna: quem recebe as correções e a aplicação
-                    do selo agora, e o aviso quando falta o designer. */}
-                {view.maker ? (
+              <>
+                {/* Visão interna: quem recebe a arte, as correções e a
+                    aplicação do selo agora; no bolsão, ninguém. */}
+                {view.maker && view.maker.via !== "pool" ? (
                   <p
                     className="break-words text-xs text-zinc-600"
                     data-artwork-maker={view.maker.via}
@@ -154,14 +132,18 @@ export function ArtworkCard({
                     })}
                   </p>
                 ) : null}
-                {view.maker?.missing === "designer" ? (
+                {view.maker?.missing === "pool" ? (
                   <p
                     className="break-words text-xs font-medium text-amber-700"
-                    data-artwork-missing="designer"
+                    data-artwork-missing="pool"
                   >
-                    {t("artwork.missingDesigner", {
-                      who: view.maker.label ?? t("artwork.maker.team"),
-                    })}
+                    {t("artwork.inPool")}{" "}
+                    <Link
+                      href={AGENCY_POOL_HREF}
+                      className="text-brand-700 underline"
+                    >
+                      {t("agencyPool.title")}
+                    </Link>
                   </p>
                 ) : null}
                 {view.maker?.missing === "analyst" ? (
@@ -172,7 +154,7 @@ export function ArtworkCard({
                     {t("certFlow.missing.analyst")} <DistributeLink t={t} />
                   </p>
                 ) : null}
-              </form>
+              </>
             ) : (
               <p className="text-sm text-zinc-900">
                 {view.designer?.name ?? "—"}

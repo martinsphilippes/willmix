@@ -123,15 +123,13 @@ beforeAll(async () => {
 });
 
 describe("Enviar para cotação (Encomendas)", () => {
-  it("a encomenda entra direto na fila, sem o envio; enviar à mão não muda nada", async () => {
-    // Dono, 22/11/2026: a encomenda não espera mais o "Enviar para cotação".
+  it("a encomenda entra direto na fila, sem o envio", async () => {
+    // Dono, 22/11/2026: a encomenda não espera mais o "Enviar para cotação"
+    // (o envio à mão saiu do código em 21/12/2026).
     const d = await encomenda("prod-jarra", {}, false);
-    expect(strategy.awaitingStrategySend(d)).toBe(false);
     expect(strategy.inStrategyQueue(d)).toBe(true);
     expect(d.strategySentAt).toBeTruthy();
     expect((await strategy.waitingDemands()).map((r) => r.id)).toContain(d.id);
-    const again = await strategy.sendToStrategy(buyer, [d.id]);
-    expect(again).toMatchObject({ sent: [], skipped: 1 });
     const audit = await getStore().list("audit_log", {
       filter: { entityId: d.id, action: "purchase_strategy.send_request" },
     });
@@ -148,7 +146,6 @@ describe("Enviar para cotação (Encomendas)", () => {
       notes: null,
     });
     expect(strategy.inStrategyQueue(r)).toBe(true);
-    expect(strategy.awaitingStrategySend(r)).toBe(false);
   });
 
   it("ninguém recebe mais a pendência “Enviar para cotação”: a encomenda nova já é de quem escolhe a estratégia", async () => {
@@ -313,10 +310,6 @@ describe("por solicitação (dono, 18/11/2026)", () => {
     );
     for (const r of lot)
       await store.update("requests", r.id, { status: "REQUESTED" });
-    await strategy.sendToStrategy(
-      admin,
-      lot.map((r) => r.id),
-    );
     const ids = lot.map((r) => r.id);
     const board = await strategy.strategyBoard(t);
     const group = board.groups.find((g) => g.demandIds.includes(ids[0]))!;

@@ -1,16 +1,13 @@
-import type { ReactNode } from "react";
 import { orderMilestoneText } from "@/lib/milestones";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isAdmin, isWellmix } from "@/lib/auth/permissions";
-import { loadSupplierScores } from "@/lib/services/supplier-score-load";
+import { isWellmix } from "@/lib/auth/permissions";
 import { getStore } from "@/lib/db";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   customerDetail,
-  type AccountSide,
   type CustomerOrderRow,
 } from "@/lib/services/customer-accounts";
 import {
@@ -32,11 +29,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { AccountBar, TabLink } from "@/components/customer-account";
-import { describeTerms } from "@/components/supplier-terms-text";
-import { parseTerms } from "@/lib/supplier-terms";
-import { PartyFamiliesCard } from "@/components/party-families-card";
-import { accountBase, accountLabels } from "./labels";
-import { STOCK_OPTION } from "@/lib/services/stock-party";
+import { ACCOUNT_BASE, accountLabels } from "./labels";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { canSeeMoney } from "@/lib/auth/function-access";
 
@@ -72,11 +65,9 @@ const param = (v: string | string[] | undefined) =>
   Array.isArray(v) ? v[0] : v;
 
 export async function PartyAccountDetail({
-  side,
   params,
   searchParams,
 }: {
-  side: AccountSide;
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -85,13 +76,11 @@ export async function PartyAccountDetail({
   requireScreen(user, "parties");
   const { id } = await params;
   const sp = await searchParams;
-  const detail = await customerDetail(id, side);
+  const detail = await customerDetail(id);
   if (!detail) notFound();
   const t = await getT();
-  const L = accountLabels(t, side);
-  const supplier = side === "supplier";
-  // Pagamento ao fornecedor fica numa parte própria do pedido.
-  const payAnchor = supplier ? "#supplier-payment" : "#payments";
+  const L = accountLabels(t);
+  const payAnchor = "#payments";
   const money = canSeeMoney(user);
   const tab: Tab = TABS.includes(param(sp.tab) as Tab)
     ? (param(sp.tab) as Tab)
@@ -99,13 +88,6 @@ export async function PartyAccountDetail({
   const onlyDelivered = param(sp.show) === "delivered";
   const { account, orders, payments } = detail;
   const party = account.party;
-  const terms = supplier ? parseTerms(party.paymentTerms ?? null) : null;
-  // Nota do fornecedor: só a Wellmix vê.
-  const scoreRow =
-    supplier && isWellmix(user)
-      ? ((await loadSupplierScores()).find((r) => r.supplier.id === party.id) ??
-        null)
-      : null;
   const store = getStore();
   const [users, owner] = await Promise.all([
     tab === "info"
@@ -131,7 +113,7 @@ export async function PartyAccountDetail({
     };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     const s = p.toString();
-    return `${accountBase(side)}/${party.id}${s ? `?${s}` : ""}`;
+    return `${ACCOUNT_BASE}/${party.id}${s ? `?${s}` : ""}`;
   };
   // O cadastro (Editar): o do cliente em Cadastros → Clientes.
   const editHref =
@@ -156,14 +138,6 @@ export async function PartyAccountDetail({
               </Badge>
             ) : null}
             {party.city ? <span>{party.city}</span> : null}
-            {scoreRow?.score.grade ? (
-              <TextLink href="/app/suppliers/scorecard" data-supplier-score>
-                {t("score.inSupplier", {
-                  grade: scoreRow.score.grade,
-                  score: (scoreRow.score.score ?? 0).toLocaleString(t.intl),
-                })}
-              </TextLink>
-            ) : null}
             {!party.active ? (
               <Badge tone="neutral">{L("inactive")}</Badge>
             ) : null}
@@ -212,15 +186,9 @@ export async function PartyAccountDetail({
             >
               {onlyDelivered ? L("sales.all") : L("sales.deliveries")}
             </LinkButton>
-            {/* Cliente: solicitação para ele. Fornecedor: compra para estoque
-                (o fornecedor entra na RFQ, como em toda compra). */}
+            {/* Solicitação para o cliente. */}
             <LinkButton
-              href={
-                supplier
-                  ? `/app/requests/new?customerId=${STOCK_OPTION}`
-                  : `/app/requests/new?customerId=${encodeURIComponent(party.id)}`
-              }
-              title={supplier ? L("sales.newRequestHint") : undefined}
+              href={`/app/requests/new?customerId=${encodeURIComponent(party.id)}`}
               variant="primary"
             >
               + {L("sales.newRequest")}
@@ -259,7 +227,7 @@ export async function PartyAccountDetail({
                     <Td className="whitespace-nowrap">
                       {/* Abre o pedido em lista (venda ao cliente ou compra do fornecedor). */}
                       <TextLink
-                        href={`${accountBase(side)}/${party.id}/orders/${r.orderId}`}
+                        href={`${ACCOUNT_BASE}/${party.id}/orders/${r.orderId}`}
                         data-customer-order-link
                       >
                         #{r.number}
@@ -428,44 +396,15 @@ export async function PartyAccountDetail({
                 [L("info.city"), party.city],
                 [L("info.country"), party.country],
                 [L("info.address"), party.address],
-                ...(supplier
-                  ? ([
-                      [L("info.storeNumber"), party.storeNumber ?? null],
-                      [L("info.terms"), terms ? describeTerms(t, terms) : null],
-                      [
-                        L("info.bank"),
-                        party.bankName || party.bankAccount ? (
-                          <span className="whitespace-pre-line">
-                            {[
-                              party.bankBeneficiary,
-                              party.bankName,
-                              party.bankAccount,
-                              party.bankSwift
-                                ? `SWIFT ${party.bankSwift}`
-                                : null,
-                              party.bankAddress,
-                            ]
-                              .filter(Boolean)
-                              .join("\n")}
-                          </span>
-                        ) : null,
-                      ],
-                    ] as Array<[string, ReactNode]>)
-                  : ([[L("info.owner"), owner?.name ?? null]] as Array<
-                      [string, ReactNode]
-                    >)),
-                ...(supplier
-                  ? []
-                  : ([
-                      [
-                        L("info.operation"),
-                        party.operationMode
-                          ? t(
-                              `operations.mode.badge.${party.operationMode}` as DictionaryKey,
-                            )
-                          : null,
-                      ],
-                    ] as Array<[string, ReactNode]>)),
+                [L("info.owner"), owner?.name ?? null],
+                [
+                  L("info.operation"),
+                  party.operationMode
+                    ? t(
+                        `operations.mode.badge.${party.operationMode}` as DictionaryKey,
+                      )
+                    : null,
+                ],
                 [L("info.since"), formatDate(party.createdAt, t)],
                 [
                   L("info.notes"),
@@ -540,20 +479,6 @@ export async function PartyAccountDetail({
             ) : null}
           </Card>
         </section>
-      ) : null}
-      {/* Grupo de produto (família) que o fornecedor atende (dono,
-          18/11/2026; docs/PARTNER_FAMILIES.md), no lugar das "Linhas
-          atendidas": quem entra na cotação de compra das linhas da família. */}
-      {supplier && tab === "info" && isWellmix(user) ? (
-        <PartyFamiliesCard
-          partyId={party.id}
-          screen="suppliers"
-          t={t}
-          admin={isAdmin(user)}
-          notice={param(sp.families) ?? null}
-          error={param(sp.error) ?? null}
-          synced={param(sp.n) ?? null}
-        />
       ) : null}
     </>
   );

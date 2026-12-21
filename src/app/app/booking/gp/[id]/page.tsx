@@ -60,6 +60,7 @@ export default async function GpBookPage({
         }
       />
       <GpBookScreen
+        user={user}
         t={t}
         view={view}
         saved={saved}

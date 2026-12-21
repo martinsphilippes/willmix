@@ -403,9 +403,7 @@ export async function registerBookingLotPartner(
 }
 
 /**
- * O mesmo, sem conferir o papel (quem chama confere): o booking concorrente
- * que o parceiro convidado sobe (services/booking-invites.ts) nasce com ele
- * como responsável e com a Wellmix que convidou como dona; o booking que o
+ * O mesmo, sem conferir o papel (quem chama confere): o booking que o
  * parceiro lança por conta própria (services/booking-partner.ts) nasce com
  * ele como responsável, sem dono interno (`ownerUserId: null`) e "em
  * preenchimento" (`preparing`): sem número e sem a aproximação de NCM, que
@@ -431,7 +429,7 @@ export async function createLotFromSheet(
   if (!sources.length) throw new SheetImportError("file_required");
   if (sources.length > BOOKING_SHEETS_MAX)
     throw new BookingLotError("booking_sheets_too_many");
-  // Login externo (convidado ou parceiro que lança): a chave tem de ser de um
+  // Login externo (o parceiro que lança): a chave tem de ser de um
   // arquivo recém-subido, nunca a de um documento já registrado (a planilha
   // guardada de outro booking, por exemplo, não é lida para dentro do dele).
   if (!isWellmix(user))

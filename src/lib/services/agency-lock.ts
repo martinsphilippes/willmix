@@ -10,9 +10,11 @@ import {
   extendedDueAt,
   EXTENSION_MAX_DAYS,
   isAgencyWorkKey,
+  isWellmixLock,
   lockDueAt,
   lockOverdue,
   relockBlockedUntil,
+  WELLMIX_AGENCY_ID,
 } from "@/lib/agency-lock";
 import { isWellmix, WELLMIX_ROLES } from "@/lib/auth/permissions";
 import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
@@ -37,6 +39,16 @@ import { notify, type NotifyTarget } from "./notifications";
  * Com a trava, o pedido ganha a agência (`orders.agencyId`), e tudo o que já
  * lia esse campo (quem abre o pedido, as Pendências, a arte, a conversa)
  * passa a valer para ela. Vencido o prazo, o campo volta a ficar vazio.
+ *
+ * Designer da Wellmix no bolsão (dono, 21/12/2026, D6b): quem tem "Fazer a
+ * arte" na Wellmix trava como uma agência. A trava dele leva a "agência"
+ * `WELLMIX_AGENCY_ID` e o login dele; o pedido ganha o designer
+ * (`orders.designerUserId`, o mesmo campo que a arte, os arquivos, o
+ * briefing e os pedidos filhos já liam) e fica sem agência, para nada que lê
+ * `orders.agencyId` (a conversa Agência ↔ Supplier, os avisos às agências,
+ * Parceiros do pedido) tratar a Wellmix como uma agência de fora. Vencido o
+ * prazo, o designer sai do pedido; quem fecha a arte de todos os produtos
+ * fica vinculado, como a agência.
  */
 
 export class AgencyLockError extends Error {
@@ -50,6 +62,42 @@ export const AGENCY_POOL_PATH = "/app/orders/agency-pool";
 
 const isAgency = (user: Pick<User, "role" | "partyId">) =>
   user.role === "agency" && !!user.partyId;
+
+/** O Designer da Wellmix (tem "Fazer a arte"): trava como uma agência (D6b). */
+async function isDesigner(user: User): Promise<boolean> {
+  if (!isWellmix(user)) return false;
+  const [{ isWellmixDesigner }, { loadFunctionDefs }] = await Promise.all([
+    import("./cert-art-routing"),
+    import("./team-functions"),
+  ]);
+  return isWellmixDesigner(user, await loadFunctionDefs());
+}
+
+/**
+ * A "agência" da trava de quem trabalha no bolsão: a da agência do login ou,
+ * para o Designer da Wellmix, a Wellmix (`WELLMIX_AGENCY_ID`). Nulo: o login
+ * não trabalha no bolsão.
+ */
+async function lockAgencyOf(user: User): Promise<string | null> {
+  if (isAgency(user)) return user.partyId;
+  return (await isDesigner(user)) ? WELLMIX_AGENCY_ID : null;
+}
+
+/** O login trabalha no bolsão (agência ou Designer da Wellmix; D6b)? */
+export async function worksInPool(user: User): Promise<boolean> {
+  return !!(await lockAgencyOf(user));
+}
+
+/** A trava é deste login (a agência dele ou a Wellmix, e o próprio login)? */
+function ownsLock(
+  user: User,
+  lock: Pick<AgencyLock, "agencyId" | "userId">,
+): boolean {
+  if (!ownsUser(user, lock.userId)) return false;
+  return isWellmixLock(lock)
+    ? isWellmix(user)
+    : isAgency(user) && ownsParty(user, lock.agencyId);
+}
 
 async function allLocks(filter: Record<string, unknown> = {}) {
   try {
@@ -75,33 +123,71 @@ export async function setOrderAgency(order: Order, agencyId: string | null) {
   }
   await store.update("orders", order.id, patch);
   const updated = (await store.get("orders", order.id)) ?? order;
+  await afterArtHolderChange(
+    updated,
+    agencyId ? { field: "agencyId", previous: order.agencyId ?? null } : null,
+  );
+  return updated;
+}
+
+/**
+ * Põe ou tira o Designer da Wellmix que travou o pedido no bolsão (D6b,
+ * `orders.designerUserId`; o pedido fica sem agência) e acerta o que depende
+ * de quem faz a arte, como na agência.
+ */
+export async function setOrderDesigner(order: Order, userId: string | null) {
+  const store = getStore();
+  await store.update("orders", order.id, { designerUserId: userId });
+  const updated = (await store.get("orders", order.id)) ?? order;
+  await afterArtHolderChange(
+    updated,
+    userId
+      ? { field: "designerUserId", previous: order.designerUserId ?? null }
+      : null,
+  );
+  return updated;
+}
+
+/**
+ * Quem faz a arte mudou (trava, fim do prazo): o papel das tarefas abertas
+ * da arte, o envio do documento para assinatura e o aviso do selo já
+ * chegado a quem passa a fazer a arte.
+ */
+async function afterArtHolderChange(
+  updated: Order,
+  entered: {
+    field: "agencyId" | "designerUserId";
+    previous: string | null;
+  } | null,
+) {
+  const store = getStore();
   try {
     const { syncLaneRoles } = await import("./purchase-order");
     await syncLaneRoles(null, updated);
     const { reassignOrderArt } = await import("./packaging");
-    await reassignOrderArt(order.id);
+    await reassignOrderArt(updated.id);
     // O envio do documento para assinatura é de quem faz a arte: acompanha
-    // a agência que entra ou sai (o item nasce com o papel da arte).
+    // quem trava ou sai (o item nasce com o papel da arte).
     const { ORDER_SIGN_SEND, artRole } =
       await import("@/lib/workflow/templates");
-    const role = artRole(
-      updated,
-      (await getSettings()).agencyValidationEnabled,
-    );
+    const role = artRole(updated);
     const sends = await store.list("requirements", {
-      filter: { orderId: order.id, key: ORDER_SIGN_SEND },
+      filter: { orderId: updated.id, key: ORDER_SIGN_SEND },
     });
     for (const r of sends)
       if (r.status !== "done" && r.role !== role)
         await store.update("requirements", r.id, { role });
-    if (agencyId) {
+    if (entered) {
       const { notifySealPartner } = await import("./import-flow");
-      await notifySealPartner(updated, "agencyId", order.agencyId ?? null);
+      await notifySealPartner(updated, entered.field, entered.previous);
     }
   } catch (error) {
-    console.error("[agency-lock] acerto das tarefas da arte", order.id, error);
+    console.error(
+      "[agency-lock] acerto das tarefas da arte",
+      updated.id,
+      error,
+    );
   }
-  return updated;
 }
 
 /** A Wellmix que acompanha o pedido: o analista dele; sem ele, a equipe. */
@@ -125,7 +211,9 @@ async function finishLock(lock: AgencyLock, order: Order, now: Date) {
     "agency_lock.done",
     "order",
     order.id,
-    `Pedido #${order.number}: a agência fechou a arte de todos os produtos e fica vinculada ao pedido`,
+    isWellmixLock(lock)
+      ? `Pedido #${order.number}: o Designer da Wellmix fechou a arte de todos os produtos e fica vinculado ao pedido`
+      : `Pedido #${order.number}: a agência fechou a arte de todos os produtos e fica vinculada ao pedido`,
   );
 }
 
@@ -144,13 +232,17 @@ async function expireLock(lock: AgencyLock, order: Order | null, now: Date) {
       : {}),
   });
   if (!order) return;
-  if (order.agencyId === lock.agencyId) await setOrderAgency(order, null);
+  if (isWellmixLock(lock)) {
+    if (order.designerUserId === lock.userId)
+      await setOrderDesigner(order, null);
+  } else if (order.agencyId === lock.agencyId)
+    await setOrderAgency(order, null);
   await audit(
     null,
     "agency_lock.expired",
     "order",
     order.id,
-    `Pedido #${order.number}: o prazo da agência venceu e o pedido voltou ao bolsão`,
+    `Pedido #${order.number}: o prazo ${isWellmixLock(lock) ? "do Designer da Wellmix" : "da agência"} venceu e o pedido voltou ao bolsão`,
   );
   await notify(
     { userIds: [lock.userId] },
@@ -240,7 +332,12 @@ export interface PoolOrderRow {
 export interface LockRow {
   lock: AgencyLock;
   orderNumber: number | string;
-  agencyName: string;
+  /** Nome da agência; na trava do Designer da Wellmix (D6b), nulo. */
+  agencyName: string | null;
+  /** A trava é de um Designer da Wellmix (D6b). */
+  wellmixLock: boolean;
+  /** A trava é de quem vê (pede a postergação; não decide a própria). */
+  mine: boolean;
   userName: string;
   /** Arte por fazer / total de itens de arte do pedido. */
   open: number;
@@ -250,12 +347,17 @@ export interface LockRow {
 
 export interface AgencyPoolView {
   wellmix: boolean;
+  /**
+   * Quem vê trabalha no bolsão: o login da agência ou o Designer da Wellmix
+   * (D6b), que inicia o trabalho e pede a postergação.
+   */
+  worker: boolean;
   /** A hora da leitura (o relógio do prazo na tela). */
   now: number;
   slaDays: number;
   /** A trava ativa de quem vê (agência) ou todas as ativas (Wellmix). */
   locks: LockRow[];
-  /** O login da agência já está com um pedido: não inicia outro. */
+  /** O login de quem trabalha já está com um pedido: não inicia outro. */
   busy: boolean;
   pool: PoolOrderRow[];
   /** Histórico recente (as últimas travas fechadas ou vencidas). */
@@ -264,14 +366,28 @@ export interface AgencyPoolView {
 
 const itemOf = (key: string) => key.split("__")[1] ?? key;
 
-/** Pedidos abertos sem agência e com arte por fazer. */
+/**
+ * Pedidos abertos sem quem faça a arte (sem agência, sem o Designer da
+ * Wellmix que travou e sem trava ativa) e com arte por fazer.
+ */
 async function poolOrders(): Promise<
   Array<{ order: Order; requirements: Requirement[] }>
 > {
   const store = getStore();
-  const orders = (
-    await store.list("orders", { filter: { agencyId: null, held: null } })
-  ).filter((o) => isOrderOpen(o.status));
+  const [candidates, active] = await Promise.all([
+    store.list("orders", { filter: { agencyId: null, held: null } }),
+    allLocks({ status: "active" }),
+  ]);
+  const locked = new Set(active.map((l) => l.orderId));
+  let orders = candidates.filter(
+    (o) => isOrderOpen(o.status) && !locked.has(o.id),
+  );
+  if (orders.some((o) => o.designerUserId)) {
+    const { loadRoutingContext, orderDesigner } =
+      await import("./cert-art-routing");
+    const ctx = await loadRoutingContext();
+    orders = orders.filter((o) => !orderDesigner(o, ctx));
+  }
   if (!orders.length) return [];
   const requirements = await store.list("requirements", {
     filter: { orderId: orders.map((o) => o.id) },
@@ -287,7 +403,11 @@ async function poolOrders(): Promise<
     .filter((row) => agencyWorkReady(row.requirements).length > 0);
 }
 
-async function lockRows(locks: AgencyLock[], now: number): Promise<LockRow[]> {
+async function lockRows(
+  locks: AgencyLock[],
+  now: number,
+  viewer: User | null = null,
+): Promise<LockRow[]> {
   if (!locks.length) return [];
   const store = getStore();
   const [orders, parties, users, requirements] = await Promise.all([
@@ -307,10 +427,15 @@ async function lockRows(locks: AgencyLock[], now: number): Promise<LockRow[]> {
   return locks.map((lock) => {
     const reqs = requirements.filter((r) => r.orderId === lock.orderId);
     const open = agencyWorkOpen(reqs).length;
+    const wellmixLock = isWellmixLock(lock);
     return {
       lock,
       orderNumber: orders.find((o) => o.id === lock.orderId)?.number ?? "—",
-      agencyName: parties.find((p) => p.id === lock.agencyId)?.name ?? "—",
+      agencyName: wellmixLock
+        ? null
+        : (parties.find((p) => p.id === lock.agencyId)?.name ?? "—"),
+      wellmixLock,
+      mine: !!viewer && ownsLock(viewer, lock),
       userName: users.find((u) => u.id === lock.userId)?.name ?? "—",
       open,
       total: reqs.filter(
@@ -321,16 +446,20 @@ async function lockRows(locks: AgencyLock[], now: number): Promise<LockRow[]> {
   });
 }
 
-/** O bolsão para quem vê: a agência (os dela) ou a Wellmix (todos). */
+/**
+ * O bolsão para quem vê: a agência (os dela) ou a Wellmix (todos). O
+ * Designer da Wellmix vê como a Wellmix e também trabalha no bolsão (D6b).
+ */
 export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
   const wellmix = isWellmix(user);
   if (!wellmix && !isAgency(user)) throw new AgencyLockError("forbidden");
   await sweepQuietly();
   const now = Date.now();
-  const [settings, locks, pool] = await Promise.all([
+  const [settings, locks, pool, lockAgency] = await Promise.all([
     getSettings(),
     allLocks(),
     poolOrders(),
+    lockAgencyOf(user),
   ]);
   const mine = (l: AgencyLock) => wellmix || ownsParty(user, l.agencyId);
   const active = locks.filter((l) => l.status === "active" && mine(l));
@@ -345,10 +474,11 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
     : [];
   return {
     wellmix,
+    worker: !!lockAgency,
     now,
     slaDays: settings.agencyLockSlaDays,
-    locks: await lockRows(active, now),
-    busy: !wellmix && active.some((l) => ownsUser(user, l.userId)),
+    locks: await lockRows(active, now, user),
+    busy: !!lockAgency && active.some((l) => ownsUser(user, l.userId)),
     pool: pool
       .map(({ order, requirements }) => ({
         orderId: order.id,
@@ -359,13 +489,12 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
         ).size,
         ready: new Set(agencyWorkReady(requirements).map((r) => itemOf(r.key)))
           .size,
-        blockedUntil:
-          !wellmix && user.partyId
-            ? relockBlockedUntil(locks, user.partyId, order.id, now)
-            : null,
+        blockedUntil: lockAgency
+          ? relockBlockedUntil(locks, lockAgency, order.id, now)
+          : null,
       }))
       .sort((a, b) => Number(a.number) - Number(b.number)),
-    history: await lockRows(closed, now),
+    history: await lockRows(closed, now, user),
   };
 }
 
@@ -383,12 +512,17 @@ export async function agencyPoolCount(): Promise<number> {
 /* Ações                                                                     */
 /* ------------------------------------------------------------------------ */
 
-/** "Iniciar trabalho": trava o pedido para a agência do login. */
+/**
+ * "Iniciar trabalho": trava o pedido para a agência do login ou, para o
+ * Designer da Wellmix, para ele mesmo (D6b), com as mesmas regras.
+ */
 export async function startAgencyWork(
   user: User,
   orderId: string,
 ): Promise<AgencyLock> {
-  if (!isAgency(user) || !user.partyId) throw new AgencyLockError("forbidden");
+  const lockAgency = await lockAgencyOf(user);
+  if (!lockAgency) throw new AgencyLockError("forbidden");
+  const designer = lockAgency === WELLMIX_AGENCY_ID;
   await sweepAgencyLocks();
   const store = getStore();
   const [order, locks] = await Promise.all([
@@ -401,8 +535,13 @@ export async function startAgencyWork(
   if (activeLockOfUser(locks, user.id)) throw new AgencyLockError("user_busy");
   if (order.agencyId || activeLockOfOrder(locks, orderId))
     throw new AgencyLockError("taken");
+  // O pedido já tem o Designer da Wellmix que travou (ou fechou) a arte.
+  const { loadRoutingContext, orderDesigner } =
+    await import("./cert-art-routing");
+  if (orderDesigner(order, await loadRoutingContext()))
+    throw new AgencyLockError("taken");
   const now = new Date();
-  if (relockBlockedUntil(locks, user.partyId, orderId, now.getTime()))
+  if (relockBlockedUntil(locks, lockAgency, orderId, now.getTime()))
     throw new AgencyLockError("relock_blocked");
   const requirements = await store.list("requirements", {
     filter: { orderId },
@@ -413,7 +552,7 @@ export async function startAgencyWork(
   const lockedAt = now.toISOString();
   const lock = await store.create("agency_locks", {
     orderId,
-    agencyId: user.partyId,
+    agencyId: lockAgency,
     userId: user.id,
     status: "active",
     lockedAt,
@@ -437,13 +576,14 @@ export async function startAgencyWork(
     await store.remove("agency_locks", lock.id);
     throw new AgencyLockError("taken");
   }
-  await setOrderAgency(order, user.partyId);
+  if (designer) await setOrderDesigner(order, user.id);
+  else await setOrderAgency(order, lockAgency);
   await audit(
     user,
     "agency_lock.start",
     "order",
     orderId,
-    `Pedido #${order.number}: a agência iniciou o trabalho; prazo até ${lock.dueAt}`,
+    `Pedido #${order.number}: ${designer ? "o Designer da Wellmix" : "a agência"} iniciou o trabalho; prazo até ${lock.dueAt}`,
   );
   await notify(wellmixTarget(order), {
     kind: "info",
@@ -468,9 +608,8 @@ export async function requestAgencyExtension(
 ): Promise<void> {
   const store = getStore();
   const lock = await store.get("agency_locks", lockId);
-  if (!lock || !isAgency(user) || !ownsParty(user, lock.agencyId))
-    throw new AgencyLockError("forbidden");
-  if (!ownsUser(user, lock.userId)) throw new AgencyLockError("forbidden");
+  // Só o login que travou (da agência ou o Designer da Wellmix, D6b).
+  if (!lock || !ownsLock(user, lock)) throw new AgencyLockError("forbidden");
   if (!Number.isInteger(days) || days < 1 || days > EXTENSION_MAX_DAYS)
     throw new AgencyLockError("extension_days_invalid");
   await sweepAgencyLocks();
@@ -496,7 +635,7 @@ export async function requestAgencyExtension(
     "agency_lock.extension_request",
     "order",
     fresh.orderId,
-    `Pedido #${order?.number ?? "—"}: a agência pediu mais ${days} dia(s) de prazo`,
+    `Pedido #${order?.number ?? "—"}: ${isWellmixLock(fresh) ? "o Designer da Wellmix" : "a agência"} pediu mais ${days} dia(s) de prazo`,
   );
   if (order)
     await notify(wellmixTarget(order), {
@@ -524,6 +663,8 @@ export async function decideAgencyExtension(
   const store = getStore();
   const lock = await store.get("agency_locks", lockId);
   if (!lock) throw new AgencyLockError("not_found");
+  // O Designer da Wellmix não decide a própria postergação (D6b).
+  if (lock.userId === user.id) throw new AgencyLockError("own_extension");
   if (lock.status !== "active") throw new AgencyLockError("lock_ended");
   if (lock.extensionStatus !== "pending" || !lock.extensionDays)
     throw new AgencyLockError("extension_not_pending");

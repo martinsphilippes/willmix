@@ -6,7 +6,7 @@ import { getStore } from "@/lib/db";
 import type { Order } from "@/lib/db/schema";
 import { listColumns } from "@/lib/db/lookup";
 import { isWellmix } from "@/lib/auth/permissions";
-import { canOpen } from "@/lib/auth/screens";
+import { canOpenLink } from "@/lib/auth/phase";
 import { TextLink, cx } from "@/components/ui";
 import {
   entityLinkAccess,
@@ -242,7 +242,7 @@ export async function OrderOriginLinks({
   );
   const seesConsulta = wellmix
     ? access.supplierRequests
-    : canOpen(user, "quotes");
+    : canOpenLink(user, "quotes", "/app/supplier-requests");
   if (consultas.length)
     steps.push(
       <EntityLinkList

@@ -14,8 +14,6 @@ export const pt = {
   "partyFamilies.code": "Cód. {code}",
   "partyFamilies.inactive": "(inativa no Sankhya)",
   "partyFamilies.remove": "Tirar {name}",
-  "partyFamilies.save": "Gravar as famílias",
-  "partyFamilies.saved": "Famílias gravadas.",
   "partyFamilies.empty":
     "O cadastro de famílias ainda está vazio: ele vem do Sankhya (o 1º nível dos grupos de produto, o mesmo da Nova solicitação).",
   "partyFamilies.sync": "Atualizar do Sankhya",
@@ -40,8 +38,6 @@ export const en: Record<keyof typeof pt, string> = {
   "partyFamilies.code": "Code {code}",
   "partyFamilies.inactive": "(inactive in Sankhya)",
   "partyFamilies.remove": "Remove {name}",
-  "partyFamilies.save": "Save families",
-  "partyFamilies.saved": "Families saved.",
   "partyFamilies.empty":
     "The family registry is still empty: it comes from Sankhya (the first level of product groups, the same as in New request).",
   "partyFamilies.sync": "Update from Sankhya",
@@ -65,8 +61,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "partyFamilies.code": "代码 {code}",
   "partyFamilies.inactive": "（在 Sankhya 中已停用）",
   "partyFamilies.remove": "移除 {name}",
-  "partyFamilies.save": "保存系列",
-  "partyFamilies.saved": "系列已保存。",
   "partyFamilies.empty":
     "系列目录仍为空：它来自 Sankhya（产品组的第一层，与新申请相同）。",
   "partyFamilies.sync": "从 Sankhya 更新",

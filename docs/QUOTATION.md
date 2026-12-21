@@ -1,5 +1,7 @@
 # Cotação: três telas do mesmo passo viraram uma
 
+> **21/12/2026 (D6a de docs/LIMPEZA_GO_LIVE.md):** o convite de book concorrente saiu (docs/BOOKING_INVITES.md). A Pre-order da Wellmix ficou com as abas **Em andamento** e **Encerradas** (a aba **Convites de book** saiu; `?tab=invites` abre Em andamento) e as Consultas do fornecedor com as solicitações e as cotações de compra. `/app/supplier-requests/invites` e `/<id>` levam para `/app/supplier-requests`. O que fala dos convites abaixo é o histórico.
+
 Pedido do dono (22/11/2026). No portal interno (visão Wellmix), "Cotação de compra", "Negociação" e "Convites de book" eram três itens do menu, um depois do outro, mas são o mesmo marco: depois da Estratégia de compra, a Wellmix cota com os fornecedores escolhidos, e é dentro da cotação que negocia com eles até decidir de qual fornecedor o pedido nasce. Terminada a cotação, não há mais o que negociar.
 
 **O fluxo não mudou.** As entidades, as regras, as permissões, as pendências e os avisos são os de antes. O que mudou foi onde a Wellmix vê e faz cada coisa. Nenhuma tela, rota, campo ou dado foi removido: os endereços antigos continuam abrindo.
@@ -31,7 +33,7 @@ Para a Wellmix, o título é **Cotação** e a tabela mostra todas as cotações
 
 A coluna **Origem** diz de onde a cotação veio. São três origens, e todas passam pela Estratégia de compra e pela Cotação: **Book**, **Encomenda** ou **Reposição** (dono, 22/11/2026). Sem book, vale a demanda de onde a cotação nasceu (`requests.origin`: `replenishment` é Reposição; as outras, Encomenda); cotação que junta as duas mostra as duas.
 
-Abas: **Em andamento**, **Encerradas** e **Convites de book** (a mesma tabela de `/app/supplier-requests/invites`, em `_components/invites-table.tsx`). A solicitação aprovada com a amostra ainda não aprovada fica em **Em andamento** até a amostra ser aprovada (dono, 24/11/2026; docs/SUPPLIER_REQUESTS.md, "Abas").
+Abas: **Em andamento** e **Encerradas** (a aba **Convites de book** saiu em 21/12/2026, D6a). A solicitação aprovada com a amostra ainda não aprovada fica em **Em andamento** até a amostra ser aprovada (dono, 24/11/2026; docs/SUPPLIER_REQUESTS.md, "Abas").
 
 Para o fornecedor, a lista é a de sempre (só as solicitações dele, com os textos de antes).
 
@@ -136,7 +138,7 @@ Pedido do dono, oito pontos, para as telas ficarem no padrão.
 
 **Consultas do fornecedor** (`/app/supplier-requests`, `_components/supplier-inquiries.tsx`). Como na Wellmix, o mesmo passo numa tela só:
 
-- uma tabela com os **convites de book**, as **solicitações** sobre os itens dos books dele e as **cotações de compra** (antes em `/app/purchase-quotes`), abas "Em negociação" e "Encerradas";
+- uma tabela com as **solicitações** sobre os itens dos books dele e as **cotações de compra** (antes em `/app/purchase-quotes`), abas "Em negociação" e "Encerradas" (os convites de book saíram em 21/12/2026, D6a);
 - as colunas dele (correção do dono, 27/11/2026: sem Tipo de venda, Prazo e Forma de pagamento, Faturamento, VIP, Grupo econômico, Cliente nº, Cliente e Fornecedor, que não fazem sentido para ele): **Nº, Tipo e Produto** primeiro, fixos na rolagem horizontal (o produto, ou o primeiro e "+N"), depois Status, Situação, Prazo resposta, **Completude**, Itens, Entregas, Total CBM, Valor total (o da resposta dele) e Data;
 - a cotação de compra continua sendo respondida em `/app/purchase-quotes/<id>`; `/app/supplier-requests/<cotação>` leva para lá. `/app/purchase-quotes` segue abrindo e acende "Consultas".
 
@@ -144,7 +146,7 @@ Pedido do dono, oito pontos, para as telas ficarem no padrão.
 
 **Tabela da Wellmix** (correção do dono, 27/11/2026): as colunas padrão ficam (fazem sentido quando a consulta vem de Encomendas ou Reposição), mas **Nº, Fornecedor e Origem** vêm primeiro e ficam fixas na rolagem; **Tipo de venda** saiu da tabela. Colunas fixas: `src/components/pinned-columns.ts` (larguras certas e a posição somada; a partir de 768px).
 
-**Completude** (`src/lib/inquiry-completion.ts`): o percentual do que a linha já resolveu, em etapas, também na lista da Wellmix. Solicitação: por produto, a resposta do fornecedor, a decisão da Wellmix e, com "Necessita amostragem", a amostra aprovada. Cotação de compra (fornecedor): o preço de cada produto e, com a marca, a amostra (o conhecido do produto não conta). Cotação de compra (Wellmix): cada convidado respondido ou que recusou e a escolha da vencedora. Convite: o book enviado. Recusada e cancelada contam como resolvidas.
+**Completude** (`src/lib/inquiry-completion.ts`): o percentual do que a linha já resolveu, em etapas, também na lista da Wellmix. Solicitação: por produto, a resposta do fornecedor, a decisão da Wellmix e, com "Necessita amostragem", a amostra aprovada. Cotação de compra (fornecedor): o preço de cada produto e, com a marca, a amostra (o conhecido do produto não conta). Cotação de compra (Wellmix): cada convidado respondido ou que recusou e a escolha da vencedora. Recusada e cancelada contam como resolvidas.
 
 **Menu do fornecedor** (`src/lib/nav.ts`):
 

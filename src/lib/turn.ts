@@ -14,6 +14,8 @@ import type { Role } from "@/lib/db/schema";
  * Quem pode estar com a vez. A equipe Wellmix (administrador e operadores)
  * é uma parte só; a Trading é o fornecedor do tipo Trading. `unassigned`:
  * falta definir o responsável (o caso vai para quem administra o fluxo).
+ * `designer`: o Designer da Wellmix que travou o pedido no bolsão das
+ * agências e faz a arte como uma agência (dono, 21/12/2026, D6b).
  */
 export const TURN_PARTIES = [
   "wellmix",
@@ -21,6 +23,7 @@ export const TURN_PARTIES = [
   "supplier",
   "trading",
   "agency",
+  "designer",
   "ocp",
   "broker",
   "comex",
@@ -38,14 +41,22 @@ export const isTurnParty = (value: unknown): value is TurnParty =>
   (TURN_PARTIES as readonly string[]).includes(value);
 
 /**
+ * Quem faz o item: o papel gravado ou, na arte e na arte final de cada
+ * produto, o Designer da Wellmix que travou o pedido no bolsão (D6b,
+ * `laneTurnRole`).
+ */
+export type TurnRole = Role | "designer";
+
+/**
  * Papel de quem faz o item ou a etapa → quem está com a vez. Fornecedor do
  * tipo Trading (`trading`) aparece como Trading.
  */
 export function partyOfRole(
-  role: Role | null | undefined,
+  role: TurnRole | null | undefined,
   options: { trading?: boolean } = {},
 ): TurnParty | null {
   if (!role) return null;
+  if (role === "designer") return "designer";
   if (role === "admin" || role === "operator") return "wellmix";
   if (role === "supplier" && options.trading) return "trading";
   return role;
@@ -70,7 +81,8 @@ export const turnNameKey = (party: TurnParty) =>
 export function turnTone(
   party: TurnParty,
 ): "brand" | "warning" | "info" | "danger" {
-  if (party === "wellmix") return "brand";
+  // O Designer da Wellmix com o pedido travado também é a equipe que age.
+  if (party === "wellmix" || party === "designer") return "brand";
   if (party === "unassigned") return "danger";
   if (party === "customer") return "warning";
   return "info";

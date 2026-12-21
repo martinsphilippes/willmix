@@ -85,7 +85,7 @@ import { parseRequestSchedule } from "@/lib/workflow/request-schedule";
 import { MAX_PURCHASE_ROUNDS } from "@/lib/purchase-rounds";
 import { listSelectionGroups } from "@/lib/services/selection-groups";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
-import { canOpen } from "@/lib/auth/screens";
+import { canOpenLink } from "@/lib/auth/phase";
 import { consultaDesk } from "@/lib/services/consulta-desk";
 import { consultaScheduleLabels } from "@/components/consulta-schedule-labels";
 import { RequestedConsultaFilter } from "./_components/requested-consulta-filter";
@@ -783,16 +783,15 @@ export default async function BookingSelectionPage({
                   {/* "Abrir cotação" = marcar só este item e "Agrupar para
                       seleção" (dono, 26/11/2026): abre a aba Seleção com o
                       item sozinho, para seguir com a solicitação ao
-                      fornecedor. Não leva mais ao convite de book
-                      concorrente (docs/BOOKING_INVITES.md). */}
+                      fornecedor. */}
                   {basket && lot.status !== "cancelled" ? (
                     <Link
                       href={groupHref([item.id])}
                       className={cx(linkClass, "ml-2 text-xs")}
-                      title={t("bookingInvites.selection.inviteHint")}
+                      title={t("supplierRequests.selection.openAloneHint")}
                       data-selection-invite={item.id}
                     >
-                      {t("bookingInvites.selection.invite")}
+                      {t("supplierRequests.selection.openAlone")}
                     </Link>
                   ) : null}
                 </td>
@@ -1351,7 +1350,7 @@ export default async function BookingSelectionPage({
         <div className="mb-3" data-selection-strategy={strategyCount}>
           <Alert tone="success">
             {t("supplierRequests.selection.toStrategy", { n: strategyCount })}{" "}
-            {canOpen(user, "purchaseStrategy") ? (
+            {canOpenLink(user, "purchaseStrategy") ? (
               <Link href="/app/purchase-strategy" className={linkClass}>
                 {t("supplierRequests.selection.toStrategyLink")}
               </Link>
@@ -2075,7 +2074,8 @@ export default async function BookingSelectionPage({
                       rows={requestedRows}
                       rmbPerUsd={rmbPerUsd}
                       hrefOf={groupHref}
-                      canOpenOrders={canOpen(user, "orders")}
+                      canOpenOrders={canOpenLink(user, "orders")}
+                      canOpenStrategy={canOpenLink(user, "purchaseStrategy")}
                       showPrice={seesPrice}
                     />
                   </section>

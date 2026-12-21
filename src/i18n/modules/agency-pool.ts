@@ -8,12 +8,16 @@ export const pt = {
   "agencyPool.intro":
     'Aqui ficam os pedidos com arte por fazer. Clique em "Iniciar trabalho" para ficar com um pedido: ele trava para a sua agência e o prazo de {days} dia(s) começa a contar. Cada login trabalha um pedido por vez. No fim do prazo sem terminar, o pedido volta ao bolsão e a sua agência fica 24 h sem poder pegá-lo de novo.',
   "agencyPool.introWellmix":
-    "A Wellmix não vincula mais a agência ao pedido. Toda agência cadastrada vê os pedidos com arte por fazer; a que inicia o trabalho fica com o pedido por {days} dia(s). Vencido o prazo, o pedido volta ao bolsão. A agência que fecha a arte de todos os produtos fica vinculada ao pedido.",
+    "A Wellmix não vincula mais a agência ao pedido. Toda agência cadastrada e o Designer da Wellmix veem os pedidos com arte por fazer; quem inicia o trabalho fica com o pedido por {days} dia(s), faz a arte e recebe as pendências dela. Vencido o prazo, o pedido volta ao bolsão. Quem fecha a arte de todos os produtos fica vinculado ao pedido.",
+  "agencyPool.introDesigner":
+    'Você é Designer da Wellmix: trabalha no bolsão como uma agência. "Iniciar trabalho" trava o pedido para você por {days} dia(s), com as mesmas regras: um pedido por vez, postergação nas últimas 24 h (outra pessoa da Wellmix decide) e, vencido o prazo, o pedido volta ao bolsão e a Wellmix fica 24 h sem poder pegá-lo de novo.',
+  "agencyPool.wellmixDesigner": "Designer da Wellmix",
   "agencyPool.mine": "Pedido com você",
-  "agencyPool.locksWellmix": "Pedidos travados pelas agências",
+  "agencyPool.locksWellmix":
+    "Pedidos travados (agências e Designer da Wellmix)",
   "agencyPool.noMine":
     "Você não está com nenhum pedido. Escolha um no bolsão abaixo.",
-  "agencyPool.noLocks": "Nenhuma agência está com pedido agora.",
+  "agencyPool.noLocks": "Ninguém está com pedido agora.",
   "agencyPool.pool": "No bolsão ({n})",
   "agencyPool.empty": "Nenhum pedido esperando agência.",
   "agencyPool.busy":
@@ -21,6 +25,8 @@ export const pt = {
   "agencyPool.start": "Iniciar trabalho",
   "agencyPool.blockedUntil":
     "O prazo venceu com a sua agência: disponível para ela de novo em {d}",
+  "agencyPool.blockedUntilWellmix":
+    "O prazo venceu com a Wellmix: disponível para ela de novo em {d}",
   "agencyPool.progress": "{done} de {total} artes feitas",
   "agencyPool.col.order": "Pedido",
   "agencyPool.col.agency": "Agência",
@@ -36,6 +42,8 @@ export const pt = {
   "agencyPool.col.outcome": "Resultado",
   "agencyPool.history": "Histórico",
   "agencyPool.status.done": "Concluído: agência vinculada ao pedido",
+  "agencyPool.status.doneWellmix":
+    "Concluído: Designer da Wellmix vinculado ao pedido",
   "agencyPool.status.expired": "Prazo vencido: voltou ao bolsão",
   "agencyPool.status.active": "Em andamento",
   "agencyPool.extension.days": "Dias a mais",
@@ -51,6 +59,8 @@ export const pt = {
   "agencyPool.deny": "Não autorizar",
   "agencyPool.done.started":
     "Trabalho iniciado: o pedido está com a sua agência e o prazo começou a contar.",
+  "agencyPool.done.started_wellmix":
+    "Trabalho iniciado: o pedido está com você e o prazo começou a contar. A arte e as pendências dela são suas.",
   "agencyPool.done.requested":
     "Postergação pedida. A Wellmix vai autorizar ou não.",
   "agencyPool.done.approved": "Postergação autorizada: o prazo foi estendido.",
@@ -72,19 +82,20 @@ export const pt = {
   "agencyPool.error.extension_not_pending":
     "Este pedido de postergação já foi decidido.",
   "agencyPool.error.lock_ended": "O prazo deste pedido já terminou.",
+  "agencyPool.error.own_extension":
+    "Você não decide a própria postergação: outra pessoa da Wellmix decide.",
   "agencyPool.error.not_found": "Trava não encontrada.",
   "agencyPool.error.invalid_input": "Dados inválidos. Confira os campos.",
   "agencyPool.error.unexpected": "Não foi possível concluir. Tente de novo.",
   "agencyPool.link": "Bolsão das agências ({n})",
   "agencyPool.linkHint":
-    "Pedidos com arte por fazer e sem agência. A agência que iniciar o trabalho fica com o pedido.",
+    "Pedidos com arte por fazer e sem agência. A agência ou o Designer da Wellmix que iniciar o trabalho fica com o pedido.",
   "agencyPool.inPool": "No bolsão das agências",
   "agencyPool.orderLocked": "Com a agência até {d}",
   "agencyPool.partnersNote":
     "A agência não é mais vinculada aqui: a que inicia o trabalho no bolsão fica com o pedido.",
   "agencyPool.task.extension": "Postergação pedida pela agência",
-  "agencyPool.notify.started.subject":
-    "Pedido #{n}: agência iniciou o trabalho",
+  "agencyPool.notify.started.subject": "Pedido #{n}: trabalho da arte iniciado",
   "agencyPool.notify.started.body":
     "{name} iniciou o trabalho de arte do pedido #{n}. O prazo começou a contar.",
   "agencyPool.notify.expired.subject": "Pedido #{n}: prazo da agência vencido",
@@ -93,7 +104,7 @@ export const pt = {
   "agencyPool.notify.expiredWellmix.body":
     "O prazo da agência no pedido #{n} terminou sem a arte de todos os produtos. O pedido voltou ao bolsão das agências.",
   "agencyPool.notify.extension.subject":
-    "Pedido #{n}: agência pede postergação",
+    "Pedido #{n}: postergação da arte pedida",
   "agencyPool.notify.extension.body":
     "{name} pediu mais {days} dia(s) de prazo no pedido #{n}. Autorize ou não no Bolsão das agências.",
   "agencyPool.notify.approved.subject": "Pedido #{n}: postergação autorizada",
@@ -114,11 +125,14 @@ export const en = {
   "agencyPool.intro":
     'Orders with artwork to do are listed here. Click "Start work" to take an order: it is locked to your agency and the {days}-day deadline starts. Each login works one order at a time. If the deadline ends before you finish, the order returns to the pool and your agency cannot take it again for 24 h.',
   "agencyPool.introWellmix":
-    "Wellmix no longer assigns the agency to the order. Every registered agency sees the orders with artwork to do; the one that starts work keeps the order for {days} day(s). When the deadline ends, the order returns to the pool. The agency that finishes the artwork of every product stays linked to the order.",
+    "Wellmix no longer assigns the agency to the order. Every registered agency and the Wellmix designer see the orders with artwork to do; whoever starts work keeps the order for {days} day(s), makes the artwork and receives its tasks. When the deadline ends, the order returns to the pool. Whoever finishes the artwork of every product stays linked to the order.",
+  "agencyPool.introDesigner":
+    'You are a Wellmix designer: you work in the pool like an agency. "Start work" locks the order to you for {days} day(s), with the same rules: one order at a time, an extension in the last 24 h (someone else at Wellmix decides) and, when the deadline ends, the order returns to the pool and Wellmix cannot take it again for 24 h.',
+  "agencyPool.wellmixDesigner": "Wellmix designer",
   "agencyPool.mine": "Order with you",
-  "agencyPool.locksWellmix": "Orders locked by agencies",
+  "agencyPool.locksWellmix": "Locked orders (agencies and Wellmix designer)",
   "agencyPool.noMine": "You have no order. Pick one from the pool below.",
-  "agencyPool.noLocks": "No agency holds an order now.",
+  "agencyPool.noLocks": "Nobody holds an order now.",
   "agencyPool.pool": "In the pool ({n})",
   "agencyPool.empty": "No order waiting for an agency.",
   "agencyPool.busy":
@@ -126,6 +140,8 @@ export const en = {
   "agencyPool.start": "Start work",
   "agencyPool.blockedUntil":
     "The deadline expired with your agency: available to it again on {d}",
+  "agencyPool.blockedUntilWellmix":
+    "The deadline expired with Wellmix: available to it again on {d}",
   "agencyPool.progress": "{done} of {total} artworks done",
   "agencyPool.col.order": "Order",
   "agencyPool.col.agency": "Agency",
@@ -141,6 +157,7 @@ export const en = {
   "agencyPool.col.outcome": "Outcome",
   "agencyPool.history": "History",
   "agencyPool.status.done": "Done: agency linked to the order",
+  "agencyPool.status.doneWellmix": "Done: Wellmix designer linked to the order",
   "agencyPool.status.expired": "Deadline expired: back to the pool",
   "agencyPool.status.active": "In progress",
   "agencyPool.extension.days": "Extra days",
@@ -156,6 +173,8 @@ export const en = {
   "agencyPool.deny": "Do not approve",
   "agencyPool.done.started":
     "Work started: the order is with your agency and the deadline is running.",
+  "agencyPool.done.started_wellmix":
+    "Work started: the order is with you and the deadline is running. Its artwork and tasks are yours.",
   "agencyPool.done.requested":
     "Extension requested. Wellmix will approve it or not.",
   "agencyPool.done.approved": "Extension approved: the deadline was extended.",
@@ -177,18 +196,20 @@ export const en = {
     "This extension request was already decided.",
   "agencyPool.error.lock_ended":
     "The deadline of this order has already ended.",
+  "agencyPool.error.own_extension":
+    "You cannot decide your own extension: someone else at Wellmix decides.",
   "agencyPool.error.not_found": "Lock not found.",
   "agencyPool.error.invalid_input": "Invalid data. Check the fields.",
   "agencyPool.error.unexpected": "Could not finish. Try again.",
   "agencyPool.link": "Agency pool ({n})",
   "agencyPool.linkHint":
-    "Orders with artwork to do and no agency. The agency that starts work keeps the order.",
+    "Orders with artwork to do and no agency. The agency or Wellmix designer that starts work keeps the order.",
   "agencyPool.inPool": "In the agency pool",
   "agencyPool.orderLocked": "With the agency until {d}",
   "agencyPool.partnersNote":
     "The agency is no longer assigned here: the one that starts work in the pool keeps the order.",
   "agencyPool.task.extension": "Extension requested by the agency",
-  "agencyPool.notify.started.subject": "Order #{n}: agency started work",
+  "agencyPool.notify.started.subject": "Order #{n}: artwork work started",
   "agencyPool.notify.started.body":
     "{name} started the artwork of order #{n}. The deadline is running.",
   "agencyPool.notify.expired.subject": "Order #{n}: agency deadline expired",
@@ -197,7 +218,7 @@ export const en = {
   "agencyPool.notify.expiredWellmix.body":
     "The agency deadline of order #{n} ended without the artwork of every product. The order returned to the agency pool.",
   "agencyPool.notify.extension.subject":
-    "Order #{n}: agency requests an extension",
+    "Order #{n}: artwork extension requested",
   "agencyPool.notify.extension.body":
     "{name} requested {days} extra day(s) on order #{n}. Approve it or not in the Agency pool.",
   "agencyPool.notify.approved.subject": "Order #{n}: extension approved",
@@ -218,16 +239,20 @@ export const zh = {
   "agencyPool.intro":
     "这里是待做设计稿的订单。点击“开始工作”即可接单：订单锁定给贵机构，{days} 天期限开始计时。每个账号一次只能处理一个订单。期限结束仍未完成，订单退回订单池，贵机构 24 小时内不能再接此单。",
   "agencyPool.introWellmix":
-    "Wellmix 不再为订单指定代理机构。所有已登记的代理机构都能看到待做设计稿的订单；开始工作的机构在 {days} 天内持有该订单。期限结束，订单退回订单池。完成全部产品设计稿的机构与订单绑定。",
+    "Wellmix 不再为订单指定代理机构。所有已登记的代理机构和 Wellmix 设计师都能看到待做设计稿的订单；开始工作的一方在 {days} 天内持有该订单，制作设计稿并接收相关待办。期限结束，订单退回订单池。完成全部产品设计稿的一方与订单绑定。",
+  "agencyPool.introDesigner":
+    "您是 Wellmix 设计师：在订单池中的工作方式与代理机构相同。“开始工作”会将订单锁定给您 {days} 天，规则相同：一次一个订单，最后 24 小时内可申请延期（由 Wellmix 的其他人决定），期限结束订单退回订单池，Wellmix 在 24 小时内不能再次接该订单。",
+  "agencyPool.wellmixDesigner": "Wellmix 设计师",
   "agencyPool.mine": "您手上的订单",
-  "agencyPool.locksWellmix": "代理机构锁定的订单",
+  "agencyPool.locksWellmix": "已锁定的订单（代理机构和 Wellmix 设计师）",
   "agencyPool.noMine": "您手上没有订单。请在下方订单池中选择。",
-  "agencyPool.noLocks": "目前没有代理机构持有订单。",
+  "agencyPool.noLocks": "目前没有人持有订单。",
   "agencyPool.pool": "订单池（{n}）",
   "agencyPool.empty": "没有等待代理机构的订单。",
   "agencyPool.busy": "您已有一个订单。完成其全部产品的设计稿后才能开始另一个。",
   "agencyPool.start": "开始工作",
   "agencyPool.blockedUntil": "贵机构的期限已过：{d} 后可再次接单",
+  "agencyPool.blockedUntilWellmix": "Wellmix 的期限已过：{d} 后可再次接单",
   "agencyPool.progress": "已完成 {done}/{total} 个设计稿",
   "agencyPool.col.order": "订单",
   "agencyPool.col.agency": "代理机构",
@@ -243,6 +268,7 @@ export const zh = {
   "agencyPool.col.outcome": "结果",
   "agencyPool.history": "历史",
   "agencyPool.status.done": "已完成：机构与订单绑定",
+  "agencyPool.status.doneWellmix": "已完成：Wellmix 设计师与订单绑定",
   "agencyPool.status.expired": "期限已过：退回订单池",
   "agencyPool.status.active": "进行中",
   "agencyPool.extension.days": "增加天数",
@@ -255,6 +281,8 @@ export const zh = {
   "agencyPool.approve": "批准",
   "agencyPool.deny": "不批准",
   "agencyPool.done.started": "已开始工作：订单已归贵机构，期限开始计时。",
+  "agencyPool.done.started_wellmix":
+    "已开始工作：订单已归您，期限开始计时。该订单的设计稿和待办由您负责。",
   "agencyPool.done.requested": "已申请延期。Wellmix 将决定是否批准。",
   "agencyPool.done.approved": "延期已批准：期限已延长。",
   "agencyPool.done.denied": "延期未批准：期限不变。",
@@ -270,18 +298,20 @@ export const zh = {
   "agencyPool.error.extension_pending": "已有延期申请在等待 Wellmix。",
   "agencyPool.error.extension_not_pending": "该延期申请已有决定。",
   "agencyPool.error.lock_ended": "该订单的期限已结束。",
+  "agencyPool.error.own_extension":
+    "您不能决定自己的延期申请：由 Wellmix 的其他人决定。",
   "agencyPool.error.not_found": "未找到锁定记录。",
   "agencyPool.error.invalid_input": "数据无效，请检查字段。",
   "agencyPool.error.unexpected": "未能完成，请重试。",
   "agencyPool.link": "代理机构订单池（{n}）",
   "agencyPool.linkHint":
-    "待做设计稿且没有代理机构的订单。开始工作的机构持有该订单。",
+    "待做设计稿且没有代理机构的订单。开始工作的代理机构或 Wellmix 设计师持有该订单。",
   "agencyPool.inPool": "在代理机构订单池中",
   "agencyPool.orderLocked": "由代理机构持有至 {d}",
   "agencyPool.partnersNote":
     "不再在此指定代理机构：在订单池中开始工作的机构持有该订单。",
   "agencyPool.task.extension": "代理机构申请延期",
-  "agencyPool.notify.started.subject": "订单 #{n}：代理机构已开始工作",
+  "agencyPool.notify.started.subject": "订单 #{n}：设计稿工作已开始",
   "agencyPool.notify.started.body":
     "{name} 已开始订单 #{n} 的设计稿工作。期限开始计时。",
   "agencyPool.notify.expired.subject": "订单 #{n}：代理机构期限已过",
@@ -289,7 +319,7 @@ export const zh = {
     "订单 #{n} 的期限已结束，但未完成全部产品的设计稿。订单已退回订单池，贵机构 24 小时后才能再次接单。",
   "agencyPool.notify.expiredWellmix.body":
     "订单 #{n} 的代理机构期限已结束，未完成全部产品的设计稿。订单已退回代理机构订单池。",
-  "agencyPool.notify.extension.subject": "订单 #{n}：代理机构申请延期",
+  "agencyPool.notify.extension.subject": "订单 #{n}：设计稿申请延期",
   "agencyPool.notify.extension.body":
     "{name} 申请为订单 #{n} 增加 {days} 天期限。请在代理机构订单池中批准或拒绝。",
   "agencyPool.notify.approved.subject": "订单 #{n}：延期已批准",

@@ -273,13 +273,13 @@ Autorizada pelo dono depois da 5e. Nada do banco foi apagado nem alterado: o esq
 
 Cada aprovação é um item obrigatório do pedido de compra, no fim do marco (`MILESTONE_APPROVALS`, `src/lib/purchase-lanes.ts`):
 
-| Marco            | Item                                                    | Quem aprova (ação em Equipe → Funções e acessos)                       | Libera quando                                                 |
-| ---------------- | ------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Pedido novo      | `approval_registration`                                 | GP ("Aprovar o cadastro e a certificação", `approve.productManager`)   | NCM validado e ficha mestre completa de todos os produtos     |
-| Certificação     | `approval_certification` (só com certificação na linha) | GP (a mesma ação)                                                      | Certificado de todos os produtos                              |
-| Material de arte | `approval_art_material`                                 | Comprador ("Aprovar o material de arte", `approve.buyer`)              | Faca, foto em alta, MOQ e prazo de todos os produtos          |
-| Pré-produção     | `approval_pre_production` (na etapa da inspeção)        | Planner ("Aprovar a pré-produção", `approve.planner`)                  | Etapa da inspeção começou (dados e ETD no cartão de produção) |
-| Sinal            | `approval_down_payment` (na etapa do contrato)          | Diretoria de compras ("Aprovar o sinal", `approve.purchasingDirector`) | Sinal pago ou conta corrente                                  |
+| Marco            | Item                                                    | Quem aprova (ação em Equipe → Funções e acessos)                        | Libera quando                                                 |
+| ---------------- | ------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Pedido novo      | `approval_registration`                                 | GP ("Aprovar o cadastro e a certificação", `approve.productManager`)    | NCM validado e ficha mestre completa de todos os produtos     |
+| Certificação     | `approval_certification` (só com certificação na linha) | GP (a mesma ação)                                                       | Certificado de todos os produtos                              |
+| Material de arte | `approval_art_material` (saiu em 05/12/2026)            | Comprador (`approve.buyer`, fora de Funções e acessos desde 21/12/2026) | Faca, foto em alta, MOQ e prazo de todos os produtos          |
+| Pré-produção     | `approval_pre_production` (não nasce desde 21/12/2026)  | Planner (`approve.planner`); o passo fecha com a ciência do Supplier    | Etapa da inspeção começou (dados e ETD no cartão de produção) |
+| Sinal            | `approval_down_payment` (na etapa do contrato)          | Diretoria de compras ("Aprovar o sinal", `approve.purchasingDirector`)  | Sinal pago ou conta corrente                                  |
 
 - **Quem recebe a tarefa:** o analista do pedido, se ele tem a ação; senão quem tem (`wellmixRequirementRoute`). O servidor recusa quem não tem a ação (`canSubmitRequirement`). O administrador sempre pode.
 - **O marco seguinte só libera depois:** o item é obrigatório, então o marco não conclui sem ele (fase 5d: a liberação é pelo marco). Assim a arte espera a aprovação do material de arte, o contrato espera as do cadastro e da certificação, e a produção espera a do sinal.

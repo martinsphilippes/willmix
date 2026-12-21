@@ -255,7 +255,7 @@ Ao lado da busca de produto de cada linha, uma **lupa** abre o seletor (um só n
   - Saíram as demais linhas, a linha "Enviado" e a "Memória de cálculo do Sankhya (auditoria)". Os avisos de frete pendente, erro e modo manual continuam.
 - **Valor do transporte (R$)**: um campo logo abaixo do Transportador (quando a Wellmix chama). É o total da entrega, gravado em `orderTerms.deliveryFreightBrl`. Quando preenchido, vai em `@FRETE_ENTREGA_BRL` no lugar do frete padrão das Configurações; vazio, vale o padrão.
 - **Valor total** do pedido: ao lado de "Formato de venda", na mesma linha. É a soma do valor total de cada produto, inclusive dos recolhidos em "Produtos no pedido".
-- **Informar o preço de venda desejado** (preço máximo de compra): só aparece com "Compra para estoque (sem cliente)". Ao marcar a compra para estoque, o cliente sai da busca, que fica em branco.
+- **Informar o preço de venda desejado** (preço máximo de compra): saiu em 21/12/2026 (dono, D14 de docs/LIMPEZA_GO_LIVE.md: a conta era a inversa do antigo Superplan; volta com a volta da V2). Ao marcar a compra para estoque, o cliente sai da busca, que fica em branco.
 
 ### 11.9 Lupa em caixas, produtos recolhidos e preço pelo formato (dono, 16/11/2026)
 

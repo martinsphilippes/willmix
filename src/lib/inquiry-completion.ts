@@ -1,5 +1,4 @@
 import type {
-  BookingInvite,
   PurchaseQuote,
   PurchaseQuoteResponse,
   SupplierRequest,
@@ -19,7 +18,6 @@ import { samplingRequired } from "@/lib/supplier-request-sampling";
  *   amostra aprovada.
  * - Cotação de compra na visão da Wellmix: cada convidado respondido (ou que
  *   recusou) e a escolha da vencedora.
- * - Convite de book: o book enviado.
  */
 
 export interface Completion {
@@ -119,11 +117,4 @@ export function quoteCompletion(
     (r) => r.status === "answered" || r.status === "declined",
   ).length;
   return completion(answered + (quote.status === "chosen" ? 1 : 0), total);
-}
-
-/** Convite de book: o book enviado (ou o convite cancelado). */
-export function inviteCompletion(
-  invite: Pick<BookingInvite, "status">,
-): Completion {
-  return completion(invite.status === "open" ? 0 : 1, 1);
 }

@@ -17,8 +17,6 @@ import {
   itemIdOf,
   laneKey,
 } from "@/lib/purchase-lanes";
-import { getSettings } from "@/lib/settings";
-import { artRole } from "@/lib/workflow/templates";
 import { loadFunctionDefs } from "./team-functions";
 import type { NotifyTarget } from "./notifications";
 
@@ -33,9 +31,10 @@ import type { NotifyTarget } from "./notifications";
  *   só ela envia (dono, 14/11/2026). Sem ela, o responsável interno vincula
  *   a certificadora em Parceiros do pedido (`certifierRoute`).
  * - Laudo e registro: o despachante do pedido (dono, 13/11/2026).
- * - Arte com o selo e correção da arte: o designer do pedido; sem ele, a
- *   agência quando é ela quem faz a arte; senão a Wellmix (quem tem a função
- *   Designer; sem ninguém, o analista).
+ * - Arte, arte com o selo e correção da arte: só quem travou o pedido no
+ *   bolsão das agências (dono, 21/12/2026, D6b): a agência do pedido ou o
+ *   Designer da Wellmix que travou (`orders.designerUserId`). Ainda no bolsão,
+ *   ninguém recebe a tarefa (`via: "pool"`).
  * - Validação da arte: o analista, se ele pode validar arte (ação "Validar a
  *   arte"); senão quem pode.
  *
@@ -54,7 +53,8 @@ export type RouteVia =
   | "ocp"
   | "agency"
   | "designer"
-  | "art_design"
+  /** A arte no bolsão das agências: ninguém recebe até alguém travar (D6b). */
+  | "pool"
   | "analyst"
   | "art_validate"
   | "reporter"
@@ -77,27 +77,23 @@ export interface Route {
 export interface RoutingContext {
   /** Logins ativos da Wellmix (administradores e operadores). */
   team: User[];
-  /** Logins ativos por id (Wellmix e agências: designers do pedido). */
+  /** Logins ativos por id (Wellmix e agências). */
   users: Map<string, User>;
   defs: FunctionDef[];
-  /** Configurações: a agência do pedido faz a arte. */
-  agencyDoesArt: boolean;
 }
 
 /** Lido uma vez por requisição (a tela do pedido e as pendências pedem várias vezes). */
 export const loadRoutingContext = cache(async (): Promise<RoutingContext> => {
-  const [users, defs, settings] = await Promise.all([
+  const [users, defs] = await Promise.all([
     getStore().list("users", {
       filter: { role: [...WELLMIX_ROLES, "agency"], active: true },
     }),
     loadFunctionDefs(),
-    getSettings(),
   ]);
   return {
     team: users.filter(isWellmix),
     users: new Map(users.map((u) => [u.id, u])),
     defs,
-    agencyDoesArt: settings.agencyValidationEnabled,
   };
 });
 
@@ -154,55 +150,59 @@ export function ocpRoute(
 }
 
 /**
- * Designer do pedido ainda válido: login ativo da Wellmix ou da agência do
- * pedido (agência trocada depois: o login da agência antiga deixa de valer).
+ * O Designer da Wellmix que travou o pedido no bolsão das agências (dono,
+ * 21/12/2026, D6b; `orders.designerUserId`, gravado pela trava e limpo quando
+ * ela vence): login ativo da Wellmix, no pedido sem agência. O designer que
+ * era um login de agência não vale mais (a agência faz a arte pelo
+ * parceiro, `orders.agencyId`).
  */
 export function orderDesigner(
   order: Pick<Order, "designerUserId" | "agencyId">,
   ctx: RoutingContext,
 ): User | null {
-  const designer = order.designerUserId
-    ? ctx.users.get(order.designerUserId)
-    : null;
-  if (!designer) return null;
-  if (isWellmix(designer)) return designer;
-  return designer.role === "agency" &&
-    !!designer.partyId &&
-    designer.partyId === order.agencyId
-    ? designer
-    : null;
+  if (order.agencyId || !order.designerUserId) return null;
+  const designer = ctx.users.get(order.designerUserId);
+  return designer && isWellmix(designer) ? designer : null;
 }
 
-/** A arte do pedido é feita pela agência (Configurações + agência designada). */
-export const agencyMakesArt = (
-  order: Pick<Order, "agencyId">,
-  ctx: RoutingContext,
-) => artRole(order, ctx.agencyDoesArt) === "agency";
+/**
+ * O Designer da Wellmix (D6b): login da Wellmix com a função que dá "Fazer a
+ * arte" (`art.design`), quem recebia a arte do pedido sem agência antes do
+ * bolsão. Trava o pedido no bolsão como uma agência. O administrador só
+ * conta com a função (o acesso total dele não o faz designer).
+ */
+export const isWellmixDesigner = (user: User, defs: FunctionDef[]) =>
+  holdersOf([user], "art.design", defs).length > 0;
 
 /**
- * Quem faz a arte (aplica o selo, corrige a não conformidade): o designer do
- * pedido; sem ele, a agência quando é ela quem faz a arte; senão a Wellmix
- * (função Designer; sem ninguém nela, o analista), com o designer em falta.
+ * Quem faz a arte (a arte e a arte final de cada produto, aplica o selo,
+ * corrige a não conformidade): só quem travou o pedido no bolsão das
+ * agências (dono, 21/12/2026, D6b). A agência do pedido (todos os logins
+ * dela) ou o Designer da Wellmix que travou. Sem trava, o pedido está no
+ * bolsão e ninguém recebe a tarefa (`via: "pool"`); a agência ou o designer
+ * que travar passa a recebê-la.
  */
 export function artMakerRoute(
-  order: Pick<Order, "designerUserId" | "agencyId" | "ownerUserId">,
+  order: Pick<Order, "designerUserId" | "agencyId">,
   ctx: RoutingContext,
 ): Route {
-  const designer = orderDesigner(order, ctx);
-  if (designer) return { via: "designer", userIds: [designer.id] };
-  if (order.agencyId && agencyMakesArt(order, ctx))
+  if (order.agencyId)
     return {
       via: "agency",
       party: { role: "agency", partyId: order.agencyId },
     };
-  const designers = holdersOf(ctx.team, "art.design", ctx.defs);
-  if (designers.length)
-    return {
-      via: "art_design",
-      userIds: designers.map((u) => u.id),
-      missing: "designer",
-    };
-  return { ...internalRoute(order, ctx), missing: "designer" };
+  const designer = orderDesigner(order, ctx);
+  if (designer) return { via: "designer", userIds: [designer.id] };
+  return { via: "pool", userIds: [], missing: "pool" };
+}
+
+/** O login faz a arte do pedido (quem travou; o administrador sempre)? */
+export function makesArt(
+  user: Pick<User, "id" | "role" | "partyId">,
+  order: Pick<Order, "designerUserId" | "agencyId">,
+  ctx: RoutingContext,
+): boolean {
+  return user.role === "admin" || reaches(user, artMakerRoute(order, ctx));
 }
 
 /**
@@ -303,8 +303,9 @@ export function reaches(
   return !!route.team && isWellmix(user);
 }
 
-/** Destino dos avisos: o mesmo da pendência. */
+/** Destino dos avisos: o mesmo da pendência (a arte no bolsão: ninguém). */
 export function notifyTargetOf(route: Route): NotifyTarget {
+  if (route.via === "pool") return { userIds: [] };
   if (route.userIds?.length) return { userIds: route.userIds };
   if (route.party)
     return { role: route.party.role, partyId: route.party.partyId };
@@ -352,8 +353,9 @@ export async function routeLabel(
  * compra, produto a produto, cada uma no login responsável (dono,
  * 14/11/2026; docs/PURCHASE_ORDER.md, "Quem faz cada tarefa"):
  *
- * - Arte e arte final com o selo: o designer do pedido (cartão Artes), pela
- *   mesma regra de quem faz a arte (`artMakerRoute`).
+ * - Arte e arte final com o selo: quem travou o pedido no bolsão (a agência
+ *   ou o Designer da Wellmix, D6b), pela regra de quem faz a arte
+ *   (`artMakerRoute`); no bolsão, ninguém.
  * - Validação da arte pela Wellmix: o responsável pelo pedido (o analista),
  *   se ele pode validar arte; senão quem tem a ação "Validar a arte". Nunca
  *   quem faz a arte do pedido nem quem a enviou (`laneReviewRoute`).
@@ -362,8 +364,8 @@ export async function routeLabel(
  *   O selo e o memorial do cartão Certificação também são dela (dono,
  *   14/11/2026; `certifierRoute`).
  *
- * Quem vê e quem age sai daqui, calculado na hora a partir do pedido: trocar
- * o designer, a certificadora ou o analista muda o dono da tarefa aberta, sem
+ * Quem vê e quem age sai daqui, calculado na hora a partir do pedido: travar
+ * o pedido, a certificadora ou o analista muda o dono da tarefa aberta, sem
  * duplicar; o que já foi feito continua com quem fez. O administrador vê
  * todas (gestão interna) e pode agir em qualquer uma.
  */
@@ -464,6 +466,22 @@ export function seesLaneTask(
 }
 
 /**
+ * Recebe a tarefa como pendência (Pendências, mesas e lembretes): quem a vê
+ * pela regra de `seesLaneTask`, menos a arte no bolsão das agências, que não
+ * é de ninguém (nem do administrador) até alguém travar o pedido (D6b).
+ */
+export function receivesLaneTask(
+  user: LaneUser,
+  key: string,
+  order: LaneOrder,
+  ctx: RoutingContext,
+  siblings: readonly LaneSibling[] = [],
+): boolean {
+  if (laneRoute(key, order, ctx, siblings)?.via === "pool") return false;
+  return seesLaneTask(user, key, order, ctx, siblings);
+}
+
+/**
  * Pode agir (enviar, trocar o arquivo, validar ou devolver): quem recebe a
  * tarefa; o administrador sempre. O certificado só a certificadora do pedido
  * (o responsável interno que o recebe sem ela só designa); a validação, só
@@ -490,10 +508,11 @@ export function canActOnLane(
 }
 
 /**
- * Papel gravado na tarefa, coerente com quem a recebe (a etiqueta e os
- * filtros por papel usam): arte e arte final, a agência quando é ela quem faz
- * a arte (o designer da agência ou a agência sem designer); senão a Wellmix.
- * Validação, a Wellmix; certificado, a certificadora.
+ * Papel gravado na tarefa, coerente com quem a recebe (a etiqueta, os filtros
+ * por papel e o "Com quem está" usam, `laneTurnRole`): arte e arte final, a
+ * Wellmix com o pedido travado pelo Designer da Wellmix (D6b); senão a
+ * agência (a que travou, ou o bolsão esperando uma). Validação, a Wellmix;
+ * certificado, a certificadora.
  */
 export function laneRoleFor(
   key: string,
@@ -504,10 +523,9 @@ export function laneRoleFor(
   switch (baseKeyOf(key)) {
     case LANE_KEYS.art:
     case LANE_KEYS.artFinal:
-      return artMakerRoute(order, ctx).party?.role === "agency" ||
-        orderDesigner(order, ctx)?.role === "agency"
-        ? "agency"
-        : "operator";
+      return artMakerRoute(order, ctx).via === "designer"
+        ? "operator"
+        : "agency";
     case LANE_KEYS.artReview:
     case LANE_KEYS.memorial:
       return "operator";
@@ -550,7 +568,8 @@ const ART_MAKER_FILES = new Set<string>([
 
 /**
  * Arquivos das raias para quem faz a arte (e para a certificadora o dela):
- * o designer do pedido abre a faca, a foto em alta, a arte, o certificado e a
+ * quem travou o pedido (a agência ou o Designer da Wellmix) abre a faca, a
+ * foto em alta, a arte, o certificado e a
  * arte final, mesmo os gravados como internos (precisa deles para fazer e
  * finalizar a arte); a certificadora, o certificado.
  */

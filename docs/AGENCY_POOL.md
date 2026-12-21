@@ -2,6 +2,8 @@
 
 Pedido do dono (18/12/2026). Vale por cima do que os outros documentos dizem sobre a Wellmix designar a agência do pedido (docs/ARTWORK.md, docs/FLOW_MENU.md, "Arte: material completo, briefing e agência", docs/PARTNER_FAMILIES.md, a agência da família).
 
+**Só quem travou o pedido faz a arte** (dono, 21/12/2026, D6b): a agência que travou ou o Designer da Wellmix que travou, como uma agência. Sem trava, ninguém recebe a arte. Detalhe na seção "Designer da Wellmix no bolsão", abaixo.
+
 ## A regra
 
 1. **A Wellmix não vincula mais a agência ao pedido.** O pedido nasce sem agência. A agência da família e a "única agência ativa" não são mais aplicadas. Em Parceiros do pedido, a linha da Agência só mostra quem está com o pedido.
@@ -17,7 +19,7 @@ Pedido do dono (18/12/2026). Vale por cima do que os outros documentos dizem sob
 - "SLA" é um prazo único por pedido, em dias corridos, igual para todas as agências. Não para enquanto a agência espera alguém (o selo da certificadora, por exemplo): para isso existe a postergação.
 - "Fechar todos os produtos" é concluir a arte e, onde existe, a arte final com o selo de cada produto.
 - "Um pedido por usuário por vez" é por login: uma agência com três logins trabalha até três pedidos.
-- Enquanto o pedido está no bolsão, a arte continua aparecendo para a Wellmix (o Designer ou o analista do pedido) como já acontecia com o pedido sem agência. A Wellmix pode fazer a arte se nenhuma agência pegar.
+- Enquanto o pedido está no bolsão, a arte não é de ninguém (D6b, 21/12/2026; antes, ela aparecia para o Designer ou o analista da Wellmix). O Designer da Wellmix que quiser fazer a arte trava o pedido como uma agência.
 - Se a arte de um pedido já fechado for reaberta, ela volta para a agência vinculada, sem prazo novo.
 
 ## Telas
@@ -47,3 +49,15 @@ Pedido do dono (18/12/2026). Vale por cima do que os outros documentos dizem sob
 | Testes                                                                      | `tests/unit/agency-lock.test.ts`, `tests/unit/line-agency.test.ts`; nos outros, `agencyTakesOrder` (`tests/unit/setup.ts`)                                                          |
 
 Com a trava, o pedido ganha `orders.agencyId`, e tudo o que já lia esse campo (quem abre o pedido, Pendências, arte, conversa do produto, avisos) vale para a agência. Vencida a trava, o campo volta a ficar vazio.
+
+## Designer da Wellmix no bolsão (dono, 21/12/2026, D6b)
+
+"Só a agência que travou o pedido faz a arte. Mas o Designer da Wellmix atua como uma agência e pode travar como eles e fazer a arte, assim como recebe a mesma pendência da agência."
+
+- **Quem é o Designer da Wellmix:** o login da equipe com a função que dá "Fazer a arte" (`art.design`, a função Designer), quem recebia a arte do pedido sem agência antes do bolsão (`isWellmixDesigner`, `src/lib/services/cert-art-routing.ts`). O administrador só conta com a função; o acesso total dele não o faz designer.
+- **No bolsão:** ele vê o bolsão como a Wellmix (todas as travas, o bolsão e o histórico) e trabalha nele como uma agência: "Iniciar trabalho", o prazo `agencyLockSlaDays`, um pedido por login por vez, a postergação nas últimas 24 h (que outra pessoa da Wellmix autoriza ou não; ele nunca decide a própria, `own_extension`), o fim do prazo com a volta ao bolsão e o bloqueio de 24 h, e quem fecha a arte de todos os produtos fica vinculado. As Pendências dele têm o atalho do bolsão, como as da agência.
+- **Como fica gravado:** a trava (`agency_locks`) leva o login dele e a "agência" `WELLMIX_AGENCY_ID` (`"wellmix"`; não é um parceiro): a Wellmix inteira é uma agência para o bloqueio de 24 h. O pedido ganha o designer em `orders.designerUserId` (o campo que a arte, os arquivos, o briefing e os pedidos filhos já liam) e fica **sem agência** (`orders.agencyId` vazio), para nada que lê a agência (a conversa Agência ↔ Supplier, os avisos às agências, Parceiros do pedido) tratar a Wellmix como uma agência de fora. Vencido o prazo, o designer sai do pedido (`setOrderDesigner`); fechado, fica. Sem coluna nova no banco.
+- **Quem recebe a arte** (`artMakerRoute`): a agência do pedido (todos os logins dela); senão o Designer da Wellmix que travou; senão ninguém (`via: "pool"`): a arte, a arte final com o selo, aplicar o selo e a correção da arte não viram pendência, mesa nem lembrete de ninguém, nem do administrador (`receivesLaneTask`), e o aviso não sai (`notifyTargetOf`). A tela do pedido mostra "No bolsão das agências" com o link do bolsão (`missing: "pool"`). O servidor só aceita o envio de quem travou (o administrador sempre; `makesArt`, `canActOnLane`).
+- **Saíram** (o caminho antigo): a arte para quem tem "Fazer a arte" sem trava (o "designer em falta"); o "Designer do pedido" escolhido pela Wellmix no cartão Artes (`assignDesigner`, a ação e a lista), que passava na frente até da agência que travou; e a chave "Arte feita pela agência" das Configurações (`agencyValidationEnabled`), que tirava a arte da agência que travou: a agência que trava sempre faz a arte. O valor gravado dessa chave fica no banco, sem uso. Os pedidos com um designer da Wellmix escolhido à mão antes de 21/12/2026 ficam com ele, como vinculado (fora do bolsão).
+- **Com quem está:** a arte do pedido travado pelo designer vai gravada com o papel da Wellmix (`laneRoleFor`, `artRole`) e o "Com quem está" diz **Designer Wellmix** (`turn.name.designer`, parte `designer` de `TURN_PARTIES`, `laneTurnRole`, `responsibleOfItems`); no bolsão e com a agência, Agência. A passada que acerta os papéis das raias (`normalizeLaneRoles`) corrige sozinha as raias de arte do bolsão gravadas antes como da Wellmix.
+- **Testes:** `tests/unit/agency-lock.test.ts` ("Designer da Wellmix no bolsão"), `tests/unit/purchase-lane-owners.test.ts` ("bolsão das agências … só quem travou faz a arte"); nos outros, `designerTakesOrder` (`tests/unit/setup.ts`).

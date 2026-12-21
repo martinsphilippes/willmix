@@ -388,6 +388,8 @@ Criado o login e atualizada a tela, a pendência some. A regra é a mesma do bal
 
 ## 11. Encomenda confirmada: a pendência reconhecível e a ação rápida no selo (dono, 20/11/2026)
 
+> Saiu (21/12/2026, docs/LIMPEZA_GO_LIVE.md): desde 22/11/2026 a encomenda vai direto para a Estratégia, e a pendência "Enviar para cotação", a ação rápida no selo (`SituationQuickSend`) e o `sendToStrategyAction` saíram do código. O texto abaixo fica como histórico.
+
 Pedido do dono (20/11/2026, com o print de Encomendas): a encomenda nº 9, confirmada pela cliente ("Aguardando Wellmix"), "nem apareceu nas Pendências", e a Situação deveria deixar seguir dali.
 
 - **Pendências**: a pendência existia, mas o título trazia só o produto ("Enviar para cotação: BERCO DE BONECA 17CM X 30CM"), sem o número da encomenda nem o cliente. Agora:

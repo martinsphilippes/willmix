@@ -505,9 +505,6 @@ export async function canAccessDocument(
         const { supplierQuotesBookFile } = await import("./quote-sampling");
         if (await supplierQuotesBookFile(user.partyId, doc.id)) return true;
       }
-      // Convite para booking concorrente: o convidado vê a foto do item.
-      const { partnerSeesInvitePhoto } = await import("./booking-invites");
-      if (await partnerSeesInvitePhoto(user, doc.id)) return true;
     }
     // Foto e cartão do fabricante de um item de book da empresa (Meus books →
     // Book; dono, 16/11/2026): o parceiro vê também os que a Wellmix carregou

@@ -1100,8 +1100,8 @@ export function closesOrder(
  * Quem age agora no pedido (fase 5g, no lugar do responsável da etapa em
  * andamento): o papel do primeiro item obrigatório aberto do marco atual, na
  * ordem em que os itens nasceram. Sem item aberto nele: nulo. A arte e a
- * arte final de cada produto são da agência (dono, 17/12/2026;
- * `laneTurnRole`).
+ * arte final de cada produto são da agência (dono, 17/12/2026) ou do
+ * Designer da Wellmix que travou o pedido (D6b, 21/12/2026; `laneTurnRole`).
  */
 export function responsibleOfItems<R extends string>(
   current: MilestoneKey | null,
@@ -1110,7 +1110,7 @@ export function responsibleOfItems<R extends string>(
     status?: string;
     role?: R;
   })[],
-): R | "agency" | null {
+): R | "agency" | "designer" | null {
   if (!current) return null;
   const next = requirements.find(
     (r) =>

@@ -63,6 +63,7 @@ const { approveSample } = await import("./helpers/sampling");
 type User = import("@/lib/db").User;
 
 let admin: User;
+let operator: User;
 let supplierA: User;
 
 const HEADER = [
@@ -115,6 +116,7 @@ const ROW = [
 beforeAll(async () => {
   const { users } = await seedDemo();
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
+  operator = users.find((u) => u.email === "operador@wellmix.com")!;
   supplierA = users.find((u) => u.email === "supplier.a@china.com")!;
 });
 
@@ -168,6 +170,20 @@ describe("cópia de teste só no portal", () => {
     const { setSetting } = await import("@/lib/settings");
     await setSetting("orderRecheckNcm", true);
     await setSetting("orderRecheckMoqLeadTime", true);
+    // Só o administrador (decisão D3 do dono, 21/12/2026): a equipe da
+    // Wellmix e o fornecedor são recusados, sem gravar nada.
+    const counts = async () =>
+      Promise.all(
+        (["supplier_requests", "products", "orders"] as const).map(
+          async (table) => (await store.list(table)).length,
+        ),
+      );
+    const rowsBefore = await counts();
+    for (const who of [operator, supplierA])
+      await expect(
+        registration.createPortalTestCopy(who, original.id),
+      ).rejects.toThrow("forbidden");
+    expect(await counts()).toEqual(rowsBefore);
     const copy = await registration.createPortalTestCopy(admin, original.id);
 
     // O original fica como estava: sem produto, sem pedido, mesma consulta.

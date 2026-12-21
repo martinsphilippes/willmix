@@ -64,14 +64,6 @@ export const pt = {
   "supplierRequests.negotiation.sim.cost": "Custo por peça",
   "supplierRequests.negotiation.sim.minimum": "Venda prevista",
   "supplierRequests.negotiation.sim.booking": "no book:",
-  "supplierRequests.negotiation.sim.target":
-    "Preço de venda desejado (R$ por peça)",
-  "supplierRequests.negotiation.sim.targetHint":
-    "Conta inversa do Sankhya: o preço máximo de compra que leva a esse preço de venda.",
-  "supplierRequests.negotiation.sim.needed": "Preço máximo de compra",
-  "supplierRequests.negotiation.sim.use": "Usar este preço",
-  "supplierRequests.negotiation.sim.unreachable":
-    "O Sankhya não achou um preço de compra para esse preço de venda.",
   "supplierRequests.negotiation.sim.currency":
     "A previsão só funciona com preço em RMB, USD ou euro.",
   "supplierRequests.negotiation.sim.missing":
@@ -183,14 +175,6 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierRequests.negotiation.sim.cost": "Cost per piece",
   "supplierRequests.negotiation.sim.minimum": "Forecast sale",
   "supplierRequests.negotiation.sim.booking": "in the book:",
-  "supplierRequests.negotiation.sim.target":
-    "Desired sale price (R$ per piece)",
-  "supplierRequests.negotiation.sim.targetHint":
-    "Sankhya's reverse calculation: the maximum purchase price that leads to this sale price.",
-  "supplierRequests.negotiation.sim.needed": "Maximum purchase price",
-  "supplierRequests.negotiation.sim.use": "Use this price",
-  "supplierRequests.negotiation.sim.unreachable":
-    "Sankhya found no purchase price for this sale price.",
   "supplierRequests.negotiation.sim.currency":
     "The forecast only works with prices in RMB, USD or euro.",
   "supplierRequests.negotiation.sim.missing":
@@ -297,13 +281,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierRequests.negotiation.sim.cost": "每件成本",
   "supplierRequests.negotiation.sim.minimum": "预测售价",
   "supplierRequests.negotiation.sim.booking": "Book 中：",
-  "supplierRequests.negotiation.sim.target": "期望售价（每件，雷亚尔）",
-  "supplierRequests.negotiation.sim.targetHint":
-    "Sankhya 反向计算：达到该售价的最高采购价。",
-  "supplierRequests.negotiation.sim.needed": "最高采购价",
-  "supplierRequests.negotiation.sim.use": "使用此价格",
-  "supplierRequests.negotiation.sim.unreachable":
-    "Sankhya 未找到达到该售价的采购价。",
   "supplierRequests.negotiation.sim.currency":
     "预测仅适用于人民币、美元或欧元价格。",
   "supplierRequests.negotiation.sim.missing":

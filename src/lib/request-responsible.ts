@@ -62,9 +62,6 @@ export function stepOwner(key: NextStepKey): StepOwner | null {
       return { kind: "partners" };
     case "order":
       return { kind: "order" };
-    // "Enviar para cotação": quem abre Encomendas (o Comprador também).
-    case "send":
-      return team("new_request");
     // "Encomenda nova": quem abre Encomendas, menos quem escolhe a
     // estratégia (que a vê no passo Estratégia de compra).
     case "new":

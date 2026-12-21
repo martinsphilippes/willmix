@@ -4,6 +4,8 @@ import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
+import { purchaseQuotesInPhase } from "@/lib/auth/phase";
+import { PhaseLink } from "@/components/phase-link";
 import { isWellmix } from "@/lib/auth/permissions";
 import { listSupplierRequests } from "@/lib/services/supplier-requests";
 import { getT } from "@/i18n/server";
@@ -73,7 +75,6 @@ import {
   ResponsibleTip,
 } from "@/components/request-responsible-tip";
 import { QuoteDeadline } from "../purchase-quotes/_time";
-import { InvitesTable } from "./_components/invites-table";
 import { SupplierInquiries } from "./_components/supplier-inquiries";
 import { CompletionTd } from "./_components/completion";
 import { pinnedColumns } from "@/components/pinned-columns";
@@ -135,19 +136,25 @@ export default async function SupplierRequestsPage({
   const closedTab = query.tab === "closed";
   // Cotação unificada (dono, 22/11/2026; docs/QUOTATION.md), só da Wellmix:
   // a lista mostra todas as cotações (as solicitações ao fornecedor e as
-  // cotações de compra ainda com os fornecedores) e, numa aba, os convites
-  // de book. A cotação de compra aprovada segue na linha da solicitação que
-  // nasceu dela; a cancelada vai para Encerradas.
-  const invitesTab = wellmix && query.tab === "invites";
+  // cotações de compra ainda com os fornecedores). A cotação de compra
+  // aprovada segue na linha da solicitação que nasceu dela; a cancelada vai
+  // para Encerradas. A aba dos convites de book saiu em 21/12/2026 (D6a).
   if (wellmix) await sweepQuotes(now).catch(() => null);
   const store = getStore();
-  const quotes = wellmix
-    ? (
-        await store
-          .list("purchase_quotes", { orderBy: "createdAt", direction: "desc" })
-          .catch(() => [] as PurchaseQuote[])
-      ).filter((q) => q.status !== "approved")
-    : [];
+  // A cotação de compra é da área "Estratégia e cotação de compra": com ela
+  // fechada na fase do go-live, as linhas dela somem da lista (dono,
+  // 21/12/2026, D13b de docs/LIMPEZA_GO_LIVE.md; o administrador vê tudo).
+  const quotes =
+    wellmix && purchaseQuotesInPhase(user)
+      ? (
+          await store
+            .list("purchase_quotes", {
+              orderBy: "createdAt",
+              direction: "desc",
+            })
+            .catch(() => [] as PurchaseQuote[])
+        ).filter((q) => q.status !== "approved")
+      : [];
   const quoteResponses = quotes.length
     ? await store.list("purchase_quote_responses", {
         filter: { quoteId: quotes.map((q) => q.id) },
@@ -487,17 +494,9 @@ export default async function SupplierRequestsPage({
               "/app/supplier-requests?tab=closed",
               closedRequests.length + closedQuotes.length,
             ],
-            ...(wellmix
-              ? ([
-                  ["invites", "/app/supplier-requests?tab=invites", null],
-                ] as const)
-              : []),
           ] as const
         ).map(([id, href, n]) => {
-          const active =
-            id === "invites"
-              ? invitesTab
-              : !invitesTab && (id === "closed") === closedTab;
+          const active = (id === "closed") === closedTab;
           return (
             <Link
               key={id}
@@ -515,7 +514,7 @@ export default async function SupplierRequestsPage({
                   ? `quotation.tabs.${id}`
                   : `supplierRequests.tabs.${id}`) as DictionaryKey,
               )}
-              {n === null ? "" : ` (${n})`}
+              {` (${n})`}
             </Link>
           );
         })}
@@ -523,11 +522,7 @@ export default async function SupplierRequestsPage({
       {/* O quadro "Gerar pedido de compra" saiu daqui (dono, 01/12/2026;
           docs/INQUIRY_ORDER.md, seção 8): o pedido só nasce pela tela de
           criação do pedido, aberta pelo botão da linha. */}
-      {invitesTab ? (
-        <div data-quotation-invites>
-          <InvitesTable user={user} t={t} />
-        </div>
-      ) : entries === null ? (
+      {entries === null ? (
         <Alert tone="warning">
           {t("supplierRequests.selection.schemaMissing")}
         </Alert>
@@ -859,14 +854,15 @@ export default async function SupplierRequestsPage({
                   <Td className="whitespace-nowrap">
                     {orderIds.length
                       ? orderIds.map((orderId) => (
-                          <Link
+                          <PhaseLink
                             key={orderId}
+                            user={user}
                             href={`/app/orders/${orderId}`}
                             className={`${linkClass} block text-xs`}
                             data-supplier-request-order={orderId}
                           >
                             {t("purchaseOrder.list.order")}
-                          </Link>
+                          </PhaseLink>
                         ))
                       : "—"}
                   </Td>

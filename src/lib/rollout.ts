@@ -96,6 +96,8 @@ export const ROLLOUT_AREAS = [
       "/app/materials",
       "/app/registry",
       "/app/sourcing",
+      // Endereço antigo da importação genérica (saiu em 21/12/2026, D7a):
+      // leva à importação de produtos.
       "/app/import",
       // Condições de pagamento (dono, 03/12/2026), item de Cadastros; o
       // endereço antigo das Formas de pagamento leva para lá (o prefixo

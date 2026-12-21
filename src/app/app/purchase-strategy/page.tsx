@@ -1205,17 +1205,6 @@ export default async function PurchaseStrategyPage({
 
       {tab === "waiting" ? (
         <>
-          {board.toSend ? (
-            <div className="mb-2" data-strategy-to-send={board.toSend}>
-              <Alert tone="info">
-                {t("strategy.toSend", { n: board.toSend })}{" "}
-                <Link href="/app/requests" className={linkClass}>
-                  {t("strategy.toSendLink")}
-                </Link>
-              </Alert>
-            </div>
-          ) : null}
-
           <StrategyQueue
             view={view}
             tableTexts={{

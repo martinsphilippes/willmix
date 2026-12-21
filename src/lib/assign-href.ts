@@ -3,8 +3,12 @@
  * cert-art-routing.ts): o que falta designar no pedido e onde designar.
  */
 
-/** O que falta designar para a tarefa ter dono certo. */
-export type MissingAssignment = "ocp" | "certifier" | "designer" | "analyst";
+/**
+ * O que falta para a tarefa ter dono certo. `pool`: a arte do pedido espera
+ * no bolsão das agências até uma agência ou o Designer da Wellmix travar o
+ * pedido (dono, 21/12/2026, D6b); ninguém recebe a tarefa enquanto isso.
+ */
+export type MissingAssignment = "ocp" | "certifier" | "pool" | "analyst";
 
 /** Onde designar cada responsável que falta (âncora do pedido ou tela). */
 export const ASSIGN_HREF: Record<
@@ -17,8 +21,8 @@ export const ASSIGN_HREF: Record<
   // Certificadora (OCP) do pedido, dona do certificado das raias do pedido de
   // compra (dono, 14/11/2026): Parceiros do pedido.
   certifier: (orderId) => `/app/orders/${orderId}#order-partners`,
-  // Designer do pedido: cartão Artes.
-  designer: (orderId) => `/app/orders/${orderId}#artwork`,
+  // Arte no bolsão das agências (D6b): quem trava o pedido faz a arte.
+  pool: () => AGENCY_POOL_HREF,
   // Analista do pedido: sai da divisão da linha (Equipe Interna → Linhas e
   // divisões → "Distribuir agora"; antes, "/app/team#distribute" abria a aba
   // Equipe, sem a distribuição). O link só aparece para quem abre a Equipe

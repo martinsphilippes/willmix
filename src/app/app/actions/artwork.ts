@@ -5,9 +5,10 @@ import { assertScreen } from "@/lib/auth/screens";
 import { field, files, requireUser, run, str, flowReturnTo } from "./helpers";
 
 /*
- * Artes do pedido (docs/ARTWORK.md): designer, não conformidade por SKU,
- * correção do designer e aceite/reabertura. O arquivo só sobe depois de
- * conferido que o usuário pode agir.
+ * Artes do pedido (docs/ARTWORK.md): não conformidade por SKU, correção de
+ * quem faz a arte e aceite/reabertura. O arquivo só sobe depois de conferido
+ * que o usuário pode agir. Quem faz a arte é quem travou o pedido no bolsão
+ * das agências (D6b, src/app/app/actions/agency-lock.ts).
  */
 
 const ID = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -18,19 +19,6 @@ function back(form: FormData) {
   if (flow) return flow;
   const orderId = ID.safeParse(str(form, "orderId"));
   return orderId.success ? `/app/orders/${orderId.data}` : "/app/orders";
-}
-
-export async function assignDesignerAction(form: FormData) {
-  const user = await requireUser();
-  const to = back(form);
-  await run(`${to}#artwork`, async () => {
-    assertScreen(user, "orders");
-    const orderId = ID.parse(str(form, "orderId"));
-    const raw = str(form, "designerUserId");
-    const { assignDesigner } = await import("@/lib/services/artwork");
-    await assignDesigner(user, orderId, raw ? ID.parse(raw) : null);
-    return `${to}?artwork=designer#artwork`;
-  });
 }
 
 export async function reportArtIssueAction(form: FormData) {

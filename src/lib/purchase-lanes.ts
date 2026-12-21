@@ -225,8 +225,10 @@ export const isRetiredArtReview = (r: {
 /**
  * A aprovação da Pré-produção pelo Planner saiu (dono, 18/12/2026: "nesta
  * etapa não tem ação a ser feita do lado da Wellmix"): o início e o ETD são
- * automáticos e o passo conclui com a ciência do Supplier. A que ficou
- * pendente não segura nada e some das telas; a feita fica como histórico.
+ * automáticos e o passo conclui com a ciência do Supplier. Não nasce mais
+ * nos pedidos novos (21/12/2026); nos antigos, a que ficou pendente não
+ * segura nada e some das telas (a ciência a fecha), e a feita fica como
+ * histórico.
  */
 export const isRetiredPreProductionApproval = (r: {
   key: string;
@@ -307,18 +309,20 @@ export const isRoutedLaneKey = (key: string) =>
  * Quem faz o item para o "Com quem está" (dono, 17/12/2026: "aparece que
  * agora é para fazer a arte, mas isso é o papel de uma agência e não da
  * Wellmix"): a arte e a arte final com o selo de cada produto são da
- * agência, também no pedido ainda sem agência (gravadas com a etiqueta
- * `operator`; a Wellmix designa a agência em Parceiros do pedido). Quem pode
- * enviar continua pela regra de sempre (`laneRoute`); o resto, o papel
- * gravado.
+ * agência, também no pedido ainda no bolsão das agências. A exceção é o
+ * pedido travado pelo Designer da Wellmix (dono, 21/12/2026, D6b): a arte
+ * dele vai gravada com o papel da Wellmix (`laneRoleFor`, `artRole`) e o
+ * "Com quem está" diz "Designer Wellmix". Quem pode enviar continua pela
+ * regra de sempre (`laneRoute`); o resto, o papel gravado.
  */
 export function laneTurnRole<R extends string>(r: {
   key: string;
   role?: R | null;
-}): R | "agency" | null {
+}): R | "agency" | "designer" | null {
   if (!itemIdOf(r.key)) return r.role ?? null;
   const base = baseKeyOf(r.key);
-  if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal) return "agency";
+  if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal)
+    return r.role === "operator" || r.role === "admin" ? "designer" : "agency";
   // O download do artwork é do Supplier.
   if (base === LANE_KEYS.artDownloaded) return "supplier" as R;
   return r.role ?? null;
@@ -378,6 +382,8 @@ export const MILESTONE_APPROVALS = {
     requires: [LANE_KEYS.certificate],
     label: "Certificação aprovada pelo GP",
   },
+  // Só para ler os pedidos antigos: não nasce desde 05/12/2026
+  // (`RETIRED_ART_KEYS`; a ação `approve.buyer` está em RETIRED_ACTIONS).
   artMaterial: {
     key: "approval_art_material",
     action: "approve.buyer",
@@ -385,6 +391,8 @@ export const MILESTONE_APPROVALS = {
     requires: [LANE_KEYS.dieCut, LANE_KEYS.hdPhoto, LANE_KEYS.leadTime],
     label: "Embalagem aprovada pelo Comprador",
   },
+  // Só para ler os pedidos antigos: não nasce mais (21/12/2026,
+  // `isRetiredPreProductionApproval`).
   preProduction: {
     key: "approval_pre_production",
     action: "approve.planner",
@@ -416,19 +424,14 @@ const approvalTemplate = (a: MilestoneApproval): RequirementTemplate => ({
 });
 
 /**
- * Aprovações do fim da Preparação: cadastro, material de arte (só com a
- * faca entre os itens: sem arte, o marco não existe) e (se houver)
- * certificação.
+ * Aprovações do fim da Preparação: cadastro e (se houver) certificação. A do
+ * material de arte pelo Comprador saiu (dono, 05/12/2026: não existe no
+ * processo; o material enviado já libera a arte).
  */
 export function preparationApprovals(
   lanes: RequirementTemplate[],
 ): RequirementTemplate[] {
   const cert = lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.certificate);
-  const artMaterial =
-    !lanes.length || lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.dieCut);
-  // Sem a aprovação do material de arte pelo Comprador (dono, 05/12/2026:
-  // não existe no processo; o material enviado já libera a arte).
-  void artMaterial;
   return [
     approvalTemplate(MILESTONE_APPROVALS.registration),
     ...(cert ? [approvalTemplate(MILESTONE_APPROVALS.certification)] : []),
@@ -437,9 +440,6 @@ export function preparationApprovals(
 
 export const DOWN_PAYMENT_APPROVAL = approvalTemplate(
   MILESTONE_APPROVALS.downPayment,
-);
-export const PRE_PRODUCTION_APPROVAL = approvalTemplate(
-  MILESTONE_APPROVALS.preProduction,
 );
 
 /** O que precisa estar concluído antes (mesmo item): a ordem dentro das raias. */

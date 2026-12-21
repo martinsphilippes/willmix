@@ -283,6 +283,24 @@ export async function savePartyRecord(page: Page) {
 }
 
 /**
+ * O parceiro passa a atender a família (Grupo de produto, docs/PARTNER_FAMILIES.md):
+ * na aba Grupo de produto da ficha de Parceiros, gravado pelo Salvar da
+ * ficha. (A ficha do Fornecedor em /app/suppliers saiu em 21/12/2026, D7a.)
+ */
+export async function servePartyFamily(
+  page: Page,
+  partyId: string,
+  code: string,
+) {
+  await page.goto(`/app/parties/${partyId}`);
+  await openPartyTab(page, "familias");
+  const box = page.locator(`[data-party-family="${code}"]`);
+  if (await box.isChecked()) return;
+  await box.check();
+  await savePartyRecord(page);
+}
+
+/**
  * Câmbio manual em Configurações (Wellmix). As conversões de moeda das
  * telas precisam de câmbio, e o do dia vem de sites
  * públicos que nem todo ambiente de teste alcança (rede restrita). Com a

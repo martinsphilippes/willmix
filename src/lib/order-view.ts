@@ -38,7 +38,6 @@ export function stageOfRole(
 /** Papéis de fora da Wellmix que atuam em cada parte do pedido. */
 export const ORDER_PART_ROLES: Record<OrderPartKey, readonly Role[]> = {
   document: ["supplier"],
-  sheet: ["supplier"],
   // Certificação: a certificadora e o despachante (dono, 13/11/2026).
   certification: ["ocp", "broker"],
   artwork: ["agency"],
@@ -183,7 +182,6 @@ export function requirementsByMilestone<R extends ViewRequirement>(
 
 /** Marco em que cada parte do pedido aparece na tela do parceiro. */
 export const ORDER_PART_MILESTONE: Record<OrderPartKey, MilestoneKey> = {
-  sheet: "new-order",
   certification: "certification",
   artwork: "art",
   document: "contract",

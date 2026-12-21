@@ -54,14 +54,11 @@ async function checkSearch(page: Page) {
 
 /**
  * Ficha do parceiro em abas (dono, 06/12/2026): a seção fica na aba Grupo de
- * produto e grava pelo Salvar único da ficha. Na tela própria do Fornecedor
- * (aba Informações) segue com o botão dela.
+ * produto e grava pelo Salvar único da ficha. A tela própria do Fornecedor
+ * (/app/suppliers/<id>, com o botão dela) saiu em 21/12/2026 (D7a).
  */
-const onPartyRecord = (page: Page) =>
-  new URL(page.url()).pathname.startsWith("/app/parties/");
-
 async function openFamilies(page: Page) {
-  if (onPartyRecord(page)) await openPartyTab(page, "familias");
+  await openPartyTab(page, "familias");
 }
 
 /** Marca as famílias, grava e confere que voltam marcadas. */
@@ -81,13 +78,7 @@ async function chooseFamilies(page: Page, codes: string[]) {
   await expect(
     section.locator("[data-party-families-selected]"),
   ).toHaveAttribute("data-party-families-selected", String(codes.length));
-  if (onPartyRecord(page)) {
-    await savePartyRecord(page);
-  } else {
-    await section.locator("[data-party-families-save]").click();
-    await page.waitForURL(/[?&]families=saved/);
-    await expect(page.locator("[data-party-families-saved]")).toBeVisible();
-  }
+  await savePartyRecord(page);
   await page.reload();
   await openFamilies(page);
   const again = page.locator("[data-party-families]");
@@ -107,13 +98,14 @@ test("Fornecedor: a seção substitui as Linhas atendidas; busca por nome e cód
   page,
 }) => {
   await login(page, "admin@wellmix.com");
+  // O endereço antigo da ficha do Fornecedor leva à ficha de Parceiros.
   await page.goto("/app/suppliers/fornecedor-a?tab=info");
+  await page.waitForURL(/\/app\/parties\/fornecedor-a$/);
   // A seção antiga saiu.
   await expect(page.locator("[data-supplier-lines]")).toHaveCount(0);
   await checkSearch(page);
   await chooseFamilies(page, ["10000000", "20000000"]);
-  // Outro Fornecedor começa sem nenhuma. Gravado pela ficha de parceiros,
-  // volta para ela, e a tela própria do Fornecedor mostra a mesma seleção.
+  // Outro Fornecedor começa sem nenhuma e fica com as dele.
   const other = await newPartner(page, "supplier", `Família supplier B ${tag}`);
   await page.goto(other);
   await openFamilies(page);
@@ -123,13 +115,9 @@ test("Fornecedor: a seção substitui as Linhas atendidas; busca por nome e cód
   );
   await chooseFamilies(page, ["110000000"]);
   expect(new URL(page.url()).pathname).toBe(other);
-  await page.goto(`/app/suppliers/${other.split("/").pop()}?tab=info`);
-  await expect(page.locator("[data-party-families]")).toHaveAttribute(
-    "data-party-families",
-    "1",
-  );
   // O primeiro continua com as dele.
-  await page.goto("/app/suppliers/fornecedor-a?tab=info");
+  await page.goto("/app/parties/fornecedor-a");
+  await openFamilies(page);
   await expect(page.locator("[data-party-families]")).toHaveAttribute(
     "data-party-families",
     "2",
@@ -167,6 +155,6 @@ for (const [type, codes] of [
 
 test("quem não é da equipe não vê a seção", async ({ page }) => {
   await login(page, "supplier.a@china.com");
-  await page.goto("/app/suppliers/fornecedor-a?tab=info");
+  await page.goto("/app/parties/fornecedor-a");
   await expect(page.locator("[data-party-families]")).toHaveCount(0);
 });

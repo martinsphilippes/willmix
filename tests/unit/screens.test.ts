@@ -47,7 +47,7 @@ describe("telas por papel e por função", () => {
       functions: ["buyer" as const, "catalog" as const],
     };
     expect(canOpen(both, "lines")).toBe(true);
-    expect(canOpen(both, "import")).toBe(true);
+    expect(canOpen(both, "explore")).toBe(true);
     expect(() => assertScreen(both, "lines")).not.toThrow();
   });
 

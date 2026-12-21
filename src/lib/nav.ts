@@ -261,11 +261,7 @@ function quotationEntries(has: Set<Screen>): {
           ...link,
           key: "nav.quotation" as DictionaryKey,
           // As telas antigas do mesmo passo acendem o item.
-          match: [
-            ...(link.match ?? []),
-            "/app/purchase-quotes",
-            "/app/supplier-requests/invites",
-          ],
+          match: [...(link.match ?? []), "/app/purchase-quotes"],
         }
       : link,
   );
@@ -361,10 +357,6 @@ const GRANTED_FROM_CUSTOMER: Entry[] = [
 const GRANTED_FROM_PARTNERS: Entry[] = [
   // Booking adaptado ao login externo: os bookings da empresa de quem abre.
   ["booking", { href: "/app/booking", key: "nav.booking" }],
-  [
-    "quotes",
-    { href: "/app/supplier-requests/invites", key: "nav.bookingInvites" },
-  ],
   ["quotes", { href: "/app/supplier-requests", key: "nav.supplierRequests" }],
   ["freight", { href: "/app/freight", key: "nav.freight" }],
   [
@@ -620,17 +612,17 @@ export function navFor(
       ],
       // Consultas (dono, 27/11/2026; antes "Solicitações do cliente" e
       // "Cotações de compra"): o mesmo passo do fluxo numa tela e numa
-      // tabela só, como na Wellmix: os convites para subir um book, as
-      // solicitações sobre os itens dos books dele e as cotações de compra.
-      // As telas antigas seguem abrindo pelo endereço e acendem este item.
+      // tabela só, como na Wellmix: as solicitações sobre os itens dos books
+      // dele e as cotações de compra. As telas antigas seguem abrindo pelo
+      // endereço e acendem este item.
       [
         "quotes",
         {
           href: "/app/supplier-requests",
           key: "nav.customerRequests",
-          match: ["/app/supplier-requests/invites", "/app/purchase-quotes"],
+          match: ["/app/purchase-quotes"],
           // O balão (dono, 07/12/2026, "Balões do menu"): o passo Cotação,
-          // com os convites a responder, as solicitações com a vez dele
+          // com o aceite do book do GP, as solicitações com a vez dele
           // (responder, contraproposta, amostragem) e as cotações de compra.
           step: "new-product/negotiations",
         },
@@ -729,9 +721,11 @@ export function navFor(
 
 /**
  * Telas de Parceiros (Cadastros, Tipos de parceiro e Acessos externos, e a
- * lista de Fornecedores com a conta de cada um): seção da área Equipe
- * Acessos e Parceiros, nos mesmos endereços de sempre. Clientes
- * (/app/customers) é de Cadastros (dono, 15/11/2026).
+ * avaliação de fornecedores em /app/suppliers/scorecard): seção da área
+ * Equipe Acessos e Parceiros, nos mesmos endereços de sempre. A lista de
+ * Fornecedores com a conta de cada um saiu em 21/12/2026 (D7a; o endereço
+ * leva à aba Fornecedor). Clientes (/app/customers) é de Cadastros (dono,
+ * 15/11/2026).
  */
 export const PARTNERS_AREA: readonly string[] = [
   "/app/parties",
@@ -820,7 +814,6 @@ export function flattenNav(entries: NavEntry[]): NavLink[] {
 const OWN_LINK_SUBPAGES = [
   "/app/booking/selection",
   "/app/freight/tariff",
-  "/app/supplier-requests/invites",
   // Debaixo de /app/settings, com item próprio (dono, 02/12/2026):
   // Configurações não acende no Sankhya (nem no endereço antigo das Formas
   // de pagamento, que leva às Condições de pagamento).

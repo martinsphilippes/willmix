@@ -1377,9 +1377,6 @@ export async function renderNewRequest({
                         intl: t.intl,
                         title: t("priceForecast.title"),
                         hint: t("priceForecast.hint"),
-                        view: t("priceForecast.view"),
-                        target: t("priceForecast.target"),
-                        targetField: t("priceForecast.targetField"),
                         calculate: t("priceForecast.calculate"),
                         loading: t("priceForecast.loading"),
                         noProduct: t("priceForecast.noProduct"),
@@ -1395,9 +1392,6 @@ export async function renderNewRequest({
                         profitValue: t("priceForecast.profitValue", {
                           profit: "{profit}",
                           goal: "{goal}",
-                        }),
-                        resultTarget: t("priceForecast.resultTarget", {
-                          target: "{target}",
                         }),
                         source: t("priceForecast.source"),
                         auditTitle: t("priceForecast.auditTitle"),
@@ -1430,7 +1424,7 @@ export async function renderNewRequest({
                             t(`priceForecast.param.${k}` as DictionaryKey),
                           ]),
                         ),
-                        canSolve: canSeeMoney(user),
+                        canSeeMoney: canSeeMoney(user),
                         productPrice: t("priceForecast.productPrice"),
                         freightUnit: t("priceForecast.freightUnit"),
                         withFreight: t("priceForecast.withFreight"),

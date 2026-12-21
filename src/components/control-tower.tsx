@@ -496,7 +496,14 @@ export async function ControlTower({
                       ) : null}
                     </Td>
                     <Td>
-                      {row.responsible ? t(`role.${row.responsible}`) : "—"}
+                      {/* O Designer da Wellmix com o pedido travado no
+                          bolsão (D6b) não é um papel: o nome do "Com quem
+                          está". */}
+                      {row.responsible === "designer"
+                        ? t("turn.name.designer")
+                        : row.responsible
+                          ? t(`role.${row.responsible}`)
+                          : "—"}
                     </Td>
                     <Td className="whitespace-nowrap">
                       <span

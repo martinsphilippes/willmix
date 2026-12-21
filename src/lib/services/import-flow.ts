@@ -30,7 +30,7 @@ import {
   isWellmix,
 } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
-import { artRole, isPurchaseFlow } from "@/lib/workflow/templates";
+import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { baseKeyOf, LANE_KEYS } from "@/lib/purchase-lanes";
 import { audit } from "./audit";
 import { notify, type NotifyTarget } from "./notifications";
@@ -42,9 +42,9 @@ import {
   certifierRoute,
   internalRoute,
   loadRoutingContext,
+  makesArt,
   notifyTargetOf,
   ocpRoute,
-  orderDesigner,
   reaches,
   routeLabel,
   routeOwnerUserId,
@@ -775,20 +775,11 @@ export async function canSubmitStep(
   if (key === "samples_brazil_received") return false;
   // Memorial e selo: só a certificadora (OCP) do pedido (dono, 14/11/2026).
   if (isOcpOnlyStep(key)) return isOrderOcp(user, order);
-  // Arte com o selo: o designer do pedido (login da agência escolhido em
-  // Artes → Designer do pedido) envia, mesmo com a arte feita pela Wellmix.
-  if (tpl.actor === "agency" && (await isOrderDesigner(user, order)))
-    return true;
-  if (!doesStep(user, order, key)) return false;
-  if (tpl.actor === "agency" && !isWellmix(user)) return agencyDoesArt(order);
-  return true;
-}
-
-/** O login é o designer do pedido (ainda válido: Wellmix ou da agência do pedido). */
-async function isOrderDesigner(user: User, order: Order): Promise<boolean> {
-  if (!order.designerUserId || !ownsUser(user, order.designerUserId))
-    return false;
-  return ownsUser(user, orderDesigner(order, await loadRoutingContext())?.id);
+  // Arte com o selo: só quem travou o pedido no bolsão das agências (a
+  // agência ou o Designer da Wellmix; o administrador sempre; D6b).
+  if (tpl.actor === "agency")
+    return makesArt(user, order, await loadRoutingContext());
+  return doesStep(user, order, key);
 }
 
 /** Vê o passo: Wellmix sempre; o parceiro, se o passo é visível ao papel dele. */
@@ -915,24 +906,14 @@ async function loadOrder(orderId: string) {
   return order;
 }
 
-/**
- * O passo da agência é de quem faz a arte da embalagem: a agência do pedido
- * ou, sem agência (ou com a arte feita pela Wellmix nas configurações), a
- * Wellmix. É a mesma regra do item "Arte" da etapa Arte e embalagem.
- */
-async function agencyDoesArt(order: Order): Promise<boolean> {
-  const settings = await getSettings();
-  return artRole(order, settings.agencyValidationEnabled) === "agency";
-}
-
 /** Destino dos avisos para um papel do passo neste pedido. */
 async function targetFor(
   order: Order,
   actor: StepActor,
 ): Promise<NotifyTarget> {
-  // Quem faz a arte (o designer do pedido, a agência quando é ela quem faz a
-  // arte ou a Wellmix) e quem certifica (o despachante): o mesmo destino das
-  // pendências.
+  // Quem faz a arte (quem travou o pedido no bolsão: a agência ou o Designer
+  // da Wellmix; no bolsão, ninguém) e quem certifica (o despachante): o mesmo
+  // destino das pendências.
   if (actor === "agency")
     return notifyTargetOf(artMakerRoute(order, await loadRoutingContext()));
   if (actor === "ocp")
@@ -1449,14 +1430,14 @@ export async function notifySealRequested(order: Order): Promise<void> {
 }
 
 /**
- * Parceiro trocado no pedido já criado (em "Parceiros" ou pelo dono do
- * briefing de embalagem). OCP novo: é avisado do selo ainda não enviado.
- * Agência nova (ou retirada): quem passa a fazer a arte é avisado do selo
- * que já chegou e ainda não foi aplicado.
+ * Parceiro trocado no pedido já criado (em "Parceiros" ou pela trava do
+ * bolsão das agências). OCP novo: é avisado do selo ainda não enviado.
+ * Agência ou Designer da Wellmix que travou (ou saiu): quem passa a fazer a
+ * arte é avisado do selo que já chegou e ainda não foi aplicado.
  */
 export async function notifySealPartner(
   order: Order,
-  field: "ocpId" | "brokerId" | "agencyId",
+  field: "ocpId" | "brokerId" | "agencyId" | "designerUserId",
   /** Quem estava no campo antes da troca (para não avisar de novo quem já fazia a arte). */
   previousPartyId?: string | null,
 ): Promise<void> {
@@ -1471,18 +1452,16 @@ export async function notifySealPartner(
     return;
   }
   if (previousPartyId !== undefined) {
-    // Quem faz a arte não mudou (ex.: arte feita pela Wellmix nas
-    // configurações, ou o designer do pedido continua o mesmo, e só a
-    // agência do pedido trocou): nada a avisar.
+    // Quem faz a arte não mudou: nada a avisar.
     const ctx = await loadRoutingContext();
-    const maker = (agencyId: string | null) => {
-      const route = artMakerRoute({ ...order, agencyId }, ctx);
+    const maker = (o: Order) => {
+      const route = artMakerRoute(o, ctx);
       return JSON.stringify([
         route.party?.partyId ?? null,
         route.userIds ?? [],
       ]);
     };
-    if (maker(previousPartyId) === maker(order.agencyId ?? null)) return;
+    if (maker({ ...order, [field]: previousPartyId }) === maker(order)) return;
   }
   const art = steps.find((s) => s.key === "cert_seal_art");
   const artOpen = !art || art.status === "pending" || art.status === "rejected";
@@ -1516,13 +1495,8 @@ export async function sealStateFor(
   // Pedido cancelado ou encerrado: os passos não aceitam mais envio.
   if (order.status === "CANCELLED" || order.status === "CLOSED") return null;
   if (!canSeeStep(user, order, "cert_seal")) return null;
-  // Agência do pedido com a arte feita pela Wellmix: não é ela quem aplica
-  // (a não ser o login dela escolhido como designer do pedido).
-  if (
-    !isWellmix(user) &&
-    !(await agencyDoesArt(order)) &&
-    !(await isOrderDesigner(user, order))
-  )
+  // De fora da Wellmix, só quem travou o pedido aplica o selo (D6b).
+  if (!isWellmix(user) && !makesArt(user, order, await loadRoutingContext()))
     return null;
   const steps = await stepsOf(order.id);
   if (!isDone(steps.find((s) => s.key === "cert_seal"))) return "pending";
@@ -1665,13 +1639,11 @@ export async function importFlowView(
       stepApplies(order, tpl.key, lpco, steps, sealArt) &&
       canSeeStep(user, order, tpl.key),
   );
-  // Passo da agência: só de quem faz a arte (a Wellmix sempre pode agir;
-  // o designer do pedido também, mesmo login da agência).
+  // Passo da agência: só de quem travou o pedido no bolsão (a agência ou o
+  // Designer da Wellmix; o administrador sempre; D6b).
   const agencyActs =
-    isWellmix(user) ||
     !shown.some((tpl) => tpl.actor === "agency") ||
-    (await agencyDoesArt(order)) ||
-    (await isOrderDesigner(user, order));
+    makesArt(user, order, await loadRoutingContext());
   // Visão interna da Wellmix: com quem está cada passo aberto, pela mesma
   // regra das pendências (só onde há pendência).
   const ctx =
@@ -1901,7 +1873,6 @@ export async function importTasks(
   // Fase 5g: onde cada pedido está pelos marcos gravados e pelo sinal.
   const phaseOf = await importPhases(open);
   const out: ImportTaskDraft[] = [];
-  let agencyArt: boolean | null = null;
   // Certificação: quem recebe cada passo, lido uma vez para a lista toda.
   const ctx = await loadRoutingContext();
   const certPurchase = await purchaseOrdersNeedingCert(open);
@@ -2000,11 +1971,8 @@ export async function importTasks(
       if (tpl.key === "bl" && isPurchaseFlow(order)) continue;
       // Quem faz (e o fornecedor que responde a divergência pelo portal).
       if (!doesStep(user, order, tpl.key)) continue;
-      if (tpl.actor === "agency") {
-        // Passo de quem faz a arte: a agência do pedido ou, sem ela, a Wellmix.
-        agencyArt ??= (await getSettings()).agencyValidationEnabled;
-        if (artRole(order, agencyArt) !== "agency") continue;
-      }
+      // Passo de quem faz a arte: só de quem travou o pedido (D6b).
+      if (tpl.actor === "agency" && !makesArt(user, order, ctx)) continue;
       out.push({
         kind: "import_step",
         order,
@@ -2251,9 +2219,9 @@ export function routeImportCandidates(
     // Rastreio do container: de novo quando o último registro não é de hoje.
     if (d.tracking !== undefined && !(d.tracking < today)) continue;
     if (!actsAs(user, order, d.actor)) continue;
-    // Passo de quem faz a arte: com a agência fazendo a arte, não é da Wellmix.
-    if (d.actor === "agency" && artRole(order, ctx.agencyDoesArt) === "agency")
-      continue;
+    // Passo de quem faz a arte: só de quem travou o pedido (o Designer da
+    // Wellmix; a agência e o bolsão não são da Wellmix; D6b).
+    if (d.actor === "agency" && !mine(artMakerRoute(order, ctx))) continue;
     out.push({
       kind: "import_step",
       order,

@@ -178,7 +178,6 @@ describe("partes do pedido por login", () => {
   it("fornecedor e parceiros: só as partes em que atuam", () => {
     const supplier = user("supplier");
     expect(partRowFor(supplier, "document")).toBe(true);
-    expect(partRowFor(supplier, "sheet")).toBe(true);
     expect(partRowFor(supplier, "production")).toBe(true);
     expect(partRowFor(supplier, "supplier_payment")).toBe(false);
     expect(partRowFor(supplier, "import")).toBe(false);

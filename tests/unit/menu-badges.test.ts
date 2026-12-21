@@ -70,7 +70,7 @@ describe("itens do menu com passo", () => {
   it("o que espera o fornecedor na consulta conta em Consultas", () => {
     const counts = countByStep([
       kase("supplier_request", "/app/supplier-requests/1"),
-      kase("booking_invite", "/app/supplier-requests/invites/2"),
+      kase("booking_invite", "/app/booking/gp/2"),
       kase("sampling", "/app/supplier-requests/3?view=item#amostragem", {
         overdue: true,
       }),

@@ -52,6 +52,8 @@ import {
 } from "@/lib/seed";
 import { testAiAction } from "../actions/vision";
 import { aiErrorText } from "@/i18n/ai-error";
+import { emailSettingsView } from "@/lib/services/email-notices";
+import { EmailNoticesGroup, EmailTestCard } from "./_components/email-notices";
 
 /**
  * Caixa de seleção com valor "false" de reserva: o checkbox marcado vem primeiro
@@ -161,7 +163,7 @@ export default async function SettingsPage({
   } = await searchParams;
   const t = await getT();
   const store = getStore();
-  const [s, lineRows, customerCount, fx, fiscalInfo, carrierRows] =
+  const [s, lineRows, customerCount, fx, fiscalInfo, carrierRows, emailView] =
     await Promise.all([
       getSettings(),
       store.list("product_lines", { orderBy: "name" }),
@@ -175,6 +177,9 @@ export default async function SettingsPage({
         filter: { type: "carrier", active: true },
         orderBy: "name",
       }),
+      // E-mail dos avisos (dono, 21/12/2026, D11): só o administrador; a
+      // senha nunca vem (só quando foi gravada).
+      user.role === "admin" ? emailSettingsView() : Promise.resolve(null),
     ]);
   const carrierNames = [...new Set(carrierRows.map((c) => c.name))];
   const carrierOptions = (current: string) =>
@@ -360,8 +365,8 @@ export default async function SettingsPage({
           <Group title={t("settingsTabs.group.book")}>
             <div className={grid}>
               <Field
-                label={t("bookingInvites.settings.sla")}
-                hint={t("bookingInvites.settings.slaHint")}
+                label={t("gpBook.settings.sla")}
+                hint={t("gpBook.settings.slaHint")}
               >
                 <Input
                   name="bookingInviteSlaDays"
@@ -706,14 +711,9 @@ export default async function SettingsPage({
         <div data-tab-panel="pedido" hidden className="space-y-4">
           <Group title={t("settingsTabs.group.art")}>
             <div className={grid}>
-              <Field label={t("settings.label.agencyValidationEnabled")}>
-                <Select
-                  name="agencyValidationEnabled"
-                  defaultValue={String(s.agencyValidationEnabled)}
-                >
-                  {yesNo}
-                </Select>
-              </Field>
+              {/* "Arte feita pela agência" saiu (dono, 21/12/2026, D6b): só
+                  quem trava o pedido no bolsão faz a arte, a agência ou o
+                  Designer da Wellmix. */}
               {/* Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md). */}
               <Field
                 label={t("agencyPool.settings.sla")}
@@ -981,14 +981,6 @@ export default async function SettingsPage({
                 />
               </Field>
             </div>
-            <div className={checks}>
-              <Checkbox
-                name="inspectionExtendedChecks"
-                label={t("settings.label.inspectionExtendedChecks")}
-                checked={s.inspectionExtendedChecks}
-                hint={t("settings.hint.inspectionExtendedChecks")}
-              />
-            </div>
           </Group>
           <Group title={t("settingsTabs.group.compliance")}>
             <div className={grid}>
@@ -1028,20 +1020,6 @@ export default async function SettingsPage({
                   defaultValue={s.importerName}
                 />
               </Field>
-            </div>
-            <div className={checks}>
-              <Checkbox
-                name="complianceGateEnabled"
-                label={t("settings.label.complianceGateEnabled")}
-                checked={s.complianceGateEnabled}
-                hint={t("settings.hint.complianceGateEnabled")}
-              />
-              <Checkbox
-                name="radarGateEnabled"
-                label={t("settings.label.radarGateEnabled")}
-                checked={s.radarGateEnabled}
-                hint={t("operations.settings.hint.radarGateEnabled")}
-              />
             </div>
           </Group>
           {/* Pagamento ao fornecedor: destino do pedido ao financeiro. */}
@@ -1471,10 +1449,12 @@ export default async function SettingsPage({
           <p className="rounded-lg bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-600 ring-1 ring-inset ring-zinc-200">
             {t("settings.fixedModes", {
               payment: DEFAULT_SETTINGS.paymentMode,
-              whatsapp: DEFAULT_SETTINGS.whatsappMode,
-              email: DEFAULT_SETTINGS.emailMode,
             })}
           </p>
+          {/* E-mail dos avisos (dono, 21/12/2026, D11; docs/SETTINGS.md):
+              a chave (nasce desligada), o provedor e os modelos, gravados
+              pelo Salvar do pé. O teste fica logo abaixo, fora do formulário. */}
+          {emailView ? <EmailNoticesGroup t={t} view={emailView} /> : null}
         </div>
 
         {/* Avisa o Salvar (fora do formulário, no pé da tela) que o envio
@@ -1511,6 +1491,9 @@ export default async function SettingsPage({
 
       {/* Acesso e manutenção, fora do formulário. */}
       <div data-tab-panel="acesso" hidden className="mt-4 space-y-4">
+        {emailView ? (
+          <EmailTestCard t={t} view={emailView} email={user.email} />
+        ) : null}
         {/* Ferramentas de implantação e manutenção (dono, 02/12/2026): em
             blocos, como os grupos das outras abas, cada uma com o que faz e
             o botão dela. Os endereços são os de sempre. O bloco "Go-live
@@ -1527,16 +1510,10 @@ export default async function SettingsPage({
               {(
                 [
                   // Resumo dos pedidos da Control Tower (docs/RESUMOS.md).
+                  // Saíram em 21/12/2026 (docs/LIMPEZA_GO_LIVE.md): o
+                  // histórico do Sankhya em espera (D2), a cópia do Appwrite
+                  // para o Supabase e as limpezas de teste (D3).
                   ["summaries", "/app/settings/summaries", "summaries.link"],
-                  // Histórico do Sankhya em espera (docs/SANKHYA.md).
-                  [
-                    "history",
-                    "/app/settings/go-live",
-                    "rollout.tools.historyHold",
-                  ],
-                  // Cópia do Appwrite para o Supabase: feita em 11/11/2026.
-                  ["supabase", "/app/settings/supabase", "supaCopy.link"],
-                  ["reset", "/app/settings/reset", "reset.link"],
                 ] as const
               ).map(([key, href, label]) => (
                 <div
@@ -1551,10 +1528,7 @@ export default async function SettingsPage({
                     {t(`settingsTabs.tool.${key}`)}
                   </p>
                   <div>
-                    <LinkButton
-                      href={href}
-                      variant={key === "reset" ? "danger" : "secondary"}
-                    >
+                    <LinkButton href={href} variant="secondary">
                       {t("settingsTabs.tool.open")}
                     </LinkButton>
                   </div>

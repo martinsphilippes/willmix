@@ -151,14 +151,6 @@ export async function reachSignature(
       await sendForSignature(admin, orderId);
       return;
     }
-    // A programação de compra é da Wellmix e vem antes de validar a ficha.
-    if (stage.key === "PREPARATION") {
-      const ps = await import("@/lib/services/purchase-sheet");
-      if (!(await ps.scheduleDone(orderId)))
-        await ps.saveSheet(admin, orderId, {
-          lots: [{ departureIntervalDays: 30, masterCartons: 10 }],
-        } as never);
-    }
     if (!pending.length) throw new Error(`stage_${stage.key}_stuck`);
     for (const r of pending) {
       const fresh = await getStore().get("orders", orderId);
@@ -216,6 +208,37 @@ export async function signOrderAs(
 }
 
 /**
+ * Um item do fornecedor no checklist da Preparação do pedido clássico (como
+ * o checklist da família). Até 21/12/2026 era a "Ficha de compra", que saiu
+ * (D7b de docs/LIMPEZA_GO_LIVE.md); os testes da vez do parceiro usam este.
+ */
+export async function addSupplierChecklistItem(orderId: string) {
+  const { getStore } = await import("@/lib/db");
+  const { requirementFlowFields } = await import("@/lib/milestones");
+  const { flushMilestoneSync } =
+    await import("@/lib/services/order-milestones");
+  const key = "supplier_checklist";
+  const row = await getStore().create("requirements", {
+    orderId,
+    stageId: null,
+    key,
+    label: "Item do fornecedor (checklist da família)",
+    type: "text",
+    required: true,
+    role: "supplier",
+    status: "pending",
+    value: null,
+    documentId: null,
+    submittedByUserId: null,
+    submittedAt: null,
+    note: null,
+    ...requirementFlowFields("PREPARATION", key),
+  });
+  await flushMilestoneSync();
+  return row;
+}
+
+/**
  * Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): o pedido
  * nasce sem agência (antes, a única agência ativa era designada sozinha).
  * Nos testes que precisam da agência no pedido, ela assume o pedido como se
@@ -226,6 +249,19 @@ export async function agencyTakesOrder(orderId: string, agencyId = "agencia") {
   const { setOrderAgency } = await import("@/lib/services/agency-lock");
   const order = (await getStore().get("orders", orderId))!;
   return setOrderAgency(order, agencyId);
+}
+
+/**
+ * Designer da Wellmix no bolsão (dono, 21/12/2026, D6b): o designer trava o
+ * pedido como uma agência e o pedido ganha o designer (`designerUserId`).
+ * Nos testes que não passam pelo "Iniciar trabalho" (a arte ainda não está
+ * pronta), o designer entra direto, como a agência em `agencyTakesOrder`.
+ */
+export async function designerTakesOrder(orderId: string, userId: string) {
+  const { getStore } = await import("@/lib/db");
+  const { setOrderDesigner } = await import("@/lib/services/agency-lock");
+  const order = (await getStore().get("orders", orderId))!;
+  return setOrderDesigner(order, userId);
 }
 
 /**

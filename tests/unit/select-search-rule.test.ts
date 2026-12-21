@@ -57,7 +57,6 @@ const FIXED_LISTS: Record<string, string> = {
     "moedas",
   "src/app/app/supplier-requests/_components/proposal-fields.tsx|incoterms":
     "incoterms",
-  "src/app/app/import/[batchId]/page.tsx|fields": "colunas da importação",
   'src/app/app/sourcing/_components/item-form.tsx|"promoted"':
     "situações do item",
 };

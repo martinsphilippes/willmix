@@ -57,10 +57,6 @@ import { OrderDivergenceLots } from "./_components/divergence-lots";
 import { SalesFreightLine } from "./_components/sales-freight-line";
 import { ImportFlowCard, stepActorLabel } from "@/components/import-flow-card";
 import { ProductionCard } from "@/components/production-card";
-import {
-  sheetProgress,
-  syncPreparationFromSheet,
-} from "@/lib/services/purchase-sheet";
 import { ActionError } from "@/components/action-error";
 import { Fragment, type ReactNode } from "react";
 import { fallbackError } from "@/i18n/error-text";
@@ -125,7 +121,6 @@ import {
   documentPart,
   orderPartsByGroup,
   plainPart,
-  sheetPart,
   stepsPart,
 } from "@/lib/order-parts";
 import { ChatButtons } from "@/components/chat-buttons";
@@ -217,7 +212,6 @@ import {
 } from "@/components/ui";
 import { CurrencySelect } from "@/components/currency-select";
 import { RequirementForm } from "@/components/requirement-form";
-import { sheetAccess } from "@/lib/services/purchase-sheet";
 import { SubmitButton, SubmitTextButton } from "@/components/submit-button";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import {
@@ -319,7 +313,7 @@ export default async function OrderPage({
   // Pedido de compra: papel das tarefas de arte e certificado coerente com
   // quem as recebe (corrige as abertas antes de 14/11/2026, sem duplicar).
   await (await import("@/lib/services/purchase-order")).normalizeLaneRoles(id);
-  let progress = await loadOrderProgress(id);
+  const progress = await loadOrderProgress(id);
   if (!progress || !canViewOrder(user, progress.order)) notFound();
   const t = await getT();
   // Pedido de compra (docs/PURCHASE_ORDER.md): a Preparação traz as três
@@ -346,33 +340,9 @@ export default async function OrderPage({
   const financeAccess = canOpen(user, "finance");
   /* Nova medição (inspeção bloqueada): só com ?remeasure=1; sem o parâmetro a tela é a de sempre. */
   const remeasureMode = remeasure === "1";
-  /* Ficha de compra (Preparação): quem vê ganha o atalho no item do checklist. */
-  const sheet = sheetAccess(user, progress.order);
-  const sheetHref = sheet.view
-    ? `/app/orders/${progress.order.id}/purchase-sheet`
-    : null;
-  /* O que falta na ficha (o item do checklist diz o quê, em vez de só "Preencher"). */
-  let sheetState = sheet.view ? await sheetProgress(progress.order) : null;
-  /* Ficha completa com a Preparação ainda parada (ex.: a regra das fotos mudou
-     depois de a ficha ser salva): conclui os requisitos agora, como ao salvar a
-     ficha, quando quem abre o pedido pode preenchê-los. */
-  const stuckSheetReq =
-    sheetState &&
-    !sheetState.missing.length &&
-    // Fase 5g: o marco Pedido novo em andamento (no lugar da Preparação).
-    progress.order.milestoneKey === "new-order"
-      ? progress.requirements.find(
-          (r) => r.key === "purchase_sheet" && r.status === "pending",
-        )
-      : null;
-  if (
-    stuckSheetReq &&
-    canSubmitRequirement(user, progress.order, stuckSheetReq)
-  ) {
-    await syncPreparationFromSheet(user, progress.order.id);
-    progress = (await loadOrderProgress(id)) ?? progress;
-    sheetState = await sheetProgress(progress.order);
-  }
+  /* A ficha de compra do pedido (a tela /app/orders/<id>/purchase-sheet e o
+     item "Ficha de compra" da Preparação) saiu em 21/12/2026 (D7b de
+     docs/LIMPEZA_GO_LIVE.md): nenhum atalho nem resumo dela aqui. */
   const { order } = progress;
   // Itens antigos da Inspeção substituídos pelo relatório por produto
   // (docs/INSPECTION_SHEET.md, seção 6): fora da tela.
@@ -556,8 +526,7 @@ export default async function OrderPage({
   /* Visão interna: o que falta designar para cada tarefa da certificação ter
      dono (docs/CERTIFICATION.md, "Quem recebe cada tarefa"), e o pedido de
      compra cujos produtos não exigem certificação (nada vira pendência). */
-  const certMissingDesigner =
-    certSteps.find((v) => v.assignee?.missing === "designer")?.assignee ?? null;
+  const certInPool = certSteps.some((v) => v.assignee?.missing === "pool");
   const certMissingAnalyst = certSteps.some(
     (v) => v.assignee?.missing === "analyst",
   );
@@ -605,16 +574,6 @@ export default async function OrderPage({
       : []
     ).map((u) => [u.id, u.name]),
   );
-  const sheetHint = sheetState
-    ? {
-        missing: sheetState.missing
-          .map((k) => t(`sheet.field.${k}` as DictionaryKey))
-          .join(", "),
-        count: sheetState.missing.length,
-        started: sheetState.saved || sheetState.prefillSource !== "catalog",
-        source: sheetState.saved ? null : sheetState.prefillSource,
-      }
-    : null;
 
   /* Leituras independentes numa rodada só (cada ida ao banco é uma viagem de rede). */
   const customerSide = wellmix || user.role === "customer";
@@ -741,9 +700,10 @@ export default async function OrderPage({
       laneInfo.set(r.id, {
         sees: seesLaneTask(user, r.key, order, laneCtx, requirements),
         canAct: canActOnLane(user, r.key, order, laneCtx, requirements),
-        // Sem a certificadora, ninguém faz o certificado: só falta designar.
+        // Sem a certificadora, ninguém faz o certificado: só falta designar;
+        // a arte no bolsão das agências (D6b) ainda não é de ninguém.
         who:
-          missing === "certifier"
+          missing === "certifier" || missing === "pool"
             ? null
             : route.party
               ? partyName(route.party.partyId)
@@ -1150,17 +1110,6 @@ export default async function OrderPage({
           ] as [string, ReactNode],
         ]
       : []),
-    /* Certificadora: a ficha de compra do pedido para ler (dados técnicos e fotos). */
-    ...(certifier && sheetHref
-      ? [
-          [
-            t("sheet.title"),
-            <TextLink key="sheet" href={sheetHref}>
-              {t("sheet.view")}
-            </TextLink>,
-          ] as [string, ReactNode],
-        ]
-      : []),
     /* Classificação fiscal (NCM) com validação humana: Wellmix e despachante. */
     ...(followProduct && (wellmix || user.role === "broker")
       ? [
@@ -1263,7 +1212,6 @@ export default async function OrderPage({
         requirements,
         certSteps,
         importSteps,
-        sheetMissing: sheetState ? sheetState.missing.length : null,
         productionOpen: !!productionView && !productionView.allApproved,
         artIssues: artworkView?.items.flatMap((i) => i.issues) ?? [],
         supplierPaymentOpen: financeAccess && isOrderOpen(order.status),
@@ -1313,20 +1261,6 @@ export default async function OrderPage({
   const partsByGroup = orderPartsByGroup([
     wellmix || (user.role === "supplier" && ownsParty(user, order.supplierId))
       ? documentPart(requirements, `/app/orders/${order.id}/purchase-order`)
-      : null,
-    sheetState
-      ? sheetPart(
-          {
-            missing: sheetState.missing.length,
-            started: sheetState.saved || sheetState.prefillSource !== "catalog",
-          },
-          `/app/orders/${order.id}/purchase-sheet`,
-          sheetState.missing.length
-            ? t("orderParts.sheet.missing", {
-                n: sheetState.missing.length,
-              })
-            : null,
-        )
       : null,
     stepsPart(
       "certification",
@@ -1574,9 +1508,6 @@ export default async function OrderPage({
           inInspection(r) &&
           isRemeasurable(r)
         }
-        sheetHref={sheetHref}
-        sheetEditable={sheet.editSupplier}
-        sheetHint={sheetHint}
       />
     );
   };
@@ -3637,18 +3568,17 @@ export default async function OrderPage({
                     </span>,
                   ]
                 : []),
-              // Arte feita pela Wellmix sem designer: quem fica com a aplicação
-              // do selo e onde escolher o designer.
-              ...(certMissingDesigner && !certNotNeeded
+              // Arte no bolsão das agências (D6b): ninguém aplica o selo até
+              // uma agência ou o Designer da Wellmix travar o pedido.
+              ...(certInPool && !certNotNeeded
                 ? [
-                    <span key="no-designer" data-cert-missing="designer">
-                      {t("certFlow.missingHint.designer", {
-                        who:
-                          certMissingDesigner.label ??
-                          t("certFlow.assignee.team"),
-                      })}{" "}
-                      <a href="#artwork" className={linkClass}>
-                        {t("certFlow.assign.designer")}
+                    <span key="in-pool" data-cert-missing="pool">
+                      {t("certFlow.missingHint.pool")}{" "}
+                      <a
+                        href={ASSIGN_HREF.pool(order.id)}
+                        className={linkClass}
+                      >
+                        {t("certFlow.assign.pool")}
                       </a>
                     </span>,
                   ]
@@ -3675,14 +3605,6 @@ export default async function OrderPage({
                 ? [
                     <span key="dossier" data-certifier-dossier>
                       {t("certFlow.dossier.hint")}{" "}
-                      {sheetHref ? (
-                        <>
-                          <TextLink href={sheetHref}>
-                            {t("sheet.view")}
-                          </TextLink>
-                          {" · "}
-                        </>
-                      ) : null}
                       <a href="#order-items" className={linkClass}>
                         {t("orderView.items")}
                       </a>
@@ -3795,13 +3717,9 @@ export default async function OrderPage({
               wellmix={wellmix}
               notice={
                 typeof artworkNotice === "string" &&
-                [
-                  "designer",
-                  "reported",
-                  "fixed",
-                  "accepted",
-                  "reopened",
-                ].includes(artworkNotice)
+                ["reported", "fixed", "accepted", "reopened"].includes(
+                  artworkNotice,
+                )
                   ? t(`artwork.done.${artworkNotice}` as DictionaryKey)
                   : null
               }
@@ -4458,7 +4376,6 @@ export default async function OrderPage({
  * que abre com elas. Certificação e embarque contam pelos passos.
  */
 const MILESTONE_PART_TASKS: Partial<Record<OrderPartKey, MilestoneKey[]>> = {
-  sheet: ["new-order"],
   artwork: ["art"],
   supplier_payment: ["down-payment"],
   production: ["pre-production", "inspection"],
@@ -4595,9 +4512,6 @@ function RequirementRow({
   open,
   wellmix,
   remeasure,
-  sheetHref,
-  sheetEditable,
-  sheetHint,
   dateBounds,
   waiting,
   gateHref,
@@ -4649,17 +4563,8 @@ function RequirementRow({
   wellmix: boolean;
   /** Nova medição: reenvio de um requisito de medida já concluído (inspeção bloqueada). */
   remeasure: boolean;
-  /** Ficha de compra: link para a ficha (o item não tem formulário próprio). */
-  sheetHref: string | null;
-  sheetEditable: boolean;
-  /** Ficha: o que falta e se já veio preenchida (cotação ou pedido anterior). */
-  sheetHint: {
-    missing: string;
-    count: number;
-    started: boolean;
-    source: "previous" | "catalog" | "master" | "supplier" | null;
-  } | null;
 }) {
+  // A "Ficha de compra" antiga (saiu em 21/12/2026, D7b): sem formulário.
   const isSheet = r.key === "purchase_sheet";
   // Arte e certificado do pedido de compra: o login que recebe a tarefa.
   const allowed = lane
@@ -4811,40 +4716,8 @@ function RequirementRow({
         ) : note ? (
           <p className="mt-0.5 text-xs text-amber-700">{note}</p>
         ) : null}
-        {isSheet && r.status !== "done" && sheetHint ? (
-          <p className="mt-0.5 text-xs text-zinc-600">
-            {sheetHint.source === "previous" || sheetHint.source === "master"
-              ? `${t(`sheet.prefilled.${sheetHint.source}`)} `
-              : ""}
-            {sheetHint.count > 0 ? (
-              <span className="text-amber-700">
-                {t("sheet.missingShort", { fields: sheetHint.missing })}
-              </span>
-            ) : null}
-          </p>
-        ) : null}
       </div>
-      {isSheet ? (
-        sheetHref ? (
-          <div className={wide.side}>
-            <LinkButton
-              href={sheetHref}
-              variant={
-                r.status !== "done" && open && sheetEditable
-                  ? "primary"
-                  : "secondary"
-              }
-              className="w-full @sm:w-auto"
-            >
-              {r.status !== "done" && open && sheetEditable
-                ? sheetHint?.started && sheetHint.count > 0
-                  ? t("sheet.completeCta", { count: String(sheetHint.count) })
-                  : t("sheet.open")
-                : t("sheet.view")}
-            </LinkButton>
-          </div>
-        ) : null
-      ) : isSampleOrderKey(r.key) ? (
+      {isSheet ? null : isSampleOrderKey(r.key) ? (
         // Pedido de amostras: pela página dele (docs/SAMPLE_ORDER.md).
         isWellmix(user) || user.role === "supplier" ? (
           <div className={wide.side}>

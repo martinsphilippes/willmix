@@ -126,11 +126,11 @@ describe("quem espera o quê de quem", () => {
     });
   });
 
-  it("a arte é da agência mesmo gravada como da Wellmix (pedido sem agência; dono, 17/12/2026)", () => {
+  it("a arte é da agência, também no bolsão; gravada como da Wellmix, é do Designer da Wellmix que travou (D6b, 21/12/2026)", () => {
     const all = [
       req("die_cut__i1", "done", "supplier"),
       req("hd_photo__i1", "done", "supplier"),
-      req("art__i1", "pending", "operator"),
+      req("art__i1", "pending", "agency"),
       req("art_review__i1", "pending", "operator"),
     ];
     const row = laneRequirements("order/art", all).get("i1")!;
@@ -143,6 +143,13 @@ describe("quem espera o quê de quem", () => {
       returned: false,
       stage: 2,
     });
+    // O Designer da Wellmix travou o pedido: a arte vai gravada como da
+    // Wellmix e o "Com quem está" diz Designer Wellmix.
+    all[2] = req("art__i1", "pending", "operator");
+    const row2 = laneRequirements("order/art", all).get("i1")!;
+    expect(
+      productNow(lanes, row2, all, { viewer: "wellmix", briefWritten: true }),
+    ).toMatchObject({ state: "with", party: "designer", action: "art" });
   });
 
   it("com o material e sem o briefing, o produto espera o briefing da Wellmix", () => {

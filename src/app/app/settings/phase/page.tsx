@@ -39,7 +39,7 @@ export default async function PhasePage({
         subtitle={t("rollout.subtitle")}
         actions={
           <TextLink href="/app/settings" className="text-sm">
-            {t("reset.back")}
+            {t("settingsTabs.back")}
           </TextLink>
         }
       />

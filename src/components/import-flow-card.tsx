@@ -150,9 +150,16 @@ export function ImportFlowCard({
      designar, com o link de onde designar. */
   const assigneeLine = (a: StepAssignee) => (
     <span className="mt-1 block" data-import-assignee={a.via}>
-      {t(a.validating ? "certFlow.assignee.validate" : "certFlow.assignee.do", {
-        name: a.label ?? t("certFlow.assignee.team"),
-      })}
+      {/* A arte no bolsão das agências (D6b) não está com ninguém: só o
+          aviso do bolsão, abaixo. */}
+      {a.via === "pool"
+        ? null
+        : t(
+            a.validating
+              ? "certFlow.assignee.validate"
+              : "certFlow.assignee.do",
+            { name: a.label ?? t("certFlow.assignee.team") },
+          )}
       {a.missing ? (
         <span
           className="mt-0.5 block font-medium text-amber-700"

@@ -143,12 +143,18 @@ function shown(values: RegistrationValues, id: string, t: Translate) {
 export function SimilarModal({
   requestId,
   similar,
+  showProduct,
   fields,
   current,
   t,
 }: {
   requestId: string;
   similar: SimilarProduct;
+  /**
+   * O nome do produto vira link para a ficha só para quem abre Produtos com
+   * a área liberada na fase do go-live (D13a, `canOpenLink`).
+   */
+  showProduct: boolean;
   fields: string[];
   current: RegistrationValues;
   t: Translate;
@@ -171,9 +177,13 @@ export function SimilarModal({
           {t("productRegistration.similar.modal.title")}
         </h2>
         <p className="mt-1 text-sm text-zinc-700">
-          <Link href={`/app/products/${p.id}`} className={linkClass}>
-            {productNameText(t, p.name)}
-          </Link>
+          {showProduct ? (
+            <Link href={`/app/products/${p.id}`} className={linkClass}>
+              {productNameText(t, p.name)}
+            </Link>
+          ) : (
+            productNameText(t, p.name)
+          )}
           {p.sankhyaCode ? ` · CODPROD ${p.sankhyaCode}` : ""}
         </p>
         <p className="mt-1 text-xs text-zinc-500">
