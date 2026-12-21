@@ -239,6 +239,36 @@ export function ImportFlowCard({
           placeholder={t(`importFlow.ph.${tpl.key}` as DictionaryKey)}
         />
       ) : null}
+      {/* Booking (dono, 21/12/2026): com o número, a data do agendamento e
+          quantos containers; exigidos na entrega e no pedido de amostras. */}
+      {tpl.key === "booking" ? (
+        <>
+          <label className="text-xs text-zinc-600">
+            {t("importFlow.bookingDate")}
+            <Input
+              type="date"
+              name="bookingDate"
+              required={!!(order.sampleOrder || order.parentOrderId)}
+              defaultValue={step?.bookingDate ?? ""}
+              className="mt-0.5"
+              data-booking-date
+            />
+          </label>
+          <label className="text-xs text-zinc-600">
+            {t("importFlow.containerCount")}
+            <Input
+              type="number"
+              name="containerCount"
+              min={1}
+              max={999}
+              required={!!(order.sampleOrder || order.parentOrderId)}
+              defaultValue={step?.containerCount ?? ""}
+              className="mt-0.5 w-24"
+              data-booking-containers
+            />
+          </label>
+        </>
+      ) : null}
       {tpl.input === "file_text" ? (
         <Input
           name="value"
@@ -376,6 +406,16 @@ export function ImportFlowCard({
         t(`importFlow.channel.${step.value}` as DictionaryKey)
       ) : tpl.input === "date" ? (
         formatDate(step.value, t)
+      ) : tpl.key === "booking" && (step.bookingDate || step.containerCount) ? (
+        <span data-booking-info>
+          {step.value}
+          <span className="block text-xs text-zinc-500">
+            {t("importFlow.bookingInfo", {
+              date: step.bookingDate ? formatDate(step.bookingDate, t) : "—",
+              n: String(step.containerCount ?? "—"),
+            })}
+          </span>
+        </span>
       ) : (
         step.value
       );

@@ -1333,6 +1333,34 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
     await expect(
       page.locator(`[data-inspection-sheet-row="${id}"]`),
     ).toHaveAttribute("data-inspection-sheet-status", "submitted");
+  await sendOrderShippingE2E(page, step);
+}
+
+/**
+ * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 11): o fornecedor logado informa o local, o porto de origem e as
+ * caixas de cada produto (já sugeridas) e envia para a Wellmix.
+ */
+export async function sendOrderShippingE2E(page: Page, step: string) {
+  await page.goto(`${step}#order-shipping`);
+  const card = page.locator("[data-order-shipping-form]");
+  await expect(card).toBeVisible();
+  const address = card.locator("[data-shipping-address]").first();
+  if (!(await address.inputValue())) await address.fill("Fábrica E2E, Ningbo");
+  const origin = card.locator("[data-shipping-origin]").first();
+  if ((await origin.evaluate((el) => el.tagName)) === "SELECT") {
+    const options = await origin
+      .locator("option")
+      .evaluateAll((els) =>
+        els.map((el) => (el as HTMLOptionElement).value).filter(Boolean),
+      );
+    if (!(await origin.inputValue())) await origin.selectOption(options[0]);
+  } else if (!(await origin.inputValue())) await origin.fill("NINGBO");
+  const cartons = card.locator("[data-shipping-cartons]");
+  for (let i = 0; i < (await cartons.count()); i++)
+    if (!(await cartons.nth(i).inputValue())) await cartons.nth(i).fill("1");
+  await card.locator("[data-shipping-submit]").click();
+  await page.waitForURL(/shippingDone=submitted/);
 }
 
 /**
@@ -1473,6 +1501,17 @@ export async function approveInspectionSheet(page: Page, orderUrl: string) {
     for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
     await page.locator("[data-inspection-review-save]").click();
     await page.waitForURL(/sheetDone=approved/);
+  }
+  // Os dados do pedido para o booking: Sim em cada dado (e o porto de
+  // destino, se o pedido não tem).
+  await page.goto(`${step}#order-shipping`);
+  const yes = page.locator("[data-shipping-yes]");
+  if (await yes.count()) {
+    for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
+    const destination = page.locator("[data-shipping-destination-input]");
+    if (await destination.count()) await destination.fill("SANTOS");
+    await page.locator("[data-shipping-review-save]").click();
+    await page.waitForURL(/shippingDone=approved/);
   }
   await page.goto(step);
   await expect(page.locator("[data-inspection-sheet-concluded]")).toBeVisible();

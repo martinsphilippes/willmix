@@ -22,6 +22,13 @@ const SHIP_BOOKING: string[] = [
   "milestone.booking",
   // Visão geral da Control Tower dos marcos 11 a 13 (fase 4d): a mesma reserva.
   "milestone.bucket.shipping",
+  // Dados do pedido para o booking (dono, 21/12/2026): a reserva no navio
+  // que o agente de carga faz com eles.
+  "orderShipping.title",
+  "orderShipping.hint.sample",
+  "orderShipping.notify.sent.subject",
+  "orderShipping.notify.returned.subject",
+  "importFlow.shippingSummary",
 ];
 
 const LOCALES = ["pt", "en", "zh"] as const;

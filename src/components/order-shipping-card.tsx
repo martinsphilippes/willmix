@@ -1,0 +1,724 @@
+import type { ReactNode } from "react";
+import type { getT } from "@/i18n/server";
+import { productNameText } from "@/i18n";
+import type { DictionaryKey } from "@/i18n/dictionaries";
+import { errorTextFor } from "@/i18n/error-text";
+import {
+  boxCbm,
+  canEditShipping,
+  shippingEditable,
+} from "@/lib/order-shipping";
+import type { ShippingView } from "@/lib/services/order-shipping";
+import {
+  Alert,
+  Badge,
+  Card,
+  Input,
+  Select,
+  Table,
+  Td,
+  Textarea,
+  Th,
+  cx,
+  intlOf,
+} from "@/components/ui";
+import { ActionError } from "@/components/action-error";
+import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { PhotoInput } from "@/components/photo-input";
+import { SubmitButton } from "@/components/submit-button";
+import { SuggestInput } from "@/components/suggest-input";
+import {
+  addShippingBoxAction,
+  removeShippingBoxAction,
+  reviewOrderShippingAction,
+  saveOrderShippingAction,
+} from "@/app/app/actions/order-shipping";
+
+type T = Awaited<ReturnType<typeof getT>>;
+const k = (key: string) => key as DictionaryKey;
+
+const statusTone = {
+  draft: "neutral",
+  submitted: "warning",
+  approved: "success",
+  rejected: "danger",
+} as const;
+
+/*
+ * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 11): o quadro no passo Inspeção (pedido de compra) e no passo Amostra
+ * (pedido de amostras). O Supplier informa o local de envio do container, o
+ * porto de origem e as caixas; o portal põe o porto de destino e calcula os
+ * totais; a Wellmix (ou o GP) diz Sim ou Não a cada dado.
+ */
+export function OrderShippingCard({
+  t,
+  view,
+  returnTo,
+  error = null,
+  done = null,
+}: {
+  t: T;
+  view: ShippingView;
+  returnTo: string;
+  error?: string | null;
+  done?: string | null;
+}) {
+  const { order, kind, shipping, status, review } = view;
+  const editing = view.canFill && shippingEditable(status);
+  const can = (key: string) =>
+    editing && canEditShipping(status, shipping?.review ?? null, key);
+  const reviewing = view.canReview && status === "submitted";
+  const reviewId = `order-shipping-review-${order.id}`;
+  const number = (n: number | null, places = 3) =>
+    n === null
+      ? "—"
+      : n.toLocaleString(intlOf(t), { maximumFractionDigits: places });
+  const errorText = error
+    ? errorTextFor(t, error, ["orderShipping.error", "inspectionSheet.error"])
+    : null;
+  const doneKey = k(`orderShipping.done.${done ?? ""}`);
+  const hidden = (
+    <>
+      <input type="hidden" name="orderId" value={order.id} />
+      <input type="hidden" name="returnTo" value={returnTo} />
+    </>
+  );
+  const address = shipping?.address ?? view.suggestedAddress ?? "";
+  const originPort = shipping?.originPort ?? view.defaultPort ?? "";
+  const refused = Object.entries(review).filter(([, r]) => r?.ok === false);
+
+  /** Um dado com a decisão da Wellmix e, para quem valida, o Sim e o Não. */
+  const decision = (key: string, label: string): ReactNode => {
+    const r = review[key];
+    const pending = reviewing && view.pendingReview.includes(key);
+    return (
+      <div className="mt-1.5 space-y-1" data-shipping-evidence={key}>
+        {r?.ok === true ? (
+          <Badge tone="success">{t("inspectionV2.review.yes")}</Badge>
+        ) : r?.ok === false ? (
+          <p className="text-xs font-medium text-red-700">
+            {t("inspectionV2.review.refused", { note: r.note ?? "" })}
+          </p>
+        ) : null}
+        {r?.prevNote ? (
+          <p className="text-xs text-zinc-500">
+            {t("inspectionV2.review.prev", { note: r.prevNote })}
+          </p>
+        ) : null}
+        {pending ? (
+          <fieldset className="space-y-1" data-shipping-review={key}>
+            <legend className="sr-only">{label}</legend>
+            <div className="flex gap-4 text-sm">
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="radio"
+                  form={reviewId}
+                  name={`d.${key}`}
+                  value="yes"
+                  data-shipping-yes={key}
+                />
+                {t("inspectionV2.review.yes")}
+              </label>
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="radio"
+                  form={reviewId}
+                  name={`d.${key}`}
+                  value="no"
+                  data-shipping-no={key}
+                />
+                {t("inspectionV2.review.no")}
+              </label>
+            </div>
+            <Textarea
+              dense
+              form={reviewId}
+              name={`n.${key}`}
+              maxLength={1000}
+              placeholder={t("inspectionV2.review.note")}
+              aria-label={t("inspectionV2.review.note")}
+              className="w-full sm:max-w-md"
+            />
+          </fieldset>
+        ) : null}
+      </div>
+    );
+  };
+
+  const field = (key: string, label: string, body: ReactNode) => (
+    <div
+      className={cx(
+        "min-w-0 rounded-lg border p-3",
+        review[key]?.ok === false
+          ? "border-red-300 bg-red-50/60"
+          : "border-zinc-200 bg-white",
+      )}
+      id={`ship-${key}`}
+    >
+      <p className="text-xs font-medium text-zinc-600">{label}</p>
+      <div className="mt-1">{body}</div>
+      {decision(key, label)}
+    </div>
+  );
+
+  return (
+    <div
+      id="order-shipping"
+      className="scroll-mt-24"
+      data-order-shipping={kind}
+    >
+      <Card
+        title={t("orderShipping.title")}
+        actions={
+          <Badge tone={statusTone[status]}>
+            {t(k(`orderShipping.status.${status}`))}
+          </Badge>
+        }
+      >
+        <div className="space-y-3">
+          <ActionError
+            t={t}
+            code={error ?? ""}
+            text={errorText}
+            fields={null}
+          />
+          {t(doneKey) !== doneKey ? (
+            <Alert tone="success">
+              <span data-order-shipping-done={done ?? undefined}>
+                {t(doneKey)}
+              </span>
+            </Alert>
+          ) : null}
+          <p className="max-w-3xl text-xs leading-relaxed text-zinc-500">
+            {t(
+              kind === "sample"
+                ? "orderShipping.hint.sample"
+                : "orderShipping.hint.purchase",
+            )}
+          </p>
+          {refused.length && view.canFill ? (
+            <Alert tone="danger">{t("orderShipping.refused")}</Alert>
+          ) : null}
+
+          <form
+            action={saveOrderShippingAction}
+            className="space-y-3"
+            data-order-shipping-form
+          >
+            {hidden}
+            <div className="grid gap-3 lg:grid-cols-3">
+              {field(
+                "address",
+                t("orderShipping.field.address"),
+                can("address") ? (
+                  <div className="space-y-1.5">
+                    <SuggestInput
+                      name="address"
+                      options={view.addresses.map((a) => a.address)}
+                      defaultValue={address}
+                      maxLength={500}
+                      placeholder={t("orderShipping.addressPlaceholder")}
+                      data-shipping-address
+                    />
+                    {view.addresses.length ? (
+                      <p className="text-[11px] text-zinc-500">
+                        {t("orderShipping.addressList", {
+                          n: String(view.addresses.length),
+                        })}
+                      </p>
+                    ) : null}
+                    <label className="block text-xs text-zinc-600">
+                      {t("orderShipping.saveAs")}
+                      <Select
+                        dense
+                        name="saveAs"
+                        defaultValue=""
+                        className="mt-0.5"
+                        data-shipping-save-as
+                      >
+                        <option value="">
+                          {t("orderShipping.saveAs.none")}
+                        </option>
+                        {view.factory ? (
+                          <option value={view.factory.id}>
+                            {t("orderShipping.saveAs.factory", {
+                              name: view.factory.name,
+                            })}
+                          </option>
+                        ) : null}
+                        {view.supplier &&
+                        view.supplier.id !== view.factory?.id ? (
+                          <option value={view.supplier.id}>
+                            {t("orderShipping.saveAs.supplier", {
+                              name: view.supplier.name,
+                            })}
+                          </option>
+                        ) : null}
+                      </Select>
+                    </label>
+                  </div>
+                ) : (
+                  <p className="text-sm whitespace-pre-line text-zinc-900">
+                    {shipping?.address || "—"}
+                  </p>
+                ),
+              )}
+              {field(
+                "originPort",
+                t("orderShipping.field.originPort"),
+                can("originPort") ? (
+                  view.ports.length ? (
+                    <Select
+                      search
+                      name="originPort"
+                      defaultValue={originPort}
+                      data-shipping-origin
+                    >
+                      <option value="">—</option>
+                      {[
+                        ...new Set([originPort, ...view.ports].filter(Boolean)),
+                      ].map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                          {p === view.defaultPort
+                            ? ` · ${t("orderShipping.priority")}`
+                            : ""}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    // Sem portos do país do Supplier na lista: texto livre.
+                    <Input
+                      name="originPort"
+                      defaultValue={originPort}
+                      maxLength={120}
+                      data-shipping-origin
+                    />
+                  )
+                ) : (
+                  <p className="text-sm text-zinc-900">
+                    {shipping?.originPort || "—"}
+                  </p>
+                ),
+              )}
+              {field(
+                "destinationPort",
+                t("orderShipping.field.destinationPort"),
+                <p className="text-sm text-zinc-900" data-shipping-destination>
+                  {view.destinationPort ?? (
+                    <span className="text-amber-700">
+                      {t("orderShipping.destinationMissing")}
+                    </span>
+                  )}
+                </p>,
+              )}
+            </div>
+
+            {kind === "purchase" ? (
+              <div className="space-y-2">
+                <Table tools={false}>
+                  <thead>
+                    <tr>
+                      <Th>{t("orderShipping.col.product")}</Th>
+                      <Th>{t("orderShipping.col.cartons")}</Th>
+                      <Th>{t("orderShipping.col.perCarton")}</Th>
+                      <Th>{t("orderShipping.col.net")}</Th>
+                      <Th>{t("orderShipping.col.gross")}</Th>
+                      <Th>{t("orderShipping.col.cbm")}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {view.cartonLines.map((l) => {
+                      const c = l.cartons ?? 0;
+                      return (
+                        <tr key={l.key} data-shipping-line={l.key}>
+                          <Td>
+                            {l.code ? `${l.code} - ` : ""}
+                            {productNameText(t, l.name)}
+                          </Td>
+                          <Td>
+                            {can("cartons") ? (
+                              <Input
+                                dense
+                                name={`cartons_${l.key}`}
+                                inputMode="numeric"
+                                maxLength={7}
+                                defaultValue={String(
+                                  l.cartons ?? l.suggested ?? "",
+                                )}
+                                className="w-24"
+                                aria-label={t("orderShipping.col.cartons")}
+                                data-shipping-cartons={l.key}
+                              />
+                            ) : (
+                              String(l.cartons ?? "—")
+                            )}
+                            {l.suggested ? (
+                              <span className="block text-[11px] text-zinc-500">
+                                {t("orderShipping.suggested", {
+                                  n: String(l.suggested),
+                                })}
+                              </span>
+                            ) : null}
+                          </Td>
+                          <Td className="tabular-nums">
+                            {number(l.masterQty, 0)}
+                          </Td>
+                          <Td className="tabular-nums">
+                            {c && l.masterQty && l.netUnitKg
+                              ? number(c * l.masterQty * l.netUnitKg)
+                              : "—"}
+                          </Td>
+                          <Td className="tabular-nums">
+                            {c && l.masterQty && l.grossUnitKg
+                              ? number(c * l.masterQty * l.grossUnitKg)
+                              : "—"}
+                          </Td>
+                          <Td className="tabular-nums">
+                            {c && l.cbmPerCarton
+                              ? number(c * l.cbmPerCarton, 4)
+                              : "—"}
+                          </Td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+                <div
+                  className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                  data-shipping-totals
+                >
+                  {field(
+                    "cartons",
+                    t("orderShipping.field.cartons"),
+                    <p className="text-sm font-semibold tabular-nums">
+                      {number(view.totals.cartons, 0)}
+                    </p>,
+                  )}
+                  {field(
+                    "netTotal",
+                    t("orderShipping.field.netTotal"),
+                    <p className="text-sm font-semibold tabular-nums">
+                      {number(view.totals.netKg)} kg
+                    </p>,
+                  )}
+                  {field(
+                    "grossTotal",
+                    t("orderShipping.field.grossTotal"),
+                    <p className="text-sm font-semibold tabular-nums">
+                      {number(view.totals.grossKg)} kg
+                    </p>,
+                  )}
+                  {field(
+                    "cbmTotal",
+                    t("orderShipping.field.cbmTotal"),
+                    <p className="text-sm font-semibold tabular-nums">
+                      {number(view.totals.cbm, 4)} m³
+                    </p>,
+                  )}
+                </div>
+              </div>
+            ) : null}
+
+            {editing ? (
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <SubmitButton
+                  variant="secondary"
+                  name="intent"
+                  value="save"
+                  pendingText={t("requirement.sending")}
+                  data-shipping-save
+                >
+                  {t("orderShipping.save")}
+                </SubmitButton>
+                <SubmitButton
+                  name="intent"
+                  value="submit"
+                  pendingText={t("requirement.sending")}
+                  data-shipping-submit
+                >
+                  {t("orderShipping.submit")}
+                </SubmitButton>
+                {view.missing.length ? (
+                  <p className="text-xs text-amber-700" data-shipping-missing>
+                    {t("orderShipping.missing", {
+                      list: view.missing
+                        .map((m) => t(k(`orderShipping.missing.${m}`)))
+                        .join(", "),
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </form>
+
+          {kind === "sample" ? (
+            <SampleBoxes
+              t={t}
+              view={view}
+              hidden={hidden}
+              editing={can("boxes")}
+              decision={decision}
+              number={number}
+            />
+          ) : null}
+
+          {reviewing ? (
+            <form
+              id={reviewId}
+              action={reviewOrderShippingAction}
+              className="space-y-2 border-t border-zinc-200 pt-3"
+              data-shipping-review-form
+            >
+              {hidden}
+              {!view.destinationPort ? (
+                <label className="block max-w-sm text-xs text-zinc-600">
+                  {t("orderShipping.destinationInput")}
+                  <Input
+                    name="destinationPort"
+                    maxLength={120}
+                    className="mt-0.5"
+                    data-shipping-destination-input
+                  />
+                </label>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                <SubmitButton
+                  pendingText={t("requirement.sending")}
+                  data-shipping-review-save
+                >
+                  {t("inspectionV2.review.save")}
+                </SubmitButton>
+                <p className="text-xs text-zinc-500 sm:max-w-md">
+                  {t("orderShipping.reviewHint")}
+                </p>
+              </div>
+            </form>
+          ) : null}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/** As caixas do pedido de amostras: o que falta, as fechadas e a nova. */
+function SampleBoxes({
+  t,
+  view,
+  hidden,
+  editing,
+  decision,
+  number,
+}: {
+  t: T;
+  view: ShippingView;
+  hidden: ReactNode;
+  editing: boolean;
+  decision: (key: string, label: string) => ReactNode;
+  number: (n: number | null, places?: number) => string;
+}) {
+  const left = view.units.filter((u) => u.remaining > 0);
+  const unitName = (u: { name: string; variation: string | null }) =>
+    `${productNameText(t, u.name)}${u.variation ? ` · ${u.variation}` : ""}`;
+  return (
+    <div className="space-y-3" data-shipping-boxes>
+      <Table tools={false}>
+        <thead>
+          <tr>
+            <Th>{t("orderShipping.col.product")}</Th>
+            <Th>{t("orderShipping.col.ordered")}</Th>
+            <Th>{t("orderShipping.col.boxed")}</Th>
+            <Th>{t("orderShipping.col.remaining")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {view.units.map((u) => (
+            <tr
+              key={`${u.orderItemId}|${u.variation ?? ""}`}
+              data-shipping-unit
+            >
+              <Td>{unitName(u)}</Td>
+              <Td className="tabular-nums">{u.ordered}</Td>
+              <Td className="tabular-nums">{u.boxed}</Td>
+              <Td
+                className={cx(
+                  "tabular-nums",
+                  u.remaining > 0
+                    ? "font-semibold text-amber-700"
+                    : "text-emerald-700",
+                )}
+              >
+                {u.remaining}
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+
+      {view.boxes.length ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {view.boxes.map((b, index) => (
+            <div
+              key={b.id}
+              className={cx(
+                "rounded-lg border p-3",
+                view.review[`box.${b.id}`]?.ok === false
+                  ? "border-red-300 bg-red-50/60"
+                  : "border-zinc-200",
+              )}
+              data-shipping-box={b.id}
+            >
+              <div className="flex items-start gap-3">
+                {b.photoDocumentId ? (
+                  <a
+                    href={`/api/files/${b.photoDocumentId}`}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- arquivo protegido em /api/files */}
+                    <img
+                      src={`/api/files/${b.photoDocumentId}`}
+                      alt={t("orderShipping.boxPhoto")}
+                      className="h-20 w-20 rounded-lg border border-zinc-200 object-cover"
+                    />
+                  </a>
+                ) : null}
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="font-semibold text-zinc-900">
+                    {t("orderShipping.box", { n: String(index + 1) })}
+                    {b.label ? ` · ${b.label}` : ""}
+                  </p>
+                  <p className="text-xs text-zinc-600">
+                    {number(b.lengthCm, 1)} × {number(b.widthCm, 1)} ×{" "}
+                    {number(b.heightCm, 1)} cm · {number(boxCbm(b), 4)} m³
+                  </p>
+                  <ul className="mt-1 text-xs text-zinc-700">
+                    {b.items.map((i) => {
+                      const u = view.units.find(
+                        (x) =>
+                          x.orderItemId === i.orderItemId &&
+                          (x.variation ?? null) === (i.variation ?? null),
+                      );
+                      return (
+                        <li key={`${i.orderItemId}|${i.variation ?? ""}`}>
+                          {u ? unitName(u) : i.orderItemId}: {i.qty}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+                {editing ? (
+                  <form action={removeShippingBoxAction}>
+                    {hidden}
+                    <input type="hidden" name="boxId" value={b.id} />
+                    <ConfirmDeleteButton
+                      label={t("orderShipping.removeBox")}
+                      confirmText={t("orderShipping.removeBoxConfirm")}
+                      className="h-7! w-7!"
+                    />
+                  </form>
+                ) : null}
+              </div>
+              {decision(
+                `box.${b.id}`,
+                t("orderShipping.box", { n: String(index + 1) }),
+              )}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {editing && left.length ? (
+        <form
+          action={addShippingBoxAction}
+          className="space-y-3 rounded-lg border border-dashed border-zinc-300 p-3"
+          data-shipping-new-box
+        >
+          {hidden}
+          <p className="text-sm font-semibold text-zinc-900">
+            {t("orderShipping.newBox")}
+          </p>
+          <p className="text-xs text-zinc-500">
+            {t("orderShipping.newBoxHint")}
+          </p>
+          <div className="space-y-1.5">
+            {left.map((u, i) => (
+              <label
+                key={`${u.orderItemId}|${u.variation ?? ""}`}
+                className="flex flex-wrap items-center gap-2 text-sm"
+              >
+                <input
+                  type="hidden"
+                  name={`unit_${i}`}
+                  value={`${u.orderItemId}|${u.variation ?? ""}`}
+                />
+                <Input
+                  dense
+                  type="number"
+                  min={0}
+                  max={u.remaining}
+                  name={`qty_${i}`}
+                  defaultValue="0"
+                  className="w-24"
+                  data-shipping-box-qty={i}
+                />
+                <span>
+                  {unitName(u)}{" "}
+                  <span className="text-xs text-zinc-500">
+                    {t("orderShipping.left", { n: String(u.remaining) })}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-4">
+            {(["lengthCm", "widthCm", "heightCm"] as const).map((f) => (
+              <label key={f} className="text-xs text-zinc-600">
+                {t(k(`orderShipping.${f}`))}
+                <Input
+                  name={f}
+                  inputMode="decimal"
+                  maxLength={10}
+                  required
+                  className="mt-0.5"
+                  data-shipping-box-size={f}
+                />
+              </label>
+            ))}
+            <label className="text-xs text-zinc-600">
+              {t("orderShipping.label")}
+              <Input
+                name="label"
+                maxLength={80}
+                required
+                className="mt-0.5"
+                data-shipping-box-label
+              />
+            </label>
+          </div>
+          <div className="max-w-xs">
+            <PhotoInput
+              name="photo"
+              multiple={false}
+              capture="environment"
+              direct
+              compact
+              className="min-h-11 w-full"
+              label={t("orderShipping.boxPhoto")}
+              pendingLabel={t("requirement.sending")}
+              uploadingLabel={t("photo.uploading")}
+              failedLabel={t("photo.failed")}
+            />
+          </div>
+          <SubmitButton
+            pendingText={t("requirement.sending")}
+            data-shipping-box-close
+          >
+            {t("orderShipping.closeBox")}
+          </SubmitButton>
+        </form>
+      ) : null}
+    </div>
+  );
+}

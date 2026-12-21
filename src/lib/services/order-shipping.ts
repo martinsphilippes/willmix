@@ -1,0 +1,656 @@
+import "server-only";
+import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
+import {
+  getStore,
+  type InspectionEvidenceReview,
+  type Order,
+  type OrderShipping,
+  type Party,
+  type ShippingBox,
+  type User,
+} from "@/lib/db";
+import { reviewOutcome } from "@/lib/inspection-sheet";
+import { isOrderOpen } from "@/lib/order-status";
+import {
+  addressKey,
+  boxCbm,
+  canEditShipping,
+  cartonTotals,
+  sampleRemaining,
+  shippingEditable,
+  shippingEvidence,
+  shippingMissing,
+  suggestedCartons,
+  type CartonLine,
+  type ShippingKind,
+  type SampleUnit,
+} from "@/lib/order-shipping";
+import { audit } from "./audit";
+import { notify, notifyWellmix } from "./notifications";
+
+/*
+ * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 11). Pedido de compra: no passo Inspeção, junto com a inspeção dos
+ * produtos (o passo só conclui com eles aprovados também). Pedido de
+ * amostras: no passo Amostra, com as caixas montadas (a retirada só fecha com
+ * eles aprovados). Vão para o booking do agente de carga.
+ */
+
+export class OrderShippingError extends Error {}
+
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
+
+/** Este pedido pede os dados de envio, e de que jeito. */
+export async function shippingKindOf(
+  order: Order,
+): Promise<ShippingKind | null> {
+  if (order.sampleOrder) return "sample";
+  if (order.flow !== "supplier_request") return null;
+  const { inspectionSheetGated } = await import("./inspection-sheet");
+  return (await inspectionSheetGated(order.id)) ? "purchase" : null;
+}
+
+export async function orderShippingOf(
+  orderId: string,
+): Promise<OrderShipping | null> {
+  const [row] = await getStore()
+    .list("order_shipping", { filter: { orderId }, limit: 1 })
+    .catch(() => [] as OrderShipping[]);
+  return row ?? null;
+}
+
+/** A situação dos dados de envio do pedido (nula: nada enviado ainda). */
+export async function orderShippingStatus(orderId: string) {
+  return (await orderShippingOf(orderId))?.status ?? null;
+}
+
+/** A Factory do book do pedido (o `supplierId` do book; dono, 26/11/2026). */
+async function factoryOf(order: Order): Promise<Party | null> {
+  const store = getStore();
+  const requests = await store
+    .list("supplier_requests", {
+      filter: { orderId: order.parentOrderId ?? order.id },
+    })
+    .catch(() => []);
+  for (const r of requests) {
+    if (!r.bookingItemId) continue;
+    const item = await store
+      .get("booking_items", r.bookingItemId)
+      .catch(() => null);
+    const lot = item
+      ? await store.get("booking_lots", item.lotId).catch(() => null)
+      : null;
+    if (lot?.supplierId) {
+      const party = await store
+        .get("parties", lot.supplierId)
+        .catch(() => null);
+      if (party) return party;
+    }
+  }
+  return null;
+}
+
+export interface AddressOption {
+  partyId: string;
+  partyName: string;
+  /** Da Factory do book ou do próprio Supplier. */
+  owner: "factory" | "supplier";
+  address: string;
+}
+
+export interface ShippingView {
+  order: Order;
+  kind: ShippingKind;
+  shipping: OrderShipping | null;
+  status: OrderShipping["status"];
+  factory: Party | null;
+  supplier: Party | null;
+  /** Os endereços salvos da Factory e do Supplier, sem repetir. */
+  addresses: AddressOption[];
+  /** O endereço sugerido (o da Factory, quando existe). */
+  suggestedAddress: string | null;
+  ports: string[];
+  /** O porto prioritário do Supplier (o preferencial do Sankhya). */
+  defaultPort: string | null;
+  /** O porto de destino do pedido (ou o que a Wellmix pôs). */
+  destinationPort: string | null;
+  /** Pedido de compra: cada produto com as caixas e os dados da conta. */
+  cartonLines: Array<
+    CartonLine & { name: string; code: string | null; suggested: number | null }
+  >;
+  totals: ReturnType<typeof cartonTotals>;
+  /** Pedido de amostras: o que falta encaixotar. */
+  units: ReturnType<typeof sampleRemaining>;
+  boxes: ShippingBox[];
+  missing: string[];
+  evidence: string[];
+  review: Record<string, InspectionEvidenceReview>;
+  pendingReview: string[];
+  canFill: boolean;
+  canReview: boolean;
+  gp: boolean;
+}
+
+export async function orderShippingView(
+  user: User,
+  orderId: string,
+): Promise<ShippingView | null> {
+  const store = getStore();
+  const order = await store.get("orders", orderId);
+  if (!order) return null;
+  const kind = await shippingKindOf(order);
+  if (!kind) return null;
+  // Quem vê e quem age: os mesmos da inspeção (Wellmix, o Supplier do
+  // pedido e o GP do book, que valida e não preenche).
+  const { inspectionSheetView } = await import("./inspection-sheet");
+  const sheet = await inspectionSheetView(user, orderId);
+  if (!sheet) return null;
+  const shipping = await orderShippingOf(order.id);
+  const status = shipping?.status ?? "draft";
+  const [factory, supplier] = await Promise.all([
+    factoryOf(order),
+    order.supplierId
+      ? store.get("parties", order.supplierId).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const parties = [
+    ...(factory ? [{ party: factory, owner: "factory" as const }] : []),
+    ...(supplier && supplier.id !== factory?.id
+      ? [{ party: supplier, owner: "supplier" as const }]
+      : []),
+  ];
+  const saved = parties.length
+    ? await store
+        .list("party_addresses", {
+          filter: { partyId: parties.map((p) => p.party.id) },
+        })
+        .catch(() => [])
+    : [];
+  const seen = new Set<string>();
+  const addresses: AddressOption[] = [];
+  for (const { party, owner } of parties)
+    for (const address of [
+      party.address,
+      ...saved.filter((a) => a.partyId === party.id).map((a) => a.address),
+    ]) {
+      const text = address?.trim();
+      if (!text || seen.has(addressKey(text))) continue;
+      seen.add(addressKey(text));
+      addresses.push({
+        partyId: party.id,
+        partyName: party.name,
+        owner,
+        address: text,
+      });
+    }
+  const suggestedAddress =
+    addresses.find((a) => a.owner === "factory")?.address ?? null;
+  const { supplierPortOptions } = await import("./ports");
+  const ports = await supplierPortOptions(supplier?.country ?? null);
+  // O porto prioritário: o marcado preferencial no Sankhya para o Supplier
+  // (dono, 21/12/2026, resposta 3).
+  const links = supplier
+    ? await store
+        .list("product_suppliers", { filter: { supplierId: supplier.id } })
+        .catch(() => [])
+    : [];
+  const defaultPort =
+    links
+      .flatMap((l) => l.sankhyaPorts ?? [])
+      .find((p) => p.preferential && p.port)?.port ?? null;
+  const destinationPort =
+    order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null;
+  const cartonLines =
+    kind === "purchase"
+      ? sheet.lines.map((line) => {
+          const pieces = line.items.reduce(
+            (sum, i) => sum + (i.quantity || 0),
+            0,
+          );
+          const num = (v: unknown) => {
+            const n = Number(v);
+            return Number.isFinite(n) && n > 0 ? n : null;
+          };
+          const masterQty = num(line.row.cells.masterQty.value);
+          return {
+            key: line.item.id,
+            name: line.item.name,
+            code: (line.row.cells.itemCode.system as string | null) ?? null,
+            cartons: num(shipping?.cartons?.[line.item.id]),
+            suggested: suggestedCartons(pieces, masterQty),
+            masterQty,
+            netUnitKg: num(line.row.cells.netUnitKg.value),
+            grossUnitKg: num(line.row.cells.grossUnitKg.value),
+            cbmPerCarton: num(line.row.cells.cbmPerCarton.value),
+          };
+        })
+      : [];
+  const items =
+    kind === "sample"
+      ? (
+          await store.list("order_items", { filter: { orderId: order.id } })
+        ).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      : [];
+  const unitList: SampleUnit[] = items.flatMap((item): SampleUnit[] =>
+    item.colors?.length
+      ? item.colors.map((c) => ({
+          orderItemId: item.id,
+          name: item.name,
+          variation: c.color ?? null,
+          ordered: c.quantity ?? 0,
+        }))
+      : [
+          {
+            orderItemId: item.id,
+            name: item.name,
+            variation: null,
+            ordered: item.quantity,
+          },
+        ],
+  );
+  const boxes = shipping?.boxes ?? [];
+  const units = sampleRemaining(unitList, boxes);
+  const missing = shippingMissing({
+    kind,
+    address: shipping?.address ?? null,
+    originPort: shipping?.originPort ?? null,
+    cartons: shipping?.cartons ?? null,
+    cartonKeys: cartonLines.map((l) => l.key),
+    boxes,
+    remaining: units.reduce((s, u) => s + u.remaining, 0),
+  });
+  const evidence = shippingEvidence(kind, boxes);
+  const review = shipping?.review ?? {};
+  const live = isOrderOpen(order.status);
+  return {
+    order,
+    kind,
+    shipping,
+    status,
+    factory,
+    supplier,
+    addresses,
+    suggestedAddress,
+    ports,
+    defaultPort,
+    destinationPort,
+    cartonLines,
+    totals: cartonTotals(cartonLines),
+    units,
+    boxes,
+    missing,
+    evidence,
+    review,
+    pendingReview:
+      status === "submitted"
+        ? evidence.filter((k) => typeof review[k]?.ok !== "boolean")
+        : [],
+    // Não depende do relatório dos produtos (no pedido de amostras a
+    // inspeção pode ter sido dada como feita fora dele).
+    canFill: live && !sheet.gp,
+    canReview: live && (isWellmix(user) || sheet.gp),
+    gp: sheet.gp,
+  };
+}
+
+async function fillContext(user: User, orderId: string) {
+  const view = await orderShippingView(user, orderId);
+  if (!view) throw new ForbiddenError();
+  if (!view.canFill) throw new OrderShippingError("shipping_closed");
+  if (!shippingEditable(view.status))
+    throw new OrderShippingError("shipping_locked");
+  return view;
+}
+
+async function ensureRow(view: ShippingView): Promise<OrderShipping> {
+  if (view.shipping) return view.shipping;
+  return getStore().create("order_shipping", {
+    orderId: view.order.id,
+    status: "draft",
+    address: view.suggestedAddress,
+    addressPartyId: view.factory?.id ?? null,
+    originPort: view.defaultPort,
+    destinationPort: null,
+    cartons: {},
+    boxes: [],
+    totals: null,
+    review: {},
+    submittedByUserId: null,
+    submittedAt: null,
+    reviewedByUserId: null,
+    reviewedAt: null,
+  });
+}
+
+/**
+ * Grava o local, o porto de origem e (pedido de compra) as caixas de cada
+ * produto. Com `saveAs` (a Factory ou o Supplier), o endereço digitado entra
+ * na lista daquele parceiro, sem repetir e sem mudar o endereço do cadastro
+ * (dono, 21/12/2026, resposta 2).
+ */
+export async function saveOrderShipping(
+  user: User,
+  orderId: string,
+  input: {
+    address?: string | null;
+    saveAs?: string | null;
+    originPort?: string | null;
+    cartons?: Record<string, string>;
+  },
+): Promise<void> {
+  const view = await fillContext(user, orderId);
+  const row = await ensureRow(view);
+  const can = (key: string) => canEditShipping(view.status, row.review, key);
+  const patch: Partial<OrderShipping> = {};
+  if (input.address !== undefined && can("address")) {
+    const address = input.address?.trim().slice(0, 500) || null;
+    patch.address = address;
+    const owner = input.saveAs
+      ? [view.factory, view.supplier].find((p) => p?.id === input.saveAs)
+      : null;
+    if (input.saveAs && !owner) throw new OrderShippingError("invalid_input");
+    patch.addressPartyId = owner?.id ?? row.addressPartyId;
+    if (owner && address) await saveAddress(user, owner.id, address);
+  }
+  if (input.originPort !== undefined && can("originPort"))
+    patch.originPort = input.originPort?.trim().slice(0, 120) || null;
+  if (input.cartons && view.kind === "purchase" && can("cartons")) {
+    const next: Record<string, number> = { ...(row.cartons ?? {}) };
+    for (const line of view.cartonLines) {
+      const raw = input.cartons[line.key];
+      if (raw === undefined) continue;
+      const n = Number(raw.replace(/\s/g, ""));
+      if (!raw.trim()) delete next[line.key];
+      else if (Number.isInteger(n) && n > 0 && n < 1e7) next[line.key] = n;
+      else throw new OrderShippingError("shipping_invalid_cartons");
+    }
+    patch.cartons = next;
+  }
+  if (Object.keys(patch).length)
+    await getStore().update("order_shipping", row.id, patch);
+}
+
+/** O endereço novo do parceiro, se ainda não está na lista (nem no cadastro). */
+async function saveAddress(user: User, partyId: string, address: string) {
+  const store = getStore();
+  const key = addressKey(address);
+  if (!key) return;
+  const party = await store.get("parties", partyId);
+  if (party?.address && addressKey(party.address) === key) return;
+  const list = await store.list("party_addresses", { filter: { partyId } });
+  if (list.some((a) => a.addressKey === key)) return;
+  await store.create("party_addresses", {
+    partyId,
+    address: address.slice(0, 500),
+    addressKey: key,
+    createdByUserId: user.id,
+  });
+}
+
+/**
+ * Pedido de amostras: monta e fecha uma caixa com os produtos e variações
+ * que ainda faltam (a quantidade do pedido menos o que já está nas caixas),
+ * a foto, as medidas e o código da etiqueta.
+ */
+export async function addShippingBox(
+  user: User,
+  orderId: string,
+  input: {
+    items: Array<{
+      orderItemId: string;
+      variation: string | null;
+      qty: number;
+    }>;
+    photoDocumentId: string | null;
+    lengthCm: number | null;
+    widthCm: number | null;
+    heightCm: number | null;
+    label: string | null;
+  },
+): Promise<void> {
+  const view = await fillContext(user, orderId);
+  if (view.kind !== "sample") throw new OrderShippingError("invalid_input");
+  const row = await ensureRow(view);
+  if (!canEditShipping(view.status, row.review, "boxes"))
+    throw new OrderShippingError("shipping_locked");
+  const items = input.items.filter((i) => i.qty > 0);
+  if (!items.length) throw new OrderShippingError("shipping_box_empty");
+  for (const i of items) {
+    const unit = view.units.find(
+      (u) =>
+        u.orderItemId === i.orderItemId &&
+        (u.variation ?? null) === (i.variation ?? null),
+    );
+    if (!unit || !Number.isInteger(i.qty) || i.qty > unit.remaining)
+      throw new OrderShippingError("shipping_box_too_many");
+  }
+  if (!input.photoDocumentId)
+    throw new OrderShippingError("shipping_box_photo");
+  if (!(input.lengthCm && input.widthCm && input.heightCm))
+    throw new OrderShippingError("shipping_box_size");
+  if (!input.label?.trim()) throw new OrderShippingError("shipping_box_label");
+  const box: ShippingBox = {
+    id: crypto.randomUUID().slice(0, 12),
+    items,
+    closedAt: new Date().toISOString(),
+    photoDocumentId: input.photoDocumentId,
+    lengthCm: input.lengthCm,
+    widthCm: input.widthCm,
+    heightCm: input.heightCm,
+    label: input.label.trim().slice(0, 80),
+  };
+  await getStore().update("order_shipping", row.id, {
+    boxes: [...(row.boxes ?? []), box],
+  });
+}
+
+/** Tira uma caixa (o que estava nela volta a faltar; a foto fica no pedido). */
+export async function removeShippingBox(
+  user: User,
+  orderId: string,
+  boxId: string,
+): Promise<void> {
+  const view = await fillContext(user, orderId);
+  const row = await ensureRow(view);
+  if (!canEditShipping(view.status, row.review, "boxes"))
+    throw new OrderShippingError("shipping_locked");
+  if (!(row.boxes ?? []).some((b) => b.id === boxId))
+    throw new OrderShippingError("not_found");
+  const review = { ...(row.review ?? {}) };
+  delete review[`box.${boxId}`];
+  await getStore().update("order_shipping", row.id, {
+    boxes: (row.boxes ?? []).filter((b) => b.id !== boxId),
+    review,
+  });
+}
+
+const stepHref = (order: Order, kind: ShippingKind) =>
+  kind === "sample"
+    ? `/app/flow/production/sample/${order.id}#order-shipping`
+    : `/app/flow/production/inspection/${order.id}#order-shipping`;
+
+/** O Supplier envia os dados de envio para a Wellmix validar. */
+export async function submitOrderShipping(user: User, orderId: string) {
+  const view = await fillContext(user, orderId);
+  if (view.missing.length)
+    throw new OrderShippingError(`shipping_missing_${view.missing[0]}`);
+  const row = await ensureRow(view);
+  const review: Record<string, InspectionEvidenceReview> = {
+    ...(row.review ?? {}),
+  };
+  for (const [key, r] of Object.entries(review))
+    if (r?.ok === false)
+      review[key] = { ...r, ok: null, prevNote: r.note, note: null };
+  const now = new Date().toISOString();
+  await getStore().update("order_shipping", row.id, {
+    status: "submitted",
+    review,
+    totals:
+      view.kind === "purchase"
+        ? view.totals
+        : {
+            cartons: view.boxes.length,
+            netKg: null,
+            grossKg: null,
+            cbm:
+              Math.round(
+                view.boxes.reduce((s, b) => s + (boxCbm(b) ?? 0), 0) * 10_000,
+              ) / 10_000,
+          },
+    submittedByUserId: user.id,
+    submittedAt: now,
+  });
+  await audit(
+    user,
+    "order_shipping.submit",
+    "order",
+    view.order.id,
+    "Dados do pedido para o booking enviados para validação",
+  );
+  await notifyWellmix({
+    kind: "action",
+    link: stepHref(view.order, view.kind),
+    text: (t) => ({
+      subject: t("orderShipping.notify.sent.subject", {
+        n: String(view.order.number),
+      }),
+      body: t("orderShipping.notify.sent.body"),
+    }),
+  });
+  await afterShippingChange(user, view.order, view.kind);
+}
+
+/**
+ * Wellmix (ou o GP) diz Sim ou Não a cada dado; o Não exige o motivo. O
+ * porto de destino que falta no pedido, a Wellmix põe aqui (resposta 4).
+ */
+export async function reviewOrderShipping(
+  user: User,
+  orderId: string,
+  decisions: Record<string, { ok: boolean; note: string | null }>,
+  destinationPort: string | null = null,
+): Promise<"approved" | "rejected" | "submitted"> {
+  const view = await orderShippingView(user, orderId);
+  if (!view || !view.canReview) throw new ForbiddenError();
+  if (view.status !== "submitted" || !view.shipping)
+    throw new OrderShippingError("shipping_not_submitted");
+  const now = new Date().toISOString();
+  const review = { ...(view.shipping.review ?? {}) };
+  let given = 0;
+  for (const [key, d] of Object.entries(decisions)) {
+    if (!view.evidence.includes(key)) continue;
+    const note = d.note?.trim().slice(0, 1000) || null;
+    if (!d.ok && !note)
+      throw new OrderShippingError("inspection_sheet_note_required");
+    review[key] = {
+      ...(review[key] ?? {}),
+      ok: d.ok,
+      note: d.ok ? null : note,
+      byUserId: user.id,
+      at: now,
+    };
+    given++;
+  }
+  const port = destinationPort?.trim().slice(0, 120) || null;
+  if (!given && !port)
+    throw new OrderShippingError("inspection_sheet_no_decision");
+  if (
+    review.destinationPort?.ok === true &&
+    !view.order.arrivalPort?.trim() &&
+    !port &&
+    !view.shipping.destinationPort
+  )
+    throw new OrderShippingError("shipping_destination_required");
+  const outcome = reviewOutcome(view.evidence, review);
+  await getStore().update("order_shipping", view.shipping.id, {
+    review,
+    ...(port ? { destinationPort: port } : {}),
+    ...(outcome === "submitted"
+      ? {}
+      : { status: outcome, reviewedByUserId: user.id, reviewedAt: now }),
+  });
+  if (outcome === "rejected") {
+    const note = view.evidence
+      .map((k) => review[k])
+      .filter((r) => r?.ok === false)
+      .map((r) => r!.note)
+      .join(" · ");
+    await notify(
+      { role: "supplier", partyId: view.order.supplierId },
+      {
+        kind: "action",
+        link: stepHref(view.order, view.kind),
+        text: (t) => ({
+          subject: t("orderShipping.notify.returned.subject", {
+            n: String(view.order.number),
+          }),
+          body: t("orderShipping.notify.returned.body", { note }),
+        }),
+      },
+    );
+  }
+  if (outcome !== "submitted")
+    await audit(
+      user,
+      `order_shipping.${outcome === "approved" ? "approve" : "return"}`,
+      "order",
+      view.order.id,
+      outcome === "approved"
+        ? "Dados do pedido para o booking aprovados"
+        : "Dados do pedido para o booking devolvidos ao Supplier",
+    );
+  await afterShippingChange(user, view.order, view.kind);
+  return outcome;
+}
+
+/** A inspeção (compra) ou a retirada das amostras conferem de novo. */
+async function afterShippingChange(
+  user: User,
+  order: Order,
+  kind: ShippingKind,
+) {
+  if (kind === "purchase") {
+    // Devolvido: a parte do Supplier na inspeção volta a pendente.
+    if ((await orderShippingStatus(order.id)) === "rejected") {
+      const store = getStore();
+      const { INSPECTION_SHEET_SENT_KEY } =
+        await import("@/lib/purchase-lanes");
+      const [sent] = await store.list("requirements", {
+        filter: { orderId: order.id, key: INSPECTION_SHEET_SENT_KEY },
+        limit: 1,
+      });
+      if (sent?.status === "done")
+        await store.update("requirements", sent.id, {
+          status: "pending",
+          value: null,
+          note: "Dados do pedido para o booking devolvidos para correção",
+        });
+    }
+    const { refreshPurchaseGates } = await import("./purchase-gates");
+    await refreshPurchaseGates(order.id, user);
+    await refreshPurchaseGates(order.id, user);
+  } else {
+    const { closeSamplePickupIfReady } = await import("./sample-pickup");
+    await closeSamplePickupIfReady(user, order);
+  }
+}
+
+/**
+ * Resumo para o booking (dono, 21/12/2026): o que o agente de carga precisa
+ * ver para fazer o booking. Lido na tela do passo, que já confere quem vê.
+ */
+export async function shippingSummaryOf(order: Order) {
+  const shipping = await orderShippingOf(order.id);
+  if (!shipping || shipping.status === "draft") return null;
+  const boxes = shipping.boxes ?? [];
+  return {
+    status: shipping.status,
+    address: shipping.address,
+    originPort: shipping.originPort,
+    destinationPort: order.arrivalPort?.trim() || shipping.destinationPort,
+    totals: shipping.totals ?? null,
+    boxes: boxes.length,
+  };
+}
+
+export const isShippingId = (id: string) => ID_RE.test(id);
