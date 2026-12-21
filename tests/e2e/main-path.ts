@@ -206,6 +206,11 @@ async function sendFreightBooking(
     page.waitForURL(/[?&]done=sent/),
     page.locator("[data-freight-send]").click(),
   ]);
+  // O agente de carga (o único cadastrado já vem escolhido) responde o
+  // booking da solicitação, para todos os pedidos dela.
+  const bookingUrl = page.url().split("?")[0];
+  await login(page, "agente@cargo.com");
+  await page.goto(bookingUrl);
   await page.locator("input[name=value]").fill(value);
   await page
     .locator("input[name=bookingDate]")
@@ -1805,8 +1810,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "admin@wellmix.com");
   // Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
   // booking só sai com o pedido numa solicitação de containers cheios (98%);
-  // a entrega do E2E enche um 40HC sozinha. Sem agente de carga no pedido,
-  // a Wellmix responde o booking na própria solicitação.
+  // a entrega do E2E fecha 2 containers 40HC cheios; o agente de carga
+  // responde o booking na solicitação.
   await sendFreightBooking(page, orderNumber!, "BK-E2E");
   await login(page, "operador@wellmix.com");
   await validateStep(page, orderUrl, "import-flow", "booking");
