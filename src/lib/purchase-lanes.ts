@@ -111,7 +111,6 @@ export const SAMPLE_MEDIA_KEYS = [
 ] as const;
 /** O que a aprovação espera (o obrigatório de cada tipo de amostra). */
 const SAMPLE_REQUIRED_MEDIA: readonly string[] = [
-  LANE_KEYS.samplePhotoBox,
   LANE_KEYS.samplePhotoScale,
   LANE_KEYS.samplePhotoNumbered,
   LANE_KEYS.samplePhotoPackage,
@@ -235,6 +234,26 @@ export const isRetiredPreProductionApproval = (r: {
 }) => r.key === "approval_pre_production" && r.status !== "done";
 
 /** Item antigo aposentado (Inspeção ou arte): pendente e não obrigatório. */
+/**
+ * Foto da caixa e foto de fora da caixa da amostra (as de antes): o dono
+ * (21/12/2026) confirmou que deixam de ser pedidas; a amostra de sempre é a
+ * emergencial com a foto da embalagem. A não obrigatória que não foi
+ * enviada some da tela e não segura nada; a enviada fica à vista.
+ */
+export const RETIRED_SAMPLE_PHOTO_KEYS: readonly string[] = [
+  "sample_photo_box",
+  "sample_photo_out",
+];
+export const isRetiredSamplePhoto = (r: {
+  key: string;
+  required?: boolean | null;
+  status?: string | null;
+}) =>
+  r.required === false &&
+  r.status !== "done" &&
+  !!itemIdOf(r.key) &&
+  RETIRED_SAMPLE_PHOTO_KEYS.includes(baseKeyOf(r.key));
+
 export const isRetiredInspectionItem = (r: {
   key: string;
   required?: boolean | null;
@@ -242,6 +261,7 @@ export const isRetiredInspectionItem = (r: {
 }) =>
   isRetiredArtReview(r) ||
   isRetiredPreProductionApproval(r) ||
+  isRetiredSamplePhoto(r) ||
   (r.required === false &&
     r.status !== "done" &&
     (RETIRED_INSPECTION_KEYS.includes(r.key) ||
@@ -461,8 +481,8 @@ export function prerequisitesOf(key: string): string[] {
     ];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
   // A aprovação da amostra espera o obrigatório do fornecedor (a foto da
-  // caixa nos antigos; a balança, as caixas numeradas, o vídeo e, na de
-  // sempre, a embalagem). `blockedBy` conta
+  // balança, as caixas numeradas, o vídeo e, na de sempre, a embalagem; a
+  // foto da caixa de antes saiu, dono, 21/12/2026). `blockedBy` conta
   // só o que existe no pedido.
   if (base === LANE_KEYS.sampleReview)
     return SAMPLE_REQUIRED_MEDIA.map((m) => laneKey(m, item));

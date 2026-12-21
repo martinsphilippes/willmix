@@ -1,7 +1,13 @@
 import "server-only";
 import { getStore } from "@/lib/db";
 import type { Order, User } from "@/lib/db/schema";
-import { LANE_KEYS, baseKeyOf, itemIdOf, laneKey } from "@/lib/purchase-lanes";
+import {
+  LANE_KEYS,
+  RETIRED_SAMPLE_PHOTO_KEYS,
+  baseKeyOf,
+  itemIdOf,
+  laneKey,
+} from "@/lib/purchase-lanes";
 import { titleWithName } from "@/lib/placeholder-name";
 
 /*
@@ -53,8 +59,8 @@ const REVIEW: LaneSpec = {
  * pedidas na amostra"): a emergencial pede a balança, a balança com água (se
  * houver, para validar os ml), as caixas com os itens dentro, numeradas, e o
  * vídeo; a amostra de sempre pede as mesmas e a foto da embalagem. A foto da
- * caixa e a de fora da caixa (o pedido de antes) ficam só nos pedidos que já
- * as tinham.
+ * caixa e a de fora da caixa (o pedido de antes) deixam de ser pedidas
+ * também no pedido aberto (dono, 21/12/2026): a enviada fica à vista.
  */
 export function sampleMediaSpecs(
   order: Pick<Order, "sampleUrgent">,
@@ -142,12 +148,29 @@ export async function adoptSamplePickupLanesFor(
         PICKUP,
         ...(picked?.value ? [] : [...sampleMediaSpecs(order), REVIEW]),
       ];
+      // A foto da caixa e a de fora da caixa (as de antes) deixam de ser
+      // pedidas (dono, 21/12/2026): no pedido aberto, a que não foi enviada
+      // vira não obrigatória e some (`isRetiredSamplePhoto`).
+      let retired = 0;
+      if (!picked?.value)
+        for (const r of requirements)
+          if (
+            RETIRED_SAMPLE_PHOTO_KEYS.includes(baseKeyOf(r.key)) &&
+            itemIdOf(r.key) &&
+            r.status !== "done" &&
+            r.required !== false
+          ) {
+            await store.update("requirements", r.id, {
+              required: false,
+            } as never);
+            retired++;
+          }
       const missing = items.flatMap((item) =>
         specs
           .filter((spec) => !keys.has(laneKey(spec.base, item.id)))
           .map((spec) => ({ item, spec })),
       );
-      if (!missing.length) continue;
+      if (!missing.length && !retired) continue;
       const stageId = requirements.find((r) => r.stageId)?.stageId ?? null;
       for (const { item, spec } of missing) {
         await store.create("requirements", {
