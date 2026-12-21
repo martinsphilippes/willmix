@@ -462,6 +462,9 @@ As perguntas estão em termos de negócio, com a recomendação.
 - **D4. O pedido de homologação 10000023 a 10000038** sai antes de o
   fornecedor entrar?
   - **Recomendação:** sim, com a cópia antes.
+  - **Resposta do dono (21/12/2026): manter por enquanto.** O pedido segue
+    com as pendências do fornecedor real; as amostras emergenciais dele não
+    vão ao agente de carga sozinhas (seção 1, item 5).
 - **D5. As estratégias antigas** de "comprar do fornecedor da última
   compra": encerrar, com as encomendas voltando para virar cotação?
   - **Recomendação:** sim.
