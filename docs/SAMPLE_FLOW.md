@@ -137,3 +137,8 @@ Pedido do dono: "Para amostras emergenciais: adicionar uma foto das caixas com o
 - **Amostra emergencial**: a foto do produto na balança (obrigatória), a foto na balança com água, se houver (opcional), a **foto das caixas com os itens dentro, numeradas** (`sample_photo_numbered__<item>`, obrigatória) e o vídeo do produto (obrigatório).
 - **Amostra de sempre**: as mesmas da emergencial e a **foto da embalagem** (`sample_photo_package__<item>`, obrigatória). A foto da caixa e a do produto fora da caixa (`sample_photo_box`, `sample_photo_out`) deixam de ser pedidas; ficam, com o que já foi enviado, só nos pedidos que já as tinham.
 - A aprovação espera todo o obrigatório que existe no pedido (`SAMPLE_REQUIRED_MEDIA`, `blockedBy`). Pedido de amostras aberto, com a retirada ainda não fechada, ganha os itens novos ao abrir o passo (`adoptSamplePickupLanesFor`).
+
+## Preenchimento em massa das fotos e tipo do pedido no cabeçalho (dono, 21/12/2026)
+
+- **Preenchimento em massa:** no passo Amostra, a tabela de produtos ganhou o "Preencher" da Embalagem também nas colunas das fotos da amostra (caixa, fora da caixa, balança, balança com água, caixas numeradas e embalagem) e no vídeo (`STEP_BULK_FILL["production/sample"]`, tipo `video` só com arquivo de vídeo), além da data da retirada. A mesma foto ou o mesmo vídeo vai para os produtos marcados, pelo envio de sempre de cada item. A aprovação da amostra continua produto a produto.
+- **Tipo do pedido no cabeçalho:** o cabeçalho das telas do pedido no passo, também na tela do produto (`?item=`), mostra o tipo do pedido (`orderKindLabel`, `src/lib/order-kind.ts`). Por exemplo: "Amostra emergencial 1", "Amostra 2", "Entrega 1" ou "Master control".

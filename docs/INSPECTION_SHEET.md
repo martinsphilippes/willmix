@@ -493,3 +493,17 @@ O mesmo quadro, com as caixas no lugar das caixas por produto:
 ### 11.4 Onde está
 
 `src/lib/order-shipping.ts` (regras), `src/lib/services/order-shipping.ts` (vista, gravação, caixas, envio, validação, resumo do booking), `src/app/app/actions/order-shipping.ts`, `src/components/order-shipping-card.tsx`, `src/components/shipping-summary-card.tsx`, textos em `src/i18n/modules/order-shipping.ts`. Tabelas novas `order_shipping` e `party_addresses`; colunas novas `import_steps.bookingDate` e `containerCount`. Testes: `tests/unit/order-shipping.test.ts`, `tests/unit/purchase-order.test.ts` (a inspeção espera os dados do pedido), `tests/unit/purchase-rounds.test.ts` (a retirada espera as caixas) e o E2E do caminho principal.
+
+## 12. Busca, preenchimento em massa e validação na hora (dono, 21/12/2026)
+
+Na tabela dos produtos da inspeção (`InspectionSheetCard`, no passo e na tela cheia):
+
+- **Busca:** a caixa de busca da tabela padrão (`TableTools`, `alwaysSearch`, sem paginar) filtra as linhas ao digitar, em todas as colunas e no valor dos campos.
+- **Preenchimento em massa, como na Embalagem:** a caixa de marcar em cada linha que quem vê preenche (`BulkSelectRow`, `BulkSelectAll`) e o "Preencher" no alto de cada coluna de dado (`InspectionBulkFillButton`, `src/components/inspection-bulk-fill.tsx`). O valor é conferido antes e vai para o campo de cada produto marcado com o dado aberto. Nada grava até o "Salvar" ou o "Enviar" da tabela.
+- **Validação na hora:** todo campo de dado (`data-sheet-field`, na tabela e na tela do produto) é conferido quando a célula muda (`InspectionToleranceWatch`), pela mesma regra do servidor (`sheetValueProblem` em `src/lib/inspection-sheet.ts`):
+  - EAN com 13 dígitos e DUN com 14, os dois com o dígito verificador do GTIN (`gtinCheckDigitOk`);
+  - peças: inteiro maior que zero;
+  - pesos, CBM e medidas: número maior que zero.
+- **O erro:** aparece embaixo do campo e some assim que o valor é corrigido. Com um campo inválido, o "Salvar" e o "Enviar" não saem e levam ao primeiro campo errado.
+- **Os 5% do portal:** só o valor válido é comparado. Antes, o EAN ou o DUN fora do formato era respondido como "bate" pela conferência cega, sem aviso.
+- **No servidor:** o `parseSheetValue` também passou a recusar o EAN e o DUN com o dígito verificador errado.

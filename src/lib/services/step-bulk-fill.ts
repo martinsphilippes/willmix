@@ -128,14 +128,16 @@ export async function bulkFillLane(
   if (input.file instanceof File && input.file.size > 0) {
     if (kind === "photo" && !(input.file.type ?? "").startsWith("image/"))
       throw new BulkFillError("mime");
+    if (kind === "video" && !(input.file.type ?? "").startsWith("video/"))
+      throw new BulkFillError("mime");
     source = await docs.uploadDocument(user, input.file, target(first));
-  } else if (input.uploadedPhotoId) {
+  } else if (input.uploadedPhotoId && kind !== "video") {
     source = await docs.registerUploadedPhoto(
       user,
       input.uploadedPhotoId,
       target(first),
     );
-  } else if (input.uploadedFileId && kind === "file") {
+  } else if (input.uploadedFileId && (kind === "file" || kind === "video")) {
     source = await docs.registerUploadedDocument(
       user,
       input.uploadedFileId,

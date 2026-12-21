@@ -10,7 +10,7 @@ import { LANE_KEYS } from "./purchase-lanes";
  */
 
 /** Como a coluna é preenchida: um número ou um arquivo (foto ou faca). */
-export type BulkFillKind = "number" | "photo" | "file" | "date";
+export type BulkFillKind = "number" | "photo" | "file" | "video" | "date";
 
 /** As colunas com preenchimento em massa, por passo, e o que cada uma pede. */
 export const STEP_BULK_FILL: Readonly<
@@ -23,8 +23,18 @@ export const STEP_BULK_FILL: Readonly<
   },
   // Passo Amostra (dono, 18/12/2026): a data da retirada das amostras, no
   // campo de cada linha e no "Preencher" do alto da coluna.
+  // As fotos e o vídeo da amostra também (dono, 21/12/2026: "a mesma
+  // capacidade de preenchimento massivo" da Embalagem): a mesma foto ou o
+  // mesmo vídeo para os produtos marcados.
   "production/sample": {
     [LANE_KEYS.samplePickup]: "date",
+    [LANE_KEYS.samplePhotoBox]: "photo",
+    [LANE_KEYS.samplePhotoOut]: "photo",
+    [LANE_KEYS.samplePhotoScale]: "photo",
+    [LANE_KEYS.samplePhotoWater]: "photo",
+    [LANE_KEYS.samplePhotoNumbered]: "photo",
+    [LANE_KEYS.samplePhotoPackage]: "photo",
+    [LANE_KEYS.sampleVideo]: "video",
   },
 };
 

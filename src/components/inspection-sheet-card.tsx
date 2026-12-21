@@ -41,7 +41,18 @@ import {
 import { Input } from "@/components/ui";
 import { InspectionToleranceWatch } from "@/components/inspection-tolerance-watch";
 import {
+  BulkFillScope,
+  BulkSelectAll,
+  BulkSelectRow,
+  BulkSelectionBar,
+} from "@/components/step-bulk-fill";
+import {
+  InspectionBulkFillButton,
+  type InspectionBulkLabels,
+} from "@/components/inspection-bulk-fill";
+import {
   codeAndName,
+  sheetValueMessages,
   toleranceProps,
 } from "@/components/inspection-field-props";
 
@@ -141,6 +152,31 @@ export async function InspectionSheetCard({
   const fillable = lines.filter(
     (l) => view.canFill && sheetEditable(l.row.status),
   );
+  // Preenchimento em massa (dono, 21/12/2026, como na Embalagem): por
+  // coluna, os produtos com o campo aberto.
+  const bulkIds = new Map(
+    TABLE_FIELDS.map((f) => [
+      f,
+      lines.filter((l) => fieldOpen(view, l, f)).map((l) => l.item.id),
+    ]),
+  );
+  const bulkOn = [...bulkIds.values()].some((ids) => ids.length > 0);
+  const messages = sheetValueMessages(t);
+  const bulkLabels: InspectionBulkLabels = {
+    button: t("bulkFill.button"),
+    buttonHint: t("bulkFill.buttonHint"),
+    title: t("bulkFill.title"),
+    close: t("bulkFill.close"),
+    applies: t("inspectionV2.bulk.applies"),
+    skipped: t("inspectionV2.bulk.skipped"),
+    none: t("inspectionV2.bulk.none"),
+    value: t("inspectionV2.bulk.value"),
+    apply: t("bulkFill.apply"),
+  };
+  // Com a caixa de marcar, ela é a primeira coluna fixa.
+  const left = bulkOn
+    ? { photo: "left-10", product: "left-24" }
+    : { photo: "left-0", product: "left-14" };
 
   return (
     <div id="inspection-sheet" className="scroll-mt-24 space-y-3">
@@ -204,175 +240,253 @@ export async function InspectionSheetCard({
             {t("inspectionSheet.noProducts")}
           </p>
         ) : (
-          <Table
-            tools={false}
-            className={cx(
-              "max-h-[75vh] overflow-y-auto",
-              phoneOnly && "hidden sm:block",
-            )}
-          >
-            <thead className="sticky top-0 z-20">
-              <tr>
-                <Th className="sticky left-0 z-10 w-14 bg-zinc-50">
-                  {t("stepProducts.col.photo")}
-                </Th>
-                <Th className="sticky left-14 z-10 min-w-48 bg-zinc-50">
-                  {t("inspectionSheet.col.product")}
-                </Th>
-                <Th className="bg-zinc-50">{t("stepItems.col.status")}</Th>
-                <Th className="bg-zinc-50">{t("inspectionV2.col.photos")}</Th>
-                <Th className="bg-zinc-50">{t("inspectionV2.col.data")}</Th>
-                {/* Os dados preenchidos na própria tabela (dono, 20/12/2026). */}
-                {TABLE_FIELDS.map((f) => (
-                  <Th key={f} className="min-w-32 bg-zinc-50 normal-case">
-                    {t(`inspectionV2.field.${f}` as DictionaryKey)}
-                  </Th>
-                ))}
-                <Th className="bg-zinc-50">{t("inspectionV2.col.alerts")}</Th>
-                <Th className="bg-zinc-50">{t("inspectionV2.col.review")}</Th>
-                <Th className="min-w-48 bg-zinc-50">
-                  {t("stepItems.col.note")}
-                </Th>
-                <Th className="bg-zinc-50">{t("stepItems.col.sentBy")}</Th>
-                <Th className="bg-zinc-50">{t("stepItems.col.sentAt")}</Th>
-                <Th className="sticky right-0 bg-zinc-50">
-                  <span className="sr-only">{t("stepProducts.open")}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line, index) => {
-                const c = counts(line);
-                const sent =
-                  line.sheet?.submittedAt && line.row.status !== "draft";
-                return (
-                  <tr
-                    key={line.item.id}
-                    id={`item-${line.item.id}`}
-                    data-inspection-sheet-row={line.item.id}
-                    data-inspection-sheet-status={line.row.status}
-                    className="scroll-mt-24"
-                  >
-                    <Td className="sticky left-0 z-10 w-14 bg-white">
-                      <PhotoGallery
-                        name={productNameText(t, line.item.name)}
-                        className="h-10 w-10"
-                        {...galleryProps(
-                          t,
-                          line.photoId
-                            ? [{ documentId: line.photoId, kind: null }]
-                            : [],
-                        )}
-                      />
-                    </Td>
-                    <Td className="sticky left-14 z-10 bg-white">
-                      <Link
-                        href={hrefOf(line.item.id)}
-                        className="font-medium text-zinc-900 hover:text-brand-700 hover:underline"
-                        data-inspection-sheet-name
-                      >
-                        {index + 1}.{" "}
-                        {codeAndName(line, productNameText(t, line.item.name))}
-                      </Link>
-                      {line.items.length > 1 ? (
-                        <span className="block text-xs text-zinc-500">
-                          {t("inspectionV2.variants", {
-                            n: String(line.items.length),
-                          })}
-                        </span>
-                      ) : null}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      <Badge tone={inspectionStatusTone[line.row.status]}>
-                        {t(
-                          `inspectionSheet.status.${line.row.status}` as DictionaryKey,
-                        )}
-                      </Badge>
-                    </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {c.photos}
-                    </Td>
-                    <Td className="whitespace-nowrap tabular-nums">{c.data}</Td>
-                    {TABLE_FIELDS.map((f) => (
-                      <FieldCell
-                        key={f}
-                        t={t}
-                        view={view}
-                        line={line}
-                        field={f}
-                      />
-                    ))}
-                    <Td className="whitespace-nowrap">
-                      {c.alerts ? (
-                        <Badge tone="danger">{String(c.alerts)}</Badge>
-                      ) : (
-                        "—"
+          <BulkFillScope>
+            <div className={cx(phoneOnly && "hidden sm:block")}>
+              {bulkOn ? (
+                <BulkSelectionBar
+                  labels={{
+                    selected: t("bulkFill.selected"),
+                    clear: t("bulkFill.clear"),
+                    hint: t("inspectionV2.bulk.hint"),
+                  }}
+                />
+              ) : null}
+              {/* A busca filtra a tabela ao digitar, em todas as colunas e no
+              valor dos campos (dono, 21/12/2026, como na Embalagem). */}
+              <Table
+                alwaysSearch
+                paginated={false}
+                className="max-h-[75vh] overflow-y-auto"
+              >
+                <thead className="sticky top-0 z-20">
+                  <tr>
+                    {bulkOn ? (
+                      <Th className="sticky left-0 z-10 w-10 bg-zinc-50">
+                        <BulkSelectAll
+                          ids={fillable.map((l) => l.item.id)}
+                          label={t("bulkFill.selectAll")}
+                        />
+                      </Th>
+                    ) : null}
+                    <Th
+                      className={cx("sticky z-10 w-14 bg-zinc-50", left.photo)}
+                    >
+                      {t("stepProducts.col.photo")}
+                    </Th>
+                    <Th
+                      className={cx(
+                        "sticky z-10 min-w-48 bg-zinc-50",
+                        left.product,
                       )}
-                    </Td>
-                    <Td className="whitespace-nowrap text-xs">
-                      {line.row.status === "draft"
-                        ? "—"
-                        : t("inspectionV2.col.reviewCount", {
-                            yes: String(c.yes),
-                            no: String(c.no),
-                            total: String(c.total),
-                          })}
-                    </Td>
-                    <Td className="min-w-48 text-xs">
-                      {line.row.rejectedEvidence.length ? (
-                        <span
-                          className="text-red-700"
-                          data-inspection-sheet-note
+                    >
+                      {t("inspectionSheet.col.product")}
+                    </Th>
+                    <Th className="bg-zinc-50">{t("stepItems.col.status")}</Th>
+                    <Th className="bg-zinc-50">
+                      {t("inspectionV2.col.photos")}
+                    </Th>
+                    <Th className="bg-zinc-50">{t("inspectionV2.col.data")}</Th>
+                    {/* Os dados preenchidos na própria tabela (dono, 20/12/2026). */}
+                    {TABLE_FIELDS.map((f) => {
+                      const label = t(
+                        `inspectionV2.field.${f}` as DictionaryKey,
+                      );
+                      const ids = bulkIds.get(f) ?? [];
+                      return (
+                        <Th
+                          key={f}
+                          className="min-w-32 bg-zinc-50 normal-case"
+                          data-inspection-col={f}
                         >
-                          {line.row.rejectedEvidence
-                            .map((key) => line.row.reviews[key]?.note)
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      ) : line.row.status === "rejected" &&
-                        line.sheet?.reviewNote ? (
-                        <span
-                          className="text-red-700"
-                          data-inspection-sheet-note
-                        >
-                          {line.sheet.reviewNote}
-                        </span>
-                      ) : line.inspection?.result === "rejected" ? (
-                        <span
-                          className="font-medium text-red-700"
-                          data-inspection-sheet-quality="rejected"
-                        >
-                          {t("inspectionSheet.quality.rejected", {
-                            n: String(line.inspection.round),
-                          })}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      {sent
-                        ? (senders.get(line.sheet?.submittedByUserId ?? "") ??
-                          "—")
-                        : "—"}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      {sent
-                        ? formatDate(line.sheet?.submittedAt ?? null, t)
-                        : "—"}
-                    </Td>
-                    <Td className="sticky right-0 z-10 border-l border-zinc-100 bg-white text-right">
-                      <OpenLink
-                        href={hrefOf(line.item.id)}
-                        label={t("stepProducts.open")}
-                        data-inspection-sheet-open
-                      />
-                    </Td>
+                          <span className="block">{label}</span>
+                          {ids.length ? (
+                            <InspectionBulkFillButton
+                              field={f}
+                              fieldLabel={label}
+                              fillable={ids}
+                              labels={bulkLabels}
+                              messages={messages}
+                            />
+                          ) : null}
+                        </Th>
+                      );
+                    })}
+                    <Th className="bg-zinc-50">
+                      {t("inspectionV2.col.alerts")}
+                    </Th>
+                    <Th className="bg-zinc-50">
+                      {t("inspectionV2.col.review")}
+                    </Th>
+                    <Th className="min-w-48 bg-zinc-50">
+                      {t("stepItems.col.note")}
+                    </Th>
+                    <Th className="bg-zinc-50">{t("stepItems.col.sentBy")}</Th>
+                    <Th className="bg-zinc-50">{t("stepItems.col.sentAt")}</Th>
+                    <Th className="sticky right-0 bg-zinc-50">
+                      <span className="sr-only">{t("stepProducts.open")}</span>
+                    </Th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </Table>
+                </thead>
+                <tbody>
+                  {lines.map((line, index) => {
+                    const c = counts(line);
+                    const sent =
+                      line.sheet?.submittedAt && line.row.status !== "draft";
+                    return (
+                      <tr
+                        key={line.item.id}
+                        id={`item-${line.item.id}`}
+                        data-inspection-sheet-row={line.item.id}
+                        data-inspection-sheet-status={line.row.status}
+                        className="scroll-mt-24"
+                      >
+                        {bulkOn ? (
+                          <Td className="sticky left-0 z-10 w-10 bg-white">
+                            {fillable.includes(line) ? (
+                              <BulkSelectRow
+                                id={line.item.id}
+                                label={t("bulkFill.select", {
+                                  name: productNameText(t, line.item.name),
+                                })}
+                              />
+                            ) : null}
+                          </Td>
+                        ) : null}
+                        <Td
+                          className={cx(
+                            "sticky z-10 w-14 bg-white",
+                            left.photo,
+                          )}
+                        >
+                          <PhotoGallery
+                            name={productNameText(t, line.item.name)}
+                            className="h-10 w-10"
+                            {...galleryProps(
+                              t,
+                              line.photoId
+                                ? [{ documentId: line.photoId, kind: null }]
+                                : [],
+                            )}
+                          />
+                        </Td>
+                        <Td
+                          className={cx("sticky z-10 bg-white", left.product)}
+                        >
+                          <Link
+                            href={hrefOf(line.item.id)}
+                            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline"
+                            data-inspection-sheet-name
+                          >
+                            {index + 1}.{" "}
+                            {codeAndName(
+                              line,
+                              productNameText(t, line.item.name),
+                            )}
+                          </Link>
+                          {line.items.length > 1 ? (
+                            <span className="block text-xs text-zinc-500">
+                              {t("inspectionV2.variants", {
+                                n: String(line.items.length),
+                              })}
+                            </span>
+                          ) : null}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          <Badge tone={inspectionStatusTone[line.row.status]}>
+                            {t(
+                              `inspectionSheet.status.${line.row.status}` as DictionaryKey,
+                            )}
+                          </Badge>
+                        </Td>
+                        <Td className="whitespace-nowrap tabular-nums">
+                          {c.photos}
+                        </Td>
+                        <Td className="whitespace-nowrap tabular-nums">
+                          {c.data}
+                        </Td>
+                        {TABLE_FIELDS.map((f) => (
+                          <FieldCell
+                            key={f}
+                            t={t}
+                            view={view}
+                            line={line}
+                            field={f}
+                          />
+                        ))}
+                        <Td className="whitespace-nowrap">
+                          {c.alerts ? (
+                            <Badge tone="danger">{String(c.alerts)}</Badge>
+                          ) : (
+                            "—"
+                          )}
+                        </Td>
+                        <Td className="whitespace-nowrap text-xs">
+                          {line.row.status === "draft"
+                            ? "—"
+                            : t("inspectionV2.col.reviewCount", {
+                                yes: String(c.yes),
+                                no: String(c.no),
+                                total: String(c.total),
+                              })}
+                        </Td>
+                        <Td className="min-w-48 text-xs">
+                          {line.row.rejectedEvidence.length ? (
+                            <span
+                              className="text-red-700"
+                              data-inspection-sheet-note
+                            >
+                              {line.row.rejectedEvidence
+                                .map((key) => line.row.reviews[key]?.note)
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          ) : line.row.status === "rejected" &&
+                            line.sheet?.reviewNote ? (
+                            <span
+                              className="text-red-700"
+                              data-inspection-sheet-note
+                            >
+                              {line.sheet.reviewNote}
+                            </span>
+                          ) : line.inspection?.result === "rejected" ? (
+                            <span
+                              className="font-medium text-red-700"
+                              data-inspection-sheet-quality="rejected"
+                            >
+                              {t("inspectionSheet.quality.rejected", {
+                                n: String(line.inspection.round),
+                              })}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          {sent
+                            ? (senders.get(
+                                line.sheet?.submittedByUserId ?? "",
+                              ) ?? "—")
+                            : "—"}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          {sent
+                            ? formatDate(line.sheet?.submittedAt ?? null, t)
+                            : "—"}
+                        </Td>
+                        <Td className="sticky right-0 z-10 border-l border-zinc-100 bg-white text-right">
+                          <OpenLink
+                            href={hrefOf(line.item.id)}
+                            label={t("stepProducts.open")}
+                            data-inspection-sheet-open
+                          />
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </div>
+          </BulkFillScope>
         )}
         {fillable.length ? (
           <form
@@ -384,7 +498,7 @@ export async function InspectionSheetCard({
             )}
             data-inspection-sheet-form
           >
-            <InspectionToleranceWatch formId={FORM_ID} />
+            <InspectionToleranceWatch formId={FORM_ID} messages={messages} />
             <input type="hidden" name="orderId" value={order.id} />
             {returnTo ? (
               <input type="hidden" name="returnTo" value={returnTo} />
@@ -531,6 +645,23 @@ function ProductPhoneList({
   );
 }
 
+/** O campo do dado está aberto na linha para quem vê. */
+function fieldOpen(
+  view: InspectionSheetView,
+  line: InspectionSheetLine,
+  field: InspectionField,
+) {
+  const rule = INSPECTION_FIELD_RULES[field];
+  const cell = line.row.cells[field];
+  if (rule.inner && !line.row.inner && field !== "innerQty") return false;
+  return (
+    view.canFill &&
+    sheetEditable(line.row.status) &&
+    cell.fillable &&
+    canEditEvidence(line.row, fieldEvidence(field))
+  );
+}
+
 /**
  * Um dado na tabela (dono, 20/12/2026): o campo para quem preenche, já com
  * o alerta dos 5% (conferência cega para quem é de fora); para os outros, o
@@ -551,11 +682,7 @@ function FieldCell({
   const cell = line.row.cells[field];
   if (rule.inner && !line.row.inner && field !== "innerQty")
     return <Td className="text-zinc-400">—</Td>;
-  const open =
-    view.canFill &&
-    sheetEditable(line.row.status) &&
-    cell.fillable &&
-    canEditEvidence(line.row, fieldEvidence(field));
+  const open = fieldOpen(view, line, field);
   const name = `${field}_${line.item.id}`;
   const shown = rule.source === "check" ? cell.informed : cell.value;
   if (!open)
@@ -595,6 +722,11 @@ function FieldCell({
           missing && "border-amber-300 bg-amber-50",
           cell.outOfRange && "border-red-500 bg-red-50",
         )}
+      />
+      <p
+        className="mt-0.5 max-w-28 text-[11px] font-medium text-red-700"
+        data-field-error={name}
+        hidden
       />
       {rule.tolerance ? (
         <p
