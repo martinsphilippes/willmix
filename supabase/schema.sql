@@ -1835,6 +1835,44 @@ create unique index if not exists "inspection_sheets_item_unique" on public."ins
 create index if not exists "inspection_sheets_created" on public."inspection_sheets" ("createdAt");
 create index if not exists "inspection_sheets_created_id" on public."inspection_sheets" ("createdAt", "id");
 
+create table if not exists public."order_shipping" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."order_shipping" enable row level security;
+alter table public."order_shipping" add column if not exists "orderId" text;
+alter table public."order_shipping" add column if not exists "status" text;
+alter table public."order_shipping" add column if not exists "address" text;
+alter table public."order_shipping" add column if not exists "addressPartyId" text;
+alter table public."order_shipping" add column if not exists "originPort" text;
+alter table public."order_shipping" add column if not exists "destinationPort" text;
+alter table public."order_shipping" add column if not exists "cartons" jsonb;
+alter table public."order_shipping" add column if not exists "boxes" jsonb;
+alter table public."order_shipping" add column if not exists "totals" jsonb;
+alter table public."order_shipping" add column if not exists "review" jsonb;
+alter table public."order_shipping" add column if not exists "submittedByUserId" text;
+alter table public."order_shipping" add column if not exists "submittedAt" timestamptz;
+alter table public."order_shipping" add column if not exists "reviewedByUserId" text;
+alter table public."order_shipping" add column if not exists "reviewedAt" timestamptz;
+create unique index if not exists "order_shipping_order_unique" on public."order_shipping" ("orderId");
+create index if not exists "order_shipping_created" on public."order_shipping" ("createdAt");
+create index if not exists "order_shipping_created_id" on public."order_shipping" ("createdAt", "id");
+
+create table if not exists public."party_addresses" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."party_addresses" enable row level security;
+alter table public."party_addresses" add column if not exists "partyId" text;
+alter table public."party_addresses" add column if not exists "address" text;
+alter table public."party_addresses" add column if not exists "addressKey" text;
+alter table public."party_addresses" add column if not exists "createdByUserId" text;
+create index if not exists "party_addresses_by_party" on public."party_addresses" ("partyId");
+create index if not exists "party_addresses_created" on public."party_addresses" ("createdAt");
+create index if not exists "party_addresses_created_id" on public."party_addresses" ("createdAt", "id");
+
 create table if not exists public."import_steps" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),
@@ -1853,6 +1891,8 @@ alter table public."import_steps" add column if not exists "submittedAt" timesta
 alter table public."import_steps" add column if not exists "validatedByUserId" text;
 alter table public."import_steps" add column if not exists "validatedAt" timestamptz;
 alter table public."import_steps" add column if not exists "rejectReason" text;
+alter table public."import_steps" add column if not exists "bookingDate" text;
+alter table public."import_steps" add column if not exists "containerCount" bigint;
 create unique index if not exists "import_steps_order_key_unique" on public."import_steps" ("orderId", "key");
 create index if not exists "import_steps_by_document" on public."import_steps" ("documentId");
 create index if not exists "import_steps_created" on public."import_steps" ("createdAt");

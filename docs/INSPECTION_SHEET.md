@@ -459,3 +459,37 @@ O dono viu um produto com uma foto 7 errada: a agência ainda não tinha enviado
 4. **Conferência cega**: quem é de fora (o Supplier) não vê o que o portal tem dos dados do mapa (`view.blind`; a Wellmix e o GP do book veem). O alerta dos 5% continua na hora: a tela pergunta a `/api/inspection/check`, que responde só "bate" ou "não bate", nunca o valor. A validação da Wellmix não mudou.
 5. O quadro "Fotos do sistema" virou **"Foto do book"**.
 6. **A foto do book na linha e no cabeçalho** (dono, 20/12/2026, mesmo dia): a foto da primeira coluna da lista dos produtos e a do cabeçalho da tela do produto são a foto do book (`systemPhotoIds[0]`; sem ela, a regra das tabelas dos passos), e o quadro "Foto do book" à parte saiu (repetia a mesma imagem). A miniatura do cabeçalho abre a galeria com as fotos do item no book.
+
+## 11. Dados do pedido para o booking (dono, 21/12/2026)
+
+Depois da inspeção de cada produto, o Supplier informa, **no nível do pedido** (o mapa "DADOS TOTAIS PARA ENVIO DO BOOKING"), o que o agente de carga precisa para o booking. Respostas do dono no mesmo dia (perguntas 1 a 7 da conversa).
+
+### 11.1 Pedido de compra (no passo Inspeção)
+
+Quadro "Dados do pedido para o booking" (`OrderShippingCard`) logo abaixo da lista dos produtos:
+
+1. **Local de envio do container**: sugere o endereço da **Factory do book** (o `supplierId` do book). O Supplier escolhe da lista dos endereços salvos da Factory e dele (sem repetir) ou digita outro e escolhe **salvar na lista da Factory ou na dele**: o endereço novo entra na lista (`party_addresses`, sem repetir pelo `addressKey`) e **não muda o endereço do cadastro** nem vai ao Sankhya (resposta 2).
+2. **Porto de origem**: a lista dos portos do país do Supplier (a mesma da cotação), com o **prioritário** já escolhido, que é o porto marcado como preferencial no Sankhya para o Supplier (resposta 3). Sem portos do país na lista, o campo vira texto livre.
+3. **Porto de destino**: o do pedido (`orders.arrivalPort`), só leitura. Se o pedido não tiver, a Wellmix informa na validação (resposta 4).
+4. **Caixas**: **um número por produto** (resposta 1), já sugerido (peças do pedido ÷ peças na caixa master), e o portal calcula o peso líquido total, o peso bruto total e o CBM total pelos dados da inspeção de cada produto (`cartonTotals`).
+5. **Validação**: a Wellmix (ou o GP do book) diz **Sim ou Não** a cada dado (local, porto de origem, porto de destino, caixas, peso líquido, peso bruto e CBM); o Não exige o motivo e o pedido volta ao Supplier, que mexe só no que foi recusado.
+6. **A Inspeção só conclui** com estes dados aprovados, além dos produtos (resposta 5): o item "Relatório de inspeção enviado" espera o envio deles, e o "validado" espera a aprovação (`inspectionSheetVerdict`).
+
+### 11.2 Pedido de amostras (no passo Amostra)
+
+O mesmo quadro, com as caixas no lugar das caixas por produto:
+
+1. **Nova caixa**: o Supplier escolhe, entre os produtos e variações do pedido de amostras, **quanto vai na caixa**, limitado ao que ainda falta (a quantidade do pedido menos o que já está em caixas; `sampleRemaining`).
+2. Fecha a caixa com a **foto**, as **medidas** (comprimento, largura e altura; o portal calcula a cubagem) e o **código da etiqueta**. Uma caixa pode ser tirada (o que estava nela volta a faltar).
+3. Os mesmos **local de envio**, **porto de origem** e **porto de destino**.
+4. Só envia com **todas as peças em caixas** (resposta 6). A Wellmix (ou o GP) diz Sim ou Não ao local, aos portos e a cada caixa.
+5. **A retirada das amostras (`samples_picked`) só fecha** com as caixas e os dados aprovados, além da data e das fotos de cada produto (resposta 6; `closeSamplePickupIfReady`).
+
+### 11.3 Booking
+
+- No passo Booking, o quadro "Do Supplier para o booking" mostra ao agente de carga o local, os portos, as caixas, os pesos e o CBM (`ShippingSummaryCard`, totais gravados no envio, `order_shipping.totals`).
+- O agente registra, com o número do booking, a **data do agendamento** e a **quantidade de containers** (`import_steps.bookingDate`, `containerCount`). Os dois são exigidos no pedido de amostras e no pedido de compra do tipo **Entrega** (resposta 7) e opcionais nos outros.
+
+### 11.4 Onde está
+
+`src/lib/order-shipping.ts` (regras), `src/lib/services/order-shipping.ts` (vista, gravação, caixas, envio, validação, resumo do booking), `src/app/app/actions/order-shipping.ts`, `src/components/order-shipping-card.tsx`, `src/components/shipping-summary-card.tsx`, textos em `src/i18n/modules/order-shipping.ts`. Tabelas novas `order_shipping` e `party_addresses`; colunas novas `import_steps.bookingDate` e `containerCount`. Testes: `tests/unit/order-shipping.test.ts`, `tests/unit/purchase-order.test.ts` (a inspeção espera os dados do pedido), `tests/unit/purchase-rounds.test.ts` (a retirada espera as caixas) e o E2E do caminho principal.

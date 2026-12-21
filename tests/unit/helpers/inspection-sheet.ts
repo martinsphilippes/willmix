@@ -92,6 +92,8 @@ export async function sendInspectionSheet(
   const sheet = await import("@/lib/services/inspection-sheet");
   const items = await fillInspectionSheet(supplier, orderId);
   await sheet.submitInspectionSheet(supplier, orderId);
+  // Os dados do pedido para o booking vão junto (dono, 21/12/2026).
+  await sendOrderShipping(supplier, orderId, reviewer);
   if (reviewer)
     await sheet.reviewInspectionSheet(
       reviewer,
@@ -138,4 +140,65 @@ export async function addLegacyInspectionItems(
     });
   const { syncMilestones } = await import("@/lib/services/order-milestones");
   await syncMilestones(orderId);
+}
+
+/**
+ * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 11): o fornecedor informa o local, o porto e as caixas (ou, no pedido
+ * de amostras, monta as caixas com tudo) e envia; com `reviewer`, a Wellmix
+ * aprova cada dado.
+ */
+export async function sendOrderShipping(
+  supplier: User,
+  orderId: string,
+  reviewer?: User,
+) {
+  const svc = await import("@/lib/services/order-shipping");
+  const view = await svc.orderShippingView(supplier, orderId);
+  if (!view) return;
+  if (view.status === "draft" || view.status === "rejected") {
+    await svc.saveOrderShipping(supplier, orderId, {
+      address: view.suggestedAddress ?? "Fábrica de teste, Ningbo",
+      originPort: view.defaultPort ?? view.ports[0] ?? "NINGBO",
+      cartons: Object.fromEntries(
+        view.cartonLines.map((l) => [l.key, String(l.suggested ?? 1)]),
+      ),
+    });
+    if (view.kind === "sample" && view.units.some((u) => u.remaining > 0)) {
+      const { uploadDocument } = await import("@/lib/services/documents");
+      const photo = await uploadDocument(
+        supplier,
+        new File([new Uint8Array([1, 2, 3])], "caixa.png", {
+          type: "image/png",
+        }),
+        { orderId, type: "photo", visibility: "supplier" },
+      );
+      await svc.addShippingBox(supplier, orderId, {
+        items: view.units
+          .filter((u) => u.remaining > 0)
+          .map((u) => ({
+            orderItemId: u.orderItemId,
+            variation: u.variation,
+            qty: u.remaining,
+          })),
+        photoDocumentId: photo.id,
+        lengthCm: 40,
+        widthCm: 30,
+        heightCm: 20,
+        label: "CX-1",
+      });
+    }
+    await svc.submitOrderShipping(supplier, orderId);
+  }
+  if (!reviewer) return;
+  const sent = (await svc.orderShippingView(reviewer, orderId))!;
+  if (sent.status !== "submitted") return;
+  await svc.reviewOrderShipping(
+    reviewer,
+    orderId,
+    Object.fromEntries(
+      sent.pendingReview.map((k) => [k, { ok: true, note: null }]),
+    ),
+    sent.destinationPort ? null : "SANTOS",
+  );
 }

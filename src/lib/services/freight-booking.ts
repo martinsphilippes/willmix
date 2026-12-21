@@ -155,14 +155,23 @@ async function orderFacts(orders: readonly Order[]) {
         .map((o) => o.parentOrderId!),
     ),
   ];
-  const [items, parents] = await Promise.all([
+  const [items, parents, shippings] = await Promise.all([
     ids.length
       ? store.list("order_items", { filter: { orderId: ids } })
       : Promise.resolve([]),
     parentIds.length
       ? store.list("orders", { filter: { id: parentIds } })
       : Promise.resolve([] as Order[]),
+    // Dados do pedido para o booking que o Supplier informou na Inspeção
+    // (docs/INSPECTION_SHEET.md, seção 11): o porto de origem e as caixas
+    // de cada produto valem por cima do pedido de importação e da conta.
+    ids.length
+      ? safeList(() =>
+          store.list("order_shipping", { filter: { orderId: ids } }),
+        )
+      : Promise.resolve([]),
   ]);
+  const shippingOf = new Map(shippings.map((x) => [x.orderId, x]));
   const productIds = [
     ...new Set(items.map((i) => i.productId).filter((x): x is string => !!x)),
   ];
@@ -199,21 +208,27 @@ async function orderFacts(orders: readonly Order[]) {
       (order.lineId ? familyOfLine.get(order.lineId) : null) ??
       (firstProduct?.lineId ? familyOfLine.get(firstProduct.lineId) : null) ??
       null;
+    const shipping = shippingOf.get(order.id);
     out.set(order.id, {
       originPort:
-        (terms as { portCode?: string } | null)?.portCode?.trim() || null,
+        shipping?.originPort?.trim() ||
+        (terms as { portCode?: string } | null)?.portCode?.trim() ||
+        null,
       familyCode,
       lines: mine.map((item) => {
         const product = item.productId ? productOf.get(item.productId) : null;
         const perBox = item.variant?.masterBoxQty ?? product?.masterBoxQty;
         const cbmPerCarton = item.variant?.cbm ?? product?.cbm ?? null;
+        const informed = shipping?.cartons?.[item.id];
         return {
           itemId: item.id,
           name: item.name,
           cartons:
-            perBox && perBox > 0
-              ? Math.ceil(item.quantity / perBox - 1e-9)
-              : null,
+            typeof informed === "number" && informed > 0
+              ? informed
+              : perBox && perBox > 0
+                ? Math.ceil(item.quantity / perBox - 1e-9)
+                : null,
           cbmPerCarton: cbmPerCarton && cbmPerCarton > 0 ? cbmPerCarton : null,
         };
       }),
@@ -893,6 +908,8 @@ export async function answerBooking(
   id: string,
   value: string,
   documentId: string | null,
+  /** Data do agendamento (dia ISO), com o número (PR 1161). */
+  bookingDate: string | null = null,
 ): Promise<number> {
   const detail = await bookingDetail(user, id);
   if (!detail || detail.booking.status !== "sent")
@@ -902,7 +919,12 @@ export async function answerBooking(
   for (const o of detail.orders) {
     if (o.step?.status === "validated" || o.step?.status === "submitted")
       continue;
-    await submitStep(user, o.id, "booking", { value, documentId });
+    await submitStep(user, o.id, "booking", {
+      value,
+      documentId,
+      bookingDate,
+      containerCount: detail.booking.containers ?? null,
+    });
     n++;
   }
   if (!n) throw new FreightBookingError("freight_booking_nothing_to_answer");

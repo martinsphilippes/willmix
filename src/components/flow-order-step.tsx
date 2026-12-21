@@ -26,6 +26,8 @@ import { pendingBefore, sequenceOrder } from "@/lib/step-sequence";
 import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
+import { OrderShippingCard } from "./order-shipping-card";
+import { ShippingSummaryCard } from "./shipping-summary-card";
 import { CommercialPhotoCard } from "./commercial-photo-card";
 import { StepFlowBar } from "./step-flow-bar";
 import { AGENCY_POOL_HREF } from "@/lib/assign-href";
@@ -164,6 +166,8 @@ export async function FlowOrderInStep({
     /** Relatório de inspeção: o erro e o aviso da última ação na tabela. */
     sheetError?: string | null;
     sheetDone?: string | null;
+    /** Dados do pedido para o booking (dono, 21/12/2026). */
+    shippingDone?: string | null;
     /** Briefing da arte gravado agora (?artBrief=saved). */
     artBriefSaved?: boolean;
     /** Agenda da certificação mudou agora (?certAgenda=saved). */
@@ -203,6 +207,28 @@ export async function FlowOrderInStep({
   const sheetIndex =
     sheet && focus ? sheet.lines.findIndex((l) => l.item.id === focus) : -1;
   const sheetLine = sheet && sheetIndex >= 0 ? sheet.lines[sheetIndex] : null;
+  // Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+  // seção 11): na Inspeção do pedido de compra e no passo Amostra do pedido
+  // de amostras; no Booking, o resumo para o agente de carga.
+  const shippingStep =
+    (inspection && !order.sampleOrder) ||
+    (step.key === "sample" && !!order.sampleOrder);
+  const shipping =
+    shippingStep && order.status !== "CANCELLED"
+      ? await (
+          await import("@/lib/services/order-shipping")
+        )
+          .orderShippingView(user, order.id)
+          .catch(() => null)
+      : null;
+  const shippingSummary =
+    step.block === "production" && step.key === "booking"
+      ? await (
+          await import("@/lib/services/order-shipping")
+        )
+          .shippingSummaryOf(order)
+          .catch(() => null)
+      : null;
   const sheetItemId = sheetLine?.item.id ?? null;
   const [requirements, supplier, customer] = await Promise.all([
     store.list("requirements", { filter: { orderId: order.id } }),
@@ -1472,6 +1498,19 @@ export async function FlowOrderInStep({
                 phoneList
               />
             </>
+          ) : null}
+          {/* Dados do pedido para o booking (dono, 21/12/2026). */}
+          {shipping ? (
+            <OrderShippingCard
+              t={t}
+              view={shipping}
+              returnTo={returnTo}
+              error={notices.sheetError ?? null}
+              done={notices.shippingDone ?? null}
+            />
+          ) : null}
+          {shippingSummary ? (
+            <ShippingSummaryCard t={t} summary={shippingSummary} />
           ) : null}
           {productRows.length && !focusRow ? (
             <StepFlowBar

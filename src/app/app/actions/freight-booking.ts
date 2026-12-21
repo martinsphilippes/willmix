@@ -80,8 +80,10 @@ export async function answerFreightBookingAction(form: FormData) {
   await run(`${BASE}/${id}`, async () => {
     assertScreen(user, screenOf(user));
     const value = z.string().trim().min(1).max(120).parse(str(form, "value"));
+    const raw = str(form, "bookingDate");
+    const bookingDate = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
     const { answerBooking } = await import("@/lib/services/freight-booking");
-    await answerBooking(user, id, value, null);
+    await answerBooking(user, id, value, null, bookingDate);
     return `${BASE}/${id}?done=answered`;
   });
 }

@@ -123,6 +123,7 @@ export const pt = {
     "Os pedidos voltam para a fila do Booking.",
   "freightBooking.detail.answer": "Responder o booking",
   "freightBooking.detail.answerField": "Número do booking",
+  "freightBooking.detail.answerDate": "Data do agendamento",
   "freightBooking.detail.answerHint":
     "O mesmo booking vai para todos os pedidos da solicitação.",
   "freightBooking.detail.answerSend": "Enviar o booking",
@@ -304,6 +305,7 @@ export const en: Record<keyof typeof pt, string> = {
     "The orders go back to the Booking queue.",
   "freightBooking.detail.answer": "Answer the booking",
   "freightBooking.detail.answerField": "Booking number",
+  "freightBooking.detail.answerDate": "Booking date",
   "freightBooking.detail.answerHint":
     "The same booking goes to every order of the request.",
   "freightBooking.detail.answerSend": "Send booking",
@@ -473,6 +475,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.detail.cancelHint": "订单将回到订舱队列。",
   "freightBooking.detail.answer": "回复订舱",
   "freightBooking.detail.answerField": "订舱号",
+  "freightBooking.detail.answerDate": "订舱日期",
   "freightBooking.detail.answerHint": "同一订舱号适用于申请内所有订单。",
   "freightBooking.detail.answerSend": "发送订舱号",
   "freightBooking.detail.review": "核对订舱",

@@ -277,6 +277,12 @@ export default async function BookingRequestPage({
                   </span>
                   <Input name="value" required maxLength={120} />
                 </label>
+                <label className="block text-sm">
+                  <span className="mb-1 block font-medium text-zinc-700">
+                    {t("freightBooking.detail.answerDate")}
+                  </span>
+                  <Input type="date" name="bookingDate" />
+                </label>
                 <p className="text-xs text-zinc-600">
                   {t("freightBooking.detail.answerHint")}
                 </p>
