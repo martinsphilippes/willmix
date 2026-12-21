@@ -169,6 +169,14 @@ async function sendStep(
   if (input.amount !== undefined)
     await row.locator("input[name=amount]").fill(input.amount);
   if (input.file) await row.locator("input[type=file]").setInputFiles(pdf);
+  // Booking (dono, 21/12/2026): a data do agendamento e os containers.
+  if (key === "booking") {
+    const date = row.locator("[data-booking-date]");
+    if (await date.count())
+      await date.fill(new Date().toISOString().slice(0, 10));
+    const containers = row.locator("[data-booking-containers]");
+    if (await containers.count()) await containers.fill("1");
+  }
   await Promise.all([
     page.waitForURL(/(importStep|certStep)=submitted/),
     row.locator(`[data-import-submit="${key}"]`).click(),
