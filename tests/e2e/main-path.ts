@@ -183,6 +183,39 @@ async function sendStep(
   ]);
 }
 
+/** Monta a Solicitação de Booking com o pedido, envia e responde o booking. */
+async function sendFreightBooking(
+  page: Page,
+  orderNumber: string,
+  value: string,
+) {
+  await page.goto("/app/production/booking-requests");
+  const number = orderNumber.replace(/\D/g, "");
+  const builder = page.locator(
+    `[data-freight-builder]:has([data-freight-row="${number}"])`,
+  );
+  await builder
+    .locator(`[data-freight-row="${number}"] input[type=checkbox]`)
+    .check();
+  await expect(builder.locator('[data-freight-plan="ok"]')).toBeVisible();
+  await Promise.all([
+    page.waitForURL(/[?&]done=saved/),
+    builder.locator("[data-freight-save]").click(),
+  ]);
+  await Promise.all([
+    page.waitForURL(/[?&]done=sent/),
+    page.locator("[data-freight-send]").click(),
+  ]);
+  await page.locator("input[name=value]").fill(value);
+  await page
+    .locator("input[name=bookingDate]")
+    .fill(new Date().toISOString().slice(0, 10));
+  await Promise.all([
+    page.waitForURL(/[?&]done=answered/),
+    page.locator("[data-freight-answer]").click(),
+  ]);
+}
+
 async function validateStep(
   page: Page,
   orderUrl: string,
@@ -1770,7 +1803,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     0,
   );
   await login(page, "admin@wellmix.com");
-  await sendStep(page, orderUrl, "import-flow", "booking", { value: "BK-E2E" });
+  // Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
+  // booking só sai com o pedido numa solicitação de containers cheios (98%);
+  // a entrega do E2E enche um 40HC sozinha. Sem agente de carga no pedido,
+  // a Wellmix responde o booking na própria solicitação.
+  await sendFreightBooking(page, orderNumber!, "BK-E2E");
   await login(page, "operador@wellmix.com");
   await validateStep(page, orderUrl, "import-flow", "booking");
   await stop("logistics", "operador@wellmix.com");

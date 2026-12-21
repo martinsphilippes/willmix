@@ -209,6 +209,12 @@ async function orderFacts(orders: readonly Order[]) {
       (firstProduct?.lineId ? familyOfLine.get(firstProduct.lineId) : null) ??
       null;
     const shipping = shippingOf.get(order.id);
+    // Sem o CBM da caixa no cadastro, o da caixa média dos dados do pedido
+    // para o booking (totais da Inspeção: CBM ÷ caixas).
+    const shippedCbmPerCarton =
+      shipping?.totals?.cbm && shipping.totals.cartons
+        ? shipping.totals.cbm / shipping.totals.cartons
+        : null;
     out.set(order.id, {
       originPort:
         shipping?.originPort?.trim() ||
@@ -218,7 +224,8 @@ async function orderFacts(orders: readonly Order[]) {
       lines: mine.map((item) => {
         const product = item.productId ? productOf.get(item.productId) : null;
         const perBox = item.variant?.masterBoxQty ?? product?.masterBoxQty;
-        const cbmPerCarton = item.variant?.cbm ?? product?.cbm ?? null;
+        const cbmPerCarton =
+          item.variant?.cbm ?? product?.cbm ?? shippedCbmPerCarton ?? null;
         const informed = shipping?.cartons?.[item.id];
         return {
           itemId: item.id,
@@ -647,8 +654,9 @@ export async function sendBooking(
   const booking = await store.get("freight_bookings", id);
   if (!booking || booking.status !== "draft")
     throw new FreightBookingError("freight_booking_not_draft");
-  if (!booking.logisticsId)
-    throw new FreightBookingError("freight_booking_agent_required");
+  // Sem agente de carga escolhido, a Wellmix faz o booking ela mesma
+  // (como no passo Booking sem agente no pedido): a solicitação segue
+  // enviada, e o booking é respondido nela.
   // Confere de novo a ocupação com as caixas de agora.
   const settings = await getSettings();
   const container =
@@ -662,7 +670,8 @@ export async function sendBooking(
     if (!plan.ok)
       throw new FreightBookingError(`freight_booking_${plan.problems[0]}`);
   }
-  await assignAgent(booking.orderIds, booking.logisticsId);
+  if (booking.logisticsId)
+    await assignAgent(booking.orderIds, booking.logisticsId);
   const sent = await store.update("freight_bookings", id, {
     status: "sent",
     sentAt: new Date().toISOString(),

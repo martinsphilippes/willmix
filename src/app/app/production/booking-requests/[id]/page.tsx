@@ -65,8 +65,9 @@ export default async function BookingRequestPage({
   const done = get("done");
   const error = get("error");
   const submitted = detail.orders.some((o) => o.step?.status === "submitted");
+  // O agente responde; sem agente na solicitação, a Wellmix responde.
   const canAnswer =
-    !wellmix &&
+    (wellmix ? !booking.logisticsId : true) &&
     booking.status === "sent" &&
     detail.orders.some(
       (o) =>

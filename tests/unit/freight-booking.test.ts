@@ -170,6 +170,29 @@ describe("Solicitação de Booking", () => {
     );
   });
 
+  it("sem agente escolhido, a Wellmix envia e responde o booking", async () => {
+    const solo = await purchaseOrder(99);
+    const saved = await svc.saveSeaBooking(admin, {
+      orderIds: [solo.id],
+      logisticsId: null,
+      notes: null,
+    });
+    await svc.sendBooking(admin, saved.id);
+    expect((await getStore().get("orders", solo.id))?.logisticsId ?? null).toBe(
+      null,
+    );
+    expect(
+      await svc.answerBooking(admin, saved.id, "BK-W", null, "2026-12-22"),
+    ).toBe(1);
+    const step = (
+      await getStore().list("import_steps", {
+        filter: { orderId: solo.id, key: "booking" },
+      })
+    )[0];
+    expect(step?.value).toBe("BK-W");
+    expect(step?.containerCount).toBe(1);
+  });
+
   it("amostra emergencial: solicitação aérea direto ao agente", async () => {
     const urgent = await purchaseOrder(1, "booking", {
       sampleUrgent: true,

@@ -9,6 +9,8 @@ Depois da Amostra ou da Inspeção o pedido vai para o Booking (o pedido de entr
 
 - Um Supplier, um porto de origem (`importTerms.portCode` do pedido ou do pai) e uma família (a do grupo do pedido ou do 1º produto) por solicitação (`groupKeyOf`): nunca mistura.
 - De 1 a 5 containers inteiros, cada um com pelo menos 98% (o mesmo mínimo e o mesmo arredondamento da Composição de containers, `MIN_CONTAINER_SHARE`, `roundShare`). O container é o de referência das Configurações (40HC).
+- **Necessariamente 98%** (dono, 21/12/2026): o pedido que sozinho não chega a 98% espera outros do mesmo grupo; não há "enviar assim mesmo".
+- O CBM da caixa vem do cadastro do produto (ou da variação); sem ele, o da caixa média dos dados do pedido para o booking da Inspeção (CBM ÷ caixas, docs/INSPECTION_SHEET.md, seção 11), e as caixas informadas ali valem por cima da conta pelas peças.
 - As caixas master enchem os containers em ordem, as maiores primeiro (`bookingPlan`, pela `containerComposition`). Pedido com produto sem caixa master ou CBM fica de fora da conta, com o aviso.
 - O pedido inteiro entra numa solicitação (o booking é do pedido, um por pedido) e um pedido fica numa solicitação viva (rascunho ou enviada) por vez.
 
@@ -20,7 +22,7 @@ Depois da Amostra ou da Inspeção o pedido vai para o Booking (o pedido de entr
 - **Oportunidades** em cada grupo: os pedidos do mesmo grupo em pré-produção com a inspeção prevista em até 7 dias (`inspectionScheduledAt` ou início da produção + 7) e os com o sinal a pagar (a inspeção vem uns 8 dias depois), com o volume somado e os containers que daria; quando esperar fecha mais containers, o aviso diz quantos.
 - **Solicitações**: rascunhos, enviadas e canceladas. O agente de carga vê só as enviadas a ele.
 
-`/app/production/booking-requests/<id>`: resumo, ocupação de cada container, produtos com as caixas e os pedidos com o booking de cada um. A Wellmix escolhe o agente e **envia** (o agente entra no pedido, `orders.logisticsId`, e é avisado) ou **cancela** (os pedidos voltam à fila; não depois do booking respondido). O agente responde o **número do booking** uma vez, e ele vai para o passo Booking de cada pedido (`submitStep` de sempre). A Wellmix valida ou recusa o de todos de uma vez (`validateStep`).
+`/app/production/booking-requests/<id>`: resumo, ocupação de cada container, produtos com as caixas e os pedidos com o booking de cada um. A Wellmix escolhe o agente e **envia** (o agente entra no pedido, `orders.logisticsId`, e é avisado; sem agente escolhido, a solicitação vai enviada e a própria Wellmix responde o booking nela, como no passo Booking sem agente no pedido) ou **cancela** (os pedidos voltam à fila; não depois do booking respondido). O agente responde o **número do booking** uma vez, e ele vai para o passo Booking de cada pedido (`submitStep` de sempre). A Wellmix valida ou recusa o de todos de uma vez (`validateStep`).
 
 ## A trava no passo Booking
 
