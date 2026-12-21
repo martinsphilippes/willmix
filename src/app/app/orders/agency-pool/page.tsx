@@ -28,9 +28,9 @@ import {
 
 /*
  * Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): os pedidos
- * com arte por fazer e sem agência, para qualquer agência iniciar o
- * trabalho; o pedido que está com cada login, com o prazo; o pedido de
- * postergação (últimas 24 h) e a decisão da Wellmix.
+ * com arte por fazer e sem agência, para qualquer agência (ou o Designer da
+ * Wellmix, D6b) iniciar o trabalho; o pedido que está com cada login, com o
+ * prazo; o pedido de postergação (últimas 24 h) e a decisão da Wellmix.
  */
 
 export const dynamic = "force-dynamic";
@@ -75,6 +75,10 @@ export default async function AgencyPoolPage({
     return { clock, text };
   };
 
+  // Agência da trava: o Designer da Wellmix trava como uma agência (D6b).
+  const agencyOf = (row: LockRow) =>
+    row.wellmixLock ? t("agencyPool.wellmixDesigner") : (row.agencyName ?? "—");
+
   const extensionCell = (row: LockRow) => {
     const { lock } = row;
     if (!lock.extensionStatus) return null;
@@ -108,6 +112,12 @@ export default async function AgencyPoolPage({
           days: view.slaDays,
         })}
       </p>
+      {/* Designer da Wellmix (D6b): trabalha no bolsão como uma agência. */}
+      {view.wellmix && view.worker ? (
+        <p className="mb-3 text-sm text-zinc-600" data-agency-pool-designer>
+          {t("agencyPool.introDesigner", { days: view.slaDays })}
+        </p>
+      ) : null}
       {done ? (
         <Alert tone="success">
           {t(`agencyPool.done.${done}` as DictionaryKey)}
@@ -149,7 +159,7 @@ export default async function AgencyPoolPage({
                         #{row.orderNumber}
                       </Link>
                     </Td>
-                    {view.wellmix ? <Td>{row.agencyName}</Td> : null}
+                    {view.wellmix ? <Td>{agencyOf(row)}</Td> : null}
                     <Td>{row.userName}</Td>
                     <Td>{at(row.lock.lockedAt)}</Td>
                     <Td>
@@ -177,7 +187,8 @@ export default async function AgencyPoolPage({
                     </Td>
                     <Td>
                       {extensionCell(row)}
-                      {view.wellmix && pending ? (
+                      {/* A Wellmix decide; nunca quem pediu (D6b). */}
+                      {view.wellmix && pending && !row.mine ? (
                         <form
                           action={decideAgencyExtensionAction}
                           className="mt-2 flex flex-wrap gap-2"
@@ -204,7 +215,7 @@ export default async function AgencyPoolPage({
                           </Button>
                         </form>
                       ) : null}
-                      {!view.wellmix && !pending ? (
+                      {(view.wellmix ? row.mine : true) && !pending ? (
                         row.canRequestExtension ? (
                           <form
                             action={requestAgencyExtensionAction}
@@ -252,7 +263,7 @@ export default async function AgencyPoolPage({
       </Card>
 
       <Card title={t("agencyPool.pool", { n: view.pool.length })}>
-        {!view.wellmix && view.busy ? (
+        {view.worker && view.busy ? (
           <Alert tone="info">{t("agencyPool.busy")}</Alert>
         ) : null}
         {view.pool.length ? (
@@ -285,11 +296,14 @@ export default async function AgencyPoolPage({
                   <Td className="text-right">{row.products}</Td>
                   <Td className="text-right">{row.ready}</Td>
                   <Td>
-                    {view.wellmix ? null : row.blockedUntil ? (
+                    {!view.worker ? null : row.blockedUntil ? (
                       <span className="text-xs text-amber-700">
-                        {t("agencyPool.blockedUntil", {
-                          d: at(row.blockedUntil),
-                        })}
+                        {t(
+                          view.wellmix
+                            ? "agencyPool.blockedUntilWellmix"
+                            : "agencyPool.blockedUntil",
+                          { d: at(row.blockedUntil) },
+                        )}
                       </span>
                     ) : (
                       <form action={startAgencyWorkAction}>
@@ -330,7 +344,7 @@ export default async function AgencyPoolPage({
               {view.history.map((row) => (
                 <tr key={row.lock.id}>
                   <Td>#{row.orderNumber}</Td>
-                  {view.wellmix ? <Td>{row.agencyName}</Td> : null}
+                  {view.wellmix ? <Td>{agencyOf(row)}</Td> : null}
                   <Td>{row.userName}</Td>
                   <Td>{at(row.lock.lockedAt)}</Td>
                   <Td>{at(row.lock.endedAt)}</Td>
@@ -339,7 +353,9 @@ export default async function AgencyPoolPage({
                       tone={row.lock.status === "done" ? "success" : "danger"}
                     >
                       {t(
-                        `agencyPool.status.${row.lock.status}` as DictionaryKey,
+                        row.wellmixLock && row.lock.status === "done"
+                          ? "agencyPool.status.doneWellmix"
+                          : (`agencyPool.status.${row.lock.status}` as DictionaryKey),
                       )}
                     </Badge>
                   </Td>

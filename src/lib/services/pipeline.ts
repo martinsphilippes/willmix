@@ -6,7 +6,6 @@ import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 import {
   getStore,
   type OrderItem,
-  type Role,
   type StageKey,
   type User,
   type VariantSnapshot,
@@ -24,7 +23,7 @@ import {
   type JourneyStep,
 } from "./journey";
 import type { OrderFacts } from "./order-summary";
-import { partyOfRole, type TurnParty } from "@/lib/turn";
+import { partyOfRole, type TurnParty, type TurnRole } from "@/lib/turn";
 import {
   milestoneBlockedOf,
   milestoneDueOf,
@@ -459,7 +458,7 @@ export async function pipelineFor(
   const liveOrders = visibleOrders.filter(
     (o) => o.status !== "CLOSED" && o.status !== "CANCELLED",
   );
-  const respOf = new Map<string, Role | null>();
+  const respOf = new Map<string, TurnRole | null>();
   if (facts)
     for (const o of liveOrders) respOf.set(o.id, facts.get(o.id)?.resp ?? null);
   else if (liveOrders.length) {

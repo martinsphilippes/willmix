@@ -257,7 +257,6 @@ export async function createOrderRequirements(
   const ctx = {
     order,
     line,
-    agencyValidationEnabled: settings.agencyValidationEnabled,
     deliveryConfirmationMode: settings.deliveryConfirmationMode,
     items,
     withoutArt,
@@ -971,10 +970,10 @@ export async function decideRequirement(
     if (requirement.key === "inspection_review")
       await reopenInspectionMeasures(user, order.id, note ?? null);
     // O requisito que originou a aprovação volta para quem o refaz: a arte,
-    // para quem faz a arte hoje (a agência do pedido ou, sem ela, a Wellmix).
+    // para quem faz a arte hoje (quem travou o pedido no bolsão, `artRole`).
     const redoRoleNow: Role | null =
       source?.key === "art" || (source && baseKeyOf(source.key) === "art")
-        ? artRole(order, (await getSettings()).agencyValidationEnabled)
+        ? artRole(order)
         : (source?.role ?? null);
     if (source)
       await store.update("requirements", source.id, {

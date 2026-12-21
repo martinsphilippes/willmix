@@ -229,6 +229,19 @@ export async function agencyTakesOrder(orderId: string, agencyId = "agencia") {
 }
 
 /**
+ * Designer da Wellmix no bolsão (dono, 21/12/2026, D6b): o designer trava o
+ * pedido como uma agência e o pedido ganha o designer (`designerUserId`).
+ * Nos testes que não passam pelo "Iniciar trabalho" (a arte ainda não está
+ * pronta), o designer entra direto, como a agência em `agencyTakesOrder`.
+ */
+export async function designerTakesOrder(orderId: string, userId: string) {
+  const { getStore } = await import("@/lib/db");
+  const { setOrderDesigner } = await import("@/lib/services/agency-lock");
+  const order = (await getStore().get("orders", orderId))!;
+  return setOrderDesigner(order, userId);
+}
+
+/**
  * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
  * booking do pedido de compra só sai com o pedido numa solicitação enviada
  * pela Wellmix. Nos testes que fazem o booking direto, a solicitação enviada

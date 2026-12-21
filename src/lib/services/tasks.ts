@@ -825,10 +825,13 @@ async function routeLaneTasks(
         items.push(item);
         continue;
       }
+      const route = laneRoute(item.key, order, ctx, siblings);
+      // Arte no bolsão das agências (D6b): ninguém recebe a tarefa, nem o
+      // administrador nem o painel da equipe, até alguém travar o pedido.
+      if (route?.via === "pool") continue;
       if (!team && !seesLaneTask(user, item.key, order, ctx, siblings))
         continue;
       items.push({ ...item, routed: true });
-      const route = laneRoute(item.key, order, ctx, siblings);
       if (!missing && route?.missing && route.missing !== "ocp")
         missing = route.missing;
     }
@@ -1613,8 +1616,8 @@ export async function pendingTasksFor(
       // Selo e memorial: texto próprio, traduzido na tela.
       const seal =
         SEAL_TASK_TEXT[assignOcp ? "assign_ocp" : `${p.kind}:${p.key}`];
-      // Sem designer (arte feita pela Wellmix) ou sem analista: a pendência
-      // diz o que falta designar e onde (a certificadora tem texto próprio).
+      // Sem analista: a pendência diz o que falta designar e onde (a
+      // certificadora tem texto próprio).
       const missing =
         cert && p.missing && p.missing !== "ocp" && !assignOcp
           ? MISSING_TASK_TEXT[p.missing]
@@ -2284,10 +2287,10 @@ const ART_TASK_TEXT: Record<
 
 /** Pendência sem dono certo: o que falta designar e onde (traduzido na tela). */
 const MISSING_TASK_TEXT: Record<
-  "designer" | "analyst" | "certifier",
+  "pool" | "analyst" | "certifier",
   DictionaryKey
 > = {
-  designer: "tasks.missing.designer",
+  pool: "tasks.missing.pool",
   analyst: "tasks.missing.analyst",
   certifier: "tasks.missing.certifier",
 };

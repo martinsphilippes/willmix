@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Request, Role, StageKey } from "@/lib/db";
+import type { Request, StageKey } from "@/lib/db";
 import type {
   PurchaseDecisionChoice,
   PurchaseDecisionStatus,
@@ -12,6 +12,7 @@ import {
   turnWaitingKey,
   turnWithKey,
   type TurnParty,
+  type TurnRole,
 } from "@/lib/turn";
 import type { Translate } from "@/i18n";
 import type { RequestDisplayStatus } from "./order-status";
@@ -319,7 +320,7 @@ export function requestNextStep(input: {
   /** Pedido gerado: etapa atual, quem responde por ela e o prazo. */
   order: {
     status: StageKey | "CANCELLED";
-    responsibleRole: Role | null;
+    responsibleRole: TurnRole | null;
     dueAt: string | null;
     /** Fornecedor do pedido é uma Trading: a vez aparece como Trading. */
     trading?: boolean;

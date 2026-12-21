@@ -1,4 +1,5 @@
 import "server-only";
+import type { TurnRole } from "@/lib/turn";
 import { isOrderOpen } from "@/lib/order-status";
 import { withoutPlaceholder } from "@/lib/placeholder-name";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
@@ -15,7 +16,6 @@ import {
   type RequestStatus,
   type Requirement,
   type ReviewItem,
-  type Role,
   type StageKey,
 } from "@/lib/db";
 import type { BoardOrder } from "./tower-board";
@@ -53,7 +53,7 @@ export interface TowerRow {
    */
   milestone?: MilestoneKey | null;
   requestStatus: RequestStatus | null;
-  responsible: Role | null;
+  responsible: TurnRole | null;
   dueAt: string | null;
   overdue: boolean;
   blocked: boolean;
@@ -117,7 +117,7 @@ export interface ControlTowerInput {
    * Quem age agora no pedido (fase 5g: o papel do próximo item obrigatório
    * do marco atual, `responsibleOfItems`).
    */
-  responsibleOf: (orderId: string) => Role | null;
+  responsibleOf: (orderId: string) => TurnRole | null;
   requests: Request[];
   penalties: Pick<Penalty, "orderId" | "reason">[];
   rejected: Pick<Requirement, "orderId" | "label">[];

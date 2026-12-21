@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { withTempStore } from "./setup";
+import { designerTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { xlsxBytes } from "./xlsx-fixture";
 
@@ -255,9 +255,6 @@ async function rowsOf(user: User, order: Order) {
   return out;
 }
 
-const fresh = async (order: Order) =>
-  (await getStore().get("orders", order.id))!;
-
 beforeAll(async () => {
   const { users } = await seedDemo();
   const by = (email: string) => users.find((u) => u.email === email)!;
@@ -300,8 +297,8 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
   let order: Order;
   beforeAll(async () => {
     order = await purchaseOrder("TL-1", buyer);
-    await art.assignDesigner(admin, order.id, designer.id);
-    order = await fresh(order);
+    // O Designer da Wellmix travou o pedido no bolsão (D6b).
+    order = await designerTakesOrder(order.id, designer.id);
   });
 
   it("no início: cada login vê as tarefas dele, as liberadas em destaque e as futuras em cinza", async () => {
@@ -491,7 +488,8 @@ describe("pedido do Administrador, sem parceiros (como os de produção)", () =>
       agencyId: null,
       designerUserId: null,
     });
-    // Sem certificadora e sem agência: as raias delas voltam para a Wellmix.
+    // Sem certificadora e com a arte no bolsão (D6b): o certificado volta
+    // para a Wellmix; a arte espera quem travar o pedido.
     await po.syncLaneRoles(admin, order);
   });
 
@@ -505,9 +503,12 @@ describe("pedido do Administrador, sem parceiros (como os de produção)", () =>
     expect(await rowsOf(otherBuyer, order)).toEqual({});
   });
 
-  it("sem agência, a arte é da função Designer: em cinza até o material de arte, depois liberada", async () => {
+  it("no bolsão, a arte não é de ninguém; o Designer da Wellmix que trava a vê em cinza até o material de arte, depois liberada", async () => {
     // O contrato antes da Embalagem (dono, 17/12/2026).
     await signPurchaseContract(admin, order.id, supplierA);
+    // Sem trava (D6b): nem a função Designer recebe a arte.
+    expect((await rowsOf(designer, order)).PREPARATION).toBeUndefined();
+    order = await designerTakesOrder(order.id, designer.id);
     expect((await rowsOf(designer, order)).PREPARATION).toMatchObject({
       open: [],
       later: ["art", "art_final"],

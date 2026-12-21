@@ -68,7 +68,6 @@ export interface StageTemplate {
 export interface StageContext {
   order: Order;
   line: ProductLine | null;
-  agencyValidationEnabled: boolean;
   deliveryConfirmationMode: "CUSTOMER" | "WELLMIX" | "BOTH";
   /** Produtos do pedido (pedido de compra: as raias são item a item). */
   items?: LaneItem[];
@@ -161,12 +160,20 @@ export const isOrderSignatureKey = (key: string) =>
 export const isOrderDocumentKey = (key: string) =>
   key === ORDER_SIGN_SEND || isOrderSignatureKey(key);
 
-/** Quem envia a arte da embalagem: a agência do pedido ou, sem ela, a Wellmix. */
+/**
+ * Papel gravado na arte da embalagem (a etiqueta; quem recebe a tarefa sai de
+ * `artMakerRoute`, src/lib/services/cert-art-routing.ts). Só quem travou o
+ * pedido no bolsão faz a arte (dono, 21/12/2026, D6b): a agência do pedido
+ * (`agency`) ou o Designer da Wellmix que travou (`operator`). Ainda no
+ * bolsão, a arte espera uma agência (`agency`, sem ninguém com a tarefa). A
+ * chave "Arte feita pela agência" das Configurações saiu: a agência que trava
+ * sempre faz a arte.
+ */
 export function artRole(
-  order: Pick<Order, "agencyId">,
-  agencyValidationEnabled: boolean,
+  order: Pick<Order, "agencyId" | "designerUserId">,
 ): Role {
-  return agencyValidationEnabled && order.agencyId ? "agency" : "operator";
+  if (order.agencyId) return "agency";
+  return order.designerUserId ? "operator" : "agency";
 }
 
 /**
@@ -297,19 +304,13 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     partyField: "supplierId",
     // Pedido de compra: as três raias em paralelo, produto a produto
     // (fornecedor, agência de arte e certificadora; src/lib/purchase-lanes.ts).
-    requirements: ({
-      order,
-      line,
-      items,
-      agencyValidationEnabled,
-      withoutArt,
-    }) =>
+    requirements: ({ order, line, items, withoutArt }) =>
       isPurchaseFlow(order)
         ? withPreparationApprovals(
             laneRequirements(
               items ?? [],
               {
-                art: artRole(order, agencyValidationEnabled),
+                art: artRole(order),
                 // Certificado: da certificadora (OCP) do pedido (dono,
                 // 14/11/2026). Quem recebe cada tarefa sai de laneRoute
                 // (src/lib/services/cert-art-routing.ts); o papel é a etiqueta.
@@ -329,13 +330,13 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     /*
      * Arte e embalagem: a agência de marketing faz a arte e envia; o
      * fornecedor confere e aprova para produzir (ou reprova com observação, e
-     * a arte volta para quem a fez). Sem agência no pedido (ou com "Arte feita
-     * pela agência" desligado nas configurações), quem envia a arte é a Wellmix.
+     * a arte volta para quem a fez). Quem faz a arte é quem travou o pedido no
+     * bolsão das agências: a agência ou o Designer da Wellmix (D6b, `artRole`).
      */
     key: "PACKAGING",
     responsibleRole: "agency",
     partyField: "agencyId",
-    requirements: ({ order, agencyValidationEnabled, items }) =>
+    requirements: ({ order, items }) =>
       isPurchaseFlow(order)
         ? [
             // A amostra é do pedido: vem só no primeiro filho da programação
@@ -358,17 +359,14 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
             // ainda sem produtos: a arte do pedido, até ganhar os produtos
             // (`adoptArtLanes`).
             ...(items?.length
-              ? artLaneRequirements(
-                  items,
-                  artRole(order, agencyValidationEnabled),
-                )
+              ? artLaneRequirements(items, artRole(order))
               : [
                   {
                     key: "art",
                     label: "Arte da embalagem",
                     type: "file" as const,
                     required: true,
-                    role: artRole(order, agencyValidationEnabled),
+                    role: artRole(order),
                   },
                 ]),
             // Arte enviada e selo aplicado: quem fez a arte manda o documento do
@@ -378,7 +376,7 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
               label: "Documento do pedido enviado para assinatura",
               type: "confirm",
               required: true,
-              role: artRole(order, agencyValidationEnabled),
+              role: artRole(order),
             },
             {
               key: ORDER_SIGNED_WELLMIX,

@@ -162,15 +162,17 @@ type Visible = (
 /**
  * Arte, validação, certificado e arte final do pedido de compra: só com quem
  * recebe cada uma (dono, 14/11/2026; src/lib/services/cert-art-routing.ts);
- * o administrador vê todas. Os outros itens, como antes.
+ * o administrador vê todas, menos a arte ainda no bolsão das agências. Os
+ * outros itens, como antes.
  */
 async function laneVisibility(user: User): Promise<Visible> {
-  if (user.role === "admin") return () => true;
-  const { loadRoutingContext, seesLaneTask } =
+  const { loadRoutingContext, receivesLaneTask } =
     await import("./cert-art-routing");
   const ctx = await loadRoutingContext();
+  // A arte no bolsão das agências não é de ninguém (D6b), nem do administrador.
   return (order, r, siblings) =>
-    !isRoutedLaneKey(r.key) || seesLaneTask(user, r.key, order, ctx, siblings);
+    !isRoutedLaneKey(r.key) ||
+    receivesLaneTask(user, r.key, order, ctx, siblings);
 }
 
 /** Itens abertos e já liberados com a chave base dada. */

@@ -17,15 +17,21 @@ export default async function TasksPage({
   const { due, type, notyet } = await searchParams;
   const t = await getT();
   // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): a agência
-  // chega ao bolsão pelas Pendências; a Wellmix vê as postergações pedidas.
+  // e o Designer da Wellmix (D6b) chegam ao bolsão pelas Pendências; a
+  // Wellmix vê as postergações pedidas.
   const agencyPool =
     user.role === "agency" || isWellmix(user)
       ? await import("@/lib/services/agency-lock")
       : null;
   const poolCount =
-    user.role === "agency" ? await agencyPool!.agencyPoolCount() : null;
+    agencyPool && (await agencyPool.worksInPool(user))
+      ? await agencyPool.agencyPoolCount()
+      : null;
   const extensions = isWellmix(user)
-    ? await agencyPool!.pendingAgencyExtensions().catch(() => [])
+    ? // O Designer da Wellmix não decide a própria postergação (D6b).
+      (await agencyPool!.pendingAgencyExtensions().catch(() => [])).filter(
+        (row) => row.lock.userId !== user.id,
+      )
     : [];
   return (
     <>

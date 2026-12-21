@@ -5,7 +5,6 @@
  */
 const settingsPt = {
   customerCanCreateRequest: "Cliente pode criar solicitação",
-  agencyValidationEnabled: "Arte da embalagem feita pela agência",
   packagingBriefAt: "Quando a embalagem (faca e arte) começa",
   packagingBriefRequired: "Entregáveis obrigatórios da embalagem",
   packagingBriefDueDays: "Prazo do briefing de embalagem (dias)",
@@ -34,7 +33,6 @@ const settingsPt = {
 };
 const settingsEn: Record<keyof typeof settingsPt, string> = {
   customerCanCreateRequest: "Customer can create requests",
-  agencyValidationEnabled: "Packaging artwork made by the agency",
   packagingBriefAt: "When packaging (dieline and artwork) starts",
   packagingBriefRequired: "Required packaging deliverables",
   packagingBriefDueDays: "Packaging brief due (days)",
@@ -63,7 +61,6 @@ const settingsEn: Record<keyof typeof settingsPt, string> = {
 };
 const settingsZh: Record<keyof typeof settingsPt, string> = {
   customerCanCreateRequest: "客户可创建需求",
-  agencyValidationEnabled: "包装设计稿由设计公司制作",
   packagingBriefAt: "包装（刀模与设计稿）何时开始",
   packagingBriefRequired: "包装必交交付物",
   packagingBriefDueDays: "包装任务期限（天）",

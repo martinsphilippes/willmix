@@ -83,7 +83,7 @@ const taskItem = (r: Requirement): TaskItem => ({
  */
 async function loadTeam() {
   const [
-    { loadRoutingContext, seesLaneTask },
+    { loadRoutingContext, receivesLaneTask },
     { accessFromFunctions },
     { attachAccess },
   ] = await Promise.all([
@@ -96,7 +96,7 @@ async function loadTeam() {
   for (const u of team)
     if (u.role === "operator")
       attachAccess(u, accessFromFunctions(u.functions, ctx.defs));
-  return { ctx, team, seesLaneTask };
+  return { ctx, team, receivesLaneTask };
 }
 
 export async function runReminders(now: Date = new Date()) {
@@ -178,7 +178,7 @@ export async function runReminders(now: Date = new Date()) {
   const seesItem = (user: User, w: Entry, key: string) =>
     !loaded ||
     !isRoutedLaneKey(key) ||
-    loaded.seesLaneTask(
+    loaded.receivesLaneTask(
       user,
       key,
       w.order,

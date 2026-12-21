@@ -556,8 +556,7 @@ export default async function OrderPage({
   /* Visão interna: o que falta designar para cada tarefa da certificação ter
      dono (docs/CERTIFICATION.md, "Quem recebe cada tarefa"), e o pedido de
      compra cujos produtos não exigem certificação (nada vira pendência). */
-  const certMissingDesigner =
-    certSteps.find((v) => v.assignee?.missing === "designer")?.assignee ?? null;
+  const certInPool = certSteps.some((v) => v.assignee?.missing === "pool");
   const certMissingAnalyst = certSteps.some(
     (v) => v.assignee?.missing === "analyst",
   );
@@ -741,9 +740,10 @@ export default async function OrderPage({
       laneInfo.set(r.id, {
         sees: seesLaneTask(user, r.key, order, laneCtx, requirements),
         canAct: canActOnLane(user, r.key, order, laneCtx, requirements),
-        // Sem a certificadora, ninguém faz o certificado: só falta designar.
+        // Sem a certificadora, ninguém faz o certificado: só falta designar;
+        // a arte no bolsão das agências (D6b) ainda não é de ninguém.
         who:
-          missing === "certifier"
+          missing === "certifier" || missing === "pool"
             ? null
             : route.party
               ? partyName(route.party.partyId)
@@ -3637,18 +3637,17 @@ export default async function OrderPage({
                     </span>,
                   ]
                 : []),
-              // Arte feita pela Wellmix sem designer: quem fica com a aplicação
-              // do selo e onde escolher o designer.
-              ...(certMissingDesigner && !certNotNeeded
+              // Arte no bolsão das agências (D6b): ninguém aplica o selo até
+              // uma agência ou o Designer da Wellmix travar o pedido.
+              ...(certInPool && !certNotNeeded
                 ? [
-                    <span key="no-designer" data-cert-missing="designer">
-                      {t("certFlow.missingHint.designer", {
-                        who:
-                          certMissingDesigner.label ??
-                          t("certFlow.assignee.team"),
-                      })}{" "}
-                      <a href="#artwork" className={linkClass}>
-                        {t("certFlow.assign.designer")}
+                    <span key="in-pool" data-cert-missing="pool">
+                      {t("certFlow.missingHint.pool")}{" "}
+                      <a
+                        href={ASSIGN_HREF.pool(order.id)}
+                        className={linkClass}
+                      >
+                        {t("certFlow.assign.pool")}
                       </a>
                     </span>,
                   ]
@@ -3795,13 +3794,9 @@ export default async function OrderPage({
               wellmix={wellmix}
               notice={
                 typeof artworkNotice === "string" &&
-                [
-                  "designer",
-                  "reported",
-                  "fixed",
-                  "accepted",
-                  "reopened",
-                ].includes(artworkNotice)
+                ["reported", "fixed", "accepted", "reopened"].includes(
+                  artworkNotice,
+                )
                   ? t(`artwork.done.${artworkNotice}` as DictionaryKey)
                   : null
               }

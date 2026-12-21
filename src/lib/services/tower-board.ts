@@ -1,4 +1,5 @@
 import "server-only";
+import type { TurnRole } from "@/lib/turn";
 import { realName } from "@/lib/placeholder-name";
 import { listByIds } from "@/lib/db/lookup";
 
@@ -18,7 +19,6 @@ import {
   type Receiving,
   type Requirement,
   type ReviewItem,
-  type Role,
   type SkuInspection,
   type StageKey,
   type SupplierRequest,
@@ -278,7 +278,7 @@ export interface BoardInput {
    * Quem age agora em cada pedido (fase 5g: o papel do próximo item
    * obrigatório do marco atual, `responsibleOfItems`).
    */
-  responsible?: ReadonlyMap<string, Role | null>;
+  responsible?: ReadonlyMap<string, TurnRole | null>;
   /** Itens com as chaves de BOARD_REQUIREMENT_KEYS (passo e chave, fase 5g). */
   requirements: (Pick<Requirement, "orderId" | "key" | "status" | "value"> & {
     step?: string | null;

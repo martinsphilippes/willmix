@@ -1534,7 +1534,11 @@ export async function FlowOrderInStep({
               // O briefing foi para a Seleção (dono, 17/12/2026).
               briefWritten={null}
               agencyMissingHref={
-                id === "order/art" && wellmix && !order.agencyId
+                // No bolsão: sem agência nem o Designer da Wellmix (D6b).
+                id === "order/art" &&
+                wellmix &&
+                !order.agencyId &&
+                !order.designerUserId
                   ? AGENCY_POOL_HREF
                   : null
               }

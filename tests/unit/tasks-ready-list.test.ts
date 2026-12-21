@@ -396,19 +396,13 @@ describe("pendências da Wellmix pela lista pronta do resumo", () => {
     });
     await store.update("art_issues", issue.id, { status: "accepted" });
     await expectSame();
-    // Encaminhamento sem gravar no pedido: arte feita pela agência e o
-    // operador fora da equipe ativa.
-    const { getSettings, setSetting } = await import("@/lib/settings");
-    const settings = await getSettings();
-    await setSetting(
-      "agencyValidationEnabled",
-      !settings.agencyValidationEnabled,
-    );
+    // Encaminhamento sem gravar no pedido: o operador (o Designer da
+    // Wellmix que travou o pedido c) fora da equipe ativa; a arte dele não
+    // vale mais e a lista pronta acompanha (D6b).
     await store.update("users", operator.id, { active: false });
     try {
       team = team.filter((u) => u.id !== operator.id);
-      const kinds = await expectSame();
-      if (settings.agencyValidationEnabled) expect(kinds).toContain("art_fix");
+      await expectSame();
     } finally {
       await store.update("users", operator.id, { active: true });
       team.push(operator);

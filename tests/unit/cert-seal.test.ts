@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { agencyTakesOrder, withTempStore } from "./setup";
+import { agencyTakesOrder, designerTakesOrder, withTempStore } from "./setup";
 
 /*
  * Selo de certificação (docs/CERTIFICATION.md): o pedido nasce na mão da
  * certificadora (OCP) vinculada a ele, que envia o selo e o memorial (só ela;
- * dono, 14/11/2026); o selo vai para quem faz a arte da embalagem (a agência
- * do pedido ou, sem ela, a Wellmix), que envia a arte com o selo; a Wellmix
+ * dono, 14/11/2026); o selo vai para quem faz a arte da embalagem (quem
+ * travou o pedido no bolsão: a agência ou o Designer da Wellmix; sem trava,
+ * ninguém; dono, 21/12/2026, D6b), que envia a arte com o selo; a Wellmix
  * confere.
  */
 withTempStore();
@@ -19,7 +20,6 @@ const art = await import("@/lib/services/artwork");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 const { canAccessDocument } = await import("@/lib/services/documents");
 const { areaPanel } = await import("@/lib/services/dashboards");
-const { setSetting } = await import("@/lib/settings");
 type User = import("@/lib/db").User;
 type Order = import("@/lib/db").Order;
 
@@ -32,6 +32,8 @@ let ocp: User;
 let broker: User;
 let comex: User;
 let agency: User;
+/** Designer da Wellmix (função Designer): trava no bolsão como uma agência. */
+let designer: User;
 
 /** Pedido novo: solicitação → pedido; nasce na mão da certificadora (aviso do selo). */
 async function newOrder(): Promise<Order> {
@@ -112,6 +114,17 @@ beforeAll(async () => {
   broker = by("despachante@comex.com");
   comex = by("comex@assessoria.com");
   agency = users.find((u) => u.role === "agency")!;
+  designer = await getStore().create("users", {
+    email: "designer.selo@wellmix.com",
+    name: "Designer do selo",
+    role: "operator",
+    partyId: null,
+    locale: "pt",
+    passwordHash: null,
+    active: true,
+    importerId: null,
+    functions: ["designer"],
+  } as never);
 });
 
 describe("pedido novo: cai no login da certificadora (OCP)", () => {
@@ -439,41 +452,57 @@ describe("selo trocado depois da arte", () => {
   });
 });
 
-describe("pedido sem agência: a Wellmix aplica o selo", () => {
+describe("pedido no bolsão das agências (D6b): ninguém aplica o selo até alguém travar", () => {
   let order: Order;
   beforeAll(async () => {
     order = await newOrder();
     order = await getStore().update("orders", order.id, { agencyId: null });
   });
 
-  it("selo enviado: o aviso e a pendência de aplicar vão para a Wellmix", async () => {
-    const before = (await inbox(admin, order)).length;
+  it("selo enviado: nem aviso nem pendência de aplicar, para a Wellmix ou as agências", async () => {
+    const before = await Promise.all(
+      [admin, operator, designer, agency].map(
+        async (u) => (await inbox(u, order)).length,
+      ),
+    );
     await f.submitStep(ocp, order.id, "cert_seal", {
       documentId: (await doc(ocp, order, "selo.pdf")).id,
     });
-    expect((await inbox(admin, order)).length).toBeGreaterThan(before);
-    const tasks = await certTasks(admin, order);
-    expect(tasks.map((t) => t.kind)).toEqual(["cert_step"]);
-    expect(tasks[0].text?.title).toBe("tasks.seal.apply.title");
-    expect(await certTasks(agency, order)).toHaveLength(0);
+    for (const [i, user] of [admin, operator, designer, agency].entries()) {
+      expect(await inbox(user, order)).toHaveLength(before[i]);
+      expect(await certTasks(user, order)).toHaveLength(0);
+    }
+    // Ninguém da Wellmix envia a arte com o selo no lugar de quem vai travar.
+    for (const user of [operator, designer])
+      expect(await f.canSubmitStep(user, order, "cert_seal_art")).toBe(false);
+    await expect(
+      f.submitStep(operator, order.id, "cert_seal_art", {
+        documentId: (await doc(operator, order, "arte.pdf")).id,
+      }),
+    ).rejects.toThrow();
   });
 
-  it("quem enviou a arte não valida a própria (exceto o administrador)", async () => {
-    // O analista do pedido envia: o aviso de validar vai para o resto da
-    // equipe, não só para ele (que não valida o próprio passo).
-    order = await getStore().update("orders", order.id, {
-      ownerUserId: operator.id,
-    });
+  it("o Designer da Wellmix trava: o aviso e a pendência de aplicar são dele; quem enviou não valida a própria", async () => {
+    const before = (await inbox(designer, order)).length;
+    order = await designerTakesOrder(order.id, designer.id);
+    // O aviso do selo a aplicar (e o da arte, que passou a ser dele).
+    const notes = await inbox(designer, order);
+    expect(notes.length).toBeGreaterThan(before);
+    expect(notes.some((n) => n.link?.includes("cert_seal_art"))).toBe(true);
+    const tasks = await certTasks(designer, order);
+    expect(tasks.map((t) => t.kind)).toEqual(["cert_step"]);
+    expect(tasks[0].text?.title).toBe("tasks.seal.apply.title");
+    for (const user of [admin, operator, agency])
+      expect(await certTasks(user, order)).toHaveLength(0);
+    expect(await f.sealStateFor(designer, order)).toBe("ready");
     const adminBefore = (await inbox(admin, order)).length;
-    const operatorBefore = (await inbox(operator, order)).length;
-    await f.submitStep(operator, order.id, "cert_seal_art", {
-      documentId: (await doc(operator, order, "arte.pdf")).id,
+    await f.submitStep(designer, order.id, "cert_seal_art", {
+      documentId: (await doc(designer, order, "arte.pdf")).id,
     });
     expect(await inbox(admin, order)).toHaveLength(adminBefore + 1);
-    expect(await inbox(operator, order)).toHaveLength(operatorBefore);
     await expect(
-      f.validateStep(operator, order.id, "cert_seal_art", "validated", null),
-    ).rejects.toThrow("own_step");
+      f.validateStep(designer, order.id, "cert_seal_art", "validated", null),
+    ).rejects.toThrow();
     expect((await certTasks(admin, order)).map((t) => t.kind)).toEqual([
       "cert_validate",
     ]);
@@ -482,44 +511,25 @@ describe("pedido sem agência: a Wellmix aplica o selo", () => {
   });
 });
 
-describe("arte feita pela Wellmix nas configurações", () => {
-  it("com agência no pedido, o passo do selo na arte fica com a Wellmix", async () => {
+describe('a agência que travou sempre faz a arte (a chave "Arte feita pela agência" saiu, D6b)', () => {
+  it("com a agência no pedido, o passo do selo na arte é dela e não da Wellmix", async () => {
     const order = await newOrder();
     expect(order.agencyId).toBe(agency.partyId);
-    await setSetting("agencyValidationEnabled", false);
-    try {
-      const before = (await inbox(agency, order)).length;
-      await f.submitStep(ocp, order.id, "cert_seal", {
-        documentId: (await doc(ocp, order, "selo.pdf")).id,
-      });
-      expect(await inbox(agency, order)).toHaveLength(before);
-      expect(await certTasks(agency, order)).toHaveLength(0);
-      expect((await certTasks(admin, order)).map((t) => t.kind)).toEqual([
-        "cert_step",
-      ]);
-      // A agência do pedido só acompanha: não envia a arte com o selo.
-      const view = await f.importFlowView(agency, order, "certification");
-      expect(view.every((v) => !v.canSubmit)).toBe(true);
-      expect(await f.sealStateFor(agency, order)).toBeNull();
-      await expect(
-        f.submitStep(agency, order.id, "cert_seal_art", {
-          documentId: (await doc(agency, order, "arte-agencia.pdf")).id,
-        }),
-      ).rejects.toThrow();
-      // Trocar a agência não muda quem faz a arte: ninguém é avisado de novo.
-      const adminBefore = (await inbox(admin, order)).length;
-      await f.notifySealPartner(
-        { ...order, agencyId: null },
-        "agencyId",
-        order.agencyId,
-      );
-      expect(await inbox(admin, order)).toHaveLength(adminBefore);
-    } finally {
-      await setSetting("agencyValidationEnabled", true);
-    }
-    // De volta à agência: a pendência é dela.
+    const before = (await inbox(agency, order)).length;
+    await f.submitStep(ocp, order.id, "cert_seal", {
+      documentId: (await doc(ocp, order, "selo.pdf")).id,
+    });
+    expect(await inbox(agency, order)).toHaveLength(before + 1);
     expect(await certTasks(agency, order)).toHaveLength(1);
-    expect(await certTasks(admin, order)).toHaveLength(0);
+    for (const user of [admin, operator, designer])
+      expect(await certTasks(user, order)).toHaveLength(0);
+    expect(await f.sealStateFor(agency, order)).toBe("ready");
+    expect(await f.canSubmitStep(agency, order, "cert_seal_art")).toBe(true);
+    expect(await f.canSubmitStep(designer, order, "cert_seal_art")).toBe(false);
+    // Mesma agência de novo: quem faz a arte não mudou, ninguém é avisado.
+    const agencyBefore = (await inbox(agency, order)).length;
+    await f.notifySealPartner(order, "agencyId", order.agencyId);
+    expect(await inbox(agency, order)).toHaveLength(agencyBefore);
   });
 });
 

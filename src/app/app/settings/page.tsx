@@ -711,14 +711,9 @@ export default async function SettingsPage({
         <div data-tab-panel="pedido" hidden className="space-y-4">
           <Group title={t("settingsTabs.group.art")}>
             <div className={grid}>
-              <Field label={t("settings.label.agencyValidationEnabled")}>
-                <Select
-                  name="agencyValidationEnabled"
-                  defaultValue={String(s.agencyValidationEnabled)}
-                >
-                  {yesNo}
-                </Select>
-              </Field>
+              {/* "Arte feita pela agência" saiu (dono, 21/12/2026, D6b): só
+                  quem trava o pedido no bolsão faz a arte, a agência ou o
+                  Designer da Wellmix. */}
               {/* Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md). */}
               <Field
                 label={t("agencyPool.settings.sla")}

@@ -54,7 +54,7 @@ import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { deleteRequestsAction } from "../../actions/requests";
 import { inStrategyQueue } from "@/lib/services/purchase-strategy";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { getStore, type Request, type Role } from "@/lib/db";
+import { getStore, type Request } from "@/lib/db";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
 import {
@@ -124,6 +124,7 @@ import {
   turnTone,
   turnWaitingKey,
   type TurnParty,
+  type TurnRole,
 } from "@/lib/turn";
 import {
   requestComposition,
@@ -332,7 +333,10 @@ export async function RequestsList({
     ? await import("@/lib/services/request-export").then((m) =>
         m.orderNextInfoOf(orders),
       )
-    : new Map<string, { responsibleRole: Role | null; dueAt: string | null }>();
+    : new Map<
+        string,
+        { responsibleRole: TurnRole | null; dueAt: string | null }
+      >();
   const teamById = indexBy(team, "id");
   /** O próximo passo de cada produto (a mesma regra das Pendências). */
   const stepCache = new Map<string, NextStep>();

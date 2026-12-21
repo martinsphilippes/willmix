@@ -309,18 +309,20 @@ export const isRoutedLaneKey = (key: string) =>
  * Quem faz o item para o "Com quem está" (dono, 17/12/2026: "aparece que
  * agora é para fazer a arte, mas isso é o papel de uma agência e não da
  * Wellmix"): a arte e a arte final com o selo de cada produto são da
- * agência, também no pedido ainda sem agência (gravadas com a etiqueta
- * `operator`; a Wellmix designa a agência em Parceiros do pedido). Quem pode
- * enviar continua pela regra de sempre (`laneRoute`); o resto, o papel
- * gravado.
+ * agência, também no pedido ainda no bolsão das agências. A exceção é o
+ * pedido travado pelo Designer da Wellmix (dono, 21/12/2026, D6b): a arte
+ * dele vai gravada com o papel da Wellmix (`laneRoleFor`, `artRole`) e o
+ * "Com quem está" diz "Designer Wellmix". Quem pode enviar continua pela
+ * regra de sempre (`laneRoute`); o resto, o papel gravado.
  */
 export function laneTurnRole<R extends string>(r: {
   key: string;
   role?: R | null;
-}): R | "agency" | null {
+}): R | "agency" | "designer" | null {
   if (!itemIdOf(r.key)) return r.role ?? null;
   const base = baseKeyOf(r.key);
-  if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal) return "agency";
+  if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal)
+    return r.role === "operator" || r.role === "admin" ? "designer" : "agency";
   // O download do artwork é do Supplier.
   if (base === LANE_KEYS.artDownloaded) return "supplier" as R;
   return r.role ?? null;

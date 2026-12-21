@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { agencyTakesOrder, withTempStore } from "./setup";
+import { agencyTakesOrder, designerTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { xlsxBytes } from "./xlsx-fixture";
 
@@ -10,7 +10,9 @@ import { xlsxBytes } from "./xlsx-fixture";
  * produto, cada uma só no login responsável, em Pendências, nas mesas e no
  * servidor.
  *
- * - Arte e arte final com o selo → o designer do pedido (cartão Artes).
+ * - Arte e arte final com o selo → quem travou o pedido no bolsão das
+ *   agências (dono, 21/12/2026, D6b): a agência ou o Designer da Wellmix.
+ *   Sem trava, ninguém (o pedido espera no bolsão).
  * - Validação da arte pela Wellmix → o operador responsável pelo pedido.
  * - Certificado (Inmetro) → a certificadora (OCP) do pedido.
  *
@@ -31,11 +33,13 @@ const svc = await import("@/lib/services/supplier-requests");
 const product = await import("@/lib/services/supplier-request-product");
 const po = await import("@/lib/services/purchase-order");
 const engine = await import("@/lib/workflow/engine");
-const art = await import("@/lib/services/artwork");
 const { uploadDocument, canAccessDocument } =
   await import("@/lib/services/documents");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 const { loadDesk } = await import("@/lib/services/desks");
+const pool = await import("@/lib/services/agency-lock");
+const { laneTurnRole } = await import("@/lib/purchase-lanes");
+const { partyOfRole } = await import("@/lib/turn");
 const { isRoutedLaneKey, baseKeyOf, LANE_KEYS } =
   await import("@/lib/purchase-lanes");
 type User = import("@/lib/db").User;
@@ -115,7 +119,17 @@ const png = (name: string) =>
  */
 async function purchaseOrder(
   sku: string,
-  { memorial = true }: { memorial?: boolean } = {},
+  {
+    memorial = true,
+    holder = "agency",
+  }: {
+    memorial?: boolean;
+    /**
+     * Quem travou o pedido no bolsão (D6b): a agência, o Designer da Wellmix
+     * ou ninguém (o pedido fica no bolsão).
+     */
+    holder?: "agency" | "designer" | "none";
+  } = {},
 ): Promise<Order> {
   const store = getStore();
   const lot = await lots.createBookingLotFromSheet(
@@ -165,8 +179,10 @@ async function purchaseOrder(
     { requestId: request.id, quantity: null },
   ]);
   // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência; aqui
-  // a agência assume o pedido, como ao iniciar o trabalho no bolsão.
-  await agencyTakesOrder(order.id);
+  // a agência (ou o Designer da Wellmix, D6b) assume o pedido, como ao
+  // iniciar o trabalho no bolsão.
+  if (holder === "agency") await agencyTakesOrder(order.id);
+  if (holder === "designer") await designerTakesOrder(order.id, designer.id);
   const owned = await store.update("orders", order.id, {
     ownerUserId: operator.id,
   });
@@ -286,19 +302,18 @@ beforeAll(async () => {
   other = await wellmixLogin("outro", []);
 });
 
-describe("designer da Wellmix, operador e certificadora: cada tarefa só no login dela", () => {
+describe("designer da Wellmix que travou, operador e certificadora: cada tarefa só no login dela", () => {
   let order: Order;
   beforeAll(async () => {
-    order = await purchaseOrder("LO-1");
-    await art.assignDesigner(admin, order.id, designer.id);
-    order = await fresh(order);
+    order = await purchaseOrder("LO-1", { holder: "designer" });
   });
 
-  it("o pedido tem designer, operador responsável e certificadora", () => {
+  it("o pedido tem o designer que travou (sem agência), operador responsável e certificadora", () => {
     expect(order).toMatchObject({
       flow: "supplier_request",
       status: "PREPARATION",
       designerUserId: designer.id,
+      agencyId: null,
       ownerUserId: operator.id,
       ocpId: ocp.partyId,
     });
@@ -334,7 +349,7 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
     expect(await noticesOf(agency, order)).toHaveLength(0);
   });
 
-  it("mesas: a arte na mesa do designer; a agência do pedido não a recebe", async () => {
+  it("mesas: a arte na mesa do designer; a agência não a recebe", async () => {
     const rowsOf = async (user: User, desk: "agency" | "ocp", key: string) =>
       (await loadDesk(user, desk))
         .find((q) => q.key === key)!
@@ -348,11 +363,12 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
   });
 
   it("o servidor recusa a arte de quem não é o designer do pedido", async () => {
-    for (const user of [operator, other, agency])
+    for (const user of [operator, other])
       await expect(trySubmit(user, order, "art")).rejects.toThrow(
         "lane_not_assignee",
       );
-    for (const user of [supplierA, ocp])
+    // A agência não travou o pedido: nem o abre.
+    for (const user of [supplierA, ocp, agency])
       await expect(trySubmit(user, order, "art")).rejects.toThrow("forbidden");
   });
 
@@ -363,8 +379,8 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
       expect(await laneTasksOf(user, order)).toEqual([]);
     expect(await laneTasksOf(ocp, order)).toEqual(["certificate"]);
     expect(await laneTasksOf(admin, order)).toEqual(["certificate"]);
-    // O operador acompanha; o Supplier baixa o artwork pronto; a agência que
-    // não é a do pedido, não.
+    // O operador acompanha; o Supplier baixa o artwork pronto; a agência, que
+    // não travou o pedido, não.
     expect(await canAccessDocument(operator, artDoc)).toBe(true);
     expect(await canAccessDocument(supplierA, artDoc)).toBe(true);
     expect(await canAccessDocument(agency, artDoc)).toBe(false);
@@ -417,16 +433,14 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
   });
 });
 
-describe("designer da agência: arte e arte final no login dela, com os arquivos", () => {
+describe("agência que travou: arte e arte final nos logins dela, com os arquivos", () => {
   let order: Order;
   beforeAll(async () => {
     order = await purchaseOrder("LO-2");
     expect(order.agencyId).toBe(agency.partyId);
-    await art.assignDesigner(admin, order.id, agency.id);
-    order = await fresh(order);
   });
 
-  it("a agência designada recebe a arte; abre a faca e a foto do fornecedor", async () => {
+  it("a agência que travou recebe a arte; abre a faca e a foto do fornecedor", async () => {
     const faca = await submit(supplierA, order, "die_cut", "faca.pdf");
     const foto = await submit(supplierA, order, "hd_photo", "foto.png");
     // Fase 5d: a arte só com o marco Material de arte inteiro.
@@ -442,7 +456,7 @@ describe("designer da agência: arte e arte final no login dela, com os arquivos
     expect((await requirementOf(order, "art_final")).role).toBe("agency");
   });
 
-  it("a arte final abre o certificado da certificadora para o designer da agência", async () => {
+  it("a arte final abre o certificado da certificadora para a agência", async () => {
     await submit(agency, order, "art", "arte.pdf");
     // Sem a validação da Wellmix (dono, 17/12/2026).
     expect(await laneTasksOf(operator, order)).toEqual([]);
@@ -459,12 +473,10 @@ describe("designer da agência: arte e arte final no login dela, com os arquivos
 describe("responsável do pedido é o administrador (como em produção): sem validação da arte", () => {
   let order: Order;
   beforeAll(async () => {
-    order = await purchaseOrder("LO-5");
+    order = await purchaseOrder("LO-5", { holder: "designer" });
     order = await getStore().update("orders", order.id, {
       ownerUserId: admin.id,
     });
-    await art.assignDesigner(admin, order.id, designer.id);
-    order = await fresh(order);
   });
 
   it("arte enviada pelo designer: ninguém da Wellmix recebe validação (dono, 17/12/2026)", async () => {
@@ -479,11 +491,11 @@ describe("responsável do pedido é o administrador (como em produção): sem va
   });
 });
 
-describe("sem certificadora ou sem designer: Responsável não definido", () => {
+describe("sem certificadora e com a arte no bolsão: Responsável não definido", () => {
   let order: Order;
   beforeAll(async () => {
-    order = await purchaseOrder("LO-3");
-    // Certificadora e designer retirados em Parceiros do pedido.
+    order = await purchaseOrder("LO-3", { holder: "none" });
+    // Certificadora retirada em Parceiros do pedido; ninguém travou a arte.
     order = await getStore().update("orders", order.id, {
       ocpId: null,
       designerUserId: null,
@@ -512,8 +524,6 @@ describe("pendências abertas antes da regra: corrigidas no lugar", () => {
   let order: Order;
   beforeAll(async () => {
     order = await purchaseOrder("LO-4");
-    await art.assignDesigner(admin, order.id, agency.id);
-    order = await fresh(order);
   });
 
   it("tudo gravado como da Wellmix: volta para quem recebe, sem duplicar, e o feito fica", async () => {
@@ -561,9 +571,10 @@ describe("memorial de certificação: do responsável pelo pedido, antes do cert
   // memorial é Compras, o mesmo login que cadastra o produto e cria o pedido.
   let order: Order;
   beforeAll(async () => {
-    order = await purchaseOrder("LO-5", { memorial: false });
-    await art.assignDesigner(admin, order.id, designer.id);
-    order = await fresh(order);
+    order = await purchaseOrder("LO-5", {
+      memorial: false,
+      holder: "designer",
+    });
   });
 
   it("o memorial é só do responsável pelo pedido; a certificadora ainda não recebe o certificado", async () => {
@@ -628,5 +639,88 @@ describe("memorial de certificação: do responsável pelo pedido, antes do cert
     ).filter((c) => c.number === "REG-LO-5");
     expect(again).toHaveLength(1);
     expect(again[0].validUntil!.slice(0, 10)).toBe("2030-01-31");
+  });
+});
+
+describe("bolsão das agências (dono, 21/12/2026, D6b): só quem travou faz a arte", () => {
+  /** Pedido no bolsão com a arte pronta para começar (faca e foto enviadas). */
+  async function pooled(sku: string) {
+    const order = await purchaseOrder(sku, { holder: "none" });
+    await submit(supplierA, order, "die_cut", "faca.pdf");
+    await submit(supplierA, order, "hd_photo", "foto.png");
+    await finishArtMaterial(order);
+    return fresh(order);
+  }
+  /** "Com quem está" da arte do produto (a regra da tabela do passo). */
+  const artTurn = async (order: Order) =>
+    partyOfRole(laneTurnRole(await requirementOf(order, "art")));
+
+  let order: Order;
+  beforeAll(async () => {
+    order = await pooled("LO-6");
+  });
+
+  it("sem trava, ninguém recebe a arte: nem o designer, nem a agência, nem o administrador", async () => {
+    expect([order.agencyId, order.designerUserId ?? null]).toEqual([
+      null,
+      null,
+    ]);
+    for (const user of [designer, agency, operator, other, supplierA])
+      expect(await laneTasksOf(user, order)).toEqual([]);
+    expect(await laneTasksOf(admin, order)).toEqual(["certificate"]);
+    // Ninguém da Wellmix envia a arte no lugar de quem vai travar.
+    for (const user of [designer, operator])
+      await expect(trySubmit(user, order, "art")).rejects.toThrow(
+        "lane_not_assignee",
+      );
+    // O pedido espera no bolsão, à vista das agências e do designer.
+    for (const user of [agency, designer])
+      expect(
+        (await pool.agencyPoolView(user)).pool.map((p) => p.orderId),
+      ).toContain(order.id);
+    expect(await artTurn(order)).toBe("agency");
+  });
+
+  it("o designer trava como uma agência e recebe a arte; o Com quem está diz Designer Wellmix", async () => {
+    const lock = await pool.startAgencyWork(designer, order.id);
+    expect(lock.userId).toBe(designer.id);
+    order = await fresh(order);
+    expect(order).toMatchObject({
+      agencyId: null,
+      designerUserId: designer.id,
+    });
+    expect(await laneTasksOf(designer, order)).toEqual(["art"]);
+    for (const user of [agency, operator, other, supplierA])
+      expect(await laneTasksOf(user, order)).toEqual([]);
+    expect(await laneTasksOf(admin, order)).toEqual(["art", "certificate"]);
+    // A agência não pega o pedido travado pelo designer; ele saiu do bolsão.
+    await expect(pool.startAgencyWork(agency, order.id)).rejects.toThrow(
+      "taken",
+    );
+    expect(
+      (await pool.agencyPoolView(agency)).pool.map((p) => p.orderId),
+    ).not.toContain(order.id);
+    expect((await requirementOf(order, "art")).role).toBe("operator");
+    expect(await artTurn(order)).toBe("designer");
+    // O designer envia; a agência e outro da Wellmix, não.
+    await expect(trySubmit(other, order, "art")).rejects.toThrow(
+      "lane_not_assignee",
+    );
+    await submit(designer, order, "art", "arte.pdf");
+    expect((await requirementOf(order, "art")).submittedByUserId).toBe(
+      designer.id,
+    );
+  });
+
+  it("a agência que trava recebe a arte; o designer, não", async () => {
+    const other = await pooled("LO-7");
+    await pool.startAgencyWork(agency, other.id);
+    const locked = await fresh(other);
+    expect(locked.agencyId).toBe(agency.partyId);
+    expect(await laneTasksOf(agency, locked)).toEqual(["art"]);
+    for (const user of [designer, operator])
+      expect(await laneTasksOf(user, locked)).toEqual([]);
+    expect((await requirementOf(locked, "art")).role).toBe("agency");
+    expect(await artTurn(locked)).toBe("agency");
   });
 });

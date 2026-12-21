@@ -39,7 +39,6 @@ export const DEFAULT_SETTINGS = {
   autoReplenishmentByStock: false,
   /** CUSTOMER | WELLMIX | BOTH: quem confirma o recebimento da entrega. */
   deliveryConfirmationMode: "BOTH" as "CUSTOMER" | "WELLMIX" | "BOTH",
-  agencyValidationEnabled: true,
   /** Tolerância de divergência de peso entre preparação e inspeção (%). */
   weightTolerancePercent: 3,
   paymentMode: "MANUAL" as const,
