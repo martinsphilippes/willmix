@@ -23,16 +23,24 @@ const ACTIONS =
   "sticky right-0 z-10 w-px whitespace-nowrap border-l border-zinc-100 text-right";
 
 /** Cabeçalho da coluna de ações (P15); sem título à vista, só para o leitor de tela. */
+/** Atributos `data-*` repassados à célula (seletores de teste e da tela). */
+type DataAttrs = { [key: `data-${string}`]: string | undefined };
+
 export function ActionsTh({
   label,
   className,
+  ...rest
 }: {
   /** Nome da coluna para o leitor de tela (ex.: "Ações"). */
   label: string;
   className?: string;
-}) {
+} & DataAttrs) {
   return (
-    <Th className={cx(ACTIONS, "bg-zinc-50", className)} data-row-actions-head>
+    <Th
+      className={cx(ACTIONS, "bg-zinc-50", className)}
+      data-row-actions-head=""
+      {...rest}
+    >
       <span className="sr-only">{label}</span>
     </Th>
   );
@@ -42,10 +50,11 @@ export function ActionsTh({
 export function ActionsTd({
   children,
   className,
+  ...rest
 }: {
   children: ReactNode;
   className?: string;
-}) {
+} & DataAttrs) {
   return (
     <Td
       className={cx(
@@ -53,7 +62,8 @@ export function ActionsTd({
         "bg-white transition-colors group-hover/row:bg-[color-mix(in_srgb,var(--color-brand-50)_40%,white)]",
         className,
       )}
-      data-row-actions
+      data-row-actions=""
+      {...rest}
     >
       <span className="inline-flex items-center justify-end gap-1">
         {children}
