@@ -360,6 +360,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   // Amostras chegando ao show room do Brasil: Vendas → Amostras.
   showroom_receive: "sales/samples",
   freight_quote: "production/logistics",
+  // Solicitação de Booking a montar (docs/FREIGHT_BOOKING.md).
+  freight_booking: "production/booking",
   confirm_receipt: "delivery/delivery",
   supplier_payment: "finance/finance",
   invoice_due: "finance/finance",

@@ -114,6 +114,18 @@ describe("Solicitação de Booking", () => {
     expect(group.possible).toBe(1);
     expect(group.suggestion?.orderIds.sort()).toEqual([a.id, b.id].sort());
     expect(group.prospects.map((p) => p.orderId)).toEqual([soon.id]);
+    // A pendência da Wellmix: montar a solicitação do grupo.
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const task = (await pendingTasksFor(admin)).find(
+      (t) => t.kind === "freight_booking",
+    );
+    expect(task?.link).toContain(svc.FREIGHT_BOOKING_PATH);
+    expect(task?.link).toContain("supplier=fornecedor-a");
+    expect(task?.text?.values).toMatchObject({ orders: 2, containers: 1 });
+    // O agente de carga não recebe.
+    expect(
+      (await pendingTasksFor(agent)).some((t) => t.kind === "freight_booking"),
+    ).toBe(false);
   });
 
   it("o agente não faz o booking antes da solicitação", async () => {
@@ -142,6 +154,11 @@ describe("Solicitação de Booking", () => {
     const pool = await svc.bookingPool(admin);
     expect(
       pool.groups.flatMap((g) => g.candidates).some((c) => c.orderId === a.id),
+    ).toBe(false);
+    // Gravada, a pendência some.
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    expect(
+      (await pendingTasksFor(admin)).some((t) => t.kind === "freight_booking"),
     ).toBe(false);
     // O agente ainda não vê o rascunho.
     expect(await svc.bookingDetail(agent, bookingId)).toBeNull();

@@ -93,6 +93,11 @@ export type TaskKind =
   | "supplier_request"
   /** Consulta encerrada e pronta: criar o pedido (docs/INQUIRY_ORDER.md). */
   | "inquiry_order"
+  /**
+   * Pedidos inspecionados que já fecham containers cheios: montar a
+   * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md).
+   */
+  | "freight_booking"
   | "sampling"
   | "sampling_validate"
   | "art_fix"
@@ -418,6 +423,7 @@ const KIND_ORDER: string[] = [
   "supplier_sheet_review",
   "supplier_request",
   "inquiry_order",
+  "freight_booking",
   "sampling_validate",
   "freight_quote",
   "supplier_payment",
@@ -1258,6 +1264,10 @@ export async function pendingTasksFor(
   // "Criar pedido nas Pendências"): a quem cria o pedido da consulta.
   if (wellmix)
     tasks.push(...(await inquiryOrderTasks(user, now).catch(() => [])));
+  // Solicitação de Booking a montar (dono, 21/12/2026; docs/FREIGHT_BOOKING.md):
+  // um grupo da fila que já fecha containers cheios.
+  if (wellmix)
+    tasks.push(...(await freightBookingTasks(user, now).catch(() => [])));
   // Amostragem: o responsável envia; a Wellmix (com a ação) valida.
   if (supplier || (wellmix && can(user, "sampling.validate")))
     tasks.push(...(await samplingTasks(user, supplier, now)));
@@ -2679,6 +2689,37 @@ async function inquiryOrderTasks(user: User, now: Date): Promise<Task[]> {
         now,
       );
     });
+}
+
+/**
+ * "Montar a Solicitação de Booking" (dono, 21/12/2026; docs/FREIGHT_BOOKING.md,
+ * "Pendência"): um grupo da fila do Booking (Supplier, porto de origem e
+ * família) com a sugestão do portal, isto é, pedidos inspecionados que já
+ * fecham ao menos um container cheio (98%). Leva à tela de montar, filtrada
+ * pelo grupo; some quando a solicitação é gravada.
+ */
+async function freightBookingTasks(user: User, now: Date): Promise<Task[]> {
+  if (!isWellmix(user)) return [];
+  const { readFreightBookingTasks } = await import("./freight-booking");
+  const ptText = translator("pt");
+  return (await readFreightBookingTasks(now)).map((d) =>
+    finish(
+      {
+        kind: "freight_booking",
+        title: ptText("freightBooking.task.title", d.values),
+        detail: ptText("freightBooking.task.detail", d.values),
+        text: {
+          title: "freightBooking.task.title",
+          detail: "freightBooking.task.detail",
+          values: d.values,
+        },
+        link: d.link,
+        dueAt: null,
+        sinceAt: d.sinceAt,
+      },
+      now,
+    ),
+  );
 }
 
 /**

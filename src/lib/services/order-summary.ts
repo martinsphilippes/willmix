@@ -1077,6 +1077,9 @@ export async function applySummaryChanges(changes: {
     // Overview dos blocos (flow-kpis.ts): o mesmo evento muda os números.
     const { rebuildFlowKpis } = await import("./flow-kpis");
     await rebuildFlowKpis();
+    // Pendência pronta da Solicitação de Booking (docs/FREIGHT_BOOKING.md).
+    const { rebuildFreightBookingTasks } = await import("./freight-booking");
+    await rebuildFreightBookingTasks().catch(() => []);
   }
   return done;
 }
@@ -1278,6 +1281,8 @@ async function finishRebuild(
   await rebuildTowerKpis(now);
   const { rebuildFlowKpis } = await import("./flow-kpis");
   await rebuildFlowKpis(now);
+  const { rebuildFreightBookingTasks } = await import("./freight-booking");
+  await rebuildFreightBookingTasks(now).catch(() => []);
   return marker;
 }
 

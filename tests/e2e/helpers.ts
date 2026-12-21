@@ -1344,10 +1344,44 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
  * seção 11): o fornecedor logado informa o local, o porto de origem e as
  * caixas de cada produto (já sugeridas) e envia para a Wellmix.
  */
+/**
+ * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): menos caixas
+ * do que falta acendem o aviso da parcial, mostram quanto as caixas cobrem e
+ * pedem a nova data de inspeção; com as caixas de volta, a parcial some. A
+ * divisão do pedido em si é conferida no teste de unidade (purchase-order).
+ */
+async function checkPartialInspection(page: Page, step: string) {
+  const card = page.locator("[data-order-shipping-form]");
+  const first = card.locator("[data-shipping-cartons]").first();
+  if (!(await card.locator("[data-shipping-next-inspection]").count())) return;
+  if (!(await first.count())) return;
+  const full = Number((await first.inputValue()) || "0");
+  if (!(full >= 2)) return;
+  const key = (await first.getAttribute("data-shipping-cartons"))!;
+  await first.fill(String(full - 1));
+  await card.locator("[data-shipping-save]").click();
+  await page.waitForURL(/shippingDone=/);
+  await expect(page.locator("[data-shipping-partial-alert]")).toBeVisible();
+  await expect(page.locator("[data-shipping-next-inspection]")).toBeVisible();
+  await expect(page.locator(`[data-shipping-pieces="${key}"]`)).toBeVisible();
+  await expect(page.locator("[data-shipping-missing]")).toBeVisible();
+  // Volta às caixas de todo o pedido: a parcial some.
+  await page
+    .locator("[data-order-shipping-form] [data-shipping-cartons]")
+    .first()
+    .fill(String(full));
+  await page.locator("[data-order-shipping-form] [data-shipping-save]").click();
+  await page.waitForURL(/shippingDone=/);
+  await page.goto(`${step}#order-shipping`);
+  await expect(page.locator(`[data-shipping-pieces="${key}"]`)).toHaveCount(0);
+  await expect(page.locator("[data-shipping-partial-alert]")).toHaveCount(0);
+}
+
 export async function sendOrderShippingE2E(page: Page, step: string) {
   await page.goto(`${step}#order-shipping`);
   const card = page.locator("[data-order-shipping-form]");
   await expect(card).toBeVisible();
+  await checkPartialInspection(page, step);
   const address = card.locator("[data-shipping-address]").first();
   if (!(await address.inputValue())) await address.fill("Fábrica E2E, Ningbo");
   const origin = card.locator("[data-shipping-origin]").first();

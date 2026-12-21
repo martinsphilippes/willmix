@@ -301,6 +301,10 @@ export async function bookingPool(
   now = new Date(),
 ): Promise<BookingPool> {
   assertWellmix(user);
+  return buildPool(now);
+}
+
+async function buildPool(now: Date): Promise<BookingPool> {
   const store = getStore();
   const settings = await getSettings();
   const container = referenceContainer([], settings.containerTypes);
@@ -477,6 +481,117 @@ export async function bookingPool(
     groups,
     incomplete: candidates.filter((c) => !c.complete).length,
   };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Pendência "Montar a Solicitação de Booking", pronta                      */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * A pendência da Wellmix (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): um
+ * grupo da fila que já fecha containers cheios. As Pendências leem só o
+ * resumo pronto (`kpi_snapshots`, docs/RESUMOS.md), refeito com as levas de
+ * gravação dos resumos e na reconstrução de toda noite.
+ */
+export const FREIGHT_BOOKING_TASKS_KEY = "freight-booking-tasks";
+const FREIGHT_BOOKING_TASKS_VERSION = 1;
+
+export interface FreightBookingTaskDraft {
+  values: {
+    supplier: string;
+    port: string;
+    family: string;
+    orders: number;
+    containers: number;
+  };
+  link: string;
+  sinceAt: string | null;
+}
+
+interface FreightBookingTasksSnapshot {
+  version: number;
+  computedAt: string;
+  drafts: FreightBookingTaskDraft[];
+}
+
+function draftsOf(pool: BookingPool): FreightBookingTaskDraft[] {
+  return pool.groups
+    .filter((g) => g.suggestion && g.possible > 0)
+    .map((g) => {
+      const since = g.candidates
+        .map((c) => c.inspectedAt ?? c.readyAt)
+        .filter((x): x is string => !!x)
+        .sort()[0];
+      const query = new URLSearchParams();
+      if (g.supplierId) query.set("supplier", g.supplierId);
+      if (g.originPort) query.set("port", g.originPort);
+      if (g.familyCode) query.set("family", g.familyCode);
+      const qs = query.toString();
+      return {
+        values: {
+          supplier: g.supplierName ?? "—",
+          port: g.originPort ?? "—",
+          family: g.familyName ?? g.familyCode ?? "—",
+          orders: g.candidates.length,
+          containers: g.possible,
+        },
+        link: qs ? `${FREIGHT_BOOKING_PATH}?${qs}` : FREIGHT_BOOKING_PATH,
+        sinceAt: since ?? null,
+      };
+    });
+}
+
+/** Refaz e grava a pendência pronta. */
+export async function rebuildFreightBookingTasks(
+  now = new Date(),
+): Promise<FreightBookingTaskDraft[]> {
+  const drafts = draftsOf(await buildPool(now));
+  const data: FreightBookingTasksSnapshot = {
+    version: FREIGHT_BOOKING_TASKS_VERSION,
+    computedAt: now.toISOString(),
+    drafts,
+  };
+  const store = getStore();
+  const row = {
+    id: FREIGHT_BOOKING_TASKS_KEY,
+    key: FREIGHT_BOOKING_TASKS_KEY,
+    version: FREIGHT_BOOKING_TASKS_VERSION,
+    data,
+    validUntil: null,
+    computedAt: data.computedAt,
+  };
+  try {
+    if (store.upsertMany) await store.upsertMany("kpi_snapshots", [row]);
+    else {
+      const { id, ...rest } = row;
+      if (await store.get("kpi_snapshots", id))
+        await store.update("kpi_snapshots", id, rest);
+      else await store.create("kpi_snapshots", row);
+    }
+  } catch {
+    // Sem gravar (visão por perfil, tabela ausente): vale a conta da hora.
+  }
+  return drafts;
+}
+
+/**
+ * A pendência para as Pendências: o resumo pronto; sem os resumos em uso,
+ * a conta na hora (o caminho antigo das outras pendências).
+ */
+export async function readFreightBookingTasks(
+  now = new Date(),
+): Promise<FreightBookingTaskDraft[]> {
+  const { summariesReady } = await import("./order-summary");
+  if (!(await summariesReady())) return draftsOf(await buildPool(now));
+  const { flushSummaryChanges } = await import("@/lib/db/summary-dirty");
+  await flushSummaryChanges();
+  const row = await getStore()
+    .get("kpi_snapshots", FREIGHT_BOOKING_TASKS_KEY)
+    .catch(() => null);
+  const data = row?.data as FreightBookingTasksSnapshot | undefined;
+  if (data && data.version === FREIGHT_BOOKING_TASKS_VERSION)
+    return data.drafts;
+  return rebuildFreightBookingTasks(now);
 }
 
 /* ------------------------------------------------------------------------ */
