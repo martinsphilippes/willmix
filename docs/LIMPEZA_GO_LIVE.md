@@ -77,6 +77,44 @@ Pela página de decisões. Onde a primeira mensagem do dono, interrompida, dizia
 
 Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execução vai em ondas, cada uma num PR (seção 8).
 
+## 0.1 O que já foi feito com as respostas (21/12/2026)
+
+**Código (ondas B e D):**
+
+- D2: saíram a tela "Histórico em espera" e o quadro dela nas Pendências; a carga do Sankhya não marca mais os pedidos em espera.
+- D3: saíram as três limpezas; a cópia de teste ficou só para o administrador.
+- D6a: saiu o convite de book concorrente (telas, aba Convites, pendência, textos).
+- D6b: o Designer da Wellmix trava no bolsão como uma agência, e só quem travou recebe e faz a arte. Saíram junto a chave "Arte feita pela agência" e a escolha manual do designer no cartão de Artes.
+- D6c: saiu o "Pedido à agência".
+- D7a: saíram a importação genérica e a tela Fornecedores (a Avaliação de fornecedores ficou, com o botão em Parceiros).
+- D7b: a ficha de compra não nasce mais nos pedidos.
+- D10: saíram as chaves sem efeito das Configurações.
+- D11: pararam as cópias simuladas de e-mail e WhatsApp; entraram o quadro "E-mail dos avisos" (provedor SMTP, senha cifrada, modelos por tipo de aviso, e-mail de teste) e a chave geral, desligada.
+- D13a e D13b: os links para áreas fechadas viram texto, e a cotação de compra some das Pre-orders com a área dela fechada.
+- D14: o Superplan saiu do código. Saíram o preço máximo de compra da negociação e o "preço de venda desejado" da compra para estoque, que era a mesma conta.
+- Também saíram:
+  - o "Enviar para cotação", que estava sempre desligado;
+  - a aprovação da Pré-produção pelo Planner;
+  - a ação "Aprovar o material de arte (Comprador)";
+  - a cópia do Appwrite para o Supabase.
+
+**Banco (onda C), com cópia no esquema `backup` (`cleanup_20261221_*`):**
+
+- 511 itens "Ficha de compra", todos nos pedidos ocultos da carga do Sankhya;
+- 19 fichas de compra presas a pedidos que não existem mais;
+- as 3 formas de pagamento antigas;
+- 4 linhas sem uso das Configurações.
+- As 11 tabelas de cópia saíram do esquema que a API expõe e ganharam a trava de leitura (D16b).
+- O histórico do agendador guarda 7 dias (limpeza diária `wellmix-cron-history-purge`).
+- D5 e D6a não tinham dado: nenhuma estratégia antiga aberta e nenhum convite gravado.
+
+**Ficou para depois, com o motivo:**
+
+- **A cópia bruta das views de compra (2 GB):** a carga dos pedidos recarrega ela quando o de-para sair (D12b, previsto até 25/12), então esvazio nessa hora.
+- **As tabelas vazias e as colunas sem uso:** saem do `schema.ts` junto com o código que ainda as cita, numa entrega de limpeza.
+- **Os 21.130 itens dos pedidos do Sankhya ainda marcados "em espera":** precisam de uma passada única quando a carga voltar, com a cópia.
+- **D17:** a view de fornecedores do Sankhya não traz família. Só 29 dos 5.326 fornecedores ativos têm produtos ligados no Sankhya, que dariam 175 pares fornecedor × família. Fica a pergunta ao técnico (um campo de família no cadastro do parceiro) e, até lá, a equipe preenche na tela.
+
 ## 1. O que já saiu nesta entrega
 
 O usuário não percebe nenhuma destas mudanças, a não ser os dois links que
