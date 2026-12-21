@@ -65,6 +65,19 @@ async function assertWritable() {
   if (blocked) throw new ProfileViewReadonlyError();
 }
 
+/*
+ * Texto no idioma de quem escreveu (dono, 21/12/2026; docs/TRANSLATION.md):
+ * o que uma pessoa grava ganha a marca do idioma dela, para não ser traduzido
+ * para ele. Depois da resposta e sem falhar a gravação.
+ */
+function ownLanguage(base: Store, table: TableName, data: unknown) {
+  void import("@/lib/services/own-language")
+    .then((m) => m.noteOwnLanguageWrite(base, table, data))
+    .catch(() => {
+      // Sem a marca: a tradução segue como antes.
+    });
+}
+
 const trace = process.env.DB_TRACE === "1";
 /**
  * Leitura lenta: registrada sempre (sem o DB_TRACE), para achar nas
@@ -171,6 +184,7 @@ export class CachedStore implements Store {
       const row = await this.base.create(table, data);
       // Resumo do pedido (docs/RESUMOS.md): o pedido desta gravação é recalculado.
       noteWrite(table, row.id, row);
+      ownLanguage(this.base, table, data);
       return row;
     } finally {
       this.written();
@@ -187,6 +201,7 @@ export class CachedStore implements Store {
     try {
       const row = await this.base.update(table, id, patch);
       noteWrite(table, id, row, patch);
+      ownLanguage(this.base, table, patch);
       return row;
     } finally {
       this.written();
@@ -204,6 +219,7 @@ export class CachedStore implements Store {
       this.written();
       try {
         await base(table, rows);
+        ownLanguage(this.base, table, rows);
       } finally {
         this.written();
       }
