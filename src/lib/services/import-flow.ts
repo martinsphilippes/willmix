@@ -979,6 +979,12 @@ function certValidateRoute(
 
 export interface SubmitInput {
   value?: string | null;
+  /**
+   * Booking (dono, 21/12/2026): a data do agendamento e quantos containers,
+   * com o número do booking.
+   */
+  bookingDate?: string | null;
+  containerCount?: number | null;
   amount?: number | null;
   currency?: string | null;
   documentId?: string | null;
@@ -1106,6 +1112,13 @@ export async function submitStep(
     validatedByUserId: null,
     validatedAt: null,
     rejectReason: null,
+    ...(key === "booking" &&
+    (input.bookingDate !== undefined || input.containerCount !== undefined)
+      ? {
+          bookingDate: input.bookingDate ?? null,
+          containerCount: input.containerCount ?? null,
+        }
+      : {}),
   };
   let step: ImportStep;
   try {

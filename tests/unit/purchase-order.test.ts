@@ -5,7 +5,10 @@ import { itemGroupKey } from "@/lib/order-groups";
 import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
-import { sendInspectionSheet } from "./helpers/inspection-sheet";
+import {
+  sendInspectionSheet,
+  sendOrderShipping,
+} from "./helpers/inspection-sheet";
 import { xlsxBytes } from "./xlsx-fixture";
 
 // Os cenários do pedido de compra percorrem o mapa em memória: com a
@@ -1017,6 +1020,15 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       null,
     );
     expect((await production.productionView(order)).allApproved).toBe(true);
+    // Os dados do pedido para o booking também (dono, 21/12/2026): sem a
+    // aprovação deles, a inspeção não conclui.
+    expect(
+      (await requirementsOf(order.id)).find(
+        (r) => r.key === "inspection_sheet_approved",
+      ),
+    ).toMatchObject({ status: "pending" });
+    expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
+    await sendOrderShipping(supplierA, order.id, admin);
     expect(
       (await requirementsOf(order.id)).find(
         (r) => r.key === "inspection_sheet_approved",
@@ -1128,6 +1140,12 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(withCommercial.row.evidence).toContain("commercial");
     await fillInspectionSheet(supplierA, order.id);
     expect(await sheet.submitInspectionSheet(supplierA, order.id)).toBe(2);
+    // A parte do Supplier inclui os dados do pedido para o booking (dono,
+    // 21/12/2026).
+    expect(await gate("inspection_sheet_sent")).toMatchObject({
+      status: "pending",
+    });
+    await sendOrderShipping(supplierA, order.id);
     expect(await gate("inspection_sheet_sent")).toMatchObject({
       status: "done",
     });
@@ -1285,6 +1303,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       ),
     ).toBe("approved");
     expect((await productOf(a.id)).grossWeightKg).not.toBe(0.9);
+    await sendOrderShipping(supplierA, order.id, admin);
     expect(await gate("inspection_sheet_sent")).toMatchObject({
       status: "done",
     });

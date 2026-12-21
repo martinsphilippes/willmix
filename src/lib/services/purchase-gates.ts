@@ -236,15 +236,22 @@ async function inspectionSheetVerdict(
 ): Promise<Verdict> {
   const { inspectionSheetProgress } = await import("./inspection-sheet");
   const progress = await inspectionSheetProgress(order.id);
+  // Dados do pedido para o booking (dono, 21/12/2026, resposta 5): a
+  // inspeção do pedido de compra só conclui com eles também.
+  const { orderShippingStatus } = await import("./order-shipping");
+  const shipping =
+    order.sampleOrder || order.flow !== "supplier_request"
+      ? "approved"
+      : await orderShippingStatus(order.id);
   if (approved)
-    return progress.approvedAll
+    return progress.approvedAll && shipping === "approved"
       ? {
           done: true,
           value: "approved",
           note: "Relatório de inspeção validado pela Wellmix",
         }
       : { done: false };
-  return progress.sent
+  return progress.sent && (shipping === "submitted" || shipping === "approved")
     ? {
         done: true,
         value: "sent",

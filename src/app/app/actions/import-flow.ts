@@ -120,7 +120,17 @@ export async function submitImportStepAction(form: FormData) {
         )
       ).id;
     }
+    // Booking (dono, 21/12/2026): a data do agendamento e os containers.
+    const bookingDate =
+      key === "booking" && /^\d{4}-\d{2}-\d{2}$/.test(str(form, "bookingDate"))
+        ? str(form, "bookingDate")
+        : null;
+    const containerRaw = key === "booking" ? str(form, "containerCount") : "";
+    const containerCount = containerRaw
+      ? z.coerce.number().int().positive().max(999).parse(containerRaw)
+      : null;
     await svc.submitStep(user, orderId, key, {
+      ...(key === "booking" ? { bookingDate, containerCount } : {}),
       value,
       amount,
       currency,

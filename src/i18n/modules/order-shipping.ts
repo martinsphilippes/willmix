@@ -1,0 +1,321 @@
+/**
+ * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 11). Mesmas chaves em pt, en e zh.
+ */
+export const pt = {
+  "orderShipping.title": "Dados do pedido para o booking",
+  "orderShipping.status.draft": "A preencher",
+  "orderShipping.status.submitted": "Enviado: aguardando a Wellmix",
+  "orderShipping.status.approved": "Aprovado",
+  "orderShipping.status.rejected": "Restrição: parado até resolver",
+  "orderShipping.done.saved": "Dados gravados.",
+  "orderShipping.done.submitted": "Enviado para a Wellmix validar.",
+  "orderShipping.done.boxAdded": "Caixa fechada.",
+  "orderShipping.done.boxRemoved": "Caixa tirada.",
+  "orderShipping.done.reviewSaved": "Validação gravada. Falta decidir o resto.",
+  "orderShipping.done.approved": "Dados do pedido aprovados.",
+  "orderShipping.done.rejected": "Devolvido ao Supplier.",
+  "orderShipping.hint.purchase":
+    "No nível do pedido: o local de onde sai o container, o porto de origem e quantas caixas de cada produto vão ser produzidas. O porto de destino vem do pedido e o portal calcula os pesos e o CBM. A inspeção só conclui com estes dados aprovados.",
+  "orderShipping.hint.sample":
+    "Monte as caixas com os produtos e variações do pedido de amostras (foto, medidas e etiqueta de cada caixa) e informe o local de envio e o porto de origem. O porto de destino vem do pedido. A retirada só fecha com tudo aprovado; os dados vão para o booking do agente de carga.",
+  "orderShipping.refused":
+    "A Wellmix recusou algum dado (em vermelho): corrija e envie de novo.",
+  "orderShipping.field.address": "Local de envio do container",
+  "orderShipping.field.originPort": "Porto de origem",
+  "orderShipping.field.destinationPort": "Porto de destino",
+  "orderShipping.field.cartons": "Quantidade de caixas",
+  "orderShipping.field.netTotal": "Peso líquido total",
+  "orderShipping.field.grossTotal": "Peso bruto total",
+  "orderShipping.field.cbmTotal": "CBM total",
+  "orderShipping.addressPlaceholder":
+    "Escolha um endereço da lista ou digite outro",
+  "orderShipping.addressList":
+    "{n} endereço(s) salvo(s): comece a digitar para escolher.",
+  "orderShipping.saveAs": "Salvar este endereço na lista de",
+  "orderShipping.saveAs.none": "Não salvar",
+  "orderShipping.saveAs.factory": "Fábrica: {name}",
+  "orderShipping.saveAs.supplier": "Supplier: {name}",
+  "orderShipping.priority": "prioritário",
+  "orderShipping.destinationMissing":
+    "O pedido ainda não tem o porto de destino: a Wellmix informa na validação.",
+  "orderShipping.col.product": "Produto",
+  "orderShipping.col.cartons": "Caixas",
+  "orderShipping.col.perCarton": "Peças por caixa",
+  "orderShipping.col.net": "Peso líquido (kg)",
+  "orderShipping.col.gross": "Peso bruto (kg)",
+  "orderShipping.col.cbm": "CBM",
+  "orderShipping.col.ordered": "Pedido",
+  "orderShipping.col.boxed": "Nas caixas",
+  "orderShipping.col.remaining": "Falta",
+  "orderShipping.suggested": "sugerido: {n}",
+  "orderShipping.save": "Salvar",
+  "orderShipping.submit": "Enviar para a Wellmix",
+  "orderShipping.missing": "Para enviar falta: {list}.",
+  "orderShipping.missing.address": "o local de envio",
+  "orderShipping.missing.originPort": "o porto de origem",
+  "orderShipping.missing.cartons": "as caixas de cada produto",
+  "orderShipping.missing.boxes": "montar as caixas",
+  "orderShipping.missing.unboxed": "pôr todas as peças nas caixas",
+  "orderShipping.destinationInput": "Porto de destino (o pedido não tem)",
+  "orderShipping.reviewHint":
+    "Marque Sim ou Não em cada dado acima. Todas Sim: aprovado. Algum Não: volta ao Supplier com o motivo.",
+  "orderShipping.boxPhoto": "Foto da caixa fechada",
+  "orderShipping.box": "Caixa {n}",
+  "orderShipping.removeBox": "Tirar a caixa",
+  "orderShipping.removeBoxConfirm":
+    "Tirar esta caixa? O que está nela volta a faltar.",
+  "orderShipping.newBox": "Nova caixa",
+  "orderShipping.newBoxHint":
+    "Escolha quanto de cada produto vai nesta caixa; depois de fechar, tire a foto e informe as medidas e o código da etiqueta.",
+  "orderShipping.left": "(faltam {n})",
+  "orderShipping.lengthCm": "Comprimento (cm)",
+  "orderShipping.widthCm": "Largura (cm)",
+  "orderShipping.heightCm": "Altura (cm)",
+  "orderShipping.label": "Código da etiqueta",
+  "orderShipping.closeBox": "Fechar a caixa",
+  "orderShipping.notify.sent.subject":
+    "Pedido #{n}: dados para o booking enviados",
+  "orderShipping.notify.sent.body":
+    "O Supplier enviou o local de envio, os portos e as caixas do pedido. Valide cada dado.",
+  "orderShipping.notify.returned.subject":
+    "Pedido #{n}: dados para o booking devolvidos",
+  "orderShipping.notify.returned.body": "A Wellmix recusou: {note}",
+  "orderShipping.error.shipping_closed":
+    "Os dados deste pedido não aceitam mais alteração.",
+  "orderShipping.error.shipping_locked":
+    "Enviado: só a Wellmix mexe agora (ou o que ela recusar).",
+  "orderShipping.error.shipping_invalid_cartons":
+    "A quantidade de caixas é um número inteiro maior que zero.",
+  "orderShipping.error.shipping_box_empty": "Ponha ao menos uma peça na caixa.",
+  "orderShipping.error.shipping_box_too_many":
+    "A quantidade passa do que falta encaixotar.",
+  "orderShipping.error.shipping_box_photo": "Tire a foto da caixa fechada.",
+  "orderShipping.error.shipping_box_size": "Informe as três medidas da caixa.",
+  "orderShipping.error.shipping_box_label":
+    "Informe o código da etiqueta da caixa.",
+  "orderShipping.error.shipping_not_submitted":
+    "Os dados ainda não foram enviados.",
+  "orderShipping.error.shipping_destination_required":
+    "Informe o porto de destino antes de aprovar.",
+  "orderShipping.error.shipping_missing_address":
+    "Falta o local de envio do container.",
+  "orderShipping.error.shipping_missing_originPort": "Falta o porto de origem.",
+  "orderShipping.error.shipping_missing_cartons":
+    "Falta a quantidade de caixas de algum produto.",
+  "orderShipping.error.shipping_missing_boxes":
+    "Monte as caixas antes de enviar.",
+  "orderShipping.error.shipping_missing_unboxed":
+    "Ainda há peças fora das caixas.",
+  "importFlow.bookingDate": "Data do agendamento",
+  "importFlow.containerCount": "Containers",
+  "importFlow.bookingInfo": "agendado para {date} · {n} container(s)",
+  "importFlow.shippingSummary": "Do Supplier para o booking",
+};
+
+export const en: Record<keyof typeof pt, string> = {
+  "orderShipping.title": "Order data for the booking",
+  "orderShipping.status.draft": "To fill in",
+  "orderShipping.status.submitted": "Sent: waiting for Wellmix",
+  "orderShipping.status.approved": "Approved",
+  "orderShipping.status.rejected": "Restriction: on hold until fixed",
+  "orderShipping.done.saved": "Data saved.",
+  "orderShipping.done.submitted": "Sent for Wellmix to validate.",
+  "orderShipping.done.boxAdded": "Carton closed.",
+  "orderShipping.done.boxRemoved": "Carton removed.",
+  "orderShipping.done.reviewSaved":
+    "Validation saved. The rest still needs a decision.",
+  "orderShipping.done.approved": "Order data approved.",
+  "orderShipping.done.rejected": "Returned to the Supplier.",
+  "orderShipping.hint.purchase":
+    "At order level: where the container leaves from, the origin port and how many cartons of each product will be produced. The destination port comes from the order and the portal calculates the weights and the CBM. The inspection only finishes with these data approved.",
+  "orderShipping.hint.sample":
+    "Pack the cartons with the products and variations of the sample order (photo, size and label of each carton) and enter the container pickup location and the origin port. The destination port comes from the order. The pickup only closes with everything approved; the data go to the freight agent's booking.",
+  "orderShipping.refused":
+    "Wellmix refused some data (in red): fix it and send again.",
+  "orderShipping.field.address": "Container pickup location",
+  "orderShipping.field.originPort": "Origin port",
+  "orderShipping.field.destinationPort": "Destination port",
+  "orderShipping.field.cartons": "Number of cartons",
+  "orderShipping.field.netTotal": "Total net weight",
+  "orderShipping.field.grossTotal": "Total gross weight",
+  "orderShipping.field.cbmTotal": "Total CBM",
+  "orderShipping.addressPlaceholder":
+    "Pick an address from the list or type another",
+  "orderShipping.addressList": "{n} saved address(es): start typing to choose.",
+  "orderShipping.saveAs": "Save this address in the list of",
+  "orderShipping.saveAs.none": "Do not save",
+  "orderShipping.saveAs.factory": "Factory: {name}",
+  "orderShipping.saveAs.supplier": "Supplier: {name}",
+  "orderShipping.priority": "priority",
+  "orderShipping.destinationMissing":
+    "The order has no destination port yet: Wellmix enters it in the validation.",
+  "orderShipping.col.product": "Product",
+  "orderShipping.col.cartons": "Cartons",
+  "orderShipping.col.perCarton": "Pieces per carton",
+  "orderShipping.col.net": "Net weight (kg)",
+  "orderShipping.col.gross": "Gross weight (kg)",
+  "orderShipping.col.cbm": "CBM",
+  "orderShipping.col.ordered": "Ordered",
+  "orderShipping.col.boxed": "In cartons",
+  "orderShipping.col.remaining": "Left",
+  "orderShipping.suggested": "suggested: {n}",
+  "orderShipping.save": "Save",
+  "orderShipping.submit": "Send to Wellmix",
+  "orderShipping.missing": "Missing to send: {list}.",
+  "orderShipping.missing.address": "the pickup location",
+  "orderShipping.missing.originPort": "the origin port",
+  "orderShipping.missing.cartons": "the cartons of each product",
+  "orderShipping.missing.boxes": "packing the cartons",
+  "orderShipping.missing.unboxed": "putting every piece in a carton",
+  "orderShipping.destinationInput": "Destination port (the order has none)",
+  "orderShipping.reviewHint":
+    "Mark Yes or No on each item above. All Yes: approved. Any No: back to the Supplier with the reason.",
+  "orderShipping.boxPhoto": "Photo of the closed carton",
+  "orderShipping.box": "Carton {n}",
+  "orderShipping.removeBox": "Remove the carton",
+  "orderShipping.removeBoxConfirm":
+    "Remove this carton? What is in it goes back to missing.",
+  "orderShipping.newBox": "New carton",
+  "orderShipping.newBoxHint":
+    "Choose how much of each product goes in this carton; once closed, take the photo and enter the size and the label code.",
+  "orderShipping.left": "({n} left)",
+  "orderShipping.lengthCm": "Length (cm)",
+  "orderShipping.widthCm": "Width (cm)",
+  "orderShipping.heightCm": "Height (cm)",
+  "orderShipping.label": "Label code",
+  "orderShipping.closeBox": "Close the carton",
+  "orderShipping.notify.sent.subject": "Order #{n}: booking data sent",
+  "orderShipping.notify.sent.body":
+    "The Supplier sent the pickup location, the ports and the cartons of the order. Validate each item.",
+  "orderShipping.notify.returned.subject": "Order #{n}: booking data returned",
+  "orderShipping.notify.returned.body": "Wellmix refused: {note}",
+  "orderShipping.error.shipping_closed":
+    "The data of this order no longer accept changes.",
+  "orderShipping.error.shipping_locked":
+    "Sent: only Wellmix changes it now (or what it refuses).",
+  "orderShipping.error.shipping_invalid_cartons":
+    "The number of cartons is a whole number above zero.",
+  "orderShipping.error.shipping_box_empty":
+    "Put at least one piece in the carton.",
+  "orderShipping.error.shipping_box_too_many":
+    "The quantity is more than what is left to pack.",
+  "orderShipping.error.shipping_box_photo":
+    "Take the photo of the closed carton.",
+  "orderShipping.error.shipping_box_size":
+    "Enter the three sizes of the carton.",
+  "orderShipping.error.shipping_box_label": "Enter the carton's label code.",
+  "orderShipping.error.shipping_not_submitted":
+    "The data have not been sent yet.",
+  "orderShipping.error.shipping_destination_required":
+    "Enter the destination port before approving.",
+  "orderShipping.error.shipping_missing_address":
+    "The container pickup location is missing.",
+  "orderShipping.error.shipping_missing_originPort":
+    "The origin port is missing.",
+  "orderShipping.error.shipping_missing_cartons":
+    "The number of cartons of some product is missing.",
+  "orderShipping.error.shipping_missing_boxes":
+    "Pack the cartons before sending.",
+  "orderShipping.error.shipping_missing_unboxed":
+    "There are still pieces outside the cartons.",
+  "importFlow.bookingDate": "Scheduled date",
+  "importFlow.containerCount": "Containers",
+  "importFlow.bookingInfo": "booked for {date} · {n} container(s)",
+  "importFlow.shippingSummary": "From the Supplier for the booking",
+};
+
+export const zh: Record<keyof typeof pt, string> = {
+  "orderShipping.title": "订舱所需的订单数据",
+  "orderShipping.status.draft": "待填写",
+  "orderShipping.status.submitted": "已提交：等待 Wellmix",
+  "orderShipping.status.approved": "已批准",
+  "orderShipping.status.rejected": "受限：解决前暂停",
+  "orderShipping.done.saved": "数据已保存。",
+  "orderShipping.done.submitted": "已提交 Wellmix 审核。",
+  "orderShipping.done.boxAdded": "箱子已封箱。",
+  "orderShipping.done.boxRemoved": "箱子已移除。",
+  "orderShipping.done.reviewSaved": "审核已保存。其余仍待决定。",
+  "orderShipping.done.approved": "订单数据已批准。",
+  "orderShipping.done.rejected": "已退回供应商。",
+  "orderShipping.hint.purchase":
+    "订单层面：集装箱的出发地点、起运港以及每个产品将生产的箱数。目的港来自订单，系统计算重量和体积。只有这些数据获批后验货才完成。",
+  "orderShipping.hint.sample":
+    "用样品订单的产品和款式装箱（每箱的照片、尺寸和标签），并填写集装箱出发地点和起运港。目的港来自订单。全部获批后提货才关闭；数据将发送给货代订舱。",
+  "orderShipping.refused": "Wellmix 拒绝了部分数据（红色）：请修改后重新提交。",
+  "orderShipping.field.address": "集装箱出发地点",
+  "orderShipping.field.originPort": "起运港",
+  "orderShipping.field.destinationPort": "目的港",
+  "orderShipping.field.cartons": "箱数",
+  "orderShipping.field.netTotal": "总净重",
+  "orderShipping.field.grossTotal": "总毛重",
+  "orderShipping.field.cbmTotal": "总体积 CBM",
+  "orderShipping.addressPlaceholder": "从列表选择地址或输入新地址",
+  "orderShipping.addressList": "已保存 {n} 个地址：开始输入即可选择。",
+  "orderShipping.saveAs": "将此地址保存到以下列表",
+  "orderShipping.saveAs.none": "不保存",
+  "orderShipping.saveAs.factory": "工厂：{name}",
+  "orderShipping.saveAs.supplier": "供应商：{name}",
+  "orderShipping.priority": "优先",
+  "orderShipping.destinationMissing":
+    "订单尚无目的港：Wellmix 将在审核时填写。",
+  "orderShipping.col.product": "产品",
+  "orderShipping.col.cartons": "箱数",
+  "orderShipping.col.perCarton": "每箱件数",
+  "orderShipping.col.net": "净重（kg）",
+  "orderShipping.col.gross": "毛重（kg）",
+  "orderShipping.col.cbm": "CBM",
+  "orderShipping.col.ordered": "订单数量",
+  "orderShipping.col.boxed": "已装箱",
+  "orderShipping.col.remaining": "剩余",
+  "orderShipping.suggested": "建议：{n}",
+  "orderShipping.save": "保存",
+  "orderShipping.submit": "提交给 Wellmix",
+  "orderShipping.missing": "提交前还缺：{list}。",
+  "orderShipping.missing.address": "出发地点",
+  "orderShipping.missing.originPort": "起运港",
+  "orderShipping.missing.cartons": "每个产品的箱数",
+  "orderShipping.missing.boxes": "装箱",
+  "orderShipping.missing.unboxed": "所有件数装箱",
+  "orderShipping.destinationInput": "目的港（订单没有）",
+  "orderShipping.reviewHint":
+    "在上面每项选择“是”或“否”。全部“是”：批准。有“否”：连同原因退回供应商。",
+  "orderShipping.boxPhoto": "封箱后的照片",
+  "orderShipping.box": "第 {n} 箱",
+  "orderShipping.removeBox": "移除该箱",
+  "orderShipping.removeBoxConfirm": "移除这箱？箱内数量将重新计为未装箱。",
+  "orderShipping.newBox": "新箱",
+  "orderShipping.newBoxHint":
+    "选择每个产品装入此箱的数量；封箱后拍照并填写尺寸和标签编码。",
+  "orderShipping.left": "（剩 {n}）",
+  "orderShipping.lengthCm": "长（cm）",
+  "orderShipping.widthCm": "宽（cm）",
+  "orderShipping.heightCm": "高（cm）",
+  "orderShipping.label": "标签编码",
+  "orderShipping.closeBox": "封箱",
+  "orderShipping.notify.sent.subject": "订单 #{n}：订舱数据已提交",
+  "orderShipping.notify.sent.body":
+    "供应商已提交订单的出发地点、港口和箱子。请逐项审核。",
+  "orderShipping.notify.returned.subject": "订单 #{n}：订舱数据被退回",
+  "orderShipping.notify.returned.body": "Wellmix 拒绝：{note}",
+  "orderShipping.error.shipping_closed": "该订单的数据已不能修改。",
+  "orderShipping.error.shipping_locked":
+    "已提交：现在只有 Wellmix 可以修改（或修改被拒绝的项）。",
+  "orderShipping.error.shipping_invalid_cartons": "箱数须为大于零的整数。",
+  "orderShipping.error.shipping_box_empty": "箱内至少放一件。",
+  "orderShipping.error.shipping_box_too_many": "数量超过剩余未装箱数量。",
+  "orderShipping.error.shipping_box_photo": "请拍摄封箱照片。",
+  "orderShipping.error.shipping_box_size": "请填写箱子的三个尺寸。",
+  "orderShipping.error.shipping_box_label": "请填写箱子的标签编码。",
+  "orderShipping.error.shipping_not_submitted": "数据尚未提交。",
+  "orderShipping.error.shipping_destination_required": "批准前请填写目的港。",
+  "orderShipping.error.shipping_missing_address": "缺少集装箱出发地点。",
+  "orderShipping.error.shipping_missing_originPort": "缺少起运港。",
+  "orderShipping.error.shipping_missing_cartons": "缺少某个产品的箱数。",
+  "orderShipping.error.shipping_missing_boxes": "提交前请先装箱。",
+  "orderShipping.error.shipping_missing_unboxed": "仍有件数未装箱。",
+  "importFlow.bookingDate": "订舱日期",
+  "importFlow.containerCount": "集装箱数",
+  "importFlow.bookingInfo": "订舱日期 {date} · {n} 个集装箱",
+  "importFlow.shippingSummary": "供应商提供的订舱数据",
+};

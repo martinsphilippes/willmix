@@ -130,6 +130,7 @@ export default async function FlowOrderStepPage({
         : 0,
       sheetError: str("error"),
       sheetDone: str("sheetDone"),
+      shippingDone: str("shippingDone"),
       artBriefSaved: str("artBrief") === "saved",
       certAgendaSaved: str("certAgenda") === "saved",
       certMemorialDone: str("certMemorial"),

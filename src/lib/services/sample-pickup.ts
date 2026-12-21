@@ -200,6 +200,19 @@ export async function afterSamplePickup(
     !itemIdOf(key)
   )
     return;
+  await closeSamplePickupIfReady(user, order);
+}
+
+/**
+ * Fecha a retirada das amostras (`samples_picked`) com a data mais tarde,
+ * quando todo produto tem a data e a aprovação das fotos e, desde
+ * 21/12/2026 (docs/INSPECTION_SHEET.md, seção 11), as caixas e os dados de
+ * envio do pedido estão aprovados.
+ */
+export async function closeSamplePickupIfReady(
+  user: User,
+  order: Order,
+): Promise<void> {
   try {
     const store = getStore();
     const all = await store.list("requirements", {
@@ -219,6 +232,9 @@ export async function afterSamplePickup(
       )
     )
       return;
+    // As caixas e os dados de envio aprovados (dono, 21/12/2026).
+    const { orderShippingStatus } = await import("./order-shipping");
+    if ((await orderShippingStatus(order.id)) !== "approved") return;
     const last = lanes
       .map((r) => String(r.value).slice(0, 10))
       .sort()
@@ -231,6 +247,6 @@ export async function afterSamplePickup(
     const { submitStep } = await import("./import-flow");
     await submitStep(user, order.id, "samples_picked", { value: last });
   } catch (error) {
-    console.error("afterSamplePickup", order.id, error);
+    console.error("closeSamplePickupIfReady", order.id, error);
   }
 }

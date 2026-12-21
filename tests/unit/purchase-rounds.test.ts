@@ -970,6 +970,11 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
         "approve",
       );
     }
+    // As caixas e os dados de envio do pedido de amostras (dono,
+    // 21/12/2026): sem a aprovação deles, a retirada não fecha.
+    expect(await pickedNow()).toBeNull();
+    const { sendOrderShipping } = await import("./helpers/inspection-sheet");
+    await sendOrderShipping(supplierA, brazil.id, admin);
     expect(await pickedNow()).toBe(day);
     // Com a retirada, a conferência no show room do Brasil já abre.
     const { showroomView } = await import("@/lib/services/sample-flow");

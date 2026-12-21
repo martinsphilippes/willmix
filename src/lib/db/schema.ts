@@ -3513,6 +3513,78 @@ export interface InspectionAiRead {
   filledValue?: number | null;
 }
 
+/*
+ * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 11): o Supplier informa, no nível do pedido, o local de envio do
+ * container, o porto de origem e (no pedido de compra) as caixas de cada
+ * produto, ou (no pedido de amostras) as caixas montadas com os produtos; o
+ * portal põe o porto de destino e calcula os totais; a Wellmix (ou o GP)
+ * valida cada dado. Vão para o booking do agente de carga.
+ */
+export const ORDER_SHIPPING_STATUSES = [
+  "draft",
+  "submitted",
+  "approved",
+  "rejected",
+] as const;
+export type OrderShippingStatus = (typeof ORDER_SHIPPING_STATUSES)[number];
+
+/** Uma caixa do pedido de amostras. */
+export interface ShippingBox {
+  id: string;
+  /** O que vai na caixa: item do pedido, a variação (cor) e a quantidade. */
+  items: Array<{ orderItemId: string; variation: string | null; qty: number }>;
+  /** Fechada: com a foto, as medidas e a etiqueta. */
+  closedAt: string | null;
+  photoDocumentId: string | null;
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  label: string | null;
+}
+
+export interface OrderShipping extends BaseRow {
+  orderId: string;
+  status: OrderShippingStatus;
+  /** Local de envio do container (endereço escolhido ou digitado). */
+  address: string | null;
+  /** De quem é o endereço: da Factory do book ou do Supplier. */
+  addressPartyId: string | null;
+  originPort: string | null;
+  /** Porto de destino que a Wellmix pôs na validação (o pedido sem ele). */
+  destinationPort: string | null;
+  /** Pedido de compra: caixas de cada produto (chave: item que é a linha). */
+  cartons: Record<string, number> | null;
+  /** Pedido de amostras: as caixas montadas. */
+  boxes: ShippingBox[] | null;
+  /** Os totais calculados no envio (o que o booking mostra). */
+  totals?: {
+    cartons: number;
+    netKg: number | null;
+    grossKg: number | null;
+    cbm: number | null;
+  } | null;
+  /** Sim ou Não da Wellmix (ou do GP) a cada dado. */
+  review: Record<string, InspectionEvidenceReview> | null;
+  submittedByUserId: string | null;
+  submittedAt: string | null;
+  reviewedByUserId: string | null;
+  reviewedAt: string | null;
+}
+
+/**
+ * Endereços de um parceiro (dono, 21/12/2026): a lista que o Supplier
+ * escolhe como local de envio do container; o novo entra sem repetir e sem
+ * mudar o endereço do cadastro.
+ */
+export interface PartyAddress extends BaseRow {
+  partyId: string;
+  address: string;
+  /** O endereço sem acento, caixa ou espaços: não repetir. */
+  addressKey: string;
+  createdByUserId: string | null;
+}
+
 /** Inspeção de um item (SKU) do pedido, rodada a rodada. */
 export interface SkuInspection extends BaseRow {
   orderId: string;
@@ -3543,6 +3615,12 @@ export interface ImportStep extends BaseRow {
   validatedByUserId: string | null;
   validatedAt: string | null;
   rejectReason: string | null;
+  /**
+   * Booking (dono, 21/12/2026): a data do agendamento e quantos containers,
+   * que o agente de carga registra com o número do booking.
+   */
+  bookingDate?: string | null;
+  containerCount?: number | null;
 }
 
 export interface ReceivingItem {
@@ -5750,6 +5828,8 @@ export interface Tables {
   production_tracks: ProductionTrack;
   sku_inspections: SkuInspection;
   inspection_sheets: InspectionSheet;
+  order_shipping: OrderShipping;
+  party_addresses: PartyAddress;
   shipping_docs: ShippingDoc;
   real_media: RealMedia;
   showroom_receipts: ShowroomReceipt;
@@ -7621,6 +7701,36 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "item_unique", type: "unique", columns: ["orderItemId"] },
     ],
   },
+  order_shipping: {
+    label: "Dados do pedido para o booking (local, portos, caixas)",
+    columns: {
+      orderId: id(),
+      status: enumOf(ORDER_SHIPPING_STATUSES),
+      address: text(),
+      addressPartyId: id(false),
+      originPort: str(120),
+      destinationPort: str(120),
+      cartons: json(),
+      boxes: json(),
+      totals: json(),
+      review: json(),
+      submittedByUserId: id(false),
+      submittedAt: datetime(),
+      reviewedByUserId: id(false),
+      reviewedAt: datetime(),
+    },
+    indexes: [{ key: "order_unique", type: "unique", columns: ["orderId"] }],
+  },
+  party_addresses: {
+    label: "Endereços dos parceiros (local de envio do container)",
+    columns: {
+      partyId: id(),
+      address: text(),
+      addressKey: str(255),
+      createdByUserId: id(false),
+    },
+    indexes: [{ key: "by_party", type: "key", columns: ["partyId"] }],
+  },
   import_steps: {
     label: "Embarque e desembaraço",
     columns: {
@@ -7636,6 +7746,8 @@ export const TABLES: Record<TableName, TableDef> = {
       validatedByUserId: id(false),
       validatedAt: datetime(),
       rejectReason: text(),
+      bookingDate: str(10),
+      containerCount: int(),
     },
     indexes: [
       { key: "order_key_unique", type: "unique", columns: ["orderId", "key"] },
