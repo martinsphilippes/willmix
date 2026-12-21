@@ -117,9 +117,6 @@ function fakeSankhya() {
         goalReached: false,
       };
     },
-    async solve() {
-      return { mode: "manual" };
-    },
   };
   return { adapter, calls };
 }

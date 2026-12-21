@@ -7,16 +7,13 @@ import type {
 } from "@/lib/integrations/price-forecast";
 import { QuickDialog } from "./quick-dialog";
 import { useRequestCustomer } from "./request-customer-context";
-import { cx, inputDenseClass } from "./ui";
+import { cx } from "./ui";
 import { CellText } from "@/components/cell-text";
 
 export interface PriceForecastLabels {
   intl: string;
   title: string;
   hint: string;
-  view: string;
-  target: string;
-  targetField: string;
   calculate: string;
   loading: string;
   noProduct: string;
@@ -31,9 +28,6 @@ export interface PriceForecastLabels {
   cost: string;
   profit: string;
   profitValue: string;
-  /** "Para vender a {target} por peça: preço máximo de compra". */
-  resultTarget: string;
-  targetLocked?: string;
   source: string;
   auditTitle?: string;
   auditInputs?: string;
@@ -64,8 +58,8 @@ export interface PriceForecastLabels {
    */
   priceOfNoFreight?: string;
   priceNoFormatNoFreight?: string;
-  /** Vê o preço máximo de compra (custo): só com "Ver valores e margem". */
-  canSolve?: boolean;
+  /** Vê a memória de cálculo (custo e margem): só com "Ver valores e margem". */
+  canSeeMoney?: boolean;
   /** Cotação de encomenda V2 (dono, 16/11/2026). */
   productPrice?: string;
   freightUnit?: string;
@@ -94,8 +88,6 @@ export interface PriceForecastLabels {
   noQuantity?: string;
 }
 
-type Mode = "view" | "target";
-
 const DEBOUNCE_MS = 600;
 
 /**
@@ -117,8 +109,9 @@ function queued<T>(task: () => Promise<T>): Promise<T> {
  * chama o transportador, valor do transporte). Mostra os dois preços do
  * formato escolhido, **sem frete** e **com frete** (dono, 22/11/2026;
  * docs/ORDER_TERMS.md 11.26), e o **Valor total** (preço com frete ×
- * quantidade), que as condições do pedido somam. "Informar o preço de venda desejado"
- * só na compra para estoque. Sem a API, a tela diz e nada é estimado.
+ * quantidade), que as condições do pedido somam. O "preço de venda desejado"
+ * (preço máximo de compra) saiu até a volta da V2 (dono, 21/12/2026, D14).
+ * Sem a API, a tela diz e nada é estimado.
  */
 export function PriceForecast({
   productId,
@@ -137,28 +130,20 @@ export function PriceForecast({
 }) {
   const shared = useRequestCustomer();
   const stock = !!shared?.stock;
-  // O preço de venda desejado só na compra para estoque (dono, 16/11/2026).
-  const canTarget = (labels.canSolve ?? true) && stock;
-  const [chosenMode, setMode] = useState<Mode>("view");
-  const mode: Mode = canTarget ? chosenMode : "view";
-  const [target, setTarget] = useState("");
   const [answer, setAnswer] = useState<{
     for: string;
     value: PriceForecastAnswer | "error";
-    target: number | null;
   } | null>(null);
   const [loading, setLoading] = useState(false);
 
   const pieces = Math.floor(Number(quantity.replace(",", ".")));
   const piecesOk = Number.isFinite(pieces) && pieces > 0;
-  const targetNumber = Number(target.replace(",", "."));
-  const targetOk = Number.isFinite(targetNumber) && targetNumber > 0;
   const terms = stock ? null : (shared?.saleTerms ?? null);
 
   // O que vai para a API: quando muda, a conta roda de novo.
   // (Uma string: o efeito abaixo só roda quando ela muda.)
   const query = (() => {
-    if (!productId || (mode === "target" && !targetOk)) return null;
+    if (!productId) return null;
     const params = new URLSearchParams({ productId });
     // Sem a quantidade nem os containers (dono, 19/11/2026: o preço por
     // peça não depende deles; o valor total é preço × peças aqui na tela).
@@ -171,7 +156,6 @@ export function PriceForecast({
     const freight = terms?.deliveryFreightBrl;
     if (freight !== null && freight !== undefined)
       params.set("freight", String(freight));
-    if (mode === "target") params.set("target", String(targetNumber));
     return params.toString();
   })();
 
@@ -190,14 +174,10 @@ export function PriceForecast({
         );
         if (!res.ok) throw new Error(String(res.status));
         const value = (await res.json()) as PriceForecastAnswer;
-        setAnswer({
-          for: query,
-          value,
-          target: mode === "target" ? targetNumber : null,
-        });
+        setAnswer({ for: query, value });
       } catch {
         if (!controller.signal.aborted)
-          setAnswer({ for: query, value: "error", target: null });
+          setAnswer({ for: query, value: "error" });
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -206,7 +186,7 @@ export function PriceForecast({
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [query, mode, targetNumber]);
+  }, [query]);
 
   const shown = answer && answer.for === query ? answer : null;
   const forecast =
@@ -264,8 +244,8 @@ export function PriceForecast({
   const setRowTotal = shared?.setRowTotal;
   useEffect(() => {
     if (!rowKey || !setRowTotal) return;
-    setRowTotal(rowKey, mode === "view" ? total : null);
-  }, [rowKey, setRowTotal, total, mode]);
+    setRowTotal(rowKey, total);
+  }, [rowKey, setRowTotal, total]);
   useEffect(
     () => () => {
       if (rowKey) setRowTotal?.(rowKey, null);
@@ -277,15 +257,6 @@ export function PriceForecast({
     n === null
       ? "—"
       : n.toLocaleString(labels.intl, { style: "currency", currency: "BRL" });
-  const num = (n: number, digits = 2) =>
-    n.toLocaleString(labels.intl, { maximumFractionDigits: digits });
-  const chip = (on: boolean) =>
-    cx(
-      "rounded-md border px-2.5 py-1 text-xs font-semibold",
-      on
-        ? "border-brand-600 bg-brand-600 text-white"
-        : "border-zinc-300 bg-white text-zinc-700 hover:bg-brand-50",
-    );
 
   return (
     <div
@@ -306,47 +277,6 @@ export function PriceForecast({
         </p>
       ) : (
         <>
-          {canTarget ? (
-            <div className="flex flex-wrap gap-1.5" role="group">
-              <button
-                type="button"
-                aria-pressed={mode === "view"}
-                onClick={() => setMode("view")}
-                data-price-forecast-mode="view"
-                className={chip(mode === "view")}
-              >
-                {labels.view}
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === "target"}
-                onClick={() => setMode("target")}
-                data-price-forecast-mode="target"
-                className={chip(mode === "target")}
-              >
-                {labels.target}
-              </button>
-            </div>
-          ) : null}
-          {mode === "target" ? (
-            <label className="block space-y-1">
-              <span className="block font-medium text-zinc-700">
-                {labels.targetField}
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
-                onKeyDown={(e) => {
-                  // Enter não envia a solicitação.
-                  if (e.key === "Enter") e.preventDefault();
-                }}
-                data-price-forecast-target
-                className={cx(inputDenseClass, "w-36 tabular-nums")}
-              />
-            </label>
-          ) : null}
           {loading && !shown ? (
             <p className="text-zinc-500" role="status">
               {labels.loading}
@@ -372,20 +302,6 @@ export function PriceForecast({
                 data-price-forecast-result="error"
               >
                 {labels.error} {shown.value.message}
-              </p>
-            ) : shown.value.kind === "solve" ? (
-              <p
-                className="rounded-md bg-emerald-50 px-2.5 py-1.5 font-medium text-emerald-900"
-                role="status"
-                data-price-forecast-result="solve"
-              >
-                {labels.resultTarget.replace("{target}", money(shown.target))}{" "}
-                {shown.value.maxPurchasePrice === null
-                  ? "—"
-                  : `${shown.value.maxPurchaseCurrency ? `${shown.value.maxPurchaseCurrency} ` : ""}${num(shown.value.maxPurchasePrice, 4)}`}
-                {shown.value.maxPurchaseUsd !== null
-                  ? ` (US$ ${num(shown.value.maxPurchaseUsd, 4)})`
-                  : ""}
               </p>
             ) : (
               <dl
@@ -478,7 +394,7 @@ export function PriceForecast({
               </dl>
             )
           ) : null}
-          {audit && labels.auditOpen && labels.canSolve ? (
+          {audit && labels.auditOpen && labels.canSeeMoney ? (
             <QuickDialog
               label={labels.auditOpen}
               title={labels.auditTitle ?? labels.title}

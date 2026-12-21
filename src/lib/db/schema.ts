@@ -549,9 +549,7 @@ export type InspectionResult = (typeof INSPECTION_RESULTS)[number];
 /**
  * Origem de uma solicitação: manual (padrão), recompra, nova proposta,
  * produto ainda não catalogado, pedido de compra das solicitações ao
- * fornecedor ou o carrinho da vitrine. A origem "superplan" saiu em
- * 24/11/2026 com os dados antigos do Superplan (dono): nenhuma solicitação a
- * usava.
+ * fornecedor ou o carrinho da vitrine.
  */
 export const REQUEST_ORIGINS = [
   "manual",

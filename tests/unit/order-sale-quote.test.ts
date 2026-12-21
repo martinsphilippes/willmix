@@ -82,9 +82,6 @@ function fakeAdapter(
         wdWithFreight: query.vip === 5 ? 9.9 : 1,
       });
     },
-    async solve() {
-      return { mode: "manual" };
-    },
   };
 }
 
@@ -310,7 +307,6 @@ describe("preços pela cotação V2", () => {
     const manual: Adapter = {
       mode: "manual",
       forecast: async () => ({ mode: "manual" }),
-      solve: async () => ({ mode: "manual" }),
     };
     expect(
       await svc.orderItemSalePrices(admin, order.id, [itemId], {
@@ -551,7 +547,6 @@ describe("gravar a venda pelo formato", () => {
     const manual: Adapter = {
       mode: "manual",
       forecast: async () => ({ mode: "manual" }),
-      solve: async () => ({ mode: "manual" }),
     };
     await expect(
       svc.recordOrderSaleByFormat(admin, order.id, "wd", {

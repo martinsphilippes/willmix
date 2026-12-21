@@ -37,18 +37,13 @@ export const pt = {
     "As programações dos produtos não batem: as datas são do pedido e precisam ser as mesmas em todos os produtos.",
   "priceForecast.title": "Previsão de preço ao cliente final",
   "priceForecast.hint":
-    "Pela cotação de encomenda do Sankhya (V2), com o formato de venda (VIP), quem chama o transportador (rota) e o frete de entrega padrão: veja o preço previsto do produto ou informe o preço de venda desejado para encontrar o preço máximo de compra.",
-  "priceForecast.view": "Ver o preço previsto",
-  "priceForecast.target": "Informar o preço de venda desejado",
+    "Pela cotação de encomenda do Sankhya (V2), com o formato de venda (VIP), quem chama o transportador (rota) e o frete de entrega padrão: o preço previsto do produto.",
   "priceForecast.calculate": "Calcular",
   "priceForecast.loading": "Calculando…",
   "priceForecast.noProduct":
     "Escolha um produto do catálogo para ver a previsão de preço.",
   "priceForecast.manual":
     "Sankhya não configurado: a previsão de preço não está disponível. Nenhum preço é estimado.",
-  "priceForecast.resultTarget":
-    "Para vender a {target} por peça, o preço máximo de compra é",
-  "priceForecast.targetField": "Preço de venda desejado (R$ por peça, com IPI)",
   "priceForecast.error": "A cotação do Sankhya não devolveu preço:",
   "priceForecast.sale": "Preço de venda (com IPI)",
   "priceForecast.table": "Preço de tabela (com IPI)",
@@ -63,7 +58,7 @@ export const pt = {
   "priceForecast.auditTitle": "Memória de cálculo do Sankhya (auditoria)",
   "priceForecast.auditInputs": "Enviado à função {fn}",
   "priceForecast.auditDefaults":
-    "Os parâmetros que não aparecem foram como NULL (a cotação V2 resolve pelos cadastros do Sankhya); na volta (conta inversa), como DEFAULT.",
+    "Os parâmetros que não aparecem foram como NULL (a cotação V2 resolve pelos cadastros do Sankhya).",
   "priceForecast.auditOutputs": "Devolvido pela função (todas as colunas)",
   "sankhyaHistory.source": "Do Sankhya, consultado agora",
   "sankhyaHistory.empty": "Nenhum pedido deste cliente no Sankhya.",
@@ -130,18 +125,13 @@ export const en: Record<keyof typeof pt, string> = {
     "The products' schedules do not match: the dates belong to the order and must be the same for every product.",
   "priceForecast.title": "End-customer price forecast",
   "priceForecast.hint":
-    "From Sankhya's order quote (V2), with the sale format (VIP), who calls the carrier (route) and the default delivery freight: see the product's forecast price or enter the desired sale price to find the maximum purchase price.",
-  "priceForecast.view": "See the forecast price",
-  "priceForecast.target": "Enter the desired sale price",
+    "From Sankhya's order quote (V2), with the sale format (VIP), who calls the carrier (route) and the default delivery freight: the product's forecast price.",
   "priceForecast.calculate": "Calculate",
   "priceForecast.loading": "Calculating…",
   "priceForecast.noProduct":
     "Choose a catalog product to see the price forecast.",
   "priceForecast.manual":
     "Sankhya is not configured: the price forecast is unavailable. No price is estimated.",
-  "priceForecast.resultTarget":
-    "To sell at {target} per piece, the maximum purchase price is",
-  "priceForecast.targetField": "Desired sale price (R$ per piece, with IPI)",
   "priceForecast.error": "Sankhya's quote returned no price:",
   "priceForecast.sale": "Sale price (with IPI)",
   "priceForecast.table": "List price (with IPI)",
@@ -156,7 +146,7 @@ export const en: Record<keyof typeof pt, string> = {
   "priceForecast.auditTitle": "Sankhya calculation details (audit)",
   "priceForecast.auditInputs": "Sent to function {fn}",
   "priceForecast.auditDefaults":
-    "Parameters not listed were sent as NULL (quote V2 resolves them from Sankhya's records); in the reverse calculation, as DEFAULT.",
+    "Parameters not listed were sent as NULL (quote V2 resolves them from Sankhya's records).",
   "priceForecast.auditOutputs": "Returned by the function (all columns)",
   "sankhyaHistory.source": "From Sankhya, queried now",
   "sankhyaHistory.empty": "No orders from this customer in Sankhya.",
@@ -218,15 +208,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.error.schedule_mismatch":
     "各产品的计划不一致：日期属于订单，所有产品必须相同。",
   "priceForecast.title": "终端客户价格预测",
-  "priceForecast.view": "查看预测价格",
-  "priceForecast.target": "输入期望售价",
   "priceForecast.calculate": "计算",
   "priceForecast.loading": "计算中…",
   "priceForecast.noProduct": "请选择目录中的产品以查看价格预测。",
   "priceForecast.manual": "未配置 Sankhya：价格预测不可用。不估算任何价格。",
   "priceForecast.hint":
-    "来自 Sankhya 订货报价（V2），包含销售形式（VIP）、由谁联系承运商（路线）和默认送货运费：查看产品的预测价格，或输入期望售价以求出最高采购价。",
-  "priceForecast.targetField": "期望售价（每件 R$，含 IPI）",
+    "来自 Sankhya 订货报价（V2），包含销售形式（VIP）、由谁联系承运商（路线）和默认送货运费：产品的预测价格。",
   "priceForecast.error": "Sankhya 报价未返回价格：",
   "priceForecast.sale": "售价（含 IPI）",
   "priceForecast.table": "目录价（含 IPI）",
@@ -236,12 +223,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "priceForecast.cost": "每件成本",
   "priceForecast.profit": "净利润",
   "priceForecast.profitValue": "{profit}%（目标 {goal}%）",
-  "priceForecast.resultTarget": "若以每件 {target} 出售，最高采购价为",
   "priceForecast.source": "每件数值，来自 Sankhya 订货报价 V2（实时查询）。",
   "priceForecast.auditTitle": "Sankhya 计算明细（审计）",
   "priceForecast.auditInputs": "发送给函数 {fn}",
   "priceForecast.auditDefaults":
-    "未列出的参数以 NULL 发送（报价 V2 根据 Sankhya 档案解析）；反向计算以 DEFAULT 发送。",
+    "未列出的参数以 NULL 发送（报价 V2 根据 Sankhya 档案解析）。",
   "priceForecast.auditOutputs": "函数返回（全部字段）",
   "sankhyaHistory.source": "来自 Sankhya，实时查询",
   "sankhyaHistory.empty": "Sankhya 中没有该客户的订单。",

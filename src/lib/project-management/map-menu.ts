@@ -104,7 +104,7 @@ export const MAP_MENU: Record<string, MapMenuLink> = {
   },
   B3: {
     hrefs: [BOOK],
-    note: "O Superplan saiu (24/11/2026): a previsão de preço do item fica no book.",
+    note: "A previsão de preço do item fica no book (cotação V2 do Sankhya).",
   },
   B4: { hrefs: [SELECTION] },
   B6: {

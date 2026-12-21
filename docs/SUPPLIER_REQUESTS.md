@@ -355,7 +355,7 @@ No detalhe da solicitação, o bloco **Negociação e conversa** guarda o histó
 - **Mesmos campos da resposta**: a contraproposta da Wellmix (e a nova proposta do fornecedor) tem preço, moeda, MOQ, prazo e **modalidade de entrega (FOB/EXW)**. A FOB/EXW aceita ou proposta vira a do fornecedor (`supplierIncoterm`).
 - **Previsão de preço** (só a Wellmix com "Ver preço de compra", no formulário "Devolver com contraproposta"): a tela pergunta à API de preço do Sankhya (a mesma da Nova solicitação) pela rota `/api/price-forecast/booking-item`, com a ficha e o NCM do item do book, quando a digitação para (uma chamada de cada vez):
   - digitando o **preço sugerido**: custo por peça e venda prevista (com a venda prevista do book para comparar);
-  - pela **inversa**, digitando o **preço de venda desejado (R$ por peça)**: o preço máximo de compra (função inversa do Sankhya) e o botão "Usar este preço". Sem resposta: "O Sankhya não achou um preço de compra para esse preço de venda".
+  - o **preço de venda desejado** e o preço máximo de compra (a função inversa do antigo Superplan) saíram da tela em 21/12/2026 (dono, D14 de docs/LIMPEZA_GO_LIVE.md), até o técnico do Sankhya entregar a volta da V2.
   - Moedas RMB, US$ e euro; faltando dado do item (NCM, caixa, CBM) ou sem o Sankhya configurado, a tela diz isso e nada é estimado. É estimativa: o que vale é o que o fornecedor responde.
 
 ## Pendências do fornecedor

@@ -801,7 +801,7 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
     ).toHaveCount(0);
   await expect(forecast.locator("[data-price-forecast-sent]")).toHaveCount(0);
   await expect(forecast.getByText("Memória de cálculo")).toHaveCount(0);
-  // O preço de venda desejado só na compra para estoque.
+  // Sem o preço de venda desejado (D14, 21/12/2026).
   await expect(
     forecast.locator('[data-price-forecast-mode="target"]'),
   ).toHaveCount(0);
@@ -875,12 +875,13 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
   await expect.poll(() => last().get("caller")).toBe("customer");
   expect(last().get("freight")).toBe("1500.5");
 
-  // Compra para estoque: o cliente sai da busca e aparece o preço desejado.
+  // Compra para estoque: o cliente sai da busca; o preço de venda desejado
+  // (preço máximo de compra) saiu até a volta da V2 (dono, 21/12/2026, D14).
   await page.locator("[data-stock-option]").check();
   await expect(
     page.locator("[data-request-customer] [data-party-picker-input]"),
   ).toHaveValue("");
   await expect(
     forecast.locator('[data-price-forecast-mode="target"]'),
-  ).toBeVisible();
+  ).toHaveCount(0);
 });
