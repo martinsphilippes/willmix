@@ -40,6 +40,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 
 /** Valor no card: um pouco menor que o padrão do Stat, para caber seis cards numa linha. */
 function Money({ children }: { children: ReactNode }) {
@@ -174,7 +175,7 @@ export default async function FinancePage({
   const paged = serverTable(rows, financeColumns, {
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
     reveal: rowId ? (r) => r.order.id === rowId : undefined,
   });

@@ -126,9 +126,6 @@ export function sortProducts<T extends Pick<Product, "createdAt">>(
     .map(({ p }) => p);
 }
 
-/** Produtos por página na tela Produtos. */
-export const PRODUCT_PAGE_SIZE = 50;
-
 /**
  * Página da lista de produtos. O cadastro passou de 20 mil produtos com a
  * carga do Sankhya: a tela mostra uma página e só busca ficha, fotos,
@@ -138,7 +135,8 @@ export const PRODUCT_PAGE_SIZE = 50;
 export function productPage(
   total: number,
   raw: string | string[] | undefined,
-  size = PRODUCT_PAGE_SIZE,
+  /** Linhas por página escolhidas no aparelho (`currentPageSize`). */
+  size: number,
 ): { page: number; pages: number; start: number; end: number } {
   const pages = Math.max(1, Math.ceil(total / size));
   const asked = Number(Array.isArray(raw) ? raw[0] : raw);

@@ -56,6 +56,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 
 /*
  * Clientes (Cadastros): cartões com a conta de todos os listados (contrato,
@@ -192,6 +193,7 @@ export async function PartyAccountList({
   ];
   const sort = parseServerSort(param(sp.sort), columns);
   const shown = serverTable(rows, columns, {
+    size: await currentPageSize(),
     sort,
     page: parseServerPage(param(sp.page)),
     decimalComma: t.locale === "pt",

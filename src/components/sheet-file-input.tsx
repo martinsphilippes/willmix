@@ -166,9 +166,7 @@ export function DirectFileInput({
         err instanceof Error && err.message
           ? ` (${err.message.slice(0, 160)})`
           : "";
-      setError(
-        outdated && staleLabel ? staleLabel : `${failedLabel}${detail}`,
-      );
+      setError(outdated && staleLabel ? staleLabel : `${failedLabel}${detail}`);
       input.value = "";
       setNames([]);
       clearHidden();

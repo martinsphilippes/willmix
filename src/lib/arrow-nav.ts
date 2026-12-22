@@ -73,13 +73,7 @@ const NATIVE_ARROWS = new Set([
 ]);
 
 /** Tipos de input que não são campo de digitar nem de escolher. */
-const NOT_FIELDS = new Set([
-  "hidden",
-  "button",
-  "submit",
-  "reset",
-  "image",
-]);
+const NOT_FIELDS = new Set(["hidden", "button", "submit", "reset", "image"]);
 
 /** Se o input desse tipo entra na navegação (como origem ou destino). */
 export function isNavigableType(type: string): boolean {
@@ -135,9 +129,7 @@ export function pickArrowTarget(
   const c = boxes[from];
   if (!c) return null;
   const cx = (c.left + c.right) / 2;
-  const others = boxes
-    .map((b, i) => ({ b, i }))
-    .filter(({ i }) => i !== from);
+  const others = boxes.map((b, i) => ({ b, i })).filter(({ i }) => i !== from);
 
   if (key === "ArrowLeft" || key === "ArrowRight") {
     const right = key === "ArrowRight";
@@ -179,12 +171,14 @@ export function pickArrowTarget(
     : Math.max(...beyond.map(({ b }) => b.bottom));
   const row = beyond.filter(({ b }) => {
     const h = (b.bottom - b.top) / 2;
-    return down ? b.top <= edge + Math.max(h, SLACK) : b.bottom >= edge - Math.max(h, SLACK);
+    return down
+      ? b.top <= edge + Math.max(h, SLACK)
+      : b.bottom >= edge - Math.max(h, SLACK);
   });
   row.sort((p, q) => {
     const op = overlap(c.left, c.right, p.b.left, p.b.right);
     const oq = overlap(c.left, c.right, q.b.left, q.b.right);
-    if ((op > 0) !== (oq > 0)) return op > 0 ? -1 : 1;
+    if (op > 0 !== oq > 0) return op > 0 ? -1 : 1;
     const dp = Math.abs((p.b.left + p.b.right) / 2 - cx);
     const dq = Math.abs((q.b.left + q.b.right) / 2 - cx);
     if (dp !== dq) return dp - dq;

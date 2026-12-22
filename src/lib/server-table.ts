@@ -37,8 +37,6 @@ export interface ServerSort {
   desc: boolean;
 }
 
-export const SERVER_PAGE_SIZE = 50;
-
 /**
  * Até quantas linhas a lista continua inteira no navegador, com a TableTools
  * de sempre (busca ao digitar, ordem e páginas de 15/25/50). Acima disso,
@@ -85,6 +83,8 @@ export interface ServerTablePage<T> {
   pages: number;
   from: number;
   to: number;
+  /** Linhas por página em uso. */
+  size: number;
 }
 
 export function serverTable<T>(
@@ -94,7 +94,11 @@ export function serverTable<T>(
     q?: string;
     sort?: ServerSort | null;
     page?: number;
-    size?: number;
+    /**
+     * Linhas por página: as escolhidas no aparelho (`currentPageSize`) ou,
+     * na lista que vai inteira ao navegador, todas (a TableTools pagina).
+     */
+    size: number;
     /** Vírgula decimal (pt); en e zh usam ponto. */
     decimalComma?: boolean;
     /**
@@ -104,7 +108,7 @@ export function serverTable<T>(
     reveal?: (row: T) => boolean;
   },
 ): ServerTablePage<T> {
-  const size = state.size ?? SERVER_PAGE_SIZE;
+  const { size } = state;
   const q = state.q ?? "";
   const matched = q
     ? rows.filter((row) =>
@@ -141,5 +145,6 @@ export function serverTable<T>(
     pages,
     from,
     to,
+    size,
   };
 }

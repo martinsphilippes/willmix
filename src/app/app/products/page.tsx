@@ -13,7 +13,8 @@ import {
   productSheetStates,
   sheetSortValue,
 } from "@/lib/services/product-sheet-state";
-import { SortTh } from "@/components/server-table";
+import { ServerPager, SortTh } from "@/components/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
 import {
@@ -234,7 +235,8 @@ export default async function ProductsPage({
   });
   // Uma página por vez: ficha, fotos, variações e vínculos só dos produtos
   // mostrados (o cadastro tem dezenas de milhares de produtos).
-  const paging = productPage(products.length, sp.page);
+  const pageSize = await currentPageSize();
+  const paging = productPage(products.length, sp.page, pageSize);
   const pageIds = products.slice(paging.start, paging.end).map((p) => p.id);
   const fullById = indexBy(await listByIds(store, "products", pageIds), "id");
   const visible = pageIds
@@ -854,46 +856,18 @@ export default async function ProductsPage({
               </tbody>
             </Table>
           )}
-          {paging.pages > 1 ? (
-            <nav
-              className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-600"
-              aria-label={t("prodList.page.label")}
-              data-product-pager={paging.page}
-              data-product-pages={paging.pages}
-            >
-              <span>
-                {t("prodList.page.showing", {
-                  from: paging.start + 1,
-                  to: paging.end,
-                  n: products.length,
-                })}
-              </span>
-              <span className="flex items-center gap-2">
-                {paging.page > 1 ? (
-                  <LinkButton
-                    href={pageHref(paging.page - 1)}
-                    data-product-page-prev
-                  >
-                    {t("prodList.page.prev")}
-                  </LinkButton>
-                ) : null}
-                <span>
-                  {t("prodList.page.of", {
-                    page: paging.page,
-                    pages: paging.pages,
-                  })}
-                </span>
-                {paging.page < paging.pages ? (
-                  <LinkButton
-                    href={pageHref(paging.page + 1)}
-                    data-product-page-next
-                  >
-                    {t("prodList.page.next")}
-                  </LinkButton>
-                ) : null}
-              </span>
-            </nav>
-          ) : null}
+          <ServerPager
+            page={{
+              page: paging.page - 1,
+              pages: paging.pages,
+              from: paging.start + 1,
+              to: paging.end,
+              matched: products.length,
+              size: pageSize,
+            }}
+            href={(page) => pageHref(page + 1)}
+            t={t}
+          />
         </div>
       </div>
     </>

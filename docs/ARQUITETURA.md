@@ -161,6 +161,17 @@ Padrão P1 de docs/LIMPEZA_GO_LIVE.md (seção 0), o desenho da lista de Pre-ord
 - Não são abas: o filtro de uma lista (fica no formulário de filtros), a troca de modo de vista (Lista | Calendário, Cards | Tabela), a paginação e os passos de um formulário.
 - O teste `tests/unit/link-tabs-rule.test.ts` reprova aba feita à mão; o que precisar ficar entra em `ALLOWED` com o motivo.
 
+## Paginação igual em toda tabela (dono, 21/12/2026)
+
+Padrão P2 de docs/LIMPEZA_GO_LIVE.md (seção 0): um rodapé só, o `Pager` (`src/components/pager.tsx`): "Linhas por página", "16–30 de 42" e ‹ ›.
+
+- **Uma escolha para todas as tabelas:** 15 (de saída), 25 ou 50 linhas por página, num cookie do aparelho (`wm_page_size`). O navegador lê por `usePageSize`; o servidor, por `currentPageSize` (`src/lib/page-size.ts`). Trocar volta à primeira página.
+- **Tabela no navegador:** a `TableTools` já traz o rodapé.
+- **Lista feita no servidor** (`serverTable`, acima de `SERVER_TABLE_FROM` linhas, e Produtos, "Todos no passo", Pedidos com o Master control): `ServerPager`, com `size: await currentPageSize()`. A ordem é do servidor, na lista inteira (`SortTh`); a tabela do navegador não ordena só a página à vista.
+- **Tela que filtra sozinha** (Pedidos, Mesa do NCM): o `Pager` direto.
+- O rodapé some com menos de 6 linhas (`MIN_PAGED_ROWS`). Fora: o catálogo em cards (Explorar e o seletor de produtos pela lupa), que não é tabela.
+- O teste `tests/unit/pager-rule.test.ts` reprova rodapé feito à mão e lista do servidor sem as linhas por página escolhidas.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):

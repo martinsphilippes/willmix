@@ -45,8 +45,7 @@ export function hidesSankhyaLoad(
   options: { filter?: object; includeSankhyaLoad?: boolean } = {},
 ): boolean {
   if (!sankhyaLoadOrdersHidden() || options.includeSankhyaLoad) return false;
-  if (!LOAD_ID_TABLES.has(table) && !LOAD_ORDER_TABLES.has(table))
-    return false;
+  if (!LOAD_ID_TABLES.has(table) && !LOAD_ORDER_TABLES.has(table)) return false;
   // Leitura de linhas já escolhidas (o pedido aberto pelo endereço, os itens
   // de um pedido): vê tudo, como a leitura por id (`get`).
   const filter = (options.filter ?? {}) as Record<string, unknown>;

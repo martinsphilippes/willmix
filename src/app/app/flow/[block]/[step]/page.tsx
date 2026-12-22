@@ -5,12 +5,12 @@ import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
 import { findStep, stepHelpKey, stepLabelKey } from "@/lib/flow";
 import {
-  FLOW_STEP_PAGE,
   flowCasesOf,
   flowPartnerAllFor,
   flowStepEntities,
 } from "@/lib/services/flow";
 import { ServerPager } from "@/components/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { FlowAll } from "@/components/flow-all";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canSeeMoney } from "@/lib/auth/function-access";
@@ -139,10 +139,12 @@ export default async function FlowStepPage({
     showAll && typeof rawQuery === "string"
       ? rawQuery.trim().slice(0, 120)
       : "";
+  const pageSize = await currentPageSize();
   const stepAll = wellmix
     ? await flowStepEntities(user, step, {
         page: pageNumber,
         load: showAll,
+        size: pageSize,
         q: query,
       })
     : null;
@@ -410,6 +412,7 @@ export default async function FlowStepPage({
           partner={!wellmix}
           seeValue={wellmix && canSeeMoney(user)}
           paged={!!stepAll}
+          pages={stepAll?.pages}
           emptyText={query ? t("flow.all.searchEmpty") : undefined}
           back={(() => {
             const params = new URLSearchParams({ tab: "all" });
@@ -418,14 +421,16 @@ export default async function FlowStepPage({
             return `${base}?${params.toString()}`;
           })()}
         />
-        {stepAll && stepAll.pages > 1 ? (
+        {stepAll ? (
           <ServerPager
             page={{
               page: stepAll.page - 1,
               pages: stepAll.pages,
-              from: (stepAll.page - 1) * FLOW_STEP_PAGE + 1,
-              to: Math.min(stepAll.matched, stepAll.page * FLOW_STEP_PAGE),
+              from: (stepAll.page - 1) * pageSize + 1,
+              to: Math.min(stepAll.matched, stepAll.page * pageSize),
               matched: stepAll.matched,
+              total: stepAll.total,
+              size: pageSize,
             }}
             href={(n) => {
               const params = new URLSearchParams({ tab: "all" });

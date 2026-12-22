@@ -23,6 +23,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import {
   Alert,
   Badge,
@@ -51,7 +52,7 @@ import { ServerPager, SortTh } from "@/components/server-table";
  * lista como estava (filtros, ordem, página e rolagem).
  */
 
-export function TeamMembers({
+export async function TeamMembers({
   t,
   team,
   rows,
@@ -101,6 +102,7 @@ export function TeamMembers({
   const filtered = applyTeamFilters(rows, filters);
   const sort = parseServerSort(one("sort"), columns);
   const shown = serverTable(filtered, columns, {
+    size: await currentPageSize(),
     q: filters.q,
     sort,
     page: parseServerPage(one("page")),

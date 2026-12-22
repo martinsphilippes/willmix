@@ -12,7 +12,6 @@ import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 
 /** Teto de entradas lidas por consulta. */
 export const AUDIT_SCAN_LIMIT = 3000;
-export const AUDIT_PAGE = 100;
 
 export function canSeeAudit(user: User): boolean {
   if (isAdmin(user)) return true;
@@ -48,16 +47,14 @@ export interface AuditQuery {
   userId?: string | null;
   orderNumber?: number | null;
   text?: string | null;
-  page?: number;
 }
 
 export interface AuditResult {
+  /** Tudo o que o filtro achou; a tela divide em páginas. */
   rows: AuditEntry[];
   total: number;
   /** A busca chegou ao teto: entradas mais antigas não entraram. */
   capped: boolean;
-  page: number;
-  pages: number;
 }
 
 export async function searchAudit(
@@ -76,8 +73,7 @@ export async function searchAudit(
     entityIds = order
       ? [order.id, order.requestId].filter((id): id is string => !!id)
       : [];
-    if (!entityIds.length)
-      return { rows: [], total: 0, capped: false, page: 1, pages: 1 };
+    if (!entityIds.length) return { rows: [], total: 0, capped: false };
   }
   const scanned = await store.list("audit_log", {
     filter: {
@@ -103,14 +99,10 @@ export async function searchAudit(
       return false;
     return true;
   });
-  const pages = Math.max(1, Math.ceil(rows.length / AUDIT_PAGE));
-  const page = Math.min(Math.max(1, q.page ?? 1), pages);
   return {
-    rows: rows.slice((page - 1) * AUDIT_PAGE, page * AUDIT_PAGE),
+    rows,
     total: rows.length,
     capped: scanned.length >= AUDIT_SCAN_LIMIT,
-    page,
-    pages,
   };
 }
 

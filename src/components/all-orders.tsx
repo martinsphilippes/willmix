@@ -42,6 +42,7 @@ import {
 } from "./order-standard-cells";
 import { StatusLink } from "./status-link";
 import { ServerPager } from "./server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { ClampText } from "./clamp-text";
 import { LiveSearch } from "./live-search";
 
@@ -56,7 +57,6 @@ import { LiveSearch } from "./live-search";
  * O pedido abre na página dele.
  */
 
-export const ALL_ORDERS_PAGE = 50;
 const STATES = ["blocked", "active", "done", "cancelled"] as const;
 
 type Node = {
@@ -181,12 +181,10 @@ export async function AllOrders({
   const groups = parents
     .map((p) => ({ parent: p, children: childrenOf.get(p.id) ?? [] }))
     .filter((g) => matches(g.parent) || g.children.some(matches));
-  const pages = Math.max(1, Math.ceil(groups.length / ALL_ORDERS_PAGE));
+  const pageSize = await currentPageSize();
+  const pages = Math.max(1, Math.ceil(groups.length / pageSize));
   const page = Math.min(Math.max(1, pageNumber), pages);
-  const shown = groups.slice(
-    (page - 1) * ALL_ORDERS_PAGE,
-    page * ALL_ORDERS_PAGE,
-  );
+  const shown = groups.slice((page - 1) * pageSize, page * pageSize);
   const shownNodes = shown.flatMap((g) => [g.parent, ...g.children]);
   const cells = wellmix
     ? await loadOrderCells(
@@ -457,19 +455,18 @@ export async function AllOrders({
           ))}
         </Table>
       )}
-      {pages > 1 ? (
-        <ServerPager
-          page={{
-            page: page - 1,
-            pages,
-            from: (page - 1) * ALL_ORDERS_PAGE + 1,
-            to: Math.min(groups.length, page * ALL_ORDERS_PAGE),
-            matched: groups.length,
-          }}
-          href={pageHref}
-          t={t}
-        />
-      ) : null}
+      <ServerPager
+        page={{
+          page: page - 1,
+          pages,
+          from: (page - 1) * pageSize + 1,
+          to: Math.min(groups.length, page * pageSize),
+          matched: groups.length,
+          size: pageSize,
+        }}
+        href={pageHref}
+        t={t}
+      />
     </>
   );
 }

@@ -117,6 +117,10 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 
 - P4 (um Voltar só por tela): saíram os links e botões próprios de voltar de cerca de 70 telas (cabeçalho, alto da página e blocos no meio, também o "Voltar às solicitações" que lembrava a lista; o Voltar do portal faz o mesmo). Os botões que fazem algo deixaram de se chamar "Voltar": "Devolver à seleção", "Devolver à estratégia de compra", "Restaurar o padrão", "Sair desta visão", "Fechar e ajustar", "Usar de novo a data automática…". Ficaram os links para a lista de produtos do mesmo pedido ou Pre-order ("Todos os produtos do pedido", "Ver todos os produtos da Pre-order"), que o Voltar do portal não alcança (mesma tela, outro produto). Os links com o nome da tela mãe sem "Voltar" ("Acordos" no acordo de comissão, "Produtos" na importação, "Contagens" na contagem de estoque e "Ver as fichas técnicas dos fornecedores" na ficha) saíram também (dono, 22/12/2026). Regra em docs/ARQUITETURA.md ("Um Voltar só por tela") e o teste `tests/unit/back-link-rule.test.ts`.
 
+- P2 (paginação igual): um rodapé só em toda tabela, com a escolha de 15, 25 ou 50 linhas valendo para todas (antes, as listas grandes eram fixas em 50 ou 100, e Pedidos, Produtos, Mesa do NCM, Auditoria e a ficha do parceiro tinham rodapé próprio). A Auditoria passou a ordenar a lista inteira, e não só a página. Regra em docs/ARQUITETURA.md ("Paginação igual em toda tabela").
+- P7 (conversa de cada produto): o ícone do chat em toda linha de produto do pedido, e a conversa aberta por ele fica só naquele produto. Regra em docs/ARQUITETURA.md ("Conversa de cada produto na linha").
+- P1 (abas num desenho só): a peça `LinkTabs`, com o desenho da lista de Pre-orders, no lugar das pílulas e das barras feitas à mão. Regra em docs/ARQUITETURA.md ("Abas num desenho só").
+
 **Ficou para depois, com o motivo:**
 
 - **A cópia bruta das views de compra (2 GB):** a carga dos pedidos recarrega ela quando o de-para sair (D12b, previsto até 25/12), então esvazio nessa hora.

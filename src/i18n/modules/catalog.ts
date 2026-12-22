@@ -160,10 +160,6 @@ export const pt = {
   "catalog.party.products.search":
     "Buscar por nome, SKU ou código do fornecedor",
   "catalog.party.products.none": "Nenhum produto encontrado com essa busca.",
-  "catalog.party.products.pages": "Páginas dos produtos",
-  "catalog.party.products.pageOf": "Página {page} de {pages} · {n} produtos",
-  "catalog.party.products.prev": "Anterior",
-  "catalog.party.products.next": "Próxima",
   "catalog.visitStatus.planned": "Planejada",
   "catalog.visitStatus.done": "Realizada",
   "help.catalog.party.steps":
@@ -492,10 +488,6 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.party.products.catalog": "See all in the catalog",
   "catalog.party.products.search": "Search by name, SKU or supplier code",
   "catalog.party.products.none": "No products match this search.",
-  "catalog.party.products.pages": "Product pages",
-  "catalog.party.products.pageOf": "Page {page} of {pages} · {n} products",
-  "catalog.party.products.prev": "Previous",
-  "catalog.party.products.next": "Next",
   "catalog.visitStatus.planned": "Planned",
   "catalog.visitStatus.done": "Done",
   "help.catalog.party.steps":
@@ -814,10 +806,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.party.products.catalog": "在目录中查看全部",
   "catalog.party.products.search": "按名称、SKU 或供应商代码搜索",
   "catalog.party.products.none": "没有符合此搜索的产品。",
-  "catalog.party.products.pages": "产品分页",
-  "catalog.party.products.pageOf": "第 {page} 页，共 {pages} 页 · {n} 个产品",
-  "catalog.party.products.prev": "上一页",
-  "catalog.party.products.next": "下一页",
   "catalog.visitStatus.planned": "已计划",
   "catalog.visitStatus.done": "已完成",
   "help.catalog.party.steps":

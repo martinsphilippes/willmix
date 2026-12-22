@@ -43,11 +43,6 @@ const LABELS: Array<keyof NcmDeskLabels> = [
   "needItems",
   "needNcm",
   "tooMany",
-  "rows",
-  "of",
-  "prev",
-  "next",
-  "perPage",
   "empty",
   "colPhoto",
   "colBook",
@@ -140,6 +135,16 @@ export default async function NcmItemsPage({
         <NcmDesk
           rows={rows}
           labels={labels}
+          pager={{
+            range: t("tableTools.range", {
+              from: "{from}",
+              to: "{to}",
+              total: "{total}",
+            }),
+            perPage: t("tableTools.perPage"),
+            prev: t("tableTools.prev"),
+            next: t("tableTools.next"),
+          }}
           intl={t.intl}
           initial={{ group: one("group"), book: one("book"), q: one("q") }}
         />

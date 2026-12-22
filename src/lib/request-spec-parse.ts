@@ -12,12 +12,7 @@
  */
 
 export type Axis =
-  | "height"
-  | "width"
-  | "depth"
-  | "length"
-  | "diameter"
-  | "thickness";
+  "height" | "width" | "depth" | "length" | "diameter" | "thickness";
 
 export interface AxisValue {
   /** Nulo: a especificação não diz qual eixo é. */
@@ -283,15 +278,17 @@ export function parseRequestSpec(
         }
       }
       if (WEIGHT_LABEL.test(bare)) {
-        const net = /(\d+(?:[.,]\d+)?)\s*(kg|g)\s*(liquido|líquido|net|净重)/i.exec(
-          value,
-        );
+        const net =
+          /(\d+(?:[.,]\d+)?)\s*(kg|g)\s*(liquido|líquido|net|净重)/i.exec(
+            value,
+          );
         const gross = /(\d+(?:[.,]\d+)?)\s*(kg|g)\s*(bruto|gross|毛重)/i.exec(
           value,
         );
         if (net || gross) {
           if (net) out.netWeight = weightOf(`${net[1]} ${net[2]}`, null);
-          if (gross) out.grossWeight = weightOf(`${gross[1]} ${gross[2]}`, null);
+          if (gross)
+            out.grossWeight = weightOf(`${gross[1]} ${gross[2]}`, null);
           continue;
         }
       }

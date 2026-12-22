@@ -56,4 +56,3 @@ export function gateHrefOf(
         label: "purchaseSequence.gate.sheet",
       };
 }
-

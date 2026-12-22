@@ -46,7 +46,7 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator("[data-product-search-input]")).toBeVisible();
     await expect(page.locator("[data-product-row]").first()).toBeAttached();
     await expect(page.locator("[data-table-search]")).toHaveCount(0);
-    await expect(page.locator("[data-table-pager]")).toHaveCount(0);
+    await expect(page.locator('[data-pager="table"]')).toHaveCount(0);
 
     // Novo produto: abre a ficha dele, com o aviso "Produto criado".
     const name = `Teste AGORA ${viewport.name} ${Date.now().toString(36)}`;
@@ -67,7 +67,7 @@ for (const viewport of VIEWPORTS) {
     );
     await expect(page.locator("[data-product-order]")).toHaveValue("recent");
     // "Ordem" fica ao paginar e ao limpar a busca.
-    const next = page.locator("[data-product-page-next]");
+    const next = page.locator("a[data-pager-next]");
     if (await next.count())
       await expect(next).toHaveAttribute("href", /order=recent/);
 
@@ -90,26 +90,29 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-test("Auditoria: com mais de uma página, sem a busca que só olhava a página", async ({
+test("Auditoria: uma busca e um rodapé só; as linhas por página valem para as outras tabelas", async ({
   page,
 }) => {
   await login(page, "admin@wellmix.com");
-  // Na rodada inteira do E2E a auditoria passa de 100 registros (o caminho
-  // principal roda antes); rodando este arquivo sozinho, pode caber numa
-  // página, e então a tabela segue com a busca de sempre.
+  // Acima de 200 registros a página é do servidor; até lá, do navegador. O
+  // rodapé é o mesmo (dono, 21/12/2026, P2) e a busca é a da tela (P3).
   await page.goto("/app/audit");
-  const pages = Number(
-    await page.locator("[data-audit-pages]").getAttribute("data-audit-pages"),
+  const total = Number(
+    (await page.locator("[data-audit-total]").innerText()).replace(/\D/g, ""),
   );
-  const rows = await page.locator("[data-audit-row]").count();
-  if (pages > 1) {
-    // Várias páginas: só o filtro "Texto" e as páginas de baixo.
-    await expect(page.locator("[data-table-search]")).toHaveCount(0);
-    await expect(page.locator("[data-table-pager]")).toHaveCount(0);
-    await expect(page.locator("[data-audit-row]")).toHaveCount(rows);
-    expect(rows).toBe(100);
-  } else if (rows >= 6) {
-    // Uma página só: a tabela tem o resultado inteiro e segue com a busca.
-    await expect(page.locator("[data-table-search]")).toHaveCount(1);
-  }
+  await expect(page.locator("[data-table-search]")).toHaveCount(0);
+  if (total < 16) return;
+  await expect(page.locator("[data-pager]")).toHaveCount(1);
+  await expect(page.locator("[data-pager-size]")).toHaveValue("15");
+  await expect(page.locator("[data-audit-row]:visible")).toHaveCount(15);
+  await page.locator("[data-pager-next]").click();
+  await expect(page.locator("[data-pager-range]")).toContainText(/^16–/);
+  // Trocar as linhas por página volta à primeira e vale nas outras listas.
+  await page.locator("[data-pager-size]").selectOption("25");
+  await expect(page.locator("[data-pager-range]")).toContainText(/^1–/);
+  await expect(page.locator("[data-audit-row]:visible")).toHaveCount(
+    Math.min(total, 25),
+  );
+  await page.goto("/app/products");
+  await expect(page.locator("[data-pager-size]")).toHaveValue("25");
 });

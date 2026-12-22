@@ -18,6 +18,8 @@ import { ActionsTd, ActionsTh } from "./table-parts";
 import { PhotoGallery, type GalleryPhoto } from "./photo-gallery";
 import { chatTargetFromHref } from "@/lib/chat-target";
 import { TableTools } from "@/components/table-tools";
+import { Pager } from "@/components/pager";
+import { MIN_PAGED_ROWS, type PageSize } from "@/lib/table-tools";
 import {
   ORDERS_FILTER_KEYS as FILTER_KEYS,
   ORDERS_STATE_RANK as STATE_RANK,
@@ -214,9 +216,8 @@ export interface OrdersTableLabels {
   /** "{shown} de {total}" */
   count: string;
   /** "Página {page} de {pages}" e os botões da paginação. */
-  pageOf: string;
-  pagePrev: string;
-  pageNext: string;
+  /** O rodapé da página ("16–30 de 42", linhas por página, ‹ ›). */
+  pager: { range: string; perPage: string; prev: string; next: string };
   clear: string;
   empty: string;
   sortBy: string;
@@ -303,6 +304,8 @@ export function OrdersTable({
   paging?: {
     page: number;
     pages: number;
+    /** Linhas por página escolhidas no aparelho. */
+    size: PageSize;
     matched: number;
     total: number;
     /** Valor, texto e, nos marcos, o bloco (grupo da lista). */
@@ -883,35 +886,28 @@ export function OrdersTable({
           )}
         </tbody>
       </TableTools>
-      {paging && paging.pages > 1 ? (
-        <nav
-          className="mt-2 flex items-center justify-end gap-3 text-sm text-zinc-600"
-          data-orders-pager
-        >
-          <button
-            type="button"
-            disabled={paging.page <= 1}
-            onClick={() => goToPage(paging.page - 1)}
-            className="rounded-md border border-zinc-200 px-2.5 py-1 disabled:opacity-40"
-            data-orders-page-prev
-          >
-            {labels.pagePrev}
-          </button>
-          <span data-orders-page>
-            {labels.pageOf
-              .replace("{page}", String(paging.page))
-              .replace("{pages}", String(paging.pages))}
-          </span>
-          <button
-            type="button"
-            disabled={paging.page >= paging.pages}
-            onClick={() => goToPage(paging.page + 1)}
-            className="rounded-md border border-zinc-200 px-2.5 py-1 disabled:opacity-40"
-            data-orders-page-next
-          >
-            {labels.pageNext}
-          </button>
-        </nav>
+      {paging && paging.matched && paging.total >= MIN_PAGED_ROWS ? (
+        <Pager
+          kind="orders"
+          range={labels.pager.range
+            .replace("{from}", String((paging.page - 1) * paging.size + 1))
+            .replace(
+              "{to}",
+              String(Math.min(paging.matched, paging.page * paging.size)),
+            )
+            .replace("{total}", String(paging.matched))}
+          size={paging.size}
+          onSize={() => {
+            goToPage(1);
+            // Já na primeira página o endereço não muda: lê de novo.
+            startTransition(() => router.refresh());
+          }}
+          prev={paging.page > 1 ? () => goToPage(paging.page - 1) : null}
+          next={
+            paging.page < paging.pages ? () => goToPage(paging.page + 1) : null
+          }
+          labels={labels.pager}
+        />
       ) : null}
       <ItemsPanel
         row={current}

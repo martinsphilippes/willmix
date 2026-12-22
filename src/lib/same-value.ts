@@ -19,6 +19,7 @@ export function canonical(v: unknown): unknown {
 /** Os dois valores têm o mesmo conteúdo? */
 export function sameValue(a: unknown, b: unknown): boolean {
   return (
-    JSON.stringify(canonical(a ?? null)) === JSON.stringify(canonical(b ?? null))
+    JSON.stringify(canonical(a ?? null)) ===
+    JSON.stringify(canonical(b ?? null))
   );
 }

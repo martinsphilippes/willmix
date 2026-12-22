@@ -50,7 +50,9 @@ export function innerFromDemands(
   const reqs = demands.map((d) => d.innerRequirement ?? null);
   if (!reqs.some(Boolean)) return null;
   // Peças por inner de cada demanda (0 = não pediu; nulo = pediu sem o número).
-  const values = reqs.map((r) => (r ? (wholePositive(r.qty) ? r.qty : null) : 0));
+  const values = reqs.map((r) =>
+    r ? (wholePositive(r.qty) ? r.qty : null) : 0,
+  );
   const requested = [
     ...new Set(values.filter((v): v is number => v !== null)),
   ].sort((a, b) => a - b);
