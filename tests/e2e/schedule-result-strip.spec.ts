@@ -264,9 +264,9 @@ test("Resultado da programação: a faixa nas duas telas, o container, a caixa i
   // 3. Celular, iPad em pé e deitado e computador: tudo à vista no quadro,
   // sem rolar para o lado (dono, 16/11/2026), e o bruto ao lado do líquido.
   await fitsEverywhere(page, choice);
-  // A seleção em andamento vai sozinha para o servidor em até 1,5 s: sair
-  // antes deixava o teste sem o rascunho que ele cancela no fim.
-  await expect(page.locator("[data-selection-draft-saved]")).toBeVisible();
+  // O rascunho vai ao servidor a cada 1,5 s: sair antes disso não o grava, e
+  // a limpeza do fim não teria o que cancelar.
+  await expect(page.locator('[data-selection-draft-saved="1"]')).toBeAttached();
 
   // 4. Nova solicitação: a boneca do cadastro (caixa inner 6, 0,28 kg
   // líquido e 0,35 kg bruto por peça) com a mesma entrada dá as mesmas
