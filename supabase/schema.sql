@@ -2979,6 +2979,7 @@ alter table public."payment_conditions" add column if not exists "requiresApprov
 alter table public."payment_conditions" add column if not exists "approverUserId" text;
 alter table public."payment_conditions" add column if not exists "monthlyInterestPercent" double precision;
 alter table public."payment_conditions" add column if not exists "customerUse" boolean;
+alter table public."payment_conditions" add column if not exists "activeOverride" boolean;
 create unique index if not exists "payment_conditions_code_unique" on public."payment_conditions" ("code");
 create index if not exists "payment_conditions_created" on public."payment_conditions" ("createdAt");
 create index if not exists "payment_conditions_created_id" on public."payment_conditions" ("createdAt", "id");

@@ -177,7 +177,7 @@ describe("a conta das parcelas", () => {
 });
 
 describe("formas e escolha no pedido", () => {
-  it('condições do Sankhya: só as ativas marcadas "Usada para cliente" com as parcelas certas (dono, 03/12/2026)', async () => {
+  it('condições do Sankhya: só as ativas marcadas "Venda TS" com as parcelas certas (dono, 03/12/2026)', async () => {
     // A demonstração traz duas marcadas (as parcelas das antigas formas).
     const plans = await svc.listCustomerConditions();
     expect(plans.map((p) => p.name)).toEqual([

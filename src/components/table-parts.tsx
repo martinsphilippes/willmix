@@ -18,6 +18,24 @@ import { cx, Td, Th } from "./ui";
  * ícone de abrir fora da coluna de ações.
  */
 
+/** Lápis de editar na linha. */
+export function PencilIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="h-4 w-4"
+    >
+      <path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4" />
+    </svg>
+  );
+}
+
 /** Classes da coluna de ações presa à direita (cabeçalho e linha). */
 const ACTIONS =
   "sticky right-0 z-10 w-px whitespace-nowrap border-l border-zinc-100 text-right";

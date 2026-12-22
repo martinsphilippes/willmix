@@ -499,7 +499,7 @@ export function navFor(
           ["parties", { href: "/app/customers", key: "nav.customers" }],
           // Condições de pagamento (dono, 03/12/2026;
           // docs/CUSTOMER_PAYMENT.md, seção 9): as do Sankhya, com a parte
-          // do portal (parcelas, alçada, juros e "Usada para cliente"), no
+          // do portal (parcelas, alçada, juros e "Venda TS"), no
           // lugar das Formas de pagamento. Só o administrador abre a página.
           ...(user.role === "admin"
             ? ([

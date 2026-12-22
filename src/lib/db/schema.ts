@@ -5713,6 +5713,11 @@ export interface PaymentCondition extends BaseRow {
   monthlyInterestPercent?: number | null;
   /** Aparece na Nova solicitação (marcada pelo administrador). */
   customerUse?: boolean | null;
+  /**
+   * "Ativa" escolhida no portal, pelo toggle da lista (dono, 22/12/2026): a
+   * carga do Sankhya respeita, e volta a nulo quando o Sankhya concorda.
+   */
+  activeOverride?: boolean | null;
 }
 
 /**
@@ -8915,6 +8920,8 @@ export const TABLES: Record<TableName, TableDef> = {
       approverUserId: id(false),
       monthlyInterestPercent: float(),
       customerUse: bool(),
+      // "Ativa" escolhida no portal (dono, 22/12/2026).
+      activeOverride: bool(),
     },
     indexes: [{ key: "code_unique", type: "unique", columns: ["code"] }],
   },

@@ -17479,6 +17479,13 @@
           "array": false,
           "default": false,
           "type": "boolean"
+        },
+        {
+          "key": "activeOverride",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
         }
       ],
       "indexes": [

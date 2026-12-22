@@ -68,7 +68,7 @@ const log = (
  * 9): uma fonte só, as do Sankhya (`payment_conditions`, TGFTPV, trazidas
  * pela carga). O portal guarda em cada uma só o que o Sankhya não tem:
  * parcelas pelos marcos do pedido, alçada e juros depois da entrega, e a
- * marca "Usada para cliente". As antigas formas do portal (`payment_plans`)
+ * marca "Venda TS". As antigas formas do portal (`payment_plans`)
  * não são mais semeadas nem oferecidas; os pedidos que as escolheram
  * guardam a cópia e seguem iguais.
  */
@@ -82,7 +82,7 @@ export async function listPaymentConditions(): Promise<PaymentCondition[]> {
 
 /**
  * A condição serve ao cliente: ativa no Sankhya e, quando o administrador já
- * marcou alguma "Usada para cliente", marcada (dono, 03/12/2026: sem nenhuma
+ * marcou alguma "Venda TS", marcada (dono, 03/12/2026: sem nenhuma
  * marcada, todas as ativas; o técnico vai deixar na view só as que podem ser
  * usadas). A marcada precisa das parcelas certas; sem nenhuma marcada, a
  * condição sem parcelas vale sem a previsão das parcelas.
@@ -105,7 +105,7 @@ export function isCustomerCondition(
   });
 }
 
-/** Alguma condição marcada "Usada para cliente"? */
+/** Alguma condição marcada "Venda TS"? */
 export function anyCustomerMarked(all: readonly PaymentCondition[]): boolean {
   return all.some((c) => c.active && !!c.customerUse);
 }
@@ -178,7 +178,56 @@ export async function savePaymentConditionTerms(
     "payment_condition.terms",
     "payment_condition",
     id,
-    `Condição de pagamento ${conditionLabel(saved)}${saved.customerUse ? " · usada para cliente" : ""}`,
+    `Condição de pagamento ${conditionLabel(saved)}${saved.customerUse ? " · Venda TS" : ""}`,
+    before,
+    saved,
+  );
+  return saved;
+}
+
+/** Colunas da lista que mudam por toggle (dono, 22/12/2026). */
+export const CONDITION_TOGGLES = ["active", "customerUse"] as const;
+export type ConditionToggle = (typeof CONDITION_TOGGLES)[number];
+
+/**
+ * Liga ou desliga "Ativa" ou "Venda TS" direto na lista. "Venda TS" só liga
+ * com as parcelas certas, como no formulário. "Ativa" fica guardada como
+ * escolha do portal, para a carga do Sankhya não desfazer.
+ */
+export async function togglePaymentCondition(
+  user: User,
+  id: string,
+  column: ConditionToggle,
+  on: boolean,
+): Promise<PaymentCondition> {
+  if (!canManagePaymentConditions(user)) throw new ForbiddenError();
+  const store = getStore();
+  const before = await store.get("payment_conditions", id);
+  if (!before) throw new Error("not_found");
+  if (column === "customerUse" && on) {
+    const problem = planProblem({
+      installments: before.installments ?? [],
+      monthlyInterestPercent: before.monthlyInterestPercent ?? null,
+      requiresApproval: !!before.requiresApproval,
+      approverUserId: before.approverUserId ?? null,
+    });
+    if (problem) throw new Error(problem);
+  }
+  const saved = await store.update("payment_conditions", id, {
+    ...(column === "active"
+      ? {
+          active: on,
+          activeOverride: before.source === "portal" ? null : on,
+        }
+      : { customerUse: on }),
+    updatedByUserId: user.id,
+  });
+  await audit(
+    user,
+    "payment_condition.toggle",
+    "payment_condition",
+    id,
+    `Condição de pagamento ${conditionLabel(saved)}: ${column === "active" ? "Ativa" : "Venda TS"} ${on ? "ligada" : "desligada"}`,
     before,
     saved,
   );

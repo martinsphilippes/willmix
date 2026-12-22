@@ -23,6 +23,7 @@ export function QuickDialog({
   size = "sm",
   openOnHash,
   closeOnSubmit = true,
+  lazy = false,
   headerActions,
   children,
   ...rest
@@ -59,6 +60,8 @@ export function QuickDialog({
    * nela, `ActionForm`); quem usa a fecha trocando a `key` no sucesso.
    */
   closeOnSubmit?: boolean;
+  /** O conteúdo só existe com a caixa aberta (uma caixa por linha de lista). */
+  lazy?: boolean;
   children: ReactNode;
 } & { [key: `data-${string}`]: string | undefined }) {
   const [open, setOpen] = useState(false);
@@ -105,6 +108,7 @@ export function QuickDialog({
         title={title}
         closeLabel={closeLabel}
         size={size}
+        lazy={lazy}
         headerActions={headerActions}
         // Enviado o formulário, a caixa fecha (a tela volta com o aviso).
         onSubmit={
