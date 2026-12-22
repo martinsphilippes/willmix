@@ -1389,6 +1389,13 @@ export interface Request extends BaseRow {
    */
   bookingSource?: BookingDemandSource | null;
   /**
+   * Produto novo desejado (dono, 22/12/2026; docs/WANTED_PRODUCTS.md): a foto
+   * que a Wellmix carregou na TS para um produto que não está no catálogo. A
+   * solicitação nasce sem produto nem medidas e abre um book, em vez de ir
+   * para a Estratégia de compra. Nulo nas outras.
+   */
+  wantedPhotoId?: string | null;
+  /**
    * Pre-order 1100 do Sankhya que virou esta reposição (dono, 11/12/2026;
    * docs/PURCHASE_DEMAND.md, "Reposição vinda do Sankhya"): o fornecedor da
    * Pre-order, as datas, os containers e as condições, como a carga leu.
@@ -4138,6 +4145,15 @@ export interface BookingLot extends BaseRow {
   gpSupplierId?: string | null;
   /** A fábrica indicada pelo GP (só registro; a Wellmix decide o uso). */
   gpFactoryId?: string | null;
+  /**
+   * Book de produtos novos de uma TS (dono, 22/12/2026;
+   * docs/WANTED_PRODUCTS.md): a solicitação de onde ele nasceu (`groupId` do
+   * lote ou o id da solicitação sozinha). A disputa dos Suppliers é a do book
+   * do GP (`gpOfferDueAt`, `gpOfferClosedAt`, `booking_gp_offers`), sem GP.
+   */
+  demandKey?: string | null;
+  /** Quando a Wellmix concluiu o book e o abriu à disputa. Nulo: com ela. */
+  demandSentAt?: string | null;
 }
 
 /** O que o GP digita ao indicar o Supplier e a fábrica dele. */
@@ -4481,6 +4497,8 @@ export interface BookingItem extends BaseRow {
   videoDocumentId?: string | null;
   /** Arte do item no book do GP (dono, 18/12/2026; docs/GP_BOOK.md). */
   artDocumentId?: string | null;
+  /** Produto novo de uma TS: a solicitação dele (docs/WANTED_PRODUCTS.md). */
+  demandRequestId?: string | null;
   cardDocumentId: string | null;
   /** Colunas da planilha sem campo próprio: cabeçalho → valor. Não aparecem na tela. */
   extras: Record<string, string> | null;
@@ -6381,6 +6399,7 @@ export const TABLES: Record<TableName, TableDef> = {
       // Caixa inner exigida pelo cliente (21/11/2026).
       innerRequirement: json(),
       bookingSource: json(),
+      wantedPhotoId: id(false),
       // Pre-order 1100 do Sankhya (reposição; dono, 11/12/2026).
       preOrder: json(),
     },
@@ -8183,11 +8202,14 @@ export const TABLES: Record<TableName, TableDef> = {
       gpIndication: json(),
       gpSupplierId: id(false),
       gpFactoryId: id(false),
+      demandKey: id(false),
+      demandSentAt: datetime(),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
       { key: "by_supplier", type: "key", columns: ["supplierId"] },
       { key: "by_gp", type: "key", columns: ["gpPartyId"] },
+      { key: "by_demand", type: "key", columns: ["demandKey"] },
     ],
   },
   booking_locks: {
@@ -8396,6 +8418,7 @@ export const TABLES: Record<TableName, TableDef> = {
       extraPhotoDocumentIds: json(),
       videoDocumentId: id(false),
       artDocumentId: id(false),
+      demandRequestId: id(false),
     },
     indexes: [
       { key: "by_lot", type: "key", columns: ["lotId"] },

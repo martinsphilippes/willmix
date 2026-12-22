@@ -105,6 +105,7 @@ import {
   resolveUploads,
 } from "./actions/helpers";
 import { rejectNoteOk } from "@/lib/workflow/reject-note";
+import { demandKeyOf } from "@/lib/demand-book";
 import { dieCutHref, dieCutItemOf } from "@/lib/die-cut-step";
 import { itemIdOf } from "@/lib/purchase-lanes";
 import { assertSameSchedule, parseRequestItems } from "./actions/request-items";
@@ -302,6 +303,23 @@ async function createRequest(
                 variantSpecificationText(t, product, variant) || null;
           }
         }
+        // Produto novo desejado na TS (dono, 22/12/2026;
+        // docs/WANTED_PRODUCTS.md): a foto e o nome, sem mais nada.
+        const wanted =
+          screenMode === "ts" &&
+          !addTo &&
+          !replenish &&
+          row.wanted &&
+          !row.productId;
+        if (wanted) {
+          const { assertWantedPhoto } =
+            await import("@/lib/services/wanted-product");
+          await assertWantedPhoto(row.wantedPhotoId);
+          if (productName.trim().length < 2)
+            throw new Error("wanted_name_required");
+          description = productName;
+          specification = null;
+        }
         // Os campos de texto saíram da tela do pedido (dono, 16/11/2026):
         // produto do catálogo cuja ficha não tem descrição usa o nome.
         if (product && description.trim().length < 2) description = productName;
@@ -320,7 +338,8 @@ async function createRequest(
           quantity: parsed.quantity,
           unit: parsed.unit,
           // Produto fora do catálogo: pede à Wellmix que encontre fornecedores (sourcing sob demanda).
-          sourcingDemand: row.sourcingDemand && !parsed.productId,
+          sourcingDemand: !wanted && row.sourcingDemand && !parsed.productId,
+          wantedPhotoId: wanted ? row.wantedPhotoId : null,
           // Programação de entregas: a quantidade da solicitação é a soma das entregas.
           schedule: row.schedule,
           ...(row.schedule ? { quantity: scheduleTotal(row.schedule) } : {}),
@@ -375,7 +394,13 @@ async function createRequest(
         throw new Error("replenishment_product");
       // TS e Venda (dono, 19/11/2026): só produtos da base; o "Produto
       // ainda não está no catálogo" saiu dessas telas.
-      if (screenDef && items.some((i) => !i.productId || i.sourcingDemand))
+      // O produto novo por foto (só na TS, dono, 22/12/2026) é a exceção.
+      if (
+        screenDef &&
+        items.some(
+          (i) => (!i.productId && !i.wantedPhotoId) || i.sourcingDemand,
+        )
+      )
         throw new Error("catalog_only");
       const stockId = forStock ? (await ensureStockParty(user)).id : null;
       const base = requestBaseSchema.parse({
@@ -507,6 +532,8 @@ async function createRequest(
         ...(replenish && forStock ? { origin: "replenishment" as const } : {}),
         ...(typeof draftNumber === "number" ? { number: draftNumber } : {}),
       };
+      // A chave de antes: a edição pode virar lote (ou deixar de ser um).
+      const edited = editOf ? await store.get("requests", editOf) : null;
       const created =
         editOf && orderTerms
           ? await editModule.replaceSentRequest(user, editOf, (keep) =>
@@ -518,6 +545,18 @@ async function createRequest(
               }),
             )
           : await createRequestBatch(user, batchBase, items, batchOptions);
+      // Produtos novos: abre (ou acerta) o book deles. Falhou, a varredura
+      // de hora em hora abre; a encomenda já está gravada.
+      if (created.some((r) => r.wantedPhotoId) || edited) {
+        const { syncDemandBook } = await import("@/lib/services/demand-book");
+        await syncDemandBook(
+          user,
+          demandKeyOf(created[0]),
+          demandKeyOf(edited ?? created[0]),
+        ).catch((error) =>
+          console.error("[action] book dos produtos novos", error),
+        );
+      }
       // O formulário como foi enviado, para "Editar a encomenda" enquanto o
       // cliente não confirma.
       if (orderTerms)

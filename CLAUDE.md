@@ -90,6 +90,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | Book do GP                                                      | `docs/GP_BOOK.md`                                                                 |
 | Supplier dono do processo e autorização da Factory              | `docs/SUPPLIER_PRIMACY.md`                                                        |
 | Seleção de itens e Pre-order; as telas da Pre-order             | `docs/SUPPLIER_REQUESTS.md`, `docs/QUOTATION.md`                                  |
+| Produto novo por foto na TS e o book dele                       | `docs/WANTED_PRODUCTS.md`                                                         |
 | Amostragem antes do pedido                                      | `docs/SUPPLIER_SAMPLING.md`                                                       |
 | Reposição, Trade Sales, Estratégia de compra                    | `docs/PURCHASE_DEMAND.md`                                                         |
 | Cadastrar produto; produto novo; variações                      | `docs/PRODUCT_REGISTRATION.md`, `docs/NEW_PRODUCT.md`, `docs/PRODUCT_VARIANTS.md` |

@@ -40,6 +40,7 @@ import {
   pickGpWinner,
   type GpBookStage,
 } from "@/lib/gp-book";
+import { contestLot, demandBookWithWellmix } from "@/lib/demand-book";
 import { audit } from "./audit";
 
 /*
@@ -58,6 +59,15 @@ import { audit } from "./audit";
  */
 
 export class GpBookError extends Error {}
+
+/**
+ * Book de produtos novos de uma TS (docs/WANTED_PRODUCTS.md): a mesma
+ * disputa, sem GP. Os textos dizem "Wellmix" no lugar de "GP".
+ */
+const fromTs = (lot: Pick<BookingLot, "gpPartyId" | "demandKey">) =>
+  !lot.gpPartyId && !!lot.demandKey;
+const originLabel = (lot: Pick<BookingLot, "gpPartyId" | "demandKey">) =>
+  fromTs(lot) ? "TS" : "GP";
 
 const isGpType = (party: Pick<Party, "type"> | null | undefined) =>
   party?.type === "gp";
@@ -101,7 +111,7 @@ async function itemsOf(lotId: string): Promise<BookingItem[]> {
 }
 
 /** Quem da Wellmix abre a tela Booking (sem ninguém, os administradores). */
-async function bookingTeamIds(): Promise<string[]> {
+export async function bookingTeamIds(): Promise<string[]> {
   const team = await getStore().list("users", {
     filter: { role: ["admin", "operator"], active: true },
   });
@@ -154,7 +164,9 @@ export async function openGpOffers(
 ): Promise<number> {
   const store = getStore();
   const lot = await store.get("booking_lots", lotId);
-  if (!lot?.gpPartyId || !lot.familyCode || lot.partnerId) return 0;
+  if (!lot || !contestLot(lot) || !lot.familyCode || lot.partnerId) return 0;
+  // O da TS só vai à disputa depois de a Wellmix concluir o book.
+  if (demandBookWithWellmix(lot)) return 0;
   if (lot.status !== "draft") return 0;
   const existing = await offersOf(lot.id);
   if (existing.length && !options.again && lot.gpOfferDueAt) return 0;
@@ -212,11 +224,21 @@ export async function openGpOffers(
         kind: "action",
         link: `/app/booking/gp/${lot.id}`,
         text: (t) => ({
-          subject: t("gpBook.notify.invite.subject", { n: lot.number }),
-          body: t("gpBook.notify.invite.body", {
-            items: lot.itemCount,
-            days: bookingInviteSlaDays,
-          }),
+          subject: t(
+            fromTs(lot)
+              ? "demandBook.notify.invite.subject"
+              : "gpBook.notify.invite.subject",
+            { n: lot.number },
+          ),
+          body: t(
+            fromTs(lot)
+              ? "demandBook.notify.invite.body"
+              : "gpBook.notify.invite.body",
+            {
+              items: lot.itemCount,
+              days: bookingInviteSlaDays,
+            },
+          ),
         }),
       },
     );
@@ -228,7 +250,12 @@ export async function openGpOffers(
         kind: "alert",
         link: `/app/booking/lots/${lot.id}`,
         text: (t) => ({
-          subject: t("gpBook.notify.noSupplier.subject", { n: lot.number }),
+          subject: t(
+            fromTs(lot)
+              ? "demandBook.notify.noSupplier.subject"
+              : "gpBook.notify.noSupplier.subject",
+            { n: lot.number },
+          ),
           body: t("gpBook.notify.noSupplier.body"),
         }),
       },
@@ -238,7 +265,7 @@ export async function openGpOffers(
     "booking_lot.gp_offers",
     "booking_lot",
     lot.id,
-    `Book nº ${lot.number} (GP): ${invited.length} Supplier(s) convidado(s) da família ${lot.familyCode}, prazo até ${dueAt}`,
+    `Book nº ${lot.number} (${originLabel(lot)}): ${invited.length} Supplier(s) convidado(s) da família ${lot.familyCode}, prazo até ${dueAt}`,
   );
   return invited.length;
 }
@@ -248,7 +275,8 @@ export async function reopenGpOffers(user: User, lotId: string) {
   if (!isWellmix(user)) throw new ForbiddenError();
   assertScreen(user, "booking");
   const lot = await getStore().get("booking_lots", lotId);
-  if (!lot?.gpPartyId) throw new GpBookError("not_found");
+  if (!lot || !contestLot(lot) || demandBookWithWellmix(lot))
+    throw new GpBookError("not_found");
   if (lot.partnerId) throw new GpBookError("gp_book_chosen");
   if (!lot.familyCode) throw new GpBookError("gp_book_family_required");
   return openGpOffers(lot.id, user, { again: true });
@@ -274,7 +302,7 @@ async function ownOffer(user: User, lotId: string) {
   assertScreen(user, "booking");
   const store = getStore();
   const lot = await store.get("booking_lots", lotId);
-  if (!lot?.gpPartyId || lot.status === "preparing")
+  if (!lot || !contestLot(lot) || lot.status === "preparing")
     throw new GpBookError("not_found");
   const offer = (await offersOf(lot.id)).find((o) =>
     ownsParty(user, o.partnerId),
@@ -306,7 +334,7 @@ export async function answerGpOffer(
       "booking_gp_offer.decline",
       "booking_lot",
       lot.id,
-      `Book nº ${lot.number} (GP): convite recusado pelo Supplier`,
+      `Book nº ${lot.number} (${originLabel(lot)}): convite recusado pelo Supplier`,
     );
     return declined;
   }
@@ -355,7 +383,7 @@ export async function answerGpOffer(
     "booking_gp_offer.accept",
     "booking_lot",
     lot.id,
-    `Book nº ${lot.number} (GP): aceite do Supplier com ${ids.length} preço(s)`,
+    `Book nº ${lot.number} (${originLabel(lot)}): aceite do Supplier com ${ids.length} preço(s)`,
     null,
     { currency: answer.currency, incoterm: answer.incoterm, totalUsd },
   );
@@ -374,7 +402,8 @@ export async function answerGpOffer(
 export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
   const store = getStore();
   const lot = await store.get("booking_lots", lotId);
-  if (!lot?.gpPartyId || lot.partnerId || lot.gpOfferClosedAt) return "none";
+  if (!lot || !contestLot(lot) || lot.partnerId || lot.gpOfferClosedAt)
+    return "none";
   const [offers, items] = await Promise.all([
     offersOf(lot.id),
     itemsOf(lot.id),
@@ -391,7 +420,12 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
         kind: "alert",
         link: `/app/booking/lots/${lot.id}`,
         text: (t) => ({
-          subject: t("gpBook.notify.noOffer.subject", { n: lot.number }),
+          subject: t(
+            fromTs(lot)
+              ? "demandBook.notify.noOffer.subject"
+              : "gpBook.notify.noOffer.subject",
+            { n: lot.number },
+          ),
           body: t("gpBook.notify.noOffer.body"),
         }),
       },
@@ -401,7 +435,7 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
       "booking_lot.gp_close",
       "booking_lot",
       lot.id,
-      `Book nº ${lot.number} (GP): prazo fechado sem nenhum aceite`,
+      `Book nº ${lot.number} (${originLabel(lot)}): prazo fechado sem nenhum aceite`,
     );
     return "none";
   }
@@ -441,7 +475,12 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
       kind: "done",
       link,
       text: (t) => ({
-        subject: t("gpBook.notify.won.subject", { n: lot.number }),
+        subject: t(
+          fromTs(lot)
+            ? "demandBook.notify.won.subject"
+            : "gpBook.notify.won.subject",
+          { n: lot.number },
+        ),
         body: t("gpBook.notify.won.body"),
       }),
     },
@@ -454,29 +493,40 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
           kind: "info",
           link,
           text: (t) => ({
-            subject: t("gpBook.notify.lost.subject", { n: lot.number }),
+            subject: t(
+              fromTs(lot)
+                ? "demandBook.notify.lost.subject"
+                : "gpBook.notify.lost.subject",
+              { n: lot.number },
+            ),
             body: t("gpBook.notify.lost.body"),
           }),
         },
       );
-  await safeNotify(
-    { role: "supplier", partyId: lot.gpPartyId },
-    {
-      kind: "info",
-      link,
-      text: (t) => ({
-        subject: t("gpBook.notify.chosenGp.subject", { n: lot.number }),
-        body: t("gpBook.notify.chosenGp.body"),
-      }),
-    },
-  );
+  if (lot.gpPartyId)
+    await safeNotify(
+      { role: "supplier", partyId: lot.gpPartyId },
+      {
+        kind: "info",
+        link,
+        text: (t) => ({
+          subject: t("gpBook.notify.chosenGp.subject", { n: lot.number }),
+          body: t("gpBook.notify.chosenGp.body"),
+        }),
+      },
+    );
   await safeNotify(
     { userIds: await bookingTeamIds() },
     {
       kind: "action",
       link: `/app/booking/lots/${lot.id}`,
       text: (t) => ({
-        subject: t("gpBook.notify.chosen.subject", { n: lot.number }),
+        subject: t(
+          fromTs(lot)
+            ? "demandBook.notify.chosen.subject"
+            : "gpBook.notify.chosen.subject",
+          { n: lot.number },
+        ),
         body: t("gpBook.notify.chosen.body"),
       }),
     },
@@ -487,8 +537,8 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
     "booking_lot",
     lot.id,
     byPreference
-      ? `Book nº ${lot.number} (GP): empate no menor preço (USD ${winner.totalUsd}); escolhido o Supplier indicado pelo GP`
-      : `Book nº ${lot.number} (GP): Supplier escolhido pelo menor preço (USD ${winner.totalUsd})`,
+      ? `Book nº ${lot.number} (${originLabel(lot)}): empate no menor preço (USD ${winner.totalUsd}); escolhido o Supplier indicado pelo GP`
+      : `Book nº ${lot.number} (${originLabel(lot)}): Supplier escolhido pelo menor preço (USD ${winner.totalUsd})`,
     null,
     { partnerId: winner.partnerId, totalUsd: winner.totalUsd, byPreference },
   );
@@ -506,9 +556,18 @@ export async function sweepGpBooks(
   const store = getStore();
   let lots: BookingLot[];
   try {
-    lots = await store.list("booking_lots", {
-      filter: { gpPartyId: NOT_NULL, status: "draft" },
-    });
+    const { openMissingDemandBooks } = await import("./demand-book");
+    await openMissingDemandBooks(now);
+    lots = (
+      await Promise.all([
+        store.list("booking_lots", {
+          filter: { gpPartyId: NOT_NULL, status: "draft" },
+        }),
+        store.list("booking_lots", {
+          filter: { demandKey: NOT_NULL, status: "draft" },
+        }),
+      ])
+    ).flat();
   } catch (error) {
     const { isSchemaMissing } = await import("@/lib/db/errors");
     if (isSchemaMissing(error)) return { closed: 0, chosen: 0, invited: 0 };
@@ -607,6 +666,8 @@ const chatView = (
 /** O convite na lista do Supplier ("Books de GP"). */
 export interface GpOfferRow {
   lotId: string;
+  /** De quem é o book: do GP ou da Wellmix (produtos novos de uma TS). */
+  from: "gp" | "wellmix";
   number: number;
   itemCount: number;
   dueAt: string;
@@ -640,6 +701,7 @@ export async function listGpOffersFor(user: User): Promise<GpOfferRow[]> {
       return [
         {
           lotId: lot.id,
+          from: fromTs(lot) ? ("wellmix" as const) : ("gp" as const),
           number: lot.number,
           itemCount: lot.itemCount,
           dueAt: offer.dueAt,
@@ -698,6 +760,7 @@ export interface GpSampleReviewView {
 
 export interface GpBookView {
   side: "gp" | "supplier";
+  from: "gp" | "wellmix";
   lot: {
     id: string;
     number: number;
@@ -908,7 +971,7 @@ export async function getGpBookView(
   await sweepQuietly();
   const store = getStore();
   const lot = await store.get("booking_lots", lotId).catch(() => null);
-  if (!lot?.gpPartyId) return null;
+  if (!lot || !contestLot(lot)) return null;
   const offers = await offersOf(lot.id);
   const gp = ownsGpLot(user, lot);
   const mine = gp ? null : offers.find((o) => ownsParty(user, o.partnerId));
@@ -916,6 +979,7 @@ export async function getGpBookView(
   const now = new Date();
   const items = (await itemsOf(lot.id)).map(itemView);
   const base = {
+    from: fromTs(lot) ? ("wellmix" as const) : ("gp" as const),
     lot: {
       id: lot.id,
       number: lot.number,
@@ -944,15 +1008,18 @@ export async function getGpBookView(
         prices: mine.prices ?? {},
         note: mine.note,
       },
-      threads: [
-        {
-          offerId: mine.id,
-          index: 1,
-          chosen,
-          canWrite: mine.status !== "declined" && mine.status !== "lost",
-          messages: chatView(mine, "supplier"),
-        },
-      ],
+      // A conversa é com o GP: o book da TS não tem.
+      threads: fromTs(lot)
+        ? []
+        : [
+            {
+              offerId: mine.id,
+              index: 1,
+              chosen,
+              canWrite: mine.status !== "declined" && mine.status !== "lost",
+              messages: chatView(mine, "supplier"),
+            },
+          ],
       samplings: [],
       inspections: [],
       sampleReviews: [],
@@ -1152,7 +1219,7 @@ export async function gpBookSeesFile(
           await listByIds(store, "booking_lots", [
             ...new Set(offers.map((o) => o.lotId)),
           ])
-        ).filter((l) => !!l.gpPartyId && l.status !== "preparing")
+        ).filter((l) => contestLot(l) && l.status !== "preparing")
       : [];
     const lotIds = [...new Set([...gpLots, ...offerLots].map((l) => l.id))];
     if (!lotIds.length) return false;
@@ -1455,7 +1522,7 @@ export async function resolveGpIndication(lotId: string): Promise<void> {
     "booking_lot.gp_indication",
     "booking_lot",
     lot.id,
-    `Book nº ${lot.number} (GP): indicação do GP` +
+    `Book nº ${lot.number} (${originLabel(lot)}): indicação do GP` +
       (supplier ? `, Supplier ${supplier.name}` : "") +
       (factory ? `, fábrica ${factory.name}` : ""),
     null,
@@ -1538,7 +1605,8 @@ export async function postGpChat(
 /* ------------------------------------------------------------------------ */
 
 export interface GpBookPanel {
-  gpName: string;
+  /** Nulo: book de produtos novos de uma TS, sem GP. */
+  gpName: string | null;
   stage: GpBookStage;
   dueAt: string | null;
   closedAt: string | null;
@@ -1576,7 +1644,7 @@ export async function gpBookPanel(
   user: User,
   lot: BookingLot,
 ): Promise<GpBookPanel | null> {
-  if (!isWellmix(user) || !lot.gpPartyId) return null;
+  if (!isWellmix(user) || !contestLot(lot)) return null;
   await sweepQuietly();
   const store = getStore();
   const fresh = (await store.get("booking_lots", lot.id)) ?? lot;
@@ -1585,9 +1653,8 @@ export async function gpBookPanel(
     itemsOf(lot.id),
   ]);
   const partyIds = [
-    lot.gpPartyId,
     ...offers.map((o) => o.partnerId),
-    ...[fresh.gpSupplierId, fresh.gpFactoryId].filter(
+    ...[lot.gpPartyId, fresh.gpSupplierId, fresh.gpFactoryId].filter(
       (id): id is string => !!id,
     ),
   ];
@@ -1611,7 +1678,7 @@ export async function gpBookPanel(
     : [];
   const nameOf = (id: string) => parties.find((p) => p.id === id)?.name ?? "—";
   return {
-    gpName: nameOf(lot.gpPartyId),
+    gpName: lot.gpPartyId ? nameOf(lot.gpPartyId) : null,
     stage: gpBookStage(fresh),
     dueAt: fresh.gpOfferDueAt ?? null,
     closedAt: fresh.gpOfferClosedAt ?? null,
@@ -1620,6 +1687,7 @@ export async function gpBookPanel(
       !fresh.partnerId &&
       !!fresh.familyCode &&
       fresh.status === "draft" &&
+      !demandBookWithWellmix(fresh) &&
       (!!fresh.gpOfferClosedAt || !offers.length),
     gpSupplier: fresh.gpSupplierId
       ? { id: fresh.gpSupplierId, name: nameOf(fresh.gpSupplierId) }

@@ -583,10 +583,13 @@ export const flowBookCasesFor = cache(
         // O dono do book e, de todos, quem supervisiona os books (o
         // administrador também; dono, 11/12/2026: com os books de outro
         // login, o balão não aparecia).
+        // O de produtos novos de uma TS, até ter Supplier, já conta pela
+        // pendência dele (docs/WANTED_PRODUCTS.md).
         .filter(
           (lot) =>
-            supervisor ||
-            (!!lot.ownerUserId && ownsUser(user, lot.ownerUserId)),
+            !(lot.demandKey && !lot.partnerId) &&
+            (supervisor ||
+              (!!lot.ownerUserId && ownsUser(user, lot.ownerUserId))),
         )
         .map((lot): FlowCase => ({
           ...looseCase,

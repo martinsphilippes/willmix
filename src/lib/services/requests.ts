@@ -30,6 +30,7 @@ import {
   canViewOrder,
 } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
+import { demandKeyOf } from "@/lib/demand-book";
 import { audit } from "./audit";
 import { emitProcessEvent } from "./process-engine";
 import { isHiddenByBooking } from "./booking-visibility";
@@ -79,6 +80,8 @@ export interface CreateRequestInput {
   innerRequirement?: RequestInnerRequirement | null;
   /** Item de book enviado pelo parceiro (só o servidor; dono, 26/11/2026). */
   bookingSource?: BookingDemandSource | null;
+  /** Produto novo desejado na TS: a foto (docs/WANTED_PRODUCTS.md). */
+  wantedPhotoId?: string | null;
 }
 
 /** Um produto do lote: vira uma solicitação própria. */
@@ -100,6 +103,8 @@ export interface RequestBatchItem {
   innerRequirement?: RequestInnerRequirement | null;
   /** Item de book enviado pelo parceiro (só o servidor; dono, 26/11/2026). */
   bookingSource?: BookingDemandSource | null;
+  /** Produto novo desejado na TS: a foto (docs/WANTED_PRODUCTS.md). */
+  wantedPhotoId?: string | null;
 }
 
 /**
@@ -174,6 +179,7 @@ export async function createRequestBatch(
           companyAllocations: item.companyAllocations ?? null,
           innerRequirement: item.innerRequirement ?? null,
           bookingSource: item.bookingSource ?? null,
+          wantedPhotoId: item.wantedPhotoId ?? null,
           number,
         },
         {
@@ -340,6 +346,13 @@ export async function addProductsToRequest(
     base.id,
     `Produtos acrescentados à solicitação${base.number ? ` nº ${base.number}` : ""}: ${created.map((r) => r.productName).join(", ")}`,
   );
+  // A solicitação sozinha virou lote: o book dos produtos novos acompanha.
+  if (base.wantedPhotoId && !base.groupId) {
+    const { syncDemandBook } = await import("./demand-book");
+    await syncDemandBook(user, groupId, base.id).catch((error) =>
+      console.error("syncDemandBook", error),
+    );
+  }
   // Os produtos acrescentados também viram cotação na hora (dono, 22/11/2026).
   {
     const { quoteNewDemands } = await import("./purchase-strategy");
@@ -569,6 +582,8 @@ export async function createRequest(
       : {}),
     // Item de book enviado pelo parceiro (coluna opcional; dono, 26/11/2026).
     ...(input.bookingSource ? { bookingSource: input.bookingSource } : {}),
+    // Produto novo desejado na TS (coluna opcional; dono, 22/12/2026).
+    ...(input.wantedPhotoId ? { wantedPhotoId: input.wantedPhotoId } : {}),
   } as const;
   let request: Request;
   try {
@@ -936,6 +951,7 @@ export async function deleteRequests(
     ? await store.list("requests", { filter: { id: unique } })
     : [];
   let deleted = 0;
+  const books = new Set<string>();
   for (const request of rows) {
     if (!canDeleteRequest(user, request)) continue;
     await store.update("requests", request.id, { status: "CANCELLED" });
@@ -951,7 +967,16 @@ export async function deleteRequests(
       { status: request.status },
       { status: "CANCELLED" },
     );
+    if (request.wantedPhotoId) books.add(demandKeyOf(request));
     deleted++;
+  }
+  // O book dos produtos novos acompanha a solicitação.
+  if (books.size) {
+    const { syncDemandBook } = await import("./demand-book");
+    for (const key of books)
+      await syncDemandBook(isWellmix(user) ? user : null, key).catch((error) =>
+        console.error("syncDemandBook", error),
+      );
   }
   return { deleted, skipped: unique.length - deleted };
 }

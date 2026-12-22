@@ -23,6 +23,20 @@ function lotIdOf(form: FormData) {
   return ID.safeParse(raw).success ? raw : null;
 }
 
+/** "Enviar aos Suppliers": a Wellmix concluiu o book dos produtos novos. */
+export async function sendDemandBookAction(form: FormData) {
+  const user = await requireUser();
+  const lotId = lotIdOf(form);
+  const back = lotId ? `/app/booking/lots/${lotId}` : "/app/booking";
+  await run(back, async () => {
+    if (!lotId || !isWellmix(user)) throw new ForbiddenError();
+    assertScreen(user, "booking");
+    const { sendDemandBook } = await import("@/lib/services/demand-book");
+    await sendDemandBook(user, lotId);
+    return `${withQuery(back, "gp", "sent")}#book-gp`;
+  });
+}
+
 /** O Supplier convidado dá o aceite (com o preço de cada item) ou recusa. */
 export async function answerGpOfferAction(form: FormData) {
   const user = await requireUser();

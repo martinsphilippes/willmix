@@ -522,9 +522,7 @@ export async function inquiryOrderView(
   const sample = ready[0] ?? items[0];
   const draft = rows[0]?.orderDraft ?? null;
   const originCurrency = sample?.currency ?? null;
-  const demandIds = anchor.bookingLotId
-    ? []
-    : [...new Set(rows.flatMap((r) => r.demandIds ?? []))];
+  const demandIds = [...new Set(rows.flatMap((r) => r.demandIds ?? []))];
   const codParc = sankhya.on ? (detail.supplier?.sankhyaCode ?? null) : null;
   const [fx, last, demands, options, record, ports] = await Promise.all([
     import("./fx").then((m) => m.getFxRates()).catch(() => null),

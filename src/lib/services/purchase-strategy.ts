@@ -124,7 +124,12 @@ export async function lastPurchases(
 
 type QueueFields = Pick<
   Request,
-  "status" | "purchaseDecisionId" | "origin" | "customerId" | "strategySentAt"
+  | "status"
+  | "purchaseDecisionId"
+  | "origin"
+  | "customerId"
+  | "strategySentAt"
+  | "wantedPhotoId"
 >;
 
 /**
@@ -138,6 +143,8 @@ type QueueFields = Pick<
  */
 export function inStrategyQueue(r: QueueFields): boolean {
   if (r.status !== "REQUESTED" || r.purchaseDecisionId) return false;
+  // Produto novo da TS (docs/WANTED_PRODUCTS.md): a compra segue pelo book.
+  if (r.wantedPhotoId) return false;
   const kind = demandKind(r);
   if (kind === "replenishment") return true;
   return kind === "order" && !isStockCustomer(r.customerId);
@@ -1722,6 +1729,7 @@ export async function autoQuoteConfirmed(
     (r) =>
       r.status === "REQUESTED" &&
       !r.purchaseDecisionId &&
+      !r.wantedPhotoId &&
       demandKind(r) === "order" &&
       !isStockCustomer(r.customerId),
   );

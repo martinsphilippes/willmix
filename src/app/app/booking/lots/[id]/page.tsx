@@ -1024,6 +1024,7 @@ export default async function BookingLotPage({
           lot={lot}
           t={t}
           invited={one("gp") === "invited"}
+          sent={one("gp") === "sent"}
         />
         <FactoryAuthorizationCard
           rows={factoryRows}
