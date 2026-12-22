@@ -409,6 +409,9 @@ O dono mandou o mapa "INSPEÇÃO" e pediu para **não manter nada do que havia**
 - **Uma linha por produto, não por variação** (dono): as variações do mesmo item do book, na mesma embalagem, ficam numa linha só (`inspectionGroups`; chave `bookingItemId` + unidades da solicitação). O relatório fica no primeiro item; a foto 3 mostra as cores. O que o portal tem vem do primeiro item.
 - Saíram (nada apagado): os grupos de foto antigos (frente, verso, laterais, fora da embalagem, balança com embalagem, master com marcações, arquivo sem fundo), Track, Factory Code, medidas da peça, moeda e preço, caixas e CBM total, pesos da master e o "medido".
 
+- **Foto 8, Fechamento da bateria** (dono, 22/12/2026): obrigatória no produto com pilha ou bateria (tipo de alimentação do Cadastrar produto, `usesBattery`).
+- **Caixa master e CBM** (dono, 22/12/2026): o produto não é aprovado sem os dois (`inspection_sheet_missing_packing`), porque o booking depende deles.
+
 ### 10.2 A regra dos 5% (com a IA)
 
 - O Supplier informa os dados do mapa **sempre**, mesmo quando o portal os tem (é o que ele leu no produto). O portal compara (`withinTolerance`): número até **5% para cima ou para baixo**; código (EAN, DUN) **igual** (só os dígitos). Sem o dado no portal, não há comparação.
@@ -472,8 +475,9 @@ Quadro "Dados do pedido para o booking" (`OrderShippingCard`) logo abaixo da lis
 2. **Porto de origem**: a lista dos portos do país do Supplier (a mesma da cotação), com o **prioritário** já escolhido, que é o porto marcado como preferencial no Sankhya para o Supplier (resposta 3). Sem portos do país na lista, o campo vira texto livre.
 3. **Porto de destino**: o do pedido (`orders.arrivalPort`), só leitura. Se o pedido não tiver, a Wellmix informa na validação (resposta 4).
 4. **Caixas**: **um número por produto** (resposta 1), já sugerido (peças do pedido ÷ peças na caixa master), e o portal calcula o peso líquido total, o peso bruto total e o CBM total pelos dados da inspeção de cada produto (`cartonTotals`).
-5. **Validação**: a Wellmix (ou o GP do book) diz **Sim ou Não** a cada dado (local, porto de origem, porto de destino, caixas, peso líquido, peso bruto e CBM); o Não exige o motivo e o pedido volta ao Supplier, que mexe só no que foi recusado.
-6. **A Inspeção só conclui** com estes dados aprovados, além dos produtos (resposta 5): o item "Relatório de inspeção enviado" espera o envio deles, e o "validado" espera a aprovação (`inspectionSheetVerdict`).
+5. **Contato e carga perigosa** (dono, 22/12/2026): o Supplier informa o **contato** para o agente de carga (nome, e-mail e telefone, obrigatórios), escolhendo dos salvos ou digitando outro, que fica salvo (`party_contacts`); e se é **carga perigosa**. Se ele não disser, a Wellmix diz na validação (`shipping_dangerous_required`).
+6. **Validação**: a Wellmix (ou o GP do book) diz **Sim ou Não** a cada dado (local, contato, porto de origem, porto de destino, caixas, peso líquido, peso bruto e CBM); o Não exige o motivo e o pedido volta ao Supplier, que mexe só no que foi recusado.
+7. **A Inspeção só conclui** com estes dados aprovados, além dos produtos (resposta 5): o item "Relatório de inspeção enviado" espera o envio deles, e o "validado" espera a aprovação (`inspectionSheetVerdict`).
 
 ### 11.2 Pedido de amostras (no passo Amostra)
 

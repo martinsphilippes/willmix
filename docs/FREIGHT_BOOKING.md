@@ -1,47 +1,80 @@
-# Solicitação de Booking (dono, 21/12/2026)
+# Solicitação de Booking (dono, 21 e 22/12/2026)
 
-Depois da Amostra ou da Inspeção o pedido vai para o Booking (o pedido de entrega também segue para a Produção). Antes de o agente de carga ver o pedido:
+Depois da Inspeção aprovada, o portal junta as inspeções em containers cheios, fecha a solicitação quando a regra é atingida e a envia **sozinho** ao Operador de Carga (o agente de carga), com a ficha "Booking Request". A Wellmix acompanha e ainda pode montar à mão. A **amostra emergencial** vai direto, sozinha, como solicitação do tipo **Aéreo** (`ensureAirBookings`).
 
-1. **Amostra emergencial**: vai direto para o agente de carga como uma Solicitação de Booking do tipo **Aéreo**, sozinha (`ensureAirBookings`, ao abrir a tela das solicitações). Com o agente já no pedido, nasce enviada e o agente é avisado; sem ele, nasce em rascunho e a Wellmix escolhe o agente e envia.
-2. **Os outros pedidos de compra**: ficam no Booking com a ação da Wellmix, que junta as caixas dos pedidos já inspecionados (com a cubagem e a data de entrega) numa Solicitação de Booking **marítima**.
+## 1. O grupo
 
-## Regras da solicitação marítima
+- Uma solicitação é de um **Supplier + local de envio do container + porto de destino + categoria** (`groupKeyOf`); nada se mistura. Os quatro vêm da Inspeção aprovada (docs/INSPECTION_SHEET.md, seção 11).
+- As famílias se dividem em quatro categorias (`bookingCategoryOf`): **Wellmix Glass**; **Cerâmica**; **Brinquedos** (BRINQUEDO, BRINQUEDO JOY, FUNS, FUNS JOY, WELLBABY e WELLBABY JOY); **UD Diversos** (todas as outras, também a família nova).
+- O que entra inteiro é a **Inspeção**, não o pedido: o pedido dividido em inspeções parciais (seção 7) entra uma parte por vez. Uma inspeção fica numa solicitação viva por vez.
+- O produto **não passa da Inspeção** sem as peças da caixa master e o CBM (`inspection_sheet_missing_packing`).
+- De 1 a 5 containers inteiros, cada um com 98% ou mais (`MIN_CONTAINER_SHARE`), do container de referência das Configurações (40HC). O **peso** acima do limite do container impede (`over_weight`).
 
-- Um Supplier, um porto de origem (`importTerms.portCode` do pedido ou do pai) e uma família (a do grupo do pedido ou do 1º produto) por solicitação (`groupKeyOf`): nunca mistura.
-- De 1 a 5 containers inteiros, cada um com pelo menos 98% (o mesmo mínimo e o mesmo arredondamento da Composição de containers, `MIN_CONTAINER_SHARE`, `roundShare`). O container é o de referência das Configurações (40HC).
-- **Necessariamente 98%** (dono, 21/12/2026): o pedido que sozinho não chega a 98% espera outros do mesmo grupo; não há "enviar assim mesmo".
-- Com os dados do pedido para o booking da Inspeção (docs/INSPECTION_SHEET.md, seção 11), o pedido entra pelos totais conferidos ali (caixas informadas e CBM pela caixa master medida; uma linha com a caixa média); sem eles, pelas caixas e o CBM do cadastro do produto (ou da variação).
-- As caixas master enchem os containers em ordem, as maiores primeiro (`bookingPlan`, pela `containerComposition`). Pedido com produto sem caixa master ou CBM fica de fora da conta, com o aviso.
-- O pedido inteiro entra numa solicitação (o booking é do pedido, um por pedido) e um pedido fica numa solicitação viva (rascunho ou enviada) por vez.
+## 2. Quando o portal fecha (`decideClosing`)
 
-## A tela
+1. **5 containers**: sai na hora.
+2. **2 a 4 containers**: sai quando `ETA − trânsito ≤ ETD + X`. Com folga, fica aberta recebendo inspeções e fecha sozinha X dias antes do embarque limite (ETA − trânsito). Vale o ETA mais cedo e o ETD mais tarde.
+3. **1 container com o valor dos itens acima de USD 50.000**: sai.
+4. **1 container até esse valor**: o portal procura pedidos do mesmo grupo que ainda vão à Inspeção, com o ETD até 15 dias depois do ETD da solicitação, e pergunta aos Suppliers se adiantam a produção para o ETD da solicitação + 7 dias (seção 3). Só pergunta se o volume deles **enche outro container**. Sem ninguém a perguntar, sai com 1.
 
-`/app/production/booking-requests` (atalho no alto do passo Produção → Booking, com quantos pedidos esperam):
+O portal fecha sozinho só o que tem caixa, CBM, peso, local, portos, Supplier e categoria (`closesAlone`). O pedido só do portal (`portalOnly`, homologação) nunca é enviado sozinho: a Wellmix monta à mão.
 
-- **Montar** (Wellmix): filtros de Supplier, porto, família, janela de data (pronto de… até…, pela data de entrega ou, sem ela, o dia da inspeção) e nº do pedido; um quadro por grupo com os pedidos, CBM, quantos containers cheios dá e a **sugestão do portal** (`suggestBooking`: o maior número de containers cheios, até 5, com os pedidos mais antigos primeiro), "Marcar a sugestão", a caixa de marcar por pedido e os containers dos marcados na hora (quantos, a ocupação de cada um, quanto falta para os 98%). "Gravar o rascunho" só sai com o plano válido; o servidor confere de novo.
-- **Oportunidades** em cada grupo: os pedidos do mesmo grupo em pré-produção com a inspeção prevista em até 7 dias (`inspectionScheduledAt` ou início da produção + 7) e os com o sinal a pagar (a inspeção vem uns 8 dias depois), com o volume somado e os containers que daria; quando esperar fecha mais containers, o aviso diz quantos.
-- **Solicitações**: rascunhos, enviadas e canceladas. O agente de carga vê só as enviadas a ele.
+A passada (`sweepFreightClosing`, uma por vez) corre de hora em hora (`/api/jobs/freight-bookings`, minuto 52) e logo depois de uma Inspeção aprovada ou da resposta do Supplier. O agente é o das Configurações ou, em branco, o único agente ativo. Sem um deles, a solicitação fica fechada em rascunho, com a pendência "Escolher o agente de carga".
 
-`/app/production/booking-requests/<id>`: resumo, ocupação de cada container, produtos com as caixas e os pedidos com o booking de cada um. A Wellmix escolhe o agente e **envia** (o agente entra no pedido, `orders.logisticsId`, e é avisado; sem agente escolhido, a solicitação vai enviada e a própria Wellmix responde o booking nela, como no passo Booking sem agente no pedido) ou **cancela** (os pedidos voltam à fila; não depois do booking respondido). O agente responde o **número do booking** uma vez, e ele vai para o passo Booking de cada pedido (`submitStep` de sempre). A Wellmix valida ou recusa o de todos de uma vez (`validateStep`).
+Os números ficam em **Configurações → Pedido e produção**: trânsito (45), X (7), valor (50.000), janela (15), novo ETD (7), prazo da resposta (2) e o agente.
 
-## A trava no passo Booking
+## 3. Adiantar a produção
 
-No pedido de compra (não o Master control nem os da carga do Sankhya), o passo `booking` só fica pronto com o pedido numa solicitação enviada (a amostra emergencial, sempre): `primeBookingGate`/`bookingHeld` em `src/lib/services/import-flow.ts`; o envio direto recusa com `freight_booking_required`. O pedido que já tinha o booking respondido antes segue como estava.
+- A pergunta (`freight_advances`) vai por aviso e pendência ao Supplier, na tela `/app/orders/<id>/advance`, com o novo ETD e o prazo de 2 dias.
+- **Sim**: ele informa a **nova data de inspeção**, até o novo ETD. O ETD do pedido passa para o novo (se era depois) e a inspeção fica marcada. O booking não espera o ETD + 7: espera a **inspeção** desse pedido. Aprovada, ela entra na solicitação, que fecha com o novo ETD como data da carga, mesmo com atraso no ETA.
+- O Sim só segura a solicitação se o volume encher outro container, e até o novo ETD: se a inspeção não vier até lá, sai com 1 container.
+- **Não** ou sem resposta em 2 dias: sai com 1 container.
+- A Wellmix vê as perguntas e as respostas na tela das solicitações.
 
-## Onde está
+## 4. A ficha "Booking Request"
 
-- Tabela `freight_bookings` (`FreightBooking` em `src/lib/db/schema.ts`).
-- Regras puras: `src/lib/freight-booking.ts` (testes em `tests/unit/freight-booking-rules.test.ts`).
-- Serviço: `src/lib/services/freight-booking.ts` (testes em `tests/unit/freight-booking.test.ts`); ações em `src/app/app/actions/freight-booking.ts`; montagem na tela em `src/components/freight-booking-builder.tsx`.
-- Textos: `src/i18n/modules/freight-booking.ts`.
+Uma por solicitação, na tela e em PDF (em inglês, `/api/freight-bookings/<id>/sheet`), para a Wellmix e o agente da solicitação enviada. **Sem preço nem valor**. Gravada no envio (`freight_bookings.sheet`): o que mudar depois no cadastro não muda o que o agente recebeu.
 
-## Leituras a confirmar com o dono
+| Campo | De onde vem |
+| --- | --- |
+| Purchase Order | os pedidos da solicitação |
+| Supplier Name, Loading Address | Supplier e local de envio da Inspeção |
+| Contact Person, E-mail / Phone | contato informado na Inspeção (salvo em `party_contacts` para as próximas) |
+| Incoterm / Named Place | o do pedido; no EXW, o local de envio; nos outros, o porto de origem |
+| Cargo Ready Date | a data mais tarde entre os pedidos |
+| Container Quantity / Type | o plano; "40'HC - Standard" |
+| Commodity | a categoria e os produtos |
+| Gross Weight, Total CBM | os totais aprovados na Inspeção, também por container |
+| Port of Loading / Discharge | os da Inspeção |
+| Inspection Status | Approved com a Inspeção concluída |
+| Dangerous Goods | o Supplier diz na Inspeção; se não disser, a Wellmix diz na validação |
+| Freight Reference | o número do booking que o agente responde, com o documento dele |
+| Special Instructions | as observações da solicitação |
 
-- "Linha de produto" lida como a **família** (o 1º nível do grupo do Sankhya, a mesma da consulta conjunta), não o grupo.
-- Quem tem a ação: a Wellmix com a tela Produção. **Pendência** (dono, 21/12/2026): "Montar a Solicitação de Booking", uma por grupo da fila (Supplier, porto e família) que já fecha ao menos um container cheio (a sugestão do portal), com o atalho para a tela de montar filtrada pelo grupo; some quando a solicitação é gravada (`freight_booking`, `freightBookingTasks` em `src/lib/services/tasks.ts`, no passo Produção → Booking). As Pendências leem o resumo pronto (`kpi_snapshots` `freight-booking-tasks`, `readFreightBookingTasks`), refeito com as levas de gravação dos resumos (também `freight_bookings` e `order_shipping`) e na reconstrução de toda noite (docs/RESUMOS.md). O atalho do passo segue com a contagem.
-- O agente responde só o número do booking (o passo é de texto); o arquivo do booking fica para depois, se o dono quiser.
+O PDF não escreve chinês: o campo em chinês diz "full text in the portal".
 
-## Inspeção parcial (dono, 21/12/2026)
+## 5. As telas
+
+- `/app/production/booking-requests` (Wellmix): **Montar**, um quadro por grupo com **o que o portal vai fazer** (fecha, espera até quando, pergunta a quem, ou o que falta), a sugestão, as caixas de marcar com os containers e o peso na hora, e as oportunidades; **Solicitações**, a lista. O agente vê só as enviadas a ele.
+- `/app/production/booking-requests/<id>`: a ficha, a ocupação, os produtos e os pedidos. O agente responde uma vez, para todos os pedidos, o **número**, a data e o **documento do booking** (obrigatório), que vai para o passo Booking de cada um. A Wellmix valida ou recusa todos de uma vez. Cancelar devolve os pedidos à fila (não depois de respondido).
+- **Pendência da Wellmix** (`freight_booking`): só o que o portal não fecha sozinho (o grupo cheio a que falta algum dado, ou só do portal) e a solicitação sem agente. Resumo pronto em `kpi_snapshots` (docs/RESUMOS.md). **Do Supplier** (`freight_advance`): responder o adiantamento.
+
+## 6. A trava no passo Booking e onde está
+
+No pedido de compra (não o Master control nem os da carga do Sankhya), o passo `booking` só fica pronto com o pedido numa solicitação enviada (`primeBookingGate`, erro `freight_booking_required`). O pedido com o booking respondido antes segue como estava.
+
+- Tabelas `freight_bookings`, `freight_advances` e `party_contacts` (a coluna `freight_bookings.familyCode` ficou no banco, sem uso).
+- Regras puras: `src/lib/freight-booking.ts`. Serviços: `src/lib/services/freight-booking.ts` (fila, ficha, envio, resposta) e `src/lib/services/freight-closing.ts` (fechamento e adiantamento). PDF: `src/lib/freight-sheet-pdf.ts`. Textos: `src/i18n/modules/freight-booking.ts` e `freight-closing.ts`.
+- Testes: `tests/unit/freight-booking-rules.test.ts`, `freight-booking.test.ts` e `freight-closing.test.ts`.
+
+### Leituras a confirmar com o dono
+
+- O valor em USD é o dos itens da inspeção pelo câmbio do dia do portal; sem preço ou câmbio, conta zero.
+- O pedido com o sinal a pagar aparece nas oportunidades, mas não recebe a pergunta de adiantamento (a produção não começou).
+- Sem o ETD, vale o dia da Inspeção; sem o ETA, o ETD + trânsito (sem folga: sai).
+- Pelo passo Booking de um pedido só, o agente ainda pode responder sem o documento.
+
+## 7. Inspeção parcial (dono, 21/12/2026)
 
 O que entra na Solicitação de Booking é a quantidade **inspecionada**, que pode ser menor que a do pedido. Respostas do dono:
 

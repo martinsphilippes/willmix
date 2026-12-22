@@ -30,6 +30,7 @@ import {
   parseSheetValue,
   productPatchOf,
   reviewOutcome,
+  usesBattery,
   sheetEditable,
   sheetProgress,
   sheetRow,
@@ -241,6 +242,18 @@ export async function inspectionSheetView(
   // Foto 7 (dono, 20/12/2026, seção 10.8): só a foto comercial que a
   // agência enviou no passo Artwork; sem ela, a foto 7 fica de fora.
   const { commercialPhotoOf } = await import("./commercial-photo");
+  // Pilha ou bateria (dono, 22/12/2026): pelo Cadastrar produto, também o de
+  // uma compra anterior do mesmo produto.
+  const registered = productIds.length
+    ? await store
+        .list("supplier_requests", { filter: { productId: productIds } })
+        .catch(() => [] as SupplierRequest[])
+    : [];
+  const withBattery = new Set(
+    registered
+      .filter((r) => usesBattery(r.registration as never))
+      .map((r) => r.productId),
+  );
   const groups = groupsOf(items, requests);
   const commercials = await Promise.all(
     groups.map((g) => commercialPhotoOf(order, g).catch(() => null)),
@@ -291,6 +304,7 @@ export async function inspectionSheetView(
         variants: group.length,
         sheet,
         hasCommercial: !!commercialId,
+        battery: group.some((i) => withBattery.has(i.productId)),
       }),
       photos,
       systemPhotoIds,
@@ -912,6 +926,15 @@ async function applyOutcome(
   const store = getStore();
   const now = new Date().toISOString();
   const rejected = line.row.evidence.filter((k) => review[k]?.ok === false);
+  // Sem as peças na caixa master e o CBM, o produto não passa da inspeção
+  // (dono, 22/12/2026): o booking conta os containers por eles.
+  if (
+    outcome === "approved" &&
+    !(["masterQty", "cbmPerCarton"] as const).every(
+      (f) => Number(line.row.cells[f].value) > 0,
+    )
+  )
+    throw new InspectionSheetError("inspection_sheet_missing_packing");
   if (outcome === "approved") await approveSkus(user, view, line);
   await store.update("inspection_sheets", line.sheet!.id, {
     review,
@@ -941,6 +964,9 @@ async function applyOutcome(
         !!options.useInformed,
         line.products.length <= 1,
       );
+  // A última validação da inspeção pode fechar uma Solicitação de Booking.
+  if (outcome === "approved")
+    (await import("./freight-closing")).sweepFreightClosingLater();
   if (outcome === "submitted") return;
   await audit(
     user,

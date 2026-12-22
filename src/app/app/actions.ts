@@ -1552,12 +1552,27 @@ export async function saveSettingsAction(form: FormData) {
         key === "purchaseInspectionMediaSlaDays" ||
         key === "purchaseInspectionReviewSlaDays" ||
         key === "purchaseInspectionMaxAttempts" ||
-        key === "urgentSampleEtdDays"
+        key === "urgentSampleEtdDays" ||
+        key === "freightTransitDays" ||
+        key === "freightSlackDays" ||
+        key === "freightAdvanceWindowDays" ||
+        key === "freightAdvanceEtdDays" ||
+        key === "freightAdvanceAnswerDays"
       ) {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 365)
           throw new Error("purchase_sla_invalid");
         value = n;
+      } else if (key === "freightSingleValueUsd") {
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n < 0 || n > 10_000_000)
+          throw new Error("invalid_input");
+        value = n;
+      } else if (key === "freightDefaultAgentId") {
+        const id = String(raw).trim();
+        if (id && (await getStore().get("parties", id))?.type !== "logistics")
+          throw new Error("invalid_input");
+        value = id;
       } else if (key === "certificationHorizonDays") {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 730)

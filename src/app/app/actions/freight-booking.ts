@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
-import { requireUser, run, str } from "./helpers";
+import { files, requireUser, run, str } from "./helpers";
 
 /*
  * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
@@ -71,8 +71,41 @@ export async function answerFreightBookingAction(form: FormData) {
     const value = z.string().trim().min(1).max(120).parse(str(form, "value"));
     const raw = str(form, "bookingDate");
     const bookingDate = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
-    const { answerBooking } = await import("@/lib/services/freight-booking");
-    await answerBooking(user, id, value, null, bookingDate);
+    const { answerBooking, bookingDetail, FreightBookingError } =
+      await import("@/lib/services/freight-booking");
+    // O documento do booking (Freight Reference) entra no 1º pedido que
+    // ainda espera a resposta; o serviço o leva aos outros.
+    const detail = await bookingDetail(user, id);
+    const open = detail?.orders.find(
+      (o) => o.step?.status !== "validated" && o.step?.status !== "submitted",
+    );
+    if (!open || detail?.booking.status !== "sent")
+      throw new FreightBookingError("freight_booking_nothing_to_answer");
+    const { getStore } = await import("@/lib/db");
+    const { canSubmitStep } = await import("@/lib/services/import-flow");
+    const order = await getStore().get("orders", open.id);
+    if (!order || !(await canSubmitStep(user, order, "booking")))
+      throw new Error("forbidden");
+    const target = {
+      orderId: open.id,
+      type: "import_step",
+      visibility: "internal",
+    } as const;
+    const [file] = files(form, "file");
+    const uploaded = str(form, "uploadedFileId");
+    const documents = await import("@/lib/services/documents");
+    const documentId = file
+      ? (await documents.uploadDocument(user, file, target)).id
+      : uploaded
+        ? (
+            await documents.registerUploadedDocument(
+              user,
+              ID.parse(uploaded),
+              target,
+            )
+          ).id
+        : null;
+    await answerBooking(user, id, value, documentId, bookingDate);
     return `${BASE}/${id}?done=answered`;
   });
 }
@@ -89,5 +122,27 @@ export async function reviewFreightBookingAction(form: FormData) {
     const { reviewBooking } = await import("@/lib/services/freight-booking");
     await reviewBooking(user, id, decision, reason);
     return `${BASE}/${id}?done=${decision}`;
+  });
+}
+
+/** O Supplier diz se adianta a produção (docs/FREIGHT_BOOKING.md). */
+export async function answerFreightAdvanceAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  const orderId = z
+    .string()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/)
+    .parse(str(form, "orderId"));
+  const back = `/app/orders/${orderId}/advance`;
+  await run(back, async () => {
+    assertScreen(user, "orders");
+    const accept = z.enum(["yes", "no"]).parse(str(form, "answer")) === "yes";
+    const { answerAdvance } = await import("@/lib/services/freight-closing");
+    await answerAdvance(user, id, {
+      accept,
+      inspectionAt: str(form, "inspectionAt").slice(0, 10) || null,
+      note: str(form, "note").slice(0, 1000) || null,
+    });
+    return back;
   });
 }

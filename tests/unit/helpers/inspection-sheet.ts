@@ -162,7 +162,16 @@ export async function sendOrderShipping(
     await svc.saveOrderShipping(supplier, orderId, {
       address: view.suggestedAddress ?? "Fábrica de teste, Ningbo",
       originPort: view.defaultPort ?? view.ports[0] ?? "NINGBO",
-      ...(view.kind === "sample" ? { pickupDate } : {}),
+      ...(view.kind === "sample"
+        ? { pickupDate }
+        : {
+            contact: {
+              name: "Contato de teste",
+              email: "contato@fabrica.test",
+              phone: "+86 1",
+            },
+            dangerousGoods: false,
+          }),
       cartons: Object.fromEntries(
         view.cartonLines.map((l) => [l.key, String(l.suggested ?? 1)]),
       ),

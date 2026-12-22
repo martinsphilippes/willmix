@@ -469,6 +469,15 @@ export const FREIGHT_BOOKING_MODES = ["sea", "air"] as const;
 export type FreightBookingMode = (typeof FREIGHT_BOOKING_MODES)[number];
 export const FREIGHT_BOOKING_STATUSES = ["draft", "sent", "cancelled"] as const;
 export type FreightBookingStatus = (typeof FREIGHT_BOOKING_STATUSES)[number];
+/** Pedido ao Supplier para adiantar a produção (docs/FREIGHT_BOOKING.md). */
+export const FREIGHT_ADVANCE_STATUSES = [
+  "pending",
+  "accepted",
+  "declined",
+  "expired",
+  "cancelled",
+] as const;
+export type FreightAdvanceStatus = (typeof FREIGHT_ADVANCE_STATUSES)[number];
 /**
  * Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o
  * book inteiro, um item do book ou um produto do catálogo.
@@ -3582,6 +3591,18 @@ export interface OrderShipping extends BaseRow {
    * por item do pedido, quando o item não vai inteiro.
    */
   colorPieces?: Record<string, Record<string, number>> | null;
+  /**
+   * Contato do Supplier para o agente de carga (dono, 22/12/2026), escolhido
+   * do cadastro ou digitado (o novo fica salvo em `party_contacts`).
+   */
+  contactName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  /**
+   * Carga perigosa (dono, 22/12/2026): o Supplier diz; se não disser, a
+   * Wellmix diz na validação.
+   */
+  dangerousGoods?: boolean | null;
   /** Pedido de compra: caixas de cada produto (chave: item que é a linha). */
   cartons: Record<string, number> | null;
   /** Pedido de amostras: as caixas montadas. */
@@ -3611,6 +3632,18 @@ export interface PartyAddress extends BaseRow {
   address: string;
   /** O endereço sem acento, caixa ou espaços: não repetir. */
   addressKey: string;
+  createdByUserId: string | null;
+}
+
+/**
+ * Contatos de um parceiro para o booking (dono, 22/12/2026): o que o Supplier
+ * informa na Inspeção fica salvo para as próximas, sem mudar o cadastro.
+ */
+export interface PartyContact extends BaseRow {
+  partyId: string;
+  name: string;
+  email: string;
+  phone: string;
   createdByUserId: string | null;
 }
 
@@ -4186,12 +4219,42 @@ export interface FreightBookingLine {
 }
 
 /**
- * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
- * Wellmix junta os pedidos inspecionados de um mesmo Supplier, porto de
- * origem e família num pedido de reserva ao agente de carga, de 1 a 5
- * containers inteiros com pelo menos 98% cada (marítimo). A amostra
- * emergencial vai sozinha, por aéreo, direto ao agente. Enviada, o agente vê
- * os pedidos no passo Booking e responde o booking de todos de uma vez.
+ * A ficha "Booking Request" (dono, 22/12/2026; docs/FREIGHT_BOOKING.md): o
+ * que vai ao agente de carga, uma por solicitação. Montada na hora no
+ * rascunho e guardada no envio. Nunca leva preço nem valor.
+ */
+export interface FreightBookingSheet {
+  orderNumbers: number[];
+  supplierName: string | null;
+  loadingAddress: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  incoterm: string | null;
+  namedPlace: string | null;
+  /** A data mais tarde entre os pedidos (dia ISO). */
+  cargoReadyAt: string | null;
+  containers: number | null;
+  containerCode: string | null;
+  commodity: string | null;
+  grossKg: number | null;
+  grossPerContainerKg: number | null;
+  totalCbm: number | null;
+  originPort: string | null;
+  destinationPort: string | null;
+  /** As inspeções estão aprovadas. */
+  inspected: boolean;
+  dangerousGoods: boolean | null;
+}
+
+/**
+ * Solicitação de Booking (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md): as
+ * inspeções aprovadas de um mesmo Supplier, local de envio, porto de destino
+ * e categoria num pedido de reserva ao agente de carga, de 1 a 5 containers
+ * inteiros com pelo menos 98% cada (marítimo). O portal fecha e envia
+ * sozinho; a Wellmix também pode montar à mão. A amostra emergencial vai
+ * sozinha, por aéreo, direto ao agente. Enviada, o agente vê os pedidos no
+ * passo Booking e responde o booking de todos de uma vez.
  */
 export interface FreightBooking extends BaseRow {
   number: number;
@@ -4199,7 +4262,17 @@ export interface FreightBooking extends BaseRow {
   status: FreightBookingStatus;
   supplierId: string | null;
   originPort: string | null;
-  familyCode: string | null;
+  /** Local de envio do container. */
+  loadingAddress?: string | null;
+  destinationPort?: string | null;
+  /** Categoria da família (`BOOKING_CATEGORIES`). */
+  category?: string | null;
+  /** Dia em que a carga toda fica pronta (dia ISO). */
+  cargoReadyAt?: string | null;
+  /** Fechada sozinha pelo portal: por qual regra; nula = à mão. */
+  autoReason?: string | null;
+  /** A ficha como foi ao agente (gravada no envio). */
+  sheet?: FreightBookingSheet | null;
   /** Agente de carga (parceiro) que recebe a solicitação. */
   logisticsId: string | null;
   containerCode: string | null;
@@ -4216,6 +4289,33 @@ export interface FreightBooking extends BaseRow {
   sentByUserId: string | null;
   cancelledAt: string | null;
   cancelledByUserId: string | null;
+}
+
+/**
+ * O portal pergunta ao Supplier se adianta a produção de um pedido (dono,
+ * 22/12/2026; docs/FREIGHT_BOOKING.md): a solicitação em construção só tem
+ * um container e este pedido ajudaria a encher outro.
+ */
+export interface FreightAdvance extends BaseRow {
+  /** O pedido a adiantar. */
+  orderId: string;
+  orderNumber: number;
+  supplierId: string;
+  /** Os pedidos já inspecionados da solicitação em construção. */
+  baseOrderIds: string[];
+  /** O ETD deles e o novo (dias ISO). */
+  baseEtd: string;
+  requestedEtd: string;
+  /** O ETD do pedido quando a pergunta saiu. */
+  previousEtd: string | null;
+  loadingAddress: string | null;
+  status: FreightAdvanceStatus;
+  dueAt: string;
+  answeredAt: string | null;
+  answeredByUserId: string | null;
+  /** Sim: a nova data de inspeção (dia ISO). */
+  inspectionAt: string | null;
+  note: string | null;
 }
 
 export interface AgencyLock extends BaseRow {
@@ -5908,6 +6008,7 @@ export interface Tables {
   inspection_sheets: InspectionSheet;
   order_shipping: OrderShipping;
   party_addresses: PartyAddress;
+  party_contacts: PartyContact;
   shipping_docs: ShippingDoc;
   real_media: RealMedia;
   showroom_receipts: ShowroomReceipt;
@@ -5929,6 +6030,7 @@ export interface Tables {
   booking_locks: BookingLock;
   agency_locks: AgencyLock;
   freight_bookings: FreightBooking;
+  freight_advances: FreightAdvance;
   booking_batches: BookingBatch;
   factory_authorizations: FactoryAuthorization;
   video_watches: VideoWatch;
@@ -7795,6 +7897,10 @@ export const TABLES: Record<TableName, TableDef> = {
       destinationPort: str(120),
       nextInspectionAt: str(10),
       pickupDate: str(10),
+      contactName: str(120),
+      contactEmail: str(254),
+      contactPhone: str(60),
+      dangerousGoods: bool(),
       colorPieces: json(),
       cartons: json(),
       boxes: json(),
@@ -7813,6 +7919,17 @@ export const TABLES: Record<TableName, TableDef> = {
       partyId: id(),
       address: text(),
       addressKey: str(255),
+      createdByUserId: id(false),
+    },
+    indexes: [{ key: "by_party", type: "key", columns: ["partyId"] }],
+  },
+  party_contacts: {
+    label: "Contatos dos parceiros para o booking",
+    columns: {
+      partyId: id(),
+      name: str(120, true),
+      email: str(254, true),
+      phone: str(60, true),
       createdByUserId: id(false),
     },
     indexes: [{ key: "by_party", type: "key", columns: ["partyId"] }],
@@ -8090,8 +8207,13 @@ export const TABLES: Record<TableName, TableDef> = {
       mode: enumOf(FREIGHT_BOOKING_MODES),
       status: enumOf(FREIGHT_BOOKING_STATUSES),
       supplierId: id(false),
-      originPort: str(20),
-      familyCode: str(40),
+      originPort: str(120),
+      loadingAddress: text(),
+      destinationPort: str(120),
+      category: str(20),
+      cargoReadyAt: str(10),
+      autoReason: str(20),
+      sheet: json(),
       logisticsId: id(false),
       containerCode: str(20),
       containers: int(),
@@ -8110,6 +8232,30 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "number_unique", type: "unique", columns: ["number"] },
       { key: "by_status", type: "key", columns: ["status"] },
       { key: "by_logistics", type: "key", columns: ["logisticsId"] },
+    ],
+  },
+  freight_advances: {
+    label: "Pedidos ao Supplier para adiantar a produção (booking)",
+    columns: {
+      orderId: id(),
+      orderNumber: int(true),
+      supplierId: id(),
+      baseOrderIds: json(),
+      baseEtd: str(10, true),
+      requestedEtd: str(10, true),
+      previousEtd: str(10),
+      loadingAddress: text(),
+      status: enumOf(FREIGHT_ADVANCE_STATUSES),
+      dueAt: datetime(true),
+      answeredAt: datetime(),
+      answeredByUserId: id(false),
+      inspectionAt: str(10),
+      note: text(),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+      { key: "by_supplier", type: "key", columns: ["supplierId"] },
     ],
   },
   agency_locks: {

@@ -282,7 +282,6 @@ export async function releaseForBooking(
     status: "sent",
     supplierId: null,
     originPort: null,
-    familyCode: null,
     logisticsId,
     containerCode: null,
     containers: 1,

@@ -75,6 +75,7 @@ describe("inspeção pelo mapa: o que se pede", () => {
       [4, "package_label"],
       [5, "master_dun"],
       [6, "inner_dun"],
+      [8, "battery_closure"],
     ]);
     expect(INSPECTION_UPLOAD_SLOTS.at(-1)?.key).toBe("video");
     expect(INSPECTION_CHECK_FIELDS).toEqual([

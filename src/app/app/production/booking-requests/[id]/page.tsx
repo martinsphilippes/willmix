@@ -16,7 +16,9 @@ import {
   Table,
   Td,
   Th,
+  formatDate,
 } from "@/components/ui";
+import { DirectFileInput } from "@/components/sheet-file-input";
 import {
   answerFreightBookingAction,
   cancelFreightBookingAction,
@@ -61,6 +63,76 @@ export default async function BookingRequestPage({
     typeof n === "number"
       ? n.toLocaleString(t.intl, { maximumFractionDigits: d })
       : "—";
+  const s = detail.sheet;
+  const sheetItems: Array<[string, string]> = [
+    [
+      t("freightBooking.sheet.orders"),
+      s.orderNumbers.map((n) => `#${n}`).join(", ") || "—",
+    ],
+    [t("freightBooking.sheet.supplier"), s.supplierName ?? "—"],
+    [t("freightBooking.sheet.address"), s.loadingAddress ?? "—"],
+    [t("freightBooking.sheet.contact"), s.contactName ?? "—"],
+    [
+      t("freightBooking.sheet.reach"),
+      [s.contactEmail, s.contactPhone].filter(Boolean).join(" / ") || "—",
+    ],
+    [
+      t("freightBooking.sheet.incoterm"),
+      [s.incoterm, s.namedPlace].filter(Boolean).join(" ") || "—",
+    ],
+    [t("freightBooking.sheet.ready"), formatDate(s.cargoReadyAt, t)],
+    ...(booking.mode === "sea"
+      ? ([
+          [t("freightBooking.sheet.quantity"), num(s.containers, 0)],
+          [
+            t("freightBooking.sheet.type"),
+            s.containerCode ? `${s.containerCode} - Standard` : "—",
+          ],
+        ] as Array<[string, string]>)
+      : []),
+    [
+      t("freightBooking.sheet.commodity"),
+      [
+        booking.category
+          ? tk(`freightBooking.category.${booking.category}`)
+          : null,
+        s.commodity,
+      ]
+        .filter(Boolean)
+        .join(": ") || "—",
+    ],
+    [
+      t("freightBooking.sheet.gross"),
+      s.grossKg !== null && s.grossPerContainerKg !== null
+        ? t("freightBooking.sheet.grossValue", {
+            total: num(s.grossKg, 0),
+            each: num(s.grossPerContainerKg, 0),
+          })
+        : num(s.grossKg),
+    ],
+    [t("freightBooking.sheet.cbm"), num(s.totalCbm, 3)],
+    [t("freightBooking.sheet.pol"), s.originPort ?? "—"],
+    [t("freightBooking.sheet.pod"), s.destinationPort ?? "—"],
+    [
+      t("freightBooking.sheet.inspection"),
+      t(
+        s.inspected
+          ? "freightBooking.sheet.inspection.ok"
+          : "freightBooking.sheet.inspection.no",
+      ),
+    ],
+    [
+      t("freightBooking.sheet.dangerous"),
+      s.dangerousGoods === null
+        ? "—"
+        : t(s.dangerousGoods ? "freightBooking.yes" : "freightBooking.no"),
+    ],
+    [
+      t("freightBooking.sheet.reference"),
+      detail.answer ?? t("freightBooking.sheet.reference.none"),
+    ],
+    [t("freightBooking.sheet.instructions"), booking.notes ?? "—"],
+  ];
   const done = get("done");
   const error = get("error");
   const submitted = detail.orders.some((o) => o.step?.status === "submitted");
@@ -118,27 +190,54 @@ export default async function BookingRequestPage({
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
+          {/* A ficha que vai ao agente de carga (dono, 22/12/2026). */}
+          <Card
+            title={t("freightBooking.sheet.title")}
+            actions={
+              <a
+                href={`/api/freight-bookings/${booking.id}/sheet`}
+                target="_blank"
+                rel="noopener"
+                className="text-sm font-medium text-brand-700 underline"
+                data-freight-sheet-pdf=""
+              >
+                {t("freightBooking.sheet.pdf")}
+              </a>
+            }
+          >
+            <div data-freight-sheet="">
+              <DescriptionList items={sheetItems} />
+            </div>
+            {detail.answerDocumentId ? (
+              <p className="mt-3 text-sm">
+                <a
+                  href={`/api/files/${detail.answerDocumentId}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="font-medium text-brand-700 underline"
+                  data-freight-document=""
+                >
+                  {t("freightBooking.detail.documentOpen")}
+                </a>
+              </p>
+            ) : null}
+          </Card>
           <Card title={t("freightBooking.detail.summary")}>
             <DescriptionList
               items={[
                 [t("freightBooking.col.supplier"), detail.supplierName ?? "—"],
-                [t("freightBooking.col.port"), booking.originPort ?? "—"],
-                [
-                  t("freightBooking.col.family"),
-                  detail.familyName ?? booking.familyCode ?? "—",
-                ],
                 [t("freightBooking.col.agent"), detail.agentName ?? "—"],
-                [
-                  t("freightBooking.col.containers"),
-                  booking.containers
-                    ? `${booking.containers} × ${booking.containerCode ?? ""}`
-                    : "—",
-                ],
-                [t("freightBooking.col.cbm"), `${num(booking.totalCbm, 3)} m³`],
-                ...(booking.notes
-                  ? ([[t("freightBooking.notes"), booking.notes]] as Array<
-                      [string, string]
-                    >)
+                ...(wellmix && booking.autoReason
+                  ? ([
+                      [
+                        t("freightBooking.auto.title"),
+                        t("freightBooking.detail.auto", {
+                          reason: tk(
+                            `freightBooking.reason.${booking.autoReason}`,
+                          ),
+                        }),
+                      ],
+                    ] as Array<[string, string]>)
                   : []),
               ]}
             />
@@ -271,6 +370,20 @@ export default async function BookingRequestPage({
                     {t("freightBooking.detail.answerDate")}
                   </span>
                   <Input type="date" name="bookingDate" />
+                </label>
+                <label className="block text-sm">
+                  <span className="mb-1 block font-medium text-zinc-700">
+                    {t("freightBooking.detail.document")}
+                  </span>
+                  <DirectFileInput
+                    name="file"
+                    className="block w-full text-xs"
+                    label={t("importFlow.file")}
+                    uploadingLabel={t("requirement.file.uploading")}
+                    failedLabel={t("requirement.file.failed")}
+                    tooBigLabel={t("requirement.file.tooBig")}
+                    chosenLabel={t("importFlow.fileReady")}
+                  />
                 </label>
                 <p className="text-xs text-zinc-600">
                   {t("freightBooking.detail.answerHint")}

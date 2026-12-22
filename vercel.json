@@ -44,6 +44,10 @@
     {
       "path": "/api/jobs/agency-locks",
       "schedule": "7,37 * * * *"
+    },
+    {
+      "path": "/api/jobs/freight-bookings",
+      "schedule": "52 * * * *"
     }
   ]
 }

@@ -98,6 +98,8 @@ export type TaskKind =
    * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md).
    */
   | "freight_booking"
+  /** Supplier: dizer se adianta a produção (docs/FREIGHT_BOOKING.md). */
+  | "freight_advance"
   | "sampling"
   | "sampling_validate"
   | "art_fix"
@@ -424,6 +426,7 @@ const KIND_ORDER: string[] = [
   "supplier_request",
   "inquiry_order",
   "freight_booking",
+  "freight_advance",
   "sampling_validate",
   "freight_quote",
   "supplier_payment",
@@ -1215,6 +1218,8 @@ export async function pendingTasksFor(
   // um grupo da fila que já fecha containers cheios.
   if (wellmix)
     tasks.push(...(await freightBookingTasks(user, now).catch(() => [])));
+  if (supplier)
+    tasks.push(...(await freightAdvanceTasks(user, now).catch(() => [])));
   // Amostragem: o responsável envia; a Wellmix (com a ação) valida.
   if (supplier || (wellmix && can(user, "sampling.validate")))
     tasks.push(...(await samplingTasks(user, supplier, now)));
@@ -2545,24 +2550,65 @@ async function freightBookingTasks(user: User, now: Date): Promise<Task[]> {
   if (!isWellmix(user)) return [];
   const { readFreightBookingTasks } = await import("./freight-booking");
   const ptText = translator("pt");
-  return (await readFreightBookingTasks(now)).map((d) =>
-    finish(
+  return (await readFreightBookingTasks(now)).map((d) => {
+    // Fechada pelo portal sem agente: escolher o agente e enviar.
+    const title = d.draft
+      ? "freightBooking.task.agent.title"
+      : "freightBooking.task.title";
+    const values = {
+      ...d.values,
+      category: d.values.category
+        ? ptText(
+            `freightBooking.category.${d.values.category}` as DictionaryKey,
+          )
+        : "—",
+    };
+    return finish(
       {
         kind: "freight_booking",
-        title: ptText("freightBooking.task.title", d.values),
-        detail: ptText("freightBooking.task.detail", d.values),
-        text: {
-          title: "freightBooking.task.title",
-          detail: "freightBooking.task.detail",
-          values: d.values,
-        },
+        title: ptText(title, values),
+        detail: ptText("freightBooking.task.detail", values),
+        text: { title, detail: "freightBooking.task.detail", values },
         link: d.link,
         dueAt: null,
         sinceAt: d.sinceAt,
       },
       now,
-    ),
-  );
+    );
+  });
+}
+
+/** Supplier: os pedidos que a Wellmix pergunta se dá para adiantar. */
+async function freightAdvanceTasks(user: User, now: Date): Promise<Task[]> {
+  const { advancePath, advancesFor } = await import("./freight-closing");
+  const ptText = translator("pt");
+  return (await advancesFor(user, { status: "pending" }))
+    .filter((a) => Date.parse(a.dueAt) > now.getTime())
+    .map((a) => {
+      const values = {
+        n: a.orderNumber,
+        date: a.requestedEtd.split("-").reverse().join("/"),
+      };
+      return finish(
+        {
+          kind: "freight_advance",
+          title: ptText("freightAdvance.task.title", values),
+          detail: ptText("freightAdvance.task.detail", values),
+          text: {
+            title: "freightAdvance.task.title",
+            detail: "freightAdvance.task.detail",
+            values,
+          },
+          link: advancePath(a.orderId),
+          orderId: a.orderId,
+          orderNumber: a.orderNumber,
+          dueAt: a.dueAt,
+          sinceAt: a.createdAt,
+          supplierStep: "inspection",
+        },
+        now,
+      );
+    });
 }
 
 /**

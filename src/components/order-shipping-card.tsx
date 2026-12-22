@@ -32,6 +32,7 @@ import { PhotoInput } from "@/components/photo-input";
 import { QuickDialog } from "@/components/quick-dialog";
 import { FormDoneSignal, SubmitButton } from "@/components/submit-button";
 import type { ExtraStage } from "@/components/step-flow-bar";
+import { ShippingContactFields } from "@/components/shipping-contact-fields";
 import { SuggestInput } from "@/components/suggest-input";
 import {
   addShippingBoxStateAction,
@@ -89,6 +90,7 @@ export function OrderShippingCard({
   const reviewId = `order-shipping-review-${order.id}`;
   const formId = `order-shipping-form-${order.id}`;
   const pickupDate = shipping?.pickupDate ?? "";
+  const danger = shipping?.dangerousGoods;
   const number = (n: number | null, places = 3) =>
     n === null
       ? "—"
@@ -209,6 +211,27 @@ export function OrderShippingCard({
             className="mt-0.5"
             data-shipping-destination-input
           />
+        </label>
+      ) : null}
+      {/* A Wellmix informa quando o Supplier não disse (dono, 22/12/2026). */}
+      {kind === "purchase" && typeof danger !== "boolean" ? (
+        <label className="block max-w-sm text-xs text-zinc-600">
+          {t("orderShipping.dangerousInput")}
+          <Select
+            name="dangerousGoods"
+            defaultValue=""
+            className="mt-0.5"
+            data-shipping-dangerous-review
+          >
+            <option value="">—</option>
+            <option value="yes">{t("freightBooking.yes")}</option>
+            <option value="no">{t("freightBooking.no")}</option>
+          </Select>
+          {view.battery ? (
+            <span className="mt-1 block text-amber-700">
+              {t("orderShipping.dangerous.battery")}
+            </span>
+          ) : null}
         </label>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -453,6 +476,79 @@ export function OrderShippingCard({
                     ),
                   )
                 : null}
+              {/* Para a ficha do agente de carga (dono, 22/12/2026;
+                  docs/FREIGHT_BOOKING.md). */}
+              {kind === "purchase" ? (
+                <>
+                  {field(
+                    "contact",
+                    t("orderShipping.field.contact"),
+                    can("contact") ? (
+                      <ShippingContactFields
+                        contacts={view.contacts}
+                        value={view.contact}
+                        texts={{
+                          pick: t("orderShipping.contact.pick"),
+                          other: t("orderShipping.contact.new"),
+                          name: t("orderShipping.contact.name"),
+                          email: t("orderShipping.contact.email"),
+                          phone: t("orderShipping.contact.phone"),
+                          saved: t("orderShipping.contact.saved"),
+                        }}
+                      />
+                    ) : (
+                      <p className="text-sm whitespace-pre-line text-zinc-900">
+                        {[
+                          shipping?.contactName,
+                          shipping?.contactEmail,
+                          shipping?.contactPhone,
+                        ]
+                          .filter(Boolean)
+                          .join("\n") || "—"}
+                      </p>
+                    ),
+                  )}
+                  {field(
+                    "dangerousGoods",
+                    t("orderShipping.field.dangerousGoods"),
+                    <>
+                      {can("dangerousGoods") ? (
+                        <Select
+                          name="dangerousGoods"
+                          defaultValue={
+                            typeof danger === "boolean"
+                              ? danger
+                                ? "yes"
+                                : "no"
+                              : ""
+                          }
+                          aria-label={t("orderShipping.field.dangerousGoods")}
+                          data-shipping-dangerous
+                        >
+                          <option value="">—</option>
+                          <option value="yes">{t("freightBooking.yes")}</option>
+                          <option value="no">{t("freightBooking.no")}</option>
+                        </Select>
+                      ) : (
+                        <p className="text-sm text-zinc-900">
+                          {typeof danger === "boolean"
+                            ? t(
+                                danger
+                                  ? "freightBooking.yes"
+                                  : "freightBooking.no",
+                              )
+                            : t("orderShipping.dangerous.unknown")}
+                        </p>
+                      )}
+                      {view.battery ? (
+                        <p className="mt-1 text-[11px] text-amber-700">
+                          {t("orderShipping.dangerous.battery")}
+                        </p>
+                      ) : null}
+                    </>,
+                  )}
+                </>
+              ) : null}
             </div>
 
             {kind === "purchase" ? (

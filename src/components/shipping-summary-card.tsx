@@ -33,6 +33,23 @@ export function ShippingSummaryCard({
           ],
         ] as Array<[string, string]>)
       : []),
+    ...(summary.contact
+      ? ([[t("orderShipping.field.contact"), summary.contact]] as Array<
+          [string, string]
+        >)
+      : []),
+    ...(typeof summary.dangerousGoods === "boolean"
+      ? ([
+          [
+            t("orderShipping.field.dangerousGoods"),
+            t(
+              summary.dangerousGoods
+                ? "freightBooking.yes"
+                : "freightBooking.no",
+            ),
+          ],
+        ] as Array<[string, string]>)
+      : []),
     [t("orderShipping.field.cartons"), n(summary.totals?.cartons, 0)],
     [t("orderShipping.field.netTotal"), `${n(summary.totals?.netKg)} kg`],
     [t("orderShipping.field.grossTotal"), `${n(summary.totals?.grossKg)} kg`],
