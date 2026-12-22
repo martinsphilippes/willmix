@@ -24,6 +24,12 @@ import {
 export const DEFAULT_SETTINGS = {
   customerCanCreateRequest: true,
   /**
+   * Venda TS sem parcelas (dono, 22/12/2026): ligada, a condição de pagamento
+   * pode ser marcada "Venda TS" e oferecida sem as parcelas (sem a previsão e
+   * sem os boletos por parcela). Desligada, exige as parcelas somando 100%.
+   */
+  paymentTermsOptional: true,
+  /**
    * Sourcing (visitas, itens encontrados, sourcing sob demanda). Em espera
    * por decisão do dono (10/11/2026): os produtos chegam pela
    * ficha técnica do Booking. Em espera, o pedido de produto fora do

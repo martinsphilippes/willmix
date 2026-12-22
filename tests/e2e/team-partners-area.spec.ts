@@ -98,8 +98,11 @@ test("administrador: Parceiros dentro de Equipe Acessos e Parceiros, as três ab
   await expect(page.locator("[data-party-new]")).toBeVisible();
   await expect(page.locator("[data-parties-filter]")).toBeVisible();
   // Os clientes têm a página própria (Cadastros → Clientes, 15/11/2026).
-  await expect(page.locator("main")).toContainText("Shenzhen Supplier A");
+  // Pela busca: a lista mostra 15 por página, e a suíte inteira passa disso.
+  await page.goto("/app/parties?q=Loja do João");
   await expect(page.locator("main")).not.toContainText("Loja do João Ltda");
+  await page.goto("/app/parties?q=Shenzhen Supplier A");
+  await expect(page.locator("main")).toContainText("Shenzhen Supplier A");
 
   // Tipos e acessos → Tipos de parceiro: o catálogo, com o menu ⋯ do
   // administrador.
@@ -185,6 +188,8 @@ test("links antigos de Parceiros abrem a mesma tela, com os filtros e os parâme
   // leva à aba Fornecedor de Parceiros.
   await page.goto("/app/suppliers");
   await page.waitForURL(/\/app\/parties\?type=supplier$/);
+  await expect(page.locator("[data-parties-filter]")).toBeVisible();
+  await page.goto("/app/parties?type=supplier&q=shenzhen");
   await expect(page.locator("main")).toContainText("Shenzhen Supplier A");
 });
 

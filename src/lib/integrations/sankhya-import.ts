@@ -8,6 +8,7 @@ import {
   type Product,
   type ProductLine,
   type User,
+  type PaymentCondition,
 } from "@/lib/db";
 import { DEFAULT_PREPARATION_REQUIREMENTS } from "@/lib/workflow/templates";
 import { audit } from "@/lib/services/audit";
@@ -1208,6 +1209,29 @@ export async function upsertProductSuppliers(
 
 /* ---- Condições de pagamento (TGFTPV) ---- */
 
+/**
+ * A situação depois da carga: a escolha feita no portal (toggle "Ativa";
+ * dono, 22/12/2026) vence a do Sankhya enquanto as duas forem diferentes;
+ * quando o Sankhya concorda, a condição volta a seguir o Sankhya.
+ */
+function conditionActive(
+  c: Pick<PaymentCondition, "activeOverride">,
+  sankhya: boolean,
+): { active: boolean; activeOverride: boolean | null } {
+  const chosen = c.activeOverride ?? null;
+  return chosen === null || chosen === sankhya
+    ? { active: sankhya, activeOverride: null }
+    : { active: chosen, activeOverride: chosen };
+}
+
+/** A carga muda a situação (ou a escolha) desta condição? */
+const activeChanges = (
+  c: PaymentCondition,
+  next: ReturnType<typeof conditionActive>,
+) =>
+  c.active !== next.active ||
+  (c.activeOverride ?? null) !== next.activeOverride;
+
 export async function upsertPaymentConditions(
   ctx: ImportContext,
   rows: SankhyaRow[],
@@ -1227,14 +1251,16 @@ export async function upsertPaymentConditions(
       row.ATIVO == null ? true : convert("sn", row.ATIVO, row) !== false;
     let found = existing.find((c) => c.code === value);
     let outcome: ImportOutcome = "existing";
+    const next = found && conditionActive(found, active);
     if (
       found &&
+      next &&
       ctx.update &&
-      (found.name !== name || found.active !== active)
+      (found.name !== name || activeChanges(found, next))
     ) {
       found = await store.update("payment_conditions", found.id, {
         name,
-        active,
+        ...next,
         updatedByUserId: ctx.user.id,
       });
       outcome = "updated";
@@ -1307,10 +1333,11 @@ export async function upsertImportConditions(
     const name = importConditionName(row, value);
     let found = existing.find((c) => c.code === value);
     let outcome: ImportOutcome = "existing";
-    if (found && (found.name !== name || found.active !== true)) {
+    const next = found && conditionActive(found, true);
+    if (found && next && (found.name !== name || activeChanges(found, next))) {
       found = await store.update("payment_conditions", found.id, {
         name,
-        active: true,
+        ...next,
         updatedByUserId: ctx.user.id,
       });
       outcome = "updated";
@@ -1335,10 +1362,12 @@ export async function upsertImportConditions(
       label: found.name,
     });
   }
-  for (const c of existing)
-    if (c.source !== "portal" && c.active && !byCode.has(c.code)) {
+  for (const c of existing) {
+    if (c.source === "portal" || byCode.has(c.code)) continue;
+    const next = conditionActive(c, false);
+    if (activeChanges(c, next)) {
       await store.update("payment_conditions", c.id, {
-        active: false,
+        ...next,
         updatedByUserId: ctx.user.id,
       });
       ctx.out.push({
@@ -1350,6 +1379,7 @@ export async function upsertImportConditions(
         reason: "fora da lista de importação do Sankhya",
       });
     }
+  }
 }
 
 /* ---- Locais de estoque (TGFLOC) ---- */

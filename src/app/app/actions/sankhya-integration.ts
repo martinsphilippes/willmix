@@ -259,7 +259,7 @@ export async function sankhyaFullLoadAction(form: FormData) {
  * A inclusão e a alteração das condições de pagamento saíram daqui (dono,
  * 03/12/2026; docs/CUSTOMER_PAYMENT.md, seção 9): o código, a descrição e a
  * situação são do Sankhya (carga diária); a parte do portal fica em
- * Cadastros → Condições de pagamento (`savePaymentConditionTermsAction`).
+ * Cadastros → Condições de pagamento (`savePaymentConditionTermsStateAction`).
  */
 
 const serverLoadSchema = z.object({
