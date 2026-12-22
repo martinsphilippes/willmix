@@ -18,6 +18,14 @@ export const demandBookWithWellmix = (
   !lot.partnerId &&
   lot.status === "draft";
 
+/**
+ * O Supplier está escolhido e o book ainda não fechou: a TS volta a ser
+ * editável, para a definição final (dono, 22/12/2026).
+ */
+export const demandBookFinal = (
+  lot: Pick<BookingLot, "demandKey" | "partnerId" | "status">,
+) => !!lot.demandKey && !!lot.partnerId && lot.status === "draft";
+
 /** O Supplier do book é escolhido na disputa: book do GP ou de uma TS. */
 export const contestLot = (
   lot: Pick<BookingLot, "gpPartyId" | "demandKey"> | null | undefined,

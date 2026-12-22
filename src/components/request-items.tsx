@@ -67,7 +67,6 @@ type ProductFieldsProps = Omit<
   | "presetProductId"
   | "presetVariantId"
   | "defaultNotInCatalog"
-  | "suggestions"
   | "onCatalogModeChange"
   | "presetWanted"
   | "presetWantedPhotoId"
@@ -77,15 +76,13 @@ type ProductFieldsProps = Omit<
 /**
  * Produtos da nova solicitação: uma linha por produto, com "+ Adicionar outro
  * produto". Cada linha vira uma solicitação própria (mesmo lote). Os campos de
- * cada linha levam o prefixo `p<n>.`; o que veio da busca por foto/link e da
- * programação de compra só preenche a primeira linha.
+ * cada linha levam o prefixo `p<n>.`; o que veio da programação de
+ * compra só preenche a primeira linha.
  */
 export function RequestItems({
   presetProductId,
   presetVariantId = "",
   presetQuantity,
-  defaultNotInCatalog,
-  suggestions,
   labels,
   containerTypes,
   launchDate,
@@ -115,8 +112,6 @@ export function RequestItems({
   /** Variação pré-escolhida (?variantId=) da primeira linha. */
   presetVariantId?: string;
   presetQuantity: string;
-  defaultNotInCatalog: boolean;
-  suggestions: React.ComponentProps<typeof RequestProductFields>["suggestions"];
   labels: ProductFieldsProps["labels"] & {
     products: string;
     productN: string;
@@ -323,7 +318,7 @@ export function RequestItems({
       ? Object.fromEntries(
           draftRows.map((r, i) => [i, r.notInCatalog || !!r.wanted]),
         )
-      : { 0: defaultNotInCatalog },
+      : {},
   );
   // Produto novo por foto: a foto da linha, para a tabela do pedido.
   const [wantedPhotos, setWantedPhotos] = useState<
@@ -853,14 +848,7 @@ export function RequestItems({
                         : ""
                   }
                   presetTexts={draftRows?.[index]?.texts}
-                  defaultNotInCatalog={
-                    draftRows
-                      ? !!draftRows[index]?.notInCatalog
-                      : first
-                        ? defaultNotInCatalog
-                        : false
-                  }
-                  suggestions={first ? suggestions : {}}
+                  defaultNotInCatalog={!!draftRows?.[index]?.notInCatalog}
                   onProductChange={(id, variantId, fill) =>
                     onProductChange(index, id, variantId, fill)
                   }

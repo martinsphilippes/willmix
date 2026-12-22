@@ -113,7 +113,7 @@ interface Loaded {
 
 /**
  * Bloco do cliente na Nova solicitação (dono, 15/11/2026;
- * docs/ORDER_TERMS.md), no lugar da busca por foto ou link (Wellmix): o
+ * docs/ORDER_TERMS.md) (Wellmix): o
  * representante ou vendedor atualiza os contatos do cliente (sócio,
  * comprador, financeiro e fiscal, logística; telefone e e-mail). Na
  * primeira vez pelo portal, às cegas (nada do cadastro aparece); depois, os

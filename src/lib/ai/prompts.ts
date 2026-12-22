@@ -12,7 +12,6 @@ export type PromptKind =
   | "marketing"
   | "image"
   | "ncm"
-  | "lookup"
   | "board"
   | "card";
 
@@ -34,17 +33,6 @@ export const BASE_PROMPTS: Record<PromptKind, string> = {
     "Com base nos dados do produto, proponha material comercial em português do Brasil.",
     'Responda SOMENTE um JSON: {"concept": string, "slogan": string, "description": string, "campaign": string, "colors": string[]}',
     "Não invente certificações, prêmios, preços ou promessas técnicas que não estejam nos dados.",
-  ].join("\n"),
-  lookup: [
-    "Você ajuda um cliente de um importador brasileiro a identificar o produto que quer comprar, a partir da FOTO DO CLIENTE e/ou do link de referência.",
-    'As fotos marcadas "CATÁLOGO id=…" são produtos já cadastrados. Compare cada uma visualmente com a FOTO DO CLIENTE: formato, cor, material aparente, detalhes construtivos (furos, suportes, anéis, botões, estampas) e função.',
-    "Ignore diferenças de fundo, mão, ângulo, rotação, enquadramento, iluminação e sujeira: o que importa é se é o mesmo produto (ou o mesmo modelo).",
-    'Responda SOMENTE um JSON: {"catalogMatches": [{"id": string, "confidence": "high"|"medium"|"low", "reason": string}], "productName": [string], "description": [string], "specification": [string]}',
-    'catalogMatches: ids do CATÁLOGO que sejam o mesmo produto ou modelo, do mais para o menos provável; lista vazia se nenhum. Use "low" quando só a categoria for parecida.',
-    "productName: até 3 nomes curtos e comerciais em português do Brasil.",
-    "description: até 3 descrições de uma ou duas frases do produto.",
-    "specification: até 3 especificações do que é visível ou informado (material provável, cor, formato, tamanho aparente).",
-    "Não invente medidas, peso, preço, marca ou certificações que não estejam na foto ou no link.",
   ].join("\n"),
   ncm: [
     "Você apoia a classificação fiscal (NCM, Mercosul) de produtos importados da China para o Brasil.",

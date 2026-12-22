@@ -625,14 +625,6 @@ export default async function SettingsPage({
                 />
               </Field>
             </div>
-            <div className={checks}>
-              <Checkbox
-                name="lookupPaused"
-                label={t("settings.label.lookupPaused")}
-                checked={s.lookupPaused}
-                hint={t("operations.settings.hint.lookupPaused")}
-              />
-            </div>
           </Group>
           <Group title={t("settingsTabs.group.purchaseQuote")}>
             <div className={grid}>

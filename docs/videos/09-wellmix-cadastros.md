@@ -864,7 +864,6 @@ Na gravação, o operador de demonstração (comprador e planner) abre Clientes,
 - Os campos de II e IPI da ficha mestre ficam no bloco "Despachante (NCM e impostos)"; a ficha abre um bloco por vez: clique em "Mostrar tudo" para ver todos.
 - Cena 7: o produto escondido não tem link na vitrine. Abra a ficha do copo em Produtos, copie o código do endereço (`/app/products/<id>`) e digite `/app/explore/<id>`.
 - Cena 8: o cliente vê "Você já comprou" na jarra se o pedido da Jornada existir; o selo é só dele.
-- A busca por foto ou link (Nova solicitação) está pausada e não faz parte desta vitrine (guia, seção 7.5).
 
 ### Pontos a confirmar
 

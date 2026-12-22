@@ -64,8 +64,6 @@ export const pt = {
     "Preço padrão sugerido ao criar um kit de marketing; editável em cada kit. Nada fixo em código.",
   "operations.settings.hint.marketingKitCurrency":
     "Código ISO de 3 letras (BRL, USD, CNY).",
-  "operations.settings.hint.lookupPaused":
-    "Pausa a busca de produto por foto/link na nova solicitação (botões inativos e aviso de que os tokens externos aguardam cartão de crédito). Desmarque quando a IA estiver liberada.",
   "operations.settings.hint.importerName":
     "Importadora dona da plataforma. Preparação multi-importador: hoje um só valor; nenhum filtro muda.",
 
@@ -135,8 +133,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Default price suggested when creating a marketing kit; editable per kit. Nothing hard-coded.",
   "operations.settings.hint.marketingKitCurrency":
     "3-letter ISO code (BRL, USD, CNY).",
-  "operations.settings.hint.lookupPaused":
-    "Pauses product search by photo/link in new requests (buttons disabled with a notice that external tokens are waiting for a credit card). Uncheck when AI is available.",
   "operations.settings.hint.importerName":
     "Importer that owns the platform. Multi-importer preparation: a single value today; no filter changes.",
 
@@ -202,8 +198,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "创建营销套件时建议的默认价格；每个套件可单独修改。代码中不写死。",
   "operations.settings.hint.marketingKitCurrency":
     "3 位 ISO 代码（BRL、USD、CNY）。",
-  "operations.settings.hint.lookupPaused":
-    "暂停新申请中的照片/链接产品查找（按钮不可用，并提示外部 token 正在等待信用卡）。AI 可用后取消勾选。",
   "operations.settings.hint.importerName":
     "平台所属进口商。多进口商准备：目前仅一个值；不改变任何筛选。",
 

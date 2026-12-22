@@ -532,20 +532,36 @@ export async function browseOrigin(input: {
   };
 }
 
-/** Os produtos com foto do país e da família, para a busca por foto da TS. */
+/**
+ * Os produtos com foto, para a busca por foto (docs/WANTED_PRODUCTS.md): os
+ * do país e da família ou, sem eles (tela do cliente), o catálogo inteiro.
+ */
 export async function photoFacesOfOrigin(
-  country: string,
-  family: string,
+  origin: { country: string; family: string } | null,
 ): Promise<
-  { id: string; name: string; sku: string | null; photoId: string }[]
+  {
+    id: string;
+    name: string;
+    sku: string | null;
+    photoId: string;
+    /** Nome da família (a busca no catálogo inteiro começa por ela). */
+    family: string;
+  }[]
 > {
   const index = await originIndex();
   const out = [];
   for (const [id, o] of index.byProduct) {
-    if (o.country !== country || o.family !== family) continue;
+    if (origin && (o.country !== origin.country || o.family !== origin.family))
+      continue;
     const face = index.faces.get(id);
     if (face?.photoId)
-      out.push({ id, name: face.name, sku: face.sku, photoId: face.photoId });
+      out.push({
+        id,
+        name: face.name,
+        sku: face.sku,
+        photoId: face.photoId,
+        family: index.families.get(o.family)?.name ?? "",
+      });
   }
   return out;
 }

@@ -27,13 +27,12 @@ import {
  *    com a ficha, só para leitura (dono, 15/11/2026: o produto achado não se
  *    altera; descrição e especificação ficam à direita da busca). Os dados vêm do servidor, só com
  *    o que o cliente pode ver (sem preço nem fornecedor).
- * 3) Sugestões da busca por foto/link continuam como botões por campo.
  *
  * O produto é escolhido por busca (nome ou código) desde a auditoria de
  * performance (14/11/2026): a lista com o catálogo inteiro (~15 mil
  * produtos, com a ficha de cada um) deixava a página com 15 MB. A ficha do
  * produto escolhido vem de /api/products/fill; a do produto que já chega
- * escolhido (vitrine, busca por foto, programação de compra) vem pronta em
+ * escolhido (vitrine, programação de compra) vem pronta em
  * `products`.
  */
 export interface ProductFill {
@@ -94,7 +93,6 @@ export interface ProductVariantFill {
   photoDocumentId: string | null;
 }
 type Field = "productName" | "description" | "specification";
-type Option = { value: string; source: string };
 
 export function RequestProductFields({
   products,
@@ -102,8 +100,6 @@ export function RequestProductFields({
   presetVariantId = "",
   presetTexts,
   defaultNotInCatalog,
-  suggestions,
-  sourceLabels,
   labels,
   pickerLabels,
   prefix = "",
@@ -152,8 +148,6 @@ export function RequestProductFields({
     specification: string;
   };
   defaultNotInCatalog: boolean;
-  suggestions: Partial<Record<Field, Option[]>>;
-  sourceLabels: Record<string, string>;
   labels: {
     fromCatalog: string;
     inStock: string;
@@ -166,8 +160,6 @@ export function RequestProductFields({
     variantChoose: string;
     variantHint: string;
     variantPhoto: string;
-    filledHint: string;
-    filledBadge: string;
     photos: string;
     photosNone: string;
     productName: string;
@@ -176,8 +168,6 @@ export function RequestProductFields({
     specification: string;
     attachments: string;
     attachmentsHint: string;
-    suggestionsHint: string;
-    none: string;
     /** Carregando a ficha do produto escolhido. */
     fillLoading: string;
     /** A ficha não veio (rede, produto saiu do catálogo). */
@@ -236,11 +226,6 @@ export function RequestProductFields({
       presetTexts?.specification ??
       "",
   });
-  const [picked, setPicked] = useState<Record<Field, number | null>>({
-    productName: null,
-    description: null,
-    specification: null,
-  });
   const [filledFrom, setFilledFrom] = useState<string | null>(
     initial?.id ?? null,
   );
@@ -252,7 +237,6 @@ export function RequestProductFields({
     // Outro produto: a variação começa do zero (o campo fica obrigatório).
     setVariantId("");
     onProductChange?.(id, "", p);
-    setPicked({ productName: null, description: null, specification: null });
     if (p) {
       setValues({
         productName: p.productName,
@@ -313,7 +297,6 @@ export function RequestProductFields({
     const p = fills[productId] ?? null;
     onProductChange?.(productId, id, p);
     const v = p?.variants.find((x) => x.id === id);
-    setPicked((k) => ({ ...k, specification: null }));
     setValues((cur) => ({
       ...cur,
       specification: v?.specification ?? p?.specification ?? "",
@@ -330,6 +313,8 @@ export function RequestProductFields({
   function switchByPhoto(on: boolean) {
     if (on === byPhoto) return;
     setByPhoto(on);
+    // As duas formas não valem juntas: por foto, a caixa some.
+    if (on) setNotInCatalog(false);
     onCatalogModeChange?.(on);
     onWantedPhoto?.(on ? photoId : null);
     setFillFailed(false);
@@ -356,7 +341,6 @@ export function RequestProductFields({
     "border-zinc-300 bg-white text-zinc-800 hover:border-brand-300 hover:bg-brand-50/40";
 
   function field(name: Field, label: string, multiline: boolean) {
-    const options = suggestions[name] ?? [];
     const common = {
       id: `rp-${prefix}${name}`,
       name: `${prefix}${name}`,
@@ -379,42 +363,6 @@ export function RequestProductFields({
         >
           {label}
         </label>
-        {options.length > 0 ? (
-          <div
-            role="group"
-            aria-label={labels.suggestionsHint}
-            className="space-y-1.5"
-          >
-            <p className="text-xs text-zinc-500">{labels.suggestionsHint}</p>
-            <div className="flex flex-wrap gap-2">
-              {options.map((o, i) => (
-                <button
-                  key={`${o.source}-${i}`}
-                  type="button"
-                  aria-pressed={picked[name] === i}
-                  onClick={() => {
-                    setPicked((p) => ({ ...p, [name]: i }));
-                    setValues((v) => ({ ...v, [name]: o.value }));
-                  }}
-                  className={`${chip} ${picked[name] === i ? on : off}`}
-                >
-                  <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
-                    {sourceLabels[o.source] ?? o.source}
-                  </span>
-                  <span className="min-w-0 break-words">{o.value}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                aria-pressed={picked[name] === null}
-                onClick={() => setPicked((p) => ({ ...p, [name]: null }))}
-                className={`${chip} ${picked[name] === null ? on : off}`}
-              >
-                {labels.none}
-              </button>
-            </div>
-          </div>
-        ) : null}
         {multiline ? (
           <textarea
             {...common}
@@ -484,7 +432,7 @@ export function RequestProductFields({
             )}
           </span>
         </div>
-      ) : catalogOnly ? null : (
+      ) : catalogOnly || byPhoto ? null : (
         <label className="col-span-2 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 px-3 py-2 sm:col-span-4">
           <input
             type="checkbox"
@@ -554,6 +502,7 @@ export function RequestProductFields({
             onWantedPhoto?.(id);
           }}
           name={values.productName}
+          originMissing={originMissing}
           onName={(productName) => setValues((v) => ({ ...v, productName }))}
           onPick={(p) => void pickSimilar(p)}
           origin={origin}

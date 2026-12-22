@@ -54,8 +54,7 @@ const photo = async (seed: number) =>
   (
     await wantedProduct.findSimilarProducts(admin, {
       file: await photoFile(seed),
-      country: "XX",
-      family: "SEM",
+      origin: { country: "XX", family: "SEM" },
     })
   ).photoId;
 
@@ -154,7 +153,7 @@ describe("busca de produtos parecidos pela foto", () => {
     const [mine, other] = [await line("Canecas Foto"), await line("Outra")];
     const ids: string[] = [];
     for (let i = 0; i < 6; i++) {
-      const file = await photoFile(20 + i);
+      const file = await photoFile(i === 5 ? 26 : 20 + i);
       const doc = await uploadDocument(admin, file, {
         type: "photo",
         visibility: "internal",
@@ -189,8 +188,7 @@ describe("busca de produtos parecidos pela foto", () => {
       admin,
       {
         file: await photoFile(22),
-        country: countryKey("China")!,
-        family: "fm:CANECAS_FOTO",
+        origin: { country: countryKey("China")!, family: "fm:CANECAS_FOTO" },
       },
       { adapter },
     );
@@ -209,8 +207,7 @@ describe("busca de produtos parecidos pela foto", () => {
   it("sem IA ou com a IA fora do ar, a busca segue e avisa", async () => {
     const input = {
       file: await photoFile(23),
-      country: countryKey("China")!,
-      family: "fm:CANECAS_FOTO",
+      origin: { country: countryKey("China")!, family: "fm:CANECAS_FOTO" },
     };
     const off = await wantedProduct.findSimilarProducts(admin, input, {
       adapter: { mode: "mock", model: null, complete: async () => null },
@@ -229,12 +226,107 @@ describe("busca de produtos parecidos pela foto", () => {
     expect(failed.ai).toBe("failed");
   });
 
-  it("só a Wellmix busca, e só uma foto solta serve de produto novo", async () => {
+  it("o cliente busca no catálogo inteiro e só recebe foto da vitrine", async () => {
+    const store = getStore();
+    const { canAccessDocument } = await import("@/lib/services/documents");
+    const adapter = {
+      mode: "mock" as const,
+      model: null,
+      complete: async () => null,
+    };
+    // A Caneca 5 é de outra família: para ele, entra na busca.
+    const input = { file: await photoFile(26), origin: null };
+    const first = await wantedProduct.findSimilarProducts(joao, input, {
+      adapter,
+    });
+    expect(first.matches[0]).toMatchObject({ name: "Caneca 5", photoId: null });
+    const product = (await store.get("products", first.matches[0].id))!;
+    await store.create("product_photos", {
+      productId: product.id,
+      documentId: product.primaryPhotoDocumentId!,
+      kind: "original",
+      isPrimary: true,
+    } as never);
+    await store.update("documents", product.primaryPhotoDocumentId!, {
+      productId: product.id,
+    });
+    const again = await wantedProduct.findSimilarProducts(joao, input, {
+      adapter,
+    });
+    expect(again.matches[0].photoId).toBe(product.primaryPhotoDocumentId);
+    const doc = (await store.get("documents", again.matches[0].photoId!))!;
+    expect(await canAccessDocument(joao, doc)).toBe(true);
+    const own = (await store.get("documents", again.photoId))!;
+    expect(await canAccessDocument(joao, own)).toBe(true);
+  });
+
+  it("no catálogo inteiro, a IA escolhe antes as famílias", async () => {
+    const store = getStore();
+    const { resetOriginIndex } = await import("@/lib/services/product-origin");
+    const canecas = (await store.list("products")).filter((p) =>
+      p.name.startsWith("Caneca "),
+    );
+    // Muitos produtos em 4 famílias: passa do que cabe numa chamada de nomes.
+    for (let f = 0; f < 4; f++) {
+      const line = await store.create("product_lines", {
+        name: `Muitos ${f}`,
+        active: true,
+      } as never);
+      await Promise.all(
+        Array.from({ length: 400 }, (_, i) =>
+          store.create("products", {
+            name: `Item ${f}-${i}`,
+            sku: `M-${f}-${i}`,
+            active: true,
+            lineId: line.id,
+            supplierId: canecas[0].supplierId,
+            primaryPhotoDocumentId: "sem-foto",
+          } as never),
+        ),
+      );
+    }
+    resetOriginIndex();
+    const prompts: string[] = [];
+    await wantedProduct.findSimilarProducts(
+      joao,
+      { file: await photoFile(30), origin: null },
+      {
+        adapter: {
+          mode: "api",
+          model: "teste",
+          async complete(prompt: string) {
+            prompts.push(prompt);
+            const at = prompt
+              .split("\n")
+              .find((l) => / \| .*CANECAS FOTO/i.test(l));
+            return {
+              text: "",
+              json: prompt.includes('"families"')
+                ? { families: [Number(at!.split(" | ")[0])] }
+                : { candidates: [] },
+            } as never;
+          },
+        },
+      },
+    );
+    expect(prompts[0]).toContain('"families"');
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).toContain("Caneca 0");
+    expect(prompts[1]).not.toContain("Item 0-");
+  });
+
+  it("Supplier não busca, e só uma foto solta serve de produto novo", async () => {
     await expect(
-      wantedProduct.findSimilarProducts(joao, {
+      wantedProduct.findSimilarProducts(cheap, {
         file: await photoFile(1),
-        country: "X",
-        family: "Y",
+        origin: { country: "X", family: "Y" },
+      }),
+    ).rejects.toThrow("forbidden");
+    // A Wellmix, sempre dentro do país e da família do pedido.
+    await expect(
+      wantedProduct.findSimilarProducts(admin, {
+        file: await photoFile(1),
+        origin: null,
       }),
     ).rejects.toThrow("forbidden");
     const store = getStore();
@@ -296,7 +388,7 @@ describe("o book da TS", () => {
     await expect(demand.sendDemandBook(admin, lot.id)).rejects.toThrow(
       "demand_book_sent",
     );
-    expect(await demand.demandBookSent(created[0])).toBe(true);
+    expect(await demand.demandBookEditing(created[0])).toBe("locked");
     const [offer] = await gp.listGpOffersFor(cheap);
     expect(offer).toMatchObject({ lotId: lot.id, from: "wellmix" });
     const view = (await gp.getGpBookView(cheap, lot.id))!;
@@ -327,6 +419,144 @@ describe("o book da TS", () => {
     expect(
       (await demand.demandBooksPending()).map((p) => p.lot.id),
     ).not.toContain(lot.id);
+    expect(await demand.demandBookEditing(created[0])).toBe("final");
+  });
+
+  it("com o Supplier escolhido, a TS reabre para a definição final, mesmo já confirmada", async () => {
+    const store = getStore();
+    const edit = await import("@/lib/services/request-edit");
+    const [p1, p2, p3] = [await photo(11), await photo(12), await photo(13)];
+    const created = await createRequestBatch(admin, base(), [
+      item("Chaleira", p1, 500),
+      item("Filtro", p2, 300),
+    ]);
+    const form = new FormData();
+    form.append("customerId", joao.partyId!);
+    await edit.saveSentForm(created, form, "ts");
+    const key = demandKeyOf(created[0]);
+    const lot = (await demand.syncDemandBook(admin, key))!;
+    const [i1] = await itemsOf(lot.id);
+    const fresh = async () => (await store.get("requests", created[0].id))!;
+    expect(await edit.canEditSentRequest(admin, await fresh())).toBe(true);
+    await lots.setBookingLotFamily(admin, lot.id, FAMILY);
+    await demand.sendDemandBook(admin, lot.id);
+    expect(await edit.canEditSentRequest(admin, await fresh())).toBe(false);
+
+    // O cliente confirmou durante a disputa; o Supplier é escolhido.
+    for (const r of created)
+      await store.update("requests", r.id, { status: "REQUESTED" });
+    expect(await edit.canEditSentRequest(admin, await fresh())).toBe(false);
+    await gp.answerGpOffer(cheap, lot.id, {
+      accept: true,
+      declared: true,
+      currency: "USD",
+      incoterm: "FOB",
+      note: null,
+      prices: Object.fromEntries((await itemsOf(lot.id)).map((i) => [i.id, 2])),
+    });
+    const due = Date.parse(
+      (await store.get("booking_lots", lot.id))!.gpOfferDueAt!,
+    );
+    await gp.sweepGpBooks(new Date(due + 1000));
+    expect(await edit.canEditSentRequest(admin, await fresh())).toBe(true);
+    const pending = async () =>
+      (await demand.finalDefinitionsPending()).map((p) => p.lot.id);
+    expect(await pending()).toContain(lot.id);
+    const notices = await store.list("notifications", {
+      filter: { userId: admin.id },
+    });
+    expect(notices.some((n) => n.link === `/app/requests/batch/${key}`)).toBe(
+      true,
+    );
+
+    // Produto novo que não passou pela disputa não entra; nada muda.
+    const { reopenSentRequest, replaceSentRequest } = edit;
+    await reopenSentRequest(admin, created[0].id);
+    const redo =
+      (rows: ReturnType<typeof item>[]) =>
+      (keep: {
+        number: number | undefined;
+        groupId: string | null;
+        ids: string[];
+      }) =>
+        createRequestBatch(admin, base(), rows, keep as never);
+    await expect(
+      replaceSentRequest(admin, created[0].id, redo([item("Outro", p3)]), [p3]),
+    ).rejects.toThrow("wanted_after_supplier");
+    expect((await fresh()).productName).toBe("Chaleira");
+
+    // A definição final: muda a quantidade e tira um; o cliente confirma de novo.
+    await new Promise((r) => setTimeout(r, 5));
+    await store.update("booking_lots", lot.id, {
+      gpOfferClosedAt: new Date(Date.now() - 1).toISOString(),
+    });
+    const redone = await replaceSentRequest(
+      admin,
+      created[0].id,
+      redo([item("Chaleira", p1, 900)]),
+      [p1],
+    );
+    expect(redone.map((r) => r.status)).toEqual(["AWAITING_CUSTOMER"]);
+    await demand.syncDemandBook(admin, demandKeyOf(redone[0]), key);
+    const after = await itemsOf(lot.id);
+    expect(after.map((i) => [i.id, i.purchaseQty])).toEqual([[i1.id, 900]]);
+    expect((await store.get("booking_lots", lot.id))!.partnerId).toBe(
+      cheap.partyId,
+    );
+    await edit.saveSentForm(redone, form, "ts");
+    expect(await pending()).not.toContain(lot.id);
+
+    // Compra começada ou book fechado: não reabre mais.
+    await store.update("requests", redone[0].id, {
+      status: "REQUESTED",
+      purchaseDecisionId: "compra",
+    });
+    expect(await edit.canEditSentRequest(admin, await fresh())).toBe(false);
+    await store.update("requests", redone[0].id, { purchaseDecisionId: null });
+    expect(await edit.canEditSentRequest(admin, await fresh())).toBe(true);
+    await store.update("booking_lots", lot.id, { status: "closed" });
+    expect(await edit.canEditSentRequest(admin, await fresh())).toBe(false);
+
+    // TS excluída não derruba o book que já tem Supplier.
+    await store.update("booking_lots", lot.id, { status: "draft" });
+    await deleteRequests(admin, [redone[0].id]);
+    expect((await store.get("booking_lots", lot.id))!.status).toBe("draft");
+    expect(await itemsOf(lot.id)).toHaveLength(1);
+  });
+
+  it("Supplier indicado direto: a pendência sai quando a TS é reenviada", async () => {
+    const store = getStore();
+    const edit = await import("@/lib/services/request-edit");
+    const p = await photo(14);
+    const created = await createRequestBatch(admin, base(), [item("Funil", p)]);
+    const form = new FormData();
+    form.append("customerId", joao.partyId!);
+    await edit.saveSentForm(created, form, "ts");
+    const key = demandKeyOf(created[0]);
+    const lot = (await demand.syncDemandBook(admin, key))!;
+    await lots.setBookingLotPartner(admin, lot.id, cheap.partyId!);
+    const pending = async () =>
+      (await demand.finalDefinitionsPending()).map((x) => x.lot.id);
+    expect(await pending()).toContain(lot.id);
+    await new Promise((r) => setTimeout(r, 5));
+    const redone = await edit.replaceSentRequest(
+      admin,
+      created[0].id,
+      (keep) =>
+        createRequestBatch(
+          admin,
+          base(),
+          [item("Funil", p, 50)],
+          keep as never,
+        ),
+      [p],
+    );
+    await edit.saveSentForm(redone, form, "ts");
+    await demand.syncDemandBook(admin, demandKeyOf(redone[0]), key);
+    expect(await pending()).not.toContain(lot.id);
+    expect((await store.get("booking_lots", lot.id))!.partnerId).toBe(
+      cheap.partyId,
+    );
   });
 
   it("acompanha a edição sem perder o que a Wellmix preencheu, e fecha se saírem todos", async () => {

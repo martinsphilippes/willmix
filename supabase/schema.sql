@@ -1046,32 +1046,6 @@ create index if not exists "marketing_kits_created" on public."marketing_kits" (
 create index if not exists "marketing_kits_created_id" on public."marketing_kits" ("createdAt", "id");
 create index if not exists "marketing_kits_name_id" on public."marketing_kits" ("name", "id");
 
-create table if not exists public."product_lookups" (
-  "id" text primary key,
-  "createdAt" timestamptz not null default now(),
-  "updatedAt" timestamptz not null default now()
-);
-alter table public."product_lookups" enable row level security;
-alter table public."product_lookups" add column if not exists "userId" text;
-alter table public."product_lookups" add column if not exists "customerId" text;
-alter table public."product_lookups" add column if not exists "imageDocumentId" text;
-alter table public."product_lookups" add column if not exists "url" text;
-alter table public."product_lookups" add column if not exists "linkStatus" text;
-alter table public."product_lookups" add column if not exists "linkTitle" text;
-alter table public."product_lookups" add column if not exists "linkSiteName" text;
-alter table public."product_lookups" add column if not exists "linkImageUrl" text;
-alter table public."product_lookups" add column if not exists "linkPrice" text;
-alter table public."product_lookups" add column if not exists "imageHash" text;
-alter table public."product_lookups" add column if not exists "linkImageHash" text;
-alter table public."product_lookups" add column if not exists "matches" jsonb;
-alter table public."product_lookups" add column if not exists "suggestions" jsonb;
-alter table public."product_lookups" add column if not exists "aiSource" text;
-alter table public."product_lookups" add column if not exists "aiError" text;
-alter table public."product_lookups" add column if not exists "requestId" text;
-create index if not exists "product_lookups_by_user" on public."product_lookups" ("userId");
-create index if not exists "product_lookups_created" on public."product_lookups" ("createdAt");
-create index if not exists "product_lookups_created_id" on public."product_lookups" ("createdAt", "id");
-
 create table if not exists public."purchase_sheets" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

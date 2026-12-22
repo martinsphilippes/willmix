@@ -55,24 +55,47 @@ function sentFormOf(batch: Request[]) {
 }
 
 /**
+ * A definição final da TS (dono, 22/12/2026; docs/WANTED_PRODUCTS.md): com o
+ * Supplier dos produtos novos escolhido, a encomenda reabre mesmo que o
+ * cliente já tenha confirmado (ele confirma de novo a versão final), desde
+ * que nenhum produto dela já esteja em compra ou em pedido.
+ */
+export const finalDefinitionOpen = (batch: Request[]): boolean =>
+  !!sentFormOf(batch) &&
+  batch.every(
+    (r) =>
+      r.status === "AWAITING_CUSTOMER" ||
+      (r.status === "REQUESTED" && !r.purchaseDecisionId && !r.orderId),
+  );
+
+/**
  * Dá para reabrir esta encomenda para editar? Wellmix que tem rascunho na
  * tela de onde ela saiu, todas as solicitações aguardando o cliente e o
- * formulário enviado guardado.
+ * formulário enviado guardado. Com produto novo, o book manda: travada na
+ * disputa, reaberta com o Supplier escolhido (`finalDefinitionOpen`).
  */
 export async function canEditSentRequest(
   user: User,
   request: Request,
 ): Promise<boolean> {
-  if (!isWellmix(user) || request.status !== "AWAITING_CUSTOMER") return false;
+  if (!isWellmix(user)) return false;
+  if (request.status !== "AWAITING_CUSTOMER" && request.status !== "REQUESTED")
+    return false;
   const batch = await batchOfRequest(request);
-  if (batch.some((r) => r.status !== "AWAITING_CUSTOMER")) return false;
   const form = sentFormOf(batch);
   if (!form) return false;
-  // Produto novo já na disputa dos Suppliers: a encomenda não muda mais.
+  let book: "open" | "locked" | "final" = "open";
   if (batch.some((r) => r.wantedPhotoId)) {
-    const { demandBookSent } = await import("./demand-book");
-    if (await demandBookSent(request)) return false;
+    const { demandBookEditing } = await import("./demand-book");
+    book = await demandBookEditing(request);
   }
+  if (book === "locked") return false;
+  if (
+    book === "final"
+      ? !finalDefinitionOpen(batch)
+      : batch.some((r) => r.status !== "AWAITING_CUSTOMER")
+  )
+    return false;
   return canDraft(user, (form.screen as RequestScreenMode | null) ?? null);
 }
 
@@ -133,7 +156,7 @@ export async function reopenSentRequest(
     "request.reopen",
     "request",
     first.id,
-    `Encomenda #${first.number ?? "—"} reaberta para editar (aguardando o cliente)`,
+    `Encomenda #${first.number ?? "—"} reaberta para editar (${request.status === "AWAITING_CUSTOMER" ? "aguardando o cliente" : "definição final, já confirmada pelo cliente"})`,
   );
   return draftResumeHref(draft.id, draft.payload);
 }
@@ -151,6 +174,8 @@ export async function replaceSentRequest(
     number: number | undefined;
     groupId: string | null;
   }) => Promise<Request[]>,
+  /** As fotos dos produtos novos da nova versão. */
+  wantedPhotoIds: readonly string[] = [],
 ): Promise<Request[]> {
   if (!ID.test(editOf)) throw new Error("edit_not_allowed");
   const store = getStore();
@@ -158,6 +183,17 @@ export async function replaceSentRequest(
   if (!request || !(await canEditSentRequest(user, request)))
     throw new Error("edit_not_allowed");
   const before = await batchOfRequest(request);
+  // Definição final: o Supplier foi escolhido pelos produtos que estavam no
+  // book; outro produto novo não passou pela disputa.
+  if (wantedPhotoIds.length) {
+    const { demandBookEditing } = await import("./demand-book");
+    const known = new Set(before.map((r) => r.wantedPhotoId));
+    if (
+      wantedPhotoIds.some((id) => !known.has(id)) &&
+      (await demandBookEditing(request)) === "final"
+    )
+      throw new Error("wanted_after_supplier");
+  }
   for (const r of before) await store.remove("requests", r.id);
   let created: Request[];
   try {
@@ -187,7 +223,7 @@ export async function replaceSentRequest(
     "request.edited",
     "request",
     created[0]?.id ?? editOf,
-    `Encomenda #${before[0].number ?? "—"} editada antes da confirmação do cliente: ${before.length} → ${created.length} produto(s)`,
+    `Encomenda #${before[0].number ?? "—"} editada (${request.status === "AWAITING_CUSTOMER" ? "antes da confirmação do cliente" : "definição final; o cliente confirma de novo"}): ${before.length} → ${created.length} produto(s)`,
     { requests: before },
     { requests: created.map((r) => r.id) },
   );

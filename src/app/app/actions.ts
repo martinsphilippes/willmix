@@ -306,7 +306,7 @@ async function createRequest(
         // Produto novo desejado na TS (dono, 22/12/2026;
         // docs/WANTED_PRODUCTS.md): a foto e o nome, sem mais nada.
         const wanted =
-          screenMode === "ts" &&
+          (screenMode === "ts" || user.role === "customer") &&
           !addTo &&
           !replenish &&
           row.wanted &&
@@ -536,13 +536,17 @@ async function createRequest(
       const edited = editOf ? await store.get("requests", editOf) : null;
       const created =
         editOf && orderTerms
-          ? await editModule.replaceSentRequest(user, editOf, (keep) =>
-              createRequestBatch(user, batchBase, items, {
-                ...batchOptions,
-                ids: keep.ids,
-                number: keep.number,
-                groupId: keep.groupId,
-              }),
+          ? await editModule.replaceSentRequest(
+              user,
+              editOf,
+              (keep) =>
+                createRequestBatch(user, batchBase, items, {
+                  ...batchOptions,
+                  ids: keep.ids,
+                  number: keep.number,
+                  groupId: keep.groupId,
+                }),
+              items.flatMap((i) => i.wantedPhotoId ?? []),
             )
           : await createRequestBatch(user, batchBase, items, batchOptions);
       // Produtos novos: abre (ou acerta) o book deles. Falhou, a varredura
@@ -593,8 +597,8 @@ async function createRequest(
             : // Sempre a página da solicitação, também com um produto só
               // (dono, 18/11/2026; docs/ORDER_LEVEL_LISTS.md).
               `/app/requests/batch/${encodeURIComponent(first.groupId ?? first.id)}?created=${created.length}`;
-      // Só a linha 0 recebe a busca por foto/link e a programação de compra; se
-      // o usuário a removeu, não há a que ligar.
+      // Só a linha 0 recebe a programação de compra; se o usuário a
+      // removeu, não há a que ligar.
       const presetPos = rows.findIndex((r) => r.index === 0);
       const preset = presetPos >= 0 ? created[presetPos] : null;
       try {
@@ -622,13 +626,6 @@ async function createRequest(
               visibility: "internal",
             });
           }
-        }
-        // Busca por foto/link: a foto enviada vira anexo da solicitação da linha 0.
-        const lookupId = str(form, "lookupId");
-        if (lookupId && preset) {
-          const { attachLookupToRequest } =
-            await import("@/lib/services/product-lookup");
-          await attachLookupToRequest(user, lookupId, preset.id);
         }
       } catch (error) {
         // As solicitações já existem: leva o usuário até elas com o aviso, em vez

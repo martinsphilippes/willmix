@@ -132,6 +132,8 @@ export function kindGate(
     // Book de produtos novos de uma TS (docs/WANTED_PRODUCTS.md).
     case "demand_book":
       return { screen: "booking" };
+    case "demand_final":
+      return { screen: "requestTs" };
     case "sourcing_demand":
       return { screen: "sourcing" };
     case "sampling":
