@@ -6,6 +6,7 @@ import type { DateBounds } from "@/lib/workflow/engine";
 import { addStepPhotosAction, clearRequirementAction } from "@/app/app/actions";
 import { PhotoInput } from "./photo-input";
 import { ConfirmDeleteButton } from "./confirm-delete-button";
+import { PencilIcon } from "./table-parts";
 import { QuickDialog } from "./quick-dialog";
 import { RequirementForm } from "./requirement-form";
 
@@ -25,23 +26,6 @@ import { RequirementForm } from "./requirement-form";
 
 const ICON =
   "relative inline-flex h-7 w-7 shrink-0 items-center justify-center gap-0 rounded-full p-0 shadow ring-1 ring-zinc-300 after:absolute after:-inset-[4px]";
-
-function PencilIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="h-4 w-4"
-    >
-      <path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4" />
-    </svg>
-  );
-}
 
 export function StepDoneActions({
   t,

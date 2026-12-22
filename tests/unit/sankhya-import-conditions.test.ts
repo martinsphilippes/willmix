@@ -74,4 +74,34 @@ describe("condições pela view de importação", () => {
     expect(byCode.get(20)?.active).toBe(false);
     expect(byCode.get(99)?.active).toBe(true);
   });
+
+  it("a Ativa mudada no portal vence a carga até o Sankhya concordar (dono, 22/12/2026)", async () => {
+    const { togglePaymentCondition } =
+      await import("@/lib/services/customer-payment");
+    const of = async (code: number) =>
+      (await getStore().list("payment_conditions")).find(
+        (c) => c.code === code,
+      )!;
+    const load = async (codes: number[]) =>
+      upsertImportConditions(
+        await importContext(admin, true),
+        codes.map((c) => ({ COD_TIPO_NEGOCIACAO: c, DESCRICAO: `C${c}` })),
+      );
+    await togglePaymentCondition(admin, (await of(10)).id, "active", false);
+    await togglePaymentCondition(admin, (await of(20)).id, "active", true);
+    await load([10, 30]);
+    expect((await of(10)).active).toBe(false);
+    expect((await of(20)).active).toBe(true);
+    // O Sankhya passa a dizer o mesmo: a escolha sai e a condição o segue.
+    await load([20, 30]);
+    expect(await of(10)).toMatchObject({ active: false, activeOverride: null });
+    expect(await of(20)).toMatchObject({ active: true, activeOverride: null });
+    await load([10, 30]);
+    expect((await of(10)).active).toBe(true);
+    expect((await of(20)).active).toBe(false);
+    // Venda TS sem as parcelas: recusada.
+    await expect(
+      togglePaymentCondition(admin, (await of(10)).id, "customerUse", true),
+    ).rejects.toThrow("plan_installments");
+  });
 });

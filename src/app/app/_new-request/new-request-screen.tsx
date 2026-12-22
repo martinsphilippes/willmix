@@ -564,7 +564,7 @@ export async function renderNewRequest({
   const occupancyGate = !addToRequest;
   // Formas de pagamento (dono, 16/11/2026), logo abaixo do Valor total nas
   // condições do pedido. Desde 03/12/2026 (docs/CUSTOMER_PAYMENT.md, seção
-  // 9): as condições do Sankhya ativas e marcadas "Usada para cliente".
+  // 9): as condições do Sankhya ativas e marcadas "Venda TS".
   const paymentPlans: RequestPaymentPlan[] = sellsToCustomer
     ? (await listCustomerConditions()).map((c) =>
         requestPaymentPlanOf(c, conditionLabel(c)),

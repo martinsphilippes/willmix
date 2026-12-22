@@ -415,7 +415,7 @@ async function createRequest(
           screenDef ? { operationType: screenDef.operation } : {},
         );
         // Forma de pagamento (dono, 16/11/2026): desde 03/12/2026, uma das
-        // condições do Sankhya marcadas "Usada para cliente". Sem nenhuma
+        // condições do Sankhya marcadas "Venda TS". Sem nenhuma
         // marcada, a solicitação segue sem a forma (a tela avisa o
         // administrador); escolhida ou com alguma marcada, é obrigatória.
         const paymentPlanId = str(form, "paymentPlanId");

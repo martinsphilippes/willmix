@@ -4,7 +4,10 @@ import { z, ZodError } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { User } from "@/lib/db";
 import { parseDirectFile } from "@/lib/direct-file";
-import type { FormActionState } from "@/lib/form-action-state";
+import {
+  FORM_ACTION_INITIAL,
+  type FormActionState,
+} from "@/lib/form-action-state";
 
 /*
  * Utilitários compartilhados pelas Server Actions (src/app/app/actions.ts e
@@ -256,6 +259,28 @@ export async function runInPlace(back: string, fn: () => Promise<void>) {
   }
   revalidatePath("/app", "layout");
   if (failed) redirect(failed);
+}
+
+/**
+ * O `ActionForm` que grava sem sair da lista (caixa de edição da linha): com
+ * erro, devolve o código, como `runState`; dando certo, a página é atualizada
+ * no lugar e o filtro, a ordem e a página da tabela ficam.
+ */
+export async function runStateInPlace(
+  back: string,
+  fn: () => Promise<void>,
+): Promise<FormActionState> {
+  try {
+    await fn();
+  } catch (error) {
+    return {
+      error: errorCode(back, error),
+      fields: invalidFieldNames(error),
+      at: Date.now(),
+    };
+  }
+  revalidatePath("/app", "layout");
+  return FORM_ACTION_INITIAL;
 }
 
 /** Acrescenta ?chave=valor a um caminho do portal, antes da âncora (#...). */

@@ -105,14 +105,17 @@ Decisão do dono: a forma de pagamento do cliente é uma **condição de pagamen
 ### 9.1 A tela
 
 - Item próprio em **Cadastros → Condições de pagamento** (`/app/payment-conditions`, `PAYMENT_CONDITIONS_PATH`), logo depois de Clientes, só para o administrador. Substitui **Formas de pagamento**: o endereço antigo `/app/settings/payment-plans` leva para lá, e a aba "Condições de pagamento" da Integração Sankhya saiu (`?tab=payment` também leva para lá).
-- A lista é a tabela padrão (busca, ordem e páginas do `<Table>`): código, descrição, ativa, "Usada para cliente", parcelas, alçada e observação. O código, a descrição e a situação são do Sankhya e não se alteram no portal; não há "Nova" (a condição nasce no Sankhya e chega pela carga).
-- Cada condição abre a parte do portal (`/app/payment-conditions/<id>`), o mesmo editor das antigas formas: parcelas pelos marcos do pedido (% + evento + dias, somando 100%), alçada com quem aprova, juros ao mês depois da entrega, observação e a marca **Usada para cliente** (`customerUse`).
-- A carga do Sankhya só mexe na descrição e na situação; a parte do portal fica.
+- A lista é a tabela padrão (busca, ordem e páginas do `<Table>`): código, descrição, ativa, "Venda TS", parcelas, alçada e observação. O código e a descrição são do Sankhya e não se alteram no portal; não há "Nova" (a condição nasce no Sankhya e chega pela carga).
+- Cada condição abre a parte do portal (`/app/payment-conditions/<id>`), o mesmo editor das antigas formas: parcelas pelos marcos do pedido (% + evento + dias, somando 100%), alçada com quem aprova, juros ao mês depois da entrega, observação e a marca **Venda TS** (`customerUse`; até 22/12/2026, "Usada para cliente"; só o nome mudou, e ela continua valendo para TS, Venda e a escolha no pedido).
+- **Lápis na linha** (dono, 22/12/2026: "um botão mais rápido para alterar os campos dessa tabela"): abre numa caixa os mesmos campos da página da condição (`ConditionForm`, um formulário só) e grava sem sair da lista; o filtro, a ordem e a página da tabela ficam. O erro aparece na caixa, com o digitado.
+- **Toggles na lista** (dono, 22/12/2026): "Ativa" e "Venda TS" mudam na própria célula e gravam no clique (`togglePaymentCondition`, na Auditoria). "Venda TS" só liga com as parcelas somando 100%; recusado, o motivo aparece embaixo do toggle.
+- **"Ativa" mudada no portal vale sobre a do Sankhya**: a escolha fica em `activeOverride`, e a carga não a desfaz. Quando o Sankhya passa a dizer o mesmo, a escolha sai e a condição volta a seguir o Sankhya. "Ativa" vale para o portal inteiro, também no "Tipo de negociação" do pedido de importação.
+- A carga do Sankhya só mexe na descrição e na situação (com a exceção acima); a parte do portal fica.
 
 ### 9.2 Na Nova solicitação e no pedido
 
 - A Nova solicitação oferece as condições **ativas no Sankhya**, com o nome "código · descrição" (`isCustomerCondition`, `anyCustomerMarked`, `listCustomerConditions`, `offeredToCustomer`). A cópia em `orderTerms.paymentPlan` leva o id da condição (`planId`) e o CODTIPVENDA (`conditionCode`).
-  - **Com alguma marcada "Usada para cliente"**: só as marcadas, ativas e com as parcelas certas.
+  - **Com alguma marcada "Venda TS"**: só as marcadas, ativas e com as parcelas certas.
   - **Sem nenhuma marcada** (resposta do dono, 03/12/2026): todas as ativas, também as sem parcelas (essas sem a previsão das parcelas). O dono vai pedir ao técnico para a view deixar só as condições que podem ser usadas; a tela mostra o aviso (informação) de que todas as ativas estão sendo oferecidas.
   - A situação (ativa ou não) vem do Sankhya: a carga lê a versão mais nova de cada condição na TGFTPV com todas as colunas (`DHALTER` mais novo, coluna `ATIVO`); se a consulta falhar (sem a coluna), volta à consulta antiga, só com o código e a descrição, e a condição fica ativa.
 - Sem nenhuma condição ativa, a solicitação segue sem a forma, e o administrador vê o aviso com o link para a tela (`data-no-customer-conditions`).
@@ -131,7 +134,7 @@ Decisão do dono: a forma de pagamento do cliente é uma **condição de pagamen
   - a condição criada no portal não muda;
   - view vazia não muda nada.
 - Se a view falhar, a carga volta à TGFTPV, como antes.
-- A regra do "Usada para cliente" não mudou. Enquanto nenhuma estiver marcada, o cliente vê as ativas, que agora são as 41.
+- A regra do "Venda TS" não mudou. Enquanto nenhuma estiver marcada, o cliente vê as ativas, que agora são as 41.
 
 ### 9.3 Demonstração e testes
 
