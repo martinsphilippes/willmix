@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { listByIds } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
@@ -230,7 +231,7 @@ export default async function MarketingKitPage({
           ) : null
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {sp.ok ? <Alert tone="success">{t("marketing.ok")}</Alert> : null}
       {cancelled ? (
         <div className="mt-2">

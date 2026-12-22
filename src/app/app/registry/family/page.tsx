@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -131,7 +132,7 @@ export default async function FamilyRulesPage({
       ) : null}
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {families.length === 0 ? (

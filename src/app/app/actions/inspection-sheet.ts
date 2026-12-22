@@ -19,6 +19,7 @@ import {
   runState,
   str,
   uploadedPhotoKeys,
+  field,
 } from "./helpers";
 
 /*
@@ -255,7 +256,7 @@ export async function reviewInspectionSheetAction(form: FormData) {
     const decision = z
       .enum(["approved", "rejected"])
       .parse(str(form, "decision"));
-    const note = z.string().max(1000).parse(str(form, "note")) || null;
+    const note = field(form, "note", z.string().max(1000)) || null;
     const { reviewInspectionSheet } =
       await import("@/lib/services/inspection-sheet");
     await reviewInspectionSheet(user, orderId, itemIds(form), decision, note, {
@@ -310,7 +311,7 @@ export async function rejectInspectionProductAction(form: FormData) {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     const itemId = z.string().regex(ID).parse(str(form, "itemId"));
-    const note = z.string().max(1000).parse(str(form, "note")) || null;
+    const note = field(form, "note", z.string().max(1000)) || null;
     const { rejectInspectionProduct } =
       await import("@/lib/services/inspection-sheet");
     await rejectInspectionProduct(user, orderId, itemId, note);

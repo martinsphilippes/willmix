@@ -1130,7 +1130,7 @@ export default async function PurchaseStrategyPage({
         subtitle={t("strategy.subtitle")}
         dense
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {typeof chosen === "string" ? (
         <div className="mb-2" role="status" data-strategy-chosen>
           <Alert tone="success">{t("strategy.chosen", { n: chosen })}</Alert>

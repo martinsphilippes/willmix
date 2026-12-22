@@ -6,7 +6,7 @@ import type { AiReferencePrompts } from "@/lib/db/schema";
 import { parseNumberInput } from "@/lib/number-input";
 import type { User } from "@/lib/db";
 import type { FormActionState } from "@/lib/form-action-state";
-import { requireUser, run, runState, str, withQuery } from "./helpers";
+import { requireUser, run, runState, str, withQuery, field } from "./helpers";
 
 /*
  * Seleção de itens e solicitação ao fornecedor (docs/SUPPLIER_REQUESTS.md):
@@ -269,7 +269,7 @@ export async function saveSelectionGroupAction(form: FormData) {
       // "Variações"; sem o campo no formulário, fica o que estava.
       ...(form.has("artBrief")
         ? {
-            artBrief: z.string().max(8000).parse(str(form, "artBrief")) || null,
+            artBrief: field(form, "artBrief", z.string().max(8000)) || null,
           }
         : {}),
       colors: packing ? undefined : colors,
@@ -837,7 +837,7 @@ export async function reviewSamplingAction(form: FormData) {
   const back = !ok ? "/app/supplier-requests" : board ? home : sampling(id);
   await run(back, async () => {
     if (!ok) throw new Error("invalid_input");
-    const decision = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const decision = field(form, "decision", z.enum(["approve", "reject"]));
     const note = z
       .string()
       .max(2000)
@@ -860,7 +860,7 @@ export async function setSupplierRequestSamplingAction(form: FormData) {
   const { id, ok, back } = backOf(form);
   await run(back, async () => {
     if (!ok) throw new Error("invalid_input");
-    const need = z.enum(["yes", "no"]).parse(str(form, "need")) === "yes";
+    const need = field(form, "need", z.enum(["yes", "no"])) === "yes";
     const { setSupplierRequestSamplingNeed } =
       await import("@/lib/services/supplier-request-sampling");
     await setSupplierRequestSamplingNeed(user, id, need);
@@ -893,7 +893,7 @@ export async function editRequestVariantAction(form: FormData) {
   const user = await requireUser();
   const id = ID.parse(str(form, "id"));
   await run(detail(id), async () => {
-    const variation = z.string().max(200).parse(str(form, "variation"));
+    const variation = field(form, "variation", z.string().max(200));
     const raw = form.get("art");
     const art = raw instanceof File && raw.size > 0 ? raw : null;
     const { editRequestVariant } =

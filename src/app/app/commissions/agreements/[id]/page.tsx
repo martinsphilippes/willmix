@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -143,11 +144,11 @@ export default async function AgreementPage({
       />
       <div className="mb-3 space-y-2">
         {error ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {errorKey in dictionaries.pt
               ? t(errorKey as DictionaryKey)
               : t("common.error")}
-          </Alert>
+          </ActionError>
         ) : null}
         {saved ? (
           <div data-commission-saved>

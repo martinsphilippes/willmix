@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -308,11 +309,11 @@ export default async function CommissionsPage({
       />
       <div className="mb-3 space-y-2">
         {error ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {errorKey in dictionaries.pt
               ? t(errorKey as DictionaryKey)
               : t("common.error")}
-          </Alert>
+          </ActionError>
         ) : null}
         {savedText ? (
           <div data-commission-saved>
@@ -875,11 +876,11 @@ export default async function CommissionsPage({
           {one("run") ? (
             <Card title={t("commission.form.section.review")}>
               {simError ? (
-                <Alert tone="danger">
+                <ActionError t={t}>
                   {simErrorKey in dictionaries.pt
                     ? t(simErrorKey as DictionaryKey)
                     : t("common.error")}
-                </Alert>
+                </ActionError>
               ) : sim && sim.entries.length ? (
                 <div className="space-y-4" data-commission-sim-result>
                   {sim.entries.map((e) => (

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { isWellmix } from "@/lib/auth/permissions";
@@ -125,11 +126,11 @@ export function CertificationsSection({
               {t("catalog.cert.noneRequired")}
             </p>
           ) : check.missing.length > 0 ? (
-            <Alert tone="danger">
+            <ActionError t={t}>
               {t("catalog.cert.missingAlert", {
                 list: check.missing.join(", "),
               })}
-            </Alert>
+            </ActionError>
           ) : (
             <Alert tone="success">{t("catalog.cert.okAlert")}</Alert>
           )}

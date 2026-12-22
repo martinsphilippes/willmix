@@ -541,7 +541,7 @@ export default async function PurchaseQuotePage({
     );
     const notices = (
       <>
-        <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+        <ActionError t={t}>{errorText}</ActionError>
         {typeof sp.answered === "string" && editable ? (
           <div className="mb-3" role="status" data-quote-answered>
             <Alert tone="success">

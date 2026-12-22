@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -448,7 +449,7 @@ export async function renderPartyRecord({
           </Alert>
         </div>
       ) : null}
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {rcaNotice === "listed" ? (
         <Alert tone="success">
           {t("rca.refreshed", {
@@ -744,7 +745,7 @@ export async function renderPartyRecord({
                     ) : null}
                     {termsError ? (
                       <div className="mb-3">
-                        <Alert tone="danger">{partyError(t, error)}</Alert>
+                        <ActionError t={t}>{partyError(t, error)}</ActionError>
                       </div>
                     ) : null}
                     {!currentTerms ? (
@@ -921,7 +922,7 @@ export async function renderPartyRecord({
               ) : null}
               {accessError ? (
                 <div className="mb-3">
-                  <Alert tone="danger">{accessError}</Alert>
+                  <ActionError t={t}>{accessError}</ActionError>
                 </div>
               ) : null}
               {!users.some((u) => u.active) ? (

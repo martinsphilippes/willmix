@@ -2,7 +2,7 @@
 
 import { parseNumberInput } from "@/lib/number-input";
 import { useEffect, useRef, useState } from "react";
-import { DRAFT_RESTORE_EVENT } from "./form-draft-guard";
+import { DRAFT_RESTORE_EVENT } from "./form-values";
 import type { PurchaseLot } from "@/lib/db/schema";
 import {
   LOT1_INTERVAL_EVENT,

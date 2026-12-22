@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { IMPORT_ORDER_FIXED } from "@/lib/inquiry-order-terms";
 import { childKindLabel } from "@/lib/order-kind";
 import Link from "next/link";
@@ -221,13 +222,13 @@ export default async function InquiryOrderPage({
           <Alert tone="success">{t("inquiryOrder.form.draftNotice")}</Alert>
         ) : null}
         {error ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {errorTextFor(t, error, [
               "inquiryOrder.error",
               "purchaseOrder.error",
               "common",
             ])}
-          </Alert>
+          </ActionError>
         ) : null}
         {shown && created ? (
           <div

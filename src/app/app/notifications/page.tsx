@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { userFilter } from "@/lib/auth/profile-view";
 import { linkInPhase } from "@/lib/auth/phase";
 import { requireScreen } from "@/lib/auth/guard";
@@ -147,7 +148,7 @@ export default async function NotificationsPage({
       />
       {typeof error === "string" && error ? (
         <div className="mb-3">
-          <Alert tone="danger">{fallbackError(t, error)}</Alert>
+          <ActionError t={t}>{fallbackError(t, error)}</ActionError>
         </div>
       ) : null}
       {typeof deleted === "string" && /^\d+$/.test(deleted) ? (

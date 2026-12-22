@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { ProductVariant } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -79,7 +80,7 @@ export function VariantsCard({
       : null;
   const notices = (
     <>
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {doneText ? <Alert tone="success">{doneText}</Alert> : null}
     </>
   );

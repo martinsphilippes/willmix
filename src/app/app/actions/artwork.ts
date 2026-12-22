@@ -82,7 +82,7 @@ export async function reviewArtFixAction(form: FormData) {
   await run(`${to}#artwork`, async () => {
     assertScreen(user, "orders");
     const issueId = ID.parse(str(form, "issueId"));
-    const accept = z.enum(["accept", "reopen"]).parse(str(form, "decision"));
+    const accept = field(form, "decision", z.enum(["accept", "reopen"]));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
     const { reviewArtFix } = await import("@/lib/services/artwork");
     await reviewArtFix(user, issueId, accept === "accept", note);

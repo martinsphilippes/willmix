@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -263,9 +264,9 @@ export default async function FreightTariffPage({
         }
       />
       {error ? (
-        <Alert tone="danger">
+        <ActionError t={t}>
           <span data-tariff-error={error}>{errorText(t, error)}</span>
-        </Alert>
+        </ActionError>
       ) : null}
       {loadError && loadError !== error ? (
         <Alert tone="danger">{errorText(t, loadError)}</Alert>

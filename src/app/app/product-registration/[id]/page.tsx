@@ -22,8 +22,7 @@ import {
   registrationField,
 } from "@/lib/product-registration";
 import { VariantFamily } from "../_components/variant-family";
-import { FieldErrors } from "@/components/field-errors";
-import { fieldNamesParam } from "@/components/action-error";
+import { ActionError } from "@/components/action-error";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { Alert, Badge, Card, formatDate, linkClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -123,7 +122,6 @@ export default async function ProductRegistrationDetailPage({
     : errorKey
       ? t(errorKey)
       : fallbackError(t, error);
-  const errorFields = fieldNamesParam(sp.fields);
   const notices: string[] = [];
   if (one("registration") === "saved")
     notices.push(t("productRegistration.notice.saved"));
@@ -386,19 +384,7 @@ export default async function ProductRegistrationDetailPage({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <div className="mb-3 space-y-2" data-registration-notices>
-            {errorText ? (
-              errorFields.length ? (
-                <FieldErrors
-                  names={errorFields}
-                  before={t("form.invalid.before")}
-                  fallback={errorText}
-                  hint={t("sheet.missingHint")}
-                  token={one("at") || undefined}
-                />
-              ) : (
-                <Alert tone="danger">{errorText}</Alert>
-              )
-            ) : null}
+            <ActionError t={t}>{errorText}</ActionError>
             {notices.map((n) => (
               <Alert key={n} tone="success">
                 {n}

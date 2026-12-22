@@ -73,7 +73,7 @@ export default async function SalesOrdersPage({
         title={t("salesOrder.list.title")}
         subtitle={t("salesOrder.list.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       <Card title={t("salesOrder.new.title")} dense>
         <form
           action={openSalesOrderAction}

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -67,11 +68,11 @@ export async function renderNewParty({
         title={t("parties.new")}
       />
       {error ? (
-        <Alert tone="danger">
+        <ActionError t={t}>
           {errorKey in dictionaries.pt
             ? t(errorKey as DictionaryKey)
             : t("common.error")}
-        </Alert>
+        </ActionError>
       ) : one("typeCreated") ? (
         <Alert tone="success">{t("partnerTypes.quick.done")}</Alert>
       ) : null}

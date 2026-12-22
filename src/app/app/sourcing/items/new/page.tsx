@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import { listByIds } from "@/lib/db/lookup";
 import { redirect } from "next/navigation";
@@ -6,7 +7,7 @@ import { requireScreen } from "@/lib/auth/guard";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getStore } from "@/lib/db";
 import { getT } from "@/i18n/server";
-import { Alert, PageHeader, TextLink, formatDate } from "@/components/ui";
+import { PageHeader, TextLink, formatDate } from "@/components/ui";
 import { ItemForm, type ItemPreset } from "../../_components/item-form";
 import { errorMessage } from "../../_components/shared";
 
@@ -64,7 +65,7 @@ export default async function NewSourcingItemPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {/* Largura toda: num espaço largo as seções do formulário ficam duas a duas. */}

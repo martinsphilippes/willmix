@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { realName } from "@/lib/placeholder-name";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -17,7 +18,6 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import type { ReactNode } from "react";
 import {
-  Alert,
   Badge,
   cx,
   Empty,
@@ -315,7 +315,7 @@ export default async function FinancePage({
       <div className="mt-4">
         {errorText && !rowShown ? (
           <div className="mb-3">
-            <Alert tone="danger">{errorText}</Alert>
+            <ActionError t={t}>{errorText}</ActionError>
           </div>
         ) : null}
         {rows.length === 0 ? (

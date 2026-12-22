@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type {
   ColorPlan,
   RequestSchedule,
@@ -1298,7 +1299,7 @@ export default async function BookingSelectionPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {/* O analista só trabalha itens dos books travados para ele (dono,

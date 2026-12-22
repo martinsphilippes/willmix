@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -140,7 +141,7 @@ export default async function ExploreProductPage({
           </Link>
         </div>
       ) : null}
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* Celular: fotos, depois preço e botões, depois as características. */}

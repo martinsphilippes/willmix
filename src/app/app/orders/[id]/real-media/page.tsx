@@ -59,7 +59,7 @@ export default async function RealMediaPage({
         title={t("realMedia.title", { n: String(order.number) })}
         subtitle={t("realMedia.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {t(doneKey) !== doneKey ? (
         <Alert tone="success">{t(doneKey)}</Alert>
       ) : null}

@@ -126,7 +126,7 @@ export default async function ReplenishmentPage({
           ) : undefined
         }
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {typeof opened === "string" ? (
         <div className="mb-3" role="status" data-replenishment-opened>
           <Alert tone="success">{t("demand.replenishment.opened")}</Alert>

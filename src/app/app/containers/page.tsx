@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -5,7 +6,6 @@ import { listContainers } from "@/lib/services/containers";
 import { getSettings } from "@/lib/settings";
 import { getT } from "@/i18n/server";
 import {
-  Alert,
   Badge,
   Card,
   Empty,
@@ -57,7 +57,7 @@ export default async function ContainersPage({
         title={t("containers.title")}
         subtitle={t("containers.subtitle")}
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
 
       <div className="mt-3 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2" title={t("containers.title")}>

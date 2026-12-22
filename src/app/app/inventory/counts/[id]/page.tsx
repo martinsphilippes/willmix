@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -146,7 +147,9 @@ export default async function StockCountPage({
       {sp.closed ? (
         <Alert tone="success">{t("stockCount.closed")}</Alert>
       ) : null}
-      {error ? <Alert tone="danger">{stockErrorText(t, error)}</Alert> : null}
+      {error ? (
+        <ActionError t={t}>{stockErrorText(t, error)}</ActionError>
+      ) : null}
       <p className="mb-3 text-sm text-zinc-600">{t("stockCount.blind")}</p>
       <Table>
         <thead>

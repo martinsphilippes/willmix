@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -126,7 +127,7 @@ export default async function SourcingPage({
           </>
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {saved === "on" || saved === "off" ? (
         <div className="mb-3">
           <Alert tone="success">

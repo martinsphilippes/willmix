@@ -376,7 +376,7 @@ export default async function PurchaseOrderPage({
           </span>
         }
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {purchase && view.document.finalArts ? (
         <Card title={t("purchaseOrder.contract.arts")} dense>
           {view.document.finalArts.length ? (

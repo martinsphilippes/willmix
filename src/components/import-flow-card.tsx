@@ -1,3 +1,4 @@
+import { ActionError } from "./action-error";
 import type { ReactNode } from "react";
 import type { Order } from "@/lib/db";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -678,7 +679,7 @@ export function ImportFlowCard({
       ) : null}
       {error && !failedTop ? (
         <div className="mb-3" data-import-error={anchor}>
-          <Alert tone="danger">{error}</Alert>
+          <ActionError t={t}>{error}</ActionError>
         </div>
       ) : null}
       {tops.length ? (

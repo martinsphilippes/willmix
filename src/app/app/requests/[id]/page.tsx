@@ -98,8 +98,6 @@ export default async function RequestDetailPage({
   const {
     error,
     saved,
-    fields: invalidFields,
-    at: errorToken,
     fromCart,
     sale,
     confirmed,
@@ -394,46 +392,39 @@ export default async function RequestDetailPage({
           </Alert>
         </div>
       ) : null}
-      <ActionError
-        t={t}
-        code={error}
-        fields={invalidFields}
-        token={errorToken}
-        text={
-          !error
-            ? null
+      <ActionError t={t}>
+        {!error
+          ? null
+          : typeof error === "string" &&
+              t(`pricing.error.${error}` as DictionaryKey) !==
+                `pricing.error.${error}`
+            ? t(`pricing.error.${error}` as DictionaryKey)
             : typeof error === "string" &&
-                t(`pricing.error.${error}` as DictionaryKey) !==
-                  `pricing.error.${error}`
-              ? t(`pricing.error.${error}` as DictionaryKey)
+                t(`payments.error.${error}` as DictionaryKey) !==
+                  `payments.error.${error}`
+              ? t(`payments.error.${error}` as DictionaryKey)
               : typeof error === "string" &&
-                  t(`payments.error.${error}` as DictionaryKey) !==
-                    `payments.error.${error}`
-                ? t(`payments.error.${error}` as DictionaryKey)
+                  t(`access.error.${error}` as DictionaryKey) !==
+                    `access.error.${error}`
+                ? t(`access.error.${error}` as DictionaryKey)
                 : typeof error === "string" &&
-                    t(`access.error.${error}` as DictionaryKey) !==
-                      `access.error.${error}`
-                  ? t(`access.error.${error}` as DictionaryKey)
+                    t(`reqBatch.error.${error}` as DictionaryKey) !==
+                      `reqBatch.error.${error}`
+                  ? t(`reqBatch.error.${error}` as DictionaryKey)
                   : typeof error === "string" &&
-                      t(`reqBatch.error.${error}` as DictionaryKey) !==
-                        `reqBatch.error.${error}`
-                    ? t(`reqBatch.error.${error}` as DictionaryKey)
+                      t(`packBrief.error.${error}` as DictionaryKey) !==
+                        `packBrief.error.${error}`
+                    ? t(`packBrief.error.${error}` as DictionaryKey)
                     : typeof error === "string" &&
-                        t(`packBrief.error.${error}` as DictionaryKey) !==
-                          `packBrief.error.${error}`
-                      ? t(`packBrief.error.${error}` as DictionaryKey)
+                        t(`approvals.error.${error}` as DictionaryKey) !==
+                          `approvals.error.${error}`
+                      ? t(`approvals.error.${error}` as DictionaryKey)
                       : typeof error === "string" &&
-                          t(`approvals.error.${error}` as DictionaryKey) !==
-                            `approvals.error.${error}`
-                        ? t(`approvals.error.${error}` as DictionaryKey)
-                        : typeof error === "string" &&
-                            t(
-                              `purchaseFlow.error.${error}` as DictionaryKey,
-                            ) !== `purchaseFlow.error.${error}`
-                          ? t(`purchaseFlow.error.${error}` as DictionaryKey)
-                          : fallbackError(t, String(error))
-        }
-      />
+                          t(`purchaseFlow.error.${error}` as DictionaryKey) !==
+                            `purchaseFlow.error.${error}`
+                        ? t(`purchaseFlow.error.${error}` as DictionaryKey)
+                        : fallbackError(t, String(error))}
+      </ActionError>
       {saved === "requester" ? (
         <Alert tone="success">{t("access.requesterSaved")}</Alert>
       ) : null}

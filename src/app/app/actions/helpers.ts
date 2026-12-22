@@ -116,7 +116,20 @@ export function invalidFieldNames(error: unknown): string[] {
  * (a tela diz qual é), como a validação de um objeto.
  */
 export function field<T>(form: FormData, key: string, schema: z.ZodType<T>): T {
-  const result = schema.safeParse(str(form, key));
+  return named(key, schema, str(form, key));
+}
+
+/** O mesmo, com o número já lido (`num`: vírgula ou ponto; vazio = nulo). */
+export function fieldNumber<T>(
+  form: FormData,
+  key: string,
+  schema: z.ZodType<T>,
+): T {
+  return named(key, schema, num(form, key));
+}
+
+function named<T>(key: string, schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
   if (result.success) return result.data;
   throw new ZodError(
     result.error.issues.map((issue) => ({
@@ -129,11 +142,10 @@ export function field<T>(form: FormData, key: string, schema: z.ZodType<T>): T {
 function withError(back: string, code: string, fields: string[] = []) {
   const url = new URL(back, "http://x");
   url.searchParams.set("error", code);
-  if (fields.length) {
-    url.searchParams.set("fields", fields.join(","));
-    // Cada recusa remonta o aviso e leva de novo ao campo.
-    url.searchParams.set("at", String(Date.now()));
-  }
+  if (fields.length) url.searchParams.set("fields", fields.join(","));
+  // Cada recusa remonta o aviso, leva de novo ao campo e devolve o que foi
+  // digitado (FormKeeper), também na segunda vez com o mesmo erro.
+  url.searchParams.set("at", String(Date.now()));
   // Mantém a âncora (ex.: #photos): o aviso aparece onde a pessoa está.
   return url.pathname + url.search + url.hash;
 }

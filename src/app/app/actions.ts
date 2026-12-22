@@ -904,7 +904,7 @@ export async function unblockMilestoneAction(form: FormData) {
   const orderId = str(form, "orderId");
   await run(`/app/orders/${orderId}`, async () => {
     assertScreen(user, "orders");
-    const milestone = z.enum(MILESTONE_KEYS).parse(str(form, "milestone"));
+    const milestone = field(form, "milestone", z.enum(MILESTONE_KEYS));
     await unblockMilestone(user, orderId, milestone);
   });
 }

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -419,7 +420,7 @@ export async function PartnerBookingLaunch({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
@@ -579,7 +580,7 @@ export async function PartnerBookingLotView({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {sent ? (

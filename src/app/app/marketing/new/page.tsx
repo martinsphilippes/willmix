@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -84,7 +85,7 @@ export default async function NewMarketingKitPage({
         t={t}
         title={t("marketing.new.title")}
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {!settings.marketingEnabled ? (
         <div className="mt-3">
           <Alert tone="warning">{t("marketing.disabled")}</Alert>

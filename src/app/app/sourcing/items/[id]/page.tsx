@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import { listByIds } from "@/lib/db/lookup";
 import { notFound, redirect } from "next/navigation";
@@ -185,7 +186,7 @@ export default async function SourcingItemPage({
       {/* Erro da sugestão da IA aparece na própria seção (lá embaixo). */}
       {errorText && errorFrom !== "ai" ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
 

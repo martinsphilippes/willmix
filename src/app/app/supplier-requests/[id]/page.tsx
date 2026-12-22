@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { ownsUser } from "@/lib/auth/profile-view";
 import type { ReactNode } from "react";
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
@@ -408,7 +409,7 @@ export default async function SupplierRequestPage({
         back={`/app/supplier-requests/${r.id}`}
         t={t}
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {notices.map((n) => (
         <Alert key={n} tone="success">
           {n}

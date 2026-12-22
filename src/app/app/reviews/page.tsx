@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -8,7 +9,6 @@ import type { Translate } from "@/i18n";
 import { fallbackError } from "@/i18n/error-text";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
-  Alert,
   Badge,
   Empty,
   Input,
@@ -139,7 +139,7 @@ export default async function ReviewsPage({
         title={t("reviews.title")}
         subtitle={t("reviews.subtitle")}
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
 
       <LinkTabs
         label={t("common.status")}

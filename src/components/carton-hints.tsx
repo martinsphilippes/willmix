@@ -14,7 +14,7 @@ import {
   type PackageType,
 } from "@/lib/carton";
 import { parseNumberInput } from "@/lib/number-input";
-import { DRAFT_RESTORE_EVENT } from "./form-draft-guard";
+import { DRAFT_RESTORE_EVENT } from "./form-values";
 import { cx } from "./ui";
 
 /*

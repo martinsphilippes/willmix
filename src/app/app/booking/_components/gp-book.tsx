@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import {
   SHEET_CURRENCIES,
@@ -516,7 +517,7 @@ export function GpBookScreen({
   const prices = offer?.prices ?? {};
   return (
     <div className="space-y-4">
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {saved ? (
         <Alert tone="success">
           <span data-gp-saved={saved}>

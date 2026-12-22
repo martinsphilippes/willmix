@@ -1,3 +1,4 @@
+import { ActionError } from "./action-error";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { aiErrorText } from "@/i18n/ai-error";
@@ -92,9 +93,9 @@ export function SheetBoardReader({
           </Alert>
         ) : null}
         {errorText ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             <span data-board-error={code}>{errorText}</span>
-          </Alert>
+          </ActionError>
         ) : null}
         {canRead ? (
           <form

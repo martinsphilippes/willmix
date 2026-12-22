@@ -1,3 +1,4 @@
+import { ActionError } from "./action-error";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -241,9 +242,9 @@ export function CertMemorialCard({
       ) : null}
       {error && ERRORS.has(error) ? (
         <div className="mb-3" data-cert-memorial-error={error}>
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t(`certMemorial.error.${error}` as DictionaryKey)}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
     </>

@@ -1,10 +1,11 @@
+import { ActionError } from "@/components/action-error";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getStore } from "@/lib/db";
 import { getT } from "@/i18n/server";
-import { Alert, PageHeader } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { VisitForm } from "../../_components/visit-form";
 import { errorMessage } from "../../_components/shared";
 
@@ -33,7 +34,7 @@ export default async function NewVisitPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {/* Largura toda: num espaço largo as seções do formulário ficam duas a duas. */}

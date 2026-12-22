@@ -6,7 +6,14 @@ import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { assertAnyScreen } from "@/lib/auth/screens";
 import { aiErrorCode, AiError } from "@/lib/integrations/ai";
 import { READING_FIELDS } from "@/lib/services/sheet-reading-calc";
-import { files, requireUser, run, str, uploadedPhotoKeys } from "./helpers";
+import {
+  files,
+  requireUser,
+  run,
+  str,
+  uploadedPhotoKeys,
+  field,
+} from "./helpers";
 
 /*
  * Ficha pela foto do quadro: ler (fornecedor ou Wellmix, quem edita a ficha)
@@ -60,11 +67,11 @@ export async function resolveReadingDivergenceAction(form: FormData) {
     assertWellmix(user);
     assertAnyScreen(user, ["quotes", "orders", "products"]);
     const readingId = KEY.parse(str(form, "readingId"));
-    const field = z.enum(READING_FIELDS).parse(str(form, "field"));
-    const choice = z.enum(["photo", "sheet"]).parse(str(form, "choice"));
+    const target = field(form, "field", z.enum(READING_FIELDS));
+    const choice = field(form, "choice", z.enum(["photo", "sheet"]));
     const { resolveReadingDivergence } =
       await import("@/lib/services/sheet-reading");
-    await resolveReadingDivergence(user, readingId, field, choice);
+    await resolveReadingDivergence(user, readingId, target, choice);
     return `${back}?board=resolved#board`;
   });
 }

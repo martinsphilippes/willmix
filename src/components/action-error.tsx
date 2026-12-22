@@ -1,45 +1,29 @@
+import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
-import { Alert } from "./ui";
 import { FieldErrors } from "./field-errors";
 
-/** Nomes de campos da volta de um envio recusado (?fields=a,b), validados. */
-export function fieldNamesParam(raw: unknown): string[] {
-  return typeof raw === "string"
-    ? raw
-        .split(",")
-        .filter((k) => /^[A-Za-z][A-Za-z0-9_.]{0,59}$/.test(k))
-        .slice(0, 20)
-    : [];
-}
-
 /**
- * Aviso de erro de um envio. Valor recusado com o nome do campo conhecido
- * (`invalid_input` + ?fields=): a lista diz qual campo e leva até ele; senão,
- * o texto do erro.
+ * O aviso de erro de um envio, um só em todo o portal (dono, 21/12/2026;
+ * docs/ARQUITETURA.md, "Erro que leva ao campo e mantém o digitado", padrão
+ * P5). Quando a validação diz quais campos recusou (`?fields=`, posto pelas
+ * ações), o aviso lista cada um, marca de vermelho, abre o bloco, a aba ou a
+ * caixa em que ele está e leva até o primeiro; senão, mostra o texto do
+ * erro. Sem texto, não mostra nada.
  */
 export function ActionError({
   t,
-  code,
-  text,
-  fields,
-  token,
+  children,
 }: {
   t: Translate;
-  code: unknown;
-  text: string | null;
-  fields: unknown;
-  token?: unknown;
+  /** O texto do erro, no idioma de quem vê; vazio = sem erro. */
+  children: ReactNode;
 }) {
-  if (!text) return null;
-  const names = code === "invalid_input" ? fieldNamesParam(fields) : [];
-  if (!names.length) return <Alert tone="danger">{text}</Alert>;
+  if (!children) return null;
   return (
     <FieldErrors
-      names={names}
       before={t("form.invalid.before")}
-      fallback={text}
+      fallback={children}
       hint={t("sheet.missingHint")}
-      token={typeof token === "string" ? token : undefined}
     />
   );
 }

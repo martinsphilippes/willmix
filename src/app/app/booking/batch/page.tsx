@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -5,7 +6,6 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
 import { getSettings } from "@/lib/settings";
 import {
-  Alert,
   Badge,
   Card,
   Empty,
@@ -63,7 +63,7 @@ export default async function BookingBatchPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">

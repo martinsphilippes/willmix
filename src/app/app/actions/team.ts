@@ -10,7 +10,7 @@ import { LOCALES } from "@/lib/db/schema";
 import { loginLabel } from "@/lib/auth/login-id";
 import { getT } from "@/i18n/server";
 import { errorTextFor } from "@/i18n/error-text";
-import { errorCode, requireUser, run, str } from "./helpers";
+import { errorCode, requireUser, run, str, field } from "./helpers";
 
 /*
  * Equipe e divisões (painel de SLA): cargo, chefe e divisão de cada login da
@@ -61,9 +61,9 @@ function screensFromForm(form: FormData): {
 /** Os campos de Editar acessos (página e painel lateral). */
 function teamMemberInput(form: FormData) {
   return {
-    jobLevel: level.parse(str(form, "jobLevel")),
+    jobLevel: field(form, "jobLevel", level),
     managerUserId: optionalId.parse(str(form, "managerUserId")),
-    division: division.parse(str(form, "division")),
+    division: field(form, "division", division),
     // Área (o campo novo; formulário de antes, sem ele, não muda a área).
     ...(form.has("areaId")
       ? { areaId: optionalId.parse(str(form, "areaId")) }
@@ -204,9 +204,9 @@ export async function createTeamLoginAction(form: FormData) {
         locale: str(form, "locale") || "pt",
       });
     const place = {
-      jobLevel: level.parse(str(form, "jobLevel")),
+      jobLevel: field(form, "jobLevel", level),
       managerUserId: optionalId.parse(str(form, "managerUserId")),
-      division: division.parse(str(form, "division")),
+      division: field(form, "division", division),
       areaId: optionalId.parse(str(form, "areaId")),
       positionId: optionalId.parse(str(form, "positionId")),
       functions: z
@@ -247,7 +247,7 @@ export async function setFamilyDivisionAction(form: FormData) {
     await setFamilyDivision(
       user,
       familyCode,
-      division.parse(str(form, "division")),
+      field(form, "division", division),
     );
     return `/app/team?tab=lines&saved=line#f-${familyCode}`;
   });
@@ -278,7 +278,7 @@ export async function createTeamAreaAction(form: FormData) {
     const { createTeamArea } = await import("@/lib/services/team-areas");
     const area = await createTeamArea(
       user,
-      z.string().max(500).parse(str(form, "name")),
+      field(form, "name", z.string().max(500)),
     );
     return areaBack(area.id, "area_created");
   });
@@ -296,7 +296,7 @@ export async function renameTeamAreaAction(form: FormData) {
     await renameTeamArea(
       user,
       areaId,
-      z.string().max(500).parse(str(form, "name")),
+      field(form, "name", z.string().max(500)),
     );
     return areaBack(areaId, "area_renamed");
   });
@@ -310,7 +310,7 @@ export async function setTeamAreaActiveAction(form: FormData) {
   await run(valid ? `${AREAS}#a-${raw}` : AREAS, async () => {
     assertRole(user, ["admin"]);
     const areaId = ID.parse(raw);
-    const active = z.enum(["0", "1"]).parse(str(form, "active")) === "1";
+    const active = field(form, "active", z.enum(["0", "1"])) === "1";
     const { setTeamAreaActive } = await import("@/lib/services/team-areas");
     await setTeamAreaActive(user, areaId, active);
     return areaBack(areaId, active ? "area_activated" : "area_deactivated");
@@ -378,7 +378,7 @@ export async function bulkTeamAreasAction(
   const user = await requireUser();
   try {
     assertRole(user, ["admin"]);
-    const text = z.string().max(20_000).parse(str(form, "names"));
+    const text = field(form, "names", z.string().max(20_000));
     const { bulkCreateTeamAreas } = await import("@/lib/services/team-areas");
     const done = await bulkCreateTeamAreas(user, text);
     revalidatePath("/app", "layout");
@@ -453,7 +453,7 @@ export async function createTeamPositionAction(form: FormData) {
       await import("@/lib/services/team-positions");
     const position = await createTeamPosition(
       user,
-      z.string().max(500).parse(str(form, "name")),
+      field(form, "name", z.string().max(500)),
       optionalId.parse(str(form, "areaId")),
     );
     return positionBack(position.id, "position_created");
@@ -473,7 +473,7 @@ export async function renameTeamPositionAction(form: FormData) {
     await renameTeamPosition(
       user,
       positionId,
-      z.string().max(500).parse(str(form, "name")),
+      field(form, "name", z.string().max(500)),
     );
     return positionBack(positionId, "position_renamed");
   });
@@ -536,7 +536,7 @@ export async function setTeamPositionActiveAction(form: FormData) {
   await run(valid ? `${POSITIONS}#p-${raw}` : POSITIONS, async () => {
     assertRole(user, ["admin"]);
     const positionId = ID.parse(raw);
-    const active = z.enum(["0", "1"]).parse(str(form, "active")) === "1";
+    const active = field(form, "active", z.enum(["0", "1"])) === "1";
     const { setTeamPositionActive } =
       await import("@/lib/services/team-positions");
     await setTeamPositionActive(user, positionId, active);
@@ -559,7 +559,7 @@ export async function bulkTeamPositionsAction(
   const user = await requireUser();
   try {
     assertRole(user, ["admin"]);
-    const text = z.string().max(20_000).parse(str(form, "names"));
+    const text = field(form, "names", z.string().max(20_000));
     const { bulkCreateTeamPositions } =
       await import("@/lib/services/team-positions");
     const done = await bulkCreateTeamPositions(
@@ -709,7 +709,7 @@ export async function teamImportAction(
   };
   try {
     assertRole(user, ["admin"]);
-    const text = z.string().max(100_000).parse(str(form, "rows"));
+    const text = field(form, "rows", z.string().max(100_000));
     const service = await import("@/lib/services/team-import");
     let result: TeamImportState["result"] = null;
     if (intent === "run") {
@@ -831,7 +831,7 @@ export async function createFunctionAction(form: FormData) {
   const user = await requireUser();
   await run("/app/team?tab=functions", async () => {
     assertRole(user, ["admin"]);
-    const name = z.string().trim().min(2).max(60).parse(str(form, "name"));
+    const name = field(form, "name", z.string().trim().min(2).max(60));
     const { createFunction } = await import("@/lib/services/team-functions");
     const def = await createFunction(user, name);
     return `${fnBack(def.key)}&saved=created`;
@@ -844,7 +844,7 @@ export async function renameFunctionAction(form: FormData) {
   await run(fnBack(key), async () => {
     assertRole(user, ["admin"]);
     FN_KEY.parse(key);
-    const name = z.string().trim().max(60).parse(str(form, "name"));
+    const name = field(form, "name", z.string().trim().max(60));
     const { renameFunction } = await import("@/lib/services/team-functions");
     await renameFunction(user, key, name);
     return `${fnBack(key)}&saved=renamed`;

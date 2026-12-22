@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
 import { CARTON_WEIGHT_LIMIT_MAX } from "@/lib/carton-weight";
 import { redirect } from "next/navigation";
@@ -338,7 +339,7 @@ export default async function SettingsPage({
       />
       {/* Avisos acima das abas: valem para o formulário inteiro. */}
       {ok ? <Alert tone="success">{t("settings.saved")}</Alert> : null}
-      {error ? <Alert tone="danger">{errorText}</Alert> : null}
+      {error ? <ActionError t={t}>{errorText}</ActionError> : null}
       <TabBar
         ariaLabel={t("settingsTabs.label")}
         storageKey="settings"

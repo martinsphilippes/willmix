@@ -34,7 +34,7 @@ export async function setArrivalPortAction(form: FormData) {
     z.string().regex(ID).parse(orderId);
     const { ARRIVAL_PORTS, setArrivalPort } =
       await import("@/lib/services/delivery");
-    const port = z.enum(ARRIVAL_PORTS).parse(str(form, "port"));
+    const port = field(form, "port", z.enum(ARRIVAL_PORTS));
     await setArrivalPort(user, orderId, port);
     return `${backOf(orderId)}?port=saved#delivery`;
   });

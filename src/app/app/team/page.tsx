@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -228,7 +229,7 @@ export default async function TeamPage({
       />
       {errorText && !(tab === "team" && one("new")) ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {savedText ? (
@@ -686,7 +687,7 @@ function NewUserModal({
         </div>
         {error ? (
           <div className="mb-3">
-            <Alert tone="danger">{error}</Alert>
+            <ActionError t={t}>{error}</ActionError>
           </div>
         ) : null}
         <p className="mb-3 text-sm text-zinc-600">{t("team.new.hint")}</p>

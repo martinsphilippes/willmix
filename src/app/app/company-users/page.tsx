@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getT } from "@/i18n/server";
@@ -85,9 +86,9 @@ export default async function CompanyUsersPage({
         ) : null}
         {error ? (
           <div data-company-users-error>
-            <Alert tone="danger">
+            <ActionError t={t}>
               {errorTextFor(t, error, ["companyUsers.error", "catalog.error"])}
-            </Alert>
+            </ActionError>
           </div>
         ) : null}
         <Card title={t("companyUsers.new.title")}>

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { listByIds, listColumns } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
 import { ProductPicker } from "@/components/product-picker";
@@ -150,7 +151,7 @@ export default async function MarketingPage({
           ) : undefined
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {params.ok ? <Alert tone="success">{t("marketing.ok")}</Alert> : null}
       {!settings.marketingEnabled ? (
         <div className="mb-3">

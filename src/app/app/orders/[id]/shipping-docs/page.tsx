@@ -102,7 +102,7 @@ export default async function ShippingDocsPage({
         title={t("shippingDocs.title", { n: String(order.number) })}
         subtitle={t("shippingDocs.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {t(doneKey as DictionaryKey) !== doneKey ? (
         <Alert tone="success">{t(doneKey as DictionaryKey)}</Alert>
       ) : null}

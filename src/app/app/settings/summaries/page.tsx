@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -64,7 +65,9 @@ export default async function OrderSummariesPage({
       />
       {ran ? <Alert tone="success">{t("summaries.done")}</Alert> : null}
       {error ? (
-        <Alert tone="danger">{t("summaries.error", { detail: error })}</Alert>
+        <ActionError t={t}>
+          {t("summaries.error", { detail: error })}
+        </ActionError>
       ) : null}
       <Card className="mt-3" title={t("summaries.status")}>
         {status ? (

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -7,15 +8,7 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore } from "@/lib/db";
 import { PAYMENT_PLAN_EVENTS, planPercent } from "@/lib/customer-payment";
 import { isCustomerCondition } from "@/lib/services/customer-payment";
-import {
-  Alert,
-  Badge,
-  Card,
-  Field,
-  Input,
-  PageHeader,
-  Select,
-} from "@/components/ui";
+import { Badge, Card, Field, Input, PageHeader, Select } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { savePaymentConditionTermsAction } from "../../actions/customer-payment";
 
@@ -62,9 +55,9 @@ export default async function PaymentConditionPage({
         subtitle={t("paymentConditions.title")}
       />
       {error ? (
-        <Alert tone="danger">
+        <ActionError t={t}>
           {t(errorKey) !== errorKey ? t(errorKey) : t("common.error")}
-        </Alert>
+        </ActionError>
       ) : null}
       <Card>
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">

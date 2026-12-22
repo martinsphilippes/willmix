@@ -173,7 +173,7 @@ export default async function SupplierSheetPage({
           date: formatDate(sheet.confirmedAt, t),
         })}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {reviewed ? (
         <div
           className="mb-3"

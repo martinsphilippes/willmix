@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { LiveSearch } from "@/components/live-search";
 import { AutoSubmit } from "@/components/auto-submit";
 import type { CSSProperties } from "react";
@@ -362,7 +363,7 @@ export default async function ProductsPage({
         }
       />
       {error ? (
-        <Alert tone="danger">
+        <ActionError t={t}>
           {error === "nothing_deleted" ||
           error === "nothing_restored" ||
           error === "nothing_purged" ||
@@ -371,7 +372,7 @@ export default async function ProductsPage({
             : error === "product_name_placeholder"
               ? t("productName.error.product_name_placeholder")
               : t("common.error")}
-        </Alert>
+        </ActionError>
       ) : null}
       {deleted ? (
         <Alert tone="success">

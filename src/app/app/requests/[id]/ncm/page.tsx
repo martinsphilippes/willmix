@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -85,7 +86,7 @@ export default async function RequestNcmPage({
             : work.productName
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {!work.editable ? (
         <Alert tone="info">{t("ncm.work.closed")}</Alert>
       ) : null}

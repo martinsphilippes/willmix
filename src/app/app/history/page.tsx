@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
 import { fallbackError } from "@/i18n/error-text";
 import { redirect } from "next/navigation";
@@ -11,7 +12,6 @@ import { loadCommercialHistory, type HistoryRow } from "@/lib/services/history";
 import { getT } from "@/i18n/server";
 import type { Translate } from "@/i18n";
 import {
-  Alert,
   Badge,
   Empty,
   LinkButton,
@@ -211,7 +211,7 @@ export default async function HistoryPage({
         subtitle={t("history.subtitle")}
       />
       {error ? (
-        <Alert tone="danger">{fallbackError(t, String(error))}</Alert>
+        <ActionError t={t}>{fallbackError(t, String(error))}</ActionError>
       ) : null}
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         {wellmix ? (

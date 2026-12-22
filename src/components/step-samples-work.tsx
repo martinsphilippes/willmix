@@ -585,7 +585,7 @@ export async function SalesSaleWork({
           <Alert tone="success">{t("flow.sales.sale.scheduled")}</Alert>
         </div>
       ) : null}
-      <ActionError t={t} code={error} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       <StepActions
         t={t}
         open={open}

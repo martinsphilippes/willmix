@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { listByIds } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
@@ -151,7 +152,7 @@ export default async function ReservationsPage({
         <Alert tone="success">{t(`res.${done}`)}</Alert>
       ) : null}
       {errorCode ? (
-        <Alert tone="danger">{stockErrorText(t, errorCode)}</Alert>
+        <ActionError t={t}>{stockErrorText(t, errorCode)}</ActionError>
       ) : null}
       <details
         className="my-3 rounded-2xl border border-zinc-200/80 bg-white shadow-sm"

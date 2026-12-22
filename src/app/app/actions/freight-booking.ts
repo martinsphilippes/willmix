@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
-import { requireUser, run, str } from "./helpers";
+import { requireUser, run, str, field } from "./helpers";
 
 /*
  * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
@@ -31,7 +31,7 @@ export async function saveFreightBookingAction(form: FormData) {
     const logisticsId = str(form, "logisticsId")
       ? ID.parse(str(form, "logisticsId"))
       : null;
-    const notes = z.string().max(2000).parse(str(form, "notes"));
+    const notes = field(form, "notes", z.string().max(2000));
     const { saveSeaBooking } = await import("@/lib/services/freight-booking");
     const saved = await saveSeaBooking(user, { orderIds, logisticsId, notes });
     return `${BASE}/${saved.id}?done=saved`;
@@ -68,7 +68,7 @@ export async function answerFreightBookingAction(form: FormData) {
   const id = ID.parse(str(form, "id"));
   await run(`${BASE}/${id}`, async () => {
     assertScreen(user, screenOf(user));
-    const value = z.string().trim().min(1).max(120).parse(str(form, "value"));
+    const value = field(form, "value", z.string().trim().min(1).max(120));
     const raw = str(form, "bookingDate");
     const bookingDate = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
     const { answerBooking } = await import("@/lib/services/freight-booking");
@@ -85,7 +85,7 @@ export async function reviewFreightBookingAction(form: FormData) {
     const decision = z
       .enum(["validated", "rejected"])
       .parse(str(form, "decision"));
-    const reason = z.string().max(1000).parse(str(form, "reason")) || null;
+    const reason = field(form, "reason", z.string().max(1000)) || null;
     const { reviewBooking } = await import("@/lib/services/freight-booking");
     await reviewBooking(user, id, decision, reason);
     return `${BASE}/${id}?done=${decision}`;

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -8,7 +9,6 @@ import { getStore } from "@/lib/db";
 import { loadVisit } from "@/lib/services/sourcing";
 import { getT } from "@/i18n/server";
 import {
-  Alert,
   Badge,
   Card,
   DescriptionList,
@@ -92,7 +92,7 @@ export default async function VisitPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
 

@@ -3,7 +3,15 @@
 import { z } from "zod";
 import { assertRole } from "@/lib/auth/permissions";
 import { applySupplierTermsToOrder } from "@/lib/services/supplier-terms";
-import { flowReturnTo, num, requireUser, run, str, withQuery } from "./helpers";
+import {
+  flowReturnTo,
+  num,
+  requireUser,
+  run,
+  str,
+  withQuery,
+  fieldNumber,
+} from "./helpers";
 
 /*
  * Condição de pagamento ao fornecedor (só o administrador): parcelas no
@@ -37,7 +45,11 @@ export async function markSupplierPaymentPaidAction(form: FormData) {
   const flow = flowReturnTo(form);
   await run(flow ?? `/app/orders/${orderId}`, async () => {
     assertRole(user, ["admin"]);
-    const fxRate = z.number().positive().nullable().parse(num(form, "fxRate"));
+    const fxRate = fieldNumber(
+      form,
+      "fxRate",
+      z.number().positive().nullable(),
+    );
     const proof = form.get("proof");
     const { markSupplierPaymentPaid } =
       await import("@/lib/services/supplier-payment");

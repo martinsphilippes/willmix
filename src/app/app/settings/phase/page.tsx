@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -41,7 +42,7 @@ export default async function PhasePage({
         </Alert>
       ) : null}
       {typeof error === "string" && error ? (
-        <Alert tone="danger">{t("rollout.error", { code: error })}</Alert>
+        <ActionError t={t}>{t("rollout.error", { code: error })}</ActionError>
       ) : null}
       <Alert tone={state.active ? "warning" : "info"}>
         <span data-phase-state={state.active ? "on" : "off"}>

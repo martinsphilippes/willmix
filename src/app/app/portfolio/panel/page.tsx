@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -258,11 +259,11 @@ export default async function SalesPanelPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">
+          <ActionError t={t}>
             {one(sp.error) === "sankhya_not_configured"
               ? t("salesPanel.notConfigured")
               : errorText}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
       {refreshed ? (

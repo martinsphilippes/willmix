@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -126,7 +127,7 @@ export default async function NcmItemsPage({
         subtitle={t("bookingNcm.page.subtitle")}
       />
       <div className="mb-3 space-y-2">
-        {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+        <ActionError t={t}>{errorText}</ActionError>
         {done ? (
           <Alert tone="success">{t("bookingNcm.page.done", { n: done })}</Alert>
         ) : null}

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { indexBy, listByIds } from "@/lib/db/lookup";
 import type { ReactNode } from "react";
 import { fallbackError } from "@/i18n/error-text";
@@ -14,7 +15,6 @@ import { listAfterSales } from "@/lib/services/after-sales";
 import { getT } from "@/i18n/server";
 import type { Translate } from "@/i18n";
 import {
-  Alert,
   Badge,
   Empty,
   PageHeader,
@@ -124,7 +124,7 @@ export default async function AfterSalesPage({
         subtitle={t("afterSales.subtitle")}
       />
       {error ? (
-        <Alert tone="danger">{fallbackError(t, String(error))}</Alert>
+        <ActionError t={t}>{fallbackError(t, String(error))}</ActionError>
       ) : null}
       <LinkTabs
         label={t("common.status")}

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { orderTermsCells } from "@/lib/order-table";
 import {
   REQUESTS_STAGE_PATH,
@@ -1332,13 +1333,13 @@ export async function RequestsList({
       ) : null}
       {typeof error === "string" && error ? (
         <div className="mb-3">
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t(errorKey as DictionaryKey) !== errorKey
               ? t(errorKey as DictionaryKey)
               : t(batchErrorKey as DictionaryKey) !== batchErrorKey
                 ? t(batchErrorKey as DictionaryKey)
                 : t("common.error")}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">

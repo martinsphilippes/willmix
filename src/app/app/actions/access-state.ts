@@ -11,7 +11,7 @@ import {
 import { loginLabel } from "@/lib/auth/login-id";
 import { headers } from "next/headers";
 import { sendTeamInvite, teamInviteLink } from "@/lib/services/team-invite";
-import { errorCode, requireUser, run, str, withQuery } from "./helpers";
+import { errorCode, requireUser, run, str, withQuery, field } from "./helpers";
 
 /*
  * Estados de cadastro e login (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md,
@@ -59,7 +59,7 @@ export async function changeLoginEmailAction(form: FormData) {
   const back = backOf(form);
   await run(back, async () => {
     const userId = z.string().min(1).max(100).parse(str(form, "userId"));
-    const login = z.string().min(3).max(254).parse(str(form, "login"));
+    const login = field(form, "login", z.string().min(3).max(254));
     const updated = await changeLoginEmail(user, userId, login);
     return withQuery(
       withQuery(
@@ -135,8 +135,7 @@ async function requestOrigin(): Promise<string> {
 }
 
 export type TeamInviteResult =
-  | { ok: true; login: string; link?: string }
-  | { ok: false; error: string };
+  { ok: true; login: string; link?: string } | { ok: false; error: string };
 
 /**
  * Convite de primeiro acesso da equipe (dono, 15/12/2026;
@@ -170,8 +169,7 @@ export async function teamInviteAction(input: {
 }
 
 export type TeamPasswordResult =
-  | { ok: true; login: string }
-  | { ok: false; error: string };
+  { ok: true; login: string } | { ok: false; error: string };
 
 /**
  * Senha definida pelo administrador (dono, 21/12/2026; docs/EQUIPE_ACESSOS.md,

@@ -1,3 +1,4 @@
+import { ActionError } from "./action-error";
 import type { Translate } from "@/i18n";
 import type { FreightQuote, User } from "@/lib/db";
 import { getStore } from "@/lib/db";
@@ -216,7 +217,7 @@ export async function FreightOrderCard({
         ) : null}
         {errorKey ? (
           <div className="mb-3">
-            <Alert tone="danger">{t(`freight.error.${errorKey}`)}</Alert>
+            <ActionError t={t}>{t(`freight.error.${errorKey}`)}</ActionError>
           </div>
         ) : null}
         <StepActions

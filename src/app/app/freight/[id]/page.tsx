@@ -39,12 +39,7 @@ export default async function FreightPage({
   if (!user) redirect("/login");
   requireScreen(user, "freight");
   const { id } = await params;
-  const {
-    error,
-    saved,
-    fields: invalidFields,
-    at: errorToken,
-  } = await searchParams;
+  const { error, saved } = await searchParams;
   const view = await getFreightView(user, id);
   if (!view) notFound();
   const t = await getT();
@@ -78,13 +73,7 @@ export default async function FreightPage({
         }
       />
       <div className="space-y-3">
-        <ActionError
-          t={t}
-          code={errorCode}
-          text={errorText}
-          fields={invalidFields}
-          token={errorToken}
-        />
+        <ActionError t={t}>{errorText}</ActionError>
         {saved ? <Alert tone="success">{t("freight.saved")}</Alert> : null}
         {!canAnswer ? <Alert tone="info">{t("freight.closed")}</Alert> : null}
       </div>

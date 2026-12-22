@@ -172,7 +172,7 @@ export default async function SalesOrderPage({
         title={t("salesOrder.title", { n: String(order.number) })}
         subtitle={customer?.name ?? ""}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {notice ? (
         <Alert tone="success">{t(notice as DictionaryKey)}</Alert>
       ) : null}

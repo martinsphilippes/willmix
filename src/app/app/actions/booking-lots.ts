@@ -26,6 +26,7 @@ import {
   str,
   uploadedPhotoKeys,
   withQuery,
+  field,
 } from "./helpers";
 
 /*
@@ -172,7 +173,7 @@ export async function launchBookingAction(form: FormData) {
           incoterm: null,
           exwValue: null,
           familyCode:
-            z.string().trim().max(40).parse(str(form, "familyCode")) || null,
+            field(form, "familyCode", z.string().trim().max(40)) || null,
         }
       : bookMeta(form);
     const { SheetImportError } =

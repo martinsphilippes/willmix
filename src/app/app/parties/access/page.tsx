@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -159,7 +160,7 @@ export default async function PartnerAccessPage({
           </div>
         ) : null}
         {error && url.panel !== "copy" ? (
-          <Alert tone="danger">{errorText(error)}</Alert>
+          <ActionError t={t}>{errorText(error)}</ActionError>
         ) : null}
         {saved ? (
           <div data-access-saved={saved}>

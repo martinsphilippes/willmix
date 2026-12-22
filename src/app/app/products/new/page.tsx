@@ -58,7 +58,7 @@ export default async function NewProductPage({
   requireScreen(user, "products");
   // Preço de compra: só com "Ver preço de compra" (docs/LINHA_DE_VISAO.md).
   const seesPrice = canSeePurchasePrice(user);
-  const { error, at: saveToken, fields: invalidFields } = await searchParams;
+  const { error } = await searchParams;
   const t = await getT();
   const store = getStore();
   // Administrador: o produto que ele cria não passa pela aprovação (dono,
@@ -93,13 +93,7 @@ export default async function NewProductPage({
           byAdmin ? "newProduct.subtitle.admin" : "newProduct.subtitle",
         )}
       />
-      <ActionError
-        t={t}
-        code={error}
-        text={errorText}
-        fields={invalidFields}
-        token={saveToken}
-      />
+      <ActionError t={t}>{errorText}</ActionError>
       <div
         className="mt-4"
         data-new-product-approver={

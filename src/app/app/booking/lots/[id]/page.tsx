@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
 import { stepTouchHistory } from "@/lib/services/step-touch";
@@ -1051,7 +1052,7 @@ export default async function BookingLotPage({
         />
         {itemsBlocked && editable ? (
           incomplete.length ? (
-            <Alert tone="danger">
+            <ActionError t={t}>
               <span className="block">{errorText}</span>
               <span
                 className="mt-1 block font-medium"
@@ -1060,7 +1061,7 @@ export default async function BookingLotPage({
                 {t("bookingLots.incomplete.count", { n: incomplete.length })}
               </span>
               <BookingPendingList items={incomplete} />
-            </Alert>
+            </ActionError>
           ) : (
             // Tudo completo depois do aviso: é só fechar de novo.
             <Alert tone="success">
@@ -1072,7 +1073,7 @@ export default async function BookingLotPage({
             </Alert>
           )
         ) : errorText ? (
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         ) : null}
         {notices.map(([tone, text]) => (
           <Alert key={text} tone={tone}>

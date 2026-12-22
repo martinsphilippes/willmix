@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
 import { aiErrorText } from "@/i18n/ai-error";
 import type { Translate } from "@/i18n";
@@ -169,9 +170,9 @@ export function AiSection({
     <div className="@container space-y-3">
       <div id="ai" className="scroll-mt-4" />
       {error ? (
-        <Alert tone="danger">
+        <ActionError t={t}>
           <span data-ai-error="">{error}</span>
-        </Alert>
+        </ActionError>
       ) : notice === "applied" ? (
         <Alert tone="success">
           <span data-ai-applied="">{t("vision.ai.appliedNotice")}</span>

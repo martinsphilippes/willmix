@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { PARTY_DRAFT_COOKIE, PARTY_DRAFT_FIELDS } from "@/lib/party-draft";
-import { requireUser, run, str, withQuery } from "./helpers";
+import { requireUser, run, str, withQuery, field } from "./helpers";
 
 /*
  * Tipos de parceiro (docs/PARTNER_TYPES.md): criar, renomear e inativar. Só o
@@ -103,7 +103,7 @@ export async function renamePartnerTypeAction(form: FormData) {
 export async function setPartnerTypeActiveAction(form: FormData) {
   const user = await requireUser();
   await run(TYPES, async () => {
-    const active = z.enum(["on", "off"]).parse(str(form, "active")) === "on";
+    const active = field(form, "active", z.enum(["on", "off"])) === "on";
     const { updatePartnerType } = await import("@/lib/services/partner-types");
     await updatePartnerType(user, typeValue(form), { active });
     return withQuery(TYPES, "saved", active ? "activated" : "deactivated");

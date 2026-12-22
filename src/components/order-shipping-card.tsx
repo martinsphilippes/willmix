@@ -233,7 +233,7 @@ export function OrderShippingCard({
 
   const notices = (
     <>
-      <ActionError t={t} code={error ?? ""} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {t(doneKey) !== doneKey ? (
         <Alert tone="success">
           <span data-order-shipping-done={done ?? undefined}>{t(doneKey)}</span>

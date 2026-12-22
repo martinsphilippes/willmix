@@ -130,7 +130,7 @@ export async function saveReturnAction(form: FormData) {
   await run(`${to}#receiving`, async () => {
     assertScreen(user, "orders");
     const orderId = ID.parse(str(form, "orderId"));
-    const day = DATE.parse(str(form, "returnedAt"));
+    const day = field(form, "returnedAt", DATE);
     const [doc] = await upload(
       user,
       orderId,

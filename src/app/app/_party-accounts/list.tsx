@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { Suspense } from "react";
 import {
   COLUMN_FILTERS,
@@ -277,9 +278,9 @@ export async function PartyAccountList({
         </div>
       ) : error ? (
         <div className="mb-3">
-          <Alert tone="danger">
+          <ActionError t={t}>
             {error === "invalid_input" ? L("batch.none") : t("common.error")}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
 

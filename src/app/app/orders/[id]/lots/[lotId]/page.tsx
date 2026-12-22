@@ -273,7 +273,7 @@ export default async function DivergenceLotPage({
           </Link>
         }
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {submitted ? (
         <Alert tone="success">{t("lot.done.submitted")}</Alert>
       ) : decided ? (

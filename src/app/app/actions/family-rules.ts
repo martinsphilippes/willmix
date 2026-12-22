@@ -37,7 +37,7 @@ const familyCode = z
 async function familyOf(user: User, form: FormData): Promise<ProductFamilyRow> {
   assertWellmix(user);
   assertScreen(user, "lines");
-  const code = familyCode.parse(str(form, "familyCode"));
+  const code = field(form, "familyCode", familyCode);
   const [family] = await getStore().list("product_families", {
     filter: { code },
   });

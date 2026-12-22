@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { DRAFT_RESTORE_EVENT } from "./form-draft-guard";
+import { DRAFT_RESTORE_EVENT } from "./form-values";
 
 /*
  * Campo obrigatório em vermelho ("Preencha este campo") deixa de aparecer

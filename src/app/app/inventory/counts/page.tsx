@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -5,7 +6,6 @@ import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { safeList } from "@/lib/services/stock";
 import { getT } from "@/i18n/server";
 import {
-  Alert,
   Badge,
   Card,
   Empty,
@@ -75,7 +75,9 @@ export default async function StockCountsPage({
           </>
         }
       />
-      {error ? <Alert tone="danger">{stockErrorText(t, error)}</Alert> : null}
+      {error ? (
+        <ActionError t={t}>{stockErrorText(t, error)}</ActionError>
+      ) : null}
       {admin && !open ? (
         <Card title={t("stockCount.start")} className="mb-4">
           <form

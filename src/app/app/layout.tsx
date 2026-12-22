@@ -62,7 +62,7 @@ import {
   chatUploadLabels,
 } from "@/components/chat-upload-labels";
 import { SelectOnFocus } from "@/components/select-on-focus";
-import { SubmitTracker } from "@/components/field-errors";
+import { FormKeeper } from "@/components/form-keeper";
 import { MissingLive } from "@/components/missing-live";
 import { BackButton } from "@/components/back-button";
 import { GuideBubble } from "@/components/guide-bubble";
@@ -551,7 +551,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         {autoTranslate ? <AutoTranslate locale={locale} /> : null}
         <NavigationProgress />
         <SelectOnFocus />
-        <SubmitTracker />
+        {/* Envio recusado: o digitado volta ao formulário (P5). */}
+        <FormKeeper userId={user.id} />
         <MissingLive />
       </Suspense>
       {/* Cabeçalho numa faixa só (marca, idioma, demo, treinamento, mensagens e sino),

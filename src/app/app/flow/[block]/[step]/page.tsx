@@ -279,16 +279,13 @@ export default async function FlowStepPage({
         ) : null}
         {typeof error === "string" && error ? (
           <div className="mb-3">
-            <ActionError
-              t={t}
-              code={error}
-              text={(() => {
+            <ActionError t={t}>
+              {(() => {
                 const k = `orderSign.error.${error}` as DictionaryKey;
                 const text = t(k);
                 return text !== k ? text : t("flow.work.error");
               })()}
-              fields={null}
-            />
+            </ActionError>
           </div>
         ) : null}
         <p className="mb-2 text-sm text-zinc-600">{t("contractDesk.hint")}</p>
@@ -332,16 +329,13 @@ export default async function FlowStepPage({
         ) : null}
         {typeof error === "string" && error ? (
           <div className="mb-3">
-            <ActionError
-              t={t}
-              code={error}
-              text={(() => {
+            <ActionError t={t}>
+              {(() => {
                 const key = `orderSign.error.${error}` as DictionaryKey;
                 const text = t(key);
                 return text !== key ? text : t("flow.work.error");
               })()}
-              fields={null}
-            />
+            </ActionError>
           </div>
         ) : null}
         {stepAll ? (

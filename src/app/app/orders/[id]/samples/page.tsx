@@ -65,7 +65,7 @@ export default async function SampleOrderPage({
         title={t("sampleOrder.title", { n: String(order.number) })}
         subtitle={t("sampleOrder.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {decided || accepted ? (
         <Alert tone="success">
           {t(

@@ -181,7 +181,7 @@ export async function InspectionSheetCard({
 
   return (
     <div id="inspection-sheet" className="scroll-mt-24 space-y-3">
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {t(doneKey) !== doneKey ? (
         <Alert tone="success">{t(doneKey)}</Alert>
       ) : null}

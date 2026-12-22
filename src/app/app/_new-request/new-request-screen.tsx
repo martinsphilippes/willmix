@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { ownsUser } from "@/lib/auth/profile-view";
 import { WELLMIX_TIERS } from "@/lib/order-terms";
 import { redirect } from "next/navigation";
@@ -681,7 +682,7 @@ export async function renderNewRequest({
           </span>
         </Alert>
       ) : null}
-      {error ? <Alert tone="danger">{errorText}</Alert> : null}
+      {error ? <ActionError t={t}>{errorText}</ActionError> : null}
       {draftSaved === "1" && draft ? (
         <Alert tone="success">{t("requestDraft.saved")}</Alert>
       ) : null}

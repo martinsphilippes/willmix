@@ -338,7 +338,7 @@ export async function registerReturnInvoiceAction(form: FormData) {
     const returnId = ID.parse(str(form, "returnId"));
     const { canInvoice } = await import("@/lib/services/sales-orders");
     if (!canInvoice(user)) throw new Error("forbidden");
-    const number = NUMBER.parse(str(form, "invoiceNumber"));
+    const number = field(form, "invoiceNumber", NUMBER);
     const documentId = await uploadOf(form, "invoiceFile");
     const { registerReturnInvoice } =
       await import("@/lib/services/sales-returns");

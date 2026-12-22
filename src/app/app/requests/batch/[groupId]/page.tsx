@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { stepDue } from "@/lib/request-responsible";
 import { dueText } from "@/components/request-responsible-tip";
 import { canEditSentRequest } from "@/lib/services/request-edit";
@@ -442,7 +443,7 @@ export default async function RequestBatchPage({
           ) : null}
           {typeof error === "string" && error ? (
             <div className="mb-3">
-              <Alert tone="danger">{errorText(error)}</Alert>
+              <ActionError t={t}>{errorText(error)}</ActionError>
             </div>
           ) : null}
           {confirmable ? (

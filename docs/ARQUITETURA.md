@@ -172,6 +172,15 @@ Padrão P2 de docs/LIMPEZA_GO_LIVE.md (seção 0): um rodapé só, o `Pager` (`s
 - O rodapé some com menos de 6 linhas (`MIN_PAGED_ROWS`). Fora: o catálogo em cards (Explorar e o seletor de produtos pela lupa), que não é tabela.
 - O teste `tests/unit/pager-rule.test.ts` reprova rodapé feito à mão e lista do servidor sem as linhas por página escolhidas.
 
+## Erro que leva ao campo e mantém o digitado (dono, 21/12/2026)
+
+Padrão P5 de docs/LIMPEZA_GO_LIVE.md (seção 0), em todo formulário do portal, sem nada a fazer na tela:
+
+- **O digitado volta.** O envio recusado recarrega a tela com `?error=`. O `FormKeeper` (`src/components/form-keeper.tsx`, um só, no layout) guarda na aba do navegador o que foi digitado em cada envio e devolve ao mesmo formulário, inclusive o escolhido nas buscas (`SearchPicker`). Arquivo e senha nunca são guardados. A ficha com rascunho próprio (`FormDraftGuard`) e o formulário que não recarrega (`ActionForm`) seguem com o deles; as regras de ler e devolver os campos são as mesmas (`src/components/form-values.ts`).
+- **O aviso leva ao campo.** O erro aparece pelo `ActionError` (`<ActionError t={t}>{texto}</ActionError>`), que lê do endereço os campos recusados (`?fields=`), lista cada um, marca de vermelho, abre o bloco recolhido, a aba ou a caixa em que ele está e leva até o primeiro. Vale também no `ActionForm`.
+- **A ação diz qual campo.** Campo lido com `field(form, "nome", esquema)` ou `fieldNumber(...)`, ou objeto validado com zod: a recusa leva o nome dele (`src/app/app/actions/helpers.ts`). Nunca `esquema.parse(str(form, "nome"))`, que recusa sem dizer onde.
+- O teste `tests/unit/error-alert-rule.test.ts` reprova o erro de envio num `Alert` comum, e `tests/e2e/form-keeper.spec.ts` confere na tela.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):

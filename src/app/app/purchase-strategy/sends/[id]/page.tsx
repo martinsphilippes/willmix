@@ -112,7 +112,7 @@ export default async function StrategySendPage({
         title={t("strategy.send.title", { n: send.number })}
         subtitle={t("strategy.send.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {sp.done === "1" ? (
         <div className="mb-3" role="status" data-strategy-send-done>
           <Alert tone="success">{t("strategy.send.done")}</Alert>

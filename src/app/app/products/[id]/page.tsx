@@ -441,13 +441,7 @@ export default async function ProductSheetPage({
           </Alert>
         </div>
       ) : null}
-      <ActionError
-        t={t}
-        code={error}
-        text={errorText}
-        fields={invalidFields}
-        token={saveToken}
-      />
+      <ActionError t={t}>{errorText}</ActionError>
 
       {approval ? (
         <ApprovalCard t={t} productId={product.id} approval={approval} />
@@ -776,7 +770,7 @@ export default async function ProductSheetPage({
             {/* Erro do envio de fotos aparece aqui, onde a pessoa está. */}
             {errorFrom === "photos" && errorText ? (
               <div className="mb-3">
-                <Alert tone="danger">{errorText}</Alert>
+                <ActionError t={t}>{errorText}</ActionError>
               </div>
             ) : null}
             {/* As 5 fotos que a ficha mestre exige: o que falta, com envio direto. */}

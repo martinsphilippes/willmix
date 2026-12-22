@@ -4,7 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { assertRole } from "@/lib/auth/permissions";
-import { errorCode, invalidFieldNames, requireUser, run, str } from "./helpers";
+import {
+  errorCode,
+  invalidFieldNames,
+  requireUser,
+  run,
+  str,
+  field,
+} from "./helpers";
 
 /*
  * Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): gravar
@@ -148,7 +155,7 @@ export async function registrationChatAction(form: FormData) {
   let target = back;
   try {
     const id = ID.parse(raw);
-    const body = z.string().trim().min(1).max(2000).parse(str(form, "body"));
+    const body = field(form, "body", z.string().trim().min(1).max(2000));
     const svc = await import("@/lib/services/product-registration");
     await svc.postRegistrationChat(user, id, body);
   } catch (error) {

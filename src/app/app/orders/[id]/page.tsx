@@ -282,8 +282,6 @@ export default async function OrderPage({
     settlementSaved,
     decided,
     terms: termsNotice,
-    fields: invalidFields,
-    at: errorToken,
     production: productionNotice,
     importStep: importNotice,
     certStep: certNotice,
@@ -2235,41 +2233,35 @@ export default async function OrderPage({
           locale={t}
         />
       ) : null}
-      <ActionError
-        t={t}
-        code={error}
-        text={
-          !error
-            ? null
+      <ActionError t={t}>
+        {!error
+          ? null
+          : typeof error === "string" &&
+              t(`sheet.error.${error}` as DictionaryKey) !==
+                `sheet.error.${error}`
+            ? t(`sheet.error.${error}` as DictionaryKey)
             : typeof error === "string" &&
-                t(`sheet.error.${error}` as DictionaryKey) !==
-                  `sheet.error.${error}`
-              ? t(`sheet.error.${error}` as DictionaryKey)
+                t(`orders.error.${error}` as DictionaryKey) !==
+                  `orders.error.${error}`
+              ? t(`orders.error.${error}` as DictionaryKey)
               : typeof error === "string" &&
-                  t(`orders.error.${error}` as DictionaryKey) !==
-                    `orders.error.${error}`
-                ? t(`orders.error.${error}` as DictionaryKey)
+                  t(`production.error.${error}` as DictionaryKey) !==
+                    `production.error.${error}`
+                ? t(`production.error.${error}` as DictionaryKey)
                 : typeof error === "string" &&
-                    t(`production.error.${error}` as DictionaryKey) !==
-                      `production.error.${error}`
-                  ? t(`production.error.${error}` as DictionaryKey)
+                    t(`importFlow.error.${error}` as DictionaryKey) !==
+                      `importFlow.error.${error}`
+                  ? t(`importFlow.error.${error}` as DictionaryKey)
                   : typeof error === "string" &&
-                      t(`importFlow.error.${error}` as DictionaryKey) !==
-                        `importFlow.error.${error}`
-                    ? t(`importFlow.error.${error}` as DictionaryKey)
+                      t(`receiving.error.${error}` as DictionaryKey) !==
+                        `receiving.error.${error}`
+                    ? t(`receiving.error.${error}` as DictionaryKey)
                     : typeof error === "string" &&
-                        t(`receiving.error.${error}` as DictionaryKey) !==
-                          `receiving.error.${error}`
-                      ? t(`receiving.error.${error}` as DictionaryKey)
-                      : typeof error === "string" &&
-                          t(`artwork.error.${error}` as DictionaryKey) !==
-                            `artwork.error.${error}`
-                        ? t(`artwork.error.${error}` as DictionaryKey)
-                        : fallbackError(t, String(error))
-        }
-        fields={invalidFields}
-        token={errorToken}
-      />
+                        t(`artwork.error.${error}` as DictionaryKey) !==
+                          `artwork.error.${error}`
+                      ? t(`artwork.error.${error}` as DictionaryKey)
+                      : fallbackError(t, String(error))}
+      </ActionError>
       {notice ? (
         <div className="mb-3">
           <Alert tone="success">{t(notice)}</Alert>
@@ -3365,12 +3357,12 @@ export default async function OrderPage({
                   <div data-showroom>
                     {showroomCard && typeof error === "string" ? (
                       <div className="mb-3">
-                        <Alert tone="danger">
+                        <ActionError t={t}>
                           {t(`showroom.error.${error}` as DictionaryKey) !==
                           `showroom.error.${error}`
                             ? t(`showroom.error.${error}` as DictionaryKey)
                             : error}
-                        </Alert>
+                        </ActionError>
                       </div>
                     ) : null}
                     {showroomNotice === "received" ? (

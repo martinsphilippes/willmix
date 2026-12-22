@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -131,7 +132,7 @@ export default async function CartPage({
           </p>
         </div>
       </div>
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {sp.sent === "1" && saleNumber ? (
         <div role="status" data-cart-sale-sent={saleNumber}>
           <Alert tone="success">

@@ -28,6 +28,7 @@ import {
   run,
   str,
   uploadedPhotoKeys,
+  field,
 } from "./helpers";
 
 /*
@@ -393,7 +394,7 @@ export async function setSourcingEnabledAction(form: FormData) {
     assertScreen(user, "sourcing");
     const { assertRole } = await import("@/lib/auth/permissions");
     assertRole(user, ["admin"]);
-    const enabled = z.enum(["on", "off"]).parse(str(form, "enabled")) === "on";
+    const enabled = field(form, "enabled", z.enum(["on", "off"])) === "on";
     const { getSettings, setSetting } = await import("@/lib/settings");
     const before = (await getSettings()).sourcingEnabled;
     if (before !== enabled) {

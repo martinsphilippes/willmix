@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { ownsUser } from "@/lib/auth/profile-view";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
@@ -193,7 +194,7 @@ export default async function BookingLotsPage({
       ) : null}
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {query.locked === "1" || query.unlocked === "1" ? (

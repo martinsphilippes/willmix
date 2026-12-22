@@ -6,7 +6,7 @@ import { parseNumberInput } from "@/lib/number-input";
 import type { FormActionState } from "@/lib/form-action-state";
 import { assertScreen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
-import { requireUser, run, runState, str, withQuery } from "./helpers";
+import { requireUser, run, runState, str, withQuery, field } from "./helpers";
 
 /*
  * Cotação unificada (dono, 22/11/2026; docs/QUOTATION.md): a contraproposta
@@ -132,7 +132,7 @@ export async function postQuoteMessageStateAction(
     const updated = await postQuoteMessage(user, ID.parse(quote), {
       responseId: responseId ? ID.parse(responseId) : null,
       productId: product ? ID.parse(product) : null,
-      text: z.string().max(4000).parse(str(form, "text")),
+      text: field(form, "text", z.string().max(4000)),
       file: (() => {
         const raw = form.get("file");
         return raw instanceof File && raw.size > 0 ? raw : null;
@@ -241,7 +241,7 @@ export async function reviewQuoteSamplingAction(form: FormData) {
   );
   await run(back, async () => {
     if (!ok) throw new Error("invalid_input");
-    const decision = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const decision = field(form, "decision", z.enum(["approve", "reject"]));
     const note = z
       .string()
       .max(2000)
@@ -281,7 +281,7 @@ export async function setQuoteSamplingAction(form: FormData) {
       : `/app/purchase-quotes/${raw}`;
   await run(back, async () => {
     if (!ok) throw new Error("invalid_input");
-    const need = z.enum(["yes", "no"]).parse(str(form, "need")) === "yes";
+    const need = field(form, "need", z.enum(["yes", "no"])) === "yes";
     const { setQuoteSamplingNeed } =
       await import("@/lib/services/quote-sampling");
     await setQuoteSamplingNeed(user, raw, need);
