@@ -36,7 +36,8 @@ test("Excluir acesso: confirmação, lista, sessão aberta e Auditoria", async (
   const memberId = memberUrl.split("/").pop()!;
 
   // O Otávio passa a responder a ela.
-  await page.goto("/app/team");
+  // Pela busca: a lista mostra 15 por página, e a suíte inteira passa disso.
+  await page.goto("/app/team?q=Otávio");
   const otavioId = await page
     .locator("[data-team-member]", { hasText: "Otávio Operador" })
     .getAttribute("data-team-member");
@@ -88,7 +89,8 @@ test("Excluir acesso: confirmação, lista, sessão aberta e Auditoria", async (
   await expect(later).toBeHidden();
   await dialog.locator("[data-team-delete-cancel]").click();
   await expect(dialog).toBeHidden();
-  await page.goto("/app/team");
+  const memberSearch = `/app/team?q=${encodeURIComponent(name)}`;
+  await page.goto(memberSearch);
   await expect(page.locator(`[data-team-member="${memberId}"]`)).toBeVisible();
 
   // Confirmado: volta à lista com a mensagem e sem a pessoa.
@@ -102,7 +104,9 @@ test("Excluir acesso: confirmação, lista, sessão aberta e Auditoria", async (
   await expect(page.locator("[data-team-deleted-reports]")).toHaveText(
     "1 pessoa(s) passaram a responder a Ana Admin.",
   );
+  await page.goto(memberSearch);
   await expect(page.locator(`[data-team-member="${memberId}"]`)).toHaveCount(0);
+  await page.goto("/app/team?q=Otávio");
   await expect(page.locator(`[data-team-member="${otavioId}"]`)).toContainText(
     "Ana Admin",
   );
@@ -134,7 +138,7 @@ test("Excluir acesso: confirmação, lista, sessão aberta e Auditoria", async (
   // O próprio acesso: botão desligado, com o motivo.
   // (O nome na lista abre o painel da pessoa desde 17/11/2026; a página da
   // pessoa, com o Excluir acesso, segue no endereço de sempre.)
-  await page.goto("/app/team");
+  await page.goto("/app/team?q=admin@wellmix.com");
   const selfId = (await page
     .locator('tr[data-team-member]:has-text("admin@wellmix.com")')
     .first()

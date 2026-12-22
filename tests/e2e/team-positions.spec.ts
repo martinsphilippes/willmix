@@ -82,7 +82,8 @@ test("Cargos: cadastro em massa com a área, cargo da pessoa e área que acompan
   );
 
   // Editar acessos: escolhido o cargo, a área vem junto e fica travada.
-  await page.goto("/app/team");
+  // Pela busca: a lista mostra 15 por página, e a suíte inteira passa disso.
+  await page.goto("/app/team?q=Otávio");
   const otavioId = (await page
     .locator("[data-team-member]", { hasText: "Otávio Operador" })
     .getAttribute("data-team-member"))!;
@@ -95,7 +96,7 @@ test("Cargos: cadastro em massa com a área, cargo da pessoa e área que acompan
   await expect(area.locator("option:checked")).toHaveText(finance);
   await page.locator("[data-team-save]").click();
   await expect(page.locator("[data-team-saved]")).toBeVisible();
-  await page.goto("/app/team");
+  await page.goto("/app/team?q=Otávio");
   await expect(
     page.locator(`[data-team-member-position="${otavioId}"]`),
   ).toHaveText(analyst);
@@ -111,7 +112,7 @@ test("Cargos: cadastro em massa com a área, cargo da pessoa e área que acompan
   await expect(page.locator("[data-position-moved]")).toHaveText(
     "1 pessoa(s) com este cargo passaram para a nova área.",
   );
-  await page.goto("/app/team");
+  await page.goto("/app/team?q=Otávio");
   await expect(
     page.locator(`[data-team-member-area="${otavioId}"]`),
   ).toHaveText(tax);
@@ -124,7 +125,7 @@ test("Cargos: cadastro em massa com a área, cargo da pessoa e área que acompan
   await page.locator("[data-team-area]").selectOption("");
   await page.locator("[data-team-save]").click();
   await expect(page.locator("[data-team-saved]")).toBeVisible();
-  await page.goto("/app/team");
+  await page.goto("/app/team?q=Otávio");
   await expect(
     page.locator(`[data-team-member-position="${otavioId}"]`),
   ).toHaveText("—");
