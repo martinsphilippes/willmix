@@ -181,6 +181,12 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
   // Conversa presa a uma empresa e a um item (tela do produto no passo).
   const [locked, setLocked] = useState(false);
   const [itemId, setItemId] = useState<string | null>(null);
+  /**
+   * Aberta pelo ícone de um produto (a linha de uma tabela ou a tela do
+   * produto no passo): a conversa fica só nesse produto, sem a lista dos
+   * outros produtos do pedido (dono, 21/12/2026, padrão P7).
+   */
+  const [itemFixed, setItemFixed] = useState(false);
   /** Rascunho de cada conversa (pessoa + assunto), para não ir para outra. */
   const drafts = useRef(new Map<string, string>());
   const [topic, setTopic] = useState<{
@@ -351,6 +357,7 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
       const peer = defaultPeer(c, detail.peerUserId ?? null, filter);
       const item = detail.orderItemId ?? null;
       setLocked(lock);
+      setItemFixed(!!item);
       setPartyFilter(filter);
       setPicking(!peer);
       setPeerId(peer);
@@ -555,7 +562,19 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
             />
           ) : null}
           {/* Sobre: o pedido inteiro ou um item (a conversa desce até o produto). */}
-          {ctx.kind === "order" && ctx.items.length && !locked ? (
+          {ctx.kind === "order" && itemFixed && itemId ? (
+            <p
+              className="truncate text-[11px] text-zinc-500"
+              data-chat-item-fixed={itemId}
+            >
+              <span className="font-semibold uppercase tracking-wide">
+                {labels.about}
+              </span>{" "}
+              <span className="text-zinc-800">
+                {ctx.items.find((i) => i.id === itemId)?.name ?? "—"}
+              </span>
+            </p>
+          ) : ctx.kind === "order" && ctx.items.length && !locked ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
                 {labels.about}

@@ -132,7 +132,7 @@ Padrão P3 de docs/LIMPEZA_GO_LIVE.md (seção 0): a lista tem uma busca só à 
 
 - A tela com a busca dela (o campo `q`, com `LiveSearch` ou o filtro por endereço) liga a tabela com `searchable={false}`: a busca da tabela (`TableTools`, `[data-table-search]`) não aparece junto. A tabela sem a busca da tela segue com a dela.
 - Nada de filtro de texto numa coluna quando a busca geral já acha por ela: Equipe, Parceiros e Clientes ficaram só com os filtros de opções (tipo, situação, logins, país, modalidade). O endereço antigo do filtro de texto (`?name=`, `?email=`…) vira a busca.
-- O observador dos testes de ponta a ponta (`tests/e2e/fixtures.ts`, `oneSearch`) reprova a busca da tela à vista junto com outra busca (da tela ou de uma tabela); várias tabelas, cada uma com a sua busca e sem a busca da tela (a página do pedido, Minha conta), não contam. O que não é busca da lista fica dentro de `[data-no-search-check]`, com o motivo no código.
+- O observador dos testes de ponta a ponta (`tests/e2e/fixtures.ts`, `oneSearch`) reprova a busca da tela à vista junto com outra busca (da tela ou de uma tabela); várias tabelas, cada uma com a sua busca e sem a busca da tela (a página do pedido, Minha conta), não contam: cada tabela fica com a sua (dono, 22/12/2026). O que não é busca da lista fica dentro de `[data-no-search-check]`, com o motivo no código.
 
 ## Um Voltar só por tela (dono, 21/12/2026)
 
