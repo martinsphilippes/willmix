@@ -661,14 +661,16 @@ const STALLED_AFTER_MS = 6 * 60 * 60 * 1000;
 export async function scheduleImageRefresh(
   now: () => number = () => Date.now(),
 ): Promise<"queued" | "not_due" | "no_user" | "busy"> {
-  const progress = {
-    ...EMPTY,
-    ...((await readSetting<FullLoadProgress>(KEY)) ?? {}),
-  };
-  if (!progress.updatedAt) return "not_due";
-  const idle = now() - Date.parse(progress.updatedAt);
-  if (idle < (progress.done ? REFRESH_AFTER_MS : STALLED_AFTER_MS))
-    return "not_due";
+  const saved = await readSetting<FullLoadProgress>(KEY);
+  if (!saved) return "not_due";
+  const progress = { ...EMPTY, ...saved };
+  // Sem data: foi zerada para recomeçar e não andou nenhuma vez (22/12/2026:
+  // o Sankhya recusou o acesso desde a primeira chamada). Entra de novo.
+  if (progress.updatedAt) {
+    const idle = now() - Date.parse(progress.updatedAt);
+    if (idle < (progress.done ? REFRESH_AFTER_MS : STALLED_AFTER_MS))
+      return "not_due";
+  }
   const queue = await import("./sankhya-load-queue");
   const server = await queue.getServerLoad();
   if (server.active && server.queue.includes("productImages")) return "not_due";
