@@ -10,7 +10,7 @@ import { brasiliaDay } from "@/lib/dates";
  * Programação de compra (docs/PURCHASE_SCHEDULE.md): a escolha do grupo leva
  * rodadas, peças por rodada e intervalo; a solicitação mostra isso ao
  * responsável; o pedido de compra vira o pai e cada rodada nasce como pedido
- * filho no dia, com a Preparação do pai copiada e o contrato próprio.
+ * filho no dia de começar, com a Preparação do pai copiada e o contrato próprio.
  */
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
@@ -31,6 +31,12 @@ const pure = await import("@/lib/purchase-rounds");
 const { buildSchedule, addDaysIso } =
   await import("@/lib/workflow/request-schedule");
 type User = import("@/lib/db").User;
+
+/**
+ * Prazo de entrega da 1ª programação que começa neste dia (dono, 22/12/2026):
+ * trânsito 45 + margem 3 + produção 30 + folga 10.
+ */
+const startsOn = (day: string) => addDaysIso(day, 45 + 3 + 30 + 10);
 
 let admin: User;
 let supplierA: User;
@@ -338,7 +344,18 @@ describe("regras puras da programação de compra", () => {
         createdAt: null,
       },
     ];
-    expect(pure.dueRounds(list, "2026-12-31").map((r) => r.index)).toEqual([2]);
+    const onDate = (r: { expectedAt: string }) => r.expectedAt;
+    expect(
+      pure.dueRounds(list, "2026-12-31", onDate).map((r) => r.index),
+    ).toEqual([2]);
+    // Início da entrega (dono, 22/12/2026): Prazo − 45 − 3 − produção − 10.
+    const rules = { transitDays: 45, marginDays: 3, slackDays: 10 };
+    expect(pure.roundStartAt({ expectedAt: "2027-03-22" }, 30, rules)).toBe(
+      "2026-12-24",
+    );
+    expect(pure.roundStartAt({ expectedAt: "2027-03-22" }, null, rules)).toBe(
+      "2027-01-23",
+    );
     expect(
       pure.mapLaneKey(
         "art_final__a1",
@@ -393,7 +410,11 @@ describe("programação de compra de ponta a ponta", () => {
     const store = getStore();
     const today = brasiliaDay();
     const plan = (q: number[]) =>
-      buildSchedule({ intervalDays: 30, firstDate: today, quantities: q });
+      buildSchedule({
+        intervalDays: 30,
+        firstDate: startsOn(today),
+        quantities: q,
+      });
     const { requests } = await approvedWith(
       ["RD-1", "RD-2"],
       [plan([1000, 1000, 1000]), plan([600, 400, 500])],
@@ -481,7 +502,7 @@ describe("programação de compra de ponta a ponta", () => {
       [
         buildSchedule({
           intervalDays: 30,
-          firstDate: today,
+          firstDate: startsOn(today),
           quantities: [1000, 500],
         }),
       ],
@@ -543,7 +564,7 @@ describe("programação de compra de ponta a ponta", () => {
     expect(await rounds.spawnDueRounds(null)).toEqual([]);
 
     await finishLanes(parent.id);
-    // A 1ª entrega é de hoje: sai da espera com a Preparação copiada.
+    // A 1ª entrega começa hoje: sai da espera com a Preparação copiada.
     const first = (await store.get("orders", born[0].id))!;
     expect(first.held ?? null).toBeNull();
     expect(first.status).toBe("PACKAGING");
@@ -558,6 +579,10 @@ describe("programação de compra de ponta a ponta", () => {
     expect((await store.get("orders", born[1].id))!.held).toBe(true);
     expect((await store.get("orders", parent.id))!.status).not.toBe("CLOSED");
     const later = new Date(`${addDaysIso(today, 31)}T15:00:00Z`);
+    // Pedido de homologação fica fora da rodada diária.
+    await store.update("orders", parent.id, { portalOnly: true });
+    expect(await rounds.spawnDueRounds(null, { now: later })).toEqual([]);
+    await store.update("orders", parent.id, { portalOnly: null });
     const started = await rounds.spawnDueRounds(null, { now: later });
     expect(started.map((o) => o.roundIndex)).toEqual([2]);
     expect((await store.get("orders", born[1].id))!.held ?? null).toBeNull();
@@ -578,7 +603,7 @@ describe("programação de compra de ponta a ponta", () => {
     const today = brasiliaDay();
     const schedule = buildSchedule({
       intervalDays: 30,
-      firstDate: today,
+      firstDate: startsOn(today),
       quantities: Array.from({ length: 13 }, () => 480),
     });
     const { requests } = await approvedWith(["R13-1"], [schedule]);
@@ -596,7 +621,7 @@ describe("programação de compra de ponta a ponta", () => {
       filter: { orderId: parent.id },
     });
     expect(parentItems.map((i) => i.quantity)).toEqual([13 * 480]);
-    // A Preparação do pai faz nascer a 1ª; a 13ª é de hoje + 12 × 30 dias.
+    // A Preparação do pai faz nascer a 1ª; a 13ª começa em hoje + 12 × 30 dias.
     await finishLanes(parent.id);
     const later = new Date(`${addDaysIso(today, 30 * 12)}T15:00:00Z`);
     const born = await rounds.spawnDueRounds(null, { now: later });

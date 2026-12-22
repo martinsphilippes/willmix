@@ -180,6 +180,7 @@ export function OrderRoundsCard({
   rounds,
   childOrders,
   products,
+  starts,
   today,
   preparationDone,
   t,
@@ -191,6 +192,8 @@ export function OrderRoundsCard({
   /** Produto (id → nome). */
   products: Map<string, string>;
   /** AAAA-MM-DD de hoje (Brasília). */
+  /** O dia em que cada entrega começa, pelo número dela (`roundStarts`). */
+  starts: ReadonlyMap<number, string>;
   today: string;
   preparationDone: boolean;
   t: Translate;
@@ -204,6 +207,7 @@ export function OrderRoundsCard({
   const keyOf = (r: PurchaseRound) =>
     [...new Set(r.items.map((i) => i.productId))].sort().join(",");
   const same = new Set(rounds.map(keyOf)).size <= 1;
+  const startOf = (r: PurchaseRound) => starts.get(r.index) ?? r.expectedAt;
   const productCount = new Set(
     rounds.flatMap((r) => r.items.map((i) => i.productId)),
   ).size;
@@ -274,16 +278,20 @@ export function OrderRoundsCard({
                       </Link>
                       {child?.held ? (
                         <span className="ml-2 text-xs text-zinc-500">
-                          {t("purchaseRounds.order.childHeld")}
+                          {startOf(r) <= today
+                            ? t("purchaseRounds.order.childHeldPrep")
+                            : t("purchaseRounds.order.childHeld", {
+                                date: formatDate(startOf(r), t),
+                              })}
                         </span>
                       ) : null}
                     </>
                   ) : (
                     <span className="text-zinc-500">
-                      {r.expectedAt <= today && !preparationDone
+                      {startOf(r) <= today && !preparationDone
                         ? t("purchaseRounds.order.waitingPrep")
                         : t("purchaseRounds.order.waiting", {
-                            date: formatDate(r.expectedAt, t),
+                            date: formatDate(startOf(r), t),
                           })}
                     </span>
                   )}

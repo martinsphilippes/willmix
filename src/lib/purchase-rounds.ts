@@ -17,7 +17,7 @@ import {
  * Wellmix diz em quantas rodadas compra, quantas peças em cada uma e o
  * intervalo entre elas. A solicitação ao fornecedor leva a programação; o
  * pedido de compra vira o pedido pai (o total e a negociação) e cada rodada
- * vira um pedido filho no dia combinado. Só a conta, sem banco.
+ * vira um pedido filho, que começa a tempo do Prazo de entrega. Só a conta, sem banco.
  */
 
 /**
@@ -144,12 +144,42 @@ export const contractDocumentReady = (
   return true;
 };
 
-/** Rodadas cujo dia chegou (AAAA-MM-DD ≤ hoje) e que ainda não viraram pedido. */
+/** Os dias que o início de uma entrega desconta do Prazo de entrega dela. */
+export interface RoundStartRules {
+  transitDays: number;
+  marginDays: number;
+  /** Folga para contrato e sinal. */
+  slackDays: number;
+}
+
+/**
+ * O dia (AAAA-MM-DD) em que a entrega sai da espera (dono, 22/12/2026): Prazo
+ * de entrega − trânsito − margem − prazo de produção − folga para contrato e
+ * sinal. Sem prazo de produção confirmado, ele não entra na conta.
+ */
+export function roundStartAt(
+  round: Pick<PurchaseRound, "expectedAt">,
+  productionDays: number | null,
+  rules: RoundStartRules,
+): string {
+  return addDaysIso(
+    round.expectedAt.slice(0, 10),
+    -(
+      rules.transitDays +
+      rules.marginDays +
+      (productionDays ?? 0) +
+      rules.slackDays
+    ),
+  );
+}
+
+/** Rodadas cujo dia de começar chegou e que ainda não viraram pedido. */
 export function dueRounds(
   rounds: PurchaseRound[] | null | undefined,
   today: string,
+  startOf: (round: PurchaseRound) => string,
 ): PurchaseRound[] {
-  return (rounds ?? []).filter((r) => !r.orderId && r.expectedAt <= today);
+  return (rounds ?? []).filter((r) => !r.orderId && startOf(r) <= today);
 }
 
 /** Item de raia do pai (`chave__itemDoPai`) com o item do filho do mesmo produto. */

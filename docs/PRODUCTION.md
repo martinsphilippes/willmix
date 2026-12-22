@@ -69,7 +69,7 @@ Pedidos abertos antes desta entrega não ganham os itens novos. Prazos e o limit
 | ETD              | previsto: Prazo de entrega − trânsito − margem                        | sinal + 1 dia + prazo de produção (Pré-produção automática) |
 | ETA              | o Prazo de entrega                                                    | ETD + trânsito + margem; acompanha o ETD                    |
 
-- **Configurações → Pedido e produção:** Prazo de entrega sem programação (120), trânsito (45) e margem do ETA (3).
+- **Configurações → Pedido e produção:** Prazo de entrega sem programação (120), trânsito (45), margem do ETA (3) e folga para contrato e sinal no início de cada entrega (10; docs/PURCHASE_SCHEDULE.md).
 - **O booking** usa o Prazo de entrega na folga, nunca o ETA (docs/FREIGHT_BOOKING.md).
 - **Ao Sankhya**, na criação do pedido, vão o ETD previsto e o ETA igual ao Prazo de entrega; a chegada na Wellmix segue 10 dias depois do ETA. A mudança depois do sinal fica no portal. A amostra emergencial parte do ETD dela.
 - **Gravado:** o Prazo em `orders.importTerms.deliveries[].dueAt`. O ETA depois do sinal não é gravado: sai do ETD (`orderDates`). Pedido criado antes desta regra não tem `dueAt`: vale a data da programação e, com uma entrega só, a criação + 120. O que já foi ao Sankhya não muda.

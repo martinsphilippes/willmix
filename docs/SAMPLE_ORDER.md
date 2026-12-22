@@ -63,7 +63,7 @@ Pedido do dono: "o pedido de amostra criado juntamente com a criação do pedido
 | Pedido de uma entrega só (sem programação) | **Vira pai + entrega + amostra**, como a programação (o pai não tem documento)                                                      |
 | "Sem amostras"                             | **Chave na criação**: "Pedido de amostras" na tela de criação do pedido, ligada de saída; desligada, o filho das amostras não nasce |
 | Como o fornecedor confirma                 | **Contrato com as duas assinaturas**, igual às entregas (no lugar do aceite simples da tela de amostras)                            |
-| Documento das entregas da 2ª em diante     | **Quando a entrega sai da espera** (no dia dela, com a Preparação do pai pronta)                                                    |
+| Documento das entregas da 2ª em diante     | **Quando a entrega sai da espera** (no dia de começar, com a Preparação do pai pronta)                                              |
 
 Como ficou:
 

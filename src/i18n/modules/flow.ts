@@ -94,7 +94,7 @@ export const pt = {
   "flow.all.age": "Criado há",
   "flow.all.held": "Em espera",
   "flow.all.held.hint":
-    "Pedido filho que ainda espera a Embalagem e o Artwork do Master control (ou o dia da entrega); o contrato já pode ser baixado e assinado.",
+    "Pedido filho que ainda espera a Embalagem e o Artwork do Master control (ou o dia de começar a entrega); o contrato já pode ser baixado e assinado.",
   "flow.contract.head": "Contrato",
   "contractDesk.empty": "Nenhum contrato a assinar.",
   "contractDesk.pending": "Pendente",
@@ -533,7 +533,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.all.age": "Created",
   "flow.all.held": "On hold",
   "flow.all.held.hint":
-    "Child order still waiting for the Master control's Packaging and Artwork (or the delivery date); the contract can already be downloaded and signed.",
+    "Child order still waiting for the Master control's Packaging and Artwork (or the delivery's start date); the contract can already be downloaded and signed.",
   "flow.contract.head": "Contract",
   "contractDesk.empty": "No contract to sign.",
   "contractDesk.pending": "Pending",
@@ -967,7 +967,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.all.age": "创建于",
   "flow.all.held": "等待中",
   "flow.all.held.hint":
-    "子订单仍在等待 Master control 的包装和图稿（或交货日期）；合同已可下载并签署。",
+    "子订单仍在等待 Master control 的包装和图稿（或该批开始日期）；合同已可下载并签署。",
   "flow.contract.head": "合同",
   "contractDesk.empty": "没有待签署的合同。",
   "contractDesk.pending": "待处理",

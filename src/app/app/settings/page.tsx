@@ -136,6 +136,7 @@ type PurchaseDaysField =
   | "freightTransitDays"
   | "deliveryDeadlineDays"
   | "etaMarginDays"
+  | "roundStartSlackDays"
   | "freightSlackDays"
   | "freightAdvanceWindowDays"
   | "freightAdvanceEtdDays"
@@ -782,6 +783,10 @@ export default async function SettingsPage({
               )}
               {days("freightTransitDays", t("freightBooking.settings.transit"))}
               {days("etaMarginDays", t("deliveryDates.settings.margin"))}
+              {days(
+                "roundStartSlackDays",
+                t("deliveryDates.settings.startSlack"),
+              )}
             </div>
           </Group>
           {/* Fechamento automático da Solicitação de Booking (dono,

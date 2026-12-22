@@ -308,6 +308,11 @@ export const DEFAULT_SETTINGS = {
    */
   deliveryDeadlineDays: 120,
   etaMarginDays: 3,
+  /**
+   * Folga para contrato e sinal no início de cada entrega programada (dono,
+   * 22/12/2026; docs/PURCHASE_SCHEDULE.md).
+   */
+  roundStartSlackDays: 10,
   freightSlackDays: 7,
   freightSingleValueUsd: 50000,
   freightAdvanceWindowDays: 15,
