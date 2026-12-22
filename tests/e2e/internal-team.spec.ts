@@ -58,10 +58,12 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
     ["buyer", "designer"],
   );
   await page.goto(`/app/team/${chefeId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-level]").selectOption("analyst");
   await page.locator("[data-team-save]").click();
   await expect(page.locator("[data-team-saved]")).toBeVisible();
   await page.goto(`/app/team/${duoId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page
     .locator("[data-team-position]")
     .selectOption({ label: named("Analista") });
@@ -295,6 +297,7 @@ test("Cargo sugere funções e nível: aplicar só preenche, e vale ao salvar", 
 
   // Escolhido o cargo, a sugestão aparece (D13: o cargo não libera nada).
   await page.goto(`/app/team/${id}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-position]").selectOption({ label: position });
   const suggestion = page.locator("[data-team-position-suggestion]");
   await expect(suggestion).toContainText("Analista de compras");
@@ -356,6 +359,7 @@ test("Funções padrão do cargo: editadas em Cargos, sugeridas ao escolher o ca
     [],
   );
   await page.goto(`/app/team/${id}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-position]").selectOption({ label: position });
   const suggestion = page.locator("[data-team-position-suggestion]");
   await expect(suggestion).toContainText("Planner");
@@ -390,11 +394,13 @@ test("Painel de SLA: cargo, função e área de cada pessoa; o gestor vê as mud
     ["designer"],
   );
   await page.goto(`/app/team/${bossId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-level]").selectOption("analyst");
   await page.locator("[data-team-save]").click();
   await expect(page.locator("[data-team-saved]")).toBeVisible();
   // A Sub responde à Gestora, com nível maior (aviso de nível, D5).
   await page.goto(`/app/team/${subId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-level]").selectOption("director");
   await page
     .locator("[data-team-manager]")

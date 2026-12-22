@@ -44,6 +44,9 @@ test("Excluir acesso: confirmação, lista, sessão aberta e Auditoria", async (
   // na tela e mostra o aviso depois que o servidor gravou.
   const setOtavioManager = async (value: string) => {
     await page.goto(`/app/team/${otavioId}`);
+    await expect(
+      page.locator("form[data-ready] [data-team-save]"),
+    ).toBeVisible();
     await page.locator("[data-team-manager]").selectOption(value);
     await page.locator("[data-team-save]").click();
     await expect(page.locator("[data-team-saved]")).toBeVisible();
