@@ -42,6 +42,15 @@ import {
 import { partyOfRole, turnTone, turnWaitingKey } from "@/lib/turn";
 import { ClampText } from "./clamp-text";
 import { StatusLink } from "./status-link";
+import {
+  ShippingPendingItem,
+  SplitProgressNote,
+  shippingParty,
+} from "./step-pending";
+import {
+  shippingProgressOf,
+  splitProgressOf,
+} from "@/lib/services/shipping-progress";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import type { User } from "@/lib/db/schema";
@@ -243,13 +252,22 @@ export async function FlowAll({
   // Pré-produção (dono, 18/12/2026): pagamento, início, ciência, ETD e
   // prazo da inspeção; itens e valor de compra do próprio pedido.
   const preProduction = here === "production/pre-production";
-  const [pre, purchase] = await Promise.all([
+  // Amostra e Inspeção (dono, 22/12/2026): o que falta do pedido além dos
+  // produtos (dados, caixas e validação) e o pedido desmembrado em inspeções.
+  const packs =
+    here === "production/sample" || here === "production/inspection";
+  const viewer = partner ? partyOfRole(user.role) : "wellmix";
+  const [pre, purchase, shipping, splits] = await Promise.all([
     preProduction
       ? preProductionCells(user, allOrders).catch(() => null)
       : Promise.resolve(null),
     partner
       ? Promise.resolve(null)
       : purchaseOrderCells(user, allOrders).catch(() => null),
+    packs
+      ? shippingProgressOf(entities.map((e) => e.order))
+      : Promise.resolve(null),
+    splitProgressOf(allOrders),
   ]);
   // Situação: o marco atual do pedido (o gravado; sem ele, pela situação).
   const situation = (order: Order) =>
@@ -297,7 +315,8 @@ export async function FlowAll({
         </span>
       ) : null}
       {closedBadge(order.status)}
-      {order.held ? (
+      {/* O pedido todo inspecionado em partes fica parado de propósito. */}
+      {order.held && !order.splitDoneAt ? (
         <span
           className="ml-2"
           title={t("flow.all.held.hint")}
@@ -312,6 +331,7 @@ export async function FlowAll({
           label={t("flow.all.children", { n: g.children.length })}
         />
       ) : null}
+      <SplitProgressNote t={t} split={splits.get(order.id)} />
     </Td>
   );
   const renderRow = (
@@ -324,7 +344,16 @@ export async function FlowAll({
     const days = Number.isFinite(since)
       ? Math.max(0, Math.floor((now.getTime() - since) / DAY))
       : null;
-    const items = e?.items ?? [];
+    // A retirada das amostras fecha sozinha com os dados e as caixas
+    // aprovados: no lugar dela, a linha diz o que falta para isso.
+    const extras = shipping?.get(order.id)?.pending ?? [];
+    const all = e?.items ?? [];
+    const rest = all.filter(
+      (i) => !(i.kind === "import" && i.key === "samples_picked"),
+    );
+    const items = extras.length ? rest : all;
+    const trading =
+      parties.find((p) => p.id === order.supplierId)?.type === "trading";
     // Linha fina (dono, 24/11/2026): o aberto numa linha só, com o
     // "ver mais" (e os produtos ao abrir); o fornecedor também.
     const open = openSummary(items, t, here);
@@ -361,14 +390,27 @@ export async function FlowAll({
     const openCells = (
       <>
         <Td className={num} data-flow-all-open-count="">
-          {items.length || "—"}
+          {items.length + extras.length || "—"}
         </Td>
         <Td
           className="min-w-[12rem] text-zinc-800"
           data-flow-all-elsewhere={elsewhere ? "" : undefined}
           data-flow-all-open=""
         >
-          {first || "—"}
+          {first || (extras.length ? null : "—")}
+          {extras.length ? (
+            <ul className="mt-1 space-y-1 text-xs">
+              {extras.map((p) => (
+                <ShippingPendingItem
+                  key={p.action}
+                  t={t}
+                  pending={p}
+                  mine={p.party === viewer}
+                  trading={trading}
+                />
+              ))}
+            </ul>
+          ) : null}
         </Td>
         <Td className={num} data-flow-all-open-products="">
           {open.products.length || "—"}
@@ -486,10 +528,12 @@ export async function FlowAll({
         i.kind === "requirement" ? [i.requirement] : [],
       );
       // A arte e a arte final são da agência (dono, 17/12/2026).
-      const turn = partyOfRole(laneTurnRole(requirements[0] ?? { key: "" }), {
-        trading:
-          parties.find((p) => p.id === order.supplierId)?.type === "trading",
-      });
+      const turn =
+        !requirements.length && extras.length
+          ? shippingParty(extras[0], trading)
+          : partyOfRole(laneTurnRole(requirements[0] ?? { key: "" }), {
+              trading,
+            });
       return (
         <tr {...attrs}>
           {numberCell(order, child, g, viewHref)}

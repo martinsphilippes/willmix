@@ -979,7 +979,35 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     // 21/12/2026): sem a aprovação deles, a retirada não fecha.
     expect(await pickedNow()).toBeNull();
     const { sendOrderShipping } = await import("./helpers/inspection-sheet");
+    // Produtos aprovados e caixas por montar (dono, 22/12/2026): o pedido não
+    // está concluído na lista, e a pendência vai para quem está com a vez.
+    const { shippingProgressOf } =
+      await import("@/lib/services/shipping-progress");
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const now = async () => {
+      const order = (await store.get("orders", brazil.id))!;
+      return (await shippingProgressOf([order]))
+        .get(order.id)!
+        .pending.map((p) => p.action);
+    };
+    const tasksOf = async (user: typeof admin) =>
+      (await pendingTasksFor(user))
+        .filter((x) => x.orderId === brazil.id)
+        .map((x) => `${x.stepKey ?? ""}:${x.text?.title ?? ""}`)
+        .filter((x) => x.startsWith("samples_"));
+    expect(await now()).toContain("boxes");
+    expect(await tasksOf(supplierA)).toEqual([
+      "samples_shipping:orderShipping.task.fill.title",
+    ]);
+    expect(await tasksOf(admin)).toEqual([]);
+    await sendOrderShipping(supplierA, brazil.id, undefined, day);
+    expect(await now()).toEqual(["validate"]);
+    expect(await tasksOf(supplierA)).toEqual([]);
+    expect(await tasksOf(admin)).toEqual([
+      "samples_shipping:orderShipping.task.review.title",
+    ]);
     await sendOrderShipping(supplierA, brazil.id, admin, day);
+    expect(await now()).toEqual([]);
     expect(await pickedNow()).toBe(day);
     // Com a retirada, a conferência no show room do Brasil já abre.
     const { showroomView } = await import("@/lib/services/sample-flow");
