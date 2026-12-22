@@ -255,7 +255,6 @@ A carga de demonstração é mínima: quatro produtos **sem foto e sem preço** 
 
 | Recurso                               | Estado                                                                              | O que fazer no vídeo                                                                  |
 | ------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Busca por foto ou link (Nova solicitação) | Pausada ("aguarda Cartão de Crédito" no card da tela)                          | Mostre o card em uma frase ("em breve") ou deixe fora do episódio                      |
 | RFQ com vários fornecedores           | Em espera (docs/historico/QUOTE_FLOW.md); hoje a solicitação vai a um fornecedor             | Ensine o caminho de **um fornecedor** (Pedidos → RFQ, "Enviar ao fornecedor")          |
 | Sourcing                              | Em espera, com interruptor do administrador                                          | Só cite; o episódio do administrador mostra o interruptor                              |
 | E-mail e WhatsApp                     | Mock: só o sino do portal avisa de verdade                                           | Mostre o sino e as Notificações; não prometa e-mail nem WhatsApp                       |

@@ -55,4 +55,4 @@ A visão não grava nada em nome de ninguém.
 
 - **Rascunhos e carrinho:** ficam por login (`form_drafts`, `request_drafts`, `cart`). Na visão aparecem vazios.
 - **Marcas de leitura das mensagens:** não seguem a lente. Na visão, toda conversa com mensagem aparece como não lida.
-- **Conferências feitas na hora:** algumas comparam o parceiro do login numa consulta própria (por exemplo, `documents.ts`, `booking-partner.ts`, `catalog-explore.ts`, `product-lookup.ts`). Com a lente, voltam vazias ou mostram menos. Novas telas devem usar os helpers da lente.
+- **Conferências feitas na hora:** algumas comparam o parceiro do login numa consulta própria (por exemplo, `documents.ts`, `booking-partner.ts`, `catalog-explore.ts`). Com a lente, voltam vazias ou mostram menos. Novas telas devem usar os helpers da lente.

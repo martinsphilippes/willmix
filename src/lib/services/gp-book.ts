@@ -531,6 +531,10 @@ export async function closeGpOffers(lotId: string): Promise<"chosen" | "none"> {
       }),
     },
   );
+  if (fromTs(lot)) {
+    const { announceFinalDefinition } = await import("./demand-book");
+    await announceFinalDefinition(lot);
+  }
   await audit(
     null,
     "booking_lot.gp_close",

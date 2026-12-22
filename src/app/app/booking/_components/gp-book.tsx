@@ -1,4 +1,5 @@
 import { ActionError } from "@/components/action-error";
+import { demandBookFinal } from "@/lib/demand-book";
 import Link from "next/link";
 import {
   getStore,
@@ -1003,6 +1004,9 @@ async function DemandBookPart({
             <Alert tone="warning">{t("demandBook.panel.cancelled")}</Alert>
           ) : source.awaitingCustomer ? (
             <p className="text-zinc-600">{t("demandBook.panel.awaiting")}</p>
+          ) : null}
+          {!source.cancelled && demandBookFinal(lot) ? (
+            <p data-demand-final>{t("demandBook.panel.final")}</p>
           ) : null}
           {source.schedules.some((s) => s.rounds.length > 1) ? (
             <details>

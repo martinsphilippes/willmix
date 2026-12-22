@@ -1091,7 +1091,7 @@ Cada episódio traz um `[QUEM VÊ]` onde isso importa. O vídeo do administrador
 **Cena 7 · 3:04–3:48 · IA, marketing e operação · coluna da direita**
 
 - 🎬 Imagem: a coluna da direita, no alto: **IA, marketing e operação**. "Modo da IA" ("Automático", "Simulado" ou "Manual") com o selo "modo efetivo: manual · sem sugestão"; "Modelo da IA" (claude-sonnet-5-5); "Preço padrão do kit de marketing" (200) e "Moeda do kit de marketing"; "Importadora" (Wellmix); as caixas "Marketing studio ativo", "Bloqueio por RADAR" e "Busca automática pausada". Descer até o cartão **Testar IA** e clicar em **Testar IA**: aparece "IA desligada: modo MANUAL ou nenhuma credencial disponível."
-- 🎙 Narração: "Do lado direito, a IA. O selo mostra o modo efetivo: sem credencial, ela fica manual e só sugere quando há chave. Testar IA faz uma chamada curta e diz se funcionou. Aqui também ficam o preço do kit de marketing e a pausa da busca por foto."
+- 🎙 Narração: "Do lado direito, a IA. O selo mostra o modo efetivo: sem credencial, ela fica manual e só sugere quando há chave. Testar IA faz uma chamada curta e diz se funcionou. Aqui também ficam o preço do kit de marketing."
 - 🔤 Na tela: `[PASSO 6/8] IA e operação`; `[BOTÃO] "Testar IA"`; `[SETA]` "Modo efetivo: o que está valendo de fato"; `[SETA]` "Busca automática pausada: ligada hoje (aguarda cartão de crédito)"; `[QUEM VÊ]` "A chave da IA nunca aparece na tela."
 - ✂️ Edição: `[ZOOM 150 %]` no selo "modo efetivo" e no resultado do teste.
 
@@ -1197,7 +1197,6 @@ Cada episódio traz um `[QUEM VÊ]` onde isso importa. O vídeo do administrador
 - ⚠ A opção "Ao abrir a RFQ (em paralelo com a cotação)" de "Quando a embalagem (faca e arte) começa" ainda usa o nome RFQ; com a RFQ em espera, a solicitação vai a um fornecedor. Confirmar o texto com o dono.
 - ⚠ A diferença entre "Simulado" e "Manual" em "Integração Sankhya" não está documentada (docs/OPEN_DECISIONS.md só descreve MOCK: o pedido nasce com o ERP pendente e o operador informa o número). O roteiro só cita as duas opções.
 - ⚠ Sankhya: este episódio só cita as abas e o botão "Abrir Sankhya" e o campo "Integração Sankhya" (Simulado ou Manual). O conteúdo das abas (credenciais, carga, processos) não está roteirizado; docs/SANKHYA.md tem o detalhe. Confirmar se haverá uma série própria.
-- ⚠ A pausa "Busca automática pausada" liga a mensagem "aguarda Cartão de Crédito" do CLI-02 (cena 4); desmarcar reativa a busca por foto e link. Confirmar se o dono quer isso no vídeo.
 
 ---
 

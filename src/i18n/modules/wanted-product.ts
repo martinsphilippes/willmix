@@ -52,7 +52,7 @@ export const pt = {
   "demandBook.gap.quantity": "a quantidade de cada item",
   "demandBook.send": "Enviar aos Suppliers",
   "demandBook.sendConfirm":
-    "Enviar o book aos Suppliers da família? A encomenda deixa de poder ser editada.",
+    "Enviar o book aos Suppliers da família? A encomenda fica travada até o Supplier ser escolhido.",
   "demandBook.sent": "Book enviado: os Suppliers da família foram convidados.",
   "demandBook.stage.chosen":
     "Supplier escolhido pelo menor preço; os preços dele estão nos itens. O book segue o caminho normal da Wellmix.",
@@ -89,6 +89,21 @@ export const pt = {
   "bookingLots.error.demand_book_incomplete":
     "Falta o nome, a foto ou a quantidade de algum item do book.",
   "tasks.group.demand_book": "Books de produtos novos",
+  "wantedProduct.byPhotoHintCatalog":
+    "Carregue a foto: o portal mostra os 3 produtos mais parecidos do catálogo. Se nenhum servir, escreva o nome do produto desejado.",
+  "wantedProduct.noMatchesCatalog": "Nenhum produto parecido no catálogo.",
+  "reqBatch.error.wanted_after_supplier":
+    "O Supplier desta TS já foi escolhido: não dá para incluir outro produto novo por foto. Abra outra TS para ele.",
+  "demandBook.notify.final.subject":
+    "TS nº {ts}: Supplier escolhido, falta a definição final",
+  "demandBook.notify.final.body":
+    "Os produtos novos já têm Supplier (book nº {n}). A TS voltou a ser editável: confira os produtos e as quantidades e reenvie ao cliente antes de o book fechar.",
+  "demandBook.task.final.title":
+    "Definição final da TS nº {ts}: Supplier escolhido",
+  "demandBook.task.final.detail": "Book nº {n} · confira e reenvie ao cliente",
+  "demandBook.panel.final":
+    "A TS voltou a ser editável para a definição final, até este book fechar.",
+  "tasks.group.demand_final": "TS para a definição final",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -141,7 +156,7 @@ export const en: Record<keyof typeof pt, string> = {
   "demandBook.gap.quantity": "the quantity of each item",
   "demandBook.send": "Send to Suppliers",
   "demandBook.sendConfirm":
-    "Send the book to the family's Suppliers? The order can no longer be edited.",
+    "Send the book to the family's Suppliers? The order is locked until the Supplier is chosen.",
   "demandBook.sent": "Book sent: the family's Suppliers were invited.",
   "demandBook.stage.chosen":
     "Supplier chosen by lowest price; their prices are on the items. The book follows Wellmix's normal path.",
@@ -180,6 +195,22 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingLots.error.demand_book_incomplete":
     "The name, photo or quantity of some book item is missing.",
   "tasks.group.demand_book": "New products books",
+  "wantedProduct.byPhotoHintCatalog":
+    "Upload the photo: the portal shows the 3 most similar products in the catalog. If none fits, write the name of the product you want.",
+  "wantedProduct.noMatchesCatalog": "No similar product in the catalog.",
+  "reqBatch.error.wanted_after_supplier":
+    "The Supplier of this TS has already been chosen: no other new product by photo can be added. Open another TS for it.",
+  "demandBook.notify.final.subject":
+    "TS no. {ts}: Supplier chosen, final definition pending",
+  "demandBook.notify.final.body":
+    "The new products now have a Supplier (book no. {n}). The TS can be edited again: check the products and quantities and resend it to the customer before the book is closed.",
+  "demandBook.task.final.title":
+    "Final definition of TS no. {ts}: Supplier chosen",
+  "demandBook.task.final.detail":
+    "Book no. {n} · check it and resend to the customer",
+  "demandBook.panel.final":
+    "The TS can be edited again for its final definition, until this book is closed.",
+  "tasks.group.demand_final": "TS awaiting final definition",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -229,7 +260,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "demandBook.gap.quantity": "每个产品的数量",
   "demandBook.send": "发送给供应商",
   "demandBook.sendConfirm":
-    "将 Book 发送给该系列的供应商？之后订单将无法再编辑。",
+    "将 Book 发送给该品类的供应商？选定供应商之前订单将锁定。",
   "demandBook.sent": "Book 已发送：该系列的供应商已收到邀请。",
   "demandBook.stage.chosen":
     "已按最低价选定供应商；其价格已填入产品。Book 按 Wellmix 正常流程继续。",
@@ -260,4 +291,16 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingLots.error.demand_book_incomplete":
     "Book 中有产品缺少名称、照片或数量。",
   "tasks.group.demand_book": "新产品 Book",
+  "wantedProduct.byPhotoHintCatalog":
+    "上传照片：系统显示目录中最相似的 3 个产品。如果都不合适，请填写所需产品的名称。",
+  "wantedProduct.noMatchesCatalog": "目录中没有相似产品。",
+  "reqBatch.error.wanted_after_supplier":
+    "此 TS 的供应商已选定：不能再按照片添加新产品。请为其新建 TS。",
+  "demandBook.notify.final.subject": "TS 编号 {ts}：供应商已选定，待最终确定",
+  "demandBook.notify.final.body":
+    "新产品已有供应商（Book 编号 {n}）。TS 可再次编辑：请在 Book 关闭前核对产品和数量并重新发送给客户。",
+  "demandBook.task.final.title": "TS 编号 {ts} 最终确定：供应商已选定",
+  "demandBook.task.final.detail": "Book 编号 {n} · 核对后重新发送给客户",
+  "demandBook.panel.final": "在此 Book 关闭前，TS 可再次编辑以作最终确定。",
+  "tasks.group.demand_final": "待最终确定的 TS",
 };

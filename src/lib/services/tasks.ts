@@ -65,6 +65,8 @@ export type TaskKind =
   | "booking_invite"
   // Book de produtos novos de uma TS com a Wellmix (WANTED_PRODUCTS.md).
   | "demand_book"
+  // TS com o Supplier dos produtos novos escolhido: a definição final.
+  | "demand_final"
   | "new_request"
   | "replenishment_request"
   | "purchase_strategy"
@@ -397,6 +399,7 @@ const KIND_ORDER: string[] = [
   "supplier_login",
   "booking_invite",
   "demand_book",
+  "demand_final",
   "product_approve",
   "product_registration_video",
   "product_registration",
@@ -2269,8 +2272,31 @@ const MISSING_TASK_TEXT: Record<
  */
 /** Book de produtos novos de uma TS que espera a Wellmix. */
 async function demandBookTasks(now: Date): Promise<Task[]> {
-  const { demandBooksPending } = await import("./demand-book");
-  return (await demandBooksPending()).map(({ lot, noOffer }) =>
+  const { demandBooksPending, finalDefinitionsPending } =
+    await import("./demand-book");
+  const [books, finals] = await Promise.all([
+    demandBooksPending(),
+    finalDefinitionsPending(),
+  ]);
+  const finalTasks = finals.map(({ lot, request }) =>
+    finish(
+      {
+        kind: "demand_final",
+        title: `Definição final da TS nº ${request.number ?? "—"}: Supplier escolhido`,
+        detail: `Book nº ${lot.number} · confira e reenvie ao cliente`,
+        text: {
+          title: "demandBook.task.final.title",
+          detail: "demandBook.task.final.detail",
+          values: { ts: request.number ?? "—", n: lot.number },
+        },
+        link: `/app/requests/batch/${encodeURIComponent(lot.demandKey!)}`,
+        dueAt: null,
+        sinceAt: lot.gpOfferClosedAt ?? lot.updatedAt,
+      },
+      now,
+    ),
+  );
+  const bookTasks = books.map(({ lot, noOffer }) =>
     finish(
       {
         kind: "demand_book",
@@ -2296,6 +2322,7 @@ async function demandBookTasks(now: Date): Promise<Task[]> {
       now,
     ),
   );
+  return [...bookTasks, ...finalTasks];
 }
 
 /*

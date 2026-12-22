@@ -659,9 +659,6 @@ export const MARKETING_KIT_STATUSES = [
   "cancelled",
 ] as const;
 export type MarketingKitStatus = (typeof MARKETING_KIT_STATUSES)[number];
-/** Leitura do link de referência: ok, site bloqueou/sem dados, falha de rede, link inválido. */
-export const LINK_STATUSES = ["ok", "blocked", "failed", "invalid"] as const;
-export type LinkStatus = (typeof LINK_STATUSES)[number];
 
 export const IMPORT_BATCH_STATUSES = [
   "uploaded",
@@ -2302,22 +2299,6 @@ export interface MarketingKit extends BaseRow {
   createdByUserId: string;
 }
 
-/** Produto do catálogo que corresponde à foto/link, com o motivo. */
-export interface LookupMatch {
-  productId: string;
-  /** 0–1; só para ordenar. */
-  score: number;
-  /** Mesmo produto: foto, foto do link, nome/SKU, IA. Relacionado: mesma categoria, palavra em comum. */
-  reasons: Array<"photo" | "link_photo" | "name" | "ai" | "category" | "word">;
-}
-
-export type LookupSource = "link" | "catalog" | "ai" | "mock";
-export interface LookupOption {
-  value: string;
-  source: LookupSource;
-}
-export type LookupField = "productName" | "description" | "specification";
-
 /** Programação de entregas pedida pelo cliente na solicitação. */
 export interface RequestScheduleItem {
   /** 1, 2, 3… */
@@ -3051,28 +3032,6 @@ export interface SheetReadingResolution {
   value: string | number | null;
   byUserId: string;
   at: string;
-}
-
-/** Busca de produto por foto ou link (tela de nova solicitação). Guarda o que foi achado e sugerido. */
-export interface ProductLookup extends BaseRow {
-  userId: string;
-  customerId: string | null;
-  imageDocumentId: string | null;
-  url: string | null;
-  linkStatus: LinkStatus | null;
-  linkTitle: string | null;
-  linkSiteName: string | null;
-  linkImageUrl: string | null;
-  /** Preço exibido no link (referência de varejo; nunca vira preço de compra). */
-  linkPrice: string | null;
-  imageHash: string | null;
-  linkImageHash: string | null;
-  matches: LookupMatch[];
-  suggestions: Partial<Record<LookupField, LookupOption[]>>;
-  aiSource: AiSource | null;
-  /** Motivo da falha da IA nesta busca (card_required, no_credit…); nulo se não falhou. */
-  aiError: string | null;
-  requestId: string | null;
 }
 
 /**
@@ -6000,7 +5959,6 @@ export interface Tables {
   after_sales: AfterSales;
   ai_suggestions: AiSuggestion;
   marketing_kits: MarketingKit;
-  product_lookups: ProductLookup;
   purchase_sheets: PurchaseSheet;
   freight_quotes: FreightQuote;
   product_suppliers: ProductSupplier;
@@ -7166,28 +7124,6 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_customer", type: "key", columns: ["customerId"] },
       { key: "by_status", type: "key", columns: ["status"] },
     ],
-  },
-  product_lookups: {
-    label: "Buscas de produto (foto/link)",
-    columns: {
-      userId: id(),
-      customerId: id(false),
-      imageDocumentId: id(false),
-      url: text(),
-      linkStatus: enumOf(LINK_STATUSES, false),
-      linkTitle: str(500),
-      linkSiteName: str(160),
-      linkImageUrl: text(),
-      linkPrice: str(60),
-      imageHash: str(32),
-      linkImageHash: str(32),
-      matches: json(),
-      suggestions: json(),
-      aiSource: enumOf(AI_SOURCES, false),
-      aiError: str(40),
-      requestId: id(false),
-    },
-    indexes: [{ key: "by_user", type: "key", columns: ["userId"] }],
   },
   purchase_sheets: {
     label: "Fichas de compra (Preparação)",

@@ -29,7 +29,6 @@ const settingsPt = {
   marketingKitCurrency: "Moeda do kit de marketing",
   importerName: "Importadora",
   marketingEnabled: "Marketing studio ativo",
-  lookupPaused: "Busca automática pausada",
 };
 const settingsEn: Record<keyof typeof settingsPt, string> = {
   customerCanCreateRequest: "Customer can create requests",
@@ -57,7 +56,6 @@ const settingsEn: Record<keyof typeof settingsPt, string> = {
   marketingKitCurrency: "Marketing kit currency",
   importerName: "Importer",
   marketingEnabled: "Marketing studio enabled",
-  lookupPaused: "Automatic lookup paused",
 };
 const settingsZh: Record<keyof typeof settingsPt, string> = {
   customerCanCreateRequest: "客户可创建需求",
@@ -85,7 +83,6 @@ const settingsZh: Record<keyof typeof settingsPt, string> = {
   marketingKitCurrency: "营销套件币种",
   importerName: "进口商",
   marketingEnabled: "启用营销工作室",
-  lookupPaused: "暂停自动查询",
 };
 const prefix = (o: Record<string, string>) =>
   Object.fromEntries(

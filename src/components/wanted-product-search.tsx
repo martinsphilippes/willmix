@@ -43,6 +43,7 @@ export function WantedProductSearch({
   onName,
   onPick,
   origin,
+  originMissing,
   labels,
 }: {
   prefix: string;
@@ -51,8 +52,10 @@ export function WantedProductSearch({
   name: string;
   onName: (name: string) => void;
   onPick: (product: { id: string; name: string }) => void;
-  /** País e família do pedido: os parecidos são só deles. */
+  /** País e família do pedido; nulo: todo o catálogo (tela do cliente). */
   origin: { country: string; family: string } | null;
+  /** O pedido pede país e família, e eles ainda não foram escolhidos. */
+  originMissing: boolean;
   labels: WantedProductLabels;
 }) {
   const originKey = origin ? `${origin.country}|${origin.family}` : "";
@@ -66,15 +69,17 @@ export function WantedProductSearch({
   const seq = useRef(0);
 
   async function search(file: File | undefined) {
-    if (!file || !origin) return;
+    if (!file || originMissing) return;
     const mine = ++seq.current;
     setBusy(true);
     setError(null);
     setFound(null);
     const form = new FormData();
     form.set("photo", file);
-    form.set("country", origin.country);
-    form.set("family", origin.family);
+    if (origin) {
+      form.set("country", origin.country);
+      form.set("family", origin.family);
+    }
     const answer = await searchWantedProductAction(form).catch(() => null);
     if (mine !== seq.current) return;
     setBusy(false);
@@ -118,7 +123,7 @@ export function WantedProductSearch({
           name={`${prefix}wantedPhotoFile`}
           multiple={false}
           required={!photoId}
-          disabled={!origin || busy}
+          disabled={originMissing || busy}
           label={photoId ? labels.changePhoto : labels.photo}
           hint={labels.photoHint}
           pendingLabel={labels.searching}
@@ -154,12 +159,14 @@ export function WantedProductSearch({
                     className="flex gap-2 rounded-lg border border-zinc-200 bg-white p-2"
                     data-wanted-match={m.id}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
-                    <img
-                      src={`/api/files/${m.photoId}?thumb=1`}
-                      alt=""
-                      className="h-20 w-20 shrink-0 rounded border border-zinc-200 object-cover"
-                    />
+                    {m.photoId ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão
+                      <img
+                        src={`/api/files/${m.photoId}?thumb=1`}
+                        alt=""
+                        className="h-20 w-20 shrink-0 rounded border border-zinc-200 object-cover"
+                      />
+                    ) : null}
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="block break-words font-medium text-zinc-900">
                         {m.name}

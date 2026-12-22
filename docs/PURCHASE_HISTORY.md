@@ -4,13 +4,13 @@ Pedido do dono (14/11/2026, com as fotos da Nova solicitação no iPad, login Co
 
 ## 1. Onde e como funciona
 
-- **Tela:** `/app/requests/new`. Em telas grandes (a partir de 1024 px, o iPad deitado e o computador), o card fica na coluna da **direita**, embaixo da busca por foto ou link (as duas com a largura de sempre), e o formulário fica à esquerda (dono, 15/11/2026; antes a coluna estreita era a da esquerda). No celular e no iPad em pé (uma coluna só), a ordem é a de sempre: busca, formulário e, por último, o histórico.
+- **Tela:** `/app/requests/new`. Em telas grandes (a partir de 1024 px, o iPad deitado e o computador), o card fica na coluna da **direita**, embaixo do bloco do cliente, e o formulário fica à esquerda (dono, 15/11/2026; antes a coluna estreita era a da esquerda). No celular e no iPad em pé (uma coluna só), a ordem é a de sempre: bloco do cliente, formulário e, por último, o histórico.
 - **Sem cliente escolhido:** "Selecione um cliente para ver o histórico."
 - **Ao escolher o cliente:** carrega as 10 compras mais recentes, do mais recente para o mais antigo, com "Carregar mais" (mais 10 por vez) enquanto houver.
 - **Ao trocar o cliente** (ou apagar o nome e digitar outro): a lista anterior some na hora e carrega a do novo cliente; resposta atrasada do cliente anterior é descartada.
 - **"Compra para estoque (sem cliente)":** o card some; ao desmarcar, volta.
 - **Login do cliente:** vê o histórico dele direto, sem escolher (só os pedidos dele, como na lista de Pedidos).
-- **"Adicionar à solicitação"** (`?addTo=`): sem o card (o cliente já é o da solicitação e a busca por foto também não aparece).
+- **"Adicionar à solicitação"** (`?addTo=`): sem o card (o cliente já é o da solicitação).
 - **Ordem:** pelo número do pedido, maior primeiro. Na carga do Sankhya o número segue o NUNOTA, que segue a data do pedido lá (conferido em 14/11/2026: a ordem do número bate com a do NUNOTA e só 2 de 10.398 pares invertem pela data). A data de criação no portal não serve para ordenar: nos pedidos importados ela é o dia da carga.
 - **Cancelados** não são compra (a mesma regra do Histórico comercial): ficam fora.
 

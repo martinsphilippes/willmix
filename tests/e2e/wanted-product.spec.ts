@@ -85,3 +85,29 @@ test("TS: produto novo por foto entra em peças e abre o book com a Wellmix", as
   await expect(panel.locator("[data-demand-send]")).toBeDisabled();
   await expect(page.locator("body")).toContainText(NAME);
 });
+
+test("cliente: a mesma busca por foto no pedido dele, no lugar da antiga", async ({
+  page,
+}) => {
+  await login(page, "joao@lojista.com");
+  await page.goto("/app/requests/new");
+  await expect(page.locator("[data-customer-contacts]")).toHaveCount(0);
+  await expect(page.locator("[data-order-terms]")).toHaveCount(0);
+  // A busca antiga por foto ou link saiu.
+  await expect(page.locator("input[name=url]")).toHaveCount(0);
+  const row = page.locator('[data-request-item="0"]');
+  await row.locator('[data-product-mode="photo"]').click();
+  await row
+    .locator('input[type="file"][name="p0.wantedPhotoFile"]')
+    .setInputFiles(png);
+  await expect(row.locator("[data-wanted-photo]")).toBeVisible();
+  await expect(row.locator('[data-wanted-ai="off"]')).toBeVisible();
+  const name = `${NAME} do cliente`;
+  await row.locator('input[name="p0.productName"]').fill(name);
+  const qty = row.locator('input[name="p0.schedule.qty.1"]');
+  if (await qty.count()) await qty.fill("700");
+  else await row.locator("[data-selection-quantity]").fill("700");
+  await sendRequest(page);
+  await page.waitForURL(/\/app\/requests\/[^?]+\?created=1/);
+  await expect(page.locator("body")).toContainText(name);
+});

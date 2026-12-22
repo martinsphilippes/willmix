@@ -27,13 +27,11 @@ import {
   LinkButton,
   PageHeader,
   Textarea,
-  TextLink,
   cx,
   formatDate,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { KeyboardSubmitGuard } from "@/components/keyboard-submit-guard";
-import { PhotoInput } from "@/components/photo-input";
 import { RequestItems } from "@/components/request-items";
 import { RequestCustomerField } from "@/components/request-customer-field";
 import { quickCustomerLabels } from "@/components/quick-customer-labels";
@@ -70,10 +68,7 @@ import {
 import { requestProductFills } from "@/lib/services/request-product-fill";
 import { getSettings } from "@/lib/settings";
 import { quoteSlaDeadline } from "@/lib/sla";
-import { getAiAdapter } from "@/lib/integrations/ai";
-import { getLookup, STRONG_REASONS } from "@/lib/services/product-lookup";
 import { hiddenBookingProductIds } from "@/lib/services/booking-visibility";
-import type { LookupField } from "@/lib/db";
 import {
   createRequestAction,
   createSaleRequestAction,
@@ -95,8 +90,6 @@ import {
 import type { InitialRequestRow } from "@/components/request-items";
 import { canAddProducts } from "@/lib/services/requests";
 import { launchDateOf, minFirstDate } from "@/lib/workflow/request-schedule";
-import { lookupProductAction } from "../actions/lookup";
-import { aiErrorText } from "@/i18n/ai-error";
 import {
   conditionLabel,
   listCustomerConditions,
@@ -189,8 +182,6 @@ export async function renderNewRequest({
   query: NewRequestQuery;
 }) {
   const screenDef = mode ? REQUEST_SCREEN[mode] : null;
-  /** Endereço da tela (rascunhos, busca e avisos voltam para ela). */
-  const basePath = screenDef?.path ?? "/app/requests/new";
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   // Entrada da Reposição: quem abre a fila (tela Encomendas) e tem a ação
@@ -221,7 +212,6 @@ export async function renderNewRequest({
     quantity,
     scheduleId,
     customerId: customerIdParam,
-    lookup,
     addTo: addToParam,
     draft: draftParam,
     draftSaved,
@@ -422,13 +412,9 @@ export async function renderNewRequest({
         }
       : null;
 
-  /* Busca por foto ou link: resultado guardado em product_lookups (só de quem buscou ou Wellmix). */
-  const found =
-    typeof lookup === "string" ? await getLookup(user, lookup) : null;
-  // Produtos sugeridos pela busca por foto/link e o pré-escolhido: só eles.
+  // O produto pré-escolhido e os do rascunho: só eles.
   const listedProducts = (
     await listByIds(store, "products", [
-      ...(found?.matches ?? []).map((m) => m.productId),
       presetProductId,
       ...draftRows.map((r) => r.productId).filter(Boolean),
     ])
@@ -445,37 +431,6 @@ export async function renderNewRequest({
       </>
     );
   const slaDate = quoteSlaDeadline(settings.quoteSlaBusinessDays);
-  const aiMode = found ? getAiAdapter(settings).mode : null;
-  /* Busca por foto/link pausada até a IA externa ter cartão (Configurações → lookupPaused). */
-  const lookupPaused = settings.lookupPaused;
-  const matched = (found?.matches ?? [])
-    .map((m) => ({ m, p: productById.get(m.productId) }))
-    .filter((x) => !!x.p);
-  /* "Parece ser o seu" (mesma foto, nome, IA) × "relacionado" (mesma categoria, palavra em comum). */
-  const strong = matched.filter(({ m }) =>
-    m.reasons.some((r) => STRONG_REASONS.has(r)),
-  );
-  const related = matched.filter(
-    ({ m }) => !m.reasons.some((r) => STRONG_REASONS.has(r)),
-  );
-  const optionsFor = (field: LookupField) => found?.suggestions[field] ?? [];
-  const hasSuggestions =
-    !!found &&
-    (["productName", "description", "specification"] as const).some(
-      (f) => optionsFor(f).length > 0,
-    );
-  const sourceLabels = {
-    link: t("lookup.source.link"),
-    catalog: t("lookup.source.catalog"),
-    ai: t("lookup.source.ai"),
-    mock: t("lookup.source.mock"),
-  };
-  const pickHref = (pid: string) => {
-    const params = new URLSearchParams({ lookup: found!.id, productId: pid });
-    if (presetCustomerId) params.set("customerId", presetCustomerId);
-    return `${basePath}?${params.toString()}`;
-  };
-  const errorKey = `lookup.error.${typeof error === "string" ? error : ""}`;
   const accessKey = `access.error.${typeof error === "string" ? error : ""}`;
   const batchKey = `reqBatch.error.${typeof error === "string" ? error : ""}`;
   // TS e Venda (docs/REQUEST_SCREENS.md, seção 6): as recusas das datas
@@ -488,18 +443,14 @@ export async function renderNewRequest({
       ? t(deliveryKey as DictionaryKey, {
           date: formatDate(minFirstDate(launchDate), t),
         })
-      : typeof error === "string" && t(errorKey as DictionaryKey) !== errorKey
-        ? t(errorKey as DictionaryKey)
-        : typeof error === "string" &&
-            t(accessKey as DictionaryKey) !== accessKey
-          ? t(accessKey as DictionaryKey)
-          : typeof error === "string" &&
-              t(batchKey as DictionaryKey) !== batchKey
-            ? t(batchKey as DictionaryKey, {
-                // A 1ª data permitida (schedule_too_soon).
-                date: formatDate(minFirstDate(launchDate), t),
-              })
-            : t("common.error");
+      : typeof error === "string" && t(accessKey as DictionaryKey) !== accessKey
+        ? t(accessKey as DictionaryKey)
+        : typeof error === "string" && t(batchKey as DictionaryKey) !== batchKey
+          ? t(batchKey as DictionaryKey, {
+              // A 1ª data permitida (schedule_too_soon).
+              date: formatDate(minFirstDate(launchDate), t),
+            })
+          : t("common.error");
   /* Ficha do produto que já chega escolhido (vitrine, busca por foto,
      programação de compra): preenche a primeira linha sem esperar a busca. */
   const presetProduct = productById.get(presetProductId);
@@ -518,49 +469,13 @@ export async function renderNewRequest({
       ? await listRequestDrafts(user, mode, replenish)
       : [];
 
-  const renderMatches = (items: typeof matched) => (
-    <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200">
-      {items.map(({ m, p }) => {
-        const selected = presetProductId === p!.id;
-        return (
-          <li
-            key={m.productId}
-            className={cx(
-              "flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between",
-              selected && "bg-brand-50/60",
-            )}
-          >
-            <div className="min-w-0">
-              <p className="font-medium text-zinc-900">
-                {p!.name}
-                {p!.sku ? (
-                  <span className="text-zinc-500"> ({p!.sku})</span>
-                ) : null}
-              </p>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {m.reasons.map((r) => (
-                  <Badge key={r} tone="info">
-                    {t(`lookup.reason.${r}` as DictionaryKey)}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-            {selected ? (
-              <Badge tone="success">{t("lookup.using")}</Badge>
-            ) : (
-              <LinkButton href={pickHref(p!.id)} variant="secondary">
-                {t("lookup.use")}
-              </LinkButton>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
   // Venda ao cliente pela Wellmix (nova solicitação): bloco do cliente e
   // condições do pedido (docs/ORDER_TERMS.md). Fora da compra para estoque
   // (a tela esconde quando a caixa de estoque é marcada).
   const sellsToCustomer = isWellmix(user) && !addToRequest;
+  // Produto novo por foto: na TS e no pedido que o próprio cliente abre.
+  const photoSearch =
+    deliveryMode === "ts" || (user.role === "customer" && !addToRequest);
   // Trava da ocupação mínima dos containers (dono, 07/12/2026): toda Nova
   // solicitação com a Composição de containers ao lado (TS, Venda e
   // Reposição, e a de Encomendas); fora do "adicionar à solicitação".
@@ -604,9 +519,6 @@ export async function renderNewRequest({
         }
       : {}),
   };
-  const referenceNote = found?.url
-    ? `${t("lookup.referenceNote")} ${found.url}`
-    : "";
   // Telas de TS e de Venda (docs/REQUEST_SCREENS.md, seção 6): cada
   // programação é uma entrega prevista ao cliente, com a data prevista de
   // recebimento. Só os textos mudam; Encomendas segue com os de sempre.
@@ -782,21 +694,18 @@ export async function renderNewRequest({
         </div>
       ) : null}
 
-      {/* Telas grandes: o formulário à esquerda (as duas linhas) e, à
-          direita, a busca por foto/link e, embaixo dela, o histórico de
-          compras do cliente, com as larguras de sempre (dono, 15/11/2026; antes
-          a coluna estreita ficava à esquerda). No celular e no iPad em pé:
-          busca, formulário e, por último, o histórico. A grade é o próprio
-          provedor do cliente escolhido (o histórico lê). */}
+      {/* Telas grandes: o formulário à esquerda e, à direita, o bloco do
+          cliente e o histórico de compras (dono, 15/11/2026). No celular e no
+          iPad em pé, uma coluna só. A grade é o próprio provedor do cliente
+          escolhido (o histórico lê). */}
       <RequestCustomerProvider
         className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]"
         initial={initialCustomer}
         initialStock={startsStock}
         originTerms={sellsToCustomer}
       >
-        {/* Bloco do cliente (dono, 15/11/2026; docs/ORDER_TERMS.md): no lugar
-            da busca por foto ou link, a Wellmix atualiza os contatos do
-            cliente (às cegas na primeira vez; depois, com "Editar"). */}
+        {/* Bloco do cliente (dono, 15/11/2026; docs/ORDER_TERMS.md):
+            a Wellmix atualiza os contatos do cliente (às cegas na primeira vez; depois, com "Editar"). */}
         {sellsToCustomer ? (
           <RequestCustomerContacts
             key={draft?.id ?? "new"}
@@ -812,187 +721,6 @@ export async function renderNewRequest({
             className="max-w-2xl lg:col-start-2 lg:row-start-1 lg:max-w-none"
           />
         ) : null}
-        {/* Busca do produto por foto ou link: procura no catálogo e sugere os campos.
-          Fora do modo "adicionar à solicitação" (a busca recarrega a tela sem ele)
-          e, na Wellmix, trocada pelo bloco do cliente (acima). O cliente segue com ela. */}
-        {addToRequest || sellsToCustomer ? null : (
-          <Card
-            title={t("lookup.title")}
-            className="max-w-2xl lg:col-start-2 lg:row-start-1 lg:max-w-none"
-          >
-            <div id="lookup" className="scroll-mt-4" />
-            <p className="mb-2 text-sm text-zinc-600">{t("lookup.intro")}</p>
-            {lookupPaused ? (
-              <Alert tone="warning">{t("lookup.paused")}</Alert>
-            ) : null}
-            <form action={lookupProductAction} className="space-y-2.5">
-              {isWellmix(user) && presetCustomerId ? (
-                <input
-                  type="hidden"
-                  name="customerId"
-                  value={presetCustomerId}
-                />
-              ) : null}
-              <PhotoInput
-                name="photo"
-                multiple={false}
-                autoSubmit
-                disabled={lookupPaused}
-                label={t("lookup.photo")}
-                hint={t("lookup.photoHint")}
-              />
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                <div className="min-w-0 flex-1">
-                  <Field label={t("lookup.url")}>
-                    <Input
-                      name="url"
-                      disabled={lookupPaused}
-                      type="url"
-                      inputMode="url"
-                      placeholder={t("lookup.urlPlaceholder")}
-                    />
-                  </Field>
-                </div>
-                <SubmitButton
-                  variant="secondary"
-                  pendingText={t("lookup.searching")}
-                  disabled={lookupPaused}
-                >
-                  {t("lookup.search")}
-                </SubmitButton>
-              </div>
-            </form>
-
-            {found ? (
-              <div className="mt-4 space-y-3 border-t border-zinc-100 pt-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-900">
-                    {t("lookup.result")}
-                  </h3>
-                  {found.aiSource === "api" ? (
-                    <Badge tone="success">{t("lookup.ai.api")}</Badge>
-                  ) : found.aiSource === "mock" ? (
-                    <Badge tone="warning">{t("lookup.ai.mock")}</Badge>
-                  ) : null}
-                </div>
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  {found.imageDocumentId ? (
-                    <a
-                      href={`/api/files/${found.imageDocumentId}`}
-                      target="_blank"
-                      rel="noopener"
-                      className="shrink-0"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
-                      <img
-                        src={`/api/files/${found.imageDocumentId}`}
-                        alt={t("lookup.yourPhoto")}
-                        className="h-24 w-24 rounded-xl border border-zinc-200 bg-zinc-50 object-cover"
-                      />
-                    </a>
-                  ) : null}
-                  {found.url ? (
-                    <div className="min-w-0 space-y-1 text-sm">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                        {t("lookup.link")}
-                        {found.linkSiteName ? ` · ${found.linkSiteName}` : ""}
-                      </p>
-                      {found.linkTitle ? (
-                        <p className="font-medium text-zinc-900">
-                          {found.linkTitle}
-                        </p>
-                      ) : null}
-                      <a
-                        href={found.url}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="block break-all text-xs text-brand-700 underline"
-                      >
-                        {found.url}
-                      </a>
-                      {found.linkPrice ? (
-                        <p className="text-xs text-zinc-500">
-                          {t("lookup.linkPrice")}: {found.linkPrice}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-                {found.linkStatus && found.linkStatus !== "ok" ? (
-                  <Alert tone="warning">
-                    {t(
-                      `lookup.linkStatus.${found.linkStatus}` as DictionaryKey,
-                    )}
-                  </Alert>
-                ) : null}
-                {/* Falha da IA: a Wellmix vê o motivo traduzido; o cliente, só a mensagem simples. */}
-                {found.aiError && isWellmix(user) ? (
-                  <Alert tone="warning">
-                    {aiErrorText(t, found.aiError) ?? t("lookup.ai.failed")}
-                  </Alert>
-                ) : null}
-                {found.aiError && !isWellmix(user) && strong.length === 0 ? (
-                  <p className="text-xs leading-relaxed text-zinc-500">
-                    {t("lookup.ai.customerManual")}
-                  </p>
-                ) : null}
-                {aiMode === "manual" && !found.aiError ? (
-                  isWellmix(user) ? (
-                    <Alert tone="warning">{t("lookup.ai.manual")}</Alert>
-                  ) : strong.length === 0 && found.imageDocumentId ? (
-                    <p className="text-xs leading-relaxed text-zinc-500">
-                      {t("lookup.ai.customerManual")}
-                    </p>
-                  ) : null
-                ) : null}
-
-                {strong.length > 0 ? (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-zinc-800">
-                      {t("lookup.matches")}
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      {t("lookup.matchesHint")}
-                    </p>
-                    {renderMatches(strong)}
-                  </div>
-                ) : (
-                  <Alert tone="info">
-                    {related.length > 0
-                      ? t("lookup.noExact")
-                      : t("lookup.noMatch")}
-                  </Alert>
-                )}
-                {related.length > 0 ? (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-zinc-800">
-                      {t("lookup.related")}
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      {t("lookup.relatedHint")}
-                    </p>
-                    {renderMatches(related)}
-                  </div>
-                ) : null}
-                {presetProductId ? (
-                  <TextLink
-                    href={`${basePath}?${new URLSearchParams({ lookup: found.id, ...(presetCustomerId ? { customerId: presetCustomerId } : {}) }).toString()}`}
-                    className="text-xs"
-                  >
-                    {t("lookup.none")}
-                  </TextLink>
-                ) : null}
-                <TextLink
-                  href={`${basePath}${presetCustomerId ? `?customerId=${encodeURIComponent(presetCustomerId)}` : ""}`}
-                  className="text-xs"
-                >
-                  {t("lookup.new")}
-                </TextLink>
-              </div>
-            ) : null}
-          </Card>
-        )}
-
         <Card
           className={cx(
             "max-w-2xl lg:max-w-none",
@@ -1012,7 +740,7 @@ export async function renderNewRequest({
             o que a pessoa escolheu nos últimos segundos. */}
           <form
             id={FORM_ID}
-            key={`${found?.id ?? "none"}-${presetProductId}-${presetVariantId}-${initialCustomerId}-${draft?.id ?? ""}`}
+            key={`${presetProductId}-${presetVariantId}-${initialCustomerId}-${draft?.id ?? ""}`}
             action={
               mode === "ts"
                 ? createTsRequestAction
@@ -1035,9 +763,6 @@ export async function renderNewRequest({
                 name={REPLENISHMENT_FROM}
                 value={REPLENISHMENT_VALUE}
               />
-            ) : null}
-            {found ? (
-              <input type="hidden" name="lookupId" value={found.id} />
             ) : null}
             {/* O rascunho aberto e o automático (dono, 17/11/2026): o
                 componente guarda o id (o do rascunho aberto ou o que ele
@@ -1211,11 +936,6 @@ export async function renderNewRequest({
               presetProductId={presetProductId}
               presetVariantId={presetVariantId}
               presetQuantity={String(presetQuantity)}
-              defaultNotInCatalog={
-                !!found && strong.length === 0 && !presetProductId
-              }
-              suggestions={hasSuggestions ? found!.suggestions : {}}
-              sourceLabels={sourceLabels}
               labels={{
                 products: t("reqBatch.products"),
                 productN: t("reqBatch.productN"),
@@ -1234,9 +954,7 @@ export async function renderNewRequest({
                   incomplete: t("reqBatch.incomplete"),
                   incompleteHint: t("reqBatch.incompleteHint"),
                   outside: t(
-                    deliveryMode === "ts"
-                      ? "wantedProduct.badge"
-                      : "reqBatch.outside",
+                    photoSearch ? "wantedProduct.badge" : "reqBatch.outside",
                   ),
                   noProduct: t("reqBatch.noProduct"),
                   duplicate: t("reqBatch.duplicate"),
@@ -1341,9 +1059,10 @@ export async function renderNewRequest({
                 noStock: t("reqProduct.noStock"),
                 change: t("reqProduct.change"),
                 notInCatalog: t("requests.sourcingDemand.label"),
-                // Só na TS (dono, 22/12/2026; docs/WANTED_PRODUCTS.md).
-                ...(deliveryMode === "ts"
-                  ? { wanted: wantedProductLabels(t) }
+                // Na TS e na tela do cliente (dono, 22/12/2026;
+                // docs/WANTED_PRODUCTS.md): a mesma busca por foto.
+                ...(photoSearch
+                  ? { wanted: wantedProductLabels(t, user.role === "customer") }
                   : {}),
                 // Sourcing em espera: o pedido vira só a solicitação.
                 notInCatalogHint: t(
@@ -1356,8 +1075,6 @@ export async function renderNewRequest({
                 variantChoose: t("reqProduct.variantChoose"),
                 variantHint: t("reqProduct.variantHint"),
                 variantPhoto: t("reqProduct.variantPhoto"),
-                filledHint: t("lookup.fill.hint"),
-                filledBadge: t("lookup.fill.badge"),
                 photos: t("lookup.fill.photos"),
                 photosNone: t("lookup.fill.photosNone"),
                 productName: `${t("common.product")} (${t("common.name")})`,
@@ -1366,8 +1083,6 @@ export async function renderNewRequest({
                 specification: t("requests.specification"),
                 attachments: t("requests.attachments"),
                 attachmentsHint: t("lookup.fill.attachmentsHint"),
-                suggestionsHint: t("lookup.suggestionsHint"),
-                none: t("lookup.noneOption"),
                 fillLoading: t("productPicker.fillLoading"),
                 fillError: t("productPicker.fillError"),
                 lockedHint: t("orderPlan.lockedHint"),
@@ -1510,7 +1225,7 @@ export async function renderNewRequest({
                 <Field label={t("common.note")}>
                   <Textarea
                     name="notes"
-                    defaultValue={draftValue("notes") || referenceNote}
+                    defaultValue={draftValue("notes")}
                     rows={2}
                   />
                 </Field>

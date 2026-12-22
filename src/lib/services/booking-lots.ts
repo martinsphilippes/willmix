@@ -1081,6 +1081,12 @@ export async function setBookingLotPartner(
       console.error("[booking] login do Supplier", error),
     );
   }
+  // Supplier indicado direto, sem disputa: a TS também volta para a
+  // definição final (docs/WANTED_PRODUCTS.md).
+  if (partnerId && !lot.partnerId && lot.demandKey && lot.status === "draft") {
+    const { announceFinalDefinition } = await import("./demand-book");
+    await announceFinalDefinition(lot);
+  }
   return updated;
 }
 

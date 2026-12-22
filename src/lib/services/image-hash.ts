@@ -55,3 +55,21 @@ export const usableHash = (h: string | null | undefined): h is string =>
 // Medido: a mesma foto reduzida, recomprimida (WhatsApp), com leve recorte ou
 // brilho fica a ≤7 bits; fotos diferentes ficam bem acima.
 export const SAME_PHOTO_MAX_DISTANCE = 8;
+
+/** Reduz a imagem para enviar à IA (menos dados, mesma informação visual). */
+export async function thumbnail(
+  bytes: Uint8Array,
+  size: number,
+): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  try {
+    const sharp = (await import("sharp")).default;
+    const out = await sharp(Buffer.from(bytes))
+      .rotate()
+      .resize(size, size, { fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 75 })
+      .toBuffer();
+    return { bytes: new Uint8Array(out), mime: "image/jpeg" };
+  } catch {
+    return null;
+  }
+}

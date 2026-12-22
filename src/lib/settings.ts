@@ -428,11 +428,6 @@ export const DEFAULT_SETTINGS = {
   /** Preço padrão do kit de marketing por produto (editável por kit; nunca fixo em código). */
   marketingKitDefaultPrice: 200,
   marketingKitCurrency: "BRL",
-  /**
-   * Busca de produto por foto/link pausada (nova solicitação): a IA externa
-   * aguarda o cartão de crédito no AI Gateway. Desmarcar em Configurações reativa.
-   */
-  lookupPaused: true,
   /* ---- Pagamento ao fornecedor ---- */
   /** E-mail do financeiro: destino do "pedir ao financeiro por e-mail". Vazio: escolhe na hora. */
   financeEmail: "",

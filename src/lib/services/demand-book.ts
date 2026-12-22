@@ -5,7 +5,11 @@ import { assertScreen } from "@/lib/auth/screens";
 import { getStore } from "@/lib/db";
 import { NOT_NULL } from "@/lib/db/store";
 import type { BookingItem, BookingLot, Request, User } from "@/lib/db/schema";
-import { demandKeyOf, demandBookWithWellmix } from "@/lib/demand-book";
+import {
+  demandBookFinal,
+  demandBookWithWellmix,
+  demandKeyOf,
+} from "@/lib/demand-book";
 import { audit } from "./audit";
 
 /*
@@ -19,6 +23,8 @@ import { audit } from "./audit";
  *   do GP (services/gp-book.ts), sem GP.
  * - Escolhido o Supplier, é um book da Wellmix como outro qualquer. A
  *   Pre-order e o pedido levam a solicitação do cliente (`demandIds`).
+ * - Na disputa, a TS fica travada. Com o Supplier escolhido e até o book
+ *   fechar, ela volta a ser editável para a definição final.
  */
 
 export class DemandBookError extends Error {}
@@ -80,12 +86,52 @@ export async function demandBookOf(key: string): Promise<BookingLot | null> {
   return (await lotsOf(key)).find((l) => l.status !== "cancelled") ?? null;
 }
 
-/** O book já saiu da mão da Wellmix: a encomenda não se edita mais. */
-export async function demandBookSent(
+/**
+ * O que o book deixa fazer com a TS: "open", ainda com a Wellmix (ou sem
+ * book); "locked", na disputa ou já fechado; "final", Supplier escolhido.
+ */
+export async function demandBookEditing(
   request: Pick<Request, "id" | "groupId">,
-): Promise<boolean> {
+): Promise<"open" | "locked" | "final"> {
   const lot = await demandBookOf(demandKeyOf(request));
-  return !!lot && !demandBookWithWellmix(lot);
+  if (!lot || demandBookWithWellmix(lot)) return "open";
+  return demandBookFinal(lot) ? "final" : "locked";
+}
+
+/** Supplier escolhido: avisa quem abriu a TS que falta a definição final. */
+export async function announceFinalDefinition(
+  lot: Pick<BookingLot, "demandKey" | "number">,
+): Promise<void> {
+  if (!lot.demandKey) return;
+  const [first] = await liveRequests(lot.demandKey);
+  if (!first?.sentForm) return;
+  const { notify } = await import("./notifications");
+  await notify(
+    { userIds: [first.createdByUserId] },
+    {
+      kind: "action",
+      link: `/app/requests/batch/${encodeURIComponent(lot.demandKey)}`,
+      text: (t) => ({
+        subject: t("demandBook.notify.final.subject", {
+          ts: first.number ?? "—",
+        }),
+        body: t("demandBook.notify.final.body", { n: lot.number }),
+      }),
+    },
+  ).catch((error) => console.error("notify(demand_final)", error));
+}
+
+/** As solicitações da TS que não foram excluídas, na ordem em que nasceram. */
+async function liveRequests(key: string): Promise<Request[]> {
+  const store = getStore();
+  const [byGroup, single] = await Promise.all([
+    store.list("requests", { filter: { groupId: key }, orderBy: "createdAt" }),
+    store.get("requests", key),
+  ]);
+  return [
+    ...byGroup,
+    ...(single && !byGroup.some((r) => r.id === single.id) ? [single] : []),
+  ].filter((r) => r.status !== "CANCELLED");
 }
 
 const itemFields = (r: Request) => ({
@@ -143,7 +189,8 @@ async function openBook(
     statusChangedAt: null,
     statusChangedByUserId: null,
     note: null,
-    ownerUserId: actorId,
+    // Aberto pelo pedido do próprio cliente: sem responsável interno ainda.
+    ownerUserId: user?.role === "customer" ? null : actorId,
     createdByUserId: actorId,
     demandKey: key,
   });
@@ -176,7 +223,8 @@ async function openBook(
 
 /**
  * Deixa o book igual aos produtos novos da solicitação: abre, atualiza ou
- * cancela. Só mexe no book que ainda está com a Wellmix. `previousKey`: a
+ * cancela. Só mexe no book que ainda está com a Wellmix ou no que já tem o
+ * Supplier e não fechou (a definição final da TS). `previousKey`: a
  * chave de antes de editar (a solicitação sozinha que virou lote, ou o
  * contrário). O que a Wellmix já completou em cada item fica.
  */
@@ -186,18 +234,19 @@ export async function syncDemandBook(
   previousKey: string = key,
 ): Promise<BookingLot | null> {
   const store = getStore();
-  const [byGroup, single, current, previous] = await Promise.all([
-    store.list("requests", { filter: { groupId: key }, orderBy: "createdAt" }),
-    store.get("requests", key),
+  const [live, current, previous] = await Promise.all([
+    liveRequests(key),
     demandBookOf(key),
     previousKey === key ? null : demandBookOf(previousKey),
   ]);
-  const requests = [...byGroup, ...(single ? [single] : [])].filter(
-    (r) => !!r.wantedPhotoId && r.status !== "CANCELLED",
-  );
+  const requests = live.filter((r) => !!r.wantedPhotoId);
   const lot = current ?? previous;
   if (!lot) return requests.length ? openBook(user, key, requests) : null;
-  if (!demandBookWithWellmix(lot))
+  // Com o Supplier escolhido, a TS excluída não derruba o book: o quadro
+  // avisa e a Wellmix decide.
+  const follows =
+    demandBookWithWellmix(lot) || (demandBookFinal(lot) && live.length > 0);
+  if (!follows)
     return lot.demandKey === key
       ? lot
       : store.update("booking_lots", lot.id, { demandKey: key });
@@ -367,6 +416,43 @@ export async function demandBooksPending(): Promise<
       ? [{ lot, noOffer: true }]
       : [];
   });
+}
+
+/** Quando o Supplier foi indicado direto no book, sem disputa (Auditoria). */
+async function partnerChosenAt(lotId: string): Promise<string | null> {
+  const rows = await getStore().list("audit_log", {
+    filter: { entityId: lotId, action: "booking_lot.partner" },
+  });
+  return rows.reduce<string | null>(
+    (last, r) => (!last || r.createdAt > last ? r.createdAt : last),
+    null,
+  );
+}
+
+/**
+ * TS com o Supplier escolhido que espera a definição final (Pendências): sai
+ * quando a TS é reenviada depois da escolha ou quando o book fecha.
+ */
+export async function finalDefinitionsPending(): Promise<
+  { lot: BookingLot; request: Request }[]
+> {
+  const lots = (
+    await getStore().list("booking_lots", {
+      filter: { demandKey: NOT_NULL, status: "draft" },
+    })
+  ).filter(demandBookFinal);
+  const { finalDefinitionOpen } = await import("./request-edit");
+  const out: { lot: BookingLot; request: Request }[] = [];
+  for (const lot of lots) {
+    const batch = await liveRequests(lot.demandKey!);
+    if (!batch.some((r) => r.wantedPhotoId) || !finalDefinitionOpen(batch))
+      continue;
+    // A edição refaz as solicitações: nascidas depois da escolha, é a final.
+    const chosenAt = lot.gpOfferClosedAt ?? (await partnerChosenAt(lot.id));
+    if (chosenAt && batch.every((r) => r.createdAt > chosenAt)) continue;
+    out.push({ lot, request: batch[0] });
+  }
+  return out;
 }
 
 /**

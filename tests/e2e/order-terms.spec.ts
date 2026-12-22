@@ -60,7 +60,7 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   const newCustomer = new URL(page.url()).pathname.split("/").at(-2)!;
 
   await page.goto("/app/requests/new");
-  // O bloco do cliente no lugar da busca por foto ou link.
+  // O bloco do cliente.
   await expect(page.locator("input[name=url]")).toHaveCount(0);
   const contacts = page.locator("[data-customer-contacts]");
   await expect(contacts).toHaveAttribute("data-customer-contacts", "pick");
@@ -297,16 +297,6 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   await expect(contacts).toHaveAttribute("data-customer-contacts", "stock");
   await expect(page.locator('[data-order-terms="stock"]')).toBeVisible();
   await expect(page.locator("[data-request-origin-missing]")).toHaveCount(0);
-});
-
-test("Nova solicitação do próprio cliente: segue com a busca por foto ou link", async ({
-  page,
-}) => {
-  await login(page, "joao@lojista.com");
-  await page.goto("/app/requests/new");
-  await expect(page.locator("input[name=url]")).toBeVisible();
-  await expect(page.locator("[data-customer-contacts]")).toHaveCount(0);
-  await expect(page.locator("[data-order-terms]")).toHaveCount(0);
 });
 
 test("Histórico do cliente → pedido: filtra pela família, acrescenta com um clique e marca; a composição leva ao produto", async ({

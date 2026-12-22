@@ -193,6 +193,7 @@ export function processOwner(
     case "replenishment_request":
       return pick("planner");
     case "new_request":
+    case "demand_final":
       return pick("sales");
   }
   if (
