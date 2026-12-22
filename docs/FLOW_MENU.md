@@ -515,6 +515,7 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 - A tela **Venda** do grupo Vendas (ordens de venda de estoque com a entrega a agendar) ficou como estava (escolha do dono).
 - O lote (`?group=`) e as canceladas e excluídas mostram tudo, nas duas telas. O cliente segue vendo tudo junto em **Encomendas**.
 - Cards de Vendas TS pela etapa da compra (dono, 16/12/2026), no lugar de Abertas e Rascunhos: **Total**, **Em cotação** (Estratégia de compra e cotação com os fornecedores), **Na Pre-order** (negociação, amostragem e criar o pedido), **Pedido criado** e **Atrasadas** (`SALES_TS_SITUATIONS`, `entryPurchaseStage` em `src/lib/services/request-list-cards.ts`; a solicitação de vários produtos conta na etapa do produto mais atrás). Para o "Pedido criado", Vendas TS mostra também a encomenda que virou um pedido ainda em andamento; pedido cancelado ou encerrado sai da tela (`salesTsRequests`).
+- **Só venda de verdade** (dono, 22/12/2026): a solicitação interna que o portal cria junto com cada pedido de compra, entrega e amostra (origem `supplier_request`, cliente = a própria Wellmix) não aparece em Vendas TS, no CSV nem em "Ver canceladas e excluídas" (`listedInRequests`). A venda que originou o pedido é outra solicitação, ligada a ele, e continua no card "Pedido criado".
 
 ## Venda do Estoque (dono, 16/12/2026)
 
