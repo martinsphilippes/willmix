@@ -141,7 +141,7 @@ Os quadros de baixo da ficha do parceiro (`/app/parties/<id>`) por tipo (`partyQ
 | Visitas do Sourcing      | sim                | sim                       | sim               |
 | Certificações da fábrica | não                | sim                       | sim               |
 
-O quadro Produtos mostra o total no título ("Produtos do fornecedor (13.938)"), 50 por página com "Anterior" e "Próxima" (`?pp=`), a busca por nome, SKU ou código do fornecedor em qualquer ordem e sem acento (`?pq=`, `pagePartyProducts`) e o link "Ver todos no catálogo", que abre Cadastros → Produtos filtrado pelo fornecedor (`/app/products?supplier=<id>`). A página lê só as colunas do quadro (`listColumns`), não a linha inteira dos produtos.
+O quadro Produtos mostra o total no título ("Produtos do fornecedor (13.938)"), na paginação padrão (acima de 200 produtos, a página é do servidor, `?pp=`), a busca por nome, SKU ou código do fornecedor em qualquer ordem e sem acento (`?pq=`, `pagePartyProducts`) e o link "Ver todos no catálogo", que abre Cadastros → Produtos filtrado pelo fornecedor (`/app/products?supplier=<id>`). A página lê só as colunas do quadro (`listColumns`), não a linha inteira dos produtos.
 
 ## Dados reaproveitados e convertidos
 
