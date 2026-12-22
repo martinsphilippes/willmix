@@ -479,11 +479,13 @@ Quadro "Dados do pedido para o booking" (`OrderShippingCard`) logo abaixo da lis
 
 O mesmo quadro, com as caixas no lugar das caixas por produto:
 
-1. **Nova caixa**: o Supplier escolhe, entre os produtos e variações do pedido de amostras, **quanto vai na caixa**, limitado ao que ainda falta (a quantidade do pedido menos o que já está em caixas; `sampleRemaining`).
+Desde 22/12/2026, em blocos separados da tela, com a data da retirada entre os dados do pedido (docs/SAMPLE_FLOW.md, "Passo Amostra em três blocos").
+
+1. **Montar caixa** (modal): o Supplier escolhe, entre os produtos e variações **com a amostra aprovada**, **quanto vai na caixa**, limitado ao que ainda falta (a quantidade do pedido menos o que já está em caixas; `sampleRemaining`).
 2. Fecha a caixa com a **foto**, as **medidas** (comprimento, largura e altura; o portal calcula a cubagem) e o **código da etiqueta**. Uma caixa pode ser tirada (o que estava nela volta a faltar).
 3. Os mesmos **local de envio**, **porto de origem** e **porto de destino**.
 4. Só envia com **todas as peças em caixas** (resposta 6). A Wellmix (ou o GP) diz Sim ou Não ao local, aos portos e a cada caixa.
-5. **A retirada das amostras (`samples_picked`) só fecha** com as caixas e os dados aprovados, além da data e das fotos de cada produto (resposta 6; `closeSamplePickupIfReady`).
+5. **A retirada das amostras (`samples_picked`) só fecha** com as caixas e os dados aprovados, a data da retirada entre eles, e a amostra de cada produto aprovada (resposta 6; `closeSamplePickupIfReady`).
 
 ### 11.3 Booking
 

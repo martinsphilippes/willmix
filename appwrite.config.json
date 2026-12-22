@@ -11019,6 +11019,14 @@
           "size": 10
         },
         {
+          "key": "pickupDate",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 10
+        },
+        {
           "key": "colorPieces",
           "required": false,
           "array": false,

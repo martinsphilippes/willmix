@@ -840,8 +840,14 @@ async function sampleReviewViews(
     (o) => o.sampleOrder && o.status !== "CANCELLED",
   );
   if (!samples.length) return [];
-  const { LANE_KEYS, SAMPLE_MEDIA_KEYS, baseKeyOf, itemIdOf, laneKey } =
-    await import("@/lib/purchase-lanes");
+  const {
+    LANE_KEYS,
+    SAMPLE_MEDIA_KEYS,
+    baseKeyOf,
+    isRetiredSampleItem,
+    itemIdOf,
+    laneKey,
+  } = await import("@/lib/purchase-lanes");
   const store = getStore();
   const ids = samples.map((o) => o.id);
   const [requirements, items] = await Promise.all([
@@ -856,7 +862,7 @@ async function sampleReviewViews(
         const itemId = itemIdOf(review.key)!;
         const media = SAMPLE_MEDIA_KEYS.flatMap((m) => {
           const r = own.find((x) => x.key === laneKey(m, itemId));
-          return r ? [r] : [];
+          return r && !isRetiredSampleItem(r) ? [r] : [];
         });
         const sent = media.filter((r) => r.status === "done");
         const ready =

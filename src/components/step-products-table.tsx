@@ -10,7 +10,6 @@ import {
   BulkSelectAll,
   BulkSelectionBar,
   BulkSelectRow,
-  LaneDateField,
   type BulkFillLabels,
 } from "./step-bulk-fill";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
@@ -164,6 +163,56 @@ function productChatLabels(t: Translate, name: string): ProductChatLabels {
   };
 }
 
+/** As peças de um produto (e variação) do pedido de amostras nas caixas. */
+export interface BoxedUnit {
+  variation: string | null;
+  ordered: number;
+  boxed: number;
+  remaining: number;
+}
+
+const BOXED_COLUMNS = ["ordered", "boxed", "remaining"] as const;
+
+/** Pedido, Nas caixas ou Falta: o total do produto e, abaixo, por variação. */
+function BoxedCell({
+  column,
+  units,
+}: {
+  column: (typeof BOXED_COLUMNS)[number];
+  units: readonly BoxedUnit[];
+}) {
+  const total = units.reduce((n, u) => n + u[column], 0);
+  return (
+    <Td
+      className="whitespace-nowrap tabular-nums"
+      data-step-product-box={`${column}:${total}`}
+    >
+      <span
+        className={cx(
+          "font-medium",
+          column === "remaining"
+            ? total > 0
+              ? "text-amber-700"
+              : "text-emerald-700"
+            : "text-zinc-900",
+        )}
+      >
+        {units.length ? total : "—"}
+      </span>
+      {units.length > 1
+        ? units.map((u) => (
+            <span
+              key={u.variation ?? ""}
+              className="block text-xs text-zinc-500"
+            >
+              {u.variation}: {u[column]}
+            </span>
+          ))
+        : null}
+    </Td>
+  );
+}
+
 export function StepProductsTable({
   t,
   rows,
@@ -173,8 +222,17 @@ export function StepProductsTable({
   touches = null,
   chat = null,
   firstFills = null,
+  boxes = null,
+  title = null,
 }: {
   t: Translate;
+  /**
+   * Pedido de amostras (dono, 22/12/2026): as peças do pedido, as que já
+   * estão nas caixas e as que faltam, pelo item do pedido.
+   */
+  boxes?: ReadonlyMap<string, readonly BoxedUnit[]> | null;
+  /** Título do quadro, quando a tela numera os blocos. */
+  title?: string | null;
   /**
    * Conversa do produto entre a Agência e o Supplier (dono, 17/12/2026,
    * passo Embalagem): o ícone de mensagem ao lado do "Abrir o produto".
@@ -284,7 +342,7 @@ export function StepProductsTable({
                       kind={f.kind}
                       fillable={f.ids}
                       labels={
-                        f.kind === "number" || f.kind === "date"
+                        f.kind === "number"
                           ? {
                               ...labels,
                               number: t(
@@ -298,6 +356,13 @@ export function StepProductsTable({
                 </Th>
               );
             })}
+            {boxes
+              ? BOXED_COLUMNS.map((c) => (
+                  <Th key={c} className={nowrap} data-step-product-box-head={c}>
+                    {t(`orderShipping.col.${c}` as DictionaryKey)}
+                  </Th>
+                ))
+              : null}
             <Th className={nowrap}>{t("stepProducts.col.progress")}</Th>
             {firstFills ? (
               <Th className={nowrap} data-step-product-first-fill-head>
@@ -415,12 +480,6 @@ export function StepProductsTable({
                 </Td>
                 {shownLanes.map((lane) => {
                   const state = r.lanes[lane] ?? "none";
-                  // Coluna de data (passo Amostra): o campo na própria
-                  // linha, para quem tem a data a informar ou pode alterá-la.
-                  const dateField =
-                    bulk &&
-                    bulkFillKind(bulk.stepId, lane) === "date" &&
-                    (state === "todo" || (state === "done" && r.redo[lane]));
                   return (
                     <Td
                       key={lane}
@@ -434,21 +493,7 @@ export function StepProductsTable({
                           {t(`stepProducts.state.${state}` as DictionaryKey)}
                         </Badge>
                       )}
-                      {dateField && bulk ? (
-                        <LaneDateField
-                          stepId={bulk.stepId}
-                          orderId={bulk.orderId}
-                          returnTo={bulk.returnTo}
-                          lane={lane}
-                          itemId={r.itemId}
-                          value={r.values[lane]?.day ?? null}
-                          labels={{
-                            field: `${r.name} · ${t(`stepProducts.lane.${lane}` as DictionaryKey)}`,
-                            save: t("stepProducts.date.save"),
-                            sending: t("requirement.sending"),
-                          }}
-                        />
-                      ) : state === "done" && r.values[lane] ? (
+                      {state === "done" && r.values[lane] ? (
                         <LaneValueView
                           t={t}
                           label={`${r.name} · ${t(`stepProducts.lane.${lane}` as DictionaryKey)}`}
@@ -458,6 +503,15 @@ export function StepProductsTable({
                     </Td>
                   );
                 })}
+                {boxes
+                  ? BOXED_COLUMNS.map((c) => (
+                      <BoxedCell
+                        key={c}
+                        column={c}
+                        units={boxes.get(r.itemId) ?? []}
+                      />
+                    ))
+                  : null}
                 <Td className={cx(nowrap, "tabular-nums")}>
                   {t("stepProducts.progress", {
                     done: String(r.done),
@@ -498,7 +552,7 @@ export function StepProductsTable({
     </div>
   );
   return (
-    <Card title={t("stepProducts.title")}>
+    <Card title={title ?? t("stepProducts.title")}>
       <p className="mb-2 text-sm text-zinc-600">{t("stepProducts.hint")}</p>
       {bulkOn ? <BulkFillScope>{table}</BulkFillScope> : table}
     </Card>

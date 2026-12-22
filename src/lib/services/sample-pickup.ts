@@ -3,49 +3,35 @@ import { getStore } from "@/lib/db";
 import type { Order, User } from "@/lib/db/schema";
 import {
   LANE_KEYS,
-  RETIRED_SAMPLE_PHOTO_KEYS,
   baseKeyOf,
-  itemIdOf,
+  isRetiredSampleItem,
   laneKey,
 } from "@/lib/purchase-lanes";
 import { titleWithName } from "@/lib/placeholder-name";
 
 /*
- * Retirada das amostras por produto (dono, 18/12/2026; docs/SAMPLE_FLOW.md,
- * "Retirada por produto"): no pedido de amostras, cada produto tem a data da
- * retirada, que o fornecedor informa na tabela de produtos do passo Amostra
- * (`sample_pickup__<item do pedido>`, um item do marco Amostras). Com todas
- * as datas informadas, o passo "Retirada das amostras" do pedido
- * (`samples_picked`) fecha sozinho com a data mais tarde, e os envios ao
- * Brasil e à China abrem como sempre.
- *
- * Fotos da amostra e aprovação (dono, 20/12/2026; docs/SAMPLE_FLOW.md,
- * "Fotos da amostra e aprovação"): além da data, cada produto tem as fotos
- * que o fornecedor carrega (`sampleMediaSpecs`) e a aprovação da Wellmix
- * ou do GP do book. O passo "Retirada das amostras" só fecha com as datas e
- * a aprovação de todos os produtos: sem ela, o passo seguinte não abre.
+ * Passo Amostra do pedido de amostras (docs/SAMPLE_FLOW.md, "Passo Amostra em
+ * três blocos", dono, 22/12/2026): cada produto tem as fotos e o vídeo que o
+ * fornecedor carrega (`sampleMediaSpecs`) e a aprovação da Wellmix ou do GP
+ * do book; a data da retirada é uma por pedido, nos dados do pedido para o
+ * booking (`order_shipping.pickupDate`); só o produto aprovado entra nas
+ * caixas. Com todos aprovados e os dados e as caixas aprovados, o passo
+ * "Retirada das amostras" do pedido (`samples_picked`) fecha sozinho com a
+ * data informada.
  */
 
 const STEP = "production/sample";
 const MILESTONE = "samples";
-const LABEL = "Data da retirada das amostras";
 
 /** Um item por produto: a chave, o rótulo, o tipo, o dono e se é obrigatório. */
 interface LaneSpec {
   base: string;
   label: string;
-  type: "date" | "photo" | "file" | "approval";
+  type: "photo" | "file" | "approval";
   role: "supplier" | "operator";
   required: boolean;
 }
 
-const PICKUP: LaneSpec = {
-  base: LANE_KEYS.samplePickup,
-  label: LABEL,
-  type: "date",
-  role: "supplier",
-  required: true,
-};
 const REVIEW: LaneSpec = {
   base: LANE_KEYS.sampleReview,
   label: "Aprovação da amostra",
@@ -57,10 +43,9 @@ const REVIEW: LaneSpec = {
 /**
  * As fotos (e o vídeo) da amostra de cada produto (dono, 20/12/2026, "Fotos
  * pedidas na amostra"): a emergencial pede a balança, a balança com água (se
- * houver, para validar os ml), as caixas com os itens dentro, numeradas, e o
- * vídeo; a amostra de sempre pede as mesmas e a foto da embalagem. A foto da
- * caixa e a de fora da caixa (o pedido de antes) deixam de ser pedidas
- * também no pedido aberto (dono, 21/12/2026): a enviada fica à vista.
+ * houver, para validar os ml) e o vídeo; a amostra de sempre pede as mesmas
+ * e a foto da embalagem. As fotos das caixas vêm da Montagem de caixas
+ * (dono, 22/12/2026).
  */
 export function sampleMediaSpecs(
   order: Pick<Order, "sampleUrgent">,
@@ -81,13 +66,6 @@ export function sampleMediaSpecs(
       required: false,
     },
     {
-      base: LANE_KEYS.samplePhotoNumbered,
-      label: "Foto das caixas com os itens dentro, numeradas",
-      type: "photo",
-      role: "supplier",
-      required: true,
-    },
-    {
       base: LANE_KEYS.sampleVideo,
       label: "Vídeo do produto",
       type: "file",
@@ -97,7 +75,7 @@ export function sampleMediaSpecs(
   ];
   if (order.sampleUrgent) return urgent;
   return [
-    ...urgent.slice(0, 3),
+    ...urgent.slice(0, 2),
     {
       base: LANE_KEYS.samplePhotoPackage,
       label: "Foto da embalagem",
@@ -105,21 +83,21 @@ export function sampleMediaSpecs(
       role: "supplier",
       required: true,
     },
-    ...urgent.slice(3),
+    ...urgent.slice(2),
   ];
 }
 
 const closed = (order: Order) =>
   order.status === "CANCELLED" || order.status === "CLOSED";
 
-/** O pedido tem a retirada por produto? Só o pedido de amostras. */
+/** O pedido tem as fotos e a aprovação por produto? Só o de amostras. */
 export const hasSamplePickup = (order: Pick<Order, "sampleOrder" | "flow">) =>
   !!order.sampleOrder && order.flow === "supplier_request";
 
 /**
- * O pedido de amostras ganha o item da retirada de cada produto que ainda
- * não tem (os já abertos, ao abrir o passo; os novos, quando nascem). Nunca
- * derruba a tela.
+ * O pedido de amostras ganha as fotos e a aprovação de cada produto que
+ * ainda não as tem (os já abertos, ao abrir o passo; os novos, quando
+ * nascem). Nunca derruba a tela.
  */
 export async function adoptSamplePickupLanesFor(
   orderIds: readonly string[],
@@ -144,22 +122,14 @@ export async function adoptSamplePickupLanesFor(
         filter: { orderId: order.id, key: "samples_picked" },
         limit: 1,
       });
-      const specs = [
-        PICKUP,
-        ...(picked?.value ? [] : [...sampleMediaSpecs(order), REVIEW]),
-      ];
-      // A foto da caixa e a de fora da caixa (as de antes) deixam de ser
-      // pedidas (dono, 21/12/2026): no pedido aberto, a que não foi enviada
-      // vira não obrigatória e some (`isRetiredSamplePhoto`).
+      const specs = picked?.value ? [] : [...sampleMediaSpecs(order), REVIEW];
+      // O que deixou de ser pedido por produto (as fotos das caixas e a data
+      // da retirada): no pedido aberto, o que não foi enviado vira não
+      // obrigatório e some (`isRetiredSampleItem`).
       let retired = 0;
       if (!picked?.value)
         for (const r of requirements)
-          if (
-            RETIRED_SAMPLE_PHOTO_KEYS.includes(baseKeyOf(r.key)) &&
-            itemIdOf(r.key) &&
-            r.status !== "done" &&
-            r.required !== false
-          ) {
+          if (isRetiredSampleItem(r) && r.required !== false) {
             await store.update("requirements", r.id, {
               required: false,
             } as never);
@@ -206,69 +176,35 @@ export async function adoptSamplePickupLanesFor(
 }
 
 /**
- * Uma data da retirada foi informada (ou uma amostra aprovada): com a data
- * e a aprovação de todos os produtos, o passo
- * "Retirada das amostras" do pedido é enviado com a data mais tarde (ou
- * atualizado, se uma data mudou). O que o passo ainda não aceita (amostras
- * fechadas, outro anterior) fica para depois; nunca derruba o envio da data.
- */
-export async function afterSamplePickup(
-  user: User,
-  order: Order,
-  key: string,
-): Promise<void> {
-  const base = baseKeyOf(key);
-  if (
-    (base !== LANE_KEYS.samplePickup && base !== LANE_KEYS.sampleReview) ||
-    !itemIdOf(key)
-  )
-    return;
-  await closeSamplePickupIfReady(user, order);
-}
-
-/**
- * Fecha a retirada das amostras (`samples_picked`) com a data mais tarde,
- * quando todo produto tem a data e a aprovação das fotos e, desde
- * 21/12/2026 (docs/INSPECTION_SHEET.md, seção 11), as caixas e os dados de
- * envio do pedido estão aprovados.
+ * Fecha a retirada das amostras (`samples_picked`) com a data informada nos
+ * dados do pedido para o booking, quando a amostra de todo produto está
+ * aprovada e os dados e as caixas do pedido também (docs/INSPECTION_SHEET.md,
+ * seção 11). O que o passo ainda não aceita fica para depois; nunca derruba
+ * a aprovação que chamou.
  */
 export async function closeSamplePickupIfReady(
   user: User,
   order: Order,
 ): Promise<void> {
+  if (!hasSamplePickup(order)) return;
   try {
     const store = getStore();
-    const all = await store.list("requirements", {
-      filter: { orderId: order.id },
-    });
-    const lanes = all.filter(
-      (r) => baseKeyOf(r.key) === LANE_KEYS.samplePickup,
-    );
-    if (!lanes.length || lanes.some((r) => r.status !== "done" || !r.value))
-      return;
-    // A amostra de cada produto aprovada (dono, 20/12/2026): sem isso, o
-    // passo seguinte não abre.
-    if (
-      all.some(
-        (r) =>
-          baseKeyOf(r.key) === LANE_KEYS.sampleReview && r.status !== "done",
-      )
-    )
-      return;
-    // As caixas e os dados de envio aprovados (dono, 21/12/2026).
-    const { orderShippingStatus } = await import("./order-shipping");
-    if ((await orderShippingStatus(order.id)) !== "approved") return;
-    const last = lanes
-      .map((r) => String(r.value).slice(0, 10))
-      .sort()
-      .at(-1)!;
+    const reviews = (
+      await store.list("requirements", { filter: { orderId: order.id } })
+    ).filter((r) => baseKeyOf(r.key) === LANE_KEYS.sampleReview);
+    if (!reviews.length || reviews.some((r) => r.status !== "done")) return;
+    const { orderShippingOf } = await import("./order-shipping");
+    const shipping = await orderShippingOf(order.id);
+    if (shipping?.status !== "approved" || !shipping.pickupDate) return;
     const [current] = await store.list("import_steps", {
       filter: { orderId: order.id, key: "samples_picked" },
       limit: 1,
     });
-    if (current?.value === last) return;
+    if (current?.value === shipping.pickupDate) return;
     const { submitStep } = await import("./import-flow");
-    await submitStep(user, order.id, "samples_picked", { value: last });
+    await submitStep(user, order.id, "samples_picked", {
+      value: shipping.pickupDate,
+    });
   } catch (error) {
     console.error("closeSamplePickupIfReady", order.id, error);
   }
