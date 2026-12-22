@@ -473,7 +473,13 @@ export async function revealRow(row: Locator) {
  * falha no caminho principal derrubava outros três testes adiante). Sem a
  * pasta (servidor de fora, E2E_REUSE), vale a memória, como antes.
  */
-const FAMILY_FILE = join(process.cwd(), ".data-e2e", "e2e-families.json");
+// E2E_DATA_DIR: a pasta do servidor desta rodada, quando a suíte roda em
+// partes ao mesmo tempo (um servidor e uma pasta por parte).
+const FAMILY_FILE = join(
+  process.cwd(),
+  process.env.E2E_DATA_DIR ?? ".data-e2e",
+  "e2e-families.json",
+);
 const FAMILY_COUNT = 99;
 const testFamilies = new Map<string, string>();
 function loadFamilies() {
