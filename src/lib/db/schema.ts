@@ -275,7 +275,7 @@ export const ERP_SYNC_STATUSES = [
 ] as const;
 export type ErpSyncStatus = (typeof ERP_SYNC_STATUSES)[number];
 
-/* ---- Evolução incremental (docs/EVOLUTION_PLAN.md): sourcing, ficha, container, inspeção ---- */
+/* ---- Evolução incremental (docs/historico/EVOLUTION_PLAN.md): sourcing, ficha, container, inspeção ---- */
 
 /** Origem da informação de um produto: cadastro manual, sourcing na China ou importação de planilha. */
 export const PRODUCT_SOURCES = ["manual", "sourcing", "import"] as const;
@@ -700,7 +700,7 @@ export const MESSAGE_MAX_LENGTH = 4000;
 /* ------------------------------------------------------------------------ */
 
 /**
- * Funções de um login da Wellmix (docs/APPROVALS.md): quem compra, quem
+ * Funções de um login da Wellmix (docs/historico/QUOTE_FLOW.md): quem compra, quem
  * planeja, quem aprova. Um login pode ter várias. Admin faz tudo.
  */
 export const WELLMIX_FUNCTIONS = [
@@ -2400,7 +2400,7 @@ export interface PurchaseSheet extends BaseRow {
   importTaxPercent: number | null;
   ipiPercent: number | null;
   /*
-   * Despachante (Fase B, docs/PURCHASE_FLOW.md): antidumping, média e se o
+   * Despachante (Fase B, docs/historico/PURCHASE_FLOW.md): antidumping, média e se o
    * produto precisa de certificação. Opcionais: fichas antigas ficam sem.
    * Com dumping, a escolha do fornecedor espera a liberação (gerente de
    * produto ou comprador).

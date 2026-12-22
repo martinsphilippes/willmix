@@ -1,4 +1,6 @@
-# Aprovação do pré-custo e funções da equipe (Fase A) (removido)
+# Cotação: negociação e proposta de embalagem (removido)
+
+> **Histórico: não descreve o portal de hoje.** RFQ, cotação antiga, aprovação do pré-custo e briefing de embalagem, removidos em 11/11/2026. Junta também os antigos RFQ_STANDBY.md e APPROVALS.md, que tinham o mesmo texto. O caminho de hoje: docs/SCOPE.md.
 
 Decisão do dono (11/11/2026): a RFQ, a cotação do fornecedor (tabela `quotes`), a aprovação do pré-custo (`approvals`), o briefing de embalagem (`packaging_briefs`) e a proposta e o sinal do cliente saíram do portal. Em produção nenhuma dessas tabelas tinha dados.
 

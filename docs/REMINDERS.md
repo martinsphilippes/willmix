@@ -1,5 +1,11 @@
 # Lembretes de prazo dos pedidos (dono, 02/12/2026)
 
+## A regra que vale hoje
+
+- Lembretes de prazo dos pedidos (dono, 02/12/2026): um aviso por pessoa por dia com a lista dos pedidos dela (`reminders.digest` em `settings`), na Wellmix só para o analista dono (`orders.ownerUserId`) e quem tem a função do item pela regra das Pendências (`wellmixReminderRecipients`, `src/lib/reminder-recipients.ts`; sem dono, o administrador), o job `/api/jobs/reminders` com cada passo isolado e `failed` no JSON (`src/lib/services/reminders-job.ts`, `src/lib/job-steps.ts`) e os pedidos vindos do Sankhya (seção 4; dono, 02/12/2026): os da carga (id `snk-…`, `fromSankhyaLoad`) não geram lembrete, a não ser que as Configurações liguem ("Lembrete dos pedidos que vêm do Sankhya", `sankhyaOrderReminders`, padrão Não).
+
+<!-- fim da regra -->
+
 O job diário (`/api/jobs/reminders`, 11:00 UTC) procura os marcos dos pedidos
 abertos que venceram, ou que vencem nos próximos dias
 (`reminderDaysBeforeDue`, Configurações), com item obrigatório pendente, e

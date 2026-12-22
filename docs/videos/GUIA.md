@@ -151,7 +151,7 @@ Regras do roteiro:
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Solicitação          | O pedido de um produto: o que, quanto e até quando. Nasce do cliente (ou da Wellmix por ele) e acompanha a compra até virar pedido.    |
 | Cotação              | A resposta do fornecedor com preço, prazo e pedido mínimo.                                                                           |
-| RFQ                  | O pedido de cotação enviado ao fornecedor. Hoje vai a **um fornecedor por produto**; a disputa entre vários está em espera (docs/RFQ_STANDBY.md). |
+| RFQ                  | O pedido de cotação enviado ao fornecedor. Hoje vai a **um fornecedor por produto**; a disputa entre vários está em espera (docs/historico/QUOTE_FLOW.md). |
 | Proposta             | O preço e as condições que a Wellmix oferece ao cliente.                                                                             |
 | Sinal                | A entrada paga pelo cliente para o pedido nascer. A Wellmix confirma o pagamento à mão.                                              |
 | Pedido               | A solicitação aprovada e paga. Tem etapas, cada uma com requisitos e um responsável.                                                 |
@@ -256,7 +256,7 @@ A carga de demonstração é mínima: quatro produtos **sem foto e sem preço** 
 | Recurso                               | Estado                                                                              | O que fazer no vídeo                                                                  |
 | ------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Busca por foto ou link (Nova solicitação) | Pausada ("aguarda Cartão de Crédito" no card da tela)                          | Mostre o card em uma frase ("em breve") ou deixe fora do episódio                      |
-| RFQ com vários fornecedores           | Em espera (docs/RFQ_STANDBY.md); hoje a solicitação vai a um fornecedor             | Ensine o caminho de **um fornecedor** (Pedidos → RFQ, "Enviar ao fornecedor")          |
+| RFQ com vários fornecedores           | Em espera (docs/historico/QUOTE_FLOW.md); hoje a solicitação vai a um fornecedor             | Ensine o caminho de **um fornecedor** (Pedidos → RFQ, "Enviar ao fornecedor")          |
 | Sourcing                              | Em espera, com interruptor do administrador                                          | Só cite; o episódio do administrador mostra o interruptor                              |
 | E-mail e WhatsApp                     | Mock: só o sino do portal avisa de verdade                                           | Mostre o sino e as Notificações; não prometa e-mail nem WhatsApp                       |
 | Sankhya                               | Manual: o CODPROD é digitado e fica "não conferido" sem credencial                   | Mostre o campo e explique que a conferência com o ERP vem com a integração              |
@@ -298,4 +298,4 @@ A carga de demonstração é mínima: quatro produtos **sem foto e sem preço** 
 
 ## 11. Manter os vídeos atualizados
 
-O sistema muda toda semana. Cada episódio lista as **rotas que cobre** na ficha. Quando um PR mudar uma dessas telas, o episódio entra na lista "Regravar" do README. Antes de gravar de novo, confira os documentos citados em cada série (`docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/QUOTE_FLOW.md`, `docs/ORDER_SIGNATURE.md`), porque as regras de negócio também mudam (por exemplo, a RFQ em espera).
+O sistema muda toda semana. Cada episódio lista as **rotas que cobre** na ficha. Quando um PR mudar uma dessas telas, o episódio entra na lista "Regravar" do README. Antes de gravar de novo, confira os documentos citados em cada série (`docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/historico/QUOTE_FLOW.md`, `docs/ORDER_SIGNATURE.md`), porque as regras de negócio também mudam (por exemplo, a RFQ em espera).

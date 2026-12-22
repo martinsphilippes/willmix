@@ -1,5 +1,5 @@
 /**
- * Dicionário do módulo "rfq-standby" (RFQ em espera, docs/RFQ_STANDBY.md): a
+ * Dicionário do módulo "rfq-standby" (RFQ em espera, docs/historico/QUOTE_FLOW.md): a
  * tela Pedidos → RFQ e o cartão "Enviar ao fornecedor" da solicitação.
  * Mesmas chaves em pt, en e zh.
  */

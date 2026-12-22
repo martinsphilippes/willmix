@@ -1,5 +1,7 @@
 # Convite para booking concorrente
 
+> **Histórico: não descreve o portal de hoje.** O convite de book concorrente saiu em 21/12/2026 (D6a de docs/LIMPEZA_GO_LIVE.md).
+
 > **Saiu em 21/12/2026 (D6a de docs/LIMPEZA_GO_LIVE.md; dono: "acabou").** A
 > tela do convite (`/app/booking/invite/<item>`), a lista e a resposta dos
 > convites (`/app/supplier-requests/invites` e `/<id>`), a aba Convites da
@@ -12,7 +14,7 @@
 > prazo do convite do book do GP (docs/GP_BOOK.md). O texto abaixo é o
 > histórico.
 
-Decisão do dono (11/11/2026). Na Seleção de itens, ao avaliar um item de booking, a Wellmix pode, além de agrupar para a seleção, **abrir cotação**: convidar fornecedores e tradings a subir um **booking concorrente** do item. Esse convite substitui a RFQ, que saiu (docs/QUOTE_FLOW.md).
+Decisão do dono (11/11/2026). Na Seleção de itens, ao avaliar um item de booking, a Wellmix pode, além de agrupar para a seleção, **abrir cotação**: convidar fornecedores e tradings a subir um **booking concorrente** do item. Esse convite substitui a RFQ, que saiu (docs/historico/QUOTE_FLOW.md).
 
 ## Fluxo
 

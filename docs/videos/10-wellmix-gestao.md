@@ -4,7 +4,7 @@ Vídeos para quem comanda a operação pela Wellmix: o **administrador** (`admin
 
 Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela e lista de qualidade). Os episódios seguem o modelo da seção 5 do guia e a qualidade do [CLI-02](02-cliente.md).
 
-**Documentos lidos para esta série:** docs/SCOPE.md, docs/WORKFLOW.md (Control Tower, pagamento ao fornecedor, pós-venda), docs/ACCESS.md, docs/SLA_PANEL.md, docs/OPEN_DECISIONS.md, docs/APPROVALS.md, docs/DASHBOARDS.md, docs/INVENTORY.md (Painel do dono e Fluxo de caixa), docs/EVOLUTION_PLAN.md (itens 33 a 37), docs/RFQ_STANDBY.md e a parte de Configurações de docs/SANKHYA.md. A interface foi conferida no código, nos dicionários (`src/i18n`) e numa execução real do build de produção com os dados da Jarra.
+**Documentos lidos para esta série:** docs/SCOPE.md, docs/WORKFLOW.md (Control Tower, pagamento ao fornecedor, pós-venda), docs/ACCESS.md, docs/SLA_PANEL.md, docs/OPEN_DECISIONS.md, docs/historico/QUOTE_FLOW.md, docs/DASHBOARDS.md, docs/INVENTORY.md (Painel do dono e Fluxo de caixa), docs/historico/EVOLUTION_PLAN.md (itens 33 a 37), docs/historico/QUOTE_FLOW.md e a parte de Configurações de docs/SANKHYA.md. A interface foi conferida no código, nos dicionários (`src/i18n`) e numa execução real do build de produção com os dados da Jarra.
 
 ## O que o administrador vê e o que o operador vê de menos
 
@@ -29,7 +29,7 @@ Cada episódio traz um `[QUEM VÊ]` onde isso importa. O vídeo do administrador
 
 - Conta principal: `admin@wellmix.com`, tela em pt (Chrome em pt-BR, para as datas saírem em dd/mm/aaaa). Para os trechos "o operador vê de menos", troque de perfil do Chrome para `operador@wellmix.com`; para o jurídico (WGE-08), `juridico@wellmix.com`; para o cliente (WGE-06 e WGE-07), `joao@lojista.com`. Senha `wellmix123`.
 - Entre por `/login?intro=off` e esconda a faixa de demonstração e o seletor DEMO (GUIA, seção 7.3).
-- **A RFQ com vários fornecedores está em espera** (docs/RFQ_STANDBY.md). Grave com o interruptor **desligado** (padrão). Os quadrados "RFQ aberta" e "Comparação de cotações" da Control Tower continuam existindo, mas hoje a solicitação vai a **um fornecedor** (Pedidos → RFQ, "Enviar ao fornecedor").
+- **A RFQ com vários fornecedores está em espera** (docs/historico/QUOTE_FLOW.md). Grave com o interruptor **desligado** (padrão). Os quadrados "RFQ aberta" e "Comparação de cotações" da Control Tower continuam existindo, mas hoje a solicitação vai a **um fornecedor** (Pedidos → RFQ, "Enviar ao fornecedor").
 - **Só um login interno de demonstração** existe com função: o Otávio. Não há conta pronta de financeiro, diretoria ou designer. As notas do WGE-10 explicam como criar mais um acesso interno (Cadastros → Outros parceiros → um parceiro → "Acesso ao portal", papel "Operador Wellmix"; não testado, ⚠).
 - **Ordem de gravação** (README, "A Jornada da Jarra"): WGE-03 e WGE-04 no passo 18 (depois de FOR-10), WGE-01 e WGE-02 no passo 19; WGE-05 a WGE-11 são avulsos. O WGE-06 precisa do pedido da Jarra já entregue (passo 17). O WGE-11 vai por último de todos (a limpeza apaga as vendas).
 - Pontos de salvamento (GUIA, seção 7.2): um `antes-WGE-NN` antes de cada episódio. Os episódios 03, 04, 06, 07, 08, 09, 10 e 11 **gravam dados** (recebimento, pagamento, encerramento, kit, multa, configuração, equipe, limpeza); restaure o ponto entre as tomadas.
@@ -166,7 +166,7 @@ Cada episódio traz um `[QUEM VÊ]` onde isso importa. O vídeo do administrador
 
 - A Control Tower recalcula a cada abertura; grave logo depois de restaurar o ponto de salvamento. Os prazos (vermelho) mudam com o dia: não cite datas na narração.
 - Para ver "N atrasados" num quadrado, use um pedido com a etapa vencida (por exemplo, a Jarra com o prazo de "Pedido pré-aprovado" ultrapassado). Sem isso, só aparece o quadrado, sem o selo.
-- A RFQ em espera: o quadrado "RFQ aberta" mostra a solicitação que foi ao fornecedor (o nome é o da etapa no banco, docs/RFQ_STANDBY.md, seção 8). Não explique disputa entre fornecedores.
+- A RFQ em espera: o quadrado "RFQ aberta" mostra a solicitação que foi ao fornecedor (o nome é o da etapa no banco, docs/historico/QUOTE_FLOW.md, seção 8). Não explique disputa entre fornecedores.
 - Esconda o seletor DEMO e a faixa de demonstração (GUIA, 7.3). No celular, os quadrados formam 2 colunas; este roteiro é só desktop.
 - O texto da cena 5 do operador usa o mesmo pedido da Jarra: confira que o operador também aparece como "Responsável" nos quadrados.
 
@@ -782,7 +782,7 @@ Cada episódio traz um `[QUEM VÊ]` onde isso importa. O vídeo do administrador
 - ⚠ O aviso à Wellmix "Pedido #n: avaliação de pós-venda recebida" (e o corpo "Nota 5. Problemas: …") está escrito direto no código, em português, sem passar pelos dicionários pt/en/zh. Quem usa a tela em outro idioma o vê em português.
 - ⚠ Em **Histórico**, os botões "Comprar de novo" e "Nova proposta" da linha levam ao mesmo endereço (`/app/orders/[id]#followup`); a escolha acontece no card do pedido. O roteiro diz isso; confirmar se é o desejado.
 - ⚠ O mesmo card permite à Wellmix responder pelo cliente (o serviço aceita, docs/WORKFLOW.md fala só em "Wellmix encerra"); na tela do administrador, com o pós-venda aguardando, só apareceu "Encerrar pós-venda", sem formulário de resposta. Confirmar se existe o formulário de resposta para a Wellmix.
-- ⚠ Os itens 34 (análise de oportunidade) e 36 (nova proposta com preços negociados) de docs/EVOLUTION_PLAN.md não aparecem nestas telas; este episódio não os cobre. Confirmar se haverá vídeo próprio.
+- ⚠ Os itens 34 (análise de oportunidade) e 36 (nova proposta com preços negociados) de docs/historico/EVOLUTION_PLAN.md não aparecem nestas telas; este episódio não os cobre. Confirmar se haverá vídeo próprio.
 - ⚠ A pendência "Avalie a compra" do cliente (docs/WORKFLOW.md) e o aviso "Pedido #n: como foi a sua compra?" foram lidos no código e nos dicionários; confirmar o texto exato da pendência na tela do cliente.
 
 ---
@@ -1445,7 +1445,7 @@ A função **Financeiro** abre só **Pedidos** (valida e paga o numerário dentr
 ### Pontos a confirmar
 
 - ⚠ **Possível bug (repetido do WGE-10):** marcar "Auditoria" no acesso Personalizado de um login sem função de diretoria leva a "página não encontrada" (404); docs/ACCESS.md diz que o personalizado vale para a Auditoria.
-- ⚠ A coluna "Ação" mostra o código técnico em inglês (`order.create`, `payment.fx`, `team.member`) e muitos resumos misturam texto técnico: "Aprovado no nível planner; segue para purchasing_director", "BRL 8400", "USD 846". Sem tradução (docs/EVOLUTION_PLAN.md diz que o texto gravado em dados continua em português por ser registro). Confirmar se o dono quer algo mais legível para a diretoria.
+- ⚠ A coluna "Ação" mostra o código técnico em inglês (`order.create`, `payment.fx`, `team.member`) e muitos resumos misturam texto técnico: "Aprovado no nível planner; segue para purchasing_director", "BRL 8400", "USD 846". Sem tradução (docs/historico/EVOLUTION_PLAN.md diz que o texto gravado em dados continua em português por ser registro). Confirmar se o dono quer algo mais legível para a diretoria.
 - ⚠ "Configurações atualizadas" (`settings.update`) não grava o antes e o depois; só a RFQ ativada tem. Para um controle de quem mudou qual chave, falta o diff. Confirmar se é aceitável.
 - ⚠ O filtro "Módulo" não tem Multas, Pós-venda, Marketing nem a limpeza de dados (`data.reset`): essas ações aparecem só sem filtro de módulo ou pelo "Texto".
 - ⚠ A limpeza de dados de teste fica disponível a **todo administrador, em qualquer ambiente**, inclusive produção (só pede a palavra APAGAR). Confirmar com o dono se deve haver uma trava (por exemplo, esconder quando o ambiente não é de demonstração).

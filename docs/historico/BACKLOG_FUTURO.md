@@ -1,5 +1,7 @@
 # Backlog futuro
 
+> **Histórico: não descreve o portal de hoje.** Lista do MVP de outubro. O que falta fazer está na Gestão do projeto (docs/PROJECT_MANAGEMENT.md).
+
 Ordem sugerida depois do MVP funcional.
 
 ## Vertical slice 2: cadastros

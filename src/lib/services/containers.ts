@@ -24,7 +24,7 @@ import { openReview, resolveReviews } from "./reviews";
 
 /**
  * Container: capacidade por tipo (configurável), itens com caixas e CBM,
- * ocupação determinística e regra de consolidação (docs/EVOLUTION_PLAN.md):
+ * ocupação determinística e regra de consolidação (docs/historico/EVOLUTION_PLAN.md):
  * vários produtos do MESMO cliente podem dividir o container; clientes diferentes
  * só manualmente, e apenas se settings.containerAllowMultiCustomer permitir.
  */

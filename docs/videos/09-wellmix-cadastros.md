@@ -4,7 +4,7 @@ Vídeos para quem cuida dos cadastros da Wellmix: o administrador (`admin@wellmi
 
 O que esse papel **não** vê: o cliente nunca vê o fornecedor, o FOB nem a margem; o fornecedor nunca vê o cliente nem o preço de venda; e, entre os logins da Wellmix, **os valores financeiros só aparecem para quem abre Finanças** (o administrador, ou quem ele liberar tela a tela em Gestão → Equipe e divisões). Nas telas de Cadastros isso vira uma regra visível: sem Finanças, os cartões de dinheiro de Clientes e Fornecedores somem e a tela avisa "Valores só para quem tem acesso a Finanças." (docs/ACCESS.md, regra 3; docs/CUSTOMERS.md, regra 6).
 
-Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela e a lista de qualidade) e o episódio-modelo [02-cliente.md](02-cliente.md). Os episódios seguem o modelo da seção 5 do guia. Documentos lidos para esta série: `docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/CUSTOMERS.md`, `docs/ARQUITETURA.md` (seção 5, "Acesso ao portal" e "Login sem e-mail"), `docs/PRODUCT_VARIANTS.md`, `docs/INVENTORY.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/OPEN_DECISIONS.md` e `docs/EVOLUTION_PLAN.md`, mais o código das telas de Cadastros e os dicionários pt.
+Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela e a lista de qualidade) e o episódio-modelo [02-cliente.md](02-cliente.md). Os episódios seguem o modelo da seção 5 do guia. Documentos lidos para esta série: `docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/CUSTOMERS.md`, `docs/ARQUITETURA.md` (seção 5, "Acesso ao portal" e "Login sem e-mail"), `docs/PRODUCT_VARIANTS.md`, `docs/INVENTORY.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/OPEN_DECISIONS.md` e `docs/historico/EVOLUTION_PLAN.md`, mais o código das telas de Cadastros e os dicionários pt.
 
 ### Quem abre o quê (use sempre `[QUEM VÊ]` com esta tabela; docs/ACCESS.md, seção 4, conferida com `src/lib/auth/screens.ts`)
 
@@ -28,7 +28,7 @@ Na gravação, o operador de demonstração (comprador e planner) abre Clientes,
 | WCA-05  | Linhas de produto                                     | 3:40         | roteirizado  |
 | WCA-06  | A vitrine como o cliente vê                           | 3:30         | roteirizado  |
 
-**Recursos em espera ou manuais que aparecem nas telas desta série (guia, seção 7.5; não apresente como ao vivo):** Sourcing (o cartão "Visitas" do fornecedor tem o botão "Sourcing (em espera)"); RFQ com vários fornecedores (em espera, docs/RFQ_STANDBY.md); CODPROD do Sankhya (digitado, "não conferido" sem credencial); "Sugestão por foto (IA)" (mostra o aviso de IA não configurada); e-mail e WhatsApp (mock: nenhum login ou aviso desta série sai por e-mail).
+**Recursos em espera ou manuais que aparecem nas telas desta série (guia, seção 7.5; não apresente como ao vivo):** Sourcing (o cartão "Visitas" do fornecedor tem o botão "Sourcing (em espera)"); RFQ com vários fornecedores (em espera, docs/historico/QUOTE_FLOW.md); CODPROD do Sankhya (digitado, "não conferido" sem credencial); "Sugestão por foto (IA)" (mostra o aviso de IA não configurada); e-mail e WhatsApp (mock: nenhum login ou aviso desta série sai por e-mail).
 
 **Fora desta série:** Estoque (`/app/inventory`, docs/INVENTORY.md) tem tela própria, mas não faz parte dos seis episódios pedidos; ver "Pontos a confirmar" do WCA-03.
 
@@ -638,7 +638,7 @@ Na gravação, o operador de demonstração (comprador e planner) abre Clientes,
 - ⚠ No CSV direto de parceiros o `type` tem de ser o código interno em inglês; "cliente" é ignorado em silêncio, e a dica da tela lista só os nomes das colunas. A lista do cartão diz "Parceiros", enquanto o menu diz "Outros parceiros" (e o CSV aceita cliente e fornecedor).
 - ⚠ O download do Google Sheets e o arquivo `.xls` antigo não foram testados nesta sessão (sem rede e sem arquivo de exemplo): as mensagens vêm do dicionário.
 - ⚠ O cartão "Como o portal lê a planilha" diz que o fornecedor da planilha é cadastrado se não existir; no Booking o fornecedor tem de ser escolhido na lista. O roteiro ensina o caminho do Booking.
-- ⚠ Limite de 2.000 linhas e 80 produtos por planilha (código e docs/EVOLUTION_PLAN.md); só o de 80 aparece na tela ("Muitos produtos de uma vez (máximo 80 por planilha)").
+- ⚠ Limite de 2.000 linhas e 80 produtos por planilha (código e docs/historico/EVOLUTION_PLAN.md); só o de 80 aparece na tela ("Muitos produtos de uma vez (máximo 80 por planilha)").
 
 ---
 ## WCA-05 · Linhas de produto

@@ -1,5 +1,11 @@
 # Grupos econômicos do Sankhya e o pedido para o grupo
 
+## A regra que vale hoje
+
+- Clientes pela `sankhya.VW_AD_CLIENTE_WELL` (entidade `customers` da carga; a TGFPAR só fornecedores) com grupo econômico, matriz e a linha da view (`parties.economicGroupCode`…), e o pedido para um grupo econômico na TS (cliente = empresa que representa o grupo; "+ x empresas do grupo", distribuição padrão em `economic_group_shares`, por produto o seletor de empresa com ✓ e "Completo" e o preenchimento em massa; `requests.companyAllocations`, decisões do dono de 18/11/2026). Distribuição entre entregas no bloco do pedido (padrão por cliente e número de entregas em `delivery_round_shares`), matriz Empresas × Entregas no "Uma a uma" e a programação do produto sincronizada com a matriz nos dois sentidos (19/11/2026). Caixas master, cubagem e containers de cada programação (22/11/2026) na tabela das empresas (logo abaixo da linha do produto) e na Programação de compra, pela regra única de embalagem (`roundPackingOf`), também para o cliente.
+
+<!-- fim da regra -->
+
 Pedido do dono (18/11/2026): trazer os clientes do Sankhya pela view nova `sankhya.VW_AD_CLIENTE_WELL` (dicionário enviado pelo dono: dados do cliente, grupo econômico, matriz, vendedor, região, endereço, crédito, classificação Wellmix) e fazer **um pedido para um grupo econômico inteiro**: um pedido só para os fornecedores (não se desmembra na compra), com a quantidade de cada empresa do grupo em cada produto; o desmembramento acontece na NF de venda, no Brasil.
 
 ## Decisões do dono (18/11/2026)

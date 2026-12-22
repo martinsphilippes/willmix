@@ -21,7 +21,7 @@ Em cada episódio, `[QUEM VÊ]` diz quem faz o passo e quem não enxerga a tela.
 - Dentro de uma tela que o operador abre, **a função continua mandando**: o planner aprova o primeiro nível do pré-custo, mas quem enviou a escolha não aprova a própria escolha (WSO-02).
 - Booking, aqui, é **a lista de produtos de uma planilha do fornecedor**, na Wellmix. Não é a reserva no navio (GUIA, seção 6).
 
-Documentos lidos para esta série: `docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/RFQ_STANDBY.md`, `docs/QUOTE_FLOW.md`, `docs/APPROVALS.md`, `docs/SANKHYA.md`. Textos de tela conferidos nos dicionários pt (`src/i18n/modules/booking-lots.ts`, `supplier-requests.ts`, `supplier-request-product.ts`, `rfq-standby.ts`, `sourcing-standby.ts`, `approvals.ts`, `booking-forecast.ts`, `quote-flow.ts` e `src/i18n/dictionaries.ts`), no código das telas e no que o sistema mostrou ao percorrer o caminho com as contas do guia.
+Documentos lidos para esta série: `docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/historico/QUOTE_FLOW.md`, `docs/historico/QUOTE_FLOW.md`, `docs/historico/QUOTE_FLOW.md`, `docs/SANKHYA.md`. Textos de tela conferidos nos dicionários pt (`src/i18n/modules/booking-lots.ts`, `supplier-requests.ts`, `supplier-request-product.ts`, `rfq-standby.ts`, `sourcing-standby.ts`, `approvals.ts`, `booking-forecast.ts`, `quote-flow.ts` e `src/i18n/dictionaries.ts`), no código das telas e no que o sistema mostrou ao percorrer o caminho com as contas do guia.
 
 ## Antes de gravar (ambiente e dados de cena)
 
@@ -855,7 +855,7 @@ Com esses dados, depois de fechados, a busca "jarra" na Seleção de itens traz 
 - ⚠ O item de menu continua "RFQ (em espera)" mesmo com a RFQ ligada (`nav.rfq` é um texto fixo; o mesmo vale para "Sourcing (em espera)").
 - ⚠ O texto do cartão "Como está funcionando agora" fala do Booking pela **ficha técnica** ("Cada produto do Booking é do fornecedor escolhido ao subir a ficha técnica…"), que não é mais o caminho principal (docs/BOOKING.md, seção 0). Não leia esse parágrafo na narração.
 - ⚠ A coluna "Próximo passo" diz "Abrir a cotação com fornecedores" (`reqList.next.rfq`), texto da época da RFQ com vários fornecedores.
-- ⚠ O fornecedor vê a etapa **"Analisar o Booking"** (e a pendência "RFQ: {produto}") mesmo numa solicitação que não veio do Booking: é o grupo das RFQs na tela dele. O cartão "Preço desejado pela Wellmix" só aparece quando a solicitação tem linha do Booking antigo (docs/QUOTE_FLOW.md, seção 3a); na jarra pedida pelo cliente ele preenche a ficha inteira. Vale para quem for gravar o FOR-03.
+- ⚠ O fornecedor vê a etapa **"Analisar o Booking"** (e a pendência "RFQ: {produto}") mesmo numa solicitação que não veio do Booking: é o grupo das RFQs na tela dele. O cartão "Preço desejado pela Wellmix" só aparece quando a solicitação tem linha do Booking antigo (docs/historico/QUOTE_FLOW.md, seção 3a); na jarra pedida pelo cliente ele preenche a ficha inteira. Vale para quem for gravar o FOR-03.
 - ⚠ O briefing sai para a "Agência Criativa" com "Falta enviar: Faca (die-cut), Arte da embalagem"; o aviso "Embalagem sem medidas: {produto}" chega ao sino da Wellmix quando o produto não tem as medidas da caixa (aconteceu com a jarra da carga de demonstração). Conferir na gravação.
 
 ---
@@ -995,7 +995,7 @@ Com esses dados, depois de fechados, a busca "jarra" na Seleção de itens traz 
 - ⚠ Os avisos "Cotação recebida: …" e "Nova solicitação nº …" ficam em "Precisa de você" depois da ação (o sino só limpa ao resolver). Os textos "Escolher fornecedor: {produto}", "Cotações recebidas" e "Cotação recebida: …" estão fixos em pt, fora do dicionário.
 - ⚠ A conta usa a **caixa da ficha da cotação** e o produto do cadastro. Num produto criado pelo Booking (WBK-04), o CBM e as medidas da caixa saem trocados (⚠ 1 do WBK-04) e a ficha da cotação já vem com o CBM travado em 0,0035 m³: o fornecedor precisa trocar as medidas da caixa para o CBM sair certo.
 - ⚠ "Exigir aprovação" desligado (Configurações): o botão passa a se chamar "Selecionar" e a proposta sai na hora. O roteiro mostra o caminho com a aprovação ligada (padrão).
-- ⚠ Não gravei o caso "Aprovada, mas não gravada" nem "Tentar concluir de novo" (precisa de falha); as mensagens vêm do dicionário e de `docs/APPROVALS.md`.
+- ⚠ Não gravei o caso "Aprovada, mas não gravada" nem "Tentar concluir de novo" (precisa de falha); as mensagens vêm do dicionário e de `docs/historico/QUOTE_FLOW.md`.
 
 ---
 

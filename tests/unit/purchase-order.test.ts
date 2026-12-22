@@ -490,7 +490,7 @@ describe("pedido de compra", () => {
 /**
  * Minhas pendências do fornecedor (Trading) no pedido, por passo: a etapa
  * do caminho dele em "Etapas que chegam até você" (dono, 16/11/2026: do Book
- * à Invoice; docs/EVOLUTION_PLAN.md).
+ * à Invoice; docs/historico/EVOLUTION_PLAN.md).
  */
 async function supplierStepsOf(order: { number: number }) {
   return Object.fromEntries(

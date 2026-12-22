@@ -1,5 +1,7 @@
 # Auditoria de performance — Portal Wellmix
 
+> **Histórico: não descreve o portal de hoje.** Medições de 14/11/2026. O que ficou de regra está em docs/AMBIENTE.md, "Desempenho".
+
 Início: 14/11/2026. Responsável: Claude (sessão autônoma pedida pelo dono).
 Este arquivo é atualizado a cada etapa (o que foi medido, o que mudou, o que falta).
 Medições de produção são **somente leitura** (estatísticas do Postgres, `EXPLAIN`,
@@ -393,7 +395,7 @@ Em todas: nenhuma rolagem horizontal da página e o paginador visível. Antes, a
 - Telas: `requests/new`, `marketing/new`, `marketing`, `messages`, `containers`, `superplan` (e `superplan-calculator.tsx`), `products`; `request-items.tsx` e `request-product-fields.tsx` (ficha sob demanda).
 - Testes: `search-pickers.test.ts`, `search-routes.test.ts` e o E2E `search-pickers.spec.ts`; o caminho principal escolhe o produto pela busca.
 
-**Em todos.** `docs/EVOLUTION_PLAN.md`, `docs/ARQUITETURA.md`, `docs/RESUMOS.md` e este arquivo. Nenhuma migração, nenhum índice e nenhuma tabela ou coluna nova. O formato 9 do resumo só acrescenta uma chave no JSON.
+**Em todos.** `docs/historico/EVOLUTION_PLAN.md`, `docs/ARQUITETURA.md`, `docs/RESUMOS.md` e este arquivo. Nenhuma migração, nenhum índice e nenhuma tabela ou coluna nova. O formato 9 do resumo só acrescenta uma chave no JSON.
 
 **Rollback.** Reverter o merge do PR. A reconstrução pelo deploy só sobe de formato; com o código anterior, a reconstrução da madrugada refaz o formato antigo.
 

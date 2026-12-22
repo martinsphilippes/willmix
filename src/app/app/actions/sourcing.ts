@@ -376,7 +376,7 @@ export async function discardSourcingItemAction(form: FormData) {
 }
 
 /**
- * Sourcing em espera (docs/RFQ_STANDBY.md, seção do Sourcing): ligar ou
+ * Sourcing em espera (docs/historico/QUOTE_FLOW.md, seção do Sourcing): ligar ou
  * colocar em espera. Só o administrador; a mudança fica na auditoria.
  */
 export async function setSourcingEnabledAction(form: FormData) {

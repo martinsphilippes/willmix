@@ -129,6 +129,7 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - P12 (datas): cerca de 80 arquivos formatavam a data cada um do seu jeito e agora usam um lugar só, no horário de Brasília; o "hoje" dos prazos é o de Brasília (o do servidor virava às 21h). Comissões, Auditoria e Solicitações de booking ganharam o filtro de período num campo só. Regra em docs/ARQUITETURA.md ("Datas iguais, no horário de Brasília").
 - P13 (tabelas): 45 arquivos desenhavam a tabela à mão, cada um com a sua letra, altura e cor de título, e agora usam as peças padrão, com uma versão baixa para as tabelas dentro de quadros e janelas. Regra em docs/ARQUITETURA.md ("Tabelas com as peças padrão").
 - P14 (nomes): a mesma coisa aparecia com até quatro nomes (Consulta, Solicitação ao fornecedor, Negociação e Cotação para a Pre-order, por exemplo). Cerca de 270 textos trocados nas três línguas e nos avisos, com o glossário em docs/ARQUITETURA.md, "Um nome só para cada coisa". Saíram também cerca de 1.110 textos por língua que nenhuma tela usava. O que já está gravado no banco (avisos e Auditoria antigos) não mudou.
+- Documentos (22/12/2026): o `CLAUDE.md` caiu de 115 KB para 21 KB (regras fixas, padrões de tela, nomes e o mapa dos documentos). O resumo de cada assunto foi para o alto do documento dele, em "A regra que vale hoje". `SCOPE.md` e `README.md` foram reescritos com o processo de hoje; `WORKFLOW.md`, `OPEN_DECISIONS.md`, `AMBIENTE.md` e `SUPABASE.md` ficaram só com o que vale. O resto foi para `docs/historico/` (RFQ, Appwrite, passagem do projeto, diário das ondas), com o aviso no alto e o índice antigo inteiro. A base do Guia Wellmix foi refeita com esses documentos, sem o histórico. O teste `docs-map-rule` confere o tamanho, os links e se todo documento está no mapa.
 
 **Ficou para depois, com o motivo:**
 
@@ -486,7 +487,7 @@ aquela operação.
 A regra está em `CLAUDE.md` ("evolução aditiva … não remover telas, rotas,
 campos ou dados", e a exceção que manda parar diante de "mudança que apaga
 ou altera dados, telas, rotas ou campos"). Também está em
-`docs/EVOLUTION_PLAN.md` ("Nada foi removido… Tudo aqui é aditivo") e se
+`docs/historico/EVOLUTION_PLAN.md` ("Nada foi removido… Tudo aqui é aditivo") e se
 repete em outros 7 documentos.
 
 O problema é que ela põe no mesmo saco dados, telas, código e colunas.

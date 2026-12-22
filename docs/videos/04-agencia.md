@@ -6,7 +6,7 @@ Vídeos para a agência de design e marketing que faz a arte da embalagem: a Ag�
 
 **Atenção ao escopo (diferença em relação ao pedido de roteiro):** a **faca (die-cut) não é enviada pela agência**. Quem a envia é o **fornecedor escolhido**, depois da comparação das cotações, porque é ele quem fabrica a caixa; a Wellmix pode enviar no lugar dele. A agência só **recebe e baixa** a faca (docs/WORKFLOW.md; `canSendDieline` em `src/lib/services/packaging-brief.ts`). Por isso o AGE-02 ensina a enviar a **arte**, os **arquivos para a gráfica** e a **foto da embalagem física**, e mostra como a faca chega.
 
-Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela e a lista de qualidade). Os episódios seguem o modelo da seção 5 do guia. Documentos de apoio desta série: `docs/WORKFLOW.md` ("Arte e embalagem", "Embalagem já na RFQ"), `docs/ORDER_SIGNATURE.md` (seção 2c, a assinatura depois da arte e do selo), `docs/CERTIFICATION.md` (o selo na arte), `docs/RFQ_STANDBY.md` e `docs/ACCESS.md`.
+Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela e a lista de qualidade). Os episódios seguem o modelo da seção 5 do guia. Documentos de apoio desta série: `docs/WORKFLOW.md` ("Arte e embalagem", "Embalagem já na RFQ"), `docs/ORDER_SIGNATURE.md` (seção 2c, a assinatura depois da arte e do selo), `docs/CERTIFICATION.md` (o selo na arte), `docs/historico/QUOTE_FLOW.md` e `docs/ACCESS.md`.
 
 | ID     | Episódio                                          | Duração-alvo | Situação     |
 | ------ | ------------------------------------------------- | ------------ | ------------ |
@@ -18,7 +18,7 @@ Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela
 
 ## Como chegar a cada estado (dados de gravação)
 
-O briefing de embalagem nasce **na hora em que a Wellmix envia a solicitação ao fornecedor** (com a RFQ em espera, é o botão "Enviar ao fornecedor" em Pedidos → RFQ; docs/RFQ_STANDBY.md). Com uma única agência ativa, ela é escolhida sozinha. Grave a série em ordem, com um ponto de salvamento antes de cada episódio (guia, seção 7.2). Caminho testado nesta preparação (porta própria, modo memória):
+O briefing de embalagem nasce **na hora em que a Wellmix envia a solicitação ao fornecedor** (com a RFQ em espera, é o botão "Enviar ao fornecedor" em Pedidos → RFQ; docs/historico/QUOTE_FLOW.md). Com uma única agência ativa, ela é escolhida sozinha. Grave a série em ordem, com um ponto de salvamento antes de cada episódio (guia, seção 7.2). Caminho testado nesta preparação (porta própria, modo memória):
 
 | Estado                                      | Como chegar                                                                                                                                                                       | Episódio |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |

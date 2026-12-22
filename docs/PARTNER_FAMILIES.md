@@ -1,5 +1,11 @@
 # Grupo de produto (família) no cadastro do parceiro
 
+## A regra que vale hoje
+
+- Grupo de produto (família) no cadastro do parceiro (Fornecedor, Trading, Supplier e Factory), no lugar das "Linhas atendidas". O cadastro `product_families` é o 1º nível da árvore de grupos do Sankhya pelo código, a família da Nova solicitação; carrega sozinho quando vazio ou pelo "Atualizar do Sankhya" do administrador. Também: `party_families`, `product_lines.familyCode`, a conversão única dos vínculos antigos (`supplier_lines.familyConvertedAt`, que saiu em 03/12/2026) e a cotação de compra pelas famílias nos quatro tipos, cada parceiro uma vez só (decisões do dono de 18/11/2026). Regras pela Família (dono, 03/12/2026, seção de mesmo nome): `/app/lines` saiu; a "Linha" do portal é o grupo do Sankhya e virou "Grupo" na tela; o checklist da Preparação, as certificações, os prompts de IA, a agência de arte e a divisão ficam na família (`product_families`, Cadastros → Famílias (Categoria), `/app/registry/family`, tela `lines`; Equipe → Famílias e divisões), lidos por `lineWithRules`/`linesWithRules` (`src/lib/family-rules.ts`).
+
+<!-- fim da regra -->
+
 Desde 26/11/2026, Trading e Supplier são um tipo só, **Supplier/Trading** (chave `trading`; docs/PARTNER_TYPES.md, seção "Supplier/Trading"). Onde este documento fala de Trading ou de Supplier, vale o Supplier/Trading.
 
 Pedido do dono (18/11/2026): em Equipe Acessos e Parceiros > Equipe Externa, ampliar o recurso "Linhas atendidas" e levá-lo ao cadastro dos parceiros **Fornecedor, Trading, Supplier e Factory**, com o título **Grupo de produto (família)**, e usar as famílias marcadas para decidir quem entra na cotação de compra.

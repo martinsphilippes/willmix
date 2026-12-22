@@ -1,5 +1,15 @@
 # Amostras depois da inspeção e fotos reais
 
+## A regra que vale hoje
+
+No pedido de amostras, o passo Amostra tem três blocos (dados e data da retirada, produtos aprovados, caixas por modal) e o envio segue pelo Booking e pelo embarque. A divisão 4 e 1 num pedido só, o rastreio à mão e a entrega pela agência são do desenho antigo.
+
+Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
+
+- **Passo Amostra em três blocos** (dono, 22/12/2026): no passo Amostra do pedido de amostras, "Como este passo anda" com todas as partes; 1. Dados do pedido para o booking com a data da retirada, uma por pedido (`order_shipping.pickupDate`); 2. Produtos com Pedido, Nas caixas e Falta; 3. Montagem de caixas por modal, só com o produto aprovado (`shipping_box_not_approved`); com tudo aprovado, o passo `samples_picked` fecha sozinho com essa data (`closeSamplePickupIfReady`), e só então aparece o quadro "Recebimento das amostras"; nas listas do passo, o pedido só está concluído com os dados e as caixas aprovados, e o desmembrado em inspeções aparece como "Parcialmente concluído" (`src/lib/shipping-progress.ts`). Sem o envio com rastreio (seção de mesmo nome, mesmo dia): no pedido de amostras, `samples_brazil` e `samples_china` não valem (`sampleStepApplies`); depois da retirada vêm os recebimentos, as fotos reais e a devolução, e o envio segue pelo Booking e pelo embarque do pedido (`brazilSendStep`). Fotos da amostra e aprovação (dono, 20/12/2026, seção de mesmo nome): cada produto tem a foto na balança, a balança com água (opcional), o vídeo e, na amostra de sempre, a foto da embalagem, com a aprovação da Wellmix ou do GP do book (`sample_review__<item>`, reprovar com o motivo devolve as fotos ao Supplier; GP em `/app/booking/gp/<book>#amostra-pedido`; `sampleMediaSpecs`).
+
+<!-- fim da regra -->
+
 Mapa do processo, etapa Produção (R12 a R16 e R5). Decisões do dono em
 14/11/2026, a partir do pedido de amostras (docs/SAMPLE_ORDER.md, 5 × 3 × Nm
 por produto, Nm = variantes):

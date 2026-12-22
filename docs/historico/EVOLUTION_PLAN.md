@@ -1,5 +1,7 @@
 # Plano de evolução incremental
 
+> **Histórico: não descreve o portal de hoje.** Diário das ondas de outubro e novembro, com a regra aditiva que deixou de valer em 21/12/2026. Hoje: CLAUDE.md, "Um caminho só, dados preservados".
+
 > **Histórico.** A regra "aditivo sempre" deste documento foi substituída em 21/12/2026 pela regra "um caminho só, dados preservados" (CLAUDE.md, seção de mesmo nome; docs/LIMPEZA_GO_LIVE.md, D0). O que segue é o registro das etapas.
 
 Regra desta etapa: **preservar → analisar → reaproveitar → complementar → integrar → testar**. Nada foi removido: telas, rotas, campos, tabelas e fluxos anteriores continuam iguais. Tudo aqui é aditivo e compatível com registros antigos (colunas novas são opcionais; registros antigos ficam com `null`).
@@ -256,7 +258,7 @@ Lint, typecheck, 15 testes unitários, E2E do caminho principal sobre o banco an
 - O frete informado (o menor, convertido para reais pelo câmbio do dia) entra no custo importado: pré-preenche "Frete do transportador" na escolha do fornecedor. O operador pode digitar outro valor, que prevalece. Sem resposta, vale o frete por CBM.
 - **Quem informa o frete é a companhia marítima** (decisão do dono, 10/11/2026; substitui o "operador pode digitar outro valor" do item acima): na escolha do fornecedor o frete marítimo é só leitura. Com a resposta da companhia marítima, mostra o valor dela como "fixado"; sem resposta, a conta segue com o frete estimado por CBM e a tela diz que é estimado. Um valor de frete enviado pelo formulário da escolha é ignorado no servidor. A Wellmix continua podendo registrar o frete em nome da companhia, na tela do pedido de frete (fica na auditoria). O pedido de frete agora sai sempre que a cotação é enviada (`answerQuote`): com a ficha, só com o preço confirmado (cotação que nasce do Booking) ou registrada pela Wellmix. Sem a ficha, a carga vem do cadastro (variação pedida > produto: peças por caixa master, CBM da caixa, peso bruto), a mesma regra do volume no valor ao cliente (`quoteCargo`); sem volume nem caixas em lugar nenhum, o pedido sai quando a ficha trouxer a carga.
 - Escolher um fornecedor ou excluir a solicitação encerra os pedidos de frete das outras cotações.
-- Tabela nova: precisa rodar o workflow "Publicar esquema Appwrite" (ver `docs/APPWRITE.md`).
+- Tabela nova: precisa rodar o workflow "Publicar esquema Appwrite" (ver `docs/historico/APPWRITE.md`).
 - Próximos passos possíveis: frete por mais de um modal (rodoviário no Brasil, despachante), validade do frete com alerta, comparação de companhias na própria tela.
 
 ## Ficha completa na RFQ; Preparação automática
@@ -905,7 +907,7 @@ Pedido do dono: retirar todos os "Como funciona" da ferramenta. Um interruptor s
 - Botão **Lançar booking** na tela Booking do login externo: sobe a planilha (as colunas de sempre) e a moeda. O booking nasce em rascunho, com a empresa dele como responsável e sem dono interno; quem da Wellmix abre o Booking é avisado e segue como em qualquer booking. Ele acompanha na lista dele ("Em conferência na Wellmix", "Conferido pela Wellmix"); corrigir, fechar e cancelar continuam com a Wellmix. Detalhes em docs/BOOKING.md ("Booking do Trading").
 - Pode lançar quem tem a tela e é de um cadastro ativo que responde por booking (fornecedor, Trading, Factory, Supplier, GP, tipo criado no painel). Cliente, agência e os demais só consultam.
 - **Regra de "os dele" mais apertada**: o booking é de quem **responde** por ele (o responsável; sem responsável, o fornecedor), a mesma regra de para quem vão as solicitações. Antes valia "responsável ou fornecedor": com o lançamento, a fábrica citada na planilha de uma trading veria o preço da trading. Em produção nenhum booking tinha responsável e só a Trading tinha a tela, então ninguém perdeu acesso a nada.
-- **Travas**: 20 lançamentos por empresa em 24 horas; chave de arquivo enviada por login externo tem de ser de um arquivo recém-subido (vale também para a resposta ao convite, docs/BOOKING_INVITES.md).
+- **Travas**: 20 lançamentos por empresa em 24 horas; chave de arquivo enviada por login externo tem de ser de um arquivo recém-subido (vale também para a resposta ao convite, docs/historico/BOOKING_INVITES.md).
 - Aditivo: `/app/booking/import` passa a mostrar o formulário do parceiro para o login externo que pode lançar (antes voltava para a lista); a Wellmix continua com a tela dela. As regras de responsável foram para `src/lib/booking-lots.ts` (o serviço as reexporta). Sem mudança no banco.
 - **Fica para o dono decidir**: o parceiro corrigir ou cancelar o booking que lançou, ver as fotos dos itens, baixar um modelo de planilha e ser avisado quando um booking passa a ser dele ou é conferido.
 
@@ -1175,7 +1177,7 @@ Pedido do dono: retirar todos os "Como funciona" da ferramenta. Um interruptor s
   - a limpeza total do cache do Turbopack (`turbopackMemoryEviction: "full"`) não resolveu: o servidor morreu a 11,6 GB;
   - compilado (`next build` + `next start`), o pico foi de 572 MB, em 2 minutos contra cerca de 5.
 - **Mudança**: `npm run test:e2e` compila o portal e testa a versão compilada (`playwright.config.ts`), em modo memória com dados isolados, como antes. Isso também confere o mesmo código que vai para a Vercel. `E2E_DEV=1` volta ao `next dev` para depurar. Nada mudou no portal.
-- Docs: `docs/AMBIENTE.md` (Testes) e `docs/HANDOVER.md`.
+- Docs: `docs/AMBIENTE.md` (Testes) e `docs/historico/HANDOVER.md`.
 
 ## Book: lista de pendências quando "Fechar e analisar" para por campos vazios
 
@@ -1197,7 +1199,7 @@ Pedido do dono: retirar todos os "Como funciona" da ferramenta. Um interruptor s
 
 ## Performance: listas por keyset, resumos refeitos sozinhos e Pedidos sem todos os itens (14/11/2026)
 
-Auditoria de performance (`PERFORMANCE_AUDIT.md`), com evidência de produção (`pg_stat_statements`, `EXPLAIN` somente leitura, erros da Vercel).
+Auditoria de performance (`docs/historico/PERFORMANCE_AUDIT.md`), com evidência de produção (`pg_stat_statements`, `EXPLAIN` somente leitura, erros da Vercel).
 
 - **PR #396:**
   - As listas do Supabase pegam a página seguinte pelo fim da anterior (keyset), e não mais por OFFSET. No EXPLAIN de uma página de `order_items`, o tempo caiu de 672 ms para 6 ms.
@@ -1299,7 +1301,7 @@ Auditoria de performance (`PERFORMANCE_AUDIT.md`), com evidência de produção 
 
 ## Performance: campos com busca no lugar das listas com o cadastro inteiro (14/11/2026)
 
-- **Pedido do dono** (14/11/2026): trocar pelas buscas os seletores grandes das 7 telas apontadas na auditoria (`PERFORMANCE_AUDIT.md`, "Pendências").
+- **Pedido do dono** (14/11/2026): trocar pelas buscas os seletores grandes das 7 telas apontadas na auditoria (`docs/historico/PERFORMANCE_AUDIT.md`, "Pendências").
 - **Problema medido.** Servidor compilado, dados sintéticos do volume de produção (26 mil clientes, 32 mil empresas, 17 mil produtos). Cada tela mandava ao navegador uma lista de seleção com o cadastro inteiro:
 
   | Tela                            | HTML    | Tempo  | Lista                                       |

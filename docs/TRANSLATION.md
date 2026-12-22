@@ -1,5 +1,11 @@
 # Tradução automática da tela (dono, 02/12/2026)
 
+## A regra que vale hoje
+
+- Tradução automática da tela (dono, 02/12/2026): todo texto digitado aparece no idioma de quem vê; o `AutoTranslate` (layout do portal) junta os textos da tela e pede a `/api/translate`, que traduz pela IA (só modo api) e guarda em `text_translations` pelo molde (números trocados por marcas; `src/lib/auto-translate.ts`, `src/lib/services/text-translation.ts`); texto da interface (`isUiText`) e o chat (`data-no-translate`, tradução própria) ficam de fora; caixa de texto guarda o valor e mostra a tradução no balão; "Ver original" no canto; chave `autoTranslateScreens` nas Configurações; modelo próprio da tradução (`aiTranslationModel`, padrão Haiku 5.5) e credencial opcional da IA cifrada nas Configurações (seção "Credencial e modelo da IA", `ai.credentials`, só escrita; sem ela, o AI Gateway da Vercel do projeto). Texto que não deve ser traduzido: `data-no-translate`.
+
+<!-- fim da regra -->
+
 Pedido do dono para o go-live: todo texto digitado no portal (mensagens, nome
 e descrição de produto, observações, respostas, textos das planilhas dos
 books) aparece no idioma de quem vê. O fornecedor que troca o idioma para
@@ -158,6 +164,7 @@ palavra de cada nome (aguenta os ~26 mil cadastros): nome de uma palavra só
 compara com as maiúsculas como estão ("Well" não pega o "well" de um texto em
 inglês); nome de duas palavras ou mais, sem diferenciar. A parte do e-mail
 antes do @ só vale quando o texto é só ela.
+
 - A memória da aba mudou de chave (`wm-auto-tr2:`), para esquecer as
   traduções antigas de nomes.
 - Documentos gerados (PDF, planilha exportada) não passam por esta tradução.

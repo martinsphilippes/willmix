@@ -1,6 +1,6 @@
 # Série CLI · Cliente
 
-Vídeos para quem compra da Wellmix pelo portal: a Loja do João (`joao@lojista.com`, tela em pt). O cliente vê **a vitrine (Explorar)** e o grupo **Meus pedidos** (Orçamentos, Pedidos, Pendências, Notificações, Mensagens, Histórico, Marketing). Ele nunca vê o fornecedor, o preço FOB, a margem nem as cotações; só a situação delas ("RFQ aberta", "Cotações recebidas") e o preço de venda que a Wellmix define (docs/SCOPE.md, docs/ACCESS.md). Conta de gravação: `joao@lojista.com` (Loja do João Ltda), senha `wellmix123`, tela em pt. Documentos lidos: `docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/QUOTE_FLOW.md`, `docs/CUSTOMERS.md`, `docs/PRODUCT_VARIANTS.md`, `docs/INVENTORY.md`, `docs/RFQ_STANDBY.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/RECEIVING.md`; o código de `src/app/app/{explore,requests,orders,history,marketing,notifications,messages,tasks}` e os testes `tests/e2e/happy-path.spec.ts` e `tests/e2e/booking-supplier-request.spec.ts`.
+Vídeos para quem compra da Wellmix pelo portal: a Loja do João (`joao@lojista.com`, tela em pt). O cliente vê **a vitrine (Explorar)** e o grupo **Meus pedidos** (Orçamentos, Pedidos, Pendências, Notificações, Mensagens, Histórico, Marketing). Ele nunca vê o fornecedor, o preço FOB, a margem nem as cotações; só a situação delas ("RFQ aberta", "Cotações recebidas") e o preço de venda que a Wellmix define (docs/SCOPE.md, docs/ACCESS.md). Conta de gravação: `joao@lojista.com` (Loja do João Ltda), senha `wellmix123`, tela em pt. Documentos lidos: `docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/historico/QUOTE_FLOW.md`, `docs/CUSTOMERS.md`, `docs/PRODUCT_VARIANTS.md`, `docs/INVENTORY.md`, `docs/historico/QUOTE_FLOW.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/RECEIVING.md`; o código de `src/app/app/{explore,requests,orders,history,marketing,notifications,messages,tasks}` e os testes `tests/e2e/happy-path.spec.ts` e `tests/e2e/booking-supplier-request.spec.ts`.
 
 Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela e a lista de qualidade). Os episódios seguem o modelo da seção 5 do guia.
 
@@ -294,7 +294,7 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 
 ### Pontos a confirmar
 
-- ⚠ Se há aviso no sino da Wellmix no instante em que o cliente envia (na cena 12 só se mostra o sino do cliente; a pendência "Enviar ao fornecedor: produto" da Wellmix é a que está em docs/RFQ_STANDBY.md, seção 3).
+- ⚠ Se há aviso no sino da Wellmix no instante em que o cliente envia (na cena 12 só se mostra o sino do cliente; a pendência "Enviar ao fornecedor: produto" da Wellmix é a que está em docs/historico/QUOTE_FLOW.md, seção 3).
 - ✔ Conferido na tela: o botão se chama "Remover" (o nome acessível é "Remover: Produto N") e só aparece quando há dois ou mais produtos na solicitação.
 - ✔ Conferido na tela: ao escolher o produto, a quantidade já vem com o pedido mínimo (Piscina inflável: 300). Atenção: ao trocar de um produto com mínimo para um sem mínimo (ex.: da piscina para a jarra), a quantidade fica no valor anterior (300); na cena 8, digite a quantidade à mão como o roteiro já faz.
 - ✔ Conferido na tela (cena 3): o grupo do menu é "Meus pedidos" e o item é "Orçamentos" (o mesmo título da tela).
@@ -412,7 +412,7 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 
 - **Duas tomadas do cartão do sinal:** (a) com a chave Pix cadastrada em Configurações (use uma chave de demonstração; o QR Code e o código aparecem); (b) sem a chave, para mostrar o quadro "A Wellmix vai informar os dados para pagamento…". Escolha uma só para o corte final; a (a) é mais bonita. Nenhuma chave real do dono aparece.
 - **Pagamento manual:** o cliente paga no banco fora do portal. O portal **não** processa o pagamento: diga "a Wellmix confirma o recebimento" e nunca "o portal cobra" (guia, seção 7.5).
-- **Aprovação interna:** antes do aviso, a Wellmix compara, define o valor ao cliente e o sinal e envia a escolha para aprovação (planner e diretoria de compras, `docs/APPROVALS.md`). Isso o cliente não vê; ao dar o ponto de salvamento `antes-sinal`, as duas aprovações já estão feitas.
+- **Aprovação interna:** antes do aviso, a Wellmix compara, define o valor ao cliente e o sinal e envia a escolha para aprovação (planner e diretoria de compras, `docs/historico/QUOTE_FLOW.md`). Isso o cliente não vê; ao dar o ponto de salvamento `antes-sinal`, as duas aprovações já estão feitas.
 - **Confirmar o sinal:** é do administrador (financeiro só do administrador): botão "Confirmar sinal recebido". O campo de comprovante da Wellmix é opcional ("Comprovante (opcional)"), então a Wellmix pode confirmar sem o comprovante do cliente.
 - **Comprovante de exemplo:** use um PNG ou PDF pequeno com um comprovante de teste, sem dados reais.
 - **Pendência e aviso:** a pendência **Aprovar proposta** some depois de aprovar; a **Sinal pendente** (tipo "Pagar sinal") toma o lugar até o comprovante ser enviado ou o sinal confirmado (pelo código de `pendingTasksFor`; não capturei essa tela). O aviso "Proposta pronta" fica na lista como "Sua vez" até o cliente clicar em "Resolver" ou excluí-lo.
@@ -425,7 +425,7 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 - ⚠ **Percentual do sinal:** vem das Configurações (30 % por padrão; o exemplo usa 40 %). A narração não cita o percentual.
 - ⚠ **Pendências em formato cru:** a pendência "Aprovar proposta" mostra "BRL 28000.00 · depois de aprovar, o sinal de BRL 11200.00" (sem R$, ponto e vírgula), enquanto o aviso mostra "R$ 28.000,00". Para a cena 4, prefira o enquadramento do aviso.
 - ⚠ **Aviso "Sua vez" que não sai:** depois de aprovar a proposta e pagar, o aviso "Proposta pronta" continua em Precisa de você até ser aberto ("Resolver") ou excluído. Mostrar o clique em "Resolver" na cena 4 e comentar na revisão.
-- ⚠ **"RFQ aberta" para o cliente:** o selo usa o termo RFQ (o nome da etapa no banco; docs/RFQ_STANDBY.md, seção 8, sugere trocar por "Com o fornecedor"). A narração explica "RFQ, o pedido de cotação" na primeira vez; se o dono trocar o rótulo, ajustar a cena 3.
+- ⚠ **"RFQ aberta" para o cliente:** o selo usa o termo RFQ (o nome da etapa no banco; docs/historico/QUOTE_FLOW.md, seção 8, sugere trocar por "Com o fornecedor"). A narração explica "RFQ, o pedido de cotação" na primeira vez; se o dono trocar o rótulo, ajustar a cena 3.
 - ⚠ **Aviso ao cliente em "Cotações recebidas":** no teste, o cliente não recebeu notificação nessa mudança de situação (só em "Proposta pronta"). Confirmar se é o desejado antes de afirmar na narração que "ele é avisado".
 - ⚠ **Quem aprova:** o cartão "Aprovar proposta" aparece para o login que vê a solicitação (o solicitante, ver `docs/ACCESS.md`); outro login da mesma empresa pode não ver.
 

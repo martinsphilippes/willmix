@@ -1,5 +1,11 @@
 # Book do GP
 
+## A regra que vale hoje
+
+- Book do GP (dono, 18/12/2026): o parceiro do tipo GP sobe o book com a arte, sem preço, Supplier nem loja (`booking_lots.gpPartyId`, vínculo permanente; `booking_items.artDocumentId`); no envio, os Suppliers da família do book são convidados na tela de Books a dar o aceite com o preço de cada item (`booking_gp_offers`, `/app/booking/gp/<book>`); fechado o prazo (`bookingInviteSlaDays`; job `/api/jobs/gp-books` e a abertura das telas, `sweepGpBooks`), o menor preço vira o Supplier do book (`pickGpWinner`) e o book segue o caminho normal; o GP valida a amostra e o relatório de inspeção dos itens do book dele; o GP só vê "Fornecedor" e o Supplier só vê "GP" (nenhuma leitura de quem é de fora traz o nome do outro lado; conversa em `booking_gp_offers.chat`); na página do book da Wellmix, o quadro "Book do GP" (`src/lib/gp-book.ts`, `src/lib/services/gp-book.ts`). Indicação do GP (dono, 19/12/2026, seção 6; vale por cima do "sem Supplier"): o GP pode indicar, sem obrigação, o Supplier e a fábrica dele na tela de preenchimento (`booking_lots.gpIndication`); no envio viram cadastro (`gpSupplierId`, `gpFactoryId`, `resolveGpIndication`), o Supplier novo ganha o login na hora (`ensureSupplierLogin` com `force`; o cadastro que já existe não muda), é convidado junto com os da família e só tem a preferência no empate do menor preço (`pickGpWinner`, `gpWonByPreference`).
+
+<!-- fim da regra -->
+
 Pedido do dono, 18/12/2026, para fechar a história H02 "Book de ponta a ponta" do quadro (itens "Lançamento de book do GP com arte" e "Completar o passo B11: Book por GP").
 
 ## 1. O que o dono pediu

@@ -1,5 +1,11 @@
 # Ficha completa da solicitação (seção "Solicitações")
 
+## A regra que vale hoje
+
+- Ficha completa da solicitação (seção "Solicitações": uma linha por produto e "Ver ficha completa" com Produto, Embalagem e cubagem, Valores e Pagamento; origem de cada dado, eixos das medidas, calculado × gravado e permissões). Linha fina (22/11/2026, seção 6.1): na ficha completa, cada valor numa linha com "ver mais" (a conta recolhida junto), a origem ao lado e a foto do produto na primeira coluna (vitrine do catálogo; o cliente só a de produto ativo). O produto neste pedido (23/11/2026, seção 7): `/app/requests/<id>` mostra só aquele produto, sem a tabela da ficha, em quadros (`src/components/request-product-sheet.tsx`), com a conversa à vista na lateral (`src/lib/services/request-chat-preview.ts`).
+
+<!-- fim da regra -->
+
 Pedido do dono (15/11/2026, com a foto da Solicitação nº 1 do bastão lança-bolhas no iPad, login Comprador / Operador Wellmix): a tabela da seção "Solicitações" cortava colunas e só repetia o texto da especificação. Agora cada produto tem uma linha com os dados principais e **"Ver ficha completa"**, com tudo o que o portal já sabe do produto: o que a solicitação gravou, o pedido, a negociação, o Book e a ficha atual do cadastro, cada dado com a origem.
 
 Revisão do dono (15/11/2026, modelo "Linha de visão de produto", `docs/LINHA_DE_VISAO.md`): a ficha completa abre **em linha horizontal**, não em quadros embaixo da linha. O botão fica no alto da tabela e abre todas as linhas juntas (opção A); no celular, a linha resumida é um cartão e a ficha completa é a mesma linha horizontal, rolando dentro da tabela.

@@ -1,5 +1,11 @@
 # Novo produto com aprovação
 
+## A regra que vale hoje
+
+- Novo produto pela ficha completa em branco (`/app/products/new`, os mesmos quadros da tela do produto em `_components/product-form-cards.tsx`) no lugar do quadro curto da lista; o produto nasce inativo e vai para as Pendências do administrador ou do superior (cadeia do "Responde a"), que aprova (ativa e manda ao Sankhya) ou recusa com o motivo (corrigido, reenvia); colunas `products.approval*`, lista "Aguardando aprovação"; decisões do dono D1 a D5 (17/11/2026): o administrador não passa pela aprovação (o produto dele nasce ativo, e num recusado ele aprova direto). Ficha do produto em abas (dono, 29/11/2026, seção de mesmo nome): Cadastro, Compra e fornecedores, Fotos e medições, Fiscal e certificações, Atributos e ciclo e "Cadastro no Sankhya" (o que foi gravado em Cadastrar produto, só consulta), quadros abertos, Salvar numa barra fixa no pé e sem a "Sugestão por foto (IA)" (`src/components/tab-panels.tsx`, `_components/sankhya-registration.tsx`); a revisão dos campos fica para a segunda etapa.
+
+<!-- fim da regra -->
+
 Pedido do dono (17/11/2026, com as telas do iPad): o quadro curto "Novo produto" da lista de Produtos sai. Criar um produto passa a ser na tela do produto, com todas as especificações em branco para preencher. Depois de criado, o produto vai para as Pendências, para o administrador ou o superior aceitar ou negar.
 
 ## 1. O que muda na tela

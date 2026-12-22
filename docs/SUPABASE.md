@@ -1,18 +1,12 @@
-# Supabase (troca do Appwrite)
+# Supabase
 
-Decisão da Wellmix (11/11/2026): o banco definitivo é o Supabase. O Appwrite segue em produção até a virada; depois fica parado e intacto por algumas semanas como volta de segurança.
+O banco, os arquivos e o login do portal desde 11/11/2026. Projeto **wellmix** (`rokbtrvkzllowyqzcauq`), São Paulo (`sa-east-1`).
 
-Projeto: **wellmix** (`rokbtrvkzllowyqzcauq`), região São Paulo (sa-east-1). Login: **Supabase Auth** (opção escolhida pela Wellmix): na virada, cada usuário define uma senha nova pelo link recebido por e-mail.
+**A regra que vale:**
 
-## Etapas
-
-| #   | Etapa                                                                                                                                                                                                                                                                               | Situação |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 1   | Banco: `SupabaseStore` (PostgREST + Storage, chave service_role) e esquema gerado do `schema.ts` (`supabase/schema.sql`, `npm run supabase:sql`), com o botão "Publicar esquema Supabase"                                                                                           | feito    |
-| 2   | Arquivos: envio direto do navegador ao Supabase Storage por link assinado (`createSignedUpload`, PUT com progresso); chave no formato dos ids do Appwrite, então as ações não mudam                                                                                                 | feito    |
-| 3   | Login pelo Supabase Auth: o Supabase confere a senha, a sessão é o cookie assinado do portal; acesso novo cria a conta no Auth; "Esqueci minha senha" (/login/forgot) e "Definir nova senha" (/login/reset)                                                                         | feito    |
-| 4   | Cópia Appwrite → Supabase na tela Configurações → Supabase (`src/lib/services/supabase-copy.ts`): tabelas com o mesmo id e datas, arquivos com a mesma chave e as contas no Supabase Auth; lotes de ~40 s com "Rodar até o fim"; "Recomeçar do zero" esvazia as tabelas do Supabase | feito    |
-| 5   | Virada: `DATA_MODE=supabase` na Vercel (11/11/2026). A cópia do Appwrite não rodou (cota de leituras do Appwrite esgotada): o Supabase começou sem os dados antigos                                                                                                                 | feito    |
+- Todo PR que muda `src/lib/db/schema.ts` publica o esquema junto com a mescla ("Publicar o esquema", abaixo), só acrescentando.
+- Coluna nova nasce sempre opcional: as linhas que já existem não têm o valor.
+- Apagar tabela, coluna ou dado de produção pede cópia antes (`backup_<assunto>_<data>`, fora do alcance do portal), o sim do dono e o registro na Auditoria (CLAUDE.md, "Um caminho só, dados preservados").
 
 ## Como o banco fica
 
@@ -87,3 +81,13 @@ O andamento fica em `settings.supabase.copy` (no Appwrite). "Recomeçar do zero"
 
 - **Trocar senha** (`/app/password`, `docs/ACCESS.md`): no Supabase, `supabaseChangePassword` confere a senha atual pelo próprio login (`/auth/v1/token`) e grava a nova com o token dessa conferência (`PUT /auth/v1/user`). `users.mustChangePassword` (senha provisória) vale igual nos três modos.
 - **Login master** (`well_wellmix@wellmix.com`, administrador): na virada cada usuário define a senha pelo link recebido por e-mail, então esse endereço precisa ser uma caixa de e-mail que alguém lê, ou a conta precisa ser criada à mão no Supabase.
+
+## Histórico: a troca do Appwrite (11/11/2026)
+
+| #   | Etapa                                                                                                                                                                                                                                                                               | Situação |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | Banco: `SupabaseStore` (PostgREST + Storage, chave service_role) e esquema gerado do `schema.ts` (`supabase/schema.sql`, `npm run supabase:sql`), com o botão "Publicar esquema Supabase"                                                                                           | feito    |
+| 2   | Arquivos: envio direto do navegador ao Supabase Storage por link assinado (`createSignedUpload`, PUT com progresso); chave no formato dos ids do Appwrite, então as ações não mudam                                                                                                 | feito    |
+| 3   | Login pelo Supabase Auth: o Supabase confere a senha, a sessão é o cookie assinado do portal; acesso novo cria a conta no Auth; "Esqueci minha senha" (/login/forgot) e "Definir nova senha" (/login/reset)                                                                         | feito    |
+| 4   | Cópia Appwrite → Supabase na tela Configurações → Supabase (`src/lib/services/supabase-copy.ts`): tabelas com o mesmo id e datas, arquivos com a mesma chave e as contas no Supabase Auth; lotes de ~40 s com "Rodar até o fim"; "Recomeçar do zero" esvazia as tabelas do Supabase | feito    |
+| 5   | Virada: `DATA_MODE=supabase` na Vercel (11/11/2026). A cópia do Appwrite não rodou (cota de leituras do Appwrite esgotada): o Supabase começou sem os dados antigos                                                                                                                 | feito    |

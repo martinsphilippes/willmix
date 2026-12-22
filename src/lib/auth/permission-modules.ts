@@ -121,7 +121,7 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
 
 /**
  * Ações que não valem mais: a aprovação do pré-custo e a liberação de dumping
- * saíram do portal (dono, 11/11/2026; docs/QUOTE_FLOW.md), e a aprovação da
+ * saíram do portal (dono, 11/11/2026; docs/historico/QUOTE_FLOW.md), e a aprovação da
  * embalagem pelo Comprador (`approve.buyer`), que só servia à aprovação do
  * material de arte, que não nasce desde 05/12/2026 (saiu de Funções e
  * acessos em 21/12/2026). Nada as confere. Continuam gravadas na função

@@ -1,38 +1,30 @@
-# Decisões em aberto
+# Configurações e decisões vigentes
 
-Defaults provisórios para não travar o desenvolvimento. Todos ajustáveis em `/app/settings` (admin) ou em `src/lib/settings.ts`.
+Os padrões das Configurações (`/app/settings`, só o administrador; `src/lib/settings.ts`) e as decisões de modelagem que valem. A lista completa das chaves por aba está em docs/SETTINGS.md. Revisto em 22/12/2026: saíram as chaves do briefing na RFQ, da validade da RFQ, do sinal do cliente e do Pix, que não existem mais.
 
-| Chave                                          | Default             | Observação                                                                                                                                  |
-| ---------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `customerCanCreateRequest`                     | `true`              | Cliente cria solicitação diretamente                                                                                                        |
-| `deliveryConfirmationMode`                     | `BOTH`              | Cliente confirma; Wellmix pode confirmar por ele. `WELLMIX` tira do cliente                                                                 |
-| `packagingBriefAt`                             | `rfq`               | Quando o briefing de embalagem (faca e arte) nasce: `rfq` (com a cotação), `selection` (ao escolher o fornecedor) ou `order` (só no pedido) |
-| `packagingBriefRequired`                       | faca + arte         | Entregáveis que tornam o briefing "pronto" (dieline, art, print_ready, packaging_sample)                                                    |
-| `packagingBriefDueDays`                        | `7`                 | Prazo do briefing quando a solicitação não tem prazo                                                                                        |
-| `packagingDefaultAgencyId`                     | vazio               | Agência padrão dos briefings; vazio = única agência ativa, senão Wellmix                                                                    |
-| `agencyShowsCustomer`                          | `false`             | A agência vê o nome do cliente no briefing (padrão: não, isolamento)                                                                        |
-| `weightTolerancePercent`                       | `3`                 | Divergência acima disso bloqueia a inspeção                                                                                                 |
-| `paymentMode`                                  | `MANUAL`            | Operador confirma o sinal e anexa comprovante                                                                                               |
-| `emailEnabled`                                 | `false`             | Enviar avisos por e-mail (dono, 21/12/2026, D11): nasce desligada; ligada (só com o provedor completo), o aviso do sino também vai ao e-mail do login (docs/SETTINGS.md, seção 6). Saíram `whatsappMode` e `emailMode` (MOCK, só na tela) |
-| `quotationExpirationDays`                      | `15`                | Validade padrão da RFQ                                                                                                                      |
-| `downPaymentPercent`                           | `30`                | Sinal sugerido sobre o valor ao cliente (editável na seleção)                                                                               |
-| `pixKey`, `pixReceiverName`, `pixReceiverCity` | vazios              | Pix do sinal (copia e cola e QR Code). Vazios: o cliente vê só a instrução de pagamento                                                     |
-| `stageDueDays`                                 | ver código          | Prazo por etapa, em dias                                                                                                                    |
-| `reminderDaysBeforeDue`                        | `1`                 | Lembrete antes do vencimento                                                                                                                |
-| `customerConfirmReminderMax`                   | `3`                 | Lembretes ao cliente para confirmar a encomenda (um por dia; com o último, o vendedor é avisado; 0 desliga; dono, 22/11/2026)               |
-| `dimensionTolerancePercent`                    | `5`                 | Divergência de comprimento/largura/altura entre snapshot e inspeção                                                                         |
-| `cbmTolerancePercent`                          | `5`                 | Divergência de CBM da caixa e de peso bruto                                                                                                 |
-| `quantityTolerancePercent`                     | `0`                 | Divergência de unidades por caixa (0 = exato)                                                                                               |
-| `containerTypes`                               | 20GP/40GP/40HC      | Capacidade útil (m³) e peso máximo por tipo; nada fixo em código                                                                            |
-| `containerAllowMultiCustomer`                  | `false`             | Clientes diferentes no mesmo container só manualmente e se ligado                                                                           |
-| `containerMaxOccupancyPercent`                 | `95`                | Acima disso, item na fila de revisão                                                                                                        |
-| `afterSalesEnabled`                            | `true`              | Abre o pós-venda ao concluir a entrega                                                                                                      |
-| `certificationExpiryWarningDays`               | `30`                | Aviso de certificação a vencer                                                                                                              |
-| `aiMode`                                       | `AUTO`              | AUTO = API se houver `ANTHROPIC_API_KEY`, senão manual; MOCK = exemplo rotulado; MANUAL = desligado                                         |
-| `aiModel`                                      | `claude-sonnet-5-5` | Modelo usado no modo API                                                                                                                    |
-| `marketingEnabled`                             | `true`              | Marketing studio e kits                                                                                                                     |
-| `marketingKitDefaultPrice`                     | `200`               | Preço padrão do kit (editável por kit até a compra); moeda em `marketingKitCurrency`                                                        |
-| `importerName`                                 | `Wellmix`           | Nome da importadora dona da plataforma (preparação multi-importador)                                                                        |
+| Chave                            | Default             | Observação                                                                                                                                                                                                                                |
+| -------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `customerCanCreateRequest`       | `true`              | Cliente cria solicitação diretamente                                                                                                                                                                                                      |
+| `deliveryConfirmationMode`       | `BOTH`              | Cliente confirma; Wellmix pode confirmar por ele. `WELLMIX` tira do cliente                                                                                                                                                               |
+| `weightTolerancePercent`         | `3`                 | Divergência acima disso bloqueia a inspeção                                                                                                                                                                                               |
+| `paymentMode`                    | `MANUAL`            | Operador confirma o sinal e anexa comprovante                                                                                                                                                                                             |
+| `emailEnabled`                   | `false`             | Enviar avisos por e-mail (dono, 21/12/2026, D11): nasce desligada; ligada (só com o provedor completo), o aviso do sino também vai ao e-mail do login (docs/SETTINGS.md, seção 6). Saíram `whatsappMode` e `emailMode` (MOCK, só na tela) |
+| `stageDueDays`                   | ver código          | Prazo por etapa, em dias                                                                                                                                                                                                                  |
+| `reminderDaysBeforeDue`          | `1`                 | Lembrete antes do vencimento                                                                                                                                                                                                              |
+| `customerConfirmReminderMax`     | `3`                 | Lembretes ao cliente para confirmar a encomenda (um por dia; com o último, o vendedor é avisado; 0 desliga; dono, 22/11/2026)                                                                                                             |
+| `dimensionTolerancePercent`      | `5`                 | Divergência de comprimento/largura/altura entre snapshot e inspeção                                                                                                                                                                       |
+| `cbmTolerancePercent`            | `5`                 | Divergência de CBM da caixa e de peso bruto                                                                                                                                                                                               |
+| `quantityTolerancePercent`       | `0`                 | Divergência de unidades por caixa (0 = exato)                                                                                                                                                                                             |
+| `containerTypes`                 | 20GP/40GP/40HC      | Capacidade útil (m³) e peso máximo por tipo; nada fixo em código                                                                                                                                                                          |
+| `containerAllowMultiCustomer`    | `false`             | Clientes diferentes no mesmo container só manualmente e se ligado                                                                                                                                                                         |
+| `containerMaxOccupancyPercent`   | `95`                | Acima disso, item na fila de revisão                                                                                                                                                                                                      |
+| `afterSalesEnabled`              | `true`              | Abre o pós-venda ao concluir a entrega                                                                                                                                                                                                    |
+| `certificationExpiryWarningDays` | `30`                | Aviso de certificação a vencer                                                                                                                                                                                                            |
+| `aiMode`                         | `AUTO`              | AUTO = API se houver `ANTHROPIC_API_KEY`, senão manual; MOCK = exemplo rotulado; MANUAL = desligado                                                                                                                                       |
+| `aiModel`                        | `claude-sonnet-5-5` | Modelo usado no modo API                                                                                                                                                                                                                  |
+| `marketingEnabled`               | `true`              | Marketing studio e kits                                                                                                                                                                                                                   |
+| `marketingKitDefaultPrice`       | `200`               | Preço padrão do kit (editável por kit até a compra); moeda em `marketingKitCurrency`                                                                                                                                                      |
+| `importerName`                   | `Wellmix`           | Nome da importadora dona da plataforma (preparação multi-importador)                                                                                                                                                                      |
 
 Saíram em 21/12/2026, por não terem efeito (decisão D10 do dono, docs/LIMPEZA_GO_LIVE.md): `wellmixCanCreateRequest`, `sankhyaMode`, `inspectionExtendedChecks`, `reviewOnZeroPrice`, `complianceGateEnabled` e `radarGateEnabled`.
 
@@ -54,16 +46,14 @@ Saíram em 21/12/2026, por não terem efeito (decisão D10 do dono, docs/LIMPEZA
 - Visibilidade do cliente por login: cada login vê só as solicitações e pedidos que solicitou (`requests.requestedForUserId`, copiado para `orders.requestedByUserId`); outro login da mesma empresa não vê, e avisos, pendências e histórico seguem a mesma regra. A Wellmix, ao abrir em nome do cliente, indica o login solicitante (na criação ou depois, em /app/requests/[id]); sem solicitante, só a Wellmix vê. Registros antigos: `npm run appwrite:backfill-requesters` (criados por login de cliente → esse login).
 - Modalidade de operação: cliente sem cadastro explícito = "não informado" (sem gate); o pedido guarda a modalidade vigente na criação.
 
-- Amostragem (docs/SUPPLIER_SAMPLING.md, decidido pelo dono em 12/11/2026): bloqueia produto e pedido de compra até a amostra aprovada; prazo padrão de 1 dia (Configurações → SLA); sem amostra física (impressa em 3D, só fotos e vídeos).
-- Pedido de compra pelo mapa do processo (dono, 13/11/2026; docs/PURCHASE_ORDER.md, seção 1a): certificação só quando a linha exige; o sinal pago (ou a conta corrente, "CC") libera a produção; as dependências bloqueiam (NCM validado e ficha completa antes do contrato); assinatura pela Wellmix só por funções específicas (padrão: diretorias, Equipe → Funções e acessos). Prazos de cada passo e `certificationHorizonDays` (120) em Configurações.
-- Pedido de amostras (dono, 13/11/2026; docs/SAMPLE_ORDER.md): 5 × 3 × variantes de cada produto, documento à parte com aceite do fornecedor, decidido sempre antes da assinatura da Wellmix ("sem amostras" é uma decisão registrada).
-- Inspeção do pedido de compra (dono, 13/11/2026; docs/PRODUCTION.md): o fornecedor (ou a trading) declara a conformidade e a Wellmix aprova; a reprovação segura a produção e o embarque; até 3 tentativas com ETD +1 dia, depois a confirmação de cancelamento com mensagem ao fornecedor.
-
+- Amostragem: só com a marca "Necessita amostragem" da Wellmix (docs/SUPPLIER_SAMPLING.md).
+- Pedido de amostras: cinco pedidos filhos por pedido de origem book, 3 peças por variação cada (docs/SAMPLE_ORDER.md).
+- Inspeção: relatório por produto, com Sim ou Não da Wellmix ou do GP a cada evidência (docs/INSPECTION_SHEET.md, seção 10).
 - Compra por demanda (dono, 15/11/2026; docs/PURCHASE_DEMAND.md e docs/MAPA_PROCESSO.md, passos B10, B14, B10? e B13): reposição e encomenda do cliente seguem o mesmo caminho até a estratégia de compra.
   - Pedido da vitrine vira encomenda só para o que o estoque livre ou uma compra a caminho não atende; o resto segue para a ordem de venda.
   - Quem registra e qualifica a encomenda: Vendas, sem aprovador.
   - Quem escolhe a estratégia de compra e a cotação vencedora: o Comprador, com aprovação da Diretoria de compras. A aprovação fica na própria decisão e na própria cotação, liberada pela ação de permissão (o mecanismo genérico de aprovações saiu em 11/11/2026).
-  - "Fornecedor da última compra" gera o pedido de compra direto, sem nova solicitação ao fornecedor e sem nova amostragem.
+  - Toda compra passa pela cotação e pela Pre-order; o pedido direto ao fornecedor da última compra saiu em 01/12/2026 (docs/INQUIRY_ORDER.md, seção 10).
   - A reposição entra direto na fila da estratégia de compra; a aprovação da Diretoria de compras acontece só na estratégia (B10?).
   - Cotação de compra: 24 h corridas por fornecedor (configurável). Sem resposta em 24 h, o Comprador reabre por mais 24 h, convida outros fornecedores ou volta para "fornecedor da última compra". O vencimento é calculado na leitura; o lembrete antes de vencer usa um agendamento de hora em hora (ou o diário, se o plano da Vercel não permitir).
   - Reposição automática pelo estoque: desligada. A reposição é aberta à mão pelo Planner ou vem do pós-venda.
@@ -73,7 +63,6 @@ Saíram em 21/12/2026, por não terem efeito (decisão D10 do dono, docs/LIMPEZA
 
 ## A confirmar com o negócio
 
-- Sinal: percentual real e se há segunda parcela antes do embarque.
-- Quem paga custos aduaneiros e como entram na conta do cliente.
-- Tolerância de peso por linha de produto (hoje global).
-- Papéis internos além de admin e operador (financeiro?).
+- Família do parceiro vinda do Sankhya: o campo ainda não existe lá (docs/LIMPEZA_GO_LIVE.md, D17).
+- Quem paga os custos aduaneiros e como entram na conta do cliente.
+- Tolerância de peso por família (hoje uma só para todas).

@@ -1,5 +1,15 @@
 # Integração portal × Sankhya: mapa completo e plano dos pedidos (21/11/2026)
 
+## A regra que vale hoje
+
+A carga dos pedidos do Sankhya está pausada e os pedidos dela, ocultos, até o de-para da situação nova. As etapas pela TOP e a cadeia 1100 → 1104 das seções 9.3 a 9.6 descrevem o modelo de antes de 15/12/2026.
+
+Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
+
+- **TOP 1100 e a carga pausada** (seção 9.8 e docs/INQUIRY_ORDER.md, 15; dono e técnico do Sankhya, 15/12/2026; vale por cima do que fala da 1101 e da carga dos pedidos): o Sankhya não marca mais a etapa pela TOP; o pedido de importação vai na **TOP 1100** (pai e filhos pelo `AD_NUNOTAPAI`, também as amostras, com `AD_TIPOIMPORTACAO` = A; `IMPORT_ORDER_FIXED.top`), e os pedidos da carga do Sankhya (`snk-…`) ficam ocultos no portal, sem apagar, com a carga dos pedidos pausada até o de-para da situação nova (`sankhyaLoadOrdersHidden`, `src/lib/sankhya-origin.ts`; regra na `CachedStore`; `SANKHYA_LOAD_ORDERS=on` volta).
+
+<!-- fim da regra -->
+
 Este documento descreve a integração inteira entre o portal Wellmix e o Sankhya:
 
 - o que o portal lê do Sankhya e no que cada dado se converte;

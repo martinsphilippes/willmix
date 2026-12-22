@@ -1,5 +1,11 @@
 # Tabelas padrão: pedidos e itens do pedido
 
+## A regra que vale hoje
+
+- Tabelas padrão (dono, 22/11/2026): as mesmas colunas, na mesma ordem, em toda lista de pedidos (Nº do pedido, Data negociação, Tipo de venda, Prazo e Forma de pagamento, Faturamento, VIP, Grupo econômico, Cliente nº e nome, Status = o que espera, Situação = o momento do passo, Prazo resposta, Itens, Entregas, Total CBM, Valor total e Fornecedor interno) e em toda tabela de itens do pedido; `src/lib/order-table.ts` (`ORDER_COLUMNS`, `ORDER_ITEM_COLUMNS`, `orderTermsCells`). Aplicada em Encomendas e em Pedidos (lista e painel de itens; condições pela solicitação ligada, `src/lib/services/order-cells.ts`); em Cotação, Reposição e Ordens de venda (23/11/2026, só Wellmix) as colunas padrão vêm primeiro e as próprias da tela no fim (`src/components/order-standard-cells.tsx`; uma cotação = uma solicitação = um cliente); a tabela de itens também na página do pedido, nos produtos da cotação e na ordem de venda (padrão primeiro, colunas próprias no fim) e a lista "Todos no passo" das telas do fluxo (`flow-all.tsx`); a seção 3 lista o que o portal não tem (IPI, prazo do cadastro, boleto).
+
+<!-- fim da regra -->
+
 Pedido do dono (22/11/2026). Toda tela que lista pedidos (encomenda, pedido, cotação ou solicitação ao fornecedor) usa as mesmas colunas, na mesma ordem; e toda tela que lista os itens de um pedido usa outro conjunto fixo. O que colaborador externo não vê hoje continua sem ver.
 
 A ordem das colunas e a leitura das condições do pedido ficam em `src/lib/order-table.ts` (`ORDER_COLUMNS`, `ORDER_ITEM_COLUMNS`, `orderTermsCells`); os textos, em `src/i18n/modules/order-table.ts`.
@@ -100,16 +106,16 @@ O dono viu a lista de cotações do fornecedor (`/app/purchase-quotes`) com só 
 
 O que cada coluna mostra para ele:
 
-| Coluna | Para o fornecedor |
-| --- | --- |
-| Nº, Data negociação | O número da cotação e o dia do convite. |
-| Tipo de venda, Prazo, Forma de pagamento, Faturamento, VIP, Grupo econômico, Cliente nº | "—": são as condições da venda da Wellmix ao cliente dela, que não saem para quem é de fora. |
-| Cliente | "Wellmix" (quem compra dele). O cliente final nunca aparece. |
-| Status, Situação, Prazo resposta | De quem é a vez, o momento da resposta dele e o prazo do convite. |
-| Itens, Entregas | Produtos da cotação e programações. |
-| Total CBM | Pela caixa da ficha dele; sem ficha, pela do nosso cadastro. Só sai quando todo produto tem a conta (`supplierQuotesCbm`). |
-| Valor total | O total da resposta dele, na moeda dele. |
-| Fornecedor | A empresa dele. |
+| Coluna                                                                                  | Para o fornecedor                                                                                                          |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Nº, Data negociação                                                                     | O número da cotação e o dia do convite.                                                                                    |
+| Tipo de venda, Prazo, Forma de pagamento, Faturamento, VIP, Grupo econômico, Cliente nº | "—": são as condições da venda da Wellmix ao cliente dela, que não saem para quem é de fora.                               |
+| Cliente                                                                                 | "Wellmix" (quem compra dele). O cliente final nunca aparece.                                                               |
+| Status, Situação, Prazo resposta                                                        | De quem é a vez, o momento da resposta dele e o prazo do convite.                                                          |
+| Itens, Entregas                                                                         | Produtos da cotação e programações.                                                                                        |
+| Total CBM                                                                               | Pela caixa da ficha dele; sem ficha, pela do nosso cadastro. Só sai quando todo produto tem a conta (`supplierQuotesCbm`). |
+| Valor total                                                                             | O total da resposta dele, na moeda dele.                                                                                   |
+| Fornecedor                                                                              | A empresa dele.                                                                                                            |
 
 Na tabela de itens: Código é o código Wellmix do produto; Valor s/ IPI, Valor com IPI e Valor IPI com frete ficam "—" (preços de venda da Wellmix); o preço dele segue na coluna "Seu preço".
 
@@ -119,11 +125,11 @@ Na tabela de itens do pedido, logo depois da **Descrição**, três colunas nova
 
 De onde vem cada uma, por tela:
 
-| Tela | Incoterm | Moeda | Valor compra |
-|---|---|---|---|
-| Página do pedido | `orders.incoterm` ou o do pedido de importação (`importTerms.incoterm`) | `orders.fobCurrency` | `order_items.unitPrice` (o antigo "Preço unit." do fim da tabela veio para cá; o Total segue no fim) |
-| Pedidos (itens da linha) | `orders.incoterm` | `orders.fobCurrency` | `order_items.unitPrice` |
-| Ordem de venda | o do pedido de compra de onde vem a mercadoria | idem | o item desse pedido de compra |
-| Cotação de compra (Wellmix) | a resposta vencedora | idem | o preço do produto nessa resposta; sem vencedor, "—" |
-| Cotação de compra (fornecedor) | a resposta dele | idem | o preço que ele enviou (era o "Seu preço" do fim da tabela) |
-| Encomenda (produtos) | o do pedido ligado | idem | o item do pedido ligado; sem pedido, "—" |
+| Tela                           | Incoterm                                                                | Moeda                | Valor compra                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| Página do pedido               | `orders.incoterm` ou o do pedido de importação (`importTerms.incoterm`) | `orders.fobCurrency` | `order_items.unitPrice` (o antigo "Preço unit." do fim da tabela veio para cá; o Total segue no fim) |
+| Pedidos (itens da linha)       | `orders.incoterm`                                                       | `orders.fobCurrency` | `order_items.unitPrice`                                                                              |
+| Ordem de venda                 | o do pedido de compra de onde vem a mercadoria                          | idem                 | o item desse pedido de compra                                                                        |
+| Cotação de compra (Wellmix)    | a resposta vencedora                                                    | idem                 | o preço do produto nessa resposta; sem vencedor, "—"                                                 |
+| Cotação de compra (fornecedor) | a resposta dele                                                         | idem                 | o preço que ele enviou (era o "Seu preço" do fim da tabela)                                          |
+| Encomenda (produtos)           | o do pedido ligado                                                      | idem                 | o item do pedido ligado; sem pedido, "—"                                                             |
