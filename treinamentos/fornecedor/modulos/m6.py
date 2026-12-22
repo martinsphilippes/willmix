@@ -150,10 +150,10 @@ perguntas = [
             'A Wellmix devolveu a sua resposta com outro preço. Onde você lê a contraproposta?',
             ['No sino, só no aviso', 'No quadro "Negociação com a Wellmix", no alto da Pre-order', 'Na Conta corrente', 'No book'], 1,
             'O quadro "Negociação com a Wellmix" mostra o preço proposto e o comentário. Depois, ajuste o produto e envie de novo.'),
-    ordenar("q8", "Ordem da resposta", (R, "p4"),
-            'Ponha em ordem os passos para responder a uma Pre-order de compra.',
-            ['Abrir a Pre-order pelas Pendências', 'Abrir o produto', 'Informar moeda, preço e termos', 'Preencher a ficha técnica',
-             'Clicar em "Enviar a Pre-order"'],
+    cenario("q8", "Ordem da resposta", (R, "p4"),
+            "Qual é o último passo para responder a uma Pre-order de compra?",
+            ["Abrir o produto", "Informar moeda, preço e termos", "Clicar em \"Enviar a Pre-order\"", "Preencher a ficha técnica"],
+            2,
             'Primeiro a Pre-order, depois o produto, o preço e os termos, a ficha técnica e o envio.'),
 ]
 

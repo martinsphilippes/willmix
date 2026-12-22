@@ -108,10 +108,10 @@ perguntas = [
             'A carga começou e você precisa sair. Pode fechar a tela?',
             ['Não: a carga para', 'Sim: a carga roda no servidor, um book por vez', 'Só depois do primeiro book', 'Só com o gestor'], 1,
             'A carga roda no servidor. Pode fechar a tela.'),
-    ordenar("q7", "Ordem da carga", (R, "p1"),
-            'Ponha em ordem os passos da carga de vários books.',
-            ['Clicar em "Importar vários books"', 'Escolher a origem (pasta do Drive ou .zip)', 'Conferir o molde e as regras',
-             'Clicar em "Ler a origem e montar o plano"', 'Conferir o plano e clicar em "Começar a carga"'],
+    cenario("q7", "Ordem da carga", (R, "p1"),
+            "Na carga de vários books, o que acontece antes de \"Começar a carga\"?",
+            ["Nada: a carga começa ao escolher a pasta", "O Supplier aprova cada book", "O portal lê a origem e monta o plano, e você confere o plano", "Você importa cada book à mão"],
+            2,
             'Origem, regras, plano e, por último, a carga.'),
 ]
 

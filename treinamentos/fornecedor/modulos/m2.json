@@ -499,19 +499,20 @@
    },
    {
     "id": "q5",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Passos para enviar o book de um convite",
     "rever": {
      "cena": "c2-convite",
      "passo": "p2"
     },
-    "enunciado": "Ponha em ordem os passos para enviar o book de um convite.",
-    "itens": [
+    "enunciado": "Você recebeu um convite para enviar book. Qual é o primeiro passo?",
+    "alternativas": [
      "Em Pendências, clicar no ícone de abrir na linha \"Enviar book concorrente\"",
-     "Ler o que a Wellmix procura e o que ela precisa",
-     "Em \"Arquivo\", escolher a planilha do book",
-     "Conferir a moeda e clicar em \"Enviar book\""
+     "Escolher a planilha em \"Arquivo\"",
+     "Clicar em \"Enviar book\"",
+     "Conferir a moeda"
     ],
+    "correta": 0,
     "feedback": "Primeiro abra o convite e leia o pedido; depois escolha a planilha, confira a moeda e envie."
    },
    {

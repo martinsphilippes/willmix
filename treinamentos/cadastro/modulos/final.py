@@ -2,10 +2,10 @@
 from roteiro_util import *  # noqa: F401,F403
 
 perguntas = [
-    ordenar("f1", "O trabalho do começo ao fim", ("m1-c2-produtos", "p6"),
-            'Ponha em ordem o cadastro de um produto.',
-            ['Abrir "Cadastrar produto" e a Pre-order', 'Abrir o produto e trazer o que serve do semelhante', 'Completar os blocos e gravar o rascunho',
-             'Tirar as dúvidas com o GP', 'Clicar em "Cadastrar produto"'],
+    cenario("f1", "O trabalho do começo ao fim", ("m1-c2-produtos", "p6"),
+            "Qual destes é o último passo do cadastro de um produto?",
+            ["Abrir \"Cadastrar produto\" e a Pre-order", "Trazer o que serve do semelhante", "Completar os blocos e gravar o rascunho", "Clicar em \"Cadastrar produto\""],
+            3,
             'Da lista ao produto, do semelhante aos blocos, das dúvidas ao cadastro.'),
     cenario("f2", "De onde vêm os produtos", ("m1-c1-lista", "p3"),
             'Quais produtos aparecem em "Cadastrar produto"?',

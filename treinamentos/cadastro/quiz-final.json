@@ -3,20 +3,20 @@
  "perguntas": [
   {
    "id": "f1",
-   "tipo": "ordenar",
+   "tipo": "cenario",
    "tema": "O trabalho do começo ao fim",
    "rever": {
     "cena": "m1-c2-produtos",
     "passo": "p6"
    },
-   "enunciado": "Ponha em ordem o cadastro de um produto.",
-   "itens": [
+   "enunciado": "Qual destes é o último passo do cadastro de um produto?",
+   "alternativas": [
     "Abrir \"Cadastrar produto\" e a Pre-order",
-    "Abrir o produto e trazer o que serve do semelhante",
+    "Trazer o que serve do semelhante",
     "Completar os blocos e gravar o rascunho",
-    "Tirar as dúvidas com o GP",
     "Clicar em \"Cadastrar produto\""
    ],
+   "correta": 3,
    "feedback": "Da lista ao produto, do semelhante aos blocos, das dúvidas ao cadastro."
   },
   {

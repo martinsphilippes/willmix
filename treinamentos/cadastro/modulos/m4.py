@@ -147,9 +147,10 @@ perguntas = [
             'O Supplier no Sankhya está em branco. Por quê?',
             ['Porque o fornecedor não existe', 'Porque o parceiro do book ainda não tem código no Sankhya', 'Porque é opcional sempre', 'Porque o GP apagou'], 1,
             'O Supplier e a Factory vêm do book quando o parceiro tem código no Sankhya.'),
-    ordenar("q8", "Fim do cadastro", (E, "p1"),
-            'Ponha em ordem o fim do cadastro.',
-            ['Escolher o Layout da embalagem', 'Conferir o NCM e as Informações adicionais', 'Escolher o País de origem e o Porto de embarque', 'Gravar o rascunho'],
+    cenario("q8", "Fim do cadastro", (E, "p1"),
+            "Depois de preencher a embalagem, o fiscal e a origem, qual é o último passo deste módulo?",
+            ["Pedir a aprovação do Supplier", "Trocar de Pre-order", "Gravar o rascunho", "Apagar os campos que vieram prontos"],
+            2,
             'Embalagem, fiscal, origem e, por fim, o rascunho.'),
 ]
 

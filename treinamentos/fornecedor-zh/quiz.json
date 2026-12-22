@@ -131,19 +131,20 @@
    },
    {
     "id": "q5",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "按邀请提交 Book 的步骤",
     "rever": {
      "cena": "c2-convite",
      "passo": "p2"
     },
-    "enunciado": "请把按邀请提交 Book 的步骤排好顺序。",
-    "itens": [
+    "enunciado": "您收到提交 Book 的邀请。第一步是什么？",
+    "alternativas": [
      "在“我的待办”里，点击“提交竞争 Book”这一行的打开图标",
-     "阅读 Wellmix 寻找的商品和具体需求",
-     "在“文件”里，选择 Book 表格",
-     "确认币种，点击“提交 Book”"
+     "在“文件”里选择 Book 表格",
+     "点击“提交 Book”",
+     "确认币种"
     ],
+    "correta": 0,
     "feedback": "先打开邀请、看清需求；再选择表格、确认币种，然后提交。"
    },
    {
@@ -343,20 +344,20 @@
    },
    {
     "id": "q7",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "上传的顺序",
     "rever": {
      "cena": "m3-c1-lancar",
      "passo": "p5"
     },
-    "enunciado": "请把上传 Book 的步骤排好顺序。",
-    "itens": [
-     "点击“导入 Book”",
-     "选择表格，填写 FOB/EXW、店铺号和产品类型",
-     "点击“上传表格”",
+    "enunciado": "您已上传 Book 表格。点击“提交给 Wellmix 核对”之前要做什么？",
+    "alternativas": [
+     "什么都不用，直接提交",
      "核对并补全黄色字段",
-     "点击“提交给 Wellmix 核对”"
+     "再上传一次表格",
+     "删除没有照片的商品"
     ],
+    "correta": 1,
     "feedback": "导入、上传、核对补全，然后再提交。"
    },
    {
@@ -568,19 +569,20 @@
    },
    {
     "id": "q10",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "接受还价的步骤",
     "rever": {
      "cena": "m5-c2-contra",
      "passo": "p2"
     },
-    "enunciado": "请把接受 Wellmix 还价的步骤排好顺序。",
-    "itens": [
-     "在“我的待办”里，点击有还价的询单那一行的打开图标",
-     "点击“打开产品”图标",
+    "enunciado": "您打开了有 Wellmix 还价的产品。点击“接受”之前要做什么？",
+    "alternativas": [
+     "重新提交 Book 表格",
+     "申请样品",
      "核对 Wellmix 还价的数值",
-     "点击“接受”"
+     "什么都不看，直接接受"
     ],
+    "correta": 2,
     "feedback": "待办带您到表格；产品页面显示还价的数值；核对后，点击“接受”。"
    },
    {
@@ -780,20 +782,20 @@
    },
    {
     "id": "q8",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "答复的顺序",
     "rever": {
      "cena": "m6-c1-responder",
      "passo": "p4"
     },
-    "enunciado": "请把答复采购 Pre-order的步骤排好顺序。",
-    "itens": [
-     "在“我的待办”里打开Pre-order",
+    "enunciado": "答复采购 Pre-order 的最后一步是什么？",
+    "alternativas": [
      "打开产品",
      "填写币种、价格和条款",
-     "填写技术资料",
-     "点击“提交报价”"
+     "点击“提交报价”",
+     "填写技术资料"
     ],
+    "correta": 2,
     "feedback": "先打开Pre-order，再打开产品，填价格和条款、技术资料，最后提交。"
    }
   ]
@@ -873,19 +875,20 @@
    },
    {
     "id": "q4",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "上传样品资料的步骤",
     "rever": {
      "cena": "m7-c1-enviar",
      "passo": "p2d"
     },
-    "enunciado": "请把上传样品资料的步骤排好顺序。",
-    "itens": [
-     "在“Pre-order”里打开询单",
-     "点击“打开产品”图标",
-     "添加照片和视频，一次一个文件",
-     "点击“提交验证”"
+    "enunciado": "样品的照片和视频怎么上传？",
+    "alternativas": [
+     "一次一个文件，最后点击“提交验证”",
+     "全部打成一个 .zip 上传",
+     "用邮件发给 Wellmix",
+     "发在产品的聊天里"
     ],
+    "correta": 0,
     "feedback": "打开询单和产品，在“样品资料”框里一个一个上传文件，然后再提交验证。"
    },
    {
@@ -1130,19 +1133,20 @@
    },
    {
     "id": "q3",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "确认定金的步骤",
     "rever": {
      "cena": "m9-c1-sinal",
      "passo": "p2"
     },
-    "enunciado": "请把确认收到定金的步骤排好顺序。",
-    "itens": [
-     "打开“确认收款”这项待办",
-     "在往来账里核对这笔款项",
-     "在银行核对钱已经到账",
-     "点击“确认收款”"
+    "enunciado": "什么时候点击定金的“确认收款”？",
+    "alternativas": [
+     "待办一出现就点",
+     "签合同之前",
+     "在银行核对钱已经到账之后",
+     "Wellmix 在聊天里要求时"
     ],
+    "correta": 2,
     "feedback": "先是待办和往来账，然后是银行，最后才确认。"
    },
    {
@@ -1225,19 +1229,20 @@
    },
    {
     "id": "q13",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "回到“生产”卡片",
     "rever": {
      "cena": "m10-c2-mudar",
      "passo": "p4"
     },
-    "enunciado": "ETD 变了，但没有待办。请把到生产表单的路径排好顺序。",
-    "itens": [
-     "在菜单里打开“生产”分组",
-     "点击“生产”",
-     "点击“本环节全部”",
-     "展开交货，点击打开图标"
+    "enunciado": "ETD 变了，但没有待办。怎么找到订单来更新生产信息？",
+    "alternativas": [
+     "在菜单里打开“生产”分组 → “生产” → “本环节全部”，再打开交货",
+     "等待办出现",
+     "发邮件问 Wellmix",
+     "打开订单合同"
     ],
+    "correta": 0,
     "feedback": "没有待办时，这个环节的列表一开始是空的：“本环节全部”会显示您正在生产的订单。"
    },
    {
@@ -1383,20 +1388,21 @@
    },
    {
     "id": "q8",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "验货的顺序",
     "rever": {
      "cena": "m11-c1-relatorio",
      "passo": "p3"
     },
-    "enunciado": "请把验货的步骤排好顺序。",
-    "itens": [
-     "填写并提交每个产品的报告",
-     "上传生产视频",
-     "确认“产品符合订单”声明",
-     "Wellmix 审核每个产品"
+    "enunciado": "在验货环节，最后由谁审核每个产品？",
+    "alternativas": [
+     "供应商自己",
+     "货代",
+     "Wellmix",
+     "设计代理"
     ],
-    "feedback": "先是报告，然后是视频和声明，最后是 Wellmix 的审核。"
+    "correta": 2,
+    "feedback": "您提交每个产品要求的内容，Wellmix 逐个产品审核。"
    },
    {
     "id": "q9",
@@ -1496,19 +1502,20 @@
    },
    {
     "id": "q2",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "样品步骤的顺序",
     "rever": {
      "cena": "m12-c1-amostras",
      "passo": "p4"
     },
-    "enunciado": "请把您在“样品”卡片里登记的内容排好顺序。",
-    "itens": [
+    "enunciado": "在“样品”卡片里，您先登记什么？",
+    "alternativas": [
      "取样日期",
-     "寄往巴西展厅，附单号和凭证",
-     "寄给中国营销代理，附单号和凭证",
+     "寄往巴西展厅",
+     "寄给中国营销代理",
      "确认代理退回的样品"
     ],
+    "correta": 0,
     "feedback": "寄送要等取样后才打开；退回要等代理收到并拍完照片才会来。"
    },
    {
@@ -1639,20 +1646,20 @@
    },
    {
     "id": "q10",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "集装箱的五个步骤",
     "rever": {
      "cena": "m13-c1-vazio",
      "passo": "p3"
     },
-    "enunciado": "请把“起运地集装箱”卡片的步骤排好顺序。",
-    "itens": [
-     "空柜到达工厂堆场（日期）",
-     "空柜照片和视频",
-     "装柜：照片、视频和装货检查",
+    "enunciado": "“起运地集装箱”卡片的第一步是什么？",
+    "alternativas": [
      "铅封：照片和柜号",
+     "空柜到达工厂堆场（日期）",
+     "装柜：照片、视频和装货检查",
      "已封柜到港（日期）"
     ],
+    "correta": 1,
     "feedback": "顺序固定，每一步都要等上一步完成才会打开。"
    },
    {
@@ -1717,19 +1724,20 @@
   "perguntas": [
    {
     "id": "q1",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "出运单据的顺序",
     "rever": {
      "cena": "m14-c1-checklist",
      "passo": "p3"
     },
-    "enunciado": "请按制作顺序排列出运单据。",
-    "itens": [
-     "装柜清单",
-     "装箱单",
+    "enunciado": "哪份出运单据最先制作？",
+    "alternativas": [
      "发票",
-     "提单，由船公司制作"
+     "提单，由船公司制作",
+     "装柜清单",
+     "装箱单"
     ],
+    "correta": 2,
     "feedback": "每份单据都要等上一份完成才打开，门户也会把它们互相核对。"
    },
    {
@@ -2067,19 +2075,20 @@
    },
    {
     "id": "q3",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "工厂交货时集装箱的步骤",
     "rever": {
      "cena": "m16-c2-origem",
      "passo": "p3"
     },
-    "enunciado": "工厂交货采购时，“起运地集装箱”卡片开头多了几个步骤。请排好顺序。",
-    "itens": [
+    "enunciado": "工厂交货（EXW）采购时，“起运地集装箱”卡片多出的第一步是什么？",
+    "alternativas": [
      "起运地已委托拖车公司",
-     "集装箱预计到达工厂",
      "起运地运输费用，附凭证",
-     "空柜到达工厂"
+     "空柜到达工厂",
+     "集装箱预计到达工厂"
     ],
+    "correta": 0,
     "feedback": "先是拖车公司，然后是预计日期，然后是费用。费用审核通过后，才轮到空柜。"
    },
    {

@@ -2,10 +2,10 @@
 from roteiro_util import *  # noqa: F401,F403
 
 perguntas = [
-    ordenar("f1", "O trabalho do começo ao fim", ("m3-c1-grupo", "p1"),
-            'Ponha em ordem o trabalho do despachante com um grupo de itens.',
-            ['Abrir a pendência "Classificar NCM" ou o aviso', 'Marcar os itens que levam o mesmo NCM', 'Conferir o NCM e escolher a LI',
-             'Aplicar aos marcados', 'Conferir em "Com NCM" e corrigir, se preciso'],
+    cenario("f1", "O trabalho do começo ao fim", ("m3-c1-grupo", "p1"),
+            "Qual é o último passo do trabalho com um grupo de itens?",
+            ["Abrir a pendência \"Classificar NCM\" ou o aviso", "Marcar os itens que levam o mesmo NCM", "Aplicar aos marcados", "Conferir em \"Com NCM\" e corrigir, se preciso"],
+            3,
             'Da pendência à Mesa, marcar, conferir, aplicar e, por fim, conferir em "Com NCM".'),
     cenario("f2", "De onde vêm os itens", ("m1-c1-pendencias", "p1"),
             'Por que um item de book vai para a Mesa do NCM?',

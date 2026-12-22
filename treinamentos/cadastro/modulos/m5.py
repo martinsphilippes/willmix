@@ -120,9 +120,10 @@ perguntas = [
             'O cabeçalho mostra "Falta o Sankhya". O que isso quer dizer?',
             ['Que o produto foi recusado', 'Que o produto está cadastrado no portal, mas ainda não chegou ao Sankhya', 'Que falta o GP', 'Que falta a foto'], 1,
             '"Falta o Sankhya": o cadastro ficou no portal e ainda não foi ao Sankhya.'),
-    ordenar("q8", "Do rascunho ao produto", (X, "p2"),
-            'Ponha em ordem o fim do trabalho.',
-            ['Tirar as dúvidas com o GP', 'Completar os campos e gravar o rascunho', 'Clicar em "Cadastrar produto"', 'Conferir os avisos e a situação'],
+    cenario("q8", "Do rascunho ao produto", (X, "p2"),
+            "Você clicou em \"Cadastrar produto\". O que faz em seguida?",
+            ["Confere os avisos e a situação do produto", "Cadastra o mesmo produto de novo, por garantia", "Apaga o rascunho", "Fecha a Pre-order"],
+            0,
             'Dúvidas, campos, cadastrar e conferir.'),
 ]
 

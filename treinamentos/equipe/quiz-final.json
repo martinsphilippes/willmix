@@ -3,21 +3,20 @@
  "perguntas": [
   {
    "id": "f1",
-   "tipo": "ordenar",
+   "tipo": "cenario",
    "tema": "Do book ao pedido",
    "rever": {
     "cena": "m3-c1-importar",
     "passo": "p1"
    },
-   "enunciado": "Ponha na ordem o caminho do book até o pedido de compra.",
-   "itens": [
+   "enunciado": "No caminho do book ao pedido, o que vem logo depois de negociar e decidir na Pre-order?",
+   "alternativas": [
     "Importar o book",
-    "Trabalhar e fechar o book",
     "Escolher o item na Seleção",
-    "Negociar e decidir na Pre-order",
     "Cadastrar o produto aprovado",
-    "Criar o pedido da Pre-order"
+    "Trabalhar e fechar o book"
    ],
+   "correta": 2,
    "feedback": "O book entra, é trabalhado e fechado; a Seleção escolhe; a Pre-order negocia e decide; o aprovado é cadastrado; e a Pre-order vira pedido."
   },
   {

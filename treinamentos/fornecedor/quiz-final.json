@@ -3,21 +3,20 @@
  "perguntas": [
   {
    "id": "f1",
-   "tipo": "ordenar",
+   "tipo": "cenario",
    "tema": "O caminho inteiro, do book ao embarque",
    "rever": {
     "cena": "m4-c1-responder",
     "passo": "p1"
    },
-   "enunciado": "Ponha na ordem em que acontecem as tarefas do fornecedor, da primeira à última.",
-   "itens": [
-    "Responder à solicitação da Wellmix",
-    "Enviar a amostragem",
+   "enunciado": "Das tarefas do fornecedor abaixo, qual vem primeiro?",
+   "alternativas": [
     "Assinar o contrato do pedido",
-    "Enviar a embalagem (faca, foto em alta e prazo)",
+    "Responder à solicitação da Wellmix",
     "Registrar a inspeção do produto",
     "Registrar o container vazio na fábrica"
    ],
+   "correta": 1,
    "feedback": "Primeiro a negociação (solicitação e amostragem). Depois o pedido (contrato e embalagem), a produção com a inspeção e, por fim, o container."
   },
   {
@@ -127,19 +126,20 @@
   },
   {
    "id": "f11",
-   "tipo": "ordenar",
+   "tipo": "cenario",
    "tema": "Os documentos do embarque",
    "rever": {
     "cena": "m14-c1-checklist",
     "passo": "p1"
    },
-   "enunciado": "Os documentos do embarque são quatro, em ordem. Ponha na ordem certa.",
-   "itens": [
+   "enunciado": "Os documentos do embarque são quatro, em ordem. Qual é o último?",
+   "alternativas": [
     "Check list de carga",
     "Packing list",
     "Invoice",
-    "O último documento, preenchido pela companhia marítima"
+    "O documento preenchido pela companhia marítima"
    ],
+   "correta": 3,
    "feedback": "O check list conta as caixas, o packing list sai dele, a invoice é conferida com o packing list e o último documento é da companhia marítima."
   },
   {

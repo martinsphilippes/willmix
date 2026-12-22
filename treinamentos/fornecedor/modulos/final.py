@@ -4,10 +4,10 @@
 from roteiro_util import *  # noqa: F401,F403
 
 perguntas = [
-    ordenar("f1", "O caminho inteiro, do book ao embarque", ("m4-c1-responder", "p1"),
-            'Ponha na ordem em que acontecem as tarefas do fornecedor, da primeira à última.',
-            ['Responder à solicitação da Wellmix', 'Enviar a amostragem', 'Assinar o contrato do pedido', 'Enviar a embalagem (faca, foto em alta e prazo)',
-             'Registrar a inspeção do produto', 'Registrar o container vazio na fábrica'],
+    cenario("f1", "O caminho inteiro, do book ao embarque", ("m4-c1-responder", "p1"),
+            "Das tarefas do fornecedor abaixo, qual vem primeiro?",
+            ["Assinar o contrato do pedido", "Responder à solicitação da Wellmix", "Registrar a inspeção do produto", "Registrar o container vazio na fábrica"],
+            1,
             'Primeiro a negociação (solicitação e amostragem). Depois o pedido (contrato e embalagem), a produção com a inspeção e, por fim, o container.'),
     cenario("f2", "Por onde começar o dia", ("c1-pendencias", "p1"),
             'Você entra no portal de manhã com três pedidos em andamento. Como saber o que fazer primeiro?',
@@ -36,9 +36,10 @@ perguntas = [
             ['Nada: o carregamento não depende da amostra', 'O container só pode ser carregado depois que essa amostra volta e você valida a devolução',
              'A invoice é cancelada', 'O contrato precisa ser assinado de novo'], 1,
             'A devolução da amostra é validada por você. O container só pode ser carregado depois disso.'),
-    ordenar("f11", "Os documentos do embarque", ("m14-c1-checklist", "p1"),
-            'Os documentos do embarque são quatro, em ordem. Ponha na ordem certa.',
-            ['Check list de carga', 'Packing list', 'Invoice', 'O último documento, preenchido pela companhia marítima'],
+    cenario("f11", "Os documentos do embarque", ("m14-c1-checklist", "p1"),
+            "Os documentos do embarque são quatro, em ordem. Qual é o último?",
+            ["Check list de carga", "Packing list", "Invoice", "O documento preenchido pela companhia marítima"],
+            3,
             'O check list conta as caixas, o packing list sai dele, a invoice é conferida com o packing list e o último documento é da companhia marítima.'),
     cenario("f12", "Quando o número não bate", ("m14-c3-cuidado", "p6"),
             'Você enviou a invoice e o portal respondeu que não bateu, com o quadro "Diferenças encontradas". O que fazer?',

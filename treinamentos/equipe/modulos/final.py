@@ -4,10 +4,10 @@
 from roteiro_util import *  # noqa: F401,F403
 
 perguntas = [
-    ordenar("f1", "Do book ao pedido", ("m3-c1-importar", "p1"),
-            'Ponha na ordem o caminho do book até o pedido de compra.',
-            ['Importar o book', 'Trabalhar e fechar o book', 'Escolher o item na Seleção', 'Negociar e decidir na Pre-order',
-             'Cadastrar o produto aprovado', 'Criar o pedido da Pre-order'],
+    cenario("f1", "Do book ao pedido", ("m3-c1-importar", "p1"),
+            "No caminho do book ao pedido, o que vem logo depois de negociar e decidir na Pre-order?",
+            ["Importar o book", "Escolher o item na Seleção", "Cadastrar o produto aprovado", "Trabalhar e fechar o book"],
+            2,
             'O book entra, é trabalhado e fechado; a Seleção escolhe; a Pre-order negocia e decide; o aprovado é cadastrado; e a Pre-order vira pedido.'),
     cenario("f2", "Fechar o book", ("m5-c1-fechar", "p1"),
             '"Fechar e analisar" está cinza, e todos os itens estão preenchidos. O que falta?',

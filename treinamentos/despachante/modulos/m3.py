@@ -119,10 +119,10 @@ perguntas = [
             'As canecas não têm sugestão de NCM. Como classificar?',
             ['Esperar a sugestão aparecer', 'Marcar as linhas e digitar o NCM no alto, com os oito dígitos', 'Pedir ao fornecedor', 'Deixar sem NCM'], 1,
             'Sem sugestão, você digita o código no campo "NCM a aplicar" e aplica aos marcados.'),
-    ordenar("q8", "A ordem do trabalho", (G, "p1"),
-            'Ponha em ordem os passos para aplicar o NCM a um grupo.',
-            ['Abrir a pendência "Classificar NCM" do grupo', 'Marcar os itens que levam o mesmo NCM', 'Conferir o NCM no alto e escolher a LI',
-             'Clicar em "Aplicar aos marcados"'],
+    cenario("q8", "A ordem do trabalho", (G, "p1"),
+            "Você abriu a pendência \"Classificar NCM\" do grupo. O que faz antes de aplicar o NCM?",
+            ["Clica em \"Aplicar aos marcados\" sem marcar nada", "Marca os itens que levam o mesmo NCM, confere o NCM no alto e escolhe a LI", "Fecha a pendência e classifica depois", "Pede à Wellmix para classificar"],
+            1,
             'Encontre os itens, marque, confira o código e a LI, e aplique de uma vez.'),
 ]
 

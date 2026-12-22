@@ -126,9 +126,10 @@ perguntas = [
             'O item foi aprovado na Pre-order. Quem faz o cadastro em "Cadastrar produto"?',
             ['Só o gerente de produto', 'Compras e o time de cadastro; o gerente de produto só consulta', 'O fornecedor', 'Ninguém: é automático'], 1,
             'O cadastro é de compras e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro.'),
-    ordenar("q7", "Trocar a senha", ("m1-c3-conta", "p1"),
-            'Ponha em ordem os passos para trocar a senha.',
-            ['Clicar no seu nome, no pé do menu', 'Clicar em "Trocar senha"', 'Informar a senha atual e duas vezes a nova', 'Clicar em "Salvar senha nova"'],
+    cenario("q7", "Trocar a senha", ("m1-c3-conta", "p1"),
+            "Onde você começa para trocar a senha?",
+            ["Nas Pendências", "Clicando no seu nome, no pé do menu", "No sino de avisos", "No Treinamento"],
+            1,
             'O seu nome, no pé do menu, abre a conta; "Trocar senha" pede a atual e duas vezes a nova.'),
 ]
 

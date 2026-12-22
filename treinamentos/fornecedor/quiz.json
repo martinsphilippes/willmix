@@ -131,19 +131,20 @@
    },
    {
     "id": "q5",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Passos para enviar o book de um convite",
     "rever": {
      "cena": "c2-convite",
      "passo": "p2"
     },
-    "enunciado": "Ponha em ordem os passos para enviar o book de um convite.",
-    "itens": [
+    "enunciado": "Você recebeu um convite para enviar book. Qual é o primeiro passo?",
+    "alternativas": [
      "Em Pendências, clicar no ícone de abrir na linha \"Enviar book concorrente\"",
-     "Ler o que a Wellmix procura e o que ela precisa",
-     "Em \"Arquivo\", escolher a planilha do book",
-     "Conferir a moeda e clicar em \"Enviar book\""
+     "Escolher a planilha em \"Arquivo\"",
+     "Clicar em \"Enviar book\"",
+     "Conferir a moeda"
     ],
+    "correta": 0,
     "feedback": "Primeiro abra o convite e leia o pedido; depois escolha a planilha, confira a moeda e envie."
    },
    {
@@ -343,20 +344,20 @@
    },
    {
     "id": "q7",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Ordem do lançamento",
     "rever": {
      "cena": "m3-c1-lancar",
      "passo": "p5"
     },
-    "enunciado": "Ponha em ordem os passos para lançar o seu book.",
-    "itens": [
-     "Clicar em \"Importar book\"",
-     "Escolher a planilha e preencher FOB/EXW, nº da loja e tipo de item",
-     "Clicar em \"Carregar planilha\"",
-     "Conferir e completar os campos em amarelo",
-     "Clicar em \"Enviar para Wellmix Conferir\""
+    "enunciado": "Você carregou a planilha do seu book. O que faz antes de \"Enviar para Wellmix Conferir\"?",
+    "alternativas": [
+     "Nada: envia na hora",
+     "Confere e completa os campos em amarelo",
+     "Carrega a planilha de novo",
+     "Apaga os itens sem foto"
     ],
+    "correta": 1,
     "feedback": "Importar, carregar, conferir e completar, e só então enviar."
    },
    {
@@ -568,19 +569,20 @@
    },
    {
     "id": "q10",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Passos para aceitar a contraproposta",
     "rever": {
      "cena": "m5-c2-contra",
      "passo": "p2"
     },
-    "enunciado": "Ponha em ordem os passos para aceitar uma contraproposta da Wellmix.",
-    "itens": [
-     "Em Pendências, clicar no ícone de abrir na solicitação com a contraproposta",
-     "Clicar no ícone \"Abrir produto\"",
-     "Conferir os valores que a Wellmix propôs",
-     "Clicar em \"Aceitar\""
+    "enunciado": "Você abriu o produto com a contraproposta da Wellmix. O que faz antes de clicar em \"Aceitar\"?",
+    "alternativas": [
+     "Envia uma nova planilha do book",
+     "Pede a amostra",
+     "Confere os valores que a Wellmix propôs",
+     "Nada: aceita sem olhar"
     ],
+    "correta": 2,
     "feedback": "A pendência leva à tabela; o produto mostra os valores propostos; depois de conferir, \"Aceitar\"."
    },
    {
@@ -780,20 +782,20 @@
    },
    {
     "id": "q8",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Ordem da resposta",
     "rever": {
      "cena": "m6-c1-responder",
      "passo": "p4"
     },
-    "enunciado": "Ponha em ordem os passos para responder a uma Pre-order de compra.",
-    "itens": [
-     "Abrir a Pre-order pelas Pendências",
+    "enunciado": "Qual é o último passo para responder a uma Pre-order de compra?",
+    "alternativas": [
      "Abrir o produto",
      "Informar moeda, preço e termos",
-     "Preencher a ficha técnica",
-     "Clicar em \"Enviar a Pre-order\""
+     "Clicar em \"Enviar a Pre-order\"",
+     "Preencher a ficha técnica"
     ],
+    "correta": 2,
     "feedback": "Primeiro a Pre-order, depois o produto, o preço e os termos, a ficha técnica e o envio."
    }
   ]
@@ -873,19 +875,20 @@
    },
    {
     "id": "q4",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Passos para enviar a amostragem",
     "rever": {
      "cena": "m7-c1-enviar",
      "passo": "p2d"
     },
-    "enunciado": "Ponha em ordem os passos para enviar a amostragem.",
-    "itens": [
-     "Em \"Pre-orders\", abrir a solicitação",
-     "Clicar no ícone \"Abrir produto\"",
-     "Adicionar as fotos e o vídeo, um arquivo de cada vez",
-     "Clicar em \"Enviar para a validação\""
+    "enunciado": "Como você sobe as fotos e o vídeo da amostragem?",
+    "alternativas": [
+     "Um arquivo de cada vez e, no fim, clica em \"Enviar para a validação\"",
+     "Todos juntos num .zip",
+     "Por e-mail à Wellmix",
+     "No chat do produto"
     ],
+    "correta": 0,
     "feedback": "Abra a solicitação e o produto, suba os arquivos um a um no quadro \"Amostragem\" e só então envie para a validação."
    },
    {
@@ -1130,19 +1133,20 @@
    },
    {
     "id": "q3",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Passos para confirmar o sinal",
     "rever": {
      "cena": "m9-c1-sinal",
      "passo": "p2"
     },
-    "enunciado": "Ponha em ordem os passos para confirmar o recebimento do sinal.",
-    "itens": [
-     "Abrir a pendência \"Confirmar recebimento\"",
-     "Conferir a parcela na Conta corrente",
-     "Conferir no banco que o dinheiro chegou",
-     "Clicar em \"Confirmar recebimento\""
+    "enunciado": "Quando você clica em \"Confirmar recebimento\" do sinal?",
+    "alternativas": [
+     "Assim que a pendência aparece",
+     "Antes de assinar o contrato",
+     "Só depois de conferir no banco que o dinheiro chegou",
+     "Quando a Wellmix pedir pelo chat"
     ],
+    "correta": 2,
     "feedback": "Primeiro a pendência e a Conta corrente, depois o banco, e só então a confirmação."
    },
    {
@@ -1225,19 +1229,20 @@
    },
    {
     "id": "q13",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Voltar ao cartão Produção",
     "rever": {
      "cena": "m10-c2-mudar",
      "passo": "p4"
     },
-    "enunciado": "O ETD mudou e não há pendência. Ponha em ordem o caminho até o formulário da produção.",
-    "itens": [
-     "No menu, abrir o grupo \"Produção\"",
-     "Clicar em \"Produção\"",
-     "Clicar em \"Todos no passo\"",
-     "Abrir a entrega e clicar no ícone de abrir"
+    "enunciado": "O ETD mudou e não há pendência. Como você acha o pedido para atualizar a produção?",
+    "alternativas": [
+     "No menu, \"Produção\" → \"Produção\" → \"Todos no passo\" e abrir a entrega",
+     "Esperar aparecer uma pendência",
+     "Pedir à Wellmix por e-mail",
+     "Abrir o contrato do pedido"
     ],
+    "correta": 0,
     "feedback": "Sem pendência, a lista do passo começa vazia: \"Todos no passo\" mostra os seus pedidos em produção."
    },
    {
@@ -1383,20 +1388,21 @@
    },
    {
     "id": "q8",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Ordem da inspeção",
     "rever": {
      "cena": "m11-c1-relatorio",
      "passo": "p3"
     },
-    "enunciado": "Ponha em ordem o passo da Inspeção.",
-    "itens": [
-     "Preencher e enviar o relatório de cada produto",
-     "Enviar o vídeo da produção",
-     "Confirmar a declaração \"Produto conforme o pedido\"",
-     "A Wellmix valida cada produto"
+    "enunciado": "No passo Inspeção, quem valida cada produto no fim?",
+    "alternativas": [
+     "O próprio fornecedor",
+     "O agente de carga",
+     "A Wellmix",
+     "A agência de arte"
     ],
-    "feedback": "Primeiro o relatório, depois o vídeo e a declaração, e por fim a validação da Wellmix."
+    "correta": 2,
+    "feedback": "Você envia o que o passo pede de cada produto, e a Wellmix valida produto por produto."
    },
    {
     "id": "q9",
@@ -1496,19 +1502,20 @@
    },
    {
     "id": "q2",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Ordem dos passos das amostras",
     "rever": {
      "cena": "m12-c1-amostras",
      "passo": "p4"
     },
-    "enunciado": "Ponha em ordem o que você registra no cartão \"Amostras\".",
-    "itens": [
+    "enunciado": "No cartão \"Amostras\", o que você registra primeiro?",
+    "alternativas": [
      "A data da retirada das amostras",
-     "O envio ao show room no Brasil, com rastreio e comprovante",
-     "O envio à agência de marketing na China, com rastreio e comprovante",
+     "O envio ao show room no Brasil",
+     "O envio à agência de marketing na China",
      "A validação da amostra devolvida pela agência"
     ],
+    "correta": 0,
     "feedback": "Os envios só abrem depois da retirada; a devolução só chega depois que a agência recebe e faz as fotos."
    },
    {
@@ -1639,20 +1646,20 @@
    },
    {
     "id": "q10",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Os cinco passos do container",
     "rever": {
      "cena": "m13-c1-vazio",
      "passo": "p3"
     },
-    "enunciado": "Ponha em ordem os passos do cartão \"Container na origem\".",
-    "itens": [
-     "Container vazio no depósito da fábrica (data)",
-     "Fotos e vídeos do container vazio",
-     "Carregamento: fotos, vídeos e check de carga",
+    "enunciado": "Qual é o primeiro passo do cartão \"Container na origem\"?",
+    "alternativas": [
      "Lacre: foto e número do container",
+     "Container vazio no depósito da fábrica (data)",
+     "Carregamento: fotos, vídeos e check de carga",
      "Container lacrado no porto (data)"
     ],
+    "correta": 1,
     "feedback": "A ordem é fixa e cada passo só abre depois do anterior."
    },
    {
@@ -1717,19 +1724,20 @@
   "perguntas": [
    {
     "id": "q1",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Ordem dos documentos do embarque",
     "rever": {
      "cena": "m14-c1-checklist",
      "passo": "p3"
     },
-    "enunciado": "Ponha os documentos do embarque na ordem em que são feitos.",
-    "itens": [
-     "Check list de carga",
-     "Packing list",
+    "enunciado": "Qual documento do embarque é feito primeiro?",
+    "alternativas": [
      "Invoice",
-     "BL, pela companhia marítima"
+     "BL, pela companhia marítima",
+     "Check list de carga",
+     "Packing list"
     ],
+    "correta": 2,
     "feedback": "Cada documento só abre depois do anterior, e o portal confere um com o outro."
    },
    {
@@ -2067,19 +2075,20 @@
    },
    {
     "id": "q3",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Passos do container na compra EXW",
     "rever": {
      "cena": "m16-c2-origem",
      "passo": "p3"
     },
-    "enunciado": "Na compra EXW, o cartão \"Container na origem\" começa com passos a mais. Ponha na ordem.",
-    "itens": [
+    "enunciado": "Na compra EXW, qual é o primeiro passo a mais do cartão \"Container na origem\"?",
+    "alternativas": [
      "Transportadora contratada na origem",
-     "Previsão do container na fábrica",
      "Custos do transporte na origem, com comprovante",
-     "Container vazio na fábrica"
+     "Container vazio na fábrica",
+     "Previsão do container na fábrica"
     ],
+    "correta": 0,
     "feedback": "Primeiro a transportadora, depois a previsão, depois os custos. O container vazio só vem depois dos custos validados."
    },
    {

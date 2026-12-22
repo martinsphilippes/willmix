@@ -113,10 +113,10 @@ perguntas = [
             'Você percebeu que digitou o nº da loja errado e todas as linhas ficaram em vermelho. O que fazer?',
             ['Fechar o book assim mesmo', 'Cancelar a importação pelo aviso vermelho e importar de novo', 'Apagar o book da lista', 'Mandar um e-mail ao fornecedor'], 1,
             '"Cancelar a importação para refazer" desfaz o book; importe de novo com o nº certo.'),
-    ordenar("q7", "Ordem da importação", (I, "p5"),
-            'Ponha em ordem os passos para importar um book.',
-            ['Clicar em "Importar book" na lista dos books', 'Escolher a planilha em "Arquivo"', 'Preencher FOB ou EXW, nº da loja, Supplier e tipo de item',
-             'Clicar em "Importar book" no formulário', 'Conferir os avisos do book'],
+    cenario("q7", "Ordem da importação", (I, "p5"),
+            "Você preencheu o formulário e clicou em \"Importar book\". O que faz em seguida?",
+            ["Confere os avisos do book", "Importa a mesma planilha de novo", "Fecha o book na hora", "Apaga o book e começa outro"],
+            0,
             'Planilha, campos, importar e conferir.'),
 ]
 

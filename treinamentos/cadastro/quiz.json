@@ -236,19 +236,20 @@
    },
    {
     "id": "q5",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Trazer do semelhante",
     "rever": {
      "cena": "m2-c2-semelhante",
      "passo": "p2"
     },
-    "enunciado": "Ponha em ordem os passos para trazer dados de um produto parecido.",
-    "itens": [
-     "Buscar no catálogo e clicar em \"Buscar\"",
-     "Marcar o produto parecido",
+    "enunciado": "Você achou o produto parecido no catálogo e o marcou. O que vem logo em seguida?",
+    "alternativas": [
      "Clicar em \"Associar\"",
-     "Conferir os campos e clicar em \"Trazer os marcados\""
+     "Clicar em \"Cadastrar produto\"",
+     "Apagar o rascunho",
+     "Buscar de novo no catálogo"
     ],
+    "correta": 0,
     "feedback": "Busque, marque, associe e traga só o que serve."
    },
    {
@@ -382,18 +383,20 @@
    },
    {
     "id": "q4",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Listas com busca",
     "rever": {
      "cena": "m3-c1-identificacao",
      "passo": "p12"
     },
-    "enunciado": "Ponha em ordem como se preenche um campo de lista do Sankhya, como a Sazonalidade.",
-    "itens": [
-     "Clicar no campo",
-     "Digitar o começo do nome",
-     "Escolher a opção certa na lista"
+    "enunciado": "Num campo de lista do Sankhya, como a Sazonalidade, como você acha a opção certa?",
+    "alternativas": [
+     "Digitando o nome inteiro e apertando Enter",
+     "Clicando no campo, digitando o começo do nome e escolhendo na lista",
+     "Colando o código do Sankhya no campo",
+     "Pedindo ao GP que preencha"
     ],
+    "correta": 1,
     "feedback": "Digite parte do nome e escolha na lista."
    },
    {
@@ -620,19 +623,20 @@
    },
    {
     "id": "q8",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Fim do cadastro",
     "rever": {
      "cena": "m4-c3-embalagem",
      "passo": "p1"
     },
-    "enunciado": "Ponha em ordem o fim do cadastro.",
-    "itens": [
-     "Escolher o Layout da embalagem",
-     "Conferir o NCM e as Informações adicionais",
-     "Escolher o País de origem e o Porto de embarque",
-     "Gravar o rascunho"
+    "enunciado": "Depois de preencher a embalagem, o fiscal e a origem, qual é o último passo deste módulo?",
+    "alternativas": [
+     "Pedir a aprovação do Supplier",
+     "Trocar de Pre-order",
+     "Gravar o rascunho",
+     "Apagar os campos que vieram prontos"
     ],
+    "correta": 2,
     "feedback": "Embalagem, fiscal, origem e, por fim, o rascunho."
    }
   ]
@@ -763,19 +767,20 @@
    },
    {
     "id": "q8",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Do rascunho ao produto",
     "rever": {
      "cena": "m5-c2-cadastrar",
      "passo": "p2"
     },
-    "enunciado": "Ponha em ordem o fim do trabalho.",
-    "itens": [
-     "Tirar as dúvidas com o GP",
-     "Completar os campos e gravar o rascunho",
-     "Clicar em \"Cadastrar produto\"",
-     "Conferir os avisos e a situação"
+    "enunciado": "Você clicou em \"Cadastrar produto\". O que faz em seguida?",
+    "alternativas": [
+     "Confere os avisos e a situação do produto",
+     "Cadastra o mesmo produto de novo, por garantia",
+     "Apaga o rascunho",
+     "Fecha a Pre-order"
     ],
+    "correta": 0,
     "feedback": "Dúvidas, campos, cadastrar e conferir."
    }
   ]

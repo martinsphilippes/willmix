@@ -3,20 +3,20 @@
  "perguntas": [
   {
    "id": "f1",
-   "tipo": "ordenar",
+   "tipo": "cenario",
    "tema": "O trabalho do começo ao fim",
    "rever": {
     "cena": "m3-c1-grupo",
     "passo": "p1"
    },
-   "enunciado": "Ponha em ordem o trabalho do despachante com um grupo de itens.",
-   "itens": [
+   "enunciado": "Qual é o último passo do trabalho com um grupo de itens?",
+   "alternativas": [
     "Abrir a pendência \"Classificar NCM\" ou o aviso",
     "Marcar os itens que levam o mesmo NCM",
-    "Conferir o NCM e escolher a LI",
     "Aplicar aos marcados",
     "Conferir em \"Com NCM\" e corrigir, se preciso"
    ],
+   "correta": 3,
    "feedback": "Da pendência à Mesa, marcar, conferir, aplicar e, por fim, conferir em \"Com NCM\"."
   },
   {

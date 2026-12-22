@@ -410,19 +410,20 @@
    },
    {
     "id": "q8",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "A ordem do trabalho",
     "rever": {
      "cena": "m3-c1-grupo",
      "passo": "p1"
     },
-    "enunciado": "Ponha em ordem os passos para aplicar o NCM a um grupo.",
-    "itens": [
-     "Abrir a pendência \"Classificar NCM\" do grupo",
-     "Marcar os itens que levam o mesmo NCM",
-     "Conferir o NCM no alto e escolher a LI",
-     "Clicar em \"Aplicar aos marcados\""
+    "enunciado": "Você abriu a pendência \"Classificar NCM\" do grupo. O que faz antes de aplicar o NCM?",
+    "alternativas": [
+     "Clica em \"Aplicar aos marcados\" sem marcar nada",
+     "Marca os itens que levam o mesmo NCM, confere o NCM no alto e escolhe a LI",
+     "Fecha a pendência e classifica depois",
+     "Pede à Wellmix para classificar"
     ],
+    "correta": 1,
     "feedback": "Encontre os itens, marque, confira o código e a LI, e aplique de uma vez."
    }
   ]
@@ -484,19 +485,20 @@
    },
    {
     "id": "q4",
-    "tipo": "ordenar",
+    "tipo": "cenario",
     "tema": "Corrigir um NCM",
     "rever": {
      "cena": "m4-c1-conferir",
      "passo": "p7"
     },
-    "enunciado": "Ponha em ordem os passos para corrigir o NCM de um item.",
-    "itens": [
+    "enunciado": "Para corrigir o NCM de um item já classificado, por onde você começa?",
+    "alternativas": [
      "Em \"Situação\", escolher \"Com NCM\"",
-     "Clicar na linha do item para marcar",
-     "Digitar o NCM certo no alto",
-     "Clicar em \"Aplicar aos marcados\""
+     "Pedir à Wellmix para apagar o item",
+     "Importar o book outra vez",
+     "Esperar uma pendência nova"
     ],
+    "correta": 0,
     "feedback": "A correção é o mesmo caminho da classificação, a partir de \"Com NCM\"."
    },
    {

@@ -3,21 +3,20 @@
  "perguntas": [
   {
    "id": "f1",
-   "tipo": "ordenar",
+   "tipo": "cenario",
    "tema": "完整流程：从 Book 到装船",
    "rever": {
     "cena": "m4-c1-responder",
     "passo": "p1"
    },
-   "enunciado": "请按发生的先后顺序，排列供应商的任务，从第一项到最后一项。",
-   "itens": [
-    "答复 Wellmix 的询单",
-    "上传样品资料",
+   "enunciado": "下面哪项供应商任务最先发生？",
+   "alternativas": [
     "签署订单合同",
-    "上传包装资料（刀模、高清照片和生产周期）",
+    "答复 Wellmix 的询单",
     "登记产品验货",
     "登记空柜到达工厂"
    ],
+   "correta": 1,
    "feedback": "先是谈判（询单和样品资料）。然后是订单（合同和包装），生产和验货，最后是集装箱。"
   },
   {
@@ -127,19 +126,20 @@
   },
   {
    "id": "f11",
-   "tipo": "ordenar",
+   "tipo": "cenario",
    "tema": "出运单据",
    "rever": {
     "cena": "m14-c1-checklist",
     "passo": "p1"
    },
-   "enunciado": "出运单据有四份，按顺序进行。请排好顺序。",
-   "itens": [
+   "enunciado": "出运单据有四份，按顺序进行。最后一份是哪份？",
+   "alternativas": [
     "装柜清单",
     "装箱单",
     "发票",
-    "最后一份单据，由船公司填写"
+    "由船公司填写的单据"
    ],
+   "correta": 3,
    "feedback": "装柜清单清点箱数，装箱单由它生成，发票与装箱单核对，最后一份单据由船公司负责。"
   },
   {

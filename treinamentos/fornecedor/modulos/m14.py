@@ -124,9 +124,10 @@ cenas = [
 
 CK, PK, IV, CU = "m14-c1-checklist", "m14-c2-packing", "m14-c3-invoice", "m14-c3-cuidado"
 perguntas = [
-    ordenar("q1", "Ordem dos documentos do embarque", (CK, "p3"),
-            'Ponha os documentos do embarque na ordem em que são feitos.',
-            ['Check list de carga', 'Packing list', 'Invoice', 'BL, pela companhia marítima'],
+    cenario("q1", "Ordem dos documentos do embarque", (CK, "p3"),
+            "Qual documento do embarque é feito primeiro?",
+            ["Invoice", "BL, pela companhia marítima", "Check list de carga", "Packing list"],
+            2,
             'Cada documento só abre depois do anterior, e o portal confere um com o outro.'),
     cenario("q2", "Quando os documentos abrem", (CK, "p1"),
             'A partir de que momento você consegue fazer o check list de carga?',
