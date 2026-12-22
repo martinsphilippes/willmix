@@ -271,6 +271,9 @@ export const pt = {
     "Lembrete: Pre-order de compra nº {n} vence em breve",
   "quote.notify.reminder.body": "Responda antes do prazo acabar.",
   "quote.notify.reopen.subject": "Pre-order de compra nº {n} reaberta",
+  "quote.notify.cancelled.subject": "Pre-order de compra nº {n} cancelada",
+  "quote.notify.cancelled.body":
+    "A Wellmix cancelou esta Pre-order. Não é preciso responder.",
   "quote.notify.won.subject": "Sua Pre-order nº {n} foi a escolhida",
   "quote.notify.won.body":
     "A Wellmix abriu a Pre-order com o preço e a condição que você cotou.",
@@ -571,6 +574,9 @@ export const en: Record<keyof typeof pt, string> = {
     "Reminder: purchase Pre-order no. {n} is due soon",
   "quote.notify.reminder.body": "Answer before the deadline.",
   "quote.notify.reopen.subject": "Purchase Pre-order no. {n} reopened",
+  "quote.notify.cancelled.subject": "Purchase Pre-order no. {n} cancelled",
+  "quote.notify.cancelled.body":
+    "Wellmix cancelled this Pre-order. No answer is needed.",
   "quote.notify.won.subject": "Your Pre-order no. {n} was chosen",
   "quote.notify.won.body":
     "Wellmix opened the Pre-order with the price and terms you quoted.",
@@ -851,6 +857,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.notify.reminder.subject": "提醒：第 {n} 号采购 Pre-order 即将截止",
   "quote.notify.reminder.body": "请在期限结束前回复。",
   "quote.notify.reopen.subject": "第 {n} 号采购 Pre-order 已重新开放",
+  "quote.notify.cancelled.subject": "第 {n} 号采购 Pre-order 已取消",
+  "quote.notify.cancelled.body": "Wellmix 已取消此 Pre-order，无需回复。",
   "quote.notify.won.subject": "您的第 {n} 号报价已中标",
   "quote.notify.won.body": "Wellmix 已按您的报价和条件发起申请。",
   "quote.error.forbidden": "您的权限不允许此操作。",
