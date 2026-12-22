@@ -526,6 +526,18 @@ export async function FlowOrderInStep({
           )
           // Do pedido inteiro: fora da visão de um produto (têm linha própria).
           .filter(() => !focusOn);
+  // Recebimento das amostras (dono, 22/12/2026): no pedido de amostras, o
+  // quadro só aparece com a retirada fechada; antes, nada nele se resolve.
+  const samplePickup = !!order.sampleOrder && id === "production/sample";
+  const awaitingPickup =
+    samplePickup &&
+    !!productRows.length &&
+    !(
+      await store.list("import_steps", {
+        filter: { orderId: order.id, key: "samples_picked" },
+        limit: 1,
+      })
+    )[0]?.value;
 
   // Cartão do passo para este pedido.
   // Produção: a Wellmix e o fornecedor do pedido (a regra do pedido).
@@ -1801,13 +1813,15 @@ export async function FlowOrderInStep({
             />
           ) : null}
 
-          {importViews.length ? (
+          {importViews.length && !awaitingPickup ? (
             <ImportFlowCard
               t={t}
               order={order}
               steps={importViews}
               names={names}
-              title={t(stepLabelKey(step))}
+              title={t(
+                samplePickup ? "sampleReceipt.title" : stepLabelKey(step),
+              )}
               anchor={
                 step.key === "certification" ? "certification" : "import-flow"
               }

@@ -21,6 +21,10 @@ export const pt = {
   "inspectionSplit.notify.bodyLast":
     "As {pieces} peças inspecionadas viraram o pedido #{split}, que segue para o Booking. Nada mais falta inspecionar.",
   "inspectionSplit.kind": "{kind} · inspeção {part}",
+  "inspectionSplit.progress.partial": "Parcialmente concluído",
+  "inspectionSplit.progress.done": "Concluído em partes",
+  "inspectionSplit.progress.one": "{pieces} de {total} peças em 1 inspeção",
+  "inspectionSplit.progress.many": "{pieces} de {total} peças em {n} inspeções",
   "inspectionSplit.label": "Inspeção parcial",
   "freightBooking.task.title": "Montar a Solicitação de Booking",
   "freightBooking.task.detail":
@@ -222,6 +226,11 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.notify.bodyLast":
     "The {pieces} inspected pieces became order #{split}, which goes on to Booking. Nothing is left to inspect.",
   "inspectionSplit.kind": "{kind} · inspection {part}",
+  "inspectionSplit.progress.partial": "Partially completed",
+  "inspectionSplit.progress.done": "Completed in parts",
+  "inspectionSplit.progress.one": "{pieces} of {total} pieces in 1 inspection",
+  "inspectionSplit.progress.many":
+    "{pieces} of {total} pieces in {n} inspections",
   "inspectionSplit.label": "Partial inspection",
   "freightBooking.task.title": "Build the Booking Request",
   "freightBooking.task.detail":
@@ -420,6 +429,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.notify.bodyLast":
     "已验货的 {pieces} 件成为订单 #{split}，进入订舱。已无剩余待验货。",
   "inspectionSplit.kind": "{kind} · 第 {part} 次验货",
+  "inspectionSplit.progress.partial": "部分完成",
+  "inspectionSplit.progress.done": "已分批完成",
+  "inspectionSplit.progress.one": "1 次验货，{pieces} / {total} 件",
+  "inspectionSplit.progress.many": "{n} 次验货，{pieces} / {total} 件",
   "inspectionSplit.label": "部分验货",
   "freightBooking.task.title": "编制订舱申请",
   "freightBooking.task.detail":

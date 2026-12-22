@@ -50,6 +50,9 @@ export const pt = {
   "stepProducts.state.pending": "Pendente",
   "stepProducts.state.waiting": "Aguarda",
   "stepProducts.state.none": "—",
+  "stepOrders.col.boxes": "Caixas",
+  "stepOrders.col.boxes.hint":
+    "Peças nas caixas / peças do pedido. Verde com os dados e as caixas aprovados pela Wellmix.",
   "stepOrders.col.next": "Próxima ação",
   "stepOrders.noAgency":
     "No bolsão das agências: nenhuma iniciou o trabalho ainda",
@@ -227,6 +230,9 @@ export const en: Record<keyof typeof pt, string> = {
   "stepProducts.state.pending": "Pending",
   "stepProducts.state.waiting": "Waiting",
   "stepProducts.state.none": "—",
+  "stepOrders.col.boxes": "Cartons",
+  "stepOrders.col.boxes.hint":
+    "Pieces in cartons / pieces ordered. Green once Wellmix approves the data and cartons.",
   "stepOrders.col.next": "Next action",
   "stepOrders.noAgency": "In the agency pool: no agency has started work yet",
   "stepProducts.col.now": "Now",
@@ -395,6 +401,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepProducts.state.pending": "待定",
   "stepProducts.state.waiting": "等待中",
   "stepProducts.state.none": "—",
+  "stepOrders.col.boxes": "箱子",
+  "stepOrders.col.boxes.hint":
+    "已装箱件数 / 订单件数。Wellmix 批准数据和箱子后显示绿色。",
   "stepOrders.col.next": "下一步操作",
   "stepOrders.noAgency": "在代理机构订单池中：尚无机构开始工作",
   "stepProducts.col.now": "当前",
