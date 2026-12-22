@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
+import { REQUESTS_STAGE_PATH, requestsStageOf } from "@/lib/request-stage";
 import { deleteRequests } from "@/lib/services/requests";
 import { requireUser, run } from "./helpers";
 
@@ -26,7 +27,8 @@ export async function deleteRequestsAction(form: FormData) {
   const back =
     groupId.success && groupId.data
       ? `/app/requests/batch/${encodeURIComponent(groupId.data)}`
-      : "/app/requests";
+      : // Trade Sales ou Vendas TS: volta para a lista de onde saiu.
+        REQUESTS_STAGE_PATH[requestsStageOf(form.get("stage"))];
   await run(back, async () => {
     assertScreen(user, "requests");
     const ids = deleteSchema.parse(

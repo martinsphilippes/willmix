@@ -1462,6 +1462,7 @@ export async function RequestsList({
         <BulkDeleteBar
           formId={BULK_FORM}
           action={deleteRequestsAction}
+          fields={{ stage }}
           labels={{
             selectAll: t("reqDelete.selectAll"),
             clear: t("reqDelete.clear"),
@@ -1876,6 +1877,7 @@ export async function RequestsList({
                   <ActionsTd className={cell}>
                     {!showDeleted && deletable.length > 0 ? (
                       <form action={deleteRequestsAction}>
+                        <input type="hidden" name="stage" value={stage} />
                         {deletable.map((r) => (
                           <input
                             key={r.id}

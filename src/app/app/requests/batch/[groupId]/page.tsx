@@ -46,6 +46,7 @@ import {
 import { encomendaTotals } from "@/lib/request-totals";
 import { productNameText } from "@/i18n";
 import { SubmitButton } from "@/components/submit-button";
+import { inTradeStage } from "@/lib/request-stage";
 import { deleteRequestsAction } from "../../../actions/requests";
 import { AUTO_ACTOR_ID } from "@/lib/purchase-demand";
 import { canOpen } from "@/lib/auth/screens";
@@ -610,6 +611,15 @@ export default async function RequestBatchPage({
         <>
           {deletable.length > 1 ? (
             <form action={deleteRequestsAction} className="mt-3">
+              <input
+                type="hidden"
+                name="stage"
+                value={
+                  isWellmix(user) && !inTradeStage(rows[0])
+                    ? "confirmed"
+                    : "trade"
+                }
+              />
               {deletable.map((r) => (
                 <input key={r.id} type="hidden" name="ids" value={r.id} />
               ))}
