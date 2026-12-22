@@ -208,7 +208,7 @@ export async function proposeCounter(
     "supplier_request.propose",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: contraproposta`,
+    `Pre-order nº ${request.number}: contraproposta`,
   );
   await notifyOther(
     request,
@@ -313,7 +313,7 @@ export async function respondToProposal(
     `supplier_request.proposal_${action}`,
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: contraproposta ${action}`,
+    `Pre-order nº ${request.number}: contraproposta ${action}`,
   );
   if (!isWellmix(user))
     await notifyOther(
@@ -430,7 +430,7 @@ export async function postRequestMessage(
     "supplier_request.message",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: ${file ? `arquivo ${fileName}` : "mensagem"}`,
+    `Pre-order nº ${request.number}: ${file ? `arquivo ${fileName}` : "mensagem"}`,
   );
   await notifyOther(
     request,

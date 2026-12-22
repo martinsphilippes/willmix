@@ -4,19 +4,8 @@
  * Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "orders.origin.supplier_request":
-    "Pedido de compra (solicitação ao fornecedor)",
-  "purchaseOrder.dieCut.title": "Die-Cut",
-  "purchaseOrder.dieCut.done": "Concluído",
-
-  "purchaseOrder.card.title": "Gerar pedido de compra",
-  "purchaseOrder.card.hint":
-    "Produtos aprovados com o fornecedor e já cadastrados, ainda fora de pedido. Um pedido por fornecedor: marque os produtos, ajuste a quantidade e gere. O pedido abre as três raias juntas: fornecedor (preparação), agência de arte e certificadora.",
-  "purchaseOrder.card.customer": "Comprador: {name}",
-  "purchaseOrder.card.submit": "Gerar pedido de compra",
-  "purchaseOrder.card.pending": "Gerando…",
+  "orders.origin.supplier_request": "Pedido de compra (Pre-order)",
   "purchaseOrder.col.include": "Incluir",
-  "purchaseOrder.col.request": "Solicitação",
   "purchaseOrder.col.product": "Produto",
   "purchaseOrder.col.price": "Preço negociado",
   "purchaseOrder.col.moq": "MOQ",
@@ -33,7 +22,7 @@ export const pt = {
   "purchaseOrder.error.purchase_order_too_many":
     "No máximo 30 produtos por pedido.",
   "purchaseOrder.error.purchase_order_not_ready":
-    "Só entram solicitações aprovadas com o produto cadastrado.",
+    "Só entram Pre-orders aprovadas com o produto cadastrado.",
   "purchaseOrder.error.purchase_order_taken":
     "Um dos produtos já está em outro pedido de compra.",
   "purchaseOrder.error.purchase_order_one_supplier":
@@ -85,18 +74,8 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "orders.origin.supplier_request": "Purchase order (supplier request)",
-  "purchaseOrder.dieCut.title": "Die-Cut",
-  "purchaseOrder.dieCut.done": "Done",
-
-  "purchaseOrder.card.title": "Create purchase order",
-  "purchaseOrder.card.hint":
-    "Products approved with the supplier and already registered, not yet in an order. One order per supplier: tick the products, adjust the quantity and create it. The order opens the three lanes together: supplier (preparation), artwork agency and certifier.",
-  "purchaseOrder.card.customer": "Buyer: {name}",
-  "purchaseOrder.card.submit": "Create purchase order",
-  "purchaseOrder.card.pending": "Creating…",
+  "orders.origin.supplier_request": "Purchase order (Pre-order)",
   "purchaseOrder.col.include": "Include",
-  "purchaseOrder.col.request": "Request",
   "purchaseOrder.col.product": "Product",
   "purchaseOrder.col.price": "Negotiated price",
   "purchaseOrder.col.moq": "MOQ",
@@ -113,7 +92,7 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseOrder.error.purchase_order_too_many":
     "At most 30 products per order.",
   "purchaseOrder.error.purchase_order_not_ready":
-    "Only approved requests with the product registered can be ordered.",
+    "Only approved Pre-orders with the product registered can be ordered.",
   "purchaseOrder.error.purchase_order_taken":
     "One of the products is already in another purchase order.",
   "purchaseOrder.error.purchase_order_one_supplier":
@@ -167,18 +146,8 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "orders.origin.supplier_request": "采购订单（供应商询单）",
-  "purchaseOrder.dieCut.title": "刀模 (Die-Cut)",
-  "purchaseOrder.dieCut.done": "已完成",
-
-  "purchaseOrder.card.title": "生成采购订单",
-  "purchaseOrder.card.hint":
-    "已与供应商确认并已建档、尚未下单的产品。每个供应商一张订单：勾选产品、调整数量后生成。订单会同时开启三条流程：供应商（准备）、设计公司和认证机构。",
-  "purchaseOrder.card.customer": "采购方：{name}",
-  "purchaseOrder.card.submit": "生成采购订单",
-  "purchaseOrder.card.pending": "生成中…",
+  "orders.origin.supplier_request": "采购订单（Pre-order）",
   "purchaseOrder.col.include": "包含",
-  "purchaseOrder.col.request": "询单",
   "purchaseOrder.col.product": "产品",
   "purchaseOrder.col.price": "议定价格",
   "purchaseOrder.col.moq": "起订量",
@@ -187,12 +156,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseOrder.list.order": "查看采购订单",
   "purchaseOrder.detail.inOrder": "该产品已在采购订单中。打开订单。",
   "purchaseOrder.detail.generate":
-    "产品已建档：请打开咨询单的订单页面创建采购订单。",
+    "产品已建档：请打开 Pre-order 的订单页面创建采购订单。",
 
   "purchaseOrder.error.purchase_order_choose_items": "请至少勾选一个产品。",
   "purchaseOrder.error.purchase_order_too_many": "每张订单最多 30 个产品。",
   "purchaseOrder.error.purchase_order_not_ready":
-    "只有已批准且产品已建档的询单才能下单。",
+    "只有已批准且产品已建档的 Pre-order 才能下单。",
   "purchaseOrder.error.purchase_order_taken":
     "其中一个产品已在其他采购订单中。",
   "purchaseOrder.error.purchase_order_one_supplier":

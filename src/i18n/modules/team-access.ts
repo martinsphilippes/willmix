@@ -3,9 +3,6 @@
  * Linha de produto e divisão; permissões por função): mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "team.tab.team": "Equipe",
-  "team.tab.functions": "Funções e acessos",
-  "team.tab.lines": "Família e divisão",
   "team.newUser": "Novo usuário",
   "team.modal.close": "Fechar",
   "fn.list": "Funções",
@@ -21,8 +18,6 @@ export const pt = {
   "fn.view.actions": "Ações",
   "fn.screens.hint":
     "Marque as telas que esta função abre. O que não estiver marcado não aparece no menu e não abre (o portal recusa, inclusive pelo endereço). As telas do Início também são configuráveis por função: vêm marcadas e quem tem mais de uma função abre a tela se qualquer uma delas a liberar.",
-  "fn.screens.base": "sempre, para toda a equipe",
-  "fn.screens.baseDefault": "do Início · marcada por padrão",
   "fn.screens.adminOnly": "normalmente só do administrador",
   "fn.actions.hint":
     "Marque o que esta função pode fazer dentro das telas. Abrir uma tela não dá as ações dela: sem a permissão, o botão some e o portal recusa a ação.",
@@ -51,9 +46,9 @@ export const pt = {
   "action.group.order": "Pedido",
   "action.group.logistics": "Logística e financeiro do pedido",
   "action.group.money": "Valores",
-  "action.supplierRequest.decide": "Decidir a solicitação ao fornecedor",
+  "action.supplierRequest.decide": "Decidir a Pre-order",
   "action.desc.supplierRequest.decide":
-    "Aprovar, recusar ou cancelar a solicitação depois da resposta do fornecedor.",
+    "Aprovar, recusar ou cancelar a Pre-order depois da resposta do fornecedor.",
   "action.sampling.validate": "Validar a amostragem",
   "action.desc.sampling.validate":
     "Aprovar ou reprovar as fotos e vídeos da amostra enviados pelo responsável pelo book.",
@@ -133,7 +128,7 @@ export const pt = {
   "perm.empty": "Nenhuma permissão encontrada.",
   "perm.count": "{n} de {total}",
   "perm.note.booking": "Book e Seleção de itens",
-  "perm.note.quotes": "Solicitações ao fornecedor e cotações de compra",
+  "perm.note.quotes": "Pre-orders e Pre-orders de compra",
   "perm.note.products": "também Comercial: estoque, amostras, ofertas e venda",
   "perm.note.finance": "também Fluxo de caixa, Comissões e o Painel do dono",
   "access.savedFor": "Acessos de {name} salvos.",
@@ -161,9 +156,6 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "team.tab.team": "Team",
-  "team.tab.functions": "Functions and access",
-  "team.tab.lines": "Family and division",
   "team.newUser": "New user",
   "team.modal.close": "Close",
   "fn.list": "Functions",
@@ -179,8 +171,6 @@ export const en: Record<keyof typeof pt, string> = {
   "fn.view.actions": "Actions",
   "fn.screens.hint":
     "Tick the screens this function opens. Anything unticked does not show in the menu and does not open (the portal refuses it, even by address). The Home screens are also configurable per function: they come ticked, and someone with more than one function opens the screen if any of them allows it.",
-  "fn.screens.base": "always, for the whole team",
-  "fn.screens.baseDefault": "Home · ticked by default",
   "fn.screens.adminOnly": "usually admin only",
   "fn.actions.hint":
     "Tick what this function can do inside the screens. Opening a screen does not grant its actions: without the permission, the button disappears and the portal refuses the action.",
@@ -209,9 +199,9 @@ export const en: Record<keyof typeof pt, string> = {
   "action.group.order": "Order",
   "action.group.logistics": "Logistics and order finance",
   "action.group.money": "Values",
-  "action.supplierRequest.decide": "Decide the supplier request",
+  "action.supplierRequest.decide": "Decide the Pre-order",
   "action.desc.supplierRequest.decide":
-    "Approve, decline or cancel the request after the supplier answers.",
+    "Approve, decline or cancel the Pre-order after the supplier answers.",
   "action.sampling.validate": "Validate the sampling",
   "action.desc.sampling.validate":
     "Approve or reject the sample photos and videos sent by the book owner.",
@@ -291,7 +281,7 @@ export const en: Record<keyof typeof pt, string> = {
   "perm.empty": "No permission found.",
   "perm.count": "{n} of {total}",
   "perm.note.booking": "Book and Item selection",
-  "perm.note.quotes": "Supplier requests and purchase quotes",
+  "perm.note.quotes": "Pre-orders and Purchase Pre-orders",
   "perm.note.products": "also Commercial: stock, samples, offers and sale",
   "perm.note.finance": "also Cash flow, Commissions and the Owner dashboard",
   "access.savedFor": "Access for {name} saved.",
@@ -319,9 +309,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "team.tab.team": "团队",
-  "team.tab.functions": "职能与权限",
-  "team.tab.lines": "品类与部门",
   "team.newUser": "新用户",
   "team.modal.close": "关闭",
   "fn.list": "职能",
@@ -337,8 +324,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "fn.view.actions": "操作",
   "fn.screens.hint":
     "勾选此职能可打开的页面。未勾选的页面不会出现在菜单中，也无法打开（即使通过网址，门户也会拒绝）。首页的页面也可按职能设置：默认勾选；拥有多个职能的人，只要其中任一职能允许即可打开。",
-  "fn.screens.base": "始终开放给整个团队",
-  "fn.screens.baseDefault": "首页 · 默认勾选",
   "fn.screens.adminOnly": "通常仅限管理员",
   "fn.actions.hint":
     "勾选此职能在页面内可以执行的操作。能打开页面并不代表拥有该页面的操作：没有权限时按钮会隐藏，门户也会拒绝该操作。",
@@ -366,7 +351,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "action.group.order": "订单",
   "action.group.logistics": "物流与订单财务",
   "action.group.money": "金额",
-  "action.supplierRequest.decide": "决定供应商 Pre-order",
+  "action.supplierRequest.decide": "决定 Pre-order",
   "action.desc.supplierRequest.decide":
     "供应商答复后批准、拒绝或取消 Pre-order。",
   "action.sampling.validate": "验证样品",
@@ -435,7 +420,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "perm.empty": "未找到权限。",
   "perm.count": "{n} / {total}",
   "perm.note.booking": "Book 和商品选择",
-  "perm.note.quotes": "向供应商的询价和采购报价",
+  "perm.note.quotes": "Pre-order 和采购 Pre-order",
   "perm.note.products": "也包括商务：库存、样品、报价和销售",
   "perm.note.finance": "也包括现金流、佣金和老板看板",
   "access.savedFor": "{name} 的权限已保存。",

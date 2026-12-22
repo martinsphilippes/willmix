@@ -152,7 +152,7 @@ export async function proposeQuoteCounter(
     "purchase_quote.counter",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: contraproposta de ${item.name} a ${responses.length} fornecedor(es)`,
+    `Pre-order de compra nº ${quote.number}: contraproposta de ${item.name} a ${responses.length} fornecedor(es)`,
   );
   return out;
 }
@@ -226,7 +226,7 @@ export async function postQuoteMessage(
     "purchase_quote.message",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: mensagem`,
+    `Pre-order de compra nº ${quote.number}: mensagem`,
   );
   await notifyMessage(
     quote,

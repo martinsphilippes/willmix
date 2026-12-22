@@ -683,7 +683,7 @@ export const flowInquiryOrderCasesFor = cache(
       out.push({
         ...looseCase,
         kind: "inquiry_order",
-        title: `Consulta nº ${anchor.number}`,
+        title: `Pre-order nº ${anchor.number}`,
         detail: "",
         text: {
           title: "flow.inquiryOrder.title",

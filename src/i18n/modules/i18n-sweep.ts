@@ -110,7 +110,6 @@ export const pt = {
   "error.page.body":
     "Seu perfil não tem acesso a ela ou ocorreu um erro. Volte ao início ou tente de novo.",
   "error.page.retry": "Tentar de novo",
-  "login.roles": "Papéis",
   "parties.phone": "Telefone / WhatsApp",
   "parties.taxId": "CNPJ / Tax ID",
   "docType.manual": "Manual",
@@ -126,7 +125,6 @@ export const pt = {
   "docType.other": "Outro",
   "lines.requirementsHint":
     "chave | rótulo | tipo (file, photo, text, number, date, confirm) | obrigatório (1/0)",
-  "lines.requirementsExample": "purchase_sheet | Ficha de compra | text | 1",
   "common.intlLocale": "pt-BR",
   "docType.print_ready": "Arquivos para a gráfica",
   "docType.packaging_sample": "Foto da embalagem física",
@@ -150,7 +148,6 @@ export const en: Record<keyof typeof pt, string> = {
   "error.page.body":
     "Your profile does not have access to it or an error occurred. Go back to home or try again.",
   "error.page.retry": "Try again",
-  "login.roles": "Roles",
   "parties.phone": "Phone / WhatsApp",
   "parties.taxId": "Tax ID (CNPJ)",
   "docType.manual": "Manual",
@@ -166,7 +163,6 @@ export const en: Record<keyof typeof pt, string> = {
   "docType.other": "Other",
   "lines.requirementsHint":
     "key | label | type (file, photo, text, number, date, confirm) | required (1/0)",
-  "lines.requirementsExample": "purchase_sheet | Purchase sheet | text | 1",
   "common.intlLocale": "en-US",
   "docType.print_ready": "Print-ready files",
   "docType.packaging_sample": "Photo of the physical packaging",
@@ -189,7 +185,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "error.page.title": "无法打开此页面",
   "error.page.body": "您的账号无权访问该页面，或发生了错误。请返回首页或重试。",
   "error.page.retry": "重试",
-  "login.roles": "角色",
   "parties.phone": "电话 / WhatsApp",
   "parties.taxId": "税号 (CNPJ)",
   "docType.manual": "说明书",
@@ -205,7 +200,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "docType.other": "其他",
   "lines.requirementsHint":
     "键 | 标签 | 类型（file、photo、text、number、date、confirm）| 必填（1/0）",
-  "lines.requirementsExample": "purchase_sheet | 采购单 | text | 1",
   "common.intlLocale": "zh-CN",
   "docType.print_ready": "印刷文件",
   "docType.packaging_sample": "实物包装照片",

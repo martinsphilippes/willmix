@@ -12,14 +12,7 @@ export const pt = {
   "sheet.field.lots": "Programação",
   "sheet.field.leadTimeDays": "Prazo de produção (dias)",
   "sheet.field.conditions": "Condições de pagamento e observações",
-  "productSheet.register.title": "Este produto ainda não está no catálogo",
-  "productSheet.register.hint":
-    "Cadastre com os dados desta ficha: na próxima venda o produto já vem preenchido.",
-  "productSheet.register.line": "Grupo",
-  "productSheet.register.submit": "Cadastrar no catálogo",
   "sheet.error.invalid_line": "Escolha o grupo do produto.",
-  "productSheet.autoHint":
-    "O cadastro do produto acompanha esta ficha: ao salvar, a ficha mestre do produto é atualizada.",
   "pricing.error.sheet_changed":
     "A ficha da cotação mudou depois da conta (outra quantidade de caixas). Confira o valor ao cliente na tela atualizada e selecione de novo.",
   "pricing.error.invalid_down_payment":
@@ -48,14 +41,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sheet.field.lots": "Schedule",
   "sheet.field.leadTimeDays": "Production lead time (days)",
   "sheet.field.conditions": "Payment terms and notes",
-  "productSheet.register.title": "This product is not in the catalog yet",
-  "productSheet.register.hint":
-    "Register it with this sheet's data: next time the product comes pre-filled.",
-  "productSheet.register.line": "Group",
-  "productSheet.register.submit": "Add to catalog",
   "sheet.error.invalid_line": "Choose the product group.",
-  "productSheet.autoHint":
-    "The product record follows this sheet: saving updates the product's master sheet.",
   "pricing.error.sheet_changed":
     "The quote sheet changed after the calculation (a different number of cartons). Check the customer value on the refreshed screen and select again.",
   "pricing.error.invalid_down_payment":
@@ -84,14 +70,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sheet.field.lots": "排期",
   "sheet.field.leadTimeDays": "生产周期（天）",
   "sheet.field.conditions": "付款条件和备注",
-  "productSheet.register.title": "该产品尚未加入产品库",
-  "productSheet.register.hint":
-    "用此采购单的数据登记：下次销售时产品信息会自动带出。",
-  "productSheet.register.line": "分组",
-  "productSheet.register.submit": "加入产品库",
   "sheet.error.invalid_line": "请选择产品分组。",
-  "productSheet.autoHint":
-    "产品主档随此采购单更新：保存时会同步产品的主采购单。",
   "pricing.error.sheet_changed":
     "计算后报价采购单已更改（箱数不同）。请在刷新后的页面核对客户金额，然后重新选择。",
   "pricing.error.invalid_down_payment":

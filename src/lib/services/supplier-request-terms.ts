@@ -205,7 +205,7 @@ export async function applyRequestTerms(
       text: request.supplierNote ?? null,
       onBehalf: false,
     });
-  const text = `${why === "selection" ? "Revisão da Seleção" : "Mudança na Consulta"}: ${lines.join("; ")}.${
+  const text = `${why === "selection" ? "Revisão da Seleção" : "Mudança na Pre-order"}: ${lines.join("; ")}.${
     answered && request.status === "approved" && request.decidedAt
       ? ` A aprovação de ${formatDate(request.decidedAt)} volta para nova resposta do fornecedor.`
       : answered
@@ -263,7 +263,7 @@ export async function applyRequestTerms(
     "supplier_request.terms",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: ${text}${answered ? ` (${request.status} → open: volta para o fornecedor responder)` : ""}`,
+    `Pre-order nº ${request.number}: ${text}${answered ? ` (${request.status} → open: volta para o fornecedor responder)` : ""}`,
     {
       status: request.status,
       price: request.item.price ?? null,

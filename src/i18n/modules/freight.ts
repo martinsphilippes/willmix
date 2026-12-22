@@ -14,13 +14,11 @@ export const pt = {
   "freight.status.cancelled": "Encerrado",
   "freight.col.product": "Produto",
   "freight.col.cargo": "Carga",
-  "freight.col.deadline": "Responder até",
   "freight.order.title": "Frete marítimo",
   "freight.order.hint":
     "Peça o frete às companhias marítimas ativas com a carga do pedido (caixas, volume e peso da ficha de compra e do cadastro). Elas recebem a pendência e informam o valor aqui.",
   "freight.order.request": "Pedir frete às companhias marítimas",
   "freight.order.again": "Pedir de novo (carga atualizada)",
-  "freight.order.none": "Nenhum pedido de frete ainda.",
   "freight.order.sent": "Frete pedido a {n} companhia(s) marítima(s).",
   "freight.order.unchanged":
     "A carga não mudou: os pedidos de frete seguem como estavam.",
@@ -51,7 +49,6 @@ export const pt = {
   "freight.cargo.container": "Container sugerido",
   "freight.cargo.productionStart": "Início da produção",
   "freight.cargo.ncm": "NCM",
-  "freight.cargo.description": "Descrição",
   "freight.cargo.cartonsSummary": "{cartons} caixas · {cbm} m³ · {kg} kg",
   "freight.formTitle": "Informar o frete",
   "freight.form.hint":
@@ -78,13 +75,6 @@ export const pt = {
   "freight.error.closed": "Este pedido de frete já foi encerrado.",
   "freight.error.invalid_amount": "Informe um valor de frete maior que zero.",
   "freight.error.not_found": "Pedido de frete não encontrado.",
-  "freight.calc.answered":
-    "Frete informado pela companhia marítima {carrier}: {amount}.",
-  "freight.calc.waiting":
-    "Pedido de frete enviado: aguardando a companhia marítima informar; até lá vale o frete estimado (por CBM).",
-  "freight.compare.title": "Frete (companhia marítima)",
-  "freight.compare.waiting": "Aguardando",
-  "freight.compare.none": "—",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -99,13 +89,11 @@ export const en: Record<keyof typeof pt, string> = {
   "freight.status.cancelled": "Closed",
   "freight.col.product": "Product",
   "freight.col.cargo": "Cargo",
-  "freight.col.deadline": "Answer by",
   "freight.order.title": "Ocean freight",
   "freight.order.hint":
     "Request freight from the active shipping lines with the order cargo (cartons, volume and weight from the purchase sheet and the catalog). They get a task and enter the value here.",
   "freight.order.request": "Request freight from shipping lines",
   "freight.order.again": "Request again (updated cargo)",
-  "freight.order.none": "No freight requests yet.",
   "freight.order.sent": "Freight requested from {n} shipping line(s).",
   "freight.order.unchanged":
     "The cargo has not changed: the freight requests stay as they were.",
@@ -136,7 +124,6 @@ export const en: Record<keyof typeof pt, string> = {
   "freight.cargo.container": "Suggested container",
   "freight.cargo.productionStart": "Production start",
   "freight.cargo.ncm": "NCM",
-  "freight.cargo.description": "Description",
   "freight.cargo.cartonsSummary": "{cartons} cartons · {cbm} m³ · {kg} kg",
   "freight.formTitle": "Provide freight",
   "freight.form.hint":
@@ -162,13 +149,6 @@ export const en: Record<keyof typeof pt, string> = {
   "freight.error.closed": "This freight request is already closed.",
   "freight.error.invalid_amount": "Enter a freight value greater than zero.",
   "freight.error.not_found": "Freight request not found.",
-  "freight.calc.answered":
-    "Freight provided by shipping line {carrier}: {amount}.",
-  "freight.calc.waiting":
-    "Waiting for the shipping line to provide freight; until then the per-CBM freight applies.",
-  "freight.compare.title": "Freight (shipping line)",
-  "freight.compare.waiting": "Waiting",
-  "freight.compare.none": "—",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -183,13 +163,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "freight.status.cancelled": "已关闭",
   "freight.col.product": "产品",
   "freight.col.cargo": "货物",
-  "freight.col.deadline": "回复期限",
   "freight.order.title": "海运费",
   "freight.order.hint":
     "按订单货物（采购单和产品资料中的箱数、体积和重量）向启用的船公司询运费。船公司会收到待办并在此填写金额。",
   "freight.order.request": "向船公司询运费",
   "freight.order.again": "重新 Pre-order（货物已更新）",
-  "freight.order.none": "暂无运费请求。",
   "freight.order.sent": "已向 {n} 家船公司询运费。",
   "freight.order.unchanged": "货物未变化：运费请求保持不变。",
   "freight.error.no_carriers": "没有启用的船公司。",
@@ -218,7 +196,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "freight.cargo.container": "建议货柜",
   "freight.cargo.productionStart": "生产开始",
   "freight.cargo.ncm": "NCM",
-  "freight.cargo.description": "描述",
   "freight.cargo.cartonsSummary": "{cartons} 箱 · {cbm} m³ · {kg} kg",
   "freight.formTitle": "填写运费",
   "freight.form.hint":
@@ -244,9 +221,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "freight.error.closed": "此运费请求已关闭。",
   "freight.error.invalid_amount": "请输入大于零的运费金额。",
   "freight.error.not_found": "未找到运费请求。",
-  "freight.calc.answered": "船公司 {carrier} 报的运费：{amount}。",
-  "freight.calc.waiting": "等待船公司报运费；在此之前按 CBM 运费计算。",
-  "freight.compare.title": "运费（船公司）",
-  "freight.compare.waiting": "等待中",
-  "freight.compare.none": "—",
 };

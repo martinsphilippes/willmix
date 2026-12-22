@@ -43,12 +43,12 @@ export const pt = {
   "rollout.area.backlogOverview": "Overview do Backlog",
   "rollout.area.backlogOverview.hint":
     "A linha do tempo do bloco, com todos os passos.",
-  "rollout.area.demands": "Encomendas e Reposição",
+  "rollout.area.demands": "Trade Sales e Reposição",
   "rollout.area.demands.hint":
-    "Encomendas do cliente, Reposição e a Nova solicitação (TS e Venda).",
-  "rollout.area.purchaseStrategy": "Estratégia e cotação de compra",
+    "Trade Sales, Reposição e a Nova solicitação (TS e Venda).",
+  "rollout.area.purchaseStrategy": "Estratégia e Pre-order de compra",
   "rollout.area.purchaseStrategy.hint":
-    "Estratégia de compra, cotações de compra e fichas técnicas dos fornecedores.",
+    "Estratégia de compra, Pre-orders de compra e fichas técnicas dos fornecedores.",
   "rollout.area.order": "Pedido",
   "rollout.area.order.hint":
     "Pedidos e os passos do bloco Pedido (certificação, arte, contrato). Liga também os lembretes de prazo dos pedidos.",
@@ -113,12 +113,12 @@ export const en = {
     "The team's home, with the order cards. Closed, the team starts at Tasks.",
   "rollout.area.backlogOverview": "Backlog overview",
   "rollout.area.backlogOverview.hint": "The block timeline, with every step.",
-  "rollout.area.demands": "Orders and Replenishment",
+  "rollout.area.demands": "Trade Sales and Replenishment",
   "rollout.area.demands.hint":
-    "Customer orders, Replenishment and New request (TS and Sale).",
+    "Trade Sales, Replenishment and New request (TS and Sale).",
   "rollout.area.purchaseStrategy": "Purchase strategy and quotes",
   "rollout.area.purchaseStrategy.hint":
-    "Purchase strategy, purchase quotes and supplier technical sheets.",
+    "Purchase strategy, Purchase Pre-orders and supplier technical sheets.",
   "rollout.area.order": "Order",
   "rollout.area.order.hint":
     "Orders and the Order block steps (certification, artwork, contract). Also turns on the order deadline reminders.",
@@ -178,10 +178,11 @@ export const zh = {
     "团队首页，含订单卡片。关闭时，团队从待办开始。",
   "rollout.area.backlogOverview": "Backlog 总览",
   "rollout.area.backlogOverview.hint": "该板块的时间线及全部步骤。",
-  "rollout.area.demands": "订货与补货",
-  "rollout.area.demands.hint": "客户订货、补货和新建需求（TS 与销售）。",
-  "rollout.area.purchaseStrategy": "采购策略与采购报价",
-  "rollout.area.purchaseStrategy.hint": "采购策略、采购报价和供应商技术资料。",
+  "rollout.area.demands": "Trade Sales 与补货",
+  "rollout.area.demands.hint": "Trade Sales、补货和新建需求（TS 与销售）。",
+  "rollout.area.purchaseStrategy": "采购策略与采购 Pre-order",
+  "rollout.area.purchaseStrategy.hint":
+    "采购策略、采购 Pre-order 和供应商技术资料。",
   "rollout.area.order": "订单",
   "rollout.area.order.hint":
     "订单及订单板块的步骤（认证、设计稿、合同）。同时开启订单期限提醒。",

@@ -53,8 +53,7 @@ export const pt = {
   "dash.erpNote":
     "Integração com o Sankhya: em modo manual até as credenciais serem configuradas; o número do pedido no ERP é informado no próprio pedido.",
   "dash.metric.openRequests": "Solicitações abertas",
-  "dash.metric.supplierRequestsOpen":
-    "Solicitações ao fornecedor esperando resposta",
+  "dash.metric.supplierRequestsOpen": "Pre-orders esperando resposta",
   "dash.metric.supplierRequestsAnswered": "Respondidas, a Wellmix decide",
   "dash.metric.awaitingQuotes": "Aguardando cotação",
   "dash.metric.toSelect": "Cotadas, escolher fornecedor",
@@ -141,7 +140,7 @@ export const en: Record<keyof typeof pt, string> = {
   "dash.erpNote":
     "Sankhya integration: manual mode until credentials are configured; the ERP order number is entered on the order itself.",
   "dash.metric.openRequests": "Open requests",
-  "dash.metric.supplierRequestsOpen": "Supplier requests awaiting an answer",
+  "dash.metric.supplierRequestsOpen": "Pre-orders awaiting an answer",
   "dash.metric.supplierRequestsAnswered": "Answered, Wellmix decides",
   "dash.metric.awaitingQuotes": "Awaiting quotes",
   "dash.metric.toSelect": "Quoted, choose supplier",

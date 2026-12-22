@@ -29,7 +29,7 @@ export const pt = {
     "O Sankhya recusou ou não respondeu ao gravar as Características, e nada da ficha foi salvo. Tente de novo; se continuar, avise o administrador.",
   "catalog.brand": "Marca",
   /* Lista de produtos */
-  "catalog.sheet": "Ficha do produto",
+
   "catalog.open": "Abrir ficha",
   "catalog.supplierSku": "Código no fornecedor",
   "catalog.moq": "MOQ",
@@ -40,7 +40,7 @@ export const pt = {
   "catalog.source.import": "Importação",
 
   /* Ficha */
-  "catalog.section.identification": "Identificação",
+
   "catalog.section.supplier": "Fornecedor e negociação",
   "catalog.section.product": "Produto",
   "catalog.section.packaging": "Embalagem",
@@ -117,23 +117,7 @@ export const pt = {
 
   /* Programação de compra */
   "catalog.schedules": "Programação de compra",
-  "catalog.schedules.new": "Nova programação",
-  "catalog.schedules.sequence": "Seq.",
-  "catalog.schedules.period": "Período / data",
-  "catalog.schedules.periodLabel": "Período (ex.: Nov/2026)",
-  "catalog.schedules.scheduledFor": "Data prevista",
-  "catalog.schedules.createRequest": "Criar solicitação",
   "catalog.schedules.request": "Solicitação",
-  "catalog.schedules.order": "Pedido",
-  "catalog.schedules.changeStatus": "Mudar situação",
-  "catalog.schedules.customerHint":
-    "Opcional: cliente que receberá esta compra",
-  "catalog.schedules.empty":
-    "Nenhuma programação. Planeje as próximas compras deste produto.",
-  "catalog.scheduleStatus.planned": "Planejada",
-  "catalog.scheduleStatus.confirmed": "Confirmada",
-  "catalog.scheduleStatus.ordered": "Pedido pré-aprovado",
-  "catalog.scheduleStatus.cancelled": "Cancelada",
 
   /* Parceiro */
   "catalog.party.sourcing": "Contato e endereço (sourcing)",
@@ -193,8 +177,6 @@ export const pt = {
   "catalog.tax.adminTreatmentHint":
     "Ex.: LI automática, anuência Inmetro, sem tratamento",
   "catalog.tax.openPage": "Página do despachante",
-  "catalog.tax.openPageHint":
-    "Só a seção de NCM, acessível também ao despachante.",
   "catalog.tax.backToProduct": "Ver ficha do produto",
   "catalog.tax.onlyOne":
     "Só uma classificação validada por produto; validar outra substitui a atual.",
@@ -250,7 +232,6 @@ export const pt = {
     "Nenhuma faixa registrada. Informe as faixas negociadas com o fornecedor para analisar.",
   "catalog.opp.saveTiers": "Salvar faixas",
   "catalog.opp.from": "A partir de",
-  "catalog.opp.unitPrice": "Preço unitário",
   "catalog.opp.quantity": "Quantidade analisada",
   "catalog.opp.quantitySource.param": "quantidade informada",
   "catalog.opp.quantitySource.schedule": "última programação de compra",
@@ -349,7 +330,6 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.error.product_features_failed":
     "Sankhya refused or did not answer when saving the Characteristics, and nothing on the sheet was saved. Try again; if it keeps failing, tell the administrator.",
   "catalog.brand": "Brand",
-  "catalog.sheet": "Product sheet",
   "catalog.open": "Open sheet",
   "catalog.supplierSku": "Supplier code",
   "catalog.moq": "MOQ",
@@ -358,8 +338,6 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.source.manual": "Manual",
   "catalog.source.sourcing": "Sourcing",
   "catalog.source.import": "Import",
-
-  "catalog.section.identification": "Identification",
   "catalog.section.supplier": "Supplier and negotiation",
   "catalog.section.product": "Product",
   "catalog.section.packaging": "Packaging",
@@ -433,23 +411,7 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.measureKind.inner_box": "Inner box",
 
   "catalog.schedules": "Purchase schedule",
-  "catalog.schedules.new": "New schedule entry",
-  "catalog.schedules.sequence": "Seq.",
-  "catalog.schedules.period": "Period / date",
-  "catalog.schedules.periodLabel": "Period (e.g. Nov/2026)",
-  "catalog.schedules.scheduledFor": "Planned date",
-  "catalog.schedules.createRequest": "Create request",
   "catalog.schedules.request": "Request",
-  "catalog.schedules.order": "Order",
-  "catalog.schedules.changeStatus": "Change status",
-  "catalog.schedules.customerHint":
-    "Optional: customer who will receive this purchase",
-  "catalog.schedules.empty":
-    "No schedule yet. Plan the next purchases of this product.",
-  "catalog.scheduleStatus.planned": "Planned",
-  "catalog.scheduleStatus.confirmed": "Confirmed",
-  "catalog.scheduleStatus.ordered": "Order pre-approved",
-  "catalog.scheduleStatus.cancelled": "Cancelled",
 
   "catalog.party.sourcing": "Contact and address (sourcing)",
   "catalog.party.city": "City",
@@ -506,8 +468,6 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.tax.adminTreatmentHint":
     "E.g. automatic import licence, Inmetro consent, none",
   "catalog.tax.openPage": "Broker page",
-  "catalog.tax.openPageHint":
-    "NCM section only, also accessible to the customs broker.",
   "catalog.tax.backToProduct": "View product sheet",
   "catalog.tax.onlyOne":
     "Only one validated classification per product; validating another replaces the current one.",
@@ -561,7 +521,6 @@ export const en: Record<keyof typeof pt, string> = {
     "No tiers recorded. Enter the tiers negotiated with the supplier to analyse.",
   "catalog.opp.saveTiers": "Save tiers",
   "catalog.opp.from": "From",
-  "catalog.opp.unitPrice": "Unit price",
   "catalog.opp.quantity": "Quantity analysed",
   "catalog.opp.quantitySource.param": "quantity entered",
   "catalog.opp.quantitySource.schedule": "latest purchase schedule",
@@ -656,7 +615,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.error.product_features_failed":
     "保存特性时 Sankhya 拒绝或未响应，资料的其他内容也未保存。请重试；如果仍然失败，请通知管理员。",
   "catalog.brand": "品牌",
-  "catalog.sheet": "产品档案",
   "catalog.open": "打开档案",
   "catalog.supplierSku": "供应商货号",
   "catalog.moq": "起订量",
@@ -665,8 +623,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.source.manual": "手动录入",
   "catalog.source.sourcing": "采购考察",
   "catalog.source.import": "表格导入",
-
-  "catalog.section.identification": "基本信息",
   "catalog.section.supplier": "供应商与谈判",
   "catalog.section.product": "产品",
   "catalog.section.packaging": "包装",
@@ -739,21 +695,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.measureKind.inner_box": "内盒",
 
   "catalog.schedules": "采购计划",
-  "catalog.schedules.new": "新建计划",
-  "catalog.schedules.sequence": "序号",
-  "catalog.schedules.period": "时段 / 日期",
-  "catalog.schedules.periodLabel": "时段（如：2026年11月）",
-  "catalog.schedules.scheduledFor": "计划日期",
-  "catalog.schedules.createRequest": "创建需求单",
   "catalog.schedules.request": "需求单",
-  "catalog.schedules.order": "订单",
-  "catalog.schedules.changeStatus": "更改状态",
-  "catalog.schedules.customerHint": "可选：接收此批采购的客户",
-  "catalog.schedules.empty": "暂无采购计划。请规划该产品的后续采购。",
-  "catalog.scheduleStatus.planned": "已规划",
-  "catalog.scheduleStatus.confirmed": "已确认",
-  "catalog.scheduleStatus.ordered": "订单预批准",
-  "catalog.scheduleStatus.cancelled": "已取消",
 
   "catalog.party.sourcing": "联系方式与地址（采购）",
   "catalog.party.city": "城市",
@@ -810,7 +752,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.tax.adminTreatmentHint":
     "如：自动进口许可、Inmetro 许可、无特殊要求",
   "catalog.tax.openPage": "报关行页面",
-  "catalog.tax.openPageHint": "仅含 NCM 部分，报关行也可访问。",
   "catalog.tax.backToProduct": "查看产品档案",
   "catalog.tax.onlyOne":
     "每个产品只能有一个已确认归类；确认另一个会替换当前归类。",
@@ -860,7 +801,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.opp.tiers.empty": "暂无价格阶梯。请填写与供应商谈定的阶梯后再分析。",
   "catalog.opp.saveTiers": "保存阶梯",
   "catalog.opp.from": "起订",
-  "catalog.opp.unitPrice": "单价",
   "catalog.opp.quantity": "分析数量",
   "catalog.opp.quantitySource.param": "输入的数量",
   "catalog.opp.quantitySource.schedule": "最近一次采购计划",

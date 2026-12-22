@@ -18,7 +18,7 @@ export const pt = {
     "O fornecedor escolhido não existe mais ou está inativo. Escolha outro.",
   "sheetImport.line": "Grupo do produto",
   "sheetImport.lineHint":
-    "A planilha não diz a linha: todos os produtos desta importação entram nela.",
+    "A planilha não diz o grupo: todos os produtos desta importação entram nele.",
   "sheetImport.currency": "Moeda do preço",
   "sheetImport.currencyHint":
     'Usada só quando o cabeçalho não diz ("PRICE / U$" já diz dólar).',
@@ -125,7 +125,7 @@ export const pt = {
     "A planilha desta importação não está mais guardada. Importe a planilha de novo.",
   "sheetImport.error.batch_not_found": "Importação não encontrada.",
   "sheetImport.error.line_gone":
-    "A linha de produto desta importação não existe mais. Importe a planilha de novo e escolha a linha.",
+    "O grupo de produto desta importação não existe mais. Importe a planilha de novo e escolha o grupo.",
   "sheetImport.error.forbidden":
     "Seu login não pode fazer isso (o administrador libera em Equipe Acessos e Parceiros).",
 };
@@ -146,7 +146,7 @@ export const en = {
     "The chosen supplier no longer exists or is inactive. Choose another one.",
   "sheetImport.line": "Product group",
   "sheetImport.lineHint":
-    "The sheet does not say the line: every product in this import goes into it.",
+    "The sheet does not say the group: every product in this import goes into it.",
   "sheetImport.currency": "Price currency",
   "sheetImport.currencyHint":
     'Used only when the header does not say it ("PRICE / U$" already means dollars).',
@@ -252,7 +252,7 @@ export const en = {
     "The spreadsheet of this import is no longer stored. Import the spreadsheet again.",
   "sheetImport.error.batch_not_found": "Import not found.",
   "sheetImport.error.line_gone":
-    "The product line of this import no longer exists. Import the spreadsheet again and choose the line.",
+    "The product group of this import no longer exists. Import the spreadsheet again and choose the group.",
   "sheetImport.error.forbidden":
     "Your login cannot do this (the administrator grants it under Team, Access and Partners).",
 };
@@ -270,8 +270,7 @@ export const zh = {
   "sheetImport.supplierHintOptional": "留空则使用表格中填写的供应商名称。",
   "sheetImport.error.supplier_invalid": "所选供应商已不存在或已停用，请另选。",
   "sheetImport.line": "产品分组",
-  "sheetImport.lineHint":
-    "表格中没有产品线：本次导入的所有产品都归入所选产品线。",
+  "sheetImport.lineHint": "表格中没有分组：本次导入的所有产品都归入所选分组。",
   "sheetImport.currency": "价格币种",
   "sheetImport.currencyHint":
     '仅在表头未注明时使用（"PRICE / U$" 已表示美元）。',
@@ -369,7 +368,7 @@ export const zh = {
   "sheetImport.error.file_gone": "本次导入的表格已不再保存。请重新导入表格。",
   "sheetImport.error.batch_not_found": "未找到该导入记录。",
   "sheetImport.error.line_gone":
-    "本次导入的产品线已不存在。请重新导入表格并选择产品线。",
+    "本次导入的分组已不存在。请重新导入表格并选择分组。",
   "sheetImport.error.forbidden":
     "您的账号无法执行此操作（由管理员在“团队、权限与合作伙伴”中开通）。",
 };

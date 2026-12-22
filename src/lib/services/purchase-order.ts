@@ -292,7 +292,7 @@ export async function createPurchaseOrder(
     createdByUserId: user.id,
     productId: first.product.id,
     productName: first.product.name,
-    description: `Pedido de compra das solicitações ao fornecedor ${summary}`,
+    description: `Pedido de compra das Pre-orders ${summary}`,
     specification: null,
     quantity: first.quantity,
     unit: "pcs",

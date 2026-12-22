@@ -25,7 +25,7 @@ export const pt = {
     "Escolher a estratégia de compra: cotar com o fornecedor da Pre-order (já vem marcado) e com outros fornecedores. Quem faz: o Comprador.",
   "repSnk.next.strategyOpen": "Abrir a Estratégia de compra",
   "repSnk.next.inStrategy":
-    "A estratégia de compra já foi escolhida. Acompanhe a cotação até a Pre-order e o pedido.",
+    "A estratégia de compra já foi escolhida. Acompanhe a Pre-order de compra até o pedido.",
   "repSnk.next.inStrategyOpen": "Ver na Estratégia de compra",
   "repSnk.next.ordered": "O pedido de compra já foi gerado.",
   "repSnk.next.flow":
@@ -70,7 +70,7 @@ export const en: typeof pt = {
     "Choose the purchase strategy: quote with the pre-order supplier (already checked) and with other suppliers. Who does it: the Buyer.",
   "repSnk.next.strategyOpen": "Open the Purchase strategy",
   "repSnk.next.inStrategy":
-    "The purchase strategy has been chosen. Follow the quotation up to the Pre-order and the order.",
+    "The purchase strategy has been chosen. Follow the Purchase Pre-order up to the order.",
   "repSnk.next.inStrategyOpen": "See it in the Purchase strategy",
   "repSnk.next.ordered": "The purchase order has been created.",
   "repSnk.next.flow":
@@ -114,8 +114,7 @@ export const zh: typeof pt = {
   "repSnk.next.strategy":
     "选择采购策略：向预订单供应商（已勾选）和其他供应商 Pre-order。负责人：采购员。",
   "repSnk.next.strategyOpen": "打开采购策略",
-  "repSnk.next.inStrategy":
-    "采购策略已选定。请跟进报价，直至 Pre-order 和订单。",
+  "repSnk.next.inStrategy": "采购策略已选定。请跟进采购 Pre-order，直至订单。",
   "repSnk.next.inStrategyOpen": "在采购策略中查看",
   "repSnk.next.ordered": "采购订单已生成。",
   "repSnk.next.flow":

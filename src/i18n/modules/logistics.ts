@@ -14,7 +14,6 @@ export const pt = {
   "containers.type": "Tipo",
   "containers.typeOption": "{code} · {cbm} m³ · {kg} kg",
   "containers.capacity": "Capacidade",
-  "containers.maxWeight": "Peso máximo",
   "containers.customerOptional": "Cliente (opcional)",
   "containers.customerHint":
     "Definido automaticamente pelo primeiro pedido adicionado. Clientes diferentes só com liberação nas Configurações.",
@@ -45,7 +44,6 @@ export const pt = {
   "containers.weightUnknown": "Peso não informado em todos os itens.",
   /* ---- Container ---- */
   "containers.changeStatus": "Mudar situação",
-  "containers.advanceTo": "Avançar para: {status}",
   "containers.alert.overCapacity":
     "Acima da capacidade: {total} m³ usados de {capacity} m³.",
   "containers.alert.overOccupancy":
@@ -106,26 +104,13 @@ export const pt = {
   "ct.finance.purchased": "Comprado (FOB)",
   "ct.finance.paid": "Pago ao fornecedor",
   "ct.finance.payable": "Saldo a pagar",
-  "ct.operation.title": "Operação",
-  "ct.operation.production": "Em produção",
-  "ct.operation.ready": "Pronto / inspeção",
-  "ct.operation.shipped": "Embarcado / no mar",
-  "ct.operation.customs": "Desembaraço",
-  "ct.operation.transport": "Transporte",
-  "ct.operation.delivered": "Entregue",
-  "ct.operation.orders": "{count} pedido(s)",
-  "ct.operation.reviewsOpen": "Itens para revisão",
-  "ct.operation.containersOpen": "Containers abertos",
-  "ct.operation.avgOccupancy": "Ocupação média",
   "ct.commercial.title": "Visão comercial por container",
   "ct.commercial.hint":
     "Só usa dados lançados: valor de venda dos pedidos no container e volume dos itens. Disponível = itens sem pedido.",
   "ct.commercial.none": "Nenhum container aberto.",
   /* ---- Configurações ---- */
-  "settings.section.general": "Fluxo e prazos",
-  "settings.section.inspection": "Inspeção e fila de revisão",
+
   "settings.section.containers": "Containers",
-  "settings.section.compliance": "Conformidade e pós-venda",
   "settings.hint.afterSalesEnabled":
     "Ao concluir a entrega, abre a avaliação de pós-venda para o cliente (experiência, problemas, interesse em repor).",
   "settings.hint.certificationExpiryWarningDays":
@@ -158,7 +143,6 @@ export const en: Record<keyof typeof pt, string> = {
   "containers.type": "Type",
   "containers.typeOption": "{code} · {cbm} m³ · {kg} kg",
   "containers.capacity": "Capacity",
-  "containers.maxWeight": "Max weight",
   "containers.customerOptional": "Customer (optional)",
   "containers.customerHint":
     "Set automatically by the first order added. Different customers only when allowed in Settings.",
@@ -187,7 +171,6 @@ export const en: Record<keyof typeof pt, string> = {
   "containers.weight": "Weight",
   "containers.weightUnknown": "Weight missing on some items.",
   "containers.changeStatus": "Change status",
-  "containers.advanceTo": "Move to: {status}",
   "containers.alert.overCapacity":
     "Over capacity: {total} m³ used of {capacity} m³.",
   "containers.alert.overOccupancy":
@@ -244,25 +227,11 @@ export const en: Record<keyof typeof pt, string> = {
   "ct.finance.purchased": "Purchased (FOB)",
   "ct.finance.paid": "Paid to supplier",
   "ct.finance.payable": "Balance payable",
-  "ct.operation.title": "Operations",
-  "ct.operation.production": "In production",
-  "ct.operation.ready": "Ready / inspection",
-  "ct.operation.shipped": "Shipped / at sea",
-  "ct.operation.customs": "Customs",
-  "ct.operation.transport": "Transport",
-  "ct.operation.delivered": "Delivered",
-  "ct.operation.orders": "{count} order(s)",
-  "ct.operation.reviewsOpen": "Items for review",
-  "ct.operation.containersOpen": "Open containers",
-  "ct.operation.avgOccupancy": "Average occupancy",
   "ct.commercial.title": "Commercial view per container",
   "ct.commercial.hint":
     "Only recorded data: sell value of the orders in the container and item volume. Available = items without an order.",
   "ct.commercial.none": "No open containers.",
-  "settings.section.general": "Flow and deadlines",
-  "settings.section.inspection": "Inspection and review queue",
   "settings.section.containers": "Containers",
-  "settings.section.compliance": "Compliance and after-sales",
   "settings.hint.afterSalesEnabled":
     "When delivery completes, opens the after-sales review for the customer (experience, problems, repurchase interest).",
   "settings.hint.certificationExpiryWarningDays":
@@ -295,7 +264,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "containers.type": "箱型",
   "containers.typeOption": "{code} · {cbm} m³ · {kg} kg",
   "containers.capacity": "容量",
-  "containers.maxWeight": "最大重量",
   "containers.customerOptional": "客户（可选）",
   "containers.customerHint":
     "由添加的第一个订单自动确定。不同客户需在设置中允许后才能拼柜。",
@@ -324,7 +292,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "containers.weight": "重量",
   "containers.weightUnknown": "部分货物未填写重量。",
   "containers.changeStatus": "更改状态",
-  "containers.advanceTo": "推进到：{status}",
   "containers.alert.overCapacity":
     "超过容量：已用 {total} m³，容量 {capacity} m³。",
   "containers.alert.overOccupancy":
@@ -378,25 +345,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "ct.finance.purchased": "采购额（FOB）",
   "ct.finance.paid": "已付供应商",
   "ct.finance.payable": "应付余额",
-  "ct.operation.title": "运营",
-  "ct.operation.production": "生产中",
-  "ct.operation.ready": "已完成 / 验货",
-  "ct.operation.shipped": "已发运 / 海上",
-  "ct.operation.customs": "清关",
-  "ct.operation.transport": "运输",
-  "ct.operation.delivered": "已送达",
-  "ct.operation.orders": "{count} 个订单",
-  "ct.operation.reviewsOpen": "待复核事项",
-  "ct.operation.containersOpen": "未关闭集装箱",
-  "ct.operation.avgOccupancy": "平均占用率",
   "ct.commercial.title": "按集装箱的商业视图",
   "ct.commercial.hint":
     "只使用已录入的数据：箱内订单的销售额和货物体积。可售 = 无订单的货物。",
   "ct.commercial.none": "没有未关闭的集装箱。",
-  "settings.section.general": "流程与期限",
-  "settings.section.inspection": "验货与复核队列",
   "settings.section.containers": "集装箱",
-  "settings.section.compliance": "合规与售后",
   "settings.hint.afterSalesEnabled":
     "交付完成后为客户打开售后评价（体验、问题、复购意向）。",
   "settings.hint.certificationExpiryWarningDays":

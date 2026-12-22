@@ -77,7 +77,7 @@ export const pt = {
   "paymentConditions.notes": "Observação",
   "sankhyaLoad.full": "Carga completa (migração do Sankhya)",
   "sankhyaLoad.full.hint":
-    'Traz do Sankhya a tabela inteira, nesta ordem: condições de pagamento, fornecedores, clientes (pela VW_AD_CLIENTE_WELL, com o grupo econômico), produtos (com os grupos, que viram linhas), locais de estoque, saldos por local (da empresa da Integração) e o histórico de pedidos (notas das TOPs de importação, com itens, títulos e cadastros). Cada clique trabalha uns 40 segundos e guarda onde parou; "Rodar até o fim" continua sozinho enquanto a página estiver aberta. O Sankhya é a fonte: o que já tem vínculo é atualizado; o resto é criado ou vinculado (CNPJ/nome, SKU, nome da linha). Cada registro guarda todos os códigos do Sankhya (sankhyaRefs).',
+    'Traz do Sankhya a tabela inteira, nesta ordem: condições de pagamento, fornecedores, clientes (pela VW_AD_CLIENTE_WELL, com o grupo econômico), produtos (com os grupos), locais de estoque, saldos por local (da empresa da Integração) e o histórico de pedidos (notas das TOPs de importação, com itens, títulos e cadastros). Cada clique trabalha uns 40 segundos e guarda onde parou; "Rodar até o fim" continua sozinho enquanto a página estiver aberta. O Sankhya é a fonte: o que já tem vínculo é atualizado; o resto é criado ou vinculado (CNPJ/nome, SKU, nome do grupo). Cada registro guarda todos os códigos do Sankhya (sankhyaRefs).',
   "sankhyaLoad.full.entity.paymentConditions": "Condições de pagamento",
   "sankhyaLoad.full.entity.partners": "Fornecedores (VW_AD_FORNECEDOR_WELL)",
   "sankhyaLoad.full.entity.sellers":
@@ -275,7 +275,7 @@ export const en: Record<keyof typeof pt, string> = {
   "paymentConditions.notes": "Note",
   "sankhyaLoad.full": "Full load (migration from Sankhya)",
   "sankhyaLoad.full.hint":
-    'Brings the whole table from Sankhya, in this order: payment terms, suppliers, customers (from VW_AD_CLIENTE_WELL, with the economic group), products (with their groups, which become lines), stock locations, balances by location (for the Integration company) and the order history (import TOP notes, with items, titles and master data). Each click works about 40 seconds and saves where it stopped; "Run to the end" keeps going by itself while the page is open. Sankhya is the source: linked records are updated; the rest is created or linked (CNPJ/name, SKU, line name). Each record keeps all its Sankhya codes (sankhyaRefs).',
+    'Brings the whole table from Sankhya, in this order: payment terms, suppliers, customers (from VW_AD_CLIENTE_WELL, with the economic group), products (with their groups), stock locations, balances by location (for the Integration company) and the order history (import TOP notes, with items, titles and master data). Each click works about 40 seconds and saves where it stopped; "Run to the end" keeps going by itself while the page is open. Sankhya is the source: linked records are updated; the rest is created or linked (CNPJ/name, SKU, group name). Each record keeps all its Sankhya codes (sankhyaRefs).',
   "sankhyaLoad.full.entity.paymentConditions": "Payment terms",
   "sankhyaLoad.full.entity.partners": "Suppliers (VW_AD_FORNECEDOR_WELL)",
   "sankhyaLoad.full.entity.sellers":
@@ -465,7 +465,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "paymentConditions.notes": "备注",
   "sankhyaLoad.full": "完整导入（从 Sankhya 迁移）",
   "sankhyaLoad.full.hint":
-    "按以下顺序从 Sankhya 导入整张表：付款条件、供应商、客户（来自 VW_AD_CLIENTE_WELL，含经济集团）、产品（含分组，转为产品线）、库位、各库位结存（集成设置中的公司）以及订单历史（进口 TOP 单据，含明细、账款和主数据）。每次点击运行约 40 秒并记录进度；“一直运行到结束”会在页面打开期间自动继续。Sankhya 是数据来源：已关联的记录会被更新；其余的会新建或关联（CNPJ/名称、SKU、产品线名称）。每条记录都保存其全部 Sankhya 代码（sankhyaRefs）。",
+    "按以下顺序从 Sankhya 导入整张表：付款条件、供应商、客户（来自 VW_AD_CLIENTE_WELL，含经济集团）、产品（含分组）、库位、各库位结存（集成设置中的公司）以及订单历史（进口 TOP 单据，含明细、账款和主数据）。每次点击运行约 40 秒并记录进度；“一直运行到结束”会在页面打开期间自动继续。Sankhya 是数据来源：已关联的记录会被更新；其余的会新建或关联（CNPJ/名称、SKU、分组名称）。每条记录都保存其全部 Sankhya 代码（sankhyaRefs）。",
   "sankhyaLoad.full.entity.paymentConditions": "付款条件",
   "sankhyaLoad.full.entity.partners": "供应商（VW_AD_FORNECEDOR_WELL）",
   "sankhyaLoad.full.entity.sellers":

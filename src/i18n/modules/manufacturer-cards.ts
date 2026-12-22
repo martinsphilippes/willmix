@@ -41,8 +41,6 @@ export const pt = {
   "card.productHint":
     "Quem fabrica este produto, por fornecedor. O cartão que vem na planilha da ficha técnica entra sozinho na Pre-order; o fornecedor pode trocar.",
   "card.productNone": "Nenhum cartão enviado ainda.",
-  "quoteSheet.error.manufacturer_card_required":
-    "Falta o cartão do fabricante: envie ou escolha um no quadro “Cartão do fabricante” para enviar a Pre-order.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -84,8 +82,6 @@ export const en: Record<keyof typeof pt, string> = {
   "card.productHint":
     "Who makes this product, per supplier. The card that comes in the technical-sheet spreadsheet enters the Pre-order automatically; the supplier can change it.",
   "card.productNone": "No card sent yet.",
-  "quoteSheet.error.manufacturer_card_required":
-    "The manufacturer's card is missing: send or choose one in the “Manufacturer's card” box to send the Pre-order.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -126,6 +122,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "card.productHint":
     "按供应商列出生产该产品的工厂。技术资料表格中的名片会自动带入报价，供应商可以更换。",
   "card.productNone": "尚未上传名片。",
-  "quoteSheet.error.manufacturer_card_required":
-    "缺少工厂名片：请在“工厂名片”中上传或选择一张后再提交报价。",
 };

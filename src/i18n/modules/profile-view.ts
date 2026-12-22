@@ -10,8 +10,6 @@ export const pt = {
   "profileView.banner":
     "Você está vendo o portal como {profile}: o mesmo menu e as mesmas telas, com os dados de todos desse perfil, inclusive das empresas ainda sem login. Só consulta: nada do que for feito aqui é gravado.",
   "profileView.exit": "Sair desta visão",
-  "profileView.readonly":
-    "Visão por perfil: só consulta. Volte à sua visão para gravar.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -22,8 +20,6 @@ export const en: Record<keyof typeof pt, string> = {
   "profileView.banner":
     "You are seeing the portal as {profile}: the same menu and screens, with the data of everyone in this profile, including companies without a login yet. Read only: nothing done here is saved.",
   "profileView.exit": "Exit this view",
-  "profileView.readonly":
-    "Profile view: read only. Go back to your view to save.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -34,5 +30,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "profileView.banner":
     "您正在以 {profile} 的身份查看门户：相同的菜单和页面，显示该角色所有人的数据，包括尚未开通登录的公司。仅供查看：此处的任何操作都不会保存。",
   "profileView.exit": "退出此视图",
-  "profileView.readonly": "角色视图：仅供查看。请返回您的视图后再保存。",
 };

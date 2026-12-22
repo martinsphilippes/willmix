@@ -40,15 +40,12 @@ export const pt = {
   "productRegistration.kpi.completeness": "Completude média",
   "productRegistration.kpi.missingRequired": "{n} com obrigatório faltando",
   "productRegistration.topMissing": "O que mais falta:",
-  "productRegistration.missingRequired": "Faltam {n} obrigatório(s): {fields}",
   "productRegistration.requiredOk": "Obrigatórios preenchidos",
-  "productRegistration.missingOthers": "{n} campo(s) em branco",
   "productRegistration.responsible.saved": "Último rascunho",
   "productRegistration.responsible.locked": "Com a Pre-order travada",
   "productRegistration.responsible.owner": "GP do book",
   "productRegistration.sla.late": "Atrasado",
   "productRegistration.sla.ok": "No prazo",
-  "productRegistration.sla.due": "Até {date}",
   "productRegistration.sla.waiting": "Corre depois da amostra",
   "productRegistration.open": "Abrir o cadastro",
   "productRegistration.empty.open": "Nenhum produto a cadastrar.",
@@ -75,12 +72,11 @@ export const pt = {
   "productRegistration.next.send": "Enviar ao Sankhya",
   "productRegistration.next.wait_sample": "Esperar a amostra",
   "productRegistration.origin.book": "Book nº {number}",
-  "productRegistration.origin.quote": "Cotação de compra",
+  "productRegistration.origin.quote": "Pre-order de compra",
   "productRegistration.inquiry.title": "Pre-order nº {number}",
   "productRegistration.inquiry.registeredOf": "{done} de {total}",
   "productRegistration.inquiry.openInquiry": "Abrir a Pre-order",
   "productRegistration.inquiry.open": "Ver os produtos da Pre-order",
-  "productRegistration.back": "Voltar para Cadastrar produto",
   "productRegistration.detail.title": "Cadastrar produto · Pre-order nº {n}",
   "productRegistration.detail.quote": "Abrir a Pre-order",
   "productRegistration.detail.book": "Book nº {n}",
@@ -88,7 +84,6 @@ export const pt = {
     "Os campos são os do cadastro do produto no Sankhya (aba Compras) e os da planilha de cadastro. O que o processo já tem (book, seleção, negociação, amostra e fornecedor) vem preenchido: confira e complete.",
   "productRegistration.detail.waitingSample":
     "A amostra ainda não foi aprovada: dá para preencher e gravar o rascunho; o cadastro fica liberado com a amostra aprovada.",
-  "productRegistration.detail.deal": "Condições combinadas",
   "productRegistration.items": "Itens do book ligados ao produto",
   "productRegistration.items.hint":
     "Os itens que a Seleção juntou a este (alternativas, grupo comparado ou bloco) já vêm marcados: desmarque o que não for o mesmo produto. O escolhido sempre entra.",
@@ -179,9 +174,6 @@ export const pt = {
   "productRegistration.photos.hint":
     "Foto de origem do produto (do book) e da amostra: ficam no portal; as imagens não vão ao Sankhya por esta tela.",
   "productRegistration.photos.none": "Sem foto no item.",
-  "productRegistration.exists.title": "Já existe no catálogo?",
-  "productRegistration.exists.hint":
-    "Se o produto já existe no cadastro, associe a Pre-order a ele em vez de cadastrar de novo.",
   "productRegistration.map.title": "Campos no Sankhya",
   "productRegistration.map.intro":
     'De-para entre os campos desta tela e as colunas da TGFPRO. Os campos padrão já são conhecidos; os personalizados (AD_) são achados no dicionário do Sankhya pela descrição. Corrija a coluna de um campo ou digite "-" para não enviá-lo.',
@@ -202,7 +194,7 @@ export const pt = {
   "productRegistration.map.absent": "não existe no dicionário",
   "productRegistration.map.options": "{n} opções",
   "productRegistration.error.registration_required":
-    "Preencha os campos obrigatórios para cadastrar: a descrição e o grupo (linha).",
+    "Preencha os campos obrigatórios para cadastrar: a descrição e o grupo.",
   "productRegistration.error.registration_sankhya_required":
     "Faltam campos obrigatórios (em vermelho): marca, unidade, peso bruto, NCM e a caixa master com as três medidas. Nada foi enviado ao Sankhya.",
   "productRegistration.error.registration_invalid":
@@ -214,7 +206,7 @@ export const pt = {
   "productRegistration.error.not_found":
     "Pre-order não encontrada ou ainda não aprovada.",
   "productRegistration.groupFallback":
-    "Sem a lista de grupos do Sankhya agora: escolha a linha do portal (o grupo dela vai ao Sankhya).",
+    "Sem a lista de grupos do Sankhya agora: escolha o grupo do portal (ele vai ao Sankhya).",
   "productRegistration.groupInfo.group": "Grupo",
   "productRegistration.groupInfo.subgroup": "Sub grupo",
   "productRegistration.groupInfo.collection": "Coleção do grupo",
@@ -280,7 +272,6 @@ export const pt = {
   "productRegistration.goRegistration": "Abrir em Cadastrar produto",
   "productRegistration.quoteCard.pending":
     "O cadastro do produto (e o envio ao Sankhya) fica na tela Cadastrar produto.",
-  "productRegistration.quoteCard.done": "Produto: {name} · CODPROD {code}",
   "productRegistration.section.identity": "Identificação",
   "productRegistration.section.group": "Grupo e linha",
   "productRegistration.section.supplier": "Supplier e Factory",
@@ -535,15 +526,12 @@ export const en = {
   "productRegistration.kpi.completeness": "Average completion",
   "productRegistration.kpi.missingRequired": "{n} missing a required field",
   "productRegistration.topMissing": "Most often missing:",
-  "productRegistration.missingRequired": "{n} required missing: {fields}",
   "productRegistration.requiredOk": "Required fields filled",
-  "productRegistration.missingOthers": "{n} blank field(s)",
   "productRegistration.responsible.saved": "Last draft",
   "productRegistration.responsible.locked": "Holds the Pre-order lock",
   "productRegistration.responsible.owner": "Book PM",
   "productRegistration.sla.late": "Late",
   "productRegistration.sla.ok": "On time",
-  "productRegistration.sla.due": "Due {date}",
   "productRegistration.sla.waiting": "Starts after the sample",
   "productRegistration.open": "Open the registration",
   "productRegistration.empty.open": "No product to register.",
@@ -570,12 +558,11 @@ export const en = {
   "productRegistration.next.send": "Send to Sankhya",
   "productRegistration.next.wait_sample": "Wait for the sample",
   "productRegistration.origin.book": "Book no. {number}",
-  "productRegistration.origin.quote": "Purchase quote",
+  "productRegistration.origin.quote": "Purchase Pre-order",
   "productRegistration.inquiry.title": "Pre-order no. {number}",
   "productRegistration.inquiry.registeredOf": "{done} of {total}",
   "productRegistration.inquiry.openInquiry": "Open the Pre-order",
   "productRegistration.inquiry.open": "See the Pre-order's products",
-  "productRegistration.back": "Back to Register product",
   "productRegistration.detail.title": "Register product · Pre-order #{n}",
   "productRegistration.detail.quote": "Open the Pre-order",
   "productRegistration.detail.book": "Book #{n}",
@@ -583,7 +570,6 @@ export const en = {
     "The fields are those of the Sankhya product form (Purchasing tab) and of the registration spreadsheet. What the process already has (book, selection, negotiation, sample and supplier) comes pre-filled: check and complete.",
   "productRegistration.detail.waitingSample":
     "The sample has not been approved yet: you can fill in and save the draft; registration opens once the sample is approved.",
-  "productRegistration.detail.deal": "Agreed terms",
   "productRegistration.items": "Book items linked to the product",
   "productRegistration.items.hint":
     "Items the Selection joined to this one (alternatives, compared group or block) come checked: uncheck what is not the same product. The chosen one is always linked.",
@@ -674,9 +660,6 @@ export const en = {
   "productRegistration.photos.hint":
     "Product source photo (from the book) and the sample: they stay in the portal; images are not sent to Sankhya from this screen.",
   "productRegistration.photos.none": "No photo on the item.",
-  "productRegistration.exists.title": "Already in the catalog?",
-  "productRegistration.exists.hint":
-    "If the product already exists, link the Pre-order to it instead of registering it again.",
   "productRegistration.map.title": "Fields in Sankhya",
   "productRegistration.map.intro":
     'Mapping between the fields on this screen and the TGFPRO columns. Standard fields are known; custom ones (AD_) are found in the Sankhya dictionary by their description. Fix a field\'s column or type "-" to not send it.',
@@ -697,7 +680,7 @@ export const en = {
   "productRegistration.map.absent": "not in the dictionary",
   "productRegistration.map.options": "{n} options",
   "productRegistration.error.registration_required":
-    "Fill in the required fields to register: the description and the group (line).",
+    "Fill in the required fields to register: the description and the group.",
   "productRegistration.error.registration_sankhya_required":
     "Required fields are missing (in red): brand, unit, gross weight, NCM and the master carton with its three measures. Nothing was sent to Sankhya.",
   "productRegistration.error.registration_invalid":
@@ -709,7 +692,7 @@ export const en = {
   "productRegistration.error.not_found":
     "Pre-order not found or not approved yet.",
   "productRegistration.groupFallback":
-    "The Sankhya group list is not available now: pick the portal line (its group goes to Sankhya).",
+    "The Sankhya group list is not available now: pick the portal group (it goes to Sankhya).",
   "productRegistration.groupInfo.group": "Group",
   "productRegistration.groupInfo.subgroup": "Subgroup",
   "productRegistration.groupInfo.collection": "Group collection",
@@ -775,7 +758,6 @@ export const en = {
   "productRegistration.goRegistration": "Open in Register product",
   "productRegistration.quoteCard.pending":
     "The product registration (and the submission to Sankhya) is on the Register product screen.",
-  "productRegistration.quoteCard.done": "Product: {name} · CODPROD {code}",
   "productRegistration.section.identity": "Identification",
   "productRegistration.section.group": "Group and line",
   "productRegistration.section.supplier": "Supplier and factory",
@@ -1027,15 +1009,12 @@ export const zh = {
   "productRegistration.kpi.completeness": "平均完成度",
   "productRegistration.kpi.missingRequired": "{n} 个缺少必填项",
   "productRegistration.topMissing": "最常缺少：",
-  "productRegistration.missingRequired": "缺少 {n} 个必填项：{fields}",
   "productRegistration.requiredOk": "必填项已填写",
-  "productRegistration.missingOthers": "{n} 个空白字段",
   "productRegistration.responsible.saved": "最后草稿",
-  "productRegistration.responsible.locked": "锁定此咨询单",
+  "productRegistration.responsible.locked": "锁定此 Pre-order",
   "productRegistration.responsible.owner": "Book 产品经理",
   "productRegistration.sla.late": "已逾期",
   "productRegistration.sla.ok": "按期",
-  "productRegistration.sla.due": "截止 {date}",
   "productRegistration.sla.waiting": "样品通过后开始",
   "productRegistration.open": "打开登记",
   "productRegistration.empty.open": "没有待登记的产品。",
@@ -1062,12 +1041,11 @@ export const zh = {
   "productRegistration.next.send": "发送到 Sankhya",
   "productRegistration.next.wait_sample": "等待样品",
   "productRegistration.origin.book": "Book 第 {number} 号",
-  "productRegistration.origin.quote": "采购报价",
+  "productRegistration.origin.quote": "采购 Pre-order",
   "productRegistration.inquiry.title": "Pre-order 第 {number} 号",
   "productRegistration.inquiry.registeredOf": "{done} / {total}",
   "productRegistration.inquiry.openInquiry": "打开 Pre-order",
   "productRegistration.inquiry.open": "查看 Pre-order 的产品",
-  "productRegistration.back": "返回登记产品",
   "productRegistration.detail.title": "登记产品 · 报价第 {n} 号",
   "productRegistration.detail.quote": "打开报价",
   "productRegistration.detail.book": "Book 第 {n} 号",
@@ -1075,7 +1053,6 @@ export const zh = {
     "字段与 Sankhya 产品登记（采购页）及登记表格一致。流程中已有的信息（Book、选品、谈判、样品和供应商）已预填：请核对并补全。",
   "productRegistration.detail.waitingSample":
     "样品尚未批准：可以先填写并保存草稿；样品批准后即可登记。",
-  "productRegistration.detail.deal": "约定条件",
   "productRegistration.items": "关联到产品的 Book 项目",
   "productRegistration.items.hint":
     "选品时与此商品关联的项目（备选、对比组或批次）已勾选：取消不是同一产品的项目。所选项目始终关联。",
@@ -1163,9 +1140,6 @@ export const zh = {
   "productRegistration.photos.hint":
     "产品来源照片（来自 Book）和样品照片保存在门户；图片不会从此页面发送到 Sankhya。",
   "productRegistration.photos.none": "项目没有照片。",
-  "productRegistration.exists.title": "目录中已存在？",
-  "productRegistration.exists.hint":
-    "如果产品已存在，请将报价关联到该产品，而不是重新登记。",
   "productRegistration.map.title": "Sankhya 字段",
   "productRegistration.map.intro":
     '本页字段与 TGFPRO 列的对照。标准字段已知；自定义字段（AD_）按说明在 Sankhya 字典中查找。可修改字段的列，或输入 "-" 不发送该字段。',
@@ -1186,7 +1160,7 @@ export const zh = {
   "productRegistration.map.absent": "字典中不存在",
   "productRegistration.map.options": "{n} 个选项",
   "productRegistration.error.registration_required":
-    "请填写登记必填项：描述和组（产品线）。",
+    "请填写登记必填项：描述和组。",
   "productRegistration.error.registration_sankhya_required":
     "缺少必填字段（红色）：品牌、单位、毛重、NCM 以及含三项尺寸的外箱。未向 Sankhya 发送任何内容。",
   "productRegistration.error.registration_invalid":
@@ -1197,7 +1171,7 @@ export const zh = {
     '列名无效：请使用字母、数字和 "_"（或 "-" 表示不发送）。',
   "productRegistration.error.not_found": "未找到报价或尚未批准。",
   "productRegistration.groupFallback":
-    "暂时无法读取 Sankhya 组列表：请选择门户产品线（其组将发送到 Sankhya）。",
+    "暂时无法读取 Sankhya 组列表：请选择门户中的组（将发送到 Sankhya）。",
   "productRegistration.groupInfo.group": "组",
   "productRegistration.groupInfo.subgroup": "子组",
   "productRegistration.groupInfo.collection": "组系列",
@@ -1260,7 +1234,6 @@ export const zh = {
   "productRegistration.goRegistration": "在登记产品中打开",
   "productRegistration.quoteCard.pending":
     "产品登记（及发送到 Sankhya）在“登记产品”页面进行。",
-  "productRegistration.quoteCard.done": "产品：{name} · CODPROD {code}",
   "productRegistration.section.identity": "基本信息",
   "productRegistration.section.group": "组和产品线",
   "productRegistration.section.supplier": "供应商与工厂",

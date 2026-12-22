@@ -24,7 +24,6 @@ export const pt = {
   "notif.hideRead": "Ocultar as lidas",
   "notif.readHidden": "Aviso resolvido (lido) sai da lista.",
   "notif.onlyRead": "Nenhum aviso novo. {n} já lido(s).",
-  "notif.ref": " (solicitação nº {number})",
   "notif.stage.subject": "Pedido #{n}: {stage} precisa de você",
   "notif.stage.body": "Falta: {items}.",
   "notif.due.subject": "Vence em breve: pedido #{n}, {stage}",
@@ -43,29 +42,16 @@ export const pt = {
     "A arte chegou. Confira e aprove para a produção, ou reprove com uma observação.",
   "notif.packaging.item": "Arte da embalagem (o fornecedor confere e aprova)",
   "notif.orderCreated.customer.subject": "Pedido #{n} criado",
-  "notif.orderCreated.customer.body":
-    "Agora é com o fornecedor: ele prepara a ficha de compra. Acompanhe a linha do tempo.",
   "notif.orderCreated.supplier.subject":
     "Pedido #{n}: preencha a ficha de compra",
-  "notif.orderCreated.supplier.body":
-    "O pedido foi pré-aprovado. Complete a preparação para a produção começar.",
   "notif.proposal.subject": "Proposta pronta: {product}",
-  "notif.proposal.body":
-    "{qty} {unit} por {total}. Aprove a proposta no portal; depois, o sinal de {down} inicia o pedido.",
   "notif.proposalUpdated.subject": "Proposta atualizada: {product}",
-  "notif.proposalUpdated.body":
-    "Novo valor {total} (câmbio do dia). Sinal: {down}.",
   "notif.quoteSelected.subject": "Cotação escolhida: {product}",
-  "notif.quoteSelected.body":
-    "Sua cotação foi escolhida. Agora é com o cliente: o pedido nasce quando o sinal for confirmado.",
   "notif.bookingAnalysis.subject": "Book para analisar: {product}{ref}",
   "notif.bookingAnalysis.many.subject":
     "Book para analisar: {count} produtos{ref}",
   "notif.rfq.subject": "Cotação pedida: {product}{ref}",
-  "notif.rfq.body": "{qty} {unit}. Responda com preço, prazo e condições.",
   "notif.rfq.many.subject": "Cotação pedida: {count} produtos{ref}",
-  "notif.rfq.many.body":
-    "{items}. Responda cada produto com preço, prazo e condições.",
   "notif.paymentToSupplier.subject":
     "Pedido #{n}: pagamento enviado, confirme o recebimento",
   "notif.paymentToSupplier.body":
@@ -122,7 +108,6 @@ export const en = {
   "notif.hideRead": "Hide read",
   "notif.readHidden": "Resolved (read) notices leave the list.",
   "notif.onlyRead": "No new notices. {n} already read.",
-  "notif.ref": " (request no. {number})",
   "notif.stage.subject": "Order #{n}: {stage} needs you",
   "notif.stage.body": "Pending: {items}.",
   "notif.due.subject": "Due soon: order #{n}, {stage}",
@@ -141,28 +126,15 @@ export const en = {
   "notif.packaging.item":
     "Packaging artwork (the supplier checks and approves)",
   "notif.orderCreated.customer.subject": "Order #{n} created",
-  "notif.orderCreated.customer.body":
-    "Now with the supplier, who fills in the purchase sheet. Follow the timeline.",
   "notif.orderCreated.supplier.subject":
     "Order #{n}: fill in the purchase sheet",
-  "notif.orderCreated.supplier.body":
-    "The order was pre-approved. Complete the preparation checklist so production can start.",
   "notif.proposal.subject": "Proposal ready: {product}",
-  "notif.proposal.body":
-    "{qty} {unit} for {total}. Approve the proposal in the portal; then the down payment of {down} starts the order.",
   "notif.proposalUpdated.subject": "Proposal updated: {product}",
-  "notif.proposalUpdated.body":
-    "New total {total} (today's exchange rate). Down payment: {down}.",
   "notif.quoteSelected.subject": "Quote selected: {product}",
-  "notif.quoteSelected.body":
-    "Your quote was chosen. Now with the customer: the order is created once the down payment is confirmed.",
   "notif.bookingAnalysis.subject": "Book to review: {product}{ref}",
   "notif.bookingAnalysis.many.subject": "Book to review: {count} products{ref}",
   "notif.rfq.subject": "Quote requested: {product}{ref}",
-  "notif.rfq.body": "{qty} {unit}. Reply with price, lead time and terms.",
   "notif.rfq.many.subject": "Quote requested: {count} products{ref}",
-  "notif.rfq.many.body":
-    "{items}. Reply to each product with price, lead time and terms.",
   "notif.paymentToSupplier.subject":
     "Order #{n}: payment sent, please confirm receipt",
   "notif.paymentToSupplier.body": "{amount}. Confirm as soon as it arrives.",
@@ -219,7 +191,6 @@ export const zh = {
   "notif.hideRead": "隐藏已读",
   "notif.readHidden": "已处理（已读）的通知会从列表移除。",
   "notif.onlyRead": "没有新通知。{n} 条已读。",
-  "notif.ref": "（申请编号 {number}）",
   "notif.stage.subject": "订单 #{n}：{stage}需要您处理",
   "notif.stage.body": "待办：{items}。",
   "notif.due.subject": "即将到期：订单 #{n}，{stage}",
@@ -236,25 +207,14 @@ export const zh = {
   "notif.artwork.body": "包装稿已上传。请核对并批准投产，或附说明驳回。",
   "notif.packaging.item": "包装稿（由供应商核对并批准）",
   "notif.orderCreated.customer.subject": "订单 #{n} 已创建",
-  "notif.orderCreated.customer.body":
-    "现在由供应商填写采购单。请在时间线中跟进。",
   "notif.orderCreated.supplier.subject": "订单 #{n}：请填写采购单",
-  "notif.orderCreated.supplier.body":
-    "订单已预批准。请完成备产清单，以便开始生产。",
   "notif.proposal.subject": "报价已就绪：{product}",
-  "notif.proposal.body":
-    "{qty} {unit}，合计 {total}。请在门户中确认报价，之后支付定金 {down} 即可下单。",
   "notif.proposalUpdated.subject": "报价已更新：{product}",
-  "notif.proposalUpdated.body": "新金额 {total}（按当日汇率）。定金：{down}。",
   "notif.quoteSelected.subject": "报价已中选：{product}",
-  "notif.quoteSelected.body":
-    "您的报价已中选。现在等待客户：定金确认后即生成订单。",
   "notif.bookingAnalysis.subject": "待分析的 Book：{product}{ref}",
   "notif.bookingAnalysis.many.subject": "待分析的 Book：{count} 个产品{ref}",
   "notif.rfq.subject": "Pre-order：{product}{ref}",
-  "notif.rfq.body": "{qty} {unit}。请回复价格、交期和条件。",
   "notif.rfq.many.subject": "Pre-order：{count} 个产品{ref}",
-  "notif.rfq.many.body": "{items}。请逐一回复价格、交期和条件。",
   "notif.paymentToSupplier.subject": "订单 #{n}：款项已汇出，请确认收款",
   "notif.paymentToSupplier.body": "{amount}。到账后请确认。",
   "notif.customerPayment.subject": "订单 #{n}：已收到付款",

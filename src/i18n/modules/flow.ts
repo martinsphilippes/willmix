@@ -24,7 +24,6 @@ export const pt = {
     "Prefixos de NCM separados por vírgula (ex.: 3304, 9503.00). O passo LPCO aparece só no pedido com produto de um desses NCMs; vazio, em nenhum.",
   "flow.all.hint.partner":
     "Todos os seus pedidos que estão neste passo agora, com o que é seu; o Master control abre as entregas que estão no passo. Clique no ícone para abrir o pedido no passo.",
-  "flow.orders.list": "Lista de todos os pedidos",
   "flow.orders.create": "Criar pedido",
   "flow.order.title": "Pedido #{n} em {step}",
   "flow.order.customer": "Cliente",
@@ -39,7 +38,6 @@ export const pt = {
   "flow.order.empty": "Nada deste passo para este pedido.",
   "flow.order.focus.title": "Este produto no passo",
   "flow.order.focus.hint": "Só o produto da linha que você abriu.",
-  "flow.order.focus.all": "Ver tudo do pedido neste passo",
   "flow.order.focus.missing":
     "O produto do link não tem itens neste passo. Abaixo, tudo do pedido no passo.",
   "flow.all.production":
@@ -54,7 +52,6 @@ export const pt = {
   "flow.list.empty": "Nenhum pedido com esses filtros.",
   "flow.list.child": "Entrega {n}",
   "flow.list.held": "Em espera",
-  "flow.list.sample": "Amostras",
   "flow.all.children": "{n} entrega(s) no passo",
   "stepOrders.children": "{n} pedido(s) filho(s) no passo",
   "preProduction.col.paid": "Pagamento do sinal",
@@ -148,7 +145,7 @@ export const pt = {
   "flow.kpi.oldest": "mais antigo há {n} d",
   "flow.general.title": "Linha do tempo geral",
   "flow.general.hint":
-    "Onde estão os books, as solicitações e os pedidos em andamento, bloco a bloco, com a completude média de cada bloco.",
+    "Onde estão os books, as Pre-orders e os pedidos em andamento, bloco a bloco, com a completude média de cada bloco.",
   "flow.general.late": "{n} atrasado(s)",
   "flow.profiles.title": "Ações paradas por perfil",
   "flow.profiles.hint":
@@ -182,7 +179,6 @@ export const pt = {
   "flow.progress.overall": "Completude geral",
   "flow.progress.hint":
     "O pedido entre os blocos, com o percentual de cada um; o bloco em foco aparece em cor. Toque num bloco para ver as etapas dele, o atraso e a completude.",
-  "flow.progress.focus": "Em foco",
   "flow.progress.now": "Agora",
   "flow.progress.stage": "Etapa",
   "flow.progress.state": "Situação",
@@ -200,20 +196,20 @@ export const pt = {
   "flow.progress.state.blocked": "Bloqueada",
   "flow.progress.state.pending": "Não começou",
   "flow.np.subtitle":
-    "{n} book(s) e solicitação(ões) neste bloco agora, {late} atrasado(s); {tasks} pendência(s) esperando ação.",
-  "flow.np.kpiEntities": "Books e solicitações",
-  "flow.np.title": "Books e solicitações em {block}",
-  "flow.np.titleStep": "Books e solicitações em {step}",
+    "{n} book(s) e Pre-order(s) neste bloco agora, {late} atrasado(s); {tasks} pendência(s) esperando ação.",
+  "flow.np.kpiEntities": "Books e Pre-orders",
+  "flow.np.title": "Books e Pre-orders em {block}",
+  "flow.np.titleStep": "Books e Pre-orders em {step}",
   "flow.np.hint":
-    "Os books (planilhas dos fornecedores) e as solicitações ao fornecedor deste bloco agora. Escolha um passo à esquerda para filtrar; clique para ver a linha do tempo.",
-  "flow.np.entity": "Book ou solicitação",
+    "Os books (planilhas dos fornecedores) e as Pre-orders deste bloco agora. Escolha um passo à esquerda para filtrar; clique para ver a linha do tempo.",
+  "flow.np.entity": "Book ou Pre-order",
   "flow.np.status": "Situação",
   "flow.np.book": "Book nº {n}",
-  "flow.np.request": "Solicitação nº {n}",
+  "flow.np.request": "Pre-order nº {n}",
   "flow.np.timeline": "Linha do tempo",
   "flow.np.orders": "{n} pedido(s) desta origem",
   "flow.np.noOrder": "Ainda sem pedido",
-  "flow.np.requests": "{n} solicitação(ões), {percent}% em média",
+  "flow.np.requests": "{n} Pre-order(s), {percent}% em média",
   "flow.np.fromBook": "Abrir o book de origem",
   "flow.np.selected": "Item escolhido na seleção",
   "flow.np.decided": "{decided} de {n} item(ns) decidido(s)",
@@ -245,14 +241,10 @@ export const pt = {
     "Descarga no CD: lacre, fotos, checklist e contagem por SKU",
   "flow.receiving.return":
     "RIC, devolução do container e fechamento do recebimento",
-  "flow.work.receiving": "Recebimento no CD",
   "flow.work.openContract": "Abrir o documento do pedido",
   "flow.work.openSamples": "Abrir o pedido de amostras",
-  "flow.work.openDieCut": "Abrir o quadro Die Cut",
   "flow.work.saved": "Salvo.",
   "flow.work.title": "Resolver aqui",
-  "flow.work.order": "Pedido #{n}",
-  "flow.work.openOrder": "Abrir o pedido completo",
   "nav.group.newProduct": "Backlog",
   "nav.entry": "Compras",
   "nav.tradeSales": "Trade Sales",
@@ -296,9 +288,9 @@ export const pt = {
   "flow.step.new-product.selection": "Seleção de itens",
   "flow.help.new-product.selection":
     "Itens dos books comparados e escolhidos, com o produto filho.",
-  "flow.step.new-product.demands": "Encomendas",
+  "flow.step.new-product.demands": "Trade Sales",
   "flow.help.new-product.demands":
-    "Encomendas do cliente pela vitrine, pela tela dele ou lançadas por Vendas ou por um operador em nome dele. Seguem para a estratégia de compra.",
+    "Trade Sales: encomendas do cliente pela vitrine, pela tela dele ou lançadas pela Wellmix em nome dele. Seguem para a estratégia de compra.",
   "flow.step.new-product.replenishment": "Reposição",
   "flow.help.new-product.replenishment":
     "Reposição de produto ativo aberta pelo Planner ou vinda do pós-venda. Segue para a estratégia de compra.",
@@ -307,7 +299,7 @@ export const pt = {
     "Reposições e encomendas: repetir o fornecedor da última compra ou cotar entre fornecedores, com a aprovação da Diretoria de compras.",
   "flow.step.new-product.purchase-quotes": "Pre-order de compra",
   "flow.help.new-product.purchase-quotes":
-    "Consulta de preço aberta pelo sistema com os fornecedores das linhas, 24 h para cada um responder; o Comprador escolhe e a Diretoria de compras aprova.",
+    "Pre-order de compra aberta pelo sistema com os fornecedores da família, 24 h para cada um responder; o Comprador escolhe e a Diretoria de compras aprova.",
   "flow.step.new-product.negotiations": "Pre-order",
   "flow.help.new-product.negotiations":
     "Pre-order com os fornecedores: convites, respostas, quadro comparativo, negociação e amostragem até o fornecedor do pedido.",
@@ -319,7 +311,7 @@ export const pt = {
     "Pedidos de compra: confirmação, programação de compra e ficha do pedido.",
   "flow.step.order.certification": "Certificação",
   "flow.help.order.certification":
-    "Certificação com o OCP e o selo, quando a linha exige.",
+    "Certificação com o OCP e o selo, quando a família exige.",
   "flow.step.order.art-material": "Embalagem",
   "flow.help.order.art-material":
     "Die cut e foto em alta do fornecedor, com pedido mínimo e prazo.",
@@ -471,7 +463,6 @@ export const en: Record<keyof typeof pt, string> = {
     "NCM prefixes separated by commas (e.g. 3304, 9503.00). The LPCO step shows only on orders with a product under one of these NCMs; empty, on none.",
   "flow.all.hint.partner":
     "All your orders in this step right now, with what is yours; the Master control opens the deliveries that are in this step. Click the icon to open the order in the step.",
-  "flow.orders.list": "List of all orders",
   "flow.orders.create": "Create order",
   "flow.order.title": "Order #{n} in {step}",
   "flow.order.customer": "Customer",
@@ -486,7 +477,6 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.order.empty": "Nothing in this step for this order.",
   "flow.order.focus.title": "This product in the step",
   "flow.order.focus.hint": "Only the product from the row you opened.",
-  "flow.order.focus.all": "See everything for this order in this step",
   "flow.order.focus.missing":
     "The product in the link has no items in this step. Below is everything for the order in this step.",
   "flow.all.production":
@@ -501,7 +491,6 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.list.empty": "No orders with these filters.",
   "flow.list.child": "Delivery {n}",
   "flow.list.held": "On hold",
-  "flow.list.sample": "Samples",
   "flow.all.children": "{n} delivery(ies) in this step",
   "stepOrders.children": "{n} child order(s) in this step",
   "preProduction.col.paid": "Down payment",
@@ -594,7 +583,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.kpi.oldest": "oldest {n} d",
   "flow.general.title": "Overall timeline",
   "flow.general.hint":
-    "Where the live books, requests and orders are, block by block, with each block's average completion.",
+    "Where the live books, Pre-orders and orders are, block by block, with each block's average completion.",
   "flow.general.late": "{n} late",
   "flow.profiles.title": "Stalled actions by profile",
   "flow.profiles.hint":
@@ -627,7 +616,6 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.progress.overall": "Overall completion",
   "flow.progress.hint":
     "The order across the blocks, with each one's percentage; the block in focus is in color. Tap a block to see its stages, delay and completion.",
-  "flow.progress.focus": "In focus",
   "flow.progress.now": "Now",
   "flow.progress.stage": "Stage",
   "flow.progress.state": "Status",
@@ -645,20 +633,20 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.progress.state.blocked": "Blocked",
   "flow.progress.state.pending": "Not started",
   "flow.np.subtitle":
-    "{n} book(s) and supplier request(s) in this block now, {late} late; {tasks} task(s) waiting for action.",
-  "flow.np.kpiEntities": "Books and requests",
-  "flow.np.title": "Books and requests in {block}",
-  "flow.np.titleStep": "Books and requests in {step}",
+    "{n} book(s) and Pre-order(s) in this block now, {late} late; {tasks} task(s) waiting for action.",
+  "flow.np.kpiEntities": "Books and Pre-orders",
+  "flow.np.title": "Books and Pre-orders in {block}",
+  "flow.np.titleStep": "Books and Pre-orders in {step}",
   "flow.np.hint":
-    "The books (supplier spreadsheets) and supplier requests in this block now. Pick a step on the left to filter; click one to see its timeline.",
-  "flow.np.entity": "Book or request",
+    "The books (supplier spreadsheets) and Pre-orders in this block now. Pick a step on the left to filter; click one to see its timeline.",
+  "flow.np.entity": "Book or Pre-order",
   "flow.np.status": "Status",
   "flow.np.book": "Book no. {n}",
-  "flow.np.request": "Request no. {n}",
+  "flow.np.request": "Pre-order no. {n}",
   "flow.np.timeline": "Timeline",
   "flow.np.orders": "{n} order(s) from here",
   "flow.np.noOrder": "No order yet",
-  "flow.np.requests": "{n} request(s), {percent}% on average",
+  "flow.np.requests": "{n} Pre-order(s), {percent}% on average",
   "flow.np.fromBook": "Open the source book",
   "flow.np.selected": "Item picked in the selection",
   "flow.np.decided": "{decided} of {n} item(s) decided",
@@ -691,14 +679,10 @@ export const en: Record<keyof typeof pt, string> = {
     "Unloading at the DC: seal, photos, checklist and count per SKU",
   "flow.receiving.return":
     "Container receipt, container return and closing the receiving",
-  "flow.work.receiving": "Receiving at the DC",
   "flow.work.openContract": "Open the order document",
   "flow.work.openSamples": "Open the sample order",
-  "flow.work.openDieCut": "Open the Die Cut board",
   "flow.work.saved": "Saved.",
   "flow.work.title": "Resolve here",
-  "flow.work.order": "Order #{n}",
-  "flow.work.openOrder": "Open the full order",
   "nav.group.newProduct": "Backlog",
   "nav.entry": "Purchasing",
   "nav.tradeSales": "Trade Sales",
@@ -742,9 +726,9 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.new-product.selection": "Item selection",
   "flow.help.new-product.selection":
     "Book items compared and chosen, with the child product.",
-  "flow.step.new-product.demands": "Customer orders",
+  "flow.step.new-product.demands": "Trade Sales",
   "flow.help.new-product.demands":
-    "Customer orders from the storefront, from the customer's own screen, or placed by Sales or an operator on the customer's behalf. They go to the purchase strategy.",
+    "Trade Sales: customer orders from the storefront, from the customer's own screen or placed by Wellmix on their behalf. They go to the purchase strategy.",
   "flow.step.new-product.replenishment": "Replenishment",
   "flow.help.new-product.replenishment":
     "Replenishment of an active product opened by the Planner or coming from after-sales. It goes to the purchase strategy.",
@@ -753,7 +737,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Replenishments and customer orders: repeat the last purchase's supplier or quote among suppliers, approved by the Purchasing board.",
   "flow.step.new-product.purchase-quotes": "Purchase Pre-order",
   "flow.help.new-product.purchase-quotes":
-    "Price quote opened by the system with the lines' suppliers, 24 h for each to answer; the Buyer picks and the Purchasing board approves.",
+    "Purchase Pre-order opened by the system with the family's suppliers, 24 h for each to answer; the Buyer picks and the Purchasing board approves.",
   "flow.step.new-product.negotiations": "Pre-order",
   "flow.help.new-product.negotiations":
     "Pre-order with suppliers: invitations, answers, comparison board, negotiation and sampling up to the supplier of the order.",
@@ -765,7 +749,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Purchase orders: confirmation, purchase schedule and order sheet.",
   "flow.step.order.certification": "Certification",
   "flow.help.order.certification":
-    "Certification with the body and seal, when the line requires it.",
+    "Certification with the body and seal, when the family requires it.",
   "flow.step.order.art-material": "Packaging",
   "flow.help.order.art-material":
     "Supplier die cut and high-res photo, with minimum order and lead time.",
@@ -915,8 +899,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.hint.lpcoNcmPrefixes":
     "NCM 前缀，用逗号分隔（例如 3304, 9503.00）。只有含这些 NCM 产品的订单才会出现 LPCO 环节；留空则都不出现。",
   "flow.all.hint.partner":
-    "您目前处于本环节的全部订单（只含属于您的事项）；Master control可展开本环节中的各批交货。点击图标在本环节打开订单。",
-  "flow.orders.list": "全部订单列表",
+    "您目前处于本环节的全部订单（只含属于您的事项）；Master control 可展开本环节中的各批交货。点击图标在本环节打开订单。",
   "flow.orders.create": "创建订单",
   "flow.order.title": "订单 #{n} · {step}",
   "flow.order.customer": "客户",
@@ -931,7 +914,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.order.empty": "该订单在本环节没有事项。",
   "flow.order.focus.title": "该产品在本环节的事项",
   "flow.order.focus.hint": "仅显示您打开的那一行的产品。",
-  "flow.order.focus.all": "查看该订单在本环节的全部事项",
   "flow.order.focus.missing":
     "链接中的产品在本环节没有事项。下面是该订单在本环节的全部事项。",
   "flow.all.production": "生产进行中（已定 ETD，等待验货）",
@@ -939,13 +921,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.tab.all": "本环节全部",
   "flow.tab.list": "全部订单",
   "flow.list.hint":
-    "全部采购订单（进行中、已完成和已取消）；子订单（各批交货）从Master control展开。尚未成为订单的补货和需求在各自页面。",
+    "全部采购订单（进行中、已完成和已取消）；子订单（各批交货）从 Master control 展开。尚未成为订单的补货和需求在各自页面。",
   "flow.list.search": "搜索：订单号、供应商、客户或产品",
   "flow.list.found": "{total} 个订单中找到 {n} 个",
   "flow.list.empty": "没有符合筛选条件的订单。",
   "flow.list.child": "第 {n} 批交货",
   "flow.list.held": "等待中",
-  "flow.list.sample": "样品",
   "flow.all.children": "本环节 {n} 批交货",
   "stepOrders.children": "本环节 {n} 个子订单",
   "preProduction.col.paid": "定金付款",
@@ -986,11 +967,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.all.age": "创建于",
   "flow.all.held": "等待中",
   "flow.all.held.hint":
-    "子订单仍在等待主控订单的包装和图稿（或交货日期）；合同已可下载并签署。",
+    "子订单仍在等待 Master control 的包装和图稿（或交货日期）；合同已可下载并签署。",
   "flow.contract.head": "合同",
   "contractDesk.empty": "没有待签署的合同。",
   "contractDesk.pending": "待处理",
-  "contractDesk.master": "主控订单",
+  "contractDesk.master": "Master control",
   "contractDesk.contract": "合同（订单）",
   "contractDesk.supplier": "供应商",
   "contractDesk.wellmix": "Wellmix 已签署",
@@ -1021,7 +1002,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.all.found": "本环节 {total} 个订单中找到 {n} 个",
   "flow.all.searchEmpty": "本环节没有符合搜索的订单。",
   "flow.all.hint":
-    "目前处于本环节的所有订单，不论由谁负责；Master control可展开本环节中的各批交货（未来和已过的交货见“全部订单”）。点击图标查看详情。",
+    "目前处于本环节的所有订单，不论由谁负责；Master control 可展开本环节中的各批交货（未来和已过的交货见“全部订单”）。点击图标查看详情。",
   "flow.entities.subtitle":
     "本阶段当前 {n} 个订单，{late} 个延误；{tasks} 项待办等待处理。",
   "flow.kpi.entities": "本阶段订单",
@@ -1065,7 +1046,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.progress.overall": "总体完成度",
   "flow.progress.hint":
     "订单在各阶段的情况及各阶段的百分比；重点阶段以彩色显示。点击某个阶段即可查看其步骤、延误和完成度。",
-  "flow.progress.focus": "重点",
   "flow.progress.now": "当前",
   "flow.progress.stage": "步骤",
   "flow.progress.state": "状态",
@@ -1083,12 +1063,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.progress.state.blocked": "已阻塞",
   "flow.progress.state.pending": "未开始",
   "flow.np.subtitle":
-    "本阶段当前 {n} 个 book 和供应商申请，{late} 个延误；{tasks} 项待办等待处理。",
+    "本阶段当前 {n} 个 book 和 Pre-order，{late} 个延误；{tasks} 项待办等待处理。",
   "flow.np.kpiEntities": "Book 和申请",
   "flow.np.title": "{block} 的 book 和申请",
   "flow.np.titleStep": "{step} 的 book 和申请",
   "flow.np.hint":
-    "本阶段当前的 book（供应商表格）和供应商申请。在左侧选择环节进行筛选；点击查看时间线。",
+    "本阶段当前的 book（供应商表格）和 Pre-order。在左侧选择环节进行筛选；点击查看时间线。",
   "flow.np.entity": "Book 或申请",
   "flow.np.status": "状态",
   "flow.np.book": "Book 第 {n} 号",
@@ -1122,14 +1102,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.receiving.title": "订单 #{n} 收货",
   "flow.receiving.storage": "配送中心卸货：铅封、照片、检查表和按 SKU 清点",
   "flow.receiving.return": "设备交接单、还柜和收货结单",
-  "flow.work.receiving": "配送中心收货",
   "flow.work.openContract": "打开订单文件",
   "flow.work.openSamples": "打开样品订单",
-  "flow.work.openDieCut": "打开刀模图面板",
   "flow.work.saved": "已保存。",
   "flow.work.title": "在此处理",
-  "flow.work.order": "订单 #{n}",
-  "flow.work.openOrder": "打开完整订单",
   "nav.group.newProduct": "待办清单",
   "nav.entry": "采购",
   "nav.tradeSales": "Trade Sales",
@@ -1172,9 +1148,9 @@ export const zh: Record<keyof typeof pt, string> = {
     "来自产品经理、Wellmix、贸易商或供应商的 Book。",
   "flow.step.new-product.selection": "选品",
   "flow.help.new-product.selection": "比较并选定 Book 中的商品及子商品。",
-  "flow.step.new-product.demands": "客户订货",
+  "flow.step.new-product.demands": "Trade Sales",
   "flow.help.new-product.demands":
-    "客户通过橱窗、自己的页面下的订货，或由销售或运营人员代客户录入。之后进入采购策略。",
+    "Trade Sales：客户通过橱窗、自己的页面下的订货，或由 Wellmix 代客户录入。之后进入采购策略。",
   "flow.step.new-product.replenishment": "补货",
   "flow.help.new-product.replenishment":
     "由计划员发起或来自售后的在售产品补货。之后进入采购策略。",
@@ -1183,7 +1159,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "补货和客户订货：沿用上次采购的供应商或在供应商之间 Pre-order，由采购总监批准。",
   "flow.step.new-product.purchase-quotes": "采购 Pre-order",
   "flow.help.new-product.purchase-quotes":
-    "系统向产品线的供应商发起询价，每家 24 小时内回复；采购员选择，采购总监批准。",
+    "系统向该品类的供应商发起采购 Pre-order，每家 24 小时内回复；采购员选择，采购总监批准。",
   "flow.step.new-product.negotiations": "Pre-order",
   "flow.help.new-product.negotiations":
     "与供应商 Pre-order：邀请、回复、比价表、谈判和打样，直到确定订单的供应商。",
@@ -1193,7 +1169,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.step.order.orders": "订单",
   "flow.help.order.orders": "采购订单：确认、采购排期和订单表。",
   "flow.step.order.certification": "认证",
-  "flow.help.order.certification": "产品线需要时，由认证机构认证并加贴标志。",
+  "flow.help.order.certification": "品类要求时，由认证机构认证并加贴标志。",
   "flow.step.order.art-material": "包装",
   "flow.help.order.art-material": "供应商刀模图和高清照片，以及起订量和交期。",
   "flow.step.order.art": "图稿就绪",

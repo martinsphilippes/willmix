@@ -17,9 +17,6 @@ export const pt = {
   "familyRules.col.status": "Situação",
   "familyRules.default": "Padrão",
   "familyRules.edit": "Editar regras",
-  "familyRules.close": "Fechar",
-  "familyRules.editing": "Regras da família {name}",
-  "familyRules.requirements.save": "Salvar checklist",
   "familyRules.requirements.hintDefault":
     "Vazio volta ao checklist padrão (só a ficha de compra).",
   "familyRules.division.hint":
@@ -53,9 +50,6 @@ export const en: Record<keyof typeof pt, string> = {
   "familyRules.col.status": "Status",
   "familyRules.default": "Default",
   "familyRules.edit": "Edit rules",
-  "familyRules.close": "Close",
-  "familyRules.editing": "Rules of the family {name}",
-  "familyRules.requirements.save": "Save checklist",
   "familyRules.requirements.hintDefault":
     "Empty goes back to the default checklist (only the purchase sheet).",
   "familyRules.division.hint":
@@ -88,9 +82,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "familyRules.col.status": "状态",
   "familyRules.default": "默认",
   "familyRules.edit": "编辑规则",
-  "familyRules.close": "关闭",
-  "familyRules.editing": "品类 {name} 的规则",
-  "familyRules.requirements.save": "保存清单",
   "familyRules.requirements.hintDefault": "留空则恢复默认清单（仅采购单）。",
   "familyRules.division.hint":
     "事业部（负责分析员）在 内部团队 → 品类与事业部 中设置。",

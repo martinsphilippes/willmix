@@ -38,7 +38,7 @@ export const pt = {
   "operations.radar.unlimited": "Ilimitada",
 
   /* ---- Configurações: IA, marketing e operação ---- */
-  "operations.settings.section": "IA, marketing e operação",
+
   "operations.settings.hint.aiMode":
     "AUTO usa a IA real quando há credencial: ANTHROPIC_API_KEY (direto), AI_GATEWAY_API_KEY ou, na Vercel, o AI Gateway pelo token do próprio projeto (sem chave). Sem nada disso vira manual. MOCK devolve um exemplo rotulado, para demonstração; MANUAL desliga a IA. A IA só sugere: o humano confirma.",
   "operations.settings.effective": "modo efetivo",
@@ -110,8 +110,6 @@ export const en: Record<keyof typeof pt, string> = {
   "operations.radar.express": "Express",
   "operations.radar.limited": "Limited",
   "operations.radar.unlimited": "Unlimited",
-
-  "operations.settings.section": "AI, marketing and operation",
   "operations.settings.hint.aiMode":
     "AUTO uses real AI when a credential exists: ANTHROPIC_API_KEY (direct), AI_GATEWAY_API_KEY or, on Vercel, the AI Gateway through the project's own token (no key). Without any of these it becomes manual. MOCK returns a labelled example for demos; MANUAL turns AI off. AI only suggests: a person confirms.",
   "operations.settings.effective": "effective mode",
@@ -181,8 +179,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "operations.radar.express": "快速",
   "operations.radar.limited": "有限",
   "operations.radar.unlimited": "无限",
-
-  "operations.settings.section": "AI、营销与运营",
   "operations.settings.hint.aiMode":
     "AUTO 在有凭证时使用真实 AI：ANTHROPIC_API_KEY（直连）、AI_GATEWAY_API_KEY，或在 Vercel 上通过项目自身令牌使用 AI Gateway（无需密钥）。都没有时为手动。MOCK 返回带标注的示例用于演示；MANUAL 关闭 AI。AI 只提供建议，由人工确认。",
   "operations.settings.effective": "当前生效",

@@ -5,7 +5,6 @@
  * equipe. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "team.tab.areas": "Áreas",
   "team.col.area": "Área",
   "access.areaNote": "A área só organiza a equipe: não libera telas nem ações.",
   "area.title": "Áreas da equipe",
@@ -59,7 +58,6 @@ export const pt = {
     "Essa área está desativada: reative-a em Áreas ou escolha outra.",
   "team.error.area_bulk_empty": "Cole ao menos uma área, uma por linha.",
   "team.error.area_bulk_too_many": "Cole no máximo 100 áreas por vez.",
-  "team.tab.positions": "Cargos",
   "team.col.position": "Cargo",
   "access.positionNote":
     "Com área, o cargo leva a área junto. O cargo não libera telas nem ações.",
@@ -137,7 +135,6 @@ export const pt = {
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
-  "team.tab.areas": "Areas",
   "team.col.area": "Area",
   "access.areaNote":
     "The area only organizes the team: it does not grant screens or actions.",
@@ -192,7 +189,6 @@ export const en: Record<keyof typeof pt, string> = {
     "This area is inactive: reactivate it in Areas or choose another one.",
   "team.error.area_bulk_empty": "Paste at least one area, one per line.",
   "team.error.area_bulk_too_many": "Paste at most 100 areas at a time.",
-  "team.tab.positions": "Job titles",
   "team.col.position": "Job title",
   "access.positionNote":
     "With an area, the job title brings the area along. The job title does not grant screens or actions.",
@@ -272,7 +268,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "team.tab.areas": "部门",
   "team.col.area": "部门",
   "access.areaNote": "部门只用于组织团队，不开放页面或操作。",
   "area.title": "团队部门",
@@ -323,7 +318,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "该部门已停用：请在“部门”中重新启用，或选择其他部门。",
   "team.error.area_bulk_empty": "请至少粘贴一个部门，每行一个。",
   "team.error.area_bulk_too_many": "每次最多粘贴 100 个部门。",
-  "team.tab.positions": "职位",
   "team.col.position": "职位",
   "access.positionNote":
     "职位有所属部门时，部门会一并带入。职位不开放页面或操作。",

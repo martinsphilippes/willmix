@@ -777,7 +777,7 @@ export async function signOrderDocument(
         erp.synced
           ? `Pedido gerado no Sankhya: ${erp.erpNumber}.`
           : erp.importOrder
-            ? 'O envio deste pedido ao Sankhya ainda não foi concluído: use "Enviar ao Sankhya de novo" na tela do pedido da consulta. Não inclua o pedido à mão no Sankhya.'
+            ? 'O envio deste pedido ao Sankhya ainda não foi concluído: use "Enviar ao Sankhya de novo" na tela do pedido da Pre-order. Não inclua o pedido à mão no Sankhya.'
             : "Pedido autorizado: gere-o no Sankhya e informe o número no pedido."
       }`,
       link: erp.importOrderLink ?? `/app/orders/${order.id}/purchase-order`,

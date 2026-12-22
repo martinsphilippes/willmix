@@ -706,7 +706,7 @@ export function stageTaskDrafts(
             label: r.label,
             ...(r.step ? { step: r.step } : {}),
           })),
-        title: `Die Cut: ${product.name}`,
+        title: `Embalagem: ${product.name}`,
         detail: `Pedido #${order.number} · die-cut, foto em alta, pedido mínimo e prazo de entrega`,
         text: {
           title: "tasks.dieline.title",
@@ -2273,7 +2273,7 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
         {
           kind: "sampling_validate",
           title: `Validar a amostra: ${s.item}`,
-          detail: `Consulta nº ${s.requestNumber}`,
+          detail: `Pre-order nº ${s.requestNumber}`,
           text: {
             title: "gpBook.task.sampling.title",
             detail: "gpBook.task.sampling.detail",

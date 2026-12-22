@@ -31,35 +31,18 @@ export const pt = {
   "bookingLots.error.booking_incoterm_required": "Escolha FOB ou EXW.",
   "bookingLots.error.booking_exw_value_required":
     "Com EXW, informe o valor do EXW (acima de zero).",
-  "bookWork.storeNumberHint":
-    "A loja do fabricante. Vai para a coluna Fabricante de todas as linhas e é comparada com a planilha.",
   "bookWork.supplierNameHint":
-    "O fornecedor, dono do book: as solicitações dos itens vão para ele. Digite para buscar no cadastro; se não existir, fica o nome e você cadastra depois, na tela do book.",
-  "bookWork.partner": "Fornecedor (Supplier)",
-  "bookWork.partnerHint":
-    "O dono do book: as solicitações dos itens vão para ele. Vazio: vale a fábrica.",
-  "bookWork.partner.none": "Escolher depois (vale a fábrica)",
-  "bookWork.partner.new": "Ou cadastrar um fornecedor novo",
-  "bookWork.partner.newHint":
-    "Só se ele ainda não está na lista: digite o nome e ele é cadastrado (sem login).",
+    "O fornecedor, dono do book: as Pre-orders dos itens vão para ele. Digite para buscar no cadastro; se não existir, fica o nome e você cadastra depois, na tela do book.",
   "bookWork.manufacturer": "Fabricante",
   "bookWork.manufacturer.sheet": "Planilha: {name}",
   "bookWork.manufacturer.confirm": "A tela está certa",
-  "bookWork.manufacturer.confirmAsk":
-    'A planilha diz "{sheet}" nesta linha. Confirma que a planilha estava errada e o fabricante é "{name}"?',
   "bookWork.manufacturer.remove": "Remover a linha",
   "bookWork.manufacturer.removeAsk":
     "Remover este item do book? Ele é de outra loja e não volta.",
   "bookWork.manufacturer.alert":
     "{n} linha(s) trazem outro nº de loja na planilha (o deste book é {name}). Um book tem itens de um fabricante só: remova essas linhas, ou cancele esta importação e refaça.",
-  "bookWork.manufacturer.confirmAll":
-    "A planilha estava errada: confirmar todas",
-  "bookWork.manufacturer.confirmAllAsk":
-    'Confirma que a planilha estava errada nas {n} linha(s) e que o fabricante de todas é "{name}"?',
   "bookWork.manufacturer.confirmed": "Fabricante confirmado.",
   "bookWork.manufacturer.removed": "Item removido do book.",
-  "bookWork.store.mismatch":
-    "O nº da loja digitado ({typed}) é diferente do que a planilha traz ({sheet}). Confira qual está certo.",
   "bookWork.lock.afterDraft":
     "O book só pode ser travado depois de fechado, quando começa a seleção dos itens.",
   "bookWork.error.booking_lock_draft":
@@ -111,9 +94,7 @@ export const pt = {
   "bookWork.import.files": "Planilhas escolhidas: {n}",
   "bookWork.sheetItems": "({n} itens)",
   "bookWork.col.worked": "Seleção",
-  "bookWork.col.workedPct": "Trabalhados",
   "bookWork.worked.title": "Itens trabalhados",
-  "bookWork.worked.yes": "Trabalhado",
   "bookWork.worked.no": "A trabalhar",
   "bookWork.worked.share": "Trabalhados: {worked} de {total} ({pct}%)",
   "bookWork.worked.count": "{worked} de {total}",
@@ -181,7 +162,6 @@ export const pt = {
     "Prazo do book travado: de 0,25 a 240 horas.",
   "bookingLots.col.itemType": "Tipo de item",
   "bookingLots.col.factory": "Fábrica",
-  "bookingLots.factoryNone": "Sem fábrica",
   "bookingLots.col.workedPct": "Trabalhados",
   "bookingLots.col.holder": "Com quem está",
   "bookingLots.col.heldMinutes": "Prazo",
@@ -227,34 +207,18 @@ export const en: typeof pt = {
   "bookingLots.error.booking_incoterm_required": "Choose FOB or EXW.",
   "bookingLots.error.booking_exw_value_required":
     "With EXW, fill in the EXW value (above zero).",
-  "bookWork.storeNumberHint":
-    "The manufacturer's store. It goes to the Manufacturer column of every row and is compared with the spreadsheet.",
   "bookWork.supplierNameHint":
-    "The supplier that owns the book: requests for its items go to them. Type to search the registry; if they are not there, the name is kept and you register them later, on the book page.",
-  "bookWork.partner": "Supplier",
-  "bookWork.partnerHint":
-    "The owner of the book: requests for its items go to them. Empty: the factory.",
-  "bookWork.partner.none": "Choose later (the factory)",
-  "bookWork.partner.new": "Or register a new supplier",
-  "bookWork.partner.newHint":
-    "Only if they are not in the list yet: type the name and they are registered (no login).",
+    "The supplier that owns the book: Pre-orders for its items go to them. Type to search the registry; if they are not there, the name is kept and you register them later, on the book page.",
   "bookWork.manufacturer": "Manufacturer",
   "bookWork.manufacturer.sheet": "Spreadsheet: {name}",
   "bookWork.manufacturer.confirm": "The screen is right",
-  "bookWork.manufacturer.confirmAsk":
-    'The spreadsheet says "{sheet}" on this row. Confirm the spreadsheet was wrong and the manufacturer is "{name}"?',
   "bookWork.manufacturer.remove": "Remove the row",
   "bookWork.manufacturer.removeAsk":
     "Remove this item from the book? It is from another store and will not come back.",
   "bookWork.manufacturer.alert":
     "{n} row(s) have another store no. in the spreadsheet (this book's is {name}). A book has items from one manufacturer only: remove those rows, or cancel this import and do it again.",
-  "bookWork.manufacturer.confirmAll": "The spreadsheet was wrong: confirm all",
-  "bookWork.manufacturer.confirmAllAsk":
-    'Confirm the spreadsheet was wrong on the {n} row(s) and the manufacturer of all of them is "{name}"?',
   "bookWork.manufacturer.confirmed": "Manufacturer confirmed.",
   "bookWork.manufacturer.removed": "Item removed from the book.",
-  "bookWork.store.mismatch":
-    "The store no. typed ({typed}) differs from the one in the spreadsheet ({sheet}). Check which is right.",
   "bookWork.lock.afterDraft":
     "The book can only be locked after it is closed, when item selection starts.",
   "bookWork.error.booking_lock_draft":
@@ -306,9 +270,7 @@ export const en: typeof pt = {
   "bookWork.import.files": "Spreadsheets chosen: {n}",
   "bookWork.sheetItems": "({n} items)",
   "bookWork.col.worked": "Selection",
-  "bookWork.col.workedPct": "Worked",
   "bookWork.worked.title": "Worked items",
-  "bookWork.worked.yes": "Worked",
   "bookWork.worked.no": "To do",
   "bookWork.worked.share": "Worked: {worked} of {total} ({pct}%)",
   "bookWork.worked.count": "{worked} of {total}",
@@ -374,7 +336,6 @@ export const en: typeof pt = {
     "Locked book deadline: from 0.25 to 240 hours.",
   "bookingLots.col.itemType": "Item type",
   "bookingLots.col.factory": "Factory",
-  "bookingLots.factoryNone": "No factory",
   "bookingLots.col.workedPct": "Worked",
   "bookingLots.col.holder": "Who has it",
   "bookingLots.col.heldMinutes": "Deadline",
@@ -417,32 +378,18 @@ export const zh: typeof pt = {
   "bookingLots.error.booking_incoterm_required": "请选择 FOB 或 EXW。",
   "bookingLots.error.booking_exw_value_required":
     "选择 EXW 时，请填写 EXW 费用（大于零）。",
-  "bookWork.storeNumberHint":
-    "生产厂家的店铺号。会填入所有行的“生产厂家”列，并与表格比对。",
   "bookWork.supplierNameHint":
     "Book 的所有者：产品的请求会发给他。输入即可在登记中搜索；如果不存在，名称会保留，稍后在 Book 页面登记。",
-  "bookWork.partner": "供应商（Supplier）",
-  "bookWork.partnerHint": "Book 的所有者：产品的请求会发给他。留空：发给工厂。",
-  "bookWork.partner.none": "稍后选择（发给工厂）",
-  "bookWork.partner.new": "或登记新的供应商",
-  "bookWork.partner.newHint": "仅当列表中没有时：输入名称即可登记（无登录）。",
   "bookWork.manufacturer": "生产厂家",
   "bookWork.manufacturer.sheet": "表格：{name}",
   "bookWork.manufacturer.confirm": "页面正确",
-  "bookWork.manufacturer.confirmAsk":
-    "表格在此行写的是“{sheet}”。确认表格有误，生产厂家是“{name}”吗？",
   "bookWork.manufacturer.remove": "删除此行",
   "bookWork.manufacturer.removeAsk":
     "从 Book 中删除此产品吗？它属于其他店铺，删除后无法恢复。",
   "bookWork.manufacturer.alert":
     "有 {n} 行在表格中写的是其他店铺号（本 Book 的是 {name}）。一个 Book 只能有一个厂家的产品：请删除这些行，或取消本次导入后重新导入。",
-  "bookWork.manufacturer.confirmAll": "表格有误：全部确认",
-  "bookWork.manufacturer.confirmAllAsk":
-    "确认这 {n} 行的表格有误，且生产厂家均为“{name}”吗？",
   "bookWork.manufacturer.confirmed": "生产厂家已确认。",
   "bookWork.manufacturer.removed": "产品已从 Book 中删除。",
-  "bookWork.store.mismatch":
-    "填写的店铺号（{typed}）与表格中的（{sheet}）不一致。请核对哪个正确。",
   "bookWork.lock.afterDraft": "Book 关闭后才能锁定，此时才开始选品。",
   "bookWork.error.booking_lock_draft": "Book 关闭后（不再是草稿）才能锁定。",
   "bookWork.error.booking_manufacturer_mismatch":
@@ -489,9 +436,7 @@ export const zh: typeof pt = {
   "bookWork.import.files": "已选表格：{n}",
   "bookWork.sheetItems": "（{n} 项）",
   "bookWork.col.worked": "选品",
-  "bookWork.col.workedPct": "已处理",
   "bookWork.worked.title": "已处理的产品",
-  "bookWork.worked.yes": "已处理",
   "bookWork.worked.no": "待处理",
   "bookWork.worked.share": "已处理：{worked} / {total}（{pct}%）",
   "bookWork.worked.count": "{worked} / {total}",
@@ -555,7 +500,6 @@ export const zh: typeof pt = {
     "锁定 Book 的期限：0.25 至 240 小时。",
   "bookingLots.col.itemType": "产品类型",
   "bookingLots.col.factory": "工厂",
-  "bookingLots.factoryNone": "无工厂",
   "bookingLots.col.workedPct": "已处理",
   "bookingLots.col.holder": "由谁处理",
   "bookingLots.col.heldMinutes": "期限",

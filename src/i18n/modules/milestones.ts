@@ -66,7 +66,7 @@ export const pt = {
   "milestone.none": "Fora dos marcos",
   "milestone.sla.title": "Por marco",
   "milestone.sla.hint":
-    'As mesmas pendências e etapas concluídas da visão escolhida, agrupadas pelo marco do pedido. Solicitações ao fornecedor ficam em "Fora dos marcos".',
+    'As mesmas pendências e etapas concluídas da visão escolhida, agrupadas pelo marco do pedido. Pre-orders ficam em "Fora dos marcos".',
   "milestone.sla.open": "Pendências",
   "milestone.sla.late": "Atrasadas",
   "milestone.sla.partner": "Com parceiros",
@@ -139,7 +139,8 @@ export const en: Record<keyof typeof pt, string> = {
   "milestone.chatDraft": "Milestone {milestone}: ",
   "milestone.blocked": "{milestone} blocked",
   "milestone.subtask.production_plan": "Production data and ETD",
-  "milestone.subtask.production_ack": "Supplier acknowledgment: production started",
+  "milestone.subtask.production_ack":
+    "Supplier acknowledgment: production started",
   "milestone.subtask.production": "Production released for loading",
   "milestone.subtask.receiving": "Receiving at the DC",
   "milestone.current": "Current milestone",
@@ -151,7 +152,7 @@ export const en: Record<keyof typeof pt, string> = {
   "milestone.none": "Outside the milestones",
   "milestone.sla.title": "By milestone",
   "milestone.sla.hint":
-    'The same open items and completed stages of the chosen view, grouped by the order milestone. Supplier requests are under "Outside the milestones".',
+    'The same open items and completed stages of the chosen view, grouped by the order milestone. Pre-orders are under "Outside the milestones".',
   "milestone.sla.open": "Open items",
   "milestone.sla.late": "Overdue",
   "milestone.sla.partner": "With partners",
@@ -235,7 +236,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "milestone.none": "不属于里程碑",
   "milestone.sla.title": "按里程碑",
   "milestone.sla.hint":
-    "所选视图的同一批待办和已完成阶段，按订单里程碑分组。供应商 Pre-order 归入“不属于里程碑”。",
+    "所选视图的同一批待办和已完成阶段，按订单里程碑分组。Pre-order 归入“不属于里程碑”。",
   "milestone.sla.open": "待办",
   "milestone.sla.late": "已逾期",
   "milestone.sla.partner": "合作方",

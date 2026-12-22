@@ -106,7 +106,6 @@ export const pt = {
     "Só nas parcelas depois da entrega: valor × (1 + juros) elevado a (dias ÷ 30).",
   "paymentPlans.approver": "Quem aprova (alçada)",
   "paymentPlans.requiresApproval": "Solicitar aprovação por alçada",
-  "paymentPlans.interestBadge": "Juros {rate}% ao mês",
   "paymentConditions.intro":
     "As condições de pagamento do Sankhya (tipos de negociação, CODTIPVENDA), trazidas pela carga diária: o código, a descrição e a situação vêm de lá. Aqui fica só o que o Sankhya não tem: as parcelas pelos marcos do pedido, a alçada, os juros depois da entrega e se a condição é usada para cliente (com alguma marcada, só as marcadas e ativas aparecem na Nova solicitação; sem nenhuma marcada, todas as ativas).",
   "paymentConditions.customerUse": "Usada para cliente",
@@ -287,7 +286,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Only on installments after delivery: amount × (1 + interest) to the power of (days ÷ 30).",
   "paymentPlans.approver": "Approver (authority level)",
   "paymentPlans.requiresApproval": "Require approval by authority level",
-  "paymentPlans.interestBadge": "Interest {rate}% per month",
   "paymentConditions.intro":
     "Sankhya payment terms (negotiation types, CODTIPVENDA), brought in by the daily load: code, description and status come from there. Here you keep only what Sankhya lacks: installments by order milestones, approval, interest after delivery and whether the term is used for customers (with any marked, only marked, active terms show in New request; with none marked, every active term).",
   "paymentConditions.customerUse": "Used for customers",
@@ -461,7 +459,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "仅适用于交付后的分期：金额 × (1 + 利率) 的 (天数 ÷ 30) 次方。",
   "paymentPlans.approver": "审批人（权限）",
   "paymentPlans.requiresApproval": "需要按权限审批",
-  "paymentPlans.interestBadge": "利息每月 {rate}%",
   "paymentConditions.intro":
     "Sankhya 的付款条件（交易类型，CODTIPVENDA），由每日加载导入：代码、描述和状态来自 Sankhya。这里只保存 Sankhya 没有的内容：按订单节点的分期、审批、交货后的利息，以及是否用于客户（有任何已标记的条件时，只有已标记且启用的条件出现在新申请中；没有标记时，所有启用的条件都会出现）。",
   "paymentConditions.customerUse": "用于客户",
@@ -511,8 +508,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "该订单已登记 boleto：付款方式不能更改。",
   "orders.error.plan_has_charges": "该订单已登记 boleto：付款方式不能更改。",
   "customerPayment.error.plan_child_order":
-    "计划批次沿用Master control的付款方式。",
-  "orders.error.plan_child_order": "计划批次沿用Master control的付款方式。",
+    "计划批次沿用 Master control 的付款方式。",
+  "orders.error.plan_child_order": "计划批次沿用 Master control 的付款方式。",
   "customerPayment.error.plan_not_pending": "该付款方式不在审批中。",
   "orders.error.plan_not_pending": "该付款方式不在审批中。",
   "customerPayment.error.plan_not_approved": "付款方式尚未批准。",

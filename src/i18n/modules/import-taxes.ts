@@ -116,18 +116,6 @@ export const pt = {
   "pricing.error.ncm_not_in_table":
     "Este NCM não existe na tabela fiscal (TEC/TIPI) carregada. Confira o código.",
   "pricing.error.request_closed": "Solicitação cancelada.",
-  "pricing.calc.insurance": "Seguro ({pct}%)",
-  "pricing.calc.customsValue": "Valor aduaneiro",
-  "pricing.calc.pis": "PIS-importação ({pct}%)",
-  "pricing.calc.cofins": "COFINS-importação ({pct}%)",
-  "pricing.calc.icms": "ICMS ({pct}%)",
-  "pricing.calc.missing.icms":
-    "ICMS não configurado (Configurações): fora da conta.",
-  "pricing.calc.taxSource.table": "TEC/TIPI · NCM {ncm}",
-  "pricing.calc.taxSource.sheet": "ficha",
-  "pricing.calc.taxSource.classification": "cadastro do produto",
-  "pricing.calc.ncmPending":
-    "NCM não confirmado: II e IPI em 0%. Confirme o NCM no quadro de classificação fiscal.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -242,18 +230,6 @@ export const en: Record<keyof typeof pt, string> = {
   "pricing.error.ncm_not_in_table":
     "This NCM is not in the loaded tax table (TEC/TIPI). Check the code.",
   "pricing.error.request_closed": "Request cancelled.",
-  "pricing.calc.insurance": "Insurance ({pct}%)",
-  "pricing.calc.customsValue": "Customs value",
-  "pricing.calc.pis": "PIS on imports ({pct}%)",
-  "pricing.calc.cofins": "COFINS on imports ({pct}%)",
-  "pricing.calc.icms": "ICMS ({pct}%)",
-  "pricing.calc.missing.icms":
-    "ICMS not configured (Settings): left out of the calculation.",
-  "pricing.calc.taxSource.table": "TEC/TIPI · NCM {ncm}",
-  "pricing.calc.taxSource.sheet": "sheet",
-  "pricing.calc.taxSource.classification": "product record",
-  "pricing.calc.ncmPending":
-    "NCM not confirmed: duty and IPI at 0%. Confirm the NCM in the tax classification box.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -356,15 +332,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "pricing.error.ncm_not_in_table":
     "该 NCM 不在已加载的税率表（TEC/TIPI）中。请核对代码。",
   "pricing.error.request_closed": "需求已取消。",
-  "pricing.calc.insurance": "保险（{pct}%）",
-  "pricing.calc.customsValue": "完税价格",
-  "pricing.calc.pis": "进口 PIS（{pct}%）",
-  "pricing.calc.cofins": "进口 COFINS（{pct}%）",
-  "pricing.calc.icms": "ICMS（{pct}%）",
-  "pricing.calc.missing.icms": "未配置 ICMS（设置）：未计入。",
-  "pricing.calc.taxSource.table": "TEC/TIPI · NCM {ncm}",
-  "pricing.calc.taxSource.sheet": "表格",
-  "pricing.calc.taxSource.classification": "产品档案",
-  "pricing.calc.ncmPending":
-    "NCM 未确认：进口税和 IPI 按 0%。请在税则分类中确认 NCM。",
 };

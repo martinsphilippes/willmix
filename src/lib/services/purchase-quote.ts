@@ -411,7 +411,7 @@ export async function openQuoteWithRecipients(
       "purchase_quote.open",
       "purchase_quote",
       quote.id,
-      `Cotação de compra nº ${quote.number} aberta pela Estratégia de Compra para ${sent} parceiro(s), ${quote.hours} h cada: ${quote.items.map((i) => i.name).join(", ")}`,
+      `Pre-order de compra nº ${quote.number} aberta pela Estratégia de Compra para ${sent} parceiro(s), ${quote.hours} h cada: ${quote.items.map((i) => i.name).join(", ")}`,
     );
   if (fresh && !results.some((r) => r.status !== "failed")) {
     if (opts.quietEmpty)
@@ -449,7 +449,7 @@ export async function openQuoteForDecision(
     "purchase_quote.open",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number} aberta para ${suppliers.length} fornecedor(es), ${quote.hours} h cada: ${quote.items.map((i) => i.name).join(", ")}`,
+    `Pre-order de compra nº ${quote.number} aberta para ${suppliers.length} fornecedor(es), ${quote.hours} h cada: ${quote.items.map((i) => i.name).join(", ")}`,
   );
   if (!suppliers.length) await notifyEmpty(quote, now);
   return quote;
@@ -464,7 +464,7 @@ async function notifyEmpty(quote: PurchaseQuote, now: Date) {
       {
         kind: "alert",
         link: `/app/purchase-quotes/${quote.id}`,
-        subject: `Cotação de compra nº ${quote.number} sem resposta`,
+        subject: `Pre-order de compra nº ${quote.number} sem resposta`,
         body: "Reabra por mais um prazo, convide outros fornecedores ou volte para o fornecedor da última compra.",
       },
     );
@@ -751,7 +751,7 @@ export async function answerQuote(
     input.decline ? "purchase_quote.decline" : "purchase_quote.answer",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: ${input.decline ? "recusada" : `respondida (${input.currency})`} pelo fornecedor ${response.supplierId}`,
+    `Pre-order de compra nº ${quote.number}: ${input.decline ? "recusada" : `respondida (${input.currency})`} pelo fornecedor ${response.supplierId}`,
   );
   const buyers = await wellmixHolders("purchaseQuote.choose");
   if (buyers.length)
@@ -760,7 +760,7 @@ export async function answerQuote(
       {
         kind: "info",
         link: `/app/purchase-quotes/${quote.id}`,
-        subject: `Cotação de compra nº ${quote.number}: ${input.decline ? "um fornecedor recusou" : "nova resposta"}`,
+        subject: `Pre-order de compra nº ${quote.number}: ${input.decline ? "um fornecedor recusou" : "nova resposta"}`,
         body: "Veja o quadro comparativo.",
       },
     );
@@ -795,7 +795,7 @@ export async function addQuoteScalePhoto(
     "purchase_quote.scale_photo",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: foto na balança do produto ${productId} pelo fornecedor ${response.supplierId}`,
+    `Pre-order de compra nº ${quote.number}: foto na balança do produto ${productId} pelo fornecedor ${response.supplierId}`,
   );
 }
 
@@ -852,7 +852,7 @@ export async function chooseWinner(
     "purchase_quote.choose",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: vencedora ${winner.supplierId}`,
+    `Pre-order de compra nº ${quote.number}: vencedora ${winner.supplierId}`,
   );
   const approvers = await wellmixHolders("purchaseQuote.approve");
   if (approvers.length)
@@ -861,7 +861,7 @@ export async function chooseWinner(
       {
         kind: "action",
         link: `/app/purchase-quotes/${quote.id}`,
-        subject: `Aprovar a vencedora da cotação de compra nº ${quote.number}`,
+        subject: `Aprovar a vencedora da Pre-order de compra nº ${quote.number}`,
         body: "O Comprador escolheu a cotação vencedora.",
       },
     );
@@ -896,7 +896,7 @@ export async function decideWinner(
       "purchase_quote.reject",
       "purchase_quote",
       quote.id,
-      `Cotação de compra nº ${quote.number}: vencedora recusada (${input.note})`,
+      `Pre-order de compra nº ${quote.number}: vencedora recusada (${input.note})`,
     );
     if (quote.chosenByUserId)
       await notify(
@@ -927,7 +927,7 @@ export async function decideWinner(
     "purchase_quote.approve",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: vencedora ${winner.supplierId} aprovada; solicitação ao fornecedor nº ${requests[0]?.number ?? "—"}`,
+    `Pre-order de compra nº ${quote.number}: vencedora ${winner.supplierId} aprovada; Pre-order nº ${requests[0]?.number ?? "—"}`,
   );
   await notify(
     { partyId: winner.supplierId, role: "supplier" },
@@ -946,8 +946,8 @@ export async function decideWinner(
       {
         kind: "action",
         link: `/app/supplier-requests/${requests[0]?.id ?? ""}`,
-        subject: `Cotação nº ${quote.number} aprovada: solicitação ao fornecedor criada`,
-        body: "Siga com a decisão e a amostragem na Solicitação ao fornecedor.",
+        subject: `Cotação nº ${quote.number} aprovada: Pre-order criada`,
+        body: "Siga com a decisão e a amostragem na Pre-order.",
       },
     );
   return updated;
@@ -1024,7 +1024,7 @@ async function supplierRequestsFromWinner(
         quantity: Math.round(item.quantity),
         unit: "pcs",
         needs: [
-          `Cotação de compra nº ${quote.number}${winner.port ? ` · porto ${winner.port}` : ""}`,
+          `Pre-order de compra nº ${quote.number}${winner.port ? ` · porto ${winner.port}` : ""}`,
           item.specification,
         ]
           .filter(Boolean)
@@ -1097,7 +1097,7 @@ async function supplierRequestsFromWinner(
       },
       quantity: Math.round(item.quantity),
       unit: "pcs",
-      needs: `Cotação de compra nº ${quote.number}${winner.port ? ` · porto ${winner.port}` : ""}`,
+      needs: `Pre-order de compra nº ${quote.number}${winner.port ? ` · porto ${winner.port}` : ""}`,
       searchQuery: null,
       supplierCanDo: "yes",
       supplierPrice: price,
@@ -1167,7 +1167,7 @@ export async function reopenQuote(
     "purchase_quote.reopen",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number} reaberta por ${quote.hours} h para ${expired.length} fornecedor(es)`,
+    `Pre-order de compra nº ${quote.number} reaberta por ${quote.hours} h para ${expired.length} fornecedor(es)`,
   );
   return expired.length;
 }
@@ -1203,7 +1203,7 @@ export async function inviteMore(
     "purchase_quote.invite",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: ${fresh.length} fornecedor(es) convidado(s)`,
+    `Pre-order de compra nº ${quote.number}: ${fresh.length} fornecedor(es) convidado(s)`,
   );
   return fresh.length;
 }
@@ -1224,7 +1224,7 @@ export async function backToStrategy(
   await store.update("purchase_quotes", quote.id, { status: "cancelled" });
   await store.update("purchase_decisions", quote.decisionId, {
     status: "rejected",
-    approvalNote: "Cotação de compra cancelada: voltou para a estratégia.",
+    approvalNote: "Pre-order de compra cancelada: voltou para a estratégia.",
   });
   for (const id of quote.demandIds)
     await store.update("requests", id, {
@@ -1236,7 +1236,7 @@ export async function backToStrategy(
     "purchase_quote.back_to_strategy",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number} cancelada: as demandas voltaram para a estratégia de compra`,
+    `Pre-order de compra nº ${quote.number} cancelada: as demandas voltaram para a estratégia de compra`,
   );
 }
 
@@ -1284,7 +1284,7 @@ export async function setQuoteItemInner(
     "purchase_quote.inner",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}, ${item.name}: ${
+    `Pre-order de compra nº ${quote.number}, ${item.name}: ${
       qty === null ? "sem inner exigido" : `inner exigido de ${qty} peças`
     }`,
     before,
@@ -1353,7 +1353,7 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
         const more = quote.items.length - 1;
         drafts.push({
           kind: "purchase_quote_answer",
-          title: `Cotação de compra nº ${quote.number}`,
+          title: `Pre-order de compra nº ${quote.number}`,
           detail: quote.items.map((i) => i.name).join(", "),
           link: `/app/purchase-quotes/${quote.id}`,
           dueAt: response.dueAt,
@@ -1388,7 +1388,7 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
   for (const q of quotes) {
     const mine = responses.filter((r) => r.quoteId === q.id);
     const base = {
-      title: `Cotação de compra nº ${q.number}`,
+      title: `Pre-order de compra nº ${q.number}`,
       detail: q.items.map((i) => i.name).join(", "),
       link: `/app/purchase-quotes/${q.id}`,
       dueAt: null,

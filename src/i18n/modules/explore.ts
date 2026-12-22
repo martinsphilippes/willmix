@@ -70,8 +70,8 @@ export const pt = {
   "explore.preview.banner":
     "Você está vendo a vitrine como o cliente vê (com a margem padrão). Só o cliente adiciona produtos ao carrinho.",
   "explore.booking.hidden":
-    "Ainda não liberado: o cliente não vê este produto. Ele entra na vitrine quando for liberado na solicitação ao fornecedor.",
-  "explore.booking.open": "Abrir as solicitações ao fornecedor",
+    "Ainda não liberado: o cliente não vê este produto. Ele entra na vitrine quando for liberado na Pre-order.",
+  "explore.booking.open": "Abrir as Pre-orders",
   "explore.missing.title": "Para o preço aparecer, falta:",
   "explore.missing.price": "preço do fornecedor",
   "explore.missing.fx": "câmbio da moeda",
@@ -86,7 +86,6 @@ export const pt = {
   "explore.trust.proposalHint": "A Wellmix cota com os fornecedores",
   "explore.trust.tracking": "Acompanhe até a entrega",
   "explore.trust.trackingHint": "Produção, embarque e desembaraço",
-  "explore.product.back": "Voltar para Explorar",
   "explore.product.quantity": "Quantidade (un)",
   "explore.product.decrease": "Diminuir",
   "explore.product.increase": "Aumentar",
@@ -128,8 +127,6 @@ export const pt = {
     "Cada produto vira um orçamento. A proposta chega até {date}.",
   "explore.cart.unavailable":
     "Este produto saiu do catálogo e não será enviado. Remova-o do carrinho.",
-  "explore.cart.updated": "Carrinho atualizado.",
-  "explore.cart.removed": "Item removido do carrinho.",
   "explore.sent":
     "Pedido de orçamento enviado! A Wellmix vai cotar com os fornecedores e mandar a proposta.",
   "explore.error.cart_quantity_invalid":
@@ -232,8 +229,8 @@ export const en: Record<keyof typeof pt, string> = {
   "explore.preview.banner":
     "You are seeing the storefront as the customer sees it (with the default margin). Only the customer adds products to the cart.",
   "explore.booking.hidden":
-    "Not released yet: the customer does not see this product. It enters the storefront when it is released in the supplier request.",
-  "explore.booking.open": "Open the supplier requests",
+    "Not released yet: the customer does not see this product. It enters the storefront when it is released in the Pre-order.",
+  "explore.booking.open": "Open the Pre-orders",
   "explore.missing.title": "For the price to show, missing:",
   "explore.missing.price": "supplier price",
   "explore.missing.fx": "currency exchange rate",
@@ -248,7 +245,6 @@ export const en: Record<keyof typeof pt, string> = {
   "explore.trust.proposalHint": "Wellmix quotes with the suppliers",
   "explore.trust.tracking": "Track it to delivery",
   "explore.trust.trackingHint": "Production, shipping and customs",
-  "explore.product.back": "Back to Explore",
   "explore.product.quantity": "Quantity (pcs)",
   "explore.product.decrease": "Decrease",
   "explore.product.increase": "Increase",
@@ -290,8 +286,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Each product becomes a quotation. The proposal arrives by {date}.",
   "explore.cart.unavailable":
     "This product left the catalog and will not be sent. Remove it from the cart.",
-  "explore.cart.updated": "Cart updated.",
-  "explore.cart.removed": "Item removed from the cart.",
   "explore.sent":
     "Quotation request sent! Wellmix will quote with the suppliers and send the proposal.",
   "explore.error.cart_quantity_invalid":
@@ -385,8 +379,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "explore.preview.banner":
     "您正在以客户视角查看商品橱窗（默认利润率）。只有客户可以加入购物车。",
   "explore.booking.hidden":
-    "尚未发布：客户还看不到该产品。在供应商申请中发布后，它才会进入商品橱窗。",
-  "explore.booking.open": "打开供应商申请",
+    "尚未发布：客户还看不到该产品。在 Pre-order 中发布后，它才会进入商品橱窗。",
+  "explore.booking.open": "打开 Pre-order",
   "explore.missing.title": "显示价格还缺少：",
   "explore.missing.price": "供应商价格",
   "explore.missing.fx": "汇率",
@@ -401,7 +395,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "explore.trust.proposalHint": "Wellmix 向供应商询价",
   "explore.trust.tracking": "全程跟踪到交货",
   "explore.trust.trackingHint": "生产、装运和清关",
-  "explore.product.back": "返回浏览",
   "explore.product.quantity": "数量（件）",
   "explore.product.decrease": "减少",
   "explore.product.increase": "增加",
@@ -438,8 +431,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "explore.cart.checkoutHint":
     "每件商品生成一份报价申请，报价方案在 {date} 前送达。",
   "explore.cart.unavailable": "该商品已下架，不会提交。请从购物车移除。",
-  "explore.cart.updated": "购物车已更新。",
-  "explore.cart.removed": "已从购物车移除。",
   "explore.sent": "报价申请已提交！Wellmix 将向供应商询价并发送报价方案。",
   "explore.error.cart_quantity_invalid": "数量无效：请输入 1 以上的整数。",
   "explore.error.cart_product_unavailable": "该商品已不在目录中。",

@@ -642,7 +642,7 @@ async function partnerDelays(
         source: waiting ? "partner" : "task",
         kind: "supplier_request",
         title:
-          `Solicitação ao fornecedor nº ${r.number}: ${r.item.description ?? r.item.productName ?? ""}`.trim(),
+          `Pre-order nº ${r.number}: ${r.item.description ?? r.item.productName ?? ""}`.trim(),
         detail: "",
         link: `/app/supplier-requests/${r.id}`,
         dueAt,

@@ -8,7 +8,7 @@
 export const pt = {
   "nav.purchaseStrategy": "Estratégia de compra",
   "perm.note.purchaseStrategy":
-    "Estratégia de Compra por produto e o resultado dos envios. Nasce aberta para quem abre Solicitações ao fornecedor.",
+    "Estratégia de Compra por produto e o resultado dos envios. Nasce aberta para quem abre Pre-orders.",
   "reqSend.sentAt": "Enviado para Pre-order em {date}",
   "reqList.next.strategy": "Estratégia de compra",
   "tasks.group.purchase_strategy_send": "Envio da estratégia com pendência",
@@ -16,9 +16,7 @@ export const pt = {
     "Envio nº {n} da Estratégia de Compra: {count} parceiro(s) sem receber",
   "strategy.task.send.detail":
     'Regularize o parceiro ou escolha outro e use "Tentar de novo".',
-  "strategy.queue.title": "Solicitações esperando a estratégia ({n})",
-  "strategy.queue.empty":
-    'Nenhum produto esperando a estratégia. Envie produtos pela tela Encomendas ("Enviar para cotação").',
+  "strategy.queue.empty": "Nenhum produto esperando a estratégia.",
   "strategy.line.order": "Encomenda nº {n}",
   "strategy.line.replenishment": "Reposição nº {n}",
   "strategy.line.batch": "lote com {n} produtos",
@@ -71,7 +69,7 @@ export const pt = {
   "strategy.review.none": "Escolha o que fazer com pelo menos um produto.",
   "strategy.summary.title": "Resumo do envio",
   "strategy.summary.hint":
-    'Confira quem recebe cada cotação. Quem tem pendência fica de fora até regularizar; depois use "Tentar de novo" no resultado.',
+    'Confira quem recebe cada Pre-order de compra. Quem tem pendência fica de fora até regularizar; depois use "Tentar de novo" no resultado.',
   "strategy.summary.receives": "Recebem ({n})",
   "strategy.summary.blocked": "Ficam de fora ({n})",
   "strategy.summary.direct": "Vai para a aprovação da Diretoria de compras.",
@@ -99,13 +97,10 @@ export const pt = {
   "strategy.sent.direct": "Pedido direto (sem Pre-order)",
   "strategy.sent.failed": "Não enviada",
   "strategy.sent.more": "+{n}",
-  "strategy.sends.title": "Envios recentes",
   "strategy.sends.empty": "Nenhum envio ainda.",
   "strategy.sends.one": "Envio nº {n}",
   "strategy.sends.ok": "Todos receberam",
   "strategy.sends.failures": "{n} sem receber",
-  "strategy.sends.closed": "{n} sem receber (Pre-order encerrada)",
-  "strategy.sends.lines": "{n} produto(s)",
   "strategy.send.title": "Envio nº {n} da Estratégia de Compra",
   "strategy.send.subtitle":
     "O que aconteceu com cada destinatário. Quem ficou de fora pode receber depois, sem duplicar quem já recebeu.",
@@ -143,7 +138,7 @@ export const pt = {
   "strategy.error.strategy_nothing_to_retry":
     "Ninguém ficou de fora: não há o que tentar de novo.",
   "strategy.error.strategy_send_failed":
-    'Erro ao gravar ou ao abrir a cotação. Use "Tentar de novo".',
+    'Erro ao gravar ou ao abrir a Pre-order de compra. Use "Tentar de novo".',
   "quote.item.spec": "Especificação",
   "quote.item.schedule": "Programação de entrega",
   "quote.item.desiredAt": "Entrega desejada",
@@ -152,7 +147,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "nav.purchaseStrategy": "Purchase strategy",
   "perm.note.purchaseStrategy":
-    "Purchase strategy per product and the result of each send. Starts open for those who open Supplier requests.",
+    "Purchase strategy per product and the result of each send. Starts open for those who open Pre-orders.",
   "reqSend.sentAt": "Sent to Pre-order on {date}",
   "reqList.next.strategy": "Purchase strategy",
   "tasks.group.purchase_strategy_send": "Strategy send with issues",
@@ -160,9 +155,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Purchase strategy send no. {n}: {count} partner(s) did not receive it",
   "strategy.task.send.detail":
     'Fix the partner or choose another one and use "Try again".',
-  "strategy.queue.title": "Requests waiting for the strategy ({n})",
-  "strategy.queue.empty":
-    'No product waiting for the strategy. Send products from the Customer orders screen ("Send to quotation").',
+  "strategy.queue.empty": "No product waiting for the strategy.",
   "strategy.line.order": "Customer order no. {n}",
   "strategy.line.replenishment": "Replenishment no. {n}",
   "strategy.line.batch": "batch with {n} products",
@@ -216,7 +209,7 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.review.none": "Choose what to do with at least one product.",
   "strategy.summary.title": "Send summary",
   "strategy.summary.hint":
-    'Check who receives each quote. Partners with issues stay out until fixed; then use "Try again" in the result.',
+    'Check who receives each Purchase Pre-order. Partners with issues stay out until fixed; then use "Try again" in the result.',
   "strategy.summary.receives": "Receive ({n})",
   "strategy.summary.blocked": "Stay out ({n})",
   "strategy.summary.direct": "Goes to the Purchasing board approval.",
@@ -244,13 +237,10 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.sent.direct": "Direct order (no quote)",
   "strategy.sent.failed": "Not sent",
   "strategy.sent.more": "+{n}",
-  "strategy.sends.title": "Recent sends",
   "strategy.sends.empty": "No send yet.",
   "strategy.sends.one": "Send no. {n}",
   "strategy.sends.ok": "Everyone received it",
   "strategy.sends.failures": "{n} did not receive it",
-  "strategy.sends.closed": "{n} did not receive it (quote closed)",
-  "strategy.sends.lines": "{n} product(s)",
   "strategy.send.title": "Purchase strategy send no. {n}",
   "strategy.send.subtitle":
     "What happened to each recipient. Those who stayed out can receive it later, without duplicating those who already did.",
@@ -288,7 +278,7 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.error.strategy_nothing_to_retry":
     "Nobody stayed out: there is nothing to try again.",
   "strategy.error.strategy_send_failed":
-    'Error while saving or opening the quote. Use "Try again".',
+    'Error while saving or opening the Purchase Pre-order. Use "Try again".',
   "quote.item.spec": "Specification",
   "quote.item.schedule": "Delivery schedule",
   "quote.item.desiredAt": "Desired delivery",
@@ -297,16 +287,14 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "nav.purchaseStrategy": "采购策略",
   "perm.note.purchaseStrategy":
-    "按产品的采购策略和每次发送的结果。默认对能打开向供应商询价的人开放。",
+    "按产品的采购策略和每次发送的结果。默认对能打开 Pre-order 的人开放。",
   "reqSend.sentAt": "{date} 已发送 Pre-order",
   "reqList.next.strategy": "采购策略",
   "tasks.group.purchase_strategy_send": "有问题的策略发送",
   "strategy.task.send.title": "采购策略第 {n} 次发送：{count} 个合作伙伴未收到",
   "strategy.task.send.detail":
     "请处理该合作伙伴的问题或另选一个，然后点击“重试”。",
-  "strategy.queue.title": "等待采购策略的申请（{n}）",
-  "strategy.queue.empty":
-    "没有等待采购策略的产品。请在客户订货页面发送产品（“发送 Pre-order”）。",
+  "strategy.queue.empty": "没有等待采购策略的产品。",
   "strategy.line.order": "客户订货第 {n} 号",
   "strategy.line.replenishment": "补货第 {n} 号",
   "strategy.line.batch": "含 {n} 个产品的批次",
@@ -317,8 +305,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.line.scheduleItem": "第 {index} 次：{date} 交 {quantity}",
   "strategy.line.desiredAt": "期望交货",
   "strategy.line.deadline": "期限",
-  "strategy.line.family": "产品系列",
-  "strategy.line.noFamily": "未识别产品系列",
+  "strategy.line.family": "品类",
+  "strategy.line.noFamily": "未识别品类",
   "strategy.line.choose": "这个产品怎么处理？",
   "strategy.option.skip": "暂不发送",
   "strategy.choice.quote_last": "向上次采购的供应商询价",
@@ -326,14 +314,14 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.option.directHint":
     "不 Pre-order：先由采购总监审批，然后生成采购订单。",
   "strategy.option.noHistory": "该产品没有以前的采购：请选择其他合作伙伴。",
-  "strategy.recipients.linked": "已勾选 {family} 系列",
-  "strategy.recipients.suggested": "曾供应该系列产品（档案中未关联）",
+  "strategy.recipients.linked": "已勾选 {family} 品类",
+  "strategy.recipients.suggested": "曾供应该品类产品（档案中未关联）",
   "strategy.recipients.origin":
     "{origin} 的供应商（已勾选接收；取消勾选不应接收的）",
   "strategy.recipients.originNone":
-    "{origin} 没有有效供应商。请在合作伙伴档案中勾选系列（产品组（系列）），或在下方搜索。",
+    "{origin} 没有有效供应商。请在合作伙伴档案中勾选品类（产品组（品类）），或在下方搜索。",
   "strategy.recipients.none":
-    "没有合作伙伴勾选 {family} 系列。请在合作伙伴档案中勾选（产品组（系列）），或在下方搜索。",
+    "没有合作伙伴勾选 {family} 品类。请在合作伙伴档案中勾选（产品组（品类）），或在下方搜索。",
   "strategy.recipients.search":
     "搜索其他合作伙伴（供应商、贸易商、Supplier 或工厂）",
   "strategy.recipients.added": "搜索中选择的",
@@ -381,13 +369,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.sent.direct": "直接下单（不 Pre-order）",
   "strategy.sent.failed": "未发送",
   "strategy.sent.more": "+{n}",
-  "strategy.sends.title": "最近的发送",
   "strategy.sends.empty": "还没有发送。",
   "strategy.sends.one": "第 {n} 次发送",
   "strategy.sends.ok": "全部已收到",
   "strategy.sends.failures": "{n} 个未收到",
-  "strategy.sends.closed": "{n} 个未收到（Pre-order 已结束）",
-  "strategy.sends.lines": "{n} 个产品",
   "strategy.send.title": "采购策略第 {n} 次发送",
   "strategy.send.subtitle":
     "每个接收方的情况。未收到的可以稍后再收到，已收到的不会重复。",

@@ -20,7 +20,6 @@ export const pt = {
   "commission.col.category": "Categoria",
   "commission.col.validity": "Vigência",
   "commission.col.status": "Situação",
-  "commission.col.version": "Versão",
   "commission.col.order": "Pedido",
   "commission.col.amount": "Valor",
   "commission.col.released": "Liberado",
@@ -51,7 +50,7 @@ export const pt = {
   "commission.form.name": "Nome do acordo",
   "commission.form.category": "Categoria de remuneração",
   "commission.form.categoryHint":
-    "A exceção individual substitui o acordo padrão da mesma categoria, só nas linhas que ela cobre.",
+    "A exceção individual substitui o acordo padrão da mesma categoria, só nos grupos que ela cobre.",
   "commission.form.priority": "Prioridade",
   "commission.form.priorityHint":
     "Entre acordos do mesmo beneficiário e categoria, vale o de maior prioridade.",
@@ -270,7 +269,6 @@ export const en: typeof pt = {
   "commission.col.category": "Category",
   "commission.col.validity": "Validity",
   "commission.col.status": "Status",
-  "commission.col.version": "Version",
   "commission.col.order": "Order",
   "commission.col.amount": "Amount",
   "commission.col.released": "Released",
@@ -301,7 +299,7 @@ export const en: typeof pt = {
   "commission.form.name": "Agreement name",
   "commission.form.category": "Compensation category",
   "commission.form.categoryHint":
-    "An individual exception replaces the standard agreement of the same category, only on the lines it covers.",
+    "An individual exception replaces the standard agreement of the same category, only on the groups it covers.",
   "commission.form.priority": "Priority",
   "commission.form.priorityHint":
     "Among agreements with the same beneficiary and category, the highest priority applies.",
@@ -523,7 +521,6 @@ export const zh: typeof pt = {
   "commission.col.category": "类别",
   "commission.col.validity": "有效期",
   "commission.col.status": "状态",
-  "commission.col.version": "版本",
   "commission.col.order": "订单",
   "commission.col.amount": "金额",
   "commission.col.released": "已释放",
@@ -553,7 +550,7 @@ export const zh: typeof pt = {
   "commission.form.name": "协议名称",
   "commission.form.category": "报酬类别",
   "commission.form.categoryHint":
-    "个别例外只在其覆盖的产品线上替代同类别的标准协议。",
+    "个别例外只在其覆盖的分组上替代同类别的标准协议。",
   "commission.form.priority": "优先级",
   "commission.form.priorityHint":
     "受益方和类别相同的协议中，以优先级最高的为准。",

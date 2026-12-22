@@ -494,7 +494,7 @@ export async function saveQuoteSheets(
       `supplier_sheet.${p.write.kind}`,
       "supplier_product_sheet",
       saved.id,
-      `Ficha técnica do produto ${p.line.productId} pelo fornecedor ${response.supplierId} na cotação de compra nº ${quote.number}: ${
+      `Ficha técnica do produto ${p.line.productId} pelo fornecedor ${response.supplierId} na Pre-order de compra nº ${quote.number}: ${
         p.write.kind === "declared"
           ? "informada"
           : p.write.kind === "confirmed"

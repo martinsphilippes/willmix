@@ -429,7 +429,7 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
   "replenishment/page.tsx":
     "Lista da reposição (a tabela do passo, com as duas colunas)",
   "supplier-requests/page.tsx":
-    "Lista da Consulta (a tabela do passo, com as duas colunas)",
+    "Lista da Pre-order (a tabela do passo, com as duas colunas)",
   // O convite de book concorrente saiu (dono, 21/12/2026, D6a).
   "supplier-requests/invites/":
     "Endereço antigo dos convites de book (leva à Pre-order)",

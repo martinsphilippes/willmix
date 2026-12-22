@@ -8,7 +8,6 @@ export const pt = {
   "sourcing.newVisit": "Nova visita",
   "sourcing.newItem": "Novo produto encontrado",
   "sourcing.addItem": "Adicionar produto encontrado",
-  "sourcing.open": "Abrir",
   "sourcing.items.none":
     "Nenhum produto encontrado ainda. Fotografe e cadastre o que viu na fábrica ou na feira.",
   "sourcing.visits.none": "Nenhuma visita registrada ainda.",
@@ -45,7 +44,7 @@ export const pt = {
   "sourcing.visit.summary": "Resumo da visita",
   "sourcing.visit.itemsCount": "{count} produto(s) encontrado(s)",
   /* Produto encontrado */
-  "sourcing.item.title": "Produto encontrado",
+
   "sourcing.item.photos": "Fotos do produto",
   "sourcing.item.photoHint":
     "Toque para abrir a câmera. A foto original é evidência e nunca é substituída.",
@@ -75,7 +74,6 @@ export const pt = {
   "sourcing.item.netWeight": "Peso líquido (kg)",
   "sourcing.item.grossWeight": "Peso bruto (kg)",
   "sourcing.item.visit": "Visita",
-  "sourcing.item.noVisit": "Sem visita",
   "sourcing.item.product": "Produto no catálogo",
   "sourcing.item.viewProduct": "Ver ficha do produto",
   "sourcing.item.promote": "Cadastrar como produto",
@@ -171,7 +169,6 @@ export const en: Record<keyof typeof pt, string> = {
   "sourcing.newVisit": "New visit",
   "sourcing.newItem": "New product found",
   "sourcing.addItem": "Add product found",
-  "sourcing.open": "Open",
   "sourcing.items.none":
     "No products found yet. Take photos and register what you saw at the factory or fair.",
   "sourcing.visits.none": "No visits recorded yet.",
@@ -206,7 +203,6 @@ export const en: Record<keyof typeof pt, string> = {
     "No product recorded on this visit yet. Take photos and register what you found.",
   "sourcing.visit.summary": "Visit summary",
   "sourcing.visit.itemsCount": "{count} product(s) found",
-  "sourcing.item.title": "Product found",
   "sourcing.item.photos": "Product photos",
   "sourcing.item.photoHint":
     "Tap to open the camera. The original photo is evidence and is never replaced.",
@@ -236,7 +232,6 @@ export const en: Record<keyof typeof pt, string> = {
   "sourcing.item.netWeight": "Net weight (kg)",
   "sourcing.item.grossWeight": "Gross weight (kg)",
   "sourcing.item.visit": "Visit",
-  "sourcing.item.noVisit": "No visit",
   "sourcing.item.product": "Catalog product",
   "sourcing.item.viewProduct": "View product sheet",
   "sourcing.item.promote": "Register as product",
@@ -328,7 +323,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcing.newVisit": "新建拜访",
   "sourcing.newItem": "新建发现的产品",
   "sourcing.addItem": "添加发现的产品",
-  "sourcing.open": "打开",
   "sourcing.items.none":
     "尚未记录任何产品。请拍照并登记您在工厂或展会看到的产品。",
   "sourcing.visits.none": "尚未记录任何拜访。",
@@ -360,7 +354,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcing.visit.noItems": "本次拜访尚未记录产品。请拍照并登记您发现的产品。",
   "sourcing.visit.summary": "拜访摘要",
   "sourcing.visit.itemsCount": "发现 {count} 个产品",
-  "sourcing.item.title": "发现的产品",
   "sourcing.item.photos": "产品照片",
   "sourcing.item.photoHint": "点击打开相机。原始照片是凭证，绝不会被替换。",
   "sourcing.item.section.identity": "基本信息",
@@ -388,7 +381,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcing.item.netWeight": "净重（kg）",
   "sourcing.item.grossWeight": "毛重（kg）",
   "sourcing.item.visit": "拜访",
-  "sourcing.item.noVisit": "无拜访记录",
   "sourcing.item.product": "目录产品",
   "sourcing.item.viewProduct": "查看产品档案",
   "sourcing.item.promote": "登记为产品",

@@ -30,7 +30,7 @@ export const pt = {
   "purchaseRounds.form.toggle": "Programação de compra",
   "purchaseRounds.form.ask": "Comprar em programações nos próximos meses?",
   "purchaseRounds.form.hint":
-    "Divida o total em programações de pedido com intervalo fixo, a partir da data da 1ª programação. A solicitação leva a programação ao responsável pelo book. Aprovada, o pedido de compra vira o Master control e cada programação nasce como pedido filho no dia combinado, com a negociação e as artes do pai.",
+    "Divida o total em programações de pedido com intervalo fixo, a partir da data da 1ª programação. A Pre-order leva a programação ao responsável pelo book. Aprovada, o pedido de compra vira o Master control e cada programação nasce como pedido filho no dia combinado, com a negociação e as artes do pai.",
   "purchaseRounds.form.hintRequest":
     "Divida o total em programações de pedido com intervalo fixo, a partir da data da 1ª programação. A programação de cada produto vai com a solicitação para a Wellmix.",
   "purchaseRounds.form.interval": "Intervalo entre programações",
@@ -130,8 +130,6 @@ export const pt = {
     "{rounds} programações ({list} peças) · total {total} peças",
   "purchaseRounds.summary.dates": "A cada {days} dias, de {first} a {last}",
   "purchaseRounds.summary.short": "{rounds} programações a cada {days} dias",
-  "purchaseRounds.col.rounds": "Programações",
-  "purchaseRounds.col.perRound": "Peças por programação",
   "purchaseRounds.col.total": "Total",
   "purchaseRounds.col.round": "Programação",
   "purchaseRounds.col.date": "Pedido em",
@@ -142,7 +140,6 @@ export const pt = {
   "purchaseRounds.col.cartons": "Caixas master",
   "purchaseRounds.col.cbm": "Cubagem (m³)",
   "purchaseRounds.col.grossWeight": "Peso bruto (kg)",
-  "purchaseRounds.single": "Pedido único",
 
   "purchaseRounds.order.parentTitle": "Programação de compra (Master control)",
   "orderKind.master": "Master control",
@@ -153,7 +150,6 @@ export const pt = {
   "purchaseRounds.order.urgent": "Fazer as amostras emergenciais",
   "purchaseRounds.order.urgentHint":
     "Mais 5 pedidos do tipo Amostra, com a mesma quantidade e distribuição das outras amostras (10 no total), e o ETD de hoje + {days} dia(s) (Configurações → Pedido e produção).",
-  "purchaseRounds.order.urgentDone": "Amostras emergenciais criadas.",
   "purchaseRounds.order.split": "Dividir em 5 pedidos de amostra",
   "purchaseRounds.order.splitHint":
     "Pedido de amostras criado antes da regra nova: ele vira a Amostra 1, com 3 peças por variação (a nota dele no Sankhya acompanha), e nascem as Amostras 2 a 5, que vão ao Sankhya filhas deste pedido.",
@@ -176,13 +172,12 @@ export const pt = {
   "purchaseRounds.order.childOf": "Entrega {n} de {rounds} do Master control",
   "purchaseRounds.order.parentLink": "Abrir o Master control #{n}",
   "purchaseRounds.order.sampleOf": "{kind} do Master control",
-  "purchaseRounds.order.sampleChild": "Pedido de amostras:",
   "purchaseRounds.order.sampleNone": "Sem pedido de amostras.",
   "purchaseRounds.order.sampleAdopt": "Gerar o pedido de amostras",
   "purchaseRounds.order.sampleAdoptHint":
     "Pedido criado antes de 17/12/2026: gera agora o pedido de amostras filho deste pedido (5 × 3 peças por variação de cada produto, no preço negociado) e o envia ao Sankhya; os itens antigos do pedido de amostras deixam de esperar.",
   "purchaseRounds.order.sampleNotInErp":
-    'Ainda não está no Sankhya: use "Enviar ao Sankhya de novo" na tela do pedido da consulta.',
+    'Ainda não está no Sankhya: use "Enviar ao Sankhya de novo" na tela do pedido da Pre-order.',
   "orders.error.sample_adopt_not_applicable":
     "Este pedido não precisa: o pedido de amostras já é à parte, ou o pedido não veio da tela de criação do pedido.",
   "orders.error.sample_adopt_decided":
@@ -267,7 +262,7 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.form.toggle": "Purchase schedule",
   "purchaseRounds.form.ask": "Buy in rounds over the coming months?",
   "purchaseRounds.form.hint":
-    "Split the total into order rounds at a fixed interval, starting on the 1st round date. The request carries the schedule to the book owner. Once approved, the purchase order becomes the Master control and each round is born as a child order on the agreed day, with the parent's negotiation and artwork.",
+    "Split the total into order rounds at a fixed interval, starting on the 1st round date. The Pre-order carries the schedule to the book owner. Once approved, the purchase order becomes the Master control and each round is born as a child order on the agreed day, with the parent's negotiation and artwork.",
   "purchaseRounds.form.hintRequest":
     "Split the total into order rounds at a fixed interval, starting on the 1st round date. Each product's schedule goes to Wellmix with the request.",
   "purchaseRounds.form.interval": "Interval between rounds",
@@ -366,8 +361,6 @@ export const en: Record<keyof typeof pt, string> = {
     "{rounds} rounds ({list} pieces) · total {total} pieces",
   "purchaseRounds.summary.dates": "Every {days} days, from {first} to {last}",
   "purchaseRounds.summary.short": "{rounds} rounds every {days} days",
-  "purchaseRounds.col.rounds": "Rounds",
-  "purchaseRounds.col.perRound": "Pieces per round",
   "purchaseRounds.col.total": "Total",
   "purchaseRounds.col.round": "Round",
   "purchaseRounds.col.date": "Order on",
@@ -378,7 +371,6 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.col.cartons": "Master cartons",
   "purchaseRounds.col.cbm": "Volume (m³)",
   "purchaseRounds.col.grossWeight": "Gross weight (kg)",
-  "purchaseRounds.single": "Single order",
 
   "purchaseRounds.order.parentTitle": "Purchase schedule (Master control)",
   "orderKind.master": "Master control",
@@ -389,7 +381,6 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.urgent": "Create the emergency samples",
   "purchaseRounds.order.urgentHint":
     "5 more orders of type Sample, with the same quantity and distribution as the other samples (10 in total), and ETD today + {days} day(s) (Settings → Order and production).",
-  "purchaseRounds.order.urgentDone": "Emergency samples created.",
   "purchaseRounds.order.split": "Split into 5 sample orders",
   "purchaseRounds.order.splitHint":
     "Sample order created before the new rule: it becomes Sample 1, with 3 pieces per variation (its Sankhya note follows), and Samples 2 to 5 are created and sent to Sankhya as children of this order.",
@@ -413,13 +404,12 @@ export const en: Record<keyof typeof pt, string> = {
     "Delivery {n} of {rounds} of the Master control",
   "purchaseRounds.order.parentLink": "Open Master control #{n}",
   "purchaseRounds.order.sampleOf": "{kind} of the Master control",
-  "purchaseRounds.order.sampleChild": "Sample order:",
   "purchaseRounds.order.sampleNone": "No sample order.",
   "purchaseRounds.order.sampleAdopt": "Create the sample order",
   "purchaseRounds.order.sampleAdoptHint":
     "Order created before 12/17/2026: creates the sample child order now (5 × 3 pieces per variation of each product, at the negotiated price) and sends it to Sankhya; the old sample order items stop waiting.",
   "purchaseRounds.order.sampleNotInErp":
-    'Not in Sankhya yet: use "Send to Sankhya again" on the inquiry order screen.',
+    'Not in Sankhya yet: use "Send to Sankhya again" on the screen that creates the Pre-order\'s order.',
   "orders.error.sample_adopt_not_applicable":
     "Not needed for this order: the sample order is already separate, or the order did not come from the order creation screen.",
   "orders.error.sample_adopt_decided":
@@ -472,7 +462,7 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "purchaseRounds.overview.title": "主控订单总览",
+  "purchaseRounds.overview.title": "Master control 总览",
   "purchaseRounds.overview.products": "产品",
   "purchaseRounds.overview.rounds": "排期",
   "purchaseRounds.overview.samples": "样品",
@@ -498,7 +488,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.form.toggle": "采购计划",
   "purchaseRounds.form.ask": "未来几个月分批下单？",
   "purchaseRounds.form.hint":
-    "从第 1 批日期开始，按固定间隔将总数分成多批订单。询单会把计划交给 Book 负责人。批准后，采购订单成为Master control，每一批在约定日期生成子订单，沿用Master control的谈判和设计稿。",
+    "从第 1 批日期开始，按固定间隔将总数分成多批订单。Pre-order 会把计划交给 Book 负责人。批准后，采购订单成为 Master control，每一批在约定日期生成子订单，沿用 Master control 的谈判和设计稿。",
   "purchaseRounds.form.hintRequest":
     "将总量按固定间隔分成多个订单批次，从第 1 批日期开始。每个产品的计划随申请一起发送给 Wellmix。",
   "purchaseRounds.form.interval": "批次间隔",
@@ -592,8 +582,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.summary.mixed": "{rounds} 批（{list} 件）· 合计 {total} 件",
   "purchaseRounds.summary.dates": "每 {days} 天一批，从 {first} 到 {last}",
   "purchaseRounds.summary.short": "{rounds} 批，每 {days} 天",
-  "purchaseRounds.col.rounds": "批数",
-  "purchaseRounds.col.perRound": "每批件数",
   "purchaseRounds.col.total": "合计",
   "purchaseRounds.col.round": "批次",
   "purchaseRounds.col.date": "下单日",
@@ -604,7 +592,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.col.cartons": "外箱数",
   "purchaseRounds.col.cbm": "体积（m³）",
   "purchaseRounds.col.grossWeight": "毛重（kg）",
-  "purchaseRounds.single": "单次订单",
 
   "purchaseRounds.order.parentTitle": "采购计划（Master control）",
   "orderKind.master": "Master control",
@@ -615,7 +602,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.order.urgent": "生成紧急样品",
   "purchaseRounds.order.urgentHint":
     "再生成 5 个样品订单，数量和分配与其他样品相同（共 10 个），ETD 为今天 + {days} 天（设置 → 订单和生产）。",
-  "purchaseRounds.order.urgentDone": "紧急样品已生成。",
   "purchaseRounds.order.split": "拆分为 5 个样品订单",
   "purchaseRounds.order.splitHint":
     "按旧规则创建的样品订单：它变为样品 1，每个款式 3 件（Sankhya 单据同步），并生成样品 2 至 5，作为本订单的子订单发送至 Sankhya。",
@@ -636,13 +622,12 @@ export const zh: Record<keyof typeof pt, string> = {
     "Master control 第 {n} 批交货（共 {rounds} 批）",
   "purchaseRounds.order.parentLink": "打开 Master control #{n}",
   "purchaseRounds.order.sampleOf": "Master control 的{kind}",
-  "purchaseRounds.order.sampleChild": "样品订单：",
   "purchaseRounds.order.sampleNone": "无样品订单。",
   "purchaseRounds.order.sampleAdopt": "生成样品订单",
   "purchaseRounds.order.sampleAdoptHint":
     "2026/12/17 之前创建的订单：现在生成本订单的样品子订单（每个产品每个款式 5 × 3 件，按谈定价格）并发送至 Sankhya；旧的样品订单项不再等待。",
   "purchaseRounds.order.sampleNotInErp":
-    "尚未进入 Sankhya：请在询价订单页面使用“再次发送至 Sankhya”。",
+    "尚未进入 Sankhya：请在 Pre-order 订单页面使用“再次发送至 Sankhya”。",
   "orders.error.sample_adopt_not_applicable":
     "此订单无需此操作：样品订单已单独存在，或订单并非由订单创建页面生成。",
   "orders.error.sample_adopt_decided": "此订单的样品订单已按旧方式决定。",
@@ -654,10 +639,10 @@ export const zh: Record<keyof typeof pt, string> = {
 
   "purchaseRounds.notify.child.subject": "采购订单 #{n}：第 {round} 批",
   "purchaseRounds.notify.child.body":
-    "订单 #{parent} 的第 {round} 批已生成订单 #{n}，沿用Master control的谈判、设计稿和证书。待签本批合同。",
+    "订单 #{parent} 的第 {round} 批已生成订单 #{n}，沿用 Master control 的谈判、设计稿和证书。待签本批合同。",
   "purchaseRounds.notify.sample.subject": "采购订单 #{n}：样品订单",
   "purchaseRounds.notify.sample.body":
-    "订单 #{parent} 的样品订单（订单 #{n}）已开始，沿用Master control的设计稿和证书。待双方签署样品合同。",
+    "订单 #{parent} 的样品订单（订单 #{n}）已开始，沿用 Master control 的设计稿和证书。待双方签署样品合同。",
 
   "purchaseOrder.error.purchase_order_schedule_mixed":
     "有采购计划的产品只有在批次日期相同（首批日期、间隔和批数）时才能放在同一订单。请分开生成订单。",

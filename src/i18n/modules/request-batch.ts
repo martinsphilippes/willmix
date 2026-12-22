@@ -26,12 +26,10 @@ export const pt = {
     "Pode pedir vários produtos de uma vez. Cada produto vira uma solicitação própria (fornecedor, preço e ficha podem ser diferentes), e todas nascem juntas, num lote.",
   "reqBatch.created": "{n} solicitações criadas num lote.",
   "reqBatch.createdOne": "Solicitação enviada.",
-  "reqBatch.badge": "Lote · {n} produtos",
   "reqBatch.filter": "Mostrando só o lote ({n} produtos).",
   "reqBatch.all": "Ver todas",
   "reqBatch.siblings": "Faz parte de um lote com {n} produtos. Os outros:",
   "reqBatch.title": "Solicitação com {n} produtos",
-  "reqBatch.count": "{n} produtos",
   "reqBatch.pageHint":
     "Os produtos foram pedidos juntos. Cada um segue com a própria Pre-order, fornecedor e pedido: abra um produto para ver os detalhes.",
   "reqBatch.viewBatch": "Ver o lote completo",
@@ -39,36 +37,13 @@ export const pt = {
   "reqBatch.deleteAll": "Excluir o lote",
   "reqBatch.deleteAllConfirm":
     "Excluir os produtos deste lote que ainda não viraram pedido? Os que já viraram pedido continuam.",
-  "reqBatch.col.photo": "Foto",
-  "reqBatch.col.perBox": "Peças por caixa",
-  "reqBatch.col.boxes": "Caixas",
-  "reqBatch.col.rounds": "Programações",
   "reqBatch.summary":
     "{products} produto(s) · {rounds} programação(ões) · containers por programação: {containers}",
   "reqBatch.openProduct": "Abrir o produto neste pedido",
   "reqBatch.chatProduct": "Conversar sobre este produto neste pedido",
   "reqBatch.order": "Pedido #{n}",
-  "requests.numberShort": "Nº",
   "requests.numbered": "Solicitação nº {n}",
   "reqBatch.titleNumbered": "Solicitação nº {number} · {n} produtos",
-  "reqBatch.quotes": "Pre-orders",
-  "reqBatch.quotesCount": "{answered} de {invited} responderam",
-  "reqBatch.rfqTitle": "Abrir RFQ do lote",
-  "reqBatch.rfqWholeBatch": "Abrir a RFQ do lote inteiro ({n} produtos) →",
-  "reqBatch.rfqHint":
-    "A RFQ sai de uma vez para os {n} produtos do lote ainda em cotação. Cada fornecedor recebe um aviso só, com todos os produtos, e responde produto a produto.",
-  "reqBatch.rfqSubmit": "Abrir RFQ para {n} produtos",
-  "reqBatch.rfqDone": "RFQ aberta para {n} produtos do lote.",
-  "reqBatch.rfqHintOne":
-    "A RFQ sai para o único produto do lote ainda em cotação. Cada fornecedor recebe um aviso.",
-  "reqBatch.rfqSubmitOne": "Abrir RFQ para 1 produto",
-  "reqBatch.rfqDoneOne": "RFQ aberta para 1 produto do lote.",
-  "reqBatch.rfqNoSuppliers":
-    "Nenhum fornecedor ativo cadastrado. Cadastre ou ative um fornecedor para abrir a RFQ.",
-  "reqBatch.rfqNoSuppliersLink": "Ver fornecedores →",
-  "reqBatch.rfqSupplies": "fornece {n} dos produtos",
-  "reqBatch.rfqInvited": "já convidado em todos",
-  "reqBatch.rfqPartial": "convidado em {n}",
   "reqBatch.error.no_suppliers": "Escolha pelo menos um fornecedor.",
   "reqBatch.error.invalid_supplier":
     "Um dos fornecedores escolhidos não está cadastrado como fornecedor.",
@@ -95,14 +70,8 @@ export const pt = {
   "reqBatch.error.product_unavailable":
     "Um dos produtos escolhidos não está disponível no catálogo. Escolha outro produto ou peça como produto fora do catálogo.",
   // Totais da encomenda (dono, 18/11/2026): a mesma conta da lista.
-  "reqBatch.col.pieces": "Peças (UN)",
-  "reqBatch.col.inner": "Inner (CX)",
-  "reqBatch.col.cbm": "CBM (m³)",
-  "reqBatch.col.moq": "MOQ (UN)",
-  "reqBatch.col.price": "Preço previsto",
+
   "reqBatch.totals": "Totais da encomenda",
-  "reqBatch.price.hint":
-    "{price} por peça × {pieces} peças: a cotação V2 do Sankhya gravada no envio ({date})",
   "reqBatch.boxes.rounds": "Por programação: {list}",
   "reqBatch.cbm.otherBox":
     "O CBM cadastrado é de uma caixa de {qty} peças, e a conta usa caixas de {perBox}: fica de fora",
@@ -169,12 +138,10 @@ export const en: Record<keyof typeof pt, string> = {
     "You can request several products at once. Each product becomes its own request (supplier, price and sheet may differ), and they are created together as a batch.",
   "reqBatch.created": "{n} requests created as a batch.",
   "reqBatch.createdOne": "Request sent.",
-  "reqBatch.badge": "Batch · {n} products",
   "reqBatch.filter": "Showing only this batch ({n} products).",
   "reqBatch.all": "Show all",
   "reqBatch.siblings": "Part of a batch with {n} products. The others:",
   "reqBatch.title": "Request with {n} products",
-  "reqBatch.count": "{n} products",
   "reqBatch.pageHint":
     "These products were requested together. Each one has its own Pre-order, supplier and order: open a product to see the details.",
   "reqBatch.viewBatch": "See the whole batch",
@@ -182,36 +149,13 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.deleteAll": "Delete the batch",
   "reqBatch.deleteAllConfirm":
     "Delete the products of this batch that have not become orders yet? Those already ordered stay.",
-  "reqBatch.col.photo": "Photo",
-  "reqBatch.col.perBox": "Pieces per carton",
-  "reqBatch.col.boxes": "Cartons",
-  "reqBatch.col.rounds": "Deliveries",
   "reqBatch.summary":
     "{products} product(s) · {rounds} delivery(ies) · containers per delivery: {containers}",
   "reqBatch.openProduct": "Open the product in this order",
   "reqBatch.chatProduct": "Talk about this product in this order",
   "reqBatch.order": "Order #{n}",
-  "requests.numberShort": "No.",
   "requests.numbered": "Request no. {n}",
   "reqBatch.titleNumbered": "Request no. {number} · {n} products",
-  "reqBatch.quotes": "Quotes",
-  "reqBatch.quotesCount": "{answered} of {invited} answered",
-  "reqBatch.rfqTitle": "Open RFQ for the batch",
-  "reqBatch.rfqWholeBatch": "Open the RFQ for the whole batch ({n} products) →",
-  "reqBatch.rfqHint":
-    "The RFQ goes out at once for the {n} batch products still being quoted. Each supplier gets a single notice with all products and answers product by product.",
-  "reqBatch.rfqSubmit": "Open RFQ for {n} products",
-  "reqBatch.rfqDone": "RFQ opened for {n} products of the batch.",
-  "reqBatch.rfqHintOne":
-    "The RFQ goes out for the only batch product still being quoted. Each supplier gets a notice.",
-  "reqBatch.rfqSubmitOne": "Open RFQ for 1 product",
-  "reqBatch.rfqDoneOne": "RFQ opened for 1 product of the batch.",
-  "reqBatch.rfqNoSuppliers":
-    "No active supplier registered. Register or activate a supplier to open the RFQ.",
-  "reqBatch.rfqNoSuppliersLink": "See suppliers →",
-  "reqBatch.rfqSupplies": "supplies {n} of the products",
-  "reqBatch.rfqInvited": "already invited for all",
-  "reqBatch.rfqPartial": "invited for {n}",
   "reqBatch.error.no_suppliers": "Choose at least one supplier.",
   "reqBatch.error.invalid_supplier":
     "One of the chosen suppliers is not registered as a supplier.",
@@ -238,14 +182,7 @@ export const en: Record<keyof typeof pt, string> = {
     "The chosen variation does not belong to this product or is deactivated.",
   "reqBatch.error.product_unavailable":
     "One of the chosen products is not available in the catalog. Choose another product or request it as a product outside the catalog.",
-  "reqBatch.col.pieces": "Pieces (PCS)",
-  "reqBatch.col.inner": "Inner (CTN)",
-  "reqBatch.col.cbm": "CBM (m³)",
-  "reqBatch.col.moq": "MOQ (PCS)",
-  "reqBatch.col.price": "Expected price",
   "reqBatch.totals": "Order totals",
-  "reqBatch.price.hint":
-    "{price} per piece × {pieces} pieces: the Sankhya V2 quote saved on sending ({date})",
   "reqBatch.boxes.rounds": "Per delivery: {list}",
   "reqBatch.cbm.otherBox":
     "The recorded CBM is for a carton of {qty} pieces, but the count uses cartons of {perBox}: left out",
@@ -310,12 +247,10 @@ export const zh: Record<keyof typeof pt, string> = {
     "可以一次申请多个产品。每个产品会成为独立的需求（供应商、价格和采购单可以不同），并作为同一批次一起创建。",
   "reqBatch.created": "已创建 {n} 个需求（同一批次）。",
   "reqBatch.createdOne": "需求已发送。",
-  "reqBatch.badge": "批次 · {n} 个产品",
   "reqBatch.filter": "仅显示该批次（{n} 个产品）。",
   "reqBatch.all": "查看全部",
   "reqBatch.siblings": "属于一个包含 {n} 个产品的批次。其他产品：",
   "reqBatch.title": "包含 {n} 个产品的需求",
-  "reqBatch.count": "{n} 个产品",
   "reqBatch.pageHint":
     "这些产品是一起提交的。每个产品都有自己的报价、供应商和订单：打开产品查看详情。",
   "reqBatch.viewBatch": "查看整个批次",
@@ -323,36 +258,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.deleteAll": "删除整个批次",
   "reqBatch.deleteAllConfirm":
     "删除此批次中尚未生成订单的产品？已生成订单的产品保留。",
-  "reqBatch.col.photo": "照片",
-  "reqBatch.col.perBox": "每箱件数",
-  "reqBatch.col.boxes": "箱数",
-  "reqBatch.col.rounds": "交货批次",
   "reqBatch.summary":
     "{products} 个产品 · {rounds} 个批次 · 每批集装箱：{containers}",
   "reqBatch.openProduct": "打开此订单中的产品",
   "reqBatch.chatProduct": "讨论此订单中的这个产品",
   "reqBatch.order": "订单 #{n}",
-  "requests.numberShort": "编号",
   "requests.numbered": "需求编号 {n}",
   "reqBatch.titleNumbered": "需求编号 {number} · {n} 个产品",
-  "reqBatch.quotes": "报价",
-  "reqBatch.quotesCount": "{invited} 个中 {answered} 个已回复",
-  "reqBatch.rfqTitle": "为整个批次发起 Pre-order",
-  "reqBatch.rfqWholeBatch": "为整个批次（{n} 个产品）发起 Pre-order →",
-  "reqBatch.rfqHint":
-    "一次性向批次中仍在报价阶段的 {n} 个产品发起 Pre-order。每个供应商只收到一条包含所有产品的通知，并逐个产品报价。",
-  "reqBatch.rfqSubmit": "为 {n} 个产品发起 Pre-order",
-  "reqBatch.rfqDone": "已为批次中的 {n} 个产品发起 Pre-order。",
-  "reqBatch.rfqHintOne":
-    "Pre-order 发给批次中唯一仍在报价阶段的产品。每个供应商都会收到通知。",
-  "reqBatch.rfqSubmitOne": "为 1 个产品发起 Pre-order",
-  "reqBatch.rfqDoneOne": "已为批次中的 1 个产品发起 Pre-order。",
-  "reqBatch.rfqNoSuppliers":
-    "没有已启用的供应商。请先登记或启用供应商再发起 Pre-order。",
-  "reqBatch.rfqNoSuppliersLink": "查看供应商 →",
-  "reqBatch.rfqSupplies": "供应其中 {n} 个产品",
-  "reqBatch.rfqInvited": "已邀请全部产品",
-  "reqBatch.rfqPartial": "已邀请 {n} 个",
   "reqBatch.error.no_suppliers": "请至少选择一个供应商。",
   "reqBatch.error.invalid_supplier": "所选供应商中有未登记为供应商的。",
   "reqBatch.error.invalid_status": "此批次中已没有处于报价阶段的产品。",
@@ -374,14 +286,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.error.variant_invalid": "所选款式不属于该产品或已停用。",
   "reqBatch.error.product_unavailable":
     "所选产品中有一个不在目录中。请选择其他产品，或按目录外产品提交申请。",
-  "reqBatch.col.pieces": "件数（件）",
-  "reqBatch.col.inner": "内盒（箱）",
-  "reqBatch.col.cbm": "体积（m³）",
-  "reqBatch.col.moq": "起订量（件）",
-  "reqBatch.col.price": "预计价格",
   "reqBatch.totals": "订单合计",
-  "reqBatch.price.hint":
-    "每件 {price} × {pieces} 件：提交时保存的 Sankhya V2 报价（{date}）",
   "reqBatch.boxes.rounds": "每批：{list}",
   "reqBatch.cbm.otherBox":
     "已登记的体积是每箱 {qty} 件的外箱，而计算用每箱 {perBox} 件：不计入",

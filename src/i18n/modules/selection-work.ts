@@ -38,7 +38,6 @@ export const pt = {
   "bookLine.hint":
     "Cód. Linha do Sankhya dos itens do book. Obrigatória para fechar; o Cadastrar produto usa esta.",
   "bookLine.pending": "a Linha de produto (na capa do book)",
-  "bookLine.none": "Lista de linhas do Sankhya indisponível.",
   "bookLine.code": "Código",
   "bookLine.name": "Nome da linha",
   "bookingLots.error.booking_line_required":
@@ -103,7 +102,6 @@ export const en: Record<keyof typeof pt, string> = {
   "bookLine.hint":
     "Sankhya line code of the book items. Required to close; Register product uses this one.",
   "bookLine.pending": "the Product line (on the book cover)",
-  "bookLine.none": "Sankhya line list unavailable.",
   "bookLine.code": "Code",
   "bookLine.name": "Line name",
   "bookingLots.error.booking_line_required":
@@ -153,26 +151,24 @@ export const zh: Record<keyof typeof pt, string> = {
   "selectionDraft.cancelled": "选择已取消：草稿已放弃。",
   "supplierRequests.error.selection_draft_other":
     "您有另一个进行中的选择：请先完成或取消它。",
-  "bookFamily.label": "产品系列",
+  "bookFamily.label": "品类",
   "bookFamily.hint":
-    "Book 中产品的产品组（系列）。关闭前必须填写；Pre-order 时会推荐该系列的供应商。",
-  "bookFamily.choose": "选择系列",
-  "bookFamily.save": "保存系列和产品线",
+    "Book 中产品的产品组（品类）。关闭前必须填写；Pre-order 时会推荐该品类的供应商。",
+  "bookFamily.choose": "选择品类",
+  "bookFamily.save": "保存品类和产品线",
   "bookFamily.option": "{name} · 代码 {code}",
-  "bookFamily.pending": "产品系列（在 Book 封面）",
-  "bookFamily.saved": "产品系列已保存。",
+  "bookFamily.pending": "品类（在 Book 封面）",
+  "bookFamily.saved": "品类已保存。",
   "bookLine.label": "产品线",
   "bookLine.hint":
     "Book 物品的 Sankhya 产品线代码。关闭前必填；登记产品使用此项。",
   "bookLine.pending": "产品线（在 Book 封面）",
-  "bookLine.none": "Sankhya 产品线列表不可用。",
   "bookLine.code": "代码",
   "bookLine.name": "产品线名称",
   "bookingLots.error.booking_line_required": "关闭前请在 Book 封面选择产品线。",
   "bookingLots.error.line_unknown": "在 Sankhya 列表中未找到该产品线。",
-  "bookingLots.error.booking_family_required":
-    "关闭前请在 Book 封面选择产品系列。",
-  "bookingLots.error.family_unknown": "系列登记中找不到该系列。",
+  "bookingLots.error.booking_family_required": "关闭前请在 Book 封面选择品类。",
+  "bookingLots.error.family_unknown": "品类登记中找不到该品类。",
   "supplierRequests.selection.tab.refused": "已拒绝",
   "selectionRefuse.action": "拒绝",
   "selectionRefuse.pending": "正在拒绝…",

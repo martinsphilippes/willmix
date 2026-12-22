@@ -27,7 +27,6 @@ export const pt = {
   "externalTeam.col.loginsInactive": "Logins inativos",
   "externalTeam.filter.by": "Filtrar por {col}",
   "externalTeam.filter.all": "Todos",
-  "externalTeam.filter.text": "Contém…",
   "externalTeam.search": "Buscar em toda a tabela",
   "externalTeam.search.placeholder":
     "Nome, tipo, situação, login, país ou e-mail",
@@ -40,7 +39,6 @@ export const pt = {
   "externalTeam.status.inactive": "Inativo",
   "externalTeam.logins.none": "Sem login",
   "externalTeam.logins.count": "{n} login(s)",
-  "externalTeam.logins.inactive": "{n} desativado(s)",
   "externalTeam.country.none": "Sem país",
   "externalTeam.panel.title": "Logins de acesso",
   "externalTeam.panel.subtitle": "{name} · {type} · cadastro {status}",
@@ -83,7 +81,6 @@ export const en: typeof pt = {
   "externalTeam.col.loginsInactive": "Inactive logins",
   "externalTeam.filter.by": "Filter by {col}",
   "externalTeam.filter.all": "All",
-  "externalTeam.filter.text": "Contains…",
   "externalTeam.search": "Search the whole table",
   "externalTeam.search.placeholder":
     "Name, type, status, login, country or email",
@@ -96,7 +93,6 @@ export const en: typeof pt = {
   "externalTeam.status.inactive": "Inactive",
   "externalTeam.logins.none": "No login",
   "externalTeam.logins.count": "{n} login(s)",
-  "externalTeam.logins.inactive": "{n} deactivated",
   "externalTeam.country.none": "No country",
   "externalTeam.panel.title": "Access logins",
   "externalTeam.panel.subtitle": "{name} · {type} · record {status}",
@@ -138,7 +134,6 @@ export const zh: typeof pt = {
   "externalTeam.col.loginsInactive": "停用的登录",
   "externalTeam.filter.by": "按{col}筛选",
   "externalTeam.filter.all": "全部",
-  "externalTeam.filter.text": "包含…",
   "externalTeam.search": "在整个表格中搜索",
   "externalTeam.search.placeholder": "名称、类型、状态、登录账号、国家或邮箱",
   "externalTeam.search.placeholderAdmin":
@@ -150,7 +145,6 @@ export const zh: typeof pt = {
   "externalTeam.status.inactive": "停用",
   "externalTeam.logins.none": "无账号",
   "externalTeam.logins.count": "{n} 个账号",
-  "externalTeam.logins.inactive": "{n} 个已停用",
   "externalTeam.country.none": "无国家",
   "externalTeam.panel.title": "登录账号",
   "externalTeam.panel.subtitle": "{name} · {type} · 档案{status}",

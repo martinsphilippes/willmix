@@ -172,7 +172,7 @@ export async function addQuoteSamplingFile(
     "sampling.file",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: amostragem, ${kind === "video" ? "vídeo" : "foto"} ${doc.name}`,
+    `Pre-order de compra nº ${quote.number}: amostragem, ${kind === "video" ? "vídeo" : "foto"} ${doc.name}`,
   );
   return updated;
 }
@@ -241,7 +241,7 @@ export async function submitQuoteSampling(
     "sampling.submit",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: amostragem de ${item.name} enviada (rodada ${sampling.round}, ${files} arquivos)`,
+    `Pre-order de compra nº ${quote.number}: amostragem de ${item.name} enviada (rodada ${sampling.round}, ${files} arquivos)`,
   );
   await notifyTo(quote, response, "wellmix", "submitted", item.name, {
     files,
@@ -287,7 +287,7 @@ export async function reviewQuoteSampling(
     `sampling.${decision}`,
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: amostragem de ${item.name} ${decision === "approve" ? "aprovada" : "reprovada"} (rodada ${sampling.round})`,
+    `Pre-order de compra nº ${quote.number}: amostragem de ${item.name} ${decision === "approve" ? "aprovada" : "reprovada"} (rodada ${sampling.round})`,
   );
   await notifyTo(
     quote,
@@ -419,7 +419,7 @@ export async function setQuoteSamplingNeed(
     "purchase_quote.sampling_need",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: necessita amostragem = ${need ? "sim" : "não"}`,
+    `Pre-order de compra nº ${quote.number}: necessita amostragem = ${need ? "sim" : "não"}`,
     { samplingNeed: quote.samplingNeed ?? null },
     { samplingNeed: need ? "yes" : "no" },
   );

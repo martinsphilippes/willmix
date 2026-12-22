@@ -50,11 +50,6 @@ export const pt = {
     "Com a contagem por SKU registrada acima, conclua a conferência. Sem divergência, o produto é armazenado no CD e vendas fica sabendo. Com divergência, explique na observação: Compras é avisada e o pedido segue a trilha do lote.",
   "quality.note": "Observação (obrigatória com divergência)",
   "quality.conclude": "Concluir a conferência da qualidade",
-  "quality.ok": "Conferida sem divergência · armazenada em {date}",
-  "quality.divergent":
-    "Conferida com divergência em {date}: segue a trilha do lote",
-  "quality.waitCounts": "Registre a contagem por SKU antes de concluir.",
-  "quality.done": "Conferência da qualidade concluída.",
   "receiving.error.quality_counts_required":
     "Registre a contagem de todos os itens antes de concluir a conferência.",
   "receiving.error.quality_done":
@@ -180,11 +175,6 @@ export const en: Record<keyof typeof pt, string> = {
     "With the per-SKU count recorded above, conclude the check. Without discrepancies, the product is stored at the DC and sales learns about it. With discrepancies, explain in the note: Purchasing is notified and the order follows the batch track.",
   "quality.note": "Note (required with discrepancies)",
   "quality.conclude": "Conclude the quality check",
-  "quality.ok": "Checked without discrepancies · stored on {date}",
-  "quality.divergent":
-    "Checked with discrepancies on {date}: follows the batch track",
-  "quality.waitCounts": "Record the per-SKU count before concluding.",
-  "quality.done": "Quality check concluded.",
   "receiving.error.quality_counts_required":
     "Record the count of every item before concluding the check.",
   "receiving.error.quality_done": "The quality check was already concluded.",
@@ -306,10 +296,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "上方已登记按 SKU 计数后，完成质检。无差异：产品入库并通知销售。有差异：请在备注中说明，将通知采购，订单进入批次流程。",
   "quality.note": "备注（有差异时必填）",
   "quality.conclude": "完成质检",
-  "quality.ok": "已核对无差异 · {date} 入库",
-  "quality.divergent": "{date} 核对有差异：进入批次流程",
-  "quality.waitCounts": "完成前请先登记按 SKU 计数。",
-  "quality.done": "质检已完成。",
   "receiving.error.quality_counts_required": "完成质检前请登记所有项目的数量。",
   "receiving.error.quality_done": "质检已完成。",
   "receiving.error.quality_note_required": "有差异时请在备注中说明。",

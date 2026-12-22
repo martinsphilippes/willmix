@@ -3,20 +3,11 @@
  * "Negociação" e "SLA da negociação"). Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "supplierRequests.negotiation.title": "Negociação e conversa",
-  "supplierRequests.negotiation.empty":
-    "Nenhuma mensagem ainda. As contrapropostas, respostas, mensagens e arquivos aparecem aqui, na ordem.",
   "supplierRequests.negotiation.side.wellmix": "Wellmix",
   "supplierRequests.negotiation.side.supplier": "Fornecedor",
-  "supplierRequests.negotiation.kind.proposal": "Contraproposta",
-  "supplierRequests.negotiation.kind.accept": "Aceitou a contraproposta",
-  "supplierRequests.negotiation.kind.counter": "Nova proposta",
-  "supplierRequests.negotiation.kind.reject": "Recusou a contraproposta",
-  "supplierRequests.negotiation.kind.message": "Mensagem",
-  "supplierRequests.negotiation.kind.answer": "Resposta",
   "supplierRequests.negotiation.file": "Arquivo",
   "supplierRequests.negotiation.pendingWellmix":
-    "Contraproposta esperando o fornecedor. Enquanto ele não responde, a solicitação não pode ser aprovada.",
+    "Contraproposta esperando o fornecedor. Enquanto ele não responde, a Pre-order não pode ser aprovada.",
   "supplierRequests.negotiation.pendingSupplier":
     "A Wellmix devolveu com uma contraproposta. Aceite, responda com outra proposta ou recuse.",
   "supplierRequests.negotiation.approveBlocked":
@@ -33,11 +24,6 @@ export const pt = {
   "supplierRequests.negotiation.accept": "Aceitar",
   "supplierRequests.negotiation.counter": "Enviar nova proposta",
   "supplierRequests.negotiation.reject": "Recusar",
-  "supplierRequests.negotiation.message": "Mensagem",
-  "supplierRequests.negotiation.messageText": "Texto",
-  "supplierRequests.negotiation.attach": "Arquivo (opcional)",
-  "supplierRequests.negotiation.attachHint":
-    "Foto, PDF ou Excel. Só a Wellmix e o fornecedor desta solicitação abrem.",
   "supplierRequests.negotiation.send": "Enviar",
   "supplierRequests.negotiation.sending": "Enviando…",
   "supplierRequests.negotiation.turn.supplier": "Aguardando fornecedor",
@@ -56,7 +42,7 @@ export const pt = {
   "supplierRequests.sla.settingLabel":
     "SLA da negociação com o fornecedor (minutos)",
   "supplierRequests.sla.settingHint":
-    "Conta da abertura da solicitação ao fornecedor até a decisão da Wellmix. Estourado, a solicitação fica atrasada e a Wellmix e o fornecedor recebem um aviso.",
+    "Conta da abertura da Pre-order até a decisão da Wellmix. Estourado, a Pre-order fica atrasada e a Wellmix e o fornecedor recebem um aviso.",
   "settings.error.supplier_request_sla_invalid":
     "Informe o SLA da negociação em minutos (de 1 a 86400).",
 
@@ -91,44 +77,35 @@ export const pt = {
     "Arquivo não aceito: envie foto, PDF ou Excel.",
 
   "supplierRequests.notify.proposal.subject":
-    "Contraproposta na solicitação nº {n}",
+    "Contraproposta na Pre-order nº {n}",
   "supplierRequests.notify.proposal.body":
-    "A Wellmix devolveu a solicitação nº {n} com uma contraproposta. Aceite, responda com outra proposta ou recuse no portal.",
+    "A Wellmix devolveu a Pre-order nº {n} com uma contraproposta. Aceite, responda com outra proposta ou recuse no portal.",
   "supplierRequests.notify.accept.subject":
-    "Contraproposta aceita na solicitação nº {n}",
+    "Contraproposta aceita na Pre-order nº {n}",
   "supplierRequests.notify.accept.body":
-    "O fornecedor aceitou a contraproposta da solicitação nº {n}.",
+    "O fornecedor aceitou a contraproposta da Pre-order nº {n}.",
   "supplierRequests.notify.counter.subject":
-    "Nova proposta na solicitação nº {n}",
+    "Nova proposta na Pre-order nº {n}",
   "supplierRequests.notify.counter.body":
-    "O fornecedor respondeu à contraproposta da solicitação nº {n} com outra proposta.",
+    "O fornecedor respondeu à contraproposta da Pre-order nº {n} com outra proposta.",
   "supplierRequests.notify.reject.subject":
-    "Contraproposta recusada na solicitação nº {n}",
+    "Contraproposta recusada na Pre-order nº {n}",
   "supplierRequests.notify.reject.body":
-    "O fornecedor recusou a contraproposta da solicitação nº {n}; fica a resposta anterior.",
-  "supplierRequests.notify.message.subject": "Mensagem na solicitação nº {n}",
-  "supplierRequests.notify.file.subject": "Arquivo na solicitação nº {n}",
-  "supplierRequests.notify.message.body": "Solicitação nº {n}: {text}",
-  "supplierRequests.notify.late.subject": "Solicitação nº {n} passou do SLA",
+    "O fornecedor recusou a contraproposta da Pre-order nº {n}; fica a resposta anterior.",
+  "supplierRequests.notify.message.subject": "Mensagem na Pre-order nº {n}",
+  "supplierRequests.notify.file.subject": "Arquivo na Pre-order nº {n}",
+  "supplierRequests.notify.message.body": "Pre-order nº {n}: {text}",
+  "supplierRequests.notify.late.subject": "Pre-order nº {n} passou do SLA",
   "supplierRequests.notify.late.body":
-    "A negociação da solicitação nº {n} passou do SLA de {minutes} minutos sem decisão.",
+    "A negociação da Pre-order nº {n} passou do SLA de {minutes} minutos sem decisão.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "supplierRequests.negotiation.title": "Negotiation and conversation",
-  "supplierRequests.negotiation.empty":
-    "No messages yet. Counteroffers, answers, messages and files show up here, in order.",
   "supplierRequests.negotiation.side.wellmix": "Wellmix",
   "supplierRequests.negotiation.side.supplier": "Supplier",
-  "supplierRequests.negotiation.kind.proposal": "Counteroffer",
-  "supplierRequests.negotiation.kind.accept": "Accepted the counteroffer",
-  "supplierRequests.negotiation.kind.counter": "New proposal",
-  "supplierRequests.negotiation.kind.reject": "Declined the counteroffer",
-  "supplierRequests.negotiation.kind.message": "Message",
-  "supplierRequests.negotiation.kind.answer": "Answer",
   "supplierRequests.negotiation.file": "File",
   "supplierRequests.negotiation.pendingWellmix":
-    "Counteroffer waiting for the supplier. Until they answer, the request cannot be approved.",
+    "Counteroffer waiting for the supplier. Until they answer, the Pre-order cannot be approved.",
   "supplierRequests.negotiation.pendingSupplier":
     "Wellmix sent back a counteroffer. Accept it, answer with another proposal or decline it.",
   "supplierRequests.negotiation.approveBlocked":
@@ -145,11 +122,6 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierRequests.negotiation.accept": "Accept",
   "supplierRequests.negotiation.counter": "Send new proposal",
   "supplierRequests.negotiation.reject": "Decline",
-  "supplierRequests.negotiation.message": "Message",
-  "supplierRequests.negotiation.messageText": "Text",
-  "supplierRequests.negotiation.attach": "File (optional)",
-  "supplierRequests.negotiation.attachHint":
-    "Photo, PDF or Excel. Only Wellmix and this request's supplier can open it.",
   "supplierRequests.negotiation.send": "Send",
   "supplierRequests.negotiation.sending": "Sending…",
   "supplierRequests.negotiation.turn.supplier": "Waiting for the supplier",
@@ -167,7 +139,7 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierRequests.sla.late": "Late",
   "supplierRequests.sla.settingLabel": "Supplier negotiation SLA (minutes)",
   "supplierRequests.sla.settingHint":
-    "Counted from when the supplier request opens until Wellmix decides. Once exceeded, the request is marked late and Wellmix and the supplier are notified.",
+    "Counted from when the Pre-order opens until Wellmix decides. Once exceeded, the Pre-order is marked late and Wellmix and the supplier are notified.",
   "settings.error.supplier_request_sla_invalid":
     "Enter the negotiation SLA in minutes (1 to 86400).",
 
@@ -201,43 +173,34 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierRequests.error.supplier_request_file_type":
     "File not accepted: send a photo, PDF or Excel.",
 
-  "supplierRequests.notify.proposal.subject": "Counteroffer on request #{n}",
+  "supplierRequests.notify.proposal.subject": "Counteroffer on Pre-order #{n}",
   "supplierRequests.notify.proposal.body":
-    "Wellmix sent request #{n} back with a counteroffer. Accept it, answer with another proposal or decline it in the portal.",
+    "Wellmix sent Pre-order #{n} back with a counteroffer. Accept it, answer with another proposal or decline it in the portal.",
   "supplierRequests.notify.accept.subject":
-    "Counteroffer accepted on request #{n}",
+    "Counteroffer accepted on Pre-order #{n}",
   "supplierRequests.notify.accept.body":
-    "The supplier accepted the counteroffer on request #{n}.",
-  "supplierRequests.notify.counter.subject": "New proposal on request #{n}",
+    "The supplier accepted the counteroffer on Pre-order #{n}.",
+  "supplierRequests.notify.counter.subject": "New proposal on Pre-order #{n}",
   "supplierRequests.notify.counter.body":
-    "The supplier answered the counteroffer on request #{n} with another proposal.",
+    "The supplier answered the counteroffer on Pre-order #{n} with another proposal.",
   "supplierRequests.notify.reject.subject":
-    "Counteroffer declined on request #{n}",
+    "Counteroffer declined on Pre-order #{n}",
   "supplierRequests.notify.reject.body":
-    "The supplier declined the counteroffer on request #{n}; the previous answer stays.",
-  "supplierRequests.notify.message.subject": "Message on request #{n}",
-  "supplierRequests.notify.file.subject": "File on request #{n}",
-  "supplierRequests.notify.message.body": "Request #{n}: {text}",
-  "supplierRequests.notify.late.subject": "Request #{n} is past its SLA",
+    "The supplier declined the counteroffer on Pre-order #{n}; the previous answer stays.",
+  "supplierRequests.notify.message.subject": "Message on Pre-order #{n}",
+  "supplierRequests.notify.file.subject": "File on Pre-order #{n}",
+  "supplierRequests.notify.message.body": "Pre-order #{n}: {text}",
+  "supplierRequests.notify.late.subject": "Pre-order #{n} is past its SLA",
   "supplierRequests.notify.late.body":
-    "The negotiation of request #{n} went past the {minutes}-minute SLA without a decision.",
+    "The negotiation of Pre-order #{n} went past the {minutes}-minute SLA without a decision.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "supplierRequests.negotiation.title": "议价与沟通",
-  "supplierRequests.negotiation.empty":
-    "暂无消息。还价、答复、消息和文件会按顺序显示在这里。",
   "supplierRequests.negotiation.side.wellmix": "Wellmix",
   "supplierRequests.negotiation.side.supplier": "供应商",
-  "supplierRequests.negotiation.kind.proposal": "还价",
-  "supplierRequests.negotiation.kind.accept": "接受了还价",
-  "supplierRequests.negotiation.kind.counter": "新报价",
-  "supplierRequests.negotiation.kind.reject": "拒绝了还价",
-  "supplierRequests.negotiation.kind.message": "消息",
-  "supplierRequests.negotiation.kind.answer": "答复",
   "supplierRequests.negotiation.file": "文件",
   "supplierRequests.negotiation.pendingWellmix":
-    "还价正在等待供应商答复。答复之前，询单无法批准。",
+    "还价正在等待供应商答复。答复之前，Pre-order 无法批准。",
   "supplierRequests.negotiation.pendingSupplier":
     "Wellmix 发回了还价。请接受、提出新报价或拒绝。",
   "supplierRequests.negotiation.approveBlocked": "供应商答复还价后才能批准。",
@@ -253,11 +216,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierRequests.negotiation.accept": "接受",
   "supplierRequests.negotiation.counter": "发送新报价",
   "supplierRequests.negotiation.reject": "拒绝",
-  "supplierRequests.negotiation.message": "消息",
-  "supplierRequests.negotiation.messageText": "内容",
-  "supplierRequests.negotiation.attach": "文件（可选）",
-  "supplierRequests.negotiation.attachHint":
-    "照片、PDF 或 Excel。只有 Wellmix 和本询单的供应商可以打开。",
   "supplierRequests.negotiation.send": "发送",
   "supplierRequests.negotiation.sending": "发送中…",
   "supplierRequests.negotiation.turn.supplier": "等待供应商",
@@ -273,7 +231,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierRequests.sla.late": "已逾期",
   "supplierRequests.sla.settingLabel": "供应商议价 SLA（分钟）",
   "supplierRequests.sla.settingHint":
-    "从向供应商发出询单起，到 Wellmix 作出决定为止。超时后询单标记为逾期，并通知 Wellmix 和供应商。",
+    "从向供应商发出 Pre-order 起，到 Wellmix 作出决定为止。超时后 Pre-order 标记为逾期，并通知 Wellmix 和供应商。",
   "settings.error.supplier_request_sla_invalid":
     "请填写议价 SLA 分钟数（1 至 86400）。",
 
@@ -305,21 +263,21 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierRequests.error.supplier_request_file_type":
     "文件类型不支持：请发送照片、PDF 或 Excel。",
 
-  "supplierRequests.notify.proposal.subject": "询单 {n} 有还价",
+  "supplierRequests.notify.proposal.subject": "Pre-order {n} 有还价",
   "supplierRequests.notify.proposal.body":
-    "Wellmix 对询单 {n} 发回了还价。请在门户中接受、提出新报价或拒绝。",
-  "supplierRequests.notify.accept.subject": "询单 {n} 的还价已被接受",
-  "supplierRequests.notify.accept.body": "供应商接受了询单 {n} 的还价。",
-  "supplierRequests.notify.counter.subject": "询单 {n} 有新报价",
+    "Wellmix 对 Pre-order {n} 发回了还价。请在门户中接受、提出新报价或拒绝。",
+  "supplierRequests.notify.accept.subject": "Pre-order {n} 的还价已被接受",
+  "supplierRequests.notify.accept.body": "供应商接受了 Pre-order {n} 的还价。",
+  "supplierRequests.notify.counter.subject": "Pre-order {n} 有新报价",
   "supplierRequests.notify.counter.body":
-    "供应商对询单 {n} 的还价提出了新报价。",
-  "supplierRequests.notify.reject.subject": "询单 {n} 的还价被拒绝",
+    "供应商对 Pre-order {n} 的还价提出了新报价。",
+  "supplierRequests.notify.reject.subject": "Pre-order {n} 的还价被拒绝",
   "supplierRequests.notify.reject.body":
-    "供应商拒绝了询单 {n} 的还价；保留之前的答复。",
-  "supplierRequests.notify.message.subject": "询单 {n} 有新消息",
-  "supplierRequests.notify.file.subject": "询单 {n} 有新文件",
-  "supplierRequests.notify.message.body": "询单 {n}：{text}",
-  "supplierRequests.notify.late.subject": "询单 {n} 已超过 SLA",
+    "供应商拒绝了 Pre-order {n} 的还价；保留之前的答复。",
+  "supplierRequests.notify.message.subject": "Pre-order {n} 有新消息",
+  "supplierRequests.notify.file.subject": "Pre-order {n} 有新文件",
+  "supplierRequests.notify.message.body": "Pre-order {n}：{text}",
+  "supplierRequests.notify.late.subject": "Pre-order {n} 已超过 SLA",
   "supplierRequests.notify.late.body":
-    "询单 {n} 的议价已超过 {minutes} 分钟 SLA，尚未作出决定。",
+    "Pre-order {n} 的议价已超过 {minutes} 分钟 SLA，尚未作出决定。",
 };

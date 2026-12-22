@@ -4,7 +4,6 @@
  * e zh.
  */
 export const pt = {
-  "nav.inventory": "Estoque",
   "inv.title": "Estoque",
   "inv.subtitle":
     "Mercadoria da Wellmix sem cliente: no Brasil (container chegado), em trânsito (container planejado, carregando ou no mar) e em produção (compra para estoque ainda na fábrica).",
@@ -16,7 +15,6 @@ export const pt = {
   "inv.situ.below": "Abaixo do limite",
   "inv.situ.idle": "Parados (90+ dias)",
   "inv.idle.badge": "Parado há {n} dias",
-  "inv.idle.lastSale": "Última venda: {date}",
   "inv.idle.never": "Nunca vendido desde a chegada",
   "inv.idle.hint":
     "Produto parado: tem estoque no Brasil e não vende há 90 dias ou mais (se nunca vendeu, conta desde a chegada). Pense em promoção, kit ou oferta ao cliente.",
@@ -54,7 +52,6 @@ export const pt = {
   "inv.col.cost": "Preço de compra",
   "inv.col.value": "Valor total",
   "inv.col.last": "Última movimentação",
-  "inv.where": "{c} container(s) · {o} compra(s)",
   "inv.col.free": "Livre",
   "inv.limit.edit": "Alterar o estoque mínimo",
   "inv.limit.close": "Fechar",
@@ -71,7 +68,6 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "nav.inventory": "Inventory",
   "inv.title": "Inventory",
   "inv.subtitle":
     "Wellmix goods with no customer: in Brazil (container arrived), in transit (container planned, loading or at sea) and in production (stock purchase still at the factory).",
@@ -83,7 +79,6 @@ export const en: Record<keyof typeof pt, string> = {
   "inv.situ.below": "Below limit",
   "inv.situ.idle": "Idle (90+ days)",
   "inv.idle.badge": "Idle for {n} days",
-  "inv.idle.lastSale": "Last sale: {date}",
   "inv.idle.never": "Never sold since arrival",
   "inv.idle.hint":
     "Idle product: stock in Brazil with no sale for 90 days or more (if never sold, counted from arrival). Consider a promotion, bundle or customer offer.",
@@ -121,7 +116,6 @@ export const en: Record<keyof typeof pt, string> = {
   "inv.col.cost": "Purchase price",
   "inv.col.value": "Total value",
   "inv.col.last": "Last movement",
-  "inv.where": "{c} container(s) · {o} purchase(s)",
   "inv.col.free": "Free",
   "inv.limit.edit": "Change the minimum stock",
   "inv.limit.close": "Close",
@@ -138,7 +132,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "nav.inventory": "库存",
   "inv.title": "库存",
   "inv.subtitle":
     "Wellmix 无客户的货物：在巴西（货柜已到）、在途（货柜计划中、装柜中或海运中）和生产中（备货采购仍在工厂）。",
@@ -150,7 +143,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "inv.situ.below": "低于下限",
   "inv.situ.idle": "滞销（90天以上）",
   "inv.idle.badge": "已滞销 {n} 天",
-  "inv.idle.lastSale": "最近销售：{date}",
   "inv.idle.never": "到货后从未销售",
   "inv.idle.hint":
     "滞销产品：巴西有库存且 90 天及以上没有销售（从未销售则从到货起算）。可考虑促销、组合或向客户推荐。",
@@ -187,7 +179,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "inv.col.cost": "采购价",
   "inv.col.value": "总金额",
   "inv.col.last": "最近变动",
-  "inv.where": "{c} 个货柜 · {o} 个采购",
   "inv.col.free": "可用",
   "inv.limit.edit": "修改最低库存",
   "inv.limit.close": "关闭",

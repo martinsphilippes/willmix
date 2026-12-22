@@ -255,6 +255,33 @@ A tela só acrescenta o que é dela (alinhar à direita, largura, cor de alerta)
 
 O teste `tests/unit/table-cells-rule.test.ts` reprova `<table>`, `<th>` e `<td>` feitos à mão.
 
+## Um nome só para cada coisa (dono, 21/12/2026, padrão P14)
+
+Cada tela, bloco e registro tem um nome, o mesmo no menu, no título, nas colunas, nos botões, nas Pendências, nos avisos e nas três línguas. O nome antigo não aparece mais. As chaves, os endereços e as tabelas do banco continuam com os nomes de sempre (a coluna do meio).
+
+| Nome na tela (pt / en / zh)                               | No código                                     | Nomes que saíram                                                                                                                 |
+| --------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Book                                                      | `booking_lots`, `/app/booking`                | Booking (hoje só o do embarque)                                                                                                  |
+| Pre-order                                                 | `supplier_requests`, `/app/supplier-requests` | Consulta, Solicitação ao fornecedor, Negociação; Inquiry, Supplier request; 询单, 咨询单, 供应商申请                             |
+| Pre-order de compra / Purchase Pre-order / 采购 Pre-order | `purchase_quotes`, `/app/purchase-quotes`     | Cotação de compra, Consulta de compra; Purchase quote; 采购报价                                                                  |
+| Trade Sales                                               | `requests`, `/app/requests`                   | Encomendas (o cliente segue com "Encomendas")                                                                                    |
+| Backlog, Compras, Comercial (blocos do menu)              | `new-product`, `sales`                        | Cotação, Produto novo, Entrada, Vendas                                                                                           |
+| Embalagem / Packaging / 包装 (o passo)                    | `art-material`                                | Material de arte, Die Cut (o arquivo segue sendo a faca, die cut)                                                                |
+| Artwork pronto                                            | `art`                                         | Arte                                                                                                                             |
+| Família / Family / 品类                                   | `product_families`, `/app/registry/family`    | Linhas, Linha de produtos; 产品系列                                                                                              |
+| Grupo / Group / 分组                                      | `product_lines`                               | Linha (do portal)                                                                                                                |
+| Linha de produto, Cód. da Linha / 产品线                  | `AD_CODLINHA` do Sankhya                      | nunca a família nem o grupo                                                                                                      |
+| Coleção / 系列                                            | 3º nível dos grupos do Sankhya                | 系列集                                                                                                                           |
+| Condições de pagamento (o cadastro)                       | `payment_conditions`                          | Formas de pagamento (a coluna "Forma de pagamento" da tabela padrão, decidida pelo dono, fica: é a condição escolhida no pedido) |
+| Master control, Entrega N, Amostra N                      | `src/lib/order-kind.ts`                       | Pedido pai                                                                                                                       |
+| Solicitação de Booking                                    | `freight_bookings`                            | não é o Book                                                                                                                     |
+
+- A Pre-order 1100 do Sankhya, na Reposição, é o documento do ERP que deu o nome; na tela, "Pre-order" sozinha é a do portal.
+- "Consulta" continua no sentido de só ler ("só para consulta") e "cotar" como verbo na Estratégia de compra. A observação da nota no Sankhya segue "consulta nº N" (docs/QUOTATION.md, seção 10).
+- O registro gravado antes guarda o texto com que nasceu (títulos de avisos, Auditoria): nada foi reescrito no banco.
+- Textos sem uso saíram dos dicionários (cerca de 1.110 por língua).
+- O teste `tests/unit/one-name-rule.test.ts` reprova o nome antigo nos textos das três línguas e nos avisos escritos no código. Nome novo decidido pelo dono entra na tabela e no teste, na mesma entrega.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):

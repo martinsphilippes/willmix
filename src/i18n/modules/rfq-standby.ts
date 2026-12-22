@@ -4,7 +4,6 @@
  * Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "nav.rfq": "RFQ (em espera)",
   "rfqStandby.switch.title": "Ligar ou deixar em espera",
   "pricing.error.rfq_standby_one":
     "A RFQ para vários fornecedores está em espera: escolha um fornecedor só.",
@@ -17,7 +16,6 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "nav.rfq": "RFQ (on hold)",
   "rfqStandby.switch.title": "Turn on or keep on hold",
   "pricing.error.rfq_standby_one":
     "The RFQ to several suppliers is on hold: choose one supplier only.",
@@ -30,7 +28,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "nav.rfq": "Pre-order（暂停）",
   "rfqStandby.switch.title": "启用或保持暂停",
   "pricing.error.rfq_standby_one":
     "向多家供应商询价的功能已暂停：请只选择一家供应商。",

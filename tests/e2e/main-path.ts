@@ -839,7 +839,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(
     page.locator(`[data-step-order="${orderPath.split("/").pop()}"]`),
   ).toBeVisible();
-  // A pendência dele cai na etapa "Die Cut" e abre o produto na tela do
+  // A pendência dele cai na etapa "Embalagem" e abre o produto na tela do
   // passo, com os quatro itens: die-cut, foto em alta, pedido mínimo e prazo.
   await page.goto("/app/tasks");
   // Certificação e artes não são dele: nenhuma dessas pendências aparece.
