@@ -154,8 +154,6 @@ export default async function ProductSheetImportResultPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.sheetImport.body" }}
-        t={t}
         title={t("sheetImport.result.title", { file: batch.fileName })}
         subtitle={
           mode === "variants"

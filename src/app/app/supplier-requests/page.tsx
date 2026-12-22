@@ -469,7 +469,6 @@ export default async function SupplierRequestsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t(wellmix ? "quotation.list.title" : "customerRequests.title")}
         subtitle={t(
           wellmix ? "quotation.list.subtitle" : "customerRequests.subtitle",

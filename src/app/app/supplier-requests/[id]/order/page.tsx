@@ -214,7 +214,6 @@ export default async function InquiryOrderPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("inquiryOrder.title", { n: anchor.number })}
         subtitle={[supplier?.name, origin].filter(Boolean).join(" · ")}
       />

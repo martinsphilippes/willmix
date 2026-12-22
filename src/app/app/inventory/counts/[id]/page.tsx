@@ -103,7 +103,6 @@ export default async function StockCountPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("stockCount.detail", { n: count.number })}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

@@ -215,10 +215,6 @@ export const pt = {
   "afterSales.title": "Pós-venda",
   "afterSales.subtitle":
     "Avaliações dos clientes após a entrega: nota, problemas e interesse em recompra.",
-  "help.afterSales.body":
-    "Ao concluir a entrega, cada pedido abre um pós-venda e o cliente é convidado a avaliar a compra. Aqui a Wellmix acompanha as respostas, trata os problemas e encerra o registro com uma observação. O interesse em recompra alimenta o histórico comercial.",
-  "help.afterSales.steps":
-    "Aguardando cliente: ainda sem resposta; o cliente foi notificado.\nRespondido: leia nota, problemas e sugestões; abra o pedido para agir.\nEncerrar: no pedido, registre o que foi feito e encerre.\nRecompra: use o histórico comercial para propor a reposição.",
   "afterSales.filter.open": "Aguardando cliente",
   "afterSales.filter.answered": "Respondidos",
   "afterSales.filter.closed": "Encerrados",
@@ -236,10 +232,6 @@ export const pt = {
   "history.title": "Histórico comercial",
   "history.subtitle":
     "Cliente → produto → compras → quantidade → preço → data → frequência → reposição.",
-  "help.history.body":
-    "Só dados lançados no portal: pedidos criados, seus itens, solicitações de recompra e respostas de pós-venda. Nada é estimado. A frequência é a média de dias entre as datas de criação dos pedidos do mesmo cliente para o mesmo produto (com uma compra só, fica em branco).",
-  "help.history.steps":
-    "Filtrar por cliente (Wellmix): escolha o cliente para ver só os produtos dele; o cliente vê só o próprio histórico.\nÚltimo pedido: abre o pedido mais recente daquele produto.\nComprar de novo / Nova proposta: leva ao pedido para abrir a solicitação pré-preenchida.\nRecompra: o interesse vem do último pós-venda respondido.",
   "history.purchases": "Compras",
   "history.totalQuantity": "Qtd. total",
   "history.lastQuantity": "Última qtd.",
@@ -484,10 +476,6 @@ export const en: Record<keyof typeof pt, string> = {
   "afterSales.title": "After-sales",
   "afterSales.subtitle":
     "Customer reviews after delivery: rating, problems and repurchase interest.",
-  "help.afterSales.body":
-    "When delivery is completed, each order opens an after-sales record and the customer is invited to review the purchase. Here Wellmix follows the answers, handles the problems and closes the record with a note. Repurchase interest feeds the commercial history.",
-  "help.afterSales.steps":
-    "Waiting for customer: no answer yet; the customer was notified.\nAnswered: read rating, problems and suggestions; open the order to act.\nClose: in the order, record what was done and close.\nRepurchase: use the commercial history to propose replenishment.",
   "afterSales.filter.open": "Waiting for customer",
   "afterSales.filter.answered": "Answered",
   "afterSales.filter.closed": "Closed",
@@ -504,10 +492,6 @@ export const en: Record<keyof typeof pt, string> = {
   "history.title": "Commercial history",
   "history.subtitle":
     "Customer → product → purchases → quantity → price → date → frequency → replenishment.",
-  "help.history.body":
-    "Only data entered in the portal: orders created, their items, repeat-purchase requests and after-sales answers. Nothing is estimated. Frequency is the average number of days between the creation dates of the orders of the same customer for the same product (blank with a single purchase).",
-  "help.history.steps":
-    "Filter by customer (Wellmix): pick the customer to see only their products; a customer sees only their own history.\nLast order: opens the most recent order for that product.\nBuy again / New proposal: takes you to the order to open the pre-filled request.\nRepurchase: the interest comes from the last answered after-sales.",
   "history.purchases": "Purchases",
   "history.totalQuantity": "Total qty",
   "history.lastQuantity": "Last qty",
@@ -743,10 +727,6 @@ export const zh: Record<keyof typeof pt, string> = {
 
   "afterSales.title": "售后",
   "afterSales.subtitle": "客户交付后的评价：评分、问题和复购意向。",
-  "help.afterSales.body":
-    "交付完成后，每个订单都会开启售后记录并邀请客户评价。Wellmix 在此跟进回复、处理问题，并附上备注结束记录。复购意向会进入商业历史。",
-  "help.afterSales.steps":
-    "等待客户：尚未回复；客户已收到通知。\n已回复：查看评分、问题和建议；打开订单进行处理。\n结束：在订单中记录处理结果并结束售后。\n复购：使用商业历史提出补货建议。",
   "afterSales.filter.open": "等待客户",
   "afterSales.filter.answered": "已回复",
   "afterSales.filter.closed": "已结束",
@@ -763,10 +743,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "history.title": "商业历史",
   "history.subtitle":
     "客户 → 产品 → 采购次数 → 数量 → 价格 → 日期 → 频率 → 补货。",
-  "help.history.body":
-    "仅使用门户中已登记的数据：已创建的订单及其明细、复购申请和售后回复，没有任何估算。频率是同一客户同一产品各订单创建日期之间的平均天数（只有一次采购时留空）。",
-  "help.history.steps":
-    "按客户筛选（Wellmix）：选择客户，只查看其产品；客户只能看到自己的历史。\n最近订单：打开该产品最近的订单。\n再次购买 / 新报价：进入订单并创建预填好的申请。\n复购：意向来自最近一次已回复的售后。",
   "history.purchases": "采购次数",
   "history.totalQuantity": "总数量",
   "history.lastQuantity": "上次数量",

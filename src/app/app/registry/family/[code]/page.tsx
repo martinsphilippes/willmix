@@ -83,8 +83,6 @@ export default async function FamilyPage({
   return (
     <div data-family-page={family.code}>
       <PageHeader
-        help={{ body: "help.lines.body", steps: "help.catalog.lines.steps" }}
-        t={t}
         title={`${family.code} - ${family.name}`}
         subtitle={t("registry.page.family.subtitle")}
       />

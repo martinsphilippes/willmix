@@ -264,7 +264,6 @@ export default async function DivergenceLotPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("lot.title", { n: String(lot.number) })}
         subtitle={`${t("lot.order")} #${order.number}${supplier ? ` · ${t("lot.supplier")}: ${supplier.name}` : ""}`}
         actions={

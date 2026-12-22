@@ -359,11 +359,6 @@ export default async function ProductSheetPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.catalog.product.body",
-          steps: "help.catalog.product.steps",
-        }}
-        t={t}
         title={productNameText(t, product.name)}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

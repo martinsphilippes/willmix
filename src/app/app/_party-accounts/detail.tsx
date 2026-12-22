@@ -128,7 +128,6 @@ export async function PartyAccountDetail({
   return (
     <>
       <PageHeader
-        t={t}
         title={party.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

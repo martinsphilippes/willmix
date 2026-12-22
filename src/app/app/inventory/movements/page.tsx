@@ -212,7 +212,6 @@ export default async function StockMovementsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("stockMov.title")}
         subtitle={t("stockMov.subtitle")}
         actions={

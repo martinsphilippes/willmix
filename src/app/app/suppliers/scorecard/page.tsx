@@ -161,11 +161,7 @@ export default async function SupplierScorecardPage({
 
   return (
     <>
-      <PageHeader
-        t={t}
-        title={t("score.title")}
-        subtitle={t("score.subtitle")}
-      />
+      <PageHeader title={t("score.title")} subtitle={t("score.subtitle")} />
       {rows.length === 0 ? (
         <Empty>{t("score.empty")}</Empty>
       ) : (

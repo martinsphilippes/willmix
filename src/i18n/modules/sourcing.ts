@@ -3,10 +3,6 @@ export const pt = {
   "sourcing.title": "Sourcing",
   "sourcing.subtitle":
     "Visitas a fornecedores e produtos encontrados na China, com fotos e medições como evidência.",
-  "help.sourcing.body":
-    "Sourcing registra o que acontece antes da solicitação: a visita a uma fábrica, feira ou loja, quem participou, o que foi encontrado e quanto foi negociado. Cada produto encontrado guarda fotos originais (nunca substituídas), medidas e pesos medidos, e pode virar um produto do catálogo com um toque. Feito para o celular: abra, fotografe, preencha e salve.",
-  "help.sourcing.steps":
-    "Nova visita: registre fornecedor, local, data, participantes e o que combinar de próxima visita.\nNovo produto encontrado: fotografe primeiro, depois preencha nome, preço, MOQ e embalagem; salve como rascunho e complete depois.\nAbas: alterne entre produtos encontrados e visitas; filtre por situação.\nCadastrar como produto: quando aprovado, o item vira ficha do catálogo com fotos e dados.",
   "sourcing.tab.items": "Produtos encontrados",
   "sourcing.tab.visits": "Visitas",
   "sourcing.newVisit": "Nova visita",
@@ -48,10 +44,6 @@ export const pt = {
     "Nenhum produto registrado nesta visita. Fotografe e cadastre o que encontrou.",
   "sourcing.visit.summary": "Resumo da visita",
   "sourcing.visit.itemsCount": "{count} produto(s) encontrado(s)",
-  "help.sourcing.visit.body":
-    "A visita responde: quando fomos, quem esteve, o que encontramos, quanto foi negociado e quando voltar. Os produtos encontrados ficam ligados à visita; cada um tem a própria ficha com fotos e medições.",
-  "help.sourcing.visit.steps":
-    "Fornecedor: selecione um cadastrado ou escreva o nome; fábrica e local ajudam a encontrar depois.\nData e participantes: quem esteve presente de cada lado.\nProdutos encontrados: use Adicionar produto encontrado para fotografar e registrar cada item.\nPróxima visita e follow-up: o que ficou combinado e quando voltar.\nSituação: Planejada antes de ir; Realizada depois.",
   /* Produto encontrado */
   "sourcing.item.title": "Produto encontrado",
   "sourcing.item.photos": "Fotos do produto",
@@ -101,14 +93,6 @@ export const pt = {
   "sourcing.dim.length": "Comprimento (cm)",
   "sourcing.dim.width": "Largura (cm)",
   "sourcing.dim.height": "Altura (cm)",
-  "help.sourcing.item.body":
-    "Ficha de um produto encontrado: fotos por tipo (original, dimensões, balança, embalagem, comercial), dados da negociação, embalagem e medições com foto. A foto original nunca é substituída: só se adicionam novas. Quando aprovado, use Cadastrar como produto para criar a ficha no catálogo.",
-  "help.sourcing.item.steps":
-    "Fotos: adicione por tipo; a imagem comercial informa de qual original deriva. Defina a principal.\nMedições: registre peso ou medida com valor declarado, valor medido e foto da balança.\nDados: complete as seções e salve; o CBM é recalculado.\nCadastrar como produto: escolha a linha; o item fica ligado à ficha criada.\nDescartar: marca como descartado sem apagar nada.",
-  "help.sourcing.itemNew.body":
-    "Registro rápido na fábrica ou na feira: fotografe primeiro, preencha o essencial e salve. Tudo pode ser completado depois na ficha do item.",
-  "help.sourcing.itemNew.steps":
-    "Fotografar: toque no campo de fotos; a câmera abre e a foto é reduzida no aparelho.\nIdentificação: nome e fornecedor são o mínimo; o resto pode esperar.\nNegociação e embalagem: preço, moeda, MOQ, unidades por caixa e dimensões da caixa.\nSalvar: o item nasce como rascunho ou em negociação; abra depois para adicionar fotos por tipo e medições.",
   /* Fotos */
   "sourcing.photo.gallery": "Galeria de fotos",
   "sourcing.photo.add": "Adicionar fotos",
@@ -182,10 +166,6 @@ export const en: Record<keyof typeof pt, string> = {
   "sourcing.title": "Sourcing",
   "sourcing.subtitle":
     "Supplier visits and products found in China, with photos and measurements as evidence.",
-  "help.sourcing.body":
-    "Sourcing records what happens before a request: the visit to a factory, fair or shop, who took part, what was found and what was negotiated. Each product found keeps original photos (never replaced), measured dimensions and weights, and can become a catalog product in one tap. Built for the phone: open, shoot, fill in and save.",
-  "help.sourcing.steps":
-    "New visit: record supplier, place, date, participants and what was agreed for the next visit.\nNew product found: take photos first, then fill in name, price, MOQ and packaging; save as draft and complete later.\nTabs: switch between products found and visits; filter by status.\nRegister as product: once approved, the item becomes a catalog sheet with photos and data.",
   "sourcing.tab.items": "Products found",
   "sourcing.tab.visits": "Visits",
   "sourcing.newVisit": "New visit",
@@ -226,10 +206,6 @@ export const en: Record<keyof typeof pt, string> = {
     "No product recorded on this visit yet. Take photos and register what you found.",
   "sourcing.visit.summary": "Visit summary",
   "sourcing.visit.itemsCount": "{count} product(s) found",
-  "help.sourcing.visit.body":
-    "The visit answers: when we went, who was there, what we found, what was negotiated and when to return. Products found are linked to the visit; each one has its own sheet with photos and measurements.",
-  "help.sourcing.visit.steps":
-    "Supplier: pick a registered one or type the name; factory and place help to find it later.\nDate and participants: who was present on each side.\nProducts found: use Add product found to photograph and record each item.\nNext visit and follow-up: what was agreed and when to return.\nStatus: Planned before going; Done afterwards.",
   "sourcing.item.title": "Product found",
   "sourcing.item.photos": "Product photos",
   "sourcing.item.photoHint":
@@ -279,14 +255,6 @@ export const en: Record<keyof typeof pt, string> = {
   "sourcing.dim.length": "Length (cm)",
   "sourcing.dim.width": "Width (cm)",
   "sourcing.dim.height": "Height (cm)",
-  "help.sourcing.item.body":
-    "Sheet of a product found: photos by type (original, dimensions, scale, packaging, commercial), negotiation data, packaging and measurements with photo. The original photo is never replaced: new ones are only added. Once approved, use Register as product to create the catalog sheet.",
-  "help.sourcing.item.steps":
-    "Photos: add by type; a commercial image states which original it derives from. Set the primary one.\nMeasurements: record weight or dimension with declared value, measured value and scale photo.\nData: complete the sections and save; CBM is recalculated.\nRegister as product: choose the line; the item is linked to the created sheet.\nDiscard: marks as discarded without deleting anything.",
-  "help.sourcing.itemNew.body":
-    "Quick record at the factory or fair: take photos first, fill in the essentials and save. Everything can be completed later on the item sheet.",
-  "help.sourcing.itemNew.steps":
-    "Photograph: tap the photo field; the camera opens and the photo is shrunk on the device.\nIdentification: name and supplier are the minimum; the rest can wait.\nNegotiation and packaging: price, currency, MOQ, units per carton and carton dimensions.\nSave: the item starts as draft or negotiating; open it later to add photos by type and measurements.",
   "sourcing.photo.gallery": "Photo gallery",
   "sourcing.photo.add": "Add photos",
   "sourcing.photo.kind": "Photo type",
@@ -355,10 +323,6 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "sourcing.title": "采购寻源",
   "sourcing.subtitle": "在中国的供应商拜访与发现的产品，以照片和测量作为凭证。",
-  "help.sourcing.body":
-    "采购寻源记录 Pre-order 之前发生的事情：拜访工厂、展会或店铺，谁参加了，发现了什么，谈了什么价格。每个发现的产品都保存原始照片（绝不被替换）、实测尺寸和重量，并可一键转为目录产品。为手机而设计：打开、拍照、填写、保存。",
-  "help.sourcing.steps":
-    "新建拜访：记录供应商、地点、日期、参与人以及下次拜访的约定。\n新建发现的产品：先拍照，再填写名称、价格、MOQ 和包装；可先保存为草稿，稍后补全。\n标签页：在发现的产品和拜访之间切换；按状态筛选。\n登记为产品：审核通过后，该条目连同照片和数据成为目录中的产品档案。",
   "sourcing.tab.items": "发现的产品",
   "sourcing.tab.visits": "拜访记录",
   "sourcing.newVisit": "新建拜访",
@@ -396,10 +360,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcing.visit.noItems": "本次拜访尚未记录产品。请拍照并登记您发现的产品。",
   "sourcing.visit.summary": "拜访摘要",
   "sourcing.visit.itemsCount": "发现 {count} 个产品",
-  "help.sourcing.visit.body":
-    "拜访记录回答：我们何时去的、谁在场、发现了什么、谈了什么价格、何时再去。发现的产品与拜访关联；每个产品都有自己的档案、照片和测量记录。",
-  "help.sourcing.visit.steps":
-    "供应商：选择已登记的供应商或输入名称；填写工厂和地点便于日后查找。\n日期与参与人：双方到场的人员。\n发现的产品：使用“添加发现的产品”为每件产品拍照并登记。\n下次拜访与跟进：约定事项及再次拜访的时间。\n状态：出发前为“已计划”，完成后改为“已完成”。",
   "sourcing.item.title": "发现的产品",
   "sourcing.item.photos": "产品照片",
   "sourcing.item.photoHint": "点击打开相机。原始照片是凭证，绝不会被替换。",
@@ -445,14 +405,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcing.dim.length": "长（cm）",
   "sourcing.dim.width": "宽（cm）",
   "sourcing.dim.height": "高（cm）",
-  "help.sourcing.item.body":
-    "发现产品的档案：按类型分类的照片（原始、尺寸、秤重、包装、商业图）、洽谈数据、包装信息以及带照片的测量记录。原始照片绝不被替换，只能新增。审核通过后，使用“登记为产品”在目录中创建档案。",
-  "help.sourcing.item.steps":
-    "照片：按类型添加；商业图需注明源自哪张原始照片。设置主图。\n测量：记录重量或尺寸，含申报值、实测值和秤的照片。\n数据：补全各部分并保存；CBM 会重新计算。\n登记为产品：选择产品线；条目与新建的档案关联。\n放弃：标记为已放弃，不删除任何内容。",
-  "help.sourcing.itemNew.body":
-    "在工厂或展会快速登记：先拍照，填写关键信息并保存。其余内容可稍后在条目档案中补全。",
-  "help.sourcing.itemNew.steps":
-    "拍照：点击照片区域；相机打开，照片在手机上自动压缩。\n基本信息：名称和供应商是最低要求，其余可稍后填写。\n洽谈与包装：价格、币种、MOQ、每箱数量和外箱尺寸。\n保存：条目以草稿或洽谈中状态创建；稍后打开可按类型添加照片和测量记录。",
   "sourcing.photo.gallery": "照片库",
   "sourcing.photo.add": "添加照片",
   "sourcing.photo.kind": "照片类型",

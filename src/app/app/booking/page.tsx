@@ -159,7 +159,6 @@ export default async function BookingLotsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingLots.title")}
         subtitle={t("bookingLots.subtitle")}
         actions={

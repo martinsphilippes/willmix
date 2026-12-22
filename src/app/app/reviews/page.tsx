@@ -133,12 +133,7 @@ export default async function ReviewsPage({
 
   return (
     <>
-      <PageHeader
-        help={{ body: "help.reviews.body", steps: "help.reviews.steps" }}
-        t={t}
-        title={t("reviews.title")}
-        subtitle={t("reviews.subtitle")}
-      />
+      <PageHeader title={t("reviews.title")} subtitle={t("reviews.subtitle")} />
       <ActionError t={t}>{errorText}</ActionError>
 
       <LinkTabs

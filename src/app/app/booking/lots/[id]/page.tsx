@@ -981,7 +981,6 @@ export default async function BookingLotPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingLots.detail.title", { n: lot.number })}
         subtitle={
           // Dono e fábrica vêm do registro (partnerId e supplierId), nunca do

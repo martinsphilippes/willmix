@@ -302,7 +302,6 @@ export async function PartnerBookingList({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("partnerBooks.title")}
         subtitle={t("bookingLots.partner.subtitle")}
         actions={
@@ -403,7 +402,6 @@ export async function PartnerBookingLaunch({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingLots.partner.launch")}
         subtitle={t("bookingLots.partner.launch.subtitle")}
         actions={
@@ -533,7 +531,6 @@ export async function PartnerBookingLotView({
   return (
     <>
       <PageHeader
-        t={t}
         title={lotTitle(t, lot)}
         // Como na tela da Wellmix (dono, 14/11/2026): o status e, em duas
         // linhas, o Fornecedor e a Fábrica do registro; o nome do arquivo

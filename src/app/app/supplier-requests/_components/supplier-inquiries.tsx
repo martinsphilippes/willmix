@@ -354,7 +354,6 @@ export async function SupplierInquiries({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("customerRequests.title")}
         subtitle={t("customerRequests.subtitle")}
       />

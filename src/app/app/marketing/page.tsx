@@ -122,18 +122,6 @@ export default async function MarketingPage({
   return (
     <>
       <PageHeader
-        help={
-          wellmix
-            ? {
-                body: "marketing.help.list.body",
-                steps: "marketing.help.list.steps",
-              }
-            : {
-                body: "marketing.help.customer.body",
-                steps: "marketing.help.customer.steps",
-              }
-        }
-        t={t}
         title={t("marketing.title")}
         subtitle={t("marketing.subtitle")}
         actions={

@@ -1288,7 +1288,6 @@ export default async function BookingSelectionPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("supplierRequests.selection.title")}
         subtitle={t("supplierRequests.selection.subtitle")}
         actions={

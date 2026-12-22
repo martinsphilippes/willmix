@@ -129,7 +129,6 @@ export default async function InventoryPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("inv.title")}
         subtitle={t("inv.subtitle")}
         actions={

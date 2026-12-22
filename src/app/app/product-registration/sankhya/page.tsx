@@ -92,7 +92,6 @@ export default async function ProductRegistrationSankhyaPage({
   return (
     <div data-registration-sankhya id="campos-sankhya">
       <PageHeader
-        t={t}
         title={t("productRegistration.sankhya.title")}
         actions={
           // Tela da área Integração Sankhya (dono, 02/12/2026;

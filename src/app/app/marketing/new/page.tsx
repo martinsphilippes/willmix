@@ -77,14 +77,7 @@ export default async function NewMarketingKitPage({
 
   return (
     <>
-      <PageHeader
-        help={{
-          body: "marketing.new.help.body",
-          steps: "marketing.new.help.steps",
-        }}
-        t={t}
-        title={t("marketing.new.title")}
-      />
+      <PageHeader title={t("marketing.new.title")} />
       <ActionError t={t}>{errorText}</ActionError>
       {!settings.marketingEnabled ? (
         <div className="mt-3">

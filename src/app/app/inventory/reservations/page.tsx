@@ -136,7 +136,6 @@ export default async function ReservationsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("res.title")}
         subtitle={t("res.subtitle")}
         actions={

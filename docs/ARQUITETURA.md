@@ -190,6 +190,14 @@ Padrão P6 de docs/LIMPEZA_GO_LIVE.md (seção 0): o botão que grava um formul�
 - Fora do `<form>` (abaixo dos quadros com formulário próprio), o botão se liga a ele pelo `form`.
 - O teste `tests/unit/save-bar-rule.test.ts` reprova a barra feita à mão e o formulário de 14 campos ou mais sem ela. O que não é a ficha de uma tela entra em `LONG_ELSEWHERE`, com o motivo.
 
+## Cabeçalho padrão em toda tela (dono, 21/12/2026)
+
+Padrão P10. O título de toda tela é o `PageHeader` (`src/components/ui.tsx`): a barra vermelha, o título, o subtítulo embaixo e os botões da tela à direita. `dense` é a mesma peça mais baixa, para a tela com pouco espaço (Estratégia de compra e a ficha do Cadastrar produto). Nenhuma tela escreve o seu `<h1>`; ficam de fora a vitrine do cliente, que tem desenho próprio, e as telas de erro. As abas vêm logo abaixo do cabeçalho.
+
+O painel "Como funciona", desligado desde 10/11/2026, saiu do código com os textos dele.
+
+O teste `tests/unit/page-header-rule.test.ts` reprova o título feito à mão e a tela sem cabeçalho.
+
 ## Foto igual em todo lugar (dono, 21/12/2026)
 
 Padrão P8. Toda foto do portal se comporta igual, em qualquer tela, sem a tela fazer nada:

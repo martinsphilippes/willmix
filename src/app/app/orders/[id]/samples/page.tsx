@@ -61,7 +61,6 @@ export default async function SampleOrderPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("sampleOrder.title", { n: String(order.number) })}
         subtitle={t("sampleOrder.subtitle")}
       />

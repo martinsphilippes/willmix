@@ -74,7 +74,6 @@ export default async function CompanyUsersPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("companyUsers.title")}
         subtitle={t("companyUsers.subtitle", { company: party.name })}
       />

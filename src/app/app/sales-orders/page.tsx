@@ -69,7 +69,6 @@ export default async function SalesOrdersPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("salesOrder.list.title")}
         subtitle={t("salesOrder.list.subtitle")}
       />

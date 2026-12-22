@@ -85,22 +85,9 @@ export async function TaskList({
   const supplier = user.role === "supplier";
   // Agência: os mesmos filtros por etapa, com o caminho dela.
   const agency = user.role === "agency";
-  // Cliente tem poucas ações próprias: a ajuda fala só delas.
-  const help =
-    user.role === "customer"
-      ? {
-          body: "help.tasks.customer.body" as const,
-          steps: "help.tasks.customer.steps" as const,
-        }
-      : {
-          body: "help.tasks.body" as const,
-          steps: "help.tasks.steps" as const,
-        };
   return (
     <>
       <PageHeader
-        help={help}
-        t={t}
         title={t("tasks.title")}
         subtitle={t("home.welcome", { name: user.name })}
       />

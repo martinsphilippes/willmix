@@ -1956,8 +1956,6 @@ export default async function OrderPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.order.body", steps: "help.order.steps" }}
-        t={t}
         title={t("orders.number", { number: order.number })}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

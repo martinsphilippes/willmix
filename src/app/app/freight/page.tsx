@@ -54,11 +54,7 @@ export default async function FreightListPage({
 
   return (
     <>
-      <PageHeader
-        t={t}
-        title={t("freight.title")}
-        subtitle={t("freight.subtitle")}
-      />
+      <PageHeader title={t("freight.title")} subtitle={t("freight.subtitle")} />
       {typeof sent === "string" &&
       /^[A-Za-z0-9][A-Za-z0-9_-]{0,35}$/.test(sent) ? (
         <FreightSentNotice

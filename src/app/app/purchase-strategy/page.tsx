@@ -1125,7 +1125,6 @@ export default async function PurchaseStrategyPage({
   return (
     <div data-strategy-page={lines.length} data-compact-fields>
       <PageHeader
-        t={t}
         title={t("strategy.title")}
         subtitle={t("strategy.subtitle")}
         dense

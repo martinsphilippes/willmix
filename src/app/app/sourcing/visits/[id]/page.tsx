@@ -58,11 +58,6 @@ export default async function VisitPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.sourcing.visit.body",
-          steps: "help.sourcing.visit.steps",
-        }}
-        t={t}
         title={title}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

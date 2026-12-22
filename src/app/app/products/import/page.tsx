@@ -71,8 +71,6 @@ export default async function ProductSheetImportPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.sheetImport.body" }}
-        t={t}
         title={t("sheetImport.title")}
         subtitle={t("sheetImport.subtitle")}
       />

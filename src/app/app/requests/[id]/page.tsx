@@ -95,13 +95,7 @@ export default async function RequestDetailPage({
   requireScreen(user, "requests");
   const { id } = await params;
   const search = await searchParams;
-  const {
-    error,
-    saved,
-    fromCart,
-    sale,
-    confirmed,
-  } = search;
+  const { error, saved, fromCart, sale, confirmed } = search;
   const request = await getRequestForUser(user, id);
   if (!request) notFound();
   /* Reposição (dono, 11/12/2026; src/lib/replenishment-paths.ts): no
@@ -257,8 +251,6 @@ export default async function RequestDetailPage({
         </div>
       ) : null}
       <PageHeader
-        help={{ body: "help.request.body", steps: "help.request.steps" }}
-        t={t}
         title={productNameText(t, request.productName)}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

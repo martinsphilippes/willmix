@@ -84,11 +84,6 @@ export default async function NewProductPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.newProduct.body",
-          steps: "help.newProduct.steps",
-        }}
-        t={t}
         title={t("newProduct.title")}
         subtitle={t(
           byAdmin ? "newProduct.subtitle.admin" : "newProduct.subtitle",

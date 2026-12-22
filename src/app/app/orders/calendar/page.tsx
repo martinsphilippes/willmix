@@ -198,7 +198,6 @@ export default async function OrdersCalendarPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("orders.title")}
         subtitle={t("purchaseCalendar.subtitle")}
         actions={

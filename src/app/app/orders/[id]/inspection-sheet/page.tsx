@@ -36,7 +36,6 @@ export default async function InspectionSheetPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("inspectionSheet.title", { n: String(view.order.number) })}
         subtitle={t("inspectionSheet.subtitle")}
       />

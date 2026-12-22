@@ -118,8 +118,6 @@ export default async function AfterSalesPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.afterSales.body", steps: "help.afterSales.steps" }}
-        t={t}
         title={t("afterSales.title")}
         subtitle={t("afterSales.subtitle")}
       />

@@ -168,7 +168,6 @@ export default async function SalesOrderPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("salesOrder.title", { n: String(order.number) })}
         subtitle={customer?.name ?? ""}
       />

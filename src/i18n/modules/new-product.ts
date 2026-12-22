@@ -27,10 +27,6 @@ export const pt = {
     "Nesta mesma ficha ficam liberados os fornecedores, as variações, a ficha de compra mestre, as fotos, as medições, o NCM, as certificações, os atributos e a IA.",
   "newProduct.created":
     "Produto criado e enviado para aprovação. Ele fica inativo até ser aprovado (na lista de Produtos, em “Aguardando aprovação”); complete aqui as fotos, as medições e o resto da ficha.",
-  "help.newProduct.body":
-    'Cadastro de um produto novo com a ficha completa: os mesmos campos da tela do produto. O produto nasce inativo e vai para as Pendências do administrador e do seu superior (o "Responde a" da Equipe), que aprovam ou recusam. Criado pelo administrador, já nasce ativo, sem aprovação.',
-  "help.newProduct.steps":
-    "Preencha o nome e a linha (obrigatórios) e o que já souber da ficha.\nCrie o produto: ele vai para a aprovação e abre na tela do produto, onde você completa fotos, medições e o resto.\nAprovado, fica ativo no catálogo e segue para o Sankhya. Recusado, aparece o motivo: corrija e reenvie.",
 
   /* Aprovação na tela do produto */
   "productApproval.title": "Aprovação do produto novo",
@@ -118,10 +114,6 @@ export const en: Record<keyof typeof pt, string> = {
     "This same sheet then unlocks suppliers, variants, the master purchase sheet, photos, measurements, NCM, certifications, attributes and AI.",
   "newProduct.created":
     "Product created and sent for approval. It stays inactive until approved (in the Products list, under “Awaiting approval”); complete the photos, measurements and the rest of the sheet here.",
-  "help.newProduct.body":
-    'Register a new product with the full sheet: the same fields as the product screen. The product starts inactive and goes to the tasks of the administrator and your manager (Team "Reports to"), who approve or reject it. Created by the administrator, it starts active, without approval.',
-  "help.newProduct.steps":
-    "Fill in the name and the line (required) and whatever you already know of the sheet.\nCreate the product: it goes for approval and opens on the product screen, where you complete photos, measurements and the rest.\nOnce approved, it is active in the catalog and goes to Sankhya. If rejected, the reason shows: fix it and resubmit.",
 
   "productApproval.title": "New product approval",
   "productApproval.badge.pending": "Awaiting approval",
@@ -202,10 +194,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "在同一档案中即可填写供应商、规格变体、采购主档、照片、测量、NCM、认证、属性和 AI。",
   "newProduct.created":
     "产品已创建并提交审批。批准前保持停用（在产品列表的“等待审批”中）；请在此补充照片、测量和档案的其余部分。",
-  "help.newProduct.body":
-    "使用完整档案登记新产品：与产品页面相同的字段。产品创建后为停用状态，并进入管理员和您的上级（团队中的“汇报对象”）的待办，由他们批准或拒绝。管理员创建的产品直接启用，无需审批。",
-  "help.newProduct.steps":
-    "填写名称和产品线（必填）以及已知的档案信息。\n创建产品：提交审批并打开产品页面，在那里补充照片、测量和其余内容。\n批准后在目录中启用并同步到 Sankhya。被拒绝时会显示原因：修改后重新提交。",
 
   "productApproval.title": "新产品审批",
   "productApproval.badge.pending": "等待审批",

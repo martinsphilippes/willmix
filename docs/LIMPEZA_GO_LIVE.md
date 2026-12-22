@@ -124,6 +124,7 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - P6 (barra de Salvar): uma peça só (`SaveBar`) nas telas que já tinham a barra e nas que tinham o botão solto no fim: Nova solicitação, criação do pedido da consulta, novo parceiro e novo cliente, acordo de comissão, textos do kit de marketing, ficha da pessoa, Funções e Tipos e acessos. Regra em docs/ARQUITETURA.md ("Barra de Salvar fixa no pé").
 - P8 (foto): tocar em qualquer foto abre a galeria com as da mesma linha ou bloco, no portal inteiro, e no celular e no tablet todo campo de foto tem "Tirar foto", inclusive nas conversas. O zoom duplo das buscas saiu. Regra em docs/ARQUITETURA.md ("Foto igual em todo lugar").
 - P9 (envio direto): os 28 campos de arquivo que falhavam acima de cerca de 4 MB passaram para o campo único, que sobe o arquivo grande direto, com o andamento à vista. Regra em docs/ARQUITETURA.md ("Envio de arquivo sempre direto").
+- P10 (cabeçalho): Equipe, Parceiros, a ficha do Cadastrar produto e os Passos no menu passaram para o cabeçalho padrão. Saíram o "Como funciona" (desligado desde 10/11/2026), as 38 ligações dele nas telas e os textos. Regra em docs/ARQUITETURA.md ("Cabeçalho padrão em toda tela").
 
 **Ficou para depois, com o motivo:**
 

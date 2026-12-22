@@ -7,10 +7,6 @@ export const pt = {
   "containers.title": "Containers",
   "containers.subtitle":
     "Planejamento de carga: capacidade por tipo, ocupação em CBM e peso, vendido × disponível.",
-  "help.containers.body":
-    "Cada container tem um tipo (capacidade em m³ e peso máximo vêm das Configurações), um cliente e itens com caixas e CBM. A ocupação é calculada de forma determinística: caixas × CBM por caixa. Vendido é o volume dos itens ligados a um pedido; disponível é o volume dos itens sem pedido (estoque dentro do container). Regra de consolidação: clientes diferentes não são juntados no mesmo container, a menos que a Wellmix libere isso nas Configurações.",
-  "help.containers.steps":
-    "Novo container: informe código, tipo e, se souber, o cliente e as datas de saída (ETD) e chegada (ETA).\nAbrir: toque no código para ver ocupação, itens e adicionar carga.\nOcupação: a barra mostra o CBM usado sobre a capacidade; acima do limite configurado o container entra na fila de revisão.\nVendido / disponível: percentuais em volume; só usam dados lançados.",
   "containers.new": "Novo container",
   "containers.code": "Código",
   "containers.codeHint":
@@ -48,10 +44,6 @@ export const pt = {
   "containers.weight": "Peso",
   "containers.weightUnknown": "Peso não informado em todos os itens.",
   /* ---- Container ---- */
-  "help.container.body":
-    "Aqui você monta a carga. A barra de ocupação soma caixas × CBM por caixa sobre a capacidade do tipo; a de peso só aparece quando todos os itens têm peso por caixa. Itens ligados a um pedido contam como vendidos; itens de estoque (produto sem pedido) contam como disponíveis. Acima da capacidade, da ocupação máxima ou do peso, o container entra na fila de revisão automaticamente e sai dela quando a carga é ajustada.",
-  "help.container.steps":
-    "Situação: avance de Planejamento para Em carregamento, Embarcado, Chegou e Encerrado; encerrado não aceita mais itens.\nAdicionar por pedido: escolha um pedido ativo; quantidade, caixa e CBM vêm do item e da ficha do produto quando vazios.\nAdicionar de estoque: escolha o produto e informe quantidade; un/caixa, CBM e peso vêm da ficha quando vazios.\nRegra de consolidação: o primeiro pedido define o cliente do container; pedidos de outro cliente são recusados, salvo liberação nas Configurações.\nRemover: tira o item e recalcula ocupação e revisão.",
   "containers.changeStatus": "Mudar situação",
   "containers.advanceTo": "Avançar para: {status}",
   "containers.alert.overCapacity":
@@ -160,10 +152,6 @@ export const en: Record<keyof typeof pt, string> = {
   "containers.title": "Containers",
   "containers.subtitle":
     "Load planning: capacity per type, CBM and weight occupancy, sold vs. available.",
-  "help.containers.body":
-    "Each container has a type (capacity in m³ and max weight come from Settings), a customer and items with boxes and CBM. Occupancy is deterministic: boxes × CBM per box. Sold is the volume of items linked to an order; available is the volume of items without an order (stock inside the container). Consolidation rule: different customers are never merged in one container unless Wellmix allows it in Settings.",
-  "help.containers.steps":
-    "New container: enter code, type and, if known, the customer and the departure (ETD) and arrival (ETA) dates.\nOpen: tap the code to see occupancy, items and add cargo.\nOccupancy: the bar shows CBM used over capacity; above the configured limit the container enters the review queue.\nSold / available: percentages by volume; only recorded data is used.",
   "containers.new": "New container",
   "containers.code": "Code",
   "containers.codeHint": "E.g. booking or container number (MSKU1234567).",
@@ -198,10 +186,6 @@ export const en: Record<keyof typeof pt, string> = {
   "containers.available": "Available",
   "containers.weight": "Weight",
   "containers.weightUnknown": "Weight missing on some items.",
-  "help.container.body":
-    "Build the load here. The occupancy bar sums boxes × CBM per box over the type's capacity; the weight bar only shows when every item has a weight per box. Items linked to an order count as sold; stock items (product without order) count as available. Above capacity, max occupancy or weight, the container automatically enters the review queue and leaves it once the load is adjusted.",
-  "help.container.steps":
-    "Status: move from Planning to Loading, Shipped, Arrived and Closed; a closed container accepts no more items.\nAdd by order: pick an active order; quantity, box and CBM come from the item and the product sheet when left empty.\nAdd from stock: pick the product and enter quantity; units/box, CBM and weight come from the product sheet when left empty.\nConsolidation rule: the first order sets the container's customer; orders from another customer are refused unless allowed in Settings.\nRemove: takes the item out and recalculates occupancy and review.",
   "containers.changeStatus": "Change status",
   "containers.advanceTo": "Move to: {status}",
   "containers.alert.overCapacity":
@@ -305,10 +289,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "containers.title": "集装箱",
   "containers.subtitle":
     "装柜计划：按箱型的容量、体积（CBM）和重量占用、已售与可售。",
-  "help.containers.body":
-    "每个集装箱有一个箱型（容量 m³ 和最大重量来自设置）、一个客户以及带箱数和 CBM 的货物明细。占用率按确定的公式计算：箱数 × 每箱 CBM。已售是关联订单的货物体积；可售是未关联订单的货物体积（箱内库存）。拼柜规则：不同客户的货物不会自动拼在同一个集装箱，除非 Wellmix 在设置中允许。",
-  "help.containers.steps":
-    "新建集装箱：填写编号、箱型，若已知可填客户以及预计离港（ETD）和到港（ETA）日期。\n打开：点击编号查看占用率、货物明细并添加货物。\n占用率：进度条显示已用 CBM 与容量的比例；超过设定上限时集装箱进入复核队列。\n已售 / 可售：按体积的百分比；只使用已录入的数据。",
   "containers.new": "新建集装箱",
   "containers.code": "编号",
   "containers.codeHint": "例如：订舱号或箱号（MSKU1234567）。",
@@ -343,10 +323,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "containers.available": "可售",
   "containers.weight": "重量",
   "containers.weightUnknown": "部分货物未填写重量。",
-  "help.container.body":
-    "在这里组织装柜。占用率进度条按箱数 × 每箱 CBM 与箱型容量的比例计算；重量进度条仅在所有货物都有每箱重量时显示。关联订单的货物计为已售；库存货物（无订单的产品）计为可售。超过容量、最大占用率或重量时，集装箱会自动进入复核队列，调整装载后自动退出。",
-  "help.container.steps":
-    "状态：从计划中依次推进到装柜中、已发运、已到港和已关闭；已关闭的集装箱不再接受货物。\n按订单添加：选择进行中的订单；数量、箱数和 CBM 留空时取自订单明细和产品资料。\n从库存添加：选择产品并填写数量；每箱数量、CBM 和重量留空时取自产品资料。\n拼柜规则：第一个订单确定集装箱的客户；其他客户的订单会被拒绝，除非在设置中允许。\n移除：删除该货物并重新计算占用率和复核。",
   "containers.changeStatus": "更改状态",
   "containers.advanceTo": "推进到：{status}",
   "containers.alert.overCapacity":

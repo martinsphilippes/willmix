@@ -41,7 +41,6 @@ export default async function SupplierSheetsPage({
   return (
     <div data-supplier-sheets>
       <PageHeader
-        t={t}
         title={t("supplierSheet.list.title")}
         subtitle={t("supplierSheet.list.subtitle")}
       />

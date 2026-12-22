@@ -71,7 +71,6 @@ export default async function DeskPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("desk.title")}
         subtitle={t(`desk.${desk}.subtitle` as DictionaryKey)}
       />

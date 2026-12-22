@@ -24,14 +24,7 @@ export default async function NewVisitPage({
   const errorText = errorMessage(t, error);
   return (
     <>
-      <PageHeader
-        help={{
-          body: "help.sourcing.visit.body",
-          steps: "help.sourcing.visit.steps",
-        }}
-        t={t}
-        title={t("sourcing.newVisit")}
-      />
+      <PageHeader title={t("sourcing.newVisit")} />
       {errorText ? (
         <div className="mb-3">
           <ActionError t={t}>{errorText}</ActionError>

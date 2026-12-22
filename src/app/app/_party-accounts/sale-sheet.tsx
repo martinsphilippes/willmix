@@ -85,7 +85,6 @@ export async function PartySaleSheet({
   return (
     <>
       <PageHeader
-        t={t}
         title={S("title", { n: order.number })}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

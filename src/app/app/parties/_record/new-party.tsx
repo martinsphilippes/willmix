@@ -62,11 +62,7 @@ export async function renderNewParty({
   const errorKey = `partnerTypes.error.${error}`;
   return (
     <>
-      <PageHeader
-        help={{ body: "help.parties.body" }}
-        t={t}
-        title={t("parties.new")}
-      />
+      <PageHeader title={t("parties.new")} />
       {error ? (
         <ActionError t={t}>
           {errorKey in dictionaries.pt

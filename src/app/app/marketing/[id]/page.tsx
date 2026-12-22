@@ -196,18 +196,6 @@ export default async function MarketingKitPage({
   return (
     <>
       <PageHeader
-        help={
-          wellmix
-            ? {
-                body: "marketing.kit.help.body",
-                steps: "marketing.kit.help.steps",
-              }
-            : {
-                body: "marketing.kit.help.customer.body",
-                steps: "marketing.kit.help.customer.steps",
-              }
-        }
-        t={t}
         title={kit.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

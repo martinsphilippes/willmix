@@ -579,7 +579,6 @@ export default async function SupplierRequestPage({
     return (
       <>
         <PageHeader
-          t={t}
           title={pageTitle}
           subtitle={[
             wellmix ? supplier?.name : null,
@@ -1972,7 +1971,6 @@ export default async function SupplierRequestPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={pageTitle}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

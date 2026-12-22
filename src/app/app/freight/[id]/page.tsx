@@ -64,7 +64,6 @@ export default async function FreightPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("freight.detailTitle", {
           product: t("freight.orderLabel", { n: orderNumber }),
         })}

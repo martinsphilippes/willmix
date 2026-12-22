@@ -254,14 +254,8 @@ export default async function FreightTariffPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t(wellmix ? "tariff.title" : "tariff.mine.title")}
         subtitle={t(wellmix ? "tariff.subtitle" : "tariff.mine.subtitle")}
-        help={
-          wellmix
-            ? { body: "tariff.help.body", steps: "tariff.help.steps" }
-            : { body: "tariff.mine.help.body", steps: "tariff.mine.help.steps" }
-        }
       />
       {error ? (
         <ActionError t={t}>

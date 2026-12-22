@@ -108,8 +108,6 @@ export default async function NotificationsPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.notifications.body" }}
-        t={t}
         title={t("notifications.title")}
         subtitle={
           items.length === 0

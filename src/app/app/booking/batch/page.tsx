@@ -57,7 +57,6 @@ export default async function BookingBatchPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingBatch.title")}
         subtitle={t("bookingBatch.subtitle")}
       />

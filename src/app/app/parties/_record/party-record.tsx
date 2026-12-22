@@ -399,8 +399,6 @@ export async function renderPartyRecord({
   return (
     <>
       <PageHeader
-        help={{ body: "help.party.body", steps: "help.catalog.party.steps" }}
-        t={t}
         title={party.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

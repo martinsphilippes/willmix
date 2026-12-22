@@ -1116,15 +1116,6 @@ export async function RequestsList({
   return (
     <>
       <PageHeader
-        help={
-          customer
-            ? {
-                body: "help.customerHome.body",
-                steps: "help.customerHome.steps",
-              }
-            : { body: "help.requests.body", steps: "help.requests.steps" }
-        }
-        t={t}
         // O mesmo nome do menu: na Wellmix, "Trade Sales" (dono,
         // 16/12/2026); o cliente segue com Encomendas.
         title={t(

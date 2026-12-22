@@ -80,7 +80,6 @@ export default async function AppHome({ searchParams }: PageProps<"/app">) {
     return (
       <>
         <PageHeader
-          t={t}
           title={t("nav.home")}
           subtitle={t("home.welcome", { name: user.name })}
         />

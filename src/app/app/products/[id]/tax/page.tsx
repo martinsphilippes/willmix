@@ -48,11 +48,6 @@ export default async function ProductTaxPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.catalog.tax.body",
-          steps: "help.catalog.tax.steps",
-        }}
-        t={t}
         title={product.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

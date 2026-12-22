@@ -3,6 +3,7 @@ import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { User } from "@/lib/db";
 import { LinkTabs } from "@/components/link-tabs";
+import { PageHeader } from "@/components/ui";
 import { TeamAreaNav } from "@/components/team-area-nav";
 
 /*
@@ -75,16 +76,17 @@ export function TeamHeader({
   const section = sectionOf(active);
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="border-l-4 border-brand-600 pl-3 text-2xl font-bold tracking-tight text-zinc-900">
-          {t("nav.teamAccess")}
-        </h1>
-        {actions ? (
-          <div className="flex flex-wrap gap-2" data-team-actions>
-            {actions}
-          </div>
-        ) : null}
-      </div>
+      <PageHeader
+        title={t("nav.teamAccess")}
+        subtitle={subtitle}
+        actions={
+          actions ? (
+            <div className="contents" data-team-actions>
+              {actions}
+            </div>
+          ) : null
+        }
+      />
       <TeamAreaNav t={t} user={user} active={active} />
       <LinkTabs
         label={t("internalTeam.tabs")}
@@ -109,9 +111,6 @@ export function TeamHeader({
             data: { "data-team-tab": tab.key },
           }))}
         />
-      ) : null}
-      {subtitle ? (
-        <div className="mb-4 text-sm text-zinc-600">{subtitle}</div>
       ) : null}
     </>
   );

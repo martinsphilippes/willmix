@@ -100,8 +100,6 @@ export default async function FamilyRulesPage({
   return (
     <div data-registry="family">
       <PageHeader
-        help={{ body: "help.lines.body", steps: "help.catalog.lines.steps" }}
-        t={t}
         title={t("registry.page.family.title")}
         subtitle={t("registry.page.family.subtitle")}
         actions={

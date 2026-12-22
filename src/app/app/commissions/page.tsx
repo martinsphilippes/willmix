@@ -94,7 +94,7 @@ export default async function CommissionsPage({
   if (!isAdmin(user))
     return (
       <>
-        <PageHeader t={t} title={t("commission.title")} />
+        <PageHeader title={t("commission.title")} />
         <Alert tone="info">{t("commission.adminOnly")}</Alert>
       </>
     );
@@ -294,7 +294,6 @@ export default async function CommissionsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("commission.title")}
         subtitle={t("commission.subtitle")}
         actions={

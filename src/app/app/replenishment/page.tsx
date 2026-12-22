@@ -115,7 +115,6 @@ export default async function ReplenishmentPage({
   return (
     <div data-replenishment-page={open.length}>
       <PageHeader
-        t={t}
         title={t("demand.replenishment.title")}
         subtitle={t("demand.replenishment.subtitle")}
         actions={

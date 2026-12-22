@@ -52,8 +52,6 @@ export default async function ContainersPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.containers.body", steps: "help.containers.steps" }}
-        t={t}
         title={t("containers.title")}
         subtitle={t("containers.subtitle")}
       />

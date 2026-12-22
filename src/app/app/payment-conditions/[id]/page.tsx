@@ -50,7 +50,6 @@ export default async function PaymentConditionPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={`${condition.code} · ${condition.name}`}
         subtitle={t("paymentConditions.title")}
       />

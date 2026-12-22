@@ -111,7 +111,6 @@ export default async function ProductRegistrationPage({
   return (
     <div data-product-registration-list>
       <PageHeader
-        t={t}
         title={t("productRegistration.title")}
         subtitle={t("productRegistration.subtitle")}
       />

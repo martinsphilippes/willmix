@@ -69,7 +69,6 @@ export default async function BookingBatchDetailPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingBatch.title")}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

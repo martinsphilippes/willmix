@@ -4,8 +4,6 @@ import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { cloneElement, isValidElement, useId } from "react";
 import { CELL_TEXT_MAX, cellText } from "./cell-text";
 import { twMerge } from "tailwind-merge";
-import type { Translate } from "@/i18n";
-import { PAGE_HELP_ENABLED, PageHelp, type HelpSpec } from "./page-help";
 import { TableTools } from "./table-tools";
 import { SearchSelect } from "./search-select";
 import type { ReturnList } from "@/lib/list-return";
@@ -250,16 +248,11 @@ export function PageHeader({
   title,
   subtitle,
   actions,
-  help,
-  t,
   dense = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
-  /** Painel "Como funciona / O que fazer aqui" exibido logo abaixo do título. */
-  help?: HelpSpec;
-  t?: Translate;
   /** Cabeçalho baixo (telas em grade, como a Estratégia de compra). */
   dense?: boolean;
 }) {
@@ -293,8 +286,6 @@ export function PageHeader({
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
-      {/* "Como funciona": fora de todas as telas (PAGE_HELP_ENABLED). */}
-      {PAGE_HELP_ENABLED && help && t ? <PageHelp t={t} help={help} /> : null}
     </>
   );
 }

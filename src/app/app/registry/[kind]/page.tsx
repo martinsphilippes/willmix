@@ -103,7 +103,6 @@ export default async function RegistryPage({
   return (
     <div data-registry={kind}>
       <PageHeader
-        t={t}
         title={t(`registry.page.${kind}.title` as DictionaryKey)}
         subtitle={t(`registry.page.${kind}.subtitle` as DictionaryKey)}
         actions={

@@ -321,7 +321,6 @@ export async function QuoteBoard({
   return (
     <div data-quote-board={quote.id} data-quote-status={quote.status}>
       <PageHeader
-        t={t}
         title={t("quote.one", { n: quote.number })}
         subtitle={t("quote.subtitle")}
       />

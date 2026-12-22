@@ -98,8 +98,6 @@ export default async function SourcingPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.sourcing.body", steps: "help.sourcing.steps" }}
-        t={t}
         title={t("sourcing.title")}
         subtitle={t("sourcing.subtitle")}
         actions={

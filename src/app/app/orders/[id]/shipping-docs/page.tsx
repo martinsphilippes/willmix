@@ -98,7 +98,6 @@ export default async function ShippingDocsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("shippingDocs.title", { n: String(order.number) })}
         subtitle={t("shippingDocs.subtitle")}
       />

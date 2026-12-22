@@ -84,7 +84,6 @@ export default async function BookingImportPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingLots.import.title")}
         subtitle={t("bookingLots.import.subtitle")}
         actions={

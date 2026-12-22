@@ -163,7 +163,6 @@ export default async function SupplierSheetPage({
       data-supplier-sheet-review={sheet.review ?? ""}
     >
       <PageHeader
-        t={t}
         title={t("supplierSheet.view.title", {
           product: product ? productNameText(t, product.name) : sheet.productId,
         })}

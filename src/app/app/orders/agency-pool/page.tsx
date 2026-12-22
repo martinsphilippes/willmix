@@ -107,7 +107,7 @@ export default async function AgencyPoolPage({
 
   return (
     <>
-      <PageHeader t={t} title={t("agencyPool.title")} />
+      <PageHeader title={t("agencyPool.title")} />
       <p className="mb-3 text-sm text-zinc-600">
         {t(view.wellmix ? "agencyPool.introWellmix" : "agencyPool.intro", {
           days: view.slaDays,

@@ -122,7 +122,6 @@ export default async function NcmItemsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingNcm.page.title")}
         subtitle={t("bookingNcm.page.subtitle")}
       />

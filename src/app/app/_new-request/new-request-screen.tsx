@@ -437,7 +437,7 @@ export async function renderNewRequest({
   if (user.role === "customer" && !settings.customerCanCreateRequest)
     return (
       <>
-        <PageHeader t={t} title={t("requests.new")} />
+        <PageHeader title={t("requests.new")} />
         <Alert tone="warning">{t("explore.disabled")}</Alert>
       </>
     );
@@ -645,11 +645,6 @@ export async function renderNewRequest({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.requests.new.body",
-          steps: "help.requests.new.steps",
-        }}
-        t={t}
         title={
           replenish
             ? t("requestScreen.replenishment.title")

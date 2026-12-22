@@ -212,11 +212,7 @@ export default async function FinancePage({
 
   return (
     <>
-      <PageHeader
-        title={t("finance.title")}
-        help={{ body: "help.finance.body", steps: "help.finance.steps" }}
-        t={t}
-      />
+      <PageHeader title={t("finance.title")} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <Stat
           label={t("finance.sold")}

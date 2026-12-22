@@ -204,12 +204,7 @@ export default async function HistoryPage({
 
   return (
     <>
-      <PageHeader
-        help={{ body: "help.history.body", steps: "help.history.steps" }}
-        t={t}
-        title={t("history.title")}
-        subtitle={t("history.subtitle")}
-      />
+      <PageHeader title={t("history.title")} subtitle={t("history.subtitle")} />
       {error ? (
         <ActionError t={t}>{fallbackError(t, String(error))}</ActionError>
       ) : null}

@@ -126,7 +126,6 @@ export default async function AgreementPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={
           row
             ? `${t("commission.col.name")} nº ${row.number} · v${row.version}`

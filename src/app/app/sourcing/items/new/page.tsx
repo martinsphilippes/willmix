@@ -45,11 +45,6 @@ export default async function NewSourcingItemPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.sourcing.itemNew.body",
-          steps: "help.sourcing.itemNew.steps",
-        }}
-        t={t}
         title={t("sourcing.newItem")}
         subtitle={
           visit ? (

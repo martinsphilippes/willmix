@@ -144,12 +144,7 @@ export default async function AccountPage({
 
   return (
     <>
-      <PageHeader
-        help={{ body: "help.account.body" }}
-        t={t}
-        title={t("account.title")}
-        subtitle={party?.name}
-      />
+      <PageHeader title={t("account.title")} subtitle={party?.name} />
       {error ? (
         <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {fallbackError(t, String(error))}

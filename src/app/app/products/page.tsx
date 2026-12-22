@@ -334,11 +334,6 @@ export default async function ProductsPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.products.body",
-          steps: "help.catalog.products.steps",
-        }}
-        t={t}
         title={t("products.title")}
         actions={
           <div className="flex flex-wrap gap-2">

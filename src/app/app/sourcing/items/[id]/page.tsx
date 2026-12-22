@@ -145,11 +145,6 @@ export default async function SourcingItemPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.sourcing.item.body",
-          steps: "help.sourcing.item.steps",
-        }}
-        t={t}
         title={item.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

@@ -55,7 +55,6 @@ export default async function RealMediaPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("realMedia.title", { n: String(order.number) })}
         subtitle={t("realMedia.subtitle")}
       />

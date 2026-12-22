@@ -63,7 +63,6 @@ export default async function StockCountsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("stockCount.title")}
         subtitle={t("stockCount.subtitle")}
         actions={

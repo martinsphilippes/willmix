@@ -58,7 +58,7 @@ export default async function PaymentConditionsPage({
 
   return (
     <>
-      <PageHeader t={t} title={t("paymentConditions.title")} />
+      <PageHeader title={t("paymentConditions.title")} />
       <p className="mb-3 text-sm text-zinc-600">
         {t("paymentConditions.intro")}
       </p>

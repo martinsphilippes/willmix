@@ -346,7 +346,6 @@ export default async function PurchaseOrderPage({
   return (
     <div className="min-w-0 space-y-4">
       <PageHeader
-        t={t}
         title={t("orderSign.title", { n: String(order.number) })}
         subtitle={t("orderSign.subtitle")}
         actions={
@@ -824,7 +823,6 @@ async function ChildrenDocuments({
   return (
     <div className="space-y-6" data-order-document-children>
       <PageHeader
-        t={t}
         title={t("orderSign.title", { n: String(order.number) })}
         subtitle={t("orderSign.subtitle")}
       />

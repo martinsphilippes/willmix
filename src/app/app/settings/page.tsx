@@ -319,8 +319,6 @@ export default async function SettingsPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.settings.body" }}
-        t={t}
         title={t("settings.title")}
         actions={
           /* Go-live gradual (docs/GO_LIVE.md): as áreas liberadas nesta

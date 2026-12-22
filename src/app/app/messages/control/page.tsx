@@ -155,7 +155,6 @@ export default async function MessageControlPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("msgctl.title")}
         subtitle={t("msgctl.subtitle", { days: view.slaBusinessDays })}
       />

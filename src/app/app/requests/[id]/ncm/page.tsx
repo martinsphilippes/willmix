@@ -75,7 +75,6 @@ export default async function RequestNcmPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("ncm.work.title")}
         subtitle={
           work.number

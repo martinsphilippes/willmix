@@ -296,8 +296,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-explore]")).toBeVisible();
   await page.goto("/app/requests");
   await expect(page.getByText("Precisa importar um produto?")).toBeVisible();
-  // "Como funciona" saiu de todas as telas (pedido do dono).
-  await expect(page.locator("[data-page-help]")).toHaveCount(0);
 
   // 1. Booking por planilha: dois fornecedores com o mesmo tipo de item.
   await login(page, "admin@wellmix.com");

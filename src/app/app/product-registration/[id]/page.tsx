@@ -24,7 +24,14 @@ import {
 import { VariantFamily } from "../_components/variant-family";
 import { ActionError } from "@/components/action-error";
 import { PhotoGallery } from "@/components/photo-gallery";
-import { Alert, Badge, Card, formatDate, linkClass } from "@/components/ui";
+import {
+  PageHeader,
+  Alert,
+  Badge,
+  Card,
+  formatDate,
+  linkClass,
+} from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import {
   DealSummary,
@@ -351,10 +358,11 @@ export default async function ProductRegistrationDetailPage({
 
   return (
     <div data-product-registration={r.id}>
-      <h1 className="mb-1 text-xl font-semibold tracking-tight text-zinc-900">
-        {t("productRegistration.detail.title", { n: r.number })}
-      </h1>
-      <p className="mb-3 text-sm text-zinc-600">{productNameText(t, name)}</p>
+      <PageHeader
+        title={t("productRegistration.detail.title", { n: r.number })}
+        subtitle={productNameText(t, name)}
+        dense
+      />
       {r.portalOnly ? (
         <div className="mb-3">
           <Badge tone="warning">

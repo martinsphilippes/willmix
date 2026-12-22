@@ -36,7 +36,6 @@ export default async function TeamImportPage() {
   return (
     <>
       <PageHeader
-        t={t}
         title={t("nav.teamAccess")}
         subtitle={t("teamImport.subtitle")}
       />

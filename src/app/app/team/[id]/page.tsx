@@ -93,7 +93,6 @@ export default async function TeamMemberPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("team.person.title", { name: member.name })}
         subtitle={`${t(`role.${member.role}` as DictionaryKey)} · ${loginLabel(member.email)}`}
         actions={

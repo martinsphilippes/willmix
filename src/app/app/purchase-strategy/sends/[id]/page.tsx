@@ -108,7 +108,6 @@ export default async function StrategySendPage({
       data-strategy-send-status={send.status}
     >
       <PageHeader
-        t={t}
         title={t("strategy.send.title", { n: send.number })}
         subtitle={t("strategy.send.subtitle")}
       />

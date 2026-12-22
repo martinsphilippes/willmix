@@ -120,8 +120,6 @@ export default async function ContainerPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.container.body", steps: "help.container.steps" }}
-        t={t}
         title={
           <span className="flex flex-wrap items-center gap-2">
             {container.code}

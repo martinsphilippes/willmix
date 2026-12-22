@@ -243,7 +243,6 @@ export async function PartyAccountList({
   return (
     <>
       <PageHeader
-        t={t}
         title={L("title")}
         subtitle={L("subtitle")}
         actions={

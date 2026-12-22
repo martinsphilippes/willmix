@@ -93,7 +93,6 @@ export default async function CashflowPage({
   return (
     <div className="space-y-4">
       <PageHeader
-        t={t}
         title={t("cash.title")}
         subtitle={t("cash.subtitle")}
         actions={

@@ -51,7 +51,6 @@ export default async function MaterialsPage({
   return (
     <div data-materials>
       <PageHeader
-        t={t}
         title={t("materials.title")}
         subtitle={t("materials.subtitle")}
       />

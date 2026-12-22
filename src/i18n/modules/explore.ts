@@ -104,12 +104,6 @@ export const pt = {
     "Estimativa com frete marítimo, impostos de importação e o serviço Wellmix, pelo câmbio de hoje. O valor final vem na proposta.",
   "explore.product.belowMoq":
     "Pedido mínimo: {n} un. Ao sair do campo, volta ao mínimo.",
-  "explore.product.how.title": "Como funciona",
-  "explore.product.how.1": "Monte o carrinho com os produtos e as quantidades.",
-  "explore.product.how.2":
-    "Envie o carrinho: a Wellmix cota com os fornecedores e manda a proposta até {date}.",
-  "explore.product.how.3":
-    "Aprovou a proposta? Pague o sinal e acompanhe a importação até a entrega.",
   "explore.cart.title": "Carrinho",
   "explore.cart.subtitle": "Revise as quantidades e envie para orçamento.",
   "explore.cart.empty": "Seu carrinho está vazio.",
@@ -272,12 +266,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Estimate with ocean freight, import taxes and the Wellmix service, at today's exchange rate. The final price comes in the proposal.",
   "explore.product.belowMoq":
     "Minimum order: {n} pcs. On leaving the field, it goes back to the minimum.",
-  "explore.product.how.title": "How it works",
-  "explore.product.how.1": "Fill the cart with the products and quantities.",
-  "explore.product.how.2":
-    "Send the cart: Wellmix quotes with the suppliers and sends the proposal by {date}.",
-  "explore.product.how.3":
-    "Approved the proposal? Pay the down payment and track the import until delivery.",
   "explore.cart.title": "Cart",
   "explore.cart.subtitle": "Review the quantities and send for a quotation.",
   "explore.cart.empty": "Your cart is empty.",
@@ -429,11 +417,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "explore.product.estimateNote":
     "预估价格含海运费、进口税费和 Wellmix 服务费，按今日汇率计算。最终价格以报价方案为准。",
   "explore.product.belowMoq": "起订量：{n} 件。离开输入框后将恢复为起订量。",
-  "explore.product.how.title": "购买流程",
-  "explore.product.how.1": "将商品和数量加入购物车。",
-  "explore.product.how.2":
-    "提交购物车：Wellmix 向供应商询价，并在 {date} 前发送报价方案。",
-  "explore.product.how.3": "确认报价方案后支付定金，全程跟踪进口直到交货。",
   "explore.cart.title": "购物车",
   "explore.cart.subtitle": "确认数量后提交报价申请。",
   "explore.cart.empty": "购物车是空的。",

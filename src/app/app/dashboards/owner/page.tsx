@@ -105,7 +105,6 @@ export default async function OwnerPanelPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        t={t}
         title={t("owner.title")}
         subtitle={
           <>
