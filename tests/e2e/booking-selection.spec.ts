@@ -606,7 +606,7 @@ test("seleção: rascunho, filtros, período, cesta, agrupar e blocos", async ({
     "Itens",
     "Blocos Sugeridos",
     "Seleção",
-    "Com Solicitação Aberta",
+    "Com Pre-order Aberta",
     "Recusados",
   ]);
   // Seleção sem grupo aberto: o caminho para os blocos, sem os blocos aqui.
