@@ -11,6 +11,9 @@ import {
   linkClass,
   OpenLink,
   rowClass,
+  Table,
+  Td,
+  Th,
   type Tone,
 } from "./ui";
 import { ChatOpenButton } from "./chat-open-button";
@@ -29,7 +32,6 @@ import {
   type OrdersFilters as Filters,
   type OrdersSortKey as SortKey,
 } from "@/lib/orders-filter";
-import { CellText } from "@/components/cell-text";
 
 /** Textos da galeria de fotos da linha (já no idioma de quem vê). */
 type GalleryLabels = {
@@ -444,11 +446,8 @@ export function OrdersTable({
   const control = cx(inputDenseClass, "min-w-24 font-normal normal-case");
 
   const head = (key: SortKey, label: string, className?: string) => (
-    <th
-      className={cx(
-        "border-b border-zinc-200 bg-zinc-50/80 px-2.5 pt-2 text-left align-bottom text-[11px] font-semibold uppercase tracking-wide text-zinc-500",
-        className,
-      )}
+    <Th
+      className={className}
       aria-sort={
         sort?.key === key ? (sort.desc ? "descending" : "ascending") : "none"
       }
@@ -465,16 +464,11 @@ export function OrdersTable({
           {sort?.key === key ? (sort.desc ? "↓" : "↑") : "↕"}
         </span>
       </button>
-    </th>
+    </Th>
   );
   /** Coluna padrão sem ordenação (o dado só existe nas linhas da página). */
   const plain = (key: string) => (
-    <th
-      className="whitespace-nowrap border-b border-zinc-200 bg-zinc-50/80 px-2.5 pt-2 text-left align-bottom text-[11px] font-semibold uppercase tracking-wide text-zinc-500"
-      data-order-head={key}
-    >
-      <CellText max="">{labels.std[key]}</CellText>
-    </th>
+    <Th data-order-head={key}>{labels.std[key]}</Th>
   );
   const columnCount =
     6 + // nº, data, status, situação, prazo, itens
@@ -484,9 +478,7 @@ export function OrdersTable({
     (showValue ? 1 : 0) +
     (showSupplier ? 1 : 0);
   const filterCell = (children: React.ReactNode) => (
-    <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 pb-2 pt-1 text-left align-top">
-      <CellText max="">{children}</CellText>
-    </th>
+    <Th className="pb-2 align-top">{children}</Th>
   );
   const text = (key: FilterKey, label: string) => (
     <input
@@ -677,15 +669,12 @@ export function OrdersTable({
             <ActionsTh label="" className="pb-2 pt-1" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-100">
+        <tbody>
           {shown.length === 0 ? (
             <tr>
-              <td
-                colSpan={columnCount}
-                className="px-3 py-6 text-center text-zinc-500"
-              >
+              <Td colSpan={columnCount} className="text-center text-zinc-500">
                 {labels.empty}
-              </td>
+              </Td>
             </tr>
           ) : (
             shown.map((r) => {
@@ -695,7 +684,7 @@ export function OrdersTable({
                 (r.state === "active" || r.state === "blocked");
               const selected = current?.key === r.key;
               const std = r.std;
-              const td = "whitespace-nowrap px-2.5 py-2";
+              const td = "whitespace-nowrap";
               const numTd = cx(td, "text-right tabular-nums");
               const dash = (v: string | undefined) => v || "—";
               /** Numa linha, com "…" e o texto inteiro no title (dono, 16/12/2026). */
@@ -730,7 +719,7 @@ export function OrdersTable({
                     setPicked(r.key);
                   }}
                 >
-                  <td className={td}>
+                  <Td>
                     <Link href={r.href} className={linkClass}>
                       {r.number}
                     </Link>
@@ -747,51 +736,37 @@ export function OrdersTable({
                         {labels.track.replace("{id}", std.track)}
                       </span>
                     ) : null}
-                  </td>
-                  <td
-                    className={cx(td, "tabular-nums")}
-                    data-order-col="negotiationDate"
-                  >
-                    <CellText>{dash(std?.negotiationDate)}</CellText>
-                  </td>
+                  </Td>
+                  <Td className="tabular-nums" data-order-col="negotiationDate">
+                    {dash(std?.negotiationDate)}
+                  </Td>
                   {showTerms ? (
                     <>
-                      <td className={td} data-order-col="saleType">
-                        <CellText>{dash(std?.saleType)}</CellText>
-                      </td>
-                      <td className={numTd} data-order-col="paymentTerm">
-                        <CellText>{dash(std?.paymentTerm)}</CellText>
-                      </td>
-                      <td className={td} data-order-col="paymentMethod">
-                        <CellText>{line(std?.paymentMethod)}</CellText>
-                      </td>
-                      <td className={td} data-order-col="billing">
-                        <CellText>{dash(std?.billing)}</CellText>
-                      </td>
+                      <Td data-order-col="saleType">{dash(std?.saleType)}</Td>
+                      <Td className={numTd} data-order-col="paymentTerm">
+                        {dash(std?.paymentTerm)}
+                      </Td>
+                      <Td data-order-col="paymentMethod">
+                        {line(std?.paymentMethod)}
+                      </Td>
+                      <Td data-order-col="billing">{dash(std?.billing)}</Td>
                     </>
                   ) : null}
                   {showCustomer ? (
                     <>
-                      <td className={td} data-order-col="vip">
-                        <CellText>{dash(std?.vip)}</CellText>
-                      </td>
-                      <td className={td} data-order-col="group">
-                        <CellText>{line(std?.group)}</CellText>
-                      </td>
-                      <td className={numTd} data-order-col="customerCode">
-                        <CellText>{dash(std?.customerCode)}</CellText>
-                      </td>
-                      <td
-                        className={cx(td, "min-w-32")}
-                        data-order-col="customerName"
-                      >
-                        <CellText>{line(r.customer)}</CellText>
-                      </td>
+                      <Td data-order-col="vip">{dash(std?.vip)}</Td>
+                      <Td data-order-col="group">{line(std?.group)}</Td>
+                      <Td className={numTd} data-order-col="customerCode">
+                        {dash(std?.customerCode)}
+                      </Td>
+                      <Td className="min-w-32" data-order-col="customerName">
+                        {line(r.customer)}
+                      </Td>
                     </>
                   ) : null}
                   {/* Status: o que o pedido espera (de quem é a vez);
                       encerrado ou cancelado, isso mesmo. */}
-                  <td className={td} data-orders-turn={r.turn || undefined}>
+                  <Td data-orders-turn={r.turn || undefined}>
                     {r.turn ? (
                       // O status leva ao lugar de agir (dono, 24/11/2026):
                       // o pedido, com a etapa atual e os itens dela.
@@ -805,9 +780,9 @@ export function OrdersTable({
                     ) : (
                       "—"
                     )}
-                  </td>
+                  </Td>
                   {/* Situação: o momento do passo em que ele está. */}
-                  <td className={td} data-order-col="step">
+                  <Td data-order-col="step">
                     {r.phase}
                     {r.state === "blocked" ? (
                       <>
@@ -817,46 +792,42 @@ export function OrdersTable({
                         </Badge>
                       </>
                     ) : null}
-                  </td>
-                  <td
+                  </Td>
+                  <Td
                     className={cx(
-                      td,
                       "tabular-nums",
                       overdue && "font-semibold text-red-700",
                     )}
                     data-order-col="sla"
                   >
-                    <CellText>{r.dueLabel}</CellText>
-                  </td>
-                  <td
+                    {r.dueLabel}
+                  </Td>
+                  <Td
                     className={numTd}
                     title={r.product}
                     data-orders-products={r.productCount ?? r.items.length}
                   >
-                    <CellText>{r.productCount ?? r.items.length}</CellText>
-                  </td>
+                    {r.productCount ?? r.items.length}
+                  </Td>
                   {showTerms ? (
                     <>
-                      <td className={numTd} data-order-col="deliveries">
-                        <CellText>{dash(std?.deliveries)}</CellText>
-                      </td>
-                      <td className={numTd} data-order-col="cbm">
-                        <CellText>{dash(std?.cbm)}</CellText>
-                      </td>
+                      <Td className={numTd} data-order-col="deliveries">
+                        {dash(std?.deliveries)}
+                      </Td>
+                      <Td className={numTd} data-order-col="cbm">
+                        {dash(std?.cbm)}
+                      </Td>
                     </>
                   ) : null}
                   {showValue ? (
-                    <td className={numTd} data-order-col="value">
-                      <CellText>{dash(std?.value)}</CellText>
-                    </td>
+                    <Td className={numTd} data-order-col="value">
+                      {dash(std?.value)}
+                    </Td>
                   ) : null}
                   {showSupplier ? (
-                    <td
-                      className="min-w-32 px-2.5 py-2"
-                      data-order-col="supplier"
-                    >
-                      <CellText>{r.supplier || "—"}</CellText>
-                    </td>
+                    <Td className="min-w-32" data-order-col="supplier">
+                      {r.supplier || "—"}
+                    </Td>
                   ) : null}
                   {/* Conversa e abrir o pedido/solicitação: a última coluna,
                       presa à direita (P15). */}
@@ -938,11 +909,10 @@ function ItemsPanel({
 }) {
   const detailed = !!row?.items.some((i) => i.detail);
   const purchase = !!row?.items.some((i) => i.purchase);
-  const cell = "whitespace-nowrap px-2.5 py-2";
+  const cell = "whitespace-nowrap";
   const num = cx(cell, "text-right tabular-nums");
   const dash = (v: string | null | undefined) => v || "—";
   const h = labels.stdItem;
-  const th = "whitespace-nowrap px-2.5 py-2";
   return (
     <section
       className="mt-4 rounded-xl border border-zinc-200/80 bg-white"
@@ -967,278 +937,210 @@ function ItemsPanel({
       ) : row.items.length === 0 ? (
         <p className="px-3 py-4 text-sm text-zinc-500">{labels.noItems}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table
-            className={cx(
-              "w-full text-left text-sm",
-              detailed ? "min-w-[80rem]" : "min-w-[40rem]",
-            )}
-            data-orders-items-detailed={detailed ? "" : undefined}
-          >
-            <thead>
-              <tr className="align-bottom text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                <th className={th}>
-                  <CellText max="">{h.sequence}</CellText>
-                </th>
-                {detailed ? (
-                  <th className={cx(th, "w-14")}>
-                    <CellText max="">{h.photo}</CellText>
-                  </th>
-                ) : null}
-                <th className={th}>
-                  <CellText max="">{h.step}</CellText>
-                </th>
-                <th className={th}>
-                  <CellText max="">{h.status}</CellText>
-                </th>
-                <th className={th}>
-                  <CellText max="">{h.sla}</CellText>
-                </th>
-                {detailed ? (
-                  <th className={th}>
-                    <CellText max="">{h.code}</CellText>
-                  </th>
-                ) : null}
-                <th className={th}>
-                  <CellText max="">{h.description}</CellText>
-                </th>
-                {purchase ? (
-                  <>
-                    <th className={th}>
-                      <CellText max="">{h.incoterm}</CellText>
-                    </th>
-                    <th className={th}>
-                      <CellText max="">{h.currency}</CellText>
-                    </th>
-                    <th className={cx(th, "text-right")}>
-                      <CellText max="">{h.purchasePrice}</CellText>
-                    </th>
-                  </>
-                ) : null}
-                {showValue ? (
-                  <>
-                    <th className={cx(th, "text-right")}>
-                      <CellText max="">{h.priceNoIpi}</CellText>
-                    </th>
-                    <th className={cx(th, "text-right")}>
-                      <CellText max="">{h.priceIpi}</CellText>
-                    </th>
-                    <th className={cx(th, "text-right")}>
-                      <CellText max="">{h.priceIpiFreight}</CellText>
-                    </th>
-                  </>
-                ) : null}
-                {detailed ? (
-                  <>
-                    <th className={cx(th, "text-right")}>
-                      <CellText max="">{h.perBox}</CellText>
-                    </th>
-                    <th className={cx(th, "text-right")}>
-                      <CellText max="">{h.perInner}</CellText>
-                    </th>
-                    <th className={cx(th, "text-right")}>
-                      <CellText max="">{h.boxes}</CellText>
-                    </th>
-                  </>
-                ) : null}
-                <th className={cx(th, "text-right")}>
-                  <CellText max="">{h.pieces}</CellText>
-                </th>
-                {detailed ? (
-                  <th className={cx(th, "text-right")}>
-                    <CellText max="">{h.cbm}</CellText>
-                  </th>
-                ) : null}
-                <ActionsTh
-                  label={labels.actions ?? ""}
-                  className="border-b-0 bg-white"
-                />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {row.items.map((item, i) => {
-                const late =
-                  !!item.due &&
-                  item.due < today &&
-                  (item.state === "active" || item.state === "blocked");
-                const d = item.detail ?? null;
-                const description = item.description ?? item.name;
-                return (
-                  <tr
-                    key={i}
-                    className={cx(
-                      rowClass,
-                      item.state === "cancelled" && "opacity-60",
-                    )}
-                    data-orders-item
-                  >
-                    <td className={cx(cell, "tabular-nums text-zinc-500")}>
-                      <CellText>{i + 1}</CellText>
-                    </td>
-                    {detailed ? (
-                      <td className="w-14 px-2.5 py-1.5">
-                        {d ? (
-                          <PhotoGallery
-                            name={item.name}
-                            photos={d.photos}
-                            labels={d.gallery}
-                          />
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                    ) : null}
-                    {/* Situação: o momento do passo em que o item está. */}
-                    <td className={cell}>
-                      <Link href={item.href} className={linkClass}>
-                        {item.phase || "—"}
-                      </Link>
-                    </td>
-                    {/* Status: o que ele espera (de quem é a vez). */}
-                    <td className={cell}>
-                      {item.turn ? (
-                        <StatusLink
-                          tone={item.turnTone ?? "neutral"}
-                          href={item.href}
-                        >
-                          {item.turnLabel}
-                        </StatusLink>
-                      ) : item.state === "done" ||
-                        item.state === "cancelled" ? (
-                        <Badge tone={STATE_TONE[item.state]}>
-                          {labels.states[item.state]}
-                        </Badge>
+        <Table
+          dense
+          tableClassName={cx(detailed ? "min-w-[80rem]" : "min-w-[40rem]")}
+          data-orders-items-detailed={detailed ? "" : undefined}
+        >
+          <thead>
+            <tr className="align-bottom font-semibold">
+              <Th>{h.sequence}</Th>
+              {detailed ? <Th className="w-14">{h.photo}</Th> : null}
+              <Th>{h.step}</Th>
+              <Th>{h.status}</Th>
+              <Th>{h.sla}</Th>
+              {detailed ? <Th>{h.code}</Th> : null}
+              <Th>{h.description}</Th>
+              {purchase ? (
+                <>
+                  <Th>{h.incoterm}</Th>
+                  <Th>{h.currency}</Th>
+                  <Th className="text-right">{h.purchasePrice}</Th>
+                </>
+              ) : null}
+              {showValue ? (
+                <>
+                  <Th className="text-right">{h.priceNoIpi}</Th>
+                  <Th className="text-right">{h.priceIpi}</Th>
+                  <Th className="text-right">{h.priceIpiFreight}</Th>
+                </>
+              ) : null}
+              {detailed ? (
+                <>
+                  <Th className="text-right">{h.perBox}</Th>
+                  <Th className="text-right">{h.perInner}</Th>
+                  <Th className="text-right">{h.boxes}</Th>
+                </>
+              ) : null}
+              <Th className="text-right">{h.pieces}</Th>
+              {detailed ? <Th className="text-right">{h.cbm}</Th> : null}
+              <ActionsTh
+                label={labels.actions ?? ""}
+                className="border-b-0 bg-white"
+              />
+            </tr>
+          </thead>
+          <tbody>
+            {row.items.map((item, i) => {
+              const late =
+                !!item.due &&
+                item.due < today &&
+                (item.state === "active" || item.state === "blocked");
+              const d = item.detail ?? null;
+              const description = item.description ?? item.name;
+              return (
+                <tr
+                  key={i}
+                  className={cx(
+                    rowClass,
+                    item.state === "cancelled" && "opacity-60",
+                  )}
+                  data-orders-item
+                >
+                  <Td className={cx(cell, "tabular-nums text-zinc-500")}>
+                    {i + 1}
+                  </Td>
+                  {detailed ? (
+                    <Td className="w-14">
+                      {d ? (
+                        <PhotoGallery
+                          name={item.name}
+                          photos={d.photos}
+                          labels={d.gallery}
+                        />
                       ) : (
                         "—"
                       )}
-                    </td>
-                    <td
-                      className={cx(
-                        cell,
-                        "tabular-nums",
-                        late && "font-semibold text-red-700",
-                      )}
-                    >
-                      <CellText>{item.dueLabel || "—"}</CellText>
-                    </td>
-                    {detailed ? (
-                      <td className={cell}>
-                        <span className="font-mono text-xs text-zinc-700">
-                          {dash(d?.sku)}
-                        </span>
-                      </td>
-                    ) : null}
-                    <td className="max-w-80 px-2.5 py-2 font-medium text-zinc-900">
-                      <span
-                        className="block truncate"
-                        title={description}
-                        data-orders-item-description
+                    </Td>
+                  ) : null}
+                  {/* Situação: o momento do passo em que o item está. */}
+                  <Td className={cell}>
+                    <Link href={item.href} className={linkClass}>
+                      {item.phase || "—"}
+                    </Link>
+                  </Td>
+                  {/* Status: o que ele espera (de quem é a vez). */}
+                  <Td className={cell}>
+                    {item.turn ? (
+                      <StatusLink
+                        tone={item.turnTone ?? "neutral"}
+                        href={item.href}
                       >
-                        {description}
-                      </span>
-                    </td>
-                    {purchase ? (
-                      <>
-                        <td className={cell} data-orders-item-incoterm>
-                          <CellText>{dash(item.purchase?.incoterm)}</CellText>
-                        </td>
-                        <td className={cell}>
-                          <CellText>{dash(item.purchase?.currency)}</CellText>
-                        </td>
-                        <td className={num} data-orders-item-purchase-price>
-                          <CellText>{dash(item.purchase?.price)}</CellText>
-                        </td>
-                      </>
-                    ) : null}
-                    {showValue ? (
-                      <>
-                        <td className={num}>
-                          <CellText>—</CellText>
-                        </td>
-                        <td className={num}>
-                          <CellText>{dash(item.priceIpi)}</CellText>
-                        </td>
-                        <td className={num}>
-                          <CellText>{dash(item.priceIpiFreight)}</CellText>
-                        </td>
-                      </>
-                    ) : null}
-                    {detailed ? (
-                      <>
-                        <td className={num}>
-                          <CellText>{dash(d?.perBox)}</CellText>
-                        </td>
-                        <td className={num}>
-                          <CellText>{dash(item.perInner)}</CellText>
-                        </td>
-                        <td className={num} data-orders-item-boxes>
-                          <CellText>{dash(d?.boxes)}</CellText>
-                        </td>
-                      </>
-                    ) : null}
-                    <td
-                      className={cx(num, "font-semibold")}
-                      data-orders-item-qty
-                    >
-                      <CellText>{item.pieces ?? item.quantity}</CellText>
-                    </td>
-                    {detailed ? (
-                      <td className={num} data-orders-item-cbm>
-                        <CellText>{dash(d?.cbm)}</CellText>
-                      </td>
-                    ) : null}
-                    {/* Conversa do item (desce até o produto): última coluna,
-                        presa à direita (P15). */}
-                    <ActionsTd className="align-middle">
-                      {chatTargetFromHref(item.href) ? (
-                        <ChatOpenButton
-                          target={
-                            item.orderItemId
-                              ? {
-                                  ...chatTargetFromHref(item.href)!,
-                                  orderItemId: item.orderItemId,
-                                }
-                              : chatTargetFromHref(item.href)!
-                          }
-                          label={labels.chat}
-                        />
-                      ) : null}
-                    </ActionsTd>
-                  </tr>
-                );
-              })}
-              {detailed && row.itemsTotals ? (
-                <tr
-                  className="bg-amber-50/60 font-semibold"
-                  data-orders-items-total
-                >
-                  {/* Seq., foto, situação, status, prazo, código e descrição
-                      (a compra e os três valores). */}
-                  <td
-                    colSpan={7 + (purchase ? 3 : 0) + (showValue ? 3 : 0)}
-                    className={cell}
+                        {item.turnLabel}
+                      </StatusLink>
+                    ) : item.state === "done" || item.state === "cancelled" ? (
+                      <Badge tone={STATE_TONE[item.state]}>
+                        {labels.states[item.state]}
+                      </Badge>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                  <Td
+                    className={cx(
+                      cell,
+                      "tabular-nums",
+                      late && "font-semibold text-red-700",
+                    )}
                   >
-                    {labels.total}
-                  </td>
-                  <td />
-                  <td />
-                  <td className={num}>
-                    <CellText>{dash(row.itemsTotals.boxes)}</CellText>
-                  </td>
-                  <td className={num}>
-                    <CellText>{dash(row.itemsTotals.quantity)}</CellText>
-                  </td>
-                  <td className={num}>
-                    <CellText>{dash(row.itemsTotals.cbm)}</CellText>
-                  </td>
-                  <ActionsTd className="bg-[color-mix(in_srgb,var(--color-amber-50)_60%,white)]">
-                    {null}
+                    {item.dueLabel || "—"}
+                  </Td>
+                  {detailed ? (
+                    <Td className={cell}>
+                      <span className="font-mono text-xs text-zinc-700">
+                        {dash(d?.sku)}
+                      </span>
+                    </Td>
+                  ) : null}
+                  <Td className="max-w-80 font-medium">
+                    <span
+                      className="block truncate"
+                      title={description}
+                      data-orders-item-description
+                    >
+                      {description}
+                    </span>
+                  </Td>
+                  {purchase ? (
+                    <>
+                      <Td className={cell} data-orders-item-incoterm>
+                        {dash(item.purchase?.incoterm)}
+                      </Td>
+                      <Td className={cell}>{dash(item.purchase?.currency)}</Td>
+                      <Td className={num} data-orders-item-purchase-price>
+                        {dash(item.purchase?.price)}
+                      </Td>
+                    </>
+                  ) : null}
+                  {showValue ? (
+                    <>
+                      <Td className={num}>—</Td>
+                      <Td className={num}>{dash(item.priceIpi)}</Td>
+                      <Td className={num}>{dash(item.priceIpiFreight)}</Td>
+                    </>
+                  ) : null}
+                  {detailed ? (
+                    <>
+                      <Td className={num}>{dash(d?.perBox)}</Td>
+                      <Td className={num}>{dash(item.perInner)}</Td>
+                      <Td className={num} data-orders-item-boxes>
+                        {dash(d?.boxes)}
+                      </Td>
+                    </>
+                  ) : null}
+                  <Td className={cx(num, "font-semibold")} data-orders-item-qty>
+                    {item.pieces ?? item.quantity}
+                  </Td>
+                  {detailed ? (
+                    <Td className={num} data-orders-item-cbm>
+                      {dash(d?.cbm)}
+                    </Td>
+                  ) : null}
+                  {/* Conversa do item (desce até o produto): última coluna,
+                        presa à direita (P15). */}
+                  <ActionsTd className="align-middle">
+                    {chatTargetFromHref(item.href) ? (
+                      <ChatOpenButton
+                        target={
+                          item.orderItemId
+                            ? {
+                                ...chatTargetFromHref(item.href)!,
+                                orderItemId: item.orderItemId,
+                              }
+                            : chatTargetFromHref(item.href)!
+                        }
+                        label={labels.chat}
+                      />
+                    ) : null}
                   </ActionsTd>
                 </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+              );
+            })}
+            {detailed && row.itemsTotals ? (
+              <tr
+                className="bg-amber-50/60 font-semibold"
+                data-orders-items-total
+              >
+                {/* Seq., foto, situação, status, prazo, código e descrição
+                      (a compra e os três valores). */}
+                <Td
+                  colSpan={7 + (purchase ? 3 : 0) + (showValue ? 3 : 0)}
+                  className={cell}
+                >
+                  {labels.total}
+                </Td>
+                <Td />
+                <Td />
+                <Td className={num}>{dash(row.itemsTotals.boxes)}</Td>
+                <Td className={num}>{dash(row.itemsTotals.quantity)}</Td>
+                <Td className={num}>{dash(row.itemsTotals.cbm)}</Td>
+                <ActionsTd className="bg-[color-mix(in_srgb,var(--color-amber-50)_60%,white)]">
+                  {null}
+                </ActionsTd>
+              </tr>
+            ) : null}
+          </tbody>
+        </Table>
       )}
     </section>
   );

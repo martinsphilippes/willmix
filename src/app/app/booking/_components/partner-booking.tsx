@@ -38,14 +38,17 @@ import {
   Alert,
   Badge,
   Card,
+  cx,
   Empty,
   Field,
+  FilterTh,
+  formatDate,
   LinkButton,
   PageHeader,
   Select,
   Table,
-  cx,
-  formatDate,
+  Td,
+  Th,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { SheetFileInput } from "@/components/sheet-file-input";
@@ -701,10 +704,6 @@ function PreparingItems({
       ).length,
     0,
   );
-  const th =
-    "border-b border-zinc-200 bg-zinc-50 px-2 py-2 align-bottom text-[11px] font-semibold uppercase tracking-wide break-words text-zinc-500";
-  const bulkTh =
-    "border-b border-zinc-200 bg-white px-2 py-1.5 align-top text-left font-normal normal-case tracking-normal";
   /** Como o campo em massa é digitado: o da coluna (a capacidade aceita letras). */
   const bulkKind = (field: BookingItemField) => {
     const kind = field === "capacityMl" ? "text" : bookingItemFieldKind(field);
@@ -714,8 +713,6 @@ function PreparingItems({
         ? ("number" as const)
         : ("text" as const);
   };
-  const td =
-    "border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800";
   const cell = (
     item: PartnerBookingItem,
     field: BookingItemField,
@@ -850,6 +847,7 @@ function PreparingItems({
             labels={bulkFillLabels(t)}
           >
             <TableTools
+              dense
               stickyHead
               stickyBar={<BulkStatus />}
               sortable={false}
@@ -869,27 +867,27 @@ function PreparingItems({
               </colgroup>
               <thead>
                 <tr data-table-sort-row="">
-                  <th className={cx(th, STICKY_FIRST_PLAIN, "bg-zinc-50")}>
+                  <Th wrap className={STICKY_FIRST_PLAIN}>
                     <span className="flex items-center gap-2">
                       <BulkSelectAll />#
                     </span>
-                  </th>
-                  <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
+                  </Th>
+                  <Th wrap className={STICKY_PHOTO}>
                     <CellText max="">
                       {t("bookingLots.item.col.photo")}
                     </CellText>
-                  </th>
-                  <th className={th}>
+                  </Th>
+                  <Th wrap>
                     {t("bookingLots.item.col.video")}
                     {videoRequired ? (
                       <span className="text-brand-700"> *</span>
                     ) : null}
-                  </th>
-                  <th className={th}>
+                  </Th>
+                  <Th wrap>
                     <CellText max="">{t("bookWork.manufacturer")}</CellText>
-                  </th>
+                  </Th>
                   {EDIT_COLUMNS.map(({ field }) => (
-                    <th key={field} className={th}>
+                    <Th wrap key={field}>
                       {colLabel(field)}
                       {isRequiredItemField(field) ? (
                         <span className="text-brand-700"> *</span>
@@ -903,18 +901,18 @@ function PreparingItems({
                           =*1,07
                         </span>
                       ) : null}
-                    </th>
+                    </Th>
                   ))}
                 </tr>
                 <tr data-bulk-fill-row="">
-                  <th className={cx(bulkTh, STICKY_FIRST_PLAIN, "bg-white")}>
+                  <FilterTh className={cx(STICKY_FIRST_PLAIN, "bg-white")}>
                     <BulkLoadButton />
-                  </th>
-                  <th className={cx(bulkTh, STICKY_PHOTO, "bg-white")} />
-                  <th className={bulkTh} />
-                  <th className={bulkTh} />
+                  </FilterTh>
+                  <FilterTh className={cx(STICKY_PHOTO, "bg-white")} />
+                  <FilterTh />
+                  <FilterTh />
                   {EDIT_COLUMNS.map(({ field }) => (
-                    <th key={field} className={bulkTh}>
+                    <FilterTh key={field}>
                       <BulkFieldInput
                         field={field}
                         kind={bulkKind(field)}
@@ -936,7 +934,7 @@ function PreparingItems({
                               : undefined
                         }
                       />
-                    </th>
+                    </FilterTh>
                   ))}
                 </tr>
               </thead>
@@ -948,9 +946,8 @@ function PreparingItems({
                     data-partner-booking-item={item.id}
                     data-bulk-row={item.id}
                   >
-                    <td
+                    <Td
                       className={cx(
-                        td,
                         "tabular-nums text-zinc-500",
                         STICKY_FIRST_PLAIN,
                         "bg-white",
@@ -960,16 +957,16 @@ function PreparingItems({
                         <BulkRowCheck itemId={item.id} n={String(index + 1)} />
                         <span>{index + 1}</span>
                       </label>
-                    </td>
-                    <td
-                      className={cx(td, STICKY_PHOTO, "bg-white")}
+                    </Td>
+                    <Td
+                      className={cx(STICKY_PHOTO, "bg-white")}
                       data-partner-booking-photo={item.id}
                     >
                       {itemPhotos(t, item) ?? (
                         <span className="text-zinc-400">—</span>
                       )}
-                    </td>
-                    <td className={td}>
+                    </Td>
+                    <Td>
                       <BookingItemVideoCell
                         lotId={lot.id}
                         itemId={item.id}
@@ -979,12 +976,9 @@ function PreparingItems({
                         required={videoRequired}
                         labels={videoLabels}
                       />
-                    </td>
-                    <td
-                      className={cx(
-                        td,
-                        item.manufacturerMismatch && "bg-red-50",
-                      )}
+                    </Td>
+                    <Td
+                      className={cx(item.manufacturerMismatch && "bg-red-50")}
                     >
                       <ManufacturerCell
                         t={t}
@@ -995,11 +989,11 @@ function PreparingItems({
                         mismatch={!!item.manufacturerMismatch}
                         canEdit
                       />
-                    </td>
+                    </Td>
                     {EDIT_COLUMNS.map(({ field, width }) => (
-                      <td key={field} className={td}>
+                      <Td key={field}>
                         <CellText>{cell(item, field, width)}</CellText>
-                      </td>
+                      </Td>
                     ))}
                   </tr>
                 ))}
@@ -1313,10 +1307,6 @@ function SentItems({
     key === "line" ? STICKY_FIRST_PLAIN : key === "photo" ? STICKY_PHOTO : "";
   const divider = (index: number) =>
     index < columns.length - 1 ? "border-r border-zinc-200/70" : "";
-  const headClass =
-    "border-b border-zinc-200 bg-zinc-50 px-2.5 py-2 align-bottom text-[11px] font-semibold uppercase leading-tight tracking-wide break-words text-zinc-500";
-  const cellClass =
-    "border-b border-zinc-100 px-2.5 py-2 align-top text-[13px] text-zinc-800 break-words";
   return (
     <Card
       title={
@@ -1337,7 +1327,11 @@ function SentItems({
            desenha a borda é a tabela e o fundo da célula presa (Nº e Foto)
            a cobre; separadas, cada célula desenha a sua e as divisórias
            continuam nas colunas congeladas. */
-        <Table stickyHead tableClassName="border-separate border-spacing-0">
+        <Table
+          dense
+          stickyHead
+          tableClassName="border-separate border-spacing-0"
+        >
           <colgroup>
             {columns.map((c) => (
               <col key={c.key} style={{ width: `${c.width}rem` }} />
@@ -1346,10 +1340,10 @@ function SentItems({
           <thead>
             <tr>
               {columns.map((c, index) => (
-                <th
+                <Th
+                  wrap
                   key={c.key}
                   className={cx(
-                    headClass,
                     alignClass[c.align],
                     divider(index),
                     frozenClass(c.key),
@@ -1357,7 +1351,7 @@ function SentItems({
                   data-book-head={c.key}
                 >
                   <CellText max="">{c.label}</CellText>
-                </th>
+                </Th>
               ))}
             </tr>
           </thead>
@@ -1371,10 +1365,9 @@ function SentItems({
                 }
               >
                 {columns.map((c, index) => (
-                  <td
+                  <Td
                     key={c.key}
                     className={cx(
-                      cellClass,
                       // Linha do item trabalhado: fundo verde claro.
                       item.refused
                         ? "bg-red-50"
@@ -1388,7 +1381,7 @@ function SentItems({
                     data-book-cell={c.key}
                   >
                     <CellText>{c.value(item, rowIndex)}</CellText>
-                  </td>
+                  </Td>
                 ))}
               </tr>
             ))}

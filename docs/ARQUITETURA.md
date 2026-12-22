@@ -242,6 +242,19 @@ Padrão P12. Toda data e hora do portal sai de `src/lib/dates.ts`, na tela, nos 
 
 O teste `tests/unit/dates-rule.test.ts` reprova a data formatada à mão, o dia do relógio do servidor e o período em dois campos.
 
+## Tabelas com as peças padrão (dono, 21/12/2026)
+
+Padrão P13. Toda tabela do portal é montada com as mesmas peças de `src/components/ui.tsx`, com a mesma letra, altura de linha, cor de título e borda:
+
+- **`Table`**, a tabela de uma tela, com busca, ordem pelo título e páginas. Com o cabeçalho congelado, `stickyHead`.
+- **`Table dense`**, a tabela pequena dentro de um quadro, painel ou janela: moldura fina, linhas mais baixas e sem busca, ordem nem páginas. A `TableTools dense` tem as mesmas linhas baixas para as planilhas largas (os itens do book, a Seleção).
+- **`Th`**, o título da coluna, numa linha só (`wrap` deixa quebrar, na coluna de largura fixa), e **`FilterTh`**, a segunda linha do cabeçalho, com o filtro da coluna ou o campo que preenche a coluna toda.
+- **`Td`**, a célula: texto simples numa linha, com "…" e o texto inteiro ao passar o mouse.
+
+A tela só acrescenta o que é dela (alinhar à direita, largura, cor de alerta). Ficam com desenho próprio a invoice e o packing list impressos e a tabela que vem no texto da resposta do Guia.
+
+O teste `tests/unit/table-cells-rule.test.ts` reprova `<table>`, `<th>` e `<td>` feitos à mão.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):

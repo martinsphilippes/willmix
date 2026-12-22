@@ -3,7 +3,7 @@ import type { Translate } from "@/i18n";
 import type { SelectionRow } from "@/lib/services/supplier-requests";
 import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { TableTools } from "@/components/table-tools";
-import { Empty, formatDate, linkClass } from "@/components/ui";
+import { Empty, formatDate, linkClass, Td, Th } from "@/components/ui";
 import { CellText } from "@/components/cell-text";
 import type { StepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
@@ -49,10 +49,6 @@ export function RefusedItems({
     ask: t("bookWork.restore.ask"),
     offline: t("bookingLots.bulk.offline"),
   };
-  const th =
-    "border-b border-zinc-200 bg-zinc-50/80 px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-zinc-500";
-  const td =
-    "border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800";
   const col = (k: string) =>
     t(`supplierRequests.selection.col.${k}` as Parameters<Translate>[0]);
   return (
@@ -60,43 +56,43 @@ export function RefusedItems({
       <p className="text-sm text-zinc-600">{t("selectionRefuse.hint")}</p>
       {/* A busca da tela vale para os recusados: a tabela não tem a dela
           (dono, 21/12/2026, P3: uma busca só por tela). */}
-      <TableTools className="" tableClassName="min-w-0" searchable={false}>
+      <TableTools dense tableClassName="min-w-0" searchable={false}>
         <thead>
           <tr>
-            <th className={th}>
+            <Th>
               <CellText max="">{col("photo")}</CellText>
-            </th>
-            <th className={th}>
+            </Th>
+            <Th>
               <CellText max="">{col("item")}</CellText>
-            </th>
-            <th className={th}>
+            </Th>
+            <Th>
               <CellText max="">{col("factoryCode")}</CellText>
-            </th>
-            <th className={th}>
+            </Th>
+            <Th>
               <CellText max="">{col("supplier")}</CellText>
-            </th>
-            <th className={th}>
+            </Th>
+            <Th>
               <CellText max="">{col("booking")}</CellText>
-            </th>
-            <th className={th}>
+            </Th>
+            <Th>
               <CellText max="">{t("selectionRefuse.col.reason")}</CellText>
-            </th>
-            <th className={th}>
+            </Th>
+            <Th>
               <CellText max="">{t("selectionRefuse.col.at")}</CellText>
-            </th>
-            <th className={th}>
+            </Th>
+            <Th>
               <CellText max="">{t("selectionRefuse.col.by")}</CellText>
-            </th>
+            </Th>
             <StepTouchHeads t={t} />
-            <th className={th}>
+            <Th>
               <span className="sr-only">{labels.action}</span>
-            </th>
+            </Th>
           </tr>
         </thead>
         <tbody>
           {rows.map(({ item, lot, supplierLabel }) => (
             <tr key={item.id} data-selection-refused-item={item.id}>
-              <td className={td}>
+              <Td>
                 {item.photoDocumentId ? (
                   <a
                     href={`/api/files/${item.photoDocumentId}`}
@@ -114,39 +110,39 @@ export function RefusedItems({
                 ) : (
                   <span className="text-zinc-400">—</span>
                 )}
-              </td>
-              <td className={td}>
+              </Td>
+              <Td>
                 <span className="block max-w-64 min-w-44 whitespace-normal font-medium">
                   {item.description ?? item.productName ?? "—"}
                 </span>
-              </td>
-              <td className={td}>
+              </Td>
+              <Td>
                 <CellText>{item.factoryItemCode ?? "—"}</CellText>
-              </td>
-              <td className={td}>
+              </Td>
+              <Td>
                 <CellText>{supplierLabel || "—"}</CellText>
-              </td>
-              <td className={td}>
+              </Td>
+              <Td>
                 <Link
                   href={`/app/booking/lots/${lot.id}`}
                   className={linkClass}
                 >
                   {t("selectionRefuse.book", { n: lot.number })}
                 </Link>
-              </td>
-              <td className={td} data-selection-refused-reason>
+              </Td>
+              <Td data-selection-refused-reason>
                 <CellText>
                   {item.refusedAt
                     ? t("selectionRefuse.reason.refused")
                     : t("selectionRefuse.reason.notChosen")}
                 </CellText>
-              </td>
-              <td className={`${td} whitespace-nowrap`}>
+              </Td>
+              <Td className="whitespace-nowrap">
                 <CellText>
                   {formatDate(item.refusedAt ?? item.workedAt, t)}
                 </CellText>
-              </td>
-              <td className={td}>
+              </Td>
+              <Td>
                 <CellText>
                   {(() => {
                     const by = item.refusedAt
@@ -155,15 +151,15 @@ export function RefusedItems({
                     return (by && userNames.get(by)) || "—";
                   })()}
                 </CellText>
-              </td>
+              </Td>
               <StepTouchTds t={t} cells={touches?.get(item.id)} />
-              <td className={`${td} text-right`}>
+              <Td className="text-right">
                 <RestoreBookingItemButton
                   itemId={item.id}
                   lotId={item.lotId}
                   labels={labels}
                 />
-              </td>
+              </Td>
             </tr>
           ))}
         </tbody>

@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useCompositionSource } from "./composition-source";
-import { cx, inputDenseClass } from "@/components/ui";
+import { cx, inputDenseClass, Table, Td, Th } from "@/components/ui";
 import {
   RequestScheduleFields,
   type FixedSchedulePlan,
@@ -36,7 +36,6 @@ import {
 } from "@/lib/purchase-rounds";
 import { scheduleTotal, splitEvenly } from "@/lib/workflow/request-schedule";
 import { shareCartons, splitByColor, spreadCartons } from "@/lib/color-split";
-import { CellText } from "@/components/cell-text";
 import { formatDate } from "@/lib/dates";
 
 /*
@@ -1916,7 +1915,7 @@ export function SelectionQuantity({
         : "—";
     const grand = out.rows.reduce((s, r) => s + r.quantity, 0);
     const dateText = (iso: string) => formatDate(iso, intl);
-    const cellClass = "px-2 py-1 text-right tabular-nums";
+    const cellClass = "text-right tabular-nums";
     // Cubagem e ocupação por cor e por data (dono, 08/12/2026): as caixas
     // master × o CBM da caixa, e a parte de um container que elas ocupam
     // (pelas caixas que cabem nele, a mesma conta da programação).
@@ -1937,20 +1936,20 @@ export function SelectionQuantity({
     const loadCells = (q: number) =>
       showLoad ? (
         <>
-          <td className={cx(cellClass, "text-zinc-500")} data-color-cbm>
-            <CellText>{cbmText(q)}</CellText>
-          </td>
+          <Td className={cx(cellClass, "text-zinc-500")} data-color-cbm>
+            {cbmText(q)}
+          </Td>
           {showCount ? (
-            <td
+            <Td
               className={cx(cellClass, "text-zinc-500")}
               data-color-containers
             >
-              <CellText>{countText(q)}</CellText>
-            </td>
+              {countText(q)}
+            </Td>
           ) : null}
-          <td className={cx(cellClass, "text-zinc-500")} data-color-occupancy>
-            <CellText>{occText(q)}</CellText>
-          </td>
+          <Td className={cx(cellClass, "text-zinc-500")} data-color-occupancy>
+            {occText(q)}
+          </Td>
         </>
       ) : null;
     return (
@@ -1991,116 +1990,85 @@ export function SelectionQuantity({
         ) : (
           <p className="text-[11px] text-zinc-500">{cl.hint}</p>
         )}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-72 text-xs">
-            <thead>
-              <tr className="text-left text-[11px] uppercase tracking-wide text-zinc-500">
-                <th className="px-2 py-1 font-semibold">
-                  <CellText max="">{cl.color}</CellText>
-                </th>
-                <th className="px-2 py-1 text-right font-semibold">
-                  <CellText max="">{cl.pieces}</CellText>
-                </th>
-                <th className="px-2 py-1 text-right font-semibold">
-                  <CellText max="">{cl.cartons}</CellText>
-                </th>
-                {showLoad ? (
-                  <>
-                    <th className="px-2 py-1 text-right font-semibold">
-                      <CellText max="">{cl.cbm}</CellText>
-                    </th>
-                    {showCount ? (
-                      <th className="px-2 py-1 text-right font-semibold">
-                        <CellText max="">
-                          {fill(cl.containers ?? "", { container })}
-                        </CellText>
-                      </th>
-                    ) : null}
-                    <th className="px-2 py-1 text-right font-semibold">
-                      <CellText max="">
-                        {fill(cl.occupancy ?? "", { container })}
-                      </CellText>
-                    </th>
-                  </>
-                ) : null}
+        <Table dense tableClassName="min-w-72">
+          <thead>
+            <tr>
+              <Th>{cl.color}</Th>
+              <Th className="text-right">{cl.pieces}</Th>
+              <Th className="text-right">{cl.cartons}</Th>
+              {showLoad ? (
+                <>
+                  <Th className="text-right">{cl.cbm}</Th>
+                  {showCount ? (
+                    <Th className="text-right">
+                      {fill(cl.containers ?? "", { container })}
+                    </Th>
+                  ) : null}
+                  <Th className="text-right">
+                    {fill(cl.occupancy ?? "", { container })}
+                  </Th>
+                </>
+              ) : null}
+            </tr>
+          </thead>
+          {rounds.map((q, i) => (
+            <tbody
+              key={i}
+
+              data-color-round={i + 1}
+            >
+              <tr>
+                <Th colSpan={span}>
+                  {single
+                    ? cl.single
+                    : fill(cl.round, { n: i + 1, date: dateText(dates[i]) })}
+                </Th>
               </tr>
-            </thead>
-            {rounds.map((q, i) => (
-              <tbody
-                key={i}
-                className="border-t border-zinc-200"
-                data-color-round={i + 1}
-              >
-                <tr>
-                  <th
-                    colSpan={span}
-                    className="px-2 pt-1.5 text-left font-semibold text-zinc-700"
-                  >
-                    {single
-                      ? cl.single
-                      : fill(cl.round, { n: i + 1, date: dateText(dates[i]) })}
-                  </th>
+              {out.rows.map((r) => (
+                <tr key={r.color} data-color-line={nameOf(r.color)}>
+                  <Td>{nameOf(r.color)}</Td>
+                  <Td className={cellClass} data-color-pieces>
+                    {fmt(r.rounds[i])}
+                  </Td>
+                  <Td className={cx(cellClass, "text-zinc-500")}>
+                    {boxes(r.rounds[i])}
+                  </Td>
+                  {loadCells(r.rounds[i])}
                 </tr>
-                {out.rows.map((r) => (
-                  <tr key={r.color} data-color-line={nameOf(r.color)}>
-                    <td className="px-2 py-1 text-zinc-700">
-                      <CellText>{nameOf(r.color)}</CellText>
-                    </td>
-                    <td className={cellClass} data-color-pieces>
-                      <CellText>{fmt(r.rounds[i])}</CellText>
-                    </td>
-                    <td className={cx(cellClass, "text-zinc-500")}>
-                      <CellText>{boxes(r.rounds[i])}</CellText>
-                    </td>
-                    {loadCells(r.rounds[i])}
-                  </tr>
-                ))}
-                <tr className="font-semibold text-zinc-800">
-                  <td className="px-2 py-1">
-                    <CellText>{cl.subtotal}</CellText>
-                  </td>
-                  <td className={cellClass} data-color-subtotal>
-                    <CellText>{fmt(q)}</CellText>
-                  </td>
-                  <td className={cx(cellClass, "text-zinc-500")}>
-                    <CellText>{boxes(q)}</CellText>
-                  </td>
-                  {loadCells(q)}
-                </tr>
-              </tbody>
-            ))}
-            <tbody className="border-t-2 border-zinc-300">
-              {single
-                ? null
-                : out.rows.map((r) => (
-                    <tr key={r.color} data-color-total={nameOf(r.color)}>
-                      <td className="px-2 py-1 text-zinc-700">
-                        <CellText>{nameOf(r.color)}</CellText>
-                      </td>
-                      <td className={cellClass}>
-                        <CellText>{fmt(r.quantity)}</CellText>
-                      </td>
-                      <td className={cx(cellClass, "text-zinc-500")}>
-                        <CellText>{boxes(r.quantity)}</CellText>
-                      </td>
-                      {loadCells(r.quantity)}
-                    </tr>
-                  ))}
-              <tr className="font-semibold text-zinc-900">
-                <td className="px-2 py-1">
-                  <CellText>{cl.total}</CellText>
-                </td>
-                <td className={cellClass} data-color-grand>
-                  <CellText>{fmt(grand)}</CellText>
-                </td>
-                <td className={cx(cellClass, "text-zinc-500")}>
-                  <CellText>{boxes(grand)}</CellText>
-                </td>
-                {loadCells(grand)}
+              ))}
+              <tr className="font-semibold">
+                <Td>{cl.subtotal}</Td>
+                <Td className={cellClass} data-color-subtotal>
+                  {fmt(q)}
+                </Td>
+                <Td className={cx(cellClass, "text-zinc-500")}>{boxes(q)}</Td>
+                {loadCells(q)}
               </tr>
             </tbody>
-          </table>
-        </div>
+          ))}
+          <tbody className="border-t-2 border-zinc-300">
+            {single
+              ? null
+              : out.rows.map((r) => (
+                  <tr key={r.color} data-color-total={nameOf(r.color)}>
+                    <Td>{nameOf(r.color)}</Td>
+                    <Td className={cellClass}>{fmt(r.quantity)}</Td>
+                    <Td className={cx(cellClass, "text-zinc-500")}>
+                      {boxes(r.quantity)}
+                    </Td>
+                    {loadCells(r.quantity)}
+                  </tr>
+                ))}
+            <tr className="font-semibold">
+              <Td>{cl.total}</Td>
+              <Td className={cellClass} data-color-grand>
+                {fmt(grand)}
+              </Td>
+              <Td className={cx(cellClass, "text-zinc-500")}>{boxes(grand)}</Td>
+              {loadCells(grand)}
+            </tr>
+          </tbody>
+        </Table>
       </div>
     );
   };

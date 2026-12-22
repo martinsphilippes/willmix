@@ -8,7 +8,7 @@ import {
 } from "@/lib/server-table";
 import { MIN_PAGED_ROWS, PAGE_SIZES } from "@/lib/table-tools";
 import { Pager } from "./pager";
-import { cx } from "./ui";
+import { Th } from "./ui";
 
 /*
  * Cabeçalho que ordena e rodapé que pagina uma tabela feita no servidor
@@ -42,11 +42,8 @@ export function SortTh({
 }) {
   const state = sort?.key === column ? (sort.desc ? "desc" : "asc") : "none";
   return (
-    <th
-      className={cx(
-        "border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500",
-        className,
-      )}
+    <Th
+      className={className}
       style={style}
       data-table-sort={state}
       data-server-sort={column}
@@ -63,7 +60,7 @@ export function SortTh({
         {label}
       </Link>
       {hint ? <> {hint}</> : null}
-    </th>
+    </Th>
   );
 }
 

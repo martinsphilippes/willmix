@@ -19,19 +19,20 @@ import {
   Alert,
   Badge,
   Button,
+  cx,
   Empty,
+  FilterTh,
+  formatMoney,
   Input,
   LinkButton,
+  OpenLink,
   PageHeader,
+  rowClass,
   Select,
   Table,
   Td,
-  OpenLink,
   TextLink,
   Th,
-  cx,
-  formatMoney,
-  rowClass,
 } from "@/components/ui";
 import {
   AccountCards,
@@ -231,7 +232,6 @@ export async function PartyAccountList({
       className={className}
     />
   );
-  const filterTh = "bg-zinc-50/80 px-2 py-1.5 align-top font-normal";
   const by = (col: string) => t("externalTeam.filter.by", { col });
   /** Colunas da tabela (caixa, 10 de dados, ações; logins e valores). */
   const columnCount = 13 + (money ? 5 : 0);
@@ -422,19 +422,16 @@ export async function PartyAccountList({
               <ActionsTh label={t("tableParts.actions")} />
             </tr>
             <tr data-customer-filters>
-              <th
-                className={cx(filterTh, pin.cell(0, true))}
-                style={pin.style(0)}
-              />
-              <th
-                className={cx(filterTh, pin.cell(1, true))}
+              <FilterTh className={pin.cell(0, true)} style={pin.style(0)} />
+              <FilterTh
+                className={pin.cell(1, true)}
                 style={pin.style(1)}
                 // Sem filtro de texto no Nome, CNPJ, Cidade e E-mail: a busca
                 // acima acha por todos (dono, 21/12/2026, P3: uma busca só).
               />
-              <th className={filterTh} />
-              <th className={filterTh} />
-              <th className={filterTh}>
+              <FilterTh />
+              <FilterTh />
+              <FilterTh>
                 <Select
                   dense
                   name="mode"
@@ -451,8 +448,8 @@ export async function PartyAccountList({
                   ))}
                   <option value={NO_MODE}>{L("filter.noMode")}</option>
                 </Select>
-              </th>
-              <th className={filterTh}>
+              </FilterTh>
+              <FilterTh>
                 {/* A situação é o mesmo filtro das pílulas acima. */}
                 <Select
                   key={status}
@@ -469,19 +466,19 @@ export async function PartyAccountList({
                     </option>
                   ))}
                 </Select>
-              </th>
-              <th className={filterTh} />
-              <th className={filterTh} />
-              <th className={filterTh} />
-              <th className={filterTh} colSpan={columnCount - 9} />
+              </FilterTh>
+              <FilterTh />
+              <FilterTh />
+              <FilterTh />
+              <FilterTh colSpan={columnCount - 9} />
             </tr>
           </thead>
           <tbody>
             {shown.rows.length === 0 ? (
               <tr>
-                <td colSpan={columnCount} className="p-3">
+                <Td colSpan={columnCount} className="p-3">
                   <Empty>{L("empty")}</Empty>
-                </td>
+                </Td>
               </tr>
             ) : null}
             {shown.rows.map(

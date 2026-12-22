@@ -1,11 +1,11 @@
 "use client";
 
+import { Table, Td, Th } from "./ui";
 import { useEffect, useState } from "react";
 import { useRequestCustomer } from "./request-customer-context";
 import { ProductPicker } from "./product-picker";
 import type { SearchPickerLabels } from "./search-picker";
 import { SearchSelect } from "./search-select";
-import { CellText } from "@/components/cell-text";
 import { DialogBox } from "./dialog-box";
 
 /** Textos do seletor de produtos (no idioma de quem vê). */
@@ -382,13 +382,14 @@ function ProductBrowserDialog({
             {labels.empty}
           </p>
         ) : (
-          <table
-            className={`w-full border-collapse text-sm ${state === "loading" ? "opacity-60" : ""}`}
+          <Table
+            dense
+            tableClassName={state === "loading" ? "opacity-60" : undefined}
             data-product-browser-table
           >
             <thead>
-              <tr className="text-left text-xs text-zinc-500">
-                <th className="w-10 py-2">
+              <tr>
+                <Th className="w-10">
                   <input
                     type="checkbox"
                     checked={allSelected}
@@ -404,13 +405,9 @@ function ProductBrowserDialog({
                     title={labels.selectAll}
                     data-product-browser-select-all
                   />
-                </th>
-                <th className="w-44 py-2 font-semibold">
-                  <CellText max="">{labels.photo}</CellText>
-                </th>
-                <th className="py-2 font-semibold">
-                  <CellText max="">{labels.name}</CellText>
-                </th>
+                </Th>
+                <Th className="w-44">{labels.photo}</Th>
+                <Th>{labels.name}</Th>
               </tr>
             </thead>
             <tbody>
@@ -419,11 +416,11 @@ function ProductBrowserDialog({
                 return (
                   <tr
                     key={p.id}
-                    className="border-t border-zinc-100"
+
                     data-product-browser-item={p.id}
                     data-state={inOrder ? "in-order" : "available"}
                   >
-                    <td className="py-2 align-middle">
+                    <Td className="align-middle">
                       <input
                         type="checkbox"
                         checked={selected.includes(p.id)}
@@ -438,8 +435,8 @@ function ProductBrowserDialog({
                         aria-label={fill(labels.select, { name: p.name })}
                         data-product-browser-select={p.id}
                       />
-                    </td>
-                    <td className="py-2">
+                    </Td>
+                    <Td>
                       <button
                         type="button"
                         onClick={() => add([p.id])}
@@ -463,8 +460,8 @@ function ProductBrowserDialog({
                           </span>
                         )}
                       </button>
-                    </td>
-                    <td className="py-2 align-middle">
+                    </Td>
+                    <Td className="align-middle">
                       <button
                         type="button"
                         onClick={() => add([p.id])}
@@ -488,12 +485,12 @@ function ProductBrowserDialog({
                           </span>
                         ) : null}
                       </span>
-                    </td>
+                    </Td>
                   </tr>
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-zinc-200 px-5 py-3">

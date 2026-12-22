@@ -1446,11 +1446,14 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork (a arte com
   // o selo); o download fecha o item "Artwork baixado pelo Supplier".
   await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
-  const finalHref = await page
+  // A foto do "Já feito" abre a galeria; a foto grande leva ao arquivo.
+  await page
     .locator(
-      `[data-flow-order-requirement="art_final__${artItemId}"] a[href^="/api/files/"]`,
+      `[data-flow-order-requirement="art_final__${artItemId}"] [data-gallery-open]`,
     )
-    .first()
+    .click();
+  const finalHref = await page
+    .locator('[data-gallery] a[href^="/api/files/"]')
     .getAttribute("href");
   await login(page, "supplier.a@china.com");
   const artwork = await page.request.get(finalHref!);

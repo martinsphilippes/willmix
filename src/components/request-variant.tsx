@@ -6,8 +6,7 @@ import {
   requestRoundLoads,
   type RequestBookSpecs,
 } from "@/lib/supplier-request-specs";
-import { Badge } from "@/components/ui";
-import { CellText } from "@/components/cell-text";
+import { Badge, Table, Td, Th } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 
 /** A variação e a embalagem numa linha ("AZUL · Emb. 3 pç"); nulo sem variação. */
@@ -300,80 +299,54 @@ function RoundsTable({
     requestRoundLoads(request, book).rounds.map((l) => [l.index, l]),
   );
   return (
-    <div className="overflow-x-auto" data-request-variant-rounds>
-      <table className="min-w-full text-left text-xs">
-        <thead className="text-[11px] uppercase tracking-wide text-zinc-500">
-          <tr>
-            <th className="py-1 pr-3 font-semibold">
-              <CellText max="">{t("purchaseRounds.col.round")}</CellText>
-            </th>
-            <th className="py-1 pr-3 font-semibold">
-              <CellText max="">{t("purchaseRounds.col.etd")}</CellText>
-            </th>
-            {packed ? (
-              <th className="py-1 pr-3 text-right font-semibold">
-                <CellText max="">
-                  {t("supplierRequests.variant.col.packs")}
-                </CellText>
-              </th>
-            ) : null}
-            <th className="py-1 pr-3 text-right font-semibold">
-              <CellText max="">{t("purchaseRounds.col.pieces")}</CellText>
-            </th>
-            <th className="py-1 pr-3 text-right font-semibold">
-              <CellText max="">
-                {t("supplierRequests.variant.col.cartons")}
-              </CellText>
-            </th>
-            <th className="py-1 pr-3 text-right font-semibold">
-              <CellText max="">{t("purchaseRounds.col.cbm")}</CellText>
-            </th>
-            <th className="py-1 text-right font-semibold">
-              <CellText max="">{t("purchaseRounds.col.grossWeight")}</CellText>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="tabular-nums text-zinc-800">
-          {f.rounds.map((r) => {
-            const load = loads.get(r.index);
-            return (
-              <tr
-                key={r.index}
-                className="border-t border-brand-100"
-                data-request-variant-round={r.index}
-              >
-                <td className="py-1 pr-3">
-                  <CellText>{r.index}</CellText>
-                </td>
-                <td className="py-1 pr-3" data-request-variant-round-etd>
-                  <CellText>{formatDate(r.expectedAt, t)}</CellText>
-                </td>
-                {packed ? (
-                  <td className="py-1 pr-3 text-right">
-                    <CellText>{num(r.quantity, 0)}</CellText>
-                  </td>
-                ) : null}
-                <td className="py-1 pr-3 text-right">
-                  <CellText>{num(r.pieces, 0)}</CellText>
-                </td>
-                <td className="py-1 pr-3 text-right">
-                  <CellText>{num(r.cartons, 0)}</CellText>
-                </td>
-                <td className="py-1 pr-3 text-right" data-round-cbm>
-                  <CellText>
-                    {load?.cbm != null && load.cbmFromMeasures ? "≈ " : ""}
-                    {num(load?.cbm ?? null)}
-                  </CellText>
-                </td>
-                <td className="py-1 text-right" data-round-gross-weight>
-                  <CellText>{num(load?.grossKg ?? null, 2)}</CellText>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Table dense data-request-variant-rounds>
+      <thead>
+        <tr>
+          <Th>{t("purchaseRounds.col.round")}</Th>
+          <Th>{t("purchaseRounds.col.etd")}</Th>
+          {packed ? (
+            <Th className="text-right">
+              {t("supplierRequests.variant.col.packs")}
+            </Th>
+          ) : null}
+          <Th className="text-right">{t("purchaseRounds.col.pieces")}</Th>
+          <Th className="text-right">
+            {t("supplierRequests.variant.col.cartons")}
+          </Th>
+          <Th className="text-right">{t("purchaseRounds.col.cbm")}</Th>
+          <Th className="text-right">{t("purchaseRounds.col.grossWeight")}</Th>
+        </tr>
+      </thead>
+      <tbody className="tabular-nums">
+        {f.rounds.map((r) => {
+          const load = loads.get(r.index);
+          return (
+            <tr
+              key={r.index}
+
+              data-request-variant-round={r.index}
+            >
+              <Td>{r.index}</Td>
+              <Td data-request-variant-round-etd>
+                {formatDate(r.expectedAt, t)}
+              </Td>
+              {packed ? (
+                <Td className="text-right">{num(r.quantity, 0)}</Td>
+              ) : null}
+              <Td className="text-right">{num(r.pieces, 0)}</Td>
+              <Td className="text-right">{num(r.cartons, 0)}</Td>
+              <Td className="text-right" data-round-cbm>
+                {load?.cbm != null && load.cbmFromMeasures ? "≈ " : ""}
+                {num(load?.cbm ?? null)}
+              </Td>
+              <Td className="text-right" data-round-gross-weight>
+                {num(load?.grossKg ?? null, 2)}
+              </Td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }
 

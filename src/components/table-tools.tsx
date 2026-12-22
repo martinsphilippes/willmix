@@ -196,6 +196,7 @@ export function TableTools({
   children,
   className,
   tableClassName,
+  dense = false,
   sortable = true,
   searchable = true,
   paginated = true,
@@ -209,6 +210,8 @@ export function TableTools({
   /** Classes da moldura com rolagem (a mesma do <Table> antigo). */
   className?: string;
   tableClassName?: string;
+  /** Células mais baixas e estreitas (a mesma marca do `Table dense`). */
+  dense?: boolean;
   /** Desliga a ordenação (tabelas que já ordenam por conta própria). */
   sortable?: boolean;
   /** Desliga a busca (tabelas que já têm filtro próprio). */
@@ -571,6 +574,7 @@ export function TableTools({
             >
               <table
                 ref={headTableRef}
+                data-table={dense ? "dense" : undefined}
                 className={twMerge(
                   "w-full min-w-[32rem] table-fixed text-left text-sm",
                   tableClassName,
@@ -591,6 +595,7 @@ export function TableTools({
           >
             <table
               ref={tableRef}
+              data-table={dense ? "dense" : undefined}
               {...tableAttrs}
               className={twMerge(
                 "w-full min-w-[32rem] table-fixed text-left text-sm",
@@ -611,6 +616,7 @@ export function TableTools({
         >
           <table
             ref={tableRef}
+            data-table={dense ? "dense" : undefined}
             {...tableAttrs}
             className={twMerge(
               "w-full min-w-[32rem] text-left text-sm",

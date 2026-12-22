@@ -127,6 +127,7 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - P10 (cabeçalho): Equipe, Parceiros, a ficha do Cadastrar produto e os Passos no menu passaram para o cabeçalho padrão. Saíram o "Como funciona" (desligado desde 10/11/2026), as 38 ligações dele nas telas e os textos. Regra em docs/ARQUITETURA.md ("Cabeçalho padrão em toda tela").
 - P11 (caixas e painéis): todas as caixas e painéis passaram para as duas peças padrão; "Novo usuário" e a conversa do produto viraram painel à direita. Regra em docs/ARQUITETURA.md ("Modal e painel lateral num modelo só").
 - P12 (datas): cerca de 80 arquivos formatavam a data cada um do seu jeito e agora usam um lugar só, no horário de Brasília; o "hoje" dos prazos é o de Brasília (o do servidor virava às 21h). Comissões, Auditoria e Solicitações de booking ganharam o filtro de período num campo só. Regra em docs/ARQUITETURA.md ("Datas iguais, no horário de Brasília").
+- P13 (tabelas): 45 arquivos desenhavam a tabela à mão, cada um com a sua letra, altura e cor de título, e agora usam as peças padrão, com uma versão baixa para as tabelas dentro de quadros e janelas. Regra em docs/ARQUITETURA.md ("Tabelas com as peças padrão").
 
 **Ficou para depois, com o motivo:**
 

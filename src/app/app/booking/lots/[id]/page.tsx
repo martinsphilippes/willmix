@@ -56,15 +56,18 @@ import {
   Alert,
   Badge,
   Card,
+  cx,
   DescriptionList,
   Empty,
   Field,
+  FilterTh,
+  formatDate,
   Input,
+  linkClass,
   PageHeader,
   Select,
-  cx,
-  formatDate,
-  linkClass,
+  Td,
+  Th,
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -609,12 +612,9 @@ export default async function BookingLotPage({
   // Vassoura do NCM (dono, 18/12/2026): só no rascunho, onde o NCM pode
   // ficar vazio (o book fechado exige NCM em todos os itens).
   const ncmClearable = bulkOn && lot.status === "draft";
-  const th =
-    "border-b border-zinc-200 bg-zinc-50 px-2 py-2 align-bottom text-[11px] font-semibold uppercase tracking-wide break-words text-zinc-500";
-  const bulkTh =
-    "border-b border-zinc-200 bg-white px-2 py-1.5 align-top text-left font-normal normal-case tracking-normal";
   const itemsTable = (
     <TableTools
+      dense
       stickyHead
       stickyBar={bulkOn ? <BulkStatus /> : undefined}
       className=""
@@ -637,7 +637,7 @@ export default async function BookingLotPage({
       </colgroup>
       <thead>
         <tr data-table-sort-row="">
-          <th className={cx(th, STICKY_FIRST_PLAIN, "bg-zinc-50")}>
+          <Th wrap className={STICKY_FIRST_PLAIN}>
             {bulkOn ? (
               <span className="flex items-center gap-2">
                 <BulkSelectAll />
@@ -646,21 +646,21 @@ export default async function BookingLotPage({
             ) : (
               colLabel("position")
             )}
-          </th>
-          <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
+          </Th>
+          <Th wrap className={STICKY_PHOTO}>
             <CellText max="">{colLabel("photo")}</CellText>
-          </th>
-          <th className={th}>
+          </Th>
+          <Th wrap>
             {colLabel("video")}
             {videoRequired ? <span className="text-brand-700"> *</span> : null}
-          </th>
-          <th className={th}>
+          </Th>
+          <Th wrap>
             <CellText max="">{t("bookWork.col.worked")}</CellText>
-          </th>
-          <th className={th}>
+          </Th>
+          <Th wrap>
             <CellText max="">{t("bookWork.manufacturer")}</CellText>
-          </th>
-          <th className={th}>
+          </Th>
+          <Th wrap>
             {t("bookingNcm.col")}
             <span className="text-brand-700"> *</span>
             {ncmClearable ? (
@@ -668,9 +668,9 @@ export default async function BookingLotPage({
                 filledIds={items.filter((i) => !!i.ncm).map((i) => i.id)}
               />
             ) : null}
-          </th>
+          </Th>
           {columns.map((c) => (
-            <th key={c.field} className={th}>
+            <Th wrap key={c.field}>
               {colLabel(c.field)}
               {isRequiredItemField(c.field) ? (
                 <span className="text-brand-700"> *</span>
@@ -685,27 +685,27 @@ export default async function BookingLotPage({
                   =*1,07
                 </span>
               ) : null}
-            </th>
+            </Th>
           ))}
           {(seesPrice ? ["check", "analysis"] : ["check"]).map((k) => (
-            <th key={k} className={th}>
+            <Th wrap key={k}>
               <CellText max="">{colLabel(k)}</CellText>
-            </th>
+            </Th>
           ))}
-          <th className={th}>
+          <Th wrap>
             <CellText max="">{t("entityLinks.col")}</CellText>
-          </th>
+          </Th>
         </tr>
         {bulkOn ? (
           <tr data-bulk-fill-row="">
-            <th className={cx(bulkTh, STICKY_FIRST_PLAIN, "bg-white")}>
+            <FilterTh className={cx(STICKY_FIRST_PLAIN, "bg-white")}>
               <BulkLoadButton />
-            </th>
-            <th className={cx(bulkTh, STICKY_PHOTO, "bg-white")} />
-            <th className={bulkTh} />
-            <th className={bulkTh} />
-            <th className={bulkTh} />
-            <th className={bulkTh}>
+            </FilterTh>
+            <FilterTh className={cx(STICKY_PHOTO, "bg-white")} />
+            <FilterTh />
+            <FilterTh />
+            <FilterTh />
+            <FilterTh>
               {ncmEditable ? (
                 <BulkFieldInput
                   field="ncm"
@@ -713,9 +713,9 @@ export default async function BookingLotPage({
                   label={t("bookingNcm.col")}
                 />
               ) : null}
-            </th>
+            </FilterTh>
             {columns.map((c) => (
-              <th key={c.field} className={bulkTh}>
+              <FilterTh key={c.field}>
                 {bulkColumns.includes(c) ? (
                   <BulkFieldInput
                     field={c.field}
@@ -745,11 +745,11 @@ export default async function BookingLotPage({
                     }
                   />
                 ) : null}
-              </th>
+              </FilterTh>
             ))}
-            <th className={bulkTh} />
-            {seesPrice ? <th className={bulkTh} /> : null}
-            <th className={bulkTh} />
+            <FilterTh />
+            {seesPrice ? <FilterTh /> : null}
+            <FilterTh />
           </tr>
         ) : null}
       </thead>
@@ -776,13 +776,7 @@ export default async function BookingLotPage({
               }
               data-bulk-row={bulkOn ? item.id : undefined}
             >
-              <td
-                className={cx(
-                  "border-b border-zinc-100 px-2 py-2 align-top text-xs text-zinc-500",
-                  STICKY_FIRST_PLAIN,
-                  stuckBg,
-                )}
-              >
+              <Td className={cx("text-zinc-500", STICKY_FIRST_PLAIN, stuckBg)}>
                 <label className="flex cursor-pointer items-start gap-2">
                   {bulkOn ? (
                     <BulkRowCheck
@@ -799,13 +793,9 @@ export default async function BookingLotPage({
                     ) : null}
                   </span>
                 </label>
-              </td>
-              <td
-                className={cx(
-                  "border-b border-zinc-100 px-2 py-2 align-top",
-                  STICKY_PHOTO,
-                  stuckBg,
-                )}
+              </Td>
+              <Td
+                className={cx(STICKY_PHOTO, stuckBg)}
                 data-booking-item-photo=""
               >
                 {/* Fotos do item (dono, 26/11/2026): a principal, o
@@ -820,8 +810,8 @@ export default async function BookingLotPage({
                   canEdit={photosEditable}
                   max={BOOKING_ITEM_PHOTOS_MAX}
                 />
-              </td>
-              <td className="border-b border-zinc-100 px-2 py-2 align-top">
+              </Td>
+              <Td>
                 <BookingItemVideoCell
                   lotId={lot.id}
                   itemId={item.id}
@@ -831,8 +821,8 @@ export default async function BookingLotPage({
                   required={videoRequired}
                   labels={videoLabels}
                 />
-              </td>
-              <td className="border-b border-zinc-100 px-2 py-2 align-top text-xs">
+              </Td>
+              <Td>
                 <Badge tone={refused ? "danger" : done ? "success" : "neutral"}>
                   {t(
                     refused
@@ -857,10 +847,9 @@ export default async function BookingLotPage({
                     />
                   </span>
                 ) : null}
-              </td>
-              <td
+              </Td>
+              <Td
                 className={cx(
-                  "border-b border-zinc-100 px-2 py-2 align-top",
                   manufacturerMismatch(item, manufacturer) && "bg-red-50",
                 )}
               >
@@ -873,9 +862,8 @@ export default async function BookingLotPage({
                   mismatch={manufacturerMismatch(item, manufacturer)}
                   canEdit={editable}
                 />
-              </td>
-              <td
-                className="border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800"
+              </Td>
+              <Td
                 data-booking-item-ncm-cell={
                   item.ncmSource ??
                   (item.ncmRequestedAt ? "broker_pending" : "none")
@@ -930,16 +918,13 @@ export default async function BookingLotPage({
                     <Badge tone="warning">{t("bookingNcm.pending")}</Badge>
                   ) : null}
                 </span>
-              </td>
+              </Td>
               {columns.map((c) => (
-                <td
-                  key={c.field}
-                  className="border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800"
-                >
+                <Td key={c.field}>
                   <CellText>{itemCell(item, c)}</CellText>
-                </td>
+                </Td>
               ))}
-              <td className="border-b border-zinc-100 px-2 py-2 align-top text-xs">
+              <Td>
                 {missing.length ? (
                   <span
                     className="block max-w-44 whitespace-normal text-amber-800"
@@ -952,16 +937,13 @@ export default async function BookingLotPage({
                 ) : (
                   <Badge tone="success">{t("bookingLots.item.complete")}</Badge>
                 )}
-              </td>
+              </Td>
               {seesPrice ? (
-                <td className="border-b border-zinc-100 px-2 py-2 align-top">
+                <Td>
                   <CellText>{analysisCell(item)}</CellText>
-                </td>
+                </Td>
               ) : null}
-              <td
-                className="border-b border-zinc-100 px-2 py-2 align-top text-xs"
-                data-booking-item-links=""
-              >
+              <Td data-booking-item-links="">
                 {/* A linhagem numa linha, um elo por passo (dono,
                     17/12/2026, como a "Origem do pedido"). */}
                 <ItemLineage
@@ -970,7 +952,7 @@ export default async function BookingLotPage({
                   access={linkAccess}
                   empty={muted}
                 />
-              </td>
+              </Td>
             </tr>
           );
         })}

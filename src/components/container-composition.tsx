@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useCompositionSource } from "./composition-source";
 import { useRequestCustomer } from "./request-customer-context";
-import { Button, Card } from "./ui";
+import { Button, Card, Table, Td, Th } from "./ui";
 import {
   containerComposition,
   MIN_CONTAINER_SHARE,
@@ -13,7 +13,6 @@ import {
   type OccupancyCheck,
   type OccupancyShort,
 } from "@/lib/container-composition";
-import { CellText } from "@/components/cell-text";
 import { DialogBox } from "./dialog-box";
 import { formatDate } from "@/lib/dates";
 
@@ -141,168 +140,161 @@ export function ContainerComposition({
         {!composition || !composition.rows.length ? (
           <p className="text-sm text-zinc-500">{labels.empty}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-max border-collapse text-xs">
-              <thead>
-                <tr className="text-left text-zinc-500">
-                  <th className="sticky left-0 bg-white px-2 py-1.5 font-semibold">
-                    <CellText max="">{labels.container}</CellText>
-                  </th>
-                  {Array.from({ length: composition.rounds }, (_, r) => (
-                    <th
-                      key={r}
-                      className="px-2 py-1.5 text-right font-semibold"
-                      data-composition-round={r + 1}
+          <Table dense tableClassName="min-w-max">
+            <thead>
+              <tr>
+                <Th className="sticky left-0 bg-zinc-50">{labels.container}</Th>
+                {Array.from({ length: composition.rounds }, (_, r) => (
+                  <Th
+                    key={r}
+                    className="text-right"
+                    data-composition-round={r + 1}
+                  >
+                    <span className="block">
+                      {labels.roundN.replace("{n}", String(r + 1))}
+                    </span>
+                    <span
+                      className="block font-normal"
+                      data-composition-round-date
                     >
-                      <span className="block">
-                        {labels.roundN.replace("{n}", String(r + 1))}
-                      </span>
-                      <span
-                        className="block font-normal"
-                        data-composition-round-date
-                      >
-                        {labels.roundDate && dates[r]
-                          ? (() => {
-                              // "Recebimento previsto:" em cima da data, com
-                              // largura limitada (quebra em "Recebimento" /
-                              // "previsto:"): a coluna fica com a largura de
-                              // "Programação N" e as programações cabem lado
-                              // a lado na lateral, como antes.
-                              const [before, after = ""] =
-                                labels.roundDate.split("{date}");
-                              return (
-                                <>
-                                  <span className="ml-auto block max-w-[6rem]">
-                                    {`${before.trimEnd()} `}
-                                  </span>
-                                  <span className="block">
-                                    {fmtDate(dates[r])}
-                                    {after}
-                                  </span>
-                                </>
-                              );
-                            })()
-                          : fmtDate(dates[r])}
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {composition.rows.map((row) => {
-                  const expanded = !!open[row.n];
-                  // Os produtos que entram neste container em alguma programação.
-                  const products = [
-                    ...new Map(
-                      row.cells
-                        .flatMap((c) => c?.products ?? [])
-                        .map((p) => [p.key, p.name]),
-                    ).entries(),
-                  ];
-                  return (
-                    <Fragment key={row.n}>
-                      <tr
-                        className="border-t border-zinc-100"
-                        data-composition-container={row.n}
-                      >
-                        <th className="sticky left-0 bg-white px-2 py-1.5 text-left font-medium text-zinc-800">
-                          <button
-                            type="button"
-                            aria-expanded={expanded}
-                            aria-label={`${expanded ? labels.collapse : labels.expand}: ${labels.containerN.replace("{n}", String(row.n))}`}
-                            onClick={() =>
-                              setOpen((o) => ({ ...o, [row.n]: !expanded }))
-                            }
-                            className="flex items-center gap-1.5"
-                            data-composition-toggle={row.n}
+                      {labels.roundDate && dates[r]
+                        ? (() => {
+                            // "Recebimento previsto:" em cima da data, com
+                            // largura limitada (quebra em "Recebimento" /
+                            // "previsto:"): a coluna fica com a largura de
+                            // "Programação N" e as programações cabem lado
+                            // a lado na lateral, como antes.
+                            const [before, after = ""] =
+                              labels.roundDate.split("{date}");
+                            return (
+                              <>
+                                <span className="ml-auto block max-w-[6rem]">
+                                  {`${before.trimEnd()} `}
+                                </span>
+                                <span className="block">
+                                  {fmtDate(dates[r])}
+                                  {after}
+                                </span>
+                              </>
+                            );
+                          })()
+                        : fmtDate(dates[r])}
+                    </span>
+                  </Th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {composition.rows.map((row) => {
+                const expanded = !!open[row.n];
+                // Os produtos que entram neste container em alguma programação.
+                const products = [
+                  ...new Map(
+                    row.cells
+                      .flatMap((c) => c?.products ?? [])
+                      .map((p) => [p.key, p.name]),
+                  ).entries(),
+                ];
+                return (
+                  <Fragment key={row.n}>
+                    <tr data-composition-container={row.n}>
+                      <Td className="sticky left-0 bg-white font-medium">
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          aria-label={`${expanded ? labels.collapse : labels.expand}: ${labels.containerN.replace("{n}", String(row.n))}`}
+                          onClick={() =>
+                            setOpen((o) => ({ ...o, [row.n]: !expanded }))
+                          }
+                          className="flex items-center gap-1.5"
+                          data-composition-toggle={row.n}
+                        >
+                          <span
+                            aria-hidden
+                            className={`inline-block transition-transform ${expanded ? "rotate-90" : ""}`}
                           >
+                            ▸
+                          </span>
+                          {labels.containerN.replace("{n}", String(row.n))}
+                        </button>
+                      </Td>
+                      {row.cells.map((cell, r) => (
+                        <Td
+                          key={r}
+                          className="text-right"
+                          data-composition-cell={`${row.n}-${r + 1}`}
+                        >
+                          {cell ? (
                             <span
-                              aria-hidden
-                              className={`inline-block transition-transform ${expanded ? "rotate-90" : ""}`}
+                              className={`inline-block rounded px-1.5 py-0.5 font-semibold ${tone(cell.share)}`}
                             >
-                              ▸
+                              {pct(cell.share)}
                             </span>
-                            {labels.containerN.replace("{n}", String(row.n))}
-                          </button>
-                        </th>
-                        {row.cells.map((cell, r) => (
-                          <td
-                            key={r}
-                            className="px-2 py-1.5 text-right"
-                            data-composition-cell={`${row.n}-${r + 1}`}
+                          ) : (
+                            <span className="text-zinc-400">
+                              {labels.unused}
+                            </span>
+                          )}
+                        </Td>
+                      ))}
+                    </tr>
+                    {expanded
+                      ? products.map(([key, name]) => (
+                          <tr
+                            key={`${row.n}-${key}`}
+                            className="bg-zinc-50/60"
+                            data-composition-product={`${row.n}-${key}`}
                           >
-                            {cell ? (
-                              <span
-                                className={`inline-block rounded px-1.5 py-0.5 font-semibold ${tone(cell.share)}`}
-                              >
-                                {pct(cell.share)}
-                              </span>
-                            ) : (
-                              <span className="text-zinc-400">
-                                {labels.unused}
-                              </span>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                      {expanded
-                        ? products.map(([key, name]) => (
-                            <tr
-                              key={`${row.n}-${key}`}
-                              className="bg-zinc-50/60"
-                              data-composition-product={`${row.n}-${key}`}
-                            >
-                              <td className="sticky left-0 max-w-40 truncate bg-zinc-50 py-1 pl-6 pr-2 text-zinc-600">
-                                {/* Clique: a página corre até a linha do
+                            <Td className="sticky left-0 max-w-40 truncate bg-zinc-50 pl-6 text-zinc-600">
+                              {/* Clique: a página corre até a linha do
                                     produto no pedido (dono, 15/11/2026). */}
-                                <button
-                                  type="button"
-                                  title={labels.goTo}
-                                  onClick={() => goToRow(key)}
-                                  className="max-w-full truncate text-left underline decoration-dotted underline-offset-2 hover:text-brand-700"
-                                  data-composition-goto={key}
+                              <button
+                                type="button"
+                                title={labels.goTo}
+                                onClick={() => goToRow(key)}
+                                className="max-w-full truncate text-left underline decoration-dotted underline-offset-2 hover:text-brand-700"
+                                data-composition-goto={key}
+                              >
+                                {name}
+                              </button>
+                            </Td>
+                            {row.cells.map((cell, r) => {
+                              const share = cell?.products.find(
+                                (p) => p.key === key,
+                              );
+                              return (
+                                <Td
+                                  key={r}
+                                  className="text-right text-zinc-600"
                                 >
-                                  {name}
-                                </button>
-                              </td>
-                              {row.cells.map((cell, r) => {
-                                const share = cell?.products.find(
-                                  (p) => p.key === key,
-                                );
-                                return (
-                                  <td
-                                    key={r}
-                                    className="px-2 py-1 text-right text-zinc-600"
-                                  >
-                                    {share ? (
-                                      <>
-                                        <span className="font-medium">
-                                          {pct(share.share)}
-                                        </span>
-                                        <span className="ml-1 text-zinc-400">
-                                          {labels.cartons.replace(
-                                            "{cartons}",
-                                            share.cartons.toLocaleString(
-                                              labels.intl,
-                                            ),
-                                          )}
-                                        </span>
-                                      </>
-                                    ) : (
-                                      <span className="text-zinc-300">—</span>
-                                    )}
-                                  </td>
-                                );
-                              })}
-                            </tr>
-                          ))
-                        : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                                  {share ? (
+                                    <>
+                                      <span className="font-medium">
+                                        {pct(share.share)}
+                                      </span>
+                                      <span className="ml-1 text-zinc-400">
+                                        {labels.cartons.replace(
+                                          "{cartons}",
+                                          share.cartons.toLocaleString(
+                                            labels.intl,
+                                          ),
+                                        )}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <span className="text-zinc-300">—</span>
+                                  )}
+                                </Td>
+                              );
+                            })}
+                          </tr>
+                        ))
+                      : null}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </Table>
         )}
         {reference?.containerCode && reference.capacityCbm ? (
           <p className="mt-2 text-xs text-zinc-500" data-composition-reference>

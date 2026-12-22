@@ -19,11 +19,10 @@ import {
   type AccessOrigin,
   type ScreenAccess,
 } from "@/lib/auth/screen-origin";
-import { Alert, Badge, Select, cx } from "@/components/ui";
+import { Alert, Badge, cx, Select, Table, Td, Th } from "@/components/ui";
 import { AutoApply } from "@/components/auto-apply";
 import { SidePanel } from "@/components/side-panel";
 import type { PanelLinks } from "./team-panels";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Gestão de telas da Equipe Interna (dono, 17/11/2026;
@@ -59,9 +58,6 @@ export interface ScreensState {
 
 const linkClass =
   "font-medium text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const th =
-  "border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-zinc-500";
-const td = "border-b border-zinc-100 px-2.5 py-1.5 align-top";
 
 function Segmented({
   label,
@@ -160,65 +156,39 @@ function ScreensTable({
   label: (key: string) => string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-200">
-      <table className="w-full min-w-[34rem] text-sm" data-team-screens-table>
-        <thead>
-          <tr>
-            <th className={th}>
-              <CellText max="">
-                {t("internalTeam.screensPanel.col.screen")}
-              </CellText>
-            </th>
-            <th className={th}>
-              <CellText max="">
-                {t("internalTeam.screensPanel.col.status")}
-              </CellText>
-            </th>
-            <th className={th}>
-              <CellText max="">
-                {t("internalTeam.screensPanel.col.opens")}
-              </CellText>
-            </th>
-            <th className={th}>
-              <CellText max="">
-                {t("internalTeam.screensPanel.col.menu")}
-              </CellText>
-            </th>
-            <th className={th}>
-              <CellText max="">
-                {t("internalTeam.screensPanel.col.origin")}
-              </CellText>
-            </th>
+    <Table dense tableClassName="min-w-[34rem]" data-team-screens-table>
+      <thead>
+        <tr>
+          <Th>{t("internalTeam.screensPanel.col.screen")}</Th>
+          <Th>{t("internalTeam.screensPanel.col.status")}</Th>
+          <Th>{t("internalTeam.screensPanel.col.opens")}</Th>
+          <Th>{t("internalTeam.screensPanel.col.menu")}</Th>
+          <Th>{t("internalTeam.screensPanel.col.origin")}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr
+            key={row.screen}
+            data-team-screen-row={row.screen}
+            data-team-screen-opens={row.opens ? "1" : "0"}
+          >
+            <Td className="font-medium">{t(SCREEN_LABEL[row.screen])}</Td>
+            <Td>
+              <StatusBadge t={t} row={row} />
+            </Td>
+            <Td>{yesNo(t, row.opens)}</Td>
+            {/* Equipe interna: "No menu" acompanha "Abre" (só consulta, R3). */}
+            <Td className="text-zinc-500" data-team-screen-menu>
+              {yesNo(t, row.opens)}
+            </Td>
+            <Td className="text-zinc-600" data-team-screen-origin>
+              {originText(t, row.origin, label)}
+            </Td>
           </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={row.screen}
-              data-team-screen-row={row.screen}
-              data-team-screen-opens={row.opens ? "1" : "0"}
-            >
-              <td className={cx(td, "font-medium text-zinc-900")}>
-                <CellText>{t(SCREEN_LABEL[row.screen])}</CellText>
-              </td>
-              <td className={td}>
-                <StatusBadge t={t} row={row} />
-              </td>
-              <td className={td}>
-                <CellText>{yesNo(t, row.opens)}</CellText>
-              </td>
-              {/* Equipe interna: "No menu" acompanha "Abre" (só consulta, R3). */}
-              <td className={cx(td, "text-zinc-500")} data-team-screen-menu>
-                <CellText>{yesNo(t, row.opens)}</CellText>
-              </td>
-              <td className={cx(td, "text-zinc-600")} data-team-screen-origin>
-                <CellText>{originText(t, row.origin, label)}</CellText>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 
@@ -472,65 +442,47 @@ export function ScreensPanel({
           {scopeLabel(state.scope)}: {name}
         </Link>
         {people.length ? (
-          <div className="overflow-x-auto rounded-lg border border-zinc-200">
-            <table className="w-full min-w-[34rem] text-sm">
-              <thead>
-                <tr>
-                  <th className={th}>
-                    <CellText max="">
-                      {t("internalTeam.screensPanel.col.screen")}
-                    </CellText>
-                  </th>
-                  <th className={th}>
-                    <CellText max="">
-                      {t("internalTeam.screensPanel.col.opens")}
-                    </CellText>
-                  </th>
-                  <th className={th}>
-                    <CellText max="">
-                      {t("internalTeam.screensPanel.col.origin")}
-                    </CellText>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {TEAM_SCREENS.map((screen) => {
-                  const opens = access.filter((a) =>
-                    a.screens.some((s) => s.screen === screen && s.opens),
-                  );
-                  const origins = [
-                    ...new Set(
-                      opens.map((a) =>
-                        originText(
-                          t,
-                          a.screens.find((s) => s.screen === screen)!.origin,
-                          label,
-                        ),
+          <Table dense tableClassName="min-w-[34rem]">
+            <thead>
+              <tr>
+                <Th>{t("internalTeam.screensPanel.col.screen")}</Th>
+                <Th>{t("internalTeam.screensPanel.col.opens")}</Th>
+                <Th>{t("internalTeam.screensPanel.col.origin")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {TEAM_SCREENS.map((screen) => {
+                const opens = access.filter((a) =>
+                  a.screens.some((s) => s.screen === screen && s.opens),
+                );
+                const origins = [
+                  ...new Set(
+                    opens.map((a) =>
+                      originText(
+                        t,
+                        a.screens.find((s) => s.screen === screen)!.origin,
+                        label,
                       ),
                     ),
-                  ];
-                  return (
-                    <tr key={screen} data-team-screen-row={screen}>
-                      <td className={cx(td, "font-medium text-zinc-900")}>
-                        <CellText>{t(SCREEN_LABEL[screen])}</CellText>
-                      </td>
-                      <td className={td} data-team-screen-share={opens.length}>
-                        <CellText>
-                          {t("internalTeam.screensPanel.byScreen.share", {
-                            n: opens.length,
-                            total: people.length,
-                          })}
-                        </CellText>
-                      </td>
-                      <td className={cx(td, "text-zinc-600")}>
-                        <CellText>{origins.join(" · ") || "—"}</CellText>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ),
+                ];
+                return (
+                  <tr key={screen} data-team-screen-row={screen}>
+                    <Td className="font-medium">{t(SCREEN_LABEL[screen])}</Td>
+                    <Td data-team-screen-share={opens.length}>
+                      {t("internalTeam.screensPanel.byScreen.share", {
+                        n: opens.length,
+                        total: people.length,
+                      })}
+                    </Td>
+                    <Td className="text-zinc-600">
+                      {origins.join(" · ") || "—"}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
         ) : (
           <p className="text-sm text-zinc-500">
             {t("internalTeam.panel.people.none")}
@@ -778,70 +730,48 @@ function ByScreen({
             total: rows.length,
           })}
         </h3>
-        <div className="overflow-x-auto rounded-lg border border-zinc-200">
-          <table className="w-full min-w-[34rem] text-sm">
-            <thead>
-              <tr>
-                <th className={th}>
-                  <CellText max="">
-                    {t("internalTeam.screensPanel.col.person")}
-                  </CellText>
-                </th>
-                <th className={th}>
-                  <CellText max="">{t("internalTeam.col.position")}</CellText>
-                </th>
-                <th className={th}>
-                  <CellText max="">{t("internalTeam.col.area")}</CellText>
-                </th>
-                <th className={th}>
-                  <CellText max="">
-                    {t("internalTeam.screensPanel.col.opens")}
-                  </CellText>
-                </th>
-                <th className={th}>
-                  <CellText max="">
-                    {t("internalTeam.screensPanel.col.origin")}
-                  </CellText>
-                </th>
+        <Table dense tableClassName="min-w-[34rem]">
+          <thead>
+            <tr>
+              <Th>{t("internalTeam.screensPanel.col.person")}</Th>
+              <Th>{t("internalTeam.col.position")}</Th>
+              <Th>{t("internalTeam.col.area")}</Th>
+              <Th>{t("internalTeam.screensPanel.col.opens")}</Th>
+              <Th>{t("internalTeam.screensPanel.col.origin")}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ member, access }) => (
+              <tr
+                key={member.id}
+                data-team-screen-person={member.id}
+                data-team-screen-opens={access.opens ? "1" : "0"}
+              >
+                <Td>
+                  <Link
+                    href={href({
+                      mode: "scope",
+                      scope: "user",
+                      id: member.id,
+                    })}
+                    scroll={false}
+                    className={linkClass}
+                  >
+                    {member.name}
+                  </Link>
+                </Td>
+                <Td className="text-zinc-600">
+                  {positionName(member.positionId)}
+                </Td>
+                <Td className="text-zinc-600">{areaName(member.areaId)}</Td>
+                <Td>{yesNo(t, access.opens)}</Td>
+                <Td className="text-zinc-600">
+                  {originText(t, access.origin, label)}
+                </Td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ member, access }) => (
-                <tr
-                  key={member.id}
-                  data-team-screen-person={member.id}
-                  data-team-screen-opens={access.opens ? "1" : "0"}
-                >
-                  <td className={td}>
-                    <Link
-                      href={href({
-                        mode: "scope",
-                        scope: "user",
-                        id: member.id,
-                      })}
-                      scroll={false}
-                      className={linkClass}
-                    >
-                      {member.name}
-                    </Link>
-                  </td>
-                  <td className={cx(td, "text-zinc-600")}>
-                    <CellText>{positionName(member.positionId)}</CellText>
-                  </td>
-                  <td className={cx(td, "text-zinc-600")}>
-                    <CellText>{areaName(member.areaId)}</CellText>
-                  </td>
-                  <td className={td}>
-                    <CellText>{yesNo(t, access.opens)}</CellText>
-                  </td>
-                  <td className={cx(td, "text-zinc-600")}>
-                    <CellText>{originText(t, access.origin, label)}</CellText>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </Table>
       </section>
       {usedPositions.length ? (
         <section className="space-y-1.5" data-team-screens-by-position>

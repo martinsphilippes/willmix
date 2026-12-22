@@ -2,8 +2,7 @@ import type { Translate } from "@/i18n";
 import type { RequestSchedule } from "@/lib/workflow/request-schedule";
 import { scheduleTotal } from "@/lib/workflow/request-schedule";
 import type { RoundPacking } from "@/lib/services/request-packing";
-import { formatDate } from "./ui";
-import { CellText } from "@/components/cell-text";
+import { formatDate, Table, Td, Th } from "./ui";
 
 /**
  * Programação de entregas pedida pelo cliente (solicitação, cotação, ficha).
@@ -81,105 +80,93 @@ export function RequestScheduleTable({
           })}
         </span>
       </p>
-      <div className="overflow-x-auto">
-        <table className="min-w-[20rem] text-[13px]">
-          <thead>
-            <tr className="text-left text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              <th className="py-1 pr-4 font-medium">
-                <CellText max="">#</CellText>
-              </th>
-              <th className="py-1 pr-4 text-right font-medium">
-                <CellText max="">{t("reqSchedule.quantity")}</CellText>
-              </th>
-              {packingCols.map(([key, label]) => (
-                <th
-                  key={key}
-                  className="py-1 pr-4 text-right font-medium"
-                  data-request-schedule-col={key}
-                >
-                  <CellText max="">{label}</CellText>
-                </th>
-              ))}
-              <th className="py-1 font-medium">
-                <CellText max="">{t("reqSchedule.expected")}</CellText>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {schedule.items.map((item, i) => (
-              <tr key={item.index} className="border-t border-zinc-100">
-                <td className="py-1 pr-4 font-semibold text-zinc-800">
-                  <CellText>{item.index}</CellText>
-                </td>
-                <td className="py-1 pr-4 text-right tabular-nums">
-                  {typed && typed[i] === false ? (
-                    <span
-                      className="text-zinc-400"
-                      title={t("reqDraft.scheduleBlank")}
-                      data-request-schedule-blank={item.index}
-                    >
-                      —
-                    </span>
-                  ) : (
-                    <>
-                      {item.quantity.toLocaleString(t.intl)} {unit}
-                    </>
-                  )}
-                </td>
-                {packingCols.map(([key, , values, , text]) => (
-                  <td
-                    key={key}
-                    className="py-1 pr-4 text-right tabular-nums"
-                    data-request-schedule-packing={`${key}:${item.index}`}
-                  >
-                    <CellText>{cell(values, i, text)}</CellText>
-                  </td>
-                ))}
-                <td
-                  className="py-1 tabular-nums"
-                  data-request-schedule-date={item.index}
-                  data-request-schedule-manual={item.manual ? "1" : undefined}
-                >
-                  {formatDate(item.expectedAt, t)}
-                  {/* Data trocada à mão na Nova solicitação (dono, 15/11/2026). */}
-                  {item.manual ? (
-                    <span className="ml-1.5 text-[11px] font-medium text-sky-700">
-                      ({t("reqSchedule.manual")})
-                    </span>
-                  ) : null}
-                </td>
-              </tr>
+      <Table dense tableClassName="min-w-[20rem]">
+        <thead>
+          <tr>
+            <Th>#</Th>
+            <Th className="text-right">{t("reqSchedule.quantity")}</Th>
+            {packingCols.map(([key, label]) => (
+              <Th
+                key={key}
+                className="text-right"
+                data-request-schedule-col={key}
+              >
+                {label}
+              </Th>
             ))}
-            <tr className="border-t border-zinc-200 font-semibold">
-              <td className="py-1 pr-4" />
-              <td className="py-1 pr-4 text-right tabular-nums">
-                {/* Nenhuma entrega digitada (rascunho): sem total, não zero. */}
-                {typed && !typed.some(Boolean) ? (
-                  <span className="text-zinc-400">—</span>
+            <Th>{t("reqSchedule.expected")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {schedule.items.map((item, i) => (
+            <tr key={item.index}>
+              <Td className="font-semibold">{item.index}</Td>
+              <Td className="text-right tabular-nums">
+                {typed && typed[i] === false ? (
+                  <span
+                    className="text-zinc-400"
+                    title={t("reqDraft.scheduleBlank")}
+                    data-request-schedule-blank={item.index}
+                  >
+                    —
+                  </span>
                 ) : (
                   <>
-                    {scheduleTotal(schedule).toLocaleString(t.intl)} {unit}
+                    {item.quantity.toLocaleString(t.intl)} {unit}
                   </>
                 )}
-              </td>
-              {packingCols.map(([key, , , total, text]) => (
-                <td
+              </Td>
+              {packingCols.map(([key, , values, , text]) => (
+                <Td
                   key={key}
-                  className="py-1 pr-4 text-right tabular-nums"
-                  data-request-schedule-packing={`${key}:total`}
+                  className="text-right tabular-nums"
+                  data-request-schedule-packing={`${key}:${item.index}`}
                 >
-                  <CellText>
-                    {total === null || (typed && !typed.some(Boolean))
-                      ? dash
-                      : text(total)}
-                  </CellText>
-                </td>
+                  {cell(values, i, text)}
+                </Td>
               ))}
-              <td />
+              <Td
+                className="tabular-nums"
+                data-request-schedule-date={item.index}
+                data-request-schedule-manual={item.manual ? "1" : undefined}
+              >
+                {formatDate(item.expectedAt, t)}
+                {/* Data trocada à mão na Nova solicitação (dono, 15/11/2026). */}
+                {item.manual ? (
+                  <span className="ml-1.5 text-[11px] font-medium text-sky-700">
+                    ({t("reqSchedule.manual")})
+                  </span>
+                ) : null}
+              </Td>
             </tr>
-          </tbody>
-        </table>
-      </div>
+          ))}
+          <tr className="font-semibold">
+            <Td />
+            <Td className="text-right tabular-nums">
+              {/* Nenhuma entrega digitada (rascunho): sem total, não zero. */}
+              {typed && !typed.some(Boolean) ? (
+                <span className="text-zinc-400">—</span>
+              ) : (
+                <>
+                  {scheduleTotal(schedule).toLocaleString(t.intl)} {unit}
+                </>
+              )}
+            </Td>
+            {packingCols.map(([key, , , total, text]) => (
+              <Td
+                key={key}
+                className="text-right tabular-nums"
+                data-request-schedule-packing={`${key}:total`}
+              >
+                {total === null || (typed && !typed.some(Boolean))
+                  ? dash
+                  : text(total)}
+              </Td>
+            ))}
+            <Td />
+          </tr>
+        </tbody>
+      </Table>
     </div>
   );
 }

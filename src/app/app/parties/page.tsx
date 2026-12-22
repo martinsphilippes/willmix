@@ -18,14 +18,15 @@ import {
   Alert,
   Badge,
   Card,
+  FilterTh,
   Input,
   LinkButton,
   OpenLink,
+  rowClass,
   Select,
   Table,
   Td,
   TextLink,
-  rowClass,
 } from "@/components/ui";
 import { LinkTabs } from "@/components/link-tabs";
 import { Suspense } from "react";
@@ -303,7 +304,6 @@ export default async function PartiesPage({
   const header = (label: string, column: string) => (
     <SortTh label={label} column={column} sort={sort} href={sortHref} t={t} />
   );
-  const filterTh = "bg-zinc-50/80 px-2 py-1.5 align-top font-normal";
   const by = (col: string) => t("externalTeam.filter.by", { col });
   const hasFilters = activeFilterCount(filters) > 0;
 
@@ -466,8 +466,8 @@ export default async function PartiesPage({
             <tr data-parties-filters>
               {/* Sem filtro de texto no Nome e no E-mail: a busca acima acha
                   pelos dois (dono, 21/12/2026, P3: uma busca só por tela). */}
-              <th className={filterTh} />
-              <th className={filterTh}>
+              <FilterTh />
+              <FilterTh>
                 {/* Os tipos com aba própria não têm seletor; em Outros, ele
                     escolhe um dos tipos da aba. */}
                 {tab === "others" ? (
@@ -484,8 +484,8 @@ export default async function PartiesPage({
                     />
                   </div>
                 ) : null}
-              </th>
-              <th className={filterTh}>
+              </FilterTh>
+              <FilterTh>
                 <Select
                   dense
                   name="status"
@@ -501,10 +501,10 @@ export default async function PartiesPage({
                     </option>
                   ))}
                 </Select>
-              </th>
+              </FilterTh>
               {/* Acesso: sem filtro próprio (sai da Situação e dos logins). */}
-              <th className={filterTh} />
-              <th className={filterTh}>
+              <FilterTh />
+              <FilterTh>
                 <Select
                   dense
                   name="logins"
@@ -520,9 +520,9 @@ export default async function PartiesPage({
                     </option>
                   ))}
                 </Select>
-              </th>
-              <th className={filterTh} />
-              <th className={filterTh}>
+              </FilterTh>
+              <FilterTh />
+              <FilterTh>
                 <Select
                   search
                   dense
@@ -544,9 +544,9 @@ export default async function PartiesPage({
                     </option>
                   ) : null}
                 </Select>
-              </th>
-              <th className={filterTh} />
-              <th className={filterTh} />
+              </FilterTh>
+              <FilterTh />
+              <FilterTh />
             </tr>
           </thead>
           <tbody>
@@ -629,13 +629,13 @@ export default async function PartiesPage({
             })}
             {shown.matched === 0 ? (
               <tr>
-                <td
+                <Td
                   colSpan={9}
-                  className="px-3 py-6 text-center text-sm text-zinc-500"
+                  className="text-center text-zinc-500"
                   data-parties-empty
                 >
                   {t("externalTeam.empty")}
-                </td>
+                </Td>
               </tr>
             ) : null}
           </tbody>

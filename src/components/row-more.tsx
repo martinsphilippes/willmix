@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cx } from "./ui";
+import { cx, Td } from "./ui";
 
 /*
  * Linha fina com "ver mais" (tabelas de itens do pedido: Clientes,
@@ -52,7 +52,7 @@ export function RowMoreDetails({
       className="hidden bg-zinc-50/80 [tr:has(.row-more:checked)+&]:table-row"
       data-row-more
     >
-      <td colSpan={colSpan} className="border-b border-zinc-200 px-3 py-2.5">
+      <Td colSpan={colSpan}>
         <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
           {items.map(([label, value, wide], i) => (
             <div key={i} className={cx("min-w-0", wide && "sm:col-span-2")}>
@@ -67,7 +67,7 @@ export function RowMoreDetails({
             </div>
           ))}
         </dl>
-      </td>
+      </Td>
     </tr>
   );
 }

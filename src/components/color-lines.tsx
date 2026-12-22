@@ -4,9 +4,8 @@ import type {
   ColorQuantity,
   RequestSchedule,
 } from "@/lib/db/schema";
-import { cx } from "@/components/ui";
+import { cx, Table, Td, Th } from "@/components/ui";
 import { addDaysIso } from "@/lib/workflow/request-schedule";
-import { CellText } from "@/components/cell-text";
 import { formatDate } from "@/lib/dates";
 
 /*
@@ -89,67 +88,53 @@ export function ColorPlanTable({
   return (
     <div className="space-y-1.5 text-sm" data-color-plan={plan.rows.length}>
       <p className="font-semibold text-zinc-800">{labels.title}</p>
-      <table className="w-full text-xs">
+      <Table dense>
         {Array.from({ length: count }, (_, i) => (
           <tbody
             key={i}
-            className="border-t border-zinc-200"
+
             data-color-round={i + 1}
           >
             <tr>
-              <th
-                colSpan={2}
-                className="px-2 pt-1.5 text-left font-semibold text-zinc-700"
-              >
+              <Th colSpan={2}>
                 {count === 1 && !dates.length
                   ? labels.single
                   : fill(labels.round, {
                       n: i + 1,
                       date: dates[i] ? formatDate(dates[i], intl) : "—",
                     })}
-              </th>
+              </Th>
             </tr>
             {plan.rows.map((r) => (
               <tr key={r.color} data-color-line={r.color}>
-                <td className="px-2 py-0.5 text-zinc-700">
+                <Td>
                   {name} · <span className="font-semibold">{r.color}</span>
-                </td>
-                <td className="px-2 py-0.5 text-right tabular-nums">
-                  <CellText>{fmt(r.rounds[i] ?? 0)} pcs</CellText>
-                </td>
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {fmt(r.rounds[i] ?? 0)} pcs
+                </Td>
               </tr>
             ))}
             {count > 1 ? (
-              <tr className="font-semibold text-zinc-800">
-                <td className="px-2 py-0.5">
-                  <CellText>{labels.subtotal}</CellText>
-                </td>
-                <td
-                  className="px-2 py-0.5 text-right tabular-nums"
-                  data-color-subtotal
-                >
-                  <CellText>
-                    {fmt(plan.rows.reduce((s, r) => s + (r.rounds[i] ?? 0), 0))}{" "}
-                    pcs
-                  </CellText>
-                </td>
+              <tr className="font-semibold">
+                <Td>{labels.subtotal}</Td>
+                <Td className="text-right tabular-nums" data-color-subtotal>
+                  {fmt(plan.rows.reduce((s, r) => s + (r.rounds[i] ?? 0), 0))}{" "}
+                  pcs
+                </Td>
               </tr>
             ) : null}
           </tbody>
         ))}
         <tbody className="border-t-2 border-zinc-300">
-          <tr className="font-semibold text-zinc-900">
-            <td className="px-2 py-1">
-              <CellText>{labels.total}</CellText>
-            </td>
-            <td className="px-2 py-1 text-right tabular-nums" data-color-grand>
-              <CellText>
-                {fmt(plan.rows.reduce((s, r) => s + r.quantity, 0))} pcs
-              </CellText>
-            </td>
+          <tr className="font-semibold">
+            <Td>{labels.total}</Td>
+            <Td className="text-right tabular-nums" data-color-grand>
+              {fmt(plan.rows.reduce((s, r) => s + r.quantity, 0))} pcs
+            </Td>
           </tr>
         </tbody>
-      </table>
+      </Table>
       {out.length ? (
         <p className="text-xs text-zinc-500" data-color-excluded>
           {labels.excluded}: {out.join(", ")}

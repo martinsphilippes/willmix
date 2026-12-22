@@ -22,8 +22,14 @@ import {
   DEFAULT_SCHEDULE_INTERVAL,
   SCHEDULE_INTERVALS,
 } from "@/lib/workflow/request-schedule";
-import { cx, formatDate, inputDenseClass } from "@/components/ui";
-import { CellText } from "@/components/cell-text";
+import {
+  cx,
+  formatDate,
+  inputDenseClass,
+  Table,
+  Td,
+  Th,
+} from "@/components/ui";
 
 /*
  * Programação de compra ao vivo (dentro do <form> da ficha): lotes com
@@ -562,7 +568,6 @@ export function SheetSchedule({
     genFocus.current = "toggle";
   }
 
-  const th = "py-1 font-medium";
   return (
     <div ref={root} data-sheet-schedule>
       {/* Aviso do atalho sempre montado, para o leitor de tela anunciar. */}
@@ -618,33 +623,20 @@ export function SheetSchedule({
           </div>
         )
       ) : null}
-      <div className="-mx-3 mt-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
-        {/* Bordas nas células (não na linha): a linha que falta ganha uma
-            moldura vermelha com cantos arredondados, como as fotos da ficha. */}
-        <table className="min-w-[34rem] border-separate border-spacing-0 text-[13px]">
+      <div className="mt-2">
+        {/* A linha que falta ganha uma moldura vermelha nas células. */}
+        <Table dense tableClassName="min-w-[34rem]">
           <thead>
-            <tr className="whitespace-nowrap text-left text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              <th className={cx(th, "w-12 pl-3 pr-3")}>
-                <CellText max="">{labels.lotColumn}</CellText>
-              </th>
-              <th className={cx(th, "w-28 pr-3")}>
-                <CellText max="">{labels.interval}</CellText>
-              </th>
-              <th className={cx(th, "w-32 pr-3")}>
-                <CellText max="">{labels.cartons}</CellText>
-              </th>
-              <th className={cx(th, "w-24 pr-3 text-right")}>
-                <CellText max="">{labels.pieces}</CellText>
-              </th>
-              <th className={cx(th, "w-24 pr-3 text-right")}>
-                <CellText max="">{labels.cbm}</CellText>
-              </th>
-              <th className={cx(th, "w-32 pl-3")}>
-                <CellText max="">{labels.departure}</CellText>
-              </th>
-              <th className="relative w-8">
+            <tr>
+              <Th className="w-12">{labels.lotColumn}</Th>
+              <Th className="w-28">{labels.interval}</Th>
+              <Th className="w-32">{labels.cartons}</Th>
+              <Th className="w-24 text-right">{labels.pieces}</Th>
+              <Th className="w-24 text-right">{labels.cbm}</Th>
+              <Th className="w-32">{labels.departure}</Th>
+              <Th className="relative w-8">
                 <span className="sr-only">{labels.removeLot}</span>
-              </th>
+              </Th>
             </tr>
           </thead>
           <tbody>
@@ -653,14 +645,14 @@ export function SheetSchedule({
                 key={lot.index}
                 className={cx(
                   "scroll-mt-24",
-                  lot.index === 1 && lot1Open
-                    ? "[&>td]:border-y [&>td]:border-red-400 [&>td]:bg-red-50 [&>td:first-child]:rounded-l-lg [&>td:first-child]:border-l [&>td:last-child]:rounded-r-lg [&>td:last-child]:border-r"
-                    : "[&>td]:border-t [&>td]:border-zinc-100",
+                  lot.index === 1 &&
+                    lot1Open &&
+                    "[&>td]:border-y [&>td]:border-red-400 [&>td]:bg-red-50",
                 )}
                 data-field-anchor={lot.index === 1 ? "lot1" : undefined}
                 data-missing={lot.index === 1 && lot1Open ? "true" : undefined}
               >
-                <td className="relative py-1.5 pl-3 pr-3 font-semibold text-zinc-800">
+                <Td className="relative font-semibold">
                   {lot.index}
                   {lot.index === 1 && lotRequired ? (
                     <span
@@ -671,8 +663,8 @@ export function SheetSchedule({
                       <span className="sr-only">({labels.required})</span>
                     </span>
                   ) : null}
-                </td>
-                <td className="py-1.5 pr-3">
+                </Td>
+                <Td>
                   <input
                     name={`lot${lot.index}Interval`}
                     type="text"
@@ -683,8 +675,8 @@ export function SheetSchedule({
                     aria-label={`${fill(labels.lotTitle, { n: lot.index })}: ${labels.interval}`}
                     className={cx(inputDenseClass, "w-20 tabular-nums")}
                   />
-                </td>
-                <td className="py-1.5 pr-3">
+                </Td>
+                <Td>
                   <input
                     name={`lot${lot.index}Cartons`}
                     type="text"
@@ -695,16 +687,14 @@ export function SheetSchedule({
                     aria-label={`${fill(labels.lotTitle, { n: lot.index })}: ${labels.cartons}`}
                     className={cx(inputDenseClass, "w-24 tabular-nums")}
                   />
-                </td>
-                <td className="py-1.5 pr-3 text-right tabular-nums text-zinc-800">
-                  <CellText>{fmt(lot.pieces, 0)}</CellText>
-                </td>
-                <td className="py-1.5 pr-3 text-right tabular-nums text-zinc-800">
-                  <CellText>
-                    {lot.cbm !== null ? `${fmt(lot.cbm, 4)} m³` : "—"}
-                  </CellText>
-                </td>
-                <td className="py-1.5 pl-3 tabular-nums text-zinc-800">
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {fmt(lot.pieces, 0)}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {lot.cbm !== null ? `${fmt(lot.cbm, 4)} m³` : "—"}
+                </Td>
+                <Td className="tabular-nums">
                   {lot.departureAt
                     ? formatDate(lot.departureAt, labels.intl)
                     : "—"}
@@ -720,8 +710,8 @@ export function SheetSchedule({
                       })}
                     </span>
                   ) : null}
-                </td>
-                <td className="py-1.5 pl-1 pr-1.5 text-right">
+                </Td>
+                <Td className="text-right">
                   {!disabled && shown > 1 ? (
                     <button
                       type="button"
@@ -734,11 +724,11 @@ export function SheetSchedule({
                       ×
                     </button>
                   ) : null}
-                </td>
+                </Td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
       {!disabled && shown < MAX_LOTS ? (
         <button

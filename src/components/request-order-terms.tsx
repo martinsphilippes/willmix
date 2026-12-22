@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRequestCustomer } from "./request-customer-context";
-import { Field, Select } from "./ui";
+import { Field, Select, Table, Td, Th } from "./ui";
 import {
   ENABLED_OPERATION_TYPES,
   OPERATION_TYPES,
@@ -991,38 +991,28 @@ function OrderTermsSummary({
   cells: Array<[string, string]>;
 }) {
   return (
-    <div
-      className="overflow-x-auto rounded-lg border border-zinc-200"
-      data-order-terms-collapsed
-    >
-      <table className="w-full text-left text-xs">
-        <thead className="bg-zinc-50 text-zinc-500">
-          <tr>
-            {cells.map(([label]) => (
-              <th
-                key={label}
-                className="whitespace-nowrap px-2.5 py-1.5 font-medium"
-              >
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            {cells.map(([label, value]) => (
-              <td
-                key={label}
-                className="px-2.5 py-1.5 font-medium text-zinc-900"
-                data-order-terms-collapsed-cell=""
-              >
-                {value}
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Table dense data-order-terms-collapsed>
+      <thead>
+        <tr>
+          {cells.map(([label]) => (
+            <Th key={label}>{label}</Th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          {cells.map(([label, value]) => (
+            <Td
+              key={label}
+              className="font-medium"
+              data-order-terms-collapsed-cell=""
+            >
+              {value}
+            </Td>
+          ))}
+        </tr>
+      </tbody>
+    </Table>
   );
 }
 

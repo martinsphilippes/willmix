@@ -7,8 +7,7 @@ import type {
 } from "@/lib/integrations/price-forecast";
 import { QuickDialog } from "./quick-dialog";
 import { useRequestCustomer } from "./request-customer-context";
-import { cx } from "./ui";
-import { CellText } from "@/components/cell-text";
+import { cx, Table, Td, Th } from "./ui";
 
 export interface PriceForecastLabels {
   intl: string;
@@ -484,50 +483,38 @@ function AuditBody({
     rows: Array<[string, string | number | null]>,
     marker: string,
   ) => (
-    <div className="overflow-x-auto rounded-lg border border-zinc-200">
-      <table className="w-full min-w-[30rem] text-left text-xs">
-        <thead className="bg-zinc-50 text-zinc-500">
-          <tr>
-            <th className="px-2.5 py-1.5 font-medium">
-              <CellText max="">{labels.auditParam}</CellText>
-            </th>
-            <th className="px-2.5 py-1.5 text-right font-medium">
-              <CellText max="">{labels.auditValue}</CellText>
-            </th>
-            <th className="px-2.5 py-1.5 font-medium">
-              <CellText max="">{labels.auditMeaning}</CellText>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-100">
-          {rows.map(([name, v]) => {
-            const used = shownColumns.includes(name);
-            return (
-              <tr
-                key={name}
-                className={used ? "bg-emerald-50 font-semibold" : undefined}
-                {...{ [`data-price-forecast-audit-${marker}`]: name }}
-              >
-                <td className="px-2.5 py-1 font-mono text-[11px] text-zinc-800">
-                  <CellText>{name}</CellText>
-                </td>
-                <td className="px-2.5 py-1 text-right tabular-nums text-zinc-900">
-                  <CellText>{value(v)}</CellText>
-                </td>
-                <td className="px-2.5 py-1 text-zinc-600">
-                  {labels.params?.[name] ?? "—"}
-                  {used && labels.auditUsed ? (
-                    <span className="ml-1.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
-                      {labels.auditUsed}
-                    </span>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Table dense tableClassName="min-w-[30rem]">
+      <thead>
+        <tr>
+          <Th>{labels.auditParam}</Th>
+          <Th className="text-right">{labels.auditValue}</Th>
+          <Th>{labels.auditMeaning}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, v]) => {
+          const used = shownColumns.includes(name);
+          return (
+            <tr
+              key={name}
+              className={used ? "bg-emerald-50 font-semibold" : undefined}
+              {...{ [`data-price-forecast-audit-${marker}`]: name }}
+            >
+              <Td className="font-mono text-[11px]">{name}</Td>
+              <Td className="text-right tabular-nums">{value(v)}</Td>
+              <Td className="text-zinc-600">
+                {labels.params?.[name] ?? "—"}
+                {used && labels.auditUsed ? (
+                  <span className="ml-1.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                    {labels.auditUsed}
+                  </span>
+                ) : null}
+              </Td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
   );
   return (
     <div className="space-y-3 text-sm" data-price-forecast-audit>
