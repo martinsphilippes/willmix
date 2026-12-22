@@ -100,6 +100,7 @@ const ask = (over: Partial<AdvanceAsk> = {}): AdvanceAsk => ({
   requestedEtd: "2027-01-06",
   status: "pending",
   dueAt: "2026-12-24T12:00:00Z",
+  inspectionAt: null,
   ...over,
 });
 
@@ -218,19 +219,36 @@ describe("decideClosing", () => {
 
   it("o Sim espera a inspeção, só se o volume enche outro container", () => {
     const list = [cand("o1", 69.5)];
-    const yes = [ask({ status: "accepted" })];
+    const yes = [ask({ status: "accepted", inspectionAt: "2026-12-29" })];
     expect(decide(list, [ahead("p1", 69.5)], yes)).toMatchObject({
       action: "wait",
       reason: "inspection",
-      until: "2027-01-06",
+      until: "2026-12-30",
     });
     expect(decide(list, [ahead("p1", 10)], yes)).toMatchObject({
       action: "send",
       reason: "single",
     });
-    // Passou o novo ETD sem a inspeção: a carga pronta não fica presa.
+    // Espera até a data da inspeção + 1 dia; depois, sai com 1.
+    const at = (day: string) =>
+      decide(list, [ahead("p1", 69.5)], yes, new Date(`${day}T12:00:00Z`));
+    expect(at("2026-12-30")).toMatchObject({ action: "wait" });
+    expect(at("2026-12-31")).toMatchObject({
+      action: "send",
+      reason: "single",
+      orderIds: ["o1"],
+    });
+    // Dois aceites que só juntos enchem outro: o primeiro que falha solta.
+    const two = [
+      ask({ status: "accepted", inspectionAt: "2026-12-29" }),
+      ask({ orderId: "p2", status: "accepted", inspectionAt: "2027-01-03" }),
+    ];
+    const half = [ahead("p1", 35), ahead("p2", 35)];
     expect(
-      decide(list, [ahead("p1", 69.5)], yes, new Date("2027-01-07T12:00:00Z")),
+      decide(list, half, two, new Date("2026-12-30T12:00:00Z")),
+    ).toMatchObject({ action: "wait", until: "2027-01-04" });
+    expect(
+      decide(list, half, two, new Date("2026-12-31T12:00:00Z")),
     ).toMatchObject({ action: "send", reason: "single" });
     // Inspecionado: fecha com 2 e o ETD da solicitação é o novo.
     expect(

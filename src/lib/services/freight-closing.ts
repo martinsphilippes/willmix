@@ -100,6 +100,7 @@ export function closingDecision(
     requestedEtd: a.requestedEtd,
     status: a.status,
     dueAt: a.dueAt,
+    inspectionAt: a.inspectionAt,
   }));
   // Quem já responde por outra solicitação não é perguntado de novo.
   const elsewhere = new Set(
