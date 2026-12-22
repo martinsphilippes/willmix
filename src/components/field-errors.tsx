@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { submittedForm } from "./form-keeper";
+import { isRestoringForm, submittedForm } from "./form-keeper";
 import { revealField } from "./form-values";
 import { Alert } from "./ui";
 
@@ -61,8 +61,8 @@ export function FieldErrors({
       setFound(list);
       const first = list[0]?.name;
       if (first) focus = window.setTimeout(() => goToField(first), 150);
-      // Depois de o FormKeeper devolver o que foi digitado (20 + 40 ms): a
-      // marca some quando a pessoa mexe no campo.
+      // Em geral depois de o FormKeeper devolver o que foi digitado (20 +
+      // 40 ms); se a devolução atrasar, ela não tira a marca (`clear`).
     }, 120);
     return () => {
       window.clearTimeout(find);
@@ -103,10 +103,13 @@ export function markInvalidFields(names: readonly string[]): Found[] {
     el.setAttribute("aria-invalid", "true");
     el.classList.add("ring-2", "ring-red-400");
     const clear = () => {
+      // No aparelho lento, o digitado volta depois da marca: não é correção.
+      if (isRestoringForm()) return;
+      el.removeEventListener("input", clear);
       el.removeAttribute("aria-invalid");
       el.classList.remove("ring-2", "ring-red-400");
     };
-    el.addEventListener("input", clear, { once: true });
+    el.addEventListener("input", clear);
     list.push({ name, label: labelOf(el, name) });
   }
   return list;
