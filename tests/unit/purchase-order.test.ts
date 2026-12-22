@@ -1587,7 +1587,16 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       mustChangePassword: false,
     } as never);
     await releaseForBooking(order.id);
-    await flow.submitStep(admin, order.id, "booking", { value: "BK-1" });
+    await flow.submitStep(admin, order.id, "booking", {
+      value: "BK-1",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: order.id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
     await flow.validateStep(ops, order.id, "booking", "validated", null);
     // O fornecedor faz a sequência; cada passo só abre depois do anterior.
     expect(await keysOf(supplierA)).toEqual(["container_at_factory"]);
@@ -1743,7 +1752,16 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       docs.addLoad(supplierA, order.id, [{ itemId: a.id, cartons: 1 }]),
     ).rejects.toThrow("shipping_load_closed");
     await releaseForBooking(order.id);
-    await flow.submitStep(admin, order.id, "booking", { value: "BK-9" });
+    await flow.submitStep(admin, order.id, "booking", {
+      value: "BK-9",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: order.id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
     const ops = await store.create("users", {
       email: "comex.docs@wellmix.com",
       name: "Caio Comex",
@@ -2235,7 +2253,16 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       mustChangePassword: false,
     } as never);
     await releaseForBooking(order.id);
-    await flow.submitStep(admin, order.id, "booking", { value: "BK-EXW" });
+    await flow.submitStep(admin, order.id, "booking", {
+      value: "BK-EXW",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: order.id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
     await flow.validateStep(ops, order.id, "booking", "validated", null);
     // O container só chega à fábrica depois dos custos de origem validados.
     await expect(

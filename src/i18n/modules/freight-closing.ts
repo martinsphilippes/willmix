@@ -104,7 +104,7 @@ export const pt = {
   "freightAdvance.no": "Não consigo",
   "freightAdvance.inspectionAt": "Nova data de inspeção",
   "freightAdvance.yesHint":
-    "O ETD do pedido passa para {date} e a inspeção fica marcada para a data que você informar.",
+    "O ETD do pedido passa para {date} e a inspeção fica marcada para a data que você informar. O container espera a inspeção aprovada até o dia seguinte a essa data.",
   "freightAdvance.note": "Observação",
   "freightAdvance.status.pending": "Esperando a resposta",
   "freightAdvance.status.accepted": "Vai adiantar",
@@ -265,7 +265,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightAdvance.no": "No, I cannot",
   "freightAdvance.inspectionAt": "New inspection date",
   "freightAdvance.yesHint":
-    "The order ETD moves to {date} and the inspection is set for the date you enter.",
+    "The order ETD moves to {date} and the inspection is set for the date you enter. The container waits for the approved inspection until the day after that date.",
   "freightAdvance.note": "Note",
   "freightAdvance.status.pending": "Waiting for the answer",
   "freightAdvance.status.accepted": "Will advance",
@@ -419,7 +419,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightAdvance.yes": "可以提前",
   "freightAdvance.no": "无法提前",
   "freightAdvance.inspectionAt": "新的验货日期",
-  "freightAdvance.yesHint": "订单 ETD 改为 {date}，验货定于您填写的日期。",
+  "freightAdvance.yesHint":
+    "订单 ETD 改为 {date}，验货定于您填写的日期。集装箱最多等到该日期的次日，须在此之前验货通过。",
   "freightAdvance.note": "备注",
   "freightAdvance.status.pending": "等待回复",
   "freightAdvance.status.accepted": "将提前",

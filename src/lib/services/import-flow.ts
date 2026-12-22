@@ -161,7 +161,9 @@ export const IMPORT_STEPS: StepTemplate[] = [
     key: "booking",
     actor: "logistics",
     validator: "wellmix",
-    input: "text",
+    // O número com o documento do booking (Freight Reference), sempre: pela
+    // solicitação ou pelo passo do pedido (dono, 22/12/2026).
+    input: "text_file",
     visibleTo: ["logistics", "comex", "supplier"],
   },
   {

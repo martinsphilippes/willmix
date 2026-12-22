@@ -288,7 +288,14 @@ describe("Solicitação de Booking", () => {
     )!;
     expect(air.mode).toBe("air");
     expect(air.status).toBe("sent");
-    await flow.submitStep(agent, urgent.id, "booking", { value: "AWB-1" });
+    // Pelo passo do pedido também: sem o documento, não responde.
+    await expect(
+      flow.submitStep(agent, urgent.id, "booking", { value: "AWB-1" }),
+    ).rejects.toThrow("file_required");
+    await flow.submitStep(agent, urgent.id, "booking", {
+      value: "AWB-1",
+      documentId: await bookingDocument(agent, urgent.id),
+    });
   });
 
   it("amostra emergencial só do portal (teste): nada vai ao agente", async () => {

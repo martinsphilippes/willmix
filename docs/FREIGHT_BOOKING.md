@@ -38,7 +38,7 @@ Os números ficam em **Configurações → Pedido e produção**: trânsito (45)
 
 - A pergunta (`freight_advances`) vai por aviso e pendência ao Supplier, na tela `/app/orders/<id>/advance`, com o novo ETD e o prazo de 2 dias.
 - **Sim**: ele informa a **nova data de inspeção**, até o novo ETD. O ETD do pedido passa para o novo (se era depois) e a inspeção fica marcada. O booking não espera o ETD + 7: espera a **inspeção** desse pedido. Aprovada, ela entra na solicitação, que fecha com o novo ETD como data da carga, mesmo com atraso no ETA.
-- O Sim só segura a solicitação se o volume encher outro container, e até o novo ETD: se a inspeção não vier até lá, sai com 1 container.
+- O Sim só segura a solicitação se o volume encher outro container, e até a **data da inspeção que o Supplier assumiu + 1 dia** (dono, 22/12/2026): sem a inspeção aprovada até lá, sai com 1 container. Remarcar a inspeção depois do Sim não estende essa espera.
 - **Não** ou sem resposta em 2 dias: sai com 1 container.
 - A Wellmix vê as perguntas e as respostas na tela das solicitações.
 
@@ -74,6 +74,8 @@ O PDF não escreve chinês: o campo em chinês diz "full text in the portal".
 
 No pedido de compra (não o Master control nem os da carga do Sankhya), o passo `booking` só fica pronto com o pedido numa solicitação enviada (`primeBookingGate`, erro `freight_booking_required`). O pedido com o booking respondido antes segue como estava.
 
+O documento do booking (Freight Reference) é obrigatório com o número nos dois lugares, na solicitação e no passo Booking de um pedido só, inclusive na amostra emergencial e quando a Wellmix responde pelo agente (dono, 22/12/2026; `input: "text_file"` do passo `booking`, erro `file_required`).
+
 - Tabelas `freight_bookings`, `freight_advances` e `party_contacts` (a coluna `freight_bookings.familyCode` ficou no banco, sem uso).
 - Regras puras: `src/lib/freight-booking.ts`. Serviços: `src/lib/services/freight-booking.ts` (fila, ficha, envio, resposta) e `src/lib/services/freight-closing.ts` (fechamento e adiantamento). PDF: `src/lib/freight-sheet-pdf.ts`. Textos: `src/i18n/modules/freight-booking.ts` e `freight-closing.ts`.
 - Testes: `tests/unit/freight-booking-rules.test.ts`, `freight-booking.test.ts` e `freight-closing.test.ts`.
@@ -83,7 +85,6 @@ No pedido de compra (não o Master control nem os da carga do Sankhya), o passo 
 - O valor em USD é o dos itens da inspeção pelo câmbio do dia do portal; sem preço ou câmbio, conta zero.
 - O pedido com o sinal a pagar aparece nas oportunidades, mas não recebe a pergunta de adiantamento (a produção não começou).
 - Sem o ETD, vale o dia da Inspeção; sem o ETA, o ETD + trânsito (sem folga: sai).
-- Pelo passo Booking de um pedido só, o agente ainda pode responder sem o documento.
 
 ## 7. Inspeção parcial (dono, 21/12/2026)
 

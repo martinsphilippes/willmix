@@ -450,7 +450,12 @@ export interface AdvanceAsk {
   requestedEtd: string;
   status: "pending" | "accepted" | "declined" | "expired" | "cancelled";
   dueAt: string;
+  /** Dia da inspeção que o Supplier assumiu no Sim. */
+  inspectionAt: string | null;
 }
+
+/** Dias depois da inspeção assumida em que a aprovação ainda vale. */
+export const ADVANCE_INSPECTION_GRACE_DAYS = 1;
 
 export type ClosingReason =
   /** 1 container com o valor acima do limite. */
@@ -605,12 +610,20 @@ export function decideClosing(input: {
       plan,
     };
   }
+  // O aceite só segura se o volume encher mesmo outro container, e até a
+  // data da inspeção assumida + 1 dia (dono, 22/12/2026): a inspeção que não
+  // foi aprovada até lá não prende a carga pronta.
+  const holdsUntil = (a: AdvanceAsk) =>
+    plusDays(a.inspectionAt ?? a.requestedEtd, ADVANCE_INSPECTION_GRACE_DAYS);
+  const coming = accepted.filter(
+    (a) => !inBase.has(a.orderId) && holdsUntil(a) >= today,
+  );
   const pending = mine.filter(
     (a) => a.status === "pending" && Date.parse(a.dueAt) > now.getTime(),
   );
   const idsOf = (list: readonly AdvanceAsk[]) =>
     new Set(list.map((a) => a.orderId));
-  if (pending.length && fillsAnother(idsOf([...accepted, ...pending])))
+  if (pending.length && fillsAnother(idsOf([...coming, ...pending])))
     return {
       action: "wait",
       reason: "answer",
@@ -623,11 +636,8 @@ export function decideClosing(input: {
       orderIds,
       plan,
     };
-  const coming = accepted.filter((a) => !inBase.has(a.orderId));
-  const until = latest(coming.map((a) => a.requestedEtd));
-  // O aceite só segura se o volume encher mesmo outro container, e até o
-  // novo ETD: a inspeção que não veio até lá não prende a carga pronta.
-  if (coming.length && until && until >= today && fillsAnother(idsOf(coming)))
+  const until = latest(coming.map(holdsUntil));
+  if (until && fillsAnother(idsOf(coming)))
     return { action: "wait", reason: "inspection", until, orderIds, plan };
   return send("single");
 }
