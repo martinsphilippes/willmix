@@ -46,11 +46,11 @@ import {
   Table,
   Td,
   Th,
-  cx,
   rowClass,
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { LinkTabs } from "@/components/link-tabs";
 
 /*
  * Gestão → Acordos e comissões (docs/COMMISSIONS.md): acordos, lançamentos
@@ -76,14 +76,6 @@ const ENTRY_TONE: Record<string, Tone> = {
   paid: "success",
   reversed: "danger",
 };
-
-const tabClass = (selected: boolean) =>
-  cx(
-    "rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-    selected
-      ? "bg-brand-600 text-white ring-brand-600"
-      : "bg-white text-zinc-700 ring-zinc-200 hover:bg-brand-50 hover:text-brand-800 hover:ring-brand-200",
-  );
 
 interface Memory {
   lines?: MemoryLine[];
@@ -328,19 +320,16 @@ export default async function CommissionsPage({
           </div>
         ) : null}
       </div>
-      <nav className="mb-4 flex flex-wrap gap-2">
-        {TABS.map((v) => (
-          <Link
-            key={v}
-            href={`${BASE}?tab=${v}`}
-            aria-current={tab === v ? "page" : undefined}
-            className={tabClass(tab === v)}
-            data-commission-tab={v}
-          >
-            {t(`commission.tab.${v}`)}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("commission.title")}
+        tabs={TABS.map((v) => ({
+          id: v,
+          href: `${BASE}?tab=${v}`,
+          active: tab === v,
+          label: t(`commission.tab.${v}`),
+          data: { "data-commission-tab": v },
+        }))}
+      />
 
       {tab === "agreements" ? (
         agreements.length ? (

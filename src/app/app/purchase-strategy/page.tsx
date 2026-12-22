@@ -33,6 +33,7 @@ import {
   formatDate,
   linkClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { DemandTags } from "@/components/demand-tags";
@@ -1153,38 +1154,26 @@ export default async function PurchaseStrategyPage({
         </div>
       ) : null}
       <HashTab />
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-zinc-200">
-        <nav
-          aria-label={t("strategy.tabs.label")}
-          className="flex gap-1 overflow-x-auto text-sm"
-          data-strategy-tabs={tab}
-        >
-          {(
-            [
-              ["waiting", board.groups.length],
-              ["open", decisions.length],
-              ["sent", sentRows.length],
-            ] as const
-          ).map(([id, n]) => (
-            <Link
-              key={id}
-              href={`/app/purchase-strategy?tab=${id}`}
-              aria-current={tab === id ? "page" : undefined}
-              data-strategy-tab={id}
-              className={cx(
-                "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
-                tab === id
-                  ? "border-brand-600 font-semibold text-brand-700"
-                  : "border-transparent text-zinc-600 hover:text-zinc-900",
-              )}
-            >
-              {t(`strategy.tabs.${id}` as DictionaryKey)} ({n})
-            </Link>
-          ))}
-        </nav>
-        {/* Enviadas já é uma tabela: a escolha vale nas outras duas abas. */}
-        {tab === "sent" ? null : (
-          <div className="pb-1.5">
+      <LinkTabs
+        label={t("strategy.tabs.label")}
+        data-strategy-tabs={tab}
+        tabs={(
+          [
+            ["waiting", board.groups.length],
+            ["open", decisions.length],
+            ["sent", sentRows.length],
+          ] as const
+        ).map(([id, count]) => ({
+          id,
+          href: `/app/purchase-strategy?tab=${id}`,
+          count,
+          active: tab === id,
+          label: t(`strategy.tabs.${id}` as DictionaryKey),
+          data: { "data-strategy-tab": id },
+        }))}
+        // Enviadas já é uma tabela: a escolha vale nas outras duas abas.
+        end={
+          tab === "sent" ? null : (
             <StrategyViewToggle
               view={view}
               chosen={viewParam === "table" || viewParam === "cards"}
@@ -1198,9 +1187,9 @@ export default async function PurchaseStrategyPage({
                 table: t("strategyView.table"),
               }}
             />
-          </div>
-        )}
-      </div>
+          )
+        }
+      />
 
       {tab === "waiting" ? (
         <>

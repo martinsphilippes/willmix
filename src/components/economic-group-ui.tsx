@@ -32,6 +32,7 @@ import {
 import { useRequestCustomer } from "./request-customer-context";
 import { ROUNDS_EVENT, type RoundsEventDetail } from "./selection-quantity";
 import { fillLabel, type EconomicGroupLabels } from "./economic-group-labels";
+import { tabClass, tabLine } from "./link-tabs";
 import { cx, inputDenseClass } from "./ui";
 import { SearchSelect } from "./search-select";
 import { CellText } from "@/components/cell-text";
@@ -1031,13 +1032,6 @@ function BulkDialog({
     return per && c ? String(c * per) : "";
   };
   const fmt = (v: number) => v.toLocaleString(intl);
-  const tabClass = (on: boolean) =>
-    cx(
-      "rounded-full border px-3 py-1 text-xs font-semibold",
-      on
-        ? "border-brand-600 bg-brand-50 text-brand-700"
-        : "border-zinc-200 text-zinc-700 hover:bg-zinc-50",
-    );
   const unitLabel = per
     ? labels["econGroup.col.cartons"]
     : labels["econGroup.col.pieces"];
@@ -1085,7 +1079,7 @@ function BulkDialog({
       onClose={onClose}
       data-group-bulk
     >
-      <div className="flex flex-wrap gap-2" role="tablist">
+      <div className={`flex gap-1 ${tabLine}`} role="tablist">
         <button
           type="button"
           role="tab"

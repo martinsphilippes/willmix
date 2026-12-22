@@ -11,6 +11,7 @@ import {
   saveTeamAccessAction,
   type TeamSaveState,
 } from "@/app/app/actions/team";
+import { tabClass, tabLine } from "@/components/link-tabs";
 import { Alert, Button, cx } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -703,7 +704,7 @@ export function TeamAccessEditor({
           </h3>
           <div
             role="tablist"
-            className="mt-2 flex gap-1 border-b border-zinc-200"
+            className={`mt-2 flex gap-1 ${tabLine}`}
             aria-label={texts.effective}
           >
             {(["screens", "actions"] as const).map((v) => (
@@ -713,20 +714,14 @@ export function TeamAccessEditor({
                 role="tab"
                 aria-selected={view === v}
                 onClick={() => setView(v)}
-                className={cx(
-                  "-mb-px min-h-11 border-b-2 px-3 text-sm font-semibold transition",
-                  view === v
-                    ? "border-brand-600 text-brand-700"
-                    : "border-transparent text-zinc-500 hover:text-zinc-800",
-                )}
+                className={tabClass(view === v)}
                 data-team-view={v}
               >
-                {v === "screens" ? texts.screensTab : texts.actionsTab}
-                <span className="ml-1.5 text-xs font-medium tabular-nums text-zinc-400">
-                  {v === "screens"
-                    ? allScreens.filter((s) => screens.has(s)).length
-                    : allActions.filter((a) => actions.has(a)).length}
-                </span>
+                {v === "screens" ? texts.screensTab : texts.actionsTab} (
+                {v === "screens"
+                  ? allScreens.filter((s) => screens.has(s)).length
+                  : allActions.filter((a) => actions.has(a)).length}
+                )
               </button>
             ))}
           </div>

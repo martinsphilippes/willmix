@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -51,6 +50,7 @@ import {
   linkClass,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import {
   SankhyaLines,
@@ -649,27 +649,17 @@ function DestinationNav({
   qs: (extra: Record<string, string>) => string;
 }) {
   return (
-    <nav
-      aria-label={t("tariff.dest.label")}
-      className="-mt-1 mb-3 flex flex-wrap gap-1.5"
-    >
-      {data.destinations.map((d) => (
-        <Link
-          key={d.code}
-          href={qs({ dest: d.code })}
-          aria-current={d.code === dest.code ? "page" : undefined}
-          className={cx(
-            "rounded-full border px-3 py-1 text-xs font-semibold transition",
-            d.code === dest.code
-              ? "border-brand-600 bg-brand-600 text-white"
-              : "border-zinc-300 bg-white text-zinc-700 hover:border-brand-400",
-          )}
-          data-tariff-dest={d.code}
-        >
-          {d.name}
-        </Link>
-      ))}
-    </nav>
+    <LinkTabs
+      label={t("tariff.dest.label")}
+      className="-mt-1 mb-3"
+      tabs={data.destinations.map((d) => ({
+        id: d.code,
+        href: qs({ dest: d.code }),
+        active: d.code === dest.code,
+        label: d.name,
+        data: { "data-tariff-dest": d.code },
+      }))}
+    />
   );
 }
 
@@ -1153,27 +1143,16 @@ function SourceView({
       />
 
       {dest ? (
-        <nav
-          aria-label={t("tariff.view.sheet")}
-          className="flex flex-wrap gap-1.5"
+        <LinkTabs
+          label={t("tariff.view.sheet")}
           data-tariff-view={view}
-        >
-          {(["sheet", "summary"] as const).map((v) => (
-            <Link
-              key={v}
-              href={qs({ dest: dest.code, view: v })}
-              aria-current={v === view ? "page" : undefined}
-              className={cx(
-                "rounded-xl border px-3 py-1.5 text-sm font-semibold transition",
-                v === view
-                  ? "border-brand-600 bg-brand-600 text-white"
-                  : "border-zinc-300 bg-white text-zinc-700 hover:border-brand-400",
-              )}
-            >
-              {t(`tariff.view.${v}`)}
-            </Link>
-          ))}
-        </nav>
+          tabs={(["sheet", "summary"] as const).map((v) => ({
+            id: v,
+            href: qs({ dest: dest.code, view: v }),
+            active: v === view,
+            label: t(`tariff.view.${v}`),
+          }))}
+        />
       ) : null}
       {dest && view === "sheet" ? (
         <>

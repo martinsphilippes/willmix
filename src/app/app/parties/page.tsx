@@ -26,6 +26,7 @@ import {
   TextLink,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { Suspense } from "react";
 import { AutoApply } from "@/components/auto-apply";
 import { FormUrlSync } from "@/components/form-url-sync";
@@ -391,37 +392,22 @@ export default async function PartiesPage({
           </Link>
         </div>
       ) : null}
-      <nav
-        aria-label={t("parties.typeTabs")}
-        className="mb-3 flex flex-wrap gap-x-4 gap-y-1 border-b border-zinc-200 text-sm"
-        data-parties-type-tabs
-      >
-        {PARTNER_TYPE_TABS.map((key) => (
-          <Link
-            key={key || "all"}
-            // Trocar de aba guarda a busca, os outros filtros e a ordem.
-            href={partnerListHref(
-              { ...filters, type: key },
-              { sort: sortValue },
-            )}
-            aria-current={tab === key ? "page" : undefined}
-            className={
-              tab === key
-                ? "-mb-px border-b-2 border-brand-600 px-1 pb-1.5 font-semibold text-brand-800"
-                : "-mb-px border-b-2 border-transparent px-1 pb-1.5 font-semibold text-zinc-600 hover:text-zinc-900"
-            }
-            data-parties-type-tab={key || "all"}
-          >
-            {t(`parties.typeTab.${key || "all"}`)}{" "}
-            <span
-              className="text-xs font-normal text-zinc-500"
-              data-parties-type-tab-count={tabCounts[key]}
-            >
-              {tabCounts[key].toLocaleString(t.intl)}
-            </span>
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("parties.typeTabs")}
+        data-parties-type-tabs=""
+        tabs={PARTNER_TYPE_TABS.map((key) => ({
+          id: key || "all",
+          // Trocar de aba guarda a busca, os outros filtros e a ordem.
+          href: partnerListHref({ ...filters, type: key }, { sort: sortValue }),
+          count: tabCounts[key].toLocaleString(t.intl),
+          active: tab === key,
+          label: t(`parties.typeTab.${key || "all"}`),
+          data: {
+            "data-parties-type-tab": key || "all",
+            "data-parties-type-tab-count": String(tabCounts[key]),
+          },
+        }))}
+      />
       <form method="get" action="/app/parties" data-parties-filter>
         {sortValue ? (
           <input type="hidden" name="sort" value={sortValue} />

@@ -17,7 +17,7 @@ import {
 } from "@/lib/services/reservation-rules";
 import { brazilDay } from "@/lib/supplier-terms";
 import { SubmitButton } from "@/components/submit-button";
-import { TabLink } from "@/components/customer-account";
+import { LinkTabs } from "@/components/link-tabs";
 import {
   cancelReservationAction,
   createReservationAction,
@@ -225,17 +225,17 @@ export default async function ReservationsPage({
           </form>
         )}
       </details>
-      <nav className="mb-4 flex flex-wrap gap-4 border-b border-zinc-200">
-        {TABS.map((k) => (
-          <TabLink
-            key={k}
-            href={`/app/inventory/reservations${k === "active" ? "" : `?tab=${k}`}`}
-            active={tab === k}
-          >
-            {t(`res.tab.${k}`)} ({counts[k]})
-          </TabLink>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("res.title")}
+        scroll={false}
+        tabs={TABS.map((k) => ({
+          id: k,
+          href: `/app/inventory/reservations${k === "active" ? "" : `?tab=${k}`}`,
+          count: counts[k],
+          active: tab === k,
+          label: t(`res.tab.${k}`),
+        }))}
+      />
       {tab === "expired" && shown.length ? (
         <p className="mb-2 text-sm text-amber-800">{t("res.expiredHint")}</p>
       ) : null}

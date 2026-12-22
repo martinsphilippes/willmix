@@ -14,11 +14,11 @@ import {
   Table,
   Td,
   Th,
-  cx,
   formatDate,
   linkClass,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 
 /*
@@ -38,21 +38,6 @@ export default async function SupplierSheetsPage({
   const t = await getT();
   const filter = sp.review === "all" ? "all" : "pending";
   const rows = await listSupplierSheets(user, { review: filter });
-  const chip = (key: "pending" | "all", label: string) => (
-    <Link
-      href={`/app/supplier-sheets?review=${key}`}
-      className={cx(
-        "rounded-full border px-3 py-1 text-xs font-medium",
-        filter === key
-          ? "border-brand-600 bg-brand-50 text-brand-800"
-          : "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400",
-      )}
-      aria-current={filter === key ? "page" : undefined}
-      data-supplier-sheets-filter={key}
-    >
-      {label}
-    </Link>
-  );
   return (
     <div data-supplier-sheets>
       <PageHeader
@@ -60,10 +45,16 @@ export default async function SupplierSheetsPage({
         title={t("supplierSheet.list.title")}
         subtitle={t("supplierSheet.list.subtitle")}
       />
-      <div className="mb-3 flex flex-wrap gap-2">
-        {chip("pending", t("supplierSheet.list.pending"))}
-        {chip("all", t("supplierSheet.list.all"))}
-      </div>
+      <LinkTabs
+        label={t("supplierSheet.list.title")}
+        tabs={(["pending", "all"] as const).map((key) => ({
+          id: key,
+          href: `/app/supplier-sheets?review=${key}`,
+          active: filter === key,
+          label: t(`supplierSheet.list.${key}`),
+          data: { "data-supplier-sheets-filter": key },
+        }))}
+      />
       <Card>
         {rows.length ? (
           <Table tools={false}>

@@ -1,8 +1,8 @@
-import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { SANKHYA_PATH, SANKHYA_REGISTRATION_PATH } from "@/lib/nav";
-import { LinkButton, PageHeader, cx } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
+import { LinkButton, PageHeader } from "@/components/ui";
 
 /*
  * Integração Sankhya (dono, 02/12/2026; docs/SETTINGS.md): item próprio do
@@ -57,28 +57,17 @@ export function SankhyaHeader({
           </LinkButton>
         }
       />
-      <nav
-        aria-label={t("sankhyaInt.title")}
-        className="mb-3 flex flex-wrap gap-2"
-        data-settings-tabs
-      >
-        {TABS.map((tab) => (
-          <Link
-            key={tab.key}
-            href={tab.href}
-            aria-current={active === tab.key ? "page" : undefined}
-            data-settings-tab={tab.key}
-            className={cx(
-              "rounded-full border px-3 py-1.5 text-sm font-medium transition",
-              active === tab.key
-                ? "border-brand-600 bg-brand-600 text-white"
-                : "border-zinc-200 bg-white text-zinc-700 hover:border-brand-300 hover:text-brand-700",
-            )}
-          >
-            {t(`settingsTabs.sankhya.tab.${tab.key}` as DictionaryKey)}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("sankhyaInt.title")}
+        data-settings-tabs=""
+        tabs={TABS.map((tab) => ({
+          id: tab.key,
+          href: tab.href,
+          active: active === tab.key,
+          label: t(`settingsTabs.sankhya.tab.${tab.key}` as DictionaryKey),
+          data: { "data-settings-tab": tab.key },
+        }))}
+      />
     </>
   );
 }

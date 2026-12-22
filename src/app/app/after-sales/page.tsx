@@ -1,7 +1,6 @@
 import { indexBy, listByIds } from "@/lib/db/lookup";
 import type { ReactNode } from "react";
 import { fallbackError } from "@/i18n/error-text";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -21,18 +20,9 @@ import {
   PageHeader,
   OpenLink,
   TextLink,
-  cx,
   formatDate,
 } from "@/components/ui";
-
-/** Chip de filtro: selecionado na cor da marca, demais neutros (mesmo padrão de Revisão/Sourcing). */
-const chipClass = (selected: boolean) =>
-  cx(
-    "rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-    selected
-      ? "bg-brand-600 text-white ring-brand-600"
-      : "bg-white text-zinc-700 ring-zinc-200 hover:bg-brand-50 hover:text-brand-800 hover:ring-brand-200",
-  );
+import { LinkTabs } from "@/components/link-tabs";
 
 const statusTone = (s: AfterSalesStatus) =>
   s === "open" ? "warning" : s === "answered" ? "info" : "success";
@@ -136,34 +126,21 @@ export default async function AfterSalesPage({
       {error ? (
         <Alert tone="danger">{fallbackError(t, String(error))}</Alert>
       ) : null}
-      <nav
-        aria-label={t("common.status")}
-        className="mb-3 flex flex-wrap items-center gap-2"
-      >
-        {AFTER_SALES_STATUSES.map((s) => (
-          <Link
-            key={s}
-            href={`/app/after-sales?status=${s}`}
-            aria-current={s === status ? "page" : undefined}
-            className={chipClass(s === status)}
-          >
-            {t(`afterSales.filter.${s}`)}
-            <span
-              className={cx(
-                "ml-1.5 rounded-full px-1.5 text-xs tabular-nums",
-                s === status
-                  ? "bg-white/20 text-white"
-                  : "bg-zinc-100 text-zinc-600",
-              )}
-            >
-              {counts[s]}
-            </span>
-          </Link>
-        ))}
-        <span className="ml-auto text-xs text-zinc-500">
-          {t("afterSales.count", { count: rows.length })}
-        </span>
-      </nav>
+      <LinkTabs
+        label={t("common.status")}
+        tabs={AFTER_SALES_STATUSES.map((s) => ({
+          id: s,
+          href: `/app/after-sales?status=${s}`,
+          count: counts[s],
+          active: s === status,
+          label: t(`afterSales.filter.${s}`),
+        }))}
+        end={
+          <span className="text-xs text-zinc-500">
+            {t("afterSales.count", { count: rows.length })}
+          </span>
+        }
+      />
       {rows.length === 0 ? (
         <Empty>{t("afterSales.none")}</Empty>
       ) : (

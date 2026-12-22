@@ -20,6 +20,7 @@ import {
   Th,
   formatDate,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   FreightBookingBuilder,
@@ -98,36 +99,26 @@ export default async function BookingRequestsPage({
     </>
   );
   const tabs = wellmix ? (
-    <nav
-      aria-label={t("freightBooking.title")}
-      className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-      data-flow-tabs
-    >
-      {(
+    <LinkTabs
+      label={t("freightBooking.title")}
+      data-flow-tabs=""
+      tabs={(
         [
           ["build", FREIGHT_BOOKING_PATH],
           ["list", `${FREIGHT_BOOKING_PATH}?tab=list`],
         ] as const
-      ).map(([id, href]) => (
-        <a
-          key={id}
-          href={href}
-          aria-current={id === tab ? "page" : undefined}
-          data-freight-tab={id}
-          className={`-mb-px border-b-2 px-3 py-2 ${
-            id === tab
-              ? "border-brand-600 font-semibold text-brand-700"
-              : "border-transparent text-zinc-600 hover:text-zinc-900"
-          }`}
-        >
-          {t(
-            id === "build"
-              ? "freightBooking.tab.build"
-              : "freightBooking.tab.list",
-          )}
-        </a>
-      ))}
-    </nav>
+      ).map(([id, href]) => ({
+        id,
+        href,
+        active: id === tab,
+        label: t(
+          id === "build"
+            ? "freightBooking.tab.build"
+            : "freightBooking.tab.list",
+        ),
+        data: { "data-freight-tab": id },
+      }))}
+    />
   ) : null;
 
   if (tab === "list") {

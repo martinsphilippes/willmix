@@ -48,6 +48,7 @@ import {
   cx,
   linkClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import {
   answerSupplierRequestStateAction,
@@ -652,37 +653,26 @@ export default async function SupplierRequestPage({
         )}
         {noticeBlock}
         {closedRows.length ? (
-          <nav
-            aria-label={t("consultaCancelled.tabs")}
-            className="mb-3 flex gap-1 overflow-x-auto border-b border-zinc-200 text-sm"
+          <LinkTabs
+            label={t("consultaCancelled.tabs")}
             data-consulta-tabs={tab}
-          >
-            {(
+            tabs={(
               [
                 ["items", liveRows.length],
                 ["cancelled", closedRows.length],
               ] as const
-            ).map(([id, n]) => (
-              <Link
-                key={id}
-                href={
-                  id === "items"
-                    ? `/app/supplier-requests/${r.id}`
-                    : `/app/supplier-requests/${r.id}?tab=cancelled`
-                }
-                aria-current={tab === id ? "page" : undefined}
-                data-consulta-tab={id}
-                className={cx(
-                  "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
-                  tab === id
-                    ? "border-brand-600 font-semibold text-brand-700"
-                    : "border-transparent text-zinc-600 hover:text-zinc-900",
-                )}
-              >
-                {t(`consultaCancelled.tab.${id}` as DictionaryKey)} ({n})
-              </Link>
-            ))}
-          </nav>
+            ).map(([id, count]) => ({
+              id,
+              href:
+                id === "items"
+                  ? `/app/supplier-requests/${r.id}`
+                  : `/app/supplier-requests/${r.id}?tab=cancelled`,
+              count,
+              active: tab === id,
+              label: t(`consultaCancelled.tab.${id}` as DictionaryKey),
+              data: { "data-consulta-tab": id },
+            }))}
+          />
         ) : null}
         <div data-supplier-table>
           <SupplierRequestTable

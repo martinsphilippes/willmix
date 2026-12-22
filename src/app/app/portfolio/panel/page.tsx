@@ -14,8 +14,8 @@ import {
   PageHeader,
   Select,
   TextLink,
-  cx,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import {
   filterRows,
@@ -319,30 +319,26 @@ export default async function SalesPanelPage({
         </form>
       ) : null}
 
-      <nav className="mb-3 flex flex-wrap gap-1.5" data-panel-tabs>
-        {TABS.map((k) => (
-          <a
-            key={k}
-            href={href({ tab: k })}
-            className={cx(
-              "rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset",
-              k === tab
-                ? "bg-brand-600 text-white ring-brand-600"
-                : "bg-white text-zinc-700 ring-zinc-200 hover:bg-zinc-50",
-            )}
-            data-panel-tab={k}
-            aria-current={k === tab ? "page" : undefined}
-          >
-            {t(`salesPanel.tab.${k}` as DictionaryKey)}
-          </a>
-        ))}
-        <a
-          href={planHref}
-          className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-zinc-700 ring-1 ring-inset ring-zinc-200 hover:bg-zinc-50"
-        >
-          {t("salesPanel.tab.plan")}
-        </a>
-      </nav>
+      <LinkTabs
+        label={t("salesPanel.title")}
+        data-panel-tabs=""
+        tabs={[
+          ...TABS.map((k) => ({
+            id: k as string,
+            href: href({ tab: k }),
+            active: k === tab,
+            label: t(`salesPanel.tab.${k}` as DictionaryKey),
+            data: { "data-panel-tab": k },
+          })),
+          // O plano de ação é a tela dele, no fim das abas.
+          {
+            id: "plan",
+            href: planHref,
+            active: false,
+            label: t("salesPanel.tab.plan"),
+          },
+        ]}
+      />
 
       <form
         action="/app/portfolio/panel"

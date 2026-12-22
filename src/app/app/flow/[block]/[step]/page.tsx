@@ -19,6 +19,7 @@ import { StepOrdersTable } from "@/components/step-orders-table";
 import { partyOfRole } from "@/lib/turn";
 import { FlowSalesWork } from "@/components/flow-step-forms";
 import { Alert, Button, Input } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { PageHeader, TextLink } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { LiveSearch } from "@/components/live-search";
@@ -210,43 +211,30 @@ export default async function FlowStepPage({
       </div>
     );
   const tabs = (
-    <nav
-      aria-label={t("flow.tabs")}
-      className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-      data-flow-tabs
-    >
-      {(
+    <LinkTabs
+      label={t("flow.tabs")}
+      data-flow-tabs=""
+      tabs={(
         [
           ["pending", allDefault ? `${base}?tab=pending` : base, all.length],
           ["all", `${base}?tab=all`, allCount],
           ...(allFirst ? [["list", `${base}?tab=list`, null] as const] : []),
         ] as const
-      ).map(([id, href, n]) => {
-        const active = id === current;
-        return (
-          <a
-            key={id}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            data-flow-tab={id}
-            className={`-mb-px border-b-2 px-3 py-2 ${
-              active
-                ? "border-brand-600 font-semibold text-brand-700"
-                : "border-transparent text-zinc-600 hover:text-zinc-900"
-            }`}
-          >
-            {t(
-              id === "all"
-                ? "flow.tab.all"
-                : id === "list"
-                  ? "flow.tab.list"
-                  : "flow.tab.pending",
-            )}
-            {n === null ? null : ` (${n})`}
-          </a>
-        );
-      })}
-    </nav>
+      ).map(([id, href, count]) => ({
+        id,
+        href,
+        count,
+        active: id === current,
+        label: t(
+          id === "all"
+            ? "flow.tab.all"
+            : id === "list"
+              ? "flow.tab.list"
+              : "flow.tab.pending",
+        ),
+        data: { "data-flow-tab": id },
+      }))}
+    />
   );
   // Contrato (dono, 18/12/2026): a tela de trabalho do passo, uma linha por
   // contrato, com o PDF, o Excel e o envio do assinado na linha.
@@ -265,35 +253,23 @@ export default async function FlowStepPage({
           subtitle={t(stepHelpKey(step))}
           actions={headerActions}
         />
-        <nav
-          aria-label={t("flow.tabs")}
-          className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-          data-flow-tabs
-        >
-          {(
+        <LinkTabs
+          label={t("flow.tabs")}
+          data-flow-tabs=""
+          tabs={(
             [
               ["pending", base, mine.length],
               ["all", `${base}?tab=all`, rows.length],
             ] as const
-          ).map(([id, href, n]) => {
-            const active = (id === "all") === allTab;
-            return (
-              <a
-                key={id}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                data-flow-tab={id}
-                className={`-mb-px border-b-2 px-3 py-2 ${
-                  active
-                    ? "border-brand-600 font-semibold text-brand-700"
-                    : "border-transparent text-zinc-600 hover:text-zinc-900"
-                }`}
-              >
-                {t(id === "all" ? "flow.tab.all" : "flow.tab.pending")} ({n})
-              </a>
-            );
-          })}
-        </nav>
+          ).map(([id, href, count]) => ({
+            id,
+            href,
+            count,
+            active: (id === "all") === allTab,
+            label: t(id === "all" ? "flow.tab.all" : "flow.tab.pending"),
+            data: { "data-flow-tab": id },
+          }))}
+        />
         {typeof signed === "string" && signed ? (
           <div className="mb-3">
             <Alert tone="success">{t("flow.contract.signed")}</Alert>

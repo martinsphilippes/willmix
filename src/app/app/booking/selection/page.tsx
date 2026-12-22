@@ -66,6 +66,7 @@ import {
   formatMoney,
   linkClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { SelectionQuantity } from "@/components/selection-quantity";
 import {
@@ -1389,29 +1390,17 @@ export default async function BookingSelectionPage({
       ) : (
         <div className="space-y-4">
           {/* Quatro abas numa linha; na tela estreita, a linha rola de lado. */}
-          <div className="overflow-x-auto">
-            <nav
-              className="flex w-max min-w-full gap-1 border-b border-zinc-200"
-              data-selection-tabs
-            >
-              {SELECTION_TABS.map((k) => (
-                <Link
-                  key={k}
-                  href={tabHref(k)}
-                  className={cx(
-                    "-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold transition",
-                    tab === k
-                      ? "border-brand-600 text-brand-700"
-                      : "border-transparent text-zinc-500 hover:text-zinc-800",
-                  )}
-                  aria-current={tab === k ? "page" : undefined}
-                  data-selection-tab={k}
-                >
-                  {t(`supplierRequests.selection.tab.${k}` as DictionaryKey)}
-                </Link>
-              ))}
-            </nav>
-          </div>
+          <LinkTabs
+            label={t("supplierRequests.selection.title")}
+            data-selection-tabs=""
+            tabs={SELECTION_TABS.map((k) => ({
+              id: k,
+              href: tabHref(k),
+              active: tab === k,
+              label: t(`supplierRequests.selection.tab.${k}` as DictionaryKey),
+              data: { "data-selection-tab": k },
+            }))}
+          />
 
           {/* Os filtros valem para Itens e Blocos Sugeridos. A Seleção é a aba
               de trabalho de uma seleção já definida (dono, 26/11/2026) e a
