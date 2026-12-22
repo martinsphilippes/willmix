@@ -23,6 +23,7 @@ import { realName } from "@/lib/placeholder-name";
 import { formatAmount } from "@/lib/workflow/money";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Histórico de compras do cliente na Nova solicitação (dono, 14/11/2026;
@@ -759,22 +760,7 @@ export function purchaseHistoryView(
 ): HistoryPageView {
   const num = (n: number, digits = 2) =>
     n.toLocaleString(t.intl, { maximumFractionDigits: digits });
-  const date = (iso: string | null) => {
-    if (!iso) return DASH;
-    // "AAAA-MM-DD" (data prevista da rodada) é um dia do calendário, não um
-    // instante: new Date() leria meia-noite UTC e, no fuso do Brasil, o dia
-    // anterior. Formata em UTC para mostrar o mesmo dia gravado.
-    const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
-    const d = new Date(dayOnly ? `${iso}T00:00:00Z` : iso);
-    return Number.isNaN(d.getTime())
-      ? DASH
-      : d.toLocaleDateString(t.intl, {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          ...(dayOnly ? { timeZone: "UTC" } : {}),
-        });
-  };
+  const date = (iso: string | null) => (iso ? formatDate(iso, t) : DASH);
   const money = (m: Money | null) =>
     m ? formatAmount(m.amount, m.currency, t.intl) : DASH;
   const dimsText = (d: Dims) =>

@@ -3,7 +3,7 @@ import type { Translate } from "@/i18n";
 import type { Order } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { isRoundsParent } from "@/lib/purchase-rounds";
-import { todayIso } from "@/lib/workflow/request-schedule";
+import {} from "@/lib/workflow/request-schedule";
 import { OrderRoundsCard } from "@/components/purchase-rounds";
 import { Alert, Card } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -15,6 +15,7 @@ import {
 } from "../../../actions/purchase-rounds";
 import { childKindLabel } from "@/lib/order-kind";
 import { MasterOverview } from "./master-overview";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Programação de compra no pedido (docs/PURCHASE_SCHEDULE.md): no pai, as
@@ -94,7 +95,7 @@ export async function OrderRoundsSection({
     order.status !== "CANCELLED" &&
     sampleChildren.length > 0 &&
     !urgentDone;
-  const today = todayIso();
+  const today = brasiliaDay();
   const preparationDone = prep
     .slice(0, 4)
     .every((v) => v.state === "done" || v.state === "na");

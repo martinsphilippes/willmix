@@ -15,6 +15,7 @@ import {
   matchesColumnFilters,
   readColumnFilters,
 } from "./filters";
+import { brasiliaDay } from "@/lib/dates";
 
 /** CSV da lista de clientes (a mesma busca e os mesmos filtros da tela). */
 export async function exportAccounts(request: NextRequest) {
@@ -42,7 +43,7 @@ export async function exportAccounts(request: NextRequest) {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="clientes-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Disposition": `attachment; filename="clientes-${brasiliaDay()}.csv"`,
       "Cache-Control": "private, no-store",
     },
   });

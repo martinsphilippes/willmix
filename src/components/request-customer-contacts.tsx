@@ -12,8 +12,10 @@ import {
 } from "@/lib/order-terms";
 import { REQUEST_DRAFT_TOUCH } from "./request-draft-autosave";
 import { saveCustomerContactsAction } from "@/app/app/actions/customer-contacts";
+import { formatDate } from "@/lib/dates";
 
 export interface RequestCustomerContactsLabels {
+  intl: string;
   title: string;
   intro: string;
   pick: string;
@@ -461,10 +463,7 @@ export function RequestCustomerContacts({
             {known.updatedAt ? (
               <p className="text-xs text-zinc-500">
                 {labels.updated
-                  .replace(
-                    "{date}",
-                    new Date(known.updatedAt).toLocaleDateString(),
-                  )
+                  .replace("{date}", formatDate(known.updatedAt, labels.intl))
                   .replace("{name}", known.updatedByName ?? "—")}
               </p>
             ) : null}

@@ -326,7 +326,7 @@ export default async function SupplierRequestsPage({
   );
   const capacityCbm = container?.capacityCbm ?? null;
   const containerCode = container?.code ?? "";
-  const ymd = (d: string) => formatDate(`${d.slice(0, 10)}T12:00:00`, t);
+  const ymd = (d: string) => formatDate(d.slice(0, 10), t);
   const consultaCells = (s: ConsultaSummary | null, cbmCells?: ReactNode) => (
     <>
       <Td className={numTd} data-consulta-col="items">

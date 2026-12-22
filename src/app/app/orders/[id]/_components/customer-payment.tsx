@@ -19,6 +19,7 @@ import { Alert, Badge, Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { AsideFold } from "./aside-fold";
 import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Pagamento do cliente no pedido (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
@@ -78,14 +79,7 @@ export async function CustomerPaymentGate({
           style: "currency",
           currency: view.currency,
         });
-  const day = (iso: string | null) =>
-    iso
-      ? new Date(`${iso}T12:00:00`).toLocaleDateString(t.intl, {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        })
-      : "—";
+  const day = (iso: string | null) => formatDate(iso, t);
   const eventLabel = (event: string, days: number) => {
     const name = t(`customerPayment.event.${event}` as DictionaryKey);
     return days > 0
@@ -160,7 +154,7 @@ export async function CustomerPaymentGate({
           {plan.decidedAt
             ? ` · ${t("customerPayment.decided", {
                 name: nameOf(plan.decidedByUserId),
-                date: day(plan.decidedAt.slice(0, 10)),
+                date: day(plan.decidedAt),
               })}`
             : ""}
           {plan.decisionNote ? ` · “${plan.decisionNote}”` : ""}
@@ -287,9 +281,7 @@ export async function CustomerPaymentGate({
                         data-customer-installment-released
                       >
                         {t("customerPayment.released", {
-                          date: day(
-                            plan.releases[String(row.index)].at.slice(0, 10),
-                          ),
+                          date: day(plan.releases[String(row.index)].at),
                         })}
                       </span>
                     ) : null}
@@ -340,7 +332,7 @@ export async function CustomerPaymentGate({
                         {wellmix && row.charge.chargedAt ? (
                           <p className="text-zinc-500">
                             {t("customerPayment.chargedOn", {
-                              date: day(row.charge.chargedAt.slice(0, 10)),
+                              date: day(row.charge.chargedAt),
                             })}
                           </p>
                         ) : null}

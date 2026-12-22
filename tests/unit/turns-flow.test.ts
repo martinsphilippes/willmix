@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * De quem é a vez, de ponta a ponta (dono, 18/11/2026; docs/TURNS.md): a
@@ -20,8 +21,7 @@ const confirmation = await import("@/lib/services/customer-confirmation");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 const { tasksForFunctions } = await import("@/lib/task-owner");
 const { requestStepsFor } = await import("@/lib/services/request-turns");
-const { inSituation, todayBrazil } =
-  await import("@/lib/services/request-list");
+const { inSituation } = await import("@/lib/services/request-list");
 type User = import("@/lib/db").User;
 type Request = import("@/lib/db").Request;
 
@@ -131,7 +131,7 @@ describe("venda aguardando o cliente", () => {
     for (const n of await steps(batch))
       expect(n).toEqual({ key: "confirm", who: "customer" });
     for (const r of batch)
-      expect(inSituation(r, r.status, "open", todayBrazil())).toBe(true);
+      expect(inSituation(r, r.status, "open", brasiliaDay())).toBe(true);
     // Uma pendência para o lote, levando ao cartão de confirmação.
     const [task, ...rest] = await confirmTasks(joao, batch);
     expect(rest).toEqual([]);

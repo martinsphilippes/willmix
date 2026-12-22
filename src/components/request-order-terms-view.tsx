@@ -4,6 +4,7 @@ import {
   type CarrierChoice,
   type OrderTerms,
 } from "@/lib/order-terms";
+import { formatDateTime } from "@/lib/dates";
 
 /**
  * Condições do pedido gravadas na solicitação (docs/ORDER_TERMS.md), só
@@ -101,7 +102,7 @@ export function RequestOrderTermsView({
         {confirmation
           ? t("orderTerms.view.confirmed", {
               name: confirmation.userName,
-              date: new Date(confirmation.at).toLocaleString(t.intl),
+              date: formatDateTime(confirmation.at, t),
             })
           : terms.noReturnsAccepted
             ? t("orderTerms.view.sellerAccepted")

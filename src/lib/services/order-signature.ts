@@ -44,6 +44,7 @@ import { contractDocumentReady } from "@/lib/purchase-rounds";
 import { WELLMIX_SIGNATURE_NAME } from "@/lib/wellmix-signature";
 import { notify, notifyWellmix } from "./notifications";
 import { servesFamilies } from "@/lib/party-families";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Documento do pedido com duas assinaturas (docs/ORDER_SIGNATURE.md): a
@@ -785,16 +786,6 @@ export async function signOrderDocument(
   return signature;
 }
 
-/** Dia civil em Brasília (AAAA-MM-DD) de um instante. */
-function dayInBrazil(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
-}
-
 export interface ProductionStart {
   /** O pedido tem documento para assinar: a data é automática. */
   auto: boolean;
@@ -837,7 +828,7 @@ export async function productionStartFor(
       days: PRODUCTION_START_AFTER_PAYMENT_DAYS,
       at: paid
         ? addDaysIso(
-            `${dayInBrazil(paid)}T00:00:00.000Z`,
+            `${brasiliaDay(paid)}T00:00:00.000Z`,
             PRODUCTION_START_AFTER_PAYMENT_DAYS,
           )
         : null,
@@ -854,7 +845,7 @@ export async function productionStartFor(
     : signed.at;
   if (!released) return { auto: true, days, at: null };
   const base = released > signed.at ? released : signed.at;
-  const start = new Date(`${dayInBrazil(base)}T00:00:00.000Z`);
+  const start = new Date(`${brasiliaDay(base)}T00:00:00.000Z`);
   start.setUTCDate(start.getUTCDate() + days);
   return { auto: true, days, at: start.toISOString() };
 }

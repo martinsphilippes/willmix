@@ -10,7 +10,7 @@ import { Input } from "./ui";
  * o aviso na hora e o envio fica bloqueado (validação do próprio navegador),
  * antes de chegar ao servidor (que confere de novo).
  */
-export function DateRangeInput({
+export function BoundedDateInput({
   name,
   min,
   max,

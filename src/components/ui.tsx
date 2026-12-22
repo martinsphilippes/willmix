@@ -7,6 +7,7 @@ import { twMerge } from "tailwind-merge";
 import { TableTools } from "./table-tools";
 import { SearchSelect } from "./search-select";
 import type { ReturnList } from "@/lib/list-return";
+import { formatDate, intlOf } from "@/lib/dates";
 
 /*
  * Kit de componentes com a identidade Wellmix. Tailwind 4, sem dependências.
@@ -981,25 +982,8 @@ export function DescriptionList({
   );
 }
 
-/** Tag Intl a partir de t (idioma do usuário) ou de uma tag direta; sem nada, pt-BR. */
-export function intlOf(locale?: string | { intl: string } | null) {
-  if (!locale) return "pt-BR";
-  return typeof locale === "string" ? locale : locale.intl;
-}
-
-export function formatDate(
-  value: string | null | undefined,
-  locale?: string | { intl: string } | null,
-) {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(intlOf(locale), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
+/** As datas moram em src/lib/dates.ts (sempre no horário de Brasília). */
+export { formatDate, intlOf };
 
 export function formatMoney(
   amount: number | null | undefined,

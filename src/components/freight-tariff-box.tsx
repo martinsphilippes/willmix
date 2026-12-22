@@ -84,7 +84,7 @@ export function FreightTariffBox({
           <>
             <p className="text-xs text-zinc-500">
               {t("tariff.order.from", {
-                date: formatDate(`${data.referenceDate}T12:00:00Z`, t),
+                date: formatDate(data.referenceDate, t),
                 origin: data.origin,
               })}
             </p>
@@ -238,7 +238,7 @@ export function FreightTariffUploadBox({
           ? t("tariff.order.unavailable")
           : status
             ? t("tariff.upload.last", {
-                date: formatDate(`${status.referenceDate}T12:00:00Z`, t),
+                date: formatDate(status.referenceDate, t),
                 rates: String(status.rateCount),
               })
             : t("tariff.upload.none")}

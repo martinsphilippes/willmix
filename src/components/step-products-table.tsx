@@ -142,6 +142,7 @@ function bulkLabels(t: Translate): BulkFillLabels {
 /** Textos da conversa do produto, no idioma de quem vê. */
 function productChatLabels(t: Translate, name: string): ProductChatLabels {
   return {
+    intl: t.intl,
     open: t("productChat.open"),
     title: t("productChat.title", { name }),
     hint: t("productChat.hint"),

@@ -14,6 +14,7 @@ import {
 import type { NcmDeskRow } from "@/lib/services/booking-ncm";
 import { applyNcmDeskAction } from "../../actions/booking-ncm";
 import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Mesa do NCM do despachante (dono, 04/12/2026; docs/BOOKING.md, "Mesa do
@@ -122,7 +123,7 @@ const fmtNcm = (ncm: string) =>
     ? `${ncm.slice(0, 4)}.${ncm.slice(4, 6)}.${ncm.slice(6)}`
     : ncm;
 const fmtDate = (iso: string | null, intl: string) =>
-  iso ? new Date(iso).toLocaleDateString(intl) : "";
+  iso ? formatDate(iso, intl) : "";
 
 function cellText(row: NcmDeskRow, col: ColKey, intl: string): string {
   switch (col) {

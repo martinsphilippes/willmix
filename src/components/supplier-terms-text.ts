@@ -23,7 +23,7 @@ export const INSTALLMENT_TONE: Record<InstallmentStatus, Tone> = {
 
 /** Dia AAAA-MM-DD na data do idioma (meio-dia UTC: não troca de dia por fuso). */
 export const formatDay = (day: string | null, t: Translate) =>
-  day ? formatDate(`${day}T12:00:00Z`, t) : "—";
+  formatDate(day, t);
 
 /** "na data do pedido", "90 dias após a entrega ao cliente"… */
 export function termWhen(t: Translate, base: PaymentTermBase, days: number) {

@@ -12,6 +12,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { cx } from "@/components/ui";
 import { editConsultaQuantitiesAction } from "@/app/app/actions/supplier-requests";
 import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Containers e programações da Consulta (dono, 10/12/2026;
@@ -105,8 +106,7 @@ export function ConsultaContainers({
     n === null
       ? "—"
       : n.toLocaleString(labels.intl, { maximumFractionDigits: max });
-  const fmtDate = (iso: string) =>
-    new Date(`${iso}T12:00:00`).toLocaleDateString(labels.intl);
+  const fmtDate = (iso: string) => formatDate(iso, labels.intl);
   const cartonsOf = (r: ConsultaContainerRow, q: number) =>
     r.masterQty && r.masterQty > 0 ? Math.ceil(q / r.masterQty - 1e-9) : null;
   const loads: RowLoad[] = useMemo(

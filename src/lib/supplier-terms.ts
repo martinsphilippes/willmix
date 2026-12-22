@@ -4,6 +4,7 @@ import {
   type PaymentTermBase,
   type PaymentTermInstallment,
 } from "@/lib/db/schema";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Condição de pagamento da Wellmix ao fornecedor: parcelas em % do FOB, cada
@@ -116,17 +117,7 @@ export function sameTerms(
 export function brazilDay(
   value: string | Date | null | undefined,
 ): string | null {
-  if (!value) return null;
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))
-    return value;
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
+  return (value && brasiliaDay(value)) || null;
 }
 
 /** Soma dias corridos a um dia AAAA-MM-DD. */

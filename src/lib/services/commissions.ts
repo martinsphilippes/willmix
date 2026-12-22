@@ -24,6 +24,7 @@ import {
   type Operation,
 } from "@/lib/commission";
 import { audit } from "./audit";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Acordos comerciais e comissões (docs/COMMISSIONS.md): acordos com versões,
@@ -395,7 +396,7 @@ export async function activateAgreement(user: User, id: string) {
       filter: { rootId: row.rootId, status: "active" },
     })
   ).filter((v) => v.id !== row.id);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brasiliaDay();
   for (const old of previous) {
     const start = row.validFrom && row.validFrom > today ? row.validFrom : null;
     await store.update(
@@ -438,9 +439,7 @@ export async function setAgreementStatus(
   if (reason.trim().length < 3) throw new Error("commission_reason_required");
   const next = await store.update("commission_agreements", id, {
     status,
-    ...(status === "ended"
-      ? { validTo: row.validTo ?? new Date().toISOString().slice(0, 10) }
-      : {}),
+    ...(status === "ended" ? { validTo: row.validTo ?? brasiliaDay() } : {}),
   });
   await audit(
     user,

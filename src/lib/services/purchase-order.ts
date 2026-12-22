@@ -6,7 +6,7 @@ import {
   withoutPlaceholder,
 } from "@/lib/placeholder-name";
 import { buildPurchaseRounds } from "@/lib/purchase-rounds";
-import { todayIso } from "@/lib/workflow/request-schedule";
+import {} from "@/lib/workflow/request-schedule";
 import { adjustedRounds } from "@/lib/inquiry-order";
 import { colorTotals, planMatches, splitByColor } from "@/lib/color-split";
 import { assertCan } from "@/lib/auth/function-access";
@@ -39,6 +39,7 @@ import { ROLE_PARTY_FIELD, isPurchaseFlow } from "@/lib/workflow/templates";
 import { samplingApproved } from "@/lib/supplier-request-sampling";
 import { audit } from "./audit";
 import type { NotifyTarget } from "./notifications";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Pedido de compra (docs/PURCHASE_ORDER.md). Depois da solicitação ao
@@ -262,7 +263,7 @@ export async function createPurchaseOrder(
       ? [
           {
             index: 1,
-            expectedAt: todayIso(),
+            expectedAt: brasiliaDay(),
             items: ordered.map((o) => ({
               productId: o.product.id,
               quantity: o.quantity,

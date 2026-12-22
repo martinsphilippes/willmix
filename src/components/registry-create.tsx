@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   createRegistryItemAction,
@@ -20,6 +20,7 @@ import {
 } from "@/lib/sankhya-registry";
 import { SearchPicker, type SearchOption } from "./search-picker";
 import { Button, cx, inputClass } from "./ui";
+import { DialogBox } from "./dialog-box";
 
 /*
  * "Criar novo" Grupo, Cód. da Linha ou Layout da embalagem no Sankhya, num
@@ -154,7 +155,6 @@ export function RegistryCreateDialog({
   onCreated: (result: RegistryCreated) => void;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const parents = data.parents ?? [];
   const categories = parents.filter((p) => !p[2]);
   const startCategory =
@@ -174,11 +174,6 @@ export function RegistryCreateDialog({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-
-  useEffect(() => {
-    const node = dialog.current;
-    if (node && !node.open) node.showModal();
-  }, []);
 
   const childrenOf = (code: string): SearchOption[] =>
     parents
@@ -263,7 +258,7 @@ export function RegistryCreateDialog({
       );
       if (result.ok) {
         onCreated(result);
-        dialog.current?.close();
+        onClose();
         return;
       }
       fail(result.error, result.detail);
@@ -288,11 +283,13 @@ export function RegistryCreateDialog({
   const field = "mb-1 block text-xs font-medium text-zinc-700";
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="registry-create-title"
-      className="m-auto w-[min(34rem,calc(100vw-2rem))] overflow-visible rounded-2xl p-0 shadow-xl backdrop:bg-zinc-900/40"
+    <DialogBox
+      open
       onClose={onClose}
+      title={labels.title[kind]}
+      hint={labels.hint[kind]}
+      size="md"
+      overflowing
       onKeyDown={(e) => {
         // Enter não envia o formulário de fora (o do produto).
         if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
@@ -302,18 +299,7 @@ export function RegistryCreateDialog({
       }}
       data-registry-create={kind}
     >
-      <div className="space-y-3 p-5">
-        <div>
-          <h3
-            id="registry-create-title"
-            className="text-base font-semibold text-zinc-900"
-          >
-            {labels.title[kind]}
-          </h3>
-          <p className="text-xs leading-relaxed text-zinc-500">
-            {labels.hint[kind]}
-          </p>
-        </div>
+      <div className="space-y-3">
         <label className="block">
           <span className={field}>{labels.name[kind]}</span>
           <input
@@ -473,7 +459,7 @@ export function RegistryCreateDialog({
             type="button"
             variant="secondary"
             disabled={pending}
-            onClick={() => dialog.current?.close()}
+            onClick={onClose}
           >
             {labels.cancel}
           </Button>
@@ -491,7 +477,7 @@ export function RegistryCreateDialog({
           </Button>
         </div>
       </div>
-    </dialog>
+    </DialogBox>
   );
 }
 

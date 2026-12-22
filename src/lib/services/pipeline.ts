@@ -32,6 +32,7 @@ import {
   type CompactMilestone,
   type MilestoneKey,
 } from "@/lib/milestones";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Painel de Pedidos: cada pedido com a etapa em que está (cancelado mostra a
@@ -481,10 +482,10 @@ export async function pipelineFor(
     const { activeRequests } = await import("./request-list-data");
     const { requestTurnContext } = await import("./request-turns");
     const { inStrategyQueue } = await import("./purchase-strategy");
-    const { requestNextStep, todayBrazil } = await import("./request-list");
+    const { requestNextStep } = await import("./request-list");
     const active = await activeRequests();
     const ctx = await requestTurnContext(active);
-    const today = todayBrazil();
+    const today = brasiliaDay();
     for (const r of active)
       requestTurn.set(
         r.id,

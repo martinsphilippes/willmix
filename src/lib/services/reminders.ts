@@ -6,7 +6,7 @@ import { isHeld } from "@/lib/db/store";
 import { indexBy, listByIds } from "@/lib/db/lookup";
 import { getSettings } from "@/lib/settings";
 import { ROLE_PARTY_FIELD } from "@/lib/workflow/templates";
-import { requirementLabel, type Translate } from "@/i18n";
+import { requirementLabel } from "@/i18n";
 import {
   legacyGroupOfItem,
   milestoneTitle,
@@ -31,6 +31,7 @@ import {
   type NotifyMessage,
   type NotifyTarget,
 } from "./notifications";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Pendência + prazo + lembrete. O job diário junta os marcos vencidos, ou a
@@ -302,15 +303,6 @@ export async function runReminders(now: Date = new Date()) {
   };
 }
 
-/** Dia do prazo no idioma de quem lê (Brasília). */
-const dueDate = (t: Translate, dueAt: string) =>
-  new Intl.DateTimeFormat(t.intl, {
-    timeZone: "America/Sao_Paulo",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(dueAt));
-
 /**
  * O aviso de uma pessoa. Um marco só: o aviso de sempre, que abre o pedido.
  * Vários: o resumo, com os atrasados primeiro (o mais antigo no alto), que
@@ -362,7 +354,7 @@ function digestMessage(entries: readonly Entry[]): NotifyMessage {
           t(e.overdue ? "notif.remind.line.overdue" : "notif.remind.line.due", {
             n: e.order.number,
             stage: milestoneTitle(t, e.row.key as MilestoneKey),
-            date: dueDate(t, e.row.dueAt as string),
+            date: formatDate(e.row.dueAt, t),
           }),
         ),
         ...(list.length > DIGEST_LINES

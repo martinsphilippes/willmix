@@ -43,7 +43,7 @@ export const pt = {
   "reviews.rule.container.overCapacity": "Container: acima da capacidade",
   "reviews.rule.container.overWeight": "Container: acima do peso",
   "reviews.error.review_not_found": "Item de revisão não encontrado.",
-  "reviews.error.invalid": "Dados inválidos. Verifique os campos.",
+  "reviews.error.invalid_input": "Dados inválidos. Verifique os campos.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -90,7 +90,7 @@ export const en: Record<keyof typeof pt, string> = {
   "reviews.rule.container.overCapacity": "Container: over capacity",
   "reviews.rule.container.overWeight": "Container: over weight",
   "reviews.error.review_not_found": "Review item not found.",
-  "reviews.error.invalid": "Invalid data. Check the fields.",
+  "reviews.error.invalid_input": "Invalid data. Check the fields.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -135,5 +135,5 @@ export const zh: Record<keyof typeof pt, string> = {
   "reviews.rule.container.overCapacity": "集装箱：超过容量",
   "reviews.rule.container.overWeight": "集装箱：超重",
   "reviews.error.review_not_found": "未找到复核事项。",
-  "reviews.error.invalid": "数据无效，请检查各字段。",
+  "reviews.error.invalid_input": "数据无效，请检查各字段。",
 };

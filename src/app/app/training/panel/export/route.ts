@@ -5,6 +5,7 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { trainingAccessOf, trainingPanelRows } from "@/lib/services/training";
 import { filterTrainingPanel } from "@/lib/training-panel";
 import { trainingPanelScope } from "@/lib/training";
+import { brasiliaDay } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,7 @@ export async function GET(request: NextRequest) {
         .join(";"),
     );
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brasiliaDay();
   return new NextResponse(`﻿${out.join("\r\n")}\r\n`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

@@ -1,3 +1,5 @@
+import { brasiliaDay } from "@/lib/dates";
+
 /*
  * Análise de compras de um produto pelo cliente (dono, 19/11/2026;
  * docs/PURCHASE_HISTORY.md seção 12): a quantidade comprada por mês e por
@@ -75,7 +77,7 @@ export interface YearTotal {
 
 export function yearTotals(
   purchases: readonly Purchase[],
-  today: string = new Date().toISOString().slice(0, 10),
+  today: string = brasiliaDay(),
 ): YearTotal[] {
   const list = byDate(purchases);
   if (!list.length) return [];
@@ -171,7 +173,7 @@ export interface DemandEstimate {
  */
 export function estimateDemand(
   purchases: readonly Purchase[],
-  today: string = new Date().toISOString().slice(0, 10),
+  today: string = brasiliaDay(),
 ): DemandEstimate | null {
   const list = byDate(purchases);
   if (list.length < 2) return null;

@@ -9,6 +9,7 @@ import type { RcaSeller } from "@/lib/services/rca";
 import { PARTY_DRAFT_FIELDS, type PartyDraft } from "@/lib/party-draft";
 import { Field, Input, Select, Textarea } from "./ui";
 import { SubmitButton } from "./submit-button";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Cadastro do parceiro. Grade pela largura do cartão (@container): no cartão
@@ -173,7 +174,7 @@ export function PartyForm({
                   ? t("rca.listDemo", { n: rca.sellers.length })
                   : rca.syncedAt
                     ? t("rca.listDate", {
-                        date: new Date(rca.syncedAt).toLocaleDateString(t.intl),
+                        date: formatDate(rca.syncedAt, t),
                         n: rca.sellers.length,
                       })
                     : t("rca.listEmpty")}

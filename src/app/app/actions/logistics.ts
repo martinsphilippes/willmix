@@ -10,7 +10,7 @@ import {
   removeContainerItem,
   setContainerStatus,
 } from "@/lib/services/containers";
-import { num, requireUser, run, str } from "./helpers";
+import { dateField, num, requireUser, run, str } from "./helpers";
 
 /*
  * Containers (Wellmix): criar, mudar situação, adicionar e remover itens.
@@ -20,22 +20,6 @@ import { num, requireUser, run, str } from "./helpers";
 
 const optional = () => z.string().nullable();
 const optionalPositive = () => z.number().positive().nullable();
-
-/** Campo type="date" (AAAA-MM-DD) → ISO ao meio-dia UTC, para o dia não mudar em nenhum fuso. */
-function dateField(form: FormData, key: string): string | null {
-  const v = str(form, key);
-  if (!v) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return `${v}T12:00:00.000Z`;
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-}
-
-/** Valida e devolve o objeto; falha vira o código curto "invalid" (traduzido na tela). */
-function parse<T extends z.ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
-  const result = schema.safeParse(data);
-  if (!result.success) throw new Error("invalid");
-  return result.data;
-}
 
 const createSchema = z.object({
   code: z.string().min(1).max(40),
@@ -51,7 +35,7 @@ export async function createContainerAction(form: FormData) {
   await run("/app/containers", async () => {
     assertWellmix(user);
     assertScreen(user, "containers");
-    const input = parse(createSchema, {
+    const input = createSchema.parse({
       code: str(form, "code"),
       type: str(form, "type"),
       customerId: str(form, "customerId") || null,
@@ -75,7 +59,7 @@ export async function setContainerStatusAction(form: FormData) {
   await run(`/app/containers/${id}`, async () => {
     assertWellmix(user);
     assertScreen(user, "containers");
-    const input = parse(statusSchema, { id, status: str(form, "status") });
+    const input = statusSchema.parse({ id, status: str(form, "status") });
     await setContainerStatus(user, input.id, input.status);
   });
 }
@@ -103,7 +87,7 @@ export async function addContainerItemAction(form: FormData) {
   await run(`/app/containers/${containerId}`, async () => {
     assertWellmix(user);
     assertScreen(user, "containers");
-    const input = parse(itemSchema, {
+    const input = itemSchema.parse({
       containerId,
       mode: str(form, "mode"),
       orderItemId: str(form, "orderItemId") || null,
@@ -124,7 +108,7 @@ export async function addContainerItemAction(form: FormData) {
       orderId = orderItem.orderId;
       orderItemId = orderItem.id;
     } else {
-      if (!input.productId) throw new Error("invalid");
+      if (!input.productId) throw new Error("product_not_found");
       const product = await getStore().get("products", input.productId);
       if (!product) throw new Error("product_not_found");
       productId = product.id;
@@ -155,7 +139,7 @@ export async function removeContainerItemAction(form: FormData) {
   await run(`/app/containers/${containerId}`, async () => {
     assertWellmix(user);
     assertScreen(user, "containers");
-    const input = parse(removeSchema, {
+    const input = removeSchema.parse({
       containerId,
       itemId: str(form, "itemId"),
     });

@@ -4,6 +4,7 @@ import { fallbackError } from "@/i18n/error-text";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { SourcingStatus, VisitStatus } from "@/lib/db";
 import { cx, type Tone } from "@/components/ui";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Peças compartilhadas do módulo Sourcing (uso no celular, na fábrica ou na feira):
@@ -137,6 +138,4 @@ export function dateValue(value: string | null | undefined) {
 }
 
 /** Hoje em AAAA-MM-DD (padrão dos campos de data no celular). */
-export function todayValue() {
-  return new Date().toISOString().slice(0, 10);
-}
+export const todayValue = () => brasiliaDay();

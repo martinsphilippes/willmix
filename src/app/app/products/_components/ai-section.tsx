@@ -24,7 +24,6 @@ import {
   TextLink,
   Textarea,
   cx,
-  formatDate,
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -35,6 +34,7 @@ import {
 } from "../../actions/vision";
 import { userNameFor } from "./shared";
 import { AiChoiceInput, ApplyAutoTick } from "./ai-choice-input";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Seção "Sugestão por foto (IA)" da ficha do produto e do item de sourcing.
@@ -106,15 +106,6 @@ const statusTone: Record<AiSuggestionStatus, Tone> = {
 };
 const checkboxClass =
   "h-5 w-5 shrink-0 cursor-pointer accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-
-function when(value: string, intl: string) {
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return `${formatDate(value, intl)} ${d.toLocaleTimeString(intl, {
-    hour: "2-digit",
-    minute: "2-digit",
-  })}`;
-}
 
 /** Valores atuais da ficha, para mostrar "Atual: …" ao lado de cada sugestão. */
 export interface AiCurrentValues {
@@ -307,7 +298,7 @@ export function AiSection({
                 >
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-medium tabular-nums text-zinc-900">
-                      {when(s.createdAt, t.intl)}
+                      {formatDateTime(s.createdAt, t.intl)}
                     </span>
                     <span className="text-zinc-500">
                       {t("vision.ai.requestedBy")}{" "}
@@ -344,7 +335,9 @@ export function AiSection({
                   {s.status !== "suggested" ? (
                     <p className="mt-1 text-xs text-zinc-600">
                       {t("vision.ai.decidedBy")} {userName(s.decidedByUserId)}
-                      {s.decidedAt ? ` · ${when(s.decidedAt, t.intl)}` : ""}
+                      {s.decidedAt
+                        ? ` · ${formatDateTime(s.decidedAt, t.intl)}`
+                        : ""}
                       {s.note
                         ? ` · ${s.status === "applied" ? `${t("vision.ai.applied")}: ${appliedLabels(s.note, t)}` : `${t("common.note")}: ${s.note}`}`
                         : ""}

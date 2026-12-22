@@ -8,6 +8,7 @@ import {
   type SearchOption,
   type SearchPickerLabels,
 } from "./search-picker";
+import { formatDate } from "@/lib/dates";
 
 /** Textos dos campos (no idioma de quem vê). */
 export interface RequestPeopleLabels {
@@ -339,9 +340,7 @@ export function RequestPeopleFields({
             rcaState === "ready" && mine?.locked && labels.rcaLocked
               ? labels.rcaLocked.replace(
                   "{date}",
-                  new Date(mine.locked.until).toLocaleDateString(
-                    labels.intl ?? "pt-BR",
-                  ),
+                  formatDate(mine.locked.until, labels.intl),
                 )
               : labels.rcaHint
           }

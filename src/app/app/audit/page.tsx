@@ -36,6 +36,8 @@ import {
 } from "@/lib/server-table";
 import { currentPageSize } from "@/lib/page-size";
 import type { AuditEntry } from "@/lib/db";
+import { formatDateTime } from "@/lib/dates";
+import { PeriodField } from "@/components/period-field";
 
 /*
  * Auditoria (Fase G): trilha de quem fez o quê e quando, com filtros por
@@ -84,15 +86,7 @@ export default async function AuditPage({
     store.list("users", { orderBy: "name" }),
   ]);
   const name = new Map(users.map((u) => [u.id, u.name]));
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleString(t.intl, {
-      timeZone: "America/Sao_Paulo",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const fmt = (iso: string) => formatDateTime(iso, t);
   const who = (e: AuditEntry) =>
     e.userId ? (name.get(e.userId) ?? "—") : t("audit.system");
   const columns: ServerColumn<AuditEntry>[] = [
@@ -145,11 +139,8 @@ export default async function AuditPage({
           className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6"
           data-audit-filters
         >
-          <Field label={t("audit.from")}>
-            <Input type="date" name="from" defaultValue={query.from ?? ""} />
-          </Field>
-          <Field label={t("audit.to")}>
-            <Input type="date" name="to" defaultValue={query.to ?? ""} />
+          <Field label={t("period.label")}>
+            <PeriodField t={t} from={query.from} to={query.to} />
           </Field>
           <Field label={t("audit.module")}>
             <Select name="module" defaultValue={query.module ?? ""}>

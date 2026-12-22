@@ -16,6 +16,7 @@ import {
   cx,
   formatMoney,
 } from "@/components/ui";
+import { formatDate } from "@/lib/dates";
 
 /** Cartão de número com uma linha de apoio; o cartão inteiro leva à tela onde se age. */
 function Kpi({
@@ -91,14 +92,8 @@ export default async function OwnerPanelPage() {
       ? entries.map(([c, v]) => formatMoney(v, c, t)).join(" + ")
       : formatMoney(0, d.currency, t);
   };
-  const monthLabel = (m: string) => {
-    const [y, mm] = m.split("-").map(Number);
-    return new Date(Date.UTC(y, mm - 1, 15)).toLocaleDateString(t.intl, {
-      month: "short",
-      year: "2-digit",
-      timeZone: "UTC",
-    });
-  };
+  const monthLabel = (m: string) =>
+    formatDate(`${m}-15`, t, { month: "short", year: "2-digit" });
   const maxSell = Math.max(1, ...d.chart.map((c) => c.sell));
   const change = d.sales.change;
 

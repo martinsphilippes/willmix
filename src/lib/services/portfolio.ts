@@ -21,6 +21,7 @@ import { audit } from "./audit";
 import { notify } from "./notifications";
 import { rcaCodeOf } from "./rca";
 import { visibleTeamIds, wellmixTeam } from "./team";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Carteira e atendimento ao cliente (dono, 18/11/2026; docs/TRADE_COMERCIAL.md):
@@ -65,17 +66,6 @@ export const isChannel = (v: unknown): v is AttendanceChannel =>
 /* Regras puras                                                              */
 /* ------------------------------------------------------------------------ */
 
-/** Dia (AAAA-MM-DD) em Brasília. */
-export function brDay(value: Date | string): string {
-  const d = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(d);
-}
-
 const dayMs = (day: string) => Date.parse(`${day}T12:00:00Z`);
 const addDays = (day: string, n: number) =>
   new Date(dayMs(day) + n * 86_400_000).toISOString().slice(0, 10);
@@ -90,10 +80,10 @@ export function standingOf(
   now = new Date(),
 ): { status: Standing; days: number | null; dueDay: string | null } {
   if (!lastConfirmedAt) return { status: "never", days: null, dueDay: null };
-  const last = brDay(lastConfirmedAt);
+  const last = brasiliaDay(lastConfirmedAt);
   const days = Math.max(
     0,
-    Math.round((dayMs(brDay(now)) - dayMs(last)) / 86_400_000),
+    Math.round((dayMs(brasiliaDay(now)) - dayMs(last)) / 86_400_000),
   );
   const dueDay = addDays(last, slaDays);
   const window = Math.min(DUE_SOON_DAYS, Math.max(0, slaDays - 1));
@@ -385,7 +375,8 @@ function rowsFor(
         ? Math.max(
             0,
             Math.round(
-              (dayMs(brDay(now)) - dayMs(purchases.get(p.id)!)) / 86_400_000,
+              (dayMs(brasiliaDay(now)) - dayMs(purchases.get(p.id)!)) /
+                86_400_000,
             ),
           )
         : null,
@@ -1191,7 +1182,7 @@ export async function portfolioTaskDrafts(
   if (!customers.length) return [];
   const attendances = await attendancesOf(customers.map((c) => c.id));
   const rows = rowsFor(ctx, customers, attendances, now);
-  const today = brDay(now);
+  const today = brasiliaDay(now);
   const drafts: PortfolioTaskDraft[] = [];
   for (const r of rows) {
     if (r.status !== "overdue" && r.status !== "never") continue;
@@ -1224,18 +1215,18 @@ export async function portfolioTaskDrafts(
   const names = new Map(customers.map((c) => [c.id, c.name]));
   for (const a of attendances) {
     if (a.status !== "pending_customer") continue;
-    const since = brDay(a.createdAt);
+    const since = brasiliaDay(a.createdAt);
     const dueAt = addDays(since, CONFIRM_REMINDER_DAYS);
     if (dueAt > today) continue;
     const customer = names.get(a.customerId) ?? "—";
     drafts.push({
       kind: "attendance_confirm",
       title: `Cobrar a confirmação de ${customer}`,
-      detail: `Atendimento de ${brDay(a.occurredAt)} aguardando o cliente`,
+      detail: `Atendimento de ${brasiliaDay(a.occurredAt)} aguardando o cliente`,
       text: {
         title: "portfolio.task.confirm.title",
         detail: "portfolio.task.confirm.detail",
-        values: { customer, date: brDay(a.occurredAt) },
+        values: { customer, date: brasiliaDay(a.occurredAt) },
       },
       link: `/app/portfolio/${a.customerId}`,
       dueAt,

@@ -489,9 +489,7 @@ export default async function SalesOrderPage({
                   {t("salesOrder.deliveryDate")}
                 </dt>
                 <dd>
-                  {order.deliveryDate
-                    ? formatDate(`${order.deliveryDate}T12:00:00Z`, t)
-                    : "—"}
+                  {order.deliveryDate ? formatDate(order.deliveryDate, t) : "—"}
                   {order.deliveryWindow ? ` · ${order.deliveryWindow}` : ""}
                 </dd>
               </div>

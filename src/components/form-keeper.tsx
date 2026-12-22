@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   DRAFT_GUARDED_ATTR,
   DRAFT_RESTORE_EVENT,
@@ -19,6 +19,7 @@ import {
  *   valores dele e qual é ele na página;
  * - se a tela volta com `?error=`, devolve os valores ao mesmo formulário (a
  *   ação que dá erro recarrega a tela, e os campos voltavam em branco);
+ * - o campo em que a pessoa já mexeu de novo fica como ela deixou;
  * - se a tela volta sem erro, apaga o que guardou.
  *
  * Fora: arquivo e senha (nunca são guardados), filtros (method=get), as
@@ -108,6 +109,26 @@ export function FormKeeper({ userId }: { userId: string }) {
   // Muda a cada recusa (as ações o põem no endereço): a segunda recusa
   // seguida, com o mesmo erro, também devolve o que foi digitado.
   const at = query.get("at");
+  /** Os campos mexidos desde o último envio. */
+  const touched = useRef(new Set<EventTarget>());
+  const muted = useRef(false);
+
+  useEffect(() => {
+    const onTouch = (event: Event) => {
+      if (event.target && !muted.current) touched.current.add(event.target);
+    };
+    // O React limpa o formulário depois do envio: nada mais está mexido.
+    const forget = () => touched.current.clear();
+    const events = ["input", "change"] as const;
+    for (const e of events) document.addEventListener(e, onTouch, true);
+    document.addEventListener("submit", forget, true);
+    document.addEventListener("reset", forget, true);
+    return () => {
+      for (const e of events) document.removeEventListener(e, onTouch, true);
+      document.removeEventListener("submit", forget, true);
+      document.removeEventListener("reset", forget, true);
+    };
+  }, []);
 
   useEffect(() => {
     const onSubmit = (event: SubmitEvent) => {
@@ -151,12 +172,17 @@ export function FormKeeper({ userId }: { userId: string }) {
     const first = window.setTimeout(() => {
       const form = findForm(last);
       if (!form) return;
+      // O que a própria devolução preenche não é a pessoa mexendo.
+      muted.current = true;
       form.dispatchEvent(
         new CustomEvent(DRAFT_RESTORE_EVENT, { detail: values }),
       );
+      muted.current = false;
       // Segunda passada: os campos que o evento acabou de abrir.
       second = window.setTimeout(() => {
-        applyFormValues(form, values);
+        muted.current = true;
+        applyFormValues(form, values, touched.current);
+        muted.current = false;
         form.setAttribute("data-form-kept", "");
       }, 40);
     }, 20);

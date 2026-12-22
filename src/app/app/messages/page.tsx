@@ -60,6 +60,7 @@ import {
   startConversationAction,
   translateMessageAction,
 } from "../actions/messages";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Mensagens: chat da Wellmix com as empresas parceiras. Duas colunas no
@@ -80,18 +81,8 @@ import {
 const typeLabel = (t: Translate, type: PartyType | Role | null) =>
   chatTypeLabel(t, type);
 
-function formatWhen(value: string | null | undefined, intl: string) {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString(intl, {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  });
-}
+const formatWhen = (value: string | null | undefined, intl: string) =>
+  value ? formatDateTime(value, intl, { year: false }) : "";
 
 const param = (v: string | string[] | undefined) =>
   typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null;

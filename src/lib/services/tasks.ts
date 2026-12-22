@@ -57,6 +57,7 @@ import {
   requirementReleased,
   type MilestoneRelease,
 } from "@/lib/milestone-release";
+import { brasiliaDay } from "@/lib/dates";
 
 export type TaskKind =
   // O book do GP (o aceite do Supplier e o book a enviar); o nome ficou do
@@ -226,21 +227,9 @@ function supplierPlaceOfImportKey(
  * (ISO) são comparados pelo dia.
  * ------------------------------------------------------------------------ */
 
-function dayInBrazil(value: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(value);
-}
-
 /** Dia civil (AAAA-MM-DD, Brasília) de um prazo; nulo se inválido. */
 function dueDay(dueAt: string | null): string | null {
-  if (!dueAt) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dueAt)) return dueAt;
-  const ms = Date.parse(dueAt);
-  return Number.isNaN(ms) ? null : dayInBrazil(new Date(ms));
+  return (dueAt && brasiliaDay(dueAt)) || null;
 }
 
 /** Dias (civis) até o prazo: 0 = hoje, negativo = atrasada, nulo = sem prazo. */
@@ -255,7 +244,7 @@ export function daysUntil(
     Number(day.slice(5, 7)) - 1,
     Number(day.slice(8, 10)),
   );
-  const today = dayInBrazil(now);
+  const today = brasiliaDay(now);
   const b = Date.UTC(
     Number(today.slice(0, 4)),
     Number(today.slice(5, 7)) - 1,

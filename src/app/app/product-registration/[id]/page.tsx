@@ -53,7 +53,7 @@ import {
   portalTestCopyAction,
   registrationLockAction,
 } from "../../actions/product-registration";
-import { formatDateTime } from "@/components/inspection-result-card";
+import { formatDateTime } from "@/lib/dates";
 import { stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
 

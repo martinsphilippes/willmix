@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Plano de ação Trade (dono, 18/11/2026; docs/TRADE_COMERCIAL.md, PR 2; a tela
@@ -40,7 +41,7 @@ type User = import("@/lib/db").User;
 const DAY = 86_400_000;
 const NOW = new Date();
 const day = (offset: number) =>
-  portfolio.brDay(new Date(NOW.getTime() + offset * DAY));
+  brasiliaDay(new Date(NOW.getTime() + offset * DAY));
 
 let admin: User;
 let sales: User;

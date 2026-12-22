@@ -12,10 +12,7 @@ export function CargoCard({ t, cargo }: { t: Translate; cargo: CargoView }) {
   const num = (n: number, digits = 2) =>
     n.toLocaleString(t.intl, { maximumFractionDigits: digits });
   // Dia (AAAA-MM-DD) sem virar o dia anterior pelo fuso.
-  const day = (d: string | null) =>
-    d
-      ? formatDate(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T12:00:00Z` : d, t)
-      : null;
+  const day = (d: string | null) => (d ? formatDate(d, t) : null);
   const pending = (
     <span className="text-zinc-500">{t("orders.cargo.pending")}</span>
   );

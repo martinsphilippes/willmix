@@ -219,6 +219,29 @@ Padrão P9. A Vercel corta a requisição em cerca de 4,5 MB; arquivo maior que 
 
 O teste `tests/unit/upload-field-rule.test.ts` reprova o campo próprio e a ação que lê o `File` cru.
 
+## Modal e painel lateral num modelo só (dono, 21/12/2026)
+
+Padrão P11. O que abre por cima da tela é uma destas duas peças, com o mesmo jeito de fechar (Esc, o "×" e o toque fora), a página de baixo parada e o foco de volta para quem abriu:
+
+- **Caixa** (`src/components/dialog-box.tsx`), para uma ação curta ou uma consulta: `QuickDialog` quando um botão abre, `LinkDialog` quando o endereço abre e `DialogBox` quando o código abre. O título e o "×" ficam à vista quando o conteúdo rola. Tamanhos: `sm`, `md`, `lg`, `wide` e `xl`.
+- **Painel à direita** (`src/components/side-panel.tsx`), para o detalhe de um item sem sair da lista e para as conversas: `SidePanel`, ou `SidePanelFrame` quando o conteúdo tem o seu próprio alto. No celular, ocupa a largura inteira.
+
+O vídeo do Cadastrar produto não fecha no toque fora (`outside={false}`), porque recomeçaria. O menu do celular é a única camada com desenho próprio, embaixo da barra vermelha.
+
+O teste `tests/unit/overlay-rule.test.ts` reprova a caixa ou o painel feito à mão.
+
+## Datas iguais, no horário de Brasília (dono, 21/12/2026)
+
+Padrão P12. Toda data e hora do portal sai de `src/lib/dates.ts`, na tela, nos avisos, nos relatórios e nas contas de prazo:
+
+- **Formato do idioma de quem vê**, no horário de Brasília, seja qual for o relógio do servidor ou do aparelho: `formatDate` ("22/12/2026"), `formatDateTime` ("22/12/2026, 04:48") e `formatTime`. Sem data, "—".
+- **Um dia do calendário** (AAAA-MM-DD, ou meia-noite UTC em ponto) não é um instante: sai o dia gravado, sem o desconto do fuso. Antes, algumas telas mostravam o dia anterior.
+- **Hoje** é `brasiliaDay()`. O dia do relógio do servidor virava às 21h de Brasília, e um prazo que vencia no dia já contava como atrasado.
+- **Campo de data** de um formulário é lido por `dateField` (`src/app/app/actions/helpers.ts`), que diz qual campo recusou.
+- **Filtro de período** é um campo só, com o calendário e os atalhos (`PeriodField`, `src/components/period-field.tsx`), no lugar de dois campos soltos. A data com limite (a entrega do pedido) é a `BoundedDateInput`.
+
+O teste `tests/unit/dates-rule.test.ts` reprova a data formatada à mão, o dia do relógio do servidor e o período em dois campos.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):

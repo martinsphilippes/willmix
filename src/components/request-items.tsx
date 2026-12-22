@@ -43,6 +43,7 @@ import {
   type GenerateLabels,
 } from "@/components/selection-quantity";
 import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /** Uma linha de produto já preenchida (rascunho). */
 export interface InitialRequestRow {
@@ -1292,16 +1293,7 @@ function OrderPlan({
   minDate: string;
   launchDate: string;
 }) {
-  const fmtDate = (iso: string) => {
-    const d = new Date(`${iso}T00:00:00`);
-    return !iso || Number.isNaN(d.getTime())
-      ? iso || "—"
-      : d.toLocaleDateString(intl, {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        });
-  };
+  const fmtDate = (iso: string) => formatDate(iso, intl);
   const scheduled = count >= 2;
   // Fora de ordem: cada data precisa ser depois da anterior.
   const issues = scheduled ? outOfOrderDates(dates) : [];

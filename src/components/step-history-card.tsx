@@ -8,6 +8,7 @@ import type { StepTouchEntry } from "@/lib/services/step-touch";
 import { StepTouchHistoryItem } from "./step-touch-history";
 import { isMoneyRequirement, formatMoneyValue } from "@/lib/workflow/money";
 import { Card, cx, formatDate } from "./ui";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Histórico do passo (dono, 17/12/2026; docs/FLOW_MENU.md, "Histórico do
@@ -29,18 +30,6 @@ const DOT: Record<StepHistoryKind, string> = {
   photoAdd: "bg-sky-400",
   photoRemove: "bg-zinc-400",
 };
-
-/** Data e hora no horário de Brasília (o mesmo da linha do tempo da Consulta). */
-function dateTime(value: string, t: Translate) {
-  return new Date(value).toLocaleString(t.intl, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  });
-}
 
 type Row =
   | { type: "item"; at: string; e: StepHistoryEntry }
@@ -99,7 +88,7 @@ export function StepHistoryCard({
             dateTime={at}
             className="text-xs font-medium tabular-nums text-zinc-500"
           >
-            {dateTime(at, t)}
+            {formatDateTime(at, t)}
           </time>
           <span
             className={cx(

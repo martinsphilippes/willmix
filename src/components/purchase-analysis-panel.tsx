@@ -13,6 +13,7 @@ const FORM_ID = "new-request-form";
 import { useRequestCustomer } from "./request-customer-context";
 import { cx } from "./ui";
 import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /** Textos da aba Análise (no idioma de quem vê). */
 export interface PurchaseAnalysisLabels {
@@ -134,17 +135,9 @@ export function PurchaseAnalysisPanel({
 
   const qty = (n: number) =>
     Math.round(n).toLocaleString(intl, { maximumFractionDigits: 0 });
-  const date = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(intl, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
+  const date = (iso: string) => formatDate(iso, intl);
   const monthName = (ym: string) =>
-    new Date(`${ym}-15T00:00:00`).toLocaleDateString(intl, {
-      month: "short",
-      year: "numeric",
-    });
+    formatDate(`${ym}-15`, intl, { month: "short", year: "numeric" });
 
   const money = (n: number | null) =>
     n === null

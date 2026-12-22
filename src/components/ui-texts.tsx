@@ -18,6 +18,8 @@ export interface UiTextValues {
   /** Com {max} (MB). */
   tooBig: string;
   camera: string;
+  /** Fechar a caixa ou o painel. */
+  close: string;
 }
 
 const UiTextsContext = createContext<UiTextValues>({
@@ -27,6 +29,7 @@ const UiTextsContext = createContext<UiTextValues>({
   stale: uploadFieldPt["uploadField.stale"],
   tooBig: uploadFieldPt["uploadField.tooBig"],
   camera: uploadFieldPt["uploadField.camera"],
+  close: uploadFieldPt["photoTap.close"],
 });
 
 export function UiTexts({

@@ -90,7 +90,6 @@ import {
   SALES_TS_SITUATIONS,
   nextStepText,
   requestNextStep,
-  todayBrazil,
   type NextStep,
   type RequestSituation,
 } from "@/lib/services/request-list";
@@ -164,6 +163,7 @@ import { ClampText } from "@/components/clamp-text";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { brasiliaDay, brasiliaStamp } from "@/lib/dates";
 
 const BULK_FORM = "requests-bulk-delete";
 /**
@@ -178,7 +178,6 @@ const REQUEST_TOUCH_STEPS = [
 /** Colunas de total (dono, 18/11/2026): ordenar por elas lê os totais de todas as linhas. */
 const TOTAL_SORT_KEYS = new Set(["price", "pieces", "boxes", "inner", "cbm"]);
 /** Fuso dos prazos (o dia de hoje e as horas dos SLA). */
-const TIME_ZONE = "America/Sao_Paulo";
 
 export async function RequestsList({
   searchParams,
@@ -285,7 +284,7 @@ export async function RequestsList({
   // docs/PURCHASE_DEMAND.md).
   const kindFilter: DemandKind | null =
     sp.kind === "order" || sp.kind === "replenishment" ? sp.kind : null;
-  const today = todayBrazil();
+  const today = brasiliaDay();
   const now = new Date();
   // Mapas no lugar de buscas na lista inteira a cada linha (auditoria de
   // performance, 14/11/2026: 16 mil solicitações × milhares de parceiros).
@@ -562,19 +561,9 @@ export async function RequestsList({
     const e = entryOf(row);
     return e ? totalSortText(totalsOf.get(e)?.[key].value ?? null) : "";
   };
-  /** Instante em Brasília no formato que a ordem entende (AAAA-MM-DD HH:MM). */
-  const brazilStamp = (at: string) =>
-    new Intl.DateTimeFormat("sv-SE", {
-      timeZone: TIME_ZONE,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(at));
   /** Texto de ordem do prazo: o dia vale até o fim dele. */
   const dueSortText = (due: StepDue | null) =>
-    !due ? "" : due.day ? `${due.at} 23:59` : brazilStamp(due.at);
+    !due ? "" : due.day ? `${due.at} 23:59` : brasiliaStamp(due.at);
   const columns: ServerColumn<ListRow>[] = [
     {
       key: "number",

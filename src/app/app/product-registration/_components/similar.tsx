@@ -11,6 +11,7 @@ import {
 import type { SimilarProduct } from "@/lib/services/product-registration";
 import { Card, Field, Input, linkClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { LinkDialog } from "@/components/dialog-box";
 
 /*
  * "É semelhante a algum do catálogo?" (dono, 27/11/2026;
@@ -161,104 +162,94 @@ export function SimilarModal({
 }) {
   const p = similar.product;
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-900/40 p-4 sm:items-center"
-      id="semelhante"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="semelhante-titulo"
-      data-registration-similar-modal
+    <LinkDialog
+      closeHref={`/app/product-registration/${requestId}`}
+      title={t("productRegistration.similar.modal.title")}
+      size="lg"
+      data-registration-similar-modal=""
     >
-      <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-xl">
-        <h2
-          id="semelhante-titulo"
-          className="text-base font-semibold text-zinc-900"
-        >
-          {t("productRegistration.similar.modal.title")}
-        </h2>
-        <p className="mt-1 text-sm text-zinc-700">
-          {showProduct ? (
-            <Link href={`/app/products/${p.id}`} className={linkClass}>
-              {productNameText(t, p.name)}
-            </Link>
-          ) : (
-            productNameText(t, p.name)
-          )}
-          {p.sankhyaCode ? ` · CODPROD ${p.sankhyaCode}` : ""}
-        </p>
-        <p className="mt-1 text-xs text-zinc-500">
-          {similar.fromSankhya
-            ? t("productRegistration.similar.modal.fromSankhya", {
-                code: p.sankhyaCode ?? "",
-              })
-            : t("productRegistration.similar.modal.fromPortal")}
-        </p>
-        <p className="mt-2 text-xs text-zinc-600">
-          {t("productRegistration.similar.modal.hint")}
-        </p>
-        <input type="hidden" name="similarId" value={p.id} form="cadastro" />
-        {fields.length ? (
-          <ul className="mt-3 max-h-[55vh] divide-y divide-zinc-100 overflow-y-auto rounded-lg border border-zinc-200 text-sm">
-            {fields.map((id) => {
-              const typed = current[id] && current[id] !== similar.values[id];
-              return (
-                <li key={id}>
-                  <label className="flex cursor-pointer items-start gap-2 px-3 py-2">
-                    <input
-                      type="checkbox"
-                      name="similarField"
-                      value={id}
-                      form="cadastro"
-                      defaultChecked={!current[id]}
-                      className="mt-1"
-                      data-registration-similar-field={id}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs text-zinc-500">
-                        {t(`productRegistration.field.${id}` as DictionaryKey)}
-                      </span>
-                      <span className="block font-medium text-zinc-800">
-                        {shown(similar.values, id, t)}
-                      </span>
-                      {typed ? (
-                        <span className="block text-xs text-amber-700">
-                          {t("productRegistration.similar.modal.typed", {
-                            value: shown(current, id, t),
-                          })}
-                        </span>
-                      ) : null}
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mt-3 text-sm text-zinc-600">
-            {t("productRegistration.similar.modal.empty")}
-          </p>
-        )}
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <Link
-            href={`/app/product-registration/${requestId}`}
-            className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-            data-registration-similar-cancel
-          >
-            {t("productRegistration.similar.modal.cancel")}
+      <p className="text-sm text-zinc-700">
+        {showProduct ? (
+          <Link href={`/app/products/${p.id}`} className={linkClass}>
+            {productNameText(t, p.name)}
           </Link>
-          {fields.length ? (
-            <SubmitButton
-              form="cadastro"
-              name="intent"
-              value="similarApply"
-              pendingText={t("productRegistration.pending")}
-              data-registration-similar-apply
-            >
-              {t("productRegistration.similar.modal.apply")}
-            </SubmitButton>
-          ) : null}
-        </div>
+        ) : (
+          productNameText(t, p.name)
+        )}
+        {p.sankhyaCode ? ` · CODPROD ${p.sankhyaCode}` : ""}
+      </p>
+      <p className="mt-1 text-xs text-zinc-500">
+        {similar.fromSankhya
+          ? t("productRegistration.similar.modal.fromSankhya", {
+              code: p.sankhyaCode ?? "",
+            })
+          : t("productRegistration.similar.modal.fromPortal")}
+      </p>
+      <p className="mt-2 text-xs text-zinc-600">
+        {t("productRegistration.similar.modal.hint")}
+      </p>
+      <input type="hidden" name="similarId" value={p.id} form="cadastro" />
+      {fields.length ? (
+        <ul className="mt-3 max-h-[55vh] divide-y divide-zinc-100 overflow-y-auto rounded-lg border border-zinc-200 text-sm">
+          {fields.map((id) => {
+            const typed = current[id] && current[id] !== similar.values[id];
+            return (
+              <li key={id}>
+                <label className="flex cursor-pointer items-start gap-2 px-3 py-2">
+                  <input
+                    type="checkbox"
+                    name="similarField"
+                    value={id}
+                    form="cadastro"
+                    defaultChecked={!current[id]}
+                    className="mt-1"
+                    data-registration-similar-field={id}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs text-zinc-500">
+                      {t(`productRegistration.field.${id}` as DictionaryKey)}
+                    </span>
+                    <span className="block font-medium text-zinc-800">
+                      {shown(similar.values, id, t)}
+                    </span>
+                    {typed ? (
+                      <span className="block text-xs text-amber-700">
+                        {t("productRegistration.similar.modal.typed", {
+                          value: shown(current, id, t),
+                        })}
+                      </span>
+                    ) : null}
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-zinc-600">
+          {t("productRegistration.similar.modal.empty")}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <Link
+          href={`/app/product-registration/${requestId}`}
+          className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          data-registration-similar-cancel
+        >
+          {t("productRegistration.similar.modal.cancel")}
+        </Link>
+        {fields.length ? (
+          <SubmitButton
+            form="cadastro"
+            name="intent"
+            value="similarApply"
+            pendingText={t("productRegistration.pending")}
+            data-registration-similar-apply
+          >
+            {t("productRegistration.similar.modal.apply")}
+          </SubmitButton>
+        ) : null}
       </div>
-    </div>
+    </LinkDialog>
   );
 }

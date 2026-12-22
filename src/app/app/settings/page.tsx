@@ -56,6 +56,7 @@ import { testAiAction } from "../actions/vision";
 import { aiErrorText } from "@/i18n/ai-error";
 import { emailSettingsView } from "@/lib/services/email-notices";
 import { EmailNoticesGroup, EmailTestCard } from "./_components/email-notices";
+import { formatDateTime } from "@/lib/dates";
 
 /**
  * Caixa de seleção com valor "false" de reserva: o checkbox marcado vem primeiro
@@ -398,11 +399,7 @@ export default async function SettingsPage({
                     ? `${t("bookingLots.settings.videoRequiredHint")} ${t(
                         "bookingLots.settings.videoRequiredSince",
                         {
-                          date: new Date(
-                            s.bookVideoRequiredSince,
-                          ).toLocaleString(t.intl, {
-                            timeZone: "America/Sao_Paulo",
-                          }),
+                          date: formatDateTime(s.bookVideoRequiredSince, t),
                         },
                       )}`
                     : t("bookingLots.settings.videoRequiredHint")

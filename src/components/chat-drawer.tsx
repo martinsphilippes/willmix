@@ -55,6 +55,8 @@ import {
   type ChatTargetDetail,
 } from "@/lib/chat-target";
 import { cx } from "./ui";
+import { SidePanelFrame } from "./side-panel";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Painel lateral de chat: abre por cima de qualquer tela quando um ícone de
@@ -142,18 +144,8 @@ function keyboardSnapshot(): string {
 }
 const noKeyboard = () => "";
 
-function when(value: string, intl: string) {
-  const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? ""
-    : d.toLocaleString(intl, {
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "America/Sao_Paulo",
-      });
-}
+const when = (value: string, intl: string) =>
+  formatDateTime(value, intl, { year: false });
 
 export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
   const [open, setOpen] = useState(false);
@@ -382,22 +374,19 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
     return () => window.clearInterval(timer);
   }, [open, topic, loadThread]);
 
-  // Esc fecha (a caixa flutuante, só com o foco nela: a tela continua usável).
+  // Esc fecha a caixa flutuante só com o foco nela (a tela continua usável);
+  // o painel lateral já fecha pela moldura dele.
   useEffect(() => {
-    if (!open) return;
+    if (!open || !floating) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (
-        floatingRef.current &&
-        !panelRef.current?.contains(document.activeElement)
-      )
-        return;
+      if (!panelRef.current?.contains(document.activeElement)) return;
       openRef.current = false;
       setOpen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, floating]);
 
   // Caixa flutuante: no computador, o campo de mensagem já vem com o foco
   // (no celular, não abre o teclado sozinho). Trazida para frente, pisca.
@@ -818,27 +807,15 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
     );
   }
   return (
-    <div
-      ref={panelRef}
-      className="fixed inset-0 z-50 flex justify-end"
-      data-chat-drawer
+    <SidePanelFrame
+      frameRef={panelRef}
+      onClose={close}
+      closeLabel={labels.close}
+      label={labels.title}
+      data-chat-drawer=""
     >
-      {/* Fundo: tocar fora fecha. */}
-      <button
-        type="button"
-        aria-label={labels.close}
-        onClick={close}
-        className="absolute inset-0 bg-zinc-900/30"
-      />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={labels.title}
-        className="relative flex h-full w-full max-w-[30rem] flex-col bg-white shadow-2xl"
-      >
-        {content}
-      </aside>
-    </div>
+      {content}
+    </SidePanelFrame>
   );
 }
 

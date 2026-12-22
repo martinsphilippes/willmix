@@ -51,6 +51,7 @@ import {
   type OrdersItemsTotals,
   type OrdersTableRow,
 } from "@/components/orders-table";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Pedidos: todos os pedidos (em andamento, bloqueados, concluídos e
@@ -63,19 +64,8 @@ import {
  * (AAAA-MM-DD ou meia-noite UTC) vale como está; instante (atualização) vira
  * o dia de Brasília.
  */
-function brazilDay(value: string | Date | null) {
-  if (!value) return "";
-  if (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(value)
-  )
-    return value.slice(0, 10);
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(date);
-}
+const brazilDay = (value: string | Date | null) =>
+  value ? brasiliaDay(value) : "";
 
 /**
  * A lista de todos os pedidos (e, para a Wellmix, das solicitações que ainda

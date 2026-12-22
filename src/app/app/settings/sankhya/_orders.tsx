@@ -8,6 +8,7 @@ import { AutoContinue } from "./_auto";
 import { SubmitButton } from "@/components/submit-button";
 import { sankhyaOrdersLoadAction } from "@/app/app/actions/sankhya-integration";
 import { ordersLoadProgress } from "@/lib/services/sankhya-orders-load";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Aba Carga do Sankhya → Carga dos pedidos (só o administrador;
@@ -74,9 +75,7 @@ export async function OrdersLoadCard({
             {load.finishedAt ? (
               <p className="text-zinc-600">
                 {t("sankhyaOrders.load.finished", {
-                  at: new Date(load.finishedAt).toLocaleString(t.intl, {
-                    timeZone: "America/Sao_Paulo",
-                  }),
+                  at: formatDateTime(load.finishedAt, t),
                 })}
               </p>
             ) : null}

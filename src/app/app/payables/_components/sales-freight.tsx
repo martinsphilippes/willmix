@@ -38,7 +38,7 @@ export async function SalesFreight({
   const rows = await listFreightPayables(user);
   const money = (n: number) =>
     n.toLocaleString(t.intl, { minimumFractionDigits: 2 });
-  const day = (d: string | null) => (d ? formatDate(`${d}T12:00:00Z`, t) : "—");
+  const day = (d: string | null) => formatDate(d, t);
   return (
     <Card title={t("salesFreight.title")}>
       <div data-sales-freight={rows.length}>

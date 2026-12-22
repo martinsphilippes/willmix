@@ -14,6 +14,8 @@ import {
   type OccupancyShort,
 } from "@/lib/container-composition";
 import { CellText } from "@/components/cell-text";
+import { DialogBox } from "./dialog-box";
+import { formatDate } from "@/lib/dates";
 
 export interface ContainerCompositionLabels {
   title: string;
@@ -119,7 +121,7 @@ export function ContainerComposition({
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const { dates, reference, mixed, composition } = useRequestComposition();
   const fmtDate = (iso: string | undefined) =>
-    iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(labels.intl) : "";
+    iso ? formatDate(iso, labels.intl) : "";
   const pct = (share: number) => `${sharePercent(share, labels.intl)}%`;
   const tone = (share: number) =>
     roundShare(share) >= 0.95
@@ -368,7 +370,7 @@ export function ContainerOccupancyGate({
   labels: OccupancyGateLabels;
 }) {
   const { loads, composition } = useRequestComposition();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const [check, setCheck] = useState<OccupancyCheck | null>(null);
   const submitter = useRef<HTMLButtonElement | null>(null);
   // O clique lê a conta de agora (o efeito do clique não é refeito a cada
@@ -399,7 +401,7 @@ export function ContainerOccupancyGate({
       event.stopPropagation();
       submitter.current = button;
       setCheck(result);
-      dialog.current?.showModal();
+      setOpen(true);
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
@@ -419,34 +421,17 @@ export function ContainerOccupancyGate({
         "{cbm}",
         c.freeCbm.toLocaleString(labels.intl, { maximumFractionDigits: 2 }),
       );
-  const close = () => dialog.current?.close();
+  const close = () => setOpen(false);
   return (
-    <dialog
-      ref={dialog}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-0 text-left shadow-2xl backdrop:bg-zinc-900/40"
-      onClick={(e) => {
-        if (e.target === dialog.current) close();
-      }}
-      aria-labelledby={`${formId}-occupancy-title`}
+    <DialogBox
+      open={open}
+      onClose={close}
+      title={blocked ? labels.blockedTitle : labels.partialTitle}
+      closeLabel={labels.close}
+      size="md"
       data-occupancy-gate-dialog={blocked ? "blocked" : "partial"}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-2.5">
-        <h2
-          id={`${formId}-occupancy-title`}
-          className="text-sm font-semibold text-zinc-900"
-        >
-          {blocked ? labels.blockedTitle : labels.partialTitle}
-        </h2>
-        <button
-          type="button"
-          onClick={close}
-          aria-label={labels.close}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
-        >
-          ×
-        </button>
-      </div>
-      <div className="space-y-3 p-4 text-sm">
+      <div className="space-y-3 text-sm">
         <p className={blocked ? "text-red-800" : "text-amber-900"}>
           {(blocked ? labels.blockedText : labels.partialText).replace(
             "{min}",
@@ -507,6 +492,6 @@ export function ContainerOccupancyGate({
           )}
         </div>
       </div>
-    </dialog>
+    </DialogBox>
   );
 }

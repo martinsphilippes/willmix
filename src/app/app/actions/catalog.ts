@@ -17,14 +17,15 @@ import {
   setPrimaryPhoto,
 } from "@/lib/services/sourcing";
 import {
+  dateField,
   field,
   files,
   num,
+  oneFile,
   requireUser,
   run,
   str,
   uploadedPhotoKeys,
-  oneFile,
 } from "./helpers";
 import { parseCurrency } from "@/lib/currencies";
 import { awaitingApproval } from "@/lib/product-approval";
@@ -42,14 +43,6 @@ const currencySchema = z
   .regex(/^[A-Za-z]{3}$/)
   .transform((s) => s.toUpperCase())
   .nullable();
-
-/** "2026-11-05" (input date) → ISO; vazio → null. */
-function dateToIso(value: string): string | null {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) throw new Error("invalid_date");
-  return d.toISOString();
-}
 
 const sheetSchema = z.object({
   name: z.string().min(2).max(160),
@@ -110,7 +103,7 @@ function readSheetForm(
       ? parseCurrency(str(form, "currency"))
       : null,
     moq: num(form, "moq"),
-    negotiatedAt: dateToIso(str(form, "negotiatedAt")),
+    negotiatedAt: dateField(form, "negotiatedAt"),
     material: str(form, "material") || null,
     // Marca (TGFPRO.MARCA): sem o campo no envio, fica como estava.
     brand: form.has("brand")

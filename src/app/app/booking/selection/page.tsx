@@ -42,7 +42,7 @@ import {
   suggestBlocks,
   type SelectionTab,
 } from "@/lib/booking-selection";
-import { DateRangePicker } from "@/components/date-range-picker";
+import { PeriodField } from "@/components/period-field";
 import { BasketRelease, SelectionBasket } from "@/components/selection-basket";
 import { AutoSubmit } from "@/components/auto-submit";
 import { getFxRates } from "@/lib/services/fx";
@@ -1428,32 +1428,7 @@ export default async function BookingSelectionPage({
                     <LiveSearch />
                   </div>
                   <Field label={t("supplierRequests.selection.filter.period")}>
-                    <DateRangePicker
-                      from={filters.from}
-                      to={filters.to}
-                      locale={t.intl}
-                      labels={{
-                        placeholder: t(
-                          "supplierRequests.selection.filter.anyDate",
-                        ),
-                        apply: t("supplierRequests.selection.filter.apply"),
-                        clear: t(
-                          "supplierRequests.selection.filter.clearDates",
-                        ),
-                        last7: t("supplierRequests.selection.filter.last7"),
-                        last30: t("supplierRequests.selection.filter.last30"),
-                        thisMonth: t(
-                          "supplierRequests.selection.filter.thisMonth",
-                        ),
-                        lastMonth: t(
-                          "supplierRequests.selection.filter.lastMonth",
-                        ),
-                        previous: t(
-                          "supplierRequests.selection.filter.previous",
-                        ),
-                        next: t("supplierRequests.selection.filter.next"),
-                      }}
-                    />
+                    <PeriodField t={t} from={filters.from} to={filters.to} />
                   </Field>
                   <Field
                     label={t("supplierRequests.selection.filter.supplier")}

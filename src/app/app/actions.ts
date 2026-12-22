@@ -1257,12 +1257,12 @@ export async function updatePenaltyStatusAction(form: FormData) {
   await run("/app/penalties", async () => {
     assertRole(user, ["admin", "operator", "legal"]);
     assertScreen(user, "penalties");
-    const status = str(form, "status");
-    if (!["open", "disputed", "paid", "cancelled"].includes(status))
-      throw new Error("invalid");
-    await getStore().update("penalties", str(form, "penaltyId"), {
-      status: status as never,
-    });
+    const status = field(
+      form,
+      "status",
+      z.enum(["open", "disputed", "paid", "cancelled"]),
+    );
+    await getStore().update("penalties", str(form, "penaltyId"), { status });
     await audit(
       user,
       "penalty.status",

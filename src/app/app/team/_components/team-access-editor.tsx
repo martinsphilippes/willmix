@@ -25,6 +25,7 @@ import {
 } from "@/lib/auth/screen-picker";
 import { PermissionList, type PermissionGroup } from "./permission-list";
 import { SearchSelect } from "@/components/search-select";
+import { formatTime } from "@/lib/dates";
 
 /*
  * Editar acessos de uma pessoa da equipe (dono, 14/11/2026; docs/ACCESS.md):
@@ -361,12 +362,7 @@ export function TeamAccessEditor({
     ) : null;
   };
 
-  const savedAt = state.savedAt
-    ? new Date(state.savedAt).toLocaleTimeString(texts.intl, {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const savedAt = state.savedAt ? formatTime(state.savedAt, texts.intl) : "";
   const unselected = functions.filter((f) => !selected.includes(f.key));
   const field = "mb-1 block text-xs font-semibold text-zinc-700";
   const select =
@@ -428,7 +424,7 @@ export function TeamAccessEditor({
       <div
         className={cx(
           "min-h-0 flex-1 space-y-4",
-          mode === "drawer" && "overflow-y-auto px-4 pb-4 sm:px-5",
+          mode === "drawer" && "overflow-y-auto px-4 py-4 sm:px-5",
         )}
       >
         {/* "A conferir" (importação da planilha; dono, 16/11/2026): o

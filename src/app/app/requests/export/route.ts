@@ -20,7 +20,6 @@ import {
   nextStepText,
   nextStepWho,
   requestNextStep,
-  todayBrazil,
   type NextStep,
   type RequestSituation,
 } from "@/lib/services/request-list";
@@ -50,6 +49,7 @@ import {
   type StepDue,
 } from "@/lib/request-responsible";
 import { peopleDirectory } from "@/lib/services/request-responsible";
+import { brasiliaDay, brasiliaStamp } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -105,7 +105,7 @@ export async function GET(request: NextRequest) {
   ).filter((p) => p.type === "customer");
   // Nenhuma da etapa tem pedido: o selo é a situação gravada.
   const cancelled = new Set<string>();
-  const today = todayBrazil();
+  const today = brasiliaDay();
   const now = new Date();
   const partyById = new Map(parties.map((p) => [p.id, p]));
   const name = (id: string) => partyById.get(id)?.name ?? "";
@@ -238,18 +238,7 @@ export async function GET(request: NextRequest) {
           .filter(Boolean)
           .join(", ");
   const dueText = (due: StepDue | null) =>
-    !due
-      ? ""
-      : due.day
-        ? due.at
-        : new Intl.DateTimeFormat("sv-SE", {
-            timeZone: "America/Sao_Paulo",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-          }).format(new Date(due.at));
+    !due ? "" : due.day ? due.at : brasiliaStamp(due.at);
   const cell = (v: string | number | null | undefined) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

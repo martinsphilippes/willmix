@@ -62,6 +62,7 @@ import {
   partnerTypeTab,
   type PartnerRow,
 } from "@/lib/partners-list";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Uma informação por coluna (dono, 06/12/2026): Situação | Acesso (o aviso
@@ -297,16 +298,7 @@ export default async function PartiesPage({
       : saved === "rule_off"
         ? t("access.rule.saved.off")
         : null;
-  const ruleWhen = rules.changedAt
-    ? new Date(rules.changedAt).toLocaleString(t.intl, {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "America/Sao_Paulo",
-      })
-    : "—";
+  const ruleWhen = rules.changedAt ? formatDateTime(rules.changedAt, t) : "—";
 
   const header = (label: string, column: string) => (
     <SortTh label={label} column={column} sort={sort} href={sortHref} t={t} />

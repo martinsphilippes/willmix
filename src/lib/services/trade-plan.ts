@@ -15,11 +15,11 @@ import { audit } from "./audit";
 import { notify } from "./notifications";
 import {
   PortfolioError,
-  brDay,
   canManagePortfolio,
   canUsePortfolio,
 } from "./portfolio";
 import { visibleTeamIds, wellmixTeam } from "./team";
+import { brasiliaDay, formatDate } from "@/lib/dates";
 
 /*
  * Plano de ação Trade (dono, 18/11/2026; docs/TRADE_COMERCIAL.md, PR 2; a tela
@@ -58,7 +58,7 @@ export function isLate(
   a: Pick<TradeActivity, "status" | "dueDate">,
   now = new Date(),
 ): boolean {
-  return isOpenStatus(a.status) && a.dueDate < brDay(now);
+  return isOpenStatus(a.status) && a.dueDate < brasiliaDay(now);
 }
 
 /** Concluída no prazo (nulo enquanto não concluída). */
@@ -66,7 +66,7 @@ export function doneOnTime(
   a: Pick<TradeActivity, "status" | "doneAt" | "dueDate">,
 ): boolean | null {
   if (a.status !== "done" || !a.doneAt) return null;
-  return brDay(a.doneAt) <= a.dueDate;
+  return brasiliaDay(a.doneAt) <= a.dueDate;
 }
 
 function assertUse(user: User) {
@@ -133,7 +133,7 @@ async function check(
     if (!ok) throw new PortfolioError("owner_invalid");
   }
   if (!validDay(input.dueDate)) throw new PortfolioError("trade_due_invalid");
-  if (creating && input.dueDate < brDay(now))
+  if (creating && input.dueDate < brasiliaDay(now))
     throw new PortfolioError("trade_due_past");
   return {
     title,
@@ -145,9 +145,6 @@ async function check(
   };
 }
 
-const dayBr = (day: string) =>
-  `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
-
 async function notifyAssigned(a: TradeActivity, scopeName: string) {
   await notify(
     { userIds: [a.responsibleUserId] },
@@ -158,7 +155,7 @@ async function notifyAssigned(a: TradeActivity, scopeName: string) {
         subject: t("tradePlan.notify.assigned.subject", { title: a.title }),
         body: t("tradePlan.notify.assigned.body", {
           scope: scopeName,
-          date: dayBr(a.dueDate),
+          date: formatDate(a.dueDate),
         }),
       }),
     },
@@ -608,11 +605,15 @@ export async function tradeTaskDrafts(
   return rows.map((r) => ({
     kind: "trade_activity",
     title: `Ação de trade: ${r.title}`,
-    detail: `${r.scopeName} · prazo ${dayBr(r.dueDate)}`,
+    detail: `${r.scopeName} · prazo ${formatDate(r.dueDate)}`,
     text: {
       title: "tradePlan.task.title",
       detail: "tradePlan.task.detail",
-      values: { title: r.title, scope: r.scopeName, date: dayBr(r.dueDate) },
+      values: {
+        title: r.title,
+        scope: r.scopeName,
+        date: formatDate(r.dueDate),
+      },
     },
     link: `/app/portfolio/plan/${r.id}`,
     dueAt: r.dueDate,

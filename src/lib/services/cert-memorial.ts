@@ -25,6 +25,7 @@ import {
 import { LANE_KEYS, baseKeyOf, itemIdOf, laneKey } from "@/lib/purchase-lanes";
 import { nameOfLabel, titleWithName } from "@/lib/placeholder-name";
 import { audit } from "./audit";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Memorial de certificação por produto (dono, 06/12/2026; docs/CERTIFICATION.md,
@@ -504,10 +505,7 @@ export async function certMemorialCsv(
     for (const c of l.cells) values[c.id] = c.value;
     values.photo = l.photoDocumentId ? "Sim (no portal)" : null;
     for (const c of CERT_COLUMNS) values[c.id] = l.cert[c.id] ?? null;
-    if (values.validUntil) {
-      const [y, m, d] = values.validUntil.split("-");
-      values.validUntil = `${d}/${m}/${y}`;
-    }
+    if (values.validUntil) values.validUntil = formatDate(values.validUntil);
     return { values };
   });
   const created = view.order.createdAt.slice(0, 10).split("-");

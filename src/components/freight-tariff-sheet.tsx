@@ -10,6 +10,7 @@ import {
   type TariffRate,
 } from "@/lib/services/freight-tariff-calc";
 import { Card, cx, formatMoney } from "./ui";
+import { formatDate } from "@/lib/dates";
 
 /*
  * O tarifário "como na planilha": cada destino com as mesmas colunas da aba
@@ -428,7 +429,7 @@ export function TariffSheetView({
           <div>
             <dt className="text-xs text-zinc-500">{t("tariff.sheet.date")}</dt>
             <dd className="font-semibold tabular-nums text-zinc-900">
-              {referenceDate.split("-").reverse().join("/")}
+              {formatDate(referenceDate, t)}
             </dd>
           </div>
         </dl>

@@ -22,6 +22,7 @@ import {
   formatMoney,
   rowClass,
 } from "@/components/ui";
+import { DAY_MONTH, formatDate } from "@/lib/dates";
 
 /**
  * Fluxo de caixa previsto: semana a semana, o que entra dos clientes e o que
@@ -62,12 +63,7 @@ export default async function CashflowPage({
     };
   };
 
-  const day = (s: string) =>
-    new Date(`${s}T12:00:00Z`).toLocaleDateString(t.intl, {
-      day: "2-digit",
-      month: "2-digit",
-      timeZone: "UTC",
-    });
+  const day = (s: string) => formatDate(s, t, DAY_MONTH);
   const label = (b: CashBucket) => {
     if (b.key === "overdue") return t("cash.bucket.overdue");
     if (b.key === "nodate") return t("cash.bucket.nodate");

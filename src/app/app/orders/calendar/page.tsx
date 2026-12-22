@@ -30,6 +30,7 @@ import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { FLOW_ORDERS_HREF, usesFlowOrders } from "@/lib/flow";
 import { QuickDialog } from "@/components/quick-dialog";
 import { CellText } from "@/components/cell-text";
+import { brasiliaDay, DAY_MONTH, formatDate, MONTH_YEAR } from "@/lib/dates";
 
 /*
  * Programação de compra em calendário (dono, 04/12/2026;
@@ -39,12 +40,6 @@ import { CellText } from "@/components/cell-text";
  * pedidos; quem é de fora, os que já vê em Pedidos (canViewOrder), sem preço.
  * Só leitura.
  */
-
-/** Hoje em Brasília (AAAA-MM-DD). */
-const brazilToday = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
-    new Date(),
-  );
 
 const STATE_STYLE: Record<CalendarState, string> = {
   planned: "border-sky-300 bg-sky-50 text-sky-900",
@@ -73,7 +68,7 @@ export default async function OrdersCalendarPage({
   requireScreen(user, "orders");
   const t = await getT();
   const params = await searchParams;
-  const today = brazilToday();
+  const today = brasiliaDay();
   const month = calendarMonth(params.m, today);
   const kind = calendarKindFilter(params.k);
   const store = getStore();
@@ -141,22 +136,13 @@ export default async function OrdersCalendarPage({
   const num = (n: number) => n.toLocaleString(t.intl);
   const href = (m: string, k: string) =>
     `/app/orders/calendar?m=${m}${k === "all" ? "" : `&k=${k}`}`;
-  const monthLabel = new Date(`${month}-01T12:00:00Z`).toLocaleDateString(
-    t.intl,
-    { month: "long", year: "numeric", timeZone: "UTC" },
-  );
-  const weekdays = weeks[0].map((d) =>
-    new Date(`${d}T12:00:00Z`).toLocaleDateString(t.intl, {
-      weekday: "short",
-      timeZone: "UTC",
-    }),
-  );
+  const monthLabel = formatDate(`${month}-01`, t, MONTH_YEAR);
+  const weekdays = weeks[0].map((d) => formatDate(d, t, { weekday: "short" }));
   const dayLabel = (d: string) =>
-    new Date(`${d}T12:00:00Z`).toLocaleDateString(t.intl, {
+    formatDate(d, t, {
       weekday: "long",
       day: "2-digit",
       month: "long",
-      timeZone: "UTC",
     });
   const kindLabel = (k: CalendarEvent["kind"]) =>
     t(`purchaseCalendar.kind.${k}` as DictionaryKey);
@@ -473,16 +459,7 @@ export default async function OrdersCalendarPage({
                       data-calendar-row={e.kind}
                     >
                       <td className="py-1 pr-3 tabular-nums">
-                        <CellText>
-                          {new Date(`${e.date}T12:00:00Z`).toLocaleDateString(
-                            t.intl,
-                            {
-                              day: "2-digit",
-                              month: "2-digit",
-                              timeZone: "UTC",
-                            },
-                          )}
-                        </CellText>
+                        <CellText>{formatDate(e.date, t, DAY_MONTH)}</CellText>
                       </td>
                       <td className="py-1 pr-3">
                         <CellText>

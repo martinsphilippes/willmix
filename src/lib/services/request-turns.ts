@@ -20,10 +20,10 @@ import {
 import { samplingDueAt, samplingTurn } from "@/lib/supplier-request-sampling";
 import {
   requestNextStep,
-  todayBrazil,
   type NextStep,
   type PurchaseProgress,
 } from "./request-list";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * De quem é a vez nas encomendas (dono, 18/11/2026; docs/TURNS.md): o que a
@@ -380,7 +380,7 @@ export async function requestStepsWithContext(
   const cancelled = new Set(
     orders.filter((o) => o.status === "CANCELLED").map((o) => o.id),
   );
-  const today = todayBrazil();
+  const today = brasiliaDay();
   const out = new Map<string, NextStep>();
   for (const request of requests) {
     const order = request.orderId

@@ -22,6 +22,7 @@ import { tabClass, tabLine } from "@/components/link-tabs";
 import { Alert, Badge, Button, Input } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { PermissionList, type PermissionGroup } from "./permission-list";
+import { formatTime } from "@/lib/dates";
 
 /*
  * Função escolhida em Equipe e acessos → Funções e acessos (dono,
@@ -247,12 +248,7 @@ export function FunctionPermissions({
 
   const countLabel = (n: number, total: number) =>
     texts.count.replace("{n}", String(n)).replace("{total}", String(total));
-  const savedAt = state.savedAt
-    ? new Date(state.savedAt).toLocaleTimeString(texts.intl, {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const savedAt = state.savedAt ? formatTime(state.savedAt, texts.intl) : "";
 
   const tab = (v: "screens" | "actions", label: string, n: number) => (
     <button

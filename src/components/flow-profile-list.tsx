@@ -4,6 +4,7 @@ import type { FlowBlock } from "@/lib/flow";
 import { ADMIN_PROFILE, readFlowProfiles } from "@/lib/services/flow-profiles";
 import { listViewProfiles } from "@/lib/services/profile-view";
 import { cache } from "react";
+import { formatTime } from "@/lib/dates";
 
 // Os quatro quadros da linha do tempo leem a mesma linha uma vez por página.
 const readOnce = cache(readFlowProfiles);
@@ -110,14 +111,7 @@ export async function FlowProfileList({
       )}
       <p className="mt-1 text-[10px] text-zinc-400">
         {t("flow.profiles.asOf", {
-          at: new Date(data.computedAt).toLocaleTimeString(
-            t.locale === "zh" ? "zh-CN" : t.locale === "en" ? "en-US" : "pt-BR",
-            {
-              hour: "2-digit",
-              minute: "2-digit",
-              timeZone: "America/Sao_Paulo",
-            },
-          ),
+          at: formatTime(data.computedAt, t),
         })}
       </p>
     </div>

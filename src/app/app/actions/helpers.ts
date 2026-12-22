@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ZodError, type z } from "zod";
+import { z, ZodError } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { User } from "@/lib/db";
 import { parseDirectFile } from "@/lib/direct-file";
@@ -155,6 +155,22 @@ export function invalidFieldNames(error: unknown): string[] {
  */
 export function field<T>(form: FormData, key: string, schema: z.ZodType<T>): T {
   return named(key, schema, str(form, key));
+}
+
+/**
+ * Um campo de data (AAAA-MM-DD) → ISO ao meio-dia UTC, para o dia ser o mesmo
+ * em qualquer fuso; vazio → null. Data que não existe diz qual campo recusou.
+ */
+export function dateField(form: FormData, key: string): string | null {
+  const v = str(form, key);
+  if (!v) return null;
+  const at = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00.000Z` : v);
+  field(
+    form,
+    key,
+    z.string().refine(() => !Number.isNaN(at.getTime())),
+  );
+  return at.toISOString();
 }
 
 /** O mesmo, com o número já lido (`num`: vírgula ou ponto; vazio = nulo). */

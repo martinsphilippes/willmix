@@ -38,6 +38,7 @@ import {
   deleteNotificationAction,
   openNotificationAction,
 } from "../actions/notifications";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Caixa de avisos em três blocos: "Precisa de você" (sua vez de agir),
@@ -307,12 +308,7 @@ function NotificationRow({ n, t }: { n: Notification; t: Translate }) {
         {actorText ?? "—"}
       </Td>
       <Td className="whitespace-nowrap text-xs tabular-nums text-zinc-500">
-        <time dateTime={n.createdAt}>
-          {new Date(n.createdAt).toLocaleString(t.intl, {
-            dateStyle: "short",
-            timeStyle: "short",
-          })}
-        </time>
+        <time dateTime={n.createdAt}>{formatDateTime(n.createdAt, t)}</time>
       </Td>
       <Td className="whitespace-nowrap text-right">
         <div className="inline-flex items-center justify-end gap-1">

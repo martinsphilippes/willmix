@@ -36,6 +36,8 @@ export function SummaryRebuildProgress({
   done: string;
   /** Textos já traduzidos; `{processed}`, `{total}` e `{detail}` são trocados aqui. */
   labels: {
+    /** Idioma dos números. */
+    intl: string;
     progress: string;
     busy: string;
     error: string;
@@ -87,8 +89,8 @@ export function SummaryRebuildProgress({
     <div className="space-y-2" data-summaries-running>
       <p className="text-sm text-zinc-700">
         {labels.progress
-          .replace("{processed}", processed.toLocaleString())
-          .replace("{total}", total.toLocaleString())}
+          .replace("{processed}", processed.toLocaleString(labels.intl))
+          .replace("{total}", total.toLocaleString(labels.intl))}
       </p>
       <div
         className="h-2 w-full overflow-hidden rounded bg-zinc-200"

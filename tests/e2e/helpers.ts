@@ -204,7 +204,7 @@ export async function grantTeamScreen(
   // A lista busca no servidor (Equipe Interna, 50 por página): pela pessoa.
   await page.goto(`/app/team?q=${encodeURIComponent(name)}`);
   await page.locator(`[data-team-edit="${id}"]`).click();
-  const drawer = page.locator(`[data-team-drawer-panel="${id}"]`);
+  const drawer = page.locator(`[data-team-drawer="${id}"]`);
   await expect(drawer).toBeVisible();
   await drawer.locator('[data-team-screens-mode="custom"]').check();
   const panel = drawer.locator("[data-team-screens-panel]");

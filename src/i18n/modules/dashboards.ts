@@ -8,8 +8,6 @@ export const pt = {
   "audit.title": "Auditoria",
   "audit.subtitle":
     "Quem fez o quê e quando, com o antes e o depois. Só leitura; vê admin e diretorias.",
-  "audit.from": "De",
-  "audit.to": "Até",
   "audit.module": "Módulo",
   "audit.user": "Pessoa",
   "audit.order": "Pedido nº",
@@ -98,8 +96,6 @@ export const en: Record<keyof typeof pt, string> = {
   "audit.title": "Audit",
   "audit.subtitle":
     "Who did what and when, with before and after. Read-only; admins and directors.",
-  "audit.from": "From",
-  "audit.to": "To",
   "audit.module": "Module",
   "audit.user": "Person",
   "audit.order": "Order no.",
@@ -186,8 +182,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "nav.audit": "审计",
   "audit.title": "审计",
   "audit.subtitle": "谁在何时做了什么，含修改前后。只读；管理员和总监可见。",
-  "audit.from": "从",
-  "audit.to": "到",
   "audit.module": "模块",
   "audit.user": "人员",
   "audit.order": "订单号",

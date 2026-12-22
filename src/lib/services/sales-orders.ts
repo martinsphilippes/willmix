@@ -15,6 +15,7 @@ import { addDays } from "@/lib/supplier-terms";
 import { salePriceSet } from "@/lib/sales-pending";
 import { audit } from "./audit";
 import { notify } from "./notifications";
+import { brasiliaDay, formatDate } from "@/lib/dates";
 
 /*
  * Venda (mapa V3, V4, V7 e V8; docs/SALES_ORDERS.md). Decisões do dono
@@ -384,7 +385,7 @@ export async function confirmSalesOrder(user: User, id: string) {
         text: (t) => ({
           subject: t("salesOrder.notify.scheduled.subject", {
             n: String(order.number),
-            date: order.deliveryDate!.split("-").reverse().join("/"),
+            date: formatDate(order.deliveryDate, t),
           }),
           body: t("salesOrder.notify.scheduled.body", {
             window: order.deliveryWindow ?? "—",
@@ -465,9 +466,7 @@ async function sendToSankhya(order: SalesOrder): Promise<SalesOrder> {
         CODNAT: erp.codNat,
         CODCENCUS: erp.codCenCus,
         CODPROJ: erp.codProj ?? 0,
-        DTNEG: new Date().toLocaleDateString("pt-BR", {
-          timeZone: "America/Sao_Paulo",
-        }),
+        DTNEG: formatDate(new Date()),
         OBSERVACAO: `Portal Wellmix: ordem de venda #${order.number}`,
       },
       items,
@@ -602,9 +601,7 @@ export async function listSalesOrders(user: User): Promise<SalesOrderRow[]> {
 
 /** Agenda das entregas (V8): confirmadas ou a caminho, de hoje em diante. */
 export function salesAgenda<T extends SalesOrder>(orders: T[]): T[] {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(new Date());
+  const today = brasiliaDay();
   return orders
     .filter(
       (o) =>
@@ -836,9 +833,7 @@ export async function listFreightPayables(
     : [];
   const name = (id: string | null | undefined) =>
     parties.find((p) => p.id === id)?.name ?? "—";
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(new Date());
+  const today = brasiliaDay();
   return orders
     .map((o) => ({
       id: o.id,

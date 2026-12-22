@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { cx } from "@/components/ui";
+import { SidePanel } from "@/components/side-panel";
 
 /*
  * Painel de acompanhamento do treinamento, interativo (dono, 16/12/2026;
@@ -895,13 +896,6 @@ function Drawer({
   statusLabel: (s: BoardStatus) => string;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   const facts: [string, string | number][] = [
     [L.colModules, `${r.modulesPassed}/${r.modules}`],
     [L.colWatched, `${r.modulesWatched}/${r.modules}`],
@@ -915,53 +909,26 @@ function Drawer({
     [L.colDays, r.daysToPass ?? "—"],
   ];
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end"
-      role="dialog"
-      aria-modal="true"
-      aria-label={r.courseTitle}
-    >
-      <button
-        type="button"
-        aria-label={L.close}
-        onClick={onClose}
-        className="absolute inset-0 bg-zinc-900/30"
-      />
-      <aside
-        className="relative flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl"
-        data-training-detail={r.key}
-      >
-        <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs text-zinc-500">
-                {r.name} · {r.email}
-              </p>
-              <h2 className="mt-0.5 text-lg font-semibold text-zinc-900">
-                {r.courseTitle}
-              </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                <span
-                  className={cx(
-                    "rounded-full px-2 py-0.5 font-medium ring-1 ring-inset",
-                    STATUS_CHIP[r.status],
-                  )}
-                >
-                  {statusLabel(r.status)}
-                </span>
-                <span className="text-zinc-500">{r.originLabel}</span>
-                {r.langLabel ? (
-                  <span className="text-zinc-500">· {r.langLabel}</span>
-                ) : null}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+    <SidePanel
+      title={r.courseTitle}
+      subtitle={
+        <>
+          <p className="truncate text-xs text-zinc-500">
+            {r.name} · {r.email}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <span
+              className={cx(
+                "rounded-full px-2 py-0.5 font-medium ring-1 ring-inset",
+                STATUS_CHIP[r.status],
+              )}
             >
-              {L.close}
-            </button>
+              {statusLabel(r.status)}
+            </span>
+            <span className="text-zinc-500">{r.originLabel}</span>
+            {r.langLabel ? (
+              <span className="text-zinc-500">· {r.langLabel}</span>
+            ) : null}
           </div>
           <div className="mt-4 flex items-center gap-3">
             <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-zinc-100">
@@ -977,134 +944,138 @@ function Drawer({
               {r.percent}%
             </span>
           </div>
-        </header>
-        <div className="space-y-6 px-5 py-5">
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {facts.map(([k, v]) => (
-              <div key={k} className="min-w-0 rounded-lg bg-zinc-50 px-3 py-2">
-                <dt className="truncate text-[11px] text-zinc-500">{k}</dt>
-                <dd className="text-sm font-semibold tabular-nums text-zinc-900">
-                  {v}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {r.opened ? (
-            <section>
-              <h3 className="mb-3 text-sm font-semibold text-zinc-900">
-                {L.timeline}
-              </h3>
-              <ol className="relative space-y-3 border-l-2 border-zinc-100 pl-5">
-                {r.moduleLines.map((m) => {
-                  const done = !!m.passedAt;
-                  const lost = m.final && r.status === "failed";
-                  const startedM =
-                    (m.watched ?? 0) > 0 ||
-                    m.practicesDone > 0 ||
-                    m.quizBest != null;
-                  return (
-                    <li
-                      key={m.id}
-                      className="relative"
-                      data-training-module={m.id}
-                    >
+        </>
+      }
+      closeLabel={L.close}
+      onClose={onClose}
+      data-training-detail={r.key}
+    >
+      <div className="space-y-6">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {facts.map(([k, v]) => (
+            <div key={k} className="min-w-0 rounded-lg bg-zinc-50 px-3 py-2">
+              <dt className="truncate text-[11px] text-zinc-500">{k}</dt>
+              <dd className="text-sm font-semibold tabular-nums text-zinc-900">
+                {v}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {r.opened ? (
+          <section>
+            <h3 className="mb-3 text-sm font-semibold text-zinc-900">
+              {L.timeline}
+            </h3>
+            <ol className="relative space-y-3 border-l-2 border-zinc-100 pl-5">
+              {r.moduleLines.map((m) => {
+                const done = !!m.passedAt;
+                const lost = m.final && r.status === "failed";
+                const startedM =
+                  (m.watched ?? 0) > 0 ||
+                  m.practicesDone > 0 ||
+                  m.quizBest != null;
+                return (
+                  <li
+                    key={m.id}
+                    className="relative"
+                    data-training-module={m.id}
+                  >
+                    <span
+                      className={cx(
+                        "absolute -left-[1.72rem] top-1 grid size-4 place-items-center rounded-full ring-4 ring-white",
+                        done
+                          ? "bg-emerald-600"
+                          : lost
+                            ? "bg-red-600"
+                            : startedM
+                              ? "bg-blue-600"
+                              : "bg-zinc-300",
+                      )}
+                    />
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <span
                         className={cx(
-                          "absolute -left-[1.72rem] top-1 grid size-4 place-items-center rounded-full ring-4 ring-white",
-                          done
-                            ? "bg-emerald-600"
-                            : lost
-                              ? "bg-red-600"
-                              : startedM
-                                ? "bg-blue-600"
-                                : "bg-zinc-300",
+                          "text-sm",
+                          m.final
+                            ? "font-semibold text-zinc-900"
+                            : "font-medium text-zinc-800",
                         )}
-                      />
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <span
-                          className={cx(
-                            "text-sm",
-                            m.final
-                              ? "font-semibold text-zinc-900"
-                              : "font-medium text-zinc-800",
-                          )}
-                        >
-                          {m.title}
+                      >
+                        {m.title}
+                      </span>
+                      <span className="text-xs text-zinc-500">
+                        {done
+                          ? `${L.passedOn} ${m.passedAt}`
+                          : lost
+                            ? statusLabel("failed")
+                            : startedM
+                              ? L.moduleStarted
+                              : L.moduleTodo}
+                      </span>
+                    </div>
+                    {m.final ? null : (
+                      <div className="mt-1.5 grid grid-cols-3 gap-2 text-[11px] text-zinc-600">
+                        <span className="min-w-0">
+                          {L.video}
+                          <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-zinc-100">
+                            <span
+                              className={cx(
+                                "block h-full rounded-full",
+                                (m.watched ?? 0) >= 90
+                                  ? "bg-emerald-600"
+                                  : "bg-blue-500",
+                              )}
+                              style={{ width: `${m.watched ?? 0}%` }}
+                            />
+                          </span>
+                          <span className="tabular-nums">
+                            {m.watched != null ? `${m.watched}%` : "—"}
+                          </span>
                         </span>
-                        <span className="text-xs text-zinc-500">
-                          {done
-                            ? `${L.passedOn} ${m.passedAt}`
-                            : lost
-                              ? statusLabel("failed")
-                              : startedM
-                                ? L.moduleStarted
-                                : L.moduleTodo}
+                        <span>
+                          {L.practice}
+                          <span className="block text-sm font-semibold tabular-nums text-zinc-900">
+                            {m.practices
+                              ? `${m.practicesDone}/${m.practices}`
+                              : "—"}
+                          </span>
+                        </span>
+                        <span>
+                          {L.quiz}
+                          <span className="block text-sm font-semibold tabular-nums text-zinc-900">
+                            {m.quizBest ?? "—"}
+                          </span>
                         </span>
                       </div>
-                      {m.final ? null : (
-                        <div className="mt-1.5 grid grid-cols-3 gap-2 text-[11px] text-zinc-600">
-                          <span className="min-w-0">
-                            {L.video}
-                            <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-zinc-100">
-                              <span
-                                className={cx(
-                                  "block h-full rounded-full",
-                                  (m.watched ?? 0) >= 90
-                                    ? "bg-emerald-600"
-                                    : "bg-blue-500",
-                                )}
-                                style={{ width: `${m.watched ?? 0}%` }}
-                              />
-                            </span>
-                            <span className="tabular-nums">
-                              {m.watched != null ? `${m.watched}%` : "—"}
-                            </span>
-                          </span>
-                          <span>
-                            {L.practice}
-                            <span className="block text-sm font-semibold tabular-nums text-zinc-900">
-                              {m.practices
-                                ? `${m.practicesDone}/${m.practices}`
-                                : "—"}
-                            </span>
-                          </span>
-                          <span>
-                            {L.quiz}
-                            <span className="block text-sm font-semibold tabular-nums text-zinc-900">
-                              {m.quizBest ?? "—"}
-                            </span>
-                          </span>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          ) : (
-            <p className="rounded-lg bg-zinc-50 px-3 py-4 text-sm text-zinc-600">
-              {L.notOpened}
-            </p>
-          )}
-          {r.attempts.length ? (
-            <section>
-              <h3 className="mb-2 text-sm font-semibold text-zinc-900">
-                {L.attemptsTitle}
-              </h3>
-              <ul className="space-y-1.5">
-                {r.attempts.map((a, i) => (
-                  <li
-                    key={i}
-                    className="rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-700"
-                  >
-                    {a}
+                    )}
                   </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </div>
-      </aside>
-    </div>
+                );
+              })}
+            </ol>
+          </section>
+        ) : (
+          <p className="rounded-lg bg-zinc-50 px-3 py-4 text-sm text-zinc-600">
+            {L.notOpened}
+          </p>
+        )}
+        {r.attempts.length ? (
+          <section>
+            <h3 className="mb-2 text-sm font-semibold text-zinc-900">
+              {L.attemptsTitle}
+            </h3>
+            <ul className="space-y-1.5">
+              {r.attempts.map((a, i) => (
+                <li
+                  key={i}
+                  className="rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-700"
+                >
+                  {a}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </SidePanel>
   );
 }

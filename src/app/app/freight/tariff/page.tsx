@@ -87,10 +87,6 @@ const SANKHYA_WARNINGS = new Set([
   "destination_fixed_id",
 ]);
 
-/** Dia AAAA-MM-DD na tela (meio-dia UTC: o fuso não muda o dia). */
-const day = (value: string, t: Translate) =>
-  formatDate(`${value}T12:00:00Z`, t);
-
 const brl2 = (n: number, t: Translate) =>
   n.toLocaleString(t.intl, {
     minimumFractionDigits: 2,
@@ -377,7 +373,7 @@ export default async function FreightTariffPage({
                     {wellmix ? (
                       <Td>{sourceName(t, companyName(h.shippingLineId))}</Td>
                     ) : null}
-                    <Td>{day(h.referenceDate, t)}</Td>
+                    <Td>{formatDate(h.referenceDate, t)}</Td>
                     <Td className="max-w-[16rem] truncate">{h.fileName}</Td>
                     <Td className="tabular-nums">{h.rateCount}</Td>
                     <Td>{userName(h.uploadedByUserId)}</Td>
@@ -742,7 +738,7 @@ function ComparativeView({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label={t("tariff.stat.updated")}
-          value={day(comparative.referenceDate, t)}
+          value={formatDate(comparative.referenceDate, t)}
         />
         <Stat
           label={t("tariff.stat.fxCompare")}
@@ -756,7 +752,9 @@ function ComparativeView({
               <span className="block text-xs font-normal text-zinc-500">
                 {data.fxSource === "portal"
                   ? t("tariff.stat.fxPortalDetail", {
-                      date: comparative.fxDay ? day(comparative.fxDay, t) : "—",
+                      date: comparative.fxDay
+                        ? formatDate(comparative.fxDay, t)
+                        : "—",
                     })
                   : t("tariff.stat.fxSheetDetail")}
               </span>
@@ -824,7 +822,7 @@ function ComparativeView({
                 <Td className="font-medium text-zinc-900">
                   {sourceName(t, company)}
                 </Td>
-                <Td>{day(row.referenceDate, t)}</Td>
+                <Td>{formatDate(row.referenceDate, t)}</Td>
                 <Td className="tabular-nums">{row.rateCount}</Td>
                 <Td className="tabular-nums">
                   {
@@ -856,7 +854,7 @@ function ComparativeView({
           ...sources.map(({ row, company }) => ({
             title: t("tariff.compare.sourceHeading", {
               source: sourceName(t, company),
-              date: day(row.referenceDate, t),
+              date: formatDate(row.referenceDate, t),
             }),
             warnings: sourceWarnings(row),
           })),
@@ -1020,13 +1018,13 @@ function SourceView({
           <span data-tariff-viewing={row.id}>
             {t("tariff.viewingSource", {
               source: sourceName(t, company),
-              date: day(row.referenceDate, t),
+              date: formatDate(row.referenceDate, t),
             })}
           </span>
         </Alert>
       ) : current && current.id !== row.id ? (
         <Alert tone="info">
-          {t("tariff.viewingOld", { date: day(row.referenceDate, t) })}{" "}
+          {t("tariff.viewingOld", { date: formatDate(row.referenceDate, t) })}{" "}
           <TextLink href={from ? `?from=${encodeURIComponent(from)}` : "?"}>
             {t("tariff.viewCurrent")}
           </TextLink>
@@ -1038,7 +1036,7 @@ function SourceView({
           label={t("tariff.stat.date")}
           value={
             <span className="flex flex-wrap items-center gap-2">
-              {day(row.referenceDate, t)}
+              {formatDate(row.referenceDate, t)}
               <Badge tone={row.status === "active" ? "success" : "neutral"}>
                 {t(`tariff.status.${row.status}` as DictionaryKey)}
               </Badge>

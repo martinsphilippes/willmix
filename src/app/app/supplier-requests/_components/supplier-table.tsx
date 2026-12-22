@@ -76,6 +76,7 @@ import {
 } from "@/lib/supplier-request-specs";
 import type { StepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchTds } from "@/components/step-touch-cells";
+import { formatDate } from "@/lib/dates";
 
 /*
  * O que se vê primeiro ao abrir uma solicitação (docs/SUPPLIER_REQUESTS.md,
@@ -689,15 +690,7 @@ export function SupplierRequestTable({
         >
           <span title={roundsDates(r.schedule, t) ?? undefined}>
             {rounds.some((i) => i.expectedAt)
-              ? rounds
-                  .map((i) =>
-                    i.expectedAt
-                      ? new Date(`${i.expectedAt}T12:00:00`).toLocaleDateString(
-                          intl,
-                        )
-                      : "—",
-                  )
-                  .join(" / ")
+              ? rounds.map((i) => formatDate(i.expectedAt, intl)).join(" / ")
               : "—"}
           </span>
         </Td>
@@ -1288,11 +1281,7 @@ export function SupplierRequestTable({
             data-supplier-table-round-date
             data-supplier-table-round-etd
           >
-            {round.expectedAt
-              ? new Date(`${round.expectedAt}T12:00:00`).toLocaleDateString(
-                  intl,
-                )
-              : "—"}
+            {formatDate(round.expectedAt, intl)}
           </Td>
         ),
         perRound: (

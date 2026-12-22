@@ -14,6 +14,7 @@ import {
   respondProposalStateAction,
 } from "../../actions/supplier-requests";
 import { OfferRowFields } from "./offer-row";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Negociação da solicitação ao fornecedor (docs/SUPPLIER_REQUESTS.md,
@@ -23,17 +24,8 @@ import { OfferRowFields } from "./offer-row";
  */
 
 /** Data e hora (o SLA é em minutos). */
-export function dateTime(value: string | null | undefined, t: Translate) {
-  if (!value) return "—";
-  return new Date(value).toLocaleString(t.intl, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  });
-}
+export const dateTime = (value: string | null | undefined, t: Translate) =>
+  formatDateTime(value, t);
 
 /** Selo do SLA: no prazo até HH:MM, ou atrasada. */
 export function SlaBadge({

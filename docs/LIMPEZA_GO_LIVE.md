@@ -125,6 +125,8 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - P8 (foto): tocar em qualquer foto abre a galeria com as da mesma linha ou bloco, no portal inteiro, e no celular e no tablet todo campo de foto tem "Tirar foto", inclusive nas conversas. O zoom duplo das buscas saiu. Regra em docs/ARQUITETURA.md ("Foto igual em todo lugar").
 - P9 (envio direto): os 28 campos de arquivo que falhavam acima de cerca de 4 MB passaram para o campo único, que sobe o arquivo grande direto, com o andamento à vista. Regra em docs/ARQUITETURA.md ("Envio de arquivo sempre direto").
 - P10 (cabeçalho): Equipe, Parceiros, a ficha do Cadastrar produto e os Passos no menu passaram para o cabeçalho padrão. Saíram o "Como funciona" (desligado desde 10/11/2026), as 38 ligações dele nas telas e os textos. Regra em docs/ARQUITETURA.md ("Cabeçalho padrão em toda tela").
+- P11 (caixas e painéis): todas as caixas e painéis passaram para as duas peças padrão; "Novo usuário" e a conversa do produto viraram painel à direita. Regra em docs/ARQUITETURA.md ("Modal e painel lateral num modelo só").
+- P12 (datas): cerca de 80 arquivos formatavam a data cada um do seu jeito e agora usam um lugar só, no horário de Brasília; o "hoje" dos prazos é o de Brasília (o do servidor virava às 21h). Comissões, Auditoria e Solicitações de booking ganharam o filtro de período num campo só. Regra em docs/ARQUITETURA.md ("Datas iguais, no horário de Brasília").
 
 **Ficou para depois, com o motivo:**
 

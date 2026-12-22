@@ -3,11 +3,12 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { TRADE_ACTIVITY_STATUSES } from "@/lib/db/schema";
-import { canUsePortfolio, brDay } from "@/lib/services/portfolio";
+import { canUsePortfolio } from "@/lib/services/portfolio";
 import {
   loadTradePlan,
   type TradePlanFilters,
 } from "@/lib/services/trade-plan";
+import { brasiliaDay } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(`﻿${lines.join("\r\n")}\r\n`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="plano-de-acao-trade-${brDay(new Date())}.csv"`,
+      "Content-Disposition": `attachment; filename="plano-de-acao-trade-${brasiliaDay(new Date())}.csv"`,
       "Cache-Control": "private, no-store",
     },
   });

@@ -21,6 +21,7 @@ import { reschedule } from "@/lib/consulta-rounds";
 import { sameValue } from "@/lib/same-value";
 import { audit } from "./audit";
 import { SupplierRequestError } from "./supplier-requests";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Programação e preço do item da Consulta depois de estruturada (dono,
@@ -68,7 +69,7 @@ const quantityKey = (s: RequestSchedule | null | undefined) =>
 /** Texto curto, sem tradução (o Histórico traduz na tela). */
 function scheduleText(s: RequestSchedule | null | undefined, qty: number) {
   return s?.items.length
-    ? `${s.items.length} entrega(s): ${s.items.map((i) => `${i.quantity.toLocaleString("pt-BR")} em ${i.expectedAt.split("-").reverse().join("/")}`).join("; ")}`
+    ? `${s.items.length} entrega(s): ${s.items.map((i) => `${i.quantity.toLocaleString("pt-BR")} em ${formatDate(i.expectedAt)}`).join("; ")}`
     : `entrega única de ${qty.toLocaleString("pt-BR")}`;
 }
 
@@ -206,7 +207,7 @@ export async function applyRequestTerms(
     });
   const text = `${why === "selection" ? "Revisão da Seleção" : "Mudança na Consulta"}: ${lines.join("; ")}.${
     answered && request.status === "approved" && request.decidedAt
-      ? ` A aprovação de ${request.decidedAt.slice(0, 10).split("-").reverse().join("/")} volta para nova resposta do fornecedor.`
+      ? ` A aprovação de ${formatDate(request.decidedAt)} volta para nova resposta do fornecedor.`
       : answered
         ? " A resposta anterior fica acima; o fornecedor responde de novo."
         : request.status !== "open"

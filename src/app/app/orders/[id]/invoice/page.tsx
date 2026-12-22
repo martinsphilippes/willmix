@@ -6,6 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { getT } from "@/i18n/server";
 import { canSeeStep } from "@/lib/services/import-flow";
 import { PageHeader } from "@/components/ui";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Invoice comercial e packing list gerados dos dados do pedido (itens, preço
@@ -66,7 +67,7 @@ export default async function InvoicePage({
           minimumFractionDigits: digits,
           maximumFractionDigits: digits,
         });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brasiliaDay();
 
   const head = (
     <div className="grid gap-4 text-sm sm:grid-cols-2">

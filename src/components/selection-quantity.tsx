@@ -37,6 +37,7 @@ import {
 import { scheduleTotal, splitEvenly } from "@/lib/workflow/request-schedule";
 import { shareCartons, splitByColor, spreadCartons } from "@/lib/color-split";
 import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Quantidade da escolha do grupo com a programação de compra
@@ -1914,13 +1915,7 @@ export function SelectionQuantity({
         ? fmt(Math.round(q / carton))
         : "—";
     const grand = out.rows.reduce((s, r) => s + r.quantity, 0);
-    const dateText = (iso: string) => {
-      if (!iso) return "—";
-      const [y, m, d] = iso.split("-").map(Number);
-      return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(intl, {
-        timeZone: "UTC",
-      });
-    };
+    const dateText = (iso: string) => formatDate(iso, intl);
     const cellClass = "px-2 py-1 text-right tabular-nums";
     // Cubagem e ocupação por cor e por data (dono, 08/12/2026): as caixas
     // master × o CBM da caixa, e a parte de um container que elas ocupam

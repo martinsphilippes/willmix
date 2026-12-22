@@ -105,7 +105,7 @@ export default async function SalesOrdersPage({
               {agenda.map((o) => (
                 <tr key={o.id} className={rowClass} data-sales-agenda={o.id}>
                   <Td className="whitespace-nowrap">
-                    {formatDate(`${o.deliveryDate}T12:00:00Z`, t)}
+                    {formatDate(o.deliveryDate, t)}
                   </Td>
                   <Td>{o.deliveryWindow ?? "—"}</Td>
                   <Td>
@@ -217,9 +217,7 @@ export default async function SalesOrdersPage({
                         : "—"}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      {o.deliveryDate
-                        ? formatDate(`${o.deliveryDate}T12:00:00Z`, t)
-                        : "—"}
+                      {o.deliveryDate ? formatDate(o.deliveryDate, t) : "—"}
                     </Td>
                     <ActionsTd>
                       <OpenLink

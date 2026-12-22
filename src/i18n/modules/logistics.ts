@@ -98,7 +98,7 @@ export const pt = {
   "containers.error.order_not_found": "Pedido não encontrado.",
   "containers.error.product_not_found": "Produto não encontrado.",
   "containers.error.container_not_found": "Container não encontrado.",
-  "containers.error.invalid": "Dados inválidos. Verifique os campos.",
+  "containers.error.invalid_input": "Dados inválidos. Verifique os campos.",
   /* ---- Control Tower: totais ---- */
   "ct.totals.hint":
     "Totais só com o que foi lançado (pedidos, pagamentos, recebimentos e containers); nada é estimado.",
@@ -237,7 +237,7 @@ export const en: Record<keyof typeof pt, string> = {
   "containers.error.order_not_found": "Order not found.",
   "containers.error.product_not_found": "Product not found.",
   "containers.error.container_not_found": "Container not found.",
-  "containers.error.invalid": "Invalid data. Check the fields.",
+  "containers.error.invalid_input": "Invalid data. Check the fields.",
   "ct.totals.hint":
     "Totals use only what was recorded (orders, payments, receipts and containers); nothing is estimated.",
   "ct.finance.title": "Finance",
@@ -371,7 +371,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "containers.error.order_not_found": "未找到订单。",
   "containers.error.product_not_found": "未找到产品。",
   "containers.error.container_not_found": "未找到集装箱。",
-  "containers.error.invalid": "数据无效，请检查各字段。",
+  "containers.error.invalid_input": "数据无效，请检查各字段。",
   "ct.totals.hint":
     "合计仅基于已录入的数据（订单、付款、收款和集装箱），不做估算。",
   "ct.finance.title": "财务",

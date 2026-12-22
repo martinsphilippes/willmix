@@ -15,7 +15,7 @@ import {
   suggestTaxCandidates,
   validateTaxClassification,
 } from "@/lib/services/taxes";
-import { num, requireUser, run, str, oneFile } from "./helpers";
+import { dateField, num, oneFile, requireUser, run, str } from "./helpers";
 
 /*
  * Segunda Onda, catálogo: classificação fiscal (NCM) com validação humana,
@@ -34,16 +34,6 @@ const TAX_ROLES: Role[] = ["admin", "operator", "broker"];
 function taxBack(form: FormData, productId: string) {
   const sheet = `/app/products/${productId}`;
   return str(form, "back") === "tax" ? `${sheet}/tax` : sheet;
-}
-
-/** "2026-11-05" (input date) → ISO ao meio-dia UTC (o dia não muda em nenhum fuso); vazio → null. */
-function dateField(form: FormData, key: string): string | null {
-  const v = str(form, key);
-  if (!v) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return `${v}T12:00:00.000Z`;
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) throw new Error("invalid_date");
-  return d.toISOString();
 }
 
 /* ------------------------------------------------------------------------ */

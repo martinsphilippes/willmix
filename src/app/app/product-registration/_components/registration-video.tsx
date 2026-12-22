@@ -10,6 +10,7 @@ import {
 } from "@/app/app/actions/video-watch";
 import { cx } from "@/components/ui";
 import { VIDEO_BEAT_MS } from "@/lib/video-watch";
+import { DialogBox } from "@/components/dialog-box";
 
 /*
  * Vídeo do item no Cadastrar produto (dono, 11/12/2026;
@@ -316,14 +317,6 @@ function VideoModal({
     onClose(done);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") void close();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   useEffect(
     () => () => {
       if (endTimer.current) window.clearTimeout(endTimer.current);
@@ -333,121 +326,106 @@ function VideoModal({
 
   const percent = time.total ? Math.min(100, (time.at / time.total) * 100) : 0;
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/70 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={labels.title}
-      data-registration-video-modal
+    <DialogBox
+      open
+      onClose={() => void close()}
+      title={labels.title}
+      closeLabel={labels.close}
+      size="lg"
+      // Fora da caixa não fecha: o vídeo recomeçaria.
+      outside={false}
+      data-registration-video-modal=""
     >
-      <div className="w-full max-w-3xl rounded-2xl bg-white p-4 shadow-xl">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-zinc-900">
-            {labels.title}
-          </h2>
+      <video
+        ref={video}
+        src={`/api/files/${documentId}`}
+        preload="auto"
+        playsInline
+        disablePictureInPicture
+        controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
+        onContextMenu={(e) => e.preventDefault()}
+        className="max-h-[65vh] w-full rounded-lg bg-black"
+        onLoadedMetadata={(e) =>
+          setTime({ at: 0, total: e.currentTarget.duration || 0 })
+        }
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          lastTime.current = v.currentTime;
+          setTime({ at: v.currentTime, total: v.duration || 0 });
+        }}
+        // Sem avançar nem mudar a velocidade (nem pelo teclado do aparelho).
+        onSeeking={(e) => {
+          const v = e.currentTarget;
+          if (Math.abs(v.currentTime - lastTime.current) > 0.5)
+            v.currentTime = lastTime.current;
+        }}
+        onRateChange={(e) => {
+          if (e.currentTarget.playbackRate !== 1)
+            e.currentTarget.playbackRate = 1;
+        }}
+        onPause={(e) => {
+          // No fim o player pausa sozinho: quem conta é o "ended".
+          if (e.currentTarget.ended) return;
+          if (phase === "playing") {
+            setPhase("paused");
+            void beat("paused");
+          }
+        }}
+        onEnded={() => void finish()}
+        data-registration-video-player
+      />
+      <div
+        className="mt-2 h-1.5 w-full overflow-hidden rounded bg-zinc-200"
+        aria-hidden
+      >
+        <div className="h-full bg-zinc-700" style={{ width: `${percent}%` }} />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        {phase === "playing" ? (
           <button
             type="button"
-            onClick={() => void close()}
-            className="rounded-lg border border-zinc-300 px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50"
-            data-registration-video-close
+            onClick={pause}
+            className="rounded-lg bg-zinc-800 px-3 py-1.5 text-sm text-white hover:bg-zinc-700"
+            data-registration-video-pause
           >
-            {labels.close}
+            {labels.pause}
           </button>
-        </div>
-        <video
-          ref={video}
-          src={`/api/files/${documentId}`}
-          preload="auto"
-          playsInline
-          disablePictureInPicture
-          controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
-          onContextMenu={(e) => e.preventDefault()}
-          className="max-h-[65vh] w-full rounded-lg bg-black"
-          onLoadedMetadata={(e) =>
-            setTime({ at: 0, total: e.currentTarget.duration || 0 })
-          }
-          onTimeUpdate={(e) => {
-            const v = e.currentTarget;
-            lastTime.current = v.currentTime;
-            setTime({ at: v.currentTime, total: v.duration || 0 });
-          }}
-          // Sem avançar nem mudar a velocidade (nem pelo teclado do aparelho).
-          onSeeking={(e) => {
-            const v = e.currentTarget;
-            if (Math.abs(v.currentTime - lastTime.current) > 0.5)
-              v.currentTime = lastTime.current;
-          }}
-          onRateChange={(e) => {
-            if (e.currentTarget.playbackRate !== 1)
-              e.currentTarget.playbackRate = 1;
-          }}
-          onPause={(e) => {
-            // No fim o player pausa sozinho: quem conta é o "ended".
-            if (e.currentTarget.ended) return;
-            if (phase === "playing") {
-              setPhase("paused");
-              void beat("paused");
-            }
-          }}
-          onEnded={() => void finish()}
-          data-registration-video-player
-        />
-        <div
-          className="mt-2 h-1.5 w-full overflow-hidden rounded bg-zinc-200"
-          aria-hidden
-        >
-          <div
-            className="h-full bg-zinc-700"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          {phase === "playing" ? (
-            <button
-              type="button"
-              onClick={pause}
-              className="rounded-lg bg-zinc-800 px-3 py-1.5 text-sm text-white hover:bg-zinc-700"
-              data-registration-video-pause
-            >
-              {labels.pause}
-            </button>
-          ) : phase === "ready" || phase === "paused" ? (
-            <button
-              type="button"
-              onClick={() => void play()}
-              className="rounded-lg bg-zinc-800 px-3 py-1.5 text-sm text-white hover:bg-zinc-700"
-              data-registration-video-play
-            >
-              {labels.play}
-            </button>
-          ) : phase === "expired" || phase === "error" ? (
-            <button
-              type="button"
-              onClick={() => void start()}
-              className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
-              data-registration-video-again
-            >
-              {labels.again}
-            </button>
-          ) : phase === "loading" ? (
-            <span className="text-sm text-zinc-500">{labels.loading}</span>
-          ) : null}
-          <span className="text-xs tabular-nums text-zinc-600">
-            {clock(time.at)} / {clock(time.total)}
-          </span>
-        </div>
-        {message ? (
-          <p
-            className={cx(
-              "mt-2 text-sm",
-              phase === "ended" ? "text-emerald-700" : "text-amber-800",
-            )}
-            data-registration-video-message={phase}
+        ) : phase === "ready" || phase === "paused" ? (
+          <button
+            type="button"
+            onClick={() => void play()}
+            className="rounded-lg bg-zinc-800 px-3 py-1.5 text-sm text-white hover:bg-zinc-700"
+            data-registration-video-play
           >
-            {message}
-          </p>
+            {labels.play}
+          </button>
+        ) : phase === "expired" || phase === "error" ? (
+          <button
+            type="button"
+            onClick={() => void start()}
+            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
+            data-registration-video-again
+          >
+            {labels.again}
+          </button>
+        ) : phase === "loading" ? (
+          <span className="text-sm text-zinc-500">{labels.loading}</span>
         ) : null}
+        <span className="text-xs tabular-nums text-zinc-600">
+          {clock(time.at)} / {clock(time.total)}
+        </span>
       </div>
-    </div>
+      {message ? (
+        <p
+          className={cx(
+            "mt-2 text-sm",
+            phase === "ended" ? "text-emerald-700" : "text-amber-800",
+          )}
+          data-registration-video-message={phase}
+        >
+          {message}
+        </p>
+      ) : null}
+    </DialogBox>
   );
 }

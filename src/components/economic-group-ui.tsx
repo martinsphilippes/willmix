@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   equalShares,
   fromBaseCompany,
@@ -36,6 +30,8 @@ import { tabClass, tabLine } from "./link-tabs";
 import { cx, inputDenseClass } from "./ui";
 import { SearchSelect } from "./search-select";
 import { CellText } from "@/components/cell-text";
+import { DialogBox } from "./dialog-box";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Pedido para um grupo econômico na Nova solicitação (dono, 18/11/2026;
@@ -76,56 +72,6 @@ function BulkIcon() {
       />
       <path d="m14 13 2 2 3-4" stroke="currentColor" strokeWidth="1.6" />
     </svg>
-  );
-}
-
-/** Caixa por cima da tela, aberta pelo `open`. */
-function GroupDialog({
-  open,
-  title,
-  closeLabel,
-  onClose,
-  children,
-  ...rest
-}: {
-  open: boolean;
-  title: string;
-  closeLabel: string;
-  onClose: () => void;
-  children: ReactNode;
-} & { [key: `data-${string}`]: string | undefined }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-  return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      onCancel={onClose}
-      className="m-auto w-[min(64rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-auto rounded-xl border border-zinc-200 bg-white p-0 shadow-xl backdrop:bg-zinc-900/40"
-      {...rest}
-    >
-      {open ? (
-        <div className="space-y-3 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={closeLabel}
-              className="rounded-md px-2 text-lg leading-none text-zinc-500 hover:bg-zinc-100"
-            >
-              ×
-            </button>
-          </div>
-          {children}
-        </div>
-      ) : null}
-    </dialog>
   );
 }
 
@@ -308,7 +254,9 @@ export function GroupCustomerExtra({
           {labels["econGroup.saved"]}
         </span>
       ) : null}
-      <GroupDialog
+      <DialogBox
+        size="wide"
+        lazy
         open={open}
         title={fillLabel(labels["econGroup.defaults.title"], {
           name: group.name,
@@ -351,7 +299,7 @@ export function GroupCustomerExtra({
             {labels["econGroup.save"]}
           </button>
         </div>
-      </GroupDialog>
+      </DialogBox>
     </>
   );
 }
@@ -378,11 +326,7 @@ function roundLabel(
   intl: string,
 ): string {
   const n = fillLabel(labels["econGroup.rounds.delivery"], { n: i + 1 });
-  if (!date) return n;
-  const d = new Date(`${date}T12:00:00`);
-  return Number.isNaN(d.getTime())
-    ? n
-    : `${n} — ${d.toLocaleDateString(intl, { day: "2-digit", month: "2-digit", year: "numeric" })}`;
+  return date ? `${n} — ${formatDate(date, intl)}` : n;
 }
 
 /** Percentuais de N entregas (texto dos campos). */
@@ -592,7 +536,9 @@ export function RoundSharesControl({
           <SplitIcon />
         </button>
       </div>
-      <GroupDialog
+      <DialogBox
+        size="wide"
+        lazy
         open={open}
         title={fillLabel(labels["econGroup.rounds.title"], { n: count })}
         closeLabel={labels["econGroup.close"]}
@@ -655,7 +601,7 @@ export function RoundSharesControl({
             {labels["econGroup.bulk.apply"]}
           </button>
         </div>
-      </GroupDialog>
+      </DialogBox>
     </div>
   );
 }
@@ -1070,7 +1016,9 @@ function BulkDialog({
     );
   };
   return (
-    <GroupDialog
+    <DialogBox
+      size="wide"
+      lazy
       open={open}
       title={fillLabel(labels["econGroup.bulk.title"], {
         product: productName || "—",
@@ -1474,6 +1422,6 @@ function BulkDialog({
           </div>
         </div>
       )}
-    </GroupDialog>
+    </DialogBox>
   );
 }

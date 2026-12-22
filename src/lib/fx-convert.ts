@@ -1,4 +1,5 @@
 import type { FxRates } from "@/lib/pricing";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Conversão de um valor quando a moeda do campo muda (dono, 21/11/2026): pelo
@@ -78,9 +79,7 @@ export function convertAmount(
 
 /** AAAA-MM-DD → dd/mm/aaaa. */
 export function fxDay(day: string | null) {
-  return day && /^\d{4}-\d{2}-\d{2}$/.test(day)
-    ? `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`
-    : "";
+  return day ? formatDate(day) : "";
 }
 
 /** Texto do aviso de conversão ("Convertido de US$ 1,0194 · câmbio de 21/11/2026"). */

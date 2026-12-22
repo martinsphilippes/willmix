@@ -252,10 +252,10 @@ test("Equipe Interna: endere√ßos antigos com # e o painel da pessoa pelo endere√
   await page.goto("about:blank");
   await page.goto(`/app/team#u-${id}`);
   await page.waitForURL(new RegExp(`panel=person&id=${id}`));
-  const drawer = page.locator(`[data-team-drawer-panel="${id}"]`);
+  const drawer = page.locator(`[data-team-drawer="${id}"]`);
   await expect(drawer).toBeVisible();
   // Fechar tira o painel do endere√ßo; a lista fica.
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
   await expect(drawer).toHaveCount(0);
   await expect(page).toHaveURL(/\/app\/team$/);
 
@@ -263,7 +263,7 @@ test("Equipe Interna: endere√ßos antigos com # e o painel da pessoa pelo endere√
   await page.goto(`/app/team?panel=person&id=${id}`);
   await expect(drawer).toBeVisible();
   // O Voltar do navegador fecha o painel aberto pela lista.
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
   await page.locator(`[data-team-edit="${id}"]`).click();
   await expect(drawer).toBeVisible();
   await page.goBack();

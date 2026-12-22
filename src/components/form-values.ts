@@ -92,12 +92,18 @@ export function collectFormValues(form: HTMLFormElement): FormValues {
 
 /**
  * Devolve os valores aos campos. Listas primeiro: escolher o fornecedor
- * preenche Local/Loja/Telefone, e o que foi digitado neles vem depois.
+ * preenche Local/Loja/Telefone, e o que foi digitado neles vem depois. O que
+ * a pessoa já mexeu de novo (`touched`) fica como ela deixou.
  */
-export function applyFormValues(form: HTMLFormElement, values: FormValues) {
+export function applyFormValues(
+  form: HTMLFormElement,
+  values: FormValues,
+  touched?: ReadonlySet<EventTarget>,
+) {
   const fields = [...formFieldKeys(form)].filter(
     ([el, key]) =>
       !(el instanceof HTMLInputElement && el.type === "hidden") &&
+      !touched?.has(el) &&
       key in values,
   );
   fields.sort(

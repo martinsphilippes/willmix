@@ -52,6 +52,8 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { LinkTabs } from "@/components/link-tabs";
+import { brasiliaDay, formatDate } from "@/lib/dates";
+import { PeriodField } from "@/components/period-field";
 
 /*
  * Gestão → Acordos e comissões (docs/COMMISSIONS.md): acordos, lançamentos
@@ -111,8 +113,7 @@ export default async function CommissionsPage({
     ? (one("tab") as Tab)
     : "agreements";
   const store = getStore();
-  const date = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleDateString(t.intl) : "—";
+  const date = (iso: string | null) => formatDate(iso, t);
 
   const error = one("error");
   const errorKey = `commission.error.${error}`;
@@ -168,8 +169,8 @@ export default async function CommissionsPage({
     (v) =>
       (!fStatus || v.entry.status === fStatus) &&
       (!fWho || (v.beneficiary?.name ?? "").toLowerCase().includes(fWho)) &&
-      (!fFrom || v.entry.createdAt.slice(0, 10) >= fFrom) &&
-      (!fTo || v.entry.createdAt.slice(0, 10) <= fTo),
+      (!fFrom || brasiliaDay(v.entry.createdAt) >= fFrom) &&
+      (!fTo || brasiliaDay(v.entry.createdAt) <= fTo),
   );
   const sum = (list: CommissionEntry[], pick: (e: CommissionEntry) => number) =>
     Math.round(list.reduce((s, e) => s + pick(e) * 100, 0)) / 100;
@@ -449,14 +450,9 @@ export default async function CommissionsPage({
                   <Input name="who" defaultValue={one("who")} />
                 </Field>
               </div>
-              <div className="basis-40">
-                <Field label={t("commission.entries.filter.from")}>
-                  <Input name="from" type="date" defaultValue={fFrom} />
-                </Field>
-              </div>
-              <div className="basis-40">
-                <Field label={t("commission.entries.filter.to")}>
-                  <Input name="to" type="date" defaultValue={fTo} />
+              <div className="basis-60">
+                <Field label={t("period.label")}>
+                  <PeriodField t={t} from={fFrom} to={fTo} />
                 </Field>
               </div>
               <Button type="submit" variant="secondary">
@@ -703,7 +699,7 @@ export default async function CommissionsPage({
                         name="paidAt"
                         type="date"
                         required
-                        defaultValue={new Date().toISOString().slice(0, 10)}
+                        defaultValue={brasiliaDay()}
                       />
                     </Field>
                     <Field label={t("commission.statement.reference")}>

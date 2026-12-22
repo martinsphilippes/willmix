@@ -8,6 +8,7 @@ import {
 } from "@/lib/supplier-request-specs";
 import { Badge } from "@/components/ui";
 import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /** A variação e a embalagem numa linha ("AZUL · Emb. 3 pç"); nulo sem variação. */
 export function variantText(
@@ -345,13 +346,7 @@ function RoundsTable({
                   <CellText>{r.index}</CellText>
                 </td>
                 <td className="py-1 pr-3" data-request-variant-round-etd>
-                  <CellText>
-                    {r.expectedAt
-                      ? new Date(`${r.expectedAt}T12:00:00`).toLocaleDateString(
-                          t.intl,
-                        )
-                      : "—"}
-                  </CellText>
+                  <CellText>{formatDate(r.expectedAt, t)}</CellText>
                 </td>
                 {packed ? (
                   <td className="py-1 pr-3 text-right">

@@ -2,6 +2,7 @@ import "server-only";
 import { getStore, type Order, type Request } from "@/lib/db";
 import { executeQuery, type NoteInput } from "./sankhya-client";
 import type { SankhyaErpSettings } from "./sankhya-settings";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Nota do Sankhya a partir de um pedido (ou solicitação com fornecedor
@@ -13,9 +14,6 @@ import type { SankhyaErpSettings } from "./sankhya-settings";
 
 export type BuiltNote =
   { ok: true; note: NoteInput } | { ok: false; reason: string };
-
-const todayBr = () =>
-  new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
 export async function buildPortalNote(
   erp: SankhyaErpSettings,
@@ -120,7 +118,7 @@ export async function buildPortalNote(
         CODMOEDA: erp.codMoeda ?? undefined,
         ...(order?.fxRate ? { VLRMOEDA: order.fxRate } : {}),
         ...(cifFob ? { CIF_FOB: cifFob } : {}),
-        DTNEG: todayBr(),
+        DTNEG: formatDate(new Date()),
         OBSERVACAO: `Portal Wellmix: ${ref}`,
       },
       items,

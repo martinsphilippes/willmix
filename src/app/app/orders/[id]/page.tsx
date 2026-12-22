@@ -175,10 +175,8 @@ import {
 import { containersForOrder } from "@/lib/services/containers";
 import { isInspectionMeasureKey } from "@/lib/services/inspection";
 import { inspectionReport } from "@/lib/services/inspection-report";
-import {
-  InspectionResultCard,
-  formatDateTime,
-} from "@/components/inspection-result-card";
+import { InspectionResultCard } from "@/components/inspection-result-card";
+import { formatDateTime } from "@/lib/dates";
 import { getSnapshotForOrder } from "@/lib/services/snapshots";
 import { variantSnapshotSummary } from "@/lib/services/variant-sales";
 import { getSettings } from "@/lib/settings";

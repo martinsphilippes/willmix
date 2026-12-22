@@ -21,6 +21,7 @@ import {
   orderSheetValuesA,
 } from "@/lib/order-sheet-layout";
 import type { OrderSheet, OrderSheetItem } from "./order-sheet";
+import { formatDate } from "@/lib/dates";
 
 /*
  * A folha do pedido em Excel (docs/ORDER_SIGNATURE.md, seção 2f), igual à
@@ -103,10 +104,7 @@ const num = (format: string, bold = false): XlsxStyle =>
   box(7, { h: "center", v: "center", format, bold });
 
 /** Data do dia (AAAA-MM-DD) como no modelo, "15/02/2027". */
-const day = (ymd: string | null) =>
-  ymd && /^\d{4}-\d{2}-\d{2}/.test(ymd)
-    ? `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}`
-    : "";
+const day = (ymd: string | null) => (ymd ? formatDate(ymd.slice(0, 10)) : "");
 
 /** Texto só de dígitos vira número (o Purchase Order do Sankhya). */
 const numeric = (v: string | null): XlsxValue =>

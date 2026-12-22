@@ -153,7 +153,7 @@ export const pt = {
     "Informe o fornecedor, a fábrica ou o nome livre.",
   "sourcing.error.already_promoted":
     "Este item já foi cadastrado como produto.",
-  "sourcing.error.invalid":
+  "sourcing.error.invalid_input":
     "Dados inválidos. Verifique os campos numéricos e obrigatórios.",
   "sourcing.error.photo_not_found": "Foto não localizada.",
   "sourcing.error.too_large":
@@ -311,7 +311,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Enter the supplier, the factory or a free-text name.",
   "sourcing.error.already_promoted":
     "This item has already been registered as a product.",
-  "sourcing.error.invalid":
+  "sourcing.error.invalid_input":
     "Invalid data. Check the numeric and required fields.",
   "sourcing.error.photo_not_found": "Photo not found.",
   "sourcing.error.too_large":
@@ -457,7 +457,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcing.error.line_required": "请选择产品分组以登记到目录。",
   "sourcing.error.supplier_required": "请填写供应商、工厂或自由名称。",
   "sourcing.error.already_promoted": "该条目已登记为产品。",
-  "sourcing.error.invalid": "数据无效。请检查数字字段和必填项。",
+  "sourcing.error.invalid_input": "数据无效。请检查数字字段和必填项。",
   "sourcing.error.photo_not_found": "未找到该照片。",
   "sourcing.error.too_large":
     "文件过大。请通过照片字段拍照，以便在手机上自动压缩。",

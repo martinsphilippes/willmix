@@ -116,6 +116,7 @@ import {
   formatDate,
   rowClass,
 } from "./ui";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * O pedido na tela do passo (dono, 14/11/2026; docs/FLOW_MENU.md): a visão é
@@ -1876,7 +1877,7 @@ export async function FlowOrderInStep({
               orderId={order.id}
               rows={certAgenda}
               returnTo={returnTo}
-              today={new Date().toISOString().slice(0, 10)}
+              today={brasiliaDay()}
               saved={!!notices.certAgendaSaved}
             />
           ) : null}

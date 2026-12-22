@@ -89,7 +89,7 @@ describe("envio de arquivo (P9) e câmera (P8)", () => {
   });
 
   it("uma galeria só", () => {
-    expect(list(`grep -rl 'data-gallery$' src --include=*.tsx`)).toEqual([
+    expect(list(`grep -rl 'data-gallery=' src --include=*.tsx`)).toEqual([
       "src/components/photo-gallery.tsx",
     ]);
   });

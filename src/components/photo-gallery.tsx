@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { cx } from "./ui";
+import { DialogBox } from "./dialog-box";
 
 /*
  * Foto da linha que abre a galeria do produto: tocar na miniatura mostra
@@ -138,40 +139,19 @@ export function GalleryDialog({
   start?: number;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState(start);
-  useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
-  }, []);
   const shown = photos[Math.min(current, photos.length - 1)];
   return (
-    <dialog
-      ref={dialog}
+    <DialogBox
+      open
       onClose={onClose}
-      className="m-auto w-[min(56rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200 bg-white p-0 shadow-2xl backdrop:bg-zinc-900/50"
-      onClick={(e) => {
-        // Toque fora do quadro fecha.
-        if (e.target === dialog.current) dialog.current?.close();
-      }}
-      data-gallery
+      title={name}
+      hint={labels.count}
+      closeLabel={labels.close}
+      size="wide"
+      data-gallery=""
     >
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold text-zinc-900">
-            {name}
-          </h2>
-          <p className="text-xs text-zinc-500">{labels.count}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => dialog.current?.close()}
-          aria-label={labels.close}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-xl text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
-        >
-          ×
-        </button>
-      </div>
-      <div className="space-y-3 p-4">
+      <div className="space-y-3">
         <a
           href={`/api/files/${shown.id}`}
           target="_blank"
@@ -219,7 +199,7 @@ export function GalleryDialog({
           ))}
         </ul>
       </div>
-    </dialog>
+    </DialogBox>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRequestCustomer } from "./request-customer-context";
 import { Field, Select } from "./ui";
 import {
@@ -18,6 +18,7 @@ import {
   type SaleFormat,
   type WellmixTier,
 } from "@/lib/order-terms";
+import { DialogBox } from "./dialog-box";
 
 export interface RequestOrderTermsLabels {
   title: string;
@@ -263,7 +264,6 @@ export function RequestOrderTerms({
   // aviso recomenda terminar este pedido e começar outro; "trocar" limpa os
   // produtos.
   const hasProducts = (shared?.chosenProductIds.length ?? 0) > 0;
-  const switchDialog = useRef<HTMLDialogElement>(null);
   const [pendingSwitch, setPendingSwitch] = useState<{
     kind: "country" | "family";
     value: string;
@@ -282,7 +282,6 @@ export function RequestOrderTerms({
       return;
     }
     setPendingSwitch({ kind, value });
-    switchDialog.current?.showModal();
   };
 
   useEffect(() => {
@@ -857,27 +856,20 @@ export function RequestOrderTerms({
         </p>
       </section>
 
-      <dialog
-        ref={switchDialog}
-        aria-labelledby="order-terms-switch-title"
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-zinc-900/40"
+      <DialogBox
+        open={!!pendingSwitch}
         onClose={() => setPendingSwitch(null)}
-        data-order-terms-switch
+        title={labels.switchTitle}
+        data-order-terms-switch=""
       >
-        <div className="space-y-3 p-5">
-          <h3
-            id="order-terms-switch-title"
-            className="text-base font-semibold text-zinc-900"
-          >
-            {labels.switchTitle}
-          </h3>
+        <div className="space-y-3">
           <p className="text-sm leading-relaxed text-zinc-700">
             {labels.switchBody}
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={() => switchDialog.current?.close()}
+              onClick={() => setPendingSwitch(null)}
               className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
               data-order-terms-switch-keep
               autoFocus
@@ -891,7 +883,7 @@ export function RequestOrderTerms({
                   shared?.requestClearProducts();
                   applySwitch(pendingSwitch.kind, pendingSwitch.value);
                 }
-                switchDialog.current?.close();
+                setPendingSwitch(null);
               }}
               className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
               data-order-terms-switch-confirm
@@ -900,7 +892,7 @@ export function RequestOrderTerms({
             </button>
           </div>
         </div>
-      </dialog>
+      </DialogBox>
     </div>
   );
 }

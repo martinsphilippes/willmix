@@ -40,6 +40,7 @@ import {
   logisticsAgents,
 } from "@/lib/services/freight-booking";
 import { getStore } from "@/lib/db";
+import { PeriodField } from "@/components/period-field";
 
 /*
  * Solicitações de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md). Para
@@ -361,14 +362,10 @@ export default async function BookingRequestsPage({
             ))}
           </Select>
         </label>
-        <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.from")}
-          <Input type="date" name="from" defaultValue={filters.from} />
-        </label>
-        <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.to")}
-          <Input type="date" name="to" defaultValue={filters.to} />
-        </label>
+        <div className="text-xs text-zinc-600">
+          {t("freightBooking.filter.period")}
+          <PeriodField t={t} from={filters.from} to={filters.to} />
+        </div>
         <label className="text-xs text-zinc-600">
           {t("freightBooking.filter.q")}
           <Input name="q" inputMode="numeric" defaultValue={filters.q} />

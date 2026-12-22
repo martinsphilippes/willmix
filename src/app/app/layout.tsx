@@ -68,6 +68,7 @@ import { MissingLive } from "@/components/missing-live";
 import { BackButton } from "@/components/back-button";
 import { GuideBubble } from "@/components/guide-bubble";
 import { canUseGuide } from "@/lib/guide";
+import { formatDateTime } from "@/lib/dates";
 
 /**
  * Os ícones redondos do cabeçalho (Treinamento, Mensagens e o sino): o mesmo
@@ -153,20 +154,6 @@ function TrainingLink({ label }: { label: string }) {
   );
 }
 
-/** "09/11 11:29" no idioma da tela (mesmo fuso das outras telas). */
-function shortWhen(value: string, intl: string) {
-  const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? ""
-    : d.toLocaleString(intl, {
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "America/Sao_Paulo",
-      });
-}
-
 /** Faixa de mensagem nova de quem é de fora (null = nada a mostrar). */
 function unreadBar(t: Translate, digest: UnreadDigest | null) {
   const latest = digest?.latest;
@@ -180,7 +167,7 @@ function unreadBar(t: Translate, digest: UnreadDigest | null) {
   const meta = [
     latest.authorName,
     topicLabel(t, latest.topic),
-    shortWhen(latest.createdAt, t.intl),
+    formatDateTime(latest.createdAt, t.intl, { year: false }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -552,6 +539,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         stale: t("uploadField.stale"),
         tooBig: t("uploadField.tooBig"),
         camera: t("uploadField.camera"),
+        close: t("photoTap.close"),
       }}
     >
       <div className="flex min-h-full flex-1 flex-col">

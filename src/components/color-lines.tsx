@@ -7,6 +7,7 @@ import type {
 import { cx } from "@/components/ui";
 import { addDaysIso } from "@/lib/workflow/request-schedule";
 import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Variações de cor do produto (docs/PURCHASE_SCHEDULE.md, "Cores"): cada cor
@@ -15,14 +16,6 @@ import { CellText } from "@/components/cell-text";
  * a composição gravada por data (solicitação ao fornecedor), com o subtotal
  * de cada data.
  */
-
-const dateText = (iso: string, intl: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  if (!y || !m || !d) return iso;
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(intl, {
-    timeZone: "UTC",
-  });
-};
 
 export function ColorLines({
   colors,
@@ -112,7 +105,7 @@ export function ColorPlanTable({
                   ? labels.single
                   : fill(labels.round, {
                       n: i + 1,
-                      date: dates[i] ? dateText(dates[i], intl) : "—",
+                      date: dates[i] ? formatDate(dates[i], intl) : "—",
                     })}
               </th>
             </tr>

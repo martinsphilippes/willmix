@@ -32,7 +32,6 @@ import {
   Textarea,
   Th,
   formatDate,
-  intlOf,
   linkClass,
   type Tone,
 } from "@/components/ui";
@@ -47,6 +46,7 @@ import {
   setGpIndicationAction,
   setGpItemArtAction,
 } from "../../actions/gp-book";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): as peças de tela.
@@ -71,17 +71,6 @@ const STAGE_TONE: Record<GpBookStage, Tone> = {
   no_offer: "danger",
   chosen: "success",
 };
-
-const dateTime = (value: string | null, t: Translate) =>
-  value
-    ? new Date(value).toLocaleString(intlOf(t), {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "—";
 
 const statusLabel = (t: Translate, status: GpOfferStatus) =>
   t(`gpBook.offer.status.${status}` as DictionaryKey);
@@ -149,7 +138,7 @@ export async function GpOffersCard({ user, t }: { user: User; t: Translate }) {
               <tr key={o.lotId} data-gp-offer-row={o.lotId}>
                 <Td>{t("gpBook.bookOfGp", { n: o.number })}</Td>
                 <Td>{o.itemCount}</Td>
-                <Td>{dateTime(o.dueAt, t)}</Td>
+                <Td>{formatDateTime(o.dueAt, t)}</Td>
                 <Td>
                   <Badge tone={STATUS_TONE[o.status]}>
                     {statusLabel(t, o.status)}
@@ -464,7 +453,7 @@ function ChatThread({
                     )}
               </span>
               <span className="ml-2 text-xs text-zinc-500">
-                {dateTime(m.at, t)}
+                {formatDateTime(m.at, t)}
               </span>
               <span className="block whitespace-pre-wrap text-zinc-800">
                 {m.body}
@@ -535,7 +524,9 @@ export function GpBookScreen({
             <span>{t("gpBook.family", { name: lot.familyName })}</span>
           ) : null}
           {lot.dueAt && view.stage === "offers" ? (
-            <span>{t("gpBook.dueAt", { when: dateTime(lot.dueAt, t) })}</span>
+            <span>
+              {t("gpBook.dueAt", { when: formatDateTime(lot.dueAt, t) })}
+            </span>
           ) : null}
           {gp && view.counts ? (
             <span data-gp-counts>
@@ -1008,7 +999,9 @@ export async function GpBookPanelCard({
             </span>
           </Badge>
           {panel.dueAt ? (
-            <span>{t("gpBook.dueAt", { when: dateTime(panel.dueAt, t) })}</span>
+            <span>
+              {t("gpBook.dueAt", { when: formatDateTime(panel.dueAt, t) })}
+            </span>
           ) : null}
         </div>
         <p className="mt-2 text-sm text-zinc-600">
@@ -1136,7 +1129,7 @@ export async function GpBookPanelCard({
                           <span className="text-zinc-600">
                             {m.side === "gp" ? panel.gpName : o.partnerName}
                             {m.authorName ? ` (${m.authorName})` : ""} ·{" "}
-                            {dateTime(m.at, t)}:
+                            {formatDateTime(m.at, t)}:
                           </span>{" "}
                           {m.body}
                         </li>

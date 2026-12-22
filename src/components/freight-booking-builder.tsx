@@ -9,6 +9,7 @@ import {
   type BookingCandidate,
 } from "@/lib/freight-booking";
 import { roundShare } from "@/lib/container-composition";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Montagem da Solicitação de Booking de um grupo (dono, 21/12/2026;
@@ -65,14 +66,7 @@ export function FreightBookingBuilder({
   );
   const num = (n: number, digits = 2) =>
     n.toLocaleString(intl, { maximumFractionDigits: digits });
-  const date = (iso: string | null) =>
-    iso
-      ? new Date(iso).toLocaleDateString(intl, {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        })
-      : "—";
+  const date = (iso: string | null) => formatDate(iso, intl);
   const toggle = (id: string) =>
     setPicked((s) => {
       const next = new Set(s);

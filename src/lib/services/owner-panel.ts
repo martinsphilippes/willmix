@@ -15,6 +15,7 @@ import {
 } from "./inventory";
 import { safeList } from "./stock";
 import { STOCK_PARTY_ID } from "./stock-party";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Painel do dono: os números do negócio numa tela só (só quem abre
@@ -27,11 +28,7 @@ import { STOCK_PARTY_ID } from "./stock-party";
 
 /** Mês (AAAA-MM) em Brasília. */
 export function monthOf(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-  }).format(new Date(iso));
+  return brasiliaDay(iso).slice(0, 7);
 }
 
 /** Os últimos `n` meses (AAAA-MM), do mais antigo ao atual. */

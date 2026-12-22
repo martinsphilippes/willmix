@@ -107,7 +107,7 @@ function FieldInput({
         {column.kind === "yesno" && value
           ? t(value === "Sim" ? "certMemorial.yes" : "certMemorial.no")
           : column.kind === "date" && value
-            ? formatDate(`${value}T12:00:00Z`, t)
+            ? formatDate(value, t)
             : (value ?? "—")}
       </span>
     );

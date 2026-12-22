@@ -3,6 +3,7 @@ import { setTestFamily } from "./helpers/book-family";
 import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { xlsxBytes } from "./xlsx-fixture";
+import { brasiliaDay } from "@/lib/dates";
 
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
@@ -19,7 +20,7 @@ const signature = await import("@/lib/services/order-signature");
 const { uploadDocument } = await import("@/lib/services/documents");
 const rounds = await import("@/lib/services/purchase-rounds");
 const groups = await import("@/lib/services/selection-groups");
-const { buildSchedule, todayIso, addDaysIso } =
+const { buildSchedule, addDaysIso } =
   await import("@/lib/workflow/request-schedule");
 type User = import("@/lib/db").User;
 
@@ -243,7 +244,7 @@ async function approvedFromGroup(
 describe("variações de cor do vencedor até o pedido", () => {
   it("várias cores e datas, com uma cor retirada: pai, rodadas, filhos e contrato", async () => {
     const store = getStore();
-    const today = todayIso();
+    const today = brasiliaDay();
     const items = await closedLot([
       row("CL-1", "Color jar", "BEGE / CARVALHO / MARROM"),
       row("CL-2", "Color jar b"),
