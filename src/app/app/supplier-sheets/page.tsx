@@ -19,6 +19,7 @@ import {
   linkClass,
   rowClass,
 } from "@/components/ui";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 
 /*
  * Fichas técnicas dos fornecedores (dono, 20/11/2026; docs/PURCHASE_DEMAND.md,
@@ -73,9 +74,7 @@ export default async function SupplierSheetsPage({
                 <Th>{t("supplierSheet.board.col.kind")}</Th>
                 <Th>{t("supplierSheet.list.col.review")}</Th>
                 <Th>{t("supplierSheet.list.col.date")}</Th>
-                <Th>
-                  <span className="sr-only">{t("supplierSheet.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -86,9 +85,17 @@ export default async function SupplierSheetsPage({
                   data-supplier-sheet-row={sheet.id}
                 >
                   <Td>
-                    {product
-                      ? productNameText(t, product.name)
-                      : sheet.productId}
+                    {/* O nome abre a ficha, como o ícone (P16); o código
+                        Wellmix embaixo (P17). */}
+                    <ItemName
+                      name={
+                        product
+                          ? productNameText(t, product.name)
+                          : sheet.productId
+                      }
+                      href={`/app/supplier-sheets/${sheet.id}`}
+                      code={product?.sku}
+                    />
                   </Td>
                   <Td>{supplier?.name ?? sheet.supplierId}</Td>
                   <Td>
@@ -118,12 +125,12 @@ export default async function SupplierSheetsPage({
                   <Td className="tabular-nums">
                     {formatDate(sheet.confirmedAt, t)}
                   </Td>
-                  <Td>
+                  <ActionsTd>
                     <OpenLink
                       href={`/app/supplier-sheets/${sheet.id}`}
                       label={t("supplierSheet.open")}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ))}
             </tbody>

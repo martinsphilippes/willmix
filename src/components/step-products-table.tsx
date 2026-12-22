@@ -20,6 +20,7 @@ import { galleryProps } from "./photo-gallery-props";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import type { StepTouchCells } from "@/lib/services/step-touch";
 import { ProductChatButton, type ProductChatLabels } from "./product-chat";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   Badge,
   Card,
@@ -306,9 +307,7 @@ export function StepProductsTable({
               </Th>
             ) : null}
             <StepTouchHeads t={t} />
-            <Th>
-              <span className="sr-only">{t("stepProducts.open")}</span>
-            </Th>
+            <ActionsTh label={t("tableParts.actions")} />
           </tr>
         </thead>
         <tbody>
@@ -476,23 +475,21 @@ export function StepProductsTable({
                   </Td>
                 ) : null}
                 <StepTouchTds t={t} cells={touches?.get(r.itemId)} />
-                <Td className="text-right">
-                  <div className="inline-flex items-center gap-1">
-                    {chat ? (
-                      <ProductChatButton
-                        orderId={chat.orderId}
-                        orderItemId={r.itemId}
-                        stepId={chat.stepId}
-                        labels={productChatLabels(t, r.name)}
-                      />
-                    ) : null}
-                    <OpenLink
-                      href={r.href}
-                      label={t("stepProducts.open")}
-                      data-step-product-open
+                <ActionsTd>
+                  {chat ? (
+                    <ProductChatButton
+                      orderId={chat.orderId}
+                      orderItemId={r.itemId}
+                      stepId={chat.stepId}
+                      labels={productChatLabels(t, r.name)}
                     />
-                  </div>
-                </Td>
+                  ) : null}
+                  <OpenLink
+                    href={r.href}
+                    label={t("stepProducts.open")}
+                    data-step-product-open
+                  />
+                </ActionsTd>
               </tr>
             );
           })}

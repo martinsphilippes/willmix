@@ -25,6 +25,7 @@ import {
   formatDate,
   linkClass,
 } from "@/components/ui";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Mesa de trabalho por papel (docs/DESKS.md): o que espera cada área na
@@ -143,7 +144,7 @@ export default async function DeskPage({
                       {wellmix ? <Th>{t("desk.col.supplier")}</Th> : null}
                       <Th>{t("desk.col.situation")}</Th>
                       <Th>{t("desk.col.due")}</Th>
-                      <Th />
+                      <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
                   <tbody>
@@ -204,9 +205,9 @@ export default async function DeskPage({
                               "—"
                             )}
                           </Td>
-                          <Td className="text-right">
+                          <ActionsTd>
                             <OpenLink href={r.link} label={t("desk.open")} />
-                          </Td>
+                          </ActionsTd>
                         </tr>
                       );
                     })}

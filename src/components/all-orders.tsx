@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Translate } from "@/i18n";
 import { childKindLabel, childSortKey } from "@/lib/order-kind";
 import type { User } from "@/lib/db/schema";
@@ -32,6 +33,7 @@ import {
   rowClass,
 } from "./ui";
 import { ChildrenToggle } from "./children-toggle";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   OrderStandardHeads,
   OrderTermsTds,
@@ -217,7 +219,14 @@ export async function AllOrders({
           ↳{" "}
         </span>
       ) : null}
-      <span data-all-orders-number>#{n.row.number ?? "—"}</span>
+      {/* O nº abre o pedido no passo, como o ícone da linha (P16). */}
+      <Link
+        href={n.row.href}
+        className="hover:text-brand-700 hover:underline"
+        data-all-orders-number
+      >
+        #{n.row.number ?? "—"}
+      </Link>
       {child && (n.roundIndex || n.sample) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
           {childKindLabel(t, {
@@ -260,14 +269,14 @@ export async function AllOrders({
       </Td>
     );
   };
-  const viewCell = (n: Node) => (
-    <Td className="whitespace-nowrap text-right">
+  const viewCell = (n: Node, child: boolean) => (
+    <ActionsTd className={child ? "bg-zinc-50" : undefined}>
       <OpenLink
         href={n.row.href}
         label={t("flow.all.view")}
         data-all-orders-view=""
       />
-    </Td>
+    </ActionsTd>
   );
   const renderRow = (n: Node, child: boolean) => {
     const attrs = {
@@ -286,7 +295,7 @@ export async function AllOrders({
           <Td className="whitespace-nowrap tabular-nums">
             {formatDate(n.row.dueAt, t)}
           </Td>
-          {viewCell(n)}
+          {viewCell(n, child)}
         </tr>
       );
     const cell = cells?.byKey.get(n.id);
@@ -320,7 +329,7 @@ export async function AllOrders({
             "—"
           )}
         </Td>
-        {viewCell(n)}
+        {viewCell(n, child)}
       </tr>
     );
   };
@@ -427,9 +436,7 @@ export async function AllOrders({
               <tr data-order-table="all-orders">
                 <Th>{orderHeadText(t, "number")}</Th>
                 <OrderStandardHeads t={t} seeValue={seeValue} />
-                <Th>
-                  <span className="sr-only">{t("common.actions")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             ) : (
               <tr>
@@ -437,9 +444,7 @@ export async function AllOrders({
                 <Th>{t("milestone.current")}</Th>
                 <Th>{t("common.status")}</Th>
                 <Th>{t("common.due")}</Th>
-                <Th>
-                  <span className="sr-only">{t("common.actions")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             )}
           </thead>

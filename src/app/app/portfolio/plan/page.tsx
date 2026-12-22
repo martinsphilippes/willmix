@@ -230,7 +230,7 @@ export default async function TradePlanPage({
       </form>
 
       {view.rows.length ? (
-        <Table>
+        <Table searchable={false}>
           <thead>
             <tr>
               <Th>{t("tradePlan.col.title")}</Th>

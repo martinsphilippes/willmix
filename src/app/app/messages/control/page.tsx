@@ -28,6 +28,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Controladoria de mensagens (Wellmix): cartões de indicadores que filtram a
@@ -283,7 +284,7 @@ export default async function MessageControlPage({
               <Th>{t("msgctl.col.due")}</Th>
               <Th>{t("msgctl.col.last")}</Th>
               <Th>{t("msgctl.col.analyst")}</Th>
-              <Th />
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -355,17 +356,19 @@ export default async function MessageControlPage({
                       </span>
                     )}
                   </Td>
-                  <Td className="whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1">
-                      <OpenLink href={r.href} label={t("msgctl.open")} />
-                      {target ? (
-                        <ChatOpenButton
-                          target={target}
-                          label={t("chat.open")}
-                        />
-                      ) : null}
-                    </span>
-                  </Td>
+                  {/* A coluna presa segue o fundo da linha atrasada (opaco). */}
+                  <ActionsTd
+                    className={
+                      late
+                        ? "bg-[color-mix(in_srgb,var(--color-red-50)_40%,white)]"
+                        : undefined
+                    }
+                  >
+                    {target ? (
+                      <ChatOpenButton target={target} label={t("chat.open")} />
+                    ) : null}
+                    <OpenLink href={r.href} label={t("msgctl.open")} />
+                  </ActionsTd>
                 </tr>
               );
             })}

@@ -29,6 +29,7 @@ import { ProductPicker } from "@/components/product-picker";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { productPhotoList } from "@/lib/services/product-list";
 import { itemLogistics } from "@/lib/services/item-logistics";
 import { productPickerLabels } from "@/components/party-picker-labels";
@@ -238,9 +239,7 @@ export default async function SalesOrderPage({
                 </Th>
                 <Th>{t("salesOrder.reservation")}</Th>
                 {editable ? <Th>{t("salesOrder.remove")}</Th> : null}
-                <Th>
-                  <span className="sr-only">{t("chat.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -389,7 +388,7 @@ export default async function SalesOrderPage({
                         />
                       </Td>
                     ) : null}
-                    <Td>
+                    <ActionsTd>
                       {purchase ? (
                         <ChatOpenButton
                           target={{
@@ -399,7 +398,7 @@ export default async function SalesOrderPage({
                           label={t("chat.open")}
                         />
                       ) : null}
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}
@@ -915,6 +914,12 @@ export default async function SalesOrderPage({
                             value={l.productId}
                           />
                           {l.name}
+                          {/* Código Wellmix em cinza abaixo do nome (P17). */}
+                          {productOf(l.productId)?.sku ? (
+                            <span className="block font-mono text-xs text-zinc-500">
+                              {productOf(l.productId)?.sku}
+                            </span>
+                          ) : null}
                         </Td>
                         <Td className="text-right">
                           {fmtQty(

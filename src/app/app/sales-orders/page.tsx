@@ -29,6 +29,7 @@ import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { openSalesOrderAction } from "../actions/sales-orders";
 
 /*
@@ -134,9 +135,7 @@ export default async function SalesOrdersPage({
                 <OrderStandardHeads t={t} seeValue={seeValue} />
                 <Th>{t("salesOrder.erp")}</Th>
                 <Th>{t("salesOrder.deliveryDate")}</Th>
-                <Th>
-                  <span className="sr-only">{t("tasks.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -223,12 +222,12 @@ export default async function SalesOrdersPage({
                         ? formatDate(`${o.deliveryDate}T12:00:00Z`, t)
                         : "—"}
                     </Td>
-                    <Td>
+                    <ActionsTd>
                       <OpenLink
                         href={`/app/sales-orders/${o.id}`}
                         label={t("tasks.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}

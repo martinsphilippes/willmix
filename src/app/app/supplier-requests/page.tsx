@@ -82,6 +82,7 @@ import type { ReactNode } from "react";
 import { quoteCompletion, requestCompletion } from "@/lib/inquiry-completion";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Solicitações ao fornecedor (docs/SUPPLIER_REQUESTS.md): a Wellmix vê todas;
@@ -594,9 +595,7 @@ export default async function SupplierRequestsPage({
                 </Th>
                 {closedTab ? null : closingHeads}
                 <StepTouchHeads t={t} />
-                <Th>
-                  <span className="sr-only">{t("tasks.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -752,13 +751,13 @@ export default async function SupplierRequestsPage({
                     <Td>—</Td>
                     {closedTab ? null : quoteClosing}
                     <StepTouchTds t={t} cells={quoteTouch?.get(q.id)} />
-                    <Td>
+                    <ActionsTd>
                       <OpenLink
                         href={href}
                         label={t("tasks.open")}
                         data-quotation-quote-open={q.id}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}
@@ -986,13 +985,13 @@ export default async function SupplierRequestsPage({
                   </>
                 );
                 const openCell = (
-                  <Td>
+                  <ActionsTd>
                     <OpenLink
                       href={href}
                       label={t("tasks.open")}
                       data-supplier-request-open={r.id}
                     />
-                  </Td>
+                  </ActionsTd>
                 );
                 // A tabela padrão, com as colunas da cotação no fim.
                 return (

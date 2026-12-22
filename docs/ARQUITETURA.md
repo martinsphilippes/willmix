@@ -117,6 +117,23 @@ Tabelas próprias que já ordenam e filtram (Pedidos, Bookings) ganharam só a p
 - As tabelas montadas com `<td>`/`<th>` direto (Seleção de itens, variações e quantidades, programação, Equipe e telas, acessos, calendário, books, consulta, estratégia e as outras; 16/12/2026) passam o texto por `CellText` (`src/components/cell-text.tsx`): só texto e números viram uma linha com "…" e o `title`; link, botão ou campo passa como veio. Célula nova de texto usa `Td` ou `CellText`.
 - Fica de fora: a célula que ocupa a linha inteira (`colSpan`, como "Nada por aqui"), o texto que precisa ser lido inteiro (`<Td wrap>`/`<Th wrap>`) e os documentos para imprimir ou enviar (invoice, pedido de compra, folha do pedido e tabela de frete), onde cortar esconderia informação.
 
+## Tabelas: ações à direita, nome que leva ao item e código em cinza (dono, 21/12/2026)
+
+Padrões P15 a P17 de docs/LIMPEZA_GO_LIVE.md (seção 0), em toda tabela do portal, com as peças de `src/components/table-parts.tsx`:
+
+- **Ações presas à direita (P15).** Os ícones da linha (abrir o item, `OpenLink`; abrir o chat do produto ou do item, `ChatOpenButton`/`ProductChatButton`) ficam juntos na última coluna, presa à direita (`ActionsTd`, cabeçalho `ActionsTh` com o nome "Ações" só para o leitor de tela), como na tabela da Inspeção: quem vê não precisa rolar até o fim das colunas. O chat vem antes do abrir. `rowClass` leva `group/row`, e a célula presa acompanha o realce da linha.
+- **Nome que leva ao item no passo (P16).** O primeiro campo com o nome ou o código do item é o link para o mesmo lugar do ícone de abrir da linha (nas telas de passo, o item no passo; nos cadastros, a ficha), nunca para a tela do produto ou do pedido quando o ícone leva ao passo. Sem o ícone de abrir para quem vê, o nome fica em texto.
+- **Código do produto em cinza (P17).** Onde a linha mostra o nome de um produto, o código Wellmix (`products.sku`) vem embaixo, em cinza e na fonte de código (`ItemName`), como em "Produtos do pedido neste passo".
+- O teste `tests/unit/table-parts-rule.test.ts` reprova o ícone de abrir ou de chat numa célula comum da tabela; o ícone que não é das ações da linha (um quadro dentro da célula) entra em `OUTSIDE_ROW` com o motivo.
+
+## Uma busca só por tela (dono, 21/12/2026)
+
+Padrão P3 de docs/LIMPEZA_GO_LIVE.md (seção 0): a lista tem uma busca só à vista, que busca ao digitar.
+
+- A tela com a busca dela (o campo `q`, com `LiveSearch` ou o filtro por endereço) liga a tabela com `searchable={false}`: a busca da tabela (`TableTools`, `[data-table-search]`) não aparece junto. A tabela sem a busca da tela segue com a dela.
+- Nada de filtro de texto numa coluna quando a busca geral já acha por ela: Equipe, Parceiros e Clientes ficaram só com os filtros de opções (tipo, situação, logins, país, modalidade). O endereço antigo do filtro de texto (`?name=`, `?email=`…) vira a busca.
+- O observador dos testes de ponta a ponta (`tests/e2e/fixtures.ts`, `oneSearch`) reprova a busca da tela à vista junto com outra busca (da tela ou de uma tabela); várias tabelas, cada uma com a sua busca e sem a busca da tela (a página do pedido, Minha conta), não contam. O que não é busca da lista fica dentro de `[data-no-search-check]`, com o motivo no código.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { Order, Requirement, User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/workflow/templates";
 import { uploadSignedContractAction } from "@/app/app/actions/order-signature";
 import { Empty, OpenLink, Table, Td, Th, formatDate, rowClass } from "./ui";
+import { ActionsTd, ActionsTh } from "./table-parts";
 
 /*
  * Passo Contrato (dono, 18/12/2026: "não tem tela de trabalho para baixar e
@@ -146,9 +148,7 @@ export function ContractDesk({
           <Th>{t("contractDesk.supplierSign")}</Th>
           <Th>{t("contractDesk.files")}</Th>
           <Th>{t("contractDesk.upload")}</Th>
-          <Th>
-            <span className="sr-only">{t("common.actions")}</span>
-          </Th>
+          <ActionsTh label={t("tableParts.actions")} />
         </tr>
       </thead>
       <tbody>
@@ -174,7 +174,14 @@ export function ContractDesk({
                 )}
               </Td>
               <Td className="whitespace-nowrap font-medium text-zinc-900">
-                #{row.order.number}
+                {/* O nº do contrato abre a página dele, como o ícone (P16). */}
+                <Link
+                  href={`/app/orders/${id}/purchase-order`}
+                  className="hover:text-brand-700 hover:underline"
+                  data-contract-number=""
+                >
+                  #{row.order.number}
+                </Link>
                 {row.parent ? (
                   <span className="ml-1 text-xs font-normal text-zinc-500">
                     {childKindLabel(t, row.order)}
@@ -250,13 +257,13 @@ export function ContractDesk({
                   </span>
                 )}
               </Td>
-              <Td className="whitespace-nowrap text-right">
+              <ActionsTd>
                 <OpenLink
                   href={`/app/orders/${id}/purchase-order`}
                   label={t("contractDesk.open")}
                   data-contract-open=""
                 />
-              </Td>
+              </ActionsTd>
             </tr>
           );
         })}

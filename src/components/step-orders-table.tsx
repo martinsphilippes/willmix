@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Fragment } from "react";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -47,6 +48,7 @@ import {
   orderHeadText,
 } from "./order-standard-cells";
 import { pinnedColumns } from "./pinned-columns";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import { StatusLink } from "./status-link";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import { stepTouchCells } from "@/lib/services/step-touch";
@@ -399,7 +401,14 @@ export async function StepOrdersTable({
                   ↳{" "}
                 </span>
               ) : null}
-              #{order.number}
+              {/* O nº abre o pedido no passo, como o ícone da linha (P16). */}
+              <Link
+                href={href}
+                className="hover:text-brand-700 hover:underline"
+                data-step-order-number
+              >
+                #{order.number}
+              </Link>
               {kind ? (
                 <span
                   className="block text-xs font-normal text-zinc-500"
@@ -556,13 +565,13 @@ export async function StepOrdersTable({
           <Td className={nowrap}>
             {days === null ? "—" : t("flow.cases.days", { n: days })}
           </Td>
-          <Td className="text-right">
+          <ActionsTd>
             <OpenLink
               href={href}
               label={t("stepOrders.open")}
               data-step-order-open
             />
-          </Td>
+          </ActionsTd>
         </tr>
       </Fragment>
     );
@@ -643,9 +652,7 @@ export async function StepOrdersTable({
                   {preProduction ? <PreProductionHeads t={t} /> : null}
                   <StepTouchHeads t={t} />
                   <Th className={nowrap}>{t("stepOrders.col.since")}</Th>
-                  <Th>
-                    <span className="sr-only">{t("stepOrders.open")}</span>
-                  </Th>
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               {groups.map((g) => (

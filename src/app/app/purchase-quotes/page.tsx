@@ -35,6 +35,7 @@ import {
 import { supplierQuotesCbm } from "@/lib/services/supplier-sheets";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Cotação de compra (mapa B13; dono, 15/11/2026; docs/PURCHASE_DEMAND.md).
@@ -98,9 +99,7 @@ export default async function PurchaseQuotesPage() {
                   <Th>{orderHeadText(t, "number")}</Th>
                   <OrderStandardHeads t={t} seeValue />
                   <StepTouchHeads t={t} />
-                  <Th>
-                    <span className="sr-only">{t("tasks.open")}</span>
-                  </Th>
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -199,12 +198,12 @@ export default async function PurchaseQuotesPage() {
                       </Td>
                       <Td data-order-col="supplier">{supplierName}</Td>
                       <StepTouchTds t={t} cells={touches?.get(quote.id)} />
-                      <Td>
+                      <ActionsTd>
                         <OpenLink
                           href={`/app/purchase-quotes/${quote.id}`}
                           label={t("tasks.open")}
                         />
-                      </Td>
+                      </ActionsTd>
                     </tr>
                   );
                 })}
@@ -258,9 +257,7 @@ export default async function PurchaseQuotesPage() {
                 <Th>{t("quote.deadline")}</Th>
                 <Th>{t("quote.state")}</Th>
                 <StepTouchHeads t={t} />
-                <Th>
-                  <span className="sr-only">{t("tasks.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -343,12 +340,12 @@ export default async function PurchaseQuotesPage() {
                       ) : null}
                     </Td>
                     <StepTouchTds t={t} cells={touches?.get(q.id)} />
-                    <Td>
+                    <ActionsTd>
                       <OpenLink
                         href={`/app/purchase-quotes/${q.id}`}
                         label={t("tasks.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}

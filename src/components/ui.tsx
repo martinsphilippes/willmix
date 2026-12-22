@@ -737,8 +737,12 @@ export function Td({
   );
 }
 
-/** Linha de tabela com realce ao passar o mouse. */
-export const rowClass = "transition hover:bg-brand-50/40";
+/**
+ * Linha de tabela com realce ao passar o mouse. `group/row` deixa a célula
+ * presa (à esquerda, `pinnedColumns`, ou a coluna de ações à direita,
+ * `ActionsTd`) acompanhar o realce com fundo opaco.
+ */
+export const rowClass = "group/row transition hover:bg-brand-50/40";
 
 export function Empty({ children }: { children: ReactNode }) {
   return (

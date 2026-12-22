@@ -17,6 +17,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { PhotoGallery } from "@/components/photo-gallery";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { galleryProps } from "@/components/photo-gallery-props";
 import {
   SaleTotalValue,
@@ -66,7 +67,7 @@ export interface DetailsProduct {
   order: ReactNode;
   /** Descrição do produto (a especificação pedida), quando há. */
   description?: string | null;
-  /** Ações depois do "Abrir" (conversa, excluir, enviado em…). */
+  /** Ações antes do "Abrir", na coluna de ações (conversa, excluir, enviado em…). */
   actions?: ReactNode;
   /** Dica do preço quando não há previsão gravada. */
   noPriceHint?: string;
@@ -238,7 +239,7 @@ export function DetailsProductsTable({
           <Th className="text-right">{t("orderItems.head.boxes")}</Th>
           <Th className="text-right">{t("orderItems.head.pieces")}</Th>
           <Th className="text-right">{unitLabel(t("orderItems.head.cbm"))}</Th>
-          <Th />
+          <ActionsTh label={t("tableParts.actions")} />
         </tr>
       </thead>
       <tbody>
@@ -289,7 +290,17 @@ export function DetailsProductsTable({
                 {item.deadline}
               </Td>
               <Td className="whitespace-nowrap font-mono text-xs">
-                {item.sku ?? "—"}
+                {/* O código também abre o produto, como o ícone (P16). */}
+                {item.sku ? (
+                  <TextLink
+                    href={item.href}
+                    className="text-zinc-900 no-underline hover:underline"
+                  >
+                    {item.sku}
+                  </TextLink>
+                ) : (
+                  "—"
+                )}
               </Td>
               <Td className="min-w-40 font-medium text-zinc-900">
                 <TextLink
@@ -415,12 +426,10 @@ export function DetailsProductsTable({
                     : "—"}
                 </span>
               </Td>
-              <Td className="text-right">
-                <div className="flex items-center justify-end gap-1">
-                  <OpenLink href={item.href} label={item.openLabel} />
-                  {item.actions}
-                </div>
-              </Td>
+              <ActionsTd>
+                {item.actions}
+                <OpenLink href={item.href} label={item.openLabel} />
+              </ActionsTd>
             </tr>
           );
         })}

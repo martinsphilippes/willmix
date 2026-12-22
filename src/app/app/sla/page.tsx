@@ -23,6 +23,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { chatTargetFromHref } from "@/lib/chat-target";
 import {
   ALL,
@@ -217,9 +218,7 @@ function ItemsTable({
           {showOwner ? <Th>{t("common.responsible")}</Th> : null}
           {waiting ? <Th>{t("sla.col.waiting")}</Th> : null}
           <Th>{t("common.due")}</Th>
-          <Th className="text-right">
-            <span className="sr-only">{t("tasks.open")}</span>
-          </Th>
+          <ActionsTh label={t("tableParts.actions")} />
         </tr>
       </thead>
       <tbody>
@@ -281,20 +280,18 @@ function ItemsTable({
                 </Badge>
               </span>
             </Td>
-            <Td className="whitespace-nowrap text-right">
-              <span className="inline-flex items-center gap-1.5">
-                <OpenLink
-                  href={item.link}
-                  label={`${t("tasks.open")}: ${item.title}`}
+            <ActionsTd>
+              {chatTargetFromHref(item.link) ? (
+                <ChatOpenButton
+                  target={chatTargetFromHref(item.link)!}
+                  label={t("chat.open")}
                 />
-                {chatTargetFromHref(item.link) ? (
-                  <ChatOpenButton
-                    target={chatTargetFromHref(item.link)!}
-                    label={t("chat.open")}
-                  />
-                ) : null}
-              </span>
-            </Td>
+              ) : null}
+              <OpenLink
+                href={item.link}
+                label={`${t("tasks.open")}: ${item.title}`}
+              />
+            </ActionsTd>
           </tr>
         ))}
       </tbody>

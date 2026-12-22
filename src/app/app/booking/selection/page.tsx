@@ -57,7 +57,6 @@ import {
   Card,
   Empty,
   Field,
-  Input,
   LinkButton,
   PageHeader,
   Select,
@@ -595,6 +594,8 @@ export default async function BookingSelectionPage({
    * sem "Alternativa" e sem o quadro de abrir a solicitação (decisão do dono:
    * a solicitação abre só na aba Seleção, com o grupo).
    */
+  // A busca da tela aparece fora das abas Seleção e Com Solicitação Aberta.
+  const pageSearch = !(tab === "requested" || tab === "selection");
   const comparison = (list: SelectionRow[], basket: boolean) => {
     const costHint = (
       <p className="text-xs text-zinc-500" data-selection-cost-hint>
@@ -602,7 +603,15 @@ export default async function BookingSelectionPage({
       </p>
     );
     const table = (
-      <TableTools className="" tableClassName="min-w-0" data-selection-items="">
+      <TableTools
+        className=""
+        tableClassName="min-w-0"
+        // Uma busca só por tela (dono, 21/12/2026, P3): com a busca da tela
+        // à vista (Itens, Blocos Sugeridos e Recusados), a tabela não tem a
+        // dela; na aba Seleção, sem a busca da tela, a tabela segue com a dela.
+        searchable={!pageSearch}
+        data-selection-items=""
+      >
         <thead>
           <tr>
             <th className={th}>
@@ -1412,7 +1421,7 @@ export default async function BookingSelectionPage({
           {/* Os filtros valem para Itens e Blocos Sugeridos. A Seleção é a aba
               de trabalho de uma seleção já definida (dono, 26/11/2026) e a
               lista Com Solicitação Aberta não depende deles. */}
-          {tab === "requested" || tab === "selection" ? null : (
+          {!pageSearch ? null : (
             <Card>
               <form method="get" className="space-y-3" data-selection-search>
                 {tab !== "items" ? (

@@ -161,6 +161,7 @@ import {
 import { ClampText } from "@/components/clamp-text";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 const BULK_FORM = "requests-bulk-delete";
 /**
@@ -1497,7 +1498,7 @@ export async function RequestsList({
               : t("common.none")}
         </Empty>
       ) : (
-        <Table tools={!serverMode} returnKey="requests">
+        <Table tools={!serverMode} searchable={false} returnKey="requests">
           <thead>
             <tr>
               {anySelectable ? (
@@ -1545,7 +1546,10 @@ export async function RequestsList({
               {/* 1º acesso e 1º download (dono, 17/12/2026;
                   docs/STEP_TOUCHES.md). */}
               <StepTouchHeads t={t} />
-              <Th className="px-2 py-1.5" />
+              <ActionsTh
+                label={t("tableParts.actions")}
+                className="px-2 py-1.5"
+              />
             </tr>
           </thead>
           <tbody>
@@ -1660,23 +1664,21 @@ export async function RequestsList({
                     <Td className={cx(cell, "text-zinc-400")}>—</Td>
                     {/* O rascunho ainda não foi a ninguém. */}
                     <StepTouchTds t={t} cells={null} />
-                    <Td className={cx(cell, "text-right")}>
-                      <div className="flex items-center justify-end gap-1">
-                        <OpenLink
-                          href={href}
-                          label={t("reqList.draft.view")}
-                          data-request-list-draft-open
-                          data-list-return=""
-                        />
-                        {/* A conversa do rascunho com o cliente dele, que
-                            passa para a solicitação no envio (dono,
-                            19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 8). */}
-                        <ChatOpenButton
-                          target={{ draftId: draft.id }}
-                          label={t("chat.openDraft")}
-                        />
-                      </div>
-                    </Td>
+                    <ActionsTd className={cell}>
+                      {/* A conversa do rascunho com o cliente dele, que
+                          passa para a solicitação no envio (dono,
+                          19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 8). */}
+                      <ChatOpenButton
+                        target={{ draftId: draft.id }}
+                        label={t("chat.openDraft")}
+                      />
+                      <OpenLink
+                        href={href}
+                        label={t("reqList.draft.view")}
+                        data-request-list-draft-open
+                        data-list-return=""
+                      />
+                    </ActionsTd>
                   </tr>
                 );
               }
@@ -1889,46 +1891,44 @@ export async function RequestsList({
                     )}
                   </Td>
                   <StepTouchTds t={t} cells={touches?.get(touchKey(first))} />
-                  <Td className={cx(cell, "text-right")}>
-                    <div className="flex items-center justify-end gap-1">
-                      <OpenLink
-                        href={href}
-                        label={t("reqList.open")}
-                        data-list-return=""
-                      />
-                      {!showDeleted && deletable.length > 0 ? (
-                        <form action={deleteRequestsAction}>
-                          {deletable.map((r) => (
-                            <input
-                              key={r.id}
-                              type="hidden"
-                              name="ids"
-                              value={r.id}
-                            />
-                          ))}
-                          <ConfirmDeleteButton
-                            label={
-                              entry.kind === "batch"
-                                ? t("reqBatch.deleteAll")
-                                : t("reqDelete.delete")
-                            }
-                            confirmText={
-                              entry.kind === "batch"
-                                ? t("reqBatch.deleteAllConfirm")
-                                : t("reqDelete.confirmOne")
-                            }
+                  <ActionsTd className={cell}>
+                    {!showDeleted && deletable.length > 0 ? (
+                      <form action={deleteRequestsAction}>
+                        {deletable.map((r) => (
+                          <input
+                            key={r.id}
+                            type="hidden"
+                            name="ids"
+                            value={r.id}
                           />
-                        </form>
-                      ) : null}
-                      {/* Conversa do pedido inteiro (o lote), não a de um
-                          produto (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md,
-                          seção 12). */}
-                      <ChatOpenButton
-                        target={{ requestId: first.id, batch: true }}
-                        label={t("chat.openBatch")}
-                      />
-                    </div>
-                  </Td>
+                        ))}
+                        <ConfirmDeleteButton
+                          label={
+                            entry.kind === "batch"
+                              ? t("reqBatch.deleteAll")
+                              : t("reqDelete.delete")
+                          }
+                          confirmText={
+                            entry.kind === "batch"
+                              ? t("reqBatch.deleteAllConfirm")
+                              : t("reqDelete.confirmOne")
+                          }
+                        />
+                      </form>
+                    ) : null}
+                    {/* Conversa do pedido inteiro (o lote), não a de um
+                        produto (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md,
+                        seção 12). */}
+                    <ChatOpenButton
+                      target={{ requestId: first.id, batch: true }}
+                      label={t("chat.openBatch")}
+                    />
+                    <OpenLink
+                      href={href}
+                      label={t("reqList.open")}
+                      data-list-return=""
+                    />
+                  </ActionsTd>
                 </tr>
               );
             })}

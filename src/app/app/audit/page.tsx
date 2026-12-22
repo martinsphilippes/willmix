@@ -167,7 +167,7 @@ export default async function AuditPage({
           // tabela fica sem a busca e as páginas dela, que só olhavam os 100
           // desta página (dono, 17/11/2026). Numa página só, a tabela tem o
           // resultado inteiro e segue com a busca e as páginas de sempre.
-          <Table searchable={result.pages <= 1} paginated={result.pages <= 1}>
+          <Table searchable={false} paginated={result.pages <= 1}>
             <thead>
               <tr>
                 <Th>{t("audit.when")}</Th>

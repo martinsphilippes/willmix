@@ -41,6 +41,7 @@ import {
 } from "@/components/supplier-terms-text";
 import { CertificationsSection } from "../products/_components/certifications-section";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /** Conta corrente do fornecedor: pedidos, valores, pagamentos, saldo. */
 export default async function AccountPage({
@@ -208,7 +209,7 @@ export default async function AccountPage({
                     {t("supplierTerms.col.amount")}
                   </Th>
                   <Th>{t("supplierTerms.col.status")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -270,12 +271,12 @@ export default async function AccountPage({
                         {t(`supplierTerms.status.${i.status}` as DictionaryKey)}
                       </Badge>
                     </Td>
-                    <Td className="whitespace-nowrap text-right">
+                    <ActionsTd>
                       <ChatOpenButton
                         target={{ orderId: payable.order.id }}
                         label={t("chat.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>
@@ -297,7 +298,7 @@ export default async function AccountPage({
                 <Th>{t("common.status")}</Th>
                 <Th>{t("orders.account.proof")}</Th>
                 <Th>{t("orders.account.trail")}</Th>
-                <Th />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -330,12 +331,13 @@ export default async function AccountPage({
                   </Td>
                   <Td />
                   <Td />
-                  <Td className="whitespace-nowrap text-right">
+                  {/* Fundo da linha do pedido também na coluna presa. */}
+                  <ActionsTd className="bg-zinc-50">
                     <ChatOpenButton
                       target={{ orderId: o.id }}
                       label={t("chat.open")}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ))}
               {mine.map((p) => {
@@ -392,7 +394,7 @@ export default async function AccountPage({
                         showNames={wellmix}
                       />
                     </Td>
-                    <Td>
+                    <ActionsTd>
                       <span className="flex items-center gap-2">
                         {p.status !== "received" ? (
                           <form action={acknowledgePaymentAction}>
@@ -418,7 +420,7 @@ export default async function AccountPage({
                           />
                         ) : null}
                       </span>
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}
@@ -442,7 +444,7 @@ export default async function AccountPage({
                     {t("orders.account.pendingConfirm")}
                   </Th>
                   <Th className="text-right">{t("account.balance")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -488,12 +490,12 @@ export default async function AccountPage({
                       >
                         {formatMoney(balance, o.fobCurrency, t)}
                       </Td>
-                      <Td className="whitespace-nowrap text-right">
+                      <ActionsTd>
                         <ChatOpenButton
                           target={{ orderId: o.id }}
                           label={t("chat.open")}
                         />
-                      </Td>
+                      </ActionsTd>
                     </tr>
                   );
                 })}

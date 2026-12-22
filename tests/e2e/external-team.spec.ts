@@ -112,11 +112,13 @@ test.describe("Equipe Externa", () => {
     await expect(page.locator("[data-parties-filters] th")).toHaveCount(9);
     await expect(page.locator("[data-parties-clear]")).toHaveCount(0);
 
-    // Nome (texto).
+    // Nome: sem filtro de texto na coluna (P3, uma busca só por tela); a
+    // busca acha pelo nome.
     const form = page.locator("[data-parties-filter]");
     await expect(form).toHaveAttribute("data-auto-apply-ready", "");
-    await page.locator("[data-parties-filter-name]").fill(tag);
-    await page.waitForURL(new RegExp(`name=${tag}`));
+    await expect(page.locator("[data-parties-filter-name]")).toHaveCount(0);
+    await page.locator("[data-parties-search]").fill(tag);
+    await page.waitForURL(new RegExp(`q=${tag}`));
     await expect(rows(page)).toHaveCount(3);
 
     // Login de Acesso: as opções vêm dos dados (0, 1, 2…).
@@ -168,7 +170,7 @@ test.describe("Equipe Externa", () => {
     await expect(page.locator("main")).toContainText("Ningbo Supplier C");
     await expect(page.locator("main")).not.toContainText(`Externa ${tag}`);
 
-    // E-mail (texto).
+    // O endereço antigo do filtro do E-mail vira a busca.
     await page.goto("/app/parties?email=rodo");
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText("Trans Rodo");
@@ -206,7 +208,7 @@ test.describe("Equipe Externa", () => {
     test.setTimeout(180_000);
     const { tag, many, one, none } = await partners(page);
     await login(page, ADMIN);
-    await page.goto(`/app/parties?name=${tag}`);
+    await page.goto(`/app/parties?q=${tag}`);
     // Vários logins: cada um com o estado.
     await page
       .locator(`[data-party-row="${many}"] [data-party-logins]`)
@@ -221,7 +223,7 @@ test.describe("Equipe Externa", () => {
     await expect(panel).toContainText(`m1-${tag}@login.com`);
     await expect(panel.locator("[data-party-logins-create]")).toBeVisible();
     await panel.locator("[data-side-panel-close]").click();
-    await page.waitForURL(new RegExp(`/app/parties\\?name=${tag}$`));
+    await page.waitForURL(new RegExp(`/app/parties\\?q=${tag}$`));
     await expect(page.locator("[data-party-logins-panel]")).toHaveCount(0);
 
     // Um login.
@@ -229,7 +231,7 @@ test.describe("Equipe Externa", () => {
     panel = page.locator(`[data-party-logins-panel="${one}"]`);
     await expect(panel.locator("[data-party-login]")).toHaveCount(1);
     await page.keyboard.press("Escape");
-    await page.waitForURL(new RegExp(`/app/parties\\?name=${tag}$`));
+    await page.waitForURL(new RegExp(`/app/parties\\?q=${tag}$`));
 
     // Zero logins.
     await page

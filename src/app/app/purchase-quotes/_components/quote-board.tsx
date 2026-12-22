@@ -56,7 +56,6 @@ import { ChatOpenButton } from "@/components/chat-open-button";
 import { productPhotoList } from "@/lib/services/product-list";
 import { bookPhotoList } from "@/lib/purchase-demand";
 import { itemLogistics } from "@/lib/services/item-logistics";
-import { canOpen } from "@/lib/auth/screens";
 import type {
   Product,
   PurchaseQuote,
@@ -74,6 +73,7 @@ import { soldBeforeProducts } from "@/lib/services/supplier-sheets";
 import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Ficha técnica das respostas (dono, 21/11/2026): linha fina e minimalista,
@@ -192,7 +192,6 @@ export async function QuoteBoard({
     }).catch(() => []),
   ]);
   const productOf = (pid: string) => products.find((p) => p.id === pid) ?? null;
-  const canOpenProducts = canOpen(user, "products");
   const supplierName = (sid: string) =>
     suppliers.find((p) => p.id === sid)?.name ?? sid;
   const closed = quoteClosed(responses, now);
@@ -395,9 +394,7 @@ export async function QuoteBoard({
               <Th>{itemHead("cbm")}</Th>
               <Th>{t("quote.inner.col")}</Th>
               <StepTouchHeads t={t} />
-              <Th>
-                <span className="sr-only">{t("chat.open")}</span>
-              </Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -407,6 +404,9 @@ export async function QuoteBoard({
               const demand = demands.find(
                 (d) => d.productId === item.productId,
               );
+              // O produto na cotação (P16): o código e o nome levam ao mesmo
+              // lugar do ícone de abrir.
+              const itemHref = quoteItemHref(quote.id, item.productId);
               return (
                 <tr
                   key={item.productId}
@@ -441,19 +441,21 @@ export async function QuoteBoard({
                     {stdDue ? formatDate(stdDue, t) : "—"}
                   </Td>
                   <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
-                    {product?.sku ?? "—"}
-                  </Td>
-                  <Td>
-                    {product && canOpenProducts ? (
+                    {product?.sku ? (
                       <Link
-                        href={`/app/products/${product.id}`}
-                        className={linkClass}
+                        href={itemHref}
+                        className="hover:text-brand-700 hover:underline"
                       >
-                        {name}
+                        {product.sku}
                       </Link>
                     ) : (
-                      name
+                      "—"
                     )}
+                  </Td>
+                  <Td>
+                    <Link href={itemHref} className={linkClass}>
+                      {name}
+                    </Link>
                   </Td>
                   {seesPrice ? (
                     <>
@@ -512,24 +514,22 @@ export async function QuoteBoard({
                     t={t}
                     cells={productTouches?.get(item.productId)}
                   />
-                  <Td>
-                    <span className="flex items-center justify-end gap-1">
-                      {demand ? (
-                        <ChatOpenButton
-                          target={{ requestId: demand.id }}
-                          label={t("chat.open")}
-                        />
-                      ) : null}
-                      {/* O produto na cotação: o quadro comparativo dele,
-                          com a conversa e a contraproposta por fornecedor
-                          (dono, 22/11/2026; docs/QUOTATION.md). */}
-                      <OpenLink
-                        href={quoteItemHref(quote.id, item.productId)}
-                        label={t("quotation.item.open")}
-                        data-quote-item-open={item.productId}
+                  <ActionsTd>
+                    {demand ? (
+                      <ChatOpenButton
+                        target={{ requestId: demand.id }}
+                        label={t("chat.open")}
                       />
-                    </span>
-                  </Td>
+                    ) : null}
+                    {/* O produto na cotação: o quadro comparativo dele,
+                        com a conversa e a contraproposta por fornecedor
+                        (dono, 22/11/2026; docs/QUOTATION.md). */}
+                    <OpenLink
+                      href={itemHref}
+                      label={t("quotation.item.open")}
+                      data-quote-item-open={item.productId}
+                    />
+                  </ActionsTd>
                 </tr>
               );
             })}
@@ -812,6 +812,11 @@ export async function QuoteBoard({
                           less={t("reqList.less")}
                           className="max-w-[11rem]"
                         />
+                        {productOf(item.productId)?.sku ? (
+                          <span className="block font-mono text-[10px] text-zinc-500">
+                            {productOf(item.productId)!.sku}
+                          </span>
+                        ) : null}
                       </Td>
                       {sheet ? (
                         <>

@@ -31,6 +31,7 @@ import { AutoApply } from "@/components/auto-apply";
 import { FormUrlSync } from "@/components/form-url-sync";
 import { FilterCombobox } from "@/components/filter-combobox";
 import { ServerPager, SortTh } from "@/components/server-table";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { PartiesHeader } from "./_components/parties-header";
 import { PartyLoginsPanel } from "./_components/logins-panel";
 import { AccessRulePanel } from "./_components/access-rule-panel";
@@ -479,23 +480,12 @@ export default async function PartiesPage({
               {header(t("externalTeam.col.loginsInactive"), "inactiveLogins")}
               {header(t("externalTeam.col.country"), "country")}
               {header(t("externalTeam.col.email"), "email")}
-              <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2">
-                <span className="sr-only">{t("externalTeam.col.actions")}</span>
-              </th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
             <tr data-parties-filters>
-              <th className={filterTh}>
-                <Input
-                  dense
-                  name="name"
-                  type="search"
-                  defaultValue={filters.name}
-                  placeholder={t("externalTeam.filter.text")}
-                  aria-label={by(t("externalTeam.col.name"))}
-                  className="min-w-32"
-                  data-parties-filter-name
-                />
-              </th>
+              {/* Sem filtro de texto no Nome e no E-mail: a busca acima acha
+                  pelos dois (dono, 21/12/2026, P3: uma busca só por tela). */}
+              <th className={filterTh} />
               <th className={filterTh}>
                 {/* Os tipos com aba própria não têm seletor; em Outros, ele
                     escolhe um dos tipos da aba. */}
@@ -574,18 +564,7 @@ export default async function PartiesPage({
                   ) : null}
                 </Select>
               </th>
-              <th className={filterTh}>
-                <Input
-                  dense
-                  name="email"
-                  type="search"
-                  defaultValue={filters.email}
-                  placeholder={t("externalTeam.filter.text")}
-                  aria-label={by(t("externalTeam.col.email"))}
-                  className="min-w-32"
-                  data-parties-filter-email
-                />
-              </th>
+              <th className={filterTh} />
               <th className={filterTh} />
             </tr>
           </thead>
@@ -657,13 +636,13 @@ export default async function PartiesPage({
                   <Td>
                     <span className="text-zinc-600">{r.email || "—"}</span>
                   </Td>
-                  <Td>
+                  <ActionsTd>
                     <OpenLink
                       href={detailHref(r.party)}
                       label={t("tasks.open")}
                       data-party-open={r.id}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               );
             })}

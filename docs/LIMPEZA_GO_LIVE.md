@@ -108,6 +108,13 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - O histórico do agendador guarda 7 dias (limpeza diária `wellmix-cron-history-purge`).
 - D5 e D6a não tinham dado: nenhuma estratégia antiga aberta e nenhum convite gravado.
 
+**Padrões (onda E), 21/12/2026:**
+
+- P15 a P17 nas 46 tabelas que tinham o ícone de abrir ou de chat numa célula comum: os ícones numa última coluna presa à direita, o primeiro campo com o nome ou o número levando ao mesmo lugar do ícone de abrir e o código Wellmix (`sku`) em cinza embaixo do nome do produto, onde a tela já tinha o produto. Peças em `src/components/table-parts.tsx`, regra em docs/ARQUITETURA.md ("Tabelas: ações à direita…") e o teste `tests/unit/table-parts-rule.test.ts`.
+- Ficaram sem o código em cinza as tabelas cujas linhas não trazem o produto (Financeiro, Histórico, Controle de mensagens, Contas a pagar, Torre de controle, mesas das Pendências, contas do cliente e Consultas do fornecedor): pôr o `sku` ali pede uma leitura nova em cada serviço, que fica para quando a tela for revista. Onde a tabela já tem a coluna Código, o código da coluna virou o link do item e não se repete embaixo do nome.
+- No pedido do cliente (ficha do cliente), o "#nº" segue abrindo a folha do pedido dentro da ficha, porque é a única entrada dela.
+- P3 (uma busca só por tela): Equipe, Parceiros e Clientes perderam os filtros de texto das colunas (a busca geral acha por todos, e os endereços antigos `?name=`, `?email=`… viram a busca); na Seleção de itens, Auditoria, Carteira, Plano de ação Trade, Tabela de preço, Avaliação de fornecedores, ficha do parceiro (Produtos), Estoque e Encomendas, a busca da tela ficou e a da tabela saiu. O observador dos testes de ponta a ponta (`tests/e2e/fixtures.ts`) aponta a tela com mais de uma busca à vista.
+
 **Ficou para depois, com o motivo:**
 
 - **A cópia bruta das views de compra (2 GB):** a carga dos pedidos recarrega ela quando o de-para sair (D12b, previsto até 25/12), então esvazio nessa hora.

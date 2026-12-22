@@ -57,6 +57,7 @@ import { productNameText } from "@/i18n";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import type { StepTouchSubject } from "@/lib/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Consultas do fornecedor (dono, 27/11/2026): o mesmo passo do fluxo que a
@@ -441,9 +442,7 @@ export async function SupplierInquiries({
                   {orderHeadText(t, "negotiationDate")}
                 </Th>
                 <StepTouchHeads t={t} />
-                <Th>
-                  <span className="sr-only">{t("tasks.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -509,13 +508,13 @@ export async function SupplierInquiries({
                     {formatDate(x.at, t)}
                   </Td>
                   <StepTouchTds t={t} cells={touchOf(x)} />
-                  <Td>
+                  <ActionsTd>
                     <OpenLink
                       href={x.href}
                       label={t("tasks.open")}
                       {...(x.openMarks ?? {})}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ))}
             </tbody>

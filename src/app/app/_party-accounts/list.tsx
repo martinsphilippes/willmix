@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import {
   COLUMN_FILTERS,
   NO_MODE,
-  TEXT_FILTERS,
   hasColumnFilters,
+  legacyTextSearch,
   matchesColumnFilters,
   readColumnFilters,
 } from "./filters";
@@ -40,6 +40,7 @@ import {
 } from "@/components/customer-account";
 import { SelectAllCheckbox } from "@/components/select-all-checkbox";
 import { ChatIcon } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { AutoApply } from "@/components/auto-apply";
 import { FormUrlSync } from "@/components/form-url-sync";
 import { pinnedColumns } from "@/components/pinned-columns";
@@ -55,7 +56,6 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Clientes (Cadastros): cartões com a conta de todos os listados (contrato,
@@ -108,7 +108,9 @@ export async function PartyAccountList({
   const L = accountLabels(t);
   const base = ACCOUNT_BASE;
   const sp = await searchParams;
-  const q = (param(sp.q) ?? "").slice(0, 120);
+  // O antigo filtro de texto de uma coluna (?name=…) vale como a busca.
+  const q =
+    (param(sp.q) ?? "").slice(0, 120) || legacyTextSearch((k) => param(sp[k]));
   const status: Status = STATUSES.includes(param(sp.status) as Status)
     ? (param(sp.status) as Status)
     : "active";
@@ -228,18 +230,6 @@ export async function PartyAccountList({
   );
   const filterTh = "bg-zinc-50/80 px-2 py-1.5 align-top font-normal";
   const by = (col: string) => t("externalTeam.filter.by", { col });
-  const textFilter = (key: (typeof TEXT_FILTERS)[number], col: string) => (
-    <Input
-      dense
-      name={key}
-      type="search"
-      defaultValue={filters[key]}
-      placeholder={t("externalTeam.filter.text")}
-      aria-label={by(col)}
-      className="min-w-28"
-      data-customer-filter={key}
-    />
-  );
   /** Colunas da tabela (caixa, 10 de dados, ações; logins e valores). */
   const columnCount = 13 + (money ? 5 : 0);
   const back = `${base}${query({})}`;
@@ -427,7 +417,7 @@ export async function PartyAccountList({
                   {header(L("card.received"), "received", "text-right")}
                 </>
               ) : null}
-              <Th className="text-right">{L("col.actions")}</Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
             <tr data-customer-filters>
               <th
@@ -437,17 +427,11 @@ export async function PartyAccountList({
               <th
                 className={cx(filterTh, pin.cell(1, true))}
                 style={pin.style(1)}
-              >
-                <CellText max="">{textFilter("name", L("col.name"))}</CellText>
-              </th>
-              <th className={filterTh}>
-                <CellText max="">
-                  {textFilter("taxId", L("col.taxId"))}
-                </CellText>
-              </th>
-              <th className={filterTh}>
-                <CellText max="">{textFilter("city", L("col.city"))}</CellText>
-              </th>
+                // Sem filtro de texto no Nome, CNPJ, Cidade e E-mail: a busca
+                // acima acha por todos (dono, 21/12/2026, P3: uma busca só).
+              />
+              <th className={filterTh} />
+              <th className={filterTh} />
               <th className={filterTh}>
                 <Select
                   dense
@@ -486,11 +470,7 @@ export async function PartyAccountList({
               </th>
               <th className={filterTh} />
               <th className={filterTh} />
-              <th className={filterTh}>
-                <CellText max="">
-                  {textFilter("email", L("col.email"))}
-                </CellText>
-              </th>
+              <th className={filterTh} />
               <th className={filterTh} colSpan={columnCount - 9} />
             </tr>
           </thead>
@@ -625,7 +605,7 @@ export async function PartyAccountList({
                       </Td>
                     </>
                   ) : null}
-                  <Td className="whitespace-nowrap text-right">
+                  <ActionsTd>
                     <span className="inline-flex items-center gap-0.5">
                       <IconLink
                         href={`/app/requests/new?customerId=${encodeURIComponent(party.id)}`}
@@ -655,7 +635,7 @@ export async function PartyAccountList({
                         <ChatIcon />
                       </button>
                     </span>
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ),
             )}

@@ -42,6 +42,7 @@ import {
   formatPercent,
 } from "../_components/shared";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import { productPhotoList } from "@/lib/services/product-list";
@@ -100,6 +101,9 @@ export default async function ContainerPage({
       ? productPhotoList(product, itemPhotos, { forCustomer: !isWellmix(user) })
       : [];
   };
+  // Código Wellmix do produto em cinza abaixo do nome (P17, dono, 21/12/2026).
+  const skuOf = (productId: string | null) =>
+    (productId && itemProducts.find((p) => p.id === productId)?.sku) || null;
   const errorText = errorMessage(t, error);
   const closed = container.status === "closed";
   const nextStatus =
@@ -322,7 +326,7 @@ export default async function ContainerPage({
                 <Th className="text-right">{t("containers.item.cbmTotal")}</Th>
                 <Th className="text-right">{t("containers.item.weight")}</Th>
                 <Th>{t("containers.soldAvailable")}</Th>
-                <Th className="text-right">{t("containers.col.actions")}</Th>
+                <ActionsTh label={t("containers.col.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -334,7 +338,9 @@ export default async function ContainerPage({
                       {...galleryProps(t, photosOf(item.productId))}
                     />
                   </Td>
-                  <Td className="font-medium">{item.name}</Td>
+                  <Td>
+                    <ItemName name={item.name} code={skuOf(item.productId)} />
+                  </Td>
                   <Td className="whitespace-nowrap">
                     {item.orderId ? (
                       <TextLink href={`/app/orders/${item.orderId}`}>
@@ -374,33 +380,31 @@ export default async function ContainerPage({
                         : t("containers.available")}
                     </Badge>
                   </Td>
-                  <Td className="whitespace-nowrap text-right">
-                    <span className="inline-flex items-center justify-end gap-1.5">
-                      {closed ? null : (
-                        <form action={removeContainerItemAction}>
-                          <input
-                            type="hidden"
-                            name="containerId"
-                            value={container.id}
-                          />
-                          <input type="hidden" name="itemId" value={item.id} />
-                          <SubmitButton
-                            type="submit"
-                            variant="danger"
-                            className="px-2.5 py-1 text-xs"
-                          >
-                            {t("containers.remove")}
-                          </SubmitButton>
-                        </form>
-                      )}
-                      {item.orderId ? (
-                        <ChatOpenButton
-                          target={{ orderId: item.orderId }}
-                          label={t("chat.open")}
+                  <ActionsTd>
+                    {closed ? null : (
+                      <form action={removeContainerItemAction}>
+                        <input
+                          type="hidden"
+                          name="containerId"
+                          value={container.id}
                         />
-                      ) : null}
-                    </span>
-                  </Td>
+                        <input type="hidden" name="itemId" value={item.id} />
+                        <SubmitButton
+                          type="submit"
+                          variant="danger"
+                          className="px-2.5 py-1 text-xs"
+                        >
+                          {t("containers.remove")}
+                        </SubmitButton>
+                      </form>
+                    )}
+                    {item.orderId ? (
+                      <ChatOpenButton
+                        target={{ orderId: item.orderId }}
+                        label={t("chat.open")}
+                      />
+                    ) : null}
+                  </ActionsTd>
                 </tr>
               ))}
             </tbody>

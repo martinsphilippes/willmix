@@ -144,7 +144,7 @@ export default async function PriceTablePage({
         ) : !shown.matched ? (
           <Empty>{t("tableTools.none")}</Empty>
         ) : (
-          <Table tools={!serverMode}>
+          <Table tools={!serverMode} searchable={false}>
             <thead>
               <tr>
                 {header(t("priceTable.product"), "product")}

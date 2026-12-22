@@ -11,6 +11,7 @@ import {
 import { canSeeMoney } from "@/lib/auth/function-access";
 import {
   hasColumnFilters,
+  legacyTextSearch,
   matchesColumnFilters,
   readColumnFilters,
 } from "./filters";
@@ -25,7 +26,7 @@ export async function exportAccounts(request: NextRequest) {
   const status = q.get("status");
   const filters = readColumnFilters((k) => q.get(k));
   const { rows: all } = await customerAccounts({
-    q: (q.get("q") ?? "").slice(0, 120),
+    q: (q.get("q") ?? "").slice(0, 120) || legacyTextSearch((k) => q.get(k)),
     status: status === "inactive" || status === "all" ? status : "active",
   });
   // Os mesmos filtros de coluna da lista (dono, 06/12/2026).

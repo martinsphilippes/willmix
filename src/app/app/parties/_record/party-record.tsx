@@ -8,6 +8,7 @@ import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { servesFamilies } from "@/lib/party-families";
 import { PartyFamiliesCard } from "@/components/party-families-card";
 import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import {
   getStore,
   LOCALES,
@@ -1215,7 +1216,7 @@ export async function renderPartyRecord({
                     <Th>{t("common.date")}</Th>
                     <Th>{t("catalog.party.visit.location")}</Th>
                     <Th>{t("common.status")}</Th>
-                    <Th />
+                    <ActionsTh label={t("tableParts.actions")} />
                   </tr>
                 </thead>
                 <tbody>
@@ -1246,12 +1247,12 @@ export async function renderPartyRecord({
                           )}
                         </Badge>
                       </Td>
-                      <Td className="whitespace-nowrap">
+                      <ActionsTd>
                         <OpenLink
                           href={`/app/sourcing/visits/${v.id}`}
                           label={t("catalog.party.visit.open")}
                         />
-                      </Td>
+                      </ActionsTd>
                     </tr>
                   ))}
                 </tbody>
@@ -1310,8 +1311,9 @@ export async function renderPartyRecord({
                 /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
              SKU | Papel | Cód. fornecedor | Preço | MOQ, com a foto
              primeiro e o ícone de abrir o produto no fim. O preço segue
-             só para quem vê o preço de compra (seesPrice). */
-                <Table>
+             só para quem vê o preço de compra (seesPrice). A busca é a do
+             quadro, acima (dono, 21/12/2026, P3: uma busca só). */
+                <Table searchable={false}>
                   <thead>
                     <tr>
                       <Th className="w-14">
@@ -1325,9 +1327,7 @@ export async function renderPartyRecord({
                         <Th className="text-right">{t("common.price")}</Th>
                       ) : null}
                       <Th className="text-right">{t("catalog.moq")}</Th>
-                      <Th className="w-10">
-                        <span className="sr-only">{t("common.actions")}</span>
-                      </Th>
+                      <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
                   <tbody>
@@ -1343,13 +1343,13 @@ export async function renderPartyRecord({
                               photoId={p.primaryPhotoDocumentId ?? null}
                             />
                           </Td>
-                          <Td className="font-medium">
-                            <TextLink
+                          <Td>
+                            {/* Código Wellmix em cinza abaixo do nome (P17). */}
+                            <ItemName
+                              name={p.name}
                               href={`/app/products/${p.id}`}
-                              className="text-zinc-900"
-                            >
-                              {p.name}
-                            </TextLink>
+                              code={p.sku}
+                            />
                           </Td>
                           <Td>
                             <span className="font-mono text-xs">
@@ -1376,12 +1376,12 @@ export async function renderPartyRecord({
                           <Td className="text-right tabular-nums">
                             {moq !== null ? moq.toLocaleString(t.intl) : "—"}
                           </Td>
-                          <Td>
+                          <ActionsTd>
                             <OpenLink
                               href={`/app/products/${p.id}`}
                               label={t("catalog.party.products.open")}
                             />
-                          </Td>
+                          </ActionsTd>
                         </tr>
                       ),
                     )}

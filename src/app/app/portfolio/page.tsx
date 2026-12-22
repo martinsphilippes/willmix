@@ -175,7 +175,7 @@ export default async function PortfolioPage({
       </form>
 
       {view.rows.length ? (
-        <Table>
+        <Table searchable={false}>
           <thead>
             <tr>
               <Th>{t("portfolio.col.customer")}</Th>

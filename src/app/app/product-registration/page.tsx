@@ -36,6 +36,7 @@ import { pinnedColumns } from "@/components/pinned-columns";
 import { CompletionTd } from "../supplier-requests/_components/completion";
 import { stepTouchCells, type StepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Nível da consulta (dono, 06/12/2026): lista → consulta → produtos →
@@ -435,11 +436,7 @@ function InquiryTable({
             {t("productRegistration.col.slaState")}
           </Th>
           <StepTouchHeads t={t} />
-          <Th>
-            <span className="sr-only">
-              {t("productRegistration.inquiry.open")}
-            </span>
-          </Th>
+          <ActionsTh label={t("tableParts.actions")} />
         </tr>
       </thead>
       <tbody>
@@ -531,12 +528,12 @@ function InquiryTable({
                 t={t}
               />
               <StepTouchTds t={t} cells={touches?.get(q.key)} />
-              <Td>
+              <ActionsTd>
                 <OpenLink
                   href={href}
                   label={t("productRegistration.inquiry.open")}
                 />
-              </Td>
+              </ActionsTd>
             </tr>
           );
         })}
@@ -627,9 +624,7 @@ function ProductTable({
           <Th>{t("productRegistration.col.code")}</Th>
           <Th>{t("productRegistration.col.saved")}</Th>
           <StepTouchHeads t={t} />
-          <Th>
-            <span className="sr-only">{t("productRegistration.open")}</span>
-          </Th>
+          <ActionsTh label={t("tableParts.actions")} />
         </tr>
       </thead>
       <tbody>
@@ -667,6 +662,12 @@ function ProductTable({
                   >
                     {productNameText(t, row.name)}
                   </Link>
+                  {/* O código Wellmix embaixo do nome (P17). */}
+                  {row.product?.sku ? (
+                    <span className="block font-mono text-xs text-zinc-500">
+                      {row.product.sku}
+                    </span>
+                  ) : null}
                 </div>
               </Td>
               <Td className="whitespace-nowrap tabular-nums text-xs">
@@ -789,9 +790,9 @@ function ProductTable({
                   : "—"}
               </Td>
               <StepTouchTds t={t} cells={touches?.get(r.id)} />
-              <Td>
+              <ActionsTd>
                 <OpenLink href={href} label={t("productRegistration.open")} />
-              </Td>
+              </ActionsTd>
             </tr>
           );
         })}

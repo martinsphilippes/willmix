@@ -36,6 +36,7 @@ import {
   type ServerColumn,
 } from "@/lib/server-table";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 const interestTone = (v: string | null) =>
   v === "yes" ? "success" : v === "maybe" ? "warning" : "neutral";
@@ -272,7 +273,7 @@ export default async function HistoryPage({
                   )}
                   {header(t("history.repurchase"), "repurchase")}
                   {header(t("history.lastOrder"), "order")}
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -326,12 +327,12 @@ export default async function HistoryPage({
                         </div>
                       ) : null}
                     </Td>
-                    <Td className="whitespace-nowrap text-right">
+                    <ActionsTd>
                       <ChatOpenButton
                         target={{ orderId: r.lastOrderId }}
                         label={t("chat.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>

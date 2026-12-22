@@ -31,6 +31,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { ServerPager, SortTh } from "@/components/server-table";
 import {
   SERVER_TABLE_FROM,
@@ -340,7 +341,7 @@ export default async function FinancePage({
                 {header(t("finance.margin"), "margin")}
                 {header(t("finance.col.marginPct"), "marginPct")}
                 {header(t("finance.col.fxEffect"), "fxEffect")}
-                <Th>{t("common.actions")}</Th>
+                <ActionsTh label={t("common.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -514,7 +515,7 @@ export default async function FinancePage({
                       );
                     })()}
                   </Td>
-                  <Td className="text-right">
+                  <ActionsTd>
                     {(() => {
                       const here = rowId === r.order.id && live(r);
                       return (
@@ -533,7 +534,7 @@ export default async function FinancePage({
                           />
                           {here && fxSaved === "saved" ? (
                             <p
-                              className="w-full max-w-44 text-left text-xs font-medium text-emerald-700"
+                              className="w-full max-w-44 whitespace-normal text-left text-xs font-medium text-emerald-700"
                               data-fx-saved=""
                             >
                               {t("finance.fx.savedShort")}
@@ -541,7 +542,7 @@ export default async function FinancePage({
                           ) : null}
                           {here && errorText ? (
                             <p
-                              className="w-full max-w-44 text-left text-xs font-medium text-red-700"
+                              className="w-full max-w-44 whitespace-normal text-left text-xs font-medium text-red-700"
                               role="alert"
                               data-fx-error=""
                             >
@@ -551,7 +552,7 @@ export default async function FinancePage({
                         </div>
                       );
                     })()}
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ))}
             </tbody>
