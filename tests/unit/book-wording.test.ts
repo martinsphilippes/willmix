@@ -30,6 +30,7 @@ const SHIP_BOOKING: string[] = [
   "orderShipping.title",
   "orderShipping.hint.sample",
   "orderShipping.stage.data",
+  "orderShipping.next.data",
   "orderShipping.notify.sent.subject",
   "orderShipping.notify.returned.subject",
   "importFlow.shippingSummary",
