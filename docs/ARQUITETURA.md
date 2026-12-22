@@ -144,6 +144,23 @@ Padrão P4 de docs/LIMPEZA_GO_LIVE.md (seção 0): "só tem que ter um voltar, q
 - As telas de entrada (`src/app/login`) ficam fora: ali não existe o Voltar do portal.
 - O teste `tests/unit/back-link-rule.test.ts` reprova o texto que começa com "Voltar" ou "←" numa tela do portal fora do layout; o que precisar ficar entra em `ALLOWED` com o motivo.
 
+## Conversa de cada produto na linha (dono, 21/12/2026)
+
+Padrão P7 de docs/LIMPEZA_GO_LIVE.md (seção 0):
+
+- Toda linha de tabela que é um produto de um pedido tem o ícone da conversa daquele produto (`ChatOpenButton` com `orderItemId`), na coluna de ações presa à direita (P15), antes do ícone de abrir.
+- A conversa aberta por um produto (a linha ou a tela do produto no passo) fica só nele: o painel (`src/components/chat-drawer.tsx`, `itemFixed`) mostra "Sobre: <produto>", sem a lista dos outros produtos do pedido. A pessoa com quem se fala continua a escolha de sempre (docs/CHAT_IDENTITY.md).
+- Nos passos de arte (Embalagem e Artwork), a linha tem só a conversa do produto entre a Agência e o Supplier (`ProductChatButton`), que é a conversa daquele produto ali.
+
+## Abas num desenho só (dono, 21/12/2026)
+
+Padrão P1 de docs/LIMPEZA_GO_LIVE.md (seção 0), o desenho da lista de Pre-orders: a linha embaixo, a aba aberta em vermelho e em negrito, com a quantidade entre parênteses quando há.
+
+- Abas por endereço (`?tab=`, sub-rota): `LinkTabs` (`src/components/link-tabs.tsx`), também para os estágios de um fluxo (Esperando estratégia | Em andamento | Enviadas).
+- Abas de um formulário só, que não podem recarregar a página (ficha do produto, Configurações): `TabBar` (`src/components/tab-panels.tsx`), com o mesmo desenho.
+- Não são abas: o filtro de uma lista (fica no formulário de filtros), a troca de modo de vista (Lista | Calendário, Cards | Tabela), a paginação e os passos de um formulário.
+- O teste `tests/unit/link-tabs-rule.test.ts` reprova aba feita à mão; o que precisar ficar entra em `ALLOWED` com o motivo.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):
