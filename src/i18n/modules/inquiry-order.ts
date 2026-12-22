@@ -16,7 +16,7 @@ export const pt = {
   "inquiryOrder.form.hintFixed":
     "O que o pedido de importação leva ao Sankhya além dos itens. Nada aqui se digita: tudo vem da Pre-order, das Configurações e do cadastro do fornecedor no Sankhya. O rascunho guarda os itens marcados e as quantidades.",
   "inquiryOrder.form.deliveriesFixed":
-    "Pela programação da Pre-order: embarque (ETD) na data de cada entrega, chegada ao porto (ETA) 50 dias depois e na Wellmix 10 dias depois.",
+    "Prazo de entrega: a data da programação da Pre-order ou, sem ela, o dia da Pre-order mais o prazo das Configurações. O ETA nasce igual a ele, o ETD é o previsto pelo trânsito e a chegada na Wellmix é 10 dias depois. O ETD e o ETA são refeitos quando o sinal é pago.",
   "inquiryOrder.form.commissionPending":
     "EXW: sem valor no cadastro do fornecedor; o Sankhya preenche com o que tiver",
   "inquiryOrder.form.plusCharge": "plus charge {value}",
@@ -241,7 +241,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.hintFixed":
     "What the import order carries to Sankhya besides the items. Nothing here is typed: everything comes from the Pre-order, the Settings and the supplier's record in Sankhya. The draft keeps the checked items and the quantities.",
   "inquiryOrder.form.deliveriesFixed":
-    "From the Pre-order schedule: shipment (ETD) on each delivery date, port arrival (ETA) 50 days later and at Wellmix 10 days after that.",
+    "Delivery deadline: the Pre-order schedule date or, without one, the Pre-order day plus the deadline in Settings. The ETA starts equal to it, the ETD is estimated from the transit time and arrival at Wellmix is 10 days later. ETD and ETA are recalculated when the down payment is made.",
   "inquiryOrder.form.commissionPending":
     "EXW: no value on the supplier's record; Sankhya fills in whatever it has",
   "inquiryOrder.form.plusCharge": "plus charge {value}",
@@ -465,7 +465,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.hintFixed":
     "进口订单除产品外发送到 Sankhya 的内容。此处无需填写：全部来自 Pre-order、设置和 Sankhya 中的供应商档案。草稿保存所选产品和数量。",
   "inquiryOrder.form.deliveriesFixed":
-    "按 Pre-order 的排程：每批交货日期装运（ETD），50 天后到港（ETA），再 10 天后到 Wellmix。",
+    "交货期限：Pre-order 的排程日期；无排程时为 Pre-order 当天加设置中的期限。ETA 初始与其相同，ETD 按运输时间预估，10 天后到达 Wellmix。付定金后重新计算 ETD 和 ETA。",
   "inquiryOrder.form.commissionPending":
     "EXW：供应商档案中没有此值；Sankhya 将按档案填写",
   "inquiryOrder.form.plusCharge": "附加费 {value}",

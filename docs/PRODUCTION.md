@@ -7,6 +7,7 @@ No pedido de compra, o início da produção sai sozinho do pagamento do sinal; 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
 - **Pré-produção automática** (dono, 18/12/2026): no pedido de compra (nunca o Master control nem a amostra emergencial), o início da produção é o dia do pagamento do sinal + 1, o ETD é o início + o prazo de produção da Embalagem e o prazo da inspeção é o início + 7 dias (`src/lib/pre-production.ts`, `applyProductionStart`); a Wellmix não age (a aprovação do Planner saiu, `isRetiredPreProductionApproval`) e o Supplier dá ciência na linha da tabela (`acknowledgeProductionStart`, `production_tracks.startAckAt`), sem mudar o início; nas tabelas dos passos, Situação pelo marco gravado e itens e valor de compra do próprio pedido (`purchaseOrderCells`).
+- **Prazo de entrega, ETD e ETA** (dono, 22/12/2026; `src/lib/delivery-dates.ts`, seção de mesmo nome): o **Prazo de entrega** é a data prometida (a da programação ou, sem ela, a Pre-order + 120 dias) e não muda; o **ETA** nasce igual a ele e, com o sinal pago, passa a ETD + trânsito (45) + 3 dias; o ETD antes do sinal é o previsto (Prazo de entrega − 48 dias).
 
 <!-- fim da regra -->
 
@@ -59,6 +60,21 @@ Pedidos abertos antes desta entrega não ganham os itens novos. Prazos e o limit
 **Relatório de inspeção por produto** (dono, 29/11/2026; docs/INSPECTION_SHEET.md): antes da declaração de conformidade, o fornecedor envia as fotos e os dados de cada produto na tabela da planilha FOR-CI-0001 (`inspection_sheet_sent`); a Wellmix valida linha a linha (`inspection_sheet_approved`), e o passo só conclui com ele validado.
 
 **O relatório é o passo** (dono, 30/11/2026; docs/INSPECTION_SHEET.md, seção 6): as fotos, o peso e as medidas por pedido saíram do passo, a aprovação e a reprovação de cada SKU passaram para a tabela do relatório (validar, devolver ou reprovar o produto) e o cartão Produção ficou só com a data da inspeção. As regras de tentativas, ETD + 1 dia e cancelamento desta seção continuam valendo para a reprovação do produto.
+
+## Prazo de entrega, ETD e ETA (dono, 22/12/2026)
+
+| Data             | Até o sinal ser pago                                                  | Depois                                                      |
+| :--------------- | :-------------------------------------------------------------------- | :---------------------------------------------------------- |
+| Prazo de entrega | a data da programação da Pre-order; sem ela, o dia da Pre-order + 120 | a mesma                                                     |
+| ETD              | previsto: Prazo de entrega − trânsito − margem                        | sinal + 1 dia + prazo de produção (Pré-produção automática) |
+| ETA              | o Prazo de entrega                                                    | ETD + trânsito + margem; acompanha o ETD                    |
+
+- **Configurações → Pedido e produção:** Prazo de entrega sem programação (120), trânsito (45) e margem do ETA (3).
+- **O booking** usa o Prazo de entrega na folga, nunca o ETA (docs/FREIGHT_BOOKING.md).
+- **Ao Sankhya**, na criação do pedido, vão o ETD previsto e o ETA igual ao Prazo de entrega; a chegada na Wellmix segue 10 dias depois do ETA. A mudança depois do sinal fica no portal. A amostra emergencial parte do ETD dela.
+- **Gravado:** o Prazo em `orders.importTerms.deliveries[].dueAt`. O ETA depois do sinal não é gravado: sai do ETD (`orderDates`). Pedido criado antes desta regra não tem `dueAt`: vale a data da programação e, com uma entrega só, a criação + 120. O que já foi ao Sankhya não muda.
+- **Onde aparece:** Pré-produção, calendário, Solicitação de Booking e criação do pedido. A coluna da programação na Pre-order, que era "ETD", é "Prazo de entrega".
+- "Prazo de entrega" em dias (o do fornecedor, na Embalagem) passou a **prazo de produção** na tela.
 
 ## Pré-produção automática (dono, 18/12/2026)
 

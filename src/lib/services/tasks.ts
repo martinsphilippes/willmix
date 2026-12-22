@@ -710,7 +710,7 @@ export function stageTaskDrafts(
             ...(r.step ? { step: r.step } : {}),
           })),
         title: `Embalagem: ${product.name}`,
-        detail: `Pedido #${order.number} · die-cut, foto em alta, pedido mínimo e prazo de entrega`,
+        detail: `Pedido #${order.number} · die-cut, foto em alta, pedido mínimo e prazo de produção`,
         text: {
           title: "tasks.dieline.title",
           detail: "tasks.dieline.detailOrder",

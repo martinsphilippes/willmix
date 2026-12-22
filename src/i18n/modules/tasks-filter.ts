@@ -37,9 +37,9 @@ export const pt = {
   "tasks.group.packaging_brief": "Embalagem (faca e arte)",
   "tasks.dieline.title": "Embalagem: {product}",
   "tasks.dieline.detailOrder":
-    "Pedido #{n} · die-cut, foto em alta, pedido mínimo e prazo de entrega",
+    "Pedido #{n} · die-cut, foto em alta, pedido mínimo e prazo de produção",
   "tasks.dieline.detail":
-    "Die-cut, foto em alta, pedido mínimo e prazo de entrega",
+    "Die-cut, foto em alta, pedido mínimo e prazo de produção",
   "tasks.col.task": "Pendência",
   "tasks.col.order": "Pedido",
   "tasks.col.situation": "Situação",

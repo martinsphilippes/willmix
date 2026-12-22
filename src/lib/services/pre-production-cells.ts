@@ -3,20 +3,26 @@ import { getStore, type Order, type User } from "@/lib/db";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
 import { autoPreProduction, inspectionDueOf } from "@/lib/pre-production";
+import { deliveryRulesOf, orderDates } from "@/lib/delivery-dates";
 import { DOWN_PAYMENT_KEY } from "@/lib/purchase-lanes";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 
 /*
  * Colunas da Pré-produção nas tabelas do passo (dono, 18/12/2026;
  * docs/PRODUCTION.md, "Pré-produção automática"): pagamento do sinal, início
- * da produção (pagamento + 1), ciência do Supplier, ETD e prazo da inspeção.
+ * da produção (pagamento + 1), ciência do Supplier, ETD, prazo da inspeção,
+ * Prazo de entrega e ETA.
  */
 export interface PreProductionCell {
   /** O pedido segue a Pré-produção automática (pedido de compra). */
   auto: boolean;
   paidAt: string | null;
   startAt: string | null;
+  /** Prazo de entrega, a data prometida (não muda). */
+  dueAt: string | null;
   etd: string | null;
+  /** Até o sinal, o Prazo de entrega; depois, ETD + trânsito + margem. */
+  eta: string | null;
   inspectionDueAt: string | null;
   ackAt: string | null;
   /** Quem vê é o fornecedor do pedido e ainda não deu ciência. */
@@ -31,7 +37,15 @@ export async function preProductionCells(
   const ids = orders.map((o) => o.id);
   if (!ids.length) return out;
   const store = getStore();
-  const [tracks, paid] = await Promise.all([
+  const { getSettings } = await import("@/lib/settings");
+  const parentIds = [
+    ...new Set(orders.map((o) => o.parentOrderId).filter((x) => !!x)),
+  ] as string[];
+  const [settings, parents, tracks, paid] = await Promise.all([
+    getSettings(),
+    parentIds.length
+      ? store.list("orders", { filter: { id: parentIds } })
+      : Promise.resolve([] as Order[]),
     store
       .list("production_tracks", { filter: { orderId: ids } })
       .catch(() => []),
@@ -46,11 +60,21 @@ export async function preProductionCells(
     const payment = paid.find((x) => x.orderId === order.id) ?? null;
     const auto = autoPreProduction(order);
     const startAt = track?.productionStartAt ?? null;
+    const dates = auto
+      ? orderDates(
+          order,
+          parents.find((p) => p.id === order.parentOrderId),
+          track?.etd,
+          deliveryRulesOf(settings),
+        )
+      : null;
     out.set(order.id, {
       auto,
       paidAt: payment ? (payment.submittedAt ?? payment.updatedAt) : null,
       startAt,
+      dueAt: dates?.dueAt ?? null,
       etd: track?.etd ?? null,
+      eta: dates?.eta ?? null,
       inspectionDueAt: auto ? inspectionDueOf(startAt) : null,
       ackAt: track?.startAckAt ?? null,
       canAck:

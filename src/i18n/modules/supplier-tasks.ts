@@ -66,7 +66,7 @@ export const pt = {
   "supplierTasks.help.booking":
     "Confira preço, pedido mínimo, prazo e fotos do produto e envie a resposta.",
   "supplierTasks.help.dieline":
-    "Envie o die-cut e a foto em alta e confirme o pedido mínimo e o prazo de entrega.",
+    "Envie o die-cut e a foto em alta e confirme o pedido mínimo e o prazo de produção.",
   "supplierTasks.help.sheet":
     "Preencha caixa, pesos, medidas e fotos do produto do pedido.",
   "supplierTasks.help.art":

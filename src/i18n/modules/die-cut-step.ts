@@ -1,7 +1,7 @@
 /**
  * Dicionário do módulo "die-cut-step" (pedido do dono em 10/11/2026): etapa
  * "Die Cut" do fornecedor escolhido, com os quatro itens que ele envia ou
- * valida (die-cut, foto em alta, pedido mínimo e prazo de entrega). Mesmas
+ * valida (die-cut, foto em alta, pedido mínimo e prazo de produção). Mesmas
  * chaves em pt, en e zh.
  */
 export const pt = {
@@ -14,12 +14,12 @@ export const pt = {
   "dieCut.error.invalid_lead_time":
     "Prazo inválido: informe um número inteiro de dias, de 1 a 720.",
   "dieCut.error.terms_required":
-    "Preencha o pedido mínimo e o prazo de entrega para confirmar.",
+    "Preencha o pedido mínimo e o prazo de produção para confirmar.",
   "dieCut.error.photo_required": "Escolha pelo menos uma foto.",
   "dieCut.open": "Abrir a Embalagem",
   "dieCut.view": "Ver a Embalagem",
   "dieCut.orderHint":
-    "Die-cut, foto em alta, pedido mínimo e prazo de entrega de cada produto ficam no passo Embalagem.",
+    "Die-cut, foto em alta, pedido mínimo e prazo de produção de cada produto ficam no passo Embalagem.",
   "dieCut.orderHint.supplier":
     "A faca, a foto em alta e o prazo de cada produto também ficam no passo Embalagem.",
   "dieCut.stageHelp.supplier":
@@ -29,7 +29,7 @@ export const pt = {
   "notif.dieCut.changedSubject":
     "Fornecedor mudou pedido mínimo ou prazo: {product}",
   "notif.dieCut.body":
-    "Pedido mínimo: {moq} peças. Prazo de entrega: {days} dias.",
+    "Pedido mínimo: {moq} peças. Prazo de produção: {days} dias.",
   "notif.dieCut.changed": "Antes: {moq} peças e {days} dias.",
 };
 

@@ -680,6 +680,7 @@ export default async function InquiryOrderPage({
                 <thead>
                   <tr>
                     <Th>{t("inquiryOrder.form.delivery")}</Th>
+                    <Th>{t("deliveryDates.due")}</Th>
                     <Th>{t("inquiryOrder.form.etd")}</Th>
                     <Th>{t("inquiryOrder.form.eta")}</Th>
                     <Th>{t("inquiryOrder.form.wellmixAt")}</Th>
@@ -696,6 +697,9 @@ export default async function InquiryOrderPage({
                         {terms.deliveries.length > 1
                           ? t("inquiryOrder.lines.delivery", { n: i + 1 })
                           : t("inquiryOrder.form.single")}
+                      </Td>
+                      <Td data-inquiry-order-due>
+                        {formatDate(d.dueAt, intl)}
                       </Td>
                       <Td>{formatDate(d.etd, intl)}</Td>
                       <Td>{formatDate(d.eta, intl)}</Td>

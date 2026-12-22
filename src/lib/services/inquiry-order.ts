@@ -42,6 +42,7 @@ import {
 } from "@/lib/inquiry-order-terms";
 import { PURCHASING_FUNCTIONS } from "@/lib/db/schema";
 import { fxRateOf } from "@/lib/fx-convert";
+import { deliveryRulesOf } from "@/lib/delivery-dates";
 import { getSettings } from "@/lib/settings";
 import { inquiryRegistrant } from "@/lib/registration-lock";
 import {
@@ -551,11 +552,13 @@ export async function inquiryOrderView(
     ? await store.get("users", registrant).catch(() => null)
     : null;
   const base = defaultTerms({
-    today: brasiliaDay(),
+    // O Prazo de entrega sem programação conta do dia da Pre-order (dono,
+    // 22/12/2026; docs/PRODUCTION.md).
+    preOrderAt: brasiliaDay(rows.map((r) => r.createdAt).sort()[0]),
+    rules: deliveryRulesOf(await getSettings()),
     roundDates: (sample?.request.schedule?.items ?? []).map(
       (i) => i.expectedAt,
     ),
-    leadTimeDays: sample?.leadTimeDays ?? null,
     originCurrency: orderCurrency,
     orderCurrency,
     fxRate: orderRate,
@@ -1080,6 +1083,7 @@ async function sendNote(
       if (again) return { ...again, adopted: true };
       throw new UncertainSend(reason);
     };
+    const dateRules = deliveryRulesOf(await getSettings());
     const outOfTime = () => Date.now() + SEND_DOCUMENT_MS > deadline;
     const today = formatDate(new Date());
     const common = {
@@ -1255,7 +1259,7 @@ async function sendNote(
               ...common,
               // A emergencial sai com o ETD dela (hoje + X dias).
               delivery: sampleChild.sampleEtd
-                ? deliveryFromEtd(sampleChild.sampleEtd)
+                ? deliveryFromEtd(sampleChild.sampleEtd, dateRules)
                 : terms.deliveries[0],
               items: sampleItems,
               parentNunota,

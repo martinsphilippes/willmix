@@ -282,7 +282,7 @@ export async function removeDieCutPhoto(
 }
 
 /**
- * Confirma (ou corrige) o pedido mínimo e o prazo de entrega de um produto
+ * Confirma (ou corrige) o pedido mínimo e o prazo de produção de um produto
  * de uma vez (era o formulário do quadro Die Cut, que saiu do portal em
  * 17/12/2026; a tela do passo envia cada um no próprio campo). Com o produto
  * já completo, a mudança de valor avisa a Wellmix com o número de antes.

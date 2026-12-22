@@ -39,13 +39,28 @@ export const IMPORT_ORDER_FIXED = {
  */
 export const IMPORT_ORDER_COMPANY_LABEL = "WELLMIX - SC";
 
-/** Dias do embarque à chegada e da chegada à Wellmix (o padrão das datas). */
-export const ETD_TO_ETA_DAYS = 50;
+/** Dias da chegada ao porto (ETA) à chegada na Wellmix. */
 export const ETA_TO_WELLMIX_DAYS = 10;
 
+/** Os dias do Prazo de entrega e do ETA (Configurações; dono, 22/12/2026). */
+export interface DeliveryRules {
+  /** Sem programação: Prazo de entrega = Pre-order + estes dias. */
+  deadlineDays: number;
+  /** Tempo de trânsito (ETD → chegada). */
+  transitDays: number;
+  /** Margem somada ao trânsito no ETA. */
+  marginDays: number;
+}
+
 export interface InquiryOrderDelivery {
-  /** AAAA-MM-DD. */
+  /**
+   * Prazo de entrega, a data prometida (AAAA-MM-DD). Ausente nos pedidos
+   * criados antes de 22/12/2026 (`deliveryDates` acha o prazo deles).
+   */
+  dueAt?: string;
+  /** Previsto na criação: Prazo de entrega − trânsito − margem. */
   etd: string;
+  /** Na criação, o Prazo de entrega. */
   eta: string;
   /** Previsão de entrega na Wellmix. */
   wellmixAt: string;
@@ -132,11 +147,26 @@ export function addDays(iso: string, days: number): string {
 /** DD/MM/AAAA, como o Sankhya recebe. */
 export const brDate = (iso: string) => (ISO.test(iso) ? formatDate(iso) : "");
 
-/** Datas de uma entrega a partir do embarque. */
-export const deliveryFromEtd = (etd: string): InquiryOrderDelivery => {
-  const eta = addDays(etd, ETD_TO_ETA_DAYS);
-  return { etd, eta, wellmixAt: addDays(eta, ETA_TO_WELLMIX_DAYS) };
-};
+/**
+ * Datas de uma entrega pelo Prazo de entrega (dono, 22/12/2026): o ETA nasce
+ * igual a ele e o ETD previsto é a conta do ETA ao contrário.
+ */
+export const deliveryFromDue = (
+  dueAt: string,
+  rules: DeliveryRules,
+): InquiryOrderDelivery => ({
+  dueAt,
+  etd: addDays(dueAt, -(rules.transitDays + rules.marginDays)),
+  eta: dueAt,
+  wellmixAt: addDays(dueAt, ETA_TO_WELLMIX_DAYS),
+});
+
+/** Datas a partir do embarque (a amostra emergencial, com o ETD dela). */
+export const deliveryFromEtd = (
+  etd: string,
+  rules: DeliveryRules,
+): InquiryOrderDelivery =>
+  deliveryFromDue(addDays(etd, rules.transitDays + rules.marginDays), rules);
 
 /**
  * O que a tela mostra de início: o que já se sabe da consulta (moeda,
@@ -144,10 +174,11 @@ export const deliveryFromEtd = (etd: string): InquiryOrderDelivery => {
  * pedido do fornecedor no Sankhya.
  */
 export function defaultTerms(input: {
-  today: string;
+  /** O dia em que a Pre-order nasceu (AAAA-MM-DD). */
+  preOrderAt: string;
   /** Datas das entregas da programação (vazio: entrega única). */
   roundDates: string[];
-  leadTimeDays: number | null;
+  rules: DeliveryRules;
   originCurrency: string | null;
   orderCurrency: string;
   fxRate: number | null;
@@ -170,7 +201,7 @@ export function defaultTerms(input: {
     n === null || !Number.isFinite(n) ? "" : String(Math.round(n * 1e4) / 1e4);
   const dates = input.roundDates.length
     ? input.roundDates
-    : [addDays(input.today, Math.max(0, input.leadTimeDays ?? 0))];
+    : [addDays(input.preOrderAt, input.rules.deadlineDays)];
   return {
     buyerCode: input.buyerCode || "",
     paymentCode: input.paymentCode || "",
@@ -191,7 +222,7 @@ export function defaultTerms(input: {
     commissionPct: "",
     commissionValue: "",
     note: "",
-    deliveries: dates.map(deliveryFromEtd),
+    deliveries: dates.map((d) => deliveryFromDue(d, input.rules)),
   };
 }
 
@@ -233,6 +264,7 @@ export function mergeTerms(
     deliveries: base.deliveries.map((d, i) => {
       const s = saved.deliveries?.[i];
       return {
+        ...(d.dueAt ? { dueAt: d.dueAt } : {}),
         etd: s && ISO.test(s.etd) ? s.etd : d.etd,
         eta: s && ISO.test(s.eta) ? s.eta : d.eta,
         wellmixAt: s && ISO.test(s.wellmixAt) ? s.wellmixAt : d.wellmixAt,

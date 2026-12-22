@@ -33,6 +33,11 @@ import {
 } from "@/lib/freight-booking";
 import type { Translate } from "@/i18n";
 import { isOrderOpen } from "@/lib/order-status";
+import {
+  deliveryRulesOf,
+  orderDates,
+  type OrderDates,
+} from "@/lib/delivery-dates";
 import { inspectionDueOf } from "@/lib/pre-production";
 import { getSettings } from "@/lib/settings";
 import { audit } from "./audit";
@@ -165,8 +170,8 @@ interface OrderFacts {
   familyCode: string | null;
   incoterm: string | null;
   /** ETD e ETA combinados na entrega (dias ISO). */
-  plannedEtd: string | null;
-  eta: string | null;
+  /** As datas do pedido, dado o ETD da produção (docs/PRODUCTION.md). */
+  datesWith: (trackEtd: string | null) => OrderDates;
   valueUsd: number | null;
   shipping: OrderShipping | null;
   lines: BookingCandidate["lines"];
@@ -193,12 +198,11 @@ async function orderFacts(orders: readonly Order[]) {
   const rates = needsFx
     ? ((await getFxRates().catch(() => null))?.rates ?? {})
     : {};
+  const dateRules = deliveryRulesOf(await getSettings());
   const ids = orders.map((o) => o.id);
   const parentIds = [
     ...new Set(
-      orders
-        .filter((o) => !o.importTerms && o.parentOrderId)
-        .map((o) => o.parentOrderId!),
+      orders.filter((o) => o.parentOrderId).map((o) => o.parentOrderId!),
     ),
   ];
   const [items, parents, shippings] = await Promise.all([
@@ -255,8 +259,6 @@ async function orderFacts(orders: readonly Order[]) {
       (firstProduct?.lineId ? familyOfLine.get(firstProduct.lineId) : null) ??
       null;
     const shipping = shippingOf.get(order.id) ?? null;
-    const delivery =
-      terms?.deliveries?.[Math.max(0, (order.roundIndex ?? 1) - 1)];
     const priced = mine.length > 0 && mine.every((i) => i.unitPrice !== null);
     const value =
       order.fobTotal ??
@@ -269,8 +271,13 @@ async function orderFacts(orders: readonly Order[]) {
         order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null,
       category: bookingCategoryOf(familyCode),
       incoterm: order.incoterm ?? terms?.incoterm ?? null,
-      plannedEtd: delivery?.etd || null,
-      eta: delivery?.eta || null,
+      datesWith: (trackEtd) =>
+        orderDates(
+          order,
+          order.parentOrderId ? parentOf.get(order.parentOrderId) : null,
+          trackEtd,
+          dateRules,
+        ),
       valueUsd: usdOf(value, order.fobCurrency ?? null, rates as never),
       shipping,
       originPort:
@@ -332,7 +339,7 @@ function poolCandidate(
   trackEtd: string | null,
   inspectedAt: string | null,
 ): PoolCandidate {
-  const etd = trackEtd ?? order.sampleEtd ?? f.plannedEtd;
+  const { etd, dueAt } = f.datesWith(trackEtd ?? order.sampleEtd ?? null);
   const c: BookingCandidate = {
     orderId: order.id,
     orderNumber: order.number,
@@ -341,7 +348,7 @@ function poolCandidate(
     destinationPort: f.destinationPort,
     category: f.category,
     originPort: f.originPort,
-    readyAt: etd ?? inspectedAt,
+    readyAt: etd,
     inspectedAt,
     lines: f.lines,
   };
@@ -351,7 +358,7 @@ function poolCandidate(
     cartons: candidateCartons(c),
     complete: candidateComplete(c),
     etd,
-    eta: f.eta,
+    dueAt,
     valueUsd: f.valueUsd,
     sampleOrder: !!order.sampleOrder,
     portalOnly: !!order.portalOnly,

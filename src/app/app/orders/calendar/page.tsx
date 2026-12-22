@@ -11,6 +11,7 @@ import {
 import { getStore } from "@/lib/db";
 import { listByIds, listColumns } from "@/lib/db/lookup";
 import { getSettings } from "@/lib/settings";
+import { deliveryRulesOf } from "@/lib/delivery-dates";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -34,7 +35,7 @@ import { brasiliaDay, DAY_MONTH, formatDate, MONTH_YEAR } from "@/lib/dates";
 /*
  * Programação de compra em calendário (dono, 04/12/2026;
  * docs/PURCHASE_SCHEDULE.md, "Calendário da programação"): cada entrega no
- * dia dela, com o dia combinado, o embarque, a chegada ao porto e a chegada
+ * dia dela, com o Prazo de entrega, o embarque, a chegada ao porto e a chegada
  * na Wellmix, e o filtro para ver só uma dessas datas. A Wellmix vê todos os
  * pedidos; quem é de fora, os que já vê em Pedidos (canViewOrder), sem preço.
  * Só leitura.
@@ -82,6 +83,7 @@ export default async function OrdersCalendarPage({
       "purchaseRounds",
       "importTerms",
       "sankhyaRefs",
+      "createdAt",
     ])
   ).filter((o) => canViewOrder(user, o));
   const weeks = monthWeeks(month);
@@ -91,8 +93,18 @@ export default async function OrdersCalendarPage({
   // pedidos que o login vê e cuja agenda ele abre.
   const { certAgendaForOrders } = await import("@/lib/services/cert-agenda");
   const certRows = await certAgendaForOrders(user, orders).catch(() => []);
+  // O ETD da produção (depois do sinal) move o ETA (docs/PRODUCTION.md).
+  const [settings, tracks] = await Promise.all([
+    getSettings(),
+    listColumns(store, "production_tracks", ["orderId", "etd"]).catch(() => []),
+  ]);
   const events = [
-    ...calendarEvents(orders, today),
+    ...calendarEvents(
+      orders,
+      today,
+      deliveryRulesOf(settings),
+      new Map(tracks.map((x) => [x.orderId, x.etd])),
+    ),
     ...certCalendarEvents(
       certRows,
       new Map(orders.map((o) => [o.id, o])),
@@ -107,7 +119,7 @@ export default async function OrdersCalendarPage({
   // Fornecedor (quem pode ver) e containers de cada entrega, só do que
   // aparece na tela.
   const showSupplier = canSeeSupplier(user) && user.role !== "supplier";
-  const [suppliers, products, settings] = await Promise.all([
+  const [suppliers, products] = await Promise.all([
     showSupplier
       ? listByIds(store, "parties", [
           ...new Set(events.map((e) => e.supplierId)),
@@ -116,7 +128,6 @@ export default async function OrdersCalendarPage({
     listByIds(store, "products", [
       ...new Set(events.flatMap((e) => e.items.map((i) => i.productId))),
     ]),
-    getSettings(),
   ]);
   const supplierName = new Map(suppliers.map((p) => [p.id, p.name]));
   const packing = new Map(

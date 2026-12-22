@@ -10,7 +10,7 @@ export const pt = {
   "consultaList.col.book": "Book",
   "consultaList.col.items": "Itens",
   "consultaList.col.rounds": "Programações",
-  "consultaList.col.etd": "ETD",
+  "consultaList.col.deadline": "Prazo de entrega",
   "consultaList.col.containers": "Containers",
   "consultaList.col.cbm": "Total CBM",
   "consultaList.col.value": "Valor total",
@@ -18,7 +18,7 @@ export const pt = {
     "Itens vivos da Pre-order (cada variação e embalagem é um item); cancelados e recusados ficam de fora.",
   "consultaList.hint.rounds":
     "Programações pelas datas: a mesma data em vários itens é uma programação só.",
-  "consultaList.hint.etd": "Data da primeira e da última programação.",
+  "consultaList.hint.deadline": "Data da primeira e da última programação.",
   "consultaList.hint.containers":
     "Containers de referência somando as programações, enchidos pelas caixas master, e a ocupação média.",
   "consultaList.hint.value":
@@ -34,7 +34,7 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaList.col.book": "Book",
   "consultaList.col.items": "Items",
   "consultaList.col.rounds": "Shipments",
-  "consultaList.col.etd": "ETD",
+  "consultaList.col.deadline": "Delivery deadline",
   "consultaList.col.containers": "Containers",
   "consultaList.col.cbm": "Total CBM",
   "consultaList.col.value": "Total value",
@@ -42,7 +42,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Live items of the Pre-order (each variation and packing is an item); cancelled and declined ones are left out.",
   "consultaList.hint.rounds":
     "Shipments by date: the same date on several items is a single shipment.",
-  "consultaList.hint.etd": "Date of the first and the last shipment.",
+  "consultaList.hint.deadline": "Date of the first and the last shipment.",
   "consultaList.hint.containers":
     "Reference containers across the shipments, filled by master cartons, and the average occupancy.",
   "consultaList.hint.value":
@@ -58,14 +58,14 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaList.col.book": "Book",
   "consultaList.col.items": "项目",
   "consultaList.col.rounds": "批次",
-  "consultaList.col.etd": "ETD",
+  "consultaList.col.deadline": "交货期限",
   "consultaList.col.containers": "集装箱",
   "consultaList.col.cbm": "总体积 (CBM)",
   "consultaList.col.value": "总金额",
   "consultaList.hint.items":
     "Pre-order 中的有效项目（每个款式和包装为一个项目）；已取消和已拒绝的不计入。",
   "consultaList.hint.rounds": "按日期计算批次：多个项目的同一日期算一个批次。",
-  "consultaList.hint.etd": "第一个和最后一个批次的日期。",
+  "consultaList.hint.deadline": "第一个和最后一个批次的日期。",
   "consultaList.hint.containers":
     "各批次合计的参考集装箱数量（按外箱装载）及平均装载率。",
   "consultaList.hint.value":
