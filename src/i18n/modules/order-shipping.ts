@@ -138,6 +138,22 @@ export const pt = {
   "orderShipping.boxes.waiting":
     "Ainda sem aprovação, não entram nas caixas: {list}.",
   "orderShipping.buildBox": "Montar caixa",
+  "orderShipping.next.fix": "Corrigir os dados e as caixas recusados",
+  "orderShipping.next.data": "Informar os dados do pedido para o booking",
+  "orderShipping.next.boxes": "Montar as caixas",
+  "orderShipping.next.send": "Enviar os dados e as caixas para a Wellmix",
+  "orderShipping.next.validate": "Validar os dados do pedido e as caixas",
+  "orderShipping.task.fill.title": "Dados do pedido e caixas · pedido #{n}",
+  "orderShipping.task.fill.detail":
+    "Informe os dados do pedido, monte as caixas e envie para a Wellmix.",
+  "orderShipping.task.redo.title":
+    "Corrigir os dados do pedido e as caixas · pedido #{n}",
+  "orderShipping.task.redo.detail":
+    "A Wellmix recusou parte dos dados ou das caixas.",
+  "orderShipping.task.review.title":
+    "Validar os dados do pedido e as caixas · pedido #{n}",
+  "orderShipping.task.review.detail":
+    "O fornecedor enviou os dados do pedido e as caixas.",
   "orderShipping.stage.data": "Dados do pedido para o booking",
   "orderShipping.stage.data.count": "{done} de {total} dados",
   "orderShipping.stage.boxes": "Montagem de caixas",
@@ -287,6 +303,22 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.boxes.waiting":
     "Not approved yet, so they cannot be packed: {list}.",
   "orderShipping.buildBox": "Pack a carton",
+  "orderShipping.next.fix": "Fix the refused data and cartons",
+  "orderShipping.next.data": "Fill in the order data for the booking",
+  "orderShipping.next.boxes": "Pack the cartons",
+  "orderShipping.next.send": "Send the data and cartons to Wellmix",
+  "orderShipping.next.validate": "Validate the order data and cartons",
+  "orderShipping.task.fill.title": "Order data and cartons · order #{n}",
+  "orderShipping.task.fill.detail":
+    "Fill in the order data, pack the cartons and send them to Wellmix.",
+  "orderShipping.task.redo.title":
+    "Fix the order data and cartons · order #{n}",
+  "orderShipping.task.redo.detail":
+    "Wellmix refused part of the data or cartons.",
+  "orderShipping.task.review.title":
+    "Validate the order data and cartons · order #{n}",
+  "orderShipping.task.review.detail":
+    "The supplier sent the order data and cartons.",
   "orderShipping.stage.data": "Order data for the booking",
   "orderShipping.stage.data.count": "{done} of {total} data",
   "orderShipping.stage.boxes": "Packing the cartons",
@@ -414,6 +446,17 @@ export const zh: Record<keyof typeof pt, string> = {
     "{boxes} 箱 · 已装箱 {done} / {total} 件 · {cbm} m³",
   "orderShipping.boxes.waiting": "尚未获批准，不能装箱：{list}。",
   "orderShipping.buildBox": "装一箱",
+  "orderShipping.next.fix": "修改被拒绝的数据和箱子",
+  "orderShipping.next.data": "填写订舱所需的订单数据",
+  "orderShipping.next.boxes": "装箱",
+  "orderShipping.next.send": "将数据和箱子提交给 Wellmix",
+  "orderShipping.next.validate": "审核订单数据和箱子",
+  "orderShipping.task.fill.title": "订单数据和箱子 · 订单 #{n}",
+  "orderShipping.task.fill.detail": "请填写订单数据、装箱并提交给 Wellmix。",
+  "orderShipping.task.redo.title": "修改订单数据和箱子 · 订单 #{n}",
+  "orderShipping.task.redo.detail": "Wellmix 拒绝了部分数据或箱子。",
+  "orderShipping.task.review.title": "审核订单数据和箱子 · 订单 #{n}",
+  "orderShipping.task.review.detail": "供应商已提交订单数据和箱子。",
   "orderShipping.stage.data": "订舱所需的订单数据",
   "orderShipping.stage.data.count": "{done} / {total} 项数据",
   "orderShipping.stage.boxes": "装箱",

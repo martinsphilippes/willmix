@@ -1598,6 +1598,9 @@ export async function pendingTasksFor(
     // Pedidos que já ganharam a pendência de vincular a certificadora.
     const assigningOcp = new Set<string>();
     for (const p of drafts) {
+      // Pedido de amostras: a retirada fecha sozinha com os dados e as
+      // caixas aprovados; a pendência é a deles (`orderShippingTasks`).
+      if (p.key === "samples_picked" && p.order.sampleOrder) continue;
       const step = IMPORT_STEP_LABEL[p.key] ?? p.key;
       const cert = p.kind === "cert_step" || p.kind === "cert_validate";
       const validate =
@@ -1881,6 +1884,39 @@ export async function pendingTasksFor(
               orderNumber: p.order.number,
               customerId: p.order.customerId,
               ownerUserId: p.order.ownerUserId ?? null,
+            },
+            now,
+          ),
+        );
+      }
+      // Dados do pedido para o booking e as caixas (dono, 22/12/2026): o
+      // Supplier informa ou corrige; a Wellmix valida o que foi enviado.
+      const { orderShippingTasks } = await import("./shipping-progress");
+      for (const p of await orderShippingTasks(user)) {
+        const values = { n: p.order.number };
+        const title = `orderShipping.task.${p.kind}.title` as DictionaryKey;
+        const detail = `orderShipping.task.${p.kind}.detail` as DictionaryKey;
+        const sample = !!p.order.sampleOrder;
+        const stepKey = sample ? "samples_shipping" : "inspection_sheet";
+        tasks.push(
+          finish(
+            {
+              kind: "import_step",
+              title: ptText(title, values),
+              detail: ptText(detail, values),
+              text: { title, detail, values },
+              link: `/app/flow/production/${sample ? "sample" : "inspection"}/${p.order.id}#order-shipping`,
+              stepKey,
+              dueAt: null,
+              requestId: p.order.requestId,
+              ...(user.role === "supplier"
+                ? supplierPlaceOfImportKey(stepKey)
+                : {}),
+              orderId: p.order.id,
+              orderNumber: p.order.number,
+              customerId: p.order.customerId,
+              ownerUserId: p.order.ownerUserId ?? null,
+              sinceAt: p.sinceAt,
             },
             now,
           ),

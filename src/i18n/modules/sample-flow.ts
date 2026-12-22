@@ -16,6 +16,7 @@ export const pt = {
   "samplesFlow.col.brazil": "Show room (Brasil)",
   "samplesFlow.col.china": "Agência (China)",
   "samplesFlow.col.total": "Total",
+  "sampleReceipt.title": "Recebimento das amostras",
   "importFlow.step.samples_picked": "Retirada das amostras (data)",
   "importFlow.step.samples_brazil":
     "Envio ao show room no Brasil (rastreio e comprovante)",
@@ -129,6 +130,7 @@ export const en: Record<keyof typeof pt, string> = {
   "samplesFlow.col.brazil": "Showroom (Brazil)",
   "samplesFlow.col.china": "Agency (China)",
   "samplesFlow.col.total": "Total",
+  "sampleReceipt.title": "Sample receipt",
   "importFlow.step.samples_picked": "Samples picked up (date)",
   "importFlow.step.samples_brazil":
     "Sent to the showroom in Brazil (tracking and proof)",
@@ -243,6 +245,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "samplesFlow.col.brazil": "展厅（巴西）",
   "samplesFlow.col.china": "代理（中国）",
   "samplesFlow.col.total": "合计",
+  "sampleReceipt.title": "样品接收",
   "importFlow.step.samples_picked": "取样（日期）",
   "importFlow.step.samples_brazil": "寄往巴西展厅（单号和凭证）",
   "importFlow.step.samples_china": "寄往中国营销代理（单号和凭证）",

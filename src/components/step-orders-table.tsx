@@ -50,6 +50,15 @@ import {
 import { pinnedColumns } from "./pinned-columns";
 import { ActionsTd, ActionsTh } from "./table-parts";
 import { StatusLink } from "./status-link";
+import {
+  ShippingPendingItem,
+  SplitProgressNote,
+  shippingParty,
+} from "./step-pending";
+import {
+  shippingProgressOf,
+  splitProgressOf,
+} from "@/lib/services/shipping-progress";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import {
@@ -226,11 +235,17 @@ export async function StepOrdersTable({
   // prazo da inspeção na linha; o Supplier dá ciência ali mesmo.
   const preProduction = stepId(step) === "production/pre-production";
   const listOrders = list.map((r) => r.order);
-  const [pre, purchase] = await Promise.all([
+  // Amostra (dono, 22/12/2026): os dados do pedido, as caixas e a validação
+  // contam na lista; com os produtos aprovados e isto por fazer, o pedido
+  // não está concluído. E o pedido desmembrado em inspeções.
+  const sampleStep = stepId(step) === "production/sample";
+  const [pre, purchase, shipping, splits] = await Promise.all([
     preProduction
       ? preProductionCells(user, listOrders).catch(() => null)
       : Promise.resolve(null),
     purchaseOrderCells(user, listOrders).catch(() => null),
+    sampleStep ? shippingProgressOf(listOrders) : Promise.resolve(null),
+    splitProgressOf(listOrders),
   ]);
   // Situação: o marco atual do pedido (o gravado; sem ele, pela situação).
   const situation = (order: Order) =>
@@ -337,6 +352,10 @@ export async function StepOrdersTable({
     );
     const next = summarizeNow(nows);
     const head = next[0] ?? null;
+    // O que falta do pedido, depois do que falta dos produtos.
+    const packing = shipping?.get(order.id) ?? null;
+    const extras = packing?.pending ?? [];
+    const extraHead = head ? null : (extras[0] ?? null);
     // A arte é da agência (dono, 17/12/2026): com produto na
     // arte e o pedido no bolsão (sem agência nem o Designer da
     // Wellmix que travou, D6b), a Wellmix vê o bolsão.
@@ -348,8 +367,13 @@ export async function StepOrdersTable({
       next.some((n) => n.party === "agency");
     // Sem itens por produto, a lista são as pendências de quem
     // vê: a vez é dele.
-    const turn: TurnParty | null = !byProduct ? viewer : (head?.party ?? null);
-    const turnIsMine = !byProduct || head?.state === "todo";
+    const turn: TurnParty | null = !byProduct
+      ? viewer
+      : (head?.party ?? (extraHead ? shippingParty(extraHead, trading) : null));
+    const turnIsMine =
+      !byProduct ||
+      head?.state === "todo" ||
+      (!!extraHead && extraHead.party === viewer);
     const due = row.overdue ? (
       <Badge tone="danger">{t("common.overdue")}</Badge>
     ) : row.dueAt ? (
@@ -452,6 +476,7 @@ export async function StepOrdersTable({
               </Td>
               <Td className={nowrap} data-step-order-situation>
                 {situation(order)}
+                <SplitProgressNote t={t} split={splits.get(order.id)} />
               </Td>
               <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
               <Td className={num} data-step-order-items>
@@ -469,6 +494,7 @@ export async function StepOrdersTable({
             <>
               <Td className={nowrap} data-step-order-situation>
                 {situation(order)}
+                <SplitProgressNote t={t} split={splits.get(order.id)} />
               </Td>
               <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
             </>
@@ -492,8 +518,27 @@ export async function StepOrdersTable({
                   </Td>
                 );
               })}
+              {sampleStep ? (
+                <Td className={num} data-step-order-boxes>
+                  {packing ? (
+                    <Badge
+                      tone={
+                        packing.facts.closed ||
+                        packing.facts.status === "approved"
+                          ? "success"
+                          : "neutral"
+                      }
+                    >
+                      {packing.facts.pieces.boxed}/
+                      {packing.facts.pieces.ordered}
+                    </Badge>
+                  ) : (
+                    <span className="text-zinc-400">—</span>
+                  )}
+                </Td>
+              ) : null}
               <Td className="min-w-[16rem] text-xs" data-step-order-next>
-                {next.length ? (
+                {next.length || extras.length ? (
                   <ul className="space-y-1">
                     {next.map((n) => (
                       <li
@@ -523,6 +568,15 @@ export async function StepOrdersTable({
                           ({n.count})
                         </span>
                       </li>
+                    ))}
+                    {extras.map((p) => (
+                      <ShippingPendingItem
+                        key={p.action}
+                        t={t}
+                        pending={p}
+                        mine={p.party === viewer}
+                        trading={trading}
+                      />
                     ))}
                     {agencyMissing ? (
                       <li data-step-order-next-item="agency-missing">
@@ -637,6 +691,13 @@ export async function StepOrdersTable({
                           {laneName(lane)}
                         </Th>
                       ))}
+                      {sampleStep ? (
+                        <Th className={nowrap}>
+                          <span title={t("stepOrders.col.boxes.hint")}>
+                            {t("stepOrders.col.boxes")}
+                          </span>
+                        </Th>
+                      ) : null}
                       <Th>{t("stepOrders.col.next")}</Th>
                     </>
                   ) : (

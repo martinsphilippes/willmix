@@ -1474,6 +1474,20 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       total - firstPieces,
     );
 
+    // Na lista do passo, o original fica parcialmente concluído.
+    const { splitProgressOf } =
+      await import("@/lib/services/shipping-progress");
+    const progressNow = async () =>
+      (await splitProgressOf([(await store.get("orders", order.id))!])).get(
+        order.id,
+      );
+    expect(await progressNow()).toEqual({
+      state: "partial",
+      parts: 1,
+      pieces: firstPieces,
+      total,
+    });
+
     // A parte leva as peças de cada cor informadas.
     const firstColored = (
       await store.list("order_items", { filter: { orderId: first.id } })
@@ -1509,6 +1523,12 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const parked = (await store.get("orders", order.id))!;
     expect(parked.held).toBe(true);
     expect(parked.splitDoneAt).toBeTruthy();
+    expect(await progressNow()).toEqual({
+      state: "done",
+      parts: 2,
+      pieces: total,
+      total,
+    });
   });
 
   it("container na origem e o rastreio diário do Comex interno (R19 a R26)", async () => {
