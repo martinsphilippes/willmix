@@ -82,6 +82,7 @@ import type { ReactNode } from "react";
 import { quoteCompletion, requestCompletion } from "@/lib/inquiry-completion";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
@@ -478,12 +479,10 @@ export default async function SupplierRequestsPage({
           <Alert tone="danger">{errorText}</Alert>
         </div>
       ) : null}
-      <nav
-        aria-label={t("supplierRequests.tabs.label")}
-        className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-        data-supplier-request-tabs
-      >
-        {(
+      <LinkTabs
+        label={t("supplierRequests.tabs.label")}
+        data-supplier-request-tabs=""
+        tabs={(
           [
             [
               "open",
@@ -496,30 +495,19 @@ export default async function SupplierRequestsPage({
               closedRequests.length + closedQuotes.length,
             ],
           ] as const
-        ).map(([id, href, n]) => {
-          const active = (id === "closed") === closedTab;
-          return (
-            <Link
-              key={id}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              data-supplier-request-tab={id}
-              className={`-mb-px border-b-2 px-3 py-2 ${
-                active
-                  ? "border-brand-600 font-semibold text-brand-700"
-                  : "border-transparent text-zinc-600 hover:text-zinc-900"
-              }`}
-            >
-              {t(
-                (wellmix
-                  ? `quotation.tabs.${id}`
-                  : `supplierRequests.tabs.${id}`) as DictionaryKey,
-              )}
-              {` (${n})`}
-            </Link>
-          );
-        })}
-      </nav>
+        ).map(([id, href, count]) => ({
+          id,
+          href,
+          count,
+          active: (id === "closed") === closedTab,
+          label: t(
+            (wellmix
+              ? `quotation.tabs.${id}`
+              : `supplierRequests.tabs.${id}`) as DictionaryKey,
+          ),
+          data: { "data-supplier-request-tab": id },
+        }))}
+      />
       {/* O quadro "Gerar pedido de compra" saiu daqui (dono, 01/12/2026;
           docs/INQUIRY_ORDER.md, seção 8): o pedido só nasce pela tela de
           criação do pedido, aberta pelo botão da linha. */}
