@@ -89,6 +89,10 @@ O documento do booking (Freight Reference) é obrigatório com o número nos doi
 - O valor em USD é o dos itens da inspeção pelo câmbio do dia do portal; sem preço ou câmbio, conta zero.
 - O pedido com o sinal a pagar aparece nas oportunidades, mas não recebe a pergunta de adiantamento (a produção não começou).
 - Com mais de um agente de carga ativo e nenhum padrão nas Configurações, a solicitação espera a Wellmix escolher.
+- A saída e a chegada do navio informadas pelo agente não mudam o ETD nem o ETA do pedido.
+- O limite para entregar a carga é opcional na resposta do agente.
+- A data da carga pronta só muda na solicitação devolvida pelo agente.
+- O prazo de 2 dias do agente recomeça quando a Wellmix recusa o booking.
 
 ### Leitura a confirmar com o dono
 
