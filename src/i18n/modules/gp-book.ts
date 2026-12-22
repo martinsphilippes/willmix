@@ -6,7 +6,6 @@
  */
 export const pt = {
   "gpBook.bookOfGp": "Book de GP nº {n}",
-  "gpBook.backToBooks": "Voltar aos books",
   "gpBook.subtitle.gp":
     "Seu book: os fornecedores convidados, a escolha, a amostra e a inspeção",
   "gpBook.subtitle.supplier":
@@ -295,7 +294,6 @@ export const pt = {
 
 export const en: Record<keyof typeof pt, string> = {
   "gpBook.bookOfGp": "GP book no. {n}",
-  "gpBook.backToBooks": "Back to books",
   "gpBook.subtitle.gp":
     "Your book: invited suppliers, the choice, the sample and the inspection",
   "gpBook.subtitle.supplier":
@@ -584,7 +582,6 @@ export const en: Record<keyof typeof pt, string> = {
 
 export const zh: Record<keyof typeof pt, string> = {
   "gpBook.bookOfGp": "GP Book 第 {n} 号",
-  "gpBook.backToBooks": "返回 Book",
   "gpBook.subtitle.gp": "您的 Book：受邀供应商、选定结果、样品与验货",
   "gpBook.subtitle.supplier":
     "GP 创建的 Book：查看产品，确认能否生产并填写每项价格",

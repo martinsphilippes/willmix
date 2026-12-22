@@ -226,7 +226,7 @@ Os vínculos reais em produção mostram a divergência:
 ### 7.5 Voltar para a lista como estava
 
 - Ao abrir uma linha pelo número ou pelo ícone (`data-list-return`), a lista guarda nesta aba (`sessionStorage`, por 30 minutos; `src/lib/list-return.ts`) o endereço com a busca, os filtros, a ordem e a página do servidor. Guarda também a busca, a ordem e a página da tabela (TableTools com `returnKey`) e a rolagem.
-- **"Voltar às solicitações"** (`ListReturnLink`), nos detalhes do rascunho e da solicitação enviada, leva a esse endereço. Sem nada guardado (link aberto direto, outra aba), leva à lista do início.
+- O **Voltar do portal** (no alto da tela; desde 21/12/2026 a tela não tem um "Voltar às solicitações" próprio, padrão P4, docs/ARQUITETURA.md "Um Voltar só por tela"), nos detalhes do rascunho e da solicitação enviada, volta à lista como estava. Sem tela anterior (link aberto direto, outra aba), leva à tela mãe do menu.
 - **A lista, ao voltar** pelo link, pelo "Voltar" do topo ou pelo voltar do navegador, abre na mesma página da tabela, com a mesma busca e ordem, e na mesma rolagem (`ListReturnMemory`). Outra vista da lista (outro filtro) descarta o guardado, e a pessoa rolando interrompe a volta da rolagem. Os endereços dos links não mudaram.
 
 ### 7.6 "Continuar edição" mantém a divisão salva das entregas (corrigido em 19/11/2026)

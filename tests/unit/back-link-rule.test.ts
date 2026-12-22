@@ -20,6 +20,8 @@ import { pt } from "@/i18n/dictionaries";
 /** `arquivo|chave` que pode ficar, com o motivo. */
 const ALLOWED: Record<string, string> = {
   "src/app/app/layout.tsx|common.back": "o Voltar do portal",
+  "src/components/inspection-product-card.tsx|inspectionSheet.product.prev":
+    "anterior e próximo produto da inspeção (passa de um produto a outro, não volta)",
 };
 
 const backKeys = new Set(
