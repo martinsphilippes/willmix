@@ -356,6 +356,13 @@ export async function createPurchaseOrder(
     ...new Set(ordered.flatMap((o) => o.request.demandIds ?? [])),
   ];
   if (demandIds.length) {
+    const { giveProductToDemands } = await import("./demand-book");
+    await giveProductToDemands(
+      ordered.map((o) => ({
+        demandIds: o.request.demandIds ?? [],
+        productId: o.product.id,
+      })),
+    );
     const { linkDemandsToOrder } = await import("./purchase-strategy");
     await linkDemandsToOrder(user, order, demandIds);
   }

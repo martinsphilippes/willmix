@@ -331,7 +331,7 @@ Vale para as três telas (Encomendas, TS e Venda), que usam o mesmo código (`sr
 Pedido do dono para `/app/new-request/**` (TS - Trading Sales e Venda - Encomenda). A Nova solicitação de Encomendas (`/app/requests/new`) só ganha o que é comum (itens 1, 3, 4, 5, 6, 7, 8 e 9); o "fora do catálogo" continua nela.
 
 1. **RCA do cliente:** sem RCA vinculado, o campo abre para escolher; o que fechar a venda fica padrão por 30 dias (docs/CUSTOMER_RCA.md, seção 7.1).
-2. **Só produtos da base:** sem "Produto ainda não está no catálogo: quero que a Wellmix encontre fornecedores" (`catalogOnly`); o servidor recusa produto fora do catálogo nessas telas (`catalog_only`).
+2. **Só produtos da base:** sem "Produto ainda não está no catálogo: quero que a Wellmix encontre fornecedores" (`catalogOnly`); o servidor recusa produto fora do catálogo nessas telas (`catalog_only`). Desde 22/12/2026 a TS tem a exceção do produto novo por foto (docs/WANTED_PRODUCTS.md); a Venda segue só com a base.
 3. **"Código - Nome do produto"** abaixo da busca, como no cliente encontrado (`data-request-product-summary`; código = SKU, `ProductFill.code`).
 4. **"Ver o cálculo"** na previsão de preço: modal com os parâmetros enviados à cotação V2 e o que ela devolveu, com o que é cada um e o preço da tela destacado (`data-price-forecast-audit`). Só para quem tem "Ver valores e margem" (decisão do dono, 19/11/2026: a memória de cálculo tem custo e margem).
 5. **"Gerar as entregas programadas":** os campos dividem a largura toda do cartão, em uma linha ou mais (antes, na entrega única, as colunas vazias deixavam os campos espremidos e espaço em branco à direita; `data-generate-fill`).

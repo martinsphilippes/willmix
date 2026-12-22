@@ -49,6 +49,9 @@ export interface InitialRequestRow {
   productId: string;
   variantId: string;
   notInCatalog: boolean;
+  /** Produto novo por foto, só na TS (docs/WANTED_PRODUCTS.md). */
+  wanted?: boolean;
+  wantedPhotoId?: string | null;
   quantity: string;
   texts: { productName: string; description: string; specification: string };
   schedule: RequestSchedule | null;
@@ -66,6 +69,9 @@ type ProductFieldsProps = Omit<
   | "defaultNotInCatalog"
   | "suggestions"
   | "onCatalogModeChange"
+  | "presetWanted"
+  | "presetWantedPhotoId"
+  | "onWantedPhoto"
 >;
 
 /**
@@ -314,8 +320,21 @@ export function RequestItems({
   // sem caixa master (dividida em partes iguais), como antes.
   const [outside, setOutside] = useState<Record<number, boolean>>(() =>
     draftRows
-      ? Object.fromEntries(draftRows.map((r, i) => [i, r.notInCatalog]))
+      ? Object.fromEntries(
+          draftRows.map((r, i) => [i, r.notInCatalog || !!r.wanted]),
+        )
       : { 0: defaultNotInCatalog },
+  );
+  // Produto novo por foto: a foto da linha, para a tabela do pedido.
+  const [wantedPhotos, setWantedPhotos] = useState<
+    Record<number, string | null>
+  >(() =>
+    Object.fromEntries(
+      (draftRows ?? []).map((r, i) => [
+        i,
+        r.wanted ? (r.wantedPhotoId ?? null) : null,
+      ]),
+    ),
   );
 
   /**
@@ -564,6 +583,7 @@ export function RequestItems({
     setProduct({});
     setQty({});
     setOutside({});
+    setWantedPhotos({});
     setHistoryRows({});
     setCollapsed({});
     setNext(fresh + 1);
@@ -847,6 +867,11 @@ export function RequestItems({
                   onCatalogModeChange={(on) =>
                     setOutside((o) => ({ ...o, [index]: on }))
                   }
+                  presetWanted={!!draftRows?.[index]?.wanted}
+                  presetWantedPhotoId={draftRows?.[index]?.wantedPhotoId}
+                  onWantedPhoto={(photoId) =>
+                    setWantedPhotos((p) => ({ ...p, [index]: photoId }))
+                  }
                 />
                 {/* Quantidade e unidade saíram da tela (dono, 14/11/2026): a
                   quantidade se digita no bloco "Programação de compra"
@@ -881,6 +906,7 @@ export function RequestItems({
                           ? {
                               ...labels.generate,
                               noPieces: labels.generateOutside,
+                              noData: labels.generateOutside,
                             }
                           : labels.generate
                       }
@@ -924,7 +950,7 @@ export function RequestItems({
                         labels.group &&
                         shared?.group &&
                         item &&
-                        item.id !== "outside" ? (
+                        (item.id !== "outside" || fields.catalogOnly) ? (
                           <RowGroupAllocation
                             key={`${item.id}:${shared.group.code}`}
                             prefix={prefix}
@@ -934,13 +960,16 @@ export function RequestItems({
                             productName={
                               product[index]?.fill?.productName ||
                               product[index]?.fill?.label ||
+                              rowInfo[index]?.name ||
                               productLabel
                             }
                             labels={labels.group}
                             intl={labels.intl}
                             initial={
                               draftRows?.[index]?.companyAllocations?.length &&
-                              draftRows[index].productId === item.id
+                              (draftRows[index].productId === item.id ||
+                                (item.id === "outside" &&
+                                  !!draftRows[index].wanted))
                                 ? matrixFromAllocations(
                                     draftRows[index].companyAllocations!,
                                     item.masterCartonQty ?? null,
@@ -960,6 +989,7 @@ export function RequestItems({
                                 name:
                                   product[index]?.fill?.productName ||
                                   product[index]?.fill?.label ||
+                                  rowInfo[index]?.name ||
                                   productLabel,
                               }
                             : null,
@@ -1043,7 +1073,7 @@ export function RequestItems({
                 );
                 const chosen = product[index];
                 const photo = outside[index]
-                  ? null
+                  ? wantedPhotos[index]
                   : chosen?.fill?.photos[0]?.documentId;
                 const variant = chosen?.variantId
                   ? chosen.fill?.variants.find((v) => v.id === chosen.variantId)

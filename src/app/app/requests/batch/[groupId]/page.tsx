@@ -526,7 +526,10 @@ export default async function RequestBatchPage({
           variantName: r.variant?.name ?? null,
           photos: product
             ? productPhotoList(product, photos, { forCustomer: !wellmix })
-            : [],
+            : r.wantedPhotoId
+              ? // Produto novo por foto (docs/WANTED_PRODUCTS.md).
+                [{ documentId: r.wantedPhotoId, kind: null }]
+              : [],
           packing: packing.get(r.id),
           line: lineOf.get(r.id)!,
           quantity: r.quantity,

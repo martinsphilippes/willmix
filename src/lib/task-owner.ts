@@ -129,6 +129,9 @@ export function kindGate(
     case "attendance_confirm":
     case "trade_activity":
       return { screen: "portfolio" };
+    // Book de produtos novos de uma TS (docs/WANTED_PRODUCTS.md).
+    case "demand_book":
+      return { screen: "booking" };
     case "sourcing_demand":
       return { screen: "sourcing" };
     case "sampling":

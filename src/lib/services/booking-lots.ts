@@ -53,6 +53,7 @@ import {
   visibleLots,
   workedShare,
 } from "@/lib/booking-locks";
+import { contestLot } from "@/lib/demand-book";
 import { audit } from "./audit";
 import {
   fileKeyTaken,
@@ -1560,8 +1561,9 @@ export async function setBookingLotFamily(
   );
   // Book do GP enviado sem família (docs/GP_BOOK.md): com a família
   // escolhida, os Suppliers dela são convidados.
+  // O da TS espera o "Enviar aos Suppliers" (`openGpOffers` confere).
   if (
-    updated.gpPartyId &&
+    contestLot(updated) &&
     code &&
     !updated.partnerId &&
     !updated.gpOfferDueAt

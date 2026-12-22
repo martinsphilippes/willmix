@@ -462,6 +462,14 @@ export async function canAccessDocument(
       limit: 1,
     });
     if (cert) return canViewCertificationDocument(user, cert);
+    // Produto novo por foto numa TS (docs/WANTED_PRODUCTS.md): o cliente vê
+    // a foto do produto que pediu.
+    if (user.role === "customer") {
+      const wanted = await store
+        .list("requests", { filter: { wantedPhotoId: doc.id } })
+        .catch(() => []);
+      if (wanted.some((r) => canViewRequest(user, r))) return true;
+    }
     // Cliente: fotos do cadastro de um produto ativo do catálogo, as mesmas que a
     // nova solicitação mostra ao escolher o produto (ver catalogShowcasePhotos).
     if (

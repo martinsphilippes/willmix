@@ -68,6 +68,11 @@ export async function canEditSentRequest(
   if (batch.some((r) => r.status !== "AWAITING_CUSTOMER")) return false;
   const form = sentFormOf(batch);
   if (!form) return false;
+  // Produto novo já na disputa dos Suppliers: a encomenda não muda mais.
+  if (batch.some((r) => r.wantedPhotoId)) {
+    const { demandBookSent } = await import("./demand-book");
+    if (await demandBookSent(request)) return false;
+  }
   return canDraft(user, (form.screen as RequestScreenMode | null) ?? null);
 }
 

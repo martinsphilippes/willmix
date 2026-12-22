@@ -1,6 +1,7 @@
 import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import {
+  getStore,
   SHEET_CURRENCIES,
   SHEET_INCOTERMS,
   type BookingLot,
@@ -18,6 +19,7 @@ import {
   type GpBookView,
   type GpChatEntry,
 } from "@/lib/services/gp-book";
+import { demandBookGaps, demandBookSource } from "@/lib/services/demand-book";
 import { listProductFamilies } from "@/lib/services/product-families";
 import {
   Alert,
@@ -43,6 +45,7 @@ import {
   reopenGpOffersAction,
   reviewGpSamplingAction,
   reviewGpSampleAction,
+  sendDemandBookAction,
   setGpIndicationAction,
   setGpItemArtAction,
 } from "../../actions/gp-book";
@@ -66,6 +69,7 @@ const STATUS_TONE: Record<GpOfferStatus, Tone> = {
 
 const STAGE_TONE: Record<GpBookStage, Tone> = {
   preparing: "warning",
+  wellmix: "warning",
   family: "warning",
   offers: "info",
   no_offer: "danger",
@@ -119,10 +123,14 @@ export async function GpLaunchFields({ t }: { t: Translate }) {
 export async function GpOffersCard({ user, t }: { user: User; t: Translate }) {
   const offers = await listGpOffersFor(user);
   if (!offers.length) return null;
+  // Só books da Wellmix (produtos novos): os textos não falam em GP.
+  const ts = offers.every((o) => o.from === "wellmix");
   return (
     <div className="mb-3" data-gp-offers>
-      <Card title={t("gpBook.offers.title")}>
-        <p className="mb-2 text-sm text-zinc-600">{t("gpBook.offers.hint")}</p>
+      <Card title={t(ts ? "demandBook.offers.title" : "gpBook.offers.title")}>
+        <p className="mb-2 text-sm text-zinc-600">
+          {t(ts ? "demandBook.offers.hint" : "gpBook.offers.hint")}
+        </p>
         <Table tools={false}>
           <thead>
             <tr>
@@ -136,7 +144,12 @@ export async function GpOffersCard({ user, t }: { user: User; t: Translate }) {
           <tbody>
             {offers.map((o) => (
               <tr key={o.lotId} data-gp-offer-row={o.lotId}>
-                <Td>{t("gpBook.bookOfGp", { n: o.number })}</Td>
+                <Td>
+                  {t(
+                    o.from === "wellmix" ? "demandBook.of" : "gpBook.bookOfGp",
+                    { n: o.number },
+                  )}
+                </Td>
                 <Td>{o.itemCount}</Td>
                 <Td>{formatDateTime(o.dueAt, t)}</Td>
                 <Td>
@@ -955,24 +968,117 @@ export function GpBookScreen({
   );
 }
 
+/** O produto novo de uma TS (docs/WANTED_PRODUCTS.md): de onde veio e o envio. */
+async function DemandBookPart({
+  user,
+  lot,
+  t,
+  sending,
+}: {
+  user: User;
+  lot: BookingLot;
+  t: Translate;
+  sending: boolean;
+}) {
+  const source = await demandBookSource(lot);
+  const gaps = sending
+    ? demandBookGaps(
+        lot,
+        await getStore().list("booking_items", { filter: { lotId: lot.id } }),
+      )
+    : [];
+  return (
+    <div className="mt-2 space-y-2 text-sm" data-demand-book>
+      {source ? (
+        <>
+          <p>
+            <PhaseLink user={user} href={source.href} className={linkClass}>
+              {t("demandBook.panel.source", {
+                n: source.number ?? "—",
+                customer: source.customerName ?? "—",
+              })}
+            </PhaseLink>
+          </p>
+          {source.cancelled ? (
+            <Alert tone="warning">{t("demandBook.panel.cancelled")}</Alert>
+          ) : source.awaitingCustomer ? (
+            <p className="text-zinc-600">{t("demandBook.panel.awaiting")}</p>
+          ) : null}
+          {source.schedules.some((s) => s.rounds.length > 1) ? (
+            <details>
+              <summary className="cursor-pointer font-medium">
+                {t("demandBook.panel.schedule")}
+              </summary>
+              <ul className="mt-1 space-y-1">
+                {source.schedules.map((s) => (
+                  <li key={s.id}>
+                    {s.name}:{" "}
+                    {s.rounds.length
+                      ? s.rounds
+                          .map(
+                            (r) =>
+                              `${r.quantity.toLocaleString(t.intl)} (${formatDate(r.expectedAt, t)})`,
+                          )
+                          .join(" · ")
+                      : s.quantity.toLocaleString(t.intl)}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </>
+      ) : null}
+      {sending ? (
+        <form
+          action={sendDemandBookAction}
+          className="flex flex-wrap items-center gap-3"
+        >
+          <input type="hidden" name="lotId" value={lot.id} />
+          <SubmitButton
+            variant="primary"
+            confirmText={t("demandBook.sendConfirm")}
+            disabled={gaps.length > 0}
+            data-demand-send
+          >
+            {t("demandBook.send")}
+          </SubmitButton>
+          {gaps.length ? (
+            <span className="text-amber-800" data-demand-gaps={gaps.join(" ")}>
+              {t("demandBook.panel.gaps", {
+                list: gaps
+                  .map((g) => t(`demandBook.gap.${g}` as DictionaryKey))
+                  .join(", "),
+              })}
+            </span>
+          ) : null}
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
 /** Página do book da Wellmix: GP, convites, aceites e a escolha (com nomes). */
 export async function GpBookPanelCard({
   user,
   lot,
   t,
   invited,
+  sent,
 }: {
   user: User;
   lot: BookingLot;
   t: Translate;
   invited: boolean;
+  /** A Wellmix acabou de enviar o book dos produtos novos. */
+  sent: boolean;
 }) {
   const panel = await gpBookPanel(user, lot);
   if (!panel) return null;
+  const demand = panel.gpName === null;
   return (
     <div id="book-gp" className="scroll-mt-24" data-gp-panel>
       <Card
-        title={t("gpBook.panel.title")}
+        title={t(demand ? "demandBook.panel.title" : "gpBook.panel.title")}
         actions={
           panel.canReopen ? (
             <form action={reopenGpOffersAction}>
@@ -989,10 +1095,17 @@ export async function GpBookPanelCard({
             <Alert tone="success">{t("gpBook.panel.invited")}</Alert>
           </div>
         ) : null}
+        {sent && panel.offers.length ? (
+          <div className="mb-2">
+            <Alert tone="success">{t("demandBook.sent")}</Alert>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span data-gp-name>
-            {t("gpBook.panel.gp", { name: panel.gpName })}
-          </span>
+          {panel.gpName === null ? null : (
+            <span data-gp-name>
+              {t("gpBook.panel.gp", { name: panel.gpName })}
+            </span>
+          )}
           <Badge tone={STAGE_TONE[panel.stage]}>
             <span data-gp-stage={panel.stage}>
               {stageLabel(t, panel.stage)}
@@ -1005,8 +1118,18 @@ export async function GpBookPanelCard({
           ) : null}
         </div>
         <p className="mt-2 text-sm text-zinc-600">
-          {t(`gpBook.stage.${panel.stage}.wellmix` as DictionaryKey)}
+          {demand && panel.stage === "chosen"
+            ? t("demandBook.stage.chosen")
+            : t(`gpBook.stage.${panel.stage}.wellmix` as DictionaryKey)}
         </p>
+        {demand ? (
+          <DemandBookPart
+            user={user}
+            lot={lot}
+            t={t}
+            sending={panel.stage === "wellmix"}
+          />
+        ) : null}
         {panel.gpSupplier || panel.gpFactory ? (
           <p className="mt-2 text-sm" data-gp-panel-indication>
             {panel.gpSupplier ? (
@@ -1107,7 +1230,7 @@ export async function GpBookPanelCard({
               </tbody>
             </Table>
           </div>
-        ) : (
+        ) : panel.stage === "wellmix" ? null : (
           <p className="mt-2 text-sm text-zinc-500">
             {t("gpBook.panel.noOffers")}
           </p>

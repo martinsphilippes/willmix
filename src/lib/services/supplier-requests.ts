@@ -663,6 +663,8 @@ export async function openSupplierRequest(
     quantity: Math.round(quantity),
     unit: "pcs",
     needs: clip(input.needs, 4000),
+    // Produto novo de uma TS: o pedido se liga à solicitação do cliente.
+    ...(item.demandRequestId ? { demandIds: [item.demandRequestId] } : {}),
     searchQuery: clip(input.searchQuery, 200),
     supplierCanDo: null,
     supplierPrice: null,

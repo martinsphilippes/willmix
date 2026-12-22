@@ -25,6 +25,12 @@ export interface RequestItemFields {
   quantity: number | null;
   unit: string;
   sourcingDemand: boolean;
+  /**
+   * "Por foto (produto novo)" na TS (docs/WANTED_PRODUCTS.md): a forma
+   * escolhida na linha e a foto carregada. Produto escolhido vale mais.
+   */
+  wanted: boolean;
+  wantedPhotoId: string | null;
   attachments: File[];
   /** Programação de entregas da linha (nula quando não ligada). */
   schedule: RequestSchedule | null;
@@ -172,6 +178,8 @@ export function parseRequestItems(
             : Number(qty),
         unit: text(`${p}unit`) || "un",
         sourcingDemand: form.get(`${p}sourcingDemand`) === "on",
+        wanted: !productId && text(`${p}wanted`) === "1",
+        wantedPhotoId: productId ? null : text(`${p}wantedPhotoId`) || null,
         schedule,
         attachments: form
           .getAll(`${p}attachments`)

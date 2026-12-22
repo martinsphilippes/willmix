@@ -1,3 +1,4 @@
+import { wantedProductLabels } from "@/components/wanted-product-labels";
 import { SaveBar } from "@/components/save-bar";
 import { ActionError } from "@/components/action-error";
 import { ownsUser } from "@/lib/auth/profile-view";
@@ -301,6 +302,8 @@ export async function renderNewRequest({
         productId: r.productId ?? "",
         variantId: r.variantId ?? "",
         notInCatalog: r.sourcingDemand && !r.productId,
+        wanted: r.wanted,
+        wantedPhotoId: r.wantedPhotoId,
         quantity: r.quantity === null ? "" : String(r.quantity),
         texts: {
           productName: r.productName,
@@ -1230,7 +1233,11 @@ export async function renderNewRequest({
                   complete: t("reqBatch.complete"),
                   incomplete: t("reqBatch.incomplete"),
                   incompleteHint: t("reqBatch.incompleteHint"),
-                  outside: t("reqBatch.outside"),
+                  outside: t(
+                    deliveryMode === "ts"
+                      ? "wantedProduct.badge"
+                      : "reqBatch.outside",
+                  ),
                   noProduct: t("reqBatch.noProduct"),
                   duplicate: t("reqBatch.duplicate"),
                 },
@@ -1334,6 +1341,10 @@ export async function renderNewRequest({
                 noStock: t("reqProduct.noStock"),
                 change: t("reqProduct.change"),
                 notInCatalog: t("requests.sourcingDemand.label"),
+                // Só na TS (dono, 22/12/2026; docs/WANTED_PRODUCTS.md).
+                ...(deliveryMode === "ts"
+                  ? { wanted: wantedProductLabels(t) }
+                  : {}),
                 // Sourcing em espera: o pedido vira só a solicitação.
                 notInCatalogHint: t(
                   settings.sourcingEnabled

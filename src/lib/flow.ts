@@ -415,6 +415,7 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   // sem o pedido: Consulta ("Criar pedido").
   partner_book_preparing: "new-product/books",
   book_draft: "new-product/books",
+  demand_book: "new-product/books",
   inquiry_order: "new-product/negotiations",
   // O contrato das entregas em espera (dono, 17/12/2026): Contrato.
   contract_sign: "order/contract",

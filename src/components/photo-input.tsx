@@ -35,7 +35,13 @@ export function PhotoInput({
   failedLabel,
   plus = false,
   icon = "📷",
+  onFiles,
 }: {
+  /**
+   * A tela usa a foto na hora (busca de produtos parecidos): recebe os
+   * arquivos já reduzidos e o campo volta vazio, fora do formulário.
+   */
+  onFiles?: (files: File[]) => void;
   /** Com `compact`: o desenho do botão (a galeria usa outro que a câmera). */
   icon?: string;
   /**
@@ -117,6 +123,11 @@ export function PhotoInput({
       const reducedFiles = await Promise.all(
         files.map((file) => shrink(file, maxDimension, quality)),
       );
+      if (onFiles) {
+        input.value = "";
+        onFiles(reducedFiles);
+        return;
+      }
       for (const reduced of reducedFiles) {
         transfer.items.add(reduced);
         urls.push(URL.createObjectURL(reduced));

@@ -63,6 +63,8 @@ export type TaskKind =
   // O book do GP (o aceite do Supplier e o book a enviar); o nome ficou do
   // convite de book concorrente, que saiu em 21/12/2026 (D6a).
   | "booking_invite"
+  // Book de produtos novos de uma TS com a Wellmix (WANTED_PRODUCTS.md).
+  | "demand_book"
   | "new_request"
   | "replenishment_request"
   | "purchase_strategy"
@@ -396,6 +398,7 @@ const KIND_ORDER: string[] = [
   "customer_login",
   "supplier_login",
   "booking_invite",
+  "demand_book",
   "product_approve",
   "product_registration_video",
   "product_registration",
@@ -1220,6 +1223,9 @@ export async function pendingTasksFor(
     tasks.push(...(await samplingTasks(user, supplier, now)));
   // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o aceite do Supplier
   // convidado e, para o GP, o book a enviar, a amostra e a inspeção a validar.
+  // Produtos novos de uma TS (dono, 22/12/2026): a Wellmix conclui o book.
+  if (wellmix)
+    tasks.push(...(await demandBookTasks(now).catch(() => [] as Task[])));
   if (supplier)
     tasks.push(...(await gpBookTasks(user, now).catch(() => [] as Task[])));
   // Pós-venda aberto: o cliente avalia a compra (pedido cancelado não conta;
@@ -2278,6 +2284,37 @@ const MISSING_TASK_TEXT: Record<
  * que condições) ou com contraproposta da Wellmix esperando. O prazo é o SLA
  * da negociação. Banco sem a tabela (esquema antigo): nenhuma pendência.
  */
+/** Book de produtos novos de uma TS que espera a Wellmix. */
+async function demandBookTasks(now: Date): Promise<Task[]> {
+  const { demandBooksPending } = await import("./demand-book");
+  return (await demandBooksPending()).map(({ lot, noOffer }) =>
+    finish(
+      {
+        kind: "demand_book",
+        title: noOffer
+          ? `Book nº ${lot.number}: nenhum Supplier aceitou`
+          : `Concluir o book nº ${lot.number} e enviar aos Suppliers`,
+        detail: `${lot.fileName} · ${lot.itemCount} produto(s) novo(s)`,
+        text: {
+          title: noOffer
+            ? "demandBook.task.noOffer.title"
+            : "demandBook.task.complete.title",
+          detail: "demandBook.task.complete.detail",
+          values: {
+            n: lot.number,
+            file: lot.fileName,
+            items: lot.itemCount,
+          },
+        },
+        link: `/app/booking/lots/${lot.id}#book-gp`,
+        dueAt: null,
+        sinceAt: lot.gpOfferClosedAt ?? lot.createdAt,
+      },
+      now,
+    ),
+  );
+}
+
 /*
  * Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o aceite do Supplier
  * convidado, o book a enviar, a amostra e a inspeção a validar.
@@ -2290,10 +2327,16 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
       finish(
         {
           kind: "booking_invite",
-          title: `Dar o aceite no book do GP nº ${offer.number}`,
+          title:
+            offer.from === "wellmix"
+              ? `Dar o aceite no book nº ${offer.number}`
+              : `Dar o aceite no book do GP nº ${offer.number}`,
           detail: `${offer.itemCount} item(ns): diga se faz e o preço de cada um`,
           text: {
-            title: "gpBook.task.offer.title",
+            title:
+              offer.from === "wellmix"
+                ? "demandBook.task.offer.title"
+                : "gpBook.task.offer.title",
             detail: "gpBook.task.offer.detail",
             values: { n: offer.number, items: offer.itemCount },
           },

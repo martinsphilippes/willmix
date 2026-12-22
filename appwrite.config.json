@@ -1626,6 +1626,14 @@
           "type": "text"
         },
         {
+          "key": "wantedPhotoId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
           "key": "preOrder",
           "required": false,
           "array": false,
@@ -12840,6 +12848,21 @@
           "default": null,
           "type": "varchar",
           "size": 36
+        },
+        {
+          "key": "demandKey",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "demandSentAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
         }
       ],
       "indexes": [
@@ -12868,6 +12891,16 @@
           "type": "key",
           "columns": [
             "gpPartyId"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_demand",
+          "type": "key",
+          "columns": [
+            "demandKey"
           ],
           "orders": [
             "ASC"
@@ -14321,6 +14354,14 @@
         },
         {
           "key": "artDocumentId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "demandRequestId",
           "required": false,
           "array": false,
           "default": null,
