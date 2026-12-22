@@ -64,6 +64,14 @@ beforeAll(async () => {
     ...stock,
     origin: "replenishment",
   });
+  // A solicitação interna que o pedido de compra cria (dono, 22/12/2026).
+  const internal = { customerId: "wellmix", origin: "supplier_request" };
+  await request("interna-pedida", "ORDERED", { ...internal, orderId: live.id });
+  await request("interna-cancelada", "ORDERED", {
+    ...internal,
+    orderId: dead.id,
+  });
+  await request("interna-excluida", "CANCELLED", internal);
 });
 
 const names = (rows: { productName: string }[]) =>
@@ -94,6 +102,17 @@ describe("lista de Encomendas pelo banco", () => {
     ]);
     expect(names(await data.listedRequests({ customerId: "c2" }))).toEqual([
       "outro-cliente",
+    ]);
+  });
+
+  it("Vendas TS: a venda que virou pedido, sem a interna do pedido de compra", async () => {
+    expect(names(await data.salesTsRequests())).toEqual([
+      "aberta",
+      "aguardando",
+      "outro-cliente",
+      "pedida",
+      "reposicao-aberta",
+      "reposicao-pedida",
     ]);
   });
 
