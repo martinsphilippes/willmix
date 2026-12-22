@@ -110,7 +110,7 @@ export const pt = {
     "As condições de pagamento do Sankhya (tipos de negociação, CODTIPVENDA), trazidas pela carga diária: o código, a descrição e a situação vêm de lá; a situação mudada aqui, no toggle Ativa, vale sobre a do Sankhya. Aqui fica o que o Sankhya não tem: as parcelas pelos marcos do pedido, a alçada, os juros depois da entrega e se a condição entra na Venda TS (com alguma marcada, só as marcadas e ativas aparecem na Nova solicitação; sem nenhuma marcada, todas as ativas).",
   "paymentConditions.customerUse": "Venda TS",
   "paymentConditions.customerUseHint":
-    "Aparece na Nova solicitação (TS e Venda) e na escolha da forma no pedido (precisa estar ativa; com parcelas, elas somam 100%). Com alguma marcada, só as marcadas aparecem.",
+    "Aparece na Nova solicitação (TS e Venda) e na escolha da forma no pedido (precisa estar ativa; com parcelas, elas somam 100%; sem parcelas, conforme a chave das Configurações). Com alguma marcada, só as marcadas aparecem.",
   "paymentConditions.installmentsCol": "Parcelas",
   "paymentConditions.totalCol": "Total %",
   "paymentConditions.interestCol": "Juros a.m.",
@@ -119,6 +119,9 @@ export const pt = {
   "paymentConditions.approval": "Alçada",
   "paymentConditions.edit": "Editar",
   "paymentConditions.open": "Abrir",
+  "paymentConditions.settings.label": "Venda TS sem parcelas",
+  "paymentConditions.settings.hint":
+    'Ligada: a condição de pagamento pode ser marcada "Venda TS" sem as parcelas; o pedido fica sem a previsão e sem os boletos por parcela. Desligada: só com as parcelas somando 100%, e as marcadas sem parcelas deixam de aparecer na Nova solicitação.',
   "paymentConditions.toggleNeedsTerms":
     "Preencha as parcelas no lápis da linha (somando 100%) para ligar a Venda TS.",
   "paymentConditions.noTerms": "Sem parcelas",
@@ -293,7 +296,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Sankhya payment terms (negotiation types, CODTIPVENDA), brought in by the daily load: code, description and status come from there; a status changed here with the Active toggle prevails over Sankhya. Here you keep what Sankhya lacks: installments by order milestones, approval, interest after delivery and whether the term is offered in TS Sale (with any marked, only marked, active terms show in New request; with none marked, every active term).",
   "paymentConditions.customerUse": "TS Sale",
   "paymentConditions.customerUseHint":
-    "Shows in New request (TS and Sale) and when choosing the method on the order (must be active; installments, if any, add to 100%). Once any term is marked, only marked ones show.",
+    "Shows in New request (TS and Sale) and when choosing the method on the order (must be active; installments, if any, add to 100%; without them, as set in Settings). Once any term is marked, only marked ones show.",
   "paymentConditions.installmentsCol": "Installments",
   "paymentConditions.totalCol": "Total %",
   "paymentConditions.interestCol": "Interest p.m.",
@@ -302,6 +305,9 @@ export const en: Record<keyof typeof pt, string> = {
   "paymentConditions.approval": "Approval",
   "paymentConditions.edit": "Edit",
   "paymentConditions.open": "Open",
+  "paymentConditions.settings.label": "TS Sale without installments",
+  "paymentConditions.settings.hint":
+    'On: payment terms can be marked "TS Sale" without installments; the order has no payment forecast and no bank slips per installment. Off: installments must add to 100%, and marked terms without them no longer show in New request.',
   "paymentConditions.toggleNeedsTerms":
     "Fill in the installments with the row pencil (adding to 100%) to turn on TS Sale.",
   "paymentConditions.noTerms": "No installments",
@@ -469,7 +475,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "Sankhya 的付款条件（交易类型，CODTIPVENDA），由每日加载导入：代码、描述和状态来自 Sankhya；在此用开关更改的启用状态优先于 Sankhya。这里保存 Sankhya 没有的内容：按订单节点的分期、审批、交货后的利息，以及是否用于 TS 销售（有任何已标记的条件时，只有已标记且启用的条件出现在新申请中；没有标记时，所有启用的条件都会出现）。",
   "paymentConditions.customerUse": "TS 销售",
   "paymentConditions.customerUseHint":
-    "出现在新申请（TS 和销售）和订单的付款方式选择中（须启用；如有分期，合计须为 100%）。一旦有条件被标记，只显示已标记的条件。",
+    "出现在新申请（TS 和销售）和订单的付款方式选择中（须启用；如有分期，合计须为 100%；无分期时按设置中的开关）。一旦有条件被标记，只显示已标记的条件。",
   "paymentConditions.installmentsCol": "分期",
   "paymentConditions.totalCol": "合计 %",
   "paymentConditions.interestCol": "月利率",
@@ -478,6 +484,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "paymentConditions.approval": "审批",
   "paymentConditions.edit": "编辑",
   "paymentConditions.open": "打开",
+  "paymentConditions.settings.label": "TS 销售可无分期",
+  "paymentConditions.settings.hint":
+    "开启：付款条件无分期也可标记为“TS 销售”；订单没有付款预测，也没有按期付款单。关闭：分期合计须为 100%，已标记但无分期的条件不再出现在新申请中。",
   "paymentConditions.toggleNeedsTerms":
     "请先用该行的铅笔填写分期（合计 100%），再开启 TS 销售。",
   "paymentConditions.noTerms": "无分期",

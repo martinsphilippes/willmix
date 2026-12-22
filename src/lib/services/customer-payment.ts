@@ -1,5 +1,6 @@
 import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
+import { getSettings } from "@/lib/settings";
 import { can, canSeeMoney } from "@/lib/auth/function-access";
 import {
   ForbiddenError,
@@ -81,28 +82,54 @@ export async function listPaymentConditions(): Promise<PaymentCondition[]> {
 }
 
 /**
- * A condição serve ao cliente: ativa no Sankhya e, quando o administrador já
- * marcou alguma "Venda TS", marcada (dono, 03/12/2026: sem nenhuma
- * marcada, todas as ativas; o técnico vai deixar na view só as que podem ser
- * usadas). A marcada precisa das parcelas certas; sem nenhuma marcada, a
- * condição sem parcelas vale sem a previsão das parcelas.
+ * O que falta na parte do portal da condição, ou nulo. Com `termsOptional`
+ * (Configurações → "Venda TS sem parcelas"), nenhuma parcela também vale; as
+ * preenchidas precisam sempre somar 100%.
+ */
+function conditionProblem(
+  c: Pick<
+    PaymentCondition,
+    | "installments"
+    | "monthlyInterestPercent"
+    | "requiresApproval"
+    | "approverUserId"
+  >,
+  termsOptional: boolean,
+): string | null {
+  const installments = c.installments ?? [];
+  return planProblem({
+    // Sem parcelas e podendo: confere só os juros e a alçada.
+    installments:
+      termsOptional && !installments.length
+        ? [{ percent: 100, event: "order", days: 0 }]
+        : installments,
+    monthlyInterestPercent: c.monthlyInterestPercent ?? null,
+    requiresApproval: !!c.requiresApproval,
+    approverUserId: c.approverUserId ?? null,
+  });
+}
+
+/** Configurações → Encomendas e vendas → "Venda TS sem parcelas". */
+export const paymentTermsOptional = async () =>
+  (await getSettings()).paymentTermsOptional;
+
+/**
+ * A condição serve ao cliente: ativa e, quando o administrador já marcou
+ * alguma "Venda TS", marcada (dono, 03/12/2026: sem nenhuma marcada, todas
+ * as ativas). A marcada sem parcelas só vale com `termsOptional` (dono,
+ * 22/12/2026); sem nenhuma marcada, a condição sem parcelas vale sempre.
  * `anyMarked` diz se alguma condição está marcada; sem ele, a condição
  * precisa estar marcada (a regra estrita, usada na tela do cadastro).
  */
 export function isCustomerCondition(
   c: PaymentCondition,
   anyMarked = true,
+  termsOptional = false,
 ): boolean {
   if (!c.active) return false;
   if (anyMarked && !c.customerUse) return false;
-  const installments = c.installments ?? [];
-  if (!installments.length) return !anyMarked;
-  return !planProblem({
-    installments,
-    monthlyInterestPercent: c.monthlyInterestPercent ?? null,
-    requiresApproval: !!c.requiresApproval,
-    approverUserId: c.approverUserId ?? null,
-  });
+  if (!anyMarked && !(c.installments ?? []).length) return true;
+  return !conditionProblem(c, termsOptional);
 }
 
 /** Alguma condição marcada "Venda TS"? */
@@ -115,14 +142,18 @@ export async function offeredToCustomer(c: PaymentCondition): Promise<boolean> {
   return isCustomerCondition(
     c,
     anyCustomerMarked(await listPaymentConditions()),
+    await paymentTermsOptional(),
   );
 }
 
 /** As condições que a Nova solicitação e o pedido oferecem ao cliente. */
 export async function listCustomerConditions(): Promise<PaymentCondition[]> {
-  const all = await listPaymentConditions();
+  const [all, optional] = await Promise.all([
+    listPaymentConditions(),
+    paymentTermsOptional(),
+  ]);
   const marked = anyCustomerMarked(all);
-  return all.filter((c) => isCustomerCondition(c, marked));
+  return all.filter((c) => isCustomerCondition(c, marked, optional));
 }
 
 /** Nome da condição na tela e na cópia do pedido: "código · nome". */
@@ -144,7 +175,8 @@ export const canManagePaymentConditions = (user: User) => isAdmin(user);
 /**
  * Grava a parte do portal de uma condição (o código, o nome e a situação
  * são do Sankhya e não mudam aqui). Com parcelas ou marcada para o
- * cliente, a conta tem de fechar (100%, alçada com quem aprova).
+ * cliente, a conta tem de fechar (100%, alçada com quem aprova); marcada
+ * sem parcelas só com "Venda TS sem parcelas" ligada.
  */
 export async function savePaymentConditionTerms(
   user: User,
@@ -156,7 +188,7 @@ export async function savePaymentConditionTerms(
   const before = await store.get("payment_conditions", id);
   if (!before) throw new Error("not_found");
   if (input.installments.length || input.customerUse) {
-    const problem = planProblem(input);
+    const problem = conditionProblem(input, await paymentTermsOptional());
     if (problem) throw new Error(problem);
   }
   if (input.requiresApproval && input.approverUserId) {
@@ -190,8 +222,8 @@ export const CONDITION_TOGGLES = ["active", "customerUse"] as const;
 export type ConditionToggle = (typeof CONDITION_TOGGLES)[number];
 
 /**
- * Liga ou desliga "Ativa" ou "Venda TS" direto na lista. "Venda TS" só liga
- * com as parcelas certas, como no formulário. "Ativa" fica guardada como
+ * Liga ou desliga "Ativa" ou "Venda TS" direto na lista. "Venda TS" segue
+ * a regra das parcelas, como no formulário. "Ativa" fica guardada como
  * escolha do portal, para a carga do Sankhya não desfazer.
  */
 export async function togglePaymentCondition(
@@ -205,12 +237,7 @@ export async function togglePaymentCondition(
   const before = await store.get("payment_conditions", id);
   if (!before) throw new Error("not_found");
   if (column === "customerUse" && on) {
-    const problem = planProblem({
-      installments: before.installments ?? [],
-      monthlyInterestPercent: before.monthlyInterestPercent ?? null,
-      requiresApproval: !!before.requiresApproval,
-      approverUserId: before.approverUserId ?? null,
-    });
+    const problem = conditionProblem(before, await paymentTermsOptional());
     if (problem) throw new Error(problem);
   }
   const saved = await store.update("payment_conditions", id, {

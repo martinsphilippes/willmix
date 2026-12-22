@@ -99,7 +99,9 @@ describe("condições pela view de importação", () => {
     await load([10, 30]);
     expect((await of(10)).active).toBe(true);
     expect((await of(20)).active).toBe(false);
-    // Venda TS sem as parcelas: recusada.
+    // Venda TS sem as parcelas, com a chave desligada: recusada.
+    const { setSetting } = await import("@/lib/settings");
+    await setSetting("paymentTermsOptional", false);
     await expect(
       togglePaymentCondition(admin, (await of(10)).id, "customerUse", true),
     ).rejects.toThrow("plan_installments");

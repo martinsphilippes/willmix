@@ -216,6 +216,22 @@ describe("formas e escolha no pedido", () => {
       active: true,
       customerUse: true,
     });
+    // "Venda TS sem parcelas" nasce ligada (dono, 22/12/2026): a marcada sem
+    // parcelas entra; desligada, sai.
+    const { setSetting } = await import("@/lib/settings");
+    const codes = async () =>
+      (await svc.listCustomerConditions()).map((p) => p.code);
+    expect(await codes()).toEqual([113, 9001, 9002]);
+    const unmarked = (await svc.listPaymentConditions()).find(
+      (p) => p.code === 111,
+    )!;
+    await svc.togglePaymentCondition(admin, unmarked.id, "customerUse", true);
+    expect(await codes()).toEqual([111, 113, 9001, 9002]);
+    await svc.togglePaymentCondition(admin, unmarked.id, "customerUse", false);
+    await setSetting("paymentTermsOptional", false);
+    await expect(
+      svc.togglePaymentCondition(admin, unmarked.id, "customerUse", true),
+    ).rejects.toThrow("plan_installments");
     expect((await svc.listCustomerConditions()).map((p) => p.code)).toEqual([
       9001, 9002,
     ]);

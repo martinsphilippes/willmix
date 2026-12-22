@@ -10,6 +10,7 @@ import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
 import {
   anyCustomerMarked,
   isCustomerCondition,
+  paymentTermsOptional,
   listPaymentConditions,
 } from "@/lib/services/customer-payment";
 import {
@@ -49,9 +50,10 @@ export default async function PaymentConditionsPage({
   const one = (v: string | string[] | undefined) =>
     Array.isArray(v) ? v[0] : v;
   const saved = one(sp.saved);
-  const [conditions, users] = await Promise.all([
+  const [conditions, users, termsOptional] = await Promise.all([
     listPaymentConditions(),
     getStore().list("users", { filter: { active: true } }),
+    paymentTermsOptional(),
   ]);
   const nameOf = (id: string | null | undefined) =>
     (id && users.find((u) => u.id === id)?.name) || "—";
@@ -69,7 +71,7 @@ export default async function PaymentConditionsPage({
   };
   const marked = anyCustomerMarked(conditions);
   const offered = (c: (typeof conditions)[number]) =>
-    isCustomerCondition(c, marked);
+    isCustomerCondition(c, marked, termsOptional);
   const forCustomer = conditions.filter(offered).length;
   const event = (e: string) => t(`customerPayment.event.${e}` as DictionaryKey);
 
@@ -137,6 +139,18 @@ export default async function PaymentConditionsPage({
                           errors={toggleErrors}
                           fallbackError={labels.fallbackError}
                         />
+                        {/* Marcada que não é oferecida: diz o que falta. */}
+                        {column === "customerUse" &&
+                        c.active &&
+                        c.customerUse &&
+                        !offered(c) ? (
+                          <p
+                            className="max-w-44 whitespace-normal text-xs text-amber-700"
+                            data-condition-not-offered
+                          >
+                            {needsTerms}
+                          </p>
+                        ) : null}
                       </Td>
                     ))}
                     {/* Uma informação por coluna (dono, 06/12/2026):
