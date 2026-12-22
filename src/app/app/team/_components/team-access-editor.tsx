@@ -4,6 +4,7 @@ import { SaveBar } from "@/components/save-bar";
 import {
   useActionState,
   useEffect,
+  useRef,
   useMemo,
   useState,
   type ReactNode,
@@ -284,6 +285,9 @@ export function TeamAccessEditor({
       (!sameList(exceptions.added, member.exceptions.added) ||
         !sameList(exceptions.removed, member.exceptions.removed)));
 
+  // Hidratado: as escolhas já respondem (os testes esperam por esta marca).
+  const root = useRef<HTMLFormElement>(null);
+  useEffect(() => root.current?.setAttribute("data-ready", "1"), []);
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   useEffect(() => {
     if (state.ok && state.savedAt) onSaved?.();
@@ -395,6 +399,7 @@ export function TeamAccessEditor({
 
   return (
     <form
+      ref={root}
       action={formAction}
       className={cx("flex min-h-0 flex-col", mode === "drawer" && "h-full")}
       data-team-access-form={member.id}

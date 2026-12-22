@@ -108,6 +108,9 @@ test("Áreas: cadastro em massa só das que faltam, área da pessoa e desativar"
     .getAttribute("data-team-member"))!;
   const setArea = async (label: string | null) => {
     await page.goto(`/app/team/${otavioId}`);
+    await expect(
+      page.locator("form[data-ready] [data-team-save]"),
+    ).toBeVisible();
     const select = page.locator("[data-team-area]");
     if (label) await select.selectOption({ label });
     else await select.selectOption("");
@@ -128,6 +131,7 @@ test("Áreas: cadastro em massa só das que faltam, área da pessoa e desativar"
   await expect(row(named("Comex"))).toHaveAttribute("data-area-active", "0");
   await expect(row(named("Comex"))).toContainText("Desativada");
   await page.goto(`/app/team/${otavioId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await expect(page.locator("[data-team-area] option:checked")).toHaveText(
     `${named("Comex")} (desativada)`,
   );
