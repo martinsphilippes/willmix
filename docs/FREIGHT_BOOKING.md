@@ -80,10 +80,14 @@ O documento do booking (Freight Reference) é obrigatório com o número nos doi
 - Regras puras: `src/lib/freight-booking.ts`. Serviços: `src/lib/services/freight-booking.ts` (fila, ficha, envio, resposta) e `src/lib/services/freight-closing.ts` (fechamento e adiantamento). PDF: `src/lib/freight-sheet-pdf.ts`. Textos: `src/i18n/modules/freight-booking.ts` e `freight-closing.ts`.
 - Testes: `tests/unit/freight-booking-rules.test.ts`, `freight-booking.test.ts` e `freight-closing.test.ts`.
 
-### Leituras a confirmar com o dono
+### Leituras confirmadas pelo dono (22/12/2026)
 
 - O valor em USD é o dos itens da inspeção pelo câmbio do dia do portal; sem preço ou câmbio, conta zero.
 - O pedido com o sinal a pagar aparece nas oportunidades, mas não recebe a pergunta de adiantamento (a produção não começou).
+- Com mais de um agente de carga ativo e nenhum padrão nas Configurações, a solicitação espera a Wellmix escolher.
+
+### Leitura a confirmar com o dono
+
 - Sem o ETD, vale o dia da Inspeção; sem o ETA, o ETD + trânsito (sem folga: sai).
 
 ## 7. Inspeção parcial (dono, 21/12/2026)
