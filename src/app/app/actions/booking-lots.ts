@@ -26,6 +26,8 @@ import {
   str,
   uploadedPhotoKeys,
   withQuery,
+  field,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -172,7 +174,7 @@ export async function launchBookingAction(form: FormData) {
           incoterm: null,
           exwValue: null,
           familyCode:
-            z.string().trim().max(40).parse(str(form, "familyCode")) || null,
+            field(form, "familyCode", z.string().trim().max(40)) || null,
         }
       : bookMeta(form);
     const { SheetImportError } =
@@ -358,7 +360,7 @@ export async function setBookingItemVideoAction(
           itemId: str(form, "itemId"),
           fileKey: str(form, "fileKey") || undefined,
         });
-      const [file] = files(form, "video");
+      const file = await oneFile(form, "video");
       const source =
         str(form, "remove") === "1"
           ? null
@@ -900,7 +902,7 @@ export async function addBookingItemPhotosAction(form: FormData) {
     const { addBookingItemPhotos } =
       await import("@/lib/services/booking-lots");
     await addBookingItemPhotos(user, input.lotId, input.itemId, {
-      files: files(form, "photo").slice(0, 12),
+      files: (await files(form, "photo")).slice(0, 12),
       uploadedIds: uploadedPhotoKeys(form),
     });
     revalidatePath(back);

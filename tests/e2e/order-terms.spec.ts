@@ -577,7 +577,7 @@ test("Lupa da busca de produto: seletor com Grupo, Sub grupo e Coleção, seleç
   await expect(
     browser.locator('[data-product-browser-item="prod-piscina"]'),
   ).toHaveAttribute("data-state", "in-order");
-  await browser.locator("[data-product-browser-close]").click();
+  await browser.locator("[data-dialog-close]").click();
   await expect(browser).toHaveCount(0);
 
   // Os dois no pedido com a quantidade padrão em caixas (60 caixas × peças
@@ -706,7 +706,7 @@ test("Lupa com a ficha demorando: dois produtos seguidos ficam os dois no pedido
   await browser.locator("[data-product-browser-qty]").fill("60");
   await browser.locator('[data-product-browser-add="prod-boneca"]').click();
   await browser.locator('[data-product-browser-add="prod-piscina"]').click();
-  await browser.locator("[data-product-browser-close]").click();
+  await browser.locator("[data-dialog-close]").click();
   await expect(page.locator("[data-request-items-row]")).toHaveCount(2);
   const items = page.locator("[data-request-item]");
   await expect(items).toHaveCount(2);

@@ -1,4 +1,5 @@
 import type { Translate } from "@/i18n";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Prazo da cotação de compra (docs/PURCHASE_DEMAND.md): o que falta e a hora
@@ -6,16 +7,8 @@ import type { Translate } from "@/i18n";
  */
 /** O prazo em Brasília e na China (dia, mês, hora e minuto). */
 export function dueTimes(t: Pick<Translate, "intl">, dueAt: string) {
-  const due = new Date(dueAt);
-  const fmt = (timeZone: string) =>
-    new Intl.DateTimeFormat(t.intl, {
-      timeZone,
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(due);
-  return { br: fmt("America/Sao_Paulo"), cn: fmt("Asia/Shanghai") };
+  const at = (zone?: string) => formatDateTime(dueAt, t, { year: false, zone });
+  return { br: at(), cn: at("Asia/Shanghai") };
 }
 
 export function QuoteDeadline({

@@ -37,6 +37,7 @@ import { splitCart } from "@/lib/purchase-demand";
 import type { OccupancyRow } from "./request-occupancy";
 import { availableForSale } from "./purchase-demand";
 import type { SalesOrder } from "@/lib/db";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Carrinho da vitrine: um item por produto (e por variação, no produto com
@@ -412,9 +413,7 @@ function checkoutNotes(
   t: Translate,
 ): string | null {
   const needBy = input.deadline
-    ? `${t("explore.cart.needBy")}: ${new Intl.DateTimeFormat(t.intl, {
-        timeZone: "UTC",
-      }).format(new Date(`${input.deadline}T00:00:00Z`))}`
+    ? `${t("explore.cart.needBy")}: ${formatDate(input.deadline, t)}`
     : null;
   const text = cleanText(input.notes, CHECKOUT_NOTES_MAX);
   return [needBy, text].filter(Boolean).join("\n") || null;

@@ -283,7 +283,6 @@ export function BulkFillButton({
               <PhotoInput
                 name="file"
                 multiple={false}
-                capture={false}
                 maxDimension={kind === "file" ? 2400 : 1600}
                 quality={kind === "file" ? 0.88 : 0.82}
                 autoSubmit

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -106,7 +107,7 @@ export default async function AgencyPoolPage({
 
   return (
     <>
-      <PageHeader t={t} title={t("agencyPool.title")} />
+      <PageHeader title={t("agencyPool.title")} />
       <p className="mb-3 text-sm text-zinc-600">
         {t(view.wellmix ? "agencyPool.introWellmix" : "agencyPool.intro", {
           days: view.slaDays,
@@ -124,9 +125,9 @@ export default async function AgencyPoolPage({
         </Alert>
       ) : null}
       {error ? (
-        <Alert tone="danger">
+        <ActionError t={t}>
           {t(`agencyPool.error.${error}` as DictionaryKey)}
-        </Alert>
+        </ActionError>
       ) : null}
 
       <Card

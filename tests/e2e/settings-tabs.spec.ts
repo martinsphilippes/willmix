@@ -29,7 +29,7 @@ test("Configurações em abas: um assunto por aba, um Salvar para todas e o camp
   // saíram desta tela.
   await expect(page.locator("[data-tab-bar] [data-tab]")).toHaveText([
     "Book e Pre-order",
-    "Encomendas e vendas",
+    "Trade Sales e vendas",
     "Pedido e produção",
     "Entrega e containers",
     "Preços e fiscal",

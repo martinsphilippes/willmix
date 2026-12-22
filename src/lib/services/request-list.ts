@@ -75,16 +75,6 @@ const OPEN: readonly string[] = [
   "WAITING_DOWN_PAYMENT",
 ];
 
-/** Dia de hoje (AAAA-MM-DD) em Brasília. */
-export function todayBrazil(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
-
 /** A solicitação está na situação do filtro? */
 export function inSituation(
   r: Pick<Request, "status" | "deadline">,

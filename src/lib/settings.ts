@@ -63,7 +63,7 @@ export const DEFAULT_SETTINGS = {
   supplierRequestSlaMinutes: 30,
   /**
    * SLA do convite para booking concorrente, em dias corridos: do convite ao
-   * prazo para o parceiro subir o booking (docs/BOOKING_INVITES.md).
+   * prazo para o parceiro subir o booking (docs/historico/BOOKING_INVITES.md).
    */
   bookingInviteSlaDays: 1,
   /**
@@ -325,7 +325,7 @@ export const DEFAULT_SETTINGS = {
    * vendedor é avisado uma vez. 0 = sem lembretes.
    */
   customerConfirmReminderMax: 3,
-  /* ---- Evolução incremental (docs/EVOLUTION_PLAN.md) ---- */
+  /* ---- Evolução incremental (docs/historico/EVOLUTION_PLAN.md) ---- */
   /** Tolerância de dimensões (cm) entre snapshot da compra e inspeção (%). */
   dimensionTolerancePercent: 5,
   /** Tolerância de CBM e de peso bruto entre snapshot e inspeção (%). */

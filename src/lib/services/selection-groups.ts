@@ -968,7 +968,7 @@ async function reviseGroupRequests(
     "selection_group.revise",
     "selection_group",
     group.id,
-    `Revisão da Seleção: ${revision.changed} item(ns) mudaram, ${revision.opened.length} entraram e ${revision.cancelled.length} foram cancelados na consulta${all[0] ? ` nº ${all[0].number}` : ""}`,
+    `Revisão da Seleção: ${revision.changed} item(ns) mudaram, ${revision.opened.length} entraram e ${revision.cancelled.length} foram cancelados na Pre-order${all[0] ? ` nº ${all[0].number}` : ""}`,
   );
   return revision;
 }

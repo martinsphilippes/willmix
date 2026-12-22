@@ -34,24 +34,16 @@ export const pt = {
     "{n} pendência(s) dela ficaram sem responsável (família sem divisão ou divisão sem analista): ajuste na aba “Família e divisão” e use “Distribuir agora”.",
   "team.error.delete_followup":
     "O acesso foi excluído, mas não deu para passar tudo: confira “Responde a” de quem respondia a ela e use “Distribuir agora” na aba “Família e divisão”.",
-  "team.block.data": "Dados",
-  "team.block.functions": "Funções (o que a pessoa faz no processo)",
-  "team.block.screens": "Telas que o login abre",
   "team.screens.mode.default": "Padrão das funções",
-  "team.screens.mode.custom": "Personalizado (marcar uma a uma)",
-  "team.screens.mode.hint":
-    "No padrão, as caixas mostram as telas que as funções marcadas acima liberam e mudam na hora. No personalizado, valem só as caixas marcadas abaixo, inclusive as do Início; o que você marcar ou desmarcar à mão continua quando as funções mudarem. O nível não muda as telas. O administrador pode liberar qualquer tela, inclusive Financeiro.",
   "team.screens.custom": "Personalizado ({n} telas)",
-  "team.screens.default": "Padrão das funções ({n} telas)",
   "team.screens.adminNote":
     "Administrador: abre todas as telas; não há o que marcar.",
-  "team.screens.saveHint": "As telas valem na próxima tela que a pessoa abrir.",
   "function.desc.buyer":
     "abre RFQ, escolhe fornecedor, valida ficha e imagens, acompanha produção e recebimento",
   "function.desc.purchasing_assistant":
     "o mesmo do Analista de compras: abre RFQ, escolhe fornecedor, valida ficha e imagens, acompanha produção e recebimento",
   "function.desc.product_manager":
-    "libera dumping; cuida de produto, linha, vitrine, marketing e pós-venda",
+    "libera dumping; cuida de produto, família, vitrine, marketing e pós-venda",
   "function.desc.planner":
     "aprova o pré-custo (1º nível), acompanha ETD, follow, containers e fretes",
   "function.desc.catalog":
@@ -70,11 +62,6 @@ export const pt = {
     "Seu login ainda não tem função nem tela liberada. Por enquanto você vê só o básico: Pendências, Painel de SLA, Notificações e Mensagens. Peça ao administrador para liberar seus acessos em Equipe Acessos e Parceiros.",
   "access.financeAdmin":
     "Financeiro (valores vendidos, recebidos, pagos e a pagar) é só do administrador.",
-  "team.col.screens": "Telas",
-  "team.screens.base": "Só o básico (Pendências, SLA, Notificações, Mensagens)",
-  "team.screens.all": "Todas (administrador)",
-  "team.screens.hint":
-    "As telas seguem as funções marcadas, ou a lista marcada uma a uma em Editar acessos. Financeiro, Contas a pagar, Configurações e Equipe só abrem para o administrador ou para quem ele liberar.",
   "team.noFunction.notice":
     "{n} login(ns) sem função nem tela: veem só o básico. Abra Editar acessos para liberar.",
 } as const;
@@ -110,23 +97,15 @@ export const en: Record<keyof typeof pt, string> = {
     "{n} of their open item(s) were left without an owner (family without a division or division without an analyst): fix it on the “Family and division” tab and use “Distribute now”.",
   "team.error.delete_followup":
     "The access was deleted, but not everything could be handed over: check “Reports to” for the people who reported to them and use “Distribute now” on the “Family and division” tab.",
-  "team.block.data": "Details",
-  "team.block.functions": "Functions (what the person does in the process)",
-  "team.block.screens": "Screens this login opens",
   "team.screens.mode.default": "Function defaults",
-  "team.screens.mode.custom": "Custom (tick one by one)",
-  "team.screens.mode.hint":
-    "With defaults, the boxes show the screens the functions ticked above grant, and they update right away. With custom, only the boxes ticked below count, including the Home ones; whatever you tick or untick by hand stays when the functions change. The level does not change screens. The admin can grant any screen, including Finance.",
   "team.screens.custom": "Custom ({n} screens)",
-  "team.screens.default": "Function defaults ({n} screens)",
   "team.screens.adminNote": "Admin: opens every screen; nothing to tick.",
-  "team.screens.saveHint": "Screens apply on the next page the person opens.",
   "function.desc.buyer":
     "opens RFQs, picks the supplier, validates sheet and images, follows production and receiving",
   "function.desc.purchasing_assistant":
     "same as the Purchasing analyst: opens RFQs, picks the supplier, validates sheet and images, follows production and receiving",
   "function.desc.product_manager":
-    "releases dumping holds; owns product, line, storefront, marketing and after-sales",
+    "releases dumping holds; owns product, family, storefront, marketing and after-sales",
   "function.desc.planner":
     "approves pre-cost (level 1), follows ETD, follow-ups, containers and freight",
   "function.desc.catalog":
@@ -146,11 +125,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Your login has no function or screen yet. For now you see only the basics: My tasks, SLA panel, Notifications and Messages. Ask the admin to grant your access in Team, Access and Partners.",
   "access.financeAdmin":
     "Finance (sold, received, paid and payable amounts) is for the admin only.",
-  "team.col.screens": "Screens",
-  "team.screens.base": "Basics only (tasks, SLA, notifications, messages)",
-  "team.screens.all": "All (admin)",
-  "team.screens.hint":
-    "Screens follow the functions ticked, or the list ticked one by one under Edit access. Finance, Payables, Settings and Team open only for the admin or whoever the admin grants.",
   "team.noFunction.notice":
     "{n} login(s) without a function or screen see only the basics. Open Edit access to grant.",
 };
@@ -183,23 +157,15 @@ export const zh: Record<keyof typeof pt, string> = {
     "此人有 {n} 项未完成事项暂无负责人（品类未设事业部或事业部没有分析员）：请在“品类与部门”页调整并点击“立即分配”。",
   "team.error.delete_followup":
     "权限已删除，但未能全部转交：请检查原下属的“汇报对象”，并在“品类与部门”页点击“立即分配”。",
-  "team.block.data": "基本信息",
-  "team.block.functions": "职能（此人在流程中做什么）",
-  "team.block.screens": "此账号可打开的页面",
   "team.screens.mode.default": "按职能默认",
-  "team.screens.mode.custom": "自定义（逐个勾选）",
-  "team.screens.mode.hint":
-    "默认模式下，复选框显示上方勾选的职能开放的页面，并立即更新。自定义模式下，只有下方勾选的页面有效，包括首页中的页面；手动勾选或取消的页面在职能变化时保留。级别不改变页面。管理员可开放任何页面，包括财务。",
   "team.screens.custom": "自定义（{n} 个页面）",
-  "team.screens.default": "按职能默认（{n} 个页面）",
   "team.screens.adminNote": "管理员：可打开所有页面，无需勾选。",
-  "team.screens.saveHint": "此人下次打开页面时生效。",
   "function.desc.buyer":
     "发起 Pre-order、选定供应商、审核资料和图片、跟进生产和收货",
   "function.desc.purchasing_assistant":
     "与采购分析员相同：发起 Pre-order、选定供应商、审核资料和图片、跟进生产和收货",
   "function.desc.product_manager":
-    "解除反倾销锁定；负责产品、产品线、橱窗、营销和售后",
+    "解除反倾销锁定；负责产品、品类、橱窗、营销和售后",
   "function.desc.planner": "审批预成本（第一级），跟进 ETD、跟单、集装箱和运费",
   "function.desc.catalog": "审核订单中的产品档案，导入资料和表格",
   "function.desc.finance": "在订单内审核并支付清关款",
@@ -212,11 +178,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "access.noFunction":
     "您的账号尚未分配职能，目前只能看到基础页面：待办、SLA 面板、通知和消息。请管理员在“团队、权限与合作伙伴”中设置职能。",
   "access.financeAdmin": "财务（已售、已收、已付、应付金额）仅管理员可见。",
-  "team.col.screens": "页面",
-  "team.screens.base": "仅基础（待办、SLA、通知、消息）",
-  "team.screens.all": "全部（管理员）",
-  "team.screens.hint":
-    "页面随所勾选的职能开放；财务、应付账款、设置和团队仅管理员可用。",
   "team.noFunction.notice":
     "{n} 个账号未分配职能，只能看到基础页面。勾选职能以开放页面。",
 };

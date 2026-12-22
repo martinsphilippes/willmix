@@ -8,10 +8,6 @@ export const pt = {
   "tariff.title": "Tarifário de frete",
   "tariff.subtitle":
     "Tabelas de frete das companhias marítimas lado a lado: frete por rota, taxas, PTAX/IOF e prazo de pagamento. Só a Wellmix vê o comparativo.",
-  "tariff.help.body":
-    "Cada companhia marítima envia a própria planilha de estimativa de frete (abas COMPARATIVO - NVT, ITJ e IOA) pelo portal; a Wellmix também pode importar em nome de uma companhia ou a planilha consolidada. O portal junta as tabelas vigentes num comparativo com o mesmo câmbio para todas (dólar do dia), refaz cada total em R$ com as taxas, o PTAX e o IOF da própria companhia (frete e taxas em US$ × câmbio × (1 + PTAX) × (1 + IOF) + frete até o CD + taxas em R$), mostra o menor custo de cada porto, avisa o que estiver estranho nas planilhas, gera o CSV do Sankhya (AD_FREINT) sem macro e atualiza o frete por m³ do preço.",
-  "tariff.help.steps":
-    "Peça a cada companhia para enviar a tabela dela pelo portal (menu Minha tabela de frete ou o botão no Embarque do pedido).\nSe a tabela chegou por e-mail, importe aqui escolhendo a companhia; a planilha consolidada vale para quem ainda não mandou a própria.\nLeia a conferência: ela aponta fórmulas e taxas que não batem.\nBaixe o CSV do Sankhya e importe no ERP.\nO frete por m³ atualiza sozinho a cada tabela; variação grande espera o admin conferir.",
   "tariff.import.title": "Importar planilha da companhia marítima",
   "tariff.import.hint":
     "Planilha de estimativa de frete (.xlsx ou .xlsm) no modelo com as abas COMPARATIVO - NVT, ITJ e IOA (e FORNECEDORES e PORTOS, se tiver). A planilha de uma companhia substitui só a anterior dela. Macros não são executadas.",
@@ -158,10 +154,6 @@ export const pt = {
   "tariff.mine.title": "Minha tabela de frete",
   "tariff.mine.subtitle":
     "Envie sua planilha de fretes para a Wellmix. Só você e a Wellmix veem; as outras companhias, não.",
-  "tariff.mine.help.body":
-    "Use a planilha de estimativa de frete da Wellmix (abas COMPARATIVO - NVT, ITJ e IOA) com os seus preços: frete por container 40HQ de cada porto de origem, rota direta ou longa, taxas em US$ e R$, PTAX, IOF e prazo de pagamento. O portal confere a planilha e mostra o que estiver estranho.",
-  "tariff.mine.help.steps":
-    "Preencha a planilha com os seus preços.\nEnvie aqui (a nova substitui a anterior).\nLeia a conferência e, se apontar algo, corrija e envie de novo.",
   "tariff.mine.importTitle": "Enviar minha planilha de fretes",
   "tariff.mine.importHint":
     "Planilha de estimativa de frete (.xlsx ou .xlsm) no modelo da Wellmix, com os seus preços. Tudo o que estiver nela entra como seu; a nova substitui a anterior. Macros não são executadas.",
@@ -282,10 +274,6 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.title": "Freight tariff",
   "tariff.subtitle":
     "Shipping lines' freight tables side by side: freight per route, fees, PTAX/IOF and payment terms. Only Wellmix sees the comparison.",
-  "tariff.help.body":
-    "Each shipping line sends its own freight estimate spreadsheet (COMPARATIVO - NVT, ITJ and IOA tabs) through the portal; Wellmix can also import one on a line's behalf, or the consolidated spreadsheet. The portal joins the current tables into one comparison with the same FX for all (today's dollar), recomputes each BRL total with the line's own fees, PTAX and IOF (USD freight and fees × FX × (1 + PTAX) × (1 + IOF) + road freight to the DC + BRL fees), shows the cheapest cost per port, flags anything odd in the spreadsheets, builds the Sankhya CSV (AD_FREINT) without a macro and updates the freight per m³ used in prices.",
-  "tariff.help.steps":
-    "Ask each shipping line to send its table through the portal (My freight table menu or the button in the order's Shipping stage).\nIf a table came by e-mail, import it here choosing the line; the consolidated spreadsheet covers lines that have not sent their own yet.\nRead the check: it points out formulas and fees that do not add up.\nDownload the Sankhya CSV and import it into the ERP.\nThe freight per m³ updates by itself with each table; a big change waits for the admin to check.",
   "tariff.import.title": "Import the shipping line spreadsheet",
   "tariff.import.hint":
     "Freight estimate spreadsheet (.xlsx or .xlsm) in the template with the COMPARATIVO - NVT, ITJ and IOA tabs (and FORNECEDORES and PORTOS, if present). A line's spreadsheet only replaces that line's previous one. Macros are never run.",
@@ -431,10 +419,6 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.mine.title": "My freight table",
   "tariff.mine.subtitle":
     "Send your freight spreadsheet to Wellmix. Only you and Wellmix see it; other lines do not.",
-  "tariff.mine.help.body":
-    "Use Wellmix's freight estimate spreadsheet (COMPARATIVO - NVT, ITJ and IOA tabs) with your prices: freight per 40HQ container from each origin port, direct or long route, fees in USD and BRL, PTAX, IOF and payment terms. The portal checks the spreadsheet and shows anything odd.",
-  "tariff.mine.help.steps":
-    "Fill in the spreadsheet with your prices.\nSend it here (the new one replaces the previous one).\nRead the check and, if it points something out, fix it and send again.",
   "tariff.mine.importTitle": "Send my freight spreadsheet",
   "tariff.mine.importHint":
     "Freight estimate spreadsheet (.xlsx or .xlsm) in the Wellmix template, with your prices. Everything in it comes in as yours; the new one replaces the previous one. Macros are not run.",
@@ -555,10 +539,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.title": "海运运价表",
   "tariff.subtitle":
     "各船公司的运价表并排对比：各航线运费、费用、PTAX/IOF 和付款期限。只有 Wellmix 能看到对比。",
-  "tariff.help.body":
-    "每家船公司通过门户上传自己的运费估算表（COMPARATIVO - NVT、ITJ、IOA 工作表）；Wellmix 也可以代某家船公司导入，或导入汇总表。门户把现行的表合并成一个对比，所有船公司使用同一汇率（当日美元），用船公司自己的费用、PTAX 和 IOF 重新计算每个雷亚尔总额（美元运费和费用 × 汇率 × (1 + PTAX) × (1 + IOF) + 到配送中心的陆运费 + 雷亚尔费用），显示每个港口的最低成本，提示表中的异常，无需宏即可生成 Sankhya CSV（AD_FREINT），并更新报价用的每立方米运费。",
-  "tariff.help.steps":
-    "请每家船公司通过门户上传自己的运价表（“我的运价表”菜单或订单装运阶段的按钮）。\n如果运价表是通过邮件收到的，在这里选择船公司后导入；汇总表用于还没上传自己运价表的船公司。\n查看核对结果：它会指出对不上的公式和费用。\n下载 Sankhya CSV 并导入 ERP。\n每立方米运费随每张表自动更新；变化太大时等管理员核对。",
   "tariff.import.title": "导入船公司表格",
   "tariff.import.hint":
     "模板格式的运费估算表（.xlsx 或 .xlsm），含 COMPARATIVO - NVT、ITJ、IOA 工作表（如有，还有 FORNECEDORES 和 PORTOS）。某家船公司的表只替换它自己的上一张。不会运行宏。",
@@ -696,10 +676,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.mine.title": "我的运价表",
   "tariff.mine.subtitle":
     "把你的运费表发给 Wellmix。只有你和 Wellmix 能看到，其他船公司看不到。",
-  "tariff.mine.help.body":
-    "使用 Wellmix 的运费估算表（COMPARATIVO - NVT、ITJ、IOA 工作表）填写你的价格：各起运港每个 40HQ 集装箱的运费、直达或长航线、美元和雷亚尔费用、PTAX、IOF 和付款期限。门户会核对表格并显示异常。",
-  "tariff.mine.help.steps":
-    "在表中填写你的价格。\n在这里上传（新表替换旧表）。\n查看核对结果，如有问题，修改后重新上传。",
   "tariff.mine.importTitle": "上传我的运费表",
   "tariff.mine.importHint":
     "Wellmix 模板的运费估算表（.xlsx 或 .xlsm），填入你的价格。表中所有内容都作为你的价格导入；新表替换旧表。不会执行宏。",

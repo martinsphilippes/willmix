@@ -36,6 +36,7 @@ import {
   type MilestoneProgressLike,
 } from "@/lib/milestones";
 import { missingForClose, receivingApplies } from "./receiving";
+import { DAY_MONTH, formatDate } from "@/lib/dates";
 
 /*
  * Em que passo do menu cada pedido está agora e a contribuição dele para o
@@ -209,9 +210,6 @@ export function nextFollowupOf(
     : { day, dueAt: new Date(start + day * DAY_MS).toISOString() };
 }
 
-/** "DD/MM" de uma data ISO (o dia do calendário gravado). */
-const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-
 /**
  * Pré-produção (sinal pago e a produção sem ETD) e Produção (com ETD, da
  * pré-produção ao booking) de um pedido em andamento: a mesma regra para a
@@ -280,7 +278,7 @@ export function productionFlowEntries(input: {
               detail: "flow.all.productionNext",
               values: {
                 n: order.number,
-                date: dayMonth(next.dueAt),
+                date: formatDate(next.dueAt.slice(0, 10), undefined, DAY_MONTH),
                 day: next.day,
               },
             }

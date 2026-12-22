@@ -25,14 +25,18 @@ import {
 import {
   Alert,
   Badge,
+  cx,
   Empty,
   Field,
-  PageHeader,
-  Textarea,
-  cx,
   formatDate,
   linkClass,
+  PageHeader,
+  Table,
+  Td,
+  Textarea,
+  Th,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { DemandTags } from "@/components/demand-tags";
@@ -83,7 +87,6 @@ import {
   type DemandPacking,
   type LinePacking,
 } from "@/lib/services/strategy-packing";
-import { CellText } from "@/components/cell-text";
 import type { StepTouchContext, StepTouchSubject } from "@/lib/step-touch";
 import {
   recordStepDeskAccess,
@@ -1124,12 +1127,11 @@ export default async function PurchaseStrategyPage({
   return (
     <div data-strategy-page={lines.length} data-compact-fields>
       <PageHeader
-        t={t}
         title={t("strategy.title")}
         subtitle={t("strategy.subtitle")}
         dense
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {typeof chosen === "string" ? (
         <div className="mb-2" role="status" data-strategy-chosen>
           <Alert tone="success">{t("strategy.chosen", { n: chosen })}</Alert>
@@ -1153,38 +1155,26 @@ export default async function PurchaseStrategyPage({
         </div>
       ) : null}
       <HashTab />
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-zinc-200">
-        <nav
-          aria-label={t("strategy.tabs.label")}
-          className="flex gap-1 overflow-x-auto text-sm"
-          data-strategy-tabs={tab}
-        >
-          {(
-            [
-              ["waiting", board.groups.length],
-              ["open", decisions.length],
-              ["sent", sentRows.length],
-            ] as const
-          ).map(([id, n]) => (
-            <Link
-              key={id}
-              href={`/app/purchase-strategy?tab=${id}`}
-              aria-current={tab === id ? "page" : undefined}
-              data-strategy-tab={id}
-              className={cx(
-                "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
-                tab === id
-                  ? "border-brand-600 font-semibold text-brand-700"
-                  : "border-transparent text-zinc-600 hover:text-zinc-900",
-              )}
-            >
-              {t(`strategy.tabs.${id}` as DictionaryKey)} ({n})
-            </Link>
-          ))}
-        </nav>
-        {/* Enviadas já é uma tabela: a escolha vale nas outras duas abas. */}
-        {tab === "sent" ? null : (
-          <div className="pb-1.5">
+      <LinkTabs
+        label={t("strategy.tabs.label")}
+        data-strategy-tabs={tab}
+        tabs={(
+          [
+            ["waiting", board.groups.length],
+            ["open", decisions.length],
+            ["sent", sentRows.length],
+          ] as const
+        ).map(([id, count]) => ({
+          id,
+          href: `/app/purchase-strategy?tab=${id}`,
+          count,
+          active: tab === id,
+          label: t(`strategy.tabs.${id}` as DictionaryKey),
+          data: { "data-strategy-tab": id },
+        }))}
+        // Enviadas já é uma tabela: a escolha vale nas outras duas abas.
+        end={
+          tab === "sent" ? null : (
             <StrategyViewToggle
               view={view}
               chosen={viewParam === "table" || viewParam === "cards"}
@@ -1198,9 +1188,9 @@ export default async function PurchaseStrategyPage({
                 table: t("strategyView.table"),
               }}
             />
-          </div>
-        )}
-      </div>
+          )
+        }
+      />
 
       {tab === "waiting" ? (
         <>
@@ -1360,161 +1350,129 @@ export default async function PurchaseStrategyPage({
 
       {tab === "sent" ? (
         sentRows.length ? (
-          <div
-            className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"
-            data-strategy-sends
-          >
-            <table className="w-full min-w-[52rem] text-sm">
-              <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
-                <tr>
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.what")}</CellText>
-                  </th>
-                  {/* Uma informação por coluna (dono, 06/12/2026): quantos
+          <Table dense data-strategy-sends tableClassName="min-w-[52rem]">
+            <thead>
+              <tr>
+                <Th>{t("strategy.sent.col.what")}</Th>
+                {/* Uma informação por coluna (dono, 06/12/2026): quantos
                       itens, as solicitações e os produtos, cada um na sua. */}
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.items")}</CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">
-                      {t("strategy.sent.col.requests")}
-                    </CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">
-                      {t("strategy.sent.col.products")}
-                    </CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.at")}</CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.status")}</CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.send")}</CellText>
-                  </th>
-                  {touchHeads(touchTexts).map((head, i) => (
-                    <th key={i} className="whitespace-nowrap px-3 py-2">
-                      {head}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {sentRows.map(({ send, line, index }) => {
-                  const quote = line.quoteId
-                    ? sentQuotes.find((q) => q.id === line.quoteId)
-                    : null;
-                  const sendHref = `/app/purchase-strategy/sends/${send.id}`;
-                  // A linha abre a cotação; o pedido direto, a estratégia em
-                  // andamento; a que não saiu, o resultado do envio.
-                  const href = line.quoteId
-                    ? `/app/purchase-quotes/${line.quoteId}`
-                    : line.decisionId
-                      ? `/app/purchase-strategy?tab=open#decision-${line.decisionId}`
-                      : sendHref;
-                  const label = line.quoteId
-                    ? quote
-                      ? t("strategy.send.quote", { n: quote.number })
-                      : t("strategy.sent.col.what")
-                    : line.decisionId
-                      ? t("strategy.sent.direct")
-                      : t("strategy.sent.failed");
-                  const demands = (line.demandIds ?? [line.demandId])
-                    .map((id) => sentDemands.find((d) => d.id === id))
-                    .filter((d): d is Request => !!d);
-                  const shown = demands.slice(0, 3);
-                  const numbers = shown
-                    .map((d) => (d.number ? `#${d.number}` : null))
-                    .filter((n): n is string => !!n);
-                  const more =
-                    demands.length > shown.length
-                      ? ` ${t("strategy.sent.more", { n: demands.length - shown.length })}`
-                      : "";
-                  const missing = line.recipients.filter(
-                    (r) => r.status === "blocked" || r.status === "failed",
-                  ).length;
-                  return (
-                    <tr
-                      key={`${send.id}:${index}`}
-                      data-strategy-send={send.id}
-                      data-strategy-sent-row={
-                        line.quoteId ?? line.decisionId ?? ""
-                      }
-                    >
-                      <td className="px-3 py-2">
-                        <Link
-                          href={href}
-                          className={cx(linkClass, "font-medium")}
-                          data-strategy-sent-open
-                        >
-                          {label}
-                        </Link>
-                      </td>
-                      <td
-                        className="px-3 py-2 text-right text-xs tabular-nums text-zinc-700"
-                        data-strategy-sent-count
+                <Th>{t("strategy.sent.col.items")}</Th>
+                <Th>{t("strategy.sent.col.requests")}</Th>
+                <Th>{t("strategy.sent.col.products")}</Th>
+                <Th>{t("strategy.sent.col.at")}</Th>
+                <Th>{t("strategy.sent.col.status")}</Th>
+                <Th>{t("strategy.sent.col.send")}</Th>
+                {touchHeads(touchTexts).map((head, i) => (
+                  <Th key={i}>{head}</Th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sentRows.map(({ send, line, index }) => {
+                const quote = line.quoteId
+                  ? sentQuotes.find((q) => q.id === line.quoteId)
+                  : null;
+                const sendHref = `/app/purchase-strategy/sends/${send.id}`;
+                // A linha abre a cotação; o pedido direto, a estratégia em
+                // andamento; a que não saiu, o resultado do envio.
+                const href = line.quoteId
+                  ? `/app/purchase-quotes/${line.quoteId}`
+                  : line.decisionId
+                    ? `/app/purchase-strategy?tab=open#decision-${line.decisionId}`
+                    : sendHref;
+                const label = line.quoteId
+                  ? quote
+                    ? t("strategy.send.quote", { n: quote.number })
+                    : t("strategy.sent.col.what")
+                  : line.decisionId
+                    ? t("strategy.sent.direct")
+                    : t("strategy.sent.failed");
+                const demands = (line.demandIds ?? [line.demandId])
+                  .map((id) => sentDemands.find((d) => d.id === id))
+                  .filter((d): d is Request => !!d);
+                const shown = demands.slice(0, 3);
+                const numbers = shown
+                  .map((d) => (d.number ? `#${d.number}` : null))
+                  .filter((n): n is string => !!n);
+                const more =
+                  demands.length > shown.length
+                    ? ` ${t("strategy.sent.more", { n: demands.length - shown.length })}`
+                    : "";
+                const missing = line.recipients.filter(
+                  (r) => r.status === "blocked" || r.status === "failed",
+                ).length;
+                return (
+                  <tr
+                    key={`${send.id}:${index}`}
+                    data-strategy-send={send.id}
+                    data-strategy-sent-row={
+                      line.quoteId ?? line.decisionId ?? ""
+                    }
+                  >
+                    <Td>
+                      <Link
+                        href={href}
+                        className={cx(linkClass, "font-medium")}
+                        data-strategy-sent-open
                       >
-                        <CellText>{demands.length || "—"}</CellText>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-zinc-700">
-                        <CellText>
-                          {numbers.length ? numbers.join(", ") : "—"}
-                          {more}
-                        </CellText>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-zinc-700">
-                        <CellText>
-                          {shown.length
-                            ? shown
-                                .map((d) => productNameText(t, d.productName))
-                                .join(", ")
-                            : "—"}
-                          {more}
-                        </CellText>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-600">
-                        <CellText>{formatDate(send.createdAt, t)}</CellText>
-                      </td>
-                      <td className="px-3 py-2">
-                        <Badge
-                          tone={
-                            line.error
-                              ? "danger"
-                              : missing
-                                ? "warning"
-                                : "success"
-                          }
-                        >
-                          {line.error
-                            ? t("strategy.sent.failed")
+                        {label}
+                      </Link>
+                    </Td>
+                    <Td
+                      className="text-right tabular-nums"
+                      data-strategy-sent-count
+                    >
+                      {demands.length || "—"}
+                    </Td>
+                    <Td>
+                      {numbers.length ? numbers.join(", ") : "—"}
+                      {more}
+                    </Td>
+                    <Td>
+                      {shown.length
+                        ? shown
+                            .map((d) => productNameText(t, d.productName))
+                            .join(", ")
+                        : "—"}
+                      {more}
+                    </Td>
+                    <Td className="whitespace-nowrap text-zinc-600">
+                      {formatDate(send.createdAt, t)}
+                    </Td>
+                    <Td>
+                      <Badge
+                        tone={
+                          line.error
+                            ? "danger"
                             : missing
-                              ? t("strategy.sends.failures", { n: missing })
-                              : line.quoteId
-                                ? t("strategy.sends.ok")
-                                : t("strategy.tabs.open")}
-                        </Badge>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-xs">
-                        <Link href={sendHref} className={linkClass}>
-                          {t("strategy.sends.one", { n: send.number })}
-                        </Link>
-                      </td>
-                      {touchCells(touchOf(send.id)).map((value, i) => (
-                        <td
-                          key={i}
-                          className="whitespace-nowrap px-3 py-2 text-xs text-zinc-700"
-                        >
-                          {value}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                              ? "warning"
+                              : "success"
+                        }
+                      >
+                        {line.error
+                          ? t("strategy.sent.failed")
+                          : missing
+                            ? t("strategy.sends.failures", { n: missing })
+                            : line.quoteId
+                              ? t("strategy.sends.ok")
+                              : t("strategy.tabs.open")}
+                      </Badge>
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      <Link href={sendHref} className={linkClass}>
+                        {t("strategy.sends.one", { n: send.number })}
+                      </Link>
+                    </Td>
+                    {touchCells(touchOf(send.id)).map((value, i) => (
+                      <Td key={i} className="whitespace-nowrap">
+                        {value}
+                      </Td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
         ) : (
           <Empty>{t("strategy.sends.empty")}</Empty>
         )

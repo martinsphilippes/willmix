@@ -29,7 +29,7 @@ export const pt = {
     "O Sankhya recusou ou não respondeu ao gravar as Características, e nada da ficha foi salvo. Tente de novo; se continuar, avise o administrador.",
   "catalog.brand": "Marca",
   /* Lista de produtos */
-  "catalog.sheet": "Ficha do produto",
+
   "catalog.open": "Abrir ficha",
   "catalog.supplierSku": "Código no fornecedor",
   "catalog.moq": "MOQ",
@@ -38,11 +38,9 @@ export const pt = {
   "catalog.source.manual": "Manual",
   "catalog.source.sourcing": "Sourcing",
   "catalog.source.import": "Importação",
-  "help.catalog.products.steps":
-    'Abrir ficha: clique no nome para ver e editar a ficha completa (fornecedor, preço, MOQ, medidas, caixa, fotos e programação de compra).\nNovo produto: abre a ficha completa em branco; criado, o produto fica inativo até o administrador ou o seu superior aprovar (Pendências); criado pelo administrador, já nasce ativo. Os aguardando ficam em "Aguardando aprovação".\nBuscar: a busca de cima procura no catálogo inteiro (todas as páginas); a ordem “Mais recentes primeiro” põe no topo os cadastrados por último.\nImportar: use a planilha do sistema chinês em Importação para criar ou atualizar vários produtos de uma vez.',
 
   /* Ficha */
-  "catalog.section.identification": "Identificação",
+
   "catalog.section.supplier": "Fornecedor e negociação",
   "catalog.section.product": "Produto",
   "catalog.section.packaging": "Embalagem",
@@ -74,10 +72,6 @@ export const pt = {
   "catalog.openSourcing": "Ver item de sourcing",
   "catalog.openSupplier": "Ver fornecedor",
   "catalog.readOnly": "somente leitura",
-  "help.catalog.product.body":
-    "A ficha reúne tudo o que a Wellmix sabe sobre o produto: identificação, fornecedor e preço negociado, medidas e pesos, embalagem e CBM por caixa, fotos como evidência e a programação das próximas compras. Só nome e linha são obrigatórios; o resto pode ser completado aos poucos. Quando um pedido nasce, ele congela uma cópia desta ficha (snapshot) e a inspeção compara o que chegou com o que foi comprado.",
-  "help.catalog.product.steps":
-    "Preencher: complete as seções e salve; o CBM por caixa é calculado das dimensões da caixa master.\nFotos: a original é evidência e nunca é substituída; marque a principal para a listagem.\nMedições: registre peso ou medida com a foto da balança/régua para comprovar o declarado.\nProgramação: planeje quantidade e período das próximas compras e crie a solicitação a partir dela.\nNCM: use Sugerir NCM ou adicione candidatas; só a classificação validada (Wellmix ou despachante) vai para a ficha.\nCertificações: registre o certificado exigido pela linha com documento e validade; sem certificação válida o pedido entra em revisão.\nOportunidade: informe as faixas negociadas e a quantidade; o cálculo até a próxima faixa é determinístico e mostra a fórmula.",
 
   /* Fotos */
   "catalog.photos": "Fotos",
@@ -123,23 +117,7 @@ export const pt = {
 
   /* Programação de compra */
   "catalog.schedules": "Programação de compra",
-  "catalog.schedules.new": "Nova programação",
-  "catalog.schedules.sequence": "Seq.",
-  "catalog.schedules.period": "Período / data",
-  "catalog.schedules.periodLabel": "Período (ex.: Nov/2026)",
-  "catalog.schedules.scheduledFor": "Data prevista",
-  "catalog.schedules.createRequest": "Criar solicitação",
   "catalog.schedules.request": "Solicitação",
-  "catalog.schedules.order": "Pedido",
-  "catalog.schedules.changeStatus": "Mudar situação",
-  "catalog.schedules.customerHint":
-    "Opcional: cliente que receberá esta compra",
-  "catalog.schedules.empty":
-    "Nenhuma programação. Planeje as próximas compras deste produto.",
-  "catalog.scheduleStatus.planned": "Planejada",
-  "catalog.scheduleStatus.confirmed": "Confirmada",
-  "catalog.scheduleStatus.ordered": "Pedido pré-aprovado",
-  "catalog.scheduleStatus.cancelled": "Cancelada",
 
   /* Parceiro */
   "catalog.party.sourcing": "Contato e endereço (sourcing)",
@@ -154,21 +132,14 @@ export const pt = {
   "catalog.party.products": "Produtos do fornecedor",
   "catalog.party.products.empty": "Nenhum produto vinculado a este fornecedor.",
   "catalog.party.products.photo": "Foto",
-  "catalog.party.products.sku": "SKU",
   "catalog.party.products.open": "Abrir o produto",
   "catalog.party.products.count": "Produtos do fornecedor ({n})",
   "catalog.party.products.catalog": "Ver todos no catálogo",
   "catalog.party.products.search":
     "Buscar por nome, SKU ou código do fornecedor",
   "catalog.party.products.none": "Nenhum produto encontrado com essa busca.",
-  "catalog.party.products.pages": "Páginas dos produtos",
-  "catalog.party.products.pageOf": "Página {page} de {pages} · {n} produtos",
-  "catalog.party.products.prev": "Anterior",
-  "catalog.party.products.next": "Próxima",
   "catalog.visitStatus.planned": "Planejada",
   "catalog.visitStatus.done": "Realizada",
-  "help.catalog.party.steps":
-    "Editar: dados cadastrais e usuários de acesso.\nContato e endereço: cidade, endereço, pessoa de contato e WeChat usados nas visitas e no sourcing.\nFornecedor: veja as visitas feitas e os produtos vinculados; abra a ficha de cada produto.\nCertificações do fornecedor: registre ISO, BSCI e auditorias da fábrica com documento e validade; a Wellmix valida.",
   /* ---- Segunda Onda: classificação fiscal (NCM) ---- */
   "catalog.tax.title": "Classificação fiscal (NCM)",
   "catalog.tax.subtitle": "Classificação fiscal do produto",
@@ -206,15 +177,9 @@ export const pt = {
   "catalog.tax.adminTreatmentHint":
     "Ex.: LI automática, anuência Inmetro, sem tratamento",
   "catalog.tax.openPage": "Página do despachante",
-  "catalog.tax.openPageHint":
-    "Só a seção de NCM, acessível também ao despachante.",
   "catalog.tax.backToProduct": "Ver ficha do produto",
   "catalog.tax.onlyOne":
     "Só uma classificação validada por produto; validar outra substitui a atual.",
-  "help.catalog.tax.body":
-    "A classificação fiscal (NCM) define impostos e tratamento administrativo da importação. O sistema só sugere candidatas por palavra-chave (nome, material, categoria, especificação); a sugestão nunca é definitiva. Só uma classificação validada por pessoa autorizada (Wellmix ou despachante) vale e é copiada para a ficha do produto.",
-  "help.catalog.tax.steps":
-    "Sugerir NCM: gera candidatas heurísticas a partir das palavras da ficha; confira cada uma.\nAdicionar candidata: informe NCM, descrição, alíquotas e tratamento quando tiver a fonte (TEC, parecer, site).\nValidar: escolha a candidata correta; a anterior volta a candidata e o NCM vai para a ficha.\nRejeitar: registre o motivo para a equipe não repetir a mesma classificação.",
 
   /* ---- Certificações e compliance ---- */
   "catalog.cert.title": "Certificações e compliance",
@@ -267,7 +232,6 @@ export const pt = {
     "Nenhuma faixa registrada. Informe as faixas negociadas com o fornecedor para analisar.",
   "catalog.opp.saveTiers": "Salvar faixas",
   "catalog.opp.from": "A partir de",
-  "catalog.opp.unitPrice": "Preço unitário",
   "catalog.opp.quantity": "Quantidade analisada",
   "catalog.opp.quantitySource.param": "quantidade informada",
   "catalog.opp.quantitySource.schedule": "última programação de compra",
@@ -305,8 +269,6 @@ export const pt = {
   "catalog.lines.agency.none": "Sem agência",
   "catalog.lines.agency.applied":
     "Agência salva. Pedidos abertos que a receberam: {n}.",
-  "help.catalog.lines.steps":
-    "Editar: abra a família e ajuste o checklist de preparação que o fornecedor cumpre (vazio = o padrão).\nCertificações obrigatórias: liste o que todo produto da família precisa ter válido (ex.: Inmetro); o gate de conformidade usa esta lista ao criar pedidos.\nAgência de arte e prompts de IA: valem para todos os grupos da família.",
 
   /* ---- Sourcing: demanda de cliente e faixas ---- */
   "catalog.sourcing.demand": "Demanda de cliente",
@@ -368,7 +330,6 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.error.product_features_failed":
     "Sankhya refused or did not answer when saving the Characteristics, and nothing on the sheet was saved. Try again; if it keeps failing, tell the administrator.",
   "catalog.brand": "Brand",
-  "catalog.sheet": "Product sheet",
   "catalog.open": "Open sheet",
   "catalog.supplierSku": "Supplier code",
   "catalog.moq": "MOQ",
@@ -377,10 +338,6 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.source.manual": "Manual",
   "catalog.source.sourcing": "Sourcing",
   "catalog.source.import": "Import",
-  "help.catalog.products.steps":
-    'Open sheet: click the name to view and edit the full sheet (supplier, price, MOQ, dimensions, carton, photos and purchase schedule).\nNew product: opens the full blank sheet; once created, the product stays inactive until the administrator or your manager approves it (Tasks); created by the administrator, it starts active. Those waiting are under "Awaiting approval".\nSearch: the search at the top looks in the whole catalog (all pages); the “Newest first” order puts the latest registered products on top.\nImport: use the Chinese system spreadsheet in Import to create or update many products at once.',
-
-  "catalog.section.identification": "Identification",
   "catalog.section.supplier": "Supplier and negotiation",
   "catalog.section.product": "Product",
   "catalog.section.packaging": "Packaging",
@@ -412,10 +369,6 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.openSourcing": "View sourcing item",
   "catalog.openSupplier": "View supplier",
   "catalog.readOnly": "read only",
-  "help.catalog.product.body":
-    "The sheet gathers everything Wellmix knows about the product: identification, supplier and negotiated price, dimensions and weights, packaging and CBM per carton, photos as evidence and the schedule of upcoming purchases. Only name and line are required; the rest can be completed over time. When an order is created it freezes a copy of this sheet (snapshot) and the inspection compares what arrived with what was bought.",
-  "help.catalog.product.steps":
-    "Fill in: complete the sections and save; CBM per carton is computed from the master carton dimensions.\nPhotos: the original is evidence and is never replaced; mark the primary one for listings.\nMeasurements: record weight or size with the scale/ruler photo to prove the declared value.\nSchedule: plan quantity and period of upcoming purchases and create the request from it.\nNCM: use Suggest NCM or add candidates; only the validated classification (Wellmix or customs broker) goes to the sheet.\nCertifications: record the certificate the line requires with document and validity; without a valid one the order goes to review.\nOpportunity: enter the negotiated tiers and a quantity; the calculation up to the next tier is deterministic and shows the formula.",
 
   "catalog.photos": "Photos",
   "catalog.photos.add": "Add photos",
@@ -458,23 +411,7 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.measureKind.inner_box": "Inner box",
 
   "catalog.schedules": "Purchase schedule",
-  "catalog.schedules.new": "New schedule entry",
-  "catalog.schedules.sequence": "Seq.",
-  "catalog.schedules.period": "Period / date",
-  "catalog.schedules.periodLabel": "Period (e.g. Nov/2026)",
-  "catalog.schedules.scheduledFor": "Planned date",
-  "catalog.schedules.createRequest": "Create request",
   "catalog.schedules.request": "Request",
-  "catalog.schedules.order": "Order",
-  "catalog.schedules.changeStatus": "Change status",
-  "catalog.schedules.customerHint":
-    "Optional: customer who will receive this purchase",
-  "catalog.schedules.empty":
-    "No schedule yet. Plan the next purchases of this product.",
-  "catalog.scheduleStatus.planned": "Planned",
-  "catalog.scheduleStatus.confirmed": "Confirmed",
-  "catalog.scheduleStatus.ordered": "Order pre-approved",
-  "catalog.scheduleStatus.cancelled": "Cancelled",
 
   "catalog.party.sourcing": "Contact and address (sourcing)",
   "catalog.party.city": "City",
@@ -488,20 +425,13 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.party.products": "Supplier products",
   "catalog.party.products.empty": "No products linked to this supplier.",
   "catalog.party.products.photo": "Photo",
-  "catalog.party.products.sku": "SKU",
   "catalog.party.products.open": "Open the product",
   "catalog.party.products.count": "Supplier products ({n})",
   "catalog.party.products.catalog": "See all in the catalog",
   "catalog.party.products.search": "Search by name, SKU or supplier code",
   "catalog.party.products.none": "No products match this search.",
-  "catalog.party.products.pages": "Product pages",
-  "catalog.party.products.pageOf": "Page {page} of {pages} · {n} products",
-  "catalog.party.products.prev": "Previous",
-  "catalog.party.products.next": "Next",
   "catalog.visitStatus.planned": "Planned",
   "catalog.visitStatus.done": "Done",
-  "help.catalog.party.steps":
-    "Edit: registration data and access users.\nContact and address: city, address, contact person and WeChat used in visits and sourcing.\nSupplier: see the visits made and the linked products; open each product sheet.\nSupplier certifications: record the factory's ISO, BSCI and audits with document and validity; Wellmix validates them.",
   "catalog.tax.title": "Tax classification (NCM)",
   "catalog.tax.subtitle": "Product tax classification",
   "catalog.tax.validated": "Validated NCM",
@@ -538,15 +468,9 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.tax.adminTreatmentHint":
     "E.g. automatic import licence, Inmetro consent, none",
   "catalog.tax.openPage": "Broker page",
-  "catalog.tax.openPageHint":
-    "NCM section only, also accessible to the customs broker.",
   "catalog.tax.backToProduct": "View product sheet",
   "catalog.tax.onlyOne":
     "Only one validated classification per product; validating another replaces the current one.",
-  "help.catalog.tax.body":
-    "The tax classification (NCM) defines import duties and administrative treatment. The system only suggests candidates by keyword (name, material, category, specification); a suggestion is never final. Only a classification validated by an authorised person (Wellmix or customs broker) counts and is copied to the product sheet.",
-  "help.catalog.tax.steps":
-    "Suggest NCM: generates heuristic candidates from the sheet's words; check each one.\nAdd candidate: enter NCM, description, rates and treatment when you have the source (tariff table, opinion, website).\nValidate: pick the correct candidate; the previous one goes back to candidate and the NCM is copied to the sheet.\nReject: record the reason so the team does not repeat the same classification.",
 
   "catalog.cert.title": "Certifications and compliance",
   "catalog.cert.required": "Required by the family",
@@ -597,7 +521,6 @@ export const en: Record<keyof typeof pt, string> = {
     "No tiers recorded. Enter the tiers negotiated with the supplier to analyse.",
   "catalog.opp.saveTiers": "Save tiers",
   "catalog.opp.from": "From",
-  "catalog.opp.unitPrice": "Unit price",
   "catalog.opp.quantity": "Quantity analysed",
   "catalog.opp.quantitySource.param": "quantity entered",
   "catalog.opp.quantitySource.schedule": "latest purchase schedule",
@@ -634,8 +557,6 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.lines.agency.none": "No agency",
   "catalog.lines.agency.applied":
     "Agency saved. Open orders that received it: {n}.",
-  "help.catalog.lines.steps":
-    "Edit: open the family and adjust the preparation checklist the supplier fulfils (empty = the default).\nRequired certifications: list what every product of the family must have valid (e.g. Inmetro); the compliance gate uses this list when orders are created.\nArtwork agency and AI prompts: apply to every group of the family.",
 
   "catalog.sourcing.demand": "Customer demand",
   "catalog.sourcing.demand.open": "View request",
@@ -694,7 +615,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.error.product_features_failed":
     "保存特性时 Sankhya 拒绝或未响应，资料的其他内容也未保存。请重试；如果仍然失败，请通知管理员。",
   "catalog.brand": "品牌",
-  "catalog.sheet": "产品档案",
   "catalog.open": "打开档案",
   "catalog.supplierSku": "供应商货号",
   "catalog.moq": "起订量",
@@ -703,10 +623,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.source.manual": "手动录入",
   "catalog.source.sourcing": "采购考察",
   "catalog.source.import": "表格导入",
-  "help.catalog.products.steps":
-    "打开档案：点击产品名称查看并编辑完整档案（供应商、价格、起订量、尺寸、外箱、照片和采购计划）。\n新增产品：打开空白的完整档案；创建后产品保持停用，直到管理员或您的上级批准（待办）；管理员创建的产品直接启用。等待中的产品在“等待审批”中。\n搜索：顶部的搜索会在整个目录（所有页）中查找；“最新优先”排序会把最近登记的产品放在最前面。\n导入：在“导入”页面使用中国系统导出的表格，一次创建或更新多个产品。",
-
-  "catalog.section.identification": "基本信息",
   "catalog.section.supplier": "供应商与谈判",
   "catalog.section.product": "产品",
   "catalog.section.packaging": "包装",
@@ -738,10 +654,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.openSourcing": "查看采购项目",
   "catalog.openSupplier": "查看供应商",
   "catalog.readOnly": "只读",
-  "help.catalog.product.body":
-    "产品档案汇总了 Wellmix 掌握的全部产品信息：基本信息、供应商与谈判价格、尺寸与重量、包装与每箱体积、作为证据的照片以及后续采购计划。只有名称和产品线为必填，其余可逐步补充。订单创建时会冻结一份档案副本（快照），验货时将到货与采购内容进行比对。",
-  "help.catalog.product.steps":
-    "填写：完成各部分后保存；每箱体积由外箱尺寸自动计算。\n照片：原始照片是证据，永不替换；设置主图用于列表显示。\n测量：记录重量或尺寸并附上秤/尺子的照片，以证明申报值。\n采购计划：规划后续采购的数量和时间，并由此创建需求单。\nNCM：使用“建议 NCM”或添加候选编码；只有经确认（Wellmix 或报关行）的归类才写入档案。\n认证：登记产品线要求的证书及其文件和有效期；没有有效认证时订单会进入审核。\n采购机会：填写已谈定的阶梯和数量；到下一阶梯的计算是确定性的并显示公式。",
 
   "catalog.photos": "照片",
   "catalog.photos.add": "添加照片",
@@ -783,21 +695,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.measureKind.inner_box": "内盒",
 
   "catalog.schedules": "采购计划",
-  "catalog.schedules.new": "新建计划",
-  "catalog.schedules.sequence": "序号",
-  "catalog.schedules.period": "时段 / 日期",
-  "catalog.schedules.periodLabel": "时段（如：2026年11月）",
-  "catalog.schedules.scheduledFor": "计划日期",
-  "catalog.schedules.createRequest": "创建需求单",
   "catalog.schedules.request": "需求单",
-  "catalog.schedules.order": "订单",
-  "catalog.schedules.changeStatus": "更改状态",
-  "catalog.schedules.customerHint": "可选：接收此批采购的客户",
-  "catalog.schedules.empty": "暂无采购计划。请规划该产品的后续采购。",
-  "catalog.scheduleStatus.planned": "已规划",
-  "catalog.scheduleStatus.confirmed": "已确认",
-  "catalog.scheduleStatus.ordered": "订单预批准",
-  "catalog.scheduleStatus.cancelled": "已取消",
 
   "catalog.party.sourcing": "联系方式与地址（采购）",
   "catalog.party.city": "城市",
@@ -811,20 +709,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.party.products": "该供应商的产品",
   "catalog.party.products.empty": "暂无关联到该供应商的产品。",
   "catalog.party.products.photo": "照片",
-  "catalog.party.products.sku": "SKU",
   "catalog.party.products.open": "打开产品",
   "catalog.party.products.count": "供应商产品（{n}）",
   "catalog.party.products.catalog": "在目录中查看全部",
   "catalog.party.products.search": "按名称、SKU 或供应商代码搜索",
   "catalog.party.products.none": "没有符合此搜索的产品。",
-  "catalog.party.products.pages": "产品分页",
-  "catalog.party.products.pageOf": "第 {page} 页，共 {pages} 页 · {n} 个产品",
-  "catalog.party.products.prev": "上一页",
-  "catalog.party.products.next": "下一页",
   "catalog.visitStatus.planned": "已计划",
   "catalog.visitStatus.done": "已完成",
-  "help.catalog.party.steps":
-    "编辑：登记信息和登录用户。\n联系方式与地址：拜访和采购时使用的城市、地址、联系人和微信。\n供应商：查看已进行的拜访和关联产品；可打开每个产品的档案。\n供应商认证：登记工厂的 ISO、BSCI 和审核证书及其文件与有效期；由 Wellmix 确认。",
   "catalog.tax.title": "税则归类 (NCM)",
   "catalog.tax.subtitle": "产品税则归类",
   "catalog.tax.validated": "已确认的 NCM",
@@ -861,14 +752,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.tax.adminTreatmentHint":
     "如：自动进口许可、Inmetro 许可、无特殊要求",
   "catalog.tax.openPage": "报关行页面",
-  "catalog.tax.openPageHint": "仅含 NCM 部分，报关行也可访问。",
   "catalog.tax.backToProduct": "查看产品档案",
   "catalog.tax.onlyOne":
     "每个产品只能有一个已确认归类；确认另一个会替换当前归类。",
-  "help.catalog.tax.body":
-    "税则归类 (NCM) 决定进口税费和行政管理措施。系统只根据关键词（名称、材质、类别、规格）提出候选编码，建议绝非最终结论。只有经授权人员（Wellmix 或报关行）确认的归类才有效，并会复制到产品档案。",
-  "help.catalog.tax.steps":
-    "建议 NCM：根据档案中的关键词生成推断候选，请逐一核对。\n添加候选编码：在有依据（税则表、意见书、网站）时填写 NCM、描述、税率和管理措施。\n确认：选择正确的候选；原确认项退回候选状态，NCM 写入产品档案。\n否决：记录原因，避免团队重复同样的归类。",
 
   "catalog.cert.title": "认证与合规",
   "catalog.cert.required": "品类要求",
@@ -915,7 +801,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.opp.tiers.empty": "暂无价格阶梯。请填写与供应商谈定的阶梯后再分析。",
   "catalog.opp.saveTiers": "保存阶梯",
   "catalog.opp.from": "起订",
-  "catalog.opp.unitPrice": "单价",
   "catalog.opp.quantity": "分析数量",
   "catalog.opp.quantitySource.param": "输入的数量",
   "catalog.opp.quantitySource.schedule": "最近一次采购计划",
@@ -949,8 +834,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.lines.agency.none": "无代理机构",
   "catalog.lines.agency.applied":
     "代理机构已保存。获得该机构的未完成订单：{n}。",
-  "help.catalog.lines.steps":
-    "编辑：打开品类，调整供应商需完成的备货清单（留空 = 默认）。\n必需认证：列出该品类所有产品必须持有的有效认证（如 Inmetro）；创建订单时合规检查会使用此列表。\n设计代理机构和 AI 提示词：适用于该品类的所有分组。",
 
   "catalog.sourcing.demand": "客户需求",
   "catalog.sourcing.demand.open": "查看需求单",

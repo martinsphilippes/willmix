@@ -1,10 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import { ActionError } from "@/components/action-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
-  Alert,
   Badge,
   Card,
   DescriptionList,
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { answerFreightAdvanceAction } from "@/app/app/actions/freight-booking";
+import { brasiliaDay } from "@/lib/dates";
 import { advancesFor } from "@/lib/services/freight-closing";
 
 /*
@@ -40,7 +41,7 @@ export default async function AdvancePage({
     `freightBooking.error.${typeof error === "string" ? error : ""}` as DictionaryKey;
   const date = formatDate(ask.requestedEtd, t);
   const n = String(ask.orderNumber);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brasiliaDay();
   return (
     <div data-freight-advance={ask.status}>
       <PageHeader
@@ -61,11 +62,11 @@ export default async function AdvancePage({
       />
       {error ? (
         <div className="mb-3">
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t(errorKey) !== errorKey
               ? t(errorKey)
               : t("freightBooking.error.generic")}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
       <div className="max-w-3xl space-y-4">

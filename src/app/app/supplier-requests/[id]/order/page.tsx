@@ -1,3 +1,5 @@
+import { SaveBar } from "@/components/save-bar";
+import { ActionError } from "@/components/action-error";
 import { IMPORT_ORDER_FIXED } from "@/lib/inquiry-order-terms";
 import { childKindLabel } from "@/lib/order-kind";
 import Link from "next/link";
@@ -212,7 +214,6 @@ export default async function InquiryOrderPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("inquiryOrder.title", { n: anchor.number })}
         subtitle={[supplier?.name, origin].filter(Boolean).join(" · ")}
       />
@@ -221,13 +222,13 @@ export default async function InquiryOrderPage({
           <Alert tone="success">{t("inquiryOrder.form.draftNotice")}</Alert>
         ) : null}
         {error ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {errorTextFor(t, error, [
               "inquiryOrder.error",
               "purchaseOrder.error",
               "common",
             ])}
-          </Alert>
+          </ActionError>
         ) : null}
         {shown && created ? (
           <div
@@ -776,7 +777,23 @@ export default async function InquiryOrderPage({
                       ? t("inquiryOrder.form.samplesBook")
                       : t("inquiryOrder.form.samplesNone")}
                 </p>
-                <div className="flex flex-wrap items-center gap-3">
+                {summary.canOrder ? null : (
+                  <Alert tone="warning">
+                    {t("inquiryOrder.blocked.pending")}
+                  </Alert>
+                )}
+                <SaveBar
+                  place="card"
+                  hint={
+                    summary.canOrder
+                      ? t(
+                          sankhya.on
+                            ? "inquiryOrder.submitHint"
+                            : "inquiryOrder.submitHintOff",
+                        )
+                      : null
+                  }
+                >
                   <SubmitButton
                     variant="secondary"
                     formAction={saveInquiryOrderDraftAction}
@@ -786,41 +803,27 @@ export default async function InquiryOrderPage({
                     {t("inquiryOrder.form.saveDraft")}
                   </SubmitButton>
                   {summary.canOrder ? (
-                    <>
-                      <SubmitButton
-                        pendingText={t("inquiryOrder.pending")}
-                        disabled={
-                          !customer ||
-                          // Sem a condição preferencial no Sankhya, o pedido
-                          // não sai (dono, 16/12/2026).
-                          (sankhya.on && !fixed.payment) ||
-                          // Só um Comprador cria o pedido (seção 18).
-                          !view.buyer.ok
-                        }
-                        data-occupancy-gate=""
-                        data-inquiry-order-submit
-                      >
-                        {t(
-                          sankhya.on
-                            ? "inquiryOrder.submit"
-                            : "inquiryOrder.submitPortal",
-                        )}
-                      </SubmitButton>
-                      <span className="text-xs text-zinc-500">
-                        {t(
-                          sankhya.on
-                            ? "inquiryOrder.submitHint"
-                            : "inquiryOrder.submitHintOff",
-                        )}
-                      </span>
-                    </>
+                    <SubmitButton
+                      pendingText={t("inquiryOrder.pending")}
+                      disabled={
+                        !customer ||
+                        // Sem a condição preferencial no Sankhya, o pedido
+                        // não sai (dono, 16/12/2026).
+                        (sankhya.on && !fixed.payment) ||
+                        // Só um Comprador cria o pedido (seção 18).
+                        !view.buyer.ok
+                      }
+                      data-occupancy-gate=""
+                      data-inquiry-order-submit
+                    >
+                      {t(
+                        sankhya.on
+                          ? "inquiryOrder.submit"
+                          : "inquiryOrder.submitPortal",
+                      )}
+                    </SubmitButton>
                   ) : null}
-                </div>
-                {summary.canOrder ? null : (
-                  <Alert tone="warning">
-                    {t("inquiryOrder.blocked.pending")}
-                  </Alert>
-                )}
+                </SaveBar>
               </div>
             </Card>
           </form>

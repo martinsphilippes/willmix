@@ -14,7 +14,8 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
-    h.redirects.push(to);
+    // O `at` do erro (P5) muda a cada envio.
+    h.redirects.push(to.replace(/&at=[^&#]*/, ""));
   },
   notFound: () => {
     throw new Error("not_found");

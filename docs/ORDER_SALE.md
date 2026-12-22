@@ -1,5 +1,11 @@
 # Venda ao cliente por pedido e por produto
 
+## A regra que vale hoje
+
+- Venda ao cliente por pedido e por produto (card "Venda ao cliente" no pedido, total = soma, ação "Gravar a venda ao cliente"). Preços pela API (dono, 24/11/2026): com o Sankhya ligado, WD (VIP 5) e Wellmix (nível do pedido; sem nível, o padrão do Sankhya) da cotação V2 lado a lado, só leitura, seletor WD | Wellmix para gravar (recalculado no servidor), cotação do dia em `order_items.saleQuote`, formato em `orders.saleFormat`; caixas, cubagem e containers no topo do card.
+
+<!-- fim da regra -->
+
 Decisões do dono em 14/11/2026, depois do histórico de compras do cliente (docs/PURCHASE_HISTORY.md), que mostrava "—" no valor de venda porque nenhum pedido tinha venda gravada. Desde a saída da cotação (11/11/2026) não havia tela para gravar a venda.
 
 1. **Onde se digita:** no pedido, por produto. O card fica no detalhe do pedido, logo depois de "Itens do pedido". Desde 27/11/2026 (dono), fica na lateral direita do pedido, acima do "Pagamento do cliente" e sem fixar na rolagem. Desde 28/11/2026 (dono), começa aberto (recolhe com um clique) e mostra no máximo 3 produtos: os outros pela rolagem da lista, com o aviso "Mais N produtos: role a lista.", e o total e o botão de salvar fora dela (`useVisibleRows`, `src/components/visible-rows.ts`, nos dois formulários, o digitado e o dos preços do Sankhya). A tabela segue a largura do quadro (`@container`): estreita, um produto em cima do outro.
@@ -21,25 +27,25 @@ Decisões do dono em 14/11/2026, depois do histórico de compras do cliente (doc
 
 ## Quem vê
 
-| Login | Vê | Grava |
-| --- | --- | --- |
-| Administrador | sim | sim |
-| Wellmix com "Gravar a venda ao cliente" | sim | sim |
-| Wellmix com "Ver valores e margem" | sim (com o aviso de quem altera) | não |
-| Wellmix sem nenhuma das duas | o card não aparece | não |
-| Cliente (pedido dele) | sim, só leitura (ele já via o total do pedido) | não |
-| Fornecedor e demais parceiros | não | não |
+| Login                                   | Vê                                             | Grava |
+| --------------------------------------- | ---------------------------------------------- | ----- |
+| Administrador                           | sim                                            | sim   |
+| Wellmix com "Gravar a venda ao cliente" | sim                                            | sim   |
+| Wellmix com "Ver valores e margem"      | sim (com o aviso de quem altera)               | não   |
+| Wellmix sem nenhuma das duas            | o card não aparece                             | não   |
+| Cliente (pedido dele)                   | sim, só leitura (ele já via o total do pedido) | não   |
+| Fornecedor e demais parceiros           | não                                            | não   |
 
 A Server Action e o serviço conferem a permissão de novo.
 
 ## Dados
 
-| Dado | Onde |
-| --- | --- |
-| Preço de venda por unidade do produto | `order_items.sellUnitPrice` (novo, opcional, na moeda do pedido) |
-| Total do pedido | `orders.sellPrice` (já existia): a soma com todos os produtos com preço |
-| Moeda | `orders.sellCurrency` (já existia) |
-| Auditoria | `audit_log`, ação `order.sale_recorded`, com antes e depois (moeda, total e preço de cada produto) |
+| Dado                                  | Onde                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Preço de venda por unidade do produto | `order_items.sellUnitPrice` (novo, opcional, na moeda do pedido)                                   |
+| Total do pedido                       | `orders.sellPrice` (já existia): a soma com todos os produtos com preço                            |
+| Moeda                                 | `orders.sellCurrency` (já existia)                                                                 |
+| Auditoria                             | `audit_log`, ação `order.sale_recorded`, com antes e depois (moeda, total e preço de cada produto) |
 
 ## Onde o preço por produto é usado
 
@@ -86,10 +92,10 @@ Decisões do dono (24/11/2026):
   - produto sem caixa master ou sem cubagem fica fora da soma, e o aviso diz quantos.
 - **Quem vê:** os preços da cotação, a Wellmix que vê valores ou grava a venda (a mesma regra do card). O cliente continua vendo só a venda gravada. Caixas, cubagem e containers, só a Wellmix.
 
-| Dado novo | Onde |
-| --- | --- |
+| Dado novo                                                          | Onde                                     |
+| ------------------------------------------------------------------ | ---------------------------------------- |
 | Cotação do dia de cada produto (WD, Wellmix, nível, dia, entradas) | `order_items.saleQuote` (json, opcional) |
-| Formato da venda gravada (WD ou Wellmix) | `orders.saleFormat` (texto, opcional) |
+| Formato da venda gravada (WD ou Wellmix)                           | `orders.saleFormat` (texto, opcional)    |
 
 Código: `src/lib/order-sale-quote.ts` (regras puras), `src/lib/services/order-sale-quote.ts` (cotação, cotação do dia e gravação pelo formato), `src/app/api/orders/[id]/sale-prices/route.ts`, `src/components/order-sale-quote-form.tsx` e `recordOrderSaleFormatAction` em `src/app/app/actions/order-sale.ts`. Testes: `tests/unit/order-sale-quote.test.ts` e o caminho principal do E2E (o resumo de caixas, cubagem e containers, sem o Sankhya).
 

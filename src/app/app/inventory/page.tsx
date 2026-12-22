@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { listByIds } from "@/lib/db/lookup";
 import { LiveSearch } from "@/components/live-search";
 import { redirect } from "next/navigation";
@@ -128,7 +129,6 @@ export default async function InventoryPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("inv.title")}
         subtitle={t("inv.subtitle")}
         actions={
@@ -165,7 +165,7 @@ export default async function InventoryPage({
         <Alert tone="success">{t("stockOut.done")}</Alert>
       ) : null}
       {errorCode ? (
-        <Alert tone="danger">{stockErrorText(t, errorCode)}</Alert>
+        <ActionError t={t}>{stockErrorText(t, errorCode)}</ActionError>
       ) : null}
       {outChoices.length ? (
         <details

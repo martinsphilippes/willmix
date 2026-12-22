@@ -17,7 +17,6 @@ import {
   INSTALLMENT_STATUS_ORDER,
   MAX_TERM_DAYS,
   MAX_TERM_INSTALLMENTS,
-  brazilDay,
   buildSupplierSchedule,
   installmentFromNote,
   parseTerms,
@@ -32,6 +31,7 @@ import { readSetting, writeSetting } from "@/lib/integrations/sankhya-settings";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 import { servesFamilies } from "@/lib/party-families";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Condição de pagamento ao fornecedor: configurada no cadastro dele (só a
@@ -72,8 +72,7 @@ export async function saveSupplierPaymentTerms(
   if (!party) throw new SupplierTermsError("not_found");
   // Fornecedor, Trading, Supplier e Factory: quem pode vencer a cotação de
   // compra vira o fornecedor do pedido (docs/PARTNER_FAMILIES.md, decisão 1).
-  if (!servesFamilies(party.type))
-    throw new SupplierTermsError("not_supplier");
+  if (!servesFamilies(party.type)) throw new SupplierTermsError("not_supplier");
   if (input.terms.length > MAX_TERM_INSTALLMENTS)
     throw new SupplierTermsError("terms_too_many");
   for (const term of input.terms)
@@ -239,9 +238,6 @@ export const SCHEDULE_REQUIREMENT_KEYS = [
 /** Marcos gravados que o cronograma usa (sem a data do item). */
 export const SCHEDULE_MILESTONE_KEYS = ["shipment", "delivery"];
 
-/** Hoje (AAAA-MM-DD) em Brasília. */
-export const todayInBrazil = () => brazilDay(new Date()) as string;
-
 export function payableFor(
   order: Order,
   supplier: Party | null,
@@ -306,7 +302,7 @@ export async function orderPayable(order: Order): Promise<OrderPayable> {
     milestones,
     requirements,
     items,
-    todayInBrazil(),
+    brasiliaDay(),
   );
 }
 
@@ -333,7 +329,7 @@ export async function listPayables(
   } = {},
 ): Promise<OrderPayable[]> {
   const store = getStore();
-  const today = filter.today ?? todayInBrazil();
+  const today = filter.today ?? brasiliaDay();
   // Com a chave presente (mesmo vazia), só os pedidos daquele fornecedor.
   // Sem a cópia do registro do ERP (sankhyaRefs), que era mais da metade de
   // pedidos, pagamentos, itens e parceiros (com milhares de pedidos do

@@ -95,15 +95,7 @@ export default async function RequestDetailPage({
   requireScreen(user, "requests");
   const { id } = await params;
   const search = await searchParams;
-  const {
-    error,
-    saved,
-    fields: invalidFields,
-    at: errorToken,
-    fromCart,
-    sale,
-    confirmed,
-  } = search;
+  const { error, saved, fromCart, sale, confirmed } = search;
   const request = await getRequestForUser(user, id);
   if (!request) notFound();
   /* Reposição (dono, 11/12/2026; src/lib/replenishment-paths.ts): no
@@ -259,8 +251,6 @@ export default async function RequestDetailPage({
         </div>
       ) : null}
       <PageHeader
-        help={{ body: "help.request.body", steps: "help.request.steps" }}
-        t={t}
         title={productNameText(t, request.productName)}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -394,46 +384,39 @@ export default async function RequestDetailPage({
           </Alert>
         </div>
       ) : null}
-      <ActionError
-        t={t}
-        code={error}
-        fields={invalidFields}
-        token={errorToken}
-        text={
-          !error
-            ? null
+      <ActionError t={t}>
+        {!error
+          ? null
+          : typeof error === "string" &&
+              t(`pricing.error.${error}` as DictionaryKey) !==
+                `pricing.error.${error}`
+            ? t(`pricing.error.${error}` as DictionaryKey)
             : typeof error === "string" &&
-                t(`pricing.error.${error}` as DictionaryKey) !==
-                  `pricing.error.${error}`
-              ? t(`pricing.error.${error}` as DictionaryKey)
+                t(`payments.error.${error}` as DictionaryKey) !==
+                  `payments.error.${error}`
+              ? t(`payments.error.${error}` as DictionaryKey)
               : typeof error === "string" &&
-                  t(`payments.error.${error}` as DictionaryKey) !==
-                    `payments.error.${error}`
-                ? t(`payments.error.${error}` as DictionaryKey)
+                  t(`access.error.${error}` as DictionaryKey) !==
+                    `access.error.${error}`
+                ? t(`access.error.${error}` as DictionaryKey)
                 : typeof error === "string" &&
-                    t(`access.error.${error}` as DictionaryKey) !==
-                      `access.error.${error}`
-                  ? t(`access.error.${error}` as DictionaryKey)
+                    t(`reqBatch.error.${error}` as DictionaryKey) !==
+                      `reqBatch.error.${error}`
+                  ? t(`reqBatch.error.${error}` as DictionaryKey)
                   : typeof error === "string" &&
-                      t(`reqBatch.error.${error}` as DictionaryKey) !==
-                        `reqBatch.error.${error}`
-                    ? t(`reqBatch.error.${error}` as DictionaryKey)
+                      t(`packBrief.error.${error}` as DictionaryKey) !==
+                        `packBrief.error.${error}`
+                    ? t(`packBrief.error.${error}` as DictionaryKey)
                     : typeof error === "string" &&
-                        t(`packBrief.error.${error}` as DictionaryKey) !==
-                          `packBrief.error.${error}`
-                      ? t(`packBrief.error.${error}` as DictionaryKey)
+                        t(`approvals.error.${error}` as DictionaryKey) !==
+                          `approvals.error.${error}`
+                      ? t(`approvals.error.${error}` as DictionaryKey)
                       : typeof error === "string" &&
-                          t(`approvals.error.${error}` as DictionaryKey) !==
-                            `approvals.error.${error}`
-                        ? t(`approvals.error.${error}` as DictionaryKey)
-                        : typeof error === "string" &&
-                            t(
-                              `purchaseFlow.error.${error}` as DictionaryKey,
-                            ) !== `purchaseFlow.error.${error}`
-                          ? t(`purchaseFlow.error.${error}` as DictionaryKey)
-                          : fallbackError(t, String(error))
-        }
-      />
+                          t(`purchaseFlow.error.${error}` as DictionaryKey) !==
+                            `purchaseFlow.error.${error}`
+                        ? t(`purchaseFlow.error.${error}` as DictionaryKey)
+                        : fallbackError(t, String(error))}
+      </ActionError>
       {saved === "requester" ? (
         <Alert tone="success">{t("access.requesterSaved")}</Alert>
       ) : null}

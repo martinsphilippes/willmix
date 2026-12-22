@@ -60,6 +60,7 @@ import {
   startConversationAction,
   translateMessageAction,
 } from "../actions/messages";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Mensagens: chat da Wellmix com as empresas parceiras. Duas colunas no
@@ -80,18 +81,8 @@ import {
 const typeLabel = (t: Translate, type: PartyType | Role | null) =>
   chatTypeLabel(t, type);
 
-function formatWhen(value: string | null | undefined, intl: string) {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString(intl, {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  });
-}
+const formatWhen = (value: string | null | undefined, intl: string) =>
+  value ? formatDateTime(value, intl, { year: false }) : "";
 
 const param = (v: string | string[] | undefined) =>
   typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null;
@@ -118,7 +109,7 @@ export default async function MessagesPage({
   requireScreen(user, "messages");
   const t = await getT();
   const sp = await searchParams;
-  const { error, fields: invalidFields, at: errorToken } = sp;
+  const { error } = sp;
   const wellmix = isWellmix(user);
   const conversations = await listConversationsFor(user);
   const selectedId = param(sp.c) ?? conversations[0]?.id ?? null;
@@ -185,13 +176,7 @@ export default async function MessagesPage({
           ) : null
         }
       />
-      <ActionError
-        t={t}
-        code={error}
-        text={errorText}
-        fields={invalidFields}
-        token={errorToken}
-      />
+      <ActionError t={t}>{errorText}</ActionError>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
           {canStart ? (

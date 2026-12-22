@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -153,8 +154,6 @@ export default async function ProductSheetImportResultPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.sheetImport.body" }}
-        t={t}
         title={t("sheetImport.result.title", { file: batch.fileName })}
         subtitle={
           mode === "variants"
@@ -177,16 +176,16 @@ export default async function ProductSheetImportResultPage({
         }
       />
       <div className="mb-3 space-y-2">
-        {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
+        <ActionError t={t}>{actionError}</ActionError>
         {failed > 0 ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t("sheetImport.result.failed", { n: failed })}
-          </Alert>
+          </ActionError>
         ) : null}
         {variantsFailed > 0 ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t("sheetImport.result.variantErrors", { n: variantsFailed })}
-          </Alert>
+          </ActionError>
         ) : null}
         {rows.length === 0 ? null : incomplete > 0 ? (
           <Alert tone="warning">

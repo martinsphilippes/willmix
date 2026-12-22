@@ -5,7 +5,7 @@ import { getT } from "@/i18n/server";
 import { assertScreen } from "@/lib/auth/screens";
 import { brazilDay } from "@/lib/supplier-terms";
 import { revalidatePath } from "next/cache";
-import { errorCode, num, requireUser, run, str } from "./helpers";
+import { errorCode, requireUser, run, str, fieldNumber } from "./helpers";
 
 /*
  * Carrinho da vitrine (Explorar). O serviço confere o papel (só o cliente, no
@@ -51,7 +51,7 @@ export async function addToCartAction(form: FormData) {
   await run(back, async () => {
     assertScreen(user, "explore");
     const id = ID.parse(productId);
-    const quantity = quantitySchema.parse(num(form, "quantity"));
+    const quantity = fieldNumber(form, "quantity", quantitySchema);
     const notes = notesSchema.parse(optionalText(form, "notes"));
     const variantId = variantSchema.parse(optionalText(form, "variantId"));
     const { addToCart } = await import("@/lib/services/cart");
@@ -75,7 +75,7 @@ export async function requestNowAction(form: FormData) {
   await run(back, async () => {
     assertScreen(user, "explore");
     const id = ID.parse(productId);
-    const quantity = quantitySchema.parse(num(form, "quantity"));
+    const quantity = fieldNumber(form, "quantity", quantitySchema);
     const notes = notesSchema.parse(optionalText(form, "notes"));
     const variantId = variantSchema.parse(optionalText(form, "variantId"));
     const t = await getT();
@@ -120,7 +120,7 @@ export async function cartLineAction(
     if (str(form, "op") === "remove") {
       await service.removeCartItem(user, itemId);
     } else {
-      const quantity = quantitySchema.parse(num(form, "quantity"));
+      const quantity = fieldNumber(form, "quantity", quantitySchema);
       const notes = notesSchema.parse(optionalText(form, "notes"));
       await service.updateCartItem(user, itemId, quantity, notes);
     }

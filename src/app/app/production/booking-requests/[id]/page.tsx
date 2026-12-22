@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -174,7 +175,7 @@ export default async function BookingRequestPage({
       ) : null}
       {error ? (
         <div className="mb-3">
-          <Alert tone="danger">
+          <ActionError t={t}>
             {(() => {
               for (const k of [
                 `freightBooking.error.${error}`,
@@ -185,7 +186,7 @@ export default async function BookingRequestPage({
               }
               return t("freightBooking.error.generic");
             })()}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3">

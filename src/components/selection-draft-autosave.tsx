@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { saveSelectionDraftAction } from "@/app/app/actions/supplier-requests";
+import { formatTime } from "@/lib/dates";
 
 /*
  * Seleção em andamento (dono, 26/11/2026; docs/SUPPLIER_REQUESTS.md,
@@ -100,15 +101,7 @@ export function SelectionDraftAutosave({
       className="text-xs text-zinc-500"
       data-selection-draft-saved={savedAt ? "1" : undefined}
     >
-      {savedAt
-        ? savedText.replace(
-            "{time}",
-            new Date(savedAt).toLocaleTimeString(undefined, {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          )
-        : null}
+      {savedAt ? savedText.replace("{time}", formatTime(savedAt)) : null}
     </span>
   );
 }

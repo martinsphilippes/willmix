@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -9,16 +9,15 @@ import type { Translate } from "@/i18n";
 import { fallbackError } from "@/i18n/error-text";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
-  Alert,
   Badge,
   Empty,
   Input,
   OpenLink,
   PageHeader,
   TextLink,
-  cx,
   formatDate,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { decideReviewAction } from "../actions/reviews";
 import { ChatOpenButton } from "@/components/chat-open-button";
@@ -27,15 +26,6 @@ import {
   recordStepDeskAccess,
   stepTouchCells,
 } from "@/lib/services/step-touch";
-
-/** Chip de filtro: selecionado na cor da marca, demais neutros (mesmo padrão de Parceiros/Sourcing). */
-const chipClass = (selected: boolean) =>
-  cx(
-    "rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-    selected
-      ? "bg-brand-600 text-white ring-brand-600"
-      : "bg-white text-zinc-700 ring-zinc-200 hover:bg-brand-50 hover:text-brand-800 hover:ring-brand-200",
-  );
 
 /** Regra traduzida quando conhecida; senão o código da regra. */
 function ruleLabel(t: Translate, rule: string) {
@@ -143,39 +133,20 @@ export default async function ReviewsPage({
 
   return (
     <>
-      <PageHeader
-        help={{ body: "help.reviews.body", steps: "help.reviews.steps" }}
-        t={t}
-        title={t("reviews.title")}
-        subtitle={t("reviews.subtitle")}
-      />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <PageHeader title={t("reviews.title")} subtitle={t("reviews.subtitle")} />
+      <ActionError t={t}>{errorText}</ActionError>
 
-      <nav
-        aria-label={t("common.status")}
-        className="mt-3 mb-3 flex flex-wrap gap-2"
-      >
-        {REVIEW_STATUSES.map((s) => (
-          <Link
-            key={s}
-            href={`/app/reviews?status=${s}`}
-            aria-current={s === status ? "page" : undefined}
-            className={chipClass(s === status)}
-          >
-            {t(`reviews.filter.${s}`)}{" "}
-            <span
-              className={cx(
-                "ml-1 rounded-full px-1.5 text-xs tabular-nums",
-                s === status
-                  ? "bg-white/20 text-white"
-                  : "bg-zinc-100 text-zinc-600",
-              )}
-            >
-              {counts[s]}
-            </span>
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("common.status")}
+        className="mt-3"
+        tabs={REVIEW_STATUSES.map((s) => ({
+          id: s,
+          href: `/app/reviews?status=${s}`,
+          count: counts[s],
+          active: s === status,
+          label: t(`reviews.filter.${s}`),
+        }))}
+      />
 
       {items.length === 0 ? (
         <Empty>

@@ -1,5 +1,11 @@
 # Go-live gradual (dono, 02/12/2026)
 
+## A regra que vale hoje
+
+- Go-live gradual (dono, 02/12/2026): o portal entra em uso por fases; com a fase ligada (Configurações → Fases do go-live, `/app/settings/phase`, `settings.rollout`), quem não é administrador só vê as áreas liberadas, no menu, no endereço, nas Pendências, nos avisos e nos lembretes (`src/lib/rollout.ts`, `isPathReleased`; lente presa ao login em `getCurrentUser`, endereço pelo `x-wm-path` do proxy). Fase 1: Books, Consulta (com a criação do pedido), Cadastrar produto e NCM. Tela nova entra numa área de `ROLLOUT_AREAS` (senão nasce oculta; o teste confere). Limpeza dos testes de 02/12/2026 e a cópia em `backup_golive_20261202`.
+
+<!-- fim da regra -->
+
 O portal entra em uso por partes, para a Wellmix controlar o que acontece em
 cada etapa. A primeira fase vai **do book até a criação do pedido**: o GP
 sobe e trabalha os books, o fornecedor (Supplier de cada book) responde no

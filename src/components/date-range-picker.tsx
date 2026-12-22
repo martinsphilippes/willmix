@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cx, inputClass } from "@/components/ui";
+import { brasiliaDay, formatDate, MONTH_YEAR } from "@/lib/dates";
 
 /*
  * Intervalo de datas num campo só: abre um calendário (dois meses na tela
@@ -9,6 +10,7 @@ import { cx, inputClass } from "@/components/ui";
  * com o intervalo destacado; atalhos (últimos 7 e 30 dias, este mês, mês
  * passado). "Aplicar" grava nos campos escondidos (AAAA-MM-DD) e envia o
  * formulário; "Limpar" tira o filtro. Esc ou clicar fora fecha sem mudar.
+ * As telas usam pelo PeriodField, que traz os textos.
  */
 
 export interface DateRangeLabels {
@@ -56,7 +58,7 @@ export function DateRangePicker({
   const [end, setEnd] = useState<string | null>(to);
   const [hover, setHover] = useState<string | null>(null);
   const [month, setMonth] = useState(() => {
-    const d = parse(from) ?? new Date();
+    const d = parse(from) ?? parse(brasiliaDay())!;
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const box = useRef<HTMLDivElement>(null);
@@ -80,26 +82,11 @@ export function DateRangePicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cancel lê o estado gravado
   }, [open]);
 
-  const fmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      }),
-    [locale],
+  const show = (day: string | null) => (day ? formatDate(day, locale) : "…");
+  // 07/01/2024 foi domingo.
+  const weekdays = Array.from({ length: 7 }, (_, i) =>
+    formatDate(`2024-01-${pad(7 + i)}`, locale, { weekday: "narrow" }),
   );
-  const monthFmt = useMemo(
-    () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }),
-    [locale],
-  );
-  const weekdays = useMemo(() => {
-    const f = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
-    // 7/1/2024 foi domingo.
-    return Array.from({ length: 7 }, (_, i) =>
-      f.format(new Date(2024, 0, 7 + i)),
-    );
-  }, [locale]);
 
   function cancel() {
     setOpen(false);
@@ -127,16 +114,16 @@ export function DateRangePicker({
   }
 
   function preset(kind: "last7" | "last30" | "thisMonth" | "lastMonth") {
-    const today = new Date();
+    const today = parse(brasiliaDay())!;
+    const [y, m, d] = [today.getFullYear(), today.getMonth(), today.getDate()];
     let a: Date;
     let b: Date = today;
-    if (kind === "last7") a = new Date(today.getTime() - 6 * 86_400_000);
-    else if (kind === "last30") a = new Date(today.getTime() - 29 * 86_400_000);
-    else if (kind === "thisMonth")
-      a = new Date(today.getFullYear(), today.getMonth(), 1);
+    if (kind === "last7") a = new Date(y, m, d - 6);
+    else if (kind === "last30") a = new Date(y, m, d - 29);
+    else if (kind === "thisMonth") a = new Date(y, m, 1);
     else {
-      a = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-      b = new Date(today.getFullYear(), today.getMonth(), 0);
+      a = new Date(y, m - 1, 1);
+      b = new Date(y, m, 0);
     }
     setStart(iso(a));
     setEnd(iso(b));
@@ -144,10 +131,7 @@ export function DateRangePicker({
   }
 
   const shownEnd = end ?? (start && hover && hover >= start ? hover : null);
-  const label =
-    from || to
-      ? `${from ? fmt.format(parse(from)!) : "…"} – ${to ? fmt.format(parse(to)!) : "…"}`
-      : labels.placeholder;
+  const label = from || to ? `${show(from)} – ${show(to)}` : labels.placeholder;
 
   function renderMonth(base: Date) {
     const first = new Date(base.getFullYear(), base.getMonth(), 1);
@@ -158,11 +142,11 @@ export function DateRangePicker({
         iso(new Date(base.getFullYear(), base.getMonth(), i + 1)),
       ),
     ];
-    const today = iso(new Date());
+    const today = brasiliaDay();
     return (
       <div className="w-64">
         <p className="mb-2 text-center text-sm font-semibold text-zinc-800 first-letter:uppercase">
-          {monthFmt.format(first)}
+          {formatDate(iso(first), locale, MONTH_YEAR)}
         </p>
         <div className="grid grid-cols-7 text-center text-[11px] font-medium uppercase text-zinc-400">
           {weekdays.map((w, i) => (
@@ -289,8 +273,7 @@ export function DateRangePicker({
           </div>
           <div className="mt-3 flex items-center justify-end gap-2 border-t border-zinc-100 pt-3">
             <span className="mr-auto text-xs text-zinc-500">
-              {start ? fmt.format(parse(start)!) : "…"} –{" "}
-              {end ? fmt.format(parse(end)!) : "…"}
+              {show(start)} – {show(end)}
             </span>
             <button
               type="button"

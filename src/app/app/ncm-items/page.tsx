@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -43,11 +44,6 @@ const LABELS: Array<keyof NcmDeskLabels> = [
   "needItems",
   "needNcm",
   "tooMany",
-  "rows",
-  "of",
-  "prev",
-  "next",
-  "perPage",
   "empty",
   "colPhoto",
   "colBook",
@@ -126,12 +122,11 @@ export default async function NcmItemsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingNcm.page.title")}
         subtitle={t("bookingNcm.page.subtitle")}
       />
       <div className="mb-3 space-y-2">
-        {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+        <ActionError t={t}>{errorText}</ActionError>
         {done ? (
           <Alert tone="success">{t("bookingNcm.page.done", { n: done })}</Alert>
         ) : null}
@@ -140,6 +135,16 @@ export default async function NcmItemsPage({
         <NcmDesk
           rows={rows}
           labels={labels}
+          pager={{
+            range: t("tableTools.range", {
+              from: "{from}",
+              to: "{to}",
+              total: "{total}",
+            }),
+            perPage: t("tableTools.perPage"),
+            prev: t("tableTools.prev"),
+            next: t("tableTools.next"),
+          }}
           intl={t.intl}
           initial={{ group: one("group"), book: one("book"), q: one("q") }}
         />

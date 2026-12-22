@@ -1,5 +1,15 @@
 # Produção (Fase C)
 
+## A regra que vale hoje
+
+No pedido de compra, o início da produção sai sozinho do pagamento do sinal; o Supplier só dá ciência. A inspeção é o relatório por produto (docs/INSPECTION_SHEET.md) e as amostras são pedidos próprios (docs/SAMPLE_ORDER.md); o vídeo e a conformidade por pedido deste documento valem só para os pedidos antigos.
+
+Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
+
+- **Pré-produção automática** (dono, 18/12/2026): no pedido de compra (nunca o Master control nem a amostra emergencial), o início da produção é o dia do pagamento do sinal + 1, o ETD é o início + o prazo de produção da Embalagem e o prazo da inspeção é o início + 7 dias (`src/lib/pre-production.ts`, `applyProductionStart`); a Wellmix não age (a aprovação do Planner saiu, `isRetiredPreProductionApproval`) e o Supplier dá ciência na linha da tabela (`acknowledgeProductionStart`, `production_tracks.startAckAt`), sem mudar o início; nas tabelas dos passos, Situação pelo marco gravado e itens e valor de compra do próprio pedido (`purchaseOrderCells`).
+
+<!-- fim da regra -->
+
 Cartão **Produção** no pedido, fora das etapas, para a Wellmix e para o fornecedor do pedido (cliente não vê).
 
 ## Dados da produção
@@ -56,12 +66,12 @@ Vale para o pedido de compra que vai para a fábrica (entregas e amostras;
 nunca o Master control nem a amostra emergencial, `autoPreProduction` em
 `src/lib/pre-production.ts`). Ninguém digita nada nesta etapa.
 
-| Dado | Regra |
-| :--- | :--- |
-| Início da produção | dia do pagamento do sinal + 1 |
-| ETD | início + prazo de produção declarado pelo fornecedor na Embalagem (o maior entre os produtos do pedido) |
-| Prazo da inspeção | início + 7 dias |
-| Fábrica | a Factory do book quando o pedido está em nome do Supplier; senão, o próprio fornecedor |
+| Dado               | Regra                                                                                                   |
+| :----------------- | :------------------------------------------------------------------------------------------------------ |
+| Início da produção | dia do pagamento do sinal + 1                                                                           |
+| ETD                | início + prazo de produção declarado pelo fornecedor na Embalagem (o maior entre os produtos do pedido) |
+| Prazo da inspeção  | início + 7 dias                                                                                         |
+| Fábrica            | a Factory do book quando o pedido está em nome do Supplier; senão, o próprio fornecedor                 |
 
 - **Quando grava:** no pagamento do sinal (`applyProductionStart`, em
   `src/lib/services/order-signature.ts`); o pedido com o sinal pago antes

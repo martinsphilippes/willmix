@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -103,6 +104,7 @@ import {
   functionScreenMarks,
   permissionGroups,
 } from "./_components/access-payload";
+import { SidePanel } from "@/components/side-panel";
 
 /*
  * Equipe (só o administrador), em três abas (docs/ACCESS.md):
@@ -110,7 +112,7 @@ import {
  * - Equipe: a equipe interna da Wellmix em linhas (cargo, divisão, chefe,
  *   funções e quantas telas cada login abre), "Editar acessos" de cada pessoa
  *   (/app/team/[id]) e o botão "Novo usuário", que abre o formulário num
- *   modal (?new=1).
+ *   painel lateral (?new=1).
  * - Funções e acessos: as funções à esquerda (2/12) e, no resto, a função
  *   escolhida (?fn=) com duas abas: as telas e links que ela abre e as ações
  *   que ela pode fazer dentro das telas. O que não é liberado nem aparece; a
@@ -228,7 +230,7 @@ export default async function TeamPage({
       />
       {errorText && !(tab === "team" && one("new")) ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {savedText ? (
@@ -530,7 +532,7 @@ function TeamTab({
         pendingCount={pending.length}
       />
       {admin && modalOpen ? (
-        <NewUserModal
+        <NewUserPanel
           t={t}
           team={team}
           defs={defs}
@@ -538,6 +540,7 @@ function TeamTab({
           positions={positions}
           label={label}
           error={modalError}
+          closeHref={base()}
         />
       ) : null}
       {panel === "position" ? (
@@ -649,8 +652,8 @@ function TeamTab({
   );
 }
 
-/** Novo usuário num modal (sem JavaScript: ?new=1 abre, "Fechar" volta à lista). */
-function NewUserModal({
+/** Novo usuário no painel lateral (?new=1 abre; fechar volta à lista). */
+function NewUserPanel({
   t,
   team,
   defs,
@@ -658,6 +661,7 @@ function NewUserModal({
   positions,
   label,
   error,
+  closeHref,
 }: {
   t: Translate;
   team: User[];
@@ -666,165 +670,150 @@ function NewUserModal({
   positions: TeamPosition[];
   label: (key: string) => string;
   error: string | null;
+  closeHref: string;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-900/50 p-4 sm:p-8"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="new-user-title"
-      data-team-modal
+    <SidePanel
+      title={t("team.new.title")}
+      subtitle={t("team.new.hint")}
+      closeHref={closeHref}
+      closeLabel={t("team.modal.close")}
+      wide
+      data-team-modal=""
     >
-      <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-xl">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 id="new-user-title" className="text-lg font-bold text-zinc-900">
-            {t("team.new.title")}
-          </h2>
-          <TextLink href="/app/team?tab=team" data-team-modal-close>
-            {t("team.modal.close")}
-          </TextLink>
+      {error ? (
+        <div className="mb-3">
+          <ActionError t={t}>{error}</ActionError>
         </div>
-        {error ? (
-          <div className="mb-3">
-            <Alert tone="danger">{error}</Alert>
-          </div>
-        ) : null}
-        <p className="mb-3 text-sm text-zinc-600">{t("team.new.hint")}</p>
-        <form
-          action={createTeamLoginAction}
-          className="space-y-4"
-          data-team-new-login
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t("team.new.name")}>
-              <Input name="name" required minLength={2} maxLength={120} />
-            </Field>
-            <Field label={t("team.new.login")} hint={t("team.new.login.hint")}>
-              <Input
-                name="login"
-                required
-                minLength={3}
-                maxLength={254}
-                autoComplete="off"
-                autoCapitalize="none"
-              />
-            </Field>
-            <Field
-              label={t("team.new.password")}
-              hint={t("team.new.password.hint", { n: PORTAL_MIN_PASSWORD })}
-            >
-              <Input
-                name="password"
-                required
-                minLength={PORTAL_MIN_PASSWORD}
-                maxLength={128}
-                autoComplete="off"
-                defaultValue={suggestPassword()}
-              />
-            </Field>
-            <Field label={t("team.new.role")}>
-              <Select name="role" defaultValue="operator">
-                <option value="operator">{t("team.new.role.operator")}</option>
-                <option value="admin">{t("team.new.role.admin")}</option>
-              </Select>
-            </Field>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label={t("team.col.level")}>
-              <Select name="jobLevel" defaultValue="">
-                <option value="">{t("team.none")}</option>
-                {JOB_LEVELS.map((l) => (
-                  <option key={l} value={l}>
-                    {t(`level.${l}` as DictionaryKey)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field
-              label={t("team.col.position")}
-              hint={t("position.pick.hint")}
-            >
-              <Select
-                search
-                name="positionId"
-                defaultValue=""
-                data-team-new-position
-              >
-                <PositionOptions t={t} areas={areas} positions={positions} />
-              </Select>
-            </Field>
-            <Field label={t("team.col.area")}>
-              <Select search name="areaId" defaultValue="" data-team-new-area>
-                <option value="">{t("team.none")}</option>
-                {areas
-                  .filter((a) => a.active)
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-              </Select>
-            </Field>
-            <Field label={t("team.col.division")}>
-              <Select name="division" defaultValue="">
-                <DivisionOptions t={t} />
-              </Select>
-            </Field>
-            <Field label={t("team.col.manager")}>
-              <Select search name="managerUserId" defaultValue="">
-                <option value="">{t("team.none")}</option>
-                {team.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-medium text-zinc-800">
-              {t("team.col.functions")}
-            </legend>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {defs
-                .filter((d) => !d.archived)
-                .map((d) => (
-                  <label
-                    key={d.key}
-                    className="inline-flex items-start gap-2 text-sm text-zinc-800"
-                  >
-                    <input
-                      type="checkbox"
-                      name="functions"
-                      value={d.key}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
-                    />
-                    <span>{label(d.key)}</span>
-                  </label>
-                ))}
-            </div>
-            <p className="mt-1.5 text-xs text-zinc-500">
-              {t("team.new.functions.hint")}
-            </p>
-          </fieldset>
-          <label className="inline-flex items-start gap-2 text-sm text-zinc-800">
-            <input
-              type="checkbox"
-              name="mustChange"
-              defaultChecked
-              className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+      ) : null}
+      <form
+        action={createTeamLoginAction}
+        className="space-y-4"
+        data-team-new-login
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("team.new.name")}>
+            <Input name="name" required minLength={2} maxLength={120} />
+          </Field>
+          <Field label={t("team.new.login")} hint={t("team.new.login.hint")}>
+            <Input
+              name="login"
+              required
+              minLength={3}
+              maxLength={254}
+              autoComplete="off"
+              autoCapitalize="none"
             />
-            <span>{t("team.new.mustChange")}</span>
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <SubmitButton>{t("team.new.submit")}</SubmitButton>
-            <TextLink href="/app/team?tab=team">
-              {t("team.modal.close")}
-            </TextLink>
+          </Field>
+          <Field
+            label={t("team.new.password")}
+            hint={t("team.new.password.hint", { n: PORTAL_MIN_PASSWORD })}
+          >
+            <Input
+              name="password"
+              required
+              minLength={PORTAL_MIN_PASSWORD}
+              maxLength={128}
+              autoComplete="off"
+              defaultValue={suggestPassword()}
+            />
+          </Field>
+          <Field label={t("team.new.role")}>
+            <Select name="role" defaultValue="operator">
+              <option value="operator">{t("team.new.role.operator")}</option>
+              <option value="admin">{t("team.new.role.admin")}</option>
+            </Select>
+          </Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={t("team.col.level")}>
+            <Select name="jobLevel" defaultValue="">
+              <option value="">{t("team.none")}</option>
+              {JOB_LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {t(`level.${l}` as DictionaryKey)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t("team.col.position")} hint={t("position.pick.hint")}>
+            <Select
+              search
+              name="positionId"
+              defaultValue=""
+              data-team-new-position
+            >
+              <PositionOptions t={t} areas={areas} positions={positions} />
+            </Select>
+          </Field>
+          <Field label={t("team.col.area")}>
+            <Select search name="areaId" defaultValue="" data-team-new-area>
+              <option value="">{t("team.none")}</option>
+              {areas
+                .filter((a) => a.active)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+          <Field label={t("team.col.division")}>
+            <Select name="division" defaultValue="">
+              <DivisionOptions t={t} />
+            </Select>
+          </Field>
+          <Field label={t("team.col.manager")}>
+            <Select search name="managerUserId" defaultValue="">
+              <option value="">{t("team.none")}</option>
+              {team.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium text-zinc-800">
+            {t("team.col.functions")}
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {defs
+              .filter((d) => !d.archived)
+              .map((d) => (
+                <label
+                  key={d.key}
+                  className="inline-flex items-start gap-2 text-sm text-zinc-800"
+                >
+                  <input
+                    type="checkbox"
+                    name="functions"
+                    value={d.key}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+                  />
+                  <span>{label(d.key)}</span>
+                </label>
+              ))}
           </div>
-        </form>
-      </div>
-    </div>
+          <p className="mt-1.5 text-xs text-zinc-500">
+            {t("team.new.functions.hint")}
+          </p>
+        </fieldset>
+        <label className="inline-flex items-start gap-2 text-sm text-zinc-800">
+          <input
+            type="checkbox"
+            name="mustChange"
+            defaultChecked
+            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+          />
+          <span>{t("team.new.mustChange")}</span>
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <SubmitButton>{t("team.new.submit")}</SubmitButton>
+        </div>
+      </form>
+    </SidePanel>
   );
 }
 

@@ -21,6 +21,7 @@ import {
   requesterTarget,
   type NotifyText,
 } from "./notifications";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Cancelamento de pedido.
@@ -51,13 +52,6 @@ const OPEN_FOR_REQUEST: StageKey[] = [
   "SUPPLIER_PAYMENT",
   "PACKAGING",
 ];
-
-/** Dia de hoje em Brasília (AAAA-MM-DD). */
-function todayBr(now: Date) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(now);
-}
 
 /**
  * O cliente ainda pode pedir o cancelamento? Até o produto entrar em produção:
@@ -93,7 +87,7 @@ export async function customerCanRequestCancel(
   ]);
   if (paid.length || receivedInOldFlow.length) return false;
   const start = sheet?.productionStartAt?.slice(0, 10);
-  return !start || todayBr(now) < start;
+  return !start || brasiliaDay(now) < start;
 }
 
 /** Quem acompanha o pedido e deve saber do cancelamento. */

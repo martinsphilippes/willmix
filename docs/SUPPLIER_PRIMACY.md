@@ -1,5 +1,11 @@
 # Supplier dono do processo e autorização da Factory
 
+## A regra que vale hoje
+
+- Supplier dono do processo e autorização da Factory (dono, 04/12/2026): quem age do lado do fornecedor é o Supplier do book (`partnerId`); o book só fecha e a consulta só sai com ele e com o login dele (`requireBookSupplier`; sem login, trava e pendência `supplier_login` do administrador; a chave `autoSupplierLogin` das Configurações cria o login sozinho pelo e-mail do cadastro); a consulta nunca vai para a fábrica por falta dele (`bookingRecipientId` = só o `partnerId`); a Factory só age (recebe consulta, responde, negocia, amostra, convite de cotação) com autorização da Wellmix no book, no item ou no produto (`factory_authorizations`, `src/lib/supplier-primacy.ts`, quadro "Autorização da Factory" no book, na consulta e no produto).
+
+<!-- fim da regra -->
+
 Decisões do dono, 04/12/2026. O pedido veio da página de um book em que o aviso "fornecedor sem acesso" apontava para a Factory recém-cadastrada, e não para o Supplier.
 
 ## 1. O que o dono pediu

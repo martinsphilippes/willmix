@@ -761,7 +761,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(
     player.locator("[data-registration-video-message=ended]"),
   ).toBeVisible({ timeout: 15_000 });
-  await player.locator("[data-registration-video-close]").click();
+  await player.locator("[data-dialog-close]").click();
   await expect(
     page.locator("[data-registration-video-state=watched]"),
   ).toBeVisible();

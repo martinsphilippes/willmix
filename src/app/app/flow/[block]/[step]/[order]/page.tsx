@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -171,7 +172,7 @@ export default async function FlowOrderStepPage({
       ) : null}
       {str("error") === "reject_note_short" ? (
         <div className="mb-3" data-requirement-error>
-          <Alert tone="danger">{t("orders.error.reject_note_short")}</Alert>
+          <ActionError t={t}>{t("orders.error.reject_note_short")}</ActionError>
         </div>
       ) : null}
       {str("saved") === "1" ? (
@@ -196,12 +197,12 @@ export default async function FlowOrderStepPage({
       !(block === "order" && step.key === "certification") &&
       !(block === "sales" && step.key === "sale") ? (
         <div className="mb-3" data-flow-order-error={str("error")}>
-          <Alert tone="danger">
+          <ActionError t={t}>
             {errorTextFor(t, str("error")!.slice(0, 60), [
               "orders.error",
               "dieCut.error",
             ])}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
       {downPayment}

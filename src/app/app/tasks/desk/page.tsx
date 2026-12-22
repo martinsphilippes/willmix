@@ -24,6 +24,7 @@ import {
   cx,
   formatDate,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
@@ -70,29 +71,21 @@ export default async function DeskPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("desk.title")}
         subtitle={t(`desk.${desk}.subtitle` as DictionaryKey)}
       />
       {desks.length > 1 ? (
-        <nav className="mb-4 flex flex-wrap gap-2" data-desk-tabs>
-          {desks.map((d) => (
-            <Link
-              key={d}
-              href={`/app/tasks/desk?desk=${d}`}
-              data-desk-tab={d}
-              aria-current={d === desk ? "page" : undefined}
-              className={cx(
-                "rounded-full border px-3 py-1 text-sm",
-                d === desk
-                  ? "border-brand-600 bg-brand-50 font-medium text-brand-700"
-                  : "border-zinc-200 text-zinc-600 hover:bg-zinc-50",
-              )}
-            >
-              {t(`desk.${d}.name` as DictionaryKey)}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          label={t("desk.title")}
+          data-desk-tabs=""
+          tabs={desks.map((d) => ({
+            id: d,
+            href: `/app/tasks/desk?desk=${d}`,
+            active: d === desk,
+            label: t(`desk.${d}.name` as DictionaryKey),
+            data: { "data-desk-tab": d },
+          }))}
+        />
       ) : null}
       <nav className="mb-4 flex flex-wrap gap-2 text-sm" data-desk-filters>
         {(["all", "late", "onTime"] as const).map((f) => {

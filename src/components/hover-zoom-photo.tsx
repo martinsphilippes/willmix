@@ -1,16 +1,10 @@
-"use client";
-
-import { useState } from "react";
 import { cx } from "./ui";
 
-/** Tamanho da foto ampliada (px). */
-const ZOOM = 256;
-
 /**
- * Miniatura da foto do produto que amplia ao passar o mouse (dono,
- * 19/11/2026): a foto grande aparece ao lado, por cima da tela (posição
- * fixa: não é cortada pela lista com rolagem). Sem foto, um quadro vazio do
- * mesmo tamanho, para os nomes ficarem alinhados.
+ * Miniatura da foto do produto nas opções de busca e nas linhas (dono,
+ * 19/11/2026). Ao passar o mouse, a prévia grande é a do portal inteiro
+ * (photo-hover-preview.tsx, padrão P8). Sem foto, um quadro vazio do mesmo
+ * tamanho, para os nomes ficarem alinhados.
  */
 export function HoverZoomPhoto({
   photoId,
@@ -21,7 +15,6 @@ export function HoverZoomPhoto({
   className?: string;
   size?: string;
 }) {
-  const [zoom, setZoom] = useState<{ left: number; top: number } | null>(null);
   if (!photoId)
     return (
       <span
@@ -34,28 +27,11 @@ export function HoverZoomPhoto({
         data-hover-zoom-empty
       />
     );
-  const src = `/api/files/${photoId}`;
-  const show = (el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    // À direita da miniatura; sem espaço, à esquerda. Sempre dentro da tela.
-    const right = r.right + 8 + ZOOM <= window.innerWidth;
-    const left = right ? r.right + 8 : Math.max(8, r.left - 8 - ZOOM);
-    const top = Math.min(
-      Math.max(8, r.top + r.height / 2 - ZOOM / 2),
-      Math.max(8, window.innerHeight - ZOOM - 8),
-    );
-    setZoom({ left, top });
-  };
   return (
-    <span
-      className={cx("relative shrink-0", className)}
-      onMouseEnter={(e) => show(e.currentTarget)}
-      onMouseLeave={() => setZoom(null)}
-      data-hover-zoom
-    >
+    <span className={cx("relative shrink-0", className)} data-hover-zoom>
       {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
       <img
-        src={src}
+        src={`/api/files/${photoId}`}
         alt=""
         loading="lazy"
         className={cx(
@@ -64,22 +40,6 @@ export function HoverZoomPhoto({
         )}
         data-hover-zoom-thumb
       />
-      {zoom ? (
-        // eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão
-        <img
-          src={src}
-          alt=""
-          aria-hidden
-          className="pointer-events-none fixed z-[70] rounded-xl border border-zinc-200 bg-white object-contain shadow-xl"
-          style={{
-            left: zoom.left,
-            top: zoom.top,
-            width: ZOOM,
-            height: ZOOM,
-          }}
-          data-hover-zoom-large
-        />
-      ) : null}
     </span>
   );
 }

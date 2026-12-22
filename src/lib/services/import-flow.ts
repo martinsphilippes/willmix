@@ -54,6 +54,7 @@ import {
   type RouteVia,
   type RoutingContext,
 } from "./cert-art-routing";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Embarque e desembaraço (Fase D, docs/IMPORT_FLOW.md): passos do processo de
@@ -1844,15 +1845,6 @@ export async function purchaseNeedsCertification(
  * exige certificação (P6), e o memorial desde que o pedido nasce.
  */
 
-/** Hoje em Brasília (AAAA-MM-DD). */
-const todayInBrazil = () =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-
 export async function importTasks(
   user: User,
   orders: Order[],
@@ -1880,7 +1872,7 @@ export async function importTasks(
   // Wellmix: a mesma regra que o resumo do pedido guarda (docs/RESUMOS.md),
   // em duas partes: o que não depende de quem vê e, na hora, para quem é.
   if (isWellmix(user)) {
-    const today = todayInBrazil();
+    const today = brasiliaDay();
     for (const order of open) {
       const steps = rows.filter((r) => r.orderId === order.id);
       out.push(
@@ -1965,7 +1957,7 @@ export async function importTasks(
         step.status === "rejected" ||
         (tpl.key === "container_tracking" &&
           phase.tracking &&
-          (step.submittedAt ?? "").slice(0, 10) < todayInBrazil());
+          brasiliaDay(step.submittedAt ?? "") < brasiliaDay());
       if (!todo || !ready(tpl.key, steps, order)) continue;
       // Pedido de compra: o BL vem conferido dos documentos do embarque.
       if (tpl.key === "bl" && isPurchaseFlow(order)) continue;
@@ -2508,7 +2500,7 @@ export async function readyImportTasks(
 ): Promise<ImportTaskDraft[]> {
   if (!entries.length) return [];
   const ctx = await loadRoutingContext();
-  const today = todayInBrazil();
+  const today = brasiliaDay();
   return entries.flatMap(({ order, candidates }) =>
     routeImportCandidates(user, order, candidates, ctx, today, options),
   );

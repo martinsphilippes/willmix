@@ -508,7 +508,6 @@ export default async function SlaPage({ searchParams }: PageProps<"/app/sla">) {
   return (
     <>
       <PageHeader
-        t={t}
         title={t("sla.title")}
         subtitle={t("sla.subtitle")}
         actions={

@@ -1,5 +1,11 @@
 # Guia Wellmix no portal
 
+## A regra que vale hoje
+
+- Guia Wellmix no portal (dono, 15/12/2026): o assistente do artifact (dúvidas do portal, do Treinamento e da Plataforma) num balão no canto da tela e no Treinamento (`/app/training`), só para os administradores, os logins do Well e a Maria Luiza (`canUseGuide`, `GUIDE_EMAILS` em `src/lib/guide/index.ts`), fora da Gestão do projeto; a página `/app/guide/frame` com a ponte (`src/lib/guide/shim.ts`: IA das Configurações por `/api/guide/sample`, lições e conversas em `project_docs` por `/api/guide/db`), a base compactada em `src/lib/guide/knowledge` e o botão "Verificar as fontes" em cada resposta; fechado durante a prova final (vigia no player, `src/lib/guide/exam-watch.ts`: some da tela e a IA recusa com `exam_lock` por `/api/guide/exam`).
+
+<!-- fim da regra -->
+
 Pedido do dono (15/12/2026): o Guia Wellmix, o assistente que responde dúvidas do portal, do Treinamento do Portal e da Plataforma Wellmix (feito como artifact do claude.ai), dentro do portal:
 
 - num **balão** no canto de baixo da tela, para os administradores, os logins do Well e a Maria Luiza;

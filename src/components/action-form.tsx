@@ -14,6 +14,7 @@ import {
   type FormActionState,
 } from "@/lib/form-action-state";
 import { ActionPendingContext } from "./action-pending";
+import { goToField, markInvalidFields } from "./field-errors";
 import { useFormDoneSignal } from "./submit-button";
 
 /*
@@ -72,6 +73,14 @@ export function ActionForm({
         behavior: "smooth",
       });
   }, [error, state.at]);
+  // Campo recusado pela validação, quando se sabe qual: marca de vermelho e
+  // leva até ele (P5), com os campos já destravados.
+  const refused = error ? state.fields.join(",") : "";
+  useEffect(() => {
+    if (!refused || pending) return;
+    const found = markInvalidFields(refused.split(","));
+    if (found[0]) goToField(found[0].name);
+  }, [refused, state.at, pending]);
   return (
     <form
       {...props}

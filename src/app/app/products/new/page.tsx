@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { MAIN_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -58,7 +59,7 @@ export default async function NewProductPage({
   requireScreen(user, "products");
   // Preço de compra: só com "Ver preço de compra" (docs/LINHA_DE_VISAO.md).
   const seesPrice = canSeePurchasePrice(user);
-  const { error, at: saveToken, fields: invalidFields } = await searchParams;
+  const { error } = await searchParams;
   const t = await getT();
   const store = getStore();
   // Administrador: o produto que ele cria não passa pela aprovação (dono,
@@ -83,23 +84,12 @@ export default async function NewProductPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.newProduct.body",
-          steps: "help.newProduct.steps",
-        }}
-        t={t}
         title={t("newProduct.title")}
         subtitle={t(
           byAdmin ? "newProduct.subtitle.admin" : "newProduct.subtitle",
         )}
       />
-      <ActionError
-        t={t}
-        code={error}
-        text={errorText}
-        fields={invalidFields}
-        token={saveToken}
-      />
+      <ActionError t={t}>{errorText}</ActionError>
       <div
         className="mt-4"
         data-new-product-approver={
@@ -182,15 +172,11 @@ export default async function NewProductPage({
         <Card title={t("newProduct.after.title")} dense>
           <p className="text-sm text-zinc-600">{t("newProduct.after.body")}</p>
         </Card>
-        {/* Botão principal no fim, fixo ao alcance do polegar no celular. */}
-        <div className="sticky bottom-0 z-10 -mx-4 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
-          <SubmitButton
-            className="w-full py-3 sm:w-auto sm:py-2"
-            data-new-product-submit
-          >
+        <SaveBar>
+          <SubmitButton data-new-product-submit>
             {t(byAdmin ? "newProduct.create.admin" : "newProduct.create")}
           </SubmitButton>
-        </div>
+        </SaveBar>
       </form>
     </>
   );

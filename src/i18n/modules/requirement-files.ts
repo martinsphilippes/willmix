@@ -31,7 +31,6 @@ export const pt = {
   "requirement.remove": "Excluir",
   "requirement.removeConfirm":
     "Excluir este arquivo? O item volta a pendente e você pode enviar outro.",
-  "requirement.removed": "Arquivo excluído. Envie o novo.",
   "requirement.reject.label": "Motivo da reprovação",
   "requirement.reject.placeholder":
     "O que está errado e o que precisa mudar (vai para quem enviou).",
@@ -74,7 +73,6 @@ export const en: Record<keyof typeof pt, string> = {
   "requirement.remove": "Delete",
   "requirement.removeConfirm":
     "Delete this file? The item goes back to pending and you can send another.",
-  "requirement.removed": "File deleted. Send the new one.",
   "requirement.reject.label": "Reason for rejection",
   "requirement.reject.placeholder":
     "What is wrong and what must change (sent to whoever submitted it).",
@@ -112,7 +110,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "requirement.remove": "删除",
   "requirement.removeConfirm":
     "删除此文件？该项将恢复为待处理，您可以重新上传。",
-  "requirement.removed": "文件已删除。请上传新文件。",
   "requirement.reject.label": "驳回原因",
   "requirement.reject.placeholder": "哪里有问题、需要修改什么(会发给提交人)。",
   "requirement.reject.hint":

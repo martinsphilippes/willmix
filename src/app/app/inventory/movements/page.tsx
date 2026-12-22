@@ -25,7 +25,7 @@ import {
   formatMoney,
   rowClass,
 } from "@/components/ui";
-import { TabLink } from "@/components/customer-account";
+import { LinkTabs } from "@/components/link-tabs";
 import { canSeeMoney } from "@/lib/auth/function-access";
 
 const KIND_TONE = {
@@ -212,7 +212,6 @@ export default async function StockMovementsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("stockMov.title")}
         subtitle={t("stockMov.subtitle")}
         actions={
@@ -224,17 +223,16 @@ export default async function StockMovementsPage({
           </>
         }
       />
-      <nav className="mb-4 flex flex-wrap gap-4 border-b border-zinc-200">
-        {(["all", ...STOCK_MOVEMENT_KINDS] as Tab[]).map((k) => (
-          <TabLink
-            key={k}
-            href={`/app/inventory/movements${k === "all" ? "" : `?kind=${k}`}`}
-            active={tab === k}
-          >
-            {t(`stockMov.tab.${k}`)}
-          </TabLink>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("stockMov.title")}
+        scroll={false}
+        tabs={(["all", ...STOCK_MOVEMENT_KINDS] as Tab[]).map((k) => ({
+          id: k,
+          href: `/app/inventory/movements${k === "all" ? "" : `?kind=${k}`}`,
+          active: tab === k,
+          label: t(`stockMov.tab.${k}`),
+        }))}
+      />
       {shown.length === 0 ? (
         <Empty>{t("stockMov.empty")}</Empty>
       ) : (

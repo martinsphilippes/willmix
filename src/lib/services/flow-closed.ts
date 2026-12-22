@@ -116,8 +116,7 @@ export const salesPendingByOrder = cache(
       (x) => doneStep(x) && !offeredOrders.has(x.orderId),
     );
     const media = approved.filter(
-      (m) =>
-        !!m.productId && !offeredProducts.has(m.productId),
+      (m) => !!m.productId && !offeredProducts.has(m.productId),
     );
     const sales = drafts.filter((d) => !!d.purchaseOrderId);
     const orderIds = [

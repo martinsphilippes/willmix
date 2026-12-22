@@ -1,5 +1,11 @@
 # Certificação com o OCP (Fase F)
 
+## A regra que vale hoje
+
+- **Memorial de certificação por produto** (dono, 06/12/2026): a planilha MEMORIAL_CERTIFICAÇÃO por produto no passo Certificação; o que o portal tem (cadastro, Cadastrar produto, grupo do Sankhya, foto do book) vem preenchido e o que falta (EVA, ímã, cordão, laser, grampo, saco plástico, fecho metálico, pó/gel, restrição de idade, pilha inclusa…) a Wellmix informa e envia; a certificadora devolve registro, número, link, validade e lote; planilha CSV em `/api/orders/<id>/cert-memorial` (`src/lib/cert-memorial.ts`, `src/lib/services/cert-memorial.ts`, tabela `cert_memorials`). Decisões do dono (06/12/2026, seção "Decisões do dono"): o "Certificado (Inmetro)" espera o item `cert_memorial_item__<item>`; quem envia o memorial é o responsável pelo pedido (Compras, quem cadastra o produto e cria o pedido; `laneRoute` → `internalRoute`); as perguntas que faltavam entram já no Cadastrar produto (seção Certificações, `MEMORIAL_QUESTIONS`, campos `cm*` só do portal); e a certificação devolvida com o número vira a certificação do produto, válida por um ano sem a validade informada.
+
+<!-- fim da regra -->
+
 > **Quem certifica (decisões do dono).** Desde 14/11/2026 o **memorial descritivo** e o **selo** são da **certificadora (OCP) vinculada ao pedido** (`orders.ocpId`, em Parceiros do pedido): só ela preenche e envia os dois; a Wellmix (inclusive o administrador) e o despachante só acompanham (seção 14). O **laudo** e o **registro** continuam com o **despachante do pedido** (`orders.brokerId`, decisão de 13/11/2026), e o certificado das raias do pedido de compra é da certificadora (14/11/2026). Sem certificadora no pedido, a pendência "Vincular a certificadora (OCP)" fica com o analista, uma só por pedido, em Parceiros do pedido. Regras: `isOrderOcp` / `hasOcp` e `isOrderCertifier` / `hasCertifier` (`src/lib/auth/permissions.ts`), `OCP_ONLY_STEPS` (`src/lib/services/import-flow.ts`), `certifierRoute` e `ocpRoute` (`src/lib/services/cert-art-routing.ts`).
 
 - **OCP (organismo de certificação)**: login próprio (papel `ocp`, empresa do tipo OCP), designado no pedido em "Parceiros" (`orders.ocpId`). Com uma só certificadora ativa, ela é designada sozinha quando o pedido nasce. Vê só os pedidos em que está: o cartão Certificação e o pedido completo para ler (seção 6), inclusive cliente e preço de compra (decisão do dono, 10/11/2026).
@@ -130,7 +136,7 @@ No pedido de compra (`orders.flow = "supplier_request"`) vale o mapa do processo
 
 ### 11.2 Ainda em aberto
 
-0. Registro das respostas do dono de 10/11/2026 sobre o fluxo com a RFQ em espera (docs/RFQ_STANDBY.md): a faca continua sendo pedida ao fornecedor **depois da confirmação** da cotação, como hoje; o selo é enviado pela certificadora, aplicado na arte por quem faz a arte e conferido pela Wellmix (o que já está feito aqui).
+0. Registro das respostas do dono de 10/11/2026 sobre o fluxo com a RFQ em espera (docs/historico/QUOTE_FLOW.md): a faca continua sendo pedida ao fornecedor **depois da confirmação** da cotação, como hoje; o selo é enviado pela certificadora, aplicado na arte por quem faz a arte e conferido pela Wellmix (o que já está feito aqui).
 1. **Preço e cliente para a certificadora**: resolvido (dono, 10/11/2026): ela vê **tudo do pedido** (cliente, fornecedor, FOB, preço dos itens, a ficha inteira com o bloco Preço e o documento do pedido, só para ler; não assina). **Revisto em 15/11/2026** (docs/LINHA_DE_VISAO.md, seção 7): a certificadora não vê o preço de compra (FOB, preço dos itens e o bloco Preço da ficha saem da tela) e **não abre o documento do pedido** (tela e PDF). O dono vai pedir depois o que tirar: campo da ficha sai incluindo o nome em `CERTIFIER_HIDDEN_FIELDS` (`purchase-sheet.ts`); o resto, nas condições `certifier` de `orders/[id]/page.tsx` e em `canViewOrderDocument`. Ficam fora o financeiro da Wellmix (preço de venda, margem, pagamentos), que não é dado do pedido para ela.
 2. **Quem gera e quem anexa o selo** (dono, 10/11/2026): a certificadora gera o selo; a agência anexa o selo ao produto/pedido (a arte com o selo) para o pedido seguir. É o que os passos `cert_seal` e `cert_seal_art` já fazem.
 
@@ -217,43 +223,43 @@ Pedido do dono: "precisamos considerar este arquivo (MEMORIAL_CERTIFICAÇÃO.xls
 
 ### De onde vem cada coluna (produto do book)
 
-| Col. | Planilha | De onde vem | Sem o dado |
-| --- | --- | --- | --- |
-| C | Foto | foto principal do produto (a do item do book) | — |
-| E | Código Wellmix | SKU do produto (REFFORN; senão o CODPROD) | **pedido à Wellmix** |
-| G | EAN WELLMIX | EAN do produto | **pedido** |
-| I | Descontinuado | Cadastrar produto (Situação); senão "Não" | — |
-| J | Descrição | Cadastrar produto (Descrição); senão o nome | **pedido** |
-| K | Características | Cadastrar produto (Características) | opcional |
-| L | Sortimento | Cadastrar produto (Sortimento) | opcional |
-| M | Marca | Cadastrar produto (Marca); senão a marca do produto | **pedido** |
-| N | Coleção | grupo do Cadastrar produto na árvore do Sankhya | opcional |
-| O | Linha | Categoria (topo da árvore, a família) do grupo | opcional |
-| P | Caixa Master | Cadastrar produto (peças na master); senão o produto | **pedido** |
-| Q | Lançamento | "Sim" para o produto que nasceu do book | **pedido** |
-| R | Embalagem | Cadastrar produto (Tipo de embalagem) | **pedido** |
-| S | Indicação Faixa Etária | Cadastrar produto (Faixa etária N → "MAIORES DE N ANOS") | **pedido** |
-| T | Restrição Faixa Etária | Cadastrar produto (Certificações, pergunta do memorial) | **pedido** |
-| U | Possui EVA | Cadastrar produto (pergunta do memorial) | **pedido** |
-| W | Pó, pasta, líquido ou gel | Cadastrar produto (pergunta do memorial) | **pedido** |
-| X | Cordão | Cadastrar produto (pergunta do memorial) | **pedido** |
-| Y | Ímã | Cadastrar produto (pergunta do memorial) | **pedido** |
-| Z | Mecanismo | Cadastrar produto (fricção, corda, bate e volta, roda livre, movimento) | opcional |
-| AA | Controle remoto | Cadastrar produto (Controle Remoto) | **pedido** |
-| AB | Pilha/bateria/acumulador | Cadastrar produto (Alimentação: tipo ou quantidade de pilha) | **pedido** |
-| AC | Quantidade de pilhas | Cadastrar produto (produto + acessório) | **pedido** (só com pilha) |
-| AD | Tipo de pilha | Cadastrar produto | **pedido** (só com pilha) |
-| AE | Pilha inclusa | Cadastrar produto (pergunta do memorial) | **pedido** (só com pilha) |
-| AF | Laser | Cadastrar produto (pergunta do memorial) | **pedido** |
-| AG | Emite som | Cadastrar produto (Produto tem SOM) | **pedido** |
-| AH | Matéria-prima principal | Cadastrar produto (1ª Composição); senão o material | **pedido** |
-| AI | Matéria-prima secundária | Cadastrar produto (as outras Composições) | opcional |
-| AJ–AM | Pelúcia (exterior, enchimento, costura) e fixação de componentes | Cadastrar produto (perguntas do memorial) | opcional |
-| AN | Grampo | Cadastrar produto (pergunta do memorial) | **pedido** |
-| AO | Saco plástico | Cadastrar produto (pergunta do memorial) | **pedido** |
-| AP | Fecho metálico | Cadastrar produto (pergunta do memorial) | **pedido** |
-| AQ | Peças na embalagem | Cadastrar produto (Qtde de peças na embalagem) | **pedido** |
-| AR–AX | Precisa de registro, Nº, Link, Validade, Lote | **da certificadora** | — |
+| Col.  | Planilha                                                         | De onde vem                                                             | Sem o dado                |
+| ----- | ---------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------- |
+| C     | Foto                                                             | foto principal do produto (a do item do book)                           | —                         |
+| E     | Código Wellmix                                                   | SKU do produto (REFFORN; senão o CODPROD)                               | **pedido à Wellmix**      |
+| G     | EAN WELLMIX                                                      | EAN do produto                                                          | **pedido**                |
+| I     | Descontinuado                                                    | Cadastrar produto (Situação); senão "Não"                               | —                         |
+| J     | Descrição                                                        | Cadastrar produto (Descrição); senão o nome                             | **pedido**                |
+| K     | Características                                                  | Cadastrar produto (Características)                                     | opcional                  |
+| L     | Sortimento                                                       | Cadastrar produto (Sortimento)                                          | opcional                  |
+| M     | Marca                                                            | Cadastrar produto (Marca); senão a marca do produto                     | **pedido**                |
+| N     | Coleção                                                          | grupo do Cadastrar produto na árvore do Sankhya                         | opcional                  |
+| O     | Linha                                                            | Categoria (topo da árvore, a família) do grupo                          | opcional                  |
+| P     | Caixa Master                                                     | Cadastrar produto (peças na master); senão o produto                    | **pedido**                |
+| Q     | Lançamento                                                       | "Sim" para o produto que nasceu do book                                 | **pedido**                |
+| R     | Embalagem                                                        | Cadastrar produto (Tipo de embalagem)                                   | **pedido**                |
+| S     | Indicação Faixa Etária                                           | Cadastrar produto (Faixa etária N → "MAIORES DE N ANOS")                | **pedido**                |
+| T     | Restrição Faixa Etária                                           | Cadastrar produto (Certificações, pergunta do memorial)                 | **pedido**                |
+| U     | Possui EVA                                                       | Cadastrar produto (pergunta do memorial)                                | **pedido**                |
+| W     | Pó, pasta, líquido ou gel                                        | Cadastrar produto (pergunta do memorial)                                | **pedido**                |
+| X     | Cordão                                                           | Cadastrar produto (pergunta do memorial)                                | **pedido**                |
+| Y     | Ímã                                                              | Cadastrar produto (pergunta do memorial)                                | **pedido**                |
+| Z     | Mecanismo                                                        | Cadastrar produto (fricção, corda, bate e volta, roda livre, movimento) | opcional                  |
+| AA    | Controle remoto                                                  | Cadastrar produto (Controle Remoto)                                     | **pedido**                |
+| AB    | Pilha/bateria/acumulador                                         | Cadastrar produto (Alimentação: tipo ou quantidade de pilha)            | **pedido**                |
+| AC    | Quantidade de pilhas                                             | Cadastrar produto (produto + acessório)                                 | **pedido** (só com pilha) |
+| AD    | Tipo de pilha                                                    | Cadastrar produto                                                       | **pedido** (só com pilha) |
+| AE    | Pilha inclusa                                                    | Cadastrar produto (pergunta do memorial)                                | **pedido** (só com pilha) |
+| AF    | Laser                                                            | Cadastrar produto (pergunta do memorial)                                | **pedido**                |
+| AG    | Emite som                                                        | Cadastrar produto (Produto tem SOM)                                     | **pedido**                |
+| AH    | Matéria-prima principal                                          | Cadastrar produto (1ª Composição); senão o material                     | **pedido**                |
+| AI    | Matéria-prima secundária                                         | Cadastrar produto (as outras Composições)                               | opcional                  |
+| AJ–AM | Pelúcia (exterior, enchimento, costura) e fixação de componentes | Cadastrar produto (perguntas do memorial)                               | opcional                  |
+| AN    | Grampo                                                           | Cadastrar produto (pergunta do memorial)                                | **pedido**                |
+| AO    | Saco plástico                                                    | Cadastrar produto (pergunta do memorial)                                | **pedido**                |
+| AP    | Fecho metálico                                                   | Cadastrar produto (pergunta do memorial)                                | **pedido**                |
+| AQ    | Peças na embalagem                                               | Cadastrar produto (Qtde de peças na embalagem)                          | **pedido**                |
+| AR–AX | Precisa de registro, Nº, Link, Validade, Lote                    | **da certificadora**                                                    | —                         |
 
 Regras puras em `src/lib/cert-memorial.ts` (`MEMORIAL_COLUMNS`, `memorialCells`, `memorialCsv`); serviço em `src/lib/services/cert-memorial.ts`; testes em `tests/unit/cert-memorial.test.ts` e no caminho principal do E2E (envio incompleto recusado, envio completo, a planilha, a certificadora só consultando e devolvendo a certificação).
 

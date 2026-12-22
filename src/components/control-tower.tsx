@@ -113,7 +113,7 @@ function Money({ children }: { children: ReactNode }) {
 }
 
 /**
- * Faixa "Financeiro" (docs/EVOLUTION_PLAN.md, item 27): reutiliza o
+ * Faixa "Financeiro" (docs/historico/EVOLUTION_PLAN.md, item 27): reutiliza o
  * financeiro; só o que foi lançado, nada estimado. A faixa "Operação" virou
  * os quadros de ponta a ponta (tower-board.tsx).
  */
@@ -601,8 +601,6 @@ export async function ControlTower({
   return (
     <>
       <PageHeader
-        help={{ body: "help.ct.body", steps: "help.ct.cards" }}
-        t={t}
         title={t("ct.title")}
         subtitle={t("home.welcome", { name: user.name })}
       />

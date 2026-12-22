@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { listByIds } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
@@ -17,7 +18,7 @@ import {
 } from "@/lib/services/reservation-rules";
 import { brazilDay } from "@/lib/supplier-terms";
 import { SubmitButton } from "@/components/submit-button";
-import { TabLink } from "@/components/customer-account";
+import { LinkTabs } from "@/components/link-tabs";
 import {
   cancelReservationAction,
   createReservationAction,
@@ -135,7 +136,6 @@ export default async function ReservationsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("res.title")}
         subtitle={t("res.subtitle")}
         actions={
@@ -151,7 +151,7 @@ export default async function ReservationsPage({
         <Alert tone="success">{t(`res.${done}`)}</Alert>
       ) : null}
       {errorCode ? (
-        <Alert tone="danger">{stockErrorText(t, errorCode)}</Alert>
+        <ActionError t={t}>{stockErrorText(t, errorCode)}</ActionError>
       ) : null}
       <details
         className="my-3 rounded-2xl border border-zinc-200/80 bg-white shadow-sm"
@@ -225,17 +225,17 @@ export default async function ReservationsPage({
           </form>
         )}
       </details>
-      <nav className="mb-4 flex flex-wrap gap-4 border-b border-zinc-200">
-        {TABS.map((k) => (
-          <TabLink
-            key={k}
-            href={`/app/inventory/reservations${k === "active" ? "" : `?tab=${k}`}`}
-            active={tab === k}
-          >
-            {t(`res.tab.${k}`)} ({counts[k]})
-          </TabLink>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("res.title")}
+        scroll={false}
+        tabs={TABS.map((k) => ({
+          id: k,
+          href: `/app/inventory/reservations${k === "active" ? "" : `?tab=${k}`}`,
+          count: counts[k],
+          active: tab === k,
+          label: t(`res.tab.${k}`),
+        }))}
+      />
       {tab === "expired" && shown.length ? (
         <p className="mb-2 text-sm text-amber-800">{t("res.expiredHint")}</p>
       ) : null}

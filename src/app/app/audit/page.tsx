@@ -26,6 +26,18 @@ import {
   Th,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { ServerPager, SortTh } from "@/components/server-table";
+import {
+  SERVER_TABLE_FROM,
+  parseServerPage,
+  parseServerSort,
+  serverTable,
+  type ServerColumn,
+} from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
+import type { AuditEntry } from "@/lib/db";
+import { formatDateTime } from "@/lib/dates";
+import { PeriodField } from "@/components/period-field";
 
 /*
  * Auditoria (Fase G): trilha de quem fez o quê e quando, com filtros por
@@ -67,7 +79,6 @@ export default async function AuditPage({
     userId: /^[A-Za-z0-9_-]{1,64}$/.test(one(sp.user)) ? one(sp.user) : null,
     orderNumber: /^\d{1,9}$/.test(one(sp.order)) ? Number(one(sp.order)) : null,
     text: one(sp.q).slice(0, 100) || null,
-    page: /^\d{1,5}$/.test(one(sp.page)) ? Number(one(sp.page)) : 1,
   };
   const store = getStore();
   const [result, users] = await Promise.all([
@@ -75,17 +86,35 @@ export default async function AuditPage({
     store.list("users", { orderBy: "name" }),
   ]);
   const name = new Map(users.map((u) => [u.id, u.name]));
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleString(t.intl, {
-      timeZone: "America/Sao_Paulo",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  const pageHref = (page: number) => {
+  const fmt = (iso: string) => formatDateTime(iso, t);
+  const who = (e: AuditEntry) =>
+    e.userId ? (name.get(e.userId) ?? "—") : t("audit.system");
+  const columns: ServerColumn<AuditEntry>[] = [
+    // A data ordena pelo instante, e não pelo texto da tela.
+    { key: "when", text: (e) => e.createdAt },
+    { key: "who", text: who },
+    { key: "action", text: (e) => e.action },
+    { key: "what", text: (e) => e.summary },
+  ];
+  const serverMode = result.rows.length > SERVER_TABLE_FROM;
+  const sort = serverMode ? parseServerSort(one(sp.sort), columns) : null;
+  const shown = serverTable(result.rows, columns, {
+    sort,
+    page: parseServerPage(one(sp.page)),
+    size: serverMode
+      ? await currentPageSize()
+      : Math.max(result.rows.length, 1),
+    decimalComma: t.locale === "pt",
+  });
+  /** A mesma lista com outra ordem (volta à primeira página) ou outra página. */
+  const listHref = (patch: { sort?: string | null; page?: number }) => {
     const p = new URLSearchParams();
+    const sorted =
+      patch.sort !== undefined
+        ? patch.sort
+        : sort
+          ? `${sort.desc ? "-" : ""}${sort.key}`
+          : null;
     for (const [k, v] of Object.entries({
       from: query.from,
       to: query.to,
@@ -93,10 +122,12 @@ export default async function AuditPage({
       user: query.userId,
       order: query.orderNumber ? String(query.orderNumber) : null,
       q: query.text,
+      sort: sorted,
+      page: patch.page ? String(patch.page + 1) : null,
     }))
       if (v) p.set(k, v);
-    p.set("page", String(page));
-    return `/app/audit?${p.toString()}`;
+    const qs = p.toString();
+    return qs ? `/app/audit?${qs}` : "/app/audit";
   };
 
   return (
@@ -108,11 +139,8 @@ export default async function AuditPage({
           className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6"
           data-audit-filters
         >
-          <Field label={t("audit.from")}>
-            <Input type="date" name="from" defaultValue={query.from ?? ""} />
-          </Field>
-          <Field label={t("audit.to")}>
-            <Input type="date" name="to" defaultValue={query.to ?? ""} />
+          <Field label={t("period.label")}>
+            <PeriodField t={t} from={query.from} to={query.to} />
           </Field>
           <Field label={t("audit.module")}>
             <Select name="module" defaultValue={query.module ?? ""}>
@@ -147,11 +175,7 @@ export default async function AuditPage({
           <div className="flex items-end gap-2 sm:col-span-3 lg:col-span-6">
             <SubmitButton variant="secondary">{t("audit.filter")}</SubmitButton>
             <LinkButton href="/app/audit">{t("audit.clear")}</LinkButton>
-            <span
-              className="text-sm text-zinc-500"
-              data-audit-total
-              data-audit-pages={result.pages}
-            >
+            <span className="text-sm text-zinc-500" data-audit-total>
               {t("audit.total", { n: String(result.total) })}
             </span>
           </div>
@@ -159,25 +183,35 @@ export default async function AuditPage({
       </Card>
       {result.capped ? <Alert tone="warning">{t("audit.capped")}</Alert> : null}
       <Card>
-        {!result.rows.length ? (
+        {!shown.rows.length ? (
           <Empty>{t("audit.empty")}</Empty>
         ) : (
-          // Resultado em mais de uma página (100 por página): o filtro
-          // "Texto" e as páginas de baixo valem para a auditoria inteira, e a
-          // tabela fica sem a busca e as páginas dela, que só olhavam os 100
-          // desta página (dono, 17/11/2026). Numa página só, a tabela tem o
-          // resultado inteiro e segue com a busca e as páginas de sempre.
-          <Table searchable={false} paginated={result.pages <= 1}>
+          // Até SERVER_TABLE_FROM registros, a tabela tem o resultado inteiro
+          // e ordena e pagina no navegador; acima disso, a ordem e as
+          // páginas são do servidor, sobre a auditoria inteira. O rodapé é o
+          // mesmo nos dois (dono, 21/12/2026, P2), e a busca é o filtro
+          // "Texto" (P3).
+          <Table tools={!serverMode} searchable={false}>
             <thead>
               <tr>
-                <Th>{t("audit.when")}</Th>
-                <Th>{t("audit.who")}</Th>
-                <Th>{t("audit.action")}</Th>
-                <Th>{t("audit.what")}</Th>
+                {(["when", "who", "action", "what"] as const).map((k) =>
+                  serverMode ? (
+                    <SortTh
+                      key={k}
+                      label={t(`audit.${k}`)}
+                      column={k}
+                      sort={sort}
+                      href={(s) => listHref({ sort: s })}
+                      t={t}
+                    />
+                  ) : (
+                    <Th key={k}>{t(`audit.${k}`)}</Th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
-              {result.rows.map((e) => {
+              {shown.rows.map((e) => {
                 const link = auditLink(e);
                 const before = json(e.before);
                 const after = json(e.after);
@@ -186,11 +220,7 @@ export default async function AuditPage({
                     <Td className="whitespace-nowrap tabular-nums">
                       {fmt(e.createdAt)}
                     </Td>
-                    <Td>
-                      {e.userId
-                        ? (name.get(e.userId) ?? "—")
-                        : t("audit.system")}
-                    </Td>
+                    <Td>{who(e)}</Td>
                     <Td>
                       <code className="text-xs">{e.action}</code>
                     </Td>
@@ -222,22 +252,8 @@ export default async function AuditPage({
             </tbody>
           </Table>
         )}
-        {result.pages > 1 ? (
-          <div className="mt-3 flex items-center gap-3 text-sm">
-            {result.page > 1 ? (
-              <TextLink href={pageHref(result.page - 1)}>
-                ← {t("audit.prev")}
-              </TextLink>
-            ) : null}
-            <span>
-              {result.page} / {result.pages}
-            </span>
-            {result.page < result.pages ? (
-              <TextLink href={pageHref(result.page + 1)}>
-                {t("audit.next")} →
-              </TextLink>
-            ) : null}
-          </div>
+        {serverMode ? (
+          <ServerPager page={shown} href={(page) => listHref({ page })} t={t} />
         ) : null}
       </Card>
     </div>

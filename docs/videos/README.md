@@ -196,4 +196,4 @@ Os roteiros funcionam com qualquer uma das escolhas; elas mudam só a produção
 4. **Faixa de demonstração:** esconder a faixa âmbar e o seletor DEMO com um estilo de navegador (como o guia ensina, sem mexer no sistema) ou criar uma variável de ambiente no portal para desligá-los nas gravações.
 5. **Onde publicar:** YouTube (não listado), Vimeo ou outro, e se o portal terá o botão "Assistir vídeo" em cada tela (próxima etapa, depois de gravados).
 6. **Gravação automatizada:** como o roteiro descreve cada clique, dá para criar um gravador (Playwright) que executa as cenas, grava a tela em 1080p com cursor e legendas e gera o SRT. Reduz o retrabalho quando o sistema mudar. Hoje não está feito.
-7. **Versão em celular** para transportador e fornecedor em campo (docs/EVOLUTION_PLAN.md, requisito 9).
+7. **Versão em celular** para transportador e fornecedor em campo (docs/historico/EVOLUTION_PLAN.md, requisito 9).

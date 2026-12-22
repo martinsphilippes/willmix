@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -5,7 +6,6 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
 import { getSettings } from "@/lib/settings";
 import {
-  Alert,
   Badge,
   Card,
   FoldCard,
@@ -69,7 +69,6 @@ export default async function BookingBatchDetailPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingBatch.title")}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -84,7 +83,7 @@ export default async function BookingBatchDetailPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">

@@ -28,7 +28,6 @@ import {
   type PaymentPlanInstallment,
 } from "@/lib/customer-payment";
 import { brazilDay, paymentEventsFor } from "@/lib/supplier-terms";
-import { todayInBrazil } from "./supplier-terms";
 import { sankhyaDate } from "@/lib/integrations/sankhya-mapping";
 import {
   SankhyaError,
@@ -38,6 +37,7 @@ import {
 } from "@/lib/integrations/sankhya-client";
 import { audit } from "./audit";
 import { notify, requesterTarget } from "./notifications";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Forma de pagamento do cliente no pedido (dono, 15/11/2026;
@@ -204,7 +204,7 @@ export async function paymentEventDates(
   );
   const cargoAt = cargo?.validatedAt ?? cargo?.submittedAt ?? null;
   // "No pedido": a forma vale (escolhida e, com alçada, aprovada). O dia
-  // é o de Brasília, como "hoje" (todayInBrazil): depois das 21h o dia em
+  // é o de Brasília, como "hoje" (brasiliaDay): depois das 21h o dia em
   // UTC já é o seguinte e a parcela vencia um dia depois.
   const planDay =
     plan && plan.status === "approved"
@@ -292,7 +292,7 @@ export async function customerPaymentView(
           sellTotal: order.sellPrice ?? null,
           events,
           charges: order.customerCharges ?? [],
-          today: todayInBrazil(),
+          today: brasiliaDay(),
         })
       : [],
     sellTotal: order.sellPrice ?? null,
@@ -713,7 +713,7 @@ export async function notifyChargesToIssue(): Promise<number> {
   const finance = users
     .filter((u) => isAdmin(u) || (isWellmix(u) && canOpen(u, "finance")))
     .map((u) => u.id);
-  const today = todayInBrazil();
+  const today = brasiliaDay();
   let sent = 0;
   for (const order of orders) {
     const plan = order.customerPaymentPlan;
@@ -792,7 +792,7 @@ export async function applyPaymentHold(
   if (!plan || plan.status !== "approved") return "none";
   if (order.status === "CANCELLED" || order.parentOrderId || order.held)
     return "none";
-  const today = todayInBrazil();
+  const today = brasiliaDay();
   const schedule =
     rows ??
     customerSchedule({
@@ -865,7 +865,7 @@ export async function releasePaymentHold(
   if (!isAdmin(user)) throw new ForbiddenError();
   const plan = order.customerPaymentPlan;
   if (!plan || plan.status !== "approved") return;
-  const today = todayInBrazil();
+  const today = brasiliaDay();
   const rows = customerSchedule({
     installments: plan.installments,
     monthlyInterestPercent: plan.monthlyInterestPercent,

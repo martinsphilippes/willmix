@@ -75,7 +75,6 @@ export const pt = {
   "bookingLots.subtitle":
     "Planilhas de book dos fornecedores. Suba a planilha, confira fornecedor, data e itens e feche: a API de preço do Sankhya prevê todos os itens.",
   "bookingLots.import": "Importar book",
-  "bookingLots.productsQueue": "Fila de produtos",
   "bookingLots.search": "Buscar em qualquer coluna",
   "bookingLots.searchPlaceholder": "Fornecedor, origem, nº, planilha, status…",
   "bookingLots.count": "{n} de {total} books",
@@ -102,8 +101,6 @@ export const pt = {
   "bookingLots.status.in_progress": "Em andamento",
   "bookingLots.status.done": "Concluído",
   "bookingLots.status.cancelled": "Cancelado",
-  "bookingLots.signals.none": "Sem análise",
-  "bookingLots.supplierNone": "Sem fornecedor",
   "bookingLots.supplierSheet": "Da planilha: {name}",
 
   "bookingLots.import.title": "Importar book",
@@ -286,7 +283,6 @@ export const pt = {
     "Fotos buscadas na planilha: {photos} foto(s) acrescentada(s) em {filled} item(ns).",
   "bookingLots.photos.reloadedNone":
     "A planilha não tem foto que os itens ainda não tenham. O que faltar, carregue pelo + na coluna Foto.",
-  "bookingLots.photos.reloadedAll": "Todos os itens já têm foto.",
   "bookingLots.photos.reloadedFailed": "{n} planilha(s) não abriram.",
   "bookingLots.error.booking_item_photos_max":
     "O item já tem o máximo de fotos. Tire alguma antes de carregar mais.",
@@ -433,7 +429,6 @@ export const en: typeof pt = {
   "bookingLots.subtitle":
     "Suppliers' book spreadsheets. Upload the spreadsheet, check supplier, date and items, then close: Sankhya's price API forecasts every item.",
   "bookingLots.import": "Import book",
-  "bookingLots.productsQueue": "Product queue",
   "bookingLots.search": "Search any column",
   "bookingLots.searchPlaceholder": "Supplier, origin, no., file, status…",
   "bookingLots.count": "{n} of {total} books",
@@ -460,8 +455,6 @@ export const en: typeof pt = {
   "bookingLots.status.in_progress": "In progress",
   "bookingLots.status.done": "Done",
   "bookingLots.status.cancelled": "Cancelled",
-  "bookingLots.signals.none": "Not analyzed",
-  "bookingLots.supplierNone": "No supplier",
   "bookingLots.supplierSheet": "From the spreadsheet: {name}",
 
   "bookingLots.import.title": "Import book",
@@ -643,7 +636,6 @@ export const en: typeof pt = {
     "Photos fetched from the sheet: {photos} photo(s) added to {filled} item(s).",
   "bookingLots.photos.reloadedNone":
     "The sheet has no photo the items don't already have. For anything missing, upload with the + in the Photo column.",
-  "bookingLots.photos.reloadedAll": "Every item already has a photo.",
   "bookingLots.photos.reloadedFailed": "{n} sheet(s) could not be opened.",
   "bookingLots.error.booking_item_photos_max":
     "The item already has the maximum number of photos. Remove one before uploading more.",
@@ -785,7 +777,6 @@ export const zh: typeof pt = {
   "bookingLots.subtitle":
     "供应商的 Book 表格。上传表格，核对供应商、日期和条目，然后关闭：Sankhya 价格 API 会预测所有条目。",
   "bookingLots.import": "导入 Book",
-  "bookingLots.productsQueue": "产品队列",
   "bookingLots.search": "搜索任意列",
   "bookingLots.searchPlaceholder": "供应商、产地、编号、表格、状态…",
   "bookingLots.count": "{n} / {total} 个 Book",
@@ -811,8 +802,6 @@ export const zh: typeof pt = {
   "bookingLots.status.in_progress": "进行中",
   "bookingLots.status.done": "已完成",
   "bookingLots.status.cancelled": "已取消",
-  "bookingLots.signals.none": "未分析",
-  "bookingLots.supplierNone": "无供应商",
   "bookingLots.supplierSheet": "表格中：{name}",
 
   "bookingLots.import.title": "导入 Book",
@@ -988,7 +977,6 @@ export const zh: typeof pt = {
     "已从表格读取照片：为 {filled} 个商品补上了 {photos} 张照片。",
   "bookingLots.photos.reloadedNone":
     "表格中没有商品尚未拥有的照片。缺少的请用照片列的 + 上传。",
-  "bookingLots.photos.reloadedAll": "所有商品都已有照片。",
   "bookingLots.photos.reloadedFailed": "{n} 个表格无法打开。",
   "bookingLots.error.booking_item_photos_max":
     "该商品照片已达上限。请先移除一张再上传。",

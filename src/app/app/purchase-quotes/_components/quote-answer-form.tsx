@@ -40,6 +40,7 @@ import type {
   SupplierSheetField,
 } from "@/lib/db/schema";
 import { MaterialPicker, type MaterialPickerOption } from "./material-picker";
+import { formatTime } from "@/lib/dates";
 
 /*
  * Resposta do fornecedor à cotação de compra (dono, 20/11/2026;
@@ -645,12 +646,7 @@ export function QuoteAnswerForm({
     () => false,
   );
   const savedTime =
-    onClient && autosave.savedAt
-      ? new Date(autosave.savedAt).toLocaleTimeString(intl, {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : null;
+    onClient && autosave.savedAt ? formatTime(autosave.savedAt, intl) : null;
   const currencyOptions = [
     ...CURRENCY_ORDER.filter((c) => currencies.includes(c)),
     ...currencies.filter((c) => !CURRENCY_ORDER.includes(c)),
@@ -1677,7 +1673,6 @@ export function QuoteAnswerForm({
                         multiple={false}
                         label={p.photoUrl ? L.photoReplace : L.photoAdd}
                         pendingLabel={L.photoSending}
-                        capture={false}
                         maxDimension={1400}
                         quality={0.78}
                         autoSubmit

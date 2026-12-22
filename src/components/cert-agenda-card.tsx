@@ -58,7 +58,7 @@ export function CertAgendaCard({
       </SubmitButton>
     </form>
   );
-  const day = (r: CertAppointment) => formatDate(`${r.date}T12:00:00Z`, t);
+  const day = (r: CertAppointment) => formatDate(r.date, t);
   // Quem marca: a certificadora, o despachante do pedido e a Wellmix (o
   // cartão só aparece para eles, docs/CERTIFICATION.md).
   const by = t("certAgenda.by");

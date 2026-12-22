@@ -1,8 +1,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ZodError, type z } from "zod";
+import { z, ZodError } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { User } from "@/lib/db";
+import { parseDirectFile } from "@/lib/direct-file";
 import type { FormActionState } from "@/lib/form-action-state";
 
 /*
@@ -56,11 +57,48 @@ export function uploadedPhotoKeys(form: FormData): string[] {
   return [...new Set(keys)].slice(0, 12);
 }
 
-/** Arquivos enviados num campo (ignora vazios). */
-export function files(form: FormData, key: string): File[] {
-  return form
-    .getAll(key)
-    .filter((f): f is File => f instanceof File && f.size > 0);
+/**
+ * Arquivos enviados num campo (ignora vazios): os que vieram na requisição e
+ * os grandes, que o navegador já subiu direto ao armazenamento (`FileField`;
+ * docs/ARQUITETURA.md, "Envio de arquivo sempre direto", padrão P9).
+ */
+export async function files(form: FormData, key: string): Promise<File[]> {
+  const list: File[] = [];
+  for (const value of form.getAll(key)) {
+    if (value instanceof File) {
+      if (value.size > 0) list.push(value);
+      continue;
+    }
+    const stored = parseDirectFile(value);
+    if (stored) {
+      const { takeUploadedFile } = await import("@/lib/services/documents");
+      list.push(await takeUploadedFile(stored.key, stored.name));
+    }
+  }
+  return list;
+}
+
+/** O arquivo de um campo que aceita um só; nulo sem arquivo. */
+export async function oneFile(
+  form: FormData,
+  key: string,
+): Promise<File | null> {
+  return (await files(form, key))[0] ?? null;
+}
+
+/**
+ * Formulário lido por quem não espera o armazenamento (os anexos de cada
+ * produto da solicitação): troca antes cada chave pelo arquivo dela.
+ */
+export async function resolveUploads(form: FormData): Promise<void> {
+  const names = new Set(
+    [...form.entries()].filter(([, v]) => parseDirectFile(v)).map(([k]) => k),
+  );
+  for (const name of names) {
+    const list = await files(form, name);
+    form.delete(name);
+    for (const file of list) form.append(name, file);
+  }
 }
 
 const ERROR_CODE = /^[a-z][a-z0-9_]{1,59}$/;
@@ -116,7 +154,36 @@ export function invalidFieldNames(error: unknown): string[] {
  * (a tela diz qual é), como a validação de um objeto.
  */
 export function field<T>(form: FormData, key: string, schema: z.ZodType<T>): T {
-  const result = schema.safeParse(str(form, key));
+  return named(key, schema, str(form, key));
+}
+
+/**
+ * Um campo de data (AAAA-MM-DD) → ISO ao meio-dia UTC, para o dia ser o mesmo
+ * em qualquer fuso; vazio → null. Data que não existe diz qual campo recusou.
+ */
+export function dateField(form: FormData, key: string): string | null {
+  const v = str(form, key);
+  if (!v) return null;
+  const at = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00.000Z` : v);
+  field(
+    form,
+    key,
+    z.string().refine(() => !Number.isNaN(at.getTime())),
+  );
+  return at.toISOString();
+}
+
+/** O mesmo, com o número já lido (`num`: vírgula ou ponto; vazio = nulo). */
+export function fieldNumber<T>(
+  form: FormData,
+  key: string,
+  schema: z.ZodType<T>,
+): T {
+  return named(key, schema, num(form, key));
+}
+
+function named<T>(key: string, schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
   if (result.success) return result.data;
   throw new ZodError(
     result.error.issues.map((issue) => ({
@@ -129,11 +196,10 @@ export function field<T>(form: FormData, key: string, schema: z.ZodType<T>): T {
 function withError(back: string, code: string, fields: string[] = []) {
   const url = new URL(back, "http://x");
   url.searchParams.set("error", code);
-  if (fields.length) {
-    url.searchParams.set("fields", fields.join(","));
-    // Cada recusa remonta o aviso e leva de novo ao campo.
-    url.searchParams.set("at", String(Date.now()));
-  }
+  if (fields.length) url.searchParams.set("fields", fields.join(","));
+  // Cada recusa remonta o aviso, leva de novo ao campo e devolve o que foi
+  // digitado (FormKeeper), também na segunda vez com o mesmo erro.
+  url.searchParams.set("at", String(Date.now()));
   // Mantém a âncora (ex.: #photos): o aviso aparece onde a pessoa está.
   return url.pathname + url.search + url.hash;
 }

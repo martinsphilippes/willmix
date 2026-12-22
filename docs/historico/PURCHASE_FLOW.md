@@ -1,5 +1,7 @@
 # Fluxo de compras: Fase B
 
+> **Histórico: não descreve o portal de hoje.** Fase B, do fluxo com RFQ. Hoje: docs/PURCHASE_ORDER.md e docs/INQUIRY_ORDER.md.
+
 Comparação com os fluxos BPMN da Wellmix (Força de compras / Inspection). O que a Fase B acrescenta ao portal.
 
 ## Despachante na ficha da cotação

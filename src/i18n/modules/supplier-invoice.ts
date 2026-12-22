@@ -19,7 +19,6 @@ export const pt = {
   "settings.label.invoiceDays":
     "Fatura ativa: dias depois dos documentos do embarque conferidos, padrão para fornecedor sem prazo próprio (0 = no dia)",
   "tasks.group.invoice_due": "Faturamento",
-  "supplierInvoice.error.invoice_days_invalid": "Informe de 0 a 365 dias.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -38,7 +37,6 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.label.invoiceDays":
     "Active invoice: days after the shipping documents are checked, default for suppliers without their own (0 = same day)",
   "tasks.group.invoice_due": "Invoicing",
-  "supplierInvoice.error.invoice_days_invalid": "Enter 0 to 365 days.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -57,5 +55,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.label.invoiceDays":
     "发票生效：出运单据核对后的天数，适用于没有单独期限的供应商（0 = 当天）",
   "tasks.group.invoice_due": "开票",
-  "supplierInvoice.error.invoice_days_invalid": "请输入 0 到 365 天。",
 };

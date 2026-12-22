@@ -22,10 +22,16 @@ import {
   registrationField,
 } from "@/lib/product-registration";
 import { VariantFamily } from "../_components/variant-family";
-import { FieldErrors } from "@/components/field-errors";
-import { fieldNamesParam } from "@/components/action-error";
+import { ActionError } from "@/components/action-error";
 import { PhotoGallery } from "@/components/photo-gallery";
-import { Alert, Badge, Card, formatDate, linkClass } from "@/components/ui";
+import {
+  PageHeader,
+  Alert,
+  Badge,
+  Card,
+  formatDate,
+  linkClass,
+} from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import {
   DealSummary,
@@ -47,7 +53,7 @@ import {
   portalTestCopyAction,
   registrationLockAction,
 } from "../../actions/product-registration";
-import { formatDateTime } from "@/components/inspection-result-card";
+import { formatDateTime } from "@/lib/dates";
 import { stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
@@ -123,7 +129,6 @@ export default async function ProductRegistrationDetailPage({
     : errorKey
       ? t(errorKey)
       : fallbackError(t, error);
-  const errorFields = fieldNamesParam(sp.fields);
   const notices: string[] = [];
   if (one("registration") === "saved")
     notices.push(t("productRegistration.notice.saved"));
@@ -353,10 +358,11 @@ export default async function ProductRegistrationDetailPage({
 
   return (
     <div data-product-registration={r.id}>
-      <h1 className="mb-1 text-xl font-semibold tracking-tight text-zinc-900">
-        {t("productRegistration.detail.title", { n: r.number })}
-      </h1>
-      <p className="mb-3 text-sm text-zinc-600">{productNameText(t, name)}</p>
+      <PageHeader
+        title={t("productRegistration.detail.title", { n: r.number })}
+        subtitle={productNameText(t, name)}
+        dense
+      />
       {r.portalOnly ? (
         <div className="mb-3">
           <Badge tone="warning">
@@ -386,19 +392,7 @@ export default async function ProductRegistrationDetailPage({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <div className="mb-3 space-y-2" data-registration-notices>
-            {errorText ? (
-              errorFields.length ? (
-                <FieldErrors
-                  names={errorFields}
-                  before={t("form.invalid.before")}
-                  fallback={errorText}
-                  hint={t("sheet.missingHint")}
-                  token={one("at") || undefined}
-                />
-              ) : (
-                <Alert tone="danger">{errorText}</Alert>
-              )
-            ) : null}
+            <ActionError t={t}>{errorText}</ActionError>
             {notices.map((n) => (
               <Alert key={n} tone="success">
                 {n}

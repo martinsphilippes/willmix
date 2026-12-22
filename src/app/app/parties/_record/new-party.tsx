@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -13,6 +14,7 @@ import { canonicalPartyType } from "@/lib/party-types";
 import { getPartnerTypeCatalog } from "@/lib/services/partner-types";
 import { loadFormDraft, partyDraftKey } from "@/lib/services/form-drafts";
 import { discardPartyDraftAction } from "@/app/app/actions/form-drafts";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Novo parceiro (docs/PARTNER_TYPES.md). Aberto por "Outros parceiros": só os
@@ -61,17 +63,13 @@ export async function renderNewParty({
   const errorKey = `partnerTypes.error.${error}`;
   return (
     <>
-      <PageHeader
-        help={{ body: "help.parties.body" }}
-        t={t}
-        title={t("parties.new")}
-      />
+      <PageHeader title={t("parties.new")} />
       {error ? (
-        <Alert tone="danger">
+        <ActionError t={t}>
           {errorKey in dictionaries.pt
             ? t(errorKey as DictionaryKey)
             : t("common.error")}
-        </Alert>
+        </ActionError>
       ) : one("typeCreated") ? (
         <Alert tone="success">{t("partnerTypes.quick.done")}</Alert>
       ) : null}
@@ -81,13 +79,7 @@ export async function renderNewParty({
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span>
                 {t("formDraft.restored", {
-                  time: new Date(stored.updatedAt).toLocaleString(t.intl, {
-                    day: "2-digit",
-                    month: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    timeZone: "America/Sao_Paulo",
-                  }),
+                  time: formatDateTime(stored.updatedAt, t, { year: false }),
                 })}
               </span>
               <form action={discardPartyDraftAction}>

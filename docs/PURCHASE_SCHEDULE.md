@@ -1,5 +1,11 @@
 # Programação de compra (rodadas de pedido)
 
+## A regra que vale hoje
+
+- **Calendário da programação** (dono, 04/12/2026): em Pedido → Pedidos, o seletor Lista | Calendário abre `/app/orders/calendar` com cada entrega no dia dela (dia combinado, embarque, chegada ao porto e chegada na Wellmix; filtro `?k=`, mês `?m=`), a Wellmix vê todos e o fornecedor só os dele (`src/lib/purchase-calendar.ts`). `docs/INTERACOES.md`: roteiros das interações entre usuários (I2, Analista Wellmix ↔ Supplier/Trading, com o teste `tests/e2e/interaction-i2.spec.ts`, sem administrador).
+
+<!-- fim da regra -->
+
 > **Nome na tela (dono, 14/11/2026):** cada rodada aparece como **programação** (plural **programações**) em todos os textos em português da programação de compra: Seleção de itens, solicitação ao fornecedor, pedido pai e filhos e avisos. Neste documento e no código, "rodada" continua sendo o nome técnico.
 
 Decisão do dono (12/11/2026). Ao gravar a escolha do grupo na Seleção de itens (`/app/booking/selection?tab=selection`), a Wellmix pode oferecer ao fornecedor uma **programação de compra para os próximos meses**: em vez de uma quantidade só, diz em quantas rodadas compra, quantas peças em cada uma e o intervalo de dias entre elas.

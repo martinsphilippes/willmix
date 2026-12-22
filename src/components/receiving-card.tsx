@@ -30,6 +30,8 @@ import {
 import { SubmitButton } from "./submit-button";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   StepActionBlock,
   StepActions,
@@ -50,9 +52,6 @@ import type { getT } from "@/i18n/server";
  */
 
 type Translate = Awaited<ReturnType<typeof getT>>;
-
-const fileClass =
-  "block w-full text-sm text-zinc-700 file:mr-2 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm";
 
 export function ReceivingCard({
   t,
@@ -95,6 +94,16 @@ export function ReceivingCard({
         <input type="hidden" name="returnTo" value={returnTo} />
       ) : null}
     </>
+  );
+  // P7: a conversa de cada produto na linha (o item do pedido), na última
+  // coluna, presa à direita (P15).
+  const chatCell = (item: ReceivingView["items"][number]) => (
+    <ActionsTd>
+      <ChatOpenButton
+        target={{ orderId: order.id, orderItemId: item.id }}
+        label={`${t("chat.openItem")}: ${productNameText(t, item.name)}`}
+      />
+    </ActionsTd>
   );
   const money = (n: number | null, c: string | null) =>
     n === null ? "—" : formatMoney(n, c ?? "BRL", t);
@@ -175,21 +184,10 @@ export function ReceivingCard({
           </Select>
         </Field>
         <Field label={t("receiving.sealPhoto")}>
-          <input
-            type="file"
-            name="sealPhoto"
-            accept="image/*"
-            className={fileClass}
-          />
+          <Input type="file" name="sealPhoto" accept="image/*" />
         </Field>
         <Field label={t("receiving.containerPhotos")}>
-          <input
-            type="file"
-            name="containerPhotos"
-            accept="image/*"
-            multiple
-            className={fileClass}
-          />
+          <Input type="file" name="containerPhotos" accept="image/*" multiple />
         </Field>
       </div>
       <fieldset className="grid gap-1 sm:grid-cols-2">
@@ -229,6 +227,7 @@ export function ReceivingCard({
             <Th>{t("receiving.col.received")}</Th>
             <Th>{t("receiving.col.damaged")}</Th>
             <Th>{t("receiving.col.note")}</Th>
+            <ActionsTh label={t("tableParts.actions")} />
           </tr>
         </thead>
         <tbody>
@@ -298,6 +297,7 @@ export function ReceivingCard({
                     aria-label={`${t("receiving.note")}: ${item.name}`}
                   />
                 </Td>
+                {chatCell(item)}
               </tr>
             );
           })}
@@ -327,7 +327,7 @@ export function ReceivingCard({
         />
       </Field>
       <Field label={t("receiving.step.ricFile")}>
-        <input type="file" name="ricFile" className={fileClass} />
+        <Input type="file" name="ricFile" />
       </Field>
       <SubmitButton variant="secondary">{t("receiving.saveRic")}</SubmitButton>
     </form>
@@ -348,7 +348,7 @@ export function ReceivingCard({
         />
       </Field>
       <Field label={t("receiving.step.returnFile")}>
-        <input type="file" name="returnFile" className={fileClass} />
+        <Input type="file" name="returnFile" />
       </Field>
       <SubmitButton variant="secondary">
         {t("receiving.saveReturn")}
@@ -480,6 +480,7 @@ export function ReceivingCard({
                 <Th className="text-right">{t("receiving.col.damaged")}</Th>
                 <Th>{t("receiving.col.divergence")}</Th>
                 <Th>{t("receiving.col.note")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -526,6 +527,7 @@ export function ReceivingCard({
                       )}
                     </Td>
                     <Td className="min-w-40">{c?.note || "—"}</Td>
+                    {chatCell(item)}
                   </tr>
                 );
               })}

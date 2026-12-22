@@ -24,7 +24,7 @@ import { openReview, resolveReviews } from "./reviews";
 
 /**
  * Container: capacidade por tipo (configurável), itens com caixas e CBM,
- * ocupação determinística e regra de consolidação (docs/EVOLUTION_PLAN.md):
+ * ocupação determinística e regra de consolidação (docs/historico/EVOLUTION_PLAN.md):
  * vários produtos do MESMO cliente podem dividir o container; clientes diferentes
  * só manualmente, e apenas se settings.containerAllowMultiCustomer permitir.
  */
@@ -334,7 +334,9 @@ export async function listContainers(
       ? []
       : await store.list(
           "container_items",
-          scoped ? { filter: { containerId: containers.map((c) => c.id) } } : {},
+          scoped
+            ? { filter: { containerId: containers.map((c) => c.id) } }
+            : {},
         );
   const itemsOf = new Map<string, typeof items>();
   for (const i of items) {

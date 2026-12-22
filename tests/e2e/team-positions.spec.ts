@@ -87,6 +87,7 @@ test("Cargos: cadastro em massa com a área, cargo da pessoa e área que acompan
     .locator("[data-team-member]", { hasText: "Otávio Operador" })
     .getAttribute("data-team-member"))!;
   await page.goto(`/app/team/${otavioId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await expect(page.getByText("Nível", { exact: true })).toBeVisible();
   await page.locator("[data-team-position]").selectOption({ label: analyst });
   const area = page.locator("[data-team-area]");
@@ -117,6 +118,7 @@ test("Cargos: cadastro em massa com a área, cargo da pessoa e área que acompan
 
   // O Otávio volta a ficar sem cargo e sem área, como nos dados de demonstração.
   await page.goto(`/app/team/${otavioId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-position]").selectOption("");
   await expect(page.locator("[data-team-area]")).toBeEnabled();
   await page.locator("[data-team-area]").selectOption("");

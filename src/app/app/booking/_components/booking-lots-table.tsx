@@ -23,6 +23,8 @@ import {
   inputClass,
   linkClass,
   OpenLink,
+  Td,
+  Th,
   type Tone,
 } from "@/components/ui";
 import { TableTools } from "@/components/table-tools";
@@ -489,9 +491,6 @@ export function BookingLotsTable({
     }
   };
 
-  const headClass =
-    "border-b border-zinc-200 bg-zinc-50 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500";
-
   return (
     <div
       className="space-y-2"
@@ -517,6 +516,7 @@ export function BookingLotsTable({
       </div>
       {shown.length ? (
         <TableTools
+          dense
           tableClassName={partner ? "min-w-[80rem]" : "min-w-[108rem]"}
           sortable={false}
           searchable={false}
@@ -526,21 +526,18 @@ export function BookingLotsTable({
               {columns.map(({ key, numeric }) => {
                 if (key === "heldDue" || key === "actions")
                   return (
-                    <th
+                    <Th
                       key={key}
-                      className={cx(
-                        headClass,
-                        key === "actions" && "text-right",
-                      )}
+                      className={cx(key === "actions" && "text-right")}
                     >
                       {key === "actions" ? labels.actions : labels.heldDue}
-                    </th>
+                    </Th>
                   );
                 const active = sort?.key === key;
                 const touch =
                   key === "firstAccess" || key === "firstDownload" ? key : null;
                 return (
-                  <th
+                  <Th
                     key={key}
                     data-step-touch-head={touch ? TOUCH_KIND[touch] : undefined}
                     aria-sort={
@@ -550,11 +547,7 @@ export function BookingLotsTable({
                           : "descending"
                         : "none"
                     }
-                    className={cx(
-                      headClass,
-                      numeric && "text-right",
-                      FROZEN[key],
-                    )}
+                    className={cx(numeric && "text-right", FROZEN[key])}
                   >
                     <button
                       type="button"
@@ -577,7 +570,7 @@ export function BookingLotsTable({
                         {active ? (sort?.dir === "asc" ? "▲" : "▼") : "↕"}
                       </span>
                     </button>
-                  </th>
+                  </Th>
                 );
               })}
             </tr>
@@ -595,10 +588,10 @@ export function BookingLotsTable({
                   : { "data-booking-lot-row": row.id })}
               >
                 {columns.map(({ key, numeric }) => (
-                  <td
+                  <Td
                     key={key}
                     className={cx(
-                      "h-9 border-b border-zinc-100 px-2 py-1.5 align-middle text-xs leading-snug text-zinc-800",
+                      "h-9 align-middle leading-snug",
                       (numeric || key === "actions") &&
                         "text-right tabular-nums",
                       FROZEN[key] &&
@@ -607,7 +600,7 @@ export function BookingLotsTable({
                     data-booking-frozen={FROZEN[key] ? key : undefined}
                   >
                     {cell(row, key)}
-                  </td>
+                  </Td>
                 ))}
               </tr>
             ))}

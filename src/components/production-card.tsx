@@ -28,6 +28,8 @@ import {
 import { SubmitButton } from "./submit-button";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
 import type { getT } from "@/i18n/server";
 
@@ -126,6 +128,16 @@ export function ProductionCard({
     <Td className="min-w-40 font-medium text-zinc-900">
       {productNameText(t, entry.item.name)}
     </Td>
+  );
+  // P7: a conversa de cada produto na linha (o item do pedido), na última
+  // coluna, presa à direita (P15).
+  const chatCell = (entry: ProductionView["items"][number]) => (
+    <ActionsTd>
+      <ChatOpenButton
+        target={{ orderId: order.id, orderItemId: entry.item.id }}
+        label={`${t("chat.openItem")}: ${productNameText(t, entry.item.name)}`}
+      />
+    </ActionsTd>
   );
   const resultBadge = (result: string | null | undefined) => (
     <Badge
@@ -609,6 +621,7 @@ export function ProductionCard({
                     <Th>{t("production.col.sku")}</Th>
                     <Th>{t("production.col.result")}</Th>
                     <Th>{t("production.col.action")}</Th>
+                    <ActionsTh label={t("tableParts.actions")} />
                   </tr>
                 </thead>
                 <tbody>
@@ -659,6 +672,7 @@ export function ProductionCard({
                           </SubmitButton>
                         </form>
                       </Td>
+                      {chatCell(entry)}
                     </tr>
                   ))}
                 </tbody>
@@ -684,6 +698,7 @@ export function ProductionCard({
                     <Th>{t("production.col.sku")}</Th>
                     <Th>{t("production.col.rejectReason")}</Th>
                     <Th>{t("production.col.action")}</Th>
+                    <ActionsTh label={t("tableParts.actions")} />
                   </tr>
                 </thead>
                 <tbody>
@@ -725,6 +740,7 @@ export function ProductionCard({
                           </SubmitButton>
                         </form>
                       </Td>
+                      {chatCell(entry)}
                     </tr>
                   ))}
                 </tbody>
@@ -756,6 +772,7 @@ export function ProductionCard({
                 <Th>{t("production.col.inspectedAt")}</Th>
                 <Th>{t("production.col.fix")}</Th>
                 <Th>{t("production.col.fixedAt")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -792,6 +809,7 @@ export function ProductionCard({
                     <Td className="whitespace-nowrap tabular-nums">
                       {day(latest?.supplierRespondedAt)}
                     </Td>
+                    {chatCell(entry)}
                   </tr>
                 );
               })}

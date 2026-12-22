@@ -58,19 +58,17 @@ export function mapStages(html: string = PLATAFORMA_HTML): MapStage[] {
     /<script id="wm-data" type="application\/json">([\s\S]*?)<\/script>/,
   );
   const data = m ? (JSON.parse(m[1]) as { etapas?: RawStage[] }) : {};
-  const stages = (data.etapas ?? []).map(
-    (e): MapStage => ({
-      key: str(e.key),
-      name: str(e.nome),
-      parallel: e.paralela === true,
-      steps: (e.passos ?? []).map((p) => ({
-        id: str(p.id),
-        name: str(p.nome),
-        desc: str(p.desc),
-        status: str(p.status),
-      })),
-    }),
-  );
+  const stages = (data.etapas ?? []).map((e): MapStage => ({
+    key: str(e.key),
+    name: str(e.nome),
+    parallel: e.paralela === true,
+    steps: (e.passos ?? []).map((p) => ({
+      id: str(p.id),
+      name: str(p.nome),
+      desc: str(p.desc),
+      status: str(p.status),
+    })),
+  }));
   if (html === PLATAFORMA_HTML) cached = stages;
   return stages;
 }
@@ -112,16 +110,16 @@ export const MAP_MENU: Record<string, MapMenuLink> = {
     note: "Arte por SKU e programação de entregas na Seleção.",
   },
   B7: { hrefs: [CONSULTA] },
-  B8: { hrefs: [CONSULTA], note: "Amostragem dentro do item da Consulta." },
-  B9: { hrefs: [CONSULTA], note: "Decisão do item na Consulta." },
+  B8: { hrefs: [CONSULTA], note: "Amostragem dentro do item da Pre-order." },
+  B9: { hrefs: [CONSULTA], note: "Decisão do item na Pre-order." },
   B10: { hrefs: ["/app/replenishment"] },
-  "B7?": { hrefs: [CONSULTA], note: "Resposta do fornecedor na Consulta." },
+  "B7?": { hrefs: [CONSULTA], note: "Resposta do fornecedor na Pre-order." },
   B14: {
     hrefs: ["/app/requests", "/app/sales-ts"],
     note: "Trade Sales até o cliente confirmar; depois, Vendas TS.",
   },
   "B10?": { hrefs: ["/app/purchase-strategy"] },
-  B13: { hrefs: [CONSULTA], note: "Cotação de compra na Consulta." },
+  B13: { hrefs: [CONSULTA], note: "Pre-order de compra, na mesma tela." },
   // Pedido.
   P1: { hrefs: [REGISTRATION, "/app/products"] },
   P8: { hrefs: [flow("order", "certification")] },
@@ -130,11 +128,11 @@ export const MAP_MENU: Record<string, MapMenuLink> = {
   P14: { hrefs: [REGISTRATION] },
   P2: {
     hrefs: [flow("order", "orders"), CONSULTA],
-    note: "O pedido nasce pelo Criar pedido da Consulta.",
+    note: "O pedido nasce pelo Criar pedido da Pre-order.",
   },
   P3: {
     hrefs: [flow("order", "orders")],
-    note: "Pedido pai e um pedido filho por entrega.",
+    note: "Master control e um pedido por entrega.",
   },
   P6: { hrefs: [flow("order", "certification")] },
   P4: { hrefs: [flow("order", "art-material")] },
@@ -216,7 +214,10 @@ export const MAP_MENU: Record<string, MapMenuLink> = {
   V3: { hrefs: [flow("sales", "offers")] },
   V4: { hrefs: ["/app/inventory"], note: "Reservas no estoque." },
   V5: { hrefs: ["/app/explore"] },
-  V6: { hrefs: ["/app/requests"], note: "O carrinho da vitrine vira encomenda." },
+  V6: {
+    hrefs: ["/app/requests"],
+    note: "O carrinho da vitrine vira encomenda.",
+  },
   V7: { hrefs: [flow("sales", "sale")] },
   V8: { hrefs: [flow("sales", "sale")] },
   // Financeiro (paralela).
@@ -248,9 +249,7 @@ export interface MenuItem {
  * Os itens do menu lateral da Wellmix, na ordem do menu, como o
  * administrador vê (todas as telas): o grupo, o subgrupo e o item.
  */
-export function adminMenuItems(
-  t: (key: DictionaryKey) => string,
-): MenuItem[] {
+export function adminMenuItems(t: (key: DictionaryKey) => string): MenuItem[] {
   const user = { role: "admin" as const, functions: [] };
   const out: MenuItem[] = [];
   const add = (prefix: string[], link: NavLink) => {

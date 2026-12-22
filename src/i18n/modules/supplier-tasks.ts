@@ -6,13 +6,10 @@
  * você desde". Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "supplierTasks.rfq.title": "RFQ: {product}",
-  "supplierTasks.booking.detail": "{qty} {unit}",
   "supplierTasks.intro":
     "Aqui está tudo que depende de você, do Book até a Invoice. Toque numa etapa para ver só as pendências dela.",
   "supplierTasks.steps.title": "Etapas que chegam até você",
   "supplierTasks.steps.all": "Todas as etapas",
-  "supplierTasks.steps.none": "nada agora",
   "supplierTasks.legend.danger": "Atrasado",
   "supplierTasks.legend.warning": "A fazer, no prazo",
   "supplierTasks.legend.success": "Concluído ou nada a fazer",
@@ -29,7 +26,6 @@ export const pt = {
   "supplierTasks.since.today": "hoje",
   "supplierTasks.since.day1": "há 1 dia",
   "supplierTasks.since.days": "há {n} dias",
-  "supplierTasks.loaded": "produto no sistema desde {date}",
   "supplierTasks.empty":
     "Nenhuma pendência agora. Quando algo chegar para você, aparece aqui, na etapa certa.",
   "supplierTasks.orderStep": "Pedido #{n}: {step}",
@@ -47,15 +43,15 @@ export const pt = {
   "agencyTasks.help.seal":
     "Aplique na arte o selo enviado pela certificadora e envie a arte com o selo para a Wellmix conferir.",
   "tasks.group.supplier.booking": "Analisar o Book",
-  "tasks.group.supplier.request": "Responder a solicitação",
+  "tasks.group.supplier.request": "Responder a Pre-order",
   "supplierTasks.help.request":
     "Diga se faz o item pedido pela Wellmix e em que condições (preço, pedido mínimo e prazo); se vier contraproposta, aceite, proponha de novo ou recuse. Na Pre-order de compra, responda preço, moeda, ficha técnica e condições até o prazo.",
-  "supplierTasks.request.title": "Solicitação nº {n}: {product}",
+  "supplierTasks.request.title": "Pre-order nº {n}: {product}",
   "supplierTasks.request.detail":
     "{qty} {unit} · diga se faz o item e em que condições",
   "supplierTasks.request.counter":
     "A Wellmix enviou uma contraproposta: aceite, proponha de novo ou recuse",
-  "tasks.group.supplier.dieline": "Die Cut",
+  "tasks.group.supplier.dieline": "Embalagem",
   // Ficha de compra e Aprovar a arte saíram do caminho do fornecedor (dono,
   // 17/12/2026; src/lib/supplier-steps.ts): os textos ficam, sem uso na faixa.
   "tasks.group.supplier.sheet": "Ficha de compra",
@@ -92,13 +88,10 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "supplierTasks.rfq.title": "RFQ: {product}",
-  "supplierTasks.booking.detail": "{qty} {unit}",
   "supplierTasks.intro":
     "Everything that depends on you, from the Book to the Invoice. Tap a step to see only its pending items.",
   "supplierTasks.steps.title": "Steps that reach you",
   "supplierTasks.steps.all": "All steps",
-  "supplierTasks.steps.none": "nothing now",
   "supplierTasks.legend.danger": "Overdue",
   "supplierTasks.legend.warning": "To do, on time",
   "supplierTasks.legend.success": "Done or nothing to do",
@@ -115,7 +108,6 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierTasks.since.today": "today",
   "supplierTasks.since.day1": "1 day ago",
   "supplierTasks.since.days": "{n} days ago",
-  "supplierTasks.loaded": "product in the system since {date}",
   "supplierTasks.empty":
     "Nothing pending now. When something reaches you, it shows up here, in the right step.",
   "supplierTasks.orderStep": "Order #{n}: {step}",
@@ -133,15 +125,15 @@ export const en: Record<keyof typeof pt, string> = {
   "agencyTasks.help.seal":
     "Apply the seal sent by the certifier to the artwork and upload it for Wellmix to check.",
   "tasks.group.supplier.booking": "Review the Book",
-  "tasks.group.supplier.request": "Answer the request",
+  "tasks.group.supplier.request": "Answer the Pre-order",
   "supplierTasks.help.request":
     "Say whether you make the item Wellmix asked for and on what terms (price, minimum order and lead time); if a counter-proposal arrives, accept it, propose again or decline. In a purchase Pre-order, send price, currency, technical sheet and terms before the deadline.",
-  "supplierTasks.request.title": "Request no. {n}: {product}",
+  "supplierTasks.request.title": "Pre-order no. {n}: {product}",
   "supplierTasks.request.detail":
     "{qty} {unit} · say whether you make the item and on what terms",
   "supplierTasks.request.counter":
     "Wellmix sent a counter-proposal: accept, propose again or decline",
-  "tasks.group.supplier.dieline": "Die Cut",
+  "tasks.group.supplier.dieline": "Packaging",
   "tasks.group.supplier.sheet": "Purchase sheet",
   "tasks.group.supplier.art": "Approve the artwork",
   "tasks.group.supplier.sign": "Sign the order",
@@ -176,13 +168,10 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "supplierTasks.rfq.title": "RFQ：{product}",
-  "supplierTasks.booking.detail": "{qty} {unit}",
   "supplierTasks.intro":
     "这里是所有需要您处理的事项，从 Book 到发票。点击某个环节，只看该环节的待办。",
   "supplierTasks.steps.title": "需要您处理的环节",
   "supplierTasks.steps.all": "全部环节",
-  "supplierTasks.steps.none": "暂无",
   "supplierTasks.legend.danger": "已逾期",
   "supplierTasks.legend.warning": "待办，未逾期",
   "supplierTasks.legend.success": "已完成或无待办",
@@ -198,7 +187,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierTasks.since.today": "今天",
   "supplierTasks.since.day1": "1 天前",
   "supplierTasks.since.days": "{n} 天前",
-  "supplierTasks.loaded": "产品录入系统日期：{date}",
   "supplierTasks.empty":
     "目前没有待办。有事项需要您处理时，会显示在相应的环节。",
   "supplierTasks.orderStep": "订单 #{n}：{step}",
@@ -218,10 +206,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.supplier.request": "答复询问",
   "supplierTasks.help.request":
     "请说明是否能做 Wellmix 询问的产品以及条件（价格、起订量和交期）；如收到还价，请接受、重新报价或拒绝。采购 Pre-order 请在截止前回复价格、币种、技术资料和条件。",
-  "supplierTasks.request.title": "询单 {n} 号：{product}",
+  "supplierTasks.request.title": "Pre-order {n} 号：{product}",
   "supplierTasks.request.detail": "{qty} {unit} · 请说明能否生产及相关条件",
   "supplierTasks.request.counter": "Wellmix 已还价：请接受、重新报价或拒绝",
-  "tasks.group.supplier.dieline": "刀模 (Die Cut)",
+  "tasks.group.supplier.dieline": "包装",
   "tasks.group.supplier.sheet": "采购表",
   "tasks.group.supplier.art": "确认设计稿",
   "tasks.group.supplier.sign": "签署订单",

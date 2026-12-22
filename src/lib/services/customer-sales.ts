@@ -17,6 +17,7 @@ import {
 import { audit } from "./audit";
 import { canManagePortfolio, followedCustomerIds } from "./portfolio";
 import { sankhyaInt } from "./sankhya-customer-history";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Base de vendas do Sankhya (dono, 19/11/2026; docs/TRADE_COMERCIAL.md, PR 3):
@@ -380,9 +381,9 @@ export async function refreshFollowedSales(
     .list("customer_sales_loads", { filter: { customerId: ids } })
     .catch(() => [] as CustomerSalesLoad[]);
   const tried = new Map(loads.map((l) => [l.customerId, l.triedAt ?? ""]));
-  const today = new Date(now()).toISOString().slice(0, 10);
+  const today = brasiliaDay(new Date(now()));
   const queue = ids
-    .filter((id) => (tried.get(id) ?? "").slice(0, 10) !== today)
+    .filter((id) => brasiliaDay(tried.get(id) ?? "") !== today)
     .sort((a, b) => (tried.get(a) ?? "").localeCompare(tried.get(b) ?? ""));
   let done = 0;
   let failed = 0;

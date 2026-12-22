@@ -152,14 +152,8 @@ export const pt = {
     "Há item aprovado sem cadastro ou sem a amostra aprovada: o pedido só sai com todos prontos.",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "O fornecedor não tem o código do Sankhya (CODPARC): sem ele o pedido não vai ao Sankhya. Confira o cadastro do fornecedor.",
-  "inquiryOrder.notice.sankhyaRounds":
-    "É o Master control da programação: no Sankhya, cada entrega é um pedido próprio, incluído quando o pedido da entrega nasce.",
   "inquiryOrder.orders.round": "Programação {n} do Master control #{parent}",
   "inquiryOrder.orders.child": "{kind} do Master control #{parent}",
-  "inquiryOrder.orders.sample":
-    "Pedido de amostras do Master control #{parent}",
-  "inquiryOrder.orders.byRound":
-    "Master control: um pedido por entrega ({done} de {total} nascidos)",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "Dados do pedido",
   "inquiryOrder.form.hint":
@@ -382,13 +376,8 @@ export const en: Record<keyof typeof pt, string> = {
     "An approved item is not registered or its sample is not approved: the order needs all of them ready.",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "The supplier has no Sankhya code (CODPARC): without it the order cannot go to Sankhya. Check the supplier's record.",
-  "inquiryOrder.notice.sankhyaRounds":
-    "This is the Master control of the schedule: in Sankhya each delivery is its own order, added when the delivery's order is created.",
   "inquiryOrder.orders.round": "Delivery {n} of Master control #{parent}",
   "inquiryOrder.orders.child": "{kind} of Master control #{parent}",
-  "inquiryOrder.orders.sample": "Sample order of Master control #{parent}",
-  "inquiryOrder.orders.byRound":
-    "Master control: one order per delivery ({done} of {total} created)",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "Order data",
   "inquiryOrder.form.hint":
@@ -474,9 +463,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.terms.importerBranch":
     "分公司：{emp} - WELLMIX - SC · 谈判公司：{negoc}",
   "inquiryOrder.form.hintFixed":
-    "进口订单除产品外发送到 Sankhya 的内容。此处无需填写：全部来自咨询单、设置和 Sankhya 中的供应商档案。草稿保存所选产品和数量。",
+    "进口订单除产品外发送到 Sankhya 的内容。此处无需填写：全部来自 Pre-order、设置和 Sankhya 中的供应商档案。草稿保存所选产品和数量。",
   "inquiryOrder.form.deliveriesFixed":
-    "按咨询单的排程：每批交货日期装运（ETD），50 天后到港（ETA），再 10 天后到 Wellmix。",
+    "按 Pre-order 的排程：每批交货日期装运（ETD），50 天后到港（ETA），再 10 天后到 Wellmix。",
   "inquiryOrder.form.commissionPending":
     "EXW：供应商档案中没有此值；Sankhya 将按档案填写",
   "inquiryOrder.form.plusCharge": "附加费 {value}",
@@ -490,11 +479,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.fixed.paymentMissing":
     "该供应商在 Sankhya 中没有首选付款条件：请在供应商（代码 {code}）中设置后再回来。没有它无法创建订单。",
   "inquiryOrder.fixed.port": "装运港",
-  "inquiryOrder.fixed.portFrom": "供应商在咨询单中回复的港口。",
+  "inquiryOrder.fixed.portFrom": "供应商在 Pre-order 中回复的港口。",
   "inquiryOrder.fixed.portLast":
-    "咨询单中没有回复的港口：使用该供应商在 Sankhya 上一张订单的港口。",
+    "Pre-order 中没有回复的港口：使用该供应商在 Sankhya 上一张订单的港口。",
   "inquiryOrder.fixed.portNone":
-    "无港口：咨询单中没有回复的港口，供应商也没有以前的订单。",
+    "无港口：Pre-order 中没有回复的港口，供应商也没有以前的订单。",
   "inquiryOrder.fixed.broker": "报关行",
   "inquiryOrder.fixed.brokerMatch":
     "设置中的规则：“{product}”名称中含有“{term}”。",
@@ -511,9 +500,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.settings.codeHint": "Sankhya 中的合作伙伴代码（CODPARC）。",
   "settings.error.broker_code_invalid":
     "报关行代码无效：只能使用数字（Sankhya 中的合作伙伴代码）。",
-  "inquiryOrder.title": "确认咨询单 {n} 的订单",
+  "inquiryOrder.title": "确认 Pre-order {n} 号的订单",
   "inquiryOrder.open": "创建订单",
-  "inquiryOrder.review": "查看本咨询单的订单（{n}）",
+  "inquiryOrder.review": "查看本 Pre-order 的订单（{n}）",
   "inquiryOrder.pending": "发送中…",
   "inquiryOrder.submit": "在 Sankhya 中创建订单",
   "inquiryOrder.submitPortal": "创建订单",
@@ -521,7 +510,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "用勾选的产品在门户中创建采购订单，并写入 Sankhya。订单随后进入“订单”环节。",
   "inquiryOrder.submitHintOff":
     "Sankhya 执行已关闭：订单仅在门户中创建，之后可在本页发送到 Sankhya。",
-  "inquiryOrder.summary.title": "咨询单的订单",
+  "inquiryOrder.summary.title": "Pre-order 的订单",
   "inquiryOrder.summary.items": "{n} 个产品",
   "inquiryOrder.summary.approved": "{n} 个已批准",
   "inquiryOrder.summary.registered": "{n} 个已建档",
@@ -542,7 +531,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.blocked.pending":
     "所有产品都已决定且已批准的产品都已建档后，才能创建订单。",
   "inquiryOrder.blocked.ordered": "所有已批准的产品都已在订单中。",
-  "inquiryOrder.blocked.none": "没有已批准的产品：本咨询单不会生成订单。",
+  "inquiryOrder.blocked.none": "没有已批准的产品：本 Pre-order 不会生成订单。",
   "inquiryOrder.terms.title": "供应商与条件",
   "inquiryOrder.terms.supplier": "供应商",
   "inquiryOrder.terms.supplierCode": "Sankhya 代码（CODPARC）",
@@ -556,8 +545,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.terms.sankhyaOff": "Sankhya 执行已关闭（Sankhya 集成 → 流程）",
   "inquiryOrder.terms.sankhyaNone": "此环境没有 Sankhya 凭据",
   "inquiryOrder.terms.currencyNote":
-    "咨询单的币种与 Sankhya 设置的币种（{currency}）不同：订单的币种代码取自 Sankhya 的币种表。",
-  "inquiryOrder.orders.title": "本咨询单的订单",
+    "Pre-order 的币种与 Sankhya 设置的币种（{currency}）不同：订单的币种代码取自 Sankhya 的币种表。",
+  "inquiryOrder.orders.title": "本 Pre-order 的订单",
   "inquiryOrder.orders.order": "订单",
   "inquiryOrder.orders.items": "产品数",
   "inquiryOrder.orders.sankhya": "Sankhya",
@@ -568,13 +557,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.orders.resend": "重新发送到 Sankhya",
   "inquiryOrder.lines.title": "订单产品",
   "inquiryOrder.lines.hint":
-    "核对咨询单中商定的内容，并做最后的数量调整。应留到其他订单的产品请取消勾选。箱数、体积和金额随数量变化。",
+    "核对 Pre-order 中商定的内容，并做最后的数量调整。应留到其他订单的产品请取消勾选。箱数、体积和金额随数量变化。",
   "inquiryOrder.lines.none": "尚无可进入订单的产品。",
   "inquiryOrder.lines.totals": "合计",
   "inquiryOrder.lines.picked": "已勾选 {n} 个产品",
   "inquiryOrder.lines.delivery": "第 {n} 批",
   "inquiryOrder.lines.roundsLocked":
-    "有颜色变体时，每批的数量请在咨询单中调整。",
+    "有颜色变体时，每批的数量请在 Pre-order 中调整。",
   "inquiryOrder.lines.belowMoq": "低于商定的最小起订量。",
   "inquiryOrder.line.set": "每套 {n} 件",
   "inquiryOrder.col.number": "编号",
@@ -588,15 +577,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.notice.created": "采购订单 #{n} 已创建。",
   "inquiryOrder.notice.sankhyaDone": "已写入 Sankhya：{nunota}。",
   "inquiryOrder.notice.sankhyaError":
-    "发送到 Sankhya 失败：请在“本咨询单的订单”中查看原因并重新发送。",
+    "发送到 Sankhya 失败：请在“本 Pre-order 的订单”中查看原因并重新发送。",
   "inquiryOrder.notice.sankhyaOff": "Sankhya 执行已关闭：订单仅在门户中。",
   "inquiryOrder.notice.openOrder": "打开订单",
   "inquiryOrder.error.inquiry_order_undecided":
-    "本咨询单还有未决定的产品：请先逐一批准或拒绝，再创建订单。",
+    "本 Pre-order 还有未决定的产品：请先逐一批准或拒绝，再创建订单。",
   "inquiryOrder.error.container_occupancy":
-    "订单未创建：每批交货的每个集装箱装载率至少需达到98%。请调整数量或向询价中添加产品。",
+    "订单未创建：每批交货的每个集装箱装载率至少需达到98%。请调整数量或向 Pre-order 中添加产品。",
   "inquiryOrder.gate.blockedText":
-    "订单未创建：每批交货的每个集装箱装载率至少需达到{min}%（理想为100%）。请调整数量，或向询价中添加同一供应商和品类的产品：",
+    "订单未创建：每批交货的每个集装箱装载率至少需达到{min}%（理想为100%）。请调整数量，或向 Pre-order 中添加同一供应商和品类的产品：",
   "inquiryOrder.gate.partialText":
     "所有集装箱都已达到{min}%的最低装载率，但以下集装箱仍有空间。理想为100%；可以在此添加产品：",
   "inquiryOrder.gate.sendAnyway": "仍然创建",
@@ -606,13 +595,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "有已批准的产品尚未建档或样品未批准：全部就绪后才能生成订单。",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "供应商没有 Sankhya 代码（CODPARC）：没有它订单无法发送到 Sankhya。请检查供应商档案。",
-  "inquiryOrder.notice.sankhyaRounds":
-    "这是采购计划的Master control：在 Sankhya 中每一批都是独立订单，在该批订单生成时写入。",
   "inquiryOrder.orders.round": "Master control #{parent} 的第 {n} 批",
   "inquiryOrder.orders.child": "Master control #{parent} 的{kind}",
-  "inquiryOrder.orders.sample": "Master control #{parent} 的样品订单",
-  "inquiryOrder.orders.byRound":
-    "Master control：每批一张订单（已生成 {done}/{total}）",
   "inquiryOrder.orders.track": "track {track}",
   "inquiryOrder.form.title": "订单信息",
   "inquiryOrder.form.hint":
@@ -621,7 +605,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "进口订单除产品外发送到 Sankhya 的内容。付款条件、港口和报关行是固定的，显示在“供应商与条件”框中。可以保存草稿，稍后继续。",
   "inquiryOrder.form.draftSaved": "草稿保存于 {at}。",
   "inquiryOrder.form.draftNotice":
-    "订单草稿已保存，在订单创建前保留在咨询单中。",
+    "订单草稿已保存，在订单创建前保留在 Pre-order 中。",
   "inquiryOrder.form.saveDraft": "保存草稿",
   "inquiryOrder.form.buyerCode": "采购分析员",
   "inquiryOrder.form.buyerCodeHint":
@@ -647,7 +631,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.note": "订单备注",
   "inquiryOrder.form.deliveries": "各批日期",
   "inquiryOrder.form.deliveriesHintMany":
-    "每一批在 Sankhya 中都是Master control下的子订单，使用各自的日期。Master control使用第一批的日期。",
+    "每一批在 Sankhya 中都是 Master control 下的子订单，使用各自的日期。Master control 使用第一批的日期。",
   "inquiryOrder.form.deliveriesHintOne": "单批交货：订单的日期。",
   "inquiryOrder.form.delivery": "批次",
   "inquiryOrder.form.single": "单批",
@@ -672,10 +656,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.supplier_request": "决定供应商的回复",
   "inquiryOrder.list.draft": "打开订单草稿",
   "inquiryOrder.list.orders": "查看订单",
-  "inquiryOrder.orders.waiting": "等待Master control的准备完成及该批日期",
+  "inquiryOrder.orders.waiting": "等待 Master control 的准备完成及该批日期",
   "inquiryOrder.form.importType": "进口类型",
   "inquiryOrder.form.importTypeHint":
-    "随Master control和子订单发送到 Sankhya；样品订单按“样品”发送。",
+    "随 Master control 和子订单发送到 Sankhya；样品订单按“样品”发送。",
   "inquiryOrder.form.importType.N": "普通",
   "inquiryOrder.form.importType.E": "客户订货",
   "inquiryOrder.form.importType.C": "代理进口",

@@ -4,7 +4,7 @@
 - **Quem vê**: admin e quem tem a função diretoria de compras ou diretoria executiva. O link fica no menu do admin e no topo dos painéis.
 - **Filtros**: período, módulo (prefixo da ação: solicitações, cotações, aprovações, pedidos, pagamentos, documentos, dumping, produção, embarque, recebimento, artes, equipe, configurações), pessoa, nº do pedido (traz o pedido e a solicitação dele) e texto.
 - **Cada linha**: quando, quem, ação, resumo com link para a tela, e o antes/depois quando a ação gravou.
-- **Limite**: a camada de dados só filtra por igualdade. Por isso a tela lê as 3.000 entradas mais recentes (já filtradas por pessoa ou pedido, quando informados) e filtra o resto em memória, 100 por página. Quando chega ao teto, a tela avisa.
+- **Limite**: a camada de dados só filtra por igualdade. Por isso a tela lê as 3.000 entradas mais recentes (já filtradas por pessoa ou pedido, quando informados) e filtra o resto em memória, na paginação padrão (docs/ARQUITETURA.md, "Paginação igual em toda tabela"). Quando chega ao teto, a tela avisa.
 
 ## Painéis por área (`/app/dashboards`, só a Wellmix)
 Números calculados na hora; cada um leva à tela onde se age. Abaixo, os pedidos que pedem atenção.

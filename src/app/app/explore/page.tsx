@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -151,7 +152,7 @@ export default async function ExplorePage({
           </Link>
         </div>
       ) : null}
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {deniedScreen ? (
         <Alert tone="warning">
           {t("access.denied", { screen: t(SCREEN_LABEL[deniedScreen]) })}

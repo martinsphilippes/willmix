@@ -22,7 +22,7 @@ export async function reviewSupplierSheetAction(form: FormData) {
   await run(back, async () => {
     assertScreen(user, "products");
     const sheetId = ID.parse(raw);
-    const decision = z.enum(["accept", "reject"]).parse(str(form, "decision"));
+    const decision = field(form, "decision", z.enum(["accept", "reject"]));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
     const { reviewSupplierSheet } =
       await import("@/lib/services/supplier-sheets");

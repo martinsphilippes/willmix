@@ -480,8 +480,6 @@ export function RequestDetailsScreen(props: RequestDetailsScreenProps) {
   return (
     <>
       <PageHeader
-        help={{ body: "help.requests.body", steps: "help.requests.steps" }}
-        t={t}
         title={props.title}
         subtitle={
           <span

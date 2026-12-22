@@ -7,9 +7,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { cx } from "@/components/ui";
+import { cx, Table, Td, Th } from "@/components/ui";
 import { STRATEGY_VIEW_COOKIE, type StrategyView } from "@/lib/strategy-view";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Duas formas de ver a Estratégia de compra (dono, 23/11/2026;
@@ -123,11 +122,9 @@ export function StrategyTableRow({
         data-strategy-row-open={open ? "1" : "0"}
       >
         {cells.map((cell, i) => (
-          <td key={i} className="px-2.5 py-2">
-            <CellText>{cell}</CellText>
-          </td>
+          <Td key={i}>{cell}</Td>
         ))}
-        <td className="whitespace-nowrap px-2.5 py-2 text-right">
+        <Td className="whitespace-nowrap text-right">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -137,12 +134,12 @@ export function StrategyTableRow({
           >
             {open ? labels.close : labels.open}
           </button>
-        </td>
+        </Td>
       </tr>
       <tr hidden={!open} data-strategy-row-card={rowKey}>
-        <td colSpan={columns} className="bg-zinc-50 px-2.5 pb-3 pt-1">
+        <Td colSpan={columns} className="bg-zinc-50 pb-3">
           <div className="max-w-xl">{children}</div>
-        </td>
+        </Td>
       </tr>
     </>
   );
@@ -160,23 +157,16 @@ export function StrategyTable({
   marker: string;
 }) {
   return (
-    <div
-      className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"
-      data-strategy-table={marker}
-    >
-      <table className="w-full min-w-[52rem] text-sm">
-        <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
-          <tr>
-            {heads.map((head, i) => (
-              <th key={i} className="whitespace-nowrap px-2.5 py-2">
-                <CellText max="">{head}</CellText>
-              </th>
-            ))}
-            <th className="w-10 px-2.5 py-2" />
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
+    <Table dense data-strategy-table={marker} tableClassName="min-w-[52rem]">
+      <thead>
+        <tr>
+          {heads.map((head, i) => (
+            <Th key={i}>{head}</Th>
+          ))}
+          <Th className="w-10" />
+        </tr>
+      </thead>
+      <tbody>{children}</tbody>
+    </Table>
   );
 }

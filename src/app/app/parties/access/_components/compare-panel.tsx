@@ -7,7 +7,7 @@ import {
   type AccessUrlState,
 } from "@/lib/partner-access-view";
 import type { AccessProfileInfo } from "@/lib/services/partner-access";
-import { Field, LinkButton, Select, cx } from "@/components/ui";
+import { cx, Field, LinkButton, Select, Table, Td, Th } from "@/components/ui";
 import { AutoApply } from "@/components/auto-apply";
 import { SidePanel } from "@/components/side-panel";
 import {
@@ -17,7 +17,6 @@ import {
   profileLabel,
   screenName,
 } from "./shared";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Painel "Comparar acessos" (dono, 14/11/2026): dois tipos ou perfis, "Abre"
@@ -42,9 +41,6 @@ export function ComparePanel({
   const shown = url.all ? rows : differs;
   const nameA = profileLabel(a, t);
   const nameB = profileLabel(b, t);
-  const th =
-    "border-b border-zinc-200 bg-zinc-50/80 px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500";
-  const td = "border-b border-zinc-100 px-2 py-2 align-middle text-[13px]";
   const hidden = baseParams(url);
   return (
     <SidePanel
@@ -109,69 +105,59 @@ export function ComparePanel({
       </p>
 
       {shown.length ? (
-        <div className="-mx-4 mt-3 overflow-x-auto border-y border-zinc-200 sm:mx-0 sm:rounded-xl sm:border">
-          <table className="w-full text-left text-sm" data-access-compare-table>
-            <thead>
-              <tr>
-                <th rowSpan={2} className={th}>
-                  <CellText max="">{t("partnerAccess.col.screen")}</CellText>
-                </th>
-                <th colSpan={2} className={cx(th, "border-l text-center")}>
-                  {t("partnerAccess.col.open")}
-                </th>
-                <th colSpan={2} className={cx(th, "border-l text-center")}>
-                  {t("partnerAccess.col.menu")}
-                </th>
-              </tr>
-              <tr>
-                {["A", "B", "A", "B"].map((x, i) => (
-                  <th
-                    key={i}
-                    className={cx(
-                      th,
-                      "w-12 text-center",
-                      i % 2 === 0 && "border-l",
-                    )}
-                    title={x === "A" ? nameA : nameB}
-                  >
-                    <CellText max="">{x}</CellText>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr
-                  key={r.screen}
-                  className={cx(
-                    "transition hover:bg-brand-50/40",
-                    (r.openDiff || r.menuDiff) && "bg-amber-50/60",
-                  )}
-                  data-access-compare={r.screen}
-                  data-differs={r.openDiff || r.menuDiff ? "1" : undefined}
-                  data-open-differs={r.openDiff ? "1" : undefined}
-                  data-menu-differs={r.menuDiff ? "1" : undefined}
+        <Table dense className="mt-3" data-access-compare-table>
+          <thead>
+            <tr>
+              <Th rowSpan={2}>{t("partnerAccess.col.screen")}</Th>
+              <Th colSpan={2} className="border-l text-center">
+                {t("partnerAccess.col.open")}
+              </Th>
+              <Th colSpan={2} className="border-l text-center">
+                {t("partnerAccess.col.menu")}
+              </Th>
+            </tr>
+            <tr>
+              {["A", "B", "A", "B"].map((x, i) => (
+                <Th
+                  key={i}
+                  className={cx("w-12 text-center", i % 2 === 0 && "border-l")}
+                  title={x === "A" ? nameA : nameB}
                 >
-                  <td className={cx(td, "font-medium text-zinc-900")}>
-                    <CellText>{screenName(t, r.screen)}</CellText>
-                  </td>
-                  <td className={cx(td, "border-l text-center")}>
-                    <YesNo t={t} value={r.a.open} highlight={r.openDiff} />
-                  </td>
-                  <td className={cx(td, "text-center")}>
-                    <YesNo t={t} value={r.b.open} highlight={r.openDiff} />
-                  </td>
-                  <td className={cx(td, "border-l text-center")}>
-                    <YesNo t={t} value={r.a.menu} highlight={r.menuDiff} />
-                  </td>
-                  <td className={cx(td, "text-center")}>
-                    <YesNo t={t} value={r.b.menu} highlight={r.menuDiff} />
-                  </td>
-                </tr>
+                  {x}
+                </Th>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr
+                key={r.screen}
+                className={cx(
+                  "transition hover:bg-brand-50/40",
+                  (r.openDiff || r.menuDiff) && "bg-amber-50/60",
+                )}
+                data-access-compare={r.screen}
+                data-differs={r.openDiff || r.menuDiff ? "1" : undefined}
+                data-open-differs={r.openDiff ? "1" : undefined}
+                data-menu-differs={r.menuDiff ? "1" : undefined}
+              >
+                <Td className="font-medium">{screenName(t, r.screen)}</Td>
+                <Td className="border-l text-center">
+                  <YesNo t={t} value={r.a.open} highlight={r.openDiff} />
+                </Td>
+                <Td className="text-center">
+                  <YesNo t={t} value={r.b.open} highlight={r.openDiff} />
+                </Td>
+                <Td className="border-l text-center">
+                  <YesNo t={t} value={r.a.menu} highlight={r.menuDiff} />
+                </Td>
+                <Td className="text-center">
+                  <YesNo t={t} value={r.b.menu} highlight={r.menuDiff} />
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       ) : (
         <p
           className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-900"

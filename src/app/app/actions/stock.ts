@@ -12,7 +12,7 @@ import {
   startStockCount,
   submitStockCount,
 } from "@/lib/services/stock";
-import { requireUser, run, str } from "./helpers";
+import { field, fieldNumber, requireUser, run, str } from "./helpers";
 
 const ID = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const QTY = z.coerce.number().finite().min(0).max(1e9);
@@ -47,7 +47,7 @@ export async function stockOutAction(form: FormData) {
 export async function startStockCountAction(form: FormData) {
   const user = await requireUser();
   await run("/app/inventory/counts", async () => {
-    const note = NOTE.parse(str(form, "note"));
+    const note = field(form, "note", NOTE);
     const count = await startStockCount(user, note);
     return `/app/inventory/counts/${count.id}?started=1`;
   });
@@ -110,8 +110,7 @@ export async function setMinStockAction(form: FormData) {
     : "/app/inventory";
   await run(back, async () => {
     const productId = ID.parse(str(form, "productId"));
-    const value = str(form, "minStock").replace(",", ".");
-    const minStock = value === "" ? null : QTY.parse(value);
+    const minStock = fieldNumber(form, "minStock", QTY.nullable());
     await setMinStock(user, productId, minStock);
     const url = new URL(back, "http://x");
     url.searchParams.set("limit", "saved");

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -99,8 +100,6 @@ export default async function FamilyRulesPage({
   return (
     <div data-registry="family">
       <PageHeader
-        help={{ body: "help.lines.body", steps: "help.catalog.lines.steps" }}
-        t={t}
         title={t("registry.page.family.title")}
         subtitle={t("registry.page.family.subtitle")}
         actions={
@@ -131,7 +130,7 @@ export default async function FamilyRulesPage({
       ) : null}
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {families.length === 0 ? (

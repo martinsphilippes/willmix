@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { withTempStore } from "./setup";
 import { xlsxBytes } from "./xlsx-fixture";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
@@ -140,7 +141,7 @@ describe("cópia de teste só no portal", () => {
     await setBookingItemsNcm(admin, [item.id], "7013.37.00");
     await setTestFamily(lot.id);
     await lots.closeBookingLot(admin, lot.id);
-    const { buildSchedule, todayIso, addDaysIso } =
+    const { buildSchedule, addDaysIso } =
       await import("@/lib/workflow/request-schedule");
     const opened = await svc.openSupplierRequest(admin, {
       itemId: item.id,
@@ -150,7 +151,7 @@ describe("cópia de teste só no portal", () => {
       searchQuery: null,
       schedule: buildSchedule({
         quantities: [1536, 1536],
-        firstDate: addDaysIso(todayIso(), 30),
+        firstDate: addDaysIso(brasiliaDay(), 30),
         intervalDays: 30,
       }),
     });

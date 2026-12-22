@@ -201,7 +201,7 @@ export async function addSamplingFile(
     "sampling.file",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: amostragem, ${kind === "video" ? "vídeo" : "foto"} ${doc.name}`,
+    `Pre-order nº ${request.number}: amostragem, ${kind === "video" ? "vídeo" : "foto"} ${doc.name}`,
   );
   return updated;
 }
@@ -229,7 +229,7 @@ export async function removeSamplingFile(
     "sampling.file_remove",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: amostragem, retirado ${file.fileName}`,
+    `Pre-order nº ${request.number}: amostragem, retirado ${file.fileName}`,
   );
   return updated;
 }
@@ -267,7 +267,7 @@ export async function submitSampling(
     "sampling.submit",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: amostragem enviada (rodada ${sampling.round}, ${files} arquivos)`,
+    `Pre-order nº ${request.number}: amostragem enviada (rodada ${sampling.round}, ${files} arquivos)`,
   );
   await notifyTo(request, "wellmix", "submitted", { files });
   return updated;
@@ -312,7 +312,7 @@ export async function reviewSampling(
     `sampling.${decision}`,
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: amostragem ${decision === "approve" ? "aprovada" : "reprovada"} (rodada ${sampling.round})`,
+    `Pre-order nº ${request.number}: amostragem ${decision === "approve" ? "aprovada" : "reprovada"} (rodada ${sampling.round})`,
     { status: sampling.status },
     { status: decision === "approve" ? "approved" : "rejected" },
   );
@@ -397,7 +397,7 @@ export async function setSupplierRequestSamplingNeed(
     "supplier_request.sampling_need",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: necessita amostragem = ${need ? "sim" : "não"}`,
+    `Pre-order nº ${request.number}: necessita amostragem = ${need ? "sim" : "não"}`,
     { samplingNeed: request.samplingNeed ?? null },
     { samplingNeed: need ? "yes" : "no" },
   );

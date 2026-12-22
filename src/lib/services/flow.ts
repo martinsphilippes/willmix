@@ -683,7 +683,7 @@ export const flowInquiryOrderCasesFor = cache(
       out.push({
         ...looseCase,
         kind: "inquiry_order",
-        title: `Consulta nº ${anchor.number}`,
+        title: `Pre-order nº ${anchor.number}`,
         detail: "",
         text: {
           title: "flow.inquiryOrder.title",
@@ -969,9 +969,6 @@ async function loadFlowAll(
   return { entities, progress };
 }
 
-/** Pedidos por página na aba "Todos no passo". */
-export const FLOW_STEP_PAGE = 50;
-
 /**
  * Texto da busca de um pedido no "Todos no passo" (dono, 17/11/2026): o
  * número (#1234), o fornecedor, o cliente e o produto. A busca vale para
@@ -1067,7 +1064,13 @@ async function searchEntities(
 export async function flowStepEntities(
   user: User,
   step: Pick<FlowStep, "block" | "key">,
-  options: { page?: number; load?: boolean; q?: string } = {},
+  options: {
+    page?: number;
+    load?: boolean;
+    q?: string;
+    /** Pedidos por página, os escolhidos no aparelho (`currentPageSize`). */
+    size: number;
+  },
 ): Promise<{
   entities: FlowEntity[];
   total: number;
@@ -1129,7 +1132,8 @@ async function stepEntities(
     page = 1,
     load = true,
     q = "",
-  }: { page?: number; load?: boolean; q?: string } = {},
+    size,
+  }: { page?: number; load?: boolean; q?: string; size: number },
 ): Promise<{
   entities: FlowEntity[];
   total: number;
@@ -1171,10 +1175,10 @@ async function stepEntities(
         )
       ).entities.get(id) ?? [];
     const found = query ? await searchEntities(all, query) : all;
-    const pages = Math.max(1, Math.ceil(found.length / FLOW_STEP_PAGE));
+    const pages = Math.max(1, Math.ceil(found.length / size));
     const at = Math.min(Math.max(1, page), pages);
     return {
-      entities: found.slice((at - 1) * FLOW_STEP_PAGE, at * FLOW_STEP_PAGE),
+      entities: found.slice((at - 1) * size, at * size),
       total: all.length,
       matched: found.length,
       page: at,
@@ -1186,11 +1190,11 @@ async function stepEntities(
     const texts = await summarySearchTexts();
     ids = ids.filter((x) => matchesQuery(texts.get(x) ?? "", query));
   }
-  const pages = Math.max(1, Math.ceil(ids.length / FLOW_STEP_PAGE));
+  const pages = Math.max(1, Math.ceil(ids.length / size));
   const at = Math.min(Math.max(1, page), pages);
   if (!load)
     return { entities: [], total, matched: ids.length, page: at, pages };
-  const slice = ids.slice((at - 1) * FLOW_STEP_PAGE, at * FLOW_STEP_PAGE);
+  const slice = ids.slice((at - 1) * size, at * size);
   const rank = new Map(slice.map((x, i) => [x, i]));
   const entities = (
     (await loadFlowAll(user, slice)).entities.get(id) ?? []

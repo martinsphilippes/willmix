@@ -1,5 +1,11 @@
 # Bolsão das agências
 
+## A regra que vale hoje
+
+- Bolsão das agências (dono, 18/12/2026; vale por cima do que fala da Wellmix designar a agência): a Wellmix não vincula mais a agência ao pedido (nem pela família nem pela única agência ativa; `assignPartnerAction` recusa `agencyId`); toda agência vê os pedidos sem agência com arte pronta para começar em `/app/orders/agency-pool`, o login que clica em "Iniciar trabalho" trava o pedido para a agência dele (`agency_locks`, `orders.agencyId`) e o prazo conta (`agencyLockSlaDays`, padrão 5 dias); um pedido por login por vez; nas últimas 24 h pode pedir a postergação, que a Wellmix autoriza ou não na mesma tela; vencido o prazo, o pedido volta ao bolsão e a agência fica 24 h sem travá-lo de novo; quem fecha a arte de todos os produtos fica vinculada (`src/lib/agency-lock.ts`, `src/lib/services/agency-lock.ts`, job `/api/jobs/agency-locks`, `sweepAgencyLocks`). Nos testes, a agência entra no pedido por `agencyTakesOrder` (`tests/unit/setup.ts`).
+
+<!-- fim da regra -->
+
 Pedido do dono (18/12/2026). Vale por cima do que os outros documentos dizem sobre a Wellmix designar a agência do pedido (docs/ARTWORK.md, docs/FLOW_MENU.md, "Arte: material completo, briefing e agência", docs/PARTNER_FAMILIES.md, a agência da família).
 
 **Só quem travou o pedido faz a arte** (dono, 21/12/2026, D6b): a agência que travou ou o Designer da Wellmix que travou, como uma agência. Sem trava, ninguém recebe a arte. Detalhe na seção "Designer da Wellmix no bolsão", abaixo.

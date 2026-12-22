@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import { cx, formatMoney } from "@/components/ui";
 import type { AccountTotals, Money } from "@/lib/services/customer-accounts";
@@ -213,36 +212,6 @@ export function IconLink({
       >
         <path d={ICON_PATH[icon]} />
       </svg>
-    </Link>
-  );
-}
-
-/**
- * Aba da ficha (link; a aba escolhida fica sublinhada na cor da marca). Trocar
- * de aba muda o conteúdo embaixo sem levar a tela de volta ao topo.
- */
-export function TabLink({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "page" : undefined}
-      className={cx(
-        "flex-1 border-b-2 px-3 py-2.5 text-center text-sm font-semibold transition sm:text-base",
-        active
-          ? "border-brand-600 text-brand-700"
-          : "border-transparent text-zinc-600 hover:border-zinc-300 hover:text-zinc-900",
-      )}
-    >
-      {children}
     </Link>
   );
 }

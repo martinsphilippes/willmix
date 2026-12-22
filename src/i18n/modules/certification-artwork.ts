@@ -34,9 +34,6 @@ export const pt = {
   "certFlow.sealHint":
     "Selo de certificação: a certificadora (OCP) do pedido envia o selo. Quem faz a arte da embalagem (a agência do pedido ou a Wellmix) baixa o selo, aplica na arte e envia a arte com o selo. A Wellmix confere.",
   "certFlow.sheetNote": "Certificação pedida na ficha: {note}",
-  "certFlow.sheet.intro":
-    "Ficha de compra do pedido, para a certificação: fornecedor, produto, caixa, programação, fotos, preço e classificação fiscal. Só leitura.",
-  "certFlow.sheet.photosHint": "Fotos do produto e da caixa enviadas na ficha.",
   "certFlow.dossier.hint":
     "Para gerar o selo, o pedido completo está aqui: os itens com foto e código, a ficha de compra (dados técnicos, preço e fotos) e os arquivos do pedido.",
   "certFlow.dossier.certs":
@@ -59,16 +56,6 @@ export const pt = {
     "Pedido #{n}: sem certificadora (OCP) para o selo e o memorial",
   "certFlow.notify.noOcp.body":
     "O selo de certificação e o memorial descritivo são enviados pela certificadora (OCP) do pedido, e este está sem ela. Vincule a certificadora em Parceiros do pedido.",
-  "certFlow.brief.sealPending":
-    "Selo de certificação: aguardando o despachante. Deixe o espaço do selo na arte.",
-  "certFlow.brief.sealReady":
-    "Selo de certificação disponível: baixe no pedido, aplique na arte e envie a arte com o selo.",
-  "certFlow.brief.sealSent": "Arte com o selo enviada; a Wellmix confere.",
-  "certFlow.brief.sealDone":
-    "Selo de certificação aplicado na arte e conferido.",
-  "certFlow.brief.sealRejected":
-    "Arte com o selo a refazer: veja o motivo no pedido e envie a arte de novo.",
-  "certFlow.brief.open": "Ver no pedido",
   "tasks.group.cert_step": "Certificação",
   "tasks.group.cert_validate": "Validar certificação",
   "tasks.seal.issue.title": "Gerar o selo de certificação: pedido #{n}",
@@ -227,10 +214,6 @@ export const en: Record<keyof typeof pt, string> = {
   "certFlow.sealHint":
     "Certification seal: the order's certifier (OCP) sends the seal. Whoever makes the packaging artwork (the order's agency or Wellmix) downloads the seal, applies it to the artwork and sends the artwork with the seal. Wellmix checks it.",
   "certFlow.sheetNote": "Certification requested on the sheet: {note}",
-  "certFlow.sheet.intro":
-    "Purchase sheet of the order, for certification: supplier, product, carton, schedule, photos, price and tax classification. Read only.",
-  "certFlow.sheet.photosHint":
-    "Photos of the product and the carton sent on the sheet.",
   "certFlow.dossier.hint":
     "To issue the seal, the complete order is here: the items with photo and code, the purchase sheet (technical data, price and photos) and the order files.",
   "certFlow.dossier.certs":
@@ -253,17 +236,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Order #{n}: no certifier (OCP) for the seal and the technical description",
   "certFlow.notify.noOcp.body":
     "The certification seal and the technical description are sent by the order's certifier (OCP), and this order has none. Link the certifier under Order partners.",
-  "certFlow.brief.sealPending":
-    "Certification seal: waiting for the customs broker. Leave room for the seal in the artwork.",
-  "certFlow.brief.sealReady":
-    "Certification seal available: download it on the order, apply it to the artwork and send the artwork with the seal.",
-  "certFlow.brief.sealSent":
-    "Artwork with the seal sent; Wellmix is checking it.",
-  "certFlow.brief.sealDone":
-    "Certification seal applied to the artwork and checked.",
-  "certFlow.brief.sealRejected":
-    "Artwork with the seal to be redone: see the reason on the order and send the artwork again.",
-  "certFlow.brief.open": "View on the order",
   "tasks.group.cert_step": "Certification",
   "tasks.group.cert_validate": "Validate certification",
   "tasks.seal.issue.title": "Issue the certification seal: order #{n}",
@@ -422,9 +394,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "certFlow.sealHint":
     "认证标志：由订单的认证机构（OCP）提交认证标志。负责包装设计稿的一方（订单的设计公司或 Wellmix）下载标志，放入设计稿，并提交带标志的设计稿。由 Wellmix 核对。",
   "certFlow.sheetNote": "采购单要求的认证：{note}",
-  "certFlow.sheet.intro":
-    "订单采购单（供认证使用）：供应商、产品、外箱、排期、照片和价格和税则归类。仅可查看。",
-  "certFlow.sheet.photosHint": "采购单中上传的产品和外箱照片。",
   "certFlow.dossier.hint":
     "出具标志所需的完整订单资料都在这里：带照片和编码的产品明细、采购单（技术数据、价格和照片）以及订单文件。",
   "certFlow.dossier.certs": "产品和供应商已登记的认证：",
@@ -443,15 +412,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "订单 #{n}：尚未关联负责标志和说明书的认证机构（OCP）",
   "certFlow.notify.noOcp.body":
     "认证标志和技术说明书由订单的认证机构（OCP）提交，而此订单尚未关联认证机构。请在“订单合作方”中关联认证机构。",
-  "certFlow.brief.sealPending":
-    "认证标志：等待报关行提交。请在设计稿中预留标志位置。",
-  "certFlow.brief.sealReady":
-    "认证标志已可用：请在订单中下载，放入设计稿，并提交带标志的设计稿。",
-  "certFlow.brief.sealSent": "带标志的设计稿已提交，Wellmix 正在核对。",
-  "certFlow.brief.sealDone": "认证标志已放入设计稿并核对通过。",
-  "certFlow.brief.sealRejected":
-    "带标志的设计稿需要重做：请在订单中查看原因并重新提交设计稿。",
-  "certFlow.brief.open": "在订单中查看",
   "tasks.group.cert_step": "认证",
   "tasks.group.cert_validate": "审核认证",
   "tasks.seal.issue.title": "出具认证标志：订单 #{n}",

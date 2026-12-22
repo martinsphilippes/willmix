@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { savePartyDraftAction } from "@/app/app/actions/form-drafts";
+import { formatTime } from "@/lib/dates";
 
 /*
  * Rascunho do Novo parceiro guardado sozinho no banco, por login (dono,
@@ -82,15 +83,7 @@ export function FormDraftAutosave({
       className="text-xs text-zinc-500"
       data-draft-saved={savedAt ? "1" : undefined}
     >
-      {savedAt
-        ? savedText.replace(
-            "{time}",
-            new Date(savedAt).toLocaleTimeString(undefined, {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          )
-        : null}
+      {savedAt ? savedText.replace("{time}", formatTime(savedAt)) : null}
     </span>
   );
 }

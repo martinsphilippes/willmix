@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { ownsUser } from "@/lib/auth/profile-view";
 import type { ReactNode } from "react";
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
@@ -48,6 +49,7 @@ import {
   cx,
   linkClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import {
   answerSupplierRequestStateAction,
@@ -407,7 +409,7 @@ export default async function SupplierRequestPage({
         back={`/app/supplier-requests/${r.id}`}
         t={t}
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {notices.map((n) => (
         <Alert key={n} tone="success">
           {n}
@@ -577,7 +579,6 @@ export default async function SupplierRequestPage({
     return (
       <>
         <PageHeader
-          t={t}
           title={pageTitle}
           subtitle={[
             wellmix ? supplier?.name : null,
@@ -652,37 +653,26 @@ export default async function SupplierRequestPage({
         )}
         {noticeBlock}
         {closedRows.length ? (
-          <nav
-            aria-label={t("consultaCancelled.tabs")}
-            className="mb-3 flex gap-1 overflow-x-auto border-b border-zinc-200 text-sm"
+          <LinkTabs
+            label={t("consultaCancelled.tabs")}
             data-consulta-tabs={tab}
-          >
-            {(
+            tabs={(
               [
                 ["items", liveRows.length],
                 ["cancelled", closedRows.length],
               ] as const
-            ).map(([id, n]) => (
-              <Link
-                key={id}
-                href={
-                  id === "items"
-                    ? `/app/supplier-requests/${r.id}`
-                    : `/app/supplier-requests/${r.id}?tab=cancelled`
-                }
-                aria-current={tab === id ? "page" : undefined}
-                data-consulta-tab={id}
-                className={cx(
-                  "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
-                  tab === id
-                    ? "border-brand-600 font-semibold text-brand-700"
-                    : "border-transparent text-zinc-600 hover:text-zinc-900",
-                )}
-              >
-                {t(`consultaCancelled.tab.${id}` as DictionaryKey)} ({n})
-              </Link>
-            ))}
-          </nav>
+            ).map(([id, count]) => ({
+              id,
+              href:
+                id === "items"
+                  ? `/app/supplier-requests/${r.id}`
+                  : `/app/supplier-requests/${r.id}?tab=cancelled`,
+              count,
+              active: tab === id,
+              label: t(`consultaCancelled.tab.${id}` as DictionaryKey),
+              data: { "data-consulta-tab": id },
+            }))}
+          />
         ) : null}
         <div data-supplier-table>
           <SupplierRequestTable
@@ -1981,7 +1971,6 @@ export default async function SupplierRequestPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={pageTitle}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">

@@ -51,7 +51,7 @@ export async function decideStrategyAction(form: FormData) {
   await run("/app/purchase-strategy", async () => {
     assertScreen(user, "purchaseStrategy");
     const id = ID.parse(str(form, "id"));
-    const approve = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const approve = field(form, "decision", z.enum(["approve", "reject"]));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
     const { decideStrategy } = await import("@/lib/services/purchase-strategy");
     const decision = await decideStrategy(user, id, {
@@ -225,7 +225,10 @@ export async function addQuoteScalePhotoAction(form: FormData) {
     assertScreen(user, "quotes");
     const quoteId = ID.parse(id);
     const productId = ID.parse(str(form, "productId"));
-    const [photo] = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const [photo] = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (!photo) throw new Error("photo_required");
     const { addQuoteScalePhoto } =
       await import("@/lib/services/purchase-quote");
@@ -281,7 +284,7 @@ export async function decideQuoteWinnerAction(form: FormData) {
   await run(quoteHome(form, id), async () => {
     assertScreen(user, "quotes");
     const quoteId = ID.parse(id);
-    const approve = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const approve = field(form, "decision", z.enum(["approve", "reject"]));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
     const { decideWinner } = await import("@/lib/services/purchase-quote");
     await decideWinner(user, quoteId, {

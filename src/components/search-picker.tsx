@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import {
+  DRAFT_RESTORE_EVENT,
+  draftLabelKey,
+  formFieldKeys,
+  type FormValues,
+} from "./form-values";
 import { cx, inputClass, inputDenseClass } from "./ui";
 import { HoverZoomPhoto } from "./hover-zoom-photo";
 import { matchesWords, searchWords } from "@/lib/db/store";
@@ -158,6 +164,7 @@ export function SearchPicker({
 }) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const hidden = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   // Fechar a lista ao sair do campo espera o clique na lista; voltar ao
   // campo antes disso cancela o fechamento (senão a lista aberta de novo
@@ -173,6 +180,24 @@ export function SearchPicker({
   );
   const [text, setText] = useState(initial?.name ?? "");
   const [open, setOpen] = useState(false);
+  // Envio recusado: volta o escolhido (id e nome), sem avisar a tela, que
+  // completaria outros campos por cima do que a pessoa digitou.
+  useEffect(() => {
+    const field = hidden.current;
+    const form = field?.form;
+    if (!field || !form) return;
+    const onRestore = (event: Event) => {
+      const values = (event as CustomEvent<FormValues>).detail;
+      const key = formFieldKeys(form).get(field);
+      if (!key || !(key in values)) return;
+      const id = values[key];
+      const label = values[draftLabelKey(key)] ?? "";
+      setSelected(id ? { id, name: label || id } : null);
+      setText(label);
+    };
+    form.addEventListener(DRAFT_RESTORE_EVENT, onRestore);
+    return () => form.removeEventListener(DRAFT_RESTORE_EVENT, onRestore);
+  }, []);
   // Última resposta da busca (com o texto buscado): a lista e o "buscando"
   // saem dela, sem estado extra no efeito.
   const [result, setResult] = useState<{ q: string; options: SearchOption[] }>({
@@ -278,7 +303,15 @@ export function SearchPicker({
   return (
     <div className={cx("relative min-w-0", className)} {...data("", kind)}>
       {name ? (
-        <input type="hidden" name={name} value={selected?.id ?? ""} />
+        <input
+          ref={hidden}
+          type="hidden"
+          name={name}
+          value={selected?.id ?? ""}
+          // O escolhido volta se o envio for recusado (P5, FormKeeper).
+          data-draft
+          data-draft-label={selected?.name ?? ""}
+        />
       ) : null}
       <div className="flex items-center gap-1">
         <input

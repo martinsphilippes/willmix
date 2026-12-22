@@ -377,10 +377,7 @@ export const registrationInquiryKey = (r: SupplierRequest): string =>
 
 /** Próxima ação do produto no cadastro, numa palavra para a coluna. */
 export type RegistrationNextAction =
-  | "complete"
-  | "register"
-  | "send"
-  | "wait_sample";
+  "complete" | "register" | "send" | "wait_sample";
 
 export function registrationNextAction(row: {
   state: RegistrationState;
@@ -2472,8 +2469,7 @@ export interface RegistrationTaskDraft {
   detail: string;
   text: {
     title:
-      | "productRegistration.task.title"
-      | "productRegistration.task.videoTitle";
+      "productRegistration.task.title" | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };
@@ -2551,7 +2547,7 @@ export async function registrationTaskDrafts(
     tasks.push({
       ...task,
       kind: "product_registration_video",
-      title: `Assistir o vídeo do item: consulta nº ${r.number}`,
+      title: `Assistir o vídeo do item: Pre-order nº ${r.number}`,
       text: { ...task.text, title: "productRegistration.task.videoTitle" },
       ownerUserId: user.id,
     });
@@ -2783,7 +2779,7 @@ export async function createPortalTestCopy(
     "product_registration.portal_test_copy",
     "supplier_request",
     clone.id,
-    `Cópia de teste só no portal do item nº ${original.number} (${original.id}): consulta nº ${clone.number}, produto ${product.id} e pedido #${order.number}; nada vai ao Sankhya`,
+    `Cópia de teste só no portal do item nº ${original.number} (${original.id}): Pre-order nº ${clone.number}, produto ${product.id} e pedido #${order.number}; nada vai ao Sankhya`,
   );
   return { requestId: clone.id, productId: product.id, orderId: order.id };
 }

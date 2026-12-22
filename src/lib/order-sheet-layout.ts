@@ -3,6 +3,7 @@ import type {
   OrderSheetHeader,
   OrderSheetItem,
 } from "@/lib/services/order-sheet";
+import { formatDate, formatDateTime } from "@/lib/dates";
 
 /*
  * Desenho da folha do pedido (o modelo de pedido da Wellmix), comum ao PDF e
@@ -26,25 +27,11 @@ export const orderSheetOrderNumber = (v: string | null) =>
 
 /** Data e hora (Brasília) como "10/11/2026 10:20". */
 export function orderSheetStamp(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-    .format(date)
-    .replace(",", "");
+  return iso ? formatDateTime(iso).replace(",", "") : "";
 }
 
 const dayOnly = (ymd: string | null) =>
-  ymd && /^\d{4}-\d{2}-\d{2}/.test(ymd)
-    ? `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}`
-    : "";
+  ymd ? formatDate(ymd.slice(0, 10)) : "";
 
 /** Símbolo da moeda como no modelo ("Price - ¥"). */
 export function orderSheetCurrencySign(currency: string): string {

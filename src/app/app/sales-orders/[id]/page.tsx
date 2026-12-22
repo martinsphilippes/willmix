@@ -168,11 +168,10 @@ export default async function SalesOrderPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("salesOrder.title", { n: String(order.number) })}
         subtitle={customer?.name ?? ""}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {notice ? (
         <Alert tone="success">{t(notice as DictionaryKey)}</Alert>
       ) : null}
@@ -490,9 +489,7 @@ export default async function SalesOrderPage({
                   {t("salesOrder.deliveryDate")}
                 </dt>
                 <dd>
-                  {order.deliveryDate
-                    ? formatDate(`${order.deliveryDate}T12:00:00Z`, t)
-                    : "—"}
+                  {order.deliveryDate ? formatDate(order.deliveryDate, t) : "—"}
                   {order.deliveryWindow ? ` · ${order.deliveryWindow}` : ""}
                 </dd>
               </div>

@@ -5,6 +5,7 @@ import type {
 } from "@/lib/services/step-touch";
 import type { StepTouchPlain } from "./step-touch-plain";
 import { Td, Th } from "./ui";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * As colunas "1º acesso" e "1º download" da tabela do passo (dono,
@@ -14,16 +15,8 @@ import { Td, Th } from "./ui";
  */
 
 /** Data e hora no horário de Brasília (o mesmo do histórico do passo). */
-export function stepTouchTime(value: string, t: Translate) {
-  return new Date(value).toLocaleString(t.intl, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  });
-}
+export const stepTouchTime = (value: string, t: Translate) =>
+  formatDateTime(value, t);
 
 export function StepTouchHeads({ t }: { t: Translate }) {
   return (

@@ -31,6 +31,7 @@ import {
 } from "./tasks";
 import { visibleTeamIds, wellmixTeam } from "./team";
 import { hierarchyIssues, type HierarchyIssue } from "@/lib/team-hierarchy";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Painel de SLA (docs/SLA_PANEL.md). Cada pendência da Wellmix cai no painel
@@ -220,20 +221,9 @@ function addTo(counts: SlaCounts, item: SlaItem) {
   else counts.later++;
 }
 
-/** Dia (AAAA-MM-DD) em Brasília. */
-function brazilDay(value: string | Date): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(date);
-}
-
 /** Etapa concluída dentro do prazo (pelo dia em Brasília). */
 function onTimeDay(completedAt: string, dueAt: string): boolean {
-  const due = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(dueAt)
-    ? dueAt.slice(0, 10)
-    : brazilDay(dueAt);
-  return brazilDay(completedAt) <= due;
+  return brasiliaDay(completedAt) <= brasiliaDay(dueAt);
 }
 
 /** Ordena a equipe como árvore (chefe, depois a equipe dele), com profundidade. */
@@ -652,7 +642,7 @@ async function partnerDelays(
         source: waiting ? "partner" : "task",
         kind: "supplier_request",
         title:
-          `Solicitação ao fornecedor nº ${r.number}: ${r.item.description ?? r.item.productName ?? ""}`.trim(),
+          `Pre-order nº ${r.number}: ${r.item.description ?? r.item.productName ?? ""}`.trim(),
         detail: "",
         link: `/app/supplier-requests/${r.id}`,
         dueAt,

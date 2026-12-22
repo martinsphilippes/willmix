@@ -1,8 +1,10 @@
 "use client";
 
+import { SaveBar } from "@/components/save-bar";
 import {
   useActionState,
   useEffect,
+  useRef,
   useMemo,
   useState,
   type ReactNode,
@@ -11,6 +13,7 @@ import {
   saveTeamAccessAction,
   type TeamSaveState,
 } from "@/app/app/actions/team";
+import { tabClass, tabLine } from "@/components/link-tabs";
 import { Alert, Button, cx } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -23,6 +26,7 @@ import {
 } from "@/lib/auth/screen-picker";
 import { PermissionList, type PermissionGroup } from "./permission-list";
 import { SearchSelect } from "@/components/search-select";
+import { formatTime } from "@/lib/dates";
 
 /*
  * Editar acessos de uma pessoa da equipe (dono, 14/11/2026; docs/ACCESS.md):
@@ -281,6 +285,9 @@ export function TeamAccessEditor({
       (!sameList(exceptions.added, member.exceptions.added) ||
         !sameList(exceptions.removed, member.exceptions.removed)));
 
+  // Hidratado: as escolhas já respondem (os testes esperam por esta marca).
+  const root = useRef<HTMLFormElement>(null);
+  useEffect(() => root.current?.setAttribute("data-ready", "1"), []);
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   useEffect(() => {
     if (state.ok && state.savedAt) onSaved?.();
@@ -359,12 +366,7 @@ export function TeamAccessEditor({
     ) : null;
   };
 
-  const savedAt = state.savedAt
-    ? new Date(state.savedAt).toLocaleTimeString(texts.intl, {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const savedAt = state.savedAt ? formatTime(state.savedAt, texts.intl) : "";
   const unselected = functions.filter((f) => !selected.includes(f.key));
   const field = "mb-1 block text-xs font-semibold text-zinc-700";
   const select =
@@ -397,6 +399,7 @@ export function TeamAccessEditor({
 
   return (
     <form
+      ref={root}
       action={formAction}
       className={cx("flex min-h-0 flex-col", mode === "drawer" && "h-full")}
       data-team-access-form={member.id}
@@ -426,7 +429,7 @@ export function TeamAccessEditor({
       <div
         className={cx(
           "min-h-0 flex-1 space-y-4",
-          mode === "drawer" && "overflow-y-auto px-4 pb-4 sm:px-5",
+          mode === "drawer" && "overflow-y-auto px-4 py-4 sm:px-5",
         )}
       >
         {/* "A conferir" (importação da planilha; dono, 16/11/2026): o
@@ -703,7 +706,7 @@ export function TeamAccessEditor({
           </h3>
           <div
             role="tablist"
-            className="mt-2 flex gap-1 border-b border-zinc-200"
+            className={`mt-2 flex gap-1 ${tabLine}`}
             aria-label={texts.effective}
           >
             {(["screens", "actions"] as const).map((v) => (
@@ -713,20 +716,14 @@ export function TeamAccessEditor({
                 role="tab"
                 aria-selected={view === v}
                 onClick={() => setView(v)}
-                className={cx(
-                  "-mb-px min-h-11 border-b-2 px-3 text-sm font-semibold transition",
-                  view === v
-                    ? "border-brand-600 text-brand-700"
-                    : "border-transparent text-zinc-500 hover:text-zinc-800",
-                )}
+                className={tabClass(view === v)}
                 data-team-view={v}
               >
-                {v === "screens" ? texts.screensTab : texts.actionsTab}
-                <span className="ml-1.5 text-xs font-medium tabular-nums text-zinc-400">
-                  {v === "screens"
-                    ? allScreens.filter((s) => screens.has(s)).length
-                    : allActions.filter((a) => actions.has(a)).length}
-                </span>
+                {v === "screens" ? texts.screensTab : texts.actionsTab} (
+                {v === "screens"
+                  ? allScreens.filter((s) => screens.has(s)).length
+                  : allActions.filter((a) => actions.has(a)).length}
+                )
               </button>
             ))}
           </div>
@@ -786,44 +783,41 @@ export function TeamAccessEditor({
         ) : null}
       </div>
 
-      <div
-        className={cx(
-          "flex flex-wrap items-center justify-end gap-2 border-t border-zinc-200 bg-white py-3",
-          mode === "drawer"
-            ? "px-4 sm:px-5"
-            : "sticky bottom-0 z-10 mt-4 bg-white/95 backdrop-blur",
-        )}
+      <SaveBar
+        place={mode === "drawer" ? "panel" : "page"}
+        start={
+          <span
+            role="status"
+            aria-live="polite"
+            className="mr-auto text-sm"
+            data-team-save-status={
+              pending
+                ? "saving"
+                : state.error
+                  ? "error"
+                  : dirty
+                    ? "dirty"
+                    : state.ok
+                      ? "saved"
+                      : "idle"
+            }
+          >
+            {pending ? (
+              <span className="text-zinc-500">{texts.saving}</span>
+            ) : state.error ? (
+              <span className="text-red-700" data-team-save-error>
+                {state.message}
+              </span>
+            ) : dirty ? (
+              <span className="text-amber-700">{texts.dirty}</span>
+            ) : state.ok ? (
+              <span className="font-medium text-emerald-700" data-team-saved>
+                {texts.saved.replace("{time}", savedAt)}
+              </span>
+            ) : null}
+          </span>
+        }
       >
-        <span
-          role="status"
-          aria-live="polite"
-          className="mr-auto text-sm"
-          data-team-save-status={
-            pending
-              ? "saving"
-              : state.error
-                ? "error"
-                : dirty
-                  ? "dirty"
-                  : state.ok
-                    ? "saved"
-                    : "idle"
-          }
-        >
-          {pending ? (
-            <span className="text-zinc-500">{texts.saving}</span>
-          ) : state.error ? (
-            <span className="text-red-700" data-team-save-error>
-              {state.message}
-            </span>
-          ) : dirty ? (
-            <span className="text-amber-700">{texts.dirty}</span>
-          ) : state.ok ? (
-            <span className="font-medium text-emerald-700" data-team-saved>
-              {texts.saved.replace("{time}", savedAt)}
-            </span>
-          ) : null}
-        </span>
         {onCancel ? (
           <Button
             type="button"
@@ -837,7 +831,7 @@ export function TeamAccessEditor({
         <SubmitButton pendingText={texts.saving} data-team-save>
           {texts.save}
         </SubmitButton>
-      </div>
+      </SaveBar>
     </form>
   );
 }

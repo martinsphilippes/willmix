@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -231,7 +232,7 @@ export default async function PartnerTypesPage({
       />
       <div className="mb-3 space-y-2">
         {error && !panel ? (
-          <Alert tone="danger">{errorText(error)}</Alert>
+          <ActionError t={t}>{errorText(error)}</ActionError>
         ) : null}
         {saved && savedText[saved] ? (
           <div data-partner-type-saved={saved}>
@@ -463,7 +464,7 @@ export default async function PartnerTypesPage({
         >
           {panelError ? (
             <div className="mb-3">
-              <Alert tone="danger">{panelError}</Alert>
+              <ActionError t={t}>{panelError}</ActionError>
             </div>
           ) : null}
           <form
@@ -512,7 +513,7 @@ export default async function PartnerTypesPage({
         >
           {panelError ? (
             <div className="mb-3">
-              <Alert tone="danger">{panelError}</Alert>
+              <ActionError t={t}>{panelError}</ActionError>
             </div>
           ) : null}
           <form

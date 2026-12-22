@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import type { ShippingDocLine } from "@/lib/db/schema";
-import { files, requireUser, run, str } from "./helpers";
+import { requireUser, run, str, field, oneFile } from "./helpers";
 
 /*
  * Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md): check
@@ -47,7 +47,7 @@ function linesOf(form: FormData): ShippingDocLine[] {
 }
 
 async function fileOf(form: FormData, orderId: string, bl: boolean) {
-  const [file] = files(form, "file");
+  const file = await oneFile(form, "file");
   if (!file) return null;
   const { uploadDocument } = await import("@/lib/services/documents");
   return (
@@ -108,7 +108,7 @@ export async function submitInvoiceAction(form: FormData) {
   await run(backOf(orderId), async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
-    const number = z.string().max(80).parse(str(form, "number"));
+    const number = field(form, "number", z.string().max(80));
     const currency = str(form, "currency")
       ? z
           .string()
@@ -130,7 +130,7 @@ export async function submitBlAction(form: FormData) {
   await run(backOf(orderId), async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
-    const number = z.string().max(80).parse(str(form, "number"));
+    const number = field(form, "number", z.string().max(80));
     const containerNumber = z
       .string()
       .max(20)

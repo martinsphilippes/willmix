@@ -41,7 +41,6 @@ export const pt = {
   "orderTerms.carrier": "Transportador",
   "orderTerms.carrierNone": "Escolha o transportador",
   "orderTerms.redispatch": "Re-despacho",
-  "orderTerms.redispatchNone": "Sem re-despacho",
   "orderTerms.carrierSankhya": "Sankhya",
   "orderTerms.carrierSankhyaOff":
     "Integração Sankhya não configurada: só as transportadoras do cadastro do portal.",
@@ -49,13 +48,12 @@ export const pt = {
     "Não deu para ler as transportadoras no Sankhya agora: só as do cadastro do portal.",
   "orderTerms.country": "País (de origem)",
   "orderTerms.countryChoose": "Escolha o país",
-  "orderTerms.countryUnknown": "País não informado no cadastro",
   "orderTerms.group": "Grupo de produto (família)",
   "orderTerms.groupChoose": "Escolha o grupo",
   "orderTerms.groupPickCountry": "Escolha o país primeiro",
   "orderTerms.groupNone": "Nenhum grupo com produto neste país",
   "orderTerms.originHint":
-    "País do fornecedor do produto (cadastro ou Sankhya) e família (o grupo acima das linhas no Sankhya). Só os produtos deste país e família entram no pedido; produto sem país não é vendido.",
+    "País do fornecedor do produto (cadastro ou Sankhya) e família (o 1º nível dos grupos no Sankhya). Só os produtos deste país e família entram no pedido; produto sem país não é vendido.",
   "orderTerms.originFirst":
     "Escolha o país de origem e o grupo de produto nas condições do pedido para buscar o produto.",
   "orderTerms.loading": "Carregando…",
@@ -272,7 +270,6 @@ export const pt = {
   "orderTerms.summaryCode": "Código {code}",
   "orderTerms.summaryCnpj": "CNPJ {cnpj}",
   "orderTerms.view.title": "Condições do pedido",
-  "orderTerms.view.none": "—",
   "reqBatch.error.order_terms_operation":
     "Escolha o tipo de operação (TS ou Venda).",
   "reqBatch.error.order_terms_format":
@@ -329,8 +326,6 @@ export const pt = {
   "customerContacts.saveFailed": "Não deu para salvar os dados do cliente.",
   "requestDraft.autosaved": "Rascunho salvo automaticamente às {time}",
   "requestDraft.status": "Rascunho",
-  "requestDraft.listHint":
-    "Salvo por você; só você vê. Continue de onde parou.",
   "customerContacts.optional":
     "Opcional para a equipe interna: preencha o que tiver. O que for preenchido precisa de telefone e e-mail válidos.",
   "customerContacts.empty": "Preencha ao menos um contato para salvar.",
@@ -375,7 +370,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.carrier": "Carrier",
   "orderTerms.carrierNone": "Choose the carrier",
   "orderTerms.redispatch": "Redispatch",
-  "orderTerms.redispatchNone": "No redispatch",
   "orderTerms.carrierSankhya": "Sankhya",
   "orderTerms.carrierSankhyaOff":
     "Sankhya integration not configured: only the carriers registered in the portal.",
@@ -383,13 +377,12 @@ export const en: Record<keyof typeof pt, string> = {
     "Could not read the carriers from Sankhya right now: only the portal ones.",
   "orderTerms.country": "Country (of origin)",
   "orderTerms.countryChoose": "Choose the country",
-  "orderTerms.countryUnknown": "Country not registered",
   "orderTerms.group": "Product group (family)",
   "orderTerms.groupChoose": "Choose the group",
   "orderTerms.groupPickCountry": "Choose the country first",
   "orderTerms.groupNone": "No group with products in this country",
   "orderTerms.originHint":
-    "Country of the product's supplier (portal or Sankhya) and family (the group above the lines in Sankhya). Only products of this country and family go into the order; products without a country are not sold.",
+    "Country of the product's supplier (portal or Sankhya) and family (the 1st level of the groups in Sankhya). Only products of this country and family go into the order; products without a country are not sold.",
   "orderTerms.originFirst":
     "Choose the country of origin and the product group in the order terms to search for the product.",
   "orderTerms.loading": "Loading…",
@@ -604,7 +597,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.summaryCode": "Code {code}",
   "orderTerms.summaryCnpj": "CNPJ {cnpj}",
   "orderTerms.view.title": "Order terms",
-  "orderTerms.view.none": "—",
   "reqBatch.error.order_terms_operation":
     "Choose the operation type (TS or Sale).",
   "reqBatch.error.order_terms_format":
@@ -660,8 +652,6 @@ export const en: Record<keyof typeof pt, string> = {
   "customerContacts.saveFailed": "Could not save the customer data.",
   "requestDraft.autosaved": "Draft saved automatically at {time}",
   "requestDraft.status": "Draft",
-  "requestDraft.listHint":
-    "Saved by you; only you see it. Continue where you left off.",
   "customerContacts.optional":
     "Optional for the internal team: fill in what you have. Whatever you fill in needs a valid phone and e-mail.",
   "customerContacts.empty": "Fill in at least one contact to save.",
@@ -704,7 +694,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.carrier": "承运商",
   "orderTerms.carrierNone": "请选择承运商",
   "orderTerms.redispatch": "转运",
-  "orderTerms.redispatchNone": "无转运",
   "orderTerms.carrierSankhya": "Sankhya",
   "orderTerms.carrierSankhyaOff":
     "未配置 Sankhya 集成：仅显示门户登记的承运商。",
@@ -712,13 +701,12 @@ export const zh: Record<keyof typeof pt, string> = {
     "暂时无法从 Sankhya 读取承运商：仅显示门户登记的承运商。",
   "orderTerms.country": "原产国",
   "orderTerms.countryChoose": "选择国家",
-  "orderTerms.countryUnknown": "登记中未填写国家",
-  "orderTerms.group": "产品组（产品系列）",
+  "orderTerms.group": "产品组（品类）",
   "orderTerms.groupChoose": "选择产品组",
   "orderTerms.groupPickCountry": "请先选择国家",
   "orderTerms.groupNone": "该国家没有含产品的产品组",
   "orderTerms.originHint":
-    "产品供应商所在国家（门户或 Sankhya）以及产品系列（Sankhya 中产品线的上一级分组）。订单只包含该国家和产品系列的产品；没有国家的产品不予销售。",
+    "产品供应商所在国家（门户或 Sankhya）以及品类（Sankhya 中分组的第一层）。订单只包含该国家和品类的产品；没有国家的产品不予销售。",
   "orderTerms.originFirst": "请先在订单条件中选择原产国和产品组，再搜索产品。",
   "orderTerms.loading": "加载中…",
   "orderTerms.error": "无法加载选项，请刷新页面。",
@@ -813,8 +801,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.error.draft_not_found": "未找到草稿（已提交或已删除）。",
   "historyPick.add": "加入订单",
   "historyPick.inOrder": "已在订单中",
-  "historyPick.filtered":
-    "只显示所选产品系列的产品（其他系列的 {n} 个已隐藏）。",
+  "historyPick.filtered": "只显示所选品类的产品（其他品类的 {n} 个已隐藏）。",
   "composition.goTo": "跳转到订单中的该产品",
   "composition.gate.blockedTitle": "集装箱装载率不足",
   "composition.gate.blockedText":
@@ -831,9 +818,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "composition.gate.back": "关闭并调整",
   "composition.gate.sendAnyway": "仍然发送",
   "composition.gate.close": "关闭",
-  "orderTerms.switchTitle": "要更换国家或产品系列吗？",
+  "orderTerms.switchTitle": "要更换国家或品类吗？",
   "orderTerms.switchBody":
-    "此订单已包含所选国家和产品系列的产品。建议先完成此订单，之后再为其他国家或产品系列新建订单。如果现在更换，订单中的所有产品都将被移除。",
+    "此订单已包含所选国家和品类的产品。建议先完成此订单，之后再为其他国家或品类新建订单。如果现在更换，订单中的所有产品都将被移除。",
   "orderTerms.switchKeep": "保留并完成此订单",
   "orderTerms.switchConfirm": "更换并移除产品",
   "productBrowser.open": "按图片选择产品",
@@ -917,7 +904,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.summaryCode": "代码 {code}",
   "orderTerms.summaryCnpj": "CNPJ {cnpj}",
   "orderTerms.view.title": "订单条件",
-  "orderTerms.view.none": "—",
   "reqBatch.error.order_terms_operation": "请选择业务类型（TS 或销售）。",
   "reqBatch.error.order_terms_format": "请选择销售模式（WD 或 Wellmix）。",
   "reqBatch.error.order_terms_tier":
@@ -967,7 +953,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "customerContacts.saveFailed": "无法保存客户资料。",
   "requestDraft.autosaved": "草稿已于 {time} 自动保存",
   "requestDraft.status": "草稿",
-  "requestDraft.listHint": "由您保存，仅您可见。从上次中断处继续。",
   "customerContacts.optional":
     "内部团队可选填：有什么填什么。填写的联系人需要有效的电话和邮箱。",
   "customerContacts.empty": "请至少填写一个联系人再保存。",

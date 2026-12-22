@@ -98,8 +98,8 @@ async function agreedVerdict(
           value: String(value),
           note:
             field === "moq"
-              ? `MOQ ${value} peças combinado na consulta`
-              : `Prazo de ${value} dias combinado na consulta`,
+              ? `MOQ ${value} peças combinado na Pre-order`
+              : `Prazo de ${value} dias combinado na Pre-order`,
         };
     }
   }

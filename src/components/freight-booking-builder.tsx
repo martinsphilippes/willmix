@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { saveFreightBookingAction } from "@/app/app/actions/freight-booking";
-import { Button, Select, Textarea, cx } from "@/components/ui";
+import { Button, cx, Select, Table, Td, Textarea, Th } from "@/components/ui";
 import {
   bookingPlan,
   MAX_BOOKING_CONTAINERS,
   type BookingCandidate,
 } from "@/lib/freight-booking";
 import { roundShare } from "@/lib/container-composition";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Montagem da Solicitação de Booking de um grupo (dono, 21/12/2026;
@@ -68,14 +69,7 @@ export function FreightBookingBuilder({
   );
   const num = (n: number, digits = 2) =>
     n.toLocaleString(intl, { maximumFractionDigits: digits });
-  const date = (iso: string | null) =>
-    iso
-      ? new Date(iso).toLocaleDateString(intl, {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        })
-      : "—";
+  const date = (iso: string | null) => formatDate(iso, intl);
   const toggle = (id: string) =>
     setPicked((s) => {
       const next = new Set(s);
@@ -102,84 +96,80 @@ export function FreightBookingBuilder({
           </Button>
         </div>
       ) : null}
-      <div className="relative -mx-4 overflow-x-auto border-y border-zinc-200/80 bg-white sm:mx-0 sm:rounded-xl sm:border">
-        <table className="w-full min-w-[44rem] text-left text-sm">
-          <thead className="bg-zinc-50 text-xs text-zinc-600">
-            <tr>
-              <th className="px-3 py-2">{texts.colPick}</th>
-              <th className="px-3 py-2">{texts.colOrder}</th>
-              <th className="px-3 py-2">{texts.colKind}</th>
-              <th className="px-3 py-2">{texts.colProducts}</th>
-              <th className="px-3 py-2 text-right">{texts.colCartons}</th>
-              <th className="px-3 py-2 text-right">{texts.colCbm}</th>
-              <th className="px-3 py-2 text-right">{texts.colShare}</th>
-              <th className="px-3 py-2">{texts.colInspected}</th>
-              <th className="px-3 py-2">{texts.colEtd}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {rows.map((r) => {
-              const on = picked.has(r.orderId);
-              return (
-                <tr
-                  key={r.orderId}
-                  className={cx(on && "bg-brand-50/50")}
-                  data-freight-row={r.orderNumber}
-                >
-                  <td className="px-3 py-2">
-                    <input
-                      type="checkbox"
-                      name="orderId"
-                      value={r.orderId}
-                      checked={on}
-                      disabled={!r.complete}
-                      onChange={() => toggle(r.orderId)}
-                      aria-label={`#${r.orderNumber}`}
-                    />
-                  </td>
-                  <td className="px-3 py-2 font-medium">
-                    <a
-                      href={`/app/flow/production/booking/${r.orderId}`}
-                      className="underline-offset-2 hover:underline"
-                      rel="noopener"
-                    >
-                      #{r.orderNumber}
-                    </a>
-                  </td>
-                  <td className="px-3 py-2">
-                    {r.sampleOrder ? texts.kindSample : texts.kindDelivery}
-                  </td>
-                  <td
-                    className="max-w-[18rem] truncate px-3 py-2"
-                    title={r.lines.map((l) => l.name).join(", ")}
+      <Table dense tableClassName="min-w-[44rem]">
+        <thead>
+          <tr>
+            <Th>{texts.colPick}</Th>
+            <Th>{texts.colOrder}</Th>
+            <Th>{texts.colKind}</Th>
+            <Th>{texts.colProducts}</Th>
+            <Th className="text-right">{texts.colCartons}</Th>
+            <Th className="text-right">{texts.colCbm}</Th>
+            <Th className="text-right">{texts.colShare}</Th>
+            <Th>{texts.colInspected}</Th>
+            <Th>{texts.colEtd}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const on = picked.has(r.orderId);
+            return (
+              <tr
+                key={r.orderId}
+                className={cx(on && "bg-brand-50/50")}
+                data-freight-row={r.orderNumber}
+              >
+                <Td>
+                  <input
+                    type="checkbox"
+                    name="orderId"
+                    value={r.orderId}
+                    checked={on}
+                    disabled={!r.complete}
+                    onChange={() => toggle(r.orderId)}
+                    aria-label={`#${r.orderNumber}`}
+                  />
+                </Td>
+                <Td className="font-medium">
+                  <a
+                    href={`/app/flow/production/booking/${r.orderId}`}
+                    className="underline-offset-2 hover:underline"
+                    rel="noopener"
                   >
-                    {r.lines.map((l) => l.name).join(", ")}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {r.cartons ? num(r.cartons, 0) : "—"}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {r.complete ? (
-                      num(r.cbm, 3)
-                    ) : (
-                      <span className="text-amber-700">
-                        {texts.missingPacking}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {r.complete && capacityCbm
-                      ? `${Math.round((r.cbm / capacityCbm) * 100)}%`
-                      : "—"}
-                  </td>
-                  <td className="px-3 py-2">{date(r.inspectedAt)}</td>
-                  <td className="px-3 py-2">{date(r.etd)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    #{r.orderNumber}
+                  </a>
+                </Td>
+                <Td>{r.sampleOrder ? texts.kindSample : texts.kindDelivery}</Td>
+                <Td
+                  className="max-w-[18rem] truncate"
+                  title={r.lines.map((l) => l.name).join(", ")}
+                >
+                  {r.lines.map((l) => l.name).join(", ")}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {r.cartons ? num(r.cartons, 0) : "—"}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {r.complete ? (
+                    num(r.cbm, 3)
+                  ) : (
+                    <span className="text-amber-700">
+                      {texts.missingPacking}
+                    </span>
+                  )}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {r.complete && capacityCbm
+                    ? `${Math.round((r.cbm / capacityCbm) * 100)}%`
+                    : "—"}
+                </Td>
+                <Td>{date(r.inspectedAt)}</Td>
+                <Td>{date(r.etd)}</Td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
       <div
         className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm"
         data-freight-plan={plan.ok ? "ok" : "no"}

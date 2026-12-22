@@ -691,7 +691,7 @@ export async function openSupplierRequest(
     "supplier_request.open",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${number}: ${supplier.name}, ${request.quantity} pcs${input.variant ? ` (${[input.variant.variation, input.variant.units > 1 ? `embalagem de ${input.variant.units} peças` : "unitária"].filter(Boolean).join(", ")})` : ""}${schedule ? ` em ${schedule.items.length} programações a cada ${schedule.intervalDays} dias` : ""} (book nº ${lot.number})`,
+    `Pre-order nº ${number}: ${supplier.name}, ${request.quantity} pcs${input.variant ? ` (${[input.variant.variation, input.variant.units > 1 ? `embalagem de ${input.variant.units} peças` : "unitária"].filter(Boolean).join(", ")})` : ""}${schedule ? ` em ${schedule.items.length} programações a cada ${schedule.intervalDays} dias` : ""} (book nº ${lot.number})`,
   );
   if (batches) return request;
   const { notify } = await import("./notifications");
@@ -1019,7 +1019,7 @@ export async function answerSupplierRequest(
     "supplier_request.answer",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: ${input.canDo === "yes" ? "faz" : "não faz"}`,
+    `Pre-order nº ${request.number}: ${input.canDo === "yes" ? "faz" : "não faz"}`,
   );
   if (!isWellmix(user)) {
     const { notify } = await import("./notifications");
@@ -1095,7 +1095,7 @@ export async function writeDecision(
     `supplier_request.${decision}`,
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: ${request.status} → ${decision}`,
+    `Pre-order nº ${request.number}: ${request.status} → ${decision}`,
     { status: request.status },
     { status: decision },
   );
@@ -1256,7 +1256,7 @@ export async function resolveLinkedRequest(
     "supplier_request.keep",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: continua em negociação depois da aprovação da nº ${approved.number}`,
+    `Pre-order nº ${request.number}: continua em negociação depois da aprovação da nº ${approved.number}`,
   );
   return updated;
 }

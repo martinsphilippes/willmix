@@ -57,6 +57,7 @@ import {
   requirementReleased,
   type MilestoneRelease,
 } from "@/lib/milestone-release";
+import { brasiliaDay, formatDate } from "@/lib/dates";
 
 export type TaskKind =
   // O book do GP (o aceite do Supplier e o book a enviar); o nome ficou do
@@ -228,21 +229,9 @@ function supplierPlaceOfImportKey(
  * (ISO) são comparados pelo dia.
  * ------------------------------------------------------------------------ */
 
-function dayInBrazil(value: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(value);
-}
-
 /** Dia civil (AAAA-MM-DD, Brasília) de um prazo; nulo se inválido. */
 function dueDay(dueAt: string | null): string | null {
-  if (!dueAt) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dueAt)) return dueAt;
-  const ms = Date.parse(dueAt);
-  return Number.isNaN(ms) ? null : dayInBrazil(new Date(ms));
+  return (dueAt && brasiliaDay(dueAt)) || null;
 }
 
 /** Dias (civis) até o prazo: 0 = hoje, negativo = atrasada, nulo = sem prazo. */
@@ -257,7 +246,7 @@ export function daysUntil(
     Number(day.slice(5, 7)) - 1,
     Number(day.slice(8, 10)),
   );
-  const today = dayInBrazil(now);
+  const today = brasiliaDay(now);
   const b = Date.UTC(
     Number(today.slice(0, 4)),
     Number(today.slice(5, 7)) - 1,
@@ -720,7 +709,7 @@ export function stageTaskDrafts(
             label: r.label,
             ...(r.step ? { step: r.step } : {}),
           })),
-        title: `Die Cut: ${product.name}`,
+        title: `Embalagem: ${product.name}`,
         detail: `Pedido #${order.number} · die-cut, foto em alta, pedido mínimo e prazo de entrega`,
         text: {
           title: "tasks.dieline.title",
@@ -2325,7 +2314,7 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
         {
           kind: "sampling_validate",
           title: `Validar a amostra: ${s.item}`,
-          detail: `Consulta nº ${s.requestNumber}`,
+          detail: `Pre-order nº ${s.requestNumber}`,
           text: {
             title: "gpBook.task.sampling.title",
             detail: "gpBook.task.sampling.detail",
@@ -2623,7 +2612,7 @@ async function freightAdvanceTasks(user: User, now: Date): Promise<Task[]> {
     .map((a) => {
       const values = {
         n: a.orderNumber,
-        date: a.requestedEtd.split("-").reverse().join("/"),
+        date: formatDate(a.requestedEtd),
       };
       return finish(
         {

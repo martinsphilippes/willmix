@@ -1,5 +1,15 @@
 # Pedido de amostras (contrato secundário do pedido de compra)
 
+## A regra que vale hoje
+
+Só o pedido de origem book tem amostras: cinco pedidos filhos, Amostra 1 a 5, com 3 peças por variação cada (1 a 4 para o Brasil, 5 para a China), na TOP do pedido (1100). As quantidades 5 × 3 num documento só e a TOP 1003 são do desenho antigo.
+
+Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
+
+- **Pedido de amostras filho do pai** (dono, 17/12/2026; vale por cima): o pedido de amostras nasce na criação do pedido como mais um filho do pai (`orders.sampleOrder`, `spawnSampleOrder`; chave "Pedido de amostras" na tela, ligada de saída), com 5 × 3 peças por variação e o contrato com as duas assinaturas, e vai ao Sankhya na confirmação (a TOP do pedido, 1100, com `AD_TIPOIMPORTACAO` = A e o `AD_NUNOTAPAI` do pai; a 1003 saiu, técnico do Sankhya); o pedido da consulta sem programação também vira pai de uma entrega (`orders.samplesApart`); o PDF e o Excel do contrato nunca são do pai, só da 1ª entrega e do pedido de amostras desde que nascem e das outras entregas quando saem da espera (`contractDocumentReady`). Cinco amostras e emergenciais (dono, 17/12/2026, seção "Cinco pedidos de amostra e as amostras emergenciais"; vale por cima): só o pedido de origem book (item de book só na 1ª compra do produto, `inquiryOrderOrigin`; book e fora de book não se misturam, `inquiry_order_mixed_origin`), e sempre ele, nasce com 5 pedidos filhos Amostra, cada um com 3 peças por variação (`spawnSampleOrders`, `orders.sampleIndex`); o pai é o "Master control" e os filhos "Entrega N" e "Amostra N" (`src/lib/order-kind.ts`); no Master control, "Fazer as amostras emergenciais" cria mais 5 com ETD = hoje + `urgentSampleEtdDays` (padrão 3; `sampleUrgent`, `sampleEtd`), que começam no Contrato e no Sinal e, com o sinal pago, abrem juntas a etapa Amostras (1 a 4 ao Brasil, 5 à China) e o Booking do agente de carga (dono, 18/12/2026; `startUrgentSample`, `URGENT_SAMPLE_DEPS`); no Sankhya, chaves `S` e `S2`…`S10`.
+
+<!-- fim da regra -->
+
 > **17/12/2026 (dono; vale por cima do resto deste documento para os pedidos novos):** o pedido de amostras é um **pedido filho do pai**, nascido junto com o pedido. Ver "Pedido de amostras filho do pai", no fim.
 
 > **02/12/2026 (docs/INQUIRY_ORDER.md, seção 12):** com programação de compra, o pedido de amostras existe só no primeiro filho (a amostra é do pedido); aceito pelo fornecedor, vai ao Sankhya como filho do pedido pai (desde 17/12/2026 na TOP do pedido com `AD_TIPOIMPORTACAO` = A; antes, na TOP 1003).

@@ -3,13 +3,13 @@
  * mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "nav.quotes": "Solicitações ao fornecedor",
+  "nav.quotes": "Pre-orders",
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "nav.quotes": "Supplier requests",
+  "nav.quotes": "Pre-orders",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "nav.quotes": "供应商 Pre-order",
+  "nav.quotes": "Pre-order",
 };

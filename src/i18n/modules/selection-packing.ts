@@ -65,7 +65,8 @@ export const pt = {
   "selection.artBrief.title": "Briefing da arte para a agência",
   "selection.artBrief.hint":
     "O que a agência precisa saber para desenvolver a arte final deste produto: estilo, referências, textos, selos, o que evitar. A agência lê no passo Embalagem do pedido, junto com o die cut e a foto em alta do fornecedor.",
-  "selection.artBrief.placeholder": "Ex.: arte no padrão da linha, logo Wellmix na frente, foto do produto em uso...",
+  "selection.artBrief.placeholder":
+    "Ex.: arte no padrão da família, logo Wellmix na frente, foto do produto em uso...",
   "packing.variation.placeholder": "Nome da variação (ex.: Preto fosco)",
   "packing.variation.remove": "Tirar esta variação",
   "packing.variation.custom": "digitada",
@@ -115,7 +116,6 @@ export const pt = {
   "supplierRequests.selection.toStrategyLink": "Abrir a Estratégia de compra",
   "supplierRequests.selection.inStrategy": "Na Estratégia de compra",
   "supplierRequests.variant.title": "Variação e embalagem",
-  "supplierRequests.variant.variation": "Variação: {v}",
   "supplierRequests.variant.unit": "Unitária ({m} peças por caixa)",
   "supplierRequests.variant.pack":
     "Embalagem com {n} peças ({m} embalagens por caixa)",
@@ -225,7 +225,8 @@ export const en: Record<keyof typeof pt, string> = {
   "selection.artBrief.title": "Artwork brief for the agency",
   "selection.artBrief.hint":
     "What the agency needs to know to develop this product's final artwork: style, references, texts, seals, what to avoid. The agency reads it in the order's Packaging step, together with the supplier's die cut and high-resolution photo.",
-  "selection.artBrief.placeholder": "E.g.: artwork in the line's standard, Wellmix logo on the front, product photo in use...",
+  "selection.artBrief.placeholder":
+    "E.g.: artwork in the family's standard, Wellmix logo on the front, product photo in use...",
   "packing.variation.placeholder": "Variation name (e.g. Matte black)",
   "packing.variation.remove": "Remove this variation",
   "packing.variation.custom": "typed",
@@ -275,7 +276,6 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierRequests.selection.toStrategyLink": "Open the Purchase strategy",
   "supplierRequests.selection.inStrategy": "In the Purchase strategy",
   "supplierRequests.variant.title": "Variation and package",
-  "supplierRequests.variant.variation": "Variation: {v}",
   "supplierRequests.variant.unit": "Single ({m} pieces per carton)",
   "supplierRequests.variant.pack":
     "Package of {n} pieces ({m} packages per carton)",
@@ -382,7 +382,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "selection.artBrief.title": "给设计公司的设计简报",
   "selection.artBrief.hint":
     "设计公司制作本产品最终设计稿需要知道的内容：风格、参考、文字、标志、需避免的事项。设计公司在订单的包装步骤中阅读，并结合供应商的刀模图和高清照片。",
-  "selection.artBrief.placeholder": "例如：按产品线标准设计，正面印 Wellmix 标志，产品使用场景照片……",
+  "selection.artBrief.placeholder":
+    "例如：按品类标准设计，正面印 Wellmix 标志，产品使用场景照片……",
   "packing.variation.placeholder": "变体名称（例如：哑光黑）",
   "packing.variation.remove": "删除此变体",
   "packing.variation.custom": "手动输入",
@@ -431,7 +432,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierRequests.selection.toStrategyLink": "打开采购策略",
   "supplierRequests.selection.inStrategy": "在采购策略中",
   "supplierRequests.variant.title": "变体和包装",
-  "supplierRequests.variant.variation": "变体：{v}",
   "supplierRequests.variant.unit": "单件（每箱 {m} 件）",
   "supplierRequests.variant.pack": "{n} 件装（每箱 {m} 包）",
   "supplierRequests.variant.mix": "混色",

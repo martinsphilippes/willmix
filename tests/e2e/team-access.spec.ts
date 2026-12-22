@@ -52,7 +52,7 @@ async function openDrawer(page: Page, id: string, name: string) {
   if (!(await page.locator(`[data-team-edit="${id}"]`).count()))
     await page.goto(`/app/team?q=${encodeURIComponent(name)}`);
   await page.locator(`[data-team-edit="${id}"]`).click();
-  const drawer = page.locator(`[data-team-drawer-panel="${id}"]`);
+  const drawer = page.locator(`[data-team-drawer="${id}"]`);
   await expect(drawer).toBeVisible();
   return drawer;
 }
@@ -268,7 +268,7 @@ test("Editar acessos: duas funções, Personalizado e administrador", async ({
   await expect(drawer.locator('[data-perm-row="marketing"]')).toContainText(
     "Herdado de Designer",
   );
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
   await expect(drawer).toHaveCount(0);
 
   // Personalizado: Mensagens fora e Financeiro dentro, à mão. Salvar fecha
@@ -312,7 +312,7 @@ test("Editar acessos: duas funções, Personalizado e administrador", async ({
   await expect(
     drawer.locator('[data-team-action="values.view"]'),
   ).not.toBeChecked();
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
 
   // Os logins: o personalizado sem mensagens (ícone e endereço) e com o
   // Financeiro; o de duas funções com o SLA (o planner deixa marcado).
@@ -345,7 +345,7 @@ test("Editar acessos: duas funções, Personalizado e administrador", async ({
   await expect(drawer.locator('[data-perm-row="home"]')).toContainText(
     "Administrador",
   );
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
   await page.goto("/app/sla");
   await expect(page).toHaveURL(/\/app\/sla$/);
 });
@@ -381,13 +381,13 @@ for (const [name, viewport] of SIZES)
     await edit.scrollIntoViewIfNeeded();
     const scrolled = await page.evaluate(() => window.scrollY);
     await edit.click();
-    const panel = page.locator(`[data-team-drawer-panel="${opId}"]`);
+    const panel = page.locator(`[data-team-drawer="${opId}"]`);
     await expect(panel).toBeVisible();
     const box = (await panel.boundingBox())!;
     if (name === "celular") expect(Math.round(box.width)).toBe(viewport.width);
     else expect(box.width).toBeLessThan(viewport.width);
     await expect(panel.locator("[data-team-save]")).toBeInViewport();
-    await panel.locator("[data-team-drawer-close]").click();
+    await panel.locator("[data-side-panel-close]").click();
     await expect(panel).toHaveCount(0);
     // A lista fica onde estava, com o filtro.
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);

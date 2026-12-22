@@ -23,15 +23,17 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import {
   Alert,
   Badge,
   Card,
+  FilterTh,
   Input,
+  rowClass,
   Select,
   Table,
   Td,
-  rowClass,
 } from "@/components/ui";
 import { AutoApply } from "@/components/auto-apply";
 import { FormUrlSync } from "@/components/form-url-sync";
@@ -51,7 +53,7 @@ import { ServerPager, SortTh } from "@/components/server-table";
  * lista como estava (filtros, ordem, página e rolagem).
  */
 
-export function TeamMembers({
+export async function TeamMembers({
   t,
   team,
   rows,
@@ -101,6 +103,7 @@ export function TeamMembers({
   const filtered = applyTeamFilters(rows, filters);
   const sort = parseServerSort(one("sort"), columns);
   const shown = serverTable(filtered, columns, {
+    size: await currentPageSize(),
     q: filters.q,
     sort,
     page: parseServerPage(one("page")),
@@ -127,7 +130,6 @@ export function TeamMembers({
       t={t}
     />
   );
-  const filterTh = "bg-zinc-50/80 px-2 py-1.5 align-top font-normal";
   const by = (col: string) => t("internalTeam.filter.by", { col });
   const hasFilters = activeTeamFilterCount(filters) > 0;
   const link =
@@ -236,7 +238,7 @@ export function TeamMembers({
             <tr data-team-filters>
               {/* Sem filtro de texto no Nome: a busca acima já acha pelo
                   nome e pelo login (dono, 21/12/2026, P3: uma busca só). */}
-              <th className={filterTh} />
+              <FilterTh />
               <FilterSelect
                 t={t}
                 name="position"
@@ -248,7 +250,6 @@ export function TeamMembers({
                     ? t("internalTeam.filter.none.position")
                     : null
                 }
-                className={filterTh}
               />
               <FilterSelect
                 t={t}
@@ -259,7 +260,6 @@ export function TeamMembers({
                 none={
                   options.noArea ? t("internalTeam.filter.none.area") : null
                 }
-                className={filterTh}
               />
               <FilterSelect
                 t={t}
@@ -272,7 +272,6 @@ export function TeamMembers({
                     ? t("internalTeam.filter.none.function")
                     : null
                 }
-                className={filterTh}
               />
               <FilterSelect
                 t={t}
@@ -285,9 +284,8 @@ export function TeamMembers({
                     ? t("internalTeam.filter.none.manager")
                     : null
                 }
-                className={filterTh}
               />
-              <th className={filterTh} />
+              <FilterTh />
             </tr>
           </thead>
           <tbody>
@@ -448,13 +446,13 @@ export function TeamMembers({
             })}
             {shown.matched === 0 ? (
               <tr>
-                <td
+                <Td
                   colSpan={6}
-                  className="px-3 py-6 text-center text-sm text-zinc-500"
+                  className="text-center text-zinc-500"
                   data-team-empty
                 >
                   {t("internalTeam.empty")}
-                </td>
+                </Td>
               </tr>
             ) : null}
           </tbody>
@@ -477,7 +475,6 @@ function FilterSelect({
   label,
   options,
   none,
-  className,
 }: {
   t: Translate;
   name: string;
@@ -486,10 +483,9 @@ function FilterSelect({
   options: { value: string; label: string }[];
   /** Texto da opção "—" (sem o campo), quando há linha sem ele. */
   none: string | null;
-  className: string;
 }) {
   return (
-    <th className={className}>
+    <FilterTh>
       <Select
         search
         dense
@@ -507,7 +503,7 @@ function FilterSelect({
         ))}
         {none ? <option value={TEAM_NONE}>{none}</option> : null}
       </Select>
-    </th>
+    </FilterTh>
   );
 }
 

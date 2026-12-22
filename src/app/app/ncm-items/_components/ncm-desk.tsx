@@ -3,17 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
-import { Button, Input, Select, cx } from "@/components/ui";
+import { Pager, usePageSize } from "@/components/pager";
+import { Button, cx, Input, Select, Table, Td, Th } from "@/components/ui";
 import {
-  PAGE_SIZES,
+  MIN_PAGED_ROWS,
   compareKeys,
   matchesQuery,
   sortKey,
-  type PageSize,
 } from "@/lib/table-tools";
 import type { NcmDeskRow } from "@/lib/services/booking-ncm";
 import { applyNcmDeskAction } from "../../actions/booking-ncm";
-import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Mesa do NCM do despachante (dono, 04/12/2026; docs/BOOKING.md, "Mesa do
@@ -52,11 +52,6 @@ export type NcmDeskLabels = Record<
   | "needItems"
   | "needNcm"
   | "tooMany"
-  | "rows"
-  | "of"
-  | "prev"
-  | "next"
-  | "perPage"
   | "empty"
   | "colPhoto"
   | "colBook"
@@ -127,7 +122,7 @@ const fmtNcm = (ncm: string) =>
     ? `${ncm.slice(0, 4)}.${ncm.slice(4, 6)}.${ncm.slice(6)}`
     : ncm;
 const fmtDate = (iso: string | null, intl: string) =>
-  iso ? new Date(iso).toLocaleDateString(intl) : "";
+  iso ? formatDate(iso, intl) : "";
 
 function cellText(row: NcmDeskRow, col: ColKey, intl: string): string {
   switch (col) {
@@ -199,11 +194,14 @@ const fill = (text: string, values: Record<string, string | number>) =>
 export function NcmDesk({
   rows,
   labels: L,
+  pager,
   initial,
   intl,
 }: {
   rows: NcmDeskRow[];
   labels: NcmDeskLabels;
+  /** Textos do rodapé de página, os mesmos de toda tabela (P2). */
+  pager: { range: string; perPage: string; prev: string; next: string };
   initial: { group?: string; book?: string; q?: string };
   /** Tag do idioma para as datas (pt-BR, en-US, zh-CN). */
   intl: string;
@@ -218,7 +216,7 @@ export function NcmDesk({
   const [pkg, setPkg] = useState("");
   const [group, setGroup] = useState(initial.group ?? "");
   const [sort, setSort] = useState<{ key: ColKey; desc: boolean } | null>(null);
-  const [size, setSize] = useState<PageSize>(PAGE_SIZES[1]);
+  const size = usePageSize();
   const [page, setPage] = useState(0);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [ncm, setNcm] = useState("");
@@ -546,303 +544,240 @@ export function NcmDesk({
         </Button>
       </div>
 
-      <div className="relative -mx-4 overflow-x-auto border-y border-zinc-200/80 bg-white sm:mx-0 sm:rounded-xl sm:border">
-        <table
-          className="w-full min-w-[80rem] text-left text-sm"
-          data-ncm-table
-        >
-          <thead>
-            <tr>
-              <th className="w-8 border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2">
-                <input
-                  type="checkbox"
-                  checked={allShownPicked}
-                  onChange={(e) =>
-                    setPicked((prev) => {
-                      const next = new Set(prev);
-                      for (const r of shown)
-                        if (e.target.checked) next.add(r.id);
-                        else next.delete(r.id);
-                      return next;
-                    })
-                  }
-                  aria-label={L.selectFiltered}
-                  data-ncm-pick-page
-                />
-              </th>
-              <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                <CellText max="">{L.colPhoto}</CellText>
-              </th>
-              {COLS.map((c) => {
-                const state =
-                  sort?.key === c.key ? (sort.desc ? "desc" : "asc") : "none";
-                return (
-                  <th
-                    key={c.key}
-                    className={cx(
-                      "border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500",
-                      c.cls,
-                    )}
-                    data-table-sort={state}
-                    aria-sort={
-                      state === "asc"
-                        ? "ascending"
-                        : state === "desc"
-                          ? "descending"
-                          : "none"
-                    }
-                  >
-                    <button
-                      type="button"
-                      className="uppercase hover:text-zinc-800"
-                      onClick={() => sortBy(c.key)}
-                    >
-                      {L[c.label]}
-                    </button>
-                  </th>
-                );
-              })}
-              <th className="min-w-64 border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                <CellText max="">{L.colSuggestions}</CellText>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => {
-              const on = picked.has(r.id);
+      <Table dense tableClassName="min-w-[80rem]" data-ncm-table>
+        <thead>
+          <tr>
+            <Th className="w-8">
+              <input
+                type="checkbox"
+                checked={allShownPicked}
+                onChange={(e) =>
+                  setPicked((prev) => {
+                    const next = new Set(prev);
+                    for (const r of shown)
+                      if (e.target.checked) next.add(r.id);
+                      else next.delete(r.id);
+                    return next;
+                  })
+                }
+                aria-label={L.selectFiltered}
+                data-ncm-pick-page
+              />
+            </Th>
+            <Th>{L.colPhoto}</Th>
+            {COLS.map((c) => {
+              const state =
+                sort?.key === c.key ? (sort.desc ? "desc" : "asc") : "none";
               return (
-                <tr
-                  key={r.id}
-                  className={cx(
-                    "cursor-pointer hover:bg-zinc-50",
-                    on && "bg-brand-50/60 hover:bg-brand-50",
-                  )}
-                  onClick={(e) => {
-                    const target = e.target as HTMLElement;
-                    if (target.closest("button,a,input")) return;
-                    toggle(r.id, !on);
-                  }}
-                  data-ncm-row={r.id}
+                <Th
+                  key={c.key}
+                  className={c.cls}
+                  data-table-sort={state}
+                  aria-sort={
+                    state === "asc"
+                      ? "ascending"
+                      : state === "desc"
+                        ? "descending"
+                        : "none"
+                  }
                 >
-                  <td className="border-b border-zinc-100 px-2.5 py-2 align-top">
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      onChange={(e) => toggle(r.id, e.target.checked)}
-                      aria-label={r.description ?? r.id}
-                      data-ncm-pick={r.id}
-                    />
-                  </td>
-                  <td className="border-b border-zinc-100 px-2.5 py-2 align-top">
-                    <div className="flex items-start gap-1">
-                      {r.photoIds[0] ? (
-                        <a
-                          href={`/api/files/${r.photoIds[0]}`}
-                          target="_blank"
-                          rel="noopener"
-                          data-ncm-photo
-                        >
-                          <HoverZoomPhoto
-                            photoId={r.photoIds[0]}
-                            size="h-14 w-14"
-                          />
-                        </a>
-                      ) : (
-                        <HoverZoomPhoto photoId={null} size="h-14 w-14" />
-                      )}
-                      {r.photoIds.length > 1 ? (
-                        <div className="flex flex-col gap-1">
-                          {r.photoIds.slice(1, 4).map((id) => (
-                            <a
-                              key={id}
-                              href={`/api/files/${id}`}
-                              target="_blank"
-                              rel="noopener"
-                            >
-                              <HoverZoomPhoto photoId={id} size="h-4 w-4" />
-                            </a>
-                          ))}
-                          {r.photoIds.length > 4 ? (
-                            <span className="text-[10px] text-zinc-500">
-                              +{r.photoIds.length - 4}
+                  <button
+                    type="button"
+                    className="uppercase hover:text-zinc-800"
+                    onClick={() => sortBy(c.key)}
+                  >
+                    {L[c.label]}
+                  </button>
+                </Th>
+              );
+            })}
+            <Th className="min-w-64">{L.colSuggestions}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((r) => {
+            const on = picked.has(r.id);
+            return (
+              <tr
+                key={r.id}
+                className={cx(
+                  "cursor-pointer hover:bg-zinc-50",
+                  on && "bg-brand-50/60 hover:bg-brand-50",
+                )}
+                onClick={(e) => {
+                  const target = e.target as HTMLElement;
+                  if (target.closest("button,a,input")) return;
+                  toggle(r.id, !on);
+                }}
+                data-ncm-row={r.id}
+              >
+                <Td>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={(e) => toggle(r.id, e.target.checked)}
+                    aria-label={r.description ?? r.id}
+                    data-ncm-pick={r.id}
+                  />
+                </Td>
+                <Td>
+                  <div className="flex items-start gap-1">
+                    {r.photoIds[0] ? (
+                      <a
+                        href={`/api/files/${r.photoIds[0]}`}
+                        target="_blank"
+                        rel="noopener"
+                        data-ncm-photo
+                      >
+                        <HoverZoomPhoto
+                          photoId={r.photoIds[0]}
+                          size="h-14 w-14"
+                        />
+                      </a>
+                    ) : (
+                      <HoverZoomPhoto photoId={null} size="h-14 w-14" />
+                    )}
+                    {r.photoIds.length > 1 ? (
+                      <div className="flex flex-col gap-1">
+                        {r.photoIds.slice(1, 4).map((id) => (
+                          <a
+                            key={id}
+                            href={`/api/files/${id}`}
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            <HoverZoomPhoto photoId={id} size="h-4 w-4" />
+                          </a>
+                        ))}
+                        {r.photoIds.length > 4 ? (
+                          <span className="text-[10px] text-zinc-500">
+                            +{r.photoIds.length - 4}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                </Td>
+                {COLS.map((c) => (
+                  <Td key={c.key} className={c.cls}>
+                    {c.key === "group" ? (
+                      <button
+                        type="button"
+                        className="text-left text-brand-700 hover:underline"
+                        title={L.filterGroup}
+                        onClick={() => {
+                          setGroup(r.group);
+                          reset();
+                        }}
+                        data-ncm-group-filter={r.group}
+                      >
+                        {r.group}
+                      </button>
+                    ) : c.key === "ncm" ? (
+                      r.ncm ? (
+                        <span>
+                          <span className="font-medium">{fmtNcm(r.ncm)}</span>
+                          {r.ncmSource ? (
+                            <span className="block text-[11px] text-zinc-500">
+                              {r.ncmSource === "broker"
+                                ? L.sourceBroker
+                                : r.ncmSource === "match"
+                                  ? L.sourceMatch
+                                  : L.sourceManual}
+                              {r.ncmAt ? ` · ${fmtDate(r.ncmAt, intl)}` : ""}
                             </span>
                           ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  </td>
-                  {COLS.map((c) => (
-                    <td
-                      key={c.key}
-                      className={cx(
-                        "border-b border-zinc-100 px-2.5 py-2 align-top text-[13px] text-zinc-800",
-                        c.cls,
-                      )}
-                    >
-                      {c.key === "group" ? (
-                        <button
-                          type="button"
-                          className="text-left text-brand-700 hover:underline"
-                          title={L.filterGroup}
-                          onClick={() => {
-                            setGroup(r.group);
-                            reset();
-                          }}
-                          data-ncm-group-filter={r.group}
-                        >
-                          {r.group}
-                        </button>
-                      ) : c.key === "ncm" ? (
-                        r.ncm ? (
-                          <span>
-                            <span className="font-medium">{fmtNcm(r.ncm)}</span>
-                            {r.ncmSource ? (
-                              <span className="block text-[11px] text-zinc-500">
-                                {r.ncmSource === "broker"
-                                  ? L.sourceBroker
-                                  : r.ncmSource === "match"
-                                    ? L.sourceMatch
-                                    : L.sourceManual}
-                                {r.ncmAt ? ` · ${fmtDate(r.ncmAt, intl)}` : ""}
-                              </span>
-                            ) : null}
-                            {liText(L, r.importLicense) ? (
-                              <span
-                                className="block text-[11px] text-zinc-600"
-                                data-ncm-row-li={r.importLicense ?? ""}
-                              >
-                                {L.li}: {liText(L, r.importLicense)}
-                              </span>
-                            ) : null}
-                          </span>
-                        ) : (
-                          "—"
-                        )
-                      ) : c.key === "product" ? (
-                        <span>
-                          <span className="font-medium">
-                            {r.description ?? r.name ?? "—"}
-                          </span>
-                          {r.name &&
-                          r.description &&
-                          r.name !== r.description ? (
-                            <span className="block text-xs text-zinc-500">
-                              {r.name}
+                          {liText(L, r.importLicense) ? (
+                            <span
+                              className="block text-[11px] text-zinc-600"
+                              data-ncm-row-li={r.importLicense ?? ""}
+                            >
+                              {L.li}: {liText(L, r.importLicense)}
                             </span>
                           ) : null}
                         </span>
                       ) : (
-                        cellText(r, c.key, intl) || "—"
-                      )}
-                    </td>
-                  ))}
-                  <td className="border-b border-zinc-100 px-2.5 py-2 align-top">
-                    {r.suggestions.length ? (
-                      <div className="flex flex-col gap-1">
-                        {r.suggestions.map((s) => (
-                          <button
-                            key={s.ncm}
-                            type="button"
-                            className="rounded-md border border-zinc-200 px-2 py-1 text-left text-xs hover:border-brand-300 hover:bg-brand-50"
-                            title={L.useSuggestion}
-                            onClick={() => {
-                              setNcm(fmtNcm(s.ncm));
-                              toggle(r.id, true);
-                            }}
-                            data-ncm-suggestion={s.ncm}
-                          >
-                            <span className="font-medium">{fmtNcm(s.ncm)}</span>{" "}
-                            <span className="text-zinc-500">
-                              {Math.round(s.score * 100)}%
-                            </span>
-                            {s.description ? (
-                              <span className="block line-clamp-2 text-zinc-600">
-                                {s.description}
-                              </span>
-                            ) : null}
-                          </button>
-                        ))}
-                      </div>
+                        "—"
+                      )
+                    ) : c.key === "product" ? (
+                      <span>
+                        <span className="font-medium">
+                          {r.description ?? r.name ?? "—"}
+                        </span>
+                        {r.name && r.description && r.name !== r.description ? (
+                          <span className="block text-xs text-zinc-500">
+                            {r.name}
+                          </span>
+                        ) : null}
+                      </span>
                     ) : (
-                      "—"
+                      cellText(r, c.key, intl) || "—"
                     )}
-                  </td>
-                </tr>
-              );
-            })}
-            {!shown.length ? (
-              <tr>
-                <td
-                  colSpan={COLS.length + 3}
-                  className="px-4 py-8 text-center text-sm text-zinc-500"
-                  data-ncm-empty
-                >
-                  {L.empty}
-                </td>
+                  </Td>
+                ))}
+                <Td>
+                  {r.suggestions.length ? (
+                    <div className="flex flex-col gap-1">
+                      {r.suggestions.map((s) => (
+                        <button
+                          key={s.ncm}
+                          type="button"
+                          className="rounded-md border border-zinc-200 px-2 py-1 text-left text-xs hover:border-brand-300 hover:bg-brand-50"
+                          title={L.useSuggestion}
+                          onClick={() => {
+                            setNcm(fmtNcm(s.ncm));
+                            toggle(r.id, true);
+                          }}
+                          data-ncm-suggestion={s.ncm}
+                        >
+                          <span className="font-medium">{fmtNcm(s.ncm)}</span>{" "}
+                          <span className="text-zinc-500">
+                            {Math.round(s.score * 100)}%
+                          </span>
+                          {s.description ? (
+                            <span className="block line-clamp-2 text-zinc-600">
+                              {s.description}
+                            </span>
+                          ) : null}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    "—"
+                  )}
+                </Td>
               </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </div>
+            );
+          })}
+          {!shown.length ? (
+            <tr>
+              <Td
+                colSpan={COLS.length + 3}
+                className="text-center text-zinc-500"
+                data-ncm-empty
+              >
+                {L.empty}
+              </Td>
+            </tr>
+          ) : null}
+        </tbody>
+      </Table>
 
-      {/* Paginação: 15, 25 ou 50 por página. */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-600"
-        data-ncm-pager
-      >
-        <span data-ncm-count={filtered.length}>
-          {filtered.length
-            ? fill(L.rows, {
-                from: current * size + 1,
-                to: current * size + shown.length,
-                total: filtered.length,
-              })
-            : fill(L.rows, { from: 0, to: 0, total: 0 })}
-        </span>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1 whitespace-nowrap">
-            {L.perPage}
-            <Select
-              dense
-              value={String(size)}
-              onChange={(e) => {
-                setSize(Number(e.target.value) as PageSize);
-                reset();
-              }}
-              data-ncm-page-size
-            >
-              {PAGE_SIZES.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setPage(current - 1)}
-            disabled={current === 0}
-            aria-label={L.prev}
-            data-ncm-prev
-          >
-            ‹
-          </Button>
-          <span>
-            {current + 1} {L.of} {pages}
-          </span>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setPage(current + 1)}
-            disabled={current >= pages - 1}
-            aria-label={L.next}
-            data-ncm-next
-          >
-            ›
-          </Button>
-        </div>
-      </div>
+      {filtered.length && rows.length >= MIN_PAGED_ROWS ? (
+        <Pager
+          kind="ncm"
+          range={fill(pager.range, {
+            from: current * size + 1,
+            to: current * size + shown.length,
+            total: filtered.length,
+          })}
+          size={size}
+          onSize={reset}
+          prev={current > 0 ? () => setPage(current - 1) : null}
+          next={current < pages - 1 ? () => setPage(current + 1) : null}
+          labels={pager}
+        />
+      ) : null}
     </div>
   );
 }

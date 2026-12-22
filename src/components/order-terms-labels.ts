@@ -151,6 +151,7 @@ export function customerContactsLabels(
   t: Translate,
 ): RequestCustomerContactsLabels {
   return {
+    intl: t.intl,
     title: t("customerContacts.title"),
     intro: t("customerContacts.intro"),
     pick: t("customerContacts.pick"),

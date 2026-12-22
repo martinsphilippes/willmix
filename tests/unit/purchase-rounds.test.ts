@@ -4,6 +4,7 @@ import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
 import { xlsxBytes } from "./xlsx-fixture";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Programação de compra (docs/PURCHASE_SCHEDULE.md): a escolha do grupo leva
@@ -27,7 +28,7 @@ const { uploadDocument } = await import("@/lib/services/documents");
 const rounds = await import("@/lib/services/purchase-rounds");
 const groups = await import("@/lib/services/selection-groups");
 const pure = await import("@/lib/purchase-rounds");
-const { buildSchedule, todayIso, addDaysIso } =
+const { buildSchedule, addDaysIso } =
   await import("@/lib/workflow/request-schedule");
 type User = import("@/lib/db").User;
 
@@ -390,7 +391,7 @@ describe("programação de compra de ponta a ponta", () => {
 
   it("o pedido vira o pai e as rodadas nascem como filhos no dia", async () => {
     const store = getStore();
-    const today = todayIso();
+    const today = brasiliaDay();
     const plan = (q: number[]) =>
       buildSchedule({ intervalDays: 30, firstDate: today, quantities: q });
     const { requests } = await approvedWith(
@@ -474,7 +475,7 @@ describe("programação de compra de ponta a ponta", () => {
   it("filhos na confirmação: nascem em espera e começam com a Preparação do pai pronta", async () => {
     // Dono, 01/12/2026 (docs/INQUIRY_ORDER.md, seção 9).
     const store = getStore();
-    const today = todayIso();
+    const today = brasiliaDay();
     const { requests } = await approvedWith(
       ["RW-1"],
       [
@@ -574,7 +575,7 @@ describe("programação de compra de ponta a ponta", () => {
   it("sem o teto de 12 datas: 13 programações viram o pai e 13 filhos, um por data", async () => {
     // Dono, 14/11/2026: o teto de 6 (solicitação) e o de 12 (Seleção) saíram.
     const store = getStore();
-    const today = todayIso();
+    const today = brasiliaDay();
     const schedule = buildSchedule({
       intervalDays: 30,
       firstDate: today,
@@ -615,7 +616,7 @@ describe("programação de compra de ponta a ponta", () => {
   }, 60_000);
 
   it("recusa programações com datas diferentes no mesmo pedido", async () => {
-    const today = todayIso();
+    const today = brasiliaDay();
     const { requests } = await approvedWith(
       ["MX-1", "MX-2"],
       [
@@ -663,7 +664,7 @@ describe("pedido de amostras filho do pai (dono, 17/12/2026)", () => {
     // Sem programação, o pai de uma entrega só, que começa com a Preparação.
     expect(parent.samplesApart).toBe(true);
     expect(parent.purchaseRounds).toHaveLength(1);
-    expect(parent.purchaseRounds![0].expectedAt).toBe(todayIso());
+    expect(parent.purchaseRounds![0].expectedAt).toBe(brasiliaDay());
     await rounds.spawnWaitingRounds(admin, parent.id);
     const sample = await rounds.spawnSampleOrder(admin, parent.id);
     expect(sample?.sampleOrder).toBe(true);
@@ -780,7 +781,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     ).rejects.toThrow();
     const { created } = await rounds.spawnUrgentSampleOrders(admin, parent.id);
     expect(created.map((o) => o.sampleIndex)).toEqual([6, 7, 8, 9, 10]);
-    const etd = new Date(`${todayIso()}T12:00:00Z`);
+    const etd = new Date(`${brasiliaDay()}T12:00:00Z`);
     etd.setUTCDate(etd.getUTCDate() + 3);
     expect(created.every((o) => o.sampleUrgent)).toBe(true);
     expect(
@@ -860,7 +861,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
         await store.list("requirements", { filter: { orderId: brazil.id } })
       ).some((r) => /^sample_(pickup|photo_numbered)__/.test(r.key)),
     ).toBe(false);
-    const day = addDaysIso(todayIso(), 2);
+    const day = addDaysIso(brasiliaDay(), 2);
     const ship = await import("@/lib/services/order-shipping");
     await expect(
       ship.saveOrderShipping(supplierA, brazil.id, {
@@ -1051,7 +1052,7 @@ describe("origem book do pedido (dono, 17/12/2026)", () => {
 describe("pedido criado antes de 17/12/2026: gerar o pedido de amostras", () => {
   it("o pedido de amostras nasce filho do pai e os itens antigos deixam de esperar", async () => {
     const store = getStore();
-    const first = todayIso();
+    const first = brasiliaDay();
     const { requests } = await approvedWith(
       ["OLD-1"],
       [

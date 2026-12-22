@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { ProductVariant } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -10,12 +11,12 @@ import {
   Alert,
   Badge,
   Card,
-  Table,
-  Td,
-  Th,
   formatMoney,
   inputDenseClass,
   rowClass,
+  Table,
+  Td,
+  Th,
 } from "@/components/ui";
 import { CurrencySelect } from "@/components/currency-select";
 import { SubmitButton, SubmitTextButton } from "@/components/submit-button";
@@ -79,7 +80,7 @@ export function VariantsCard({
       : null;
   const notices = (
     <>
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {doneText ? <Alert tone="success">{doneText}</Alert> : null}
     </>
   );
@@ -273,7 +274,7 @@ function VariantRow({
         </Td>
       </tr>
       <tr>
-        <td colSpan={showPrice ? 13 : 12} className="px-2 pb-2">
+        <Td colSpan={showPrice ? 13 : 12} className="pb-2">
           <details className="rounded-md bg-zinc-50 px-3 py-1.5">
             <summary className="cursor-pointer text-xs font-medium text-brand-700">
               {t("productVariants.edit")}
@@ -288,7 +289,7 @@ function VariantRow({
               />
             </div>
           </details>
-        </td>
+        </Td>
       </tr>
     </>
   );

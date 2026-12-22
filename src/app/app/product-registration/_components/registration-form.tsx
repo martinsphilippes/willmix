@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import type { ReactNode } from "react";
 import type { ProductLine } from "@/lib/db/schema";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -967,22 +968,24 @@ export function RegistrationForm({
       ))}
       {family?.node}
       <RequiredWatcher formId="cadastro" />
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white/95 p-3 shadow-sm backdrop-blur">
-        <span
-          className="mr-auto text-xs text-zinc-600"
-          data-registration-legend
-        >
-          <span className="text-red-600">*</span>{" "}
-          {t("productRegistration.requiredLegend")}
-        </span>
-        <RegistrationAutosave
-          formId="cadastro"
-          labels={{
-            saving: t("productRegistration.autosave.saving"),
-            saved: t("productRegistration.autosave.saved"),
-            failed: t("productRegistration.autosave.failed"),
-          }}
-        />
+      <SaveBar
+        start={
+          <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-xs text-zinc-600" data-registration-legend>
+              <span className="text-red-600">*</span>{" "}
+              {t("productRegistration.requiredLegend")}
+            </span>
+            <RegistrationAutosave
+              formId="cadastro"
+              labels={{
+                saving: t("productRegistration.autosave.saving"),
+                saved: t("productRegistration.autosave.saved"),
+                failed: t("productRegistration.autosave.failed"),
+              }}
+            />
+          </div>
+        }
+      >
         <SubmitButton
           name="intent"
           value="draft"
@@ -1017,7 +1020,7 @@ export function RegistrationForm({
               : t("productRegistration.register")}
           </SubmitButton>
         )}
-      </div>
+      </SaveBar>
     </form>
   );
 }

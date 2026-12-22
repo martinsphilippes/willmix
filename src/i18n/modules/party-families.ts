@@ -52,23 +52,23 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "partyFamilies.title": "产品组（系列）",
-  "partyFamilies.hint": "选择该合作伙伴供应的产品组（系列）。",
+  "partyFamilies.title": "产品组（品类）",
+  "partyFamilies.hint": "选择该合作伙伴供应的产品组（品类）。",
   "partyFamilies.search": "按名称或代码搜索",
   "partyFamilies.selected": "已选择（{n}）",
-  "partyFamilies.none": "未选择任何系列。",
-  "partyFamilies.noMatch": "没有该名称或代码的系列。",
+  "partyFamilies.none": "未选择任何品类。",
+  "partyFamilies.noMatch": "没有该名称或代码的品类。",
   "partyFamilies.code": "代码 {code}",
   "partyFamilies.inactive": "（在 Sankhya 中已停用）",
   "partyFamilies.remove": "移除 {name}",
   "partyFamilies.empty":
-    "系列目录仍为空：它来自 Sankhya（产品组的第一层，与新申请相同）。",
+    "品类目录仍为空：它来自 Sankhya（产品组的第一层，与新申请相同）。",
   "partyFamilies.sync": "从 Sankhya 更新",
-  "partyFamilies.synced": "已从 Sankhya 更新系列：{n}。",
+  "partyFamilies.synced": "已从 Sankhya 更新品类：{n}。",
   "partyFamilies.syncedAt": "于 {date} 从 Sankhya 更新。",
   "partyFamilies.error.family_unknown":
-    "所选系列中有一个不在目录中。请刷新页面后重新选择。",
-  "partyFamilies.error.family_party_type": "该合作伙伴类型没有产品组（系列）。",
+    "所选品类中有一个不在目录中。请刷新页面后重新选择。",
+  "partyFamilies.error.family_party_type": "该合作伙伴类型没有产品组（品类）。",
   "partyFamilies.error.families_sankhya_unavailable":
-    "暂时无法从 Sankhya 读取系列。请几分钟后再试。",
+    "暂时无法从 Sankhya 读取品类。请几分钟后再试。",
 };

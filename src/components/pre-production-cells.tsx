@@ -16,7 +16,7 @@ const nowrap = "whitespace-nowrap";
 
 /** Dia gravado à meia-noite UTC: o mesmo dia em qualquer fuso. */
 const dayText = (iso: string | null, t: Translate) =>
-  iso ? formatDate(`${iso.slice(0, 10)}T12:00:00.000Z`, t) : "—";
+  formatDate(iso?.slice(0, 10), t);
 
 export function PreProductionHeads({ t }: { t: Translate }) {
   const head = (key: "paid" | "start" | "ack" | "etd" | "inspection") => (

@@ -35,11 +35,9 @@ export const pt = {
   "tasks.group.sourcing_demand": "Sourcing sob demanda",
   "tasks.group.after_sales": "Pós-venda",
   "tasks.group.packaging_brief": "Embalagem (faca e arte)",
-  "tasks.dieline.title": "Die Cut: {product}",
+  "tasks.dieline.title": "Embalagem: {product}",
   "tasks.dieline.detailOrder":
     "Pedido #{n} · die-cut, foto em alta, pedido mínimo e prazo de entrega",
-  "tasks.dieline.detailRequest":
-    "Solicitação nº {n} · die-cut, foto em alta, pedido mínimo e prazo de entrega",
   "tasks.dieline.detail":
     "Die-cut, foto em alta, pedido mínimo e prazo de entrega",
   "tasks.col.task": "Pendência",
@@ -84,11 +82,9 @@ export const en: Record<keyof typeof pt, string> = {
   "tasks.group.sourcing_demand": "Sourcing on demand",
   "tasks.group.after_sales": "After-sales",
   "tasks.group.packaging_brief": "Packaging (die-cut and artwork)",
-  "tasks.dieline.title": "Die Cut: {product}",
+  "tasks.dieline.title": "Packaging: {product}",
   "tasks.dieline.detailOrder":
     "Order #{n} · die-cut, high-resolution photo, minimum order and lead time",
-  "tasks.dieline.detailRequest":
-    "Request no. {n} · die-cut, high-resolution photo, minimum order and lead time",
   "tasks.dieline.detail":
     "Die-cut, high-resolution photo, minimum order and lead time",
   "tasks.col.task": "Task",
@@ -133,10 +129,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.sourcing_demand": "按需寻源",
   "tasks.group.after_sales": "售后",
   "tasks.group.packaging_brief": "包装（刀模与设计稿）",
-  "tasks.dieline.title": "刀模 (Die Cut)：{product}",
+  "tasks.dieline.title": "包装：{product}",
   "tasks.dieline.detailOrder": "订单 #{n} · 刀模、高清照片、起订量和交期",
-  "tasks.dieline.detailRequest":
-    "Pre-order {n} 号 · 刀模、高清照片、起订量和交期",
   "tasks.dieline.detail": "刀模、高清照片、起订量和交期",
   "tasks.col.task": "待办",
   "tasks.col.order": "订单",

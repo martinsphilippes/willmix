@@ -10,6 +10,7 @@ import {
 } from "@/lib/services/message-control";
 import { TOPIC_KINDS } from "@/lib/db/schema";
 import { topicLabel } from "@/lib/services/messages";
+import { brasiliaDay } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="mensagens-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Disposition": `attachment; filename="mensagens-${brasiliaDay()}.csv"`,
       "Cache-Control": "private, no-store",
     },
   });

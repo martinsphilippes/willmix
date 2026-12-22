@@ -34,6 +34,8 @@ import { FormDoneSignal, SubmitButton } from "@/components/submit-button";
 import type { ExtraStage } from "@/components/step-flow-bar";
 import { ShippingContactFields } from "@/components/shipping-contact-fields";
 import { SuggestInput } from "@/components/suggest-input";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   addShippingBoxStateAction,
   removeShippingBoxAction,
@@ -254,7 +256,7 @@ export function OrderShippingCard({
 
   const notices = (
     <>
-      <ActionError t={t} code={error ?? ""} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {t(doneKey) !== doneKey ? (
         <Alert tone="success">
           <span data-order-shipping-done={done ?? undefined}>{t(doneKey)}</span>
@@ -562,6 +564,7 @@ export function OrderShippingCard({
                       <Th>{t("orderShipping.col.net")}</Th>
                       <Th>{t("orderShipping.col.gross")}</Th>
                       <Th>{t("orderShipping.col.cbm")}</Th>
+                      <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
                   <tbody>
@@ -694,6 +697,17 @@ export function OrderShippingCard({
                               ? number(c * l.cbmPerCarton, 4)
                               : "—"}
                           </Td>
+                          {/* P7: a conversa de cada produto na linha (o
+                              primeiro item do produto, a chave da linha). */}
+                          <ActionsTd>
+                            <ChatOpenButton
+                              target={{
+                                orderId: order.id,
+                                orderItemId: l.key,
+                              }}
+                              label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                            />
+                          </ActionsTd>
                         </tr>
                       );
                     })}
@@ -779,7 +793,7 @@ export function OrderShippingCard({
                         </>
                       ) : (
                         <p className="text-sm font-semibold">
-                          {shipping?.nextInspectionAt ?? "—"}
+                          {formatDate(shipping?.nextInspectionAt, t)}
                         </p>
                       ),
                     )}
@@ -877,6 +891,7 @@ function SampleBoxes({
   number,
 }: {
   t: T;
+  /** O pedido de amostras: a conversa de cada produto na linha (P7). */
   view: ShippingView;
   hidden: ReactNode;
   editing: boolean;
@@ -968,7 +983,6 @@ function SampleBoxes({
           <PhotoInput
             name="photo"
             multiple={false}
-            capture="environment"
             direct
             required
             label={t("orderShipping.boxPhoto")}

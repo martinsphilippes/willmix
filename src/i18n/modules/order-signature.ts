@@ -23,9 +23,6 @@ export const pt = {
   "orderSign.leadTime.days": "{n} dias",
   "orderSign.payment": "Condição de pagamento",
   "orderSign.payment.none": "Conforme combinado (sem parcelas cadastradas).",
-  "orderSign.packaging": "Embalagem",
-  "orderSign.packaging.ok":
-    "Proposta de embalagem {n}, com o OK do fornecedor na Pre-order.",
   "orderSign.version": "Versão do documento: {hash}",
   "orderSign.signatures": "Assinaturas",
   "orderSign.side.wellmix": "Wellmix",
@@ -54,7 +51,6 @@ export const pt = {
   "orderSign.form.note":
     "A assinatura registra o seu nome, o seu login, a data e a hora e esta versão do documento. É um aceite no portal, não um certificado digital.",
   "orderSign.done": "Assinatura registrada.",
-  "orderSign.print": "Imprimir ou salvar em PDF",
   "orderSign.back.supplier": "Etapas e pendências do pedido",
   "orderSign.tasks.title": "Suas pendências neste pedido",
   "orderSign.error.signature_required":
@@ -153,15 +149,12 @@ export const pt = {
   "orderSign.children.heldHint":
     "O documento desta entrega sai quando ela sair da espera (no dia dela, com a Preparação do pai pronta).",
   "orderSign.children.title": "Documentos dos pedidos filhos",
-  "orderSign.children.round": "Entrega {n}",
-  "orderSign.children.sample": "Pedido de amostras",
   "orderSign.children.order": "Pedido #{n}",
   "orderSign.children.waiting":
     "Em espera: o documento sai quando a entrega começar",
   "orderSign.children.open": "Abrir o documento",
   "orderSign.children.parent": "Ver o Master control #{n}",
   "orderSign.children.none": "Os pedidos filhos ainda não nasceram.",
-  "orderSign.products.title": "Produtos do pedido",
   "orderSign.col.seq": "Nº",
   "orderSign.col.photo": "Foto",
   "orderSign.col.code": "Código",
@@ -177,9 +170,6 @@ export const pt = {
   "orderSign.containerN": "Container {n}: {pct}%",
   "orderSign.containers.missing":
     "Sem caixa master ou M³ no cadastro (fora da conta): {names}",
-  "orderSign.sheet.title": "Folha do pedido (modelo Wellmix)",
-  "orderSign.sheet.hint":
-    "É assim que o documento sai no PDF: o fornecedor baixa, assina no quadro do canto e anexa de volta. Campo em branco é dado que ainda não está no portal.",
   "orderSign.file.title": "Como assinar",
   "orderSign.file.steps":
     "1) Baixe o PDF. 2) Assine e carimbe. 3) Anexe aqui o arquivo assinado (PDF ou foto) e toque em Assinar. Sem arquivo, vale o aceite no portal.",
@@ -225,9 +215,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.leadTime.days": "{n} days",
   "orderSign.payment": "Payment terms",
   "orderSign.payment.none": "As agreed (no installments registered).",
-  "orderSign.packaging": "Packaging",
-  "orderSign.packaging.ok":
-    "Packaging proposal {n}, with the supplier's OK on the Pre-order.",
   "orderSign.version": "Document version: {hash}",
   "orderSign.signatures": "Signatures",
   "orderSign.side.wellmix": "Wellmix",
@@ -256,7 +243,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.form.note":
     "The signature records your name, your login, the date and time and this version of the document. It is an acceptance in the portal, not a digital certificate.",
   "orderSign.done": "Signature registered.",
-  "orderSign.print": "Print or save as PDF",
   "orderSign.back.supplier": "Order steps and pending items",
   "orderSign.tasks.title": "Your pending items on this order",
   "orderSign.error.signature_required":
@@ -353,15 +339,12 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.children.heldHint":
     "This delivery's document comes out when it leaves the wait (on its date, with the parent's Preparation done).",
   "orderSign.children.title": "Child order documents",
-  "orderSign.children.round": "Delivery {n}",
-  "orderSign.children.sample": "Sample order",
   "orderSign.children.order": "Order #{n}",
   "orderSign.children.waiting":
     "Waiting: the document comes out when the delivery starts",
   "orderSign.children.open": "Open the document",
   "orderSign.children.parent": "See the Master control #{n}",
   "orderSign.children.none": "The child orders were not created yet.",
-  "orderSign.products.title": "Order products",
   "orderSign.col.seq": "No.",
   "orderSign.col.photo": "Photo",
   "orderSign.col.code": "Code",
@@ -377,9 +360,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.containerN": "Container {n}: {pct}%",
   "orderSign.containers.missing":
     "No master carton or CBM in the record (left out of the count): {names}",
-  "orderSign.sheet.title": "Order sheet (Wellmix template)",
-  "orderSign.sheet.hint":
-    "This is how the document looks in the PDF: the supplier downloads it, signs in the corner box and attaches it back. A blank field is data that is not in the portal yet.",
   "orderSign.file.title": "How to sign",
   "orderSign.file.steps":
     "1) Download the PDF. 2) Sign and stamp it. 3) Attach the signed file here (PDF or photo) and tap Sign. Without a file, the acceptance in the portal applies.",
@@ -424,8 +404,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderSign.leadTime.days": "{n} 天",
   "orderSign.payment": "付款条件",
   "orderSign.payment.none": "按约定（未登记分期）。",
-  "orderSign.packaging": "包装",
-  "orderSign.packaging.ok": "包装方案 {n}，供应商已在报价单中确认。",
   "orderSign.version": "文件版本：{hash}",
   "orderSign.signatures": "签署",
   "orderSign.side.wellmix": "Wellmix",
@@ -450,7 +428,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderSign.form.note":
     "签署会记录您的姓名、登录账号、日期时间以及文件的这一版本。这是系统内的确认，不是数字证书。",
   "orderSign.done": "签署已登记。",
-  "orderSign.print": "打印或保存为 PDF",
   "orderSign.back.supplier": "订单步骤与待办",
   "orderSign.tasks.title": "您在此订单的待办事项",
   "orderSign.error.signature_required": "此项只能通过签署订单文件来完成。",
@@ -527,18 +504,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "productGallery.source.inspection": "验货报告",
   "productGallery.source.realMedia": "实拍照片",
   "orderSign.children.parentHint":
-    "Master control没有单据：合同（PDF 和 Excel）属于每个进入生产的子订单。第 1 批和样品订单一生成就有单据；其他批次在结束等待时才有。",
+    "Master control 没有单据：合同（PDF 和 Excel）属于每个进入生产的子订单。第 1 批和样品订单一生成就有单据；其他批次在结束等待时才有。",
   "orderSign.children.heldHint":
-    "本批次的单据在结束等待时生成（到期日，且Master control的准备完成）。",
+    "本批次的单据在结束等待时生成（到期日，且 Master control 的准备完成）。",
   "orderSign.children.title": "子订单单据",
-  "orderSign.children.round": "第 {n} 批",
-  "orderSign.children.sample": "样品订单",
   "orderSign.children.order": "订单 #{n}",
   "orderSign.children.waiting": "等待中：批次开始时生成单据",
   "orderSign.children.open": "打开单据",
-  "orderSign.children.parent": "查看Master control #{n}",
+  "orderSign.children.parent": "查看 Master control #{n}",
   "orderSign.children.none": "子订单尚未生成。",
-  "orderSign.products.title": "订单产品",
   "orderSign.col.seq": "序号",
   "orderSign.col.photo": "照片",
   "orderSign.col.code": "编码",
@@ -552,9 +526,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderSign.containers": "{code} 集装箱（{cbm} 立方米）",
   "orderSign.containerN": "集装箱 {n}：{pct}%",
   "orderSign.containers.missing": "档案中无外箱或体积（未计入）：{names}",
-  "orderSign.sheet.title": "订单表（Wellmix 模板）",
-  "orderSign.sheet.hint":
-    "PDF 文件即为此格式：供应商下载后，在右上角方框内签字盖章并上传。空白栏为系统中尚无的数据。",
   "orderSign.file.title": "如何签署",
   "orderSign.file.steps":
     "1）下载 PDF。2）签字并盖章。3）在此上传已签署的文件（PDF 或照片），然后点击签署。不上传文件时，以系统内确认为准。",

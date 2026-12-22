@@ -1,6 +1,6 @@
 /**
  * Dicionário do módulo "sourcing-standby" (Sourcing em espera, decisão do
- * dono em 10/11/2026, docs/RFQ_STANDBY.md): o quadro no alto da tela
+ * dono em 10/11/2026, docs/historico/QUOTE_FLOW.md): o quadro no alto da tela
  * Pedidos → Sourcing com a situação e o interruptor. Mesmas chaves em pt, en
  * e zh. O nome no menu ("Sourcing (em espera)") fica em dictionaries.ts.
  */

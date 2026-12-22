@@ -9,7 +9,6 @@ export const pt = {
   "stockMov.tab.return_in": "Devoluções de venda",
   "stockMov.col.location": "Local",
   "inv.locations": "Por local",
-  "stockOut.title": "Baixa por venda",
   "stockOut.open": "− Baixa por venda",
   "stockOut.hint":
     "Tira do estoque no Brasil o que foi vendido. Não deixa sair mais do que há.",
@@ -126,7 +125,6 @@ export const en: Record<keyof typeof pt, string> = {
   "stockMov.tab.return_in": "Sales returns",
   "stockMov.col.location": "Location",
   "inv.locations": "By location",
-  "stockOut.title": "Sale write-off",
   "stockOut.open": "− Sale write-off",
   "stockOut.hint":
     "Removes what was sold from stock in Brazil. It never lets more go out than there is.",
@@ -242,7 +240,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "stockMov.tab.return_in": "销售退货",
   "stockMov.col.location": "库位",
   "inv.locations": "按库位",
-  "stockOut.title": "销售出库",
   "stockOut.open": "− 销售出库",
   "stockOut.hint": "从巴西库存中扣除已售出的数量，不能超过现有库存。",
   "stockOut.product": "产品",

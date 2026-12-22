@@ -244,7 +244,6 @@ export async function QuotationQuotePage({
   return (
     <div data-quotation-quote-item={productId}>
       <PageHeader
-        t={t}
         title={t("quote.one", { n: quote.number })}
         subtitle={name}
         actions={

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   equalShares,
   fromBaseCompany,
@@ -32,9 +26,11 @@ import {
 import { useRequestCustomer } from "./request-customer-context";
 import { ROUNDS_EVENT, type RoundsEventDetail } from "./selection-quantity";
 import { fillLabel, type EconomicGroupLabels } from "./economic-group-labels";
-import { cx, inputDenseClass } from "./ui";
+import { tabClass, tabLine } from "./link-tabs";
+import { cx, inputDenseClass, Table, Td, Th } from "./ui";
 import { SearchSelect } from "./search-select";
-import { CellText } from "@/components/cell-text";
+import { DialogBox } from "./dialog-box";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Pedido para um grupo econômico na Nova solicitação (dono, 18/11/2026;
@@ -78,56 +74,6 @@ function BulkIcon() {
   );
 }
 
-/** Caixa por cima da tela, aberta pelo `open`. */
-function GroupDialog({
-  open,
-  title,
-  closeLabel,
-  onClose,
-  children,
-  ...rest
-}: {
-  open: boolean;
-  title: string;
-  closeLabel: string;
-  onClose: () => void;
-  children: ReactNode;
-} & { [key: `data-${string}`]: string | undefined }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-  return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      onCancel={onClose}
-      className="m-auto w-[min(64rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-auto rounded-xl border border-zinc-200 bg-white p-0 shadow-xl backdrop:bg-zinc-900/40"
-      {...rest}
-    >
-      {open ? (
-        <div className="space-y-3 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={closeLabel}
-              className="rounded-md px-2 text-lg leading-none text-zinc-500 hover:bg-zinc-100"
-            >
-              ×
-            </button>
-          </div>
-          {children}
-        </div>
-      ) : null}
-    </dialog>
-  );
-}
-
 const num = (text: string) => {
   const n = Number(text.replace(",", "."));
   return Number.isFinite(n) ? n : 0;
@@ -152,53 +98,45 @@ function PercentTable({
   );
   return (
     <div className="space-y-2">
-      <div className="max-h-[50dvh] overflow-auto rounded-lg border border-zinc-200">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-zinc-50 text-left text-xs text-zinc-600">
-            <tr>
-              <th className="px-2 py-1.5 font-semibold">
-                <CellText max="">{labels["econGroup.col.company"]}</CellText>
-              </th>
-              <th className="px-2 py-1.5 font-semibold">
-                <CellText max="">{labels["econGroup.col.taxId"]}</CellText>
-              </th>
-              <th className="w-24 px-2 py-1.5 font-semibold">
-                <CellText max="">{labels["econGroup.col.percent"]}</CellText>
-              </th>
+      <Table dense className="max-h-[50dvh] overflow-auto">
+        <thead className="sticky top-0">
+          <tr>
+            <Th>{labels["econGroup.col.company"]}</Th>
+            <Th>{labels["econGroup.col.taxId"]}</Th>
+            <Th className="w-24">{labels["econGroup.col.percent"]}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {group.companies.map((c) => (
+            <tr key={c.id}>
+              <Td>
+                {c.name}
+                {c.head ? (
+                  <span className="ml-1 text-xs text-zinc-500">
+                    ({labels["econGroup.head"]})
+                  </span>
+                ) : null}
+              </Td>
+              <Td className="tabular-nums text-zinc-600">
+                {taxIdText(c.taxId)}
+              </Td>
+              <Td>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={values[c.id] ?? ""}
+                  onChange={(e) =>
+                    onChange({ ...values, [c.id]: e.target.value })
+                  }
+                  aria-label={`${labels["econGroup.col.percent"]} ${c.name}`}
+                  data-group-percent={c.id}
+                  className={cx(inputDenseClass, "w-20 tabular-nums")}
+                />
+              </Td>
             </tr>
-          </thead>
-          <tbody>
-            {group.companies.map((c) => (
-              <tr key={c.id} className="border-t border-zinc-100">
-                <td className="px-2 py-1">
-                  {c.name}
-                  {c.head ? (
-                    <span className="ml-1 text-xs text-zinc-500">
-                      ({labels["econGroup.head"]})
-                    </span>
-                  ) : null}
-                </td>
-                <td className="px-2 py-1 tabular-nums text-zinc-600">
-                  <CellText>{taxIdText(c.taxId)}</CellText>
-                </td>
-                <td className="px-2 py-1">
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={values[c.id] ?? ""}
-                    onChange={(e) =>
-                      onChange({ ...values, [c.id]: e.target.value })
-                    }
-                    aria-label={`${labels["econGroup.col.percent"]} ${c.name}`}
-                    data-group-percent={c.id}
-                    className={cx(inputDenseClass, "w-20 tabular-nums")}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </Table>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span
           className={cx(
@@ -307,7 +245,9 @@ export function GroupCustomerExtra({
           {labels["econGroup.saved"]}
         </span>
       ) : null}
-      <GroupDialog
+      <DialogBox
+        size="wide"
+        lazy
         open={open}
         title={fillLabel(labels["econGroup.defaults.title"], {
           name: group.name,
@@ -350,7 +290,7 @@ export function GroupCustomerExtra({
             {labels["econGroup.save"]}
           </button>
         </div>
-      </GroupDialog>
+      </DialogBox>
     </>
   );
 }
@@ -377,11 +317,7 @@ function roundLabel(
   intl: string,
 ): string {
   const n = fillLabel(labels["econGroup.rounds.delivery"], { n: i + 1 });
-  if (!date) return n;
-  const d = new Date(`${date}T12:00:00`);
-  return Number.isNaN(d.getTime())
-    ? n
-    : `${n} — ${d.toLocaleDateString(intl, { day: "2-digit", month: "2-digit", year: "numeric" })}`;
+  return date ? `${n} — ${formatDate(date, intl)}` : n;
 }
 
 /** Percentuais de N entregas (texto dos campos). */
@@ -591,7 +527,9 @@ export function RoundSharesControl({
           <SplitIcon />
         </button>
       </div>
-      <GroupDialog
+      <DialogBox
+        size="wide"
+        lazy
         open={open}
         title={fillLabel(labels["econGroup.rounds.title"], { n: count })}
         closeLabel={labels["econGroup.close"]}
@@ -654,7 +592,7 @@ export function RoundSharesControl({
             {labels["econGroup.bulk.apply"]}
           </button>
         </div>
-      </GroupDialog>
+      </DialogBox>
     </div>
   );
 }
@@ -1031,13 +969,6 @@ function BulkDialog({
     return per && c ? String(c * per) : "";
   };
   const fmt = (v: number) => v.toLocaleString(intl);
-  const tabClass = (on: boolean) =>
-    cx(
-      "rounded-full border px-3 py-1 text-xs font-semibold",
-      on
-        ? "border-brand-600 bg-brand-50 text-brand-700"
-        : "border-zinc-200 text-zinc-700 hover:bg-zinc-50",
-    );
   const unitLabel = per
     ? labels["econGroup.col.cartons"]
     : labels["econGroup.col.pieces"];
@@ -1076,7 +1007,9 @@ function BulkDialog({
     );
   };
   return (
-    <GroupDialog
+    <DialogBox
+      size="wide"
+      lazy
       open={open}
       title={fillLabel(labels["econGroup.bulk.title"], {
         product: productName || "—",
@@ -1085,7 +1018,7 @@ function BulkDialog({
       onClose={onClose}
       data-group-bulk
     >
-      <div className="flex flex-wrap gap-2" role="tablist">
+      <div className={`flex gap-1 ${tabLine}`} role="tablist">
         <button
           type="button"
           role="tab"
@@ -1306,161 +1239,143 @@ function BulkDialog({
               {labels["econGroup.matrix.spread"]}
             </button>
           </div>
-          <div className="max-h-[55dvh] overflow-auto rounded-lg border border-zinc-200">
-            <table className="w-full text-sm" data-group-matrix>
-              <thead className="sticky top-0 z-10 bg-zinc-50 text-left text-xs text-zinc-600">
-                <tr>
-                  <th className="px-2 py-1.5 font-semibold">
-                    <CellText max="">
-                      {labels["econGroup.col.company"]}
-                    </CellText>
-                  </th>
-                  {Array.from({ length: n }, (_, i) => (
-                    <th
-                      key={i}
-                      className="px-2 py-1.5 text-right font-semibold whitespace-nowrap"
-                    >
-                      <CellText max="">
-                        {n > 1
-                          ? roundLabel(labels, i, dates[i], intl)
-                          : unitLabel}
-                      </CellText>
-                    </th>
-                  ))}
-                  <th className="px-2 py-1.5 text-right font-semibold">
-                    <CellText max="">
-                      {labels["econGroup.matrix.total"]}
-                    </CellText>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.companies.map((c) => (
-                  <tr key={c.id} className="border-t border-zinc-100">
-                    <td className="px-2 py-1">
-                      <span className="block">{c.name}</span>
-                      <span className="block text-xs tabular-nums text-zinc-500">
-                        {taxIdText(c.taxId)}
-                      </span>
-                    </td>
-                    {Array.from({ length: n }, (_, i) => {
-                      const setCartons = (v: string) =>
-                        setCells((prev) => {
-                          const row = Array.from(
-                            { length: n },
-                            (_, k) => prev[c.id]?.[k] ?? "",
-                          );
-                          row[i] = v;
-                          return { ...prev, [c.id]: row };
-                        });
-                      const pieceKey = `${c.id}:${i}`;
-                      return (
-                        <td key={i} className="px-2 py-1 text-right">
+          <Table
+            dense
+            className="max-h-[55dvh] overflow-auto"
+            data-group-matrix
+          >
+            <thead className="sticky top-0 z-10">
+              <tr>
+                <Th>{labels["econGroup.col.company"]}</Th>
+                {Array.from({ length: n }, (_, i) => (
+                  <Th key={i} className="text-right">
+                    {n > 1 ? roundLabel(labels, i, dates[i], intl) : unitLabel}
+                  </Th>
+                ))}
+                <Th className="text-right">
+                  {labels["econGroup.matrix.total"]}
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {group.companies.map((c) => (
+                <tr key={c.id}>
+                  <Td>
+                    <span className="block">{c.name}</span>
+                    <span className="block text-xs tabular-nums text-zinc-500">
+                      {taxIdText(c.taxId)}
+                    </span>
+                  </Td>
+                  {Array.from({ length: n }, (_, i) => {
+                    const setCartons = (v: string) =>
+                      setCells((prev) => {
+                        const row = Array.from(
+                          { length: n },
+                          (_, k) => prev[c.id]?.[k] ?? "",
+                        );
+                        row[i] = v;
+                        return { ...prev, [c.id]: row };
+                      });
+                    const pieceKey = `${c.id}:${i}`;
+                    return (
+                      <Td key={i} className="text-right">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={cells[c.id]?.[i] ?? ""}
+                          onChange={(e) => setCartons(e.target.value)}
+                          aria-label={`${c.name} ${roundLabel(labels, i, dates[i], intl)}`}
+                          className={cx(
+                            inputDenseClass,
+                            "w-20 text-right tabular-nums",
+                          )}
+                          data-group-cell={`${c.id}:${i + 1}`}
+                        />
+                        {per ? (
                           <input
                             type="text"
                             inputMode="numeric"
-                            value={cells[c.id]?.[i] ?? ""}
-                            onChange={(e) => setCartons(e.target.value)}
-                            aria-label={`${c.name} ${roundLabel(labels, i, dates[i], intl)}`}
+                            value={
+                              cellPieces?.key === pieceKey
+                                ? cellPieces.text
+                                : piecesOf(cells[c.id]?.[i] ?? "")
+                            }
+                            onChange={(e) => {
+                              setCellPieces({
+                                key: pieceKey,
+                                text: e.target.value,
+                              });
+                              setCartons(cartonsOf(e.target.value));
+                            }}
+                            onBlur={() => setCellPieces(null)}
+                            placeholder={labels["econGroup.col.pieces"]}
+                            aria-label={`${c.name} ${roundLabel(labels, i, dates[i], intl)} ${labels["econGroup.col.pieces"]}`}
+                            title={fillLabel(labels["econGroup.pieces.hint"], {
+                              n: per,
+                            })}
                             className={cx(
                               inputDenseClass,
-                              "w-20 text-right tabular-nums",
+                              "mt-1 block w-20 text-right text-[11px] tabular-nums text-zinc-600",
                             )}
-                            data-group-cell={`${c.id}:${i + 1}`}
+                            data-group-cell-pieces={`${c.id}:${i + 1}`}
                           />
-                          {per ? (
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={
-                                cellPieces?.key === pieceKey
-                                  ? cellPieces.text
-                                  : piecesOf(cells[c.id]?.[i] ?? "")
-                              }
-                              onChange={(e) => {
-                                setCellPieces({
-                                  key: pieceKey,
-                                  text: e.target.value,
-                                });
-                                setCartons(cartonsOf(e.target.value));
-                              }}
-                              onBlur={() => setCellPieces(null)}
-                              placeholder={labels["econGroup.col.pieces"]}
-                              aria-label={`${c.name} ${roundLabel(labels, i, dates[i], intl)} ${labels["econGroup.col.pieces"]}`}
-                              title={fillLabel(
-                                labels["econGroup.pieces.hint"],
-                                {
-                                  n: per,
-                                },
-                              )}
-                              className={cx(
-                                inputDenseClass,
-                                "mt-1 block w-20 text-right text-[11px] tabular-nums text-zinc-600",
-                              )}
-                              data-group-cell-pieces={`${c.id}:${i + 1}`}
-                            />
-                          ) : null}
-                        </td>
-                      );
-                    })}
-                    <td className="px-2 py-1 text-right font-semibold tabular-nums">
-                      <span data-group-row-total={c.id}>
-                        {fmt(rowTotals[c.id] ?? 0)}
-                      </span>
-                      {per ? (
-                        <span
-                          className="block text-[11px] font-normal text-zinc-500"
-                          data-group-row-pieces={c.id}
-                        >
-                          {fmt((rowTotals[c.id] ?? 0) * per)}{" "}
-                          {labels["econGroup.col.pieces"].toLowerCase()}
-                        </span>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="sticky bottom-0 bg-zinc-50 text-xs">
-                <tr className="border-t border-zinc-200">
-                  <td className="px-2 py-1.5 font-semibold">
-                    <CellText>{labels["econGroup.matrix.total"]}</CellText>
-                  </td>
-                  {columns.map((v, i) => (
-                    <td
-                      key={i}
-                      className="px-2 py-1.5 text-right font-semibold tabular-nums"
-                      data-group-column-total={i + 1}
-                    >
-                      <CellText>{fmt(v)}</CellText>
-                    </td>
-                  ))}
-                  <td className="px-2 py-1.5 text-right font-semibold tabular-nums">
-                    <CellText>
-                      {fmt(columns.reduce((a, b) => a + b, 0))}
-                    </CellText>
-                  </td>
-                </tr>
-                {per && load?.capacityCbm ? (
-                  <tr>
-                    <td className="px-2 py-1 text-zinc-600">
-                      <CellText>
-                        {labels["econGroup.matrix.containers"]}
-                      </CellText>
-                    </td>
-                    {columns.map((v, i) => (
-                      <td
-                        key={i}
-                        className="px-2 py-1 text-right tabular-nums text-zinc-600"
+                        ) : null}
+                      </Td>
+                    );
+                  })}
+                  <Td className="text-right font-semibold tabular-nums">
+                    <span data-group-row-total={c.id}>
+                      {fmt(rowTotals[c.id] ?? 0)}
+                    </span>
+                    {per ? (
+                      <span
+                        className="block text-[11px] font-normal text-zinc-500"
+                        data-group-row-pieces={c.id}
                       >
-                        <CellText>{containersOf(v) ?? "—"}</CellText>
-                      </td>
-                    ))}
-                    <td />
-                  </tr>
-                ) : null}
-              </tfoot>
-            </table>
-          </div>
+                        {fmt((rowTotals[c.id] ?? 0) * per)}{" "}
+                        {labels["econGroup.col.pieces"].toLowerCase()}
+                      </span>
+                    ) : null}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="sticky bottom-0">
+              <tr>
+                <Td className="font-semibold">
+                  {labels["econGroup.matrix.total"]}
+                </Td>
+                {columns.map((v, i) => (
+                  <Td
+                    key={i}
+                    className="text-right font-semibold tabular-nums"
+                    data-group-column-total={i + 1}
+                  >
+                    {fmt(v)}
+                  </Td>
+                ))}
+                <Td className="text-right font-semibold tabular-nums">
+                  {fmt(columns.reduce((a, b) => a + b, 0))}
+                </Td>
+              </tr>
+              {per && load?.capacityCbm ? (
+                <tr>
+                  <Td className="text-zinc-600">
+                    {labels["econGroup.matrix.containers"]}
+                  </Td>
+                  {columns.map((v, i) => (
+                    <Td
+                      key={i}
+                      className="text-right tabular-nums text-zinc-600"
+                    >
+                      {containersOf(v) ?? "—"}
+                    </Td>
+                  ))}
+                  <Td />
+                </tr>
+              ) : null}
+            </tfoot>
+          </Table>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -1480,6 +1395,6 @@ function BulkDialog({
           </div>
         </div>
       )}
-    </GroupDialog>
+    </DialogBox>
   );
 }

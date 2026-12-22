@@ -61,8 +61,6 @@ export const pt = {
   "messages.body.hint": "Até {max} caracteres. A tela se atualiza sozinha.",
   "messages.send": "Enviar",
   "messages.sending": "Enviando…",
-  "messages.attach.label": "Anexar arquivo ou foto",
-  "messages.attach.uploading": "Enviando arquivo… {percent}%",
   "messages.attach.tooBig": "Arquivo grande demais (máximo 50 MB).",
   "messages.attach.serverOnly":
     "Neste ambiente o anexo vai até 4 MB. Reduza o arquivo e tente de novo.",
@@ -105,9 +103,7 @@ export const pt = {
   "messages.unread": "{n} não lida(s)",
   "messages.chatWellmix": "Conversar com a Wellmix",
   "messages.chatCompany": "Conversar com a empresa",
-  "messages.chatSupplier": "Conversar com o fornecedor",
   "messages.chatWith": "Conversar com:",
-  "messages.notify.fromCompany": "Nova mensagem de {company}",
   "messages.notify.fromWellmix": "Nova mensagem da Wellmix",
   "messages.error.message_empty": "Escreva a mensagem antes de enviar.",
   "messages.error.message_too_long":
@@ -161,8 +157,6 @@ export const pt = {
     "Você está lendo como administrador. Só {a} e {b} escrevem nesta conversa.",
   "chat.identity.readOnly.peer_inactive":
     "{name} está com o login desativado. A conversa fica só para leitura.",
-  "chat.identity.showList": "Ver lista",
-  "chat.identity.hideList": "Fechar lista",
   "messages.notify.fromPerson": "Nova mensagem de {name} ({company})",
   "messages.notify.fromPersonWellmix": "Nova mensagem de {name} (Wellmix)",
   "messages.error.choose_login":
@@ -240,8 +234,6 @@ export const en: Record<keyof typeof pt, string> = {
   "messages.body.hint": "Up to {max} characters. The page refreshes by itself.",
   "messages.send": "Send",
   "messages.sending": "Sending…",
-  "messages.attach.label": "Attach file or photo",
-  "messages.attach.uploading": "Uploading file… {percent}%",
   "messages.attach.tooBig": "File too large (max 50 MB).",
   "messages.attach.serverOnly":
     "In this environment attachments are limited to 4 MB. Reduce the file and try again.",
@@ -282,9 +274,7 @@ export const en: Record<keyof typeof pt, string> = {
   "messages.unread": "{n} unread",
   "messages.chatWellmix": "Chat with Wellmix",
   "messages.chatCompany": "Chat with the company",
-  "messages.chatSupplier": "Chat with the supplier",
   "messages.chatWith": "Chat with:",
-  "messages.notify.fromCompany": "New message from {company}",
   "messages.notify.fromWellmix": "New message from Wellmix",
   "messages.error.message_empty": "Write the message before sending.",
   "messages.error.message_too_long":
@@ -337,8 +327,6 @@ export const en: Record<keyof typeof pt, string> = {
     "You are reading as administrator. Only {a} and {b} write in this conversation.",
   "chat.identity.readOnly.peer_inactive":
     "{name}'s login is deactivated. The conversation is read only.",
-  "chat.identity.showList": "Show list",
-  "chat.identity.hideList": "Hide list",
   "messages.notify.fromPerson": "New message from {name} ({company})",
   "messages.notify.fromPersonWellmix": "New message from {name} (Wellmix)",
   "messages.error.choose_login":
@@ -414,8 +402,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "messages.body.hint": "最多 {max} 个字符。页面会自动刷新。",
   "messages.send": "发送",
   "messages.sending": "发送中…",
-  "messages.attach.label": "添加文件或照片",
-  "messages.attach.uploading": "正在上传文件… {percent}%",
   "messages.attach.tooBig": "文件过大（最大 50 MB）。",
   "messages.attach.serverOnly": "此环境中附件最大 4 MB。请缩小文件后重试。",
   "messages.attach.failed": "文件上传失败，请重试。",
@@ -455,9 +441,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "messages.unread": "{n} 条未读",
   "messages.chatWellmix": "联系 Wellmix",
   "messages.chatCompany": "联系该公司",
-  "messages.chatSupplier": "联系供应商",
   "messages.chatWith": "联系：",
-  "messages.notify.fromCompany": "{company} 发来新消息",
   "messages.notify.fromWellmix": "Wellmix 发来新消息",
   "messages.error.message_empty": "请先输入消息再发送。",
   "messages.error.message_too_long": "消息超过 4000 个字符，请分两次发送。",
@@ -504,8 +488,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "chat.identity.readOnly.observer":
     "你正以管理员身份查看。只有 {a} 和 {b} 可在此对话中发送。",
   "chat.identity.readOnly.peer_inactive": "{name} 的登录已停用，对话仅供查看。",
-  "chat.identity.showList": "查看列表",
-  "chat.identity.hideList": "收起列表",
   "messages.notify.fromPerson": "来自 {name}（{company}）的新消息",
   "messages.notify.fromPersonWellmix": "来自 {name}（Wellmix）的新消息",
   "messages.error.choose_login": "该公司有多个登录，请选择对话对象。",

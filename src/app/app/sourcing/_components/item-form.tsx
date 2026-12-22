@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import type { Translate } from "@/i18n";
 import {
   SOURCING_STATUSES,
@@ -14,7 +15,6 @@ import { partyPickerLabels } from "@/components/party-picker-labels";
 import { SubmitButton } from "@/components/submit-button";
 import { saveSourcingItemAction } from "../../actions/sourcing";
 import {
-  SaveBar,
   Section,
   bigField,
   dateValue,
@@ -522,12 +522,7 @@ export function ItemForm({
       </div>
 
       <SaveBar hint={isNew ? t("sourcing.item.saveHint") : undefined}>
-        <SubmitButton
-          pendingText="…"
-          className="flex-1 py-2.5 text-base sm:flex-none sm:py-1.5 sm:text-sm"
-        >
-          {t("common.save")}
-        </SubmitButton>
+        <SubmitButton pendingText="…">{t("common.save")}</SubmitButton>
       </SaveBar>
     </form>
   );

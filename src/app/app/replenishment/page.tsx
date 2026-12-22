@@ -115,7 +115,6 @@ export default async function ReplenishmentPage({
   return (
     <div data-replenishment-page={open.length}>
       <PageHeader
-        t={t}
         title={t("demand.replenishment.title")}
         subtitle={t("demand.replenishment.subtitle")}
         actions={
@@ -126,7 +125,7 @@ export default async function ReplenishmentPage({
           ) : undefined
         }
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {typeof opened === "string" ? (
         <div className="mb-3" role="status" data-replenishment-opened>
           <Alert tone="success">{t("demand.replenishment.opened")}</Alert>

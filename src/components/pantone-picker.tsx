@@ -5,7 +5,7 @@ import { cx, inputDenseClass } from "@/components/ui";
 import type { PantoneColor, PantoneRef, PantoneScale } from "@/lib/pantone";
 import { PANTONE_SCALES } from "@/lib/pantone";
 import { syncColorText } from "@/lib/pantone/color-text";
-import { DRAFT_RESTORE_EVENT } from "./form-draft-guard";
+import { DRAFT_RESTORE_EVENT } from "./form-values";
 
 /*
  * Seletor de cores Pantone (ficha de compra): busca por número/nome, filtro

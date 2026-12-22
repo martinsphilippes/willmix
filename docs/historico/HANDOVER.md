@@ -1,5 +1,7 @@
 # Passagem do projeto (handover)
 
+> **Histórico: não descreve o portal de hoje.** Passagem do projeto de 24/10/2026, do tempo do Appwrite e da RFQ. Hoje: CLAUDE.md e docs/AMBIENTE.md.
+
 Guia para quem assume o desenvolvimento do Portal Wellmix. Objetivo: em um dia a pessoa consegue rodar o portal localmente, abrir um PR, publicar e saber o que está pendente. Nada aqui é segredo: chaves e senhas ficam só nos cofres de cada serviço (Vercel, GitHub Secrets, Appwrite) e nunca em chat, e-mail ou WhatsApp.
 
 Atualizado em 24/10/2026.
@@ -10,14 +12,14 @@ Portal Operacional de Importações da Wellmix: do pedido de orçamento do clien
 
 ## 2. Onde roda
 
-| Peça                      | Onde                                                                   | Observação                                                                                      |
-| ------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Código                    | GitHub, repositório `willmix`, branch principal `wellmix`              | Toda mudança entra por PR com o CI verde e squash merge.                                        |
-| Portal (produção)         | Vercel, projeto `wellmix` (região `fra1`), `portal-wellmix.vercel.app` | Deploy automático a cada merge em `wellmix`; prévia por PR. Variáveis de ambiente ficam lá.     |
-| Banco e arquivos          | Appwrite Cloud, projeto `6ab41ae700396f0409b8` (região `fra`)          | Banco `willmix` (TablesDB), bucket `arquivos`, Auth por e-mail e senha. Ver `docs/APPWRITE.md`. |
-| Rotinas                   | Vercel Cron (`vercel.json`)                                            | Lembretes diários (`/api/jobs/reminders`) e tabela fiscal mensal (`/api/jobs/fiscal`).          |
-| IA                        | Vercel AI Gateway (token OIDC do projeto) ou `ANTHROPIC_API_KEY`       | Sem credencial o portal fica em modo manual. Busca por foto/link aguarda cartão no AI Gateway.  |
-| E-mail, WhatsApp, Sankhya | Mock/manual                                                            | Ver `docs/INTEGRATIONS.md`; nada é inventado como real.                                         |
+| Peça                      | Onde                                                                   | Observação                                                                                                |
+| ------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Código                    | GitHub, repositório `willmix`, branch principal `wellmix`              | Toda mudança entra por PR com o CI verde e squash merge.                                                  |
+| Portal (produção)         | Vercel, projeto `wellmix` (região `fra1`), `portal-wellmix.vercel.app` | Deploy automático a cada merge em `wellmix`; prévia por PR. Variáveis de ambiente ficam lá.               |
+| Banco e arquivos          | Appwrite Cloud, projeto `6ab41ae700396f0409b8` (região `fra`)          | Banco `willmix` (TablesDB), bucket `arquivos`, Auth por e-mail e senha. Ver `docs/historico/APPWRITE.md`. |
+| Rotinas                   | Vercel Cron (`vercel.json`)                                            | Lembretes diários (`/api/jobs/reminders`) e tabela fiscal mensal (`/api/jobs/fiscal`).                    |
+| IA                        | Vercel AI Gateway (token OIDC do projeto) ou `ANTHROPIC_API_KEY`       | Sem credencial o portal fica em modo manual. Busca por foto/link aguarda cartão no AI Gateway.            |
+| E-mail, WhatsApp, Sankhya | Mock/manual                                                            | Ver `docs/INTEGRATIONS.md`; nada é inventado como real.                                                   |
 
 ## 3. Acessos a conceder (checklist)
 
@@ -63,7 +65,7 @@ Fluxo: branch → PR para `wellmix` → CI verde → squash merge → deploy aut
 
 ## 6. Documentos para ler (nesta ordem)
 
-`CLAUDE.md` → `docs/SCOPE.md` → `docs/WORKFLOW.md` → `docs/ARQUITETURA.md` → `docs/APPWRITE.md` e `docs/AMBIENTE.md` → `docs/INTEGRATIONS.md` → `docs/OPEN_DECISIONS.md` (parâmetros em Configurações) → `docs/EVOLUTION_PLAN.md` (o que já entrou e as decisões técnicas) → `docs/BACKLOG_FUTURO.md`.
+`CLAUDE.md` → `docs/SCOPE.md` → `docs/WORKFLOW.md` → `docs/ARQUITETURA.md` → `docs/historico/APPWRITE.md` e `docs/AMBIENTE.md` → `docs/INTEGRATIONS.md` → `docs/OPEN_DECISIONS.md` (parâmetros em Configurações) → `docs/historico/EVOLUTION_PLAN.md` (o que já entrou e as decisões técnicas) → `docs/historico/BACKLOG_FUTURO.md`.
 
 ## 7. Estado em 24/10/2026 e pendências
 

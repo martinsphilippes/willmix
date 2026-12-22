@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { isWellmix } from "@/lib/auth/permissions";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -8,7 +9,6 @@ import { getSettings } from "@/lib/settings";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import {
-  Alert,
   Card,
   Field,
   Input,
@@ -84,7 +84,6 @@ export default async function BookingImportPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingLots.import.title")}
         subtitle={t("bookingLots.import.subtitle")}
         actions={
@@ -108,7 +107,7 @@ export default async function BookingImportPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">

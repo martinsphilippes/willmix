@@ -313,8 +313,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-explore]")).toBeVisible();
   await page.goto("/app/requests");
   await expect(page.getByText("Precisa importar um produto?")).toBeVisible();
-  // "Como funciona" saiu de todas as telas (pedido do dono).
-  await expect(page.locator("[data-page-help]")).toHaveCount(0);
 
   // 1. Booking por planilha: dois fornecedores com o mesmo tipo de item.
   await login(page, "admin@wellmix.com");
@@ -858,7 +856,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(
     page.locator(`[data-step-order="${orderPath.split("/").pop()}"]`),
   ).toBeVisible();
-  // A pendência dele cai na etapa "Die Cut" e abre o produto na tela do
+  // A pendência dele cai na etapa "Embalagem" e abre o produto na tela do
   // passo, com os quatro itens: die-cut, foto em alta, pedido mínimo e prazo.
   await page.goto("/app/tasks");
   // Certificação e artes não são dele: nenhuma dessas pendências aparece.
@@ -1201,6 +1199,20 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     .locator("[data-step-products] [data-step-product]")
     .first()
     .getAttribute("data-step-product"))!;
+  // Conversa de cada produto na linha (dono, 21/12/2026, P7): o ícone da
+  // linha abre só a conversa daquele produto, sem a lista dos outros.
+  await page
+    .locator(
+      `[data-step-product="${memorialItem}"] [data-chat-open="item:${memorialItem}"]`,
+    )
+    .click();
+  await expect(page.locator("[data-chat-drawer]")).toBeVisible();
+  await expect(
+    page.locator(`[data-chat-item-fixed="${memorialItem}"]`),
+  ).toBeVisible();
+  await expect(page.locator("[data-chat-item]")).toHaveCount(0);
+  await page.locator("[data-chat-close]").first().click();
+  await expect(page.locator("[data-chat-drawer]")).toHaveCount(0);
   await page.goto(
     `/app/flow/order/certification/${orderId}?item=${memorialItem}`,
   );
@@ -1451,11 +1463,14 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork (a arte com
   // o selo); o download fecha o item "Artwork baixado pelo Supplier".
   await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
-  const finalHref = await page
+  // A foto do "Já feito" abre a galeria; a foto grande leva ao arquivo.
+  await page
     .locator(
-      `[data-flow-order-requirement="art_final__${artItemId}"] a[href^="/api/files/"]`,
+      `[data-flow-order-requirement="art_final__${artItemId}"] [data-gallery-open]`,
     )
-    .first()
+    .click();
+  const finalHref = await page
+    .locator('[data-gallery] a[href^="/api/files/"]')
     .getAttribute("href");
   await login(page, "supplier.a@china.com");
   const artwork = await page.request.get(finalHref!);

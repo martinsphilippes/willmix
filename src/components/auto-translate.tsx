@@ -31,7 +31,6 @@ interface NodeState {
 }
 
 export function AutoTranslate({ locale }: { locale: Locale }) {
-
   useEffect(() => {
     // texto → tradução (null: fica como está). Começa com o da sessão.
     const cache = new Map<string, string | null>();

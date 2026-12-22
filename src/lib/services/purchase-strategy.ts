@@ -445,7 +445,7 @@ export async function decideStrategy(
       body: input.approve
         ? decision.choice === "last_supplier"
           ? "Gere o pedido de compra com as condições da última compra."
-          : "A cotação de compra entre fornecedores pode seguir."
+          : "A Pre-order de compra entre fornecedores pode seguir."
         : `Motivo: ${input.note}`,
     },
   );

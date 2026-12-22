@@ -29,6 +29,8 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   decideLotStepAction,
   submitLotStepAction,
@@ -262,7 +264,6 @@ export default async function DivergenceLotPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("lot.title", { n: String(lot.number) })}
         subtitle={`${t("lot.order")} #${order.number}${supplier ? ` · ${t("lot.supplier")}: ${supplier.name}` : ""}`}
         actions={
@@ -271,7 +272,7 @@ export default async function DivergenceLotPage({
           </Link>
         }
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {submitted ? (
         <Alert tone="success">{t("lot.done.submitted")}</Alert>
       ) : decided ? (
@@ -295,6 +296,7 @@ export default async function DivergenceLotPage({
               <Th className="text-right">{t("lot.item.received")}</Th>
               <Th className="text-right">{t("lot.item.damaged")}</Th>
               <Th>{t("lot.item.kind")}</Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -309,6 +311,13 @@ export default async function DivergenceLotPage({
                     .map((k) => t(`lot.kind.${k}` as DictionaryKey))
                     .join(", ")}
                 </Td>
+                {/* P7: a conversa de cada produto na linha. */}
+                <ActionsTd>
+                  <ChatOpenButton
+                    target={{ orderId: order.id, orderItemId: i.orderItemId }}
+                    label={`${t("chat.openItem")}: ${i.name}`}
+                  />
+                </ActionsTd>
               </tr>
             ))}
           </tbody>

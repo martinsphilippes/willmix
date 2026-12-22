@@ -28,7 +28,8 @@ import {
   linkClass,
   rowClass,
 } from "@/components/ui";
-import { AccountBar, TabLink } from "@/components/customer-account";
+import { AccountBar } from "@/components/customer-account";
+import { LinkTabs } from "@/components/link-tabs";
 import { ACCOUNT_BASE, accountLabels } from "./labels";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
@@ -127,7 +128,6 @@ export async function PartyAccountDetail({
   return (
     <>
       <PageHeader
-        t={t}
         title={party.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -155,20 +155,16 @@ export async function PartyAccountDetail({
         <p className="mb-3 text-xs text-zinc-500">{L("money.hidden")}</p>
       )}
 
-      <nav
-        className="mb-3 flex border-b border-zinc-200"
-        aria-label={L("title")}
-      >
-        {TABS.map((k) => (
-          <TabLink
-            key={k}
-            href={href({ tab: k === "sales" ? null : k, show: null })}
-            active={tab === k}
-          >
-            {L(`tab.${k}`)}
-          </TabLink>
-        ))}
-      </nav>
+      <LinkTabs
+        label={L("title")}
+        scroll={false}
+        tabs={TABS.map((k) => ({
+          id: k,
+          href: href({ tab: k === "sales" ? null : k, show: null }),
+          active: tab === k,
+          label: L(`tab.${k}`),
+        }))}
+      />
 
       {tab === "sales" ? (
         <section data-customer-tab="sales">

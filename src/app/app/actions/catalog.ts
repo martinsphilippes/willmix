@@ -17,9 +17,11 @@ import {
   setPrimaryPhoto,
 } from "@/lib/services/sourcing";
 import {
+  dateField,
   field,
   files,
   num,
+  oneFile,
   requireUser,
   run,
   str,
@@ -41,14 +43,6 @@ const currencySchema = z
   .regex(/^[A-Za-z]{3}$/)
   .transform((s) => s.toUpperCase())
   .nullable();
-
-/** "2026-11-05" (input date) → ISO; vazio → null. */
-function dateToIso(value: string): string | null {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) throw new Error("invalid_date");
-  return d.toISOString();
-}
 
 const sheetSchema = z.object({
   name: z.string().min(2).max(160),
@@ -109,7 +103,7 @@ function readSheetForm(
       ? parseCurrency(str(form, "currency"))
       : null,
     moq: num(form, "moq"),
-    negotiatedAt: dateToIso(str(form, "negotiatedAt")),
+    negotiatedAt: dateField(form, "negotiatedAt"),
     material: str(form, "material") || null,
     // Marca (TGFPRO.MARCA): sem o campo no envio, fica como estava.
     brand: form.has("brand")
@@ -445,7 +439,10 @@ export async function addProductPhotosAction(form: FormData) {
       });
     if (!(await getStore().get("products", productId)))
       throw new Error("product_not_found");
-    const photos = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const photos = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (photos.length === 0) throw new Error("file_required");
     const added = await addPhotos(user, { productId }, photos, parsed.kind, {
       caption: parsed.caption,
@@ -504,7 +501,7 @@ export async function addProductMeasurementAction(form: FormData) {
       });
     if (!(await getStore().get("products", productId)))
       throw new Error("product_not_found");
-    const [photo] = files(form, "photo");
+    const photo = await oneFile(form, "photo");
     await addMeasurement(user, "product", productId, {
       ...parsed,
       photo: photo ?? null,

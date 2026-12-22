@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { assertRole, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
-import { files, requireUser, run, str } from "./helpers";
+import { requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Tarifário de frete (planilha das companhias marítimas). O serviço confere o
@@ -39,7 +39,7 @@ export async function importFreightTariffAction(form: FormData) {
   const back = from ? `${BACK}?from=${encodeURIComponent(from)}` : BACK;
   await run(back, async () => {
     assertScreen(user, "freightTariff");
-    const [file] = files(form, "file");
+    const file = await oneFile(form, "file");
     if (!file) throw new Error("tariff_file_required");
     const raw = str(form, "referenceDate");
     let referenceDate: string | null = null;

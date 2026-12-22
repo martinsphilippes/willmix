@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
@@ -25,6 +26,7 @@ import {
   Th,
   formatDate,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   FreightBookingBuilder,
@@ -44,6 +46,7 @@ import {
   logisticsAgents,
 } from "@/lib/services/freight-booking";
 import { getStore } from "@/lib/db";
+import { PeriodField } from "@/components/period-field";
 
 /*
  * Solicitações de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md). Para
@@ -92,48 +95,38 @@ export default async function BookingRequestsPage({
       ) : null}
       {error ? (
         <div className="mb-3">
-          <Alert tone="danger">
+          <ActionError t={t}>
             {(() => {
               const k = `freightBooking.error.${error}`;
               const text = tk(k);
               return text !== k ? text : t("freightBooking.error.generic");
             })()}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
     </>
   );
   const tabs = wellmix ? (
-    <nav
-      aria-label={t("freightBooking.title")}
-      className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-      data-flow-tabs
-    >
-      {(
+    <LinkTabs
+      label={t("freightBooking.title")}
+      data-flow-tabs=""
+      tabs={(
         [
           ["build", FREIGHT_BOOKING_PATH],
           ["list", `${FREIGHT_BOOKING_PATH}?tab=list`],
         ] as const
-      ).map(([id, href]) => (
-        <a
-          key={id}
-          href={href}
-          aria-current={id === tab ? "page" : undefined}
-          data-freight-tab={id}
-          className={`-mb-px border-b-2 px-3 py-2 ${
-            id === tab
-              ? "border-brand-600 font-semibold text-brand-700"
-              : "border-transparent text-zinc-600 hover:text-zinc-900"
-          }`}
-        >
-          {t(
-            id === "build"
-              ? "freightBooking.tab.build"
-              : "freightBooking.tab.list",
-          )}
-        </a>
-      ))}
-    </nav>
+      ).map(([id, href]) => ({
+        id,
+        href,
+        active: id === tab,
+        label: t(
+          id === "build"
+            ? "freightBooking.tab.build"
+            : "freightBooking.tab.list",
+        ),
+        data: { "data-freight-tab": id },
+      }))}
+    />
   ) : null;
 
   if (tab === "list") {
@@ -416,14 +409,10 @@ export default async function BookingRequestsPage({
             ))}
           </Select>
         </label>
-        <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.from")}
-          <Input type="date" name="from" defaultValue={filters.from} />
-        </label>
-        <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.to")}
-          <Input type="date" name="to" defaultValue={filters.to} />
-        </label>
+        <div className="text-xs text-zinc-600">
+          {t("freightBooking.filter.period")}
+          <PeriodField t={t} from={filters.from} to={filters.to} />
+        </div>
         <label className="text-xs text-zinc-600">
           {t("freightBooking.filter.q")}
           <Input name="q" inputMode="numeric" defaultValue={filters.q} />

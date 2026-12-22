@@ -11,7 +11,6 @@ export const pt = {
   "demand.kind.replenishment": "Reposições",
   "demand.kind.order.one": "Encomenda",
   "demand.kind.replenishment.one": "Reposição",
-  "demand.filter.kind": "Tipo de demanda",
   "demand.channel.vitrine": "Vitrine",
   "demand.channel.cliente": "Cliente",
   "demand.channel.vendedor": "Vendedor",
@@ -30,8 +29,6 @@ export const pt = {
     "Produtos ativos que precisam repor: abertos pelo Planner ou vindos do pós-venda. Cada reposição segue para a estratégia de compra.",
   "demand.replenishment.manualOnly":
     "A reposição automática pelo estoque está desligada: o estoque ainda não é controlado no portal. Abra a reposição à mão.",
-  "demand.replenishment.new": "Abrir reposição",
-  "demand.replenishment.submit": "Abrir reposição",
   "demand.replenishment.opened":
     "Reposição aberta. Ela entrou na fila da estratégia de compra.",
   "demand.replenishment.queue": "Fila ({n} em aberto)",
@@ -58,28 +55,18 @@ export const pt = {
   "action.replenishment.open": "Abrir reposição",
   "action.desc.replenishment.open":
     "Abre a reposição de um produto ativo (produto, quantidade e data desejada) na tela Reposição.",
-  "settings.label.autoReplenishmentByStock":
-    "Reposição automática pelo estoque",
-  "settings.hint.autoReplenishmentByStock":
-    "Desligada e sem efeito: o estoque ainda não é controlado no portal (dono, 15/11/2026).",
   "strategy.title": "Estratégia de compra",
   "strategy.subtitle":
-    "Um produto por linha: cote com o fornecedor da última compra ou com outros parceiros, ou faça o pedido direto. Confira o resumo e confirme o envio; a cotação vai na hora e a Diretoria de compras aprova a vencedora (e o pedido direto).",
+    "Um produto por linha: cote com o fornecedor da última compra ou com outros parceiros, ou faça o pedido direto. Confira o resumo e confirme o envio; a Pre-order de compra vai na hora e a Diretoria de compras aprova a vencedora (e o pedido direto).",
   "strategy.waiting": "Esperando a escolha ({n})",
-  "strategy.waitingEmpty": "Nenhuma demanda esperando a estratégia.",
-  "strategy.noLine": "Sem grupo",
   "strategy.noProduct": "Produto fora do catálogo",
   "strategy.noProductHint":
     "Cadastre o produto (ou associe a encomenda a um produto) antes de escolher a estratégia.",
-  "strategy.question": "Qual a estratégia de compra?",
   "strategy.choice.last_supplier":
     "Pedido direto com o fornecedor da última compra (sem Pre-order)",
   "strategy.choice.quote": "Cotar com outros fornecedores",
   "strategy.noLastPurchase":
     "Sem compra anterior deste produto: só dá para cotar entre fornecedores.",
-  "strategy.lastOneProduct":
-    "Fornecedor da última compra: marque as demandas de um produto só, com compra anterior.",
-  "strategy.submit": "Enviar para aprovação",
   "strategy.chosen":
     "Estratégia nº {n} enviada para a aprovação da Diretoria de compras.",
   "strategy.decided": "Estratégia nº {n} decidida.",
@@ -94,9 +81,6 @@ export const pt = {
   "strategy.approve": "Aprovar",
   "strategy.reject": "Recusar",
   "strategy.waitingApproval": "Esperando a aprovação da Diretoria de compras.",
-  "strategy.waitingOrder":
-    "Aprovada: quem gera pedido de compra gera o pedido.",
-  "strategy.generateOrder": "Gerar pedido de compra",
   "strategy.quotePending":
     "Aprovada para cotar entre fornecedores: a Pre-order de compra (B13) segue daqui.",
   "strategy.currency": "Moeda",
@@ -140,7 +124,7 @@ export const pt = {
   "strategy.error.strategy_book_quote_only":
     "Item de book sem produto do cadastro: só dá para cotar com fornecedores (sem última compra nem pedido direto).",
   "strategy.error.strategy_same_line":
-    "Junte só demandas do mesmo produto ou da mesma linha.",
+    "Junte só demandas do mesmo produto ou do mesmo grupo.",
   "strategy.error.strategy_last_one_product":
     '"Fornecedor da última compra" vale para um produto só.',
   "strategy.error.strategy_no_last_purchase":
@@ -156,10 +140,9 @@ export const pt = {
   "action.purchaseStrategy.approve": "Aprovar a estratégia de compra",
   "action.desc.purchaseStrategy.approve":
     "Aprova ou recusa a estratégia escolhida pelo Comprador (Diretoria de compras).",
-  "nav.purchaseQuotes": "Pre-orders de compra",
   "quote.title": "Pre-order de compra",
   "quote.subtitle":
-    "Aberta pelo sistema para os fornecedores das linhas dos produtos. Cada fornecedor tem o próprio prazo; o Comprador escolhe a vencedora e a Diretoria de compras aprova.",
+    "Aberta pelo sistema para os fornecedores da família dos produtos. Cada fornecedor tem o próprio prazo; o Comprador escolhe a vencedora e a Diretoria de compras aprova.",
   "quote.empty": "Nenhuma Pre-order de compra.",
   "quote.number": "Nº",
   "quote.items": "Produtos",
@@ -167,7 +150,6 @@ export const pt = {
   "quote.state": "Situação",
   "quote.deadline": "Prazo",
   "quote.productsTitle": "Produtos da Pre-order",
-  "quote.photo": "Foto",
   "quote.unitsPerBox": "Peças por caixa",
   "quote.boxes": "Caixas",
   "quote.one": "Pre-order de compra nº {n}",
@@ -188,8 +170,8 @@ export const pt = {
   "quote.waitingAnswers":
     "Ainda há fornecedor no prazo: a escolha abre quando todos responderem ou o prazo de todos passar.",
   "quote.approval": "Aprovação da vencedora",
-  "quote.approvedTitle": "Aprovada: solicitação ao fornecedor criada",
-  "quote.supplierRequest": "Solicitação ao fornecedor nº {n}",
+  "quote.approvedTitle": "Aprovada: Pre-order criada",
+  "quote.supplierRequest": "Pre-order nº {n}",
   "quote.noAnswer": "Ninguém respondeu no prazo",
   "quote.noAnswerHint":
     "Reabra por mais um prazo para quem não respondeu, convide outros fornecedores ou devolva à estratégia de compra (fornecedor da última compra).",
@@ -231,7 +213,6 @@ export const pt = {
   "quote.products.title": "Produtos da Pre-order",
   "quote.products.hint":
     "Abra cada produto para informar o preço e a ficha técnica. Depois envie a Pre-order aqui embaixo.",
-  "quote.products.yourPrice": "Seu preço",
   "quote.products.answer": "Sua resposta",
   "quote.products.filled": "Preenchido",
   "quote.products.pending": "Falta preencher",
@@ -292,7 +273,7 @@ export const pt = {
   "quote.notify.reopen.subject": "Pre-order de compra nº {n} reaberta",
   "quote.notify.won.subject": "Sua Pre-order nº {n} foi a escolhida",
   "quote.notify.won.body":
-    "A Wellmix abriu a solicitação com o preço e a condição que você cotou.",
+    "A Wellmix abriu a Pre-order com o preço e a condição que você cotou.",
   "quote.error.forbidden": "Seu acesso não permite esta ação.",
   "quote.error.not_found": "Pre-order não encontrada.",
   "quote.error.quote_closed": "Esta Pre-order não está mais aberta.",
@@ -313,15 +294,10 @@ export const pt = {
     "Escolhe a vencedora e decide o que fazer quando ninguém responde (reabrir, convidar, voltar à estratégia).",
   "action.purchaseQuote.approve": "Aprovar a Pre-order de compra vencedora",
   "action.desc.purchaseQuote.approve":
-    "Aprova ou recusa a vencedora escolhida pelo Comprador; aprovada, vira a Solicitação ao fornecedor.",
-  "quote.lines.title": "Linhas atendidas",
-  "quote.lines.hint":
-    "O fornecedor entra na Pre-order de compra das linhas marcadas (além do fornecedor principal dos produtos da linha).",
-  "quote.lines.save": "Gravar as linhas",
-  "quote.lines.saved": "Linhas gravadas.",
+    "Aprova ou recusa a vencedora escolhida pelo Comprador; aprovada, vira a Pre-order.",
   "strategy.openQuote": "Abrir a Pre-order",
   "quote.notice.opened":
-    "Estratégia aprovada: o sistema abriu a Pre-order de compra e convidou os fornecedores da linha.",
+    "Estratégia aprovada: o sistema abriu a Pre-order de compra e convidou os fornecedores da família.",
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
@@ -332,7 +308,6 @@ export const en: Record<keyof typeof pt, string> = {
   "demand.kind.replenishment": "Replenishments",
   "demand.kind.order.one": "Customer order",
   "demand.kind.replenishment.one": "Replenishment",
-  "demand.filter.kind": "Demand type",
   "demand.channel.vitrine": "Storefront",
   "demand.channel.cliente": "Customer",
   "demand.channel.vendedor": "Salesperson",
@@ -351,8 +326,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Active products that need restocking: opened by the Planner or coming from after-sales. Each replenishment goes to the purchase strategy.",
   "demand.replenishment.manualOnly":
     "Automatic replenishment from stock is off: stock is not controlled in the portal yet. Open the replenishment by hand.",
-  "demand.replenishment.new": "Open replenishment",
-  "demand.replenishment.submit": "Open replenishment",
   "demand.replenishment.opened":
     "Replenishment opened. It is now in the purchase strategy queue.",
   "demand.replenishment.queue": "Queue ({n} open)",
@@ -381,28 +354,18 @@ export const en: Record<keyof typeof pt, string> = {
   "action.replenishment.open": "Open replenishment",
   "action.desc.replenishment.open":
     "Opens the replenishment of an active product (product, quantity and desired date) on the Replenishment screen.",
-  "settings.label.autoReplenishmentByStock":
-    "Automatic replenishment from stock",
-  "settings.hint.autoReplenishmentByStock":
-    "Off and without effect: stock is not controlled in the portal yet (owner, 15/11/2026).",
   "strategy.title": "Purchase strategy",
   "strategy.subtitle":
-    "One product per line: quote with the last purchase's supplier or with other partners, or place the direct order. Check the summary and confirm the send; the quote goes out at once and the Purchasing board approves the winner (and the direct order).",
+    "One product per line: quote with the last purchase's supplier or with other partners, or place the direct order. Check the summary and confirm the send; the Purchase Pre-order goes out at once and the Purchasing board approves the winner (and the direct order).",
   "strategy.waiting": "Waiting for a choice ({n})",
-  "strategy.waitingEmpty": "No demand waiting for a strategy.",
-  "strategy.noLine": "No group",
   "strategy.noProduct": "Product not in the catalog",
   "strategy.noProductHint":
     "Register the product (or link the order to a product) before choosing the strategy.",
-  "strategy.question": "Which purchase strategy?",
   "strategy.choice.last_supplier":
     "Direct order with the last purchase's supplier (no quote)",
   "strategy.choice.quote": "Quote with other suppliers",
   "strategy.noLastPurchase":
     "No previous purchase of this product: only quoting among suppliers is possible.",
-  "strategy.lastOneProduct":
-    "Last purchase's supplier: select the demands of a single product with a previous purchase.",
-  "strategy.submit": "Send for approval",
   "strategy.chosen":
     "Strategy no. {n} sent to the Purchasing board for approval.",
   "strategy.decided": "Strategy no. {n} decided.",
@@ -417,9 +380,6 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.approve": "Approve",
   "strategy.reject": "Reject",
   "strategy.waitingApproval": "Waiting for the Purchasing board's approval.",
-  "strategy.waitingOrder":
-    "Approved: whoever generates purchase orders creates the order.",
-  "strategy.generateOrder": "Generate purchase order",
   "strategy.quotePending":
     "Approved to quote among suppliers: the Purchase Pre-order (B13) continues from here.",
   "strategy.currency": "Currency",
@@ -465,7 +425,7 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.error.strategy_book_quote_only":
     "Book item without a catalog product: it can only be quoted with suppliers (no last purchase or direct order).",
   "strategy.error.strategy_same_line":
-    "Group only demands of the same product or the same line.",
+    "Group only demands of the same product or the same group.",
   "strategy.error.strategy_last_one_product":
     '"Last purchase\'s supplier" applies to a single product.',
   "strategy.error.strategy_no_last_purchase":
@@ -481,10 +441,9 @@ export const en: Record<keyof typeof pt, string> = {
   "action.purchaseStrategy.approve": "Approve the purchase strategy",
   "action.desc.purchaseStrategy.approve":
     "Approves or rejects the strategy chosen by the Buyer (Purchasing board).",
-  "nav.purchaseQuotes": "Purchase Pre-orders",
   "quote.title": "Purchase Pre-order",
   "quote.subtitle":
-    "Opened by the system for the suppliers of the products' lines. Each supplier has its own deadline; the Buyer picks the winner and the Purchasing board approves.",
+    "Opened by the system for the suppliers of the products' family. Each supplier has its own deadline; the Buyer picks the winner and the Purchasing board approves.",
   "quote.empty": "No purchase Pre-orders.",
   "quote.number": "No.",
   "quote.items": "Products",
@@ -492,7 +451,6 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.state": "Status",
   "quote.deadline": "Deadline",
   "quote.productsTitle": "Products in this Pre-order",
-  "quote.photo": "Photo",
   "quote.unitsPerBox": "Pieces per carton",
   "quote.boxes": "Cartons",
   "quote.one": "Purchase Pre-order no. {n}",
@@ -513,8 +471,8 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.waitingAnswers":
     "A supplier is still within the deadline: picking opens when everyone answers or every deadline passes.",
   "quote.approval": "Winner approval",
-  "quote.approvedTitle": "Approved: supplier request created",
-  "quote.supplierRequest": "Supplier request no. {n}",
+  "quote.approvedTitle": "Approved: Pre-order created",
+  "quote.supplierRequest": "Pre-order no. {n}",
   "quote.noAnswer": "Nobody answered in time",
   "quote.noAnswerHint":
     "Reopen for another deadline for those who did not answer, invite other suppliers or send it back to the purchase strategy (last purchase's supplier).",
@@ -556,7 +514,6 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.products.title": "Pre-order products",
   "quote.products.hint":
     "Open each product to enter the price and the technical sheet. Then send the Pre-order below.",
-  "quote.products.yourPrice": "Your price",
   "quote.products.answer": "Your answer",
   "quote.products.filled": "Filled in",
   "quote.products.pending": "To fill in",
@@ -616,7 +573,7 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.notify.reopen.subject": "Purchase Pre-order no. {n} reopened",
   "quote.notify.won.subject": "Your Pre-order no. {n} was chosen",
   "quote.notify.won.body":
-    "Wellmix opened the request with the price and terms you quoted.",
+    "Wellmix opened the Pre-order with the price and terms you quoted.",
   "quote.error.forbidden": "Your access does not allow this action.",
   "quote.error.not_found": "Quote not found.",
   "quote.error.quote_closed": "This quote is no longer open.",
@@ -637,15 +594,10 @@ export const en: Record<keyof typeof pt, string> = {
     "Picks the winner and decides what to do when nobody answers (reopen, invite, back to strategy).",
   "action.purchaseQuote.approve": "Approve the winning purchase Pre-order",
   "action.desc.purchaseQuote.approve":
-    "Approves or rejects the Buyer's winner; approved, it becomes the supplier request.",
-  "quote.lines.title": "Product lines served",
-  "quote.lines.hint":
-    "The supplier is invited to purchase Pre-orders of the checked lines (besides the main supplier of the line's products).",
-  "quote.lines.save": "Save lines",
-  "quote.lines.saved": "Lines saved.",
+    "Approves or rejects the Buyer's winner; approved, it becomes the Pre-order.",
   "strategy.openQuote": "Open the Pre-order",
   "quote.notice.opened":
-    "Strategy approved: the system opened the purchase Pre-order and invited the line's suppliers.",
+    "Strategy approved: the system opened the purchase Pre-order and invited the family's suppliers.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -656,7 +608,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "demand.kind.replenishment": "补货",
   "demand.kind.order.one": "客户订货",
   "demand.kind.replenishment.one": "补货",
-  "demand.filter.kind": "需求类型",
   "demand.channel.vitrine": "橱窗",
   "demand.channel.cliente": "客户",
   "demand.channel.vendedor": "销售",
@@ -675,8 +626,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "需要补货的在售产品：由计划员发起或来自售后。每个补货都进入采购策略。",
   "demand.replenishment.manualOnly":
     "按库存自动补货已关闭：门户尚未管理库存。请手动发起补货。",
-  "demand.replenishment.new": "发起补货",
-  "demand.replenishment.submit": "发起补货",
   "demand.replenishment.opened": "补货已发起，已进入采购策略队列。",
   "demand.replenishment.queue": "队列（{n} 个待处理）",
   "demand.replenishment.empty": "没有待处理的补货。",
@@ -701,24 +650,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "action.replenishment.open": "发起补货",
   "action.desc.replenishment.open":
     "在“补货”页面为在售产品发起补货（产品、数量和期望日期）。",
-  "settings.label.autoReplenishmentByStock": "按库存自动补货",
-  "settings.hint.autoReplenishmentByStock":
-    "已关闭且不生效：门户尚未管理库存（业主，2026/11/15）。",
   "strategy.title": "采购策略",
   "strategy.subtitle":
     "每行一个产品：向上次采购的供应商或其他合作伙伴 Pre-order，或直接下单。核对摘要并确认发送；Pre-order 立即发出，由采购总监批准中选方（以及直接下单）。",
   "strategy.waiting": "等待选择（{n}）",
-  "strategy.waitingEmpty": "没有等待采购策略的需求。",
-  "strategy.noLine": "无分组",
   "strategy.noProduct": "不在目录中的产品",
   "strategy.noProductHint": "选择策略前，请先登记产品（或将订货关联到产品）。",
-  "strategy.question": "采用哪种采购策略？",
   "strategy.choice.last_supplier": "向上次采购的供应商直接下单（不询价）",
   "strategy.choice.quote": "向其他供应商询价",
   "strategy.noLastPurchase": "该产品没有采购记录：只能在供应商之间 Pre-order。",
-  "strategy.lastOneProduct":
-    "上次采购的供应商：只勾选同一个有采购记录的产品的需求。",
-  "strategy.submit": "提交审批",
   "strategy.chosen": "第 {n} 号策略已提交采购总监审批。",
   "strategy.decided": "第 {n} 号策略已决定。",
   "strategy.open": "进行中（{n}）",
@@ -732,8 +672,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.approve": "批准",
   "strategy.reject": "拒绝",
   "strategy.waitingApproval": "等待采购总监审批。",
-  "strategy.waitingOrder": "已批准：由负责生成采购订单的人员生成订单。",
-  "strategy.generateOrder": "生成采购订单",
   "strategy.quotePending":
     "已批准在供应商之间 Pre-order：从这里进入采购 Pre-order（B13）。",
   "strategy.currency": "币种",
@@ -774,7 +712,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.error.strategy_product_missing": "需求没有目录产品：请先登记产品。",
   "strategy.error.strategy_book_quote_only":
     "没有目录产品的 Book 产品：只能向供应商询价（没有上次采购，也不能直接下单）。",
-  "strategy.error.strategy_same_line": "只能合并同一产品或同一产品线的需求。",
+  "strategy.error.strategy_same_line": "只能合并同一产品或同一分组的需求。",
   "strategy.error.strategy_last_one_product":
     "“上次采购的供应商”只适用于单个产品。",
   "strategy.error.strategy_no_last_purchase":
@@ -789,10 +727,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "action.purchaseStrategy.approve": "批准采购策略",
   "action.desc.purchaseStrategy.approve":
     "批准或拒绝采购员选择的策略（采购总监）。",
-  "nav.purchaseQuotes": "采购 Pre-order",
   "quote.title": "采购 Pre-order",
   "quote.subtitle":
-    "系统向产品线的供应商发起询价。每个供应商有各自的期限；采购员选择中标方，采购总监批准。",
+    "系统向产品所属品类的供应商发起 Pre-order。每个供应商有各自的期限；采购员选择中标方，采购总监批准。",
   "quote.empty": "没有采购 Pre-order。",
   "quote.number": "编号",
   "quote.items": "产品",
@@ -800,7 +737,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.state": "状态",
   "quote.deadline": "期限",
   "quote.productsTitle": "本次 Pre-order 的产品",
-  "quote.photo": "图片",
   "quote.unitsPerBox": "每箱件数",
   "quote.boxes": "箱数",
   "quote.one": "第 {n} 号采购 Pre-order",
@@ -821,8 +757,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.waitingAnswers":
     "仍有供应商在期限内：所有人回复或期限全部结束后才能选择。",
   "quote.approval": "中标审批",
-  "quote.approvedTitle": "已批准：已创建供应商申请",
-  "quote.supplierRequest": "第 {n} 号供应商申请",
+  "quote.approvedTitle": "已批准：已创建 Pre-order",
+  "quote.supplierRequest": "Pre-order 第 {n} 号",
   "quote.noAnswer": "期限内无人回复",
   "quote.noAnswerHint":
     "为未回复的供应商重新开放一个期限，邀请其他供应商，或退回采购策略（上次采购的供应商）。",
@@ -860,7 +796,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "贸易术语、币种和港口适用于本次 Pre-order 的所有产品；生产周期和最小起订量仅针对此产品。",
   "quote.products.title": "Pre-order 产品",
   "quote.products.hint": "打开每个产品填写价格和技术资料，然后在下方发送报价。",
-  "quote.products.yourPrice": "您的价格",
   "quote.products.answer": "您的回复",
   "quote.products.filled": "已填写",
   "quote.products.pending": "待填写",
@@ -938,13 +873,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "选择中标方，并决定无人回复时的处理（重新开放、邀请、返回策略）。",
   "action.purchaseQuote.approve": "批准中标的采购 Pre-order",
   "action.desc.purchaseQuote.approve":
-    "批准或拒绝采购员选择的中标方；批准后生成供应商申请。",
-  "quote.lines.title": "供应的产品线",
-  "quote.lines.hint":
-    "供应商会被邀请参加所勾选产品线的采购 Pre-order（以及该产品线产品的主供应商）。",
-  "quote.lines.save": "保存产品线",
-  "quote.lines.saved": "产品线已保存。",
+    "批准或拒绝采购员选择的中标方；批准后生成 Pre-order。",
   "strategy.openQuote": "打开 Pre-order",
   "quote.notice.opened":
-    "策略已批准：系统已发起采购 Pre-order 并邀请该产品线的供应商。",
+    "策略已批准：系统已发起采购 Pre-order 并邀请该品类的供应商。",
 };

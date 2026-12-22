@@ -44,7 +44,7 @@ test("fornecedor e Trading: a linha do tempo vai do Book à Invoice", async ({
   ).map((x) => x.trim());
   expect(labels.slice(3)).toEqual([
     "签署订单",
-    "刀模 (Die Cut)",
+    "包装",
     "确认定金",
     "验货",
     "样品",

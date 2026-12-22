@@ -163,7 +163,6 @@ export default async function SupplierSheetPage({
       data-supplier-sheet-review={sheet.review ?? ""}
     >
       <PageHeader
-        t={t}
         title={t("supplierSheet.view.title", {
           product: product ? productNameText(t, product.name) : sheet.productId,
         })}
@@ -173,7 +172,7 @@ export default async function SupplierSheetPage({
           date: formatDate(sheet.confirmedAt, t),
         })}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {reviewed ? (
         <div
           className="mb-3"
@@ -340,11 +339,6 @@ export default async function SupplierSheetPage({
           </form>
         </Card>
       ) : null}
-      <p className="mt-3 text-xs">
-        <Link href="/app/supplier-sheets" className={linkClass}>
-          {t("supplierSheet.openList")}
-        </Link>
-      </p>
     </div>
   );
 }

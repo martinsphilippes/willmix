@@ -9,6 +9,7 @@ import type { SelectionGroupEntry } from "@/lib/services/selection-groups";
 import { ExpandRow } from "@/components/expand-row";
 import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { Badge, LinkButton, cx, linkClass } from "@/components/ui";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Seleção de itens → "Com solicitação aberta" (docs/SUPPLIER_REQUESTS.md,
@@ -114,9 +115,6 @@ const STAT_COLS = [
   "@6xl:col-start-8",
 ] as const;
 
-const dateBr = (iso: string | null) =>
-  iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—";
-
 export function RequestedGroups({
   t,
   cards,
@@ -179,7 +177,7 @@ export function RequestedGroups({
     {
       key: "firstDate",
       label: t("consultaDesk.col.firstDate"),
-      value: dateBr(st?.firstDate ?? null),
+      value: formatDate(st?.firstDate, t),
     },
     {
       key: "rounds",

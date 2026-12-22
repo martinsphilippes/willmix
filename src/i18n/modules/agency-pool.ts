@@ -90,8 +90,6 @@ export const pt = {
   "agencyPool.link": "Bolsão das agências ({n})",
   "agencyPool.linkHint":
     "Pedidos com arte por fazer e sem agência. A agência ou o Designer da Wellmix que iniciar o trabalho fica com o pedido.",
-  "agencyPool.inPool": "No bolsão das agências",
-  "agencyPool.orderLocked": "Com a agência até {d}",
   "agencyPool.partnersNote":
     "A agência não é mais vinculada aqui: a que inicia o trabalho no bolsão fica com o pedido.",
   "agencyPool.task.extension": "Postergação pedida pela agência",
@@ -204,8 +202,6 @@ export const en = {
   "agencyPool.link": "Agency pool ({n})",
   "agencyPool.linkHint":
     "Orders with artwork to do and no agency. The agency or Wellmix designer that starts work keeps the order.",
-  "agencyPool.inPool": "In the agency pool",
-  "agencyPool.orderLocked": "With the agency until {d}",
   "agencyPool.partnersNote":
     "The agency is no longer assigned here: the one that starts work in the pool keeps the order.",
   "agencyPool.task.extension": "Extension requested by the agency",
@@ -306,8 +302,6 @@ export const zh = {
   "agencyPool.link": "代理机构订单池（{n}）",
   "agencyPool.linkHint":
     "待做设计稿且没有代理机构的订单。开始工作的代理机构或 Wellmix 设计师持有该订单。",
-  "agencyPool.inPool": "在代理机构订单池中",
-  "agencyPool.orderLocked": "由代理机构持有至 {d}",
   "agencyPool.partnersNote":
     "不再在此指定代理机构：在订单池中开始工作的机构持有该订单。",
   "agencyPool.task.extension": "代理机构申请延期",

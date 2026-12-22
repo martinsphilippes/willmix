@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { DialogBox, type DialogSize } from "./dialog-box";
 import { Button, cx } from "./ui";
 
 /*
@@ -47,7 +48,7 @@ export function QuickDialog({
    * "lg": caixa larga (ex.: tabela de parceiros do pedido); "xl": quase a
    * tela toda (Containers e programações da Consulta, dono, 10/12/2026).
    */
-  size?: "sm" | "lg" | "xl";
+  size?: DialogSize;
   /**
    * Abre sozinha quando o endereço traz este `#âncora` (links antigos que
    * levavam à seção, ex.: `#order-partners`).
@@ -60,15 +61,12 @@ export function QuickDialog({
   closeOnSubmit?: boolean;
   children: ReactNode;
 } & { [key: `data-${string}`]: string | undefined }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const descriptionId = useId();
-  const titleId = useId();
   useEffect(() => {
     if (!openOnHash) return;
     const sync = () => {
-      const d = dialog.current;
-      if (d && !d.open && window.location.hash === `#${openOnHash}`)
-        d.showModal();
+      if (window.location.hash === `#${openOnHash}`) setOpen(true);
     };
     sync();
     window.addEventListener("hashchange", sync);
@@ -78,7 +76,7 @@ export function QuickDialog({
     <>
       <button
         type="button"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => setOpen(true)}
         disabled={disabled}
         title={hint}
         aria-label={name ?? hint}
@@ -101,53 +99,23 @@ export function QuickDialog({
           {description}
         </span>
       ) : null}
-      <dialog
-        ref={dialog}
-        className={cx(
-          "m-auto rounded-xl border border-zinc-200 bg-white p-0 text-left shadow-2xl backdrop:bg-zinc-900/40",
-          size === "xl"
-            ? "w-[min(110rem,calc(100vw-2rem))]"
-            : size === "lg"
-              ? "w-[min(48rem,calc(100vw-2rem))]"
-              : "w-[min(26rem,calc(100vw-2rem))]",
-        )}
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current?.close();
-        }}
-        aria-labelledby={titleId}
-        data-quick-dialog
+      <DialogBox
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        closeLabel={closeLabel}
+        size={size}
+        headerActions={headerActions}
+        // Enviado o formulário, a caixa fecha (a tela volta com o aviso).
+        onSubmit={
+          closeOnSubmit
+            ? () => requestAnimationFrame(() => setOpen(false))
+            : undefined
+        }
+        data-quick-dialog=""
       >
-        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-2.5">
-          <h2
-            id={titleId}
-            className="truncate text-sm font-semibold text-zinc-900"
-          >
-            {title}
-          </h2>
-          <span className="flex shrink-0 items-center gap-2">
-            {headerActions}
-            <button
-              type="button"
-              onClick={() => dialog.current?.close()}
-              aria-label={closeLabel}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
-            >
-              ×
-            </button>
-          </span>
-        </div>
-        {/* Enviado o formulário, a caixa fecha (a tela volta com o aviso). */}
-        <div
-          className="p-4"
-          onSubmit={
-            closeOnSubmit
-              ? () => requestAnimationFrame(() => dialog.current?.close())
-              : undefined
-          }
-        >
-          {children}
-        </div>
-      </dialog>
+        {children}
+      </DialogBox>
     </>
   );
 }

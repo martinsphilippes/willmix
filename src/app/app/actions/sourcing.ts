@@ -22,8 +22,11 @@ import {
   setSourcingItemStatus,
 } from "@/lib/services/sourcing";
 import {
+  dateField,
+  field,
   files,
   num,
+  oneFile,
   requireUser,
   run,
   str,
@@ -40,22 +43,6 @@ import {
 const optional = (max = 10000) => z.string().max(max).nullable();
 const optionalNumber = () => z.number().nonnegative().nullable();
 import { CURRENCIES } from "@/lib/currencies";
-
-/** Valida e devolve o objeto; falha vira o código curto "invalid" (traduzido na tela). */
-function parse<T extends z.ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
-  const result = schema.safeParse(data);
-  if (!result.success) throw new Error("invalid");
-  return result.data;
-}
-
-/** Campo type="date" (AAAA-MM-DD) → ISO ao meio-dia UTC, para o dia não mudar em nenhum fuso. */
-function dateField(form: FormData, key: string): string | null {
-  const v = str(form, key);
-  if (!v) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return `${v}T12:00:00.000Z`;
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-}
 
 /** Fornecedor: cadastrado (id) e/ou nome livre; o nome do cadastrado é copiado para exibição. */
 async function resolveSupplier(form: FormData) {
@@ -97,7 +84,7 @@ export async function saveVisitAction(form: FormData) {
       assertWellmix(user);
       assertScreen(user, "sourcing");
       const supplier = await resolveSupplier(form);
-      const parsed = parse(visitSchema, {
+      const parsed = visitSchema.parse({
         ...supplier,
         factoryName: str(form, "factoryName") || null,
         city: str(form, "city") || null,
@@ -176,7 +163,7 @@ export async function saveSourcingItemAction(form: FormData) {
     // Sem "Ver preço de compra" a tela não tem preço nem moeda: fica o
     // gravado; o enviado à força é ignorado (dono, 15/11/2026).
     const seesPrice = canSeePurchasePrice(user);
-    const parsed = parse(itemSchema, {
+    const parsed = itemSchema.parse({
       ...supplier,
       visitId:
         visitId && (await store.get("supplier_visits", visitId))
@@ -225,7 +212,10 @@ export async function saveSourcingItemAction(form: FormData) {
       },
       id,
     );
-    const photos = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const photos = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (photos.length > 0) {
       await addPhotos(user, { sourcingItemId: item.id }, photos, "original");
       await audit(
@@ -254,7 +244,7 @@ export async function addSourcingPhotosAction(form: FormData) {
   await run(`/app/sourcing/items/${itemId}`, async () => {
     assertWellmix(user);
     assertScreen(user, "sourcing");
-    const parsed = parse(photoSchema, {
+    const parsed = photoSchema.parse({
       itemId,
       kind: str(form, "kind") || "original",
       caption: str(form, "caption") || null,
@@ -263,7 +253,10 @@ export async function addSourcingPhotosAction(form: FormData) {
     const store = getStore();
     const item = await store.get("sourcing_items", parsed.itemId);
     if (!item) throw new Error("item_not_found");
-    const photos = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const photos = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (photos.length === 0) throw new Error("no_photos");
     let derivedFromPhotoId: string | null = null;
     if (parsed.kind === "commercial") {
@@ -303,7 +296,7 @@ export async function setPrimaryPhotoAction(form: FormData) {
   await run(`/app/sourcing/items/${itemId}`, async () => {
     assertWellmix(user);
     assertScreen(user, "sourcing");
-    const { photoId } = parse(z.object({ photoId: z.string().min(1) }), {
+    const { photoId } = z.object({ photoId: z.string().min(1) }).parse({
       photoId: str(form, "photoId"),
     });
     const photo = await getStore().get("product_photos", photoId);
@@ -336,14 +329,14 @@ export async function addSourcingMeasurementAction(form: FormData) {
     assertScreen(user, "sourcing");
     const item = await getStore().get("sourcing_items", itemId);
     if (!item) throw new Error("item_not_found");
-    const parsed = parse(measurementSchema, {
+    const parsed = measurementSchema.parse({
       kind: str(form, "kind"),
       declaredValue: num(form, "declaredValue"),
       measuredValue: num(form, "measuredValue"),
       unit: str(form, "unit"),
       note: str(form, "note") || null,
     });
-    const [photo] = files(form, "photo");
+    const photo = await oneFile(form, "photo");
     await addMeasurement(user, "sourcing_item", item.id, {
       ...parsed,
       photo: photo ?? null,
@@ -362,13 +355,12 @@ export async function promoteSourcingItemAction(form: FormData) {
     const store = getStore();
     if (!(await store.get("product_lines", lineId)))
       throw new Error("line_required");
-    const parsed = parse(
-      z.object({
+    const parsed = z
+      .object({
         lineId: z.string().min(1),
         sku: z.string().max(60).nullable(),
-      }),
-      { lineId, sku: str(form, "sku") || null },
-    );
+      })
+      .parse({ lineId, sku: str(form, "sku") || null });
     await promoteSourcingItem(user, itemId, parsed);
   });
 }
@@ -384,7 +376,7 @@ export async function discardSourcingItemAction(form: FormData) {
 }
 
 /**
- * Sourcing em espera (docs/RFQ_STANDBY.md, seção do Sourcing): ligar ou
+ * Sourcing em espera (docs/historico/QUOTE_FLOW.md, seção do Sourcing): ligar ou
  * colocar em espera. Só o administrador; a mudança fica na auditoria.
  */
 export async function setSourcingEnabledAction(form: FormData) {
@@ -393,7 +385,7 @@ export async function setSourcingEnabledAction(form: FormData) {
     assertScreen(user, "sourcing");
     const { assertRole } = await import("@/lib/auth/permissions");
     assertRole(user, ["admin"]);
-    const enabled = z.enum(["on", "off"]).parse(str(form, "enabled")) === "on";
+    const enabled = field(form, "enabled", z.enum(["on", "off"])) === "on";
     const { getSettings, setSetting } = await import("@/lib/settings");
     const before = (await getSettings()).sourcingEnabled;
     if (before !== enabled) {

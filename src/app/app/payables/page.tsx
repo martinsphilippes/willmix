@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -33,6 +32,7 @@ import {
   formatMoney,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { SalesFreight } from "./_components/sales-freight";
@@ -44,6 +44,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 
 /*
  * Contas a pagar (só Wellmix): uma linha por parcela de pagamento ao
@@ -180,7 +181,7 @@ export default async function PayablesPage({
     page: parseServerPage(
       typeof params.page === "string" ? params.page : undefined,
     ),
-    size: serverMode ? undefined : Math.max(inTabRows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(inTabRows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const shown = paged.rows;
@@ -271,21 +272,12 @@ export default async function PayablesPage({
       />
     );
   };
-  const chip = (on: boolean) =>
-    cx(
-      "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition",
-      on
-        ? "border-brand-600 bg-brand-600 text-white"
-        : "border-zinc-300 bg-white text-zinc-700 hover:border-brand-300 hover:bg-brand-50",
-    );
 
   return (
     <>
       <PageHeader
         title={t("payables.title")}
         subtitle={t("payables.subtitle")}
-        help={{ body: "help.payables.body" }}
-        t={t}
       />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {stat("overdue")}
@@ -295,62 +287,50 @@ export default async function PayablesPage({
         {stat("requested")}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <nav
-          className="flex flex-wrap items-center gap-2"
-          aria-label={t("payables.title")}
-          data-payables-tabs
-        >
-          {TABS.map((s) => (
-            <Link
-              key={s}
-              href={href(s)}
-              aria-current={tab === s ? "page" : undefined}
-              className={chip(tab === s)}
-              data-payables-tab={s}
+      <LinkTabs
+        label={t("payables.title")}
+        className="mt-4"
+        data-payables-tabs=""
+        tabs={TABS.map((s) => ({
+          id: s,
+          href: href(s),
+          count: count(s),
+          active: tab === s,
+          label: t(`payables.tab.${s}` as DictionaryKey),
+          data: { "data-payables-tab": s },
+        }))}
+        end={
+          suppliers.length > 1 ? (
+            <form
+              action="/app/payables"
+              className="flex items-end gap-2"
+              data-payables-supplier
             >
-              {t(`payables.tab.${s}` as DictionaryKey)}
-              <span
-                className={cx(
-                  "rounded-full px-1.5 text-xs",
-                  tab === s ? "bg-white/20" : "bg-zinc-100 text-zinc-600",
-                )}
-              >
-                {count(s)}
-              </span>
-            </Link>
-          ))}
-        </nav>
-        {suppliers.length > 1 ? (
-          <form
-            action="/app/payables"
-            className="flex items-end gap-2"
-            data-payables-supplier
-          >
-            {tab !== "open" ? (
-              <input type="hidden" name="status" value={tab} />
-            ) : null}
-            <label className="block min-w-48 space-y-1">
-              <span className="block text-xs font-medium text-zinc-700">
-                {t("payables.supplier")}
-              </span>
-              <Select search name="supplier" defaultValue={supplierId ?? ""}>
-                <option value="">{t("payables.allSuppliers")}</option>
-                {suppliers.map(([id, name]) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <Button type="submit" variant="secondary">
-              {t("payables.filter")}
-            </Button>
-          </form>
-        ) : null}
-      </div>
+              {tab !== "open" ? (
+                <input type="hidden" name="status" value={tab} />
+              ) : null}
+              <label className="block min-w-48 space-y-1">
+                <span className="block text-xs font-medium text-zinc-700">
+                  {t("payables.supplier")}
+                </span>
+                <Select search name="supplier" defaultValue={supplierId ?? ""}>
+                  <option value="">{t("payables.allSuppliers")}</option>
+                  {suppliers.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <Button type="submit" variant="secondary">
+                {t("payables.filter")}
+              </Button>
+            </form>
+          ) : null
+        }
+      />
 
-      <div className="mt-3">
+      <div>
         {shown.length === 0 ? (
           <Empty>{t("payables.empty")}</Empty>
         ) : (

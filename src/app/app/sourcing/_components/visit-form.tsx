@@ -1,9 +1,10 @@
+import { SaveBar } from "@/components/save-bar";
 import type { Translate } from "@/i18n";
 import { VISIT_STATUSES, type Party, type SupplierVisit } from "@/lib/db";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { saveVisitAction } from "../../actions/sourcing";
-import { SaveBar, Section, bigField, dateValue, todayValue } from "./shared";
+import { Section, bigField, dateValue, todayValue } from "./shared";
 
 /**
  * Formulário da visita (nova ou edição). Responde: quando fomos, quem esteve,
@@ -173,12 +174,7 @@ export function VisitForm({
         </Section>
       </div>
       <SaveBar>
-        <SubmitButton
-          pendingText="…"
-          className="flex-1 py-2.5 text-base sm:flex-none sm:py-1.5 sm:text-sm"
-        >
-          {t("common.save")}
-        </SubmitButton>
+        <SubmitButton pendingText="…">{t("common.save")}</SubmitButton>
       </SaveBar>
     </form>
   );

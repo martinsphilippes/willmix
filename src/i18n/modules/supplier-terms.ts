@@ -135,8 +135,6 @@ export const pt = {
     "Os pedidos destes fornecedores não têm parcelas nem vencimento. Configure a condição no cadastro e eles passam a segui-la.",
   "payables.missing.row": "{orders} pedido(s) · saldo {balance}",
   "payables.configure": "Configurar",
-  "help.payables.body":
-    "Uma linha por parcela: o vencimento sai da condição do fornecedor (ex.: 70% 90 dias após a entrega) e das datas do pedido. Vencidas primeiro. Pagar leva ao pedido, onde ficam os dados para o banco e o pedido ao financeiro; registrar o pagamento quita a parcela e o fornecedor confirma o recebimento na conta corrente dele. Toda manhã a Wellmix recebe um resumo das vencidas e das que vencem em 7 dias.",
   "account.forecast.title": "Previsão de pagamentos",
   "account.forecast.hint":
     "Parcelas que a Wellmix vai pagar, pela condição combinada. Quando o dinheiro chegar, confirme o recebimento na lista acima.",
@@ -275,8 +273,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Orders from these suppliers have no installments or due dates. Set the terms in the record and they will follow them.",
   "payables.missing.row": "{orders} order(s) · balance {balance}",
   "payables.configure": "Set up",
-  "help.payables.body":
-    "One row per installment: the due date comes from the supplier terms (e.g. 70% 90 days after delivery) and the order dates. Overdue first. Pay opens the order, with the bank details and the request to finance; registering the payment settles the installment and the supplier confirms receipt in their account. Every morning Wellmix gets a summary of overdue installments and those due within 7 days.",
   "account.forecast.title": "Payment forecast",
   "account.forecast.hint":
     "Installments Wellmix will pay under the agreed terms. When the money arrives, confirm receipt in the list above.",
@@ -410,8 +406,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "这些供应商的订单没有分期和到期日。在资料中设置条件后，订单将按其执行。",
   "payables.missing.row": "{orders} 个订单 · 余额 {balance}",
   "payables.configure": "设置",
-  "help.payables.body":
-    "每期一行：到期日由供应商付款条件（例如交付后 90 天支付 70%）和订单日期计算。逾期的排在最前。点击付款进入订单，查看银行信息并向财务申请；登记付款即结清该期，供应商在其往来账中确认收款。每天早上 Wellmix 会收到逾期及 7 天内到期款项的汇总。",
   "account.forecast.title": "付款预计",
   "account.forecast.hint":
     "Wellmix 将按约定条件支付的分期款项。款项到账后，请在上方列表中确认收款。",

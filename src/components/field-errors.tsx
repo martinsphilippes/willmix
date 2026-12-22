@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { submittedForm } from "./form-keeper";
+import { revealField } from "./form-values";
 import { Alert } from "./ui";
 
 /*
@@ -17,23 +20,35 @@ interface Found {
   label: string;
 }
 
+/** Nomes dos campos da volta de um envio recusado (?fields=a,b), validados. */
+export function fieldNamesParam(raw: unknown): string[] {
+  return typeof raw === "string"
+    ? raw
+        .split(",")
+        .filter((k) => /^[A-Za-z][A-Za-z0-9_.]{0,59}$/.test(k))
+        .slice(0, 20)
+    : [];
+}
+
+/** O aviso do `ActionError`: lê do endereço o erro e os campos recusados. */
 export function FieldErrors({
-  names,
   before,
   fallback,
   hint,
-  token,
 }: {
-  /** Nomes dos campos recusados (atributo name do formulário). */
-  names: string[];
   /** Texto antes da lista ("Confira: "). */
   before: string;
-  /** Aviso geral (enquanto procura, ou se nenhum campo está na tela). */
-  fallback: string;
+  /** O texto do erro (enquanto procura, ou se nenhum campo está na tela). */
+  fallback: ReactNode;
   hint: string;
-  /** Muda a cada envio: remonta e leva de novo ao primeiro campo. */
-  token?: string;
 }) {
+  const query = useSearchParams();
+  const names =
+    query.get("error") === "invalid_input"
+      ? fieldNamesParam(query.get("fields"))
+      : [];
+  // Muda a cada recusa: marca e leva de novo ao primeiro campo.
+  const token = query.get("at");
   const [found, setFound] = useState<Found[] | null>(null);
   const key = names.join(",");
 
@@ -42,30 +57,13 @@ export function FieldErrors({
   useEffect(() => {
     let focus = 0;
     const find = window.setTimeout(() => {
-      const list: Found[] = [];
-      for (const name of key.split(",").filter(Boolean)) {
-        const el = findField(name);
-        if (!el) continue;
-        // Formulário dentro de um <details> fechado (ex.: "Nova multa"): abre.
-        for (
-          let d = el.closest("details");
-          d;
-          d = d.parentElement?.closest("details") ?? null
-        )
-          d.open = true;
-        el.setAttribute("aria-invalid", "true");
-        el.classList.add("ring-2", "ring-red-400");
-        const clear = () => {
-          el.removeAttribute("aria-invalid");
-          el.classList.remove("ring-2", "ring-red-400");
-        };
-        el.addEventListener("input", clear, { once: true });
-        list.push({ name, label: labelOf(el, name) });
-      }
+      const list = markInvalidFields(key.split(",").filter(Boolean));
       setFound(list);
       const first = list[0]?.name;
-      if (first) focus = window.setTimeout(() => goTo(first), 150);
-    }, 50);
+      if (first) focus = window.setTimeout(() => goToField(first), 150);
+      // Depois de o FormKeeper devolver o que foi digitado (20 + 40 ms): a
+      // marca some quando a pessoa mexe no campo.
+    }, 120);
     return () => {
       window.clearTimeout(find);
       window.clearTimeout(focus);
@@ -82,7 +80,7 @@ export function FieldErrors({
             {i > 0 ? ", " : null}
             <button
               type="button"
-              onClick={() => goTo(f.name)}
+              onClick={() => goToField(f.name)}
               className="font-semibold underline underline-offset-2"
             >
               {f.label}
@@ -96,55 +94,22 @@ export function FieldErrors({
   );
 }
 
-const LAST_SUBMIT = "wellmix:last-submit";
-
-/**
- * Lembra qual formulário da página foi enviado (posição na página): a volta
- * com erro procura o campo nele primeiro (a mesma tela pode ter "price" em
- * dois formulários). Um ouvinte para o app inteiro.
- */
-export function SubmitTracker() {
-  useEffect(() => {
-    const onSubmit = (e: SubmitEvent) => {
-      const form = e.target;
-      if (!(form instanceof HTMLFormElement)) return;
-      try {
-        sessionStorage.setItem(
-          LAST_SUBMIT,
-          JSON.stringify({
-            path: location.pathname,
-            index: Array.from(document.forms).indexOf(form),
-            at: Date.now(),
-          }),
-        );
-      } catch {
-        // Sem armazenamento: procura na página inteira.
-      }
+/** Marca de vermelho cada campo recusado; a marca some ao corrigir. */
+export function markInvalidFields(names: readonly string[]): Found[] {
+  const list: Found[] = [];
+  for (const name of names) {
+    const el = findField(name);
+    if (!el) continue;
+    el.setAttribute("aria-invalid", "true");
+    el.classList.add("ring-2", "ring-red-400");
+    const clear = () => {
+      el.removeAttribute("aria-invalid");
+      el.classList.remove("ring-2", "ring-red-400");
     };
-    document.addEventListener("submit", onSubmit, true);
-    return () => document.removeEventListener("submit", onSubmit, true);
-  }, []);
-  return null;
-}
-
-/** Formulário enviado há pouco nesta mesma tela, se se sabe. */
-function submittedForm(): HTMLFormElement | null {
-  try {
-    const raw = sessionStorage.getItem(LAST_SUBMIT);
-    if (!raw) return null;
-    const last = JSON.parse(raw) as {
-      path?: string;
-      index?: number;
-      at?: number;
-    };
-    if (last.path !== location.pathname) return null;
-    if (!last.at || Date.now() - last.at > 5 * 60 * 1000) return null;
-    return typeof last.index === "number"
-      ? (document.forms[last.index] ?? null)
-      : null;
-  } catch {
-    return null;
+    el.addEventListener("input", clear, { once: true });
+    list.push({ name, label: labelOf(el, name) });
   }
+  return list;
 }
 
 /** O campo visível com esse nome (o dinheiro visível usa data-money). */
@@ -198,9 +163,11 @@ function labelOf(el: Field, name: string): string {
   return name;
 }
 
-function goTo(name: string) {
+/** Leva ao campo, abrindo antes o bloco, a aba ou a caixa em que ele está. */
+export function goToField(name: string) {
   const el = findField(name);
   if (!el) return;
+  revealField(el);
   const reduce = window.matchMedia?.(
     "(prefers-reduced-motion: reduce)",
   ).matches;

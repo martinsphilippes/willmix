@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -10,7 +11,6 @@ import {
   Alert,
   Badge,
   Input,
-  LinkButton,
   PageHeader,
   Table,
   Td,
@@ -103,7 +103,6 @@ export default async function StockCountPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("stockCount.detail", { n: count.number })}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -124,23 +123,18 @@ export default async function StockCountPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/inventory/counts">
-              {t("stockCount.title")}
-            </LinkButton>
-            {admin && open ? (
-              <form action={closeStockCountAction}>
-                <input type="hidden" name="countId" value={count.id} />
-                <SubmitButton
-                  variant="primary"
-                  disabled={done < items.length}
-                  title={t("stockCount.closeHint")}
-                >
-                  {t("stockCount.close")}
-                </SubmitButton>
-              </form>
-            ) : null}
-          </>
+          admin && open ? (
+            <form action={closeStockCountAction}>
+              <input type="hidden" name="countId" value={count.id} />
+              <SubmitButton
+                variant="primary"
+                disabled={done < items.length}
+                title={t("stockCount.closeHint")}
+              >
+                {t("stockCount.close")}
+              </SubmitButton>
+            </form>
+          ) : null
         }
       />
       {sp.started ? (
@@ -152,7 +146,9 @@ export default async function StockCountPage({
       {sp.closed ? (
         <Alert tone="success">{t("stockCount.closed")}</Alert>
       ) : null}
-      {error ? <Alert tone="danger">{stockErrorText(t, error)}</Alert> : null}
+      {error ? (
+        <ActionError t={t}>{stockErrorText(t, error)}</ActionError>
+      ) : null}
       <p className="mb-3 text-sm text-zinc-600">{t("stockCount.blind")}</p>
       <Table>
         <thead>

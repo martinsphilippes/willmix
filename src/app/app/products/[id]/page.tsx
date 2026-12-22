@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { productNameText } from "@/i18n";
@@ -358,11 +359,6 @@ export default async function ProductSheetPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.catalog.product.body",
-          steps: "help.catalog.product.steps",
-        }}
-        t={t}
         title={productNameText(t, product.name)}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -441,13 +437,7 @@ export default async function ProductSheetPage({
           </Alert>
         </div>
       ) : null}
-      <ActionError
-        t={t}
-        code={error}
-        text={errorText}
-        fields={invalidFields}
-        token={saveToken}
-      />
+      <ActionError t={t}>{errorText}</ActionError>
 
       {approval ? (
         <ApprovalCard t={t} productId={product.id} approval={approval} />
@@ -582,17 +572,9 @@ export default async function ProductSheetPage({
 
           {/* Salvar sempre à vista, numa barra fixa no pé da tela (dono,
             29/11/2026: ficava solto no meio da página). */}
-          <div
-            className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
-            data-product-save-bar
-          >
-            <span className="hidden text-xs text-zinc-500 sm:inline">
-              {t("productTabs.saveHint")}
-            </span>
-            <SubmitButton className="w-full py-3 sm:w-auto sm:py-2">
-              {t("catalog.saveSheet")}
-            </SubmitButton>
-          </div>
+          <SaveBar hint={t("productTabs.saveHint")} data-product-save-bar="">
+            <SubmitButton>{t("catalog.saveSheet")}</SubmitButton>
+          </SaveBar>
         </form>
       </div>
 
@@ -776,7 +758,7 @@ export default async function ProductSheetPage({
             {/* Erro do envio de fotos aparece aqui, onde a pessoa está. */}
             {errorFrom === "photos" && errorText ? (
               <div className="mb-3">
-                <Alert tone="danger">{errorText}</Alert>
+                <ActionError t={t}>{errorText}</ActionError>
               </div>
             ) : null}
             {/* As 5 fotos que a ficha mestre exige: o que falta, com envio direto. */}

@@ -2,11 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { directFileValue } from "@/lib/direct-file";
+import { CameraButton, addPhotoTo } from "./camera-button";
 import { SERVER_MAX_BYTES, uploadDirect } from "./direct-upload";
 import { useFormDoneSignal } from "./submit-button";
 
 /**
- * Campo de foto para o celular: abre a câmera (ou a galeria), reduz cada imagem
+ * Campo de foto: a galeria e, no celular e no tablet, a câmera; reduz cada imagem
  * no próprio aparelho (lado maior 1600 px, JPEG ~82%) antes de enviar, e mostra
  * miniaturas. Sem isso, fotos de 4-8 MB estourariam o limite do envio pela
  * Server Action e a rede lenta na fábrica. O original só é reduzido, nunca
@@ -15,7 +17,8 @@ import { useFormDoneSignal } from "./submit-button";
 export function PhotoInput({
   name,
   multiple = true,
-  capture = "environment",
+  capture = false,
+  camera = true,
   maxDimension = 1600,
   quality = 0.82,
   required = false,
@@ -41,8 +44,10 @@ export function PhotoInput({
    */
   plus?: boolean;
   /**
-   * A Server Action do formulário aceita fotos já subidas (`uploadedPhotoId`):
-   * lote acima do teto da requisição sobe direto ao armazenamento.
+   * O lote acima do teto da requisição sobe sempre direto ao armazenamento.
+   * Com `direct`, a Server Action registra o arquivo já subido pela chave
+   * (`uploadedPhotoId`); sem ele, a chave vai no próprio campo e a ação lê o
+   * arquivo por `files` (padrão P9).
    */
   direct?: boolean;
   /** Com {percent}: progresso do envio direto. */
@@ -51,7 +56,13 @@ export function PhotoInput({
   failedLabel?: string;
   name: string;
   multiple?: boolean;
+  /**
+   * O próprio botão abre a câmera (só onde há outro para a galeria). Sem
+   * isto, o botão escolhe a foto e, no celular e no tablet, "Tirar foto"
+   * aparece ao lado (`camera`; padrão P8).
+   */
   capture?: "environment" | "user" | false;
+  camera?: boolean;
   maxDimension?: number;
   quality?: number;
   required?: boolean;
@@ -90,7 +101,10 @@ export function PhotoInput({
     const form = input.form;
     const files = Array.from(input.files ?? []);
     setError(null);
-    clearUploaded();
+    // Mais uma foto da câmera: as que já subiram direto ficam.
+    const kept = input.dataset.append === "1" ? uploaded.current.length : 0;
+    delete input.dataset.append;
+    if (!kept) clearUploaded();
     if (files.length === 0) {
       setPreviews([]);
       return;
@@ -109,22 +123,25 @@ export function PhotoInput({
       }
       input.files = transfer.files;
       setPreviews((old) => {
+        if (kept) return [...old, ...urls];
         old.forEach((u) => URL.revokeObjectURL(u));
         return urls;
       });
       const total = reducedFiles.reduce((sum, f) => sum + f.size, 0);
-      if (direct && form && total > SERVER_MAX_BYTES) {
+      if (form && total > SERVER_MAX_BYTES) {
         // Lote grande demais para a requisição: sobe direto ao armazenamento
         // e o formulário leva só os ids.
         const ids = await uploadDirect(reducedFiles, setProgress);
         if (ids) {
           input.value = "";
           input.required = false;
-          for (const id of ids) {
+          for (const [i, id] of ids.entries()) {
             const hidden = document.createElement("input");
             hidden.type = "hidden";
-            hidden.name = "uploadedPhotoId";
-            hidden.value = id;
+            hidden.name = direct ? "uploadedPhotoId" : name;
+            hidden.value = direct
+              ? id
+              : directFileValue(id, reducedFiles[i].name);
             form.appendChild(hidden);
             uploaded.current.push(hidden);
           }
@@ -213,6 +230,20 @@ export function PhotoInput({
     />
   );
 
+  const cameraButton =
+    camera && capture === false ? (
+      <CameraButton
+        compact={plus}
+        disabled={disabled || working}
+        className={
+          compact ? (plus || dense ? "ml-1" : "ml-1.5 min-h-11") : "mt-2 w-full"
+        }
+        onPhoto={(photo) => {
+          if (inputRef.current) addPhotoTo(inputRef.current, photo);
+        }}
+      />
+    ) : null;
+
   if (compact) {
     const button = (
       <span
@@ -256,10 +287,14 @@ export function PhotoInput({
     return errorLine ? (
       <span className="inline-flex max-w-full flex-col items-end gap-1">
         {button}
+        {cameraButton}
         {errorLine}
       </span>
     ) : (
-      button
+      <>
+        {button}
+        {cameraButton}
+      </>
     );
   }
 
@@ -288,6 +323,7 @@ export function PhotoInput({
         ) : null}
         {input}
       </div>
+      {cameraButton}
       {errorLine ? <div className="mt-1.5">{errorLine}</div> : null}
       {previews.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-2">

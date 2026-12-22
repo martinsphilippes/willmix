@@ -72,9 +72,6 @@ export const pt = {
   "realMedia.notify.rejected.subject":
     "Pedido #{n}: refazer fotos e vídeos de {product}",
   "realMedia.notify.rejected.body": "O marketing pediu para refazer: {reason}",
-  "realMedia.notify.approved.subject": "{product} à venda com fotos reais",
-  "realMedia.notify.approved.body":
-    "As fotos reais do pedido #{n} entraram no catálogo e o produto está liberado para venda (vitrine e oferta ativa).",
   "realMedia.task.do.title": "Fotos e vídeos reais: pedido #{n}",
   "realMedia.task.do.detail":
     "Fotografe e filme a amostra de {count} produto(s) e envie.",
@@ -186,9 +183,6 @@ export const en: Record<keyof typeof pt, string> = {
   "realMedia.notify.rejected.subject":
     "Order #{n}: redo photos and videos of {product}",
   "realMedia.notify.rejected.body": "Marketing asked for a redo: {reason}",
-  "realMedia.notify.approved.subject": "{product} on sale with real photos",
-  "realMedia.notify.approved.body":
-    "The real photos of order #{n} are in the catalog and the product is released for sale (showcase and active offer).",
   "realMedia.task.do.title": "Real photos and videos: order #{n}",
   "realMedia.task.do.detail":
     "Shoot photos and videos of the sample of {count} product(s) and send them.",
@@ -291,9 +285,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "中国代理已上传 {product} 的实物照片和视频。审核通过后将替换目录照片并开启销售。",
   "realMedia.notify.rejected.subject": "订单 #{n}：重做 {product} 的照片和视频",
   "realMedia.notify.rejected.body": "市场部要求重做：{reason}",
-  "realMedia.notify.approved.subject": "{product} 已用实物照片上架",
-  "realMedia.notify.approved.body":
-    "订单 #{n} 的实物照片已进入目录，产品开放销售（展示和主动报价）。",
   "realMedia.task.do.title": "实物照片和视频：订单 #{n}",
   "realMedia.task.do.detail": "为 {count} 个产品的样品拍摄照片和视频并上传。",
   "realMedia.task.approve.title": "审核实物照片：订单 #{n}",

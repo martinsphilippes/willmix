@@ -11,6 +11,7 @@ import {
 } from "../../actions/sankhya-integration";
 import { one } from "./_shared";
 import { AutoContinue } from "./_auto";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Carga completa dos cadastros (aba Carga do Sankhya): condições de pagamento,
@@ -32,10 +33,7 @@ export async function FullLoadCard({ t, q }: { t: Translate; q: Params }) {
   const ran = one(q.ran);
   const full = one(q.full);
   const auto = one(q.auto) === "1" && ran === "partial";
-  const fmt = (iso: string | null) =>
-    iso
-      ? new Date(iso).toLocaleString(t.intl, { timeZone: "America/Sao_Paulo" })
-      : "—";
+  const fmt = (iso: string | null) => formatDateTime(iso, t);
 
   return (
     <Card title={t("sankhyaLoad.full")}>

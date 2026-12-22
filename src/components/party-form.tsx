@@ -1,3 +1,4 @@
+import { SaveBar } from "./save-bar";
 import type { Party } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import { savePartyAction } from "@/app/app/actions";
@@ -8,6 +9,7 @@ import type { RcaSeller } from "@/lib/services/rca";
 import { PARTY_DRAFT_FIELDS, type PartyDraft } from "@/lib/party-draft";
 import { Field, Input, Select, Textarea } from "./ui";
 import { SubmitButton } from "./submit-button";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Cadastro do parceiro. Grade pela largura do cartão (@container): no cartão
@@ -172,7 +174,7 @@ export function PartyForm({
                   ? t("rca.listDemo", { n: rca.sellers.length })
                   : rca.syncedAt
                     ? t("rca.listDate", {
-                        date: new Date(rca.syncedAt).toLocaleDateString(t.intl),
+                        date: formatDate(rca.syncedAt, t),
                         n: rca.sellers.length,
                       })
                     : t("rca.listEmpty")}
@@ -240,20 +242,28 @@ export function PartyForm({
             {t("common.status")}: {t("common.yes")}
           </label>
         ) : null}
-        {embedded ? null : <SubmitButton>{t("common.save")}</SubmitButton>}
-        {autosave && !party ? (
-          <>
-            {/* O tipo escolhido decide qual rascunho (cliente, fornecedor
-                ou parceiro); cada um guarda o dele. */}
-            <input type="hidden" name="draftForm" value={autosave.form} />
-            <FormDraftAutosave
-              form={autosave.form}
-              fields={PARTY_DRAFT_FIELDS}
-              savedText={autosave.savedText}
-            />
-          </>
-        ) : null}
       </div>
+      {embedded ? null : (
+        <SaveBar
+          place="card"
+          start={
+            autosave && !party ? (
+              <div className="mr-auto text-xs text-zinc-500">
+                {/* O tipo escolhido decide qual rascunho (cliente, fornecedor
+                ou parceiro); cada um guarda o dele. */}
+                <input type="hidden" name="draftForm" value={autosave.form} />
+                <FormDraftAutosave
+                  form={autosave.form}
+                  fields={PARTY_DRAFT_FIELDS}
+                  savedText={autosave.savedText}
+                />
+              </div>
+            ) : null
+          }
+        >
+          <SubmitButton>{t("common.save")}</SubmitButton>
+        </SaveBar>
+      )}
     </>
   );
   return embedded ? (

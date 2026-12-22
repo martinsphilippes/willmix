@@ -14,7 +14,7 @@ import {
 } from "@/lib/services/customer-payment";
 import { uploadDocument } from "@/lib/services/documents";
 import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
-import { field, requireUser, run, str } from "./helpers";
+import { field, requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Forma de pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
@@ -145,15 +145,14 @@ export async function saveManualChargeAction(form: FormData) {
       .max(12)
       .parse(Number(str(form, "index")));
     const amount = str(form, "amount");
-    const file = form.get("file");
-    const doc =
-      file instanceof File && file.size > 0
-        ? await uploadDocument(user, file, {
-            orderId,
-            type: "attachment",
-            visibility: "customer",
-          })
-        : null;
+    const file = await oneFile(form, "file");
+    const doc = file
+      ? await uploadDocument(user, file, {
+          orderId,
+          type: "attachment",
+          visibility: "customer",
+        })
+      : null;
     await saveManualCharge(user, orderId, index, {
       dueDate: field(form, "dueDate", DAY) || null,
       amount:

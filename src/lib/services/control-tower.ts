@@ -476,7 +476,7 @@ export function buildControlTower(input: ControlTowerInput): TowerData {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Totais financeiros e operacionais (docs/EVOLUTION_PLAN.md, itens 27 e 28)  */
+/* Totais financeiros e operacionais (docs/historico/EVOLUTION_PLAN.md, itens 27 e 28)  */
 /* ------------------------------------------------------------------------ */
 
 export interface TowerTotals {

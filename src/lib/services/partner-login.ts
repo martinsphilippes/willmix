@@ -24,7 +24,6 @@ import { loginRoleOfParty } from "./partner-types";
 
 export class PartnerLoginError extends Error {}
 
-
 /** O idioma do login pelo país do parceiro: China em chinês, Brasil em português, os outros em inglês. */
 export function localeForCountry(country: string | null | undefined): Locale {
   if (isChina(country)) return "zh";

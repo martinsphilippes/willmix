@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { EXTENSION_MAX_DAYS } from "@/lib/agency-lock";
 import { assertScreen } from "@/lib/auth/screens";
-import { requireUser, run, str } from "./helpers";
+import { requireUser, run, str, field } from "./helpers";
 
 /*
  * Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): a agência (ou
@@ -39,7 +39,7 @@ export async function requestAgencyExtensionAction(form: FormData) {
       .min(1)
       .max(EXTENSION_MAX_DAYS)
       .parse(str(form, "days"));
-    const reason = z.string().max(1000).parse(str(form, "reason"));
+    const reason = field(form, "reason", z.string().max(1000));
     const { requestAgencyExtension } =
       await import("@/lib/services/agency-lock");
     await requestAgencyExtension(user, lockId, days, reason);
@@ -52,7 +52,7 @@ export async function decideAgencyExtensionAction(form: FormData) {
   await run(POOL, async () => {
     assertScreen(user, "orders");
     const lockId = ID.parse(str(form, "lockId"));
-    const approve = z.enum(["approve", "deny"]).parse(str(form, "decision"));
+    const approve = field(form, "decision", z.enum(["approve", "deny"]));
     const { decideAgencyExtension } =
       await import("@/lib/services/agency-lock");
     await decideAgencyExtension(user, lockId, approve === "approve");

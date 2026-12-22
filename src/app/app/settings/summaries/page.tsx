@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -16,6 +17,7 @@ import {
   continueMilestoneParityAction,
   startMilestoneJobAction,
 } from "../../actions/milestone-migration";
+import { formatDateTime } from "@/lib/dates";
 
 export const maxDuration = 300;
 
@@ -44,8 +46,7 @@ export default async function OrderSummariesPage({
     rebuildProgress().catch(() => null),
     milestoneMigrationStatus().catch(() => null),
   ]);
-  const when = (iso: string) =>
-    new Date(iso).toLocaleString(t.intl, { timeZone: "America/Sao_Paulo" });
+  const when = (iso: string) => formatDateTime(iso, t);
   const stats = status
     ? [
         [t("summaries.builtAt"), when(status.builtAt)],
@@ -64,7 +65,9 @@ export default async function OrderSummariesPage({
       />
       {ran ? <Alert tone="success">{t("summaries.done")}</Alert> : null}
       {error ? (
-        <Alert tone="danger">{t("summaries.error", { detail: error })}</Alert>
+        <ActionError t={t}>
+          {t("summaries.error", { detail: error })}
+        </ActionError>
       ) : null}
       <Card className="mt-3" title={t("summaries.status")}>
         {status ? (
@@ -95,6 +98,7 @@ export default async function OrderSummariesPage({
               step={continueOrderSummariesAction}
               done="/app/settings/summaries?ran=1"
               labels={{
+                intl: t.intl,
                 progress: t("summaries.progress"),
                 busy: t("summaries.busy"),
                 error: t("summaries.stepError"),
@@ -171,6 +175,7 @@ export default async function OrderSummariesPage({
                 step={continueMilestoneMigrationAction}
                 done="/app/settings/summaries?milestones=migrate#milestones"
                 labels={{
+                  intl: t.intl,
                   progress: t("milestoneMigration.progress"),
                   busy: t("summaries.busy"),
                   error: t("summaries.stepError"),
@@ -260,6 +265,7 @@ export default async function OrderSummariesPage({
                 step={continueMilestoneParityAction}
                 done="/app/settings/summaries?milestones=parity#milestones"
                 labels={{
+                  intl: t.intl,
                   progress: t("milestoneMigration.parityProgress"),
                   busy: t("summaries.busy"),
                   error: t("summaries.stepError"),

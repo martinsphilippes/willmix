@@ -1,5 +1,16 @@
 # Solicitação de Booking (dono, 21 e 22/12/2026)
 
+## A regra que vale hoje
+
+- **O portal fecha e envia sozinho** (dono, 22/12/2026): depois da Inspeção aprovada, junta as inspeções de um mesmo Supplier, local de envio, porto de destino e categoria (Wellmix Glass, Cerâmica, Brinquedos ou UD Diversos) em 1 a 5 containers inteiros, cada um com 98% ou mais e dentro do peso, e envia ao agente de carga com a ficha "Booking Request", sem valor (seções 1, 2 e 4). Montar à mão continua possível em `/app/production/booking-requests`.
+- **Quando sai**: 5 containers, na hora; de 2 a 4, quando `ETA − trânsito ≤ ETD + X`; 1 acima de USD 50.000, na hora; 1 até esse valor, depois de perguntar aos Suppliers se adiantam a produção (seção 3). Os números ficam nas Configurações, aba Pedido e produção.
+- **O agente de carga** responde uma vez por todos os pedidos, com o número e o documento do booking, obrigatório. O passo `booking` só fica pronto com a solicitação enviada (`primeBookingGate`, erro `freight_booking_required`).
+- **Vão à parte**: a amostra emergencial, sozinha, por aéreo (`ensureAirBookings`); o pedido só do portal (`portalOnly`), que nunca é enviado sozinho.
+- **Inspeção parcial** (dono, 21/12/2026, seção 7): o que entra na solicitação é a quantidade inspecionada. A parte vira um pedido só do portal, que nunca vai ao Sankhya, e o original volta para a inspeção do que falta; o que já foi aprovado fica aprovado.
+- Nos testes, o booking direto passa por `releaseForBooking` (`tests/unit/setup.ts`).
+
+<!-- fim da regra -->
+
 Depois da Inspeção aprovada, o portal junta as inspeções em containers cheios, fecha a solicitação quando a regra é atingida e a envia **sozinho** ao Operador de Carga (o agente de carga), com a ficha "Booking Request". A Wellmix acompanha e ainda pode montar à mão. A **amostra emergencial** vai direto, sozinha, como solicitação do tipo **Aéreo** (`ensureAirBookings`).
 
 ## 1. O grupo
@@ -35,21 +46,21 @@ Os números ficam em **Configurações → Pedido e produção**: trânsito (45)
 
 Uma por solicitação, na tela e em PDF (em inglês, `/api/freight-bookings/<id>/sheet`), para a Wellmix e o agente da solicitação enviada. **Sem preço nem valor**. Gravada no envio (`freight_bookings.sheet`): o que mudar depois no cadastro não muda o que o agente recebeu.
 
-| Campo | De onde vem |
-| --- | --- |
-| Purchase Order | os pedidos da solicitação |
-| Supplier Name, Loading Address | Supplier e local de envio da Inspeção |
+| Campo                          | De onde vem                                                                |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| Purchase Order                 | os pedidos da solicitação                                                  |
+| Supplier Name, Loading Address | Supplier e local de envio da Inspeção                                      |
 | Contact Person, E-mail / Phone | contato informado na Inspeção (salvo em `party_contacts` para as próximas) |
-| Incoterm / Named Place | o do pedido; no EXW, o local de envio; nos outros, o porto de origem |
-| Cargo Ready Date | a data mais tarde entre os pedidos |
-| Container Quantity / Type | o plano; "40'HC - Standard" |
-| Commodity | a categoria e os produtos |
-| Gross Weight, Total CBM | os totais aprovados na Inspeção, também por container |
-| Port of Loading / Discharge | os da Inspeção |
-| Inspection Status | Approved com a Inspeção concluída |
-| Dangerous Goods | o Supplier diz na Inspeção; se não disser, a Wellmix diz na validação |
-| Freight Reference | o número do booking que o agente responde, com o documento dele |
-| Special Instructions | as observações da solicitação |
+| Incoterm / Named Place         | o do pedido; no EXW, o local de envio; nos outros, o porto de origem       |
+| Cargo Ready Date               | a data mais tarde entre os pedidos                                         |
+| Container Quantity / Type      | o plano; "40'HC - Standard"                                                |
+| Commodity                      | a categoria e os produtos                                                  |
+| Gross Weight, Total CBM        | os totais aprovados na Inspeção, também por container                      |
+| Port of Loading / Discharge    | os da Inspeção                                                             |
+| Inspection Status              | Approved com a Inspeção concluída                                          |
+| Dangerous Goods                | o Supplier diz na Inspeção; se não disser, a Wellmix diz na validação      |
+| Freight Reference              | o número do booking que o agente responde, com o documento dele            |
+| Special Instructions           | as observações da solicitação                                              |
 
 O PDF não escreve chinês: o campo em chinês diz "full text in the portal".
 

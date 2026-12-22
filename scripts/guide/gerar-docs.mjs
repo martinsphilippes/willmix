@@ -89,11 +89,13 @@ function markdown(rel, tipo) {
   fechar();
 }
 
-// 1. O mapa: índice do CLAUDE.md (sem as regras de desenvolvimento).
+// 1. O mapa: os nomes e o mapa dos documentos do CLAUDE.md (sem as regras
+// de desenvolvimento).
 const claude = ler("CLAUDE.md");
-const inicio = claude.indexOf("# Wellmix");
-const fim = claude.indexOf("Regras fixas:");
-const mapa = claude.slice(inicio, fim > 0 ? fim : undefined).trim();
+const inicio = claude.indexOf("## Nomes na tela e no código");
+const fim = claude.indexOf("O que não vale mais está em");
+if (inicio < 0 || fim < 0) throw new Error("CLAUDE.md sem os nomes ou o mapa");
+const mapa = `# Wellmix\n\n${claude.slice(inicio, fim).trim()}`;
 adicionar({
   fonte: "CLAUDE.md",
   titulo: "Índice do portal (CLAUDE.md)",
@@ -106,6 +108,8 @@ adicionar({
 const arquivos = git("ls-files", "docs")
   .split("\n")
   .filter((f) => f.endsWith(".md"))
+  // O que não vale mais e o levantamento da limpeza não entram na base.
+  .filter((f) => !/^docs\/(historico|limpeza-go-live)\//.test(f))
   .sort();
 for (const rel of arquivos) {
   const tipo = /^docs\/videos\/\d\d-/.test(rel) ? "roteiro" : "doc";

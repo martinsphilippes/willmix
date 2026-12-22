@@ -1,39 +1,41 @@
 # Escopo
 
-Portal Operacional de Importações da Wellmix. O portal organiza o fluxo entre cliente, Wellmix, fornecedores na China e parceiros (agência, despachante, companhia marítima, transportador, jurídico). **O Sankhya continua sendo o ERP**; o portal cuida do workflow, das solicitações, cotações, checklists, documentos, pagamentos ligados ao fluxo, inspeção, embarque, desembaraço, transporte, timeline e Control Tower.
+Portal Operacional de Importações da Wellmix. Organiza o caminho entre a Wellmix, os fornecedores na China, os parceiros (agência, certificadora, despachante, agente de carga, transportadora) e o cliente. **O Sankhya continua sendo o ERP**: o portal cuida do processo, dos documentos, dos prazos e de quem tem a vez.
 
-## Macrofluxo
+Reescrito em 22/12/2026 com o processo de hoje. O texto do MVP (com RFQ, sinal do cliente e inspeção cega) está em docs/historico/EVOLUTION_PLAN.md.
 
-```
-SOURCING (visita → produto encontrado → negociação) → FICHA DO PRODUTO
-→ CLIENTE → SOLICITAÇÃO → RFQ → COTAÇÕES → SELEÇÃO → SINAL → PEDIDO (+ snapshot da compra) → (SANKHYA)
-→ PREPARAÇÃO → PAGAMENTO AO FORNECEDOR → ARTE/EMBALAGEM → INSPEÇÃO CEGA (comprado × inspecionado)
-→ CONTAINER → EMBARQUE → DESEMBARAÇO → TRANSPORTE → ENTREGA → ENCERRAMENTO
-→ PÓS-VENDA → ANÁLISE (histórico, oportunidade) → REPOSIÇÃO / NOVA PROPOSTA → NOVA COMPRA (ciclo contínuo)
-```
+## O caminho principal
 
-O produto é o objeto central: nasce no sourcing (ou por foto com sugestão de IA confirmada) e é reutilizado em RFQ, pedido (snapshot), inspeção, container, marketing (kit), pós-venda e reposição. O cliente opera via trade da Wellmix ou por importação própria (RADAR), conforme o cadastro.
+| Bloco no menu        | Passos                                                                                                                                                  | O que acontece                                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Backlog**          | Books → Seleção de itens → Pre-order → Cadastrar produto                                                                                                | A planilha do fornecedor vira um Book; a Wellmix compara e escolhe; a Pre-order vai ao Supplier, que responde e negocia; o aprovado é cadastrado e vai ao Sankhya |
+| **Backlog, Compras** | Trade Sales, Reposição → Estratégia de compra → Pre-order de compra                                                                                     | A demanda (do cliente ou do estoque) é cotada com os fornecedores e a vencedora entra na Pre-order                                                                |
+| **Pedido**           | Pedidos → Contrato → Embalagem e Sinal (juntos) → Artwork pronto; Certificação à parte                                                                  | O pedido nasce como Master control, com uma Entrega por programação e, na origem book, cinco Amostras. O contrato leva as duas assinaturas                        |
+| **Produção**         | Pré-produção → Inspeção (Entregas) ou Amostra (Amostras) → Solicitação de Booking → Booking → Logística → Carregamento → Documentos de carga → Embarque | O relatório de inspeção é por produto; a Wellmix junta os pedidos inspecionados em containers cheios e envia ao agente de carga                                   |
+| **Entrega**          | LPCO → Presença de carga → Canal → Logística → Nota fiscal → Entrega → Retorno → Armazenagem                                                            | Desembaraço, transporte e recebimento no Brasil                                                                                                                   |
+| **Comercial**        | Estoque, Amostras, Ofertas, Venda do Estoque, Carteira, Painel comercial, Plano de ação Trade                                                           | A venda e o atendimento ao cliente                                                                                                                                |
 
-A evolução incremental (sourcing, ficha completa, importação de planilhas, snapshot, programação de compra, container, fila de revisão, confirmação de visualização) está classificada em `EVOLUTION_PLAN.md`. O fluxo do pedido não mudou; tudo foi acrescentado em volta dele.
+A ordem dos marcos e do que cada um espera está em `src/lib/milestones.ts` (docs/MILESTONES.md); o menu, em docs/FLOW_MENU.md; de quem é a vez, em docs/TURNS.md. O que já está aberto à equipe e aos fornecedores segue a fase do go-live (docs/GO_LIVE.md).
 
 ## Papéis
 
-| Papel              | Faz                                                                                      | Não vê                            |
-| ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------- |
-| Admin Wellmix      | Tudo, inclusive configurações e usuários internos                                        |                                   |
-| Operador           | Só as telas das suas funções (docs/ACCESS.md): cadastros, RFQ, seleção, designação de parceiros, produção, embarque, recebimento… | Financeiro (valores, pagamentos, contas a pagar), Configurações, Equipe |
-| Cliente            | Cria e acompanha solicitação, vê proposta e sinal, timeline, confirma recebimento        | Fornecedor, FOB, margem, cotações |
-| Fornecedor         | Responde RFQ, cumpre checklists, aprova a arte, envia fotos e peso, confirma pagamentos  | Cliente final, valor de venda     |
-| Agência            | Já na RFQ, prepara faca (die-cut), arte, arquivos para a gráfica e foto da embalagem no briefing; refaz quando o fornecedor reprova | Valores; cotações; cliente; etapas dos outros |
-| Despachante        | Número do processo, documentos, custos, liberação (lê o Embarque: BL, navio, chegada)    | Valores comerciais; etapas dos outros |
-| Companhia marítima | Confirma o embarque (data, previsão, navio e BL opcionais); envia a própria tabela de frete | Valores comerciais; tabelas das outras companhias; etapas dos outros |
-| Transportador      | Placa, previsão, situação, entrega; vê a carga e onde entregar ("Carga e entrega")       | Valores comerciais; fornecedor; etapas dos outros |
-| Jurídico           | Visualiza e muda status de multas                                                        |                                   |
+O papel e as funções dizem quais telas cada login abre (docs/ACCESS.md, docs/PARTNER_ACCESS.md, docs/EQUIPE_ACESSOS.md).
 
-## Vertical slice 1 (entregue)
+| Papel                                      | Faz                                                                                                   | Nunca vê                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Admin Wellmix                              | Tudo, inclusive Configurações e acessos                                                               |                                                                                     |
+| Operador Wellmix                           | As telas das funções dele (Gerente de produto, Comprador, Cadastro, Planejamento, Comex, Financeiro…) | O que as funções não liberam (preço de compra, valores e margem são ações próprias) |
+| Fornecedor (Supplier/Trading)              | Sobe books, responde Pre-orders, assina o contrato, envia embalagem, inspeção e dados da carga        | Cliente, valor de venda, outros fornecedores                                        |
+| Factory                                    | Só age com a autorização da Wellmix (docs/SUPPLIER_PRIMACY.md)                                        | O mesmo do fornecedor                                                               |
+| GP                                         | Sobe o book com a arte e valida a amostra e a inspeção (docs/GP_BOOK.md)                              | Nome do Supplier (e o Supplier não vê o dele)                                       |
+| Agência e Designer da Wellmix              | Travam o pedido no bolsão e fazem a arte (docs/AGENCY_POOL.md)                                        | Valores e cliente                                                                   |
+| OCP (certificadora)                        | Memorial, selo e registro (docs/CERTIFICATION.md)                                                     | Valores e cliente                                                                   |
+| Agente de carga, Comex, Companhia marítima | Booking, carregamento e embarque (docs/FREIGHT_BOOKING.md)                                            | Valores comerciais                                                                  |
+| Despachante                                | NCM dos itens (Mesa do NCM), desembaraço                                                              | Valores comerciais                                                                  |
+| Transportador                              | Coleta e entrega no Brasil                                                                            | Valores comerciais e fornecedor                                                     |
+| Cliente                                    | Encomendas, confirmação do pedido, acompanhamento                                                     | **Preço de compra**, fornecedor, margem                                             |
+| Jurídico                                   | Multas                                                                                                |                                                                                     |
 
-Login → solicitação (cliente ou Wellmix) → RFQ para fornecedores (e, no mesmo ato, briefing de embalagem para a agência: faca e arte em paralelo) → resposta → comparação e seleção com preço ao cliente → sinal em modo manual → pedido com etapas e requisitos → checklist de preparação → arte feita pela agência e aprovada pelo fornecedor → inspeção com comparação de peso e bloqueio por divergência → embarque → desembaraço → transporte → confirmação de recebimento → encerramento. Control Tower, pendências por papel, notificações in-app, conta corrente do fornecedor com previsão de pagamentos, condição de pagamento por fornecedor e Contas a pagar (pagamento ao fornecedor fora do fluxo do pedido), multas, cadastros com importação CSV e cadastro de produtos pela planilha da ficha técnica (produto, ficha mestre, fornecedor e fotos num passo, com o que falta apontado), configurações e lembretes por prazo.
+## Fora do escopo
 
-## Fora do escopo agora
-
-Aplicativo nativo, booking automático, integração aduaneira externa, scraping, IA sofisticada, microserviços, BI complexo, event sourcing, motor BPMN genérico, migração histórica completa. Veja `BACKLOG_FUTURO.md`.
+Aplicativo nativo, integração aduaneira automática, raspagem de sites, microsserviços e motor BPMN genérico.

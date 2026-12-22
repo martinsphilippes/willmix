@@ -14,6 +14,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import {
   Badge,
   Empty,
@@ -127,7 +128,7 @@ export default async function SupplierScorecardPage({
     q,
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const listHref = (patch: { sort?: string | null; page?: number }) => {
@@ -160,11 +161,7 @@ export default async function SupplierScorecardPage({
 
   return (
     <>
-      <PageHeader
-        t={t}
-        title={t("score.title")}
-        subtitle={t("score.subtitle")}
-      />
+      <PageHeader title={t("score.title")} subtitle={t("score.subtitle")} />
       {rows.length === 0 ? (
         <Empty>{t("score.empty")}</Empty>
       ) : (

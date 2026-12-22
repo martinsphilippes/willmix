@@ -7,7 +7,6 @@
 export const pt = {
   "partyTabs.label": "Partes do cadastro",
   "partyTabs.tab.registration": "Cadastro",
-  "partyTabs.tab.access": "Acesso",
   "partyTabs.tab.registrationAccess": "Cadastro e acesso",
   "partyTabs.tab.operation": "Modalidade",
   "partyTabs.tab.sourcing": "Sourcing",
@@ -28,7 +27,6 @@ export const pt = {
 export const en: typeof pt = {
   "partyTabs.label": "Record sections",
   "partyTabs.tab.registration": "Record",
-  "partyTabs.tab.access": "Access",
   "partyTabs.tab.registrationAccess": "Record and access",
   "partyTabs.tab.operation": "Operation mode",
   "partyTabs.tab.sourcing": "Sourcing",
@@ -49,7 +47,6 @@ export const en: typeof pt = {
 export const zh: typeof pt = {
   "partyTabs.label": "档案分区",
   "partyTabs.tab.registration": "基本信息",
-  "partyTabs.tab.access": "访问",
   "partyTabs.tab.registrationAccess": "基本资料与访问",
   "partyTabs.tab.operation": "经营方式",
   "partyTabs.tab.sourcing": "采购信息",

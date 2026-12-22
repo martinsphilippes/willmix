@@ -12,6 +12,7 @@ import {
 } from "react";
 import { isActiveHref, isActiveLink, type NavIcon } from "@/lib/nav";
 import { UserMenu } from "@/components/user-menu";
+import { useScrollLock } from "./overlay-stack";
 
 /*
  * Menu lateral (decisão do dono, 12/11/2026). No computador: barra fixa à
@@ -878,6 +879,7 @@ export function MobileNav({
   const panel = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useCloseOnNavigate(close);
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
     // Painel modal: Esc fecha, o resto da página fica inerte, foco entra no
@@ -891,7 +893,6 @@ export function MobileNav({
     };
     document.addEventListener("keydown", onKey);
     mq.addEventListener("change", onMedia);
-    document.body.style.overflow = "hidden";
     const outside = Array.from(
       document.querySelectorAll<HTMLElement>("main, footer"),
     );
@@ -901,7 +902,6 @@ export function MobileNav({
     return () => {
       document.removeEventListener("keydown", onKey);
       mq.removeEventListener("change", onMedia);
-      document.body.style.overflow = "";
       for (const el of outside) el.removeAttribute("inert");
       trigger?.focus();
     };

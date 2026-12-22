@@ -1,3 +1,4 @@
+import { ActionError } from "./action-error";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -13,6 +14,8 @@ import {
   saveCertMemorialResultAction,
 } from "@/app/app/actions/cert-memorial";
 import { SubmitButton } from "./submit-button";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   Alert,
   Badge,
@@ -104,7 +107,7 @@ function FieldInput({
         {column.kind === "yesno" && value
           ? t(value === "Sim" ? "certMemorial.yes" : "certMemorial.no")
           : column.kind === "date" && value
-            ? formatDate(`${value}T12:00:00Z`, t)
+            ? formatDate(value, t)
             : (value ?? "—")}
       </span>
     );
@@ -239,9 +242,9 @@ export function CertMemorialCard({
       ) : null}
       {error && ERRORS.has(error) ? (
         <div className="mb-3" data-cert-memorial-error={error}>
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t(`certMemorial.error.${error}` as DictionaryKey)}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
     </>
@@ -263,6 +266,7 @@ export function CertMemorialCard({
                 <Th>{t("certMemorial.col.state")}</Th>
                 <Th>{t("certMemorial.col.missing")}</Th>
                 <Th />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -291,6 +295,16 @@ export function CertMemorialCard({
                         {t("certMemorial.openProduct")}
                       </TextLink>
                     </Td>
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{
+                          orderId: view.order.id,
+                          orderItemId: l.item.id,
+                        }}
+                        label={`${t("chat.openItem")}: ${l.item.name}`}
+                      />
+                    </ActionsTd>
                   </tr>
                 );
               })}

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import type { FreightBookingSheet } from "@/lib/db/schema";
 import { pdfWrap, SimplePdf } from "@/lib/simple-pdf";
 
@@ -12,18 +13,14 @@ const DASH = "-";
 /** Fora do que a fonte do PDF escreve (chinês, japonês, coreano). */
 const NOT_PRINTABLE = /[\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]/;
 
-const day = (iso: string | null) => {
-  if (!iso) return DASH;
-  const at = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
-  return Number.isNaN(at.getTime())
-    ? DASH
-    : at.toLocaleDateString("en-GB", {
+const day = (iso: string | null) =>
+  iso
+    ? formatDate(iso, "en-GB", {
         day: "2-digit",
         month: "short",
         year: "numeric",
-        timeZone: "UTC",
-      });
-};
+      })
+    : DASH;
 const num = (n: number | null, digits: number) =>
   n === null
     ? DASH

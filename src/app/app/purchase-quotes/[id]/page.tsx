@@ -541,7 +541,7 @@ export default async function PurchaseQuotePage({
     );
     const notices = (
       <>
-        <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+        <ActionError t={t}>{errorText}</ActionError>
         {typeof sp.answered === "string" && editable ? (
           <div className="mb-3" role="status" data-quote-answered>
             <Alert tone="success">
@@ -564,7 +564,6 @@ export default async function PurchaseQuotePage({
       return (
         <div data-quote-supplier={quote.id} data-quote-supplier-item={focus}>
           <PageHeader
-            t={t}
             title={productNameText(t, item.name)}
             subtitle={`${t("quote.one", { n: quote.number })} · ${t(
               "quote.products.of",
@@ -677,7 +676,6 @@ export default async function PurchaseQuotePage({
     return (
       <div data-quote-supplier={quote.id}>
         <PageHeader
-          t={t}
           title={t("quote.one", { n: quote.number })}
           subtitle={t("quote.supplier.hint", { hours: quote.hours })}
         />

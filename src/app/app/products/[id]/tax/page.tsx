@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -6,7 +7,6 @@ import { getStore } from "@/lib/db";
 import { listTaxClassifications } from "@/lib/services/taxes";
 import { getT } from "@/i18n/server";
 import {
-  Alert,
   Badge,
   Card,
   DescriptionList,
@@ -48,11 +48,6 @@ export default async function ProductTaxPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.catalog.tax.body",
-          steps: "help.catalog.tax.steps",
-        }}
-        t={t}
         title={product.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -76,7 +71,7 @@ export default async function ProductTaxPage({
           ) : null
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       <div className="mt-4 grid gap-4 lg:grid-cols-3 lg:items-start">
         <Card title={t("catalog.tax.title")} className="lg:col-span-2">
           <TaxSection

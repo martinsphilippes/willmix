@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cx } from "@/components/ui";
+import { tabClass, tabLine } from "@/components/link-tabs";
 
 /*
  * Abas de uma página (dono, 29/11/2026, ficha do produto): os temas ficam
@@ -132,7 +132,7 @@ export function TabBar({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="sticky top-0 z-20 -mx-1 mt-3 flex gap-1 overflow-x-auto border-b border-zinc-200 bg-zinc-50/95 px-1 backdrop-blur"
+      className={`sticky top-0 z-20 -mx-1 mt-3 flex gap-1 overflow-x-auto bg-zinc-50/95 px-1 backdrop-blur ${tabLine}`}
       data-tab-bar
     >
       {tabs.map((tab) => (
@@ -142,12 +142,7 @@ export function TabBar({
           role="tab"
           aria-selected={active === tab.id}
           onClick={() => setActive(tab.id)}
-          className={cx(
-            "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-            active === tab.id
-              ? "border-brand-600 text-brand-700"
-              : "border-transparent text-zinc-600 hover:text-zinc-900",
-          )}
+          className={tabClass(active === tab.id)}
           data-tab={tab.id}
         >
           {tab.label}

@@ -376,3 +376,21 @@ tbody:has(details[data-children-toggle][open]) > tr[data-child-row] {
 .field-grid > * > [data-field-label] {
   align-self: end;
 }
+
+/*
+ * Foto igual em todo lugar (P8): a que abre a galeria ao tocar tem a lupa no
+ * ponteiro. As mesmas regras de src/components/photo-tap-gallery.tsx.
+ */
+img[src^="/api/files/"] {
+  cursor: zoom-in;
+}
+:is(
+    button,
+    label,
+    [role="option"],
+    [role="button"],
+    a:not([href^="/api/files/"]):not(td a):not(th a)
+  )
+  img[src^="/api/files/"] {
+  cursor: inherit;
+}

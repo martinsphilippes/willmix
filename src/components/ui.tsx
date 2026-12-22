@@ -1,13 +1,13 @@
+import { FileField } from "./file-field";
 import Link from "next/link";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cloneElement, isValidElement, useId } from "react";
 import { CELL_TEXT_MAX, cellText } from "./cell-text";
 import { twMerge } from "tailwind-merge";
-import type { Translate } from "@/i18n";
-import { PAGE_HELP_ENABLED, PageHelp, type HelpSpec } from "./page-help";
 import { TableTools } from "./table-tools";
 import { SearchSelect } from "./search-select";
 import type { ReturnList } from "@/lib/list-return";
+import { formatDate, intlOf } from "@/lib/dates";
 
 /*
  * Kit de componentes com a identidade Wellmix. Tailwind 4, sem dependências.
@@ -249,16 +249,11 @@ export function PageHeader({
   title,
   subtitle,
   actions,
-  help,
-  t,
   dense = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
-  /** Painel "Como funciona / O que fazer aqui" exibido logo abaixo do título. */
-  help?: HelpSpec;
-  t?: Translate;
   /** Cabeçalho baixo (telas em grade, como a Estratégia de compra). */
   dense?: boolean;
 }) {
@@ -292,8 +287,6 @@ export function PageHeader({
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
-      {/* "Como funciona": fora de todas as telas (PAGE_HELP_ENABLED). */}
-      {PAGE_HELP_ENABLED && help && t ? <PageHelp t={t} help={help} /> : null}
     </>
   );
 }
@@ -531,6 +524,17 @@ export function Input({
   dense,
   ...props
 }: ComponentProps<"input"> & { dense?: boolean }) {
+  // Campo de arquivo: sempre o do portal (envio direto e câmera, P9).
+  if (props.type === "file") {
+    const { type, ...rest } = props;
+    void type;
+    return (
+      <FileField
+        {...rest}
+        className={cx(dense ? inputDenseClass : inputClass, className)}
+      />
+    );
+  }
   return (
     <input
       {...props}
@@ -581,10 +585,14 @@ export function Select({
  * Tabela padrão do portal: ordena pelo cabeçalho, busca ao digitar em todas
  * as colunas e pagina em 15, 25 ou 50 linhas (ver table-tools.tsx). Tabelas
  * que não são lista (rowSpan, grupos) ficam como estão; `tools={false}`
- * desliga tudo (documentos, planilhas de edição).
+ * desliga tudo (documentos, planilhas de edição). `dense` é a tabela pequena
+ * dentro de um quadro, de um painel ou de uma caixa: as mesmas células, mais
+ * baixas, sem busca nem páginas (padrão P13; docs/ARQUITETURA.md, "Tabelas
+ * com as peças padrão").
  */
 export function Table({
   children,
+  dense = false,
   className,
   tools = true,
   sortable = true,
@@ -594,8 +602,14 @@ export function Table({
   tableClassName,
   returnKey,
   alwaysSearch,
+  ...rest
 }: {
   children: ReactNode;
+  /**
+   * Tabela pequena, dentro de um quadro, painel ou janela: moldura fina,
+   * células mais baixas e sem busca, ordem nem páginas.
+   */
+  dense?: boolean;
   className?: string;
   /** Busca em qualquer coluna sempre à vista, mesmo com poucas linhas. */
   alwaysSearch?: boolean;
@@ -612,7 +626,25 @@ export function Table({
   tableClassName?: string;
   /** Lista que lembra a vista ao voltar dos detalhes (TableTools `returnKey`). */
   returnKey?: ReturnList;
-}) {
+} & DataAttrs) {
+  // Com o cabeçalho congelado, as células baixas vão no mesmo TableTools.
+  if (dense && !stickyHead)
+    return (
+      <div
+        className={cx(
+          "relative overflow-x-auto rounded-lg border border-zinc-200 bg-white",
+          className,
+        )}
+        {...rest}
+      >
+        <table
+          className={cx("w-full text-left text-[13px]", tableClassName)}
+          data-table="dense"
+        >
+          {children}
+        </table>
+      </div>
+    );
   if (!tools) {
     return (
       /* relative: texto só para leitor de tela (sr-only, posição absoluta) numa
@@ -622,8 +654,14 @@ export function Table({
           "relative -mx-4 overflow-x-auto border-y border-zinc-200/80 bg-white sm:mx-0 sm:rounded-xl sm:border",
           className,
         )}
+        {...rest}
       >
-        <table className="w-full min-w-[32rem] text-left text-sm">
+        <table
+          className={cx(
+            "w-full min-w-[32rem] text-left text-sm",
+            tableClassName,
+          )}
+        >
           {children}
         </table>
       </div>
@@ -635,10 +673,12 @@ export function Table({
       sortable={sortable}
       searchable={searchable}
       paginated={paginated}
+      dense={dense}
       stickyHead={stickyHead}
       tableClassName={tableClassName}
       returnKey={returnKey}
       alwaysSearch={alwaysSearch}
+      {...rest}
     >
       {children}
     </TableTools>
@@ -660,29 +700,17 @@ export { CELL_TEXT_MAX };
 export function Th({
   children,
   className,
-  colSpan,
-  rowSpan,
-  style,
   wrap = false,
   ...rest
-}: {
-  children?: ReactNode;
-  className?: string;
-  colSpan?: number;
-  rowSpan?: number;
-  /** Posição da coluna fixa (`left`), quando a largura vem de fora. */
-  style?: CSSProperties;
+}: ComponentProps<"th"> & {
   /** Deixa o título quebrar a linha (o padrão é uma linha só). */
   wrap?: boolean;
 } & DataAttrs) {
   return (
     <th
-      colSpan={colSpan}
-      rowSpan={rowSpan}
-      style={style}
       className={cx(
-        "border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500",
-        !wrap && "whitespace-nowrap",
+        "border-b border-zinc-200 bg-zinc-50 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 in-data-[table=dense]:px-2 in-data-[table=dense]:py-1.5",
+        wrap ? "align-bottom break-words" : "whitespace-nowrap",
         className,
       )}
       {...rest}
@@ -692,19 +720,29 @@ export function Th({
   );
 }
 
+/**
+ * A segunda linha do cabeçalho: o filtro da coluna ou o campo que preenche
+ * a coluna toda.
+ */
+export function FilterTh({ className, ...rest }: ComponentProps<"th">) {
+  return (
+    <th
+      className={cx(
+        "border-b border-zinc-200 bg-white px-2 py-1.5 text-left align-top font-normal normal-case tracking-normal",
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
 export function Td({
   children,
   className,
   colSpan,
-  style,
   wrap = false,
   ...rest
-}: {
-  children?: ReactNode;
-  className?: string;
-  colSpan?: number;
-  /** Posição da coluna fixa (`left`), quando a largura vem de fora. */
-  style?: CSSProperties;
+}: ComponentProps<"td"> & {
   /** Deixa o texto quebrar a linha (o padrão é uma linha com "…"). */
   wrap?: boolean;
 } & DataAttrs) {
@@ -714,9 +752,8 @@ export function Td({
   return (
     <td
       colSpan={colSpan}
-      style={style}
       className={cx(
-        "border-b border-zinc-100 px-2.5 py-2 align-top text-[13px] text-zinc-800",
+        "border-b border-zinc-100 px-2.5 py-2 align-top text-[13px] text-zinc-800 in-data-[table=dense]:px-2 in-data-[table=dense]:py-1.5",
         oneLine && "whitespace-nowrap",
         className,
       )}
@@ -978,25 +1015,8 @@ export function DescriptionList({
   );
 }
 
-/** Tag Intl a partir de t (idioma do usuário) ou de uma tag direta; sem nada, pt-BR. */
-export function intlOf(locale?: string | { intl: string } | null) {
-  if (!locale) return "pt-BR";
-  return typeof locale === "string" ? locale : locale.intl;
-}
-
-export function formatDate(
-  value: string | null | undefined,
-  locale?: string | { intl: string } | null,
-) {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(intlOf(locale), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
+/** As datas moram em src/lib/dates.ts (sempre no horário de Brasília). */
+export { formatDate, intlOf };
 
 export function formatMoney(
   amount: number | null | undefined,

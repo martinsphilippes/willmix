@@ -6,8 +6,6 @@ export const pt = {
   "certAgenda.title": "Agenda da certificação",
   "certAgenda.hint":
     "Ensaio, auditoria, inspeção e coleta da amostra deste pedido. A certificadora, o despachante e a Wellmix marcam; os compromissos aparecem no calendário dos pedidos.",
-  "certAgenda.empty": "Nenhum compromisso marcado.",
-  "certAgenda.col.when": "Quando",
   "certAgenda.col.kind": "Compromisso",
   "certAgenda.col.place": "Onde",
   "certAgenda.col.notes": "Observação",
@@ -47,11 +45,6 @@ export const pt = {
     "Certificação do pedido #{n}: compromisso cancelado",
   "certAgenda.notify.cancelled.body":
     "O compromisso da certificação do pedido #{n} de {date} foi cancelado.",
-  "certAgenda.error.cert_agenda_date": "Informe o dia do compromisso.",
-  "certAgenda.error.cert_agenda_time": "Hora inválida: use HH:MM.",
-  "certAgenda.error.cert_agenda_not_found": "Compromisso não encontrado.",
-  "certAgenda.error.cert_agenda_order_closed":
-    "Pedido encerrado ou cancelado: a agenda não muda.",
   "desk.queue.ocp.agenda": "Agenda (próximos compromissos)",
   "purchaseCalendar.kind.cert": "Certificação",
 } as const;
@@ -60,8 +53,6 @@ export const en: Record<keyof typeof pt, string> = {
   "certAgenda.title": "Certification schedule",
   "certAgenda.hint":
     "Lab test, audit, inspection and sample pickup for this order. The certifier, the broker and Wellmix schedule them; they show on the orders calendar.",
-  "certAgenda.empty": "Nothing scheduled.",
-  "certAgenda.col.when": "When",
   "certAgenda.col.kind": "Appointment",
   "certAgenda.col.place": "Where",
   "certAgenda.col.notes": "Note",
@@ -101,11 +92,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Order #{n} certification: appointment cancelled",
   "certAgenda.notify.cancelled.body":
     "The certification appointment for order #{n} on {date} was cancelled.",
-  "certAgenda.error.cert_agenda_date": "Enter the day of the appointment.",
-  "certAgenda.error.cert_agenda_time": "Invalid time: use HH:MM.",
-  "certAgenda.error.cert_agenda_not_found": "Appointment not found.",
-  "certAgenda.error.cert_agenda_order_closed":
-    "Closed or cancelled order: the schedule cannot change.",
   "desk.queue.ocp.agenda": "Schedule (upcoming)",
   "purchaseCalendar.kind.cert": "Certification",
 };
@@ -114,8 +100,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "certAgenda.title": "认证日程",
   "certAgenda.hint":
     "本订单的实验室测试、审核、检验和取样。认证机构、报关行和 Wellmix 均可安排；日程显示在订单日历中。",
-  "certAgenda.empty": "暂无安排。",
-  "certAgenda.col.when": "时间",
   "certAgenda.col.kind": "事项",
   "certAgenda.col.place": "地点",
   "certAgenda.col.notes": "备注",
@@ -151,11 +135,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "certAgenda.notify.scheduled.body": "订单 #{n} 的认证事项已安排在 {date}。",
   "certAgenda.notify.cancelled.subject": "订单 #{n} 认证：事项已取消",
   "certAgenda.notify.cancelled.body": "订单 #{n} 于 {date} 的认证事项已取消。",
-  "certAgenda.error.cert_agenda_date": "请填写日期。",
-  "certAgenda.error.cert_agenda_time": "时间无效：请使用 HH:MM。",
-  "certAgenda.error.cert_agenda_not_found": "未找到该事项。",
-  "certAgenda.error.cert_agenda_order_closed":
-    "订单已关闭或取消：日程不能修改。",
   "desk.queue.ocp.agenda": "日程（即将进行）",
   "purchaseCalendar.kind.cert": "认证",
 };

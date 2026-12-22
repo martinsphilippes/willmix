@@ -31,6 +31,7 @@ import {
   linkClass,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
 import { pinnedColumns } from "@/components/pinned-columns";
 import { CompletionTd } from "../supplier-requests/_components/completion";
@@ -107,29 +108,9 @@ export default async function ProductRegistrationPage({
   ).catch(() => null);
   const field = (id: string) =>
     t(`productRegistration.field.${id}` as DictionaryKey);
-  const chip = (key: "open" | "done", label: string, count: number) => (
-    <Link
-      href={
-        key === "open"
-          ? "/app/product-registration"
-          : "/app/product-registration?tab=done"
-      }
-      className={cx(
-        "rounded-full border px-3 py-1 text-xs font-medium",
-        tab === key
-          ? "border-brand-600 bg-brand-50 text-brand-800"
-          : "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400",
-      )}
-      aria-current={tab === key ? "page" : undefined}
-      data-registration-tab={key}
-    >
-      {label} ({count})
-    </Link>
-  );
   return (
     <div data-product-registration-list>
       <PageHeader
-        t={t}
         title={t("productRegistration.title")}
         subtitle={t("productRegistration.subtitle")}
       />
@@ -236,10 +217,20 @@ export default async function ProductRegistrationPage({
           </Link>
         </div>
       ) : (
-        <div className="mb-3 flex flex-wrap gap-2">
-          {chip("open", t("productRegistration.tab.open"), inquiryCounts.open)}
-          {chip("done", t("productRegistration.tab.done"), inquiryCounts.done)}
-        </div>
+        <LinkTabs
+          label={t("productRegistration.title")}
+          tabs={(["open", "done"] as const).map((key) => ({
+            id: key,
+            href:
+              key === "open"
+                ? "/app/product-registration"
+                : "/app/product-registration?tab=done",
+            count: inquiryCounts[key],
+            active: tab === key,
+            label: t(`productRegistration.tab.${key}`),
+            data: { "data-registration-tab": key },
+          }))}
+        />
       )}
       <Card>
         {inquiry ? (

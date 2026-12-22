@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { parseNumberInput } from "@/lib/number-input";
-import { DRAFT_RESTORE_EVENT } from "./form-draft-guard";
+import { DRAFT_RESTORE_EVENT } from "./form-values";
 import { cx, inputDenseClass } from "./ui";
 
 /*

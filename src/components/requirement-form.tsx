@@ -10,12 +10,13 @@ import { Input, Textarea } from "./ui";
 import { SubmitButton } from "./submit-button";
 import { PhotoInput } from "./photo-input";
 import { FileAutoInput } from "./file-auto-input";
-import { DateRangeInput } from "./date-range-input";
+import { BoundedDateInput } from "./bounded-date-input";
 import type { DateBounds } from "@/lib/workflow/engine";
 import { MoneyInput } from "./money-input";
 import { CURRENCIES } from "@/lib/currencies";
 import { isMoneyRequirement, parseMoneyValue } from "@/lib/workflow/money";
 import { REJECT_NOTE_MIN } from "@/lib/workflow/reject-note";
+import { formatDate } from "@/lib/dates";
 
 /**
  * Formulário inline de um requisito, conforme o tipo. Só renderizado para quem pode preencher.
@@ -143,7 +144,6 @@ export function RequirementForm({
         <PhotoInput
           name="file"
           multiple={false}
-          capture={false}
           // Documento ou arte fotografados precisam continuar legíveis.
           maxDimension={requirement.type === "file" ? 2400 : 1600}
           quality={requirement.type === "file" ? 0.88 : 0.82}
@@ -246,7 +246,7 @@ export function RequirementForm({
       {requirement.type === "date" ? (
         // Limites das outras datas do pedido (chegada nunca antes do embarque):
         // o calendário bloqueia os dias de fora e o aviso aparece na hora.
-        <DateRangeInput
+        <BoundedDateInput
           name="value"
           min={dateBounds?.min}
           max={dateBounds?.max}
@@ -256,7 +256,7 @@ export function RequirementForm({
           className="w-40"
         >
           {submit}
-        </DateRangeInput>
+        </BoundedDateInput>
       ) : (
         submit
       )}
@@ -272,9 +272,7 @@ function boundMessage(
 ): string | undefined {
   if (!code || !day) return undefined;
   const text = t(`orders.error.${code}` as DictionaryKey);
-  const date = new Date(`${day}T00:00:00Z`).toLocaleDateString(t.intl, {
-    timeZone: "UTC",
-  });
+  const date = formatDate(day, t);
   return t("orders.error.boundWithDate", {
     text: text.replace(/[.。]$/, ""),
     date,

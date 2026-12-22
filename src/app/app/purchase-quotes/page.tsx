@@ -82,7 +82,6 @@ export default async function PurchaseQuotesPage() {
     return (
       <div data-quote-list="supplier">
         <PageHeader
-          t={t}
           title={t("quote.title")}
           subtitle={t("quote.supplier.subtitle")}
         />
@@ -241,11 +240,7 @@ export default async function PurchaseQuotesPage() {
   };
   return (
     <div data-quote-list="wellmix">
-      <PageHeader
-        t={t}
-        title={t("quote.title")}
-        subtitle={t("quote.subtitle")}
-      />
+      <PageHeader title={t("quote.title")} subtitle={t("quote.subtitle")} />
       <Card>
         {quotes.length ? (
           <Table>

@@ -69,11 +69,10 @@ export default async function SalesOrdersPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("salesOrder.list.title")}
         subtitle={t("salesOrder.list.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       <Card title={t("salesOrder.new.title")} dense>
         <form
           action={openSalesOrderAction}
@@ -106,7 +105,7 @@ export default async function SalesOrdersPage({
               {agenda.map((o) => (
                 <tr key={o.id} className={rowClass} data-sales-agenda={o.id}>
                   <Td className="whitespace-nowrap">
-                    {formatDate(`${o.deliveryDate}T12:00:00Z`, t)}
+                    {formatDate(o.deliveryDate, t)}
                   </Td>
                   <Td>{o.deliveryWindow ?? "—"}</Td>
                   <Td>
@@ -218,9 +217,7 @@ export default async function SalesOrdersPage({
                         : "—"}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      {o.deliveryDate
-                        ? formatDate(`${o.deliveryDate}T12:00:00Z`, t)
-                        : "—"}
+                      {o.deliveryDate ? formatDate(o.deliveryDate, t) : "—"}
                     </Td>
                     <ActionsTd>
                       <OpenLink

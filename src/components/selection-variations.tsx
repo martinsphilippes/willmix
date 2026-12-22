@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { cx } from "@/components/ui";
+import { cx, Table, Td, Th } from "@/components/ui";
 import {
   CARTONS_EVENT,
   COLORS_EVENT,
@@ -34,7 +34,6 @@ import {
   type PackCombo,
   type PackVariation,
 } from "@/lib/selection-packing";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Logo abaixo da tabela do grupo (Seleção de itens): com um vencedor
@@ -682,10 +681,6 @@ export function SelectionVariations({
   };
 
   const others = Math.max(0, items.length - 1);
-  const th =
-    "border-b border-zinc-200 bg-zinc-50/80 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-zinc-500";
-  const td =
-    "border-b border-zinc-100 px-2 py-1.5 align-middle text-[13px] text-zinc-800 tabular-nums";
   const inputSm =
     "h-8 w-20 rounded-md border border-zinc-300 bg-white px-2 text-right text-sm tabular-nums text-zinc-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
   const iconButton =
@@ -734,7 +729,7 @@ export function SelectionVariations({
         : item.priceUsd * opts.units;
     return (
       <>
-        <td className={td}>
+        <Td>
           {item.photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão
             <img
@@ -746,16 +741,14 @@ export function SelectionVariations({
           ) : (
             <span className="text-zinc-400">—</span>
           )}
-        </td>
-        <td className={cx(td, "min-w-44 whitespace-normal font-medium")}>
-          <CellText>{opts.name}</CellText>
-        </td>
-        <td className={cx(td, "whitespace-normal")}>
-          <CellText>{item.supplier || "—"}</CellText>
-        </td>
+        </Td>
+        <Td wrap className="min-w-44 font-medium">
+          {opts.name}
+        </Td>
+        <Td wrap>{item.supplier || "—"}</Td>
         {seesPrice ? (
           <>
-            <td className={cx(td, "whitespace-nowrap")} data-packing-price>
+            <Td className="whitespace-nowrap" data-packing-price>
               {/* Incoterm antes da moeda e do preço (dono, 07/12/2026). */}
               {item.incoterm ? (
                 <span className="block text-xs text-zinc-500">
@@ -763,29 +756,22 @@ export function SelectionVariations({
                 </span>
               ) : null}
               {item.currency ?? ""} {num(sku.price)}
-            </td>
-            <td className={cx(td, "whitespace-nowrap")} data-packing-price-usd>
-              <CellText>{usd === null ? "—" : `US$ ${num(usd, 3)}`}</CellText>
-            </td>
+            </Td>
+            <Td className="whitespace-nowrap" data-packing-price-usd>
+              {usd === null ? "—" : `US$ ${num(usd, 3)}`}
+            </Td>
           </>
         ) : null}
-        <td className={td} data-packing-moq>
-          <CellText>{num(sku.moq, 0)}</CellText>
-        </td>
-        <td className={td} data-packing-box>
-          <CellText>{opts.cartonCell ?? num(sku.cartonQty, 0)}</CellText>
-        </td>
-        <td className={td} data-packing-cbm>
-          <CellText>{num(sku.cbm)}</CellText>
-        </td>
+        <Td data-packing-moq>{num(sku.moq, 0)}</Td>
+        <Td data-packing-box>{opts.cartonCell ?? num(sku.cartonQty, 0)}</Td>
+        <Td data-packing-cbm>{num(sku.cbm)}</Td>
         {opts.packWeight ? (
-          <td className={cx(td, "whitespace-nowrap")} data-packing-pack-weight>
-            <CellText>{kgText(weightOf(item.weight, opts.units))}</CellText>
-          </td>
+          <Td className="whitespace-nowrap" data-packing-pack-weight>
+            {kgText(weightOf(item.weight, opts.units))}
+          </Td>
         ) : null}
-        <td
+        <Td
           className={cx(
-            td,
             "whitespace-nowrap",
             over && "bg-red-50 font-semibold text-red-700",
           )}
@@ -818,74 +804,38 @@ export function SelectionVariations({
               </span>
             ) : null}
           </span>
-        </td>
+        </Td>
         {(item.dims ?? ["—", "—", "—"]).map((d, i) => (
-          <td key={i} className={cx(td, "whitespace-nowrap")}>
-            <CellText>{d}</CellText>
-          </td>
+          <Td key={i} className="whitespace-nowrap">
+            {d}
+          </Td>
         ))}
-        <td className={td}>
-          <CellText>{item.capacity ?? "—"}</CellText>
-        </td>
-        <td className={cx(td, "whitespace-normal")}>
-          <CellText>{item.material ?? "—"}</CellText>
-        </td>
+        <Td>{item.capacity ?? "—"}</Td>
+        <Td wrap>{item.material ?? "—"}</Td>
       </>
     );
   };
   const headCells = (packWeight = false) => (
     <>
-      <th className={th}>
-        <CellText max="">{L?.col.photo}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.item}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.supplier}</CellText>
-      </th>
+      <Th>{L?.col.photo}</Th>
+      <Th>{L?.col.item}</Th>
+      <Th>{L?.col.supplier}</Th>
       {seesPrice ? (
         <>
-          <th className={th}>
-            <CellText max="">{L?.col.price}</CellText>
-          </th>
-          <th className={th}>
-            <CellText max="">{L?.col.priceUsd}</CellText>
-          </th>
+          <Th>{L?.col.price}</Th>
+          <Th>{L?.col.priceUsd}</Th>
         </>
       ) : null}
-      <th className={th}>
-        <CellText max="">{L?.col.moq}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.box}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.cbm}</CellText>
-      </th>
-      {packWeight ? (
-        <th className={th}>
-          <CellText max="">{L?.weight.pack}</CellText>
-        </th>
-      ) : null}
-      <th className={th} title={L?.weight.hint}>
-        <CellText max="">{L?.weight.carton}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.length}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.width}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.height}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.capacity}</CellText>
-      </th>
-      <th className={th}>
-        <CellText max="">{L?.col.material}</CellText>
-      </th>
+      <Th>{L?.col.moq}</Th>
+      <Th>{L?.col.box}</Th>
+      <Th>{L?.col.cbm}</Th>
+      {packWeight ? <Th>{L?.weight.pack}</Th> : null}
+      <Th title={L?.weight.hint}>{L?.weight.carton}</Th>
+      <Th>{L?.col.length}</Th>
+      <Th>{L?.col.width}</Th>
+      <Th>{L?.col.height}</Th>
+      <Th>{L?.col.capacity}</Th>
+      <Th>{L?.col.material}</Th>
     </>
   );
   /* ---- Peças no display (dono, 11/12/2026) ---- */
@@ -962,51 +912,49 @@ export function SelectionVariations({
                 {L.undo}
               </button>
             </div>
-            <div className="overflow-x-auto rounded-lg border border-zinc-200">
-              <table className="w-full min-w-0 text-left">
-                <thead>
-                  <tr>{headCells()}</tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    {itemCells({
-                      units: 1,
-                      carton: x1,
-                      cbm: cbm1,
-                      name: item.name,
-                      bookWeight: true,
-                      cartonCell: (
-                        <span className="flex flex-col gap-0.5">
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            value={st.alterText}
-                            onChange={(e) =>
-                              update((s) => ({
-                                ...s,
-                                alterText: e.target.value,
-                              }))
-                            }
-                            onKeyDown={enterBlur}
-                            aria-label={L.col.box}
-                            aria-invalid={alterError || undefined}
-                            className={inputSm}
-                            data-packing-carton
-                          />
-                          {x0 ? (
-                            <span className="text-[11px] text-zinc-500">
-                              {fill(L.bookCarton, {
-                                n: x0.toLocaleString(intl),
-                              })}
-                            </span>
-                          ) : null}
-                        </span>
-                      ),
-                    })}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <Table dense>
+              <thead>
+                <tr>{headCells()}</tr>
+              </thead>
+              <tbody>
+                <tr>
+                  {itemCells({
+                    units: 1,
+                    carton: x1,
+                    cbm: cbm1,
+                    name: item.name,
+                    bookWeight: true,
+                    cartonCell: (
+                      <span className="flex flex-col gap-0.5">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={st.alterText}
+                          onChange={(e) =>
+                            update((s) => ({
+                              ...s,
+                              alterText: e.target.value,
+                            }))
+                          }
+                          onKeyDown={enterBlur}
+                          aria-label={L.col.box}
+                          aria-invalid={alterError || undefined}
+                          className={inputSm}
+                          data-packing-carton
+                        />
+                        {x0 ? (
+                          <span className="text-[11px] text-zinc-500">
+                            {fill(L.bookCarton, {
+                              n: x0.toLocaleString(intl),
+                            })}
+                          </span>
+                        ) : null}
+                      </span>
+                    ),
+                  })}
+                </tr>
+              </tbody>
+            </Table>
             {alterError ? (
               <p
                 className="text-xs font-medium text-red-700"
@@ -1048,92 +996,88 @@ export function SelectionVariations({
             <span className="block text-xs font-semibold uppercase tracking-wide text-zinc-600">
               {L.packsTitle}
             </span>
-            <div className="overflow-x-auto rounded-lg border border-zinc-200">
-              <table className="w-full min-w-0 text-left">
-                <thead>
-                  <tr>
-                    <th className={th}>
-                      <CellText max="">{L.colUnits}</CellText>
-                    </th>
-                    {headCells(true)}
-                    <th className={th}>
-                      <span className="sr-only">{L.remove}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {packRows.map((row) => (
-                    <tr key={row.id} data-packing-pack={row.text}>
-                      <td className={td}>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={row.text}
-                          onChange={(e) =>
-                            update((s) => ({
-                              ...s,
-                              packs: s.packs.map((p) =>
-                                p.id === row.id
-                                  ? { ...p, text: e.target.value }
-                                  : p,
-                              ),
-                            }))
-                          }
-                          onKeyDown={enterBlur}
-                          aria-label={L.colUnits}
-                          aria-invalid={!!row.error || undefined}
-                          className={inputSm}
-                          data-packing-units
-                        />
-                        {row.error ? (
-                          <span
-                            className="mt-0.5 block max-w-44 text-[11px] font-medium whitespace-normal text-red-700"
-                            role="alert"
-                            data-packing-error={row.error}
-                          >
-                            {row.error === "units"
-                              ? L.errorUnits
-                              : row.error === "repeat"
-                                ? L.errorRepeat
-                                : fill(L.errorDivide, {
-                                    n: row.text.trim(),
-                                    carton: x1 ?? "—",
-                                  })}
-                          </span>
-                        ) : null}
-                      </td>
-                      {itemCells({
-                        units: row.error || !row.units ? 1 : row.units,
-                        carton: x1,
-                        cbm: cbm1,
-                        packWeight: true,
-                        name:
-                          row.error || !row.units
-                            ? item.name
-                            : `${item.name} · ${fill(L.packName, { n: row.units })}`,
-                      })}
-                      <td className={td}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            update((s) => ({
-                              ...s,
-                              packs: s.packs.filter((p) => p.id !== row.id),
-                            }))
-                          }
-                          className="rounded px-1.5 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
-                          aria-label={L.remove}
-                          title={L.remove}
-                          data-packing-remove
+            <Table dense>
+              <thead>
+                <tr>
+                  <Th>{L.colUnits}</Th>
+                  {headCells(true)}
+                  <Th>
+                    <span className="sr-only">{L.remove}</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {packRows.map((row) => (
+                  <tr key={row.id} data-packing-pack={row.text}>
+                    <Td>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={row.text}
+                        onChange={(e) =>
+                          update((s) => ({
+                            ...s,
+                            packs: s.packs.map((p) =>
+                              p.id === row.id
+                                ? { ...p, text: e.target.value }
+                                : p,
+                            ),
+                          }))
+                        }
+                        onKeyDown={enterBlur}
+                        aria-label={L.colUnits}
+                        aria-invalid={!!row.error || undefined}
+                        className={inputSm}
+                        data-packing-units
+                      />
+                      {row.error ? (
+                        <span
+                          className="mt-0.5 block max-w-44 text-[11px] font-medium whitespace-normal text-red-700"
+                          role="alert"
+                          data-packing-error={row.error}
                         >
-                          ×
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                          {row.error === "units"
+                            ? L.errorUnits
+                            : row.error === "repeat"
+                              ? L.errorRepeat
+                              : fill(L.errorDivide, {
+                                  n: row.text.trim(),
+                                  carton: x1 ?? "—",
+                                })}
+                        </span>
+                      ) : null}
+                    </Td>
+                    {itemCells({
+                      units: row.error || !row.units ? 1 : row.units,
+                      carton: x1,
+                      cbm: cbm1,
+                      packWeight: true,
+                      name:
+                        row.error || !row.units
+                          ? item.name
+                          : `${item.name} · ${fill(L.packName, { n: row.units })}`,
+                    })}
+                    <Td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update((s) => ({
+                            ...s,
+                            packs: s.packs.filter((p) => p.id !== row.id),
+                          }))
+                        }
+                        className="rounded px-1.5 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                        aria-label={L.remove}
+                        title={L.remove}
+                        data-packing-remove
+                      >
+                        ×
+                      </button>
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
             <div className="flex flex-wrap items-center justify-between gap-2">
               {addPackButton}
               {/* A tabela pai (não a avó) conta ou não como opção. */}
@@ -1308,7 +1252,7 @@ export function SelectionVariations({
   };
   const pickCell = (rowKey: string, label: string, on = true) =>
     calcOn ? (
-      <td className={cx(td, "w-10 text-center")}>
+      <Td className="w-10 text-center">
         {on ? (
           <input
             type="checkbox"
@@ -1325,7 +1269,7 @@ export function SelectionVariations({
             data-selection-calc-pick={label}
           />
         ) : null}
-      </td>
+      </Td>
     ) : null;
   // A coluna do preço por peça: só com variações e "Ver preço de compra".
   const priceColumn = showPrices && !plainRow;
@@ -1520,266 +1464,245 @@ export function SelectionVariations({
           <p className="text-xs text-zinc-500">
             {L?.variationsHint ?? labels.hint}
           </p>
-          <div className="overflow-x-auto rounded-lg border border-zinc-200">
-            <table className="w-full min-w-0 text-left">
-              <thead>
-                <tr>
-                  {calcOn ? (
-                    <th
-                      className={cx(th, "w-10 text-center")}
-                      title={labels.calcHint}
-                      data-selection-calc-col
-                    >
-                      <span className="flex flex-col items-center gap-1">
-                        {calcRows.length ? (
-                          <AllCheckbox
-                            on={pickedRows.length}
-                            total={calcRows.length}
-                            onChange={(on) =>
-                              setCalcPick((p) => ({
-                                ...p,
-                                ...Object.fromEntries(
-                                  calcRows.map((r) => [pickKey(r.key), on]),
-                                ),
-                              }))
-                            }
-                            label={labels.allCalc}
-                            data="calc"
-                          />
-                        ) : null}
-                        {labels.calcCol}
-                      </span>
-                    </th>
-                  ) : null}
-                  <th className={th}>
-                    {bookColors.length > 1 ? (
-                      <span className="flex items-center gap-2">
+          <Table dense>
+            <thead>
+              <tr>
+                {calcOn ? (
+                  <Th
+                    className="w-10 text-center"
+                    title={labels.calcHint}
+                    data-selection-calc-col
+                  >
+                    <span className="flex flex-col items-center gap-1">
+                      {calcRows.length ? (
                         <AllCheckbox
-                          on={pickedBook.length}
-                          total={bookColors.length}
+                          on={pickedRows.length}
+                          total={calcRows.length}
                           onChange={(on) =>
-                            update((s) => ({
-                              ...s,
-                              picked: on ? [...bookColors] : [],
+                            setCalcPick((p) => ({
+                              ...p,
+                              ...Object.fromEntries(
+                                calcRows.map((r) => [pickKey(r.key), on]),
+                              ),
                             }))
                           }
-                          label={labels.allInclude}
-                          data="include"
+                          label={labels.allCalc}
+                          data="calc"
                         />
-                        {labels.title}
+                      ) : null}
+                      {labels.calcCol}
+                    </span>
+                  </Th>
+                ) : null}
+                <Th>
+                  {bookColors.length > 1 ? (
+                    <span className="flex items-center gap-2">
+                      <AllCheckbox
+                        on={pickedBook.length}
+                        total={bookColors.length}
+                        onChange={(on) =>
+                          update((s) => ({
+                            ...s,
+                            picked: on ? [...bookColors] : [],
+                          }))
+                        }
+                        label={labels.allInclude}
+                        data="include"
+                      />
+                      {labels.title}
+                    </span>
+                  ) : (
+                    labels.title
+                  )}
+                </Th>
+                {pantoneColumn ? (
+                  <Th title={L!.pantoneHint} data-packing-pantone-col>
+                    {L!.pantoneCol}
+                  </Th>
+                ) : null}
+                {priceColumn ? (
+                  <Th
+                    className="text-right"
+                    title={fill(L!.priceHint, { price: bookPriceText })}
+                    data-packing-price-col
+                  >
+                    {L!.priceCol}
+                    {item.currency ? (
+                      <span className="block font-normal normal-case tracking-normal text-zinc-400">
+                        {item.currency}
                       </span>
-                    ) : (
-                      labels.title
-                    )}
-                  </th>
-                  {pantoneColumn ? (
-                    <th
-                      className={th}
-                      title={L!.pantoneHint}
-                      data-packing-pantone-col
-                    >
-                      <CellText max="">{L!.pantoneCol}</CellText>
-                    </th>
-                  ) : null}
-                  {priceColumn ? (
-                    <th
-                      className={cx(th, "text-right")}
-                      title={fill(L!.priceHint, { price: bookPriceText })}
-                      data-packing-price-col
-                    >
-                      {L!.priceCol}
-                      {item.currency ? (
-                        <span className="block font-normal normal-case tracking-normal text-zinc-400">
-                          {item.currency}
-                        </span>
-                      ) : null}
-                    </th>
-                  ) : null}
-                  {options.map((o) => (
-                    <th
-                      key={o.units}
-                      className={cx(th, "text-right")}
-                      data-packing-option={o.units}
-                    >
-                      {packName(o.units)}
-                      {per ? (
-                        <span className="block font-normal normal-case tracking-normal text-zinc-400">
-                          {fill(L?.perCarton ?? "{n}", {
-                            n: (per / o.units).toLocaleString(intl),
-                          })}
-                        </span>
-                      ) : null}
-                    </th>
-                  ))}
+                    ) : null}
+                  </Th>
+                ) : null}
+                {options.map((o) => (
+                  <Th
+                    key={o.units}
+                    className="text-right"
+                    data-packing-option={o.units}
+                  >
+                    {packName(o.units)}
+                    {per ? (
+                      <span className="block font-normal normal-case tracking-normal text-zinc-400">
+                        {fill(L?.perCarton ?? "{n}", {
+                          n: (per / o.units).toLocaleString(intl),
+                        })}
+                      </span>
+                    ) : null}
+                  </Th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {plainRow ? (
+                <tr data-selection-color="">
+                  {pickCell("plain", L?.unitOnly || item.name)}
+                  <Td className="font-medium">{L?.unitOnly || item.name}</Td>
+                  {options.map((o) => {
+                    const c = comboOf(null, o.units);
+                    return (
+                      <Td key={o.units} className="text-right">
+                        {c ? cell(c) : null}
+                      </Td>
+                    );
+                  })}
                 </tr>
-              </thead>
-              <tbody>
-                {plainRow ? (
-                  <tr data-selection-color="">
-                    {pickCell("plain", L?.unitOnly || item.name)}
-                    <td className={cx(td, "font-medium")}>
-                      <CellText>{L?.unitOnly || item.name}</CellText>
-                    </td>
-                    {options.map((o) => {
-                      const c = comboOf(null, o.units);
-                      return (
-                        <td key={o.units} className={cx(td, "text-right")}>
-                          <CellText>{c ? cell(c) : null}</CellText>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ) : (
-                  variationRows.map((row) => (
-                    <tr
-                      key={row.key}
-                      className={cx(!row.on && "bg-zinc-50 text-zinc-400")}
-                      data-selection-color={row.label}
-                      data-selection-color-on={row.on ? "1" : "0"}
-                    >
-                      {pickCell(row.key, row.label, row.on && !!row.variation)}
-                      <td className={cx(td, "min-w-48")}>
-                        {row.book !== undefined ? (
-                          <label className="flex cursor-pointer items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={row.on}
-                              onChange={(e) =>
-                                toggleColor(row.book!, e.target.checked)
-                              }
-                              aria-label={fill(labels.include, {
+              ) : (
+                variationRows.map((row) => (
+                  <tr
+                    key={row.key}
+                    className={cx(!row.on && "bg-zinc-50 text-zinc-400")}
+                    data-selection-color={row.label}
+                    data-selection-color-on={row.on ? "1" : "0"}
+                  >
+                    {pickCell(row.key, row.label, row.on && !!row.variation)}
+                    <Td className="min-w-48">
+                      {row.book !== undefined ? (
+                        <label className="flex cursor-pointer items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={row.on}
+                            onChange={(e) =>
+                              toggleColor(row.book!, e.target.checked)
+                            }
+                            aria-label={fill(labels.include, {
+                              color: row.label,
+                            })}
+                            className="h-4 w-4 shrink-0 accent-brand-600"
+                          />
+                          <span className="min-w-0">
+                            <span
+                              className={cx(
+                                "block font-medium",
+                                row.on ? "text-zinc-900" : "line-through",
+                              )}
+                            >
+                              {fill(labels.line, {
+                                product: item.name,
                                 color: row.label,
                               })}
-                              className="h-4 w-4 shrink-0 accent-brand-600"
-                            />
-                            <span className="min-w-0">
-                              <span
-                                className={cx(
-                                  "block font-medium",
-                                  row.on ? "text-zinc-900" : "line-through",
-                                )}
-                              >
-                                {fill(labels.line, {
-                                  product: item.name,
-                                  color: row.label,
-                                })}
-                              </span>
-                              {!row.on ? (
-                                <span className="block text-xs">
-                                  {labels.excluded}
-                                </span>
-                              ) : null}
                             </span>
-                          </label>
-                        ) : (
-                          <span className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              value={row.custom!.text}
-                              maxLength={60}
-                              placeholder={L?.variationPlaceholder}
-                              onChange={(e) =>
-                                update((s) => ({
-                                  ...s,
-                                  customs: s.customs.map((c) =>
-                                    c.id === row.custom!.id
-                                      ? { ...c, text: e.target.value }
-                                      : c,
-                                  ),
-                                }))
-                              }
-                              onKeyDown={enterBlur}
-                              aria-label={L?.variationPlaceholder}
-                              aria-invalid={row.custom!.repeat || undefined}
-                              className="h-8 min-w-40 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-sm text-zinc-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
-                              data-packing-variation-input
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                update((s) => ({
-                                  ...s,
-                                  customs: s.customs.filter(
-                                    (c) => c.id !== row.custom!.id,
-                                  ),
-                                }))
-                              }
-                              className="rounded px-1.5 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
-                              aria-label={L?.variationRemove}
-                              title={L?.variationRemove}
-                              data-packing-variation-remove
-                            >
-                              ×
-                            </button>
-                            {row.custom!.repeat ? (
-                              <span
-                                className="text-[11px] font-medium text-red-700"
-                                role="alert"
-                                data-packing-error="variation"
-                              >
-                                {L?.variationRepeat}
+                            {!row.on ? (
+                              <span className="block text-xs">
+                                {labels.excluded}
                               </span>
                             ) : null}
                           </span>
-                        )}
-                      </td>
-                      {pantoneColumn ? (
-                        <td className={td}>
-                          <CellText>
-                            {row.on && row.variation
-                              ? pantoneCell(row.variation)
-                              : null}
-                          </CellText>
-                        </td>
-                      ) : null}
-                      {priceColumn ? (
-                        <td className={cx(td, "text-right")}>
-                          <CellText>
-                            {row.on && row.variation
-                              ? priceCell(row.variation)
-                              : null}
-                          </CellText>
-                        </td>
-                      ) : null}
-                      {options.map((o) => {
-                        const c =
-                          row.on && row.variation
-                            ? comboOf(row.variation, o.units)
-                            : null;
-                        return (
-                          <td key={o.units} className={cx(td, "text-right")}>
-                            <CellText>{c ? cell(c) : null}</CellText>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))
-                )}
-                {mix && combos.length ? (
-                  <tr data-packing-art-row>
-                    {calcOn ? <td className={td} /> : null}
-                    <td
-                      className={cx(td, "text-xs font-semibold text-zinc-600")}
-                    >
-                      <CellText>{L?.artRow}</CellText>
-                    </td>
-                    {pantoneColumn ? <td className={td} /> : null}
-                    {priceColumn ? <td className={td} /> : null}
-                    {options.map((o) => (
-                      <td key={o.units} className={cx(td, "text-right")}>
-                        <CellText>
-                          {artCell(
-                            artKey(true, null, o.units),
-                            packName(o.units),
-                          )}
-                        </CellText>
-                      </td>
-                    ))}
+                        </label>
+                      ) : (
+                        <span className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={row.custom!.text}
+                            maxLength={60}
+                            placeholder={L?.variationPlaceholder}
+                            onChange={(e) =>
+                              update((s) => ({
+                                ...s,
+                                customs: s.customs.map((c) =>
+                                  c.id === row.custom!.id
+                                    ? { ...c, text: e.target.value }
+                                    : c,
+                                ),
+                              }))
+                            }
+                            onKeyDown={enterBlur}
+                            aria-label={L?.variationPlaceholder}
+                            aria-invalid={row.custom!.repeat || undefined}
+                            className="h-8 min-w-40 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-sm text-zinc-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+                            data-packing-variation-input
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              update((s) => ({
+                                ...s,
+                                customs: s.customs.filter(
+                                  (c) => c.id !== row.custom!.id,
+                                ),
+                              }))
+                            }
+                            className="rounded px-1.5 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                            aria-label={L?.variationRemove}
+                            title={L?.variationRemove}
+                            data-packing-variation-remove
+                          >
+                            ×
+                          </button>
+                          {row.custom!.repeat ? (
+                            <span
+                              className="text-[11px] font-medium text-red-700"
+                              role="alert"
+                              data-packing-error="variation"
+                            >
+                              {L?.variationRepeat}
+                            </span>
+                          ) : null}
+                        </span>
+                      )}
+                    </Td>
+                    {pantoneColumn ? (
+                      <Td>
+                        {row.on && row.variation
+                          ? pantoneCell(row.variation)
+                          : null}
+                      </Td>
+                    ) : null}
+                    {priceColumn ? (
+                      <Td className="text-right">
+                        {row.on && row.variation
+                          ? priceCell(row.variation)
+                          : null}
+                      </Td>
+                    ) : null}
+                    {options.map((o) => {
+                      const c =
+                        row.on && row.variation
+                          ? comboOf(row.variation, o.units)
+                          : null;
+                      return (
+                        <Td key={o.units} className="text-right">
+                          {c ? cell(c) : null}
+                        </Td>
+                      );
+                    })}
                   </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
+                ))
+              )}
+              {mix && combos.length ? (
+                <tr data-packing-art-row>
+                  {calcOn ? <Td /> : null}
+                  <Td className="font-semibold text-zinc-600">{L?.artRow}</Td>
+                  {pantoneColumn ? <Td /> : null}
+                  {priceColumn ? <Td /> : null}
+                  {options.map((o) => (
+                    <Td key={o.units} className="text-right">
+                      {artCell(artKey(true, null, o.units), packName(o.units))}
+                    </Td>
+                  ))}
+                </tr>
+              ) : null}
+            </tbody>
+          </Table>
           {noneError ? (
             <p
               className="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800"

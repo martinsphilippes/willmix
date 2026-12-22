@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { listByIds } from "@/lib/db/lookup";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -119,8 +120,6 @@ export default async function ContainerPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.container.body", steps: "help.container.steps" }}
-        t={t}
         title={
           <span className="flex flex-wrap items-center gap-2">
             {container.code}
@@ -162,7 +161,7 @@ export default async function ContainerPage({
           </>
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
 
       <div className="mt-3 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <Card

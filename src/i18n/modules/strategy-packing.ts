@@ -47,7 +47,6 @@ export const pt = {
   "strategyPack.warn.mixedBasis":
     "As encomendas deste produto têm embalagens diferentes: confira a ficha de cada uma.",
   "strategyPack.warn.qtyInvalid": "Informe a quantidade em peças.",
-  "strategyPack.leadTime": "Prazo de produção (dias)",
   "strategyPack.closed.cancelled": "Cancelada",
   "strategyPack.closed.ordered": "Já em outro pedido",
   "strategyPack.closed.missing": "Não encontrada",
@@ -117,7 +116,6 @@ export const en: Record<keyof typeof pt, string> = {
   "strategyPack.warn.mixedBasis":
     "The orders for this product have different packaging: check each one's sheet.",
   "strategyPack.warn.qtyInvalid": "Enter the quantity in pieces.",
-  "strategyPack.leadTime": "Production lead time (days)",
   "strategyPack.closed.cancelled": "Cancelled",
   "strategyPack.closed.ordered": "Already in another order",
   "strategyPack.closed.missing": "Not found",
@@ -182,7 +180,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "订单以箱为单位但没有每外箱件数：无法换算为件。",
   "strategyPack.warn.mixedBasis": "该产品的订单包装不同：请分别核对每张资料。",
   "strategyPack.warn.qtyInvalid": "请填写件数。",
-  "strategyPack.leadTime": "生产周期（天）",
   "strategyPack.closed.cancelled": "已取消",
   "strategyPack.closed.ordered": "已在其他订单中",
   "strategyPack.closed.missing": "未找到",

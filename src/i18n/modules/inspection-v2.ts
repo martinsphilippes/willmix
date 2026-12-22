@@ -22,10 +22,6 @@ export const pt = {
   "inspectionV2.missing":
     "Para enviar este produto faltam {photos} foto(s) ou vídeo e {fields} dado(s).",
   "inspectionV2.weights": "O peso bruto precisa ser maior que o peso líquido.",
-  "inspectionV2.system.title": "Foto do book",
-  "inspectionV2.system.hint":
-    "A primeira foto do item no book (na balança, sobre a lousa com as anotações): compare com o que está sendo produzido.",
-  "inspectionV2.system.none": "O book deste item não tem foto.",
   "inspectionV2.slot.scale_unpacked":
     "Foto 1 · Produto sem embalagem na balança",
   "inspectionV2.slot.package_sides":
@@ -177,10 +173,6 @@ export const en: Record<keyof typeof pt, string> = {
     "To send this product, {photos} photo(s) or video and {fields} data field(s) are missing.",
   "inspectionV2.weights":
     "The gross weight must be greater than the net weight.",
-  "inspectionV2.system.title": "Book photo",
-  "inspectionV2.system.hint":
-    "The first photo of the item in the book (on the scale, over the whiteboard with the notes): compare it with what is being produced.",
-  "inspectionV2.system.none": "The book of this item has no photo.",
   "inspectionV2.slot.scale_unpacked":
     "Photo 1 · Product without package on the scale",
   "inspectionV2.slot.package_sides":
@@ -331,10 +323,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionV2.missing":
     "提交该产品还缺 {photos} 张照片或视频和 {fields} 项数据。",
   "inspectionV2.weights": "毛重必须大于净重。",
-  "inspectionV2.system.title": "Book 照片",
-  "inspectionV2.system.hint":
-    "该产品在 book 中的第一张照片（放在秤上、白板上有标注）：请与正在生产的产品对比。",
-  "inspectionV2.system.none": "该产品的 book 没有照片。",
   "inspectionV2.slot.scale_unpacked": "照片 1 · 无包装产品放在秤上",
   "inspectionV2.slot.package_sides": "照片 2 · 产品包装的 6 个面",
   "inspectionV2.slot.assortment": "照片 3 · 混色产品",

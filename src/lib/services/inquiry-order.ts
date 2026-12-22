@@ -66,6 +66,7 @@ import {
   requestBookSpecs,
   supplierRequestGroup,
 } from "./supplier-requests";
+import { brasiliaDay, formatDate } from "@/lib/dates";
 
 /*
  * Pedido da consulta (dono, 29/11/2026; docs/INQUIRY_ORDER.md). Com a decisão
@@ -550,7 +551,7 @@ export async function inquiryOrderView(
     ? await store.get("users", registrant).catch(() => null)
     : null;
   const base = defaultTerms({
-    today: new Date().toISOString().slice(0, 10),
+    today: brasiliaDay(),
     roundDates: (sample?.request.schedule?.items ?? []).map(
       (i) => i.expectedAt,
     ),
@@ -1080,9 +1081,7 @@ async function sendNote(
       throw new UncertainSend(reason);
     };
     const outOfTime = () => Date.now() + SEND_DOCUMENT_MS > deadline;
-    const today = new Date().toLocaleDateString("pt-BR", {
-      timeZone: "America/Sao_Paulo",
-    });
+    const today = formatDate(new Date());
     const common = {
       terms,
       supplierCode,
@@ -1503,9 +1502,7 @@ export async function sendSampleOrderToSankhya(
           supplierCode: supplier.sankhyaCode,
           currencyCode: currency.codes.get(terms.currency)!,
           originCurrencyCode: currency.codes.get(terms.originCurrency)!,
-          today: new Date().toLocaleDateString("pt-BR", {
-            timeZone: "America/Sao_Paulo",
-          }),
+          today: formatDate(new Date()),
           items: noteItems,
           parentNunota: parent.sankhyaCode,
           observation: `Portal Wellmix: amostras do pedido #${order.number} (${portalNoteKey(order.id, "sample")})`,

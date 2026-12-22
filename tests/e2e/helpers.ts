@@ -204,7 +204,7 @@ export async function grantTeamScreen(
   // A lista busca no servidor (Equipe Interna, 50 por página): pela pessoa.
   await page.goto(`/app/team?q=${encodeURIComponent(name)}`);
   await page.locator(`[data-team-edit="${id}"]`).click();
-  const drawer = page.locator(`[data-team-drawer-panel="${id}"]`);
+  const drawer = page.locator(`[data-team-drawer="${id}"]`);
   await expect(drawer).toBeVisible();
   await drawer.locator('[data-team-screens-mode="custom"]').check();
   const panel = drawer.locator("[data-team-screens-panel]");
@@ -473,7 +473,13 @@ export async function revealRow(row: Locator) {
  * falha no caminho principal derrubava outros três testes adiante). Sem a
  * pasta (servidor de fora, E2E_REUSE), vale a memória, como antes.
  */
-const FAMILY_FILE = join(process.cwd(), ".data-e2e", "e2e-families.json");
+// E2E_DATA_DIR: a pasta do servidor desta rodada, quando a suíte roda em
+// partes ao mesmo tempo (um servidor e uma pasta por parte).
+const FAMILY_FILE = join(
+  process.cwd(),
+  process.env.E2E_DATA_DIR ?? ".data-e2e",
+  "e2e-families.json",
+);
 const FAMILY_COUNT = 99;
 const testFamilies = new Map<string, string>();
 function loadFamilies() {

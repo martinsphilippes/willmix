@@ -21,6 +21,8 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   addLoadAction,
   submitBlAction,
@@ -96,11 +98,10 @@ export default async function ShippingDocsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("shippingDocs.title", { n: String(order.number) })}
         subtitle={t("shippingDocs.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {t(doneKey as DictionaryKey) !== doneKey ? (
         <Alert tone="success">{t(doneKey as DictionaryKey)}</Alert>
       ) : null}
@@ -130,6 +131,7 @@ export default async function ShippingDocsPage({
                   {can.load ? (
                     <Th className="text-right">{t("shippingDocs.col.add")}</Th>
                   ) : null}
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -166,6 +168,13 @@ export default async function ShippingDocsPage({
                         />
                       </Td>
                     ) : null}
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId: order.id, orderItemId: l.itemId }}
+                        label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                      />
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>
@@ -354,6 +363,7 @@ function DocCard({
                       {currency ? ` (${currency})` : ""}
                     </Th>
                   ) : null}
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -375,6 +385,13 @@ function DocCard({
                     {withPrice ? (
                       <Td className="text-right">{cell(l, "unitPrice")}</Td>
                     ) : null}
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId, orderItemId: l.itemId }}
+                        label={`${t("chat.openItem")}: ${productNameText(t, name(l.itemId))}`}
+                      />
+                    </ActionsTd>
                   </tr>
                 ))}
                 {!can ? (
@@ -391,6 +408,7 @@ function DocCard({
                       {totals.grossKg}
                     </Td>
                     {withPrice ? <Td /> : null}
+                    <ActionsTd>{null}</ActionsTd>
                   </tr>
                 ) : null}
               </tbody>

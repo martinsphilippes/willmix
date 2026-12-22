@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -32,6 +33,7 @@ import {
   formatMoney,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import {
   Thumb,
   errorMessage,
@@ -49,14 +51,6 @@ const chipClass = (selected: boolean) =>
     selected
       ? "bg-brand-600 text-white ring-brand-600"
       : "bg-white text-zinc-700 ring-zinc-200 hover:bg-brand-50 hover:text-brand-800 hover:ring-brand-200",
-  );
-
-const tabClass = (selected: boolean) =>
-  cx(
-    "flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-semibold transition sm:flex-none sm:px-4",
-    selected
-      ? "bg-white text-brand-700 shadow-sm ring-1 ring-inset ring-zinc-200"
-      : "text-zinc-600 hover:text-zinc-900",
   );
 
 export default async function SourcingPage({
@@ -104,8 +98,6 @@ export default async function SourcingPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.sourcing.body", steps: "help.sourcing.steps" }}
-        t={t}
         title={t("sourcing.title")}
         subtitle={t("sourcing.subtitle")}
         actions={
@@ -133,7 +125,7 @@ export default async function SourcingPage({
           </>
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {saved === "on" || saved === "off" ? (
         <div className="mb-3">
           <Alert tone="success">
@@ -189,58 +181,45 @@ export default async function SourcingPage({
         </Card>
       </div>
 
-      {/* Abas e filtros de situação na mesma linha a partir do tablet. */}
-      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-        <nav
-          aria-label={t("sourcing.title")}
-          className="flex shrink-0 gap-1 rounded-xl bg-zinc-200/60 p-1"
+      <LinkTabs
+        label={t("sourcing.title")}
+        tabs={(["items", "visits"] as const).map((k) => ({
+          id: k,
+          href: href(k),
+          active: tab === k,
+          label: t(`sourcing.tab.${k}`),
+        }))}
+      />
+      {/* Filtro de situação da aba aberta. */}
+      <div className="mb-3 flex min-w-0 flex-wrap gap-1.5 text-sm">
+        <Link
+          href={href(tab)}
+          aria-current={!itemStatus && !visitStatus ? "page" : undefined}
+          className={chipClass(!itemStatus && !visitStatus)}
         >
-          <Link
-            href={href("items")}
-            aria-current={tab === "items" ? "page" : undefined}
-            className={tabClass(tab === "items")}
-          >
-            {t("sourcing.tab.items")}
-          </Link>
-          <Link
-            href={href("visits")}
-            aria-current={tab === "visits" ? "page" : undefined}
-            className={tabClass(tab === "visits")}
-          >
-            {t("sourcing.tab.visits")}
-          </Link>
-        </nav>
-
-        <div className="flex min-w-0 flex-wrap gap-1.5 text-sm">
-          <Link
-            href={href(tab)}
-            aria-current={!itemStatus && !visitStatus ? "page" : undefined}
-            className={chipClass(!itemStatus && !visitStatus)}
-          >
-            {t("common.all")}
-          </Link>
-          {tab === "items"
-            ? SOURCING_STATUSES.map((s) => (
-                <Link
-                  key={s}
-                  href={href("items", s)}
-                  aria-current={itemStatus === s ? "page" : undefined}
-                  className={chipClass(itemStatus === s)}
-                >
-                  {t(`sourcing.status.${s}`)}
-                </Link>
-              ))
-            : VISIT_STATUSES.map((s) => (
-                <Link
-                  key={s}
-                  href={href("visits", s)}
-                  aria-current={visitStatus === s ? "page" : undefined}
-                  className={chipClass(visitStatus === s)}
-                >
-                  {t(`sourcing.visitStatus.${s}`)}
-                </Link>
-              ))}
-        </div>
+          {t("common.all")}
+        </Link>
+        {tab === "items"
+          ? SOURCING_STATUSES.map((s) => (
+              <Link
+                key={s}
+                href={href("items", s)}
+                aria-current={itemStatus === s ? "page" : undefined}
+                className={chipClass(itemStatus === s)}
+              >
+                {t(`sourcing.status.${s}`)}
+              </Link>
+            ))
+          : VISIT_STATUSES.map((s) => (
+              <Link
+                key={s}
+                href={href("visits", s)}
+                aria-current={visitStatus === s ? "page" : undefined}
+                className={chipClass(visitStatus === s)}
+              >
+                {t(`sourcing.visitStatus.${s}`)}
+              </Link>
+            ))}
       </div>
 
       {tab === "items" ? (

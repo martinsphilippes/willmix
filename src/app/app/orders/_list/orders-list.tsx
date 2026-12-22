@@ -30,12 +30,12 @@ import {
 } from "@/lib/services/pipeline";
 import {
   ORDERS_FILTER_KEYS,
-  ORDERS_PAGE_SIZE,
   filterOrderRows,
   ordersPage,
   ordersPhaseFilter,
   parseOrdersSort,
 } from "@/lib/orders-filter";
+import { currentPageSize } from "@/lib/page-size";
 import {
   JOURNEY_STEPS,
   journeyPercent,
@@ -51,6 +51,7 @@ import {
   type OrdersItemsTotals,
   type OrdersTableRow,
 } from "@/components/orders-table";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Pedidos: todos os pedidos (em andamento, bloqueados, concluídos e
@@ -63,19 +64,8 @@ import {
  * (AAAA-MM-DD ou meia-noite UTC) vale como está; instante (atualização) vira
  * o dia de Brasília.
  */
-function brazilDay(value: string | Date | null) {
-  if (!value) return "";
-  if (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(value)
-  )
-    return value.slice(0, 10);
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(date);
-}
+const brazilDay = (value: string | Date | null) =>
+  value ? brasiliaDay(value) : "";
 
 /**
  * A lista de todos os pedidos (e, para a Wellmix, das solicitações que ainda
@@ -522,9 +512,14 @@ export async function OrdersList({
     parseOrdersSort(one(params.sort)),
     { today, showCustomer, showSupplier },
   );
-  const { page, pages, start } = ordersPage(one(params.pg), matched.length);
+  const pageSize = await currentPageSize();
+  const { page, pages, start } = ordersPage(
+    one(params.pg),
+    matched.length,
+    pageSize,
+  );
   const pageEntries = matched
-    .slice(start, start + ORDERS_PAGE_SIZE)
+    .slice(start, start + pageSize)
     .map((r) => entryOf.get(r)!);
   // Os itens inteiros só dos pedidos da página.
   await loadPipelineItems(
@@ -608,6 +603,7 @@ export async function OrdersList({
           paging={{
             page,
             pages,
+            size: pageSize,
             matched: matched.length,
             total: entries.length,
             phases: phaseOptions,
@@ -676,12 +672,16 @@ export async function OrdersList({
               shown: "{shown}",
               total: "{total}",
             }),
-            pageOf: t("orders.panel.pageOf", {
-              page: "{page}",
-              pages: "{pages}",
-            }),
-            pagePrev: t("orders.panel.pagePrev"),
-            pageNext: t("orders.panel.pageNext"),
+            pager: {
+              range: t("tableTools.range", {
+                from: "{from}",
+                to: "{to}",
+                total: "{total}",
+              }),
+              perPage: t("tableTools.perPage"),
+              prev: t("tableTools.prev"),
+              next: t("tableTools.next"),
+            },
             clear: t("orders.panel.clear"),
             empty: t("orders.panel.empty"),
             sortBy: t("orders.panel.sortBy"),

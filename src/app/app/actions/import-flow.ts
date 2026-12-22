@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { IMPORT_STEP_KEYS } from "@/lib/db/schema";
 import { assertScreen } from "@/lib/auth/screens";
-import { field, files, flowReturnTo, requireUser, run, str } from "./helpers";
+import { field, flowReturnTo, requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Embarque e desembaraço (docs/IMPORT_FLOW.md): enviar um passo (número,
@@ -91,7 +91,7 @@ export async function submitImportStepAction(form: FormData) {
     if (!(await svc.canSubmitStep(user, order, key)))
       throw new Error("forbidden");
     assertScreen(user, "orders");
-    const [file] = files(form, "file");
+    const file = await oneFile(form, "file");
     const uploadedFileId = str(form, "uploadedFileId");
     const target = {
       orderId,

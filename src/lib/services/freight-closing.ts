@@ -12,6 +12,7 @@ import {
   type ClosingDecision,
   type ClosingRules,
 } from "@/lib/freight-booking";
+import { brasiliaDay, formatDate } from "@/lib/dates";
 import { addDaysIso } from "@/lib/pre-production";
 import { getSettings, setRawSetting } from "@/lib/settings";
 import { audit } from "./audit";
@@ -39,15 +40,6 @@ import { notify, notifyWellmix } from "./notifications";
  */
 
 const DAY_MS = 86_400_000;
-
-/** Dia do calendário no idioma de quem lê (sem mudar pelo fuso). */
-const dayText = (iso: string, t: Translate) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString(t.intl, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 async function listAdvances(
   filter: Record<string, unknown> = {},
@@ -226,8 +218,8 @@ async function askAdvance(
             n: String(ask.orderNumber),
           }),
           body: t("freightAdvance.notify.ask.body", {
-            date: dayText(ask.requestedEtd, t),
-            due: dayText(ask.dueAt, t),
+            date: formatDate(ask.requestedEtd, t),
+            due: formatDate(ask.dueAt, t),
           }),
         }),
       },
@@ -394,7 +386,8 @@ export async function answerAdvance(
   let inspectionAt: string | null = null;
   if (input.accept) {
     inspectionAt = input.inspectionAt;
-    const today = now.toISOString().slice(0, 10);
+    // O dia de Brasília, o mesmo que a tela oferece.
+    const today = brasiliaDay(now);
     if (
       !inspectionAt ||
       !/^\d{4}-\d{2}-\d{2}$/.test(inspectionAt) ||
@@ -448,8 +441,8 @@ export async function answerAdvance(
       ),
       body: input.accept
         ? t("freightAdvance.notify.yes.body", {
-            date: dayText(inspectionAt!, t),
-            etd: dayText(ask.requestedEtd, t),
+            date: formatDate(inspectionAt!, t),
+            etd: formatDate(ask.requestedEtd, t),
           })
         : t("freightAdvance.notify.no.body", { note: note ?? "—" }),
     }),

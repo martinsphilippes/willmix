@@ -5,7 +5,7 @@
 export const pt = {
   "aiRefs.panel.title": "Prompts de IA para o fornecedor",
   "aiRefs.panel.body":
-    "A IA da OpenAI cria duas imagens aproximadas de como o produto deve ficar ao final da produção e uma ficha em texto. Os arquivos vão anexados à solicitação ao fornecedor. Os padrões ficam em Configurações; o que mudar aqui vale só para esta escolha.",
+    "A IA da OpenAI cria duas imagens aproximadas de como o produto deve ficar ao final da produção e uma ficha em texto. Os arquivos vão anexados à Pre-order. Os padrões ficam em Configurações; o que mudar aqui vale só para esta escolha.",
   "aiRefs.panel.dataHint":
     "Os dados do item (descrição, material, cores, medidas, embalagem) e o que a Wellmix precisa vão junto com cada prompt. Com foto no book, as imagens partem dela.",
   "aiRefs.kind.product": "Imagem 1: produto final",
@@ -21,7 +21,7 @@ export const pt = {
   "aiRefs.mode.manual":
     "OpenAI desligada (sem OPENAI_API_KEY ou IA em modo manual): os prompts ficam gravados e nada é gerado.",
   "aiRefs.generated":
-    "{n} arquivo(s) gerado(s) com IA. Eles vão para a solicitação quando ela abrir.",
+    "{n} arquivo(s) gerado(s) com IA. Eles vão para a Pre-order quando ela abrir.",
   "aiRefs.error.openai_off":
     "A OpenAI não está configurada (OPENAI_API_KEY) ou a IA está em modo manual: nada foi gerado. A escolha e os prompts foram gravados.",
   "aiRefs.error.openai_auth":
@@ -32,8 +32,6 @@ export const pt = {
     "A OpenAI recusou o pedido (prompt ou modelo). Revise o prompt ou o modelo em Configurações.",
   "aiRefs.error.openai_failed":
     "A OpenAI não respondeu. Tente de novo; a escolha foi gravada.",
-  "aiRefs.files": "Arquivos gerados",
-  "aiRefs.none": "Ainda não gerado.",
   "aiRefs.mockBadge": "Exemplo mock",
   "aiRefs.openSheet": "Abrir ficha",
   "aiRefs.request.title": "Referências geradas por IA",
@@ -55,7 +53,7 @@ export const pt = {
 export const en: typeof pt = {
   "aiRefs.panel.title": "AI prompts for the supplier",
   "aiRefs.panel.body":
-    "OpenAI creates two approximate images of how the product should look at the end of production and a text sheet. The files are attached to the supplier request. Defaults live in Settings; changes here apply only to this choice.",
+    "OpenAI creates two approximate images of how the product should look at the end of production and a text sheet. The files are attached to the Pre-order. Defaults live in Settings; changes here apply only to this choice.",
   "aiRefs.panel.dataHint":
     "The item data (description, material, colors, dimensions, packaging) and what Wellmix needs go with each prompt. With a book photo, the images start from it.",
   "aiRefs.kind.product": "Image 1: finished product",
@@ -71,7 +69,7 @@ export const en: typeof pt = {
   "aiRefs.mode.manual":
     "OpenAI off (no OPENAI_API_KEY or AI in manual mode): the prompts are saved and nothing is generated.",
   "aiRefs.generated":
-    "{n} file(s) generated with AI. They go to the request when it opens.",
+    "{n} file(s) generated with AI. They go to the Pre-order when it opens.",
   "aiRefs.error.openai_off":
     "OpenAI is not configured (OPENAI_API_KEY) or AI is in manual mode: nothing was generated. The choice and prompts were saved.",
   "aiRefs.error.openai_auth":
@@ -82,8 +80,6 @@ export const en: typeof pt = {
     "OpenAI rejected the request (prompt or model). Review the prompt or the model in Settings.",
   "aiRefs.error.openai_failed":
     "OpenAI did not answer. Try again; the choice was saved.",
-  "aiRefs.files": "Generated files",
-  "aiRefs.none": "Not generated yet.",
   "aiRefs.mockBadge": "Mock example",
   "aiRefs.openSheet": "Open sheet",
   "aiRefs.request.title": "AI-generated references",
@@ -105,7 +101,7 @@ export const en: typeof pt = {
 export const zh: typeof pt = {
   "aiRefs.panel.title": "给供应商的 AI 提示词",
   "aiRefs.panel.body":
-    "OpenAI 会生成两张产品在生产完成后大致样子的图片和一份文字说明。这些文件会附在给供应商的询单中。默认提示词在“设置”中；此处的修改只对本次选择有效。",
+    "OpenAI 会生成两张产品在生产完成后大致样子的图片和一份文字说明。这些文件会附在给供应商的 Pre-order 中。默认提示词在“设置”中；此处的修改只对本次选择有效。",
   "aiRefs.panel.dataHint":
     "商品数据（描述、材质、颜色、尺寸、包装）和 Wellmix 的要求会随每个提示词一起发送。Book 有照片时，图片以照片为基础。",
   "aiRefs.kind.product": "图片 1：成品",
@@ -119,7 +115,7 @@ export const zh: typeof pt = {
   "aiRefs.mode.mock": "AI 处于 MOCK 模式：只生成带标记的示例，不是真实图片。",
   "aiRefs.mode.manual":
     "OpenAI 未开启（没有 OPENAI_API_KEY 或 AI 为手动模式）：提示词会保存，但不会生成任何内容。",
-  "aiRefs.generated": "已用 AI 生成 {n} 个文件。询单打开时会一起发送。",
+  "aiRefs.generated": "已用 AI 生成 {n} 个文件。Pre-order 打开时会一起发送。",
   "aiRefs.error.openai_off":
     "OpenAI 未配置（OPENAI_API_KEY）或 AI 为手动模式：没有生成任何内容。选择和提示词已保存。",
   "aiRefs.error.openai_auth":
@@ -129,8 +125,6 @@ export const zh: typeof pt = {
   "aiRefs.error.openai_rejected":
     "OpenAI 拒绝了请求（提示词或模型）。请检查提示词或“设置”中的模型。",
   "aiRefs.error.openai_failed": "OpenAI 没有响应。请重试；选择已保存。",
-  "aiRefs.files": "已生成的文件",
-  "aiRefs.none": "尚未生成。",
   "aiRefs.mockBadge": "Mock 示例",
   "aiRefs.openSheet": "打开说明",
   "aiRefs.request.title": "AI 生成的参考",

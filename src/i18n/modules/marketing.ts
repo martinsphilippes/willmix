@@ -8,14 +8,6 @@ export const pt = {
   "marketing.title": "Marketing",
   "marketing.subtitle":
     "Kits de marketing por produto: prévia → oferta → compra → pagamento → liberação.",
-  "marketing.help.list.body":
-    "Cada kit nasce da ficha do produto (nome, categoria, material, cores, Pantone e imagens comerciais). A Wellmix escreve ou revisa os textos (a IA só sugere), envia prévias e oferece ao cliente com um preço. O cliente compra, a Wellmix confirma o pagamento em modo manual e libera os arquivos finais.",
-  "marketing.help.list.steps":
-    "Criar: escolha o produto e, se já souber, o cliente e o preço.\nPreparar: textos, prévias e sugestão de IA no studio do kit.\nOferecer: o cliente passa a ver a prévia e o preço.\nCompra e pagamento: o cliente compra; a Wellmix confirma o recebimento.\nLiberar: envie os arquivos finais e libere o download.",
-  "marketing.help.customer.body":
-    "Aqui ficam os kits de marketing que a Wellmix preparou para os seus produtos. Você vê a prévia e o preço a partir da oferta; ao comprar, a Wellmix confirma o pagamento e libera os arquivos finais para download.",
-  "marketing.help.customer.steps":
-    'Prévia: abra o kit e veja as imagens e textos propostos.\nCompra: aceite a oferta pelo botão "Comprar kit".\nLiberação: depois da confirmação do pagamento, baixe os arquivos finais.',
   "marketing.customer.intro":
     "Prévia → compra → liberação. Você recebe a prévia quando a Wellmix faz a oferta; depois da compra e da confirmação do pagamento, os arquivos finais ficam disponíveis para download.",
   "marketing.newKit": "Novo kit",
@@ -45,10 +37,6 @@ export const pt = {
 
   /* ---- Novo kit ---- */
   "marketing.new.title": "Novo kit de marketing",
-  "marketing.new.help.body":
-    "O kit é alimentado pela ficha do produto: nome, categoria, material, cor, Pantone e imagens comerciais entram automaticamente. O preço padrão vem das configurações e pode ser alterado por kit até a compra.",
-  "marketing.new.help.steps":
-    "Produto: escolha um produto ativo do catálogo.\nCliente: opcional agora; obrigatório para oferecer.\nPreço: confirme ou ajuste o valor e a moeda.\nDepois: o studio do kit abre para textos, prévias e oferta.",
   "marketing.new.product": "Produto",
   "marketing.new.customer": "Cliente",
   "marketing.new.customerHint":
@@ -64,14 +52,7 @@ export const pt = {
   "marketing.new.noProducts": "Nenhum produto ativo no catálogo.",
 
   /* ---- Studio ---- */
-  "marketing.kit.help.body":
-    'Studio do kit: o produto alimenta o card "Produto" (somente leitura); os textos são seus, com ou sem sugestão de IA (a IA só sugere, você confirma campo a campo). Prévias ficam visíveis ao cliente a partir da oferta; os arquivos finais só depois de liberados.',
-  "marketing.kit.help.steps":
-    "Textos: escreva ou revise conceito, slogan, descrição, campanha e cores.\nIA: peça uma sugestão e use só o que aprovar.\nPrévias: envie imagens ou PDF de prévia.\nOferecer: com cliente definido, ofereça o kit pelo preço combinado.\nPagamento e liberação: confirme o pagamento, envie os arquivos finais e libere.",
-  "marketing.kit.help.customer.body":
-    "Este é o kit de marketing preparado pela Wellmix para o seu produto. Veja a prévia e os textos propostos; ao comprar, a Wellmix confirma o pagamento e libera os arquivos finais para download.",
-  "marketing.kit.help.customer.steps":
-    'Prévia: confira as imagens e os textos.\nComprar: aceite a oferta pelo preço indicado.\nBaixar: depois da liberação, os arquivos finais aparecem em "Arquivos finais".',
+
   "marketing.kit.timeline": "Linha do tempo",
   "marketing.kit.cancelled": "Kit cancelado",
   "marketing.kit.cancelledNote": "Motivo",
@@ -135,7 +116,6 @@ export const pt = {
   "marketing.ai.api": "API",
   "marketing.ai.mockHint":
     "Modo mock: exemplo rotulado para demonstração; nenhum dado real foi analisado.",
-  "marketing.ai.model": "Modelo",
   "marketing.ai.status.suggested": "Aguardando revisão",
   "marketing.ai.status.applied": "Usada",
   "marketing.ai.status.discarded": "Descartada",
@@ -203,7 +183,7 @@ export const pt = {
     "O marketing studio está desligado nas configurações.",
   "marketing.error.not_found": "Kit ou produto não encontrado.",
   "marketing.error.product_in_booking":
-    "Este produto ainda não foi liberado e o cliente não o vê. Libere o produto na solicitação ao fornecedor antes de criar ou oferecer o kit.",
+    "Este produto ainda não foi liberado e o cliente não o vê. Libere o produto na Pre-order antes de criar ou oferecer o kit.",
   "marketing.error.invalid_customer": "Cliente inválido.",
   "marketing.error.invalid_price":
     "Preço inválido (use um valor maior ou igual a zero).",
@@ -234,14 +214,6 @@ export const en: Record<keyof typeof pt, string> = {
   "marketing.title": "Marketing",
   "marketing.subtitle":
     "Marketing kits per product: preview → offer → purchase → payment → release.",
-  "marketing.help.list.body":
-    "Each kit is fed by the product sheet (name, category, material, colors, Pantone and commercial images). Wellmix writes or reviews the texts (AI only suggests), uploads previews and offers the kit to the customer at a price. The customer buys, Wellmix confirms the payment manually and releases the final files.",
-  "marketing.help.list.steps":
-    "Create: pick the product and, if known, the customer and price.\nPrepare: texts, previews and AI suggestion in the kit studio.\nOffer: the customer starts seeing the preview and the price.\nPurchase and payment: the customer buys; Wellmix confirms receipt.\nRelease: upload the final files and release the download.",
-  "marketing.help.customer.body":
-    "These are the marketing kits Wellmix prepared for your products. You see the preview and the price once offered; after purchase, Wellmix confirms the payment and releases the final files for download.",
-  "marketing.help.customer.steps":
-    'Preview: open the kit and review the proposed images and texts.\nPurchase: accept the offer with the "Buy kit" button.\nRelease: after the payment is confirmed, download the final files.',
   "marketing.customer.intro":
     "Preview → purchase → release. You receive the preview when Wellmix makes the offer; after purchase and payment confirmation, the final files become available for download.",
   "marketing.newKit": "New kit",
@@ -270,10 +242,6 @@ export const en: Record<keyof typeof pt, string> = {
   "marketing.ok": "Action recorded.",
 
   "marketing.new.title": "New marketing kit",
-  "marketing.new.help.body":
-    "The kit is fed by the product sheet: name, category, material, color, Pantone and commercial images come in automatically. The default price comes from settings and can be changed per kit until purchase.",
-  "marketing.new.help.steps":
-    "Product: pick an active product from the catalog.\nCustomer: optional now; required to offer.\nPrice: confirm or adjust the amount and currency.\nNext: the kit studio opens for texts, previews and offer.",
   "marketing.new.product": "Product",
   "marketing.new.customer": "Customer",
   "marketing.new.customerHint": "Optional now; required to offer the kit.",
@@ -286,15 +254,6 @@ export const en: Record<keyof typeof pt, string> = {
   "marketing.new.currency": "Currency",
   "marketing.new.submit": "Create kit",
   "marketing.new.noProducts": "No active product in the catalog.",
-
-  "marketing.kit.help.body":
-    'Kit studio: the product feeds the "Product" card (read-only); the texts are yours, with or without an AI suggestion (AI only suggests, you confirm field by field). Previews are visible to the customer from the offer on; final files only after release.',
-  "marketing.kit.help.steps":
-    "Texts: write or review concept, slogan, description, campaign and colors.\nAI: request a suggestion and use only what you approve.\nPreviews: upload preview images or PDF.\nOffer: with a customer set, offer the kit at the agreed price.\nPayment and release: confirm the payment, upload the final files and release.",
-  "marketing.kit.help.customer.body":
-    "This is the marketing kit Wellmix prepared for your product. Review the preview and the proposed texts; after purchase, Wellmix confirms the payment and releases the final files for download.",
-  "marketing.kit.help.customer.steps":
-    'Preview: check the images and texts.\nBuy: accept the offer at the indicated price.\nDownload: after release, the final files appear under "Final files".',
   "marketing.kit.timeline": "Timeline",
   "marketing.kit.cancelled": "Kit cancelled",
   "marketing.kit.cancelledNote": "Reason",
@@ -357,7 +316,6 @@ export const en: Record<keyof typeof pt, string> = {
   "marketing.ai.api": "API",
   "marketing.ai.mockHint":
     "Mock mode: labeled example for demonstration; no real data was analyzed.",
-  "marketing.ai.model": "Model",
   "marketing.ai.status.suggested": "Awaiting review",
   "marketing.ai.status.applied": "Used",
   "marketing.ai.status.discarded": "Discarded",
@@ -425,7 +383,7 @@ export const en: Record<keyof typeof pt, string> = {
     "The marketing studio is turned off in settings.",
   "marketing.error.not_found": "Kit or product not found.",
   "marketing.error.product_in_booking":
-    "This product has not been released yet and the customer cannot see it. Release the product in the supplier request before creating or offering the kit.",
+    "This product has not been released yet and the customer cannot see it. Release the product in the Pre-order before creating or offering the kit.",
   "marketing.error.invalid_customer": "Invalid customer.",
   "marketing.error.invalid_price":
     "Invalid price (use a value greater than or equal to zero).",
@@ -455,14 +413,6 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "marketing.title": "营销",
   "marketing.subtitle": "按产品的营销套件：预览 → 报价 → 购买 → 付款 → 发布。",
-  "marketing.help.list.body":
-    "每个套件由产品档案生成（名称、类别、材质、颜色、Pantone 和商业图片）。Wellmix 撰写或审核文案（AI 仅提供建议），上传预览并以一定价格向客户报价。客户购买后，Wellmix 手动确认付款并发布最终文件。",
-  "marketing.help.list.steps":
-    "创建：选择产品，如已知则选择客户和价格。\n准备：在套件工作室中编辑文案、预览和 AI 建议。\n报价：客户开始看到预览和价格。\n购买与付款：客户购买；Wellmix 确认收款。\n发布：上传最终文件并开放下载。",
-  "marketing.help.customer.body":
-    "这里是 Wellmix 为您的产品准备的营销套件。报价后您可以看到预览和价格；购买后，Wellmix 确认付款并发布最终文件供下载。",
-  "marketing.help.customer.steps":
-    "预览：打开套件，查看建议的图片和文案。\n购买：点击“购买套件”接受报价。\n发布：付款确认后，下载最终文件。",
   "marketing.customer.intro":
     "预览 → 购买 → 发布。Wellmix 报价后您会收到预览；购买并确认付款后，最终文件即可下载。",
   "marketing.newKit": "新建套件",
@@ -491,10 +441,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "marketing.ok": "操作已记录。",
 
   "marketing.new.title": "新建营销套件",
-  "marketing.new.help.body":
-    "套件由产品档案生成：名称、类别、材质、颜色、Pantone 和商业图片自动带入。默认价格来自设置，购买前可按套件修改。",
-  "marketing.new.help.steps":
-    "产品：从目录中选择一个有效产品。\n客户：现在可选；报价时必填。\n价格：确认或调整金额和币种。\n下一步：打开套件工作室编辑文案、预览和报价。",
   "marketing.new.product": "产品",
   "marketing.new.customer": "客户",
   "marketing.new.customerHint": "现在可选；报价时必须填写。",
@@ -506,15 +452,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "marketing.new.currency": "币种",
   "marketing.new.submit": "创建套件",
   "marketing.new.noProducts": "目录中没有有效产品。",
-
-  "marketing.kit.help.body":
-    "套件工作室：产品档案填充“产品”卡片（只读）；文案由您编写，可参考 AI 建议（AI 仅建议，由您逐项确认）。预览自报价起对客户可见；最终文件仅在发布后可见。",
-  "marketing.kit.help.steps":
-    "文案：撰写或审核概念、口号、描述、活动和颜色。\nAI：请求建议，只采用您认可的内容。\n预览：上传预览图片或 PDF。\n报价：设定客户后，按约定价格报价。\n付款与发布：确认付款，上传最终文件并发布。",
-  "marketing.kit.help.customer.body":
-    "这是 Wellmix 为您的产品准备的营销套件。查看预览和建议文案；购买后，Wellmix 确认付款并发布最终文件供下载。",
-  "marketing.kit.help.customer.steps":
-    "预览：查看图片和文案。\n购买：按标示价格接受报价。\n下载：发布后，最终文件显示在“最终文件”中。",
   "marketing.kit.timeline": "时间线",
   "marketing.kit.cancelled": "套件已取消",
   "marketing.kit.cancelledNote": "原因",
@@ -576,7 +513,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "marketing.ai.api": "API",
   "marketing.ai.mockHint":
     "Mock 模式：仅为演示的标注示例；未分析任何真实数据。",
-  "marketing.ai.model": "模型",
   "marketing.ai.status.suggested": "待审核",
   "marketing.ai.status.applied": "已采用",
   "marketing.ai.status.discarded": "已弃用",
@@ -632,7 +568,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "marketing.error.marketing_disabled": "营销工作室已在设置中关闭。",
   "marketing.error.not_found": "未找到套件或产品。",
   "marketing.error.product_in_booking":
-    "该产品尚未发布，客户还看不到。请先在供应商申请中发布该产品，再创建或提供套件。",
+    "该产品尚未发布，客户还看不到。请先在 Pre-order 中发布该产品，再创建或提供套件。",
   "marketing.error.invalid_customer": "客户无效。",
   "marketing.error.invalid_price": "价格无效（请使用大于或等于零的值）。",
   "marketing.error.kit_cancelled": "此套件已取消；无法更改。",

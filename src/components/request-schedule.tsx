@@ -8,9 +8,9 @@ import {
   SCHEDULE_INTERVALS,
   addDaysIso,
   splitEvenly,
-  todayIso,
   type RequestSchedule,
 } from "@/lib/workflow/request-schedule";
+import { brasiliaDay, formatDate } from "@/lib/dates";
 
 /*
  * O bloco "Programação de compra" do portal (Seleção de itens e Nova
@@ -78,16 +78,6 @@ export interface FixedSchedulePlan {
 
 const fill = (s: string, vars: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));
-
-const fmtDate = (iso: string, intl: string) => {
-  const d = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(intl, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-};
 
 export function RequestScheduleFields({
   prefix,
@@ -194,7 +184,8 @@ export function RequestScheduleFields({
   );
   const [firstDate, setFirstDate] = useState(
     () =>
-      initial?.firstDate ?? addDaysIso(todayIso(), DEFAULT_SCHEDULE_INTERVAL),
+      initial?.firstDate ??
+      addDaysIso(brasiliaDay(), DEFAULT_SCHEDULE_INTERVAL),
   );
   const num = (q: string) => Number(String(q).replace(",", ".")) || 0;
   const fixedOn = !!fixed && fixed.count >= 2;
@@ -649,7 +640,7 @@ export function RequestScheduleFields({
               <p className="text-[11px] text-zinc-500">
                 {labels.expected}:{" "}
                 <span className="font-medium text-zinc-800" data-schedule-date>
-                  {dateOf(i) ? fmtDate(dateOf(i), labels.intl) : "—"}
+                  {dateOf(i) ? formatDate(dateOf(i), labels.intl) : "—"}
                 </span>
               </p>
               {roundInfo

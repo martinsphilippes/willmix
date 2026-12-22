@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/dates";
+
 /*
  * Dados do pedido de importação (dono e técnico do Sankhya, 01/12/2026;
  * docs/INQUIRY_ORDER.md, seção 7): o que a tela de criação do pedido pede
@@ -128,10 +130,7 @@ export function addDays(iso: string, days: number): string {
 }
 
 /** DD/MM/AAAA, como o Sankhya recebe. */
-export const brDate = (iso: string) =>
-  ISO.test(iso)
-    ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
-    : "";
+export const brDate = (iso: string) => (ISO.test(iso) ? formatDate(iso) : "");
 
 /** Datas de uma entrega a partir do embarque. */
 export const deliveryFromEtd = (etd: string): InquiryOrderDelivery => {

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
 import { fallbackError } from "@/i18n/error-text";
 import { redirect } from "next/navigation";
@@ -11,7 +12,6 @@ import { loadCommercialHistory, type HistoryRow } from "@/lib/services/history";
 import { getT } from "@/i18n/server";
 import type { Translate } from "@/i18n";
 import {
-  Alert,
   Badge,
   Empty,
   LinkButton,
@@ -35,6 +35,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
@@ -170,7 +171,7 @@ export default async function HistoryPage({
   const shown = serverTable(rows, columns, {
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const listHref = (patch: { sort?: string | null; page?: number }) => {
@@ -203,14 +204,9 @@ export default async function HistoryPage({
 
   return (
     <>
-      <PageHeader
-        help={{ body: "help.history.body", steps: "help.history.steps" }}
-        t={t}
-        title={t("history.title")}
-        subtitle={t("history.subtitle")}
-      />
+      <PageHeader title={t("history.title")} subtitle={t("history.subtitle")} />
       {error ? (
-        <Alert tone="danger">{fallbackError(t, String(error))}</Alert>
+        <ActionError t={t}>{fallbackError(t, String(error))}</ActionError>
       ) : null}
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         {wellmix ? (

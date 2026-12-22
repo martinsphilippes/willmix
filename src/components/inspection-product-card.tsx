@@ -205,7 +205,7 @@ export function InspectionProductCard({
       data-inspection-product={line.item.id}
       data-inspection-sheet-status={row.status}
     >
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {t(doneKey) !== doneKey ? (
         <Alert tone="success">
           <span data-inspection-product-done={done ?? undefined}>
@@ -1021,7 +1021,7 @@ function UploadEvidence({ ctx, slot }: { ctx: EvidenceCtx; slot: PhotoSlot }) {
               <PhotoInput
                 name="photo"
                 multiple
-                capture={false}
+                camera={false}
                 autoSubmit
                 direct
                 compact

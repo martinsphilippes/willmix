@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { realName } from "@/lib/placeholder-name";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -17,7 +18,6 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import type { ReactNode } from "react";
 import {
-  Alert,
   Badge,
   cx,
   Empty,
@@ -40,6 +40,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 
 /** Valor no card: um pouco menor que o padrão do Stat, para caber seis cards numa linha. */
 function Money({ children }: { children: ReactNode }) {
@@ -174,7 +175,7 @@ export default async function FinancePage({
   const paged = serverTable(rows, financeColumns, {
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
     reveal: rowId ? (r) => r.order.id === rowId : undefined,
   });
@@ -211,11 +212,7 @@ export default async function FinancePage({
 
   return (
     <>
-      <PageHeader
-        title={t("finance.title")}
-        help={{ body: "help.finance.body", steps: "help.finance.steps" }}
-        t={t}
-      />
+      <PageHeader title={t("finance.title")} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <Stat
           label={t("finance.sold")}
@@ -314,7 +311,7 @@ export default async function FinancePage({
       <div className="mt-4">
         {errorText && !rowShown ? (
           <div className="mb-3">
-            <Alert tone="danger">{errorText}</Alert>
+            <ActionError t={t}>{errorText}</ActionError>
           </div>
         ) : null}
         {rows.length === 0 ? (

@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createUploadTokenAction } from "@/app/app/actions/uploads";
+import { CameraButton, addPhotoTo } from "@/components/camera-button";
 import { uploadOne } from "@/components/direct-upload";
+import { acceptsPhoto } from "@/components/file-field";
 
 /** Teto do envio pela Server Action na Vercel (~4,5 MB); acima disso o arquivo sobe direto ao armazenamento. */
 const SERVER_MAX_BYTES = 4 * 1024 * 1024;
@@ -146,6 +148,14 @@ export function FileAutoInput({
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-wait"
         />
       </span>
+      {acceptsPhoto(accept) ? (
+        <CameraButton
+          disabled={busy}
+          onPhoto={(photo) => {
+            if (inputRef.current) addPhotoTo(inputRef.current, photo);
+          }}
+        />
+      ) : null}
       {error ? (
         <span role="alert" className="text-xs font-medium text-red-700">
           {error}

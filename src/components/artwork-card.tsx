@@ -23,6 +23,8 @@ import {
 import { SubmitButton } from "./submit-button";
 import type { getT } from "@/i18n/server";
 import { DistributeLink } from "@/components/distribute-link";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Artes do pedido (Fase F): quem faz a arte, não conformidade por SKU com a
@@ -39,9 +41,6 @@ import { DistributeLink } from "@/components/distribute-link";
  */
 
 type Translate = Awaited<ReturnType<typeof getT>>;
-
-const fileClass =
-  "block w-full text-sm text-zinc-700 file:mr-2 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm";
 
 export function ArtworkCard({
   t,
@@ -86,6 +85,13 @@ export function ArtworkCard({
     part === "item"
       ? view.items.filter(({ item }) => item.id === itemId)
       : view.items;
+  // P7: a conversa de cada produto na linha (o item do pedido).
+  const chatOf = (item: ArtworkView["items"][number]["item"]) => (
+    <ChatOpenButton
+      target={{ orderId: order.id, orderItemId: item.id }}
+      label={`${t("chat.openItem")}: ${productNameText(t, item.name)}`}
+    />
+  );
 
   return (
     <Card
@@ -174,6 +180,7 @@ export function ArtworkCard({
                 <Th>{t("artwork.col.issue")}</Th>
                 <Th>{t("artwork.col.fix")}</Th>
                 <Th>{t("artwork.col.action")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -194,6 +201,7 @@ export function ArtworkCard({
                         <Td>—</Td>
                         <Td>—</Td>
                         <Td>—</Td>
+                        <ActionsTd>{chatOf(item)}</ActionsTd>
                       </tr>,
                     ]
                   : issues.map((issue, n) => (
@@ -263,10 +271,10 @@ export function ArtworkCard({
                                 maxLength={2000}
                                 placeholder={t("artwork.fixPh")}
                               />
-                              <input
+                              <Input
                                 type="file"
+                                dense
                                 name="file"
-                                className={fileClass}
                                 aria-label={t("artwork.file")}
                               />
                               <SubmitButton
@@ -314,6 +322,7 @@ export function ArtworkCard({
                             "—"
                           )}
                         </Td>
+                        <ActionsTd>{chatOf(item)}</ActionsTd>
                       </tr>
                     )),
               )}
@@ -365,10 +374,10 @@ export function ArtworkCard({
                 placeholder={t("artwork.issuePh")}
                 className="min-w-0 flex-1"
               />
-              <input
+              <Input
                 type="file"
+                dense
                 name="file"
-                className={fileClass}
                 aria-label={t("artwork.file")}
               />
               <SubmitButton

@@ -1,3 +1,5 @@
+import { SaveBar } from "@/components/save-bar";
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -29,7 +31,6 @@ import {
   Card,
   Field,
   Input,
-  LinkButton,
   PageHeader,
   Select,
   Textarea,
@@ -125,7 +126,6 @@ export default async function AgreementPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={
           row
             ? `${t("commission.col.name")} nº ${row.number} · v${row.version}`
@@ -141,19 +141,14 @@ export default async function AgreementPage({
             </span>
           ) : null
         }
-        actions={
-          <LinkButton href="/app/commissions">
-            {t("commission.tab.agreements")}
-          </LinkButton>
-        }
       />
       <div className="mb-3 space-y-2">
         {error ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {errorKey in dictionaries.pt
               ? t(errorKey as DictionaryKey)
               : t("common.error")}
-          </Alert>
+          </ActionError>
         ) : null}
         {saved ? (
           <div data-commission-saved>
@@ -525,9 +520,11 @@ export default async function AgreementPage({
           </Card>
         </fieldset>
         {editable ? (
-          <SubmitButton data-agreement-save>
-            {t("commission.form.save")}
-          </SubmitButton>
+          <SaveBar>
+            <SubmitButton data-agreement-save>
+              {t("commission.form.save")}
+            </SubmitButton>
+          </SaveBar>
         ) : null}
       </form>
 

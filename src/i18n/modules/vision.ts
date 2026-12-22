@@ -20,10 +20,8 @@ export const pt = {
   "vision.lines.validationRulesHint":
     "Uma por linha. Entram no prompt e orientam o operador (ex.: não citar marcas de terceiros).",
   "vision.lines.requiredAttributes.none": "Nenhum atributo exigido.",
-  "vision.lines.rules.count": "{count} regra(s)",
   "vision.lines.configured": "Prompts configurados",
   "vision.lines.notConfigured": "Sem prompts",
-  "vision.lines.save": "Salvar prompts e regras",
 
   /* ---- Ficha: atributos exigidos pela linha ---- */
   "vision.attrs.title": "Atributos exigidos pela família",
@@ -55,7 +53,7 @@ export const pt = {
     "Sem foto: no modo mock a sugestão sai mesmo assim, como exemplo.",
   "vision.ai.context": "Contexto (opcional)",
   "vision.ai.contextHint":
-    "Cliente, mercado, instruções do operador. Entra no prompt junto com base + linha + produto.",
+    "Cliente, mercado, instruções do operador. Entra no prompt junto com base + família + produto.",
   "vision.ai.request": "Sugerir campos pela foto",
   "vision.ai.history": "Sugestões",
   "vision.ai.history.empty": "Nenhuma sugestão pedida ainda.",
@@ -151,10 +149,8 @@ export const en: Record<keyof typeof pt, string> = {
   "vision.lines.validationRulesHint":
     "One per line. They go into the prompt and guide the operator (e.g. do not mention third-party brands).",
   "vision.lines.requiredAttributes.none": "No required attributes.",
-  "vision.lines.rules.count": "{count} rule(s)",
   "vision.lines.configured": "Prompts configured",
   "vision.lines.notConfigured": "No prompts",
-  "vision.lines.save": "Save prompts and rules",
 
   "vision.attrs.title": "Attributes required by the family",
   "vision.attrs.hint":
@@ -184,7 +180,7 @@ export const en: Record<keyof typeof pt, string> = {
     "No photo: in mock mode the suggestion is produced anyway, as an example.",
   "vision.ai.context": "Context (optional)",
   "vision.ai.contextHint":
-    "Customer, market, operator instructions. Goes into the prompt with base + line + product.",
+    "Customer, market, operator instructions. Goes into the prompt with base + family + product.",
   "vision.ai.request": "Suggest fields from photo",
   "vision.ai.history": "Suggestions",
   "vision.ai.history.empty": "No suggestion requested yet.",
@@ -278,10 +274,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "vision.lines.validationRulesHint":
     "每行一条。会进入提示词并指导操作员（例如：不得提及第三方品牌）。",
   "vision.lines.requiredAttributes.none": "无必填属性。",
-  "vision.lines.rules.count": "{count} 条规则",
   "vision.lines.configured": "已配置提示词",
   "vision.lines.notConfigured": "未配置提示词",
-  "vision.lines.save": "保存提示词与规则",
 
   "vision.attrs.title": "品类要求的属性",
   "vision.attrs.hint": "确定性核对（代码，无 AI）：品类要求 × 档案已有内容。",
@@ -306,7 +300,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "vision.ai.photo.noneMock": "无照片：Mock 模式下仍会生成示例建议。",
   "vision.ai.context": "上下文（可选）",
   "vision.ai.contextHint":
-    "客户、市场、操作员说明。与基础提示词 + 产品线 + 产品一起进入提示词。",
+    "客户、市场、操作员说明。与基础提示词 + 品类 + 产品一起进入提示词。",
   "vision.ai.request": "根据照片建议字段",
   "vision.ai.history": "建议记录",
   "vision.ai.history.empty": "尚未请求任何建议。",

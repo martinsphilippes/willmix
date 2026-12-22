@@ -82,6 +82,7 @@ export async function FlowAll({
   partner = false,
   seeValue = false,
   paged = false,
+  pages,
   emptyText,
   back,
   now = new Date(),
@@ -101,6 +102,8 @@ export async function FlowAll({
    * páginas dela, que só olhavam esta página (dono, 17/11/2026).
    */
   paged?: boolean;
+  /** Quantas páginas a lista do servidor tem. */
+  pages?: number;
   /** Texto de "nada" no lugar do padrão (ex.: a busca não achou). */
   emptyText?: string;
   entities: FlowEntity[];
@@ -618,7 +621,8 @@ export async function FlowAll({
       <Table
         searchable={!paged && !grouped}
         paginated={!paged && !grouped}
-        sortable={!grouped}
+        // Em mais de uma página, ordenar só as linhas à vista enganaria.
+        sortable={!grouped && (pages ?? 1) <= 1}
       >
         <thead>
           {partner ? (

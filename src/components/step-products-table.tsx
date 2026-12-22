@@ -19,6 +19,7 @@ import { galleryProps } from "./photo-gallery-props";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import type { StepTouchCells } from "@/lib/services/step-touch";
 import { ProductChatButton, type ProductChatLabels } from "./product-chat";
+import { ChatOpenButton } from "./chat-open-button";
 import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   Badge,
@@ -141,6 +142,7 @@ function bulkLabels(t: Translate): BulkFillLabels {
 /** Textos da conversa do produto, no idioma de quem vê. */
 function productChatLabels(t: Translate, name: string): ProductChatLabels {
   return {
+    intl: t.intl,
     open: t("productChat.open"),
     title: t("productChat.title", { name }),
     hint: t("productChat.hint"),
@@ -220,12 +222,18 @@ export function StepProductsTable({
   current = null,
   bulk = null,
   touches = null,
+  orderId,
   chat = null,
   firstFills = null,
   boxes = null,
   title = null,
 }: {
   t: Translate;
+  /**
+   * O pedido dos produtos da tabela: sem a conversa do produto (`chat`), o
+   * ícone abre a conversa do item do pedido na linha (dono, 21/12/2026, P7).
+   */
+  orderId: string;
   /**
    * Pedido de amostras (dono, 22/12/2026): as peças do pedido, as que já
    * estão nas caixas e as que faltam, pelo item do pedido.
@@ -530,6 +538,9 @@ export function StepProductsTable({
                 ) : null}
                 <StepTouchTds t={t} cells={touches?.get(r.itemId)} />
                 <ActionsTd>
+                  {/* P7: a conversa de cada produto na linha. Nos passos da
+                      arte, a conversa do produto entre a Agência e o
+                      Supplier; nos outros, a do item do pedido. */}
                   {chat ? (
                     <ProductChatButton
                       orderId={chat.orderId}
@@ -537,7 +548,12 @@ export function StepProductsTable({
                       stepId={chat.stepId}
                       labels={productChatLabels(t, r.name)}
                     />
-                  ) : null}
+                  ) : (
+                    <ChatOpenButton
+                      target={{ orderId, orderItemId: r.itemId }}
+                      label={`${t("chat.openItem")}: ${r.name}`}
+                    />
+                  )}
                   <OpenLink
                     href={r.href}
                     label={t("stepProducts.open")}

@@ -59,7 +59,8 @@ export function requestRounds(
       return {
         key: r.id,
         name: r.productName ?? "",
-        masterCartonQty: r.variant?.masterBoxQty ?? product?.masterBoxQty ?? null,
+        masterCartonQty:
+          r.variant?.masterBoxQty ?? product?.masterBoxQty ?? null,
         cbmPerCarton: r.variant?.cbm ?? product?.cbm ?? null,
         pieces: pieces[i],
       };

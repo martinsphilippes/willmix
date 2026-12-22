@@ -22,6 +22,7 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { testEmailAction } from "../../actions/email-notices";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * E-mail dos avisos nas Configurações → Acesso e manutenção (dono,
@@ -32,9 +33,7 @@ import { testEmailAction } from "../../actions/email-notices";
  */
 
 const when = (t: Translate, iso: string | null | undefined) =>
-  iso
-    ? new Date(iso).toLocaleString(t.intl, { timeZone: "America/Sao_Paulo" })
-    : "";
+  iso ? formatDateTime(iso, t) : "";
 
 const missingText = (t: Translate, missing: EmailMissing[]) =>
   missing.map((m) => t(`emailNotice.missing.${m}` as DictionaryKey)).join(", ");

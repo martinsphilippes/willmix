@@ -44,6 +44,7 @@ import { contractDocumentReady } from "@/lib/purchase-rounds";
 import { WELLMIX_SIGNATURE_NAME } from "@/lib/wellmix-signature";
 import { notify, notifyWellmix } from "./notifications";
 import { servesFamilies } from "@/lib/party-families";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Documento do pedido com duas assinaturas (docs/ORDER_SIGNATURE.md): a
@@ -776,23 +777,13 @@ export async function signOrderDocument(
         erp.synced
           ? `Pedido gerado no Sankhya: ${erp.erpNumber}.`
           : erp.importOrder
-            ? 'O envio deste pedido ao Sankhya ainda não foi concluído: use "Enviar ao Sankhya de novo" na tela do pedido da consulta. Não inclua o pedido à mão no Sankhya.'
+            ? 'O envio deste pedido ao Sankhya ainda não foi concluído: use "Enviar ao Sankhya de novo" na tela do pedido da Pre-order. Não inclua o pedido à mão no Sankhya.'
             : "Pedido autorizado: gere-o no Sankhya e informe o número no pedido."
       }`,
       link: erp.importOrderLink ?? `/app/orders/${order.id}/purchase-order`,
     });
   }
   return signature;
-}
-
-/** Dia civil em Brasília (AAAA-MM-DD) de um instante. */
-function dayInBrazil(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
 }
 
 export interface ProductionStart {
@@ -837,7 +828,7 @@ export async function productionStartFor(
       days: PRODUCTION_START_AFTER_PAYMENT_DAYS,
       at: paid
         ? addDaysIso(
-            `${dayInBrazil(paid)}T00:00:00.000Z`,
+            `${brasiliaDay(paid)}T00:00:00.000Z`,
             PRODUCTION_START_AFTER_PAYMENT_DAYS,
           )
         : null,
@@ -854,7 +845,7 @@ export async function productionStartFor(
     : signed.at;
   if (!released) return { auto: true, days, at: null };
   const base = released > signed.at ? released : signed.at;
-  const start = new Date(`${dayInBrazil(base)}T00:00:00.000Z`);
+  const start = new Date(`${brasiliaDay(base)}T00:00:00.000Z`);
   start.setUTCDate(start.getUTCDate() + days);
   return { auto: true, days, at: start.toISOString() };
 }

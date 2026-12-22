@@ -12,8 +12,6 @@ export const pt = {
     "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a Pre-order. A Pre-order nunca vai para a Factory por falta dele.",
   "strategy.error.book_supplier_required":
     "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a Pre-order. A Pre-order nunca vai para a Factory por falta dele.",
-  "supplierPrimacy.error.book_supplier_required":
-    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a Pre-order. A Pre-order nunca vai para a Factory por falta dele.",
   "bookingLots.error.book_factory_unauthorized":
     "O responsável pelo book é uma Factory sem autorização da Wellmix. Autorize a Factory neste book (ou no item) ou escolha o Supplier.",
   "supplierRequests.error.book_factory_unauthorized":
@@ -21,8 +19,6 @@ export const pt = {
   "quote.error.book_factory_unauthorized":
     "O responsável pelo book é uma Factory sem autorização da Wellmix. Autorize a Factory neste book (ou no item) ou escolha o Supplier.",
   "strategy.error.book_factory_unauthorized":
-    "O responsável pelo book é uma Factory sem autorização da Wellmix. Autorize a Factory neste book (ou no item) ou escolha o Supplier.",
-  "supplierPrimacy.error.book_factory_unauthorized":
     "O responsável pelo book é uma Factory sem autorização da Wellmix. Autorize a Factory neste book (ou no item) ou escolha o Supplier.",
   "bookingLots.error.book_supplier_no_login":
     "O Supplier do book ainda não tem acesso ao portal. O administrador cria o login no cadastro dele (há uma pendência para isso); depois, tente de novo.",
@@ -32,8 +28,6 @@ export const pt = {
     "O Supplier do book ainda não tem acesso ao portal. O administrador cria o login no cadastro dele (há uma pendência para isso); depois, tente de novo.",
   "strategy.error.book_supplier_no_login":
     "O Supplier do book ainda não tem acesso ao portal. O administrador cria o login no cadastro dele (há uma pendência para isso); depois, tente de novo.",
-  "supplierPrimacy.error.book_supplier_no_login":
-    "O Supplier do book ainda não tem acesso ao portal. O administrador cria o login no cadastro dele (há uma pendência para isso); depois, tente de novo.",
   "bookingLots.error.book_supplier_no_email":
     "O Supplier do book não tem login e o cadastro dele não tem e-mail para o portal criar o acesso sozinho. Preencha o e-mail no cadastro ou peça ao administrador o login.",
   "supplierRequests.error.book_supplier_no_email":
@@ -41,8 +35,6 @@ export const pt = {
   "quote.error.book_supplier_no_email":
     "O Supplier do book não tem login e o cadastro dele não tem e-mail para o portal criar o acesso sozinho. Preencha o e-mail no cadastro ou peça ao administrador o login.",
   "strategy.error.book_supplier_no_email":
-    "O Supplier do book não tem login e o cadastro dele não tem e-mail para o portal criar o acesso sozinho. Preencha o e-mail no cadastro ou peça ao administrador o login.",
-  "supplierPrimacy.error.book_supplier_no_email":
     "O Supplier do book não tem login e o cadastro dele não tem e-mail para o portal criar o acesso sozinho. Preencha o e-mail no cadastro ou peça ao administrador o login.",
   "bookingLots.error.factory_not_authorized":
     "A Factory só age com a autorização da Wellmix para este book ou produto. Quem responde é o Supplier.",
@@ -52,13 +44,10 @@ export const pt = {
     "A Factory só age com a autorização da Wellmix para este book ou produto. Quem responde é o Supplier.",
   "strategy.error.factory_not_authorized":
     "A Factory só age com a autorização da Wellmix para este book ou produto. Quem responde é o Supplier.",
-  "supplierPrimacy.error.factory_not_authorized":
-    "A Factory só age com a autorização da Wellmix para este book ou produto. Quem responde é o Supplier.",
   "bookingLots.error.factory_invalid": "Este cadastro não é uma Factory.",
   "supplierRequests.error.factory_invalid": "Este cadastro não é uma Factory.",
   "quote.error.factory_invalid": "Este cadastro não é uma Factory.",
   "strategy.error.factory_invalid": "Este cadastro não é uma Factory.",
-  "supplierPrimacy.error.factory_invalid": "Este cadastro não é uma Factory.",
   "supplierPrimacy.task.title": "Criar o login do Supplier {name}",
   "supplierPrimacy.task.detail":
     "Books nº {books}: sem o login, o book não fecha e a Pre-order não sai.",
@@ -86,7 +75,7 @@ export const pt = {
   "supplierPrimacy.factory.saved": "Autorização da Factory gravada.",
   "supplierPrimacy.factory.products": "Factories autorizadas para este produto",
   "supplierPrimacy.factory.productsHint":
-    "Só a Factory autorizada recebe convite de cotação deste produto e responde. Quem age do lado do fornecedor é o Supplier.",
+    "Só a Factory autorizada recebe convite de Pre-order deste produto e responde. Quem age do lado do fornecedor é o Supplier.",
   "supplierPrimacy.factory.none": "Nenhuma Factory autorizada.",
   "supplierPrimacy.factory.pick": "Escolha a Factory",
   "supplierPrimacy.factory.readonly":
@@ -102,8 +91,6 @@ export const en = {
     "The book needs the Supplier (the book owner) to close and to open a Pre-order. The Pre-order never goes to the Factory for lack of a Supplier.",
   "strategy.error.book_supplier_required":
     "The book needs the Supplier (the book owner) to close and to open a Pre-order. The Pre-order never goes to the Factory for lack of a Supplier.",
-  "supplierPrimacy.error.book_supplier_required":
-    "The book needs the Supplier (the book owner) to close and to open a Pre-order. The Pre-order never goes to the Factory for lack of a Supplier.",
   "bookingLots.error.book_factory_unauthorized":
     "The book owner is a Factory without Wellmix authorization. Authorize the Factory on this book (or the item) or choose the Supplier.",
   "supplierRequests.error.book_factory_unauthorized":
@@ -111,8 +98,6 @@ export const en = {
   "quote.error.book_factory_unauthorized":
     "The book owner is a Factory without Wellmix authorization. Authorize the Factory on this book (or the item) or choose the Supplier.",
   "strategy.error.book_factory_unauthorized":
-    "The book owner is a Factory without Wellmix authorization. Authorize the Factory on this book (or the item) or choose the Supplier.",
-  "supplierPrimacy.error.book_factory_unauthorized":
     "The book owner is a Factory without Wellmix authorization. Authorize the Factory on this book (or the item) or choose the Supplier.",
   "bookingLots.error.book_supplier_no_login":
     "The book's Supplier has no portal access yet. The administrator creates the login on its record (there is a task for it); then try again.",
@@ -122,8 +107,6 @@ export const en = {
     "The book's Supplier has no portal access yet. The administrator creates the login on its record (there is a task for it); then try again.",
   "strategy.error.book_supplier_no_login":
     "The book's Supplier has no portal access yet. The administrator creates the login on its record (there is a task for it); then try again.",
-  "supplierPrimacy.error.book_supplier_no_login":
-    "The book's Supplier has no portal access yet. The administrator creates the login on its record (there is a task for it); then try again.",
   "bookingLots.error.book_supplier_no_email":
     "The book's Supplier has no login and its record has no e-mail for the portal to create the access. Fill in the e-mail or ask the administrator for the login.",
   "supplierRequests.error.book_supplier_no_email":
@@ -131,8 +114,6 @@ export const en = {
   "quote.error.book_supplier_no_email":
     "The book's Supplier has no login and its record has no e-mail for the portal to create the access. Fill in the e-mail or ask the administrator for the login.",
   "strategy.error.book_supplier_no_email":
-    "The book's Supplier has no login and its record has no e-mail for the portal to create the access. Fill in the e-mail or ask the administrator for the login.",
-  "supplierPrimacy.error.book_supplier_no_email":
     "The book's Supplier has no login and its record has no e-mail for the portal to create the access. Fill in the e-mail or ask the administrator for the login.",
   "bookingLots.error.factory_not_authorized":
     "The Factory only acts with Wellmix authorization for this book or product. The Supplier is the one who answers.",
@@ -142,13 +123,10 @@ export const en = {
     "The Factory only acts with Wellmix authorization for this book or product. The Supplier is the one who answers.",
   "strategy.error.factory_not_authorized":
     "The Factory only acts with Wellmix authorization for this book or product. The Supplier is the one who answers.",
-  "supplierPrimacy.error.factory_not_authorized":
-    "The Factory only acts with Wellmix authorization for this book or product. The Supplier is the one who answers.",
   "bookingLots.error.factory_invalid": "This record is not a Factory.",
   "supplierRequests.error.factory_invalid": "This record is not a Factory.",
   "quote.error.factory_invalid": "This record is not a Factory.",
   "strategy.error.factory_invalid": "This record is not a Factory.",
-  "supplierPrimacy.error.factory_invalid": "This record is not a Factory.",
   "supplierPrimacy.task.title": "Create the login for Supplier {name}",
   "supplierPrimacy.task.detail":
     "Books no. {books}: without the login, the book does not close and the Pre-order is not sent.",
@@ -176,7 +154,7 @@ export const en = {
   "supplierPrimacy.factory.saved": "Factory authorization saved.",
   "supplierPrimacy.factory.products": "Factories authorized for this product",
   "supplierPrimacy.factory.productsHint":
-    "Only an authorized Factory gets quote invitations for this product and answers. The Supplier acts on the supplier side.",
+    "Only an authorized Factory gets Pre-order invitations for this product and answers. The Supplier acts on the supplier side.",
   "supplierPrimacy.factory.none": "No Factory authorized.",
   "supplierPrimacy.factory.pick": "Choose the Factory",
   "supplierPrimacy.factory.readonly":
@@ -192,8 +170,6 @@ export const zh = {
     "Book 需要供应商（Book 负责人）才能关闭和发起 Pre-order。没有供应商时，Pre-order 不会转给工厂。",
   "strategy.error.book_supplier_required":
     "Book 需要供应商（Book 负责人）才能关闭和发起 Pre-order。没有供应商时，Pre-order 不会转给工厂。",
-  "supplierPrimacy.error.book_supplier_required":
-    "Book 需要供应商（Book 负责人）才能关闭和发起 Pre-order。没有供应商时，Pre-order 不会转给工厂。",
   "bookingLots.error.book_factory_unauthorized":
     "Book 负责人是未经 Wellmix 授权的工厂。请在本Book（或该商品）授权工厂，或选择供应商。",
   "supplierRequests.error.book_factory_unauthorized":
@@ -201,8 +177,6 @@ export const zh = {
   "quote.error.book_factory_unauthorized":
     "Book 负责人是未经 Wellmix 授权的工厂。请在本Book（或该商品）授权工厂，或选择供应商。",
   "strategy.error.book_factory_unauthorized":
-    "Book 负责人是未经 Wellmix 授权的工厂。请在本Book（或该商品）授权工厂，或选择供应商。",
-  "supplierPrimacy.error.book_factory_unauthorized":
     "Book 负责人是未经 Wellmix 授权的工厂。请在本Book（或该商品）授权工厂，或选择供应商。",
   "bookingLots.error.book_supplier_no_login":
     "Book 的供应商还没有门户账号。请管理员在其档案中创建账号（已生成待办），然后重试。",
@@ -212,8 +186,6 @@ export const zh = {
     "Book 的供应商还没有门户账号。请管理员在其档案中创建账号（已生成待办），然后重试。",
   "strategy.error.book_supplier_no_login":
     "Book 的供应商还没有门户账号。请管理员在其档案中创建账号（已生成待办），然后重试。",
-  "supplierPrimacy.error.book_supplier_no_login":
-    "Book 的供应商还没有门户账号。请管理员在其档案中创建账号（已生成待办），然后重试。",
   "bookingLots.error.book_supplier_no_email":
     "Book 的供应商没有账号，档案中也没有电子邮箱，门户无法自动创建。请填写邮箱或请管理员创建账号。",
   "supplierRequests.error.book_supplier_no_email":
@@ -221,8 +193,6 @@ export const zh = {
   "quote.error.book_supplier_no_email":
     "Book 的供应商没有账号，档案中也没有电子邮箱，门户无法自动创建。请填写邮箱或请管理员创建账号。",
   "strategy.error.book_supplier_no_email":
-    "Book 的供应商没有账号，档案中也没有电子邮箱，门户无法自动创建。请填写邮箱或请管理员创建账号。",
-  "supplierPrimacy.error.book_supplier_no_email":
     "Book 的供应商没有账号，档案中也没有电子邮箱，门户无法自动创建。请填写邮箱或请管理员创建账号。",
   "bookingLots.error.factory_not_authorized":
     "工厂只有在 Wellmix 授权本Book 或产品后才能操作。由供应商负责回复。",
@@ -232,16 +202,13 @@ export const zh = {
     "工厂只有在 Wellmix 授权本Book 或产品后才能操作。由供应商负责回复。",
   "strategy.error.factory_not_authorized":
     "工厂只有在 Wellmix 授权本Book 或产品后才能操作。由供应商负责回复。",
-  "supplierPrimacy.error.factory_not_authorized":
-    "工厂只有在 Wellmix 授权本Book 或产品后才能操作。由供应商负责回复。",
   "bookingLots.error.factory_invalid": "该档案不是工厂。",
   "supplierRequests.error.factory_invalid": "该档案不是工厂。",
   "quote.error.factory_invalid": "该档案不是工厂。",
   "strategy.error.factory_invalid": "该档案不是工厂。",
-  "supplierPrimacy.error.factory_invalid": "该档案不是工厂。",
   "supplierPrimacy.task.title": "为供应商 {name} 创建账号",
   "supplierPrimacy.task.detail":
-    "Book  {books}：没有账号，Book 无法关闭，Pre-order 也无法发出。",
+    "Book {books}：没有账号，Book 无法关闭，Pre-order 也无法发出。",
   "tasks.group.supplier_login": "待创建供应商账号",
   "strategy.issue.factory_unauthorized": "工厂未获 Wellmix 对该产品的授权",
   "supplierPrimacy.settings.label": "自动创建供应商账号",
@@ -265,7 +232,7 @@ export const zh = {
   "supplierPrimacy.factory.saved": "工厂授权已保存。",
   "supplierPrimacy.factory.products": "获授权的工厂",
   "supplierPrimacy.factory.productsHint":
-    "只有获授权的工厂会收到该产品的报价邀请并回复。供应商一方由供应商操作。",
+    "只有获授权的工厂会收到该产品的Pre-order 邀请并回复。供应商一方由供应商操作。",
   "supplierPrimacy.factory.none": "没有获授权的工厂。",
   "supplierPrimacy.factory.pick": "选择工厂",
   "supplierPrimacy.factory.readonly":

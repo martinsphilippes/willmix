@@ -1,6 +1,8 @@
 import type { Translate } from "@/i18n";
 import type { ArtBriefFile, ArtBriefView } from "@/lib/services/art-brief";
 import { Badge, Card, Table, Td, Th } from "./ui";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 
 /*
  * Briefing da arte no passo Arte (dono, 04/12/2026, card H05; docs/ARTWORK.md,
@@ -55,11 +57,14 @@ function Files({ files, t }: { files: ArtBriefFile[]; t: Translate }) {
 
 export function ArtBriefCard({
   t,
+  orderId,
   view,
   part = "all",
   itemId = null,
 }: {
   t: Translate;
+  /** O pedido dos produtos: a conversa de cada produto na linha (P7). */
+  orderId: string;
   view: ArtBriefView;
   /** `order`: só o briefing da Seleção; `product`: o produto `itemId`. */
   part?: "all" | "order" | "product";
@@ -123,6 +128,7 @@ export function ArtBriefCard({
                 <Th>{t("artBrief.col.sizes")}</Th>
                 <Th>{t("artBrief.col.colors")}</Th>
                 <Th>{t("artBrief.col.seal")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -174,6 +180,13 @@ export function ArtBriefCard({
                         {t(p.seal ? "artBrief.seal.yes" : "artBrief.seal.no")}
                       </Badge>
                     </Td>
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId, orderItemId: p.itemId }}
+                        label={`${t("chat.openItem")}: ${p.name}`}
+                      />
+                    </ActionsTd>
                   </tr>
                 );
               })}

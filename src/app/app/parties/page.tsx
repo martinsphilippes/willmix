@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -17,15 +18,17 @@ import {
   Alert,
   Badge,
   Card,
+  FilterTh,
   Input,
   LinkButton,
   OpenLink,
+  rowClass,
   Select,
   Table,
   Td,
   TextLink,
-  rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { Suspense } from "react";
 import { AutoApply } from "@/components/auto-apply";
 import { FormUrlSync } from "@/components/form-url-sync";
@@ -45,6 +48,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import {
   NO_COUNTRY,
   OTHER_TYPES,
@@ -59,6 +63,7 @@ import {
   partnerTypeTab,
   type PartnerRow,
 } from "@/lib/partners-list";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Uma informação por coluna (dono, 06/12/2026): Situação | Acesso (o aviso
@@ -189,6 +194,7 @@ export default async function PartiesPage({
   const filtered = applyPartnerFilters(rows, filters);
   const sort = parseServerSort(one(sp.sort), columns);
   const shown = serverTable(filtered, columns, {
+    size: await currentPageSize(),
     q: filters.q,
     sort,
     page: parseServerPage(one(sp.page)),
@@ -293,21 +299,11 @@ export default async function PartiesPage({
       : saved === "rule_off"
         ? t("access.rule.saved.off")
         : null;
-  const ruleWhen = rules.changedAt
-    ? new Date(rules.changedAt).toLocaleString(t.intl, {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "America/Sao_Paulo",
-      })
-    : "—";
+  const ruleWhen = rules.changedAt ? formatDateTime(rules.changedAt, t) : "—";
 
   const header = (label: string, column: string) => (
     <SortTh label={label} column={column} sort={sort} href={sortHref} t={t} />
   );
-  const filterTh = "bg-zinc-50/80 px-2 py-1.5 align-top font-normal";
   const by = (col: string) => t("externalTeam.filter.by", { col });
   const hasFilters = activeFilterCount(filters) > 0;
 
@@ -353,7 +349,7 @@ export default async function PartiesPage({
       ) : null}
       {errorText && !panelRow ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {admin ? (
@@ -391,37 +387,22 @@ export default async function PartiesPage({
           </Link>
         </div>
       ) : null}
-      <nav
-        aria-label={t("parties.typeTabs")}
-        className="mb-3 flex flex-wrap gap-x-4 gap-y-1 border-b border-zinc-200 text-sm"
-        data-parties-type-tabs
-      >
-        {PARTNER_TYPE_TABS.map((key) => (
-          <Link
-            key={key || "all"}
-            // Trocar de aba guarda a busca, os outros filtros e a ordem.
-            href={partnerListHref(
-              { ...filters, type: key },
-              { sort: sortValue },
-            )}
-            aria-current={tab === key ? "page" : undefined}
-            className={
-              tab === key
-                ? "-mb-px border-b-2 border-brand-600 px-1 pb-1.5 font-semibold text-brand-800"
-                : "-mb-px border-b-2 border-transparent px-1 pb-1.5 font-semibold text-zinc-600 hover:text-zinc-900"
-            }
-            data-parties-type-tab={key || "all"}
-          >
-            {t(`parties.typeTab.${key || "all"}`)}{" "}
-            <span
-              className="text-xs font-normal text-zinc-500"
-              data-parties-type-tab-count={tabCounts[key]}
-            >
-              {tabCounts[key].toLocaleString(t.intl)}
-            </span>
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("parties.typeTabs")}
+        data-parties-type-tabs=""
+        tabs={PARTNER_TYPE_TABS.map((key) => ({
+          id: key || "all",
+          // Trocar de aba guarda a busca, os outros filtros e a ordem.
+          href: partnerListHref({ ...filters, type: key }, { sort: sortValue }),
+          count: tabCounts[key].toLocaleString(t.intl),
+          active: tab === key,
+          label: t(`parties.typeTab.${key || "all"}`),
+          data: {
+            "data-parties-type-tab": key || "all",
+            "data-parties-type-tab-count": String(tabCounts[key]),
+          },
+        }))}
+      />
       <form method="get" action="/app/parties" data-parties-filter>
         {sortValue ? (
           <input type="hidden" name="sort" value={sortValue} />
@@ -485,8 +466,8 @@ export default async function PartiesPage({
             <tr data-parties-filters>
               {/* Sem filtro de texto no Nome e no E-mail: a busca acima acha
                   pelos dois (dono, 21/12/2026, P3: uma busca só por tela). */}
-              <th className={filterTh} />
-              <th className={filterTh}>
+              <FilterTh />
+              <FilterTh>
                 {/* Os tipos com aba própria não têm seletor; em Outros, ele
                     escolhe um dos tipos da aba. */}
                 {tab === "others" ? (
@@ -503,8 +484,8 @@ export default async function PartiesPage({
                     />
                   </div>
                 ) : null}
-              </th>
-              <th className={filterTh}>
+              </FilterTh>
+              <FilterTh>
                 <Select
                   dense
                   name="status"
@@ -520,10 +501,10 @@ export default async function PartiesPage({
                     </option>
                   ))}
                 </Select>
-              </th>
+              </FilterTh>
               {/* Acesso: sem filtro próprio (sai da Situação e dos logins). */}
-              <th className={filterTh} />
-              <th className={filterTh}>
+              <FilterTh />
+              <FilterTh>
                 <Select
                   dense
                   name="logins"
@@ -539,9 +520,9 @@ export default async function PartiesPage({
                     </option>
                   ))}
                 </Select>
-              </th>
-              <th className={filterTh} />
-              <th className={filterTh}>
+              </FilterTh>
+              <FilterTh />
+              <FilterTh>
                 <Select
                   search
                   dense
@@ -563,9 +544,9 @@ export default async function PartiesPage({
                     </option>
                   ) : null}
                 </Select>
-              </th>
-              <th className={filterTh} />
-              <th className={filterTh} />
+              </FilterTh>
+              <FilterTh />
+              <FilterTh />
             </tr>
           </thead>
           <tbody>
@@ -648,13 +629,13 @@ export default async function PartiesPage({
             })}
             {shown.matched === 0 ? (
               <tr>
-                <td
+                <Td
                   colSpan={9}
-                  className="px-3 py-6 text-center text-sm text-zinc-500"
+                  className="text-center text-zinc-500"
                   data-parties-empty
                 >
                   {t("externalTeam.empty")}
-                </td>
+                </Td>
               </tr>
             ) : null}
           </tbody>

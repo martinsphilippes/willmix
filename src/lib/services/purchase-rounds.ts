@@ -29,9 +29,10 @@ import {
   type SampleLine,
   type SampleOrderDoc,
 } from "@/lib/sample-order";
-import { todayIso } from "@/lib/workflow/request-schedule";
+import {} from "@/lib/workflow/request-schedule";
 import type { Translate } from "@/i18n";
 import { audit } from "./audit";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Pedidos filhos da programação de compra (docs/PURCHASE_SCHEDULE.md). O
@@ -83,7 +84,7 @@ export async function spawnDueRounds(
   options: { orderId?: string; now?: Date } = {},
 ): Promise<Order[]> {
   const store = getStore();
-  const today = todayIso(options.now);
+  const today = brasiliaDay(options.now);
   const parents = options.orderId
     ? [await store.get("orders", options.orderId)].filter(
         (o): o is Order => !!o,
@@ -334,7 +335,7 @@ async function createSampleChild(
     parent,
     {
       index: 0,
-      expectedAt: sample.etd ?? todayIso(),
+      expectedAt: sample.etd ?? brasiliaDay(),
       items: lines.map((l) => ({
         productId: l.productId!,
         quantity: l.quantity,
@@ -385,7 +386,7 @@ export async function spawnUrgentSampleOrders(
   if (!lines.length) throw new PurchaseRoundsError("sample_adopt_no_items");
   const { getSettings } = await import("@/lib/settings");
   const days = (await getSettings()).urgentSampleEtdDays ?? 3;
-  const etd = addDaysIso(todayIso(), days);
+  const etd = addDaysIso(brasiliaDay(), days);
   const created: Order[] = [];
   for (let i = 1; i <= SAMPLE_ORDER_COUNT; i++)
     created.push(

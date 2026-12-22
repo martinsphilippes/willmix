@@ -44,8 +44,6 @@ export default async function OrdersPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.orders.body" }}
-        t={t}
         title={t("orders.title")}
         actions={
           <>

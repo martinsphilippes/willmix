@@ -58,7 +58,7 @@ export const pt = {
   "stepHistory.kind.auto": "Concluído pelo portal",
   "stepHistory.kind.photoAdd": "Acrescentou foto",
   "stepHistory.kind.photoRemove": "Tirou foto",
-  "flow.sales.by.sales": "Comercial / Vendas",
+  "flow.sales.by.sales": "Comercial",
   "flow.sales.showroom.action":
     "Conferir as amostras que chegaram ao show room",
   "flow.sales.showroom.open": "Abrir a conferência do show room",
@@ -80,8 +80,6 @@ export const pt = {
   "stepChat.noPartner":
     "Nenhum parceiro do tipo {party} cadastrado: cadastre em Parceiros.",
   "stepChat.link": "Vincular",
-  "stepActions.noChat":
-    "Este pedido ainda não tem a empresa deste passo para conversar.",
   "stepOrders.col.mine": "Para você",
   "stepOrders.col.mine.hint":
     "Quantos itens deste pedido esperam você neste passo",
@@ -160,7 +158,7 @@ export const en: Record<keyof typeof pt, string> = {
   "stepHistory.kind.auto": "Completed by the portal",
   "stepHistory.kind.photoAdd": "Added photo",
   "stepHistory.kind.photoRemove": "Removed photo",
-  "flow.sales.by.sales": "Sales",
+  "flow.sales.by.sales": "Commercial",
   "flow.sales.showroom.action":
     "Check the samples that arrived at the showroom",
   "flow.sales.showroom.open": "Open the showroom check",
@@ -181,8 +179,6 @@ export const en: Record<keyof typeof pt, string> = {
     "This order has no {party} linked yet: link one to chat and to let it record its part of the step.",
   "stepChat.noPartner": "No {party} partner registered: add one in Partners.",
   "stepChat.link": "Link",
-  "stepActions.noChat":
-    "This order has no company for this step to chat with yet.",
   "stepOrders.col.mine": "For you",
   "stepOrders.col.mine.hint":
     "How many items of this order wait for you in this step",
@@ -259,7 +255,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepHistory.kind.auto": "由门户完成",
   "stepHistory.kind.photoAdd": "添加了照片",
   "stepHistory.kind.photoRemove": "移除了照片",
-  "flow.sales.by.sales": "销售",
+  "flow.sales.by.sales": "商务",
   "flow.sales.showroom.action": "核对到达展厅的样品",
   "flow.sales.showroom.open": "打开展厅核对",
   "flow.sales.showroom.done": "样品已在展厅核对",
@@ -277,7 +273,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "此订单尚未关联{party}：关联后即可对话，并由其登记本步骤中的部分。",
   "stepChat.noPartner": "尚未登记{party}类型的合作伙伴：请在合作伙伴中添加。",
   "stepChat.link": "关联",
-  "stepActions.noChat": "此订单尚无本步骤的对话公司。",
   "stepOrders.col.mine": "待您处理",
   "stepOrders.col.mine.hint": "此订单在本步骤中有多少项等待您处理",
   "stepOrders.col.nextAction": "下一步操作",

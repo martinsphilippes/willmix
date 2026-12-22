@@ -102,7 +102,7 @@ export async function setTradeActivityStatusAction(form: FormData) {
     const svc = await service();
     await svc.setTradeActivityStatus(user, activityId, {
       ...input,
-      files: files(form, "files"),
+      files: await files(form, "files"),
     });
     return `/app/portfolio/plan/${activityId}?status=1#status`;
   });

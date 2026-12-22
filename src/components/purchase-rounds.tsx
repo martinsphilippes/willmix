@@ -7,8 +7,7 @@ import {
   type RequestBookSpecs,
 } from "@/lib/supplier-request-specs";
 import type { SupplierRequest } from "@/lib/db/schema";
-import { formatDate } from "./ui";
-import { CellText } from "@/components/cell-text";
+import { formatDate, Table, Td, Th } from "./ui";
 
 /*
  * Programação de compra (docs/PURCHASE_SCHEDULE.md) mostrada ao responsável
@@ -87,127 +86,91 @@ export function PurchaseScheduleTable({
         {roundsLine(schedule, t)}
       </p>
       <p className="text-xs text-zinc-500">{roundsDates(schedule, t)}</p>
-      <div className="overflow-x-auto">
-        <table className="min-w-[18rem] text-[13px]">
-          <thead>
-            <tr className="text-left text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              <th className="py-1 pr-4 font-medium">
-                <CellText max="">{t("purchaseRounds.col.round")}</CellText>
-              </th>
-              {/* "ETD": a data da programação (dono, 07/12/2026). */}
-              <th className="py-1 pr-4 font-medium">
-                <CellText max="">{t("purchaseRounds.col.etd")}</CellText>
-              </th>
-              <th className="py-1 pr-4 text-right font-medium">
-                <CellText max="">{t("purchaseRounds.col.pieces")}</CellText>
-              </th>
-              {packing ? (
-                <>
-                  <th className="py-1 pr-4 text-right font-medium">
-                    <CellText max="">
-                      {t("purchaseRounds.col.cartons")}
-                    </CellText>
-                  </th>
-                  <th className="py-1 pr-4 text-right font-medium">
-                    <CellText max="">{t("purchaseRounds.col.cbm")}</CellText>
-                  </th>
-                  <th className="py-1 text-right font-medium">
-                    <CellText max="">
-                      {t("purchaseRounds.col.grossWeight")}
-                    </CellText>
-                  </th>
-                </>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {schedule.items.map((item) => {
-              const load = loads.get(item.index);
-              return (
-                <tr
-                  key={item.index}
-                  className="border-t border-zinc-100"
-                  data-purchase-schedule-round={item.index}
+      <Table dense tableClassName="min-w-[18rem]">
+        <thead>
+          <tr>
+            <Th>{t("purchaseRounds.col.round")}</Th>
+            {/* "ETD": a data da programação (dono, 07/12/2026). */}
+            <Th>{t("purchaseRounds.col.etd")}</Th>
+            <Th className="text-right">{t("purchaseRounds.col.pieces")}</Th>
+            {packing ? (
+              <>
+                <Th className="text-right">
+                  {t("purchaseRounds.col.cartons")}
+                </Th>
+                <Th className="text-right">{t("purchaseRounds.col.cbm")}</Th>
+                <Th className="text-right">
+                  {t("purchaseRounds.col.grossWeight")}
+                </Th>
+              </>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody>
+          {schedule.items.map((item) => {
+            const load = loads.get(item.index);
+            return (
+              <tr
+                key={item.index}
+
+                data-purchase-schedule-round={item.index}
+              >
+                <Td className="font-semibold">{item.index}</Td>
+                <Td className="tabular-nums" data-purchase-schedule-etd>
+                  {formatDate(item.expectedAt, t)}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {item.quantity.toLocaleString(t.intl)}
+                </Td>
+                {packing ? (
+                  <>
+                    <Td className="text-right tabular-nums" data-round-cartons>
+                      {num(load?.cartons, 0)}
+                    </Td>
+                    <Td className="text-right tabular-nums" data-round-cbm>
+                      {load?.cbm != null && load.cbmFromMeasures ? "≈ " : ""}
+                      {num(load?.cbm, 4)}
+                    </Td>
+                    <Td
+                      className="text-right tabular-nums"
+                      data-round-gross-weight
+                    >
+                      {num(load?.grossKg, 2)}
+                    </Td>
+                  </>
+                ) : null}
+              </tr>
+            );
+          })}
+          <tr className="font-semibold">
+            <Td>{t("purchaseRounds.col.total")}</Td>
+            <Td />
+            <Td className="text-right tabular-nums">
+              {s.total.toLocaleString(t.intl)}
+            </Td>
+            {packing ? (
+              <>
+                <Td
+                  className="text-right tabular-nums"
+                  data-round-total-cartons
                 >
-                  <td className="py-1 pr-4 font-semibold text-zinc-800">
-                    <CellText>{item.index}</CellText>
-                  </td>
-                  <td
-                    className="py-1 pr-4 tabular-nums"
-                    data-purchase-schedule-etd
-                  >
-                    <CellText>{formatDate(item.expectedAt, t)}</CellText>
-                  </td>
-                  <td className="py-1 pr-4 text-right tabular-nums">
-                    <CellText>{item.quantity.toLocaleString(t.intl)}</CellText>
-                  </td>
-                  {packing ? (
-                    <>
-                      <td
-                        className="py-1 pr-4 text-right tabular-nums"
-                        data-round-cartons
-                      >
-                        <CellText>{num(load?.cartons, 0)}</CellText>
-                      </td>
-                      <td
-                        className="py-1 pr-4 text-right tabular-nums"
-                        data-round-cbm
-                      >
-                        <CellText>
-                          {load?.cbm != null && load.cbmFromMeasures
-                            ? "≈ "
-                            : ""}
-                          {num(load?.cbm, 4)}
-                        </CellText>
-                      </td>
-                      <td
-                        className="py-1 text-right tabular-nums"
-                        data-round-gross-weight
-                      >
-                        <CellText>{num(load?.grossKg, 2)}</CellText>
-                      </td>
-                    </>
-                  ) : null}
-                </tr>
-              );
-            })}
-            <tr className="border-t border-zinc-200 font-semibold">
-              <td className="py-1 pr-4">
-                <CellText>{t("purchaseRounds.col.total")}</CellText>
-              </td>
-              <td />
-              <td className="py-1 pr-4 text-right tabular-nums">
-                <CellText>{s.total.toLocaleString(t.intl)}</CellText>
-              </td>
-              {packing ? (
-                <>
-                  <td
-                    className="py-1 pr-4 text-right tabular-nums"
-                    data-round-total-cartons
-                  >
-                    <CellText>{num(packing.totals.cartons, 0)}</CellText>
-                  </td>
-                  <td
-                    className="py-1 pr-4 text-right tabular-nums"
-                    data-round-total-cbm
-                  >
-                    <CellText>
-                      {packing.totals.cbm !== null && approx ? "≈ " : ""}
-                      {num(packing.totals.cbm, 4)}
-                    </CellText>
-                  </td>
-                  <td
-                    className="py-1 text-right tabular-nums"
-                    data-round-total-gross-weight
-                  >
-                    <CellText>{num(packing.totals.grossKg, 2)}</CellText>
-                  </td>
-                </>
-              ) : null}
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                  {num(packing.totals.cartons, 0)}
+                </Td>
+                <Td className="text-right tabular-nums" data-round-total-cbm>
+                  {packing.totals.cbm !== null && approx ? "≈ " : ""}
+                  {num(packing.totals.cbm, 4)}
+                </Td>
+                <Td
+                  className="text-right tabular-nums"
+                  data-round-total-gross-weight
+                >
+                  {num(packing.totals.grossKg, 2)}
+                </Td>
+              </>
+            ) : null}
+          </tr>
+        </tbody>
+      </Table>
     </div>
   );
 }
@@ -258,107 +221,89 @@ export function OrderRoundsCard({
           </span>
         ) : null}
       </p>
-      <div className="overflow-x-auto">
-        <table className="min-w-[22rem] text-[13px]">
-          <thead>
-            <tr className="text-left text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              <th className="py-1 pr-4 font-medium">
-                <CellText max="">{t("purchaseRounds.col.round")}</CellText>
-              </th>
-              <th className="py-1 pr-4 font-medium">
-                <CellText max="">{t("purchaseRounds.col.date")}</CellText>
-              </th>
-              {same ? null : (
-                <th className="py-1 pr-4 text-right font-medium">
-                  <CellText max="">{t("purchaseRounds.col.products")}</CellText>
-                </th>
-              )}
-              <th className="py-1 pr-4 text-right font-medium">
-                <CellText max="">{t("purchaseRounds.col.pieces")}</CellText>
-              </th>
-              <th className="py-1 font-medium">
-                <CellText max="">{t("purchaseRounds.col.order")}</CellText>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rounds.map((r) => {
-              const child = r.orderId ? childOrders.get(r.orderId) : undefined;
-              const names = [
-                ...new Set(r.items.map((i) => products.get(i.productId))),
-              ].filter(Boolean);
-              return (
-                <tr
-                  key={r.index}
-                  className="border-t border-zinc-100 align-top"
-                  data-order-round={r.index}
-                >
-                  <td className="py-1 pr-4 font-semibold text-zinc-800">
-                    <CellText>{r.index}</CellText>
-                  </td>
-                  <td className="py-1 pr-4 tabular-nums">
-                    <CellText>{formatDate(r.expectedAt, t)}</CellText>
-                  </td>
-                  {same ? null : (
-                    <td
-                      className="py-1 pr-4 text-right tabular-nums"
-                      title={names.join(", ")}
-                    >
-                      {new Set(r.items.map((i) => i.productId)).size}
-                    </td>
-                  )}
-                  <td className="py-1 pr-4 text-right tabular-nums">
-                    {r.items
-                      .reduce((sum, i) => sum + i.quantity, 0)
-                      .toLocaleString(t.intl)}
-                  </td>
-                  <td className="whitespace-nowrap py-1">
-                    {r.orderId ? (
-                      <>
-                        <Link
-                          href={`/app/orders/${r.orderId}`}
-                          className="font-medium text-brand-700 underline underline-offset-2"
-                          data-order-round-child={r.index}
-                        >
-                          {t("purchaseRounds.order.child", {
-                            n: child?.number ?? "—",
+      <Table dense tableClassName="min-w-[22rem]">
+        <thead>
+          <tr>
+            <Th>{t("purchaseRounds.col.round")}</Th>
+            <Th>{t("purchaseRounds.col.date")}</Th>
+            {same ? null : (
+              <Th className="text-right">{t("purchaseRounds.col.products")}</Th>
+            )}
+            <Th className="text-right">{t("purchaseRounds.col.pieces")}</Th>
+            <Th>{t("purchaseRounds.col.order")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rounds.map((r) => {
+            const child = r.orderId ? childOrders.get(r.orderId) : undefined;
+            const names = [
+              ...new Set(r.items.map((i) => products.get(i.productId))),
+            ].filter(Boolean);
+            return (
+              <tr
+                key={r.index}
+                className="align-top"
+                data-order-round={r.index}
+              >
+                <Td className="font-semibold">{r.index}</Td>
+                <Td className="tabular-nums">{formatDate(r.expectedAt, t)}</Td>
+                {same ? null : (
+                  <Td
+                    className="text-right tabular-nums"
+                    title={names.join(", ")}
+                  >
+                    {new Set(r.items.map((i) => i.productId)).size}
+                  </Td>
+                )}
+                <Td className="text-right tabular-nums">
+                  {r.items
+                    .reduce((sum, i) => sum + i.quantity, 0)
+                    .toLocaleString(t.intl)}
+                </Td>
+                <Td className="whitespace-nowrap">
+                  {r.orderId ? (
+                    <>
+                      <Link
+                        href={`/app/orders/${r.orderId}`}
+                        className="font-medium text-brand-700 underline underline-offset-2"
+                        data-order-round-child={r.index}
+                      >
+                        {t("purchaseRounds.order.child", {
+                          n: child?.number ?? "—",
+                        })}
+                      </Link>
+                      {child?.held ? (
+                        <span className="ml-2 text-xs text-zinc-500">
+                          {t("purchaseRounds.order.childHeld")}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="text-zinc-500">
+                      {r.expectedAt <= today && !preparationDone
+                        ? t("purchaseRounds.order.waitingPrep")
+                        : t("purchaseRounds.order.waiting", {
+                            date: formatDate(r.expectedAt, t),
                           })}
-                        </Link>
-                        {child?.held ? (
-                          <span className="ml-2 text-xs text-zinc-500">
-                            {t("purchaseRounds.order.childHeld")}
-                          </span>
-                        ) : null}
-                      </>
-                    ) : (
-                      <span className="text-zinc-500">
-                        {r.expectedAt <= today && !preparationDone
-                          ? t("purchaseRounds.order.waitingPrep")
-                          : t("purchaseRounds.order.waiting", {
-                              date: formatDate(r.expectedAt, t),
-                            })}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          {rounds.length > 1 ? (
-            <tfoot>
-              <tr className="border-t border-zinc-200 font-semibold text-zinc-800">
-                <td className="py-1 pr-4" colSpan={same ? 2 : 3}>
-                  {t("purchaseRounds.col.total")}
-                </td>
-                <td className="py-1 pr-4 text-right tabular-nums">
-                  {total.toLocaleString(t.intl)}
-                </td>
-                <td />
+                    </span>
+                  )}
+                </Td>
               </tr>
-            </tfoot>
-          ) : null}
-        </table>
-      </div>
+            );
+          })}
+        </tbody>
+        {rounds.length > 1 ? (
+          <tfoot>
+            <tr className="font-semibold">
+              <Td colSpan={same ? 2 : 3}>{t("purchaseRounds.col.total")}</Td>
+              <Td className="text-right tabular-nums">
+                {total.toLocaleString(t.intl)}
+              </Td>
+              <Td />
+            </tr>
+          </tfoot>
+        ) : null}
+      </Table>
       {action}
     </div>
   );

@@ -5,7 +5,7 @@ import { SHEET_CURRENCIES, SHEET_INCOTERMS } from "@/lib/db/schema";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { parseNumberInput } from "@/lib/number-input";
-import { files, requireUser, run, str, withQuery } from "./helpers";
+import { requireUser, run, str, withQuery, field, oneFile } from "./helpers";
 
 /*
  * Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o aceite do Supplier
@@ -31,7 +31,7 @@ export async function answerGpOfferAction(form: FormData) {
   await run(back, async () => {
     if (!lotId || isWellmix(user)) throw new ForbiddenError();
     assertScreen(user, "booking");
-    const decision = z.enum(["accept", "decline"]).parse(str(form, "decision"));
+    const decision = field(form, "decision", z.enum(["accept", "decline"]));
     const prices: Record<string, number> = {};
     for (const [key, value] of form.entries()) {
       if (!key.startsWith("price.") || typeof value !== "string") continue;
@@ -66,7 +66,7 @@ export async function setGpItemArtAction(form: FormData) {
   const back = lotId ? `/app/booking/lots/${lotId}` : "/app/booking";
   await run(back, async () => {
     const itemId = ID.parse(str(form, "itemId"));
-    const [file] = files(form, "art");
+    const file = await oneFile(form, "art");
     const { GpBookError, setGpItemArt } =
       await import("@/lib/services/gp-book");
     if (!file) throw new GpBookError("gp_art_required");
@@ -130,7 +130,7 @@ export async function reviewGpSamplingAction(form: FormData) {
   const back = lotId ? gpPage(lotId) : "/app/booking";
   await run(back, async () => {
     const requestId = ID.parse(str(form, "requestId"));
-    const decision = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const decision = field(form, "decision", z.enum(["approve", "reject"]));
     const { reviewSampling } =
       await import("@/lib/services/supplier-request-sampling");
     await reviewSampling(
@@ -154,7 +154,7 @@ export async function reviewGpSampleAction(form: FormData) {
   const back = lotId ? gpPage(lotId) : "/app/booking";
   await run(back, async () => {
     const requirementId = ID.parse(str(form, "requirementId"));
-    const decision = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const decision = field(form, "decision", z.enum(["approve", "reject"]));
     const note = str(form, "note").trim().slice(0, 1000) || null;
     const { rejectNoteOk } = await import("@/lib/workflow/reject-note");
     if (decision === "reject" && !rejectNoteOk(note))

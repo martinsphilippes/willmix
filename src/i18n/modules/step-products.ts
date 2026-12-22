@@ -11,7 +11,6 @@ export const pt = {
   "stepOrders.col.products": "Produtos",
   "stepOrders.col.products.hint":
     "Produtos com algo para você neste passo / produtos do pedido no passo",
-  "stepOrders.col.missing": "O que falta",
   "stepOrders.col.since": "Há",
   "stepOrders.open": "Abrir o pedido no passo",
   "stepOrders.others": "Pendências sem pedido",
@@ -31,11 +30,8 @@ export const pt = {
   "stepProducts.pick":
     "Escolha um produto na tabela para resolver os itens dele.",
   "stepProducts.chat": "Conversar sobre este produto",
-  "stepProducts.chatAgency": "Conversar com a agência sobre este produto",
   "stepProducts.wellmixDesigner":
     "A arte deste pedido é feita na Wellmix (designer: {name}). A conversa do portal é com quem é de fora; fale com o designer direto.",
-  "stepProducts.noAgency":
-    "Este pedido ainda está no bolsão das agências: a conversa sobre a arte começa quando uma agência iniciar o trabalho. O fornecedor não entra nesta conversa.",
   "stepProducts.focus": "Produto {n}: {name}",
   "stepProducts.allOfOrder": "Todos os produtos do pedido #{n}",
   "stepProducts.lane.die_cut": "Die cut",
@@ -58,7 +54,6 @@ export const pt = {
   "stepOrders.col.boxes.hint":
     "Peças nas caixas / peças do pedido. Verde com os dados e as caixas aprovados pela Wellmix.",
   "stepOrders.col.next": "Próxima ação",
-  "stepOrders.brief": "Escrever o briefing para a agência",
   "stepOrders.noAgency":
     "No bolsão das agências: nenhuma iniciou o trabalho ainda",
   "stepProducts.col.now": "Agora",
@@ -197,7 +192,6 @@ export const en: Record<keyof typeof pt, string> = {
   "stepOrders.col.products": "Products",
   "stepOrders.col.products.hint":
     "Products with something for you in this step / products of the order in the step",
-  "stepOrders.col.missing": "What is missing",
   "stepOrders.col.since": "Waiting",
   "stepOrders.open": "Open the order in the step",
   "stepOrders.others": "Pending items without an order",
@@ -216,11 +210,8 @@ export const en: Record<keyof typeof pt, string> = {
   "stepProducts.progress": "{done} of {total}",
   "stepProducts.pick": "Pick a product in the table to resolve its items.",
   "stepProducts.chat": "Chat about this product",
-  "stepProducts.chatAgency": "Chat with the agency about this product",
   "stepProducts.wellmixDesigner":
     "This order's artwork is made at Wellmix (designer: {name}). Portal chat is with outside parties; talk to the designer directly.",
-  "stepProducts.noAgency":
-    "This order is still in the agency pool: the artwork chat starts when an agency starts work. The supplier does not join this chat.",
   "stepProducts.focus": "Product {n}: {name}",
   "stepProducts.allOfOrder": "All products of order #{n}",
   "stepProducts.lane.die_cut": "Die cut",
@@ -243,7 +234,6 @@ export const en: Record<keyof typeof pt, string> = {
   "stepOrders.col.boxes.hint":
     "Pieces in cartons / pieces ordered. Green once Wellmix approves the data and cartons.",
   "stepOrders.col.next": "Next action",
-  "stepOrders.brief": "Write the brief for the agency",
   "stepOrders.noAgency": "In the agency pool: no agency has started work yet",
   "stepProducts.col.now": "Now",
   "stepProducts.now.done": "Done",
@@ -373,7 +363,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepOrders.count": "{n} 个订单 · {products} 个产品有待您处理的事项",
   "stepOrders.col.products": "产品",
   "stepOrders.col.products.hint": "本步骤中待您处理的产品 / 订单在本步骤的产品",
-  "stepOrders.col.missing": "待完成",
   "stepOrders.col.since": "已等待",
   "stepOrders.open": "打开本步骤中的订单",
   "stepOrders.others": "无订单的待办",
@@ -392,11 +381,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepProducts.progress": "{done} / {total}",
   "stepProducts.pick": "在表格中选择一个产品来处理它的事项。",
   "stepProducts.chat": "就此产品沟通",
-  "stepProducts.chatAgency": "就此产品与设计公司沟通",
   "stepProducts.wellmixDesigner":
     "此订单的设计稿由 Wellmix 制作(设计师:{name})。门户对话仅用于外部方,请直接联系设计师。",
-  "stepProducts.noAgency":
-    "此订单仍在代理机构订单池中：有机构开始工作后才能就设计稿对话。供应商不参与此对话。",
   "stepProducts.focus": "产品 {n}：{name}",
   "stepProducts.allOfOrder": "订单 #{n} 的全部产品",
   "stepProducts.lane.die_cut": "刀模图",
@@ -419,7 +405,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepOrders.col.boxes.hint":
     "已装箱件数 / 订单件数。Wellmix 批准数据和箱子后显示绿色。",
   "stepOrders.col.next": "下一步操作",
-  "stepOrders.brief": "为设计公司撰写设计简报",
   "stepOrders.noAgency": "在代理机构订单池中：尚无机构开始工作",
   "stepProducts.col.now": "当前",
   "stepProducts.now.done": "已完成",

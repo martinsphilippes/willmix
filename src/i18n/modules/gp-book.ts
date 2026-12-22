@@ -15,9 +15,9 @@ export const pt = {
   "gpBook.heading.supplier": "Book criado por um GP",
   "gpBook.launch.hint":
     "Book do GP: suba a planilha com os itens e as fotos. Nada é obrigatório nesta etapa: sem preço, sem fornecedor e sem loja. Depois de subir, você coloca a arte de cada item e envia.",
-  "gpBook.launch.family": "Linha de produtos (família)",
+  "gpBook.launch.family": "Família do produto",
   "gpBook.launch.familyHint":
-    "Os fornecedores desta linha são convidados quando você envia o book. Em branco, a Wellmix escolhe a linha.",
+    "Os fornecedores desta família são convidados quando você envia o book. Em branco, a Wellmix escolhe a família.",
   "gpBook.launch.familyNone": "Deixar para a Wellmix escolher",
   "gpBook.art.title": "Arte dos itens",
   "gpBook.art.hint":
@@ -59,15 +59,15 @@ export const pt = {
   "gpBook.offer.status.won": "Escolhido",
   "gpBook.offer.status.lost": "Não escolhido",
   "gpBook.stage.preparing": "Em preenchimento",
-  "gpBook.stage.family": "Aguardando a linha de produtos",
+  "gpBook.stage.family": "Aguardando a família do produto",
   "gpBook.stage.offers": "Aguardando os fornecedores",
   "gpBook.stage.no_offer": "Prazo fechado sem aceite",
   "gpBook.stage.chosen": "Fornecedor escolhido",
   "gpBook.stage.preparing.gp": "Você ainda não enviou este book.",
   "gpBook.stage.family.gp":
-    "A Wellmix vai escolher a linha de produtos; depois os fornecedores da linha são convidados.",
+    "A Wellmix vai escolher a família do produto; depois os fornecedores da família são convidados.",
   "gpBook.stage.offers.gp":
-    "Os fornecedores da linha foram convidados. No fim do prazo, o portal escolhe o de menor preço.",
+    "Os fornecedores da família foram convidados. No fim do prazo, o portal escolhe o de menor preço.",
   "gpBook.stage.no_offer.gp":
     "Nenhum fornecedor deu o aceite no prazo. A Wellmix vai convidar de novo ou indicar um fornecedor.",
   "gpBook.stage.chosen.gp":
@@ -94,7 +94,7 @@ export const pt = {
   "gpBook.card.sampling": "Amostras para validar",
   "gpBook.card.inspection": "Inspeção dos pedidos",
   "gpBook.card.chat": "Conversa",
-  "gpBook.family": "Linha: {name}",
+  "gpBook.family": "Família: {name}",
   "gpBook.dueAt": "Prazo: {when}",
   "gpBook.counts":
     "{invited} convidado(s) · {answered} responderam · {accepted} aceitaram",
@@ -183,7 +183,7 @@ export const pt = {
   "gpBook.task.send.title": "Enviar o book que você está preenchendo",
   "gpBook.task.send.detail": "{items} item(ns) · {file}",
   "gpBook.task.sampling.title": "Validar a amostra: {item}",
-  "gpBook.task.sampling.detail": "Consulta nº {n}",
+  "gpBook.task.sampling.detail": "Pre-order nº {n}",
   "gpBook.task.sampleReview.title": "Aprovar a amostra: {item}",
   "gpBook.task.sampleReview.detail": "Pedido de amostras #{n}",
   "gpBook.saved.sampleReview": "Decisão da amostra registrada.",
@@ -230,8 +230,8 @@ export const pt = {
     "Escolha a família do book antes de convidar.",
   "bookingLots.error.gp_book_family_required":
     "Escolha a família do book antes de convidar.",
-  "gpBook.error.booking_family_invalid": "Linha de produtos desconhecida.",
-  "bookingLots.error.booking_family_invalid": "Linha de produtos desconhecida.",
+  "gpBook.error.booking_family_invalid": "Família desconhecida.",
+  "bookingLots.error.booking_family_invalid": "Família desconhecida.",
   "gpBook.error.sampling_reason_required":
     "Diga o motivo para reprovar a amostra.",
   "gpBook.error.sampling_not_submitted": "A amostra ainda não foi enviada.",
@@ -303,9 +303,9 @@ export const en: Record<keyof typeof pt, string> = {
   "gpBook.heading.supplier": "Book created by a GP",
   "gpBook.launch.hint":
     "GP book: upload the sheet with the items and photos. Nothing is required at this stage: no price, no supplier and no store. After uploading, add the art of each item and send.",
-  "gpBook.launch.family": "Product line (family)",
+  "gpBook.launch.family": "Product family",
   "gpBook.launch.familyHint":
-    "Suppliers of this line are invited when you send the book. If blank, Wellmix chooses the line.",
+    "Suppliers of this family are invited when you send the book. If blank, Wellmix chooses the family.",
   "gpBook.launch.familyNone": "Let Wellmix choose",
   "gpBook.art.title": "Item art",
   "gpBook.art.hint":
@@ -347,15 +347,15 @@ export const en: Record<keyof typeof pt, string> = {
   "gpBook.offer.status.won": "Chosen",
   "gpBook.offer.status.lost": "Not chosen",
   "gpBook.stage.preparing": "Being filled in",
-  "gpBook.stage.family": "Waiting for the product line",
+  "gpBook.stage.family": "Waiting for the product family",
   "gpBook.stage.offers": "Waiting for suppliers",
   "gpBook.stage.no_offer": "Deadline closed with no acceptance",
   "gpBook.stage.chosen": "Supplier chosen",
   "gpBook.stage.preparing.gp": "You have not sent this book yet.",
   "gpBook.stage.family.gp":
-    "Wellmix will choose the product line; then the suppliers of that line are invited.",
+    "Wellmix will choose the product family; then the suppliers of that family are invited.",
   "gpBook.stage.offers.gp":
-    "Suppliers of the line were invited. At the deadline the portal chooses the lowest price.",
+    "Suppliers of the family were invited. At the deadline the portal chooses the lowest price.",
   "gpBook.stage.no_offer.gp":
     "No supplier accepted within the deadline. Wellmix will invite again or appoint a supplier.",
   "gpBook.stage.chosen.gp":
@@ -382,7 +382,7 @@ export const en: Record<keyof typeof pt, string> = {
   "gpBook.card.sampling": "Samples to validate",
   "gpBook.card.inspection": "Order inspection",
   "gpBook.card.chat": "Conversation",
-  "gpBook.family": "Line: {name}",
+  "gpBook.family": "Family: {name}",
   "gpBook.dueAt": "Deadline: {when}",
   "gpBook.counts":
     "{invited} invited · {answered} answered · {accepted} accepted",
@@ -472,7 +472,7 @@ export const en: Record<keyof typeof pt, string> = {
   "gpBook.task.send.title": "Send the book you are filling in",
   "gpBook.task.send.detail": "{items} item(s) · {file}",
   "gpBook.task.sampling.title": "Validate the sample: {item}",
-  "gpBook.task.sampling.detail": "Inquiry no. {n}",
+  "gpBook.task.sampling.detail": "Pre-order no. {n}",
   "gpBook.task.sampleReview.title": "Approve the sample: {item}",
   "gpBook.task.sampleReview.detail": "Sample order #{n}",
   "gpBook.saved.sampleReview": "Sample decision recorded.",
@@ -520,8 +520,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Choose the family of the book before inviting.",
   "bookingLots.error.gp_book_family_required":
     "Choose the family of the book before inviting.",
-  "gpBook.error.booking_family_invalid": "Unknown product line.",
-  "bookingLots.error.booking_family_invalid": "Unknown product line.",
+  "gpBook.error.booking_family_invalid": "Unknown family.",
+  "bookingLots.error.booking_family_invalid": "Unknown family.",
   "gpBook.error.sampling_reason_required":
     "Give the reason to reject the sample.",
   "gpBook.error.sampling_not_submitted": "The sample has not been sent yet.",
@@ -589,9 +589,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "gpBook.heading.supplier": "由 GP 创建的 Book",
   "gpBook.launch.hint":
     "GP Book：上传含产品和照片的表格。此阶段没有必填项：无需价格、供应商或门店。上传后为每个产品添加设计稿并发送。",
-  "gpBook.launch.family": "产品线（品类）",
+  "gpBook.launch.family": "品类",
   "gpBook.launch.familyHint":
-    "发送 Book 时将邀请该产品线的供应商。留空则由 Wellmix 选择。",
+    "发送 Book 时将邀请该品类的供应商。留空则由 Wellmix 选择。",
   "gpBook.launch.familyNone": "由 Wellmix 选择",
   "gpBook.art.title": "产品设计稿",
   "gpBook.art.hint":
@@ -633,14 +633,14 @@ export const zh: Record<keyof typeof pt, string> = {
   "gpBook.offer.status.won": "已选中",
   "gpBook.offer.status.lost": "未选中",
   "gpBook.stage.preparing": "填写中",
-  "gpBook.stage.family": "等待产品线",
+  "gpBook.stage.family": "等待选择品类",
   "gpBook.stage.offers": "等待供应商",
   "gpBook.stage.no_offer": "截止时无人确认",
   "gpBook.stage.chosen": "已选定供应商",
   "gpBook.stage.preparing.gp": "您尚未发送此 Book。",
-  "gpBook.stage.family.gp": "Wellmix 将选择产品线，之后邀请该产品线的供应商。",
+  "gpBook.stage.family.gp": "Wellmix 将选择品类，之后邀请该品类的供应商。",
   "gpBook.stage.offers.gp":
-    "已邀请该产品线的供应商。截止时平台将选择价格最低者。",
+    "已邀请该品类的供应商。截止时平台将选择价格最低者。",
   "gpBook.stage.no_offer.gp":
     "截止前没有供应商确认。Wellmix 将重新邀请或指定供应商。",
   "gpBook.stage.chosen.gp":
@@ -666,7 +666,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "gpBook.card.sampling": "待确认样品",
   "gpBook.card.inspection": "订单验货",
   "gpBook.card.chat": "对话",
-  "gpBook.family": "产品线：{name}",
+  "gpBook.family": "品类：{name}",
   "gpBook.dueAt": "截止：{when}",
   "gpBook.counts": "邀请 {invited} · 已回复 {answered} · 已确认 {accepted}",
   "gpBook.items.empty": "此 Book 没有产品。",
@@ -741,7 +741,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "gpBook.task.send.title": "发送您正在填写的 Book",
   "gpBook.task.send.detail": "{items} 个产品 · {file}",
   "gpBook.task.sampling.title": "确认样品：{item}",
-  "gpBook.task.sampling.detail": "询价第 {n} 号",
+  "gpBook.task.sampling.detail": "Pre-order 第 {n} 号",
   "gpBook.task.sampleReview.title": "批准样品：{item}",
   "gpBook.task.sampleReview.detail": "样品订单 #{n}",
   "gpBook.saved.sampleReview": "样品决定已记录。",
@@ -781,8 +781,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingLots.error.gp_book_chosen": "此 Book 已选定供应商。",
   "gpBook.error.gp_book_family_required": "邀请前请先选择 Book 的品类。",
   "bookingLots.error.gp_book_family_required": "邀请前请先选择 Book 的品类。",
-  "gpBook.error.booking_family_invalid": "未知的产品线。",
-  "bookingLots.error.booking_family_invalid": "未知的产品线。",
+  "gpBook.error.booking_family_invalid": "未知的品类。",
+  "bookingLots.error.booking_family_invalid": "未知的品类。",
   "gpBook.error.sampling_reason_required": "请说明驳回样品的原因。",
   "gpBook.error.sampling_not_submitted": "样品尚未提交。",
   "gpBook.error.not_found": "未找到。",

@@ -74,8 +74,8 @@ export async function recordFollowupAction(form: FormData) {
   await run(`${to}#production`, async () => {
     assertScreen(user, "orders");
     const orderId = ID.parse(str(form, "orderId"));
-    const day = z.coerce.number().int().parse(str(form, "day"));
-    const status = z.enum(FOLLOWUP_STATUSES).parse(str(form, "status"));
+    const day = field(form, "day", z.coerce.number().int());
+    const status = field(form, "status", z.enum(FOLLOWUP_STATUSES));
     const { recordFollowup } = await import("@/lib/services/production");
     await recordFollowup(user, orderId, {
       day,
@@ -92,7 +92,7 @@ export async function scheduleInspectionAction(form: FormData) {
   await run(`${to}#production`, async () => {
     assertScreen(user, "orders");
     const orderId = ID.parse(str(form, "orderId"));
-    const at = isoDay(DATE.parse(str(form, "inspectionAt")));
+    const at = isoDay(field(form, "inspectionAt", DATE));
     const { scheduleInspection } = await import("@/lib/services/production");
     await scheduleInspection(user, orderId, {
       at,
@@ -109,7 +109,7 @@ export async function inspectSkuAction(form: FormData) {
     assertScreen(user, "orders");
     const orderId = ID.parse(str(form, "orderId"));
     const orderItemId = ID.parse(str(form, "orderItemId"));
-    const result = z.enum(SKU_INSPECTION_RESULTS).parse(str(form, "result"));
+    const result = field(form, "result", z.enum(SKU_INSPECTION_RESULTS));
     const { inspectSku } = await import("@/lib/services/production");
     await inspectSku(user, orderId, {
       orderItemId,
