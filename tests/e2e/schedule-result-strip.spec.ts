@@ -313,4 +313,10 @@ test("Resultado da programação: a faixa nas duas telas, o container, a caixa i
   expect(carton["net-weight"]).toEqual(["Peso líquido por peça", "3,1 kg"]);
   expect(carton["gross-weight"]).toEqual(["Peso bruto por peça", "3,6 kg"]);
   expect(carton["pieces-per-carton"]).toEqual(["Peças por caixa", "6"]);
+
+  // Nada foi gravado na Seleção: cancela a que ficou em andamento, que
+  // travaria os outros testes do mesmo login.
+  await page.goto("/app/booking/selection");
+  await page.locator("[data-selection-draft-cancel]").click();
+  await expect(page.locator("[data-selection-draft-banner]")).toHaveCount(0);
 });

@@ -147,7 +147,7 @@ export const pt = {
   "orderSign.children.parentHint":
     "O Master control não tem documento: o contrato (PDF e Excel) é o de cada pedido filho que vai para a produção. A 1ª entrega e o pedido de amostras têm o documento desde que nascem; as outras entregas, quando saem da espera.",
   "orderSign.children.heldHint":
-    "O documento desta entrega sai quando ela sair da espera (no dia dela, com a Preparação do pai pronta).",
+    "O documento desta entrega sai quando ela sair da espera (no dia de começar, com a Preparação do pai pronta).",
   "orderSign.children.title": "Documentos dos pedidos filhos",
   "orderSign.children.order": "Pedido #{n}",
   "orderSign.children.waiting":
@@ -337,7 +337,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.children.parentHint":
     "The Master control has no document: the contract (PDF and Excel) is the one of each child order that goes into production. The 1st delivery and the sample order have it from birth; the other deliveries, when they leave the wait.",
   "orderSign.children.heldHint":
-    "This delivery's document comes out when it leaves the wait (on its date, with the parent's Preparation done).",
+    "This delivery's document comes out when it leaves the wait (on its start date, with the parent's Preparation done).",
   "orderSign.children.title": "Child order documents",
   "orderSign.children.order": "Order #{n}",
   "orderSign.children.waiting":
@@ -506,7 +506,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderSign.children.parentHint":
     "Master control 没有单据：合同（PDF 和 Excel）属于每个进入生产的子订单。第 1 批和样品订单一生成就有单据；其他批次在结束等待时才有。",
   "orderSign.children.heldHint":
-    "本批次的单据在结束等待时生成（到期日，且 Master control 的准备完成）。",
+    "本批次的单据在结束等待时生成（到开始日期，且 Master control 的准备完成）。",
   "orderSign.children.title": "子订单单据",
   "orderSign.children.order": "订单 #{n}",
   "orderSign.children.waiting": "等待中：批次开始时生成单据",

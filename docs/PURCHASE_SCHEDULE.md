@@ -2,7 +2,8 @@
 
 ## A regra que vale hoje
 
-- **Calendário da programação** (dono, 04/12/2026): em Pedido → Pedidos, o seletor Lista | Calendário abre `/app/orders/calendar` com cada entrega no dia dela (Prazo de entrega, embarque, chegada ao porto e chegada na Wellmix; filtro `?k=`, mês `?m=`), a Wellmix vê todos e o fornecedor só os dele (`src/lib/purchase-calendar.ts`). `docs/INTERACOES.md`: roteiros das interações entre usuários (I2, Analista Wellmix ↔ Supplier/Trading, com o teste `tests/e2e/interaction-i2.spec.ts`, sem administrador).
+- **Calendário da programação** (dono, 04/12/2026): em Pedido → Pedidos, o seletor Lista | Calendário abre `/app/orders/calendar` com cada entrega nas datas dela (Prazo de entrega, embarque, chegada ao porto e chegada na Wellmix; filtro `?k=`, mês `?m=`), a Wellmix vê todos e o fornecedor só os dele (`src/lib/purchase-calendar.ts`). `docs/INTERACOES.md`: roteiros das interações entre usuários (I2, Analista Wellmix ↔ Supplier/Trading, com o teste `tests/e2e/interaction-i2.spec.ts`, sem administrador).
+- **Quando cada entrega começa** (dono, 22/12/2026; `roundStartAt` em `src/lib/purchase-rounds.ts`, `roundStarts` no serviço): Prazo de entrega − trânsito (45) − margem do ETA (3) − prazo de produção − folga para contrato e sinal (10). O prazo de produção é o maior confirmado na Embalagem do Master control para os produtos da entrega. Continua valendo a Preparação do pai pronta: entrega cujo dia já passou começa assim que ela fica pronta. Até aqui a entrega só saía da espera no próprio dia do Prazo de entrega, já atrasada. Os dias ficam em Configurações → Pedido e produção → Prazo de entrega e ETA, e mudar um deles vale para as entregas ainda em espera. O quadro da programação no Master control mostra o dia de cada uma. Pedido de homologação (`portalOnly`) fica fora da rodada diária.
 
 <!-- fim da regra -->
 
@@ -12,7 +13,7 @@ Decisão do dono (12/11/2026). Ao gravar a escolha do grupo na Seleção de iten
 
 Decisões do dono (12/11/2026):
 
-- **Pai = total; um filho por rodada.** O pedido de compra gerado vira o **pedido pai**: guarda o total, a negociação e a Preparação. Cada rodada nasce como **pedido filho** no dia combinado. **Desde 01/12/2026** (docs/INQUIRY_ORDER.md, seção 9), os filhos nascem todos na confirmação do pedido, em espera, e começam no dia de cada um com a Preparação do pai concluída.
+- **Pai = total; um filho por rodada.** O pedido de compra gerado vira o **pedido pai**: guarda o total, a negociação e a Preparação. Cada rodada nasce como **pedido filho** no dia combinado. **Desde 01/12/2026** (docs/INQUIRY_ORDER.md, seção 9), os filhos nascem todos na confirmação do pedido, em espera, e começam no dia de cada um (desde 22/12/2026, antes do Prazo de entrega: "A regra que vale hoje") com a Preparação do pai concluída.
 - **O filho copia as artes e o certificado, mas assina o próprio contrato.**
 - **A data da 1ª rodada é escolhida na Seleção**; as outras são 1ª data + intervalo × (n − 1).
 

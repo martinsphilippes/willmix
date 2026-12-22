@@ -72,7 +72,7 @@ export async function OrderRoundsSection({
   const productIds = [
     ...new Set(rounds.flatMap((r) => r.items.map((i) => i.productId))),
   ];
-  const [children, products, prep, sampleChildren, settings] =
+  const [children, products, prep, sampleChildren, settings, starts] =
     await Promise.all([
       childIds.length
         ? store.list("orders", { filter: { id: childIds } })
@@ -88,6 +88,9 @@ export async function OrderRoundsSection({
           )
         : Promise.resolve([] as Order[]),
       import("@/lib/settings").then((m) => m.getSettings()),
+      import("@/lib/services/purchase-rounds").then((m) =>
+        m.roundStarts(order),
+      ),
     ]);
   const urgentDone = sampleChildren.some((o) => o.sampleUrgent);
   const canUrgent =
@@ -99,7 +102,9 @@ export async function OrderRoundsSection({
   const preparationDone = prep
     .slice(0, 4)
     .every((v) => v.state === "done" || v.state === "na");
-  const due = rounds.some((r) => !r.orderId && r.expectedAt <= today);
+  const due = rounds.some(
+    (r) => !r.orderId && (starts.get(r.index) ?? r.expectedAt) <= today,
+  );
   return (
     <>
       {/* Visão geral do Master control (dono, 18/12/2026): todos os filhos
@@ -131,6 +136,7 @@ export async function OrderRoundsSection({
             )
           }
           products={new Map(products.map((p) => [p.id, p.name]))}
+          starts={starts}
           today={today}
           preparationDone={preparationDone}
           t={t}

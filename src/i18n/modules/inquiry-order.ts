@@ -215,7 +215,7 @@ export const pt = {
   "inquiryOrder.list.draft": "Abrir rascunho do pedido",
   "inquiryOrder.list.orders": "Ver os pedidos",
   "inquiryOrder.orders.waiting":
-    "em espera até a Preparação do Master control e o dia da entrega",
+    "em espera até a Preparação do Master control e o dia de começar a entrega",
   "inquiryOrder.form.importType": "Tipo de importação",
   "inquiryOrder.form.importTypeHint":
     "Vai ao Sankhya no Master control e nos filhos; o pedido de amostras vai como Amostra.",
@@ -440,7 +440,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.list.draft": "Open the order draft",
   "inquiryOrder.list.orders": "See the orders",
   "inquiryOrder.orders.waiting":
-    "waiting for the Master control's Preparation and the delivery date",
+    "waiting for the Master control's Preparation and the delivery's start date",
   "inquiryOrder.form.importType": "Import type",
   "inquiryOrder.form.importTypeHint":
     "Sent to Sankhya on the parent and child orders; the sample order goes as Sample.",
@@ -656,7 +656,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.supplier_request": "决定供应商的回复",
   "inquiryOrder.list.draft": "打开订单草稿",
   "inquiryOrder.list.orders": "查看订单",
-  "inquiryOrder.orders.waiting": "等待 Master control 的准备完成及该批日期",
+  "inquiryOrder.orders.waiting": "等待 Master control 的准备完成及该批开始日期",
   "inquiryOrder.form.importType": "进口类型",
   "inquiryOrder.form.importTypeHint":
     "随 Master control 和子订单发送到 Sankhya；样品订单按“样品”发送。",

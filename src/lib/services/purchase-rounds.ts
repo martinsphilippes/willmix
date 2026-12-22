@@ -11,7 +11,12 @@ import {
   type PurchaseRound,
   type User,
 } from "@/lib/db";
-import { dueRounds, isRoundsParent, mapLaneKey } from "@/lib/purchase-rounds";
+import {
+  dueRounds,
+  isRoundsParent,
+  mapLaneKey,
+  roundStartAt,
+} from "@/lib/purchase-rounds";
 import {
   legacyGroupOfItem,
   requirementFlowFields,
@@ -37,7 +42,8 @@ import { brasiliaDay } from "@/lib/dates";
 /*
  * Pedidos filhos da programação de compra (docs/PURCHASE_SCHEDULE.md). O
  * pedido pai guarda o total, a negociação e a Preparação (artes, certificado,
- * MOQ e prazo confirmados). No dia de cada rodada nasce um pedido filho com as
+ * MOQ e prazo confirmados). No dia de começar cada rodada (`roundStarts`, antes
+ * do Prazo de entrega) nasce um pedido filho com as
  * peças da rodada, o preço negociado e os parceiros do pai; os itens da
  * Preparação vêm feitos (cópia dos do pai, com os mesmos arquivos) e o filho
  * começa no contrato, que cada rodada assina de novo.
@@ -75,7 +81,45 @@ async function preparationDone(orderId: string): Promise<boolean> {
 }
 
 /**
- * Faz nascer os pedidos filhos das rodadas que chegaram ao dia (de um pai ou
+ * O dia em que cada entrega do pai começa, pelo número dela (`roundStartAt`).
+ * O prazo de produção é o maior entre os confirmados na Embalagem do pai para
+ * os produtos da entrega: é ele que o ETD dela vai usar.
+ */
+export async function roundStarts(
+  parent: Pick<Order, "id" | "purchaseRounds">,
+): Promise<Map<number, string>> {
+  const store = getStore();
+  const { getSettings } = await import("@/lib/settings");
+  const { leadTimeDaysOf } = await import("@/lib/pre-production");
+  const { LANE_KEYS, itemIdOf } = await import("@/lib/purchase-lanes");
+  const [settings, items, requirements] = await Promise.all([
+    getSettings(),
+    store.list("order_items", { filter: { orderId: parent.id } }),
+    store.list("requirements", { filter: { orderId: parent.id } }),
+  ]);
+  const rules = {
+    transitDays: settings.freightTransitDays,
+    marginDays: settings.etaMarginDays,
+    slackDays: settings.roundStartSlackDays,
+  };
+  const productOf = new Map(items.map((i) => [i.id, i.productId]));
+  const leads = requirements.filter((r) =>
+    r.key.startsWith(LANE_KEYS.leadTime),
+  );
+  return new Map(
+    (parent.purchaseRounds ?? []).map((round) => {
+      const products = new Set(round.items.map((i) => i.productId));
+      const own = leads.filter((r) => {
+        const product = productOf.get(itemIdOf(r.key) ?? "");
+        return !!product && products.has(product);
+      });
+      return [round.index, roundStartAt(round, leadTimeDaysOf(own), rules)];
+    }),
+  );
+}
+
+/**
+ * Faz nascer os pedidos filhos das rodadas que chegaram ao dia de começar (de um pai ou
  * de todos). Pai cancelado não gera; pai com a Preparação aberta espera.
  * Devolve os pedidos criados.
  */
@@ -104,15 +148,19 @@ export async function spawnDueRounds(
       parent.status === "CLOSED"
     )
       continue;
+    // Pedido de homologação: a rodada diária não o move (as entregas avisariam
+    // o fornecedor de verdade).
+    if (!options.orderId && parent.portalOnly) continue;
     // Algo no dia: uma rodada por nascer, um filho em espera por começar ou
     // o pedido de amostras em espera (ele não espera data, só a Preparação).
+    const starts = await roundStarts(parent);
     if (
-      !(parent.purchaseRounds ?? []).some((r) => r.expectedAt <= today) &&
+      ![...starts.values()].some((start) => start <= today) &&
       !(parent.samplesApart && (await heldSampleOrders(parent.id)).length)
     )
       continue;
     if (!(await preparationDone(parent.id))) continue;
-    created.push(...(await spawnParent(user, parent, today)));
+    created.push(...(await spawnParent(user, parent, today, starts)));
   }
   return created;
 }
@@ -135,7 +183,9 @@ async function spawnParent(
   user: User | null,
   parent: Order,
   today: string,
+  starts: ReadonlyMap<number, string>,
 ): Promise<Order[]> {
+  const startOf = (r: PurchaseRound) => starts.get(r.index) ?? r.expectedAt;
   const store = getStore();
   // Os filhos que já existem valem mais que a marca no pai (dois disparos
   // juntos, ou a marca que não chegou a ser gravada).
@@ -151,7 +201,7 @@ async function spawnParent(
       : r;
   });
   const created: Order[] = [];
-  for (const round of dueRounds(rounds, today)) {
+  for (const round of dueRounds(rounds, today, startOf)) {
     const child = await createRoundOrder(user, parent, round, rounds.length);
     // Pedido da consulta (docs/INQUIRY_ORDER.md): o documento da entrega
     // já foi incluído no Sankhya na confirmação; o filho o recebe.
@@ -163,10 +213,10 @@ async function spawnParent(
     await store.update("orders", parent.id, { purchaseRounds: rounds });
   }
   // Filhos nascidos na confirmação (docs/INQUIRY_ORDER.md, seção 9): ficam
-  // em espera até a Preparação do pai concluir e o dia da entrega chegar;
+  // em espera até a Preparação do pai concluir e o dia de começar chegar;
   // aí recebem a Preparação pronta e começam no contrato.
   for (const round of rounds) {
-    if (!round.orderId || round.expectedAt > today) continue;
+    if (!round.orderId || startOf(round) > today) continue;
     const child = existing.find((o) => o.id === round.orderId);
     if (!child?.held) continue;
     created.push(await releaseRoundOrder(user, parent, child, rounds.length));
@@ -205,7 +255,7 @@ async function spawnParent(
  * Todos os pedidos filhos nascem na confirmação do pedido pai (dono,
  * 01/12/2026; docs/INQUIRY_ORDER.md, seção 9), cada um com as peças da sua
  * entrega. Nascem em espera: aparecem nas telas de pedidos, sem pendências
- * nem avisos, até a Preparação do pai concluir e o dia da entrega chegar
+ * nem avisos, até a Preparação do pai concluir e o dia de começar chegar
  * (`spawnDueRounds`). Devolve os criados.
  */
 export async function spawnWaitingRounds(

@@ -253,7 +253,7 @@ describe("variações de cor do vencedor até o pedido", () => {
     expect(colored.colorAssortment).toBe("BEGE / CARVALHO / MARROM");
     const schedule = buildSchedule({
       intervalDays: 30,
-      firstDate: today,
+      firstDate: addDaysIso(today, 88),
       // 31 + 30 caixas de 48.
       quantities: [1488, 1440],
     });

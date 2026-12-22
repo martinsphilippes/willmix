@@ -158,12 +158,13 @@ export const pt = {
   "orders.error.urgent_samples_already":
     "As amostras emergenciais deste pedido já foram feitas.",
   "purchaseRounds.order.parentHint":
-    "Master control: guarda o total, a negociação, as artes e o certificado. Ele não vai a contrato nem produção. Cada programação nasce como pedido filho no dia combinado, com as artes e o certificado deste pedido e o seu próprio contrato.",
-  "purchaseRounds.order.waiting": "Nasce em {date}",
+    "Master control: guarda o total, a negociação, as artes e o certificado. Ele não vai a contrato nem produção. Cada programação é um pedido filho e começa antes do Prazo de entrega, a tempo do contrato, do sinal, da produção e do trânsito, com as artes e o certificado deste pedido e o seu próprio contrato.",
+  "purchaseRounds.order.waiting": "Começa em {date}",
   "purchaseRounds.order.waitingPrep":
     "Dia chegou: nasce quando a preparação deste pedido concluir",
   "purchaseRounds.order.child": "Pedido #{n}",
-  "purchaseRounds.order.childHeld": "em espera",
+  "purchaseRounds.order.childHeld": "em espera até {date}",
+  "purchaseRounds.order.childHeldPrep": "em espera da Preparação",
   "purchaseRounds.order.sameProducts":
     "Os mesmos {n} produto(s) em todas as programações; os produtos e as cores estão na aba Produtos.",
   "purchaseRounds.col.products": "Produtos",
@@ -387,12 +388,13 @@ export const en: Record<keyof typeof pt, string> = {
   "orders.error.urgent_samples_already":
     "The emergency samples of this order were already created.",
   "purchaseRounds.order.parentHint":
-    "Master control: holds the total, the negotiation, the artwork and the certificate. It does not go to contract or production. Each round is born as a child order on the agreed day, with this order's artwork and certificate and its own contract.",
-  "purchaseRounds.order.waiting": "Born on {date}",
+    "Master control: holds the total, the negotiation, the artwork and the certificate. It does not go to contract or production. Each round is a child order and starts before its delivery deadline, in time for the contract, the down payment, production and transit, with this order's artwork and certificate and its own contract.",
+  "purchaseRounds.order.waiting": "Starts on {date}",
   "purchaseRounds.order.waitingPrep":
     "Day reached: born when this order's preparation is done",
   "purchaseRounds.order.child": "Order #{n}",
-  "purchaseRounds.order.childHeld": "on hold",
+  "purchaseRounds.order.childHeld": "on hold until {date}",
+  "purchaseRounds.order.childHeldPrep": "waiting for the Preparation",
   "purchaseRounds.order.sameProducts":
     "The same {n} product(s) in every delivery; products and colors are in the Products tab.",
   "purchaseRounds.col.products": "Products",
@@ -484,7 +486,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.form.toggle": "采购计划",
   "purchaseRounds.form.ask": "未来几个月分批下单？",
   "purchaseRounds.form.hint":
-    "从第 1 批日期开始，按固定间隔将总数分成多批订单。Pre-order 会把计划交给 Book 负责人。批准后，采购订单成为 Master control，每一批在约定日期生成子订单，沿用 Master control 的谈判和设计稿。",
+    "从第 1 批日期开始，按固定间隔将总数分成多批订单。Pre-order 会把计划交给 Book 负责人。批准后，采购订单成为 Master control，每一批为一个子订单，在交货期限之前开始，留出合同、定金、生产和运输时间，沿用 Master control 的谈判和设计稿。",
   "purchaseRounds.form.hintRequest":
     "将总量按固定间隔分成多个订单批次，从第 1 批日期开始。每个产品的计划随申请一起发送给 Wellmix。",
   "purchaseRounds.form.interval": "批次间隔",
@@ -605,10 +607,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "orders.error.urgent_samples_already": "本订单的紧急样品已经生成。",
   "purchaseRounds.order.parentHint":
     "Master control：保存总数、谈判、设计稿和证书，不进入合同和生产。每一批在约定日期生成子订单，沿用本订单的设计稿和证书，并有自己的合同。",
-  "purchaseRounds.order.waiting": "{date} 生成",
+  "purchaseRounds.order.waiting": "{date} 开始",
   "purchaseRounds.order.waitingPrep": "日期已到：本订单准备完成后生成",
   "purchaseRounds.order.child": "订单 #{n}",
-  "purchaseRounds.order.childHeld": "等待中",
+  "purchaseRounds.order.childHeld": "等待至 {date}",
+  "purchaseRounds.order.childHeldPrep": "等待准备完成",
   "purchaseRounds.order.sameProducts":
     "每批交货都是相同的 {n} 个产品；产品和颜色见“产品”标签页。",
   "purchaseRounds.col.products": "产品",
