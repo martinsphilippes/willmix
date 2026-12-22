@@ -29,6 +29,8 @@ import {
 import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import { InfoTip } from "@/components/info-tip";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { getStore, type Order, type User } from "@/lib/db";
 import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
 import { describeTerms } from "@/components/supplier-terms-text";
@@ -568,6 +570,7 @@ export default async function PurchaseOrderPage({
                   ) : null}
                 </Th>
                 <Th className="text-right">{t("orderSign.total")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -623,6 +626,13 @@ export default async function PurchaseOrderPage({
                     <Td className="whitespace-nowrap text-right tabular-nums">
                       {money(row.total)}
                     </Td>
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId: order.id, orderItemId: row.itemId }}
+                        label={`${t("chat.openItem")}: ${productNameText(t, row.name)}`}
+                      />
+                    </ActionsTd>
                   </tr>
                   {/* Variações de cor: cada cor na própria linha, do mesmo
                       produto (as peças somam a linha de cima). */}
@@ -643,6 +653,7 @@ export default async function PurchaseOrderPage({
                         {c.quantity.toLocaleString(t.intl)} {row.unit}
                       </Td>
                       <Td colSpan={3} />
+                      <ActionsTd>{null}</ActionsTd>
                     </tr>
                   ))}
                 </Fragment>
@@ -670,6 +681,7 @@ export default async function PurchaseOrderPage({
                 >
                   {money(doc.total)}
                 </Td>
+                <ActionsTd>{null}</ActionsTd>
               </tr>
             </tbody>
           </Table>

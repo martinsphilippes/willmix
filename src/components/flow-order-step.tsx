@@ -31,6 +31,8 @@ import { pendingBefore, sequenceOrder } from "@/lib/step-sequence";
 import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import { OrderShippingCard } from "./order-shipping-card";
 import { ShippingSummaryCard } from "./shipping-summary-card";
 import { CommercialPhotoCard } from "./commercial-photo-card";
@@ -1005,7 +1007,9 @@ export async function FlowOrderInStep({
   const orderSide =
     !focusRow && productRows.length && (artBrief || artwork) ? (
       <>
-        {artBrief ? <ArtBriefCard t={t} view={artBrief} part="order" /> : null}
+        {artBrief ? (
+          <ArtBriefCard t={t} orderId={order.id} view={artBrief} part="order" />
+        ) : null}
         {artwork ? (
           <ArtworkCard
             t={t}
@@ -1172,6 +1176,7 @@ export async function FlowOrderInStep({
         {focusRow && artBrief ? (
           <ArtBriefCard
             t={t}
+            orderId={order.id}
             view={artBrief}
             part="product"
             itemId={focusRow.itemId}
@@ -1371,6 +1376,7 @@ export async function FlowOrderInStep({
                       <Th>{t("stepProducts.col.photo")}</Th>
                       <Th>{t("flow.order.product")}</Th>
                       <Th className="text-right">{t("flow.order.quantity")}</Th>
+                      <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
                   <tbody>
@@ -1397,6 +1403,13 @@ export async function FlowOrderInStep({
                         <Td className="text-right tabular-nums">
                           {i.quantity.toLocaleString(t.intl)} {i.unit}
                         </Td>
+                        {/* P7: a conversa de cada produto na linha. */}
+                        <ActionsTd>
+                          <ChatOpenButton
+                            target={{ orderId: order.id, orderItemId: i.id }}
+                            label={`${t("chat.openItem")}: ${productNameText(t, i.name)}`}
+                          />
+                        </ActionsTd>
                       </tr>
                     ))}
                   </tbody>
@@ -1542,6 +1555,7 @@ export async function FlowOrderInStep({
           {productRows.length && !focusRow ? (
             <StepProductsTable
               t={t}
+              orderId={order.id}
               rows={productRows}
               touches={productTouches}
               chat={productChat}
@@ -1817,7 +1831,9 @@ export async function FlowOrderInStep({
           ) : null}
           {(artBrief || artwork) && !focusRow && !productRows.length ? (
             <>
-              {artBrief ? <ArtBriefCard t={t} view={artBrief} /> : null}
+              {artBrief ? (
+                <ArtBriefCard t={t} orderId={order.id} view={artBrief} />
+              ) : null}
               {artwork ? (
                 <ArtworkCard
                   t={t}

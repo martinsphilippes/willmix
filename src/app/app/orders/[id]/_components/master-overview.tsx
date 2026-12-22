@@ -5,6 +5,8 @@ import { getStore } from "@/lib/db";
 import { childKindLabel, childSortKey } from "@/lib/order-kind";
 import { currentMilestone, milestoneTitle } from "@/lib/milestones";
 import { Badge, Card, formatMoney } from "@/components/ui";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Visão geral do Master control (dono, 18/12/2026): no pedido pai, para a
@@ -209,11 +211,17 @@ export async function MasterOverview({
                     </th>
                   </>
                 ) : null}
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => {
                 const p = productOf.get(r.productId);
+                // O item do produto no Master control (sem ele, o de um
+                // filho), para a conversa da linha.
+                const rowItem =
+                  parentItems.find((i) => i.productId === r.productId) ??
+                  items.find((i) => i.productId === r.productId);
                 return (
                   <tr
                     key={r.productId}
@@ -264,6 +272,18 @@ export async function MasterOverview({
                         </td>
                       </>
                     ) : null}
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      {rowItem ? (
+                        <ChatOpenButton
+                          target={{
+                            orderId: rowItem.orderId,
+                            orderItemId: rowItem.id,
+                          }}
+                          label={`${t("chat.openItem")}: ${p?.name ?? rowItem.name}`}
+                        />
+                      ) : null}
+                    </ActionsTd>
                   </tr>
                 );
               })}
@@ -298,6 +318,7 @@ export async function MasterOverview({
                     </td>
                   </>
                 ) : null}
+                <ActionsTd>{null}</ActionsTd>
               </tr>
             </tfoot>
           </table>

@@ -13,6 +13,8 @@ import {
   saveCertMemorialResultAction,
 } from "@/app/app/actions/cert-memorial";
 import { SubmitButton } from "./submit-button";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   Alert,
   Badge,
@@ -263,6 +265,7 @@ export function CertMemorialCard({
                 <Th>{t("certMemorial.col.state")}</Th>
                 <Th>{t("certMemorial.col.missing")}</Th>
                 <Th />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -291,6 +294,16 @@ export function CertMemorialCard({
                         {t("certMemorial.openProduct")}
                       </TextLink>
                     </Td>
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{
+                          orderId: view.order.id,
+                          orderItemId: l.item.id,
+                        }}
+                        label={`${t("chat.openItem")}: ${l.item.name}`}
+                      />
+                    </ActionsTd>
                   </tr>
                 );
               })}

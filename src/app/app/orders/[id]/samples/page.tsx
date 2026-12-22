@@ -21,6 +21,8 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   acceptSampleOrderAction,
   decideSampleOrderAction,
@@ -107,6 +109,7 @@ export default async function SampleOrderPage({
                 <Th>{t("sampleOrder.col.product")}</Th>
                 <Th className="text-right">{t("sampleOrder.col.variants")}</Th>
                 <Th className="text-right">{t("sampleOrder.col.quantity")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -117,6 +120,13 @@ export default async function SampleOrderPage({
                   <Td className="text-right font-medium" data-sample-qty>
                     {l.quantity}
                   </Td>
+                  {/* P7: a conversa de cada produto na linha. */}
+                  <ActionsTd>
+                    <ChatOpenButton
+                      target={{ orderId: order.id, orderItemId: l.itemId }}
+                      label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                    />
+                  </ActionsTd>
                 </tr>
               ))}
               <tr>
@@ -125,6 +135,7 @@ export default async function SampleOrderPage({
                 <Td className="text-right font-semibold" data-sample-total>
                   {sampleTotal(lines)}
                 </Td>
+                <ActionsTd>{null}</ActionsTd>
               </tr>
             </tbody>
           </Table>

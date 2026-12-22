@@ -34,6 +34,7 @@ import {
 } from "@/components/ui";
 import { ActionError } from "@/components/action-error";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ChatOpenButton } from "@/components/chat-open-button";
 import { SubmitButton } from "@/components/submit-button";
 import {
   reviewInspectionSheetAction,
@@ -474,6 +475,14 @@ export async function InspectionSheetCard({
                             : "—"}
                         </Td>
                         <ActionsTd>
+                          {/* P7: a conversa de cada produto na linha. */}
+                          <ChatOpenButton
+                            target={{
+                              orderId: order.id,
+                              orderItemId: line.item.id,
+                            }}
+                            label={`${t("chat.openItem")}: ${productNameText(t, line.item.name)}`}
+                          />
                           <OpenLink
                             href={hrefOf(line.item.id)}
                             label={t("stepProducts.open")}

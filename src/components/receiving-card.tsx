@@ -30,6 +30,8 @@ import {
 import { SubmitButton } from "./submit-button";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   StepActionBlock,
   StepActions,
@@ -95,6 +97,16 @@ export function ReceivingCard({
         <input type="hidden" name="returnTo" value={returnTo} />
       ) : null}
     </>
+  );
+  // P7: a conversa de cada produto na linha (o item do pedido), na última
+  // coluna, presa à direita (P15).
+  const chatCell = (item: ReceivingView["items"][number]) => (
+    <ActionsTd>
+      <ChatOpenButton
+        target={{ orderId: order.id, orderItemId: item.id }}
+        label={`${t("chat.openItem")}: ${productNameText(t, item.name)}`}
+      />
+    </ActionsTd>
   );
   const money = (n: number | null, c: string | null) =>
     n === null ? "—" : formatMoney(n, c ?? "BRL", t);
@@ -229,6 +241,7 @@ export function ReceivingCard({
             <Th>{t("receiving.col.received")}</Th>
             <Th>{t("receiving.col.damaged")}</Th>
             <Th>{t("receiving.col.note")}</Th>
+            <ActionsTh label={t("tableParts.actions")} />
           </tr>
         </thead>
         <tbody>
@@ -298,6 +311,7 @@ export function ReceivingCard({
                     aria-label={`${t("receiving.note")}: ${item.name}`}
                   />
                 </Td>
+                {chatCell(item)}
               </tr>
             );
           })}
@@ -480,6 +494,7 @@ export function ReceivingCard({
                 <Th className="text-right">{t("receiving.col.damaged")}</Th>
                 <Th>{t("receiving.col.divergence")}</Th>
                 <Th>{t("receiving.col.note")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -526,6 +541,7 @@ export function ReceivingCard({
                       )}
                     </Td>
                     <Td className="min-w-40">{c?.note || "—"}</Td>
+                    {chatCell(item)}
                   </tr>
                 );
               })}
