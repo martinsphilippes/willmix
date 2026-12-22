@@ -44,9 +44,9 @@ export interface PhotoSlot {
   n: number | null;
   /**
    * "assortment": só com mais de uma variação ou cor; "inner": só com caixa
-   * inner (peças na inner).
+   * inner (peças na inner); "battery": só no produto com pilha ou bateria.
    */
-  required: boolean | "assortment" | "inner";
+  required: boolean | "assortment" | "inner" | "battery";
   /** Vídeo: arquivo, sem a redução de foto. */
   video?: boolean;
 }
@@ -58,6 +58,8 @@ export const INSPECTION_PHOTO_SLOTS: PhotoSlot[] = [
   { key: "package_label", n: 4, required: true },
   { key: "master_dun", n: 5, required: true },
   { key: "inner_dun", n: 6, required: "inner" },
+  // Depois da foto 7 (a comercial, que o portal traz; dono, 22/12/2026).
+  { key: "battery_closure", n: 8, required: "battery" },
 ];
 export const INSPECTION_VIDEO_SLOT: PhotoSlot = {
   key: "video",
@@ -65,7 +67,7 @@ export const INSPECTION_VIDEO_SLOT: PhotoSlot = {
   required: true,
   video: true,
 };
-/** Tudo o que o Supplier sobe: as seis fotos e o vídeo. */
+/** Tudo o que o Supplier sobe: as fotos e o vídeo. */
 export const INSPECTION_UPLOAD_SLOTS: PhotoSlot[] = [
   ...INSPECTION_PHOTO_SLOTS,
   INSPECTION_VIDEO_SLOT,
@@ -188,6 +190,22 @@ export interface SheetCell {
   outOfRange: boolean;
 }
 
+/**
+ * O Cadastrar produto diz que o produto usa pilha ou bateria (também a do
+ * acessório). Vale para o memorial de certificação e para a inspeção.
+ */
+export function usesBattery(
+  registration: Readonly<Record<string, unknown>> | null | undefined,
+): boolean {
+  const r = registration ?? {};
+  const text = (v: unknown) => typeof v === "string" && !!v.trim();
+  return (
+    Number(r.batteryQty || 0) + Number(r.accessoryBatteryQty || 0) > 0 ||
+    text(r.batteryType) ||
+    text(r.accessoryBatteryType)
+  );
+}
+
 /** Dado do relatório → campo do cadastro (o que a validação copia). */
 export const INSPECTION_PRODUCT_FIELDS: Partial<
   Record<InspectionField, keyof Product>
@@ -253,6 +271,8 @@ export interface SheetRowInput {
   > | null;
   /** A foto comercial da agência existe (foto 7). */
   hasCommercial?: boolean;
+  /** O produto usa pilha ou bateria: pede a foto do fechamento dela. */
+  battery?: boolean;
 }
 
 export interface SheetRow {
@@ -262,6 +282,8 @@ export interface SheetRow {
   assortment: boolean;
   /** Com caixa inner: a foto 6, as peças e o DUN da inner são exigidos. */
   inner: boolean;
+  /** Usa pilha ou bateria: a foto do fechamento é exigida. */
+  battery: boolean;
   missingFields: InspectionField[];
   missingSlots: string[];
   /** Peso bruto menor ou igual ao líquido. */
@@ -419,7 +441,8 @@ export function sheetRow(input: SheetRowInput): SheetRow {
   const applies = (required: PhotoSlot["required"]) =>
     required === true ||
     (required === "assortment" && assortment) ||
-    (required === "inner" && inner);
+    (required === "inner" && inner) ||
+    (required === "battery" && !!input.battery);
   const photos = input.sheet?.photos ?? {};
   const missingSlots = INSPECTION_UPLOAD_SLOTS.filter(
     (s) => applies(s.required) && !photos[s.key]?.length,
@@ -463,6 +486,7 @@ export function sheetRow(input: SheetRowInput): SheetRow {
     cells,
     assortment,
     inner,
+    battery: !!input.battery,
     missingFields,
     missingSlots,
     weightIssue,

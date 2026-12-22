@@ -289,6 +289,20 @@ export const DEFAULT_SETTINGS = {
    */
   urgentSampleEtdDays: 3,
   /**
+   * Fechamento automático da Solicitação de Booking (dono, 22/12/2026;
+   * docs/FREIGHT_BOOKING.md): tempo de trânsito (ETD → ETA) e a folga X;
+   * com 1 container, o valor (USD) que já libera, até quantos dias depois do
+   * ETD vale pedir o adiantamento, o quanto o novo ETD anda e os dias para o
+   * Supplier responder. Agente em branco: o único agente de carga ativo.
+   */
+  freightTransitDays: 45,
+  freightSlackDays: 7,
+  freightSingleValueUsd: 50000,
+  freightAdvanceWindowDays: 15,
+  freightAdvanceEtdDays: 7,
+  freightAdvanceAnswerDays: 2,
+  freightDefaultAgentId: "",
+  /**
    * Despachante do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
    * seção 17): com um produto cujo nome tem um dos termos (um por linha, sem
    * acento nem caixa), o pedido vai com o despachante da regra; sem nenhum,

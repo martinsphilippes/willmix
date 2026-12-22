@@ -22,6 +22,19 @@ let agent: User;
 let agentPartyId: string;
 let productId: string;
 
+/** O documento do booking (Freight Reference) que o agente anexa. */
+async function bookingDocument(user: User, orderId: string) {
+  const { uploadDocument } = await import("@/lib/services/documents");
+  const doc = await uploadDocument(
+    user,
+    new File([new Uint8Array([1, 2, 3])], "booking.pdf", {
+      type: "application/pdf",
+    }),
+    { orderId, type: "import_step", visibility: "internal" },
+  );
+  return doc.id;
+}
+
 /** Pedido de compra com o marco `milestone` aberto e `cartons` caixas. */
 async function purchaseOrder(
   cartons: number,
@@ -46,6 +59,22 @@ async function purchaseOrder(
     name: "Produto teste",
     quantity: cartons * 10,
     unit: "UN",
+  } as never);
+  // O que o Supplier informou na Inspeção, já aprovado.
+  await store.create("order_shipping", {
+    orderId: order.id,
+    status: "approved",
+    address: "Rua 1, Ningbo",
+    originPort: "NINGBO",
+    destinationPort: "SANTOS",
+    contactName: "Li Wei",
+    contactEmail: "li@fabrica.test",
+    contactPhone: "+86 1",
+    dangerousGoods: false,
+    cartons: null,
+    boxes: null,
+    totals: null,
+    review: null,
   } as never);
   await store.create("order_milestones", {
     orderId: order.id,
@@ -94,7 +123,7 @@ describe("Solicitação de Booking", () => {
   let b: Order;
   let bookingId: string;
 
-  it("a fila agrupa por Supplier, porto e família, com sugestão e oportunidade", async () => {
+  it("a fila agrupa por Supplier, local, destino e categoria, com sugestão e oportunidade", async () => {
     a = await purchaseOrder(50);
     b = await purchaseOrder(49);
     const soon = await purchaseOrder(20, "pre-production");
@@ -171,7 +200,36 @@ describe("Solicitação de Booking", () => {
     expect((await svc.bookingsFor(agent)).map((x) => x.id)).toContain(
       bookingId,
     );
-    expect(await svc.answerBooking(agent, bookingId, "BK-77", null)).toBe(2);
+    // A ficha do agente: uma por solicitação, sem valor nenhum.
+    const seen = (await svc.bookingDetail(agent, bookingId))!;
+    expect(seen.sheet).toMatchObject({
+      orderNumbers: [a.number, b.number].sort((x, y) => x - y),
+      loadingAddress: "Rua 1, Ningbo",
+      contactName: "Li Wei",
+      contactEmail: "li@fabrica.test",
+      originPort: "NINGBO",
+      destinationPort: "SANTOS",
+      containers: 1,
+      dangerousGoods: false,
+    });
+    expect(JSON.stringify(seen.sheet)).not.toMatch(/price|value|usd/i);
+    // Sem o documento do booking, não responde.
+    await expect(
+      svc.answerBooking(agent, bookingId, "BK-77", null),
+    ).rejects.toThrow("freight_booking_document_required");
+    expect(
+      await svc.answerBooking(
+        agent,
+        bookingId,
+        "BK-77",
+        await bookingDocument(agent, a.id),
+      ),
+    ).toBe(2);
+    // O mesmo arquivo nos dois pedidos.
+    const steps = await getStore().list("import_steps", {
+      filter: { orderId: [a.id, b.id], key: "booking" },
+    });
+    expect(steps.every((x) => !!x.documentId)).toBe(true);
     const detail = await svc.bookingDetail(admin, bookingId);
     expect(detail?.answer).toBe("BK-77");
     expect(detail?.allSubmitted).toBe(true);
@@ -199,7 +257,13 @@ describe("Solicitação de Booking", () => {
       null,
     );
     expect(
-      await svc.answerBooking(admin, saved.id, "BK-W", null, "2026-12-22"),
+      await svc.answerBooking(
+        admin,
+        saved.id,
+        "BK-W",
+        await bookingDocument(admin, solo.id),
+        "2026-12-22",
+      ),
     ).toBe(1);
     const step = (
       await getStore().list("import_steps", {

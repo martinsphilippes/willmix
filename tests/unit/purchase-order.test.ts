@@ -1439,6 +1439,12 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await ship.saveOrderShipping(supplierA, order.id, {
       address: "Fábrica de teste, Ningbo",
       originPort: "NINGBO",
+      contact: {
+        name: "Contato de teste",
+        email: "contato@fabrica.test",
+        phone: "+86 1",
+      },
+      dangerousGoods: false,
       cartons: Object.fromEntries(draft.cartonLines.map((l) => [l.key, "1"])),
     });
     await expect(ship.submitOrderShipping(supplierA, order.id)).rejects.toThrow(

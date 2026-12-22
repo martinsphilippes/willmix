@@ -10,9 +10,9 @@ import {
 } from "@/lib/freight-booking";
 
 /*
- * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): de 1 a
- * 5 containers inteiros, cada um com 98% ou mais, de um Supplier, um porto e
- * uma família só; a sugestão leva o maior número de containers cheios.
+ * Solicitação de Booking (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md): de
+ * 1 a 5 containers inteiros, cada um com 98% ou mais, de um Supplier, um local
+ * de envio, um porto de destino e uma categoria só; a sugestão leva o maior número de containers cheios.
  */
 const CAP = 70;
 
@@ -25,7 +25,9 @@ const cand = (
   orderNumber: Number(id.replace(/\D/g, "")) || 1,
   supplierId: "s1",
   originPort: "CNNGB",
-  familyCode: "F1",
+  loadingAddress: "Rua 1, Ningbo",
+  destinationPort: "SANTOS",
+  category: "other",
   readyAt: "2026-12-20",
   inspectedAt: "2026-12-18",
   // Caixas de 0,1 m³.
@@ -55,14 +57,20 @@ describe("bookingPlan", () => {
     expect(plan.problems).toContain("over_max");
   });
 
-  it("não mistura Supplier, porto nem família", () => {
+  it("não mistura Supplier, local, porto de destino nem categoria", () => {
     const plan = bookingPlan(
-      [cand("o1", 35), cand("o2", 34.5, { originPort: "CNSHA" })],
+      [cand("o1", 35), cand("o2", 34.5, { loadingAddress: "Rua 2, Yiwu" })],
       CAP,
     );
     expect(plan.problems).toContain("mixed_group");
+    expect(
+      bookingPlan(
+        [cand("o1", 35), cand("o2", 34.5, { destinationPort: "ITAPOA" })],
+        CAP,
+      ).problems,
+    ).toContain("mixed_group");
     expect(groupKeyOf(cand("o1", 1))).not.toBe(
-      groupKeyOf(cand("o1", 1, { familyCode: "F2" })),
+      groupKeyOf(cand("o1", 1, { category: "toys" })),
     );
   });
 
@@ -113,14 +121,20 @@ describe("suggestBooking", () => {
 describe("oportunidades e janela", () => {
   it("inspeção em até 7 dias e sinal a pagar", () => {
     const now = new Date("2026-12-21T12:00:00Z");
-    const g = groupKeyOf(cand("o1", 1));
+    const g = cand("o1", 1);
+    const facts = {
+      supplierId: g.supplierId,
+      loadingAddress: null,
+      destinationPort: null,
+      category: g.category,
+    };
     const out = prospectsFor(
       g,
       [
         {
           orderId: "a",
           orderNumber: 1,
-          groupKey: g,
+          ...facts,
           cbm: 10,
           expectedAt: "2026-12-25T00:00:00Z",
           stage: "pre_production",
@@ -128,7 +142,7 @@ describe("oportunidades e janela", () => {
         {
           orderId: "b",
           orderNumber: 2,
-          groupKey: g,
+          ...facts,
           cbm: 10,
           expectedAt: "2027-01-10T00:00:00Z",
           stage: "pre_production",
@@ -136,7 +150,7 @@ describe("oportunidades e janela", () => {
         {
           orderId: "c",
           orderNumber: 3,
-          groupKey: g,
+          ...facts,
           cbm: 10,
           expectedAt: null,
           stage: "down_payment",
@@ -144,7 +158,8 @@ describe("oportunidades e janela", () => {
         {
           orderId: "d",
           orderNumber: 4,
-          groupKey: "outro",
+          ...facts,
+          supplierId: "outro",
           cbm: 10,
           expectedAt: "2026-12-22T00:00:00Z",
           stage: "pre_production",

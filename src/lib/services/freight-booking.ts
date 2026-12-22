@@ -6,27 +6,37 @@ import {
   getStore,
   type FreightBooking,
   type FreightBookingLine,
+  type FreightBookingSheet,
+  type OrderShipping,
   type Order,
   type User,
 } from "@/lib/db";
 import {
+  bookingCategoryOf,
   bookingPlan,
   candidateCartons,
   candidateCbm,
   candidateComplete,
+  closesAlone,
+  candidateGrossKg,
+  couldJoinGroup,
   fullContainersOf,
   groupKeyOf,
   prospectsFor,
   suggestBooking,
+  type AdvanceCandidate,
   type BookingCandidate,
+  type BookingCategory,
+  type ClosingCandidate,
   type BookingPlan,
   type BookingProspect,
 } from "@/lib/freight-booking";
+import type { Translate } from "@/i18n";
 import { isOrderOpen } from "@/lib/order-status";
 import { inspectionDueOf } from "@/lib/pre-production";
 import { getSettings } from "@/lib/settings";
 import { audit } from "./audit";
-import { notify } from "./notifications";
+import { notify, notifyWellmix } from "./notifications";
 import { referenceContainer } from "./request-occupancy";
 
 /*
@@ -104,21 +114,24 @@ export const followsFreightBooking = (
 /* Fila e oportunidades                                                      */
 /* ------------------------------------------------------------------------ */
 
-export interface PoolCandidate extends BookingCandidate {
+export interface PoolCandidate extends ClosingCandidate {
   cbm: number;
   cartons: number;
   complete: boolean;
-  etd: string | null;
   sampleOrder: boolean;
+  /** Pedido só do portal (homologação): o portal nunca o envia sozinho. */
+  portalOnly: boolean;
+  /** Parte inspecionada: o pedido de onde ela saiu. */
+  splitOfOrderId: string | null;
 }
 
 export interface BookingGroup {
   key: string;
   supplierId: string | null;
   supplierName: string | null;
-  originPort: string | null;
-  familyCode: string | null;
-  familyName: string | null;
+  loadingAddress: string | null;
+  destinationPort: string | null;
+  category: BookingCategory | null;
   candidates: PoolCandidate[];
   totalCbm: number;
   /** Containers cheios que a fila do grupo daria (até 5). */
@@ -129,10 +142,16 @@ export interface BookingGroup {
   >;
   /** Containers cheios com as oportunidades somadas. */
   possibleWithProspects: number;
+  /** Os pedidos do grupo que ainda vão passar pela inspeção. */
+  upcoming: AdvanceCandidate[];
 }
 
 export interface BookingPool {
-  container: { code: string; capacityCbm: number } | null;
+  container: {
+    code: string;
+    capacityCbm: number;
+    maxWeightKg?: number | null;
+  } | null;
   groups: BookingGroup[];
   /** Pedidos da fila sem caixa ou CBM em algum produto. */
   incomplete: number;
@@ -140,13 +159,40 @@ export interface BookingPool {
 
 interface OrderFacts {
   originPort: string | null;
+  loadingAddress: string | null;
+  destinationPort: string | null;
+  category: BookingCategory | null;
   familyCode: string | null;
+  incoterm: string | null;
+  /** ETD e ETA combinados na entrega (dias ISO). */
+  plannedEtd: string | null;
+  eta: string | null;
+  valueUsd: number | null;
+  shipping: OrderShipping | null;
   lines: BookingCandidate["lines"];
 }
 
-/** Porto, família e as caixas de cada pedido. */
+/** Valor dos itens em USD, pelo câmbio do dia; nulo sem preço ou câmbio. */
+function usdOf(
+  value: number | null,
+  currency: string | null,
+  rates: Readonly<Record<string, number>>,
+): number | null {
+  if (value === null || !currency) return null;
+  if (currency === "USD") return value;
+  // As cotações são em BRL por unidade da moeda.
+  const from = currency === "BRL" ? 1 : rates[currency];
+  return from && rates.USD ? (value * from) / rates.USD : null;
+}
+
+/** Local, portos, categoria, datas, valor e as caixas de cada pedido. */
 async function orderFacts(orders: readonly Order[]) {
   const store = getStore();
+  const { getFxRates } = await import("./fx");
+  const needsFx = orders.some((o) => (o.fobCurrency ?? "USD") !== "USD");
+  const rates = needsFx
+    ? ((await getFxRates().catch(() => null))?.rates ?? {})
+    : {};
   const ids = orders.map((o) => o.id);
   const parentIds = [
     ...new Set(
@@ -208,8 +254,25 @@ async function orderFacts(orders: readonly Order[]) {
       (order.lineId ? familyOfLine.get(order.lineId) : null) ??
       (firstProduct?.lineId ? familyOfLine.get(firstProduct.lineId) : null) ??
       null;
-    const shipping = shippingOf.get(order.id);
+    const shipping = shippingOf.get(order.id) ?? null;
+    const delivery =
+      terms?.deliveries?.[Math.max(0, (order.roundIndex ?? 1) - 1)];
+    const priced = mine.length > 0 && mine.every((i) => i.unitPrice !== null);
+    const value =
+      order.fobTotal ??
+      (priced ? mine.reduce((a, i) => a + i.unitPrice! * i.quantity, 0) : null);
+    // Só o que a Inspeção aprovou vale como peso da carga.
+    const grossTotal = shipping?.totals?.grossKg ?? null;
     out.set(order.id, {
+      loadingAddress: shipping?.address?.trim() || null,
+      destinationPort:
+        order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null,
+      category: bookingCategoryOf(familyCode),
+      incoterm: order.incoterm ?? terms?.incoterm ?? null,
+      plannedEtd: delivery?.etd || null,
+      eta: delivery?.eta || null,
+      valueUsd: usdOf(value, order.fobCurrency ?? null, rates as never),
+      shipping,
       originPort:
         shipping?.originPort?.trim() ||
         (terms as { portCode?: string } | null)?.portCode?.trim() ||
@@ -226,6 +289,9 @@ async function orderFacts(orders: readonly Order[]) {
                 name: mine.map((i) => i.name).join(", "),
                 cartons: shipping.totals.cartons,
                 cbmPerCarton: shipping.totals.cbm / shipping.totals.cartons,
+                grossKgPerCarton: grossTotal
+                  ? grossTotal / shipping.totals.cartons
+                  : null,
               },
             ]
           : mine.map((item) => {
@@ -236,6 +302,8 @@ async function orderFacts(orders: readonly Order[]) {
                 item.variant?.masterBoxQty ?? product?.masterBoxQty;
               const cbmPerCarton = item.variant?.cbm ?? product?.cbm ?? null;
               const informed = shipping?.cartons?.[item.id];
+              const grossUnit =
+                item.variant?.grossWeightKg ?? product?.grossWeightKg ?? null;
               return {
                 itemId: item.id,
                 name: item.name,
@@ -247,11 +315,48 @@ async function orderFacts(orders: readonly Order[]) {
                       : null,
                 cbmPerCarton:
                   cbmPerCarton && cbmPerCarton > 0 ? cbmPerCarton : null,
+                grossKgPerCarton:
+                  grossUnit && perBox && grossUnit > 0 && perBox > 0
+                    ? grossUnit * perBox
+                    : null,
               };
             }),
     });
   }
   return out;
+}
+
+function poolCandidate(
+  order: Order,
+  f: OrderFacts,
+  trackEtd: string | null,
+  inspectedAt: string | null,
+): PoolCandidate {
+  const etd = trackEtd ?? order.sampleEtd ?? f.plannedEtd;
+  const c: BookingCandidate = {
+    orderId: order.id,
+    orderNumber: order.number,
+    supplierId: order.supplierId ?? null,
+    loadingAddress: f.loadingAddress,
+    destinationPort: f.destinationPort,
+    category: f.category,
+    originPort: f.originPort,
+    readyAt: etd ?? inspectedAt,
+    inspectedAt,
+    lines: f.lines,
+  };
+  return {
+    ...c,
+    cbm: candidateCbm(c),
+    cartons: candidateCartons(c),
+    complete: candidateComplete(c),
+    etd,
+    eta: f.eta,
+    valueUsd: f.valueUsd,
+    sampleOrder: !!order.sampleOrder,
+    portalOnly: !!order.portalOnly,
+    splitOfOrderId: order.splitOfOrderId ?? null,
+  };
 }
 
 async function activeMilestoneOrders(keys: string[]) {
@@ -304,7 +409,7 @@ export async function bookingPool(
   return buildPool(now);
 }
 
-async function buildPool(now: Date): Promise<BookingPool> {
+export async function buildPool(now: Date): Promise<BookingPool> {
   const store = getStore();
   const settings = await getSettings();
   const container = referenceContainer([], settings.containerTypes);
@@ -360,29 +465,14 @@ async function buildPool(now: Date): Promise<BookingPool> {
       .map((m) => [m.orderId, m.completedAt]),
   );
   const trackOf = new Map(tracks.map((t) => [t.orderId, t]));
-  const candidates: PoolCandidate[] = queue.map((order) => {
-    const f = facts.get(order.id)!;
-    const etd = trackOf.get(order.id)?.etd ?? order.sampleEtd ?? null;
-    const inspectedAt = inspectedOf.get(order.id) ?? null;
-    const c: BookingCandidate = {
-      orderId: order.id,
-      orderNumber: order.number,
-      supplierId: order.supplierId ?? null,
-      originPort: f.originPort,
-      familyCode: f.familyCode,
-      readyAt: etd ?? inspectedAt,
-      inspectedAt,
-      lines: f.lines,
-    };
-    return {
-      ...c,
-      cbm: candidateCbm(c),
-      cartons: candidateCartons(c),
-      complete: candidateComplete(c),
-      etd,
-      sampleOrder: !!order.sampleOrder,
-    };
-  });
+  const candidates: PoolCandidate[] = queue.map((order) =>
+    poolCandidate(
+      order,
+      facts.get(order.id)!,
+      trackOf.get(order.id)?.etd ?? null,
+      inspectedOf.get(order.id) ?? null,
+    ),
+  );
   const stageOf = new Map<string, BookingProspect["stage"]>();
   for (const r of prospectRows)
     if (r.key === "down-payment") {
@@ -395,11 +485,10 @@ async function buildPool(now: Date): Promise<BookingPool> {
     return {
       orderId: order.id,
       orderNumber: order.number,
-      groupKey: groupKeyOf({
-        supplierId: order.supplierId ?? null,
-        originPort: f.originPort,
-        familyCode: f.familyCode,
-      }),
+      supplierId: order.supplierId ?? null,
+      loadingAddress: f.loadingAddress,
+      destinationPort: f.destinationPort,
+      category: f.category,
       cbm: candidateCbm({ lines: f.lines }),
       expectedAt:
         stage === "down_payment"
@@ -409,27 +498,27 @@ async function buildPool(now: Date): Promise<BookingPool> {
       stage,
     };
   });
-  // Nomes do Supplier e da família.
+  // Para o adiantamento: só quem já produz (o sinal a pagar depende da
+  // Wellmix) e nunca o pedido só do portal nem a amostra.
+  const upcoming: AdvanceCandidate[] = prospectOrders
+    .filter(
+      (o) =>
+        stageOf.get(o.id) === "pre_production" &&
+        !o.portalOnly &&
+        !o.sampleOrder,
+    )
+    .map((o) =>
+      poolCandidate(o, facts.get(o.id)!, trackOf.get(o.id)?.etd ?? null, null),
+    );
+  // Nomes do Supplier.
   const supplierIds = [
     ...new Set(
       candidates.map((c) => c.supplierId).filter((x): x is string => !!x),
     ),
   ];
-  const familyCodes = [
-    ...new Set(
-      candidates.map((c) => c.familyCode).filter((x): x is string => !!x),
-    ),
-  ];
-  const [suppliers, families] = await Promise.all([
-    supplierIds.length
-      ? store.list("parties", { filter: { id: supplierIds } })
-      : Promise.resolve([]),
-    familyCodes.length
-      ? safeList(() =>
-          store.list("product_families", { filter: { code: familyCodes } }),
-        )
-      : Promise.resolve([]),
-  ]);
+  const suppliers = supplierIds.length
+    ? await store.list("parties", { filter: { id: supplierIds } })
+    : [];
   const byKey = new Map<string, PoolCandidate[]>();
   for (const c of candidates) {
     const k = groupKeyOf(c);
@@ -444,21 +533,22 @@ async function buildPool(now: Date): Promise<BookingPool> {
         a.orderNumber - b.orderNumber,
     );
     const totalCbm = sorted.reduce((a, c) => a + (c.complete ? c.cbm : 0), 0);
-    const near = prospectsFor(key, prospects, now);
+    const near = prospectsFor(first, prospects, now);
     let running = totalCbm;
     return {
       key,
       supplierId: first.supplierId,
       supplierName:
         suppliers.find((s) => s.id === first.supplierId)?.name ?? null,
-      originPort: first.originPort,
-      familyCode: first.familyCode,
-      familyName:
-        families.find((f) => f.code === first.familyCode)?.name ?? null,
+      loadingAddress: first.loadingAddress,
+      destinationPort: first.destinationPort,
+      category: first.category,
       candidates: sorted,
       totalCbm: Math.round(totalCbm * 1000) / 1000,
       possible: fullContainersOf(totalCbm, cap),
-      suggestion: cap ? suggestBooking(sorted, cap) : null,
+      suggestion: cap
+        ? suggestBooking(sorted, cap, container?.maxWeightKg ?? null)
+        : null,
       prospects: near.map((p) => {
         running += p.cbm;
         return {
@@ -468,6 +558,7 @@ async function buildPool(now: Date): Promise<BookingPool> {
         };
       }),
       possibleWithProspects: fullContainersOf(running, cap),
+      upcoming: upcoming.filter((p) => couldJoinGroup(first, p)),
     };
   });
   groups.sort(
@@ -494,13 +585,17 @@ async function buildPool(now: Date): Promise<BookingPool> {
  * gravação dos resumos e na reconstrução de toda noite.
  */
 export const FREIGHT_BOOKING_TASKS_KEY = "freight-booking-tasks";
-const FREIGHT_BOOKING_TASKS_VERSION = 1;
+const FREIGHT_BOOKING_TASKS_VERSION = 2;
 
 export interface FreightBookingTaskDraft {
+  /** Rascunho do fechamento automático à espera do agente de carga. */
+  draft?: number;
   values: {
+    n?: number;
     supplier: string;
     port: string;
-    family: string;
+    /** Categoria (`BOOKING_CATEGORIES`), traduzida nas Pendências. */
+    category: string;
     orders: number;
     containers: number;
   };
@@ -514,9 +609,50 @@ interface FreightBookingTasksSnapshot {
   drafts: FreightBookingTaskDraft[];
 }
 
-function draftsOf(pool: BookingPool): FreightBookingTaskDraft[] {
-  return pool.groups
-    .filter((g) => g.suggestion && g.possible > 0)
+/**
+ * O que ainda pede a Wellmix (dono, 22/12/2026): o grupo cheio que o portal
+ * não fecha sozinho (só do portal, sem peso ou sem algum dado do grupo) e a
+ * solicitação fechada que ficou sem agente de carga.
+ */
+async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
+  const waiting = (
+    await safeList(() =>
+      getStore().list("freight_bookings", { filter: { status: "draft" } }),
+    )
+  ).filter((b) => b.autoReason);
+  const names = waiting.length
+    ? await getStore().list("parties", {
+        filter: {
+          id: waiting.map((b) => b.supplierId).filter((x): x is string => !!x),
+        },
+      })
+    : [];
+  const cap = pool.container?.capacityCbm ?? 0;
+  const kg = pool.container?.maxWeightKg ?? null;
+  const agentless = waiting.map((b) => ({
+    draft: b.number,
+    values: {
+      n: b.number,
+      supplier: names.find((p) => p.id === b.supplierId)?.name ?? "—",
+      port: b.destinationPort ?? "—",
+      category: b.category ?? "",
+      orders: b.orderIds.length,
+      containers: b.containers ?? 0,
+    },
+    link: `${FREIGHT_BOOKING_PATH}/${b.id}`,
+    sinceAt: b.createdAt,
+  }));
+  const manual = pool.groups
+    .filter(
+      (g) =>
+        g.suggestion &&
+        g.possible > 0 &&
+        !suggestBooking(
+          g.candidates.filter((c) => !c.portalOnly && closesAlone(c)),
+          cap,
+          kg,
+        ),
+    )
     .map((g) => {
       const since = g.candidates
         .map((c) => c.inspectedAt ?? c.readyAt)
@@ -524,14 +660,14 @@ function draftsOf(pool: BookingPool): FreightBookingTaskDraft[] {
         .sort()[0];
       const query = new URLSearchParams();
       if (g.supplierId) query.set("supplier", g.supplierId);
-      if (g.originPort) query.set("port", g.originPort);
-      if (g.familyCode) query.set("family", g.familyCode);
+      if (g.destinationPort) query.set("port", g.destinationPort);
+      if (g.category) query.set("category", g.category);
       const qs = query.toString();
       return {
         values: {
           supplier: g.supplierName ?? "—",
-          port: g.originPort ?? "—",
-          family: g.familyName ?? g.familyCode ?? "—",
+          port: g.destinationPort ?? "—",
+          category: g.category ?? "",
           orders: g.candidates.length,
           containers: g.possible,
         },
@@ -539,13 +675,14 @@ function draftsOf(pool: BookingPool): FreightBookingTaskDraft[] {
         sinceAt: since ?? null,
       };
     });
+  return [...agentless, ...manual];
 }
 
 /** Refaz e grava a pendência pronta. */
 export async function rebuildFreightBookingTasks(
   now = new Date(),
 ): Promise<FreightBookingTaskDraft[]> {
-  const drafts = draftsOf(await buildPool(now));
+  const drafts = await draftsOf(await buildPool(now));
   const data: FreightBookingTasksSnapshot = {
     version: FREIGHT_BOOKING_TASKS_VERSION,
     computedAt: now.toISOString(),
@@ -582,7 +719,7 @@ export async function readFreightBookingTasks(
   now = new Date(),
 ): Promise<FreightBookingTaskDraft[]> {
   const { summariesReady } = await import("./order-summary");
-  if (!(await summariesReady())) return draftsOf(await buildPool(now));
+  if (!(await summariesReady())) return await draftsOf(await buildPool(now));
   const { flushSummaryChanges } = await import("@/lib/db/summary-dirty");
   await flushSummaryChanges();
   const row = await getStore()
@@ -597,6 +734,20 @@ export async function readFreightBookingTasks(
 /* ------------------------------------------------------------------------ */
 /* Rascunho, envio e resposta                                                */
 /* ------------------------------------------------------------------------ */
+
+/** Os portos de origem dos escolhidos (quase sempre um só). */
+const portsOf = (list: readonly PoolCandidate[]) =>
+  [...new Set(list.map((c) => c.originPort).filter((p): p is string => !!p))]
+    .join(" / ")
+    .slice(0, 120) || null;
+
+/** Cargo Ready Date: a data mais tarde entre os pedidos (dono, 22/12/2026). */
+const latestReady = (list: readonly PoolCandidate[]) =>
+  list
+    .map((c) => c.readyAt?.slice(0, 10))
+    .filter((d): d is string => !!d)
+    .sort()
+    .at(-1) ?? null;
 
 function linesOf(candidates: readonly PoolCandidate[]): FreightBookingLine[] {
   return candidates.flatMap((c) =>
@@ -615,26 +766,100 @@ function linesOf(candidates: readonly PoolCandidate[]): FreightBookingLine[] {
 }
 
 /**
+ * A ficha "Booking Request" (dono, 22/12/2026): o que o agente de carga
+ * recebe, uma por solicitação. Sem preço nem valor nenhum.
+ */
+async function sheetOf(booking: FreightBooking): Promise<FreightBookingSheet> {
+  const store = getStore();
+  const ids = booking.orderIds;
+  const orders = ids.length
+    ? await store.list("orders", { filter: { id: ids } })
+    : [];
+  const [facts, items, milestones, supplier] = await Promise.all([
+    orderFacts(orders),
+    ids.length
+      ? store.list("order_items", { filter: { orderId: ids } })
+      : Promise.resolve([]),
+    ids.length
+      ? safeList(() =>
+          store.list("order_milestones", {
+            filter: { orderId: ids, key: "inspection" },
+          }),
+        )
+      : Promise.resolve([]),
+    booking.supplierId ? store.get("parties", booking.supplierId) : null,
+  ]);
+  const all = orders.map((o) => facts.get(o.id)!);
+  const contact = all.find((f) => f.shipping?.contactName)?.shipping ?? null;
+  const incoterm = all.find((f) => f.incoterm)?.incoterm ?? null;
+  const danger = all
+    .map((f) => f.shipping?.dangerousGoods)
+    .filter((d): d is boolean => typeof d === "boolean");
+  const weights = all.map((f) => candidateGrossKg({ lines: f.lines }));
+  const grossKg =
+    weights.length && weights.every((w) => w !== null)
+      ? weights.reduce<number>((a, w) => a + w!, 0)
+      : null;
+  const names = [...new Set(items.map((i) => i.name.trim()).filter(Boolean))];
+  return {
+    orderNumbers: orders.map((o) => o.number).sort((a, b) => a - b),
+    supplierName: supplier?.name ?? null,
+    loadingAddress: booking.loadingAddress ?? null,
+    contactName: contact?.contactName ?? supplier?.contactName ?? null,
+    contactEmail: contact
+      ? (contact.contactEmail ?? null)
+      : (supplier?.email ?? null),
+    contactPhone: contact
+      ? (contact.contactPhone ?? null)
+      : (supplier?.phone ?? null),
+    incoterm,
+    namedPlace:
+      incoterm === "EXW"
+        ? (booking.loadingAddress ?? null)
+        : (booking.originPort ?? null),
+    cargoReadyAt: booking.cargoReadyAt ?? null,
+    containers: booking.containers,
+    containerCode: booking.containerCode,
+    commodity: names.join(", ").slice(0, 400) || null,
+    grossKg,
+    grossPerContainerKg:
+      grossKg !== null && booking.containers
+        ? grossKg / booking.containers
+        : null,
+    totalCbm: booking.totalCbm,
+    originPort: booking.originPort,
+    destinationPort: booking.destinationPort ?? null,
+    inspected:
+      milestones.length > 0 && milestones.every((m) => m.status === "done"),
+    dangerousGoods: danger.includes(true) ? true : danger.length ? false : null,
+  };
+}
+
+/**
  * Grava a solicitação marítima (rascunho) com os pedidos escolhidos: todos
  * da fila, do mesmo grupo, de 1 a 5 containers a 98% ou mais.
  */
 export async function saveSeaBooking(
-  user: User,
+  /** Nulo: o portal, no fechamento automático. */
+  user: User | null,
   input: {
     id?: string | null;
     orderIds: string[];
     logisticsId: string | null;
     notes: string | null;
+    /** Fechamento automático: a regra e o ETD da solicitação. */
+    autoReason?: string | null;
+    cargoReadyAt?: string | null;
   },
 ): Promise<FreightBooking> {
-  assertWellmix(user);
+  if (user) assertWellmix(user);
   const store = getStore();
   const current = input.id
     ? await store.get("freight_bookings", input.id)
     : null;
   if (input.id && (!current || current.status !== "draft"))
     throw new FreightBookingError("freight_booking_not_draft");
-  const pool = await bookingPool(user);
+  const pool = await buildPool(new Date());
   if (!pool.container)
     throw new FreightBookingError("freight_booking_no_container");
   // Os pedidos do próprio rascunho voltam a valer como fila.
@@ -653,7 +878,11 @@ export async function saveSeaBooking(
     if (!c) throw new FreightBookingError("freight_booking_order_unavailable");
     return c;
   });
-  const plan = bookingPlan(picked, pool.container.capacityCbm);
+  const plan = bookingPlan(
+    picked,
+    pool.container.capacityCbm,
+    pool.container.maxWeightKg ?? null,
+  );
   if (!plan.ok)
     throw new FreightBookingError(`freight_booking_${plan.problems[0]}`);
   if (input.logisticsId) {
@@ -666,8 +895,12 @@ export async function saveSeaBooking(
     mode: "sea" as const,
     status: "draft" as const,
     supplierId: first.supplierId,
-    originPort: first.originPort,
-    familyCode: first.familyCode,
+    originPort: portsOf(picked),
+    loadingAddress: first.loadingAddress,
+    destinationPort: first.destinationPort,
+    category: first.category,
+    cargoReadyAt: input.cargoReadyAt ?? latestReady(picked),
+    autoReason: input.autoReason ?? null,
     logisticsId: input.logisticsId,
     containerCode: pool.container.code,
     containers: plan.containers,
@@ -682,7 +915,7 @@ export async function saveSeaBooking(
     : await store.create("freight_bookings", {
         ...data,
         number: await store.nextNumber(COUNTER),
-        createdByUserId: user.id,
+        createdByUserId: user?.id ?? null,
         sentAt: null,
         sentByUserId: null,
         cancelledAt: null,
@@ -707,31 +940,14 @@ async function candidatesOf(ids: string[]): Promise<PoolCandidate[]> {
         getStore().list("production_tracks", { filter: { orderId: ids } }),
       )
     : [];
-  return orders.map((order) => {
-    const f = facts.get(order.id)!;
-    const etd =
-      tracks.find((t) => t.orderId === order.id)?.etd ??
-      order.sampleEtd ??
-      null;
-    const c: BookingCandidate = {
-      orderId: order.id,
-      orderNumber: order.number,
-      supplierId: order.supplierId ?? null,
-      originPort: f.originPort,
-      familyCode: f.familyCode,
-      readyAt: etd,
-      inspectedAt: null,
-      lines: f.lines,
-    };
-    return {
-      ...c,
-      cbm: candidateCbm(c),
-      cartons: candidateCartons(c),
-      complete: candidateComplete(c),
-      etd,
-      sampleOrder: !!order.sampleOrder,
-    };
-  });
+  return orders.map((order) =>
+    poolCandidate(
+      order,
+      facts.get(order.id)!,
+      tracks.find((t) => t.orderId === order.id)?.etd ?? null,
+      null,
+    ),
+  );
 }
 
 /** Põe o agente de carga nos pedidos da solicitação. */
@@ -771,10 +987,11 @@ async function notifyAgent(booking: FreightBooking) {
 
 /** Envia ao agente de carga: os pedidos aparecem no passo Booking dele. */
 export async function sendBooking(
-  user: User,
+  /** Nulo: o portal, no fechamento automático. */
+  user: User | null,
   id: string,
 ): Promise<FreightBooking> {
-  assertWellmix(user);
+  if (user) assertWellmix(user);
   const store = getStore();
   const booking = await store.get("freight_bookings", id);
   if (!booking || booking.status !== "draft")
@@ -791,7 +1008,11 @@ export async function sendBooking(
   if (candidates.length !== booking.orderIds.length)
     throw new FreightBookingError("freight_booking_order_unavailable");
   if (booking.mode === "sea") {
-    const plan = bookingPlan(candidates, container?.capacityCbm ?? 0);
+    const plan = bookingPlan(
+      candidates,
+      container?.capacityCbm ?? 0,
+      container?.maxWeightKg ?? null,
+    );
     if (!plan.ok)
       throw new FreightBookingError(`freight_booking_${plan.problems[0]}`);
   }
@@ -800,8 +1021,11 @@ export async function sendBooking(
   const sent = await store.update("freight_bookings", id, {
     status: "sent",
     sentAt: new Date().toISOString(),
-    sentByUserId: user.id,
+    sentByUserId: user?.id ?? null,
     lines: linesOf(candidates),
+    // A ficha como foi: o que mudar depois no cadastro não muda o que o
+    // agente recebeu.
+    sheet: await sheetOf(booking),
   });
   await audit(
     user,
@@ -876,7 +1100,10 @@ export async function ensureAirBookings(): Promise<number> {
       status: agent ? "sent" : "draft",
       supplierId: c.supplierId,
       originPort: c.originPort,
-      familyCode: c.familyCode,
+      loadingAddress: c.loadingAddress,
+      destinationPort: c.destinationPort,
+      category: c.category,
+      cargoReadyAt: latestReady([c]),
       logisticsId: agent,
       containerCode: null,
       containers: null,
@@ -899,7 +1126,12 @@ export async function ensureAirBookings(): Promise<number> {
       booking.id,
       `Amostra emergencial #${order.number}: Solicitação de Booking aérea #${booking.number}${agent ? " enviada ao agente de carga" : " (falta o agente de carga)"}`,
     );
-    if (agent) await notifyAgent(booking);
+    if (agent) {
+      await store.update("freight_bookings", booking.id, {
+        sheet: await sheetOf(booking),
+      });
+      await notifyAgent(booking);
+    }
   }
   return created;
 }
@@ -944,8 +1176,11 @@ export async function bookingsFor(user: User): Promise<FreightBooking[]> {
 export interface BookingDetail {
   booking: FreightBooking;
   supplierName: string | null;
-  familyName: string | null;
   agentName: string | null;
+  /** A ficha "Booking Request": a do envio ou, no rascunho, a de agora. */
+  sheet: FreightBookingSheet;
+  /** O documento do booking (Freight Reference), se o agente já mandou. */
+  answerDocumentId: string | null;
   orders: Array<{
     id: string;
     number: number;
@@ -971,7 +1206,7 @@ export async function bookingDetail(
     return b ? [b] : [];
   }).then((r) => r[0] ?? null);
   if (!booking || !canSeeBooking(user, booking)) return null;
-  const [orders, steps, supplier, agent, families] = await Promise.all([
+  const [orders, steps, supplier, agent] = await Promise.all([
     booking.orderIds.length
       ? store.list("orders", { filter: { id: booking.orderIds } })
       : Promise.resolve([] as Order[]),
@@ -984,13 +1219,6 @@ export async function bookingDetail(
       : Promise.resolve([]),
     booking.supplierId ? store.get("parties", booking.supplierId) : null,
     booking.logisticsId ? store.get("parties", booking.logisticsId) : null,
-    booking.familyCode
-      ? safeList(() =>
-          store.list("product_families", {
-            filter: { code: booking.familyCode! },
-          }),
-        )
-      : Promise.resolve([]),
   ]);
   const rows = orders
     .sort((a, b) => a.number - b.number)
@@ -1012,8 +1240,9 @@ export async function bookingDetail(
   return {
     booking,
     supplierName: supplier?.name ?? null,
-    familyName: families[0]?.name ?? null,
     agentName: agent?.name ?? null,
+    sheet: booking.sheet ?? (await sheetOf(booking)),
+    answerDocumentId: steps.find((s) => s.documentId)?.documentId ?? null,
     orders: rows,
     answer: values.length === 1 ? (values[0] as string) : null,
     allSubmitted:
@@ -1044,6 +1273,7 @@ export async function answerBooking(
   user: User,
   id: string,
   value: string,
+  /** O documento do booking (Freight Reference), no 1º pedido. */
   documentId: string | null,
   /** Data do agendamento (dia ISO), com o número (PR 1161). */
   bookingDate: string | null = null,
@@ -1051,6 +1281,12 @@ export async function answerBooking(
   const detail = await bookingDetail(user, id);
   if (!detail || detail.booking.status !== "sent")
     throw new FreightBookingError("freight_booking_not_found");
+  // A Freight Reference é o documento do booking (dono, 22/12/2026).
+  const store = getStore();
+  const source = documentId ? await store.get("documents", documentId) : null;
+  if (!source)
+    throw new FreightBookingError("freight_booking_document_required");
+  const { shareDocumentFile } = await import("./documents");
   const { submitStep } = await import("./import-flow");
   let n = 0;
   for (const o of detail.orders) {
@@ -1058,27 +1294,37 @@ export async function answerBooking(
       continue;
     await submitStep(user, o.id, "booking", {
       value,
-      documentId,
+      // Cada pedido com o documento dele, sem subir o arquivo de novo.
+      documentId:
+        source.orderId === o.id
+          ? source.id
+          : (
+              await shareDocumentFile(user, source, {
+                orderId: o.id,
+                type: "import_step",
+                visibility: "internal",
+              })
+            ).id,
       bookingDate,
       containerCount: detail.booking.containers ?? null,
     });
     n++;
   }
   if (!n) throw new FreightBookingError("freight_booking_nothing_to_answer");
+  const text = {
+    link: `${FREIGHT_BOOKING_PATH}/${id}`,
+    kind: "action" as const,
+    text: (t: Translate) => ({
+      subject: t("freightBooking.notify.answered.subject", {
+        n: String(detail.booking.number),
+      }),
+      body: t("freightBooking.notify.answered.body", { value }),
+    }),
+  };
+  // Enviada pelo portal: avisa a Wellmix.
   if (detail.booking.sentByUserId)
-    await notify(
-      { userIds: [detail.booking.sentByUserId] },
-      {
-        link: `${FREIGHT_BOOKING_PATH}/${id}`,
-        kind: "action",
-        text: (t) => ({
-          subject: t("freightBooking.notify.answered.subject", {
-            n: String(detail.booking.number),
-          }),
-          body: t("freightBooking.notify.answered.body", { value }),
-        }),
-      },
-    );
+    await notify({ userIds: [detail.booking.sentByUserId] }, text);
+  else await notifyWellmix(text);
   return n;
 }
 

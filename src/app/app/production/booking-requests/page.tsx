@@ -1,5 +1,10 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import {
+  advancesFor,
+  closingDecision,
+  closingRules,
+} from "@/lib/services/freight-closing";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
@@ -26,6 +31,7 @@ import {
   type BuilderTexts,
 } from "@/components/freight-booking-builder";
 import {
+  BOOKING_CATEGORIES,
   inWindow,
   MAX_BOOKING_CONTAINERS,
   OPPORTUNITY_DAYS,
@@ -159,7 +165,8 @@ export default async function BookingRequestsPage({
                 <Th>{t("freightBooking.col.status")}</Th>
                 <Th>{t("freightBooking.col.supplier")}</Th>
                 <Th>{t("freightBooking.col.port")}</Th>
-                <Th>{t("freightBooking.col.family")}</Th>
+                <Th>{t("freightBooking.col.destination")}</Th>
+                <Th>{t("freightBooking.col.category")}</Th>
                 <Th className="text-right">
                   {t("freightBooking.col.containers")}
                 </Th>
@@ -197,7 +204,12 @@ export default async function BookingRequestsPage({
                   </Td>
                   <Td>{nameOf(b.supplierId)}</Td>
                   <Td>{b.originPort ?? "—"}</Td>
-                  <Td>{b.familyCode ?? "—"}</Td>
+                  <Td>{b.destinationPort ?? "—"}</Td>
+                  <Td>
+                    {b.category
+                      ? tk(`freightBooking.category.${b.category}`)
+                      : "—"}
+                  </Td>
                   <Td className="text-right tabular-nums">
                     {b.containers ?? "—"}
                   </Td>
@@ -235,7 +247,7 @@ export default async function BookingRequestsPage({
   const filters = {
     supplier: get("supplier"),
     port: get("port"),
-    family: get("family"),
+    category: get("category"),
     from: DAY.test(get("from")) ? get("from") : "",
     to: DAY.test(get("to")) ? get("to") : "",
     q: get("q").replace(/\D/g, "").slice(0, 12),
@@ -244,8 +256,8 @@ export default async function BookingRequestsPage({
     .filter(
       (g) =>
         (!filters.supplier || g.supplierId === filters.supplier) &&
-        (!filters.port || g.originPort === filters.port) &&
-        (!filters.family || g.familyCode === filters.family),
+        (!filters.port || g.destinationPort === filters.port) &&
+        (!filters.category || g.category === filters.category),
     )
     .map((g) => ({
       ...g,
@@ -264,13 +276,8 @@ export default async function BookingRequestsPage({
           .map((g) => [g.supplierId!, g.supplierName ?? g.supplierId!]),
       ).entries(),
     ],
-    ports: [...new Set(pool.groups.map((g) => g.originPort).filter(Boolean))],
-    families: [
-      ...new Map(
-        pool.groups
-          .filter((g) => g.familyCode)
-          .map((g) => [g.familyCode!, g.familyName ?? g.familyCode!]),
-      ).entries(),
+    ports: [
+      ...new Set(pool.groups.map((g) => g.destinationPort).filter(Boolean)),
     ],
   };
   const container = pool.container;
@@ -293,6 +300,9 @@ export default async function BookingRequestsPage({
     planOk: t("freightBooking.plan.ok"),
     planContainers: t("freightBooking.plan.containers"),
     planMissing: t("freightBooking.plan.missing"),
+    weight: t("freightBooking.weight"),
+    problem_missing_shipping: t("freightBooking.problem.missing_shipping"),
+    problem_over_weight: t("freightBooking.problem.over_weight"),
     problem_empty: t("freightBooking.problem.empty"),
     problem_mixed_group: t("freightBooking.problem.mixed_group"),
     problem_missing_packing: t("freightBooking.problem.missing_packing"),
@@ -306,6 +316,43 @@ export default async function BookingRequestsPage({
   };
   const num = (n: number, d = 2) =>
     n.toLocaleString(t.intl, { maximumFractionDigits: d });
+  // O que o portal vai fazer com cada grupo (dono, 22/12/2026): pela fila
+  // inteira, sem os filtros da tela.
+  const now = new Date();
+  const [rules, advances] = await Promise.all([
+    closingRules(),
+    advancesFor(user),
+  ]);
+  const auto = new Map(
+    pool.groups.map((g) => [
+      g.key,
+      g.candidates.some((c) => !c.portalOnly)
+        ? closingDecision(g, pool, advances, rules, now)
+        : null,
+    ]),
+  );
+  const autoText = (key: string) => {
+    const d = auto.get(key);
+    if (!d) return t("freightBooking.auto.manual");
+    switch (d.action) {
+      case "send":
+        return t("freightBooking.auto.send", {
+          reason: tk(`freightBooking.reason.${d.reason}`),
+        });
+      case "wait":
+        return tk(`freightBooking.auto.wait.${d.reason}`, {
+          date: formatDate(d.until, t),
+        });
+      case "ask":
+        return t("freightBooking.auto.ask", {
+          n: String(d.targets.length),
+          date: formatDate(d.requestedEtd, t),
+        });
+      default:
+        return tk(`freightBooking.auto.none.${d.reason}`);
+    }
+  };
+  const recent = advances.filter((a) => a.status !== "cancelled").slice(0, 20);
   return (
     <div data-freight-bookings="build">
       {header}
@@ -359,12 +406,12 @@ export default async function BookingRequestsPage({
           </Select>
         </label>
         <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.family")}
-          <Select search name="family" defaultValue={filters.family}>
+          {t("freightBooking.filter.category")}
+          <Select name="category" defaultValue={filters.category}>
             <option value="">{t("freightBooking.filter.all")}</option>
-            {options.families.map(([code, name]) => (
+            {BOOKING_CATEGORIES.map((code) => (
               <option key={code} value={code}>
-                {name}
+                {tk(`freightBooking.category.${code}`)}
               </option>
             ))}
           </Select>
@@ -408,11 +455,14 @@ export default async function BookingRequestsPage({
                   <span data-freight-group={g.key}>
                     {g.supplierName ?? t("freightBooking.group.noSupplier")}
                     {" · "}
-                    {g.originPort ?? t("freightBooking.group.noPort")}
+                    {g.loadingAddress ?? t("freightBooking.group.noAddress")}
                     {" · "}
-                    {g.familyName ??
-                      g.familyCode ??
-                      t("freightBooking.group.noFamily")}
+                    {g.destinationPort ??
+                      t("freightBooking.group.noDestination")}
+                    {" · "}
+                    {g.category
+                      ? tk(`freightBooking.category.${g.category}`)
+                      : t("freightBooking.group.noFamily")}
                   </span>
                 }
                 actions={
@@ -435,6 +485,15 @@ export default async function BookingRequestsPage({
                   </div>
                 }
               >
+                <div
+                  className="mb-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm"
+                  data-freight-auto={auto.get(g.key)?.action ?? "none"}
+                >
+                  <span className="font-semibold">
+                    {t("freightBooking.auto.title")}:{" "}
+                  </span>
+                  {autoText(g.key)}
+                </div>
                 <div className="mb-3 text-sm" data-freight-suggestion="">
                   <span className="font-semibold">
                     {t("freightBooking.suggestion")}:{" "}
@@ -452,6 +511,7 @@ export default async function BookingRequestsPage({
                     groupKey={g.key}
                     rows={g.candidates}
                     capacityCbm={container.capacityCbm}
+                    maxWeightKg={container.maxWeightKg ?? null}
                     containerCode={container.code}
                     suggestion={(g.suggestion?.orderIds ?? []).filter((id) =>
                       g.candidates.some((c) => c.orderId === id),
@@ -542,6 +602,40 @@ export default async function BookingRequestsPage({
           })}
         </div>
       )}
+      {recent.length ? (
+        <div className="mt-4" data-freight-advances="">
+          <Card title={t("freightAdvance.list")}>
+            <Table tools={false}>
+              <thead>
+                <tr>
+                  <Th>{t("freightBooking.col.order")}</Th>
+                  <Th>{t("freightBooking.col.status")}</Th>
+                  <Th>{t("freightAdvance.requested")}</Th>
+                  <Th>{t("freightAdvance.due")}</Th>
+                  <Th>{t("freightAdvance.inspectionAt")}</Th>
+                  <Th>{t("freightAdvance.note")}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map((a) => (
+                  <tr key={a.id} data-freight-advance-row={a.orderNumber}>
+                    <Td>
+                      <TextLink href={`/app/orders/${a.orderId}/advance`}>
+                        #{a.orderNumber}
+                      </TextLink>
+                    </Td>
+                    <Td>{tk(`freightAdvance.status.${a.status}`)}</Td>
+                    <Td>{formatDate(a.requestedEtd, t)}</Td>
+                    <Td>{formatDate(a.dueAt, t)}</Td>
+                    <Td>{formatDate(a.inspectionAt, t)}</Td>
+                    <Td>{a.note ?? "—"}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Card>
+        </div>
+      ) : null}
     </div>
   );
 }

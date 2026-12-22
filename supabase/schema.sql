@@ -1853,6 +1853,10 @@ alter table public."order_shipping" add column if not exists "originPort" text;
 alter table public."order_shipping" add column if not exists "destinationPort" text;
 alter table public."order_shipping" add column if not exists "nextInspectionAt" text;
 alter table public."order_shipping" add column if not exists "pickupDate" text;
+alter table public."order_shipping" add column if not exists "contactName" text;
+alter table public."order_shipping" add column if not exists "contactEmail" text;
+alter table public."order_shipping" add column if not exists "contactPhone" text;
+alter table public."order_shipping" add column if not exists "dangerousGoods" boolean;
 alter table public."order_shipping" add column if not exists "colorPieces" jsonb;
 alter table public."order_shipping" add column if not exists "cartons" jsonb;
 alter table public."order_shipping" add column if not exists "boxes" jsonb;
@@ -1879,6 +1883,22 @@ alter table public."party_addresses" add column if not exists "createdByUserId" 
 create index if not exists "party_addresses_by_party" on public."party_addresses" ("partyId");
 create index if not exists "party_addresses_created" on public."party_addresses" ("createdAt");
 create index if not exists "party_addresses_created_id" on public."party_addresses" ("createdAt", "id");
+
+create table if not exists public."party_contacts" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."party_contacts" enable row level security;
+alter table public."party_contacts" add column if not exists "partyId" text;
+alter table public."party_contacts" add column if not exists "name" text;
+alter table public."party_contacts" add column if not exists "email" text;
+alter table public."party_contacts" add column if not exists "phone" text;
+alter table public."party_contacts" add column if not exists "createdByUserId" text;
+create index if not exists "party_contacts_by_party" on public."party_contacts" ("partyId");
+create index if not exists "party_contacts_created" on public."party_contacts" ("createdAt");
+create index if not exists "party_contacts_created_id" on public."party_contacts" ("createdAt", "id");
+create index if not exists "party_contacts_name_id" on public."party_contacts" ("name", "id");
 
 create table if not exists public."import_steps" (
   "id" text primary key,
@@ -2181,7 +2201,12 @@ alter table public."freight_bookings" add column if not exists "mode" text;
 alter table public."freight_bookings" add column if not exists "status" text;
 alter table public."freight_bookings" add column if not exists "supplierId" text;
 alter table public."freight_bookings" add column if not exists "originPort" text;
-alter table public."freight_bookings" add column if not exists "familyCode" text;
+alter table public."freight_bookings" add column if not exists "loadingAddress" text;
+alter table public."freight_bookings" add column if not exists "destinationPort" text;
+alter table public."freight_bookings" add column if not exists "category" text;
+alter table public."freight_bookings" add column if not exists "cargoReadyAt" text;
+alter table public."freight_bookings" add column if not exists "autoReason" text;
+alter table public."freight_bookings" add column if not exists "sheet" jsonb;
 alter table public."freight_bookings" add column if not exists "logisticsId" text;
 alter table public."freight_bookings" add column if not exists "containerCode" text;
 alter table public."freight_bookings" add column if not exists "containers" bigint;
@@ -2200,6 +2225,32 @@ create index if not exists "freight_bookings_by_status" on public."freight_booki
 create index if not exists "freight_bookings_by_logistics" on public."freight_bookings" ("logisticsId");
 create index if not exists "freight_bookings_created" on public."freight_bookings" ("createdAt");
 create index if not exists "freight_bookings_created_id" on public."freight_bookings" ("createdAt", "id");
+
+create table if not exists public."freight_advances" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."freight_advances" enable row level security;
+alter table public."freight_advances" add column if not exists "orderId" text;
+alter table public."freight_advances" add column if not exists "orderNumber" bigint;
+alter table public."freight_advances" add column if not exists "supplierId" text;
+alter table public."freight_advances" add column if not exists "baseOrderIds" jsonb;
+alter table public."freight_advances" add column if not exists "baseEtd" text;
+alter table public."freight_advances" add column if not exists "requestedEtd" text;
+alter table public."freight_advances" add column if not exists "previousEtd" text;
+alter table public."freight_advances" add column if not exists "loadingAddress" text;
+alter table public."freight_advances" add column if not exists "status" text;
+alter table public."freight_advances" add column if not exists "dueAt" timestamptz;
+alter table public."freight_advances" add column if not exists "answeredAt" timestamptz;
+alter table public."freight_advances" add column if not exists "answeredByUserId" text;
+alter table public."freight_advances" add column if not exists "inspectionAt" text;
+alter table public."freight_advances" add column if not exists "note" text;
+create index if not exists "freight_advances_by_order" on public."freight_advances" ("orderId");
+create index if not exists "freight_advances_by_status" on public."freight_advances" ("status");
+create index if not exists "freight_advances_by_supplier" on public."freight_advances" ("supplierId");
+create index if not exists "freight_advances_created" on public."freight_advances" ("createdAt");
+create index if not exists "freight_advances_created_id" on public."freight_advances" ("createdAt", "id");
 
 create table if not exists public."agency_locks" (
   "id" text primary key,

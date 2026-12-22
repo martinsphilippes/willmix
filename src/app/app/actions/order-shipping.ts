@@ -43,6 +43,12 @@ const spotOf = (form: FormData, orderId: string, submitting = false) => {
 const done = (back: string, value: string) =>
   withQuery(back, "shippingDone", value);
 
+/** Sim, não ou não informado. */
+const dangerousOf = (form: FormData): boolean | null => {
+  const raw = str(form, "dangerousGoods");
+  return raw === "yes" ? true : raw === "no" ? false : null;
+};
+
 const num = (raw: string) => {
   const n = Number(raw.replace(/\s/g, "").replace(",", "."));
   return raw.trim() && Number.isFinite(n) && n > 0 && n < 1e6 ? n : null;
@@ -83,6 +89,17 @@ export async function saveOrderShippingAction(form: FormData) {
       originPort: form.has("originPort") ? str(form, "originPort") : undefined,
       pickupDate: form.has("pickupDate")
         ? str(form, "pickupDate").slice(0, 20)
+        : undefined,
+      // Contato e carga perigosa (dono, 22/12/2026; docs/FREIGHT_BOOKING.md).
+      contact: form.has("contact_name")
+        ? {
+            name: str(form, "contact_name").slice(0, 120) || null,
+            email: str(form, "contact_email").slice(0, 254) || null,
+            phone: str(form, "contact_phone").slice(0, 60) || null,
+          }
+        : undefined,
+      dangerousGoods: form.has("dangerousGoods")
+        ? dangerousOf(form)
         : undefined,
       cartons,
       // Inspeção parcial (docs/FREIGHT_BOOKING.md): a nova data do que falta.
@@ -200,6 +217,7 @@ export async function reviewOrderShippingAction(form: FormData) {
       orderId,
       decisions,
       str(form, "destinationPort").slice(0, 120) || null,
+      dangerousOf(form),
     );
     return done(back, outcome === "submitted" ? "reviewSaved" : outcome);
   });

@@ -8,8 +8,8 @@ import type {
  * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
  * seção 11). Só a regra, sem banco:
  *
- * - Pedido de compra (no passo Inspeção): local de envio do container, porto
- *   de origem, porto de destino (do pedido), caixas de cada produto e os
+ * - Pedido de compra (no passo Inspeção): local de envio do container, o
+ *   contato do Supplier, carga perigosa (Sim ou Não), porto de origem, porto de destino (do pedido), caixas de cada produto e os
  *   totais que o portal calcula (peso líquido, peso bruto e CBM).
  * - Pedido de amostras (no passo Amostra; dono, 22/12/2026): os mesmos local
  *   e portos, a data da retirada das amostras (uma por pedido) e as caixas
@@ -25,12 +25,14 @@ export type ShippingKind = "purchase" | "sample";
 /** O que a Wellmix confere no pedido de compra, na ordem do mapa. */
 export const PURCHASE_SHIPPING_KEYS = [
   "address",
+  "contact",
   "originPort",
   "destinationPort",
   "cartons",
   "netTotal",
   "grossTotal",
   "cbmTotal",
+  "dangerousGoods",
 ] as const;
 
 /** No pedido de amostras: local, portos, data da retirada e cada caixa. */
@@ -166,11 +168,29 @@ export const boxCbm = (
     ? round((b.lengthCm * b.widthCm * b.heightCm) / 1_000_000, 4)
     : null;
 
+/** O contato do Supplier para o agente de carga (dono, 22/12/2026). */
+export interface ShippingContact {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
+export const contactComplete = (c: ShippingContact | null | undefined) =>
+  !!(c?.name?.trim() && c.email?.trim() && c.phone?.trim());
+
+/** Contato igual, sem caixa nem espaços a mais: não repetir na lista. */
+export const contactKey = (c: ShippingContact) =>
+  [c.name, c.email, c.phone]
+    .map((v) => (v ?? "").trim().toLowerCase().replace(/\s+/g, " "))
+    .join("|");
+
 /** O que falta para o Supplier enviar. */
 export function shippingMissing(input: {
   kind: ShippingKind;
   address: string | null;
   originPort: string | null;
+  /** Pedido de compra: o contato do Supplier (nome, e-mail e telefone). */
+  contact?: ShippingContact | null;
   cartons: Record<string, number> | null;
   cartonKeys: readonly string[];
   boxes: readonly ShippingBox[] | null;
@@ -189,6 +209,7 @@ export function shippingMissing(input: {
   if (!input.address?.trim()) missing.push("address");
   if (!input.originPort?.trim()) missing.push("originPort");
   if (input.kind === "purchase") {
+    if (!contactComplete(input.contact)) missing.push("contact");
     if (input.cartonKeys.some((k) => !(Number(input.cartons?.[k]) > 0)))
       missing.push("cartons");
     if (input.partial && !input.nextInspectionAt)
@@ -235,12 +256,15 @@ export function canEditShipping(
   return refused.some(([k]) => k === key);
 }
 
-/** Endereço sem acento, caixa ou espaços repetidos: para não repetir. */
+/**
+ * Endereço sem acento, caixa ou espaços repetidos: para não repetir (e o
+ * chinês conta como letra).
+ */
 export const addressKey = (address: string) =>
   address
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .slice(0, 255);

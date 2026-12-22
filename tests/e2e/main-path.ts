@@ -189,29 +189,46 @@ async function sendFreightBooking(
   orderNumber: string,
   value: string,
 ) {
-  await page.goto("/app/production/booking-requests");
   const number = orderNumber.replace(/\D/g, "");
+  await page.goto("/app/production/booking-requests");
   const builder = page.locator(
     `[data-freight-builder]:has([data-freight-row="${number}"])`,
   );
-  await builder
-    .locator(`[data-freight-row="${number}"] input[type=checkbox]`)
-    .check();
-  await expect(builder.locator('[data-freight-plan="ok"]')).toBeVisible();
-  await Promise.all([
-    page.waitForURL(/[?&]done=saved/),
-    builder.locator("[data-freight-save]").click(),
-  ]);
-  await Promise.all([
-    page.waitForURL(/[?&]done=sent/),
-    page.locator("[data-freight-send]").click(),
-  ]);
+  if (await builder.count()) {
+    await builder
+      .locator(`[data-freight-row="${number}"] input[type=checkbox]`)
+      .check();
+    await expect(builder.locator('[data-freight-plan="ok"]')).toBeVisible();
+    await Promise.all([
+      page.waitForURL(/[?&]done=saved/),
+      builder.locator("[data-freight-save]").click(),
+    ]);
+    await Promise.all([
+      page.waitForURL(/[?&]done=sent/),
+      page.locator("[data-freight-send]").click(),
+    ]);
+  } else {
+    // O portal já fechou e enviou sozinho (dono, 22/12/2026): a mais nova.
+    await page.goto("/app/production/booking-requests?tab=list");
+    await page.locator("[data-freight-booking] a").first().click();
+    await page.waitForURL(/booking-requests\/[^/?]+$/);
+    await expect(page.locator("[data-freight-orders]")).toContainText(
+      `#${number}`,
+    );
+  }
+  await expect(page.locator("[data-freight-sheet]")).toContainText(
+    `#${number}`,
+  );
   // O agente de carga (o único cadastrado já vem escolhido) responde o
   // booking da solicitação, para todos os pedidos dela.
   const bookingUrl = page.url().split("?")[0];
   await login(page, "agente@cargo.com");
   await page.goto(bookingUrl);
+  await expect(page.locator("[data-freight-sheet]")).toContainText(
+    `#${number}`,
+  );
   await page.locator("input[name=value]").fill(value);
+  await page.locator("input[type=file]").setInputFiles(pdf);
   await page
     .locator("input[name=bookingDate]")
     .fill(new Date().toISOString().slice(0, 10));
