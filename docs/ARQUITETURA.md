@@ -134,6 +134,16 @@ Padrão P3 de docs/LIMPEZA_GO_LIVE.md (seção 0): a lista tem uma busca só à 
 - Nada de filtro de texto numa coluna quando a busca geral já acha por ela: Equipe, Parceiros e Clientes ficaram só com os filtros de opções (tipo, situação, logins, país, modalidade). O endereço antigo do filtro de texto (`?name=`, `?email=`…) vira a busca.
 - O observador dos testes de ponta a ponta (`tests/e2e/fixtures.ts`, `oneSearch`) reprova a busca da tela à vista junto com outra busca (da tela ou de uma tabela); várias tabelas, cada uma com a sua busca e sem a busca da tela (a página do pedido, Minha conta), não contam. O que não é busca da lista fica dentro de `[data-no-search-check]`, com o motivo no código.
 
+## Um Voltar só por tela (dono, 21/12/2026)
+
+Padrão P4 de docs/LIMPEZA_GO_LIVE.md (seção 0): "só tem que ter um voltar, que é o do portal", também num bloco no meio da tela.
+
+- O Voltar do portal é o `BackButton` (`src/components/back-button.tsx`), no alto de toda tela (`src/app/app/layout.tsx`): volta à tela anterior como ela estava (com os filtros do endereço) ou, sem histórico, à tela mãe do menu.
+- Nenhuma tela tem um link ou botão próprio de voltar ("Voltar à lista", "← Voltar ao pedido", `common.back`, `ListReturnLink`).
+- O botão que não é navegação (passo de um formulário, ação que devolve um item, restaurar o padrão) diz o que faz, sem começar com "Voltar" ("Devolver para a seleção", "Restaurar o padrão"). O link para um lugar certo (uma decisão, um registro) diz o que abre.
+- As telas de entrada (`src/app/login`) ficam fora: ali não existe o Voltar do portal.
+- O teste `tests/unit/back-link-rule.test.ts` reprova o texto que começa com "Voltar" ou "←" numa tela do portal fora do layout; o que precisar ficar entra em `ALLOWED` com o motivo.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):
