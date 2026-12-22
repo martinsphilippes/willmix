@@ -1184,6 +1184,20 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     .locator("[data-step-products] [data-step-product]")
     .first()
     .getAttribute("data-step-product"))!;
+  // Conversa de cada produto na linha (dono, 21/12/2026, P7): o ícone da
+  // linha abre só a conversa daquele produto, sem a lista dos outros.
+  await page
+    .locator(
+      `[data-step-product="${memorialItem}"] [data-chat-open="item:${memorialItem}"]`,
+    )
+    .click();
+  await expect(page.locator("[data-chat-drawer]")).toBeVisible();
+  await expect(
+    page.locator(`[data-chat-item-fixed="${memorialItem}"]`),
+  ).toBeVisible();
+  await expect(page.locator("[data-chat-item]")).toHaveCount(0);
+  await page.locator("[data-chat-close]").first().click();
+  await expect(page.locator("[data-chat-drawer]")).toHaveCount(0);
   await page.goto(
     `/app/flow/order/certification/${orderId}?item=${memorialItem}`,
   );
