@@ -54,6 +54,7 @@ import {
 } from "@/lib/services/request-groups";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { deleteRequestsAction } from "../../actions/requests";
+import { deleteListedDraftAction } from "../../actions/request-drafts";
 import { inStrategyQueue } from "@/lib/services/purchase-strategy";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore, type Request } from "@/lib/db";
@@ -189,6 +190,7 @@ export async function RequestsList({
   const sp = await searchParams;
   const basePath = REQUESTS_STAGE_PATH[stage];
   const { view, deleted, skipped, error, group, created, denied } = sp;
+  const draftDeleted = sp.draftDeleted === "1";
   // Lote: ?group=<groupId> mostra só as solicitações criadas juntas.
   const groupId = typeof group === "string" && group ? group : null;
   const showDeleted = view === "deleted";
@@ -1301,6 +1303,11 @@ export async function RequestsList({
           </Alert>
         </div>
       ) : null}
+      {draftDeleted ? (
+        <div className="mb-3" data-draft-deleted>
+          <Alert tone="success">{t("reqDelete.draftDone")}</Alert>
+        </div>
+      ) : null}
       {count(deleted) > 0 ? (
         <div className="mb-3">
           <Alert tone="success">
@@ -1647,6 +1654,23 @@ export async function RequestsList({
                     {/* O rascunho ainda não foi a ninguém. */}
                     <StepTouchTds t={t} cells={null} />
                     <ActionsTd className={cell}>
+                      {/* Excluir o rascunho (dono, 22/12/2026): quem o
+                          salvou e o administrador. */}
+                      {row.draft.canContinue ? (
+                        <form action={deleteListedDraftAction}>
+                          <input
+                            type="hidden"
+                            name="draftId"
+                            value={draft.id}
+                          />
+                          <ConfirmDeleteButton
+                            label={t("reqDelete.draft")}
+                            confirmText={t("reqDelete.draftConfirm", {
+                              n: draft.number ?? "—",
+                            })}
+                          />
+                        </form>
+                      ) : null}
                       {/* A conversa do rascunho com o cliente dele, que
                           passa para a solicitação no envio (dono,
                           19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 8). */}
