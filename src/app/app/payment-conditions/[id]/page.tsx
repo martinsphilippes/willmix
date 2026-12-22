@@ -5,7 +5,10 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
 import { getStore } from "@/lib/db";
 import { planPercent } from "@/lib/customer-payment";
-import { isCustomerCondition } from "@/lib/services/customer-payment";
+import {
+  isCustomerCondition,
+  paymentTermsOptional,
+} from "@/lib/services/customer-payment";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { ConditionForm } from "../_components/condition-form";
 import { conditionFormLabels } from "../_components/condition-form-labels";
@@ -28,9 +31,10 @@ export default async function PaymentConditionPage({
   const t = await getT();
   const { id } = await params;
   const store = getStore();
-  const [condition, users] = await Promise.all([
+  const [condition, users, termsOptional] = await Promise.all([
     store.get("payment_conditions", id),
     store.list("users", { filter: { active: true } }),
+    paymentTermsOptional(),
   ]);
   if (!condition) notFound();
   const staff = users
@@ -54,7 +58,8 @@ export default async function PaymentConditionPage({
           {condition.active ? null : (
             <Badge tone="warning">{t("paymentConditions.inactiveHint")}</Badge>
           )}
-          {condition.customerUse && isCustomerCondition(condition) ? (
+          {condition.customerUse &&
+          isCustomerCondition(condition, true, termsOptional) ? (
             <Badge tone="success">{t("paymentConditions.customerUse")}</Badge>
           ) : null}
           {installments.length ? (

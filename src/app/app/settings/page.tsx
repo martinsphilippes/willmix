@@ -701,6 +701,13 @@ export default async function SettingsPage({
               </Field>
             </div>
             <div className={checks}>
+              {/* Venda TS sem parcelas (dono, 22/12/2026). */}
+              <Checkbox
+                name="paymentTermsOptional"
+                label={t("paymentConditions.settings.label")}
+                checked={s.paymentTermsOptional}
+                hint={t("paymentConditions.settings.hint")}
+              />
               <Checkbox
                 name="afterSalesEnabled"
                 label={t("settings.label.afterSalesEnabled")}
