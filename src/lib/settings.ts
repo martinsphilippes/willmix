@@ -319,6 +319,8 @@ export const DEFAULT_SETTINGS = {
   freightAdvanceEtdDays: 7,
   freightAdvanceAnswerDays: 2,
   freightDefaultAgentId: "",
+  /** Dias para o agente de carga responder a Solicitação de Booking. */
+  freightBookingAnswerDays: 2,
   /**
    * Despachante do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
    * seção 17): com um produto cujo nome tem um dos termos (um por linha, sem

@@ -4,7 +4,7 @@
 
 - **O portal fecha e envia sozinho** (dono, 22/12/2026): depois da Inspeção aprovada, junta as inspeções de um mesmo Supplier, local de envio, porto de destino e categoria (Wellmix Glass, Cerâmica, Brinquedos ou UD Diversos) em 1 a 5 containers inteiros, cada um com 98% ou mais e dentro do peso, e envia ao agente de carga com a ficha "Booking Request", sem valor (seções 1, 2 e 4). Montar à mão continua possível em `/app/production/booking-requests`.
 - **Quando sai**: 5 containers, na hora; de 2 a 4, quando `Prazo de entrega − trânsito ≤ ETD + X`; 1 acima de USD 50.000, na hora; 1 até esse valor, depois de perguntar aos Suppliers se adiantam a produção (seção 3). Os números ficam nas Configurações, aba Pedido e produção.
-- **O agente de carga** responde uma vez por todos os pedidos, com o número e o documento do booking, obrigatório. O passo `booking` só fica pronto com a solicitação enviada (`primeBookingGate`, erro `freight_booking_required`).
+- **O agente de carga** (dono, 22/12/2026) tem no Booking do menu as solicitações que recebeu, uma pendência por solicitação e **2 dias** para responder (Configurações). Responde uma vez por todos os pedidos, com o número, o documento, o navio e as datas, ou diz **"Não consigo reservar"**, com o motivo, e a solicitação volta à Wellmix (seção 5). O passo `booking` só fica pronto com a solicitação enviada (`primeBookingGate`, erro `freight_booking_required`).
 - **Vão à parte**: a amostra emergencial, sozinha, por aéreo (`ensureAirBookings`); o pedido só do portal (`portalOnly`), que nunca é enviado sozinho.
 - **Inspeção parcial** (dono, 21/12/2026, seção 7): o que entra na solicitação é a quantidade inspecionada. A parte vira um pedido só do portal, que nunca vai ao Sankhya, e o original volta para a inspeção do que falta; o que já foi aprovado fica aprovado.
 - Nos testes, o booking direto passa por `releaseForBooking` (`tests/unit/setup.ts`).
@@ -66,9 +66,13 @@ O PDF não escreve chinês: o campo em chinês diz "full text in the portal".
 
 ## 5. As telas
 
-- `/app/production/booking-requests` (Wellmix): **Montar**, um quadro por grupo com **o que o portal vai fazer** (fecha, espera até quando, pergunta a quem, ou o que falta), a sugestão, as caixas de marcar com os containers e o peso na hora, e as oportunidades; **Solicitações**, a lista. O agente vê só as enviadas a ele.
-- `/app/production/booking-requests/<id>`: a ficha, a ocupação, os produtos e os pedidos. O agente responde uma vez, para todos os pedidos, o **número**, a data e o **documento do booking** (obrigatório), que vai para o passo Booking de cada um. A Wellmix valida ou recusa todos de uma vez. Cancelar devolve os pedidos à fila (não depois de respondido).
-- **Pendência da Wellmix** (`freight_booking`): só o que o portal não fecha sozinho (o grupo cheio a que falta algum dado, ou só do portal) e a solicitação sem agente. Resumo pronto em `kpi_snapshots` (docs/RESUMOS.md). **Do Supplier** (`freight_advance`): responder o adiantamento.
+- `/app/production/booking-requests` (Wellmix): **Montar**, um quadro por grupo com **o que o portal vai fazer** (fecha, espera até quando, pergunta a quem, ou o que falta), a sugestão, as caixas de marcar com os containers e o peso na hora, e as oportunidades; **Solicitações**, a lista.
+- **O agente** abre a mesma tela pelo Booking do menu (o endereço `/app/flow/production/booking` leva para ela): uma linha por solicitação, nas abas **A responder**, **Em conferência na Wellmix**, **Confirmadas** e **Todas** (`bookingAnswerState`). Pedido com o booking aberto fora de uma solicitação aparece embaixo, com o link.
+- `/app/production/booking-requests/<id>`: no alto, a rota, a carga pronta, os containers, o peso e o CBM; depois a ficha com o PDF, a carga com a ocupação de cada container e os pedidos. Cancelar devolve os pedidos à fila (não depois de respondido).
+- **A resposta** vale para todos os pedidos: o **número**, o **documento** (obrigatório, vai para o passo Booking de cada um), a data do agendamento, **armador, navio e viagem**, a **saída (ETD)** e a **chegada (ETA)**, obrigatórios na tela, e o limite para entregar a carga, se já souber. As datas do navio são **só informação**: não mudam o ETD nem o ETA do pedido. A Wellmix valida ou recusa todos de uma vez. No pedido, o agente só acompanha: responde na solicitação.
+- **Prazo**: 2 dias do envio (`freightBookingAnswerDays`), de novo depois de uma recusa da Wellmix (`restartAnswer`). Vencido, a pendência fica atrasada e sai um aviso, uma vez, ao agente e à Wellmix (`notifyLateAnswers`, no job de hora em hora).
+- **"Não consigo reservar"** (`declineBooking`): só antes de responder, com o motivo. A solicitação volta a rascunho com os mesmos pedidos, sai do agente e vira pendência da Wellmix, que troca o agente ou a data da carga pronta e envia de novo, ou cancela. O portal não a reenvia sozinho.
+- **Pendência da Wellmix** (`freight_booking`): só o que o portal não fecha sozinho (o grupo cheio a que falta algum dado, ou só do portal) e a solicitação sem agente ou devolvida por ele. Resumo pronto em `kpi_snapshots` (docs/RESUMOS.md). **Do agente** (`freight_answer`): responder cada solicitação, no lugar das pendências por pedido. **Do Supplier** (`freight_advance`): responder o adiantamento.
 
 ## 6. A trava no passo Booking e onde está
 
@@ -77,7 +81,7 @@ No pedido de compra (não o Master control nem os da carga do Sankhya), o passo 
 O documento do booking (Freight Reference) é obrigatório com o número nos dois lugares, na solicitação e no passo Booking de um pedido só, inclusive na amostra emergencial e quando a Wellmix responde pelo agente (dono, 22/12/2026; `input: "text_file"` do passo `booking`, erro `file_required`).
 
 - Tabelas `freight_bookings`, `freight_advances` e `party_contacts` (a coluna `freight_bookings.familyCode` ficou no banco, sem uso).
-- Regras puras: `src/lib/freight-booking.ts`. Serviços: `src/lib/services/freight-booking.ts` (fila, ficha, envio, resposta) e `src/lib/services/freight-closing.ts` (fechamento e adiantamento). PDF: `src/lib/freight-sheet-pdf.ts`. Textos: `src/i18n/modules/freight-booking.ts` e `freight-closing.ts`.
+- Regras puras: `src/lib/freight-booking.ts`. Serviços: `src/lib/services/freight-booking.ts` (fila, ficha, envio, resposta) e `src/lib/services/freight-closing.ts` (fechamento e adiantamento). PDF: `src/lib/freight-sheet-pdf.ts`. Textos: `src/i18n/modules/freight-booking.ts`, `freight-closing.ts` e `freight-answer.ts`.
 - Testes: `tests/unit/freight-booking-rules.test.ts`, `freight-booking.test.ts` e `freight-closing.test.ts`.
 
 ### Leituras confirmadas pelo dono (22/12/2026)

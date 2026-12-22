@@ -140,7 +140,8 @@ type PurchaseDaysField =
   | "freightSlackDays"
   | "freightAdvanceWindowDays"
   | "freightAdvanceEtdDays"
-  | "freightAdvanceAnswerDays";
+  | "freightAdvanceAnswerDays"
+  | "freightBookingAnswerDays";
 
 /** Id do formulário único das Configurações (todas as abas). */
 const FORM_ID = "settings-form";
@@ -807,6 +808,10 @@ export default async function SettingsPage({
               {days(
                 "freightAdvanceAnswerDays",
                 t("freightBooking.settings.answer"),
+              )}
+              {days(
+                "freightBookingAnswerDays",
+                t("freightBooking.settings.bookingAnswer"),
               )}
               <Field label={t("freightBooking.settings.agent")}>
                 <Select

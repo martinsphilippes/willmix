@@ -232,6 +232,10 @@ async function sendFreightBooking(
   await page
     .locator("input[name=bookingDate]")
     .fill(new Date().toISOString().slice(0, 10));
+  // O navio e as datas (dono, 22/12/2026).
+  await page.locator("input[name=vessel]").fill("Armador E2E / Navio / 001E");
+  await page.locator("input[name=vesselEtd]").fill("2027-02-01");
+  await page.locator("input[name=vesselEta]").fill("2027-03-18");
   await Promise.all([
     page.waitForURL(/[?&]done=answered/),
     page.locator("[data-freight-answer]").click(),

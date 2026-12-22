@@ -638,3 +638,54 @@ export function decideClosing(input: {
     return { action: "wait", reason: "inspection", until, orderIds, plan };
   return send("single");
 }
+
+/* ------------------------------------------------------------------------ */
+/* A resposta do agente de carga (dono, 22/12/2026)                          */
+/* ------------------------------------------------------------------------ */
+
+/** A resposta de uma solicitação enviada, pelo passo Booking dos pedidos. */
+export const BOOKING_ANSWER_STATES = ["answer", "review", "confirmed"] as const;
+export type BookingAnswerState = (typeof BOOKING_ANSWER_STATES)[number];
+
+/**
+ * "answer" enquanto algum pedido espera o booking (também o recusado),
+ * "review" com a resposta esperando a Wellmix e "confirmed" com tudo validado.
+ */
+export function bookingAnswerState(
+  statuses: readonly (string | null | undefined)[],
+): BookingAnswerState {
+  if (statuses.some((s) => s !== "submitted" && s !== "validated"))
+    return "answer";
+  return statuses.includes("submitted") ? "review" : "confirmed";
+}
+
+/** Até quando o agente responde; nulo sem envio ou sem agente. */
+export function bookingAnswerDueOf(
+  booking: {
+    logisticsId: string | null;
+    sentAt: string | null;
+    answerDueAt?: string | null;
+  },
+  days: number,
+): string | null {
+  if (!booking.logisticsId) return null;
+  if (booking.answerDueAt) return booking.answerDueAt;
+  return booking.sentAt
+    ? new Date(Date.parse(booking.sentAt) + days * 86_400_000).toISOString()
+    : null;
+}
+
+/** O que o agente reservou, além do número e do documento. */
+export interface BookingVoyage {
+  vessel: string;
+  etd: string;
+  eta: string;
+  cutoffAt: string | null;
+}
+
+/** O que não fecha nas datas do navio; nulo = tudo certo. */
+export function voyageProblem(v: BookingVoyage): "eta" | "cutoff" | null {
+  if (v.eta < v.etd) return "eta";
+  if (v.cutoffAt && v.cutoffAt > v.etd) return "cutoff";
+  return null;
+}

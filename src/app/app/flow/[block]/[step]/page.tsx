@@ -104,6 +104,10 @@ export default async function FlowStepPage({
       redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
     }
   }
+  // O Booking do agente de carga são as solicitações que ele recebe (dono,
+  // 22/12/2026; docs/FREIGHT_BOOKING.md, seção 5).
+  if (stepId(step) === "production/booking" && user.role === "logistics")
+    redirect("/app/production/booking-requests");
   const all = await flowCasesOf(user, step);
   const filter = (DUES as readonly string[]).includes(String(due))
     ? String(due)
@@ -167,28 +171,24 @@ export default async function FlowStepPage({
       ? await (await import("@/lib/services/agency-lock")).agencyPoolCount()
       : null;
   // Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): no
-  // passo Booking, a Wellmix monta as solicitações e o agente de carga abre
-  // as que recebeu.
+  // passo Booking, a Wellmix monta as solicitações.
   const freightLink =
-    stepId(step) === "production/booking" &&
-    (isWellmix(user) || user.role === "logistics") ? (
+    stepId(step) === "production/booking" && isWellmix(user) ? (
       <div className="mb-3" data-freight-booking-link>
         <Alert tone="info">
           <Link
             href="/app/production/booking-requests"
             className="font-medium underline"
           >
-            {isWellmix(user)
-              ? t("freightBooking.link", {
-                  n: String(
-                    await (
-                      await import("@/lib/services/freight-booking")
-                    )
-                      .bookingQueueCount()
-                      .catch(() => 0),
-                  ),
-                })
-              : t("freightBooking.title")}
+            {t("freightBooking.link", {
+              n: String(
+                await (
+                  await import("@/lib/services/freight-booking")
+                )
+                  .bookingQueueCount()
+                  .catch(() => 0),
+              ),
+            })}
           </Link>
           {" · "}
           {t("freightBooking.linkHint")}
