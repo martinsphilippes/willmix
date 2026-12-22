@@ -10,13 +10,7 @@ import {
 } from "@/lib/services/request-ncm";
 import { getT } from "@/i18n/server";
 import { fallbackError } from "@/i18n/error-text";
-import {
-  Alert,
-  Card,
-  DescriptionList,
-  LinkButton,
-  PageHeader,
-} from "@/components/ui";
+import { Alert, Card, DescriptionList, PageHeader } from "@/components/ui";
 import { RequestNcmCard } from "@/components/request-ncm-card";
 import { getStore } from "@/lib/db";
 import { stepTouchHistory } from "@/lib/services/step-touch";
@@ -89,9 +83,6 @@ export default async function RequestNcmPage({
                 product: work.productName,
               })
             : work.productName
-        }
-        actions={
-          <LinkButton href="/app/tasks">{t("ncm.work.backToTasks")}</LinkButton>
         }
       />
       {errorText ? <Alert tone="danger">{errorText}</Alert> : null}

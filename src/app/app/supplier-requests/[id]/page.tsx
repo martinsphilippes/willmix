@@ -591,64 +591,55 @@ export default async function SupplierRequestPage({
             .filter(Boolean)
             .join(" · ")}
           actions={
-            <>
-              {containersView ? (
-                <QuickDialog
-                  label={t("consultaContainers.button")}
-                  title={t("consultaContainers.title")}
-                  closeLabel={t("consultaContainers.close")}
-                  size="xl"
-                  data-consulta-containers-open="1"
-                >
-                  <ConsultaContainers
-                    tools={
-                      containersView.schedule &&
-                      can(user, "supplierRequest.decide") ? (
-                        <ConsultaScheduleTools
-                          anchorId={r.id}
-                          firstDate={containersView.schedule.firstDate}
-                          intervalDays={containersView.schedule.intervalDays}
-                          labels={consultaScheduleLabels(t)}
-                        />
-                      ) : null
-                    }
-                    anchorId={r.id}
-                    rows={containersView.lines}
-                    dates={containersView.dates}
-                    container={containersView.container}
-                    canEdit={can(user, "supplierRequest.decide")}
-                    composition={compositionLabels(t)}
-                    labels={{
-                      product: t("consultaContainers.product"),
-                      roundN: t("consultaContainers.roundN"),
-                      single: t("consultaContainers.single"),
-                      cartons: t("consultaContainers.cartons"),
-                      pieces: t("consultaContainers.pieces"),
-                      total: t("consultaContainers.total"),
-                      cbm: t("consultaContainers.cbm"),
-                      containers: t("consultaContainers.containers"),
-                      locked: t("consultaContainers.locked"),
-                      hint: t("consultaContainers.hint"),
-                      hintEdit: t("consultaContainers.hintEdit"),
-                      save: t("consultaTerms.save"),
-                      saving: t("consultaTerms.saving"),
-                      unchanged: t("consultaContainers.unchanged"),
-                      share: t("consultaContainers.share"),
-                      shareOf: t("consultaContainers.shareOf"),
-                      varies: t("consultaContainers.shareVaries"),
-                      intl,
-                    }}
-                  />
-                </QuickDialog>
-              ) : null}
-              <LinkButton href="/app/supplier-requests">
-                {t(
-                  wellmix
-                    ? "quotation.detail.back"
-                    : "supplierRequests.detail.back",
-                )}
-              </LinkButton>
-            </>
+            containersView ? (
+              <QuickDialog
+                label={t("consultaContainers.button")}
+                title={t("consultaContainers.title")}
+                closeLabel={t("consultaContainers.close")}
+                size="xl"
+                data-consulta-containers-open="1"
+              >
+                <ConsultaContainers
+                  tools={
+                    containersView.schedule &&
+                    can(user, "supplierRequest.decide") ? (
+                      <ConsultaScheduleTools
+                        anchorId={r.id}
+                        firstDate={containersView.schedule.firstDate}
+                        intervalDays={containersView.schedule.intervalDays}
+                        labels={consultaScheduleLabels(t)}
+                      />
+                    ) : null
+                  }
+                  anchorId={r.id}
+                  rows={containersView.lines}
+                  dates={containersView.dates}
+                  container={containersView.container}
+                  canEdit={can(user, "supplierRequest.decide")}
+                  composition={compositionLabels(t)}
+                  labels={{
+                    product: t("consultaContainers.product"),
+                    roundN: t("consultaContainers.roundN"),
+                    single: t("consultaContainers.single"),
+                    cartons: t("consultaContainers.cartons"),
+                    pieces: t("consultaContainers.pieces"),
+                    total: t("consultaContainers.total"),
+                    cbm: t("consultaContainers.cbm"),
+                    containers: t("consultaContainers.containers"),
+                    locked: t("consultaContainers.locked"),
+                    hint: t("consultaContainers.hint"),
+                    hintEdit: t("consultaContainers.hintEdit"),
+                    save: t("consultaTerms.save"),
+                    saving: t("consultaTerms.saving"),
+                    unchanged: t("consultaContainers.unchanged"),
+                    share: t("consultaContainers.share"),
+                    shareOf: t("consultaContainers.shareOf"),
+                    varies: t("consultaContainers.shareVaries"),
+                    intl,
+                  }}
+                />
+              </QuickDialog>
+            ) : null
           }
         />
         {timelineCard(

@@ -10,7 +10,6 @@ export const pt = {
   "bookingLots.partner.empty":
     "Nenhum book da sua empresa ainda. Quando a Wellmix carregar uma planilha sua, ela aparece aqui.",
   "bookingLots.partner.lot": "Book nº {n}",
-  "bookingLots.partner.back": "Voltar aos books",
   "bookingLots.partner.col.line": "Nº da linha",
   "bookingLots.partner.col.name": "Nome do item",
   "bookingLots.partner.col.sku": "SKU / Código da fábrica",
@@ -77,7 +76,6 @@ export const pt = {
     "Planilhas de book dos fornecedores. Suba a planilha, confira fornecedor, data e itens e feche: a API de preço do Sankhya prevê todos os itens.",
   "bookingLots.import": "Importar book",
   "bookingLots.productsQueue": "Fila de produtos",
-  "bookingLots.backToList": "Voltar aos books",
   "bookingLots.search": "Buscar em qualquer coluna",
   "bookingLots.searchPlaceholder": "Fornecedor, origem, nº, planilha, status…",
   "bookingLots.count": "{n} de {total} books",
@@ -370,7 +368,6 @@ export const en: typeof pt = {
   "bookingLots.partner.empty":
     "No book from your company yet. When Wellmix loads one of your spreadsheets, it shows up here.",
   "bookingLots.partner.lot": "Book no. {n}",
-  "bookingLots.partner.back": "Back to books",
   "bookingLots.partner.col.line": "Line no.",
   "bookingLots.partner.col.name": "Item name",
   "bookingLots.partner.col.sku": "SKU / Factory code",
@@ -437,7 +434,6 @@ export const en: typeof pt = {
     "Suppliers' book spreadsheets. Upload the spreadsheet, check supplier, date and items, then close: Sankhya's price API forecasts every item.",
   "bookingLots.import": "Import book",
   "bookingLots.productsQueue": "Product queue",
-  "bookingLots.backToList": "Back to books",
   "bookingLots.search": "Search any column",
   "bookingLots.searchPlaceholder": "Supplier, origin, no., file, status…",
   "bookingLots.count": "{n} of {total} books",
@@ -727,7 +723,6 @@ export const zh: typeof pt = {
   "bookingLots.partner.empty":
     "暂无贵公司的 Book。Wellmix 导入贵公司的表格后会显示在这里。",
   "bookingLots.partner.lot": "Book {n}",
-  "bookingLots.partner.back": "返回 Book 列表",
   "bookingLots.partner.col.line": "行号",
   "bookingLots.partner.col.name": "品名",
   "bookingLots.partner.col.sku": "SKU / 工厂货号",
@@ -791,7 +786,6 @@ export const zh: typeof pt = {
     "供应商的 Book 表格。上传表格，核对供应商、日期和条目，然后关闭：Sankhya 价格 API 会预测所有条目。",
   "bookingLots.import": "导入 Book",
   "bookingLots.productsQueue": "产品队列",
-  "bookingLots.backToList": "返回 Book 列表",
   "bookingLots.search": "搜索任意列",
   "bookingLots.searchPlaceholder": "供应商、产地、编号、表格、状态…",
   "bookingLots.count": "{n} / {total} 个 Book",

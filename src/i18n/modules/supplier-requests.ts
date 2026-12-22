@@ -79,7 +79,6 @@ export const pt = {
     "Grupo para seleção: {n} itens de {suppliers} fornecedores",
   "supplierRequests.selection.group.empty":
     "Nenhum item do grupo foi encontrado.",
-  "supplierRequests.selection.group.back": "Voltar para os itens",
   "supplierRequests.selection.blocks.title": "Blocos sugeridos",
   "supplierRequests.selection.blocks.hint":
     "Itens parecidos pelo nome, dos books do filtro. Abra um bloco para comparar e escolher.",
@@ -179,7 +178,6 @@ export const pt = {
   "supplierRequests.answer.waiting": "Esperando o fornecedor",
 
   "supplierRequests.detail.title": "Solicitação ao fornecedor nº {n}",
-  "supplierRequests.detail.back": "Voltar às solicitações",
   "supplierRequests.detail.created":
     "Solicitação aberta. O fornecedor foi avisado e responde no portal.",
   "supplierRequests.detail.answered": "Resposta registrada.",
@@ -578,7 +576,6 @@ export const en: typeof pt = {
   "supplierRequests.selection.group.title":
     "Group for selection: {n} items from {suppliers} suppliers",
   "supplierRequests.selection.group.empty": "No item of the group was found.",
-  "supplierRequests.selection.group.back": "Back to items",
   "supplierRequests.selection.blocks.title": "Suggested blocks",
   "supplierRequests.selection.blocks.hint":
     "Items with similar names, from the filtered books. Open a block to compare and choose.",
@@ -677,7 +674,6 @@ export const en: typeof pt = {
   "supplierRequests.answer.waiting": "Waiting for the supplier",
 
   "supplierRequests.detail.title": "Supplier request no. {n}",
-  "supplierRequests.detail.back": "Back to requests",
   "supplierRequests.detail.created":
     "Request opened. The supplier was notified and answers in the portal.",
   "supplierRequests.detail.answered": "Answer recorded.",
@@ -1070,7 +1066,6 @@ export const zh: typeof pt = {
   "supplierRequests.selection.group.title":
     "选择分组：{n} 个项目，来自 {suppliers} 个供应商",
   "supplierRequests.selection.group.empty": "未找到该分组的项目。",
-  "supplierRequests.selection.group.back": "返回项目",
   "supplierRequests.selection.blocks.title": "建议分组",
   "supplierRequests.selection.blocks.hint":
     "来自筛选 Book 的名称相似项目。打开一个分组进行比较和选择。",
@@ -1167,7 +1162,6 @@ export const zh: typeof pt = {
   "supplierRequests.answer.waiting": "等待供应商",
 
   "supplierRequests.detail.title": "供应商询单第 {n} 号",
-  "supplierRequests.detail.back": "返回询单列表",
   "supplierRequests.detail.created":
     "询单已发起。已通知供应商，供应商在门户中回复。",
   "supplierRequests.detail.answered": "回复已记录。",

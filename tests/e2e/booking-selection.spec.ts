@@ -290,7 +290,7 @@ test("seleção: rascunho, filtros, período, cesta, agrupar e blocos", async ({
   await expect(rows).toHaveCount(2);
 
   // 4b. Recusar na Seleção (dono, 08/12/2026): o marcado sai da aba Itens,
-  // aparece na aba Recusados e volta por "Voltar para a seleção".
+  // aparece na aba Recusados e volta por "Devolver à seleção".
   await page.goto(base);
   await rowA.locator("input[data-basket-item]").check();
   page.once("dialog", (d) => void d.accept());

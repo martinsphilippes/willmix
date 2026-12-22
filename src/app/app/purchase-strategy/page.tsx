@@ -481,7 +481,6 @@ export default async function PurchaseStrategyPage({
     noRecipient: t("strategy.summary.noRecipient"),
     missingRecipient: t("strategy.summary.missingRecipient"),
     confirm: t("strategy.summary.confirm"),
-    back: t("strategy.summary.back"),
     fixFirst: t("strategy.summary.fixFirst"),
     note: t("strategy.note"),
     working: t("strategy.summary.working"),

@@ -324,20 +324,6 @@ export default async function RequestDetailPage({
         }
         actions={
           <>
-            {/* O pedido inteiro (dono, 18/11/2026): esta tela é o produto
-                neste pedido; a página do pedido lista todos os produtos. */}
-            <TextLink
-              href={
-                replenishment
-                  ? replenishmentBatchPath(request.groupId ?? request.id)
-                  : `/app/requests/batch/${encodeURIComponent(request.groupId ?? request.id)}`
-              }
-              data-back-to-order
-            >
-              {replenishment
-                ? t("repSnk.backToBatch")
-                : t("reqBatch.backToOrder")}
-            </TextLink>
             {/* Wellmix: mais produtos nesta solicitação antes do pedido
                 (entram no mesmo lote, com o mesmo número). */}
             {canAddProducts(user, request) ? (

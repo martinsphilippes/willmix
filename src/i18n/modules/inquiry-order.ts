@@ -54,7 +54,6 @@ export const pt = {
   "settings.error.broker_code_invalid":
     "Código do despachante inválido: use só números (o código do parceiro no Sankhya).",
   "inquiryOrder.title": "Confirmar o pedido da Pre-order nº {n}",
-  "inquiryOrder.back": "Voltar à Pre-order",
   "inquiryOrder.open": "Criar pedido",
   "inquiryOrder.review": "Ver os pedidos desta Pre-order ({n})",
   "inquiryOrder.pending": "Enviando…",
@@ -285,7 +284,6 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.error.broker_code_invalid":
     "Invalid broker code: use numbers only (the partner code in Sankhya).",
   "inquiryOrder.title": "Confirm the order of Pre-order no. {n}",
-  "inquiryOrder.back": "Back to the Pre-order",
   "inquiryOrder.open": "Create order",
   "inquiryOrder.review": "See this Pre-order's orders ({n})",
   "inquiryOrder.pending": "Sending…",
@@ -514,7 +512,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.error.broker_code_invalid":
     "报关行代码无效：只能使用数字（Sankhya 中的合作伙伴代码）。",
   "inquiryOrder.title": "确认咨询单 {n} 的订单",
-  "inquiryOrder.back": "返回咨询单",
   "inquiryOrder.open": "创建订单",
   "inquiryOrder.review": "查看本咨询单的订单（{n}）",
   "inquiryOrder.pending": "发送中…",

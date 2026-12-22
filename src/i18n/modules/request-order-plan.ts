@@ -21,7 +21,7 @@ export const pt = {
     "Toque numa data para trocar só aquela programação. A data trocada fica fixada: mudar o intervalo recalcula só as outras.",
   "orderPlan.manual": "fixada",
   "orderPlan.edit": "Trocar a data da Programação {n}",
-  "orderPlan.unpin": "Voltar à data automática da Programação {n}",
+  "orderPlan.unpin": "Usar de novo a data automática da Programação {n}",
   "orderPlan.issues": "Ajuste antes de enviar:",
   "orderPlan.issue":
     "Programação {n}: a data precisa ser depois da Programação {prev} ({date}).",
@@ -110,7 +110,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Tap a date to change only that round. The changed date stays fixed: changing the interval recalculates only the others.",
   "orderPlan.manual": "fixed",
   "orderPlan.edit": "Change the date of Round {n}",
-  "orderPlan.unpin": "Back to the automatic date of Round {n}",
+  "orderPlan.unpin": "Use the automatic date of Round {n} again",
   "orderPlan.issues": "Adjust before sending:",
   "orderPlan.issue": "Round {n}: the date must be after Round {prev} ({date}).",
   "reqBatch.error.schedule_too_soon":

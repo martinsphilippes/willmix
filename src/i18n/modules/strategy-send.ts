@@ -79,7 +79,6 @@ export const pt = {
     "Nenhum destinatário apto: escolha outro parceiro.",
   "strategy.summary.missingRecipient": "Escolha pelo menos um parceiro.",
   "strategy.summary.confirm": "Confirmar o envio",
-  "strategy.summary.back": "Voltar e ajustar",
   "strategy.summary.working": "Enviando…",
   "strategy.summary.fixFirst":
     "Há produtos sem destinatário apto. Ajuste antes de confirmar.",
@@ -128,7 +127,7 @@ export const pt = {
   "strategy.send.lineError": "Não foi enviado: {error}",
   "strategy.send.by": "Enviado por {name} em {date}",
   "strategy.send.runs": "{n} tentativa(s)",
-  "strategy.send.back": "Voltar para a Estratégia de Compra",
+  "strategy.send.openDecision": "Abrir a decisão na Estratégia de Compra",
   "strategy.send.details": "Detalhes",
   "strategy.error.strategy_send_empty":
     "Escolha o que fazer com pelo menos um produto.",
@@ -225,7 +224,6 @@ export const en: Record<keyof typeof pt, string> = {
     "No eligible recipient: choose another partner.",
   "strategy.summary.missingRecipient": "Choose at least one partner.",
   "strategy.summary.confirm": "Confirm the send",
-  "strategy.summary.back": "Go back and adjust",
   "strategy.summary.working": "Sending…",
   "strategy.summary.fixFirst":
     "Some products have no eligible recipient. Adjust them before confirming.",
@@ -274,7 +272,7 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.send.lineError": "Not sent: {error}",
   "strategy.send.by": "Sent by {name} on {date}",
   "strategy.send.runs": "{n} attempt(s)",
-  "strategy.send.back": "Back to the Purchase strategy",
+  "strategy.send.openDecision": "Open the decision in the Purchase strategy",
   "strategy.send.details": "Details",
   "strategy.error.strategy_send_empty":
     "Choose what to do with at least one product.",
@@ -364,7 +362,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.summary.noRecipient": "没有符合条件的接收方：请选择其他合作伙伴。",
   "strategy.summary.missingRecipient": "请至少选择一个合作伙伴。",
   "strategy.summary.confirm": "确认发送",
-  "strategy.summary.back": "返回调整",
   "strategy.summary.working": "正在发送…",
   "strategy.summary.fixFirst": "有产品没有符合条件的接收方。请先调整再确认。",
   "strategy.note": "备注（随策略一起保存）",
@@ -410,7 +407,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.send.lineError": "未发送：{error}",
   "strategy.send.by": "由 {name} 于 {date} 发送",
   "strategy.send.runs": "{n} 次尝试",
-  "strategy.send.back": "返回采购策略",
+  "strategy.send.openDecision": "在采购策略中打开该决定",
   "strategy.send.details": "详情",
   "strategy.error.strategy_send_empty": "请至少为一个产品选择处理方式。",
   "strategy.error.strategy_send_recipients":

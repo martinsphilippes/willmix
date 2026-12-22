@@ -8,8 +8,6 @@ export const pt = {
   "bookingBatch.title": "Importar vários books",
   "bookingBatch.subtitle":
     'Uma pasta do Google Drive ou um .zip com as planilhas: as regras da carga dizem quais planilhas formam cada book. Cada book nasce em rascunho, pela mesma importação do "Importar book".',
-  "bookingBatch.back": "Voltar",
-  "bookingBatch.backToBatches": "Cargas",
   "bookingBatch.new": "Nova carga",
   "bookingBatch.source": "Origem",
   "bookingBatch.driveUrl": "Link da pasta do Google Drive",
@@ -126,8 +124,6 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingBatch.title": "Import several books",
   "bookingBatch.subtitle":
     'A Google Drive folder or a .zip with the spreadsheets: the load rules say which spreadsheets form each book. Each book is created as a draft by the same import as "Import book".',
-  "bookingBatch.back": "Back",
-  "bookingBatch.backToBatches": "Loads",
   "bookingBatch.new": "New load",
   "bookingBatch.source": "Source",
   "bookingBatch.driveUrl": "Google Drive folder link",
@@ -246,8 +242,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.title": "批量导入 Book",
   "bookingBatch.subtitle":
     "Google Drive 文件夹或包含表格的 .zip：导入规则决定哪些表格组成同一个 Book。每个 Book 以草稿创建，与“导入 Book”相同。",
-  "bookingBatch.back": "返回",
-  "bookingBatch.backToBatches": "导入批次",
   "bookingBatch.new": "新批次",
   "bookingBatch.source": "来源",
   "bookingBatch.driveUrl": "Google Drive 文件夹链接",

@@ -64,7 +64,6 @@ export const pt = {
     "Nenhum despachante com login ativo: por enquanto a Wellmix confirma aqui.",
   "ncm.work.title": "Classificar NCM",
   "ncm.work.subtitleNumber": "Solicitação nº {n} · {product}",
-  "ncm.work.backToTasks": "Voltar às pendências",
   "ncm.work.closed":
     "Esta solicitação já virou pedido ou foi encerrada: o NCM não muda mais por aqui.",
   "ncm.work.supplierHs": "HS informado pelo fornecedor",
@@ -192,7 +191,6 @@ export const en: Record<keyof typeof pt, string> = {
     "No customs broker with an active login: for now Wellmix confirms here.",
   "ncm.work.title": "Classify NCM",
   "ncm.work.subtitleNumber": "Request no. {n} · {product}",
-  "ncm.work.backToTasks": "Back to tasks",
   "ncm.work.closed":
     "This request already became an order or was closed: the NCM no longer changes here.",
   "ncm.work.supplierHs": "HS code given by the supplier",
@@ -315,7 +313,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "ncm.queue.none": "没有可登录的报关行：暂由 Wellmix 在此确认。",
   "ncm.work.title": "NCM 归类",
   "ncm.work.subtitleNumber": "需求单 {n} · {product}",
-  "ncm.work.backToTasks": "返回待办",
   "ncm.work.closed": "该需求单已转为订单或已关闭：NCM 不能再在此修改。",
   "ncm.work.supplierHs": "供应商提供的 HS 编码",
   "ncm.work.description": "描述",

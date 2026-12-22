@@ -59,7 +59,6 @@ import {
   Empty,
   Field,
   Input,
-  LinkButton,
   PageHeader,
   Select,
   cx,
@@ -1008,11 +1007,6 @@ export default async function BookingLotPage({
                 : t("bookingLots.detail.headingFactoryNone")}
             </span>
           </span>
-        }
-        actions={
-          <LinkButton href="/app/booking">
-            {t("bookingLots.backToList")}
-          </LinkButton>
         }
       />
       {/* Linha do tempo do book entre os blocos (docs/FLOW_MENU.md). */}

@@ -60,7 +60,6 @@ import {
 import { peopleDirectory } from "@/lib/services/request-responsible";
 import { fixDirectory } from "@/lib/services/request-fix";
 import { ResponsibleTip } from "@/components/request-responsible-tip";
-import { ListReturnLink } from "@/components/list-return";
 import {
   RequestDetailsScreen,
   type DetailsProduct,
@@ -71,7 +70,6 @@ import { headers } from "next/headers";
 import { REQUEST_PATH_HEADER } from "@/lib/auth/session";
 import { isReplenishmentRequest } from "@/lib/services/replenishment-suppliers";
 import {
-  REPLENISHMENT_PATH,
   replenishmentBatchPath,
   replenishmentProductPath,
   underReplenishment,
@@ -414,17 +412,6 @@ export default async function RequestBatchPage({
               {t("chat.openBatch.text")}
             </ChatOpenButton>
           </span>
-          {/* Volta para a lista como estava (busca, filtros, página e
-                rolagem; src/lib/list-return.ts). */}
-          {replenishment ? (
-            <TextLink href={REPLENISHMENT_PATH} data-details-back="">
-              {t("repSnk.back")}
-            </TextLink>
-          ) : (
-            <ListReturnLink list="requests" data-details-back="">
-              {t("reqDelete.backToList")}
-            </ListReturnLink>
-          )}
         </>
       }
       notices={

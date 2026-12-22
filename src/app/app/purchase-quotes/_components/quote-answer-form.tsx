@@ -141,7 +141,7 @@ export interface QuoteAnswerLabels {
   incotermValueHint: string;
   /** Moeda e termos valem para todos os produtos da cotação. */
   termsShared: string;
-  /** Título do envio e o "voltar" da tela do produto. */
+  /** Título do envio e o "Ver todos" da tela do produto. */
   sendTitle: string;
   /** "Peso bruto por peça: {kg} kg" e o título do que o cadastro tem. */
   grossPerPiece: string;
@@ -427,7 +427,7 @@ export function QuoteAnswerForm({
    * no formulário, escondidos, com o que já foi preenchido).
    */
   focusProductId?: string | null;
-  /** A lista dos produtos da cotação (o "voltar" da tela do produto). */
+  /** A lista dos produtos da cotação ("Ver todos" da tela do produto). */
   listHref?: string | null;
   quoteId: string;
   action: (form: FormData) => void | Promise<void>;

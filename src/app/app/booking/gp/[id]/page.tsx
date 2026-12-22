@@ -6,7 +6,7 @@ import { getT } from "@/i18n/server";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import { getGpBookView } from "@/lib/services/gp-book";
-import { LinkButton, PageHeader } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { GpBookScreen } from "../../_components/gp-book";
 
 /*
@@ -53,11 +53,6 @@ export default async function GpBookPage({
             ? "gpBook.subtitle.gp"
             : "gpBook.subtitle.supplier",
         )}
-        actions={
-          <LinkButton href="/app/booking" variant="secondary">
-            {t("gpBook.backToBooks")}
-          </LinkButton>
-        }
       />
       <GpBookScreen
         user={user}

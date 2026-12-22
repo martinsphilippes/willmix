@@ -180,9 +180,11 @@ test("Encomendas: o rascunho abre a mesma tela de detalhes, só para consulta", 
   await page.reload();
   await expect(page.locator("[data-draft-status]")).toContainText("Rascunho");
 
-  // Voltar: a lista com o filtro e a rolagem de antes.
+  // Voltar (o do portal; P4: um Voltar só por tela): a lista com o filtro e
+  // a rolagem de antes.
   await page.setViewportSize({ width: 1280, height: 420 });
-  await page.locator("[data-details-back]").click();
+  await expect(page.locator("[data-details-back]")).toHaveCount(0);
+  await page.locator("[data-back-button]").click();
   await page.waitForURL(/\/app\/requests\?situ=draft$/);
   await expect
     .poll(() => page.evaluate(() => Math.round(window.scrollY)))
@@ -363,8 +365,9 @@ test("Encomendas: o número abre os detalhes do registro certo (rascunho de um c
   await draftRow.locator("[data-request-draft-open]").click();
   await page.waitForURL(new RegExp(`${draftPath}$`));
   await expectDraft();
-  // Voltar ao Trade Sales; a enviada, em Vendas TS: os detalhes dela.
-  await page.locator("[data-details-back]").click();
+  // Voltar ao Trade Sales (pelo Voltar do portal; P4: um Voltar só por
+  // tela); a enviada, em Vendas TS: os detalhes dela.
+  await page.locator("[data-back-button]").click();
   await page.waitForURL(/\/app\/requests$/);
   await page.goto("/app/sales-ts");
   await sentRow.locator("[data-request-open]").click();

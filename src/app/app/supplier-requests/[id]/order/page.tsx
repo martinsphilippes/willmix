@@ -31,7 +31,6 @@ import {
   Alert,
   Badge,
   Card,
-  LinkButton,
   PageHeader,
   Table,
   Td,
@@ -216,11 +215,6 @@ export default async function InquiryOrderPage({
         t={t}
         title={t("inquiryOrder.title", { n: anchor.number })}
         subtitle={[supplier?.name, origin].filter(Boolean).join(" · ")}
-        actions={
-          <LinkButton href={`/app/supplier-requests/${anchor.id}`}>
-            {t("inquiryOrder.back")}
-          </LinkButton>
-        }
       />
       <div className="space-y-3">
         {one("draft") === "saved" ? (

@@ -88,7 +88,7 @@ export default async function BookingImportPage({
         title={t("bookingLots.import.title")}
         subtitle={t("bookingLots.import.subtitle")}
         actions={
-          // Modelo da planilha de book, ao lado do voltar (dono, 24/11/2026).
+          // Modelo da planilha de book (dono, 24/11/2026).
           <>
             <LinkButton
               href="/modelos/modelo-book-wellmix-2026.xls"
@@ -102,9 +102,6 @@ export default async function BookingImportPage({
                 (dono, 05/12/2026; docs/BOOKING.md, "Importar vários books"). */}
             <LinkButton href="/app/booking/batch" data-booking-batch-open>
               {t("bookingBatch.open")}
-            </LinkButton>
-            <LinkButton href="/app/booking">
-              {t("bookingLots.backToList")}
             </LinkButton>
           </>
         }

@@ -572,7 +572,7 @@ export default async function PurchaseQuotePage({
             )}`}
             actions={
               <TextLink href={listHref} data-quote-products-back>
-                ← {t("quote.products.back")}
+                {t("quote.products.back")}
               </TextLink>
             }
           />
