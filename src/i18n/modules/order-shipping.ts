@@ -18,7 +18,7 @@ export const pt = {
   "orderShipping.hint.purchase":
     "No nível do pedido: o local de onde sai o container, o porto de origem e quantas caixas de cada produto vão ser produzidas. O porto de destino vem do pedido e o portal calcula os pesos e o CBM. A inspeção só conclui com estes dados aprovados.",
   "orderShipping.hint.sample":
-    "Monte as caixas com os produtos e variações do pedido de amostras (foto, medidas e etiqueta de cada caixa) e informe o local de envio e o porto de origem. O porto de destino vem do pedido. A retirada só fecha com tudo aprovado; os dados vão para o booking do agente de carga.",
+    "Uma vez por pedido: o local de envio, o porto de origem e a data da retirada das amostras. O porto de destino vem do pedido. Estes dados vão para o booking do agente de carga.",
   "orderShipping.refused":
     "A Wellmix recusou algum dado (em vermelho): corrija e envie de novo.",
   "orderShipping.field.address": "Local de envio do container",
@@ -72,7 +72,6 @@ export const pt = {
   "orderShipping.removeBox": "Tirar a caixa",
   "orderShipping.removeBoxConfirm":
     "Tirar esta caixa? O que está nela volta a faltar.",
-  "orderShipping.newBox": "Nova caixa",
   "orderShipping.newBoxHint":
     "Escolha quanto de cada produto vai nesta caixa; depois de fechar, tire a foto e informe as medidas e o código da etiqueta.",
   "orderShipping.left": "(faltam {n})",
@@ -118,6 +117,33 @@ export const pt = {
     "Monte as caixas antes de enviar.",
   "orderShipping.error.shipping_missing_unboxed":
     "Ainda há peças fora das caixas.",
+  "orderShipping.field.pickupDate": "Data da retirada das amostras",
+  "orderShipping.missing.pickupDate": "a data da retirada das amostras",
+  "orderShipping.missing.approval": "a aprovação de todos os produtos",
+  "orderShipping.error.shipping_invalid_pickup":
+    "A data da retirada é uma data válida.",
+  "orderShipping.error.shipping_missing_pickupDate":
+    "Falta a data da retirada das amostras.",
+  "orderShipping.error.shipping_missing_approval":
+    "Ainda há produto sem a amostra aprovada.",
+  "orderShipping.error.shipping_box_not_approved":
+    "Só o produto com a amostra aprovada entra na caixa.",
+  "orderShipping.reviewHint.sample":
+    "Marque Sim ou Não em cada dado do bloco 1 e em cada caixa. Todos Sim: aprovado. Algum Não: volta ao Supplier com o motivo.",
+  "orderShipping.boxes.title": "Montagem de caixas",
+  "orderShipping.boxes.hint":
+    "Monte cada caixa com os produtos já aprovados: as quantidades, a foto da caixa fechada, as medidas e a etiqueta. Com todas as peças nas caixas, envie para a Wellmix validar.",
+  "orderShipping.boxes.summary":
+    "{boxes} caixa(s) · {done} de {total} peças nas caixas · {cbm} m³",
+  "orderShipping.boxes.waiting":
+    "Ainda sem aprovação, não entram nas caixas: {list}.",
+  "orderShipping.buildBox": "Montar caixa",
+  "orderShipping.stage.data": "Dados do pedido para o booking",
+  "orderShipping.stage.data.count": "{done} de {total} dados",
+  "orderShipping.stage.boxes": "Montagem de caixas",
+  "orderShipping.stage.boxes.count": "{done} de {total} peças",
+  "orderShipping.stage.validation": "Validação dos dados e das caixas",
+  "orderShipping.stage.validation.count": "{done} de {total} conferidos",
   "importFlow.bookingDate": "Data do agendamento",
   "importFlow.containerCount": "Containers",
   "importFlow.bookingInfo": "agendado para {date} · {n} container(s)",
@@ -141,7 +167,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.hint.purchase":
     "At order level: where the container leaves from, the origin port and how many cartons of each product will be produced. The destination port comes from the order and the portal calculates the weights and the CBM. The inspection only finishes with these data approved.",
   "orderShipping.hint.sample":
-    "Pack the cartons with the products and variations of the sample order (photo, size and label of each carton) and enter the container pickup location and the origin port. The destination port comes from the order. The pickup only closes with everything approved; the data go to the freight agent's booking.",
+    "Once per order: the pickup location, the origin port and the sample pickup date. The destination port comes from the order. These data go to the freight agent's booking.",
   "orderShipping.refused":
     "Wellmix refused some data (in red): fix it and send again.",
   "orderShipping.field.address": "Container pickup location",
@@ -194,7 +220,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.removeBox": "Remove the carton",
   "orderShipping.removeBoxConfirm":
     "Remove this carton? What is in it goes back to missing.",
-  "orderShipping.newBox": "New carton",
   "orderShipping.newBoxHint":
     "Choose how much of each product goes in this carton; once closed, take the photo and enter the size and the label code.",
   "orderShipping.left": "({n} left)",
@@ -241,6 +266,33 @@ export const en: Record<keyof typeof pt, string> = {
     "Pack the cartons before sending.",
   "orderShipping.error.shipping_missing_unboxed":
     "There are still pieces outside the cartons.",
+  "orderShipping.field.pickupDate": "Sample pickup date",
+  "orderShipping.missing.pickupDate": "the sample pickup date",
+  "orderShipping.missing.approval": "the approval of every product",
+  "orderShipping.error.shipping_invalid_pickup":
+    "The pickup date must be a valid date.",
+  "orderShipping.error.shipping_missing_pickupDate":
+    "The sample pickup date is missing.",
+  "orderShipping.error.shipping_missing_approval":
+    "Some product's sample is not approved yet.",
+  "orderShipping.error.shipping_box_not_approved":
+    "Only a product with its sample approved goes in a carton.",
+  "orderShipping.reviewHint.sample":
+    "Mark Yes or No on each item of block 1 and on each carton. All Yes: approved. Any No: back to the Supplier with the reason.",
+  "orderShipping.boxes.title": "Packing the cartons",
+  "orderShipping.boxes.hint":
+    "Pack each carton with the products already approved: the quantities, the photo of the closed carton, the size and the label. With every piece in a carton, send to Wellmix to validate.",
+  "orderShipping.boxes.summary":
+    "{boxes} carton(s) · {done} of {total} pieces packed · {cbm} m³",
+  "orderShipping.boxes.waiting":
+    "Not approved yet, so they cannot be packed: {list}.",
+  "orderShipping.buildBox": "Pack a carton",
+  "orderShipping.stage.data": "Order data for the booking",
+  "orderShipping.stage.data.count": "{done} of {total} data",
+  "orderShipping.stage.boxes": "Packing the cartons",
+  "orderShipping.stage.boxes.count": "{done} of {total} pieces",
+  "orderShipping.stage.validation": "Validation of the data and cartons",
+  "orderShipping.stage.validation.count": "{done} of {total} checked",
   "importFlow.bookingDate": "Scheduled date",
   "importFlow.containerCount": "Containers",
   "importFlow.bookingInfo": "booked for {date} · {n} container(s)",
@@ -263,7 +315,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.hint.purchase":
     "订单层面：集装箱的出发地点、起运港以及每个产品将生产的箱数。目的港来自订单，系统计算重量和体积。只有这些数据获批后验货才完成。",
   "orderShipping.hint.sample":
-    "用样品订单的产品和款式装箱（每箱的照片、尺寸和标签），并填写集装箱出发地点和起运港。目的港来自订单。全部获批后提货才关闭；数据将发送给货代订舱。",
+    "每个订单填写一次：出发地点、起运港和样品取件日期。目的港来自订单。这些数据将发送给货代订舱。",
   "orderShipping.refused": "Wellmix 拒绝了部分数据（红色）：请修改后重新提交。",
   "orderShipping.field.address": "集装箱出发地点",
   "orderShipping.field.originPort": "起运港",
@@ -312,7 +364,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.box": "第 {n} 箱",
   "orderShipping.removeBox": "移除该箱",
   "orderShipping.removeBoxConfirm": "移除这箱？箱内数量将重新计为未装箱。",
-  "orderShipping.newBox": "新箱",
   "orderShipping.newBoxHint":
     "选择每个产品装入此箱的数量；封箱后拍照并填写尺寸和标签编码。",
   "orderShipping.left": "（剩 {n}）",
@@ -346,6 +397,29 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.error.shipping_missing_cartons": "缺少某个产品的箱数。",
   "orderShipping.error.shipping_missing_boxes": "提交前请先装箱。",
   "orderShipping.error.shipping_missing_unboxed": "仍有件数未装箱。",
+  "orderShipping.field.pickupDate": "样品取件日期",
+  "orderShipping.missing.pickupDate": "样品取件日期",
+  "orderShipping.missing.approval": "所有产品的批准",
+  "orderShipping.error.shipping_invalid_pickup": "取件日期须为有效日期。",
+  "orderShipping.error.shipping_missing_pickupDate": "缺少样品取件日期。",
+  "orderShipping.error.shipping_missing_approval": "仍有产品的样品未获批准。",
+  "orderShipping.error.shipping_box_not_approved":
+    "只有样品已获批准的产品才能装箱。",
+  "orderShipping.reviewHint.sample":
+    "对第 1 部分的每项数据和每个箱子选择“是”或“否”。全部“是”：批准。有“否”：连同原因退回供应商。",
+  "orderShipping.boxes.title": "装箱",
+  "orderShipping.boxes.hint":
+    "用已获批准的产品装箱：数量、封箱后的照片、尺寸和标签。所有件数装箱后，提交给 Wellmix 审核。",
+  "orderShipping.boxes.summary":
+    "{boxes} 箱 · 已装箱 {done} / {total} 件 · {cbm} m³",
+  "orderShipping.boxes.waiting": "尚未获批准，不能装箱：{list}。",
+  "orderShipping.buildBox": "装一箱",
+  "orderShipping.stage.data": "订舱所需的订单数据",
+  "orderShipping.stage.data.count": "{done} / {total} 项数据",
+  "orderShipping.stage.boxes": "装箱",
+  "orderShipping.stage.boxes.count": "{done} / {total} 件",
+  "orderShipping.stage.validation": "数据和箱子的审核",
+  "orderShipping.stage.validation.count": "已审核 {done} / {total}",
   "importFlow.bookingDate": "订舱日期",
   "importFlow.containerCount": "集装箱数",
   "importFlow.bookingInfo": "订舱日期 {date} · {n} 个集装箱",

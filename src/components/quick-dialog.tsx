@@ -21,6 +21,7 @@ export function QuickDialog({
   disabled = false,
   size = "sm",
   openOnHash,
+  closeOnSubmit = true,
   headerActions,
   children,
   ...rest
@@ -52,6 +53,11 @@ export function QuickDialog({
    * levavam à seção, ex.: `#order-partners`).
    */
   openOnHash?: string;
+  /**
+   * `false`: a caixa continua aberta ao enviar (formulário que mostra o erro
+   * nela, `ActionForm`); quem usa a fecha trocando a `key` no sucesso.
+   */
+  closeOnSubmit?: boolean;
   children: ReactNode;
 } & { [key: `data-${string}`]: string | undefined }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -133,7 +139,11 @@ export function QuickDialog({
         {/* Enviado o formulário, a caixa fecha (a tela volta com o aviso). */}
         <div
           className="p-4"
-          onSubmit={() => requestAnimationFrame(() => dialog.current?.close())}
+          onSubmit={
+            closeOnSubmit
+              ? () => requestAnimationFrame(() => dialog.current?.close())
+              : undefined
+          }
         >
           {children}
         </div>

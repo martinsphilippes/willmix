@@ -69,10 +69,9 @@ export const LANE_KEYS = {
   ncmValidated: "ncm_validated",
   sheetComplete: "sheet_complete",
   /**
-   * Data da retirada das amostras de cada produto do pedido de amostras
-   * (dono, 18/12/2026; docs/SAMPLE_FLOW.md, "Retirada por produto"): o
-   * fornecedor informa na tabela de produtos do passo Amostra. Com todas
-   * informadas, o passo "Retirada das amostras" do pedido fecha sozinho.
+   * Data da retirada por produto (18/12/2026). Aposentada (dono,
+   * 22/12/2026): a data é uma por pedido, nos dados do pedido para o booking
+   * (`order_shipping.pickupDate`). Fica só para ler o que já foi gravado.
    */
   samplePickup: "sample_pickup",
   /**
@@ -85,9 +84,9 @@ export const LANE_KEYS = {
    * amostra, ou reprova com o motivo e a foto volta para o fornecedor. Sem
    * a aprovação de todos os produtos, o passo seguinte não abre.
    * Ajuste do dono (20/12/2026, "Fotos pedidas na amostra"): a emergencial
-   * pede também a foto das caixas com os itens dentro, numeradas; a amostra
-   * de sempre pede as mesmas da emergencial e a foto da embalagem (a foto da
-   * caixa e a de fora da caixa ficam só nos pedidos que já as tinham).
+   * de sempre pede as mesmas da emergencial e a foto da embalagem. A foto da
+   * caixa, a de fora da caixa e (dono, 22/12/2026) a das caixas numeradas
+   * não são mais pedidas: a de cada caixa vem da Montagem de caixas.
    */
   samplePhotoBox: "sample_photo_box",
   samplePhotoOut: "sample_photo_out",
@@ -112,7 +111,6 @@ export const SAMPLE_MEDIA_KEYS = [
 /** O que a aprovação espera (o obrigatório de cada tipo de amostra). */
 const SAMPLE_REQUIRED_MEDIA: readonly string[] = [
   LANE_KEYS.samplePhotoScale,
-  LANE_KEYS.samplePhotoNumbered,
   LANE_KEYS.samplePhotoPackage,
   LANE_KEYS.sampleVideo,
 ];
@@ -235,27 +233,29 @@ export const isRetiredPreProductionApproval = (r: {
   status?: string | null;
 }) => r.key === "approval_pre_production" && r.status !== "done";
 
-/** Item antigo aposentado (Inspeção ou arte): pendente e não obrigatório. */
 /**
- * Foto da caixa e foto de fora da caixa da amostra (as de antes): o dono
- * (21/12/2026) confirmou que deixam de ser pedidas; a amostra de sempre é a
- * emergencial com a foto da embalagem. A não obrigatória que não foi
- * enviada some da tela e não segura nada; a enviada fica à vista.
+ * O que a amostra não pede mais por produto: a foto da caixa e a de fora da
+ * caixa (dono, 21/12/2026), a foto das caixas numeradas (a de cada caixa vem
+ * da Montagem de caixas) e a data da retirada (uma por pedido, nos dados do
+ * pedido para o booking; dono, 22/12/2026). A não enviada some da tela e não
+ * segura nada; a foto enviada fica à vista na aprovação.
  */
-export const RETIRED_SAMPLE_PHOTO_KEYS: readonly string[] = [
+export const RETIRED_SAMPLE_KEYS: readonly string[] = [
   "sample_photo_box",
   "sample_photo_out",
+  "sample_photo_numbered",
+  "sample_pickup",
 ];
-export const isRetiredSamplePhoto = (r: {
+export const isRetiredSampleItem = (r: {
   key: string;
   required?: boolean | null;
   status?: string | null;
 }) =>
-  r.required === false &&
   r.status !== "done" &&
   !!itemIdOf(r.key) &&
-  RETIRED_SAMPLE_PHOTO_KEYS.includes(baseKeyOf(r.key));
+  RETIRED_SAMPLE_KEYS.includes(baseKeyOf(r.key));
 
+/** Item antigo aposentado (Inspeção, arte ou amostra). */
 export const isRetiredInspectionItem = (r: {
   key: string;
   required?: boolean | null;
@@ -263,7 +263,7 @@ export const isRetiredInspectionItem = (r: {
 }) =>
   isRetiredArtReview(r) ||
   isRetiredPreProductionApproval(r) ||
-  isRetiredSamplePhoto(r) ||
+  isRetiredSampleItem(r) ||
   (r.required === false &&
     r.status !== "done" &&
     (RETIRED_INSPECTION_KEYS.includes(r.key) ||
@@ -481,8 +481,8 @@ export function prerequisitesOf(key: string): string[] {
     ];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
   // A aprovação da amostra espera o obrigatório do fornecedor (a foto da
-  // balança, as caixas numeradas, o vídeo e, na de sempre, a embalagem; a
-  // foto da caixa de antes saiu, dono, 21/12/2026). `blockedBy` conta
+  // balança, o vídeo e, na de sempre, a embalagem; as fotos das caixas
+  // saíram, dono, 21 e 22/12/2026). `blockedBy` conta
   // só o que existe no pedido.
   if (base === LANE_KEYS.sampleReview)
     return SAMPLE_REQUIRED_MEDIA.map((m) => laneKey(m, item));

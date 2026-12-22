@@ -850,36 +850,45 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     expect(after["down-payment"]).toBe("done");
     expect(after.samples).toBe("active");
     expect(after.booking).toBe("active");
-    // Retirada das amostras por produto (dono, 18/12/2026): o pedido de
-    // amostras nasce com a data da retirada de cada produto; o fornecedor a
-    // informa na tabela e, com todas, o passo do pedido fecha sozinho.
-    const { bulkFillLane } = await import("@/lib/services/step-bulk-fill");
+    // A data da retirada é uma por pedido, nos dados do pedido para o
+    // booking (dono, 22/12/2026): nenhum produto nasce com a dele.
     const brazilItems = await store.list("order_items", {
       filter: { orderId: brazil.id },
     });
-    const pickups = (
-      await store.list("requirements", { filter: { orderId: brazil.id } })
-    ).filter((r) => r.key.startsWith("sample_pickup__"));
-    expect(pickups.map((r) => r.key)).toEqual(
-      brazilItems.map((i) => `sample_pickup__${i.id}`),
-    );
     expect(
-      pickups.every((r) => r.type === "date" && r.role === "supplier"),
-    ).toBe(true);
-    const fill = (value: string) =>
-      bulkFillLane(supplierA, {
-        stepId: "production/sample",
-        orderId: brazil.id,
-        lane: "sample_pickup",
-        itemIds: brazilItems.map((i) => i.id),
-        value,
-      });
-    await expect(fill("31/12/2026")).rejects.toThrow("date_invalid");
+      (
+        await store.list("requirements", { filter: { orderId: brazil.id } })
+      ).some((r) => /^sample_(pickup|photo_numbered)__/.test(r.key)),
+    ).toBe(false);
     const day = addDaysIso(todayIso(), 2);
-    expect(await fill(day)).toMatchObject({
-      filled: brazilItems.length,
-      failed: 0,
-    });
+    const ship = await import("@/lib/services/order-shipping");
+    await expect(
+      ship.saveOrderShipping(supplierA, brazil.id, {
+        pickupDate: "31/12/2026",
+      }),
+    ).rejects.toThrow("shipping_invalid_pickup");
+    await ship.saveOrderShipping(supplierA, brazil.id, { pickupDate: day });
+    expect((await ship.orderShippingOf(brazil.id))?.pickupDate).toBe(day);
+    // Produto sem a amostra aprovada não entra nas caixas nem sai o envio.
+    const early = (await ship.orderShippingView(supplierA, brazil.id))!;
+    expect(early.units.every((u) => !u.approved)).toBe(true);
+    expect(early.missing).toContain("approval");
+    await expect(
+      ship.addShippingBox(supplierA, brazil.id, {
+        items: [
+          {
+            orderItemId: early.units[0].orderItemId,
+            variation: early.units[0].variation,
+            qty: 1,
+          },
+        ],
+        photoDocumentId: "qualquer",
+        lengthCm: 40,
+        widthCm: 30,
+        heightCm: 20,
+        label: "CX-1",
+      }),
+    ).rejects.toThrow("shipping_box_not_approved");
     // Fotos da amostra e aprovação (dono, 20/12/2026): sem a amostra de
     // cada produto aprovada, a retirada não fecha e o passo seguinte não
     // abre. Na emergencial: a foto na balança, a balança com água
@@ -902,7 +911,6 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       expect.arrayContaining([
         ["sample_photo_scale", "photo", true],
         ["sample_photo_water", "photo", false],
-        ["sample_photo_numbered", "photo", true],
         ["sample_video", "file", true],
         ["sample_review", "approval", true],
       ]),
@@ -932,7 +940,6 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       ),
     ).rejects.toThrow();
     await send("sample_photo_scale", one);
-    await send("sample_photo_numbered", one);
     await send("sample_video", one);
     // Reprovada com o motivo: as fotos e o vídeo voltam para o fornecedor.
     await engine.decideRequirement(
@@ -946,7 +953,6 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       "Foto sem a balança visível",
     );
     await send("sample_photo_scale", one);
-    await send("sample_photo_numbered", one);
     await send("sample_video", one);
     expect((await laneOf("sample_review", one)).status).toBe("pending");
     // O fornecedor não aprova a própria amostra.
@@ -960,7 +966,6 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     for (const item of brazilItems) {
       if (item.id !== one) {
         await send("sample_photo_scale", item.id);
-        await send("sample_photo_numbered", item.id);
         await send("sample_video", item.id);
       }
       expect(await pickedNow()).toBeNull();
@@ -974,12 +979,12 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     // 21/12/2026): sem a aprovação deles, a retirada não fecha.
     expect(await pickedNow()).toBeNull();
     const { sendOrderShipping } = await import("./helpers/inspection-sheet");
-    await sendOrderShipping(supplierA, brazil.id, admin);
+    await sendOrderShipping(supplierA, brazil.id, admin, day);
     expect(await pickedNow()).toBe(day);
     // Com a retirada, a conferência no show room do Brasil já abre.
     const { showroomView } = await import("@/lib/services/sample-flow");
     expect((await showroomView(admin, brazil))?.open).toBe(true);
-    // O pedido que não é de amostras não ganha a retirada por produto.
+    // O pedido que não é de amostras não ganha as fotos por produto.
     const { adoptSamplePickupLanesFor } =
       await import("@/lib/services/sample-pickup");
     expect(await adoptSamplePickupLanesFor([parent.id, brazil.id])).toBe(0);

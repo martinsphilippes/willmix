@@ -53,6 +53,7 @@ import {
   blockedBy,
   isAutoGateKey,
   isRoutedLaneKey,
+  isRetiredSampleItem,
   isSampleMediaKey,
   laneKey,
   isSampleOrderKey,
@@ -595,12 +596,6 @@ export async function submitRequirement(
     const { afterLaneStep } = await import("@/lib/services/purchase-order");
     await afterLaneStep(order, requirement.key, before.status, before.value);
   }
-  // Retirada das amostras por produto (dono, 18/12/2026): com a data de
-  // todos, o passo "Retirada das amostras" do pedido fecha sozinho.
-  if (baseKeyOf(requirement.key) === LANE_KEYS.samplePickup) {
-    const { afterSamplePickup } = await import("@/lib/services/sample-pickup");
-    await afterSamplePickup(user, order, requirement.key);
-  }
 
   // Documento enviado para assinatura: a vez é da Wellmix (assina primeiro).
   if (requirement.key === ORDER_SIGN_SEND) {
@@ -900,7 +895,11 @@ export async function decideRequirement(
   const sampleSources = sampleReview
     ? (
         await store.list("requirements", { filter: { orderId: order.id } })
-      ).filter((r) => sampleReviewSources(requirement.key).includes(r.key))
+      ).filter(
+        (r) =>
+          sampleReviewSources(requirement.key).includes(r.key) &&
+          !isRetiredSampleItem(r),
+      )
     : [];
   if (
     sampleReview &&
@@ -938,12 +937,12 @@ export async function decideRequirement(
       const { afterLaneStep } = await import("@/lib/services/purchase-order");
       await afterLaneStep(order, requirement.key);
     }
-    // A amostra aprovada: com a data e a aprovação de todos os produtos, o
-    // passo "Retirada das amostras" fecha e o seguinte abre.
+    // A amostra aprovada: com todos os produtos, os dados do pedido e as
+    // caixas aprovados, o passo "Retirada das amostras" fecha.
     if (sampleReview) {
-      const { afterSamplePickup } =
+      const { closeSamplePickupIfReady } =
         await import("@/lib/services/sample-pickup");
-      await afterSamplePickup(user, order, requirement.key);
+      await closeSamplePickupIfReady(user, order);
     }
   } else {
     // Amostra reprovada: as fotos (e o vídeo) voltam para o fornecedor com

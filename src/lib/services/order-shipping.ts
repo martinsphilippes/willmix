@@ -25,6 +25,7 @@ import {
   boxCbm,
   canEditShipping,
   cartonTotals,
+  parseShippingDay,
   sampleRemaining,
   shippingEditable,
   shippingEvidence,
@@ -154,8 +155,13 @@ export interface ShippingView {
    */
   partial: boolean;
   totals: ReturnType<typeof cartonTotals>;
-  /** Pedido de amostras: o que falta encaixotar. */
-  units: ReturnType<typeof sampleRemaining>;
+  /**
+   * Pedido de amostras: o que falta encaixotar e se o produto já foi
+   * aprovado (só o aprovado entra nas caixas; dono, 22/12/2026).
+   */
+  units: Array<
+    ReturnType<typeof sampleRemaining>[number] & { approved: boolean }
+  >;
   boxes: ShippingBox[];
   missing: string[];
   evidence: string[];
@@ -327,7 +333,15 @@ export async function orderShippingView(
         ],
   );
   const boxes = shipping?.boxes ?? [];
-  const units = sampleRemaining(unitList, boxes);
+  // Só o produto com a amostra aprovada entra nas caixas (dono, 22/12/2026).
+  const unapproved =
+    kind === "sample"
+      ? await unapprovedSampleItems(order.id)
+      : new Set<string>();
+  const units = sampleRemaining(unitList, boxes).map((u) => ({
+    ...u,
+    approved: !unapproved.has(u.orderItemId),
+  }));
   const missing = shippingMissing({
     kind,
     address: shipping?.address ?? null,
@@ -339,6 +353,8 @@ export async function orderShippingView(
     partial,
     nextInspectionAt: shipping?.nextInspectionAt ?? null,
     colorsMissing,
+    pickupDate: shipping?.pickupDate ?? null,
+    unapproved: units.some((u) => !u.approved),
   });
   const evidence = shippingEvidence(kind, boxes, partial);
   const review = shipping?.review ?? {};
@@ -373,6 +389,24 @@ export async function orderShippingView(
     canReview: live && (isWellmix(user) || sheet.gp),
     gp: sheet.gp,
   };
+}
+
+/** Os produtos do pedido de amostras ainda sem a aprovação (item do pedido). */
+async function unapprovedSampleItems(orderId: string): Promise<Set<string>> {
+  const { LANE_KEYS, baseKeyOf, itemIdOf } =
+    await import("@/lib/purchase-lanes");
+  const requirements = await getStore().list("requirements", {
+    filter: { orderId },
+  });
+  return new Set(
+    requirements
+      .filter(
+        (r) =>
+          baseKeyOf(r.key) === LANE_KEYS.sampleReview && r.status !== "done",
+      )
+      .map((r) => itemIdOf(r.key))
+      .filter((id): id is string => !!id),
+  );
 }
 
 async function fillContext(user: User, orderId: string) {
@@ -417,6 +451,8 @@ export async function saveOrderShipping(
     address?: string | null;
     saveAs?: string | null;
     originPort?: string | null;
+    /** Pedido de amostras: a data da retirada (dia ISO). */
+    pickupDate?: string | null;
     cartons?: Record<string, string>;
     /** Inspeção parcial: a nova data de inspeção do que falta (dia ISO). */
     nextInspectionAt?: string | null;
@@ -440,6 +476,16 @@ export async function saveOrderShipping(
   }
   if (input.originPort !== undefined && can("originPort"))
     patch.originPort = input.originPort?.trim().slice(0, 120) || null;
+  if (
+    input.pickupDate !== undefined &&
+    view.kind === "sample" &&
+    can("pickupDate")
+  ) {
+    const raw = input.pickupDate?.trim() || null;
+    const day = raw ? parseShippingDay(raw) : null;
+    if (raw && !day) throw new OrderShippingError("shipping_invalid_pickup");
+    patch.pickupDate = day;
+  }
   if (input.cartons && view.kind === "purchase" && can("cartons")) {
     const next: Record<string, number> = { ...(row.cartons ?? {}) };
     for (const line of view.cartonLines) {
@@ -481,7 +527,7 @@ export async function saveOrderShipping(
   }
   // O dado aprovado que muda volta a esperar a conferência (inspeção do que
   // falta, dono, 21/12/2026).
-  const changedKeys = (["address", "originPort"] as const).filter(
+  const changedKeys = (["address", "originPort", "pickupDate"] as const).filter(
     (k) => k in patch && (patch[k] ?? null) !== (row[k] ?? null),
   );
   if (changedKeys.some((k) => row.review?.[k]?.ok === true)) {
@@ -511,8 +557,8 @@ async function saveAddress(user: User, partyId: string, address: string) {
 }
 
 /**
- * Pedido de amostras: monta e fecha uma caixa com os produtos e variações
- * que ainda faltam (a quantidade do pedido menos o que já está nas caixas),
+ * Pedido de amostras: monta e fecha uma caixa com os produtos aprovados e
+ * as variações que ainda faltam (a quantidade do pedido menos o que já está nas caixas),
  * a foto, as medidas e o código da etiqueta.
  */
 export async function addShippingBox(
@@ -546,6 +592,8 @@ export async function addShippingBox(
     );
     if (!unit || !Number.isInteger(i.qty) || i.qty > unit.remaining)
       throw new OrderShippingError("shipping_box_too_many");
+    if (!unit.approved)
+      throw new OrderShippingError("shipping_box_not_approved");
   }
   if (!input.photoDocumentId)
     throw new OrderShippingError("shipping_box_photo");
@@ -771,6 +819,7 @@ export async function shippingSummaryOf(order: Order) {
     address: shipping.address,
     originPort: shipping.originPort,
     destinationPort: order.arrivalPort?.trim() || shipping.destinationPort,
+    pickupDate: shipping.pickupDate ?? null,
     totals: shipping.totals ?? null,
     boxes: boxes.length,
   };

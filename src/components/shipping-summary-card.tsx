@@ -1,7 +1,7 @@
 import type { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { shippingSummaryOf } from "@/lib/services/order-shipping";
-import { Badge, Card, intlOf } from "@/components/ui";
+import { Badge, Card, formatDate, intlOf } from "@/components/ui";
 
 type T = Awaited<ReturnType<typeof getT>>;
 
@@ -25,6 +25,14 @@ export function ShippingSummaryCard({
     [t("orderShipping.field.address"), summary.address ?? "—"],
     [t("orderShipping.field.originPort"), summary.originPort ?? "—"],
     [t("orderShipping.field.destinationPort"), summary.destinationPort ?? "—"],
+    ...(summary.pickupDate
+      ? ([
+          [
+            t("orderShipping.field.pickupDate"),
+            formatDate(summary.pickupDate, t),
+          ],
+        ] as Array<[string, string]>)
+      : []),
     [t("orderShipping.field.cartons"), n(summary.totals?.cartons, 0)],
     [t("orderShipping.field.netTotal"), `${n(summary.totals?.netKg)} kg`],
     [t("orderShipping.field.grossTotal"), `${n(summary.totals?.grossKg)} kg`],

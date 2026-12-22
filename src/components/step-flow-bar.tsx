@@ -2,7 +2,11 @@ import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { Requirement } from "@/lib/db";
 import { LANE_KEYS, laneTurnRole } from "@/lib/purchase-lanes";
-import { laneRequirements, stepProductLanes } from "@/lib/step-products";
+import {
+  isOptionalLane,
+  laneRequirements,
+  stepProductLanes,
+} from "@/lib/step-products";
 import { partyOfRole, turnNameKey, type TurnParty } from "@/lib/turn";
 import { PercentBar } from "./flow-entities";
 import { Badge, Card, cx } from "./ui";
@@ -27,6 +31,17 @@ import { Badge, Card, cx } from "./ui";
  * agência.
  */
 
+/** Uma parte do passo que não é por produto (o pedido de amostras). */
+export interface ExtraStage {
+  id: string;
+  label: string;
+  who: TurnParty | null;
+  done: number;
+  total: number;
+  /** "2 de 3 dados", "10 de 15 peças": já no idioma de quem vê. */
+  count: string;
+}
+
 interface Stage {
   id: string;
   label: string;
@@ -35,6 +50,10 @@ interface Stage {
   total: number;
   /** Só o briefing: escrito ou não (sem contagem por produto). */
   flag?: boolean;
+  /** Parte que pode ficar em branco: não segura o passo nem conta no %. */
+  optional?: boolean;
+  /** O texto da contagem, quando não é por produto. */
+  count?: string;
 }
 
 export function StepFlowBar({
@@ -44,6 +63,8 @@ export function StepFlowBar({
   trading = false,
   briefWritten = null,
   agencyMissingHref = null,
+  before = null,
+  after = null,
 }: {
   t: Translate;
   stepId: string;
@@ -54,6 +75,13 @@ export function StepFlowBar({
   briefWritten?: boolean | null;
   /** Na Arte, o pedido sem agência: onde designá-la (só a Wellmix). */
   agencyMissingHref?: string | null;
+  /**
+   * Partes do pedido inteiro, antes e depois das dos produtos (dono,
+   * 22/12/2026, passo Amostra: os dados do pedido, a Montagem de caixas e a
+   * validação). Com elas, a completude do passo é a média das partes.
+   */
+  before?: readonly ExtraStage[] | null;
+  after?: readonly ExtraStage[] | null;
 }) {
   const lanes = stepProductLanes(stepId);
   if (!lanes) return null;
@@ -78,7 +106,7 @@ export function StepFlowBar({
     }
     return { done, total };
   };
-  const stages: Stage[] = [];
+  const stages: Stage[] = [...(before ?? [])];
   if (stepId === "order/art") {
     const material = count([LANE_KEYS.dieCut, LANE_KEYS.hdPhoto]);
     if (material.total)
@@ -103,32 +131,56 @@ export function StepFlowBar({
   for (const lane of lanes) {
     const c = count([lane]);
     if (!c.total) continue;
+    // A foto opcional que ninguém precisa enviar não segura o passo.
+    const optional =
+      c.done < c.total &&
+      [...laneRequirements(stepId, requirements).values()].every((row) => {
+        const r = row.get(lane);
+        return !r || r.status === "done" || isOptionalLane(r);
+      });
     stages.push({
       id: lane,
+      optional,
       label: t(`stepProducts.lane.${lane}` as DictionaryKey),
       who: whoOf(lane),
       ...c,
     });
   }
+  stages.push(...(after ?? []));
   if (!stages.length) return null;
   // O passo inteiro: só as partes do passo, contadas produto a produto.
   const own = stages.filter((s) => !s.flag && lanes.includes(s.id));
   const done = own.reduce((n, s) => n + s.done, 0);
   const total = own.reduce((n, s) => n + s.total, 0);
-  const overall = total ? Math.round((done / total) * 100) : 0;
+  const parts =
+    before || after ? stages.filter((s) => !s.optional && s.total) : null;
+  const overall = parts
+    ? Math.round(
+        (parts.reduce((n, s) => n + s.done / s.total, 0) /
+          Math.max(1, parts.length)) *
+          100,
+      )
+    : total
+      ? Math.round((done / total) * 100)
+      : 0;
   // A parte em que o pedido está: a primeira ainda por fazer.
-  const currentId = stages.find((s) => s.done < s.total)?.id ?? null;
+  const currentId =
+    stages.find((s) => s.done < s.total && !s.optional)?.id ?? null;
   return (
     <Card
       title={t("stepFlow.title")}
       actions={
-        total ? (
+        total || parts ? (
           <span
             className="flex w-64 max-w-full items-center gap-2 text-xs text-zinc-600"
-            title={t("stepFlow.overall.hint", {
-              done: String(done),
-              total: String(total),
-            })}
+            title={
+              parts
+                ? t("stepFlow.overall.hintParts", { n: String(parts.length) })
+                : t("stepFlow.overall.hint", {
+                    done: String(done),
+                    total: String(total),
+                  })
+            }
             data-step-flow-overall={overall}
           >
             <span className="whitespace-nowrap">{t("stepFlow.overall")}</span>
@@ -167,6 +219,11 @@ export function StepFlowBar({
                 {current ? (
                   <Badge tone="brand">{t("stepFlow.now")}</Badge>
                 ) : null}
+                {s.optional ? (
+                  <span className="text-xs font-normal text-zinc-500">
+                    {t("stepFlow.optional")}
+                  </span>
+                ) : null}
               </div>
               {s.who ? (
                 <div className="text-xs text-zinc-500">
@@ -194,10 +251,11 @@ export function StepFlowBar({
                 ) : (
                   <>
                     <Badge tone={complete ? "success" : "neutral"}>
-                      {t("stepFlow.count", {
-                        done: String(s.done),
-                        total: String(s.total),
-                      })}
+                      {s.count ??
+                        t("stepFlow.count", {
+                          done: String(s.done),
+                          total: String(s.total),
+                        })}
                     </Badge>
                     <div className="mt-1.5">
                       <PercentBar

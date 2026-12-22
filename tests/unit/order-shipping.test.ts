@@ -4,6 +4,7 @@ import {
   boxCbm,
   canEditShipping,
   cartonTotals,
+  parseShippingDay,
   sampleRemaining,
   shippingEvidence,
   shippingMissing,
@@ -68,6 +69,7 @@ describe("pedido de compra: caixas por produto e os totais", () => {
       "address",
       "originPort",
       "destinationPort",
+      "pickupDate",
       "box.x",
     ]);
   });
@@ -96,7 +98,26 @@ describe("pedido de amostras: caixas", () => {
     expect(boxCbm(box(1))).toBe(0.024);
   });
 
-  it("só envia com local, porto e todas as peças nas caixas", () => {
+  it("a data da retirada é um dia que existe", () => {
+    expect(parseShippingDay(" 2026-12-22 ")).toBe("2026-12-22");
+    expect(parseShippingDay("31/12/2026")).toBeNull();
+    expect(parseShippingDay("2026-02-30")).toBeNull();
+  });
+
+  it("só envia com os dados, os produtos aprovados e tudo nas caixas", () => {
+    expect(
+      shippingMissing({
+        kind: "sample",
+        address: "Rua 1",
+        originPort: "NINGBO",
+        cartons: null,
+        cartonKeys: [],
+        boxes: [],
+        remaining: 30,
+        pickupDate: null,
+        unapproved: true,
+      }),
+    ).toEqual(["pickupDate", "approval", "boxes", "unboxed"]);
     expect(
       shippingMissing({
         kind: "sample",
@@ -106,6 +127,7 @@ describe("pedido de amostras: caixas", () => {
         cartonKeys: [],
         boxes: [box(10)],
         remaining: 20,
+        pickupDate: "2026-12-22",
       }),
     ).toEqual(["unboxed"]);
     expect(

@@ -1,12 +1,14 @@
 "use server";
 
 import { z } from "zod";
+import type { FormActionState } from "@/lib/form-action-state";
 import { assertScreen } from "@/lib/auth/screens";
 import {
   files,
   flowReturnTo,
   requireUser,
   run,
+  runState,
   str,
   uploadedPhotoKeys,
   withQuery,
@@ -25,8 +27,21 @@ const backOf = (form: FormData, orderId: string) => {
   const step = flowReturnTo(form);
   return step ?? (ID.test(orderId) ? `/app/orders/${orderId}` : "/app");
 };
+/**
+ * Onde a ação volta. No pedido de amostras há dois blocos (dono,
+ * 22/12/2026), e o formulário diz o dele (`at`): os dados do pedido ou a
+ * Montagem de caixas; o aviso e o erro aparecem só ali.
+ */
+const spotOf = (form: FormData, orderId: string, submitting = false) => {
+  const step = backOf(form, orderId).split("#")[0];
+  // O envio para a Wellmix fica na Montagem de caixas, mesmo indo pelo
+  // formulário dos dados do pedido.
+  const at = str(form, "at") && submitting ? "boxes" : str(form, "at");
+  if (at !== "data" && at !== "boxes") return `${step}#order-shipping`;
+  return `${withQuery(step, "shippingAt", at)}#${at === "boxes" ? "order-boxes" : "order-shipping"}`;
+};
 const done = (back: string, value: string) =>
-  `${withQuery(back.split("#")[0], "shippingDone", value)}#order-shipping`;
+  withQuery(back, "shippingDone", value);
 
 const num = (raw: string) => {
   const n = Number(raw.replace(/\s/g, "").replace(",", "."));
@@ -36,8 +51,9 @@ const num = (raw: string) => {
 export async function saveOrderShippingAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  const back = backOf(form, orderId);
-  await run(`${back.split("#")[0]}#order-shipping`, async () => {
+  const submitting = str(form, "intent") === "submit";
+  const back = spotOf(form, orderId, submitting);
+  await run(back, async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     const cartons: Record<string, string> = {};
@@ -65,6 +81,9 @@ export async function saveOrderShippingAction(form: FormData) {
       address: form.has("address") ? str(form, "address") : undefined,
       saveAs: saveAs && ID.test(saveAs) ? saveAs : null,
       originPort: form.has("originPort") ? str(form, "originPort") : undefined,
+      pickupDate: form.has("pickupDate")
+        ? str(form, "pickupDate").slice(0, 20)
+        : undefined,
       cartons,
       // Inspeção parcial (docs/FREIGHT_BOOKING.md): a nova data do que falta.
       nextInspectionAt: form.has("nextInspectionAt")
@@ -72,7 +91,7 @@ export async function saveOrderShippingAction(form: FormData) {
         : undefined,
       colorPieces: Object.keys(colorPieces).length ? colorPieces : undefined,
     });
-    if (str(form, "intent") === "submit") {
+    if (submitting) {
       await svc.submitOrderShipping(user, orderId);
       return done(back, "submitted");
     }
@@ -80,12 +99,18 @@ export async function saveOrderShippingAction(form: FormData) {
   });
 }
 
-/** Monta e fecha uma caixa do pedido de amostras. */
-export async function addShippingBoxAction(form: FormData) {
+/**
+ * Monta e fecha uma caixa do pedido de amostras, pelo modal: com erro, a
+ * tela não recarrega e o que foi digitado continua nele (`ActionForm`).
+ */
+export async function addShippingBoxStateAction(
+  _prev: FormActionState,
+  form: FormData,
+): Promise<FormActionState> {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  const back = backOf(form, orderId);
-  await run(`${back.split("#")[0]}#order-shipping`, async () => {
+  const back = spotOf(form, orderId);
+  return runState(back, async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     const items: Array<{
@@ -136,8 +161,8 @@ export async function addShippingBoxAction(form: FormData) {
 export async function removeShippingBoxAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  const back = backOf(form, orderId);
-  await run(`${back.split("#")[0]}#order-shipping`, async () => {
+  const back = spotOf(form, orderId);
+  await run(back, async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     const boxId = z
@@ -154,8 +179,8 @@ export async function removeShippingBoxAction(form: FormData) {
 export async function reviewOrderShippingAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  const back = backOf(form, orderId);
-  await run(`${back.split("#")[0]}#order-shipping`, async () => {
+  const back = spotOf(form, orderId);
+  await run(back, async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     const decisions: Record<string, { ok: boolean; note: string | null }> = {};
