@@ -252,23 +252,6 @@ export default async function FreightTariffPage({
 
   return (
     <>
-      {from ? (
-        <Link
-          href={from}
-          className="mb-2 inline-block text-sm font-medium text-zinc-500 hover:text-brand-700"
-        >
-          {t("tariff.backToOrder")}
-        </Link>
-      ) : null}
-      {wellmix && id ? (
-        <Link
-          href={from ? `?${fromQs}` : "?"}
-          className="mb-2 ml-3 inline-block text-sm font-medium text-zinc-500 hover:text-brand-700"
-          data-tariff-back-compare=""
-        >
-          {t("tariff.backToCompare")}
-        </Link>
-      ) : null}
       <PageHeader
         t={t}
         title={t(wellmix ? "tariff.title" : "tariff.mine.title")}

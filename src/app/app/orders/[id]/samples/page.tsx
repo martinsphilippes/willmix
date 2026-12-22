@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -19,7 +18,6 @@ import {
   Td,
   Th,
   formatDate,
-  linkClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
@@ -64,11 +62,6 @@ export default async function SampleOrderPage({
         t={t}
         title={t("sampleOrder.title", { n: String(order.number) })}
         subtitle={t("sampleOrder.subtitle")}
-        actions={
-          <Link href={`/app/orders/${order.id}`} className={linkClass}>
-            {t("sampleOrder.back")}
-          </Link>
-        }
       />
       <ActionError t={t} code={errorCode} text={errorText} fields={null} />
       {decided || accepted ? (

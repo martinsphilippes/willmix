@@ -13,7 +13,7 @@ import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
  * docs/SUPPLIER_REQUESTS.md, "Recusar na Seleção e aba Recusados"): os itens
  * recusados (na aba Itens ou na tela do book) e os que não foram o escolhido
  * numa comparação (dono, 08/12/2026), com o motivo, quando e quem, e
- * o "Voltar para a seleção" de cada um, que o devolve para a aba Itens.
+ * o "Devolver à seleção" de cada um, que o devolve para a aba Itens.
  */
 export function RefusedItems({
   t,

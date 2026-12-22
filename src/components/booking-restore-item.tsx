@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { restoreBookingItemsAction } from "@/app/app/actions/booking-lots";
 
 /**
- * "Voltar para a seleção" (dono, 08/12/2026; docs/BOOKING.md, seção de mesmo
+ * "Devolver à seleção" (dono, 08/12/2026; docs/BOOKING.md, seção de mesmo
  * nome): o item recusado (na tela do book ou por não ter sido o escolhido na
  * comparação) deixa de ser recusado e volta para a aba Itens da Seleção,
  * para entrar em outra escolha. Pergunta antes; o erro aparece ao lado.

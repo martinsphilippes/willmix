@@ -171,7 +171,6 @@ export interface StrategyTexts {
   noRecipient: string;
   missingRecipient: string;
   confirm: string;
-  back: string;
   fixFirst: string;
   note: string;
   working: string;

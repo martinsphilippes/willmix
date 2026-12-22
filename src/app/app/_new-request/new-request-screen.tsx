@@ -777,10 +777,7 @@ export async function renderNewRequest({
           <Alert tone="info">
             {t("reqAdd.intro", {
               customer: addToCustomer?.name ?? "—",
-            })}{" "}
-            <TextLink href={`/app/requests/${addToRequest.id}`}>
-              {t("reqAdd.back")}
-            </TextLink>
+            })}
           </Alert>
         </div>
       ) : null}

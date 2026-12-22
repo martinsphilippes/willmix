@@ -16,7 +16,7 @@ import { refuseSelectionItemsAction } from "@/app/app/actions/booking-lots";
  * já estão numa Consulta, e gravar virava a revisão daquela escolha
  * (cancelando o item dela) em vez de abrir a nova (08/12/2026).
  * "Recusar" (dono, 08/12/2026) tira os marcados da lista sem escolha: vão
- * para a aba Recusados, de onde voltam por "Voltar para a seleção".
+ * para a aba Recusados, de onde voltam por "Devolver à seleção".
  */
 
 const KEY = "wm.selection.basket";

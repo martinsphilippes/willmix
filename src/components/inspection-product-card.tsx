@@ -255,7 +255,7 @@ export function InspectionProductCard({
             </p>
             <p>
               <TextLink href={allHref} data-flow-order-all>
-                {t("stepProducts.back", { n: order.number })}
+                {t("stepProducts.allOfOrder", { n: order.number })}
               </TextLink>
             </p>
           </div>

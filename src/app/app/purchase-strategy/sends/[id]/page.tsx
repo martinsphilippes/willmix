@@ -21,7 +21,6 @@ import {
   Alert,
   Badge,
   Card,
-  LinkButton,
   PageHeader,
   Table,
   Td,
@@ -197,7 +196,7 @@ export default async function StrategySendPage({
                       className={linkClass}
                       data-strategy-send-decision={line.decisionId}
                     >
-                      {t("strategy.send.back")}
+                      {t("strategy.send.openDecision")}
                     </Link>
                   </p>
                 ) : null}
@@ -292,8 +291,8 @@ export default async function StrategySendPage({
         <StepTouchHistoryCard t={t} entries={touchEntries} />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {canRetry ? (
+      {canRetry ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <form action={retryStrategySendAction}>
             <input type="hidden" name="sendId" value={send.id} />
             <SubmitButton data-strategy-send-retry>
@@ -303,11 +302,8 @@ export default async function StrategySendPage({
               {t("strategy.send.retryHint")}
             </span>
           </form>
-        ) : null}
-        <LinkButton href="/app/purchase-strategy" variant="secondary">
-          {t("strategy.send.back")}
-        </LinkButton>
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

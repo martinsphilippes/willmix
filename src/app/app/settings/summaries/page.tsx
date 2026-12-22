@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
-import { Alert, Card, PageHeader, TextLink } from "@/components/ui";
+import { Alert, Card, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { SummaryRebuildProgress } from "@/components/summary-rebuild-progress";
 import { rebuildProgress, summaryStatus } from "@/lib/services/order-summary";
@@ -61,11 +61,6 @@ export default async function OrderSummariesPage({
       <PageHeader
         title={t("summaries.title")}
         subtitle={t("summaries.subtitle")}
-        actions={
-          <TextLink href="/app/settings" className="text-sm">
-            {t("settingsTabs.back")}
-          </TextLink>
-        }
       />
       {ran ? <Alert tone="success">{t("summaries.done")}</Alert> : null}
       {error ? (

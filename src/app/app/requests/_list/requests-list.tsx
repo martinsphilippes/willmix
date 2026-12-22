@@ -1351,7 +1351,7 @@ export async function RequestsList({
         ) : showDeleted ? (
           <>
             <span className="text-zinc-600">{t("reqDelete.deletedTitle")}</span>
-            <TextLink href={basePath}>{t("reqDelete.backToList")}</TextLink>
+            <TextLink href={basePath}>{t("reqDelete.hideDeleted")}</TextLink>
           </>
         ) : deletedCount > 0 ? (
           <TextLink href={`${basePath}?view=deleted`} className="ml-auto">

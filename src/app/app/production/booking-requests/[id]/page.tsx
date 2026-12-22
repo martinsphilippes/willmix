@@ -15,7 +15,6 @@ import {
   Select,
   Table,
   Td,
-  TextLink,
   Th,
 } from "@/components/ui";
 import {
@@ -94,17 +93,6 @@ export default async function BookingRequestPage({
               {tk(`freightBooking.status.${booking.status}`)}
             </Badge>
           </span>
-        }
-        actions={
-          <TextLink
-            href={
-              wellmix
-                ? `${FREIGHT_BOOKING_PATH}?tab=list`
-                : FREIGHT_BOOKING_PATH
-            }
-          >
-            {t("freightBooking.detail.back")}
-          </TextLink>
         }
       />
       {done ? (

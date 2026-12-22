@@ -95,7 +95,7 @@ export const pt = {
   "position.functions.edit": "Editar",
   "position.functions.hint":
     'Só sugere: quem recebe o cargo ganha estas funções pelo "Aplicar sugestão" em Editar acessos ou pela Importar da planilha. Ninguém que já tem o cargo muda sozinho.',
-  "position.functions.reset": "Voltar à regra pelo nome",
+  "position.functions.reset": "Usar a regra pelo nome",
   "position.saved.position_functions": "Funções padrão do cargo salvas.",
   "team.error.position_function":
     "Uma das funções escolhidas não existe ou está desativada.",
@@ -228,7 +228,7 @@ export const en: Record<keyof typeof pt, string> = {
   "position.functions.edit": "Edit",
   "position.functions.hint":
     'Suggestion only: whoever gets the job title gets these functions through "Apply suggestion" in Edit access or through the spreadsheet import. Nobody who already has the job title changes on their own.',
-  "position.functions.reset": "Back to the name rule",
+  "position.functions.reset": "Use the name rule",
   "position.saved.position_functions": "Job title default functions saved.",
   "team.error.position_function":
     "One of the chosen functions does not exist or is deactivated.",

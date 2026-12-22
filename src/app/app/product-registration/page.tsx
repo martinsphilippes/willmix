@@ -107,10 +107,6 @@ export default async function ProductRegistrationPage({
   ).catch(() => null);
   const field = (id: string) =>
     t(`productRegistration.field.${id}` as DictionaryKey);
-  const listHref =
-    tab === "done"
-      ? "/app/product-registration?tab=done"
-      : "/app/product-registration";
   const chip = (key: "open" | "done", label: string, count: number) => (
     <Link
       href={
@@ -219,9 +215,6 @@ export default async function ProductRegistrationPage({
           className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
           data-registration-inquiry-head={inquiry.key}
         >
-          <Link href={listHref} className={linkClass} data-registration-back>
-            {t("productRegistration.inquiry.back")}
-          </Link>
           <span className="font-semibold text-zinc-900">
             {t("productRegistration.inquiry.title", {
               number: inquiry.number,

@@ -10,7 +10,7 @@ Pedido do dono, 03/12/2026: o administrador escolhe um perfil, da equipe ou de f
   - **Parceiros e clientes:** os perfis da Gestão de telas (Cliente, Fornecedor, Trading, Factory, GP, Agência, Despachante, os tipos criados no painel…).
 - Com um perfil escolhido:
   - a chave fica amarela;
-  - uma faixa no alto da tela avisa qual perfil está sendo visto, com o botão "Voltar à minha visão";
+  - uma faixa no alto da tela avisa qual perfil está sendo visto, com o botão "Sair desta visão";
   - embaixo do nome aparece o nome do perfil.
 - A troca leva ao Início, porque a tela que estava aberta pode não existir no perfil.
 

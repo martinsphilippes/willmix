@@ -158,7 +158,6 @@ export default async function MessageControlPage({
         t={t}
         title={t("msgctl.title")}
         subtitle={t("msgctl.subtitle", { days: view.slaBusinessDays })}
-        actions={<TextLink href="/app/messages">{t("msgctl.back")}</TextLink>}
       />
 
       {/* Indicadores como filtros: o escolhido fica marcado. */}

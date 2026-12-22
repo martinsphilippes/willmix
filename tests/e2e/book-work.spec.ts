@@ -187,7 +187,7 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
   await login(page, "admin@wellmix.com");
   const lockType = `Trava ${TAG}`;
   await page.goto("/app/booking/import");
-  // O modelo de book para baixar, ao lado do voltar.
+  // O modelo de book para baixar.
   const template = await page.request.get(
     (await page.locator("[data-book-template]").getAttribute("href"))!,
   );

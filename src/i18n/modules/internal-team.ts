@@ -110,7 +110,7 @@ export const pt = {
   "fn.impact.gainActions": "Ganha ações: {list}",
   "fn.impact.loseActions": "Perde ações: {list}",
   "fn.impact.confirm": "Confirmar e salvar",
-  "fn.impact.cancel": "Voltar e ajustar",
+  "fn.impact.cancel": "Fechar e ajustar",
   "fn.impact.error":
     "Não foi possível calcular a prévia agora. Você pode salvar mesmo assim.",
   "fn.impact.saveAnyway": "Salvar mesmo assim",
@@ -365,7 +365,7 @@ export const en: Record<keyof typeof pt, string> = {
   "fn.impact.gainActions": "Gains actions: {list}",
   "fn.impact.loseActions": "Loses actions: {list}",
   "fn.impact.confirm": "Confirm and save",
-  "fn.impact.cancel": "Go back and adjust",
+  "fn.impact.cancel": "Close and adjust",
   "fn.impact.error":
     "Could not work out the preview right now. You can save anyway.",
   "fn.impact.saveAnyway": "Save anyway",
@@ -603,7 +603,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "fn.impact.gainActions": "获得操作：{list}",
   "fn.impact.loseActions": "失去操作：{list}",
   "fn.impact.confirm": "确认并保存",
-  "fn.impact.cancel": "返回调整",
+  "fn.impact.cancel": "关闭并调整",
   "fn.impact.error": "暂时无法计算预览。您仍可直接保存。",
   "fn.impact.saveAnyway": "仍然保存",
   "fn.impact.pending": "尚未保存：请查看受影响的人员，然后点击“确认并保存”。",

@@ -22,7 +22,6 @@ export const pt = {
   "quotation.origin.order": "Encomenda",
   "quotation.origin.replenishment": "Reposição",
   "quotation.detail.title": "Pre-order nº {n}",
-  "quotation.detail.back": "Voltar às Pre-orders",
   "quotation.item.product": "Produto da Pre-order",
   "quotation.item.open": "Abrir o produto na Pre-order",
   "quotation.board.hint":
@@ -147,7 +146,6 @@ export const en: Record<keyof typeof pt, string> = {
   "quotation.origin.order": "Customer order",
   "quotation.origin.replenishment": "Replenishment",
   "quotation.detail.title": "Pre-order no. {n}",
-  "quotation.detail.back": "Back to Pre-orders",
   "quotation.item.product": "Product in this Pre-order",
   "quotation.item.open": "Open the product in the Pre-order",
   "quotation.board.hint":
@@ -269,7 +267,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "quotation.origin.order": "客户订货",
   "quotation.origin.replenishment": "补货",
   "quotation.detail.title": "Pre-order {n} 号",
-  "quotation.detail.back": "返回 Pre-order 列表",
   "quotation.item.product": "本 Pre-order 的产品",
   "quotation.item.open": "在 Pre-order 中打开产品",
   "quotation.board.hint":

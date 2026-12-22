@@ -3,14 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
-import {
-  FLOW_OVERVIEW_BLOCKS,
-  blockLabelKey,
-  findStep,
-  overviewHref,
-  stepHelpKey,
-  stepLabelKey,
-} from "@/lib/flow";
+import { findStep, stepHelpKey, stepLabelKey } from "@/lib/flow";
 import {
   FLOW_STEP_PAGE,
   flowCasesOf,
@@ -157,22 +150,13 @@ export default async function FlowStepPage({
     ? stepAll.entities
     : ((await flowPartnerAllFor(user)).get(stepId(step)) ?? []);
   const allCount = stepAll ? stepAll.total : entities.length;
-  // Voltar ao Overview (Wellmix). O "Criar pedido" saiu do passo Pedidos
-  // (dono, 18/11/2026); continua no Overview e na lista de pedidos.
-  const headerActions = (
-    <>
-      {wellmix && FLOW_OVERVIEW_BLOCKS.includes(step.block) ? (
-        <TextLink href={overviewHref(step.block)} data-flow-back>
-          {t("flow.step.back", { block: t(blockLabelKey(step.block)) })}
-        </TextLink>
-      ) : null}
-      {/* Calendário da programação (dono, 04/12/2026): o passo Pedidos é a
-          tela de Pedidos do menu da Wellmix. */}
-      {stepId(step) === "order/orders" ? (
-        <OrdersViewToggle view="list" t={t} listHref={base} />
-      ) : null}
-    </>
-  );
+  // O "Criar pedido" saiu do passo Pedidos (dono, 18/11/2026); continua no
+  // Overview e na lista de pedidos. Calendário da programação (dono,
+  // 04/12/2026): o passo Pedidos é a tela de Pedidos do menu da Wellmix.
+  const headerActions =
+    stepId(step) === "order/orders" ? (
+      <OrdersViewToggle view="list" t={t} listHref={base} />
+    ) : null;
   // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): no passo
   // Artwork, a agência e a Wellmix têm o atalho dos pedidos sem agência.
   const poolCount =

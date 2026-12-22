@@ -861,7 +861,7 @@ export async function refuseSelectionItemsAction(
 }
 
 /**
- * "Voltar para a seleção" (dono, 08/12/2026): o item recusado deixa de ser
+ * "Devolver à seleção" (dono, 08/12/2026): o item recusado deixa de ser
  * trabalhado e volta para a aba Itens da Seleção. Da tela do book (com o
  * book) ou da Seleção, aba "Com solicitação aberta" (sem o book).
  */

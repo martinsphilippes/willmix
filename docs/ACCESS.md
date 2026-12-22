@@ -151,7 +151,7 @@ Desde 15/11/2026 a área se chama **Equipe Acessos e Parceiros** e ganhou a seç
 
 **Funções e acessos** (`/app/team?tab=functions&fn=CHAVE`):
 
-- O nome da função tem o menu ⋯ ao lado: "Renomear função" (o campo do nome só aparece ao escolher), "Restaurar nome padrão" (de fábrica com nome mudado), "Voltar ao padrão (telas e ações)" (de fábrica) e "Desativar/Reativar função" (criadas). O formulário de renomear saiu do conteúdo principal.
+- O nome da função tem o menu ⋯ ao lado: "Renomear função" (o campo do nome só aparece ao escolher), "Restaurar nome padrão" (de fábrica com nome mudado), "Restaurar o padrão (telas e ações)" (de fábrica) e "Desativar/Reativar função" (criadas). O formulário de renomear saiu do conteúdo principal.
 - "Telas e links" e "Ações" no mesmo painel (`src/app/app/team/_components/function-permissions.tsx`), em linhas compactas, com busca e seções que abrem e fecham pelos módulos do menu (`src/lib/auth/permission-modules.ts`): Início, Produto novo (o Book do mapa), Pedido, Produção, Entrega, Vendas, Financeiro, Painéis, Cadastros e Gestão. Cada tela e cada ação fica num módulo só e continua sendo uma caixa.
 - Um botão só, "Salvar permissões", grava as duas abas numa gravação (`setFunctionPermissions`, auditoria `team.function_permissions`). Trocar de aba não perde o que foi marcado; a tela mostra "Alterações não salvas" e, depois que o servidor terminou, "Permissões salvas às HH:MM".
 - Ações que não valem mais (a aprovação do pré-custo e a liberação de dumping saíram do portal em 11/11/2026): não aparecem para marcar e continuam gravadas na função como estavam (`RETIRED_ACTIONS`).

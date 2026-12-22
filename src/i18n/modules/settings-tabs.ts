@@ -30,7 +30,6 @@ export const pt = {
   "settingsTabs.group.ai": "Inteligência artificial",
   "settingsTabs.group.marketing": "Marketing",
   "settingsTabs.group.supplierMenu": "Menu do fornecedor",
-  "settingsTabs.back": "Voltar às configurações",
   "settingsTabs.tool.open": "Abrir",
   "settingsTabs.tool.summaries":
     "Refaz os resumos e os indicadores dos pedidos que a Control Tower lê.",
@@ -75,7 +74,6 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.group.ai": "Artificial intelligence",
   "settingsTabs.group.marketing": "Marketing",
   "settingsTabs.group.supplierMenu": "Supplier menu",
-  "settingsTabs.back": "Back to settings",
   "settingsTabs.tool.open": "Open",
   "settingsTabs.tool.summaries":
     "Rebuilds the order summaries and indicators that the Control Tower reads.",
@@ -121,7 +119,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.group.ai": "人工智能",
   "settingsTabs.group.marketing": "营销",
   "settingsTabs.group.supplierMenu": "供应商菜单",
-  "settingsTabs.back": "返回设置",
   "settingsTabs.tool.open": "打开",
   "settingsTabs.tool.summaries": "重建 Control Tower 读取的订单摘要和指标。",
   "settingsTabs.sankhya.registration": "产品登记字段",

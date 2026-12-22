@@ -148,13 +148,13 @@ test("Encomendas: lista no nível do pedido e a página do pedido com os produto
   await expect(doll.locator("[data-batch-per-box]")).toHaveText("48");
   await expect(doll.locator("[data-batch-boxes]")).toHaveText("565");
   await expect(doll.locator('[data-chat-open^="request:"]')).toHaveCount(1);
-  // O produto abre a tela dele neste pedido, com o caminho de volta.
+  // O produto abre a tela dele neste pedido; o caminho de volta ao pedido é
+  // o Voltar do portal (P4: um Voltar só por tela).
   await doll.locator(`a[href="/app/requests/${singleId}"]`).first().click();
   await page.waitForURL(new RegExp(`/app/requests/${singleId}$`));
-  await expect(page.locator("[data-back-to-order]")).toHaveAttribute(
-    "href",
-    singlePath,
-  );
+  await expect(page.locator("[data-back-to-order]")).toHaveCount(0);
+  await page.locator("[data-back-button]").click();
+  await page.waitForURL(new RegExp(`${singlePath}$`));
 
   // O lote: cada produto com foto (a jarra) ou sem (o copo), e a conversa.
   await page.goto(batchPath);

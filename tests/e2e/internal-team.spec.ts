@@ -360,7 +360,7 @@ test("Funções padrão do cargo: editadas em Cargos, sugeridas ao escolher o ca
   const suggestion = page.locator("[data-team-position-suggestion]");
   await expect(suggestion).toContainText("Planner");
   await expect(suggestion).not.toContainText("Analista de compras");
-  // Voltar à regra pelo nome.
+  // Usar a regra pelo nome.
   await page.goto("/app/team?tab=positions");
   const back = page.locator(`tr[data-position-name="${position}"]`);
   await back.locator("[data-position-functions-edit] summary").click();

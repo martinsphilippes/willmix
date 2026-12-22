@@ -370,13 +370,6 @@ function CoursePlayer({
       title={title}
       actions={
         <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={TRAINING_PATH}
-            className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
-            data-training-back
-          >
-            ← {t("training.back")}
-          </Link>
           {guide ? <GuideOpenButton label={t("guide.training.ask")} /> : null}
           <a
             href={src}

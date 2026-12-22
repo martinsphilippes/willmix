@@ -1,7 +1,7 @@
 import { milestoneTitle } from "@/lib/milestones";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { blockLabelKey, overviewHref } from "@/lib/flow";
+import { blockLabelKey } from "@/lib/flow";
 import {
   PROGRESS_BLOCKS,
   orderProgress,
@@ -18,7 +18,6 @@ import {
   Empty,
   Table,
   Td,
-  TextLink,
   Th,
   cx,
   formatDate,
@@ -67,25 +66,18 @@ export function OrderProgressCard({
   type Block = (typeof progress.blocks)[number];
   const detail = (p: Block) => (
     <>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p
-          className={cx(
-            "text-sm",
-            p.lateDays ? "font-medium text-red-700" : "text-zinc-700",
-          )}
-          data-order-progress-report
-        >
-          {t("flow.progress.report", {
-            late: p.lateDays,
-            doneLate: p.doneLate,
-          })}
-        </p>
-        <TextLink href={overviewHref(p.block)} className="text-xs">
-          {t("flow.progress.backToOverview", {
-            block: t(blockLabelKey(p.block)),
-          })}
-        </TextLink>
-      </div>
+      <p
+        className={cx(
+          "mb-2 text-sm",
+          p.lateDays ? "font-medium text-red-700" : "text-zinc-700",
+        )}
+        data-order-progress-report
+      >
+        {t("flow.progress.report", {
+          late: p.lateDays,
+          doneLate: p.doneLate,
+        })}
+      </p>
       {p.milestones.length ? (
         <Table tools={false}>
           <thead>

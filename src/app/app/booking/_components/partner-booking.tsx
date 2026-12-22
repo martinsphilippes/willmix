@@ -406,20 +406,15 @@ export async function PartnerBookingLaunch({
         title={t("bookingLots.partner.launch")}
         subtitle={t("bookingLots.partner.launch.subtitle")}
         actions={
-          // Modelo da planilha de book, ao lado do voltar (dono, 24/11/2026).
-          <>
-            <LinkButton
-              href="/modelos/modelo-book-wellmix-2026.xls"
-              download="Modelo_Book_Wellmix_2026.xls"
-              prefetch={false}
-              data-book-template
-            >
-              {t("bookWork.template")}
-            </LinkButton>
-            <LinkButton href="/app/booking" variant="secondary">
-              {t("bookingLots.partner.back")}
-            </LinkButton>
-          </>
+          // Modelo da planilha de book (dono, 24/11/2026).
+          <LinkButton
+            href="/modelos/modelo-book-wellmix-2026.xls"
+            download="Modelo_Book_Wellmix_2026.xls"
+            prefetch={false}
+            data-book-template
+          >
+            {t("bookWork.template")}
+          </LinkButton>
         }
       />
       {errorText ? (
@@ -580,11 +575,6 @@ export async function PartnerBookingLotView({
               </>
             )}
           </span>
-        }
-        actions={
-          <LinkButton href="/app/booking" variant="secondary">
-            {t("bookingLots.partner.back")}
-          </LinkButton>
         }
       />
       {errorText ? (

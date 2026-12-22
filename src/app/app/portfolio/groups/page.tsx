@@ -83,11 +83,6 @@ export default async function PortfolioGroupsPage({
       <PageHeader
         title={t("portfolio.groups.title")}
         subtitle={t("portfolio.groups.subtitle")}
-        actions={
-          <TextLink href="/app/portfolio">
-            {t("portfolio.customer.back")}
-          </TextLink>
-        }
       />
       {errorText ? (
         <div className="mb-3">

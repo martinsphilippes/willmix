@@ -11,7 +11,6 @@ import {
   Empty,
   Field,
   Input,
-  LinkButton,
   PageHeader,
   Table,
   Td,
@@ -61,11 +60,6 @@ export default async function BookingBatchPage({
         t={t}
         title={t("bookingBatch.title")}
         subtitle={t("bookingBatch.subtitle")}
-        actions={
-          <LinkButton href="/app/booking/import">
-            {t("bookingBatch.back")}
-          </LinkButton>
-        }
       />
       {errorText ? (
         <div className="mb-3">

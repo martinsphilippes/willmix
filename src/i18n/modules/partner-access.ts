@@ -56,9 +56,9 @@ export const pt = {
   "partnerAccess.save": "Salvar telas deste perfil",
   "partnerAccess.save.confirm":
     "Salvar as telas de {profile}? A mudança vale para {n} login(s) ativo(s), na próxima tela que abrirem.",
-  "partnerAccess.reset": "Voltar ao padrão",
+  "partnerAccess.reset": "Restaurar o padrão",
   "partnerAccess.reset.confirm":
-    "Voltar {profile} ao padrão de fábrica? Vale para {n} login(s) ativo(s).",
+    "Restaurar {profile} ao padrão de fábrica? Vale para {n} login(s) ativo(s).",
   "partnerAccess.saved": "Gestão de telas salva: {n} mudança(s).",
   "partnerAccess.saved.none": "Nada mudou.",
   "partnerAccess.saved.reset": "O perfil voltou ao padrão de fábrica.",
@@ -249,9 +249,9 @@ export const en: typeof pt = {
   "partnerAccess.save": "Save this profile's screens",
   "partnerAccess.save.confirm":
     "Save the screens of {profile}? The change applies to {n} active login(s), on the next screen they open.",
-  "partnerAccess.reset": "Back to default",
+  "partnerAccess.reset": "Restore default",
   "partnerAccess.reset.confirm":
-    "Set {profile} back to the built-in default? Applies to {n} active login(s).",
+    "Restore {profile} to the built-in default? Applies to {n} active login(s).",
   "partnerAccess.saved": "Screen management saved: {n} change(s).",
   "partnerAccess.saved.none": "Nothing changed.",
   "partnerAccess.saved.reset": "The profile is back to the built-in default.",

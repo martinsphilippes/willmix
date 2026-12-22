@@ -115,17 +115,12 @@ export default async function PortfolioCustomerPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton
-              href={`/app/portfolio/panel?scope=c:${customer.id}`}
-              data-portfolio-customer-panel
-            >
-              {t("portfolio.panelLink")}
-            </LinkButton>
-            <TextLink href="/app/portfolio">
-              {t("portfolio.customer.back")}
-            </TextLink>
-          </>
+          <LinkButton
+            href={`/app/portfolio/panel?scope=c:${customer.id}`}
+            data-portfolio-customer-panel
+          >
+            {t("portfolio.panelLink")}
+          </LinkButton>
         }
       />
       {errorText ? (

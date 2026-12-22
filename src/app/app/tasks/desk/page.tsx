@@ -23,7 +23,6 @@ import {
   Th,
   cx,
   formatDate,
-  linkClass,
 } from "@/components/ui";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
@@ -74,11 +73,6 @@ export default async function DeskPage({
         t={t}
         title={t("desk.title")}
         subtitle={t(`desk.${desk}.subtitle` as DictionaryKey)}
-        actions={
-          <Link href="/app/tasks" className={linkClass}>
-            {t("desk.back")}
-          </Link>
-        }
       />
       {desks.length > 1 ? (
         <nav className="mb-4 flex flex-wrap gap-2" data-desk-tabs>

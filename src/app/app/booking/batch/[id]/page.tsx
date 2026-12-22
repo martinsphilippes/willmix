@@ -9,7 +9,6 @@ import {
   Badge,
   Card,
   FoldCard,
-  LinkButton,
   PageHeader,
   Stat,
   Table,
@@ -81,11 +80,6 @@ export default async function BookingBatchDetailPage({
               {rulesSummary(t, batch.rules)}
             </span>
           </span>
-        }
-        actions={
-          <LinkButton href="/app/booking/batch">
-            {t("bookingBatch.backToBatches")}
-          </LinkButton>
         }
       />
       {errorText ? (

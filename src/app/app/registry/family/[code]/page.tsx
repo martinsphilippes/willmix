@@ -80,11 +80,6 @@ export default async function FamilyPage({
 
   return (
     <div data-family-page={family.code}>
-      <p className="mb-2 text-sm">
-        <Link href={PAGE} className={linkClass} data-family-back>
-          ← {t("familyRules.page.back")}
-        </Link>
-      </p>
       <PageHeader
         help={{ body: "help.lines.body", steps: "help.catalog.lines.steps" }}
         t={t}

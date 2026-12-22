@@ -4,7 +4,6 @@
  */
 export const pt = {
   "desk.title": "Mesa de trabalho",
-  "desk.back": "← Minhas pendências",
   "desk.link": "Mesa de trabalho",
   "desk.open": "Abrir",
   "desk.late": "atrasado",
@@ -51,7 +50,6 @@ export const pt = {
 
 export const en: Record<keyof typeof pt, string> = {
   "desk.title": "Workdesk",
-  "desk.back": "← My tasks",
   "desk.link": "Workdesk",
   "desk.open": "Open",
   "desk.late": "late",
@@ -97,7 +95,6 @@ export const en: Record<keyof typeof pt, string> = {
 
 export const zh: Record<keyof typeof pt, string> = {
   "desk.title": "工作台",
-  "desk.back": "← 我的待办",
   "desk.link": "工作台",
   "desk.open": "打开",
   "desk.late": "已逾期",

@@ -5,10 +5,10 @@
  * book, há quanto tempo e o prazo).
  */
 export const pt = {
-  "bookWork.restore": "Voltar para a seleção",
+  "bookWork.restore": "Devolver à seleção",
   "bookWork.restore.pending": "Voltando…",
   "bookWork.restore.ask":
-    "Voltar este item para a seleção? Ele deixa de ser recusado, sai da comparação em que foi recusado e aparece de novo na aba Itens da Seleção para entrar em outra escolha.",
+    "Devolver este item para a seleção? Ele deixa de ser recusado, sai da comparação em que foi recusado e aparece de novo na aba Itens da Seleção para entrar em outra escolha.",
   "bookingLots.error.booking_restore_none":
     'Este item não está recusado (o escolhido numa comparação se muda por "Rever a escolha").',
   "bookingLots.error.booking_not_locked_to_you":
@@ -201,7 +201,7 @@ export const pt = {
 };
 
 export const en: typeof pt = {
-  "bookWork.restore": "Back to the selection",
+  "bookWork.restore": "Send back to the selection",
   "bookWork.restore.pending": "Restoring…",
   "bookWork.restore.ask":
     "Send this item back to the selection? It stops being refused, leaves the comparison where it was refused and shows up again in the Items tab of the Selection to join another choice.",

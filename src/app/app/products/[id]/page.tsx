@@ -404,19 +404,16 @@ export default async function ProductSheetPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/products">{t("common.back")}</LinkButton>
-            {/* Aguardando a aprovação: o produto ainda não está no catálogo
-                (docs/NEW_PRODUCT.md), então não há solicitação dele. */}
-            {approval ? null : (
-              <LinkButton
-                href={`/app/requests/new?productId=${product.id}`}
-                variant="primary"
-              >
-                + {t("requests.new")}
-              </LinkButton>
-            )}
-          </>
+          // Aguardando a aprovação: o produto ainda não está no catálogo
+          // (docs/NEW_PRODUCT.md), então não há solicitação dele.
+          approval ? null : (
+            <LinkButton
+              href={`/app/requests/new?productId=${product.id}`}
+              variant="primary"
+            >
+              + {t("requests.new")}
+            </LinkButton>
+          )
         }
       />
       {saved ? <Alert tone="success">{t("catalog.saved")}</Alert> : null}

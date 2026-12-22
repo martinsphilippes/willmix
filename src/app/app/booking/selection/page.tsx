@@ -1290,14 +1290,9 @@ export default async function BookingSelectionPage({
         title={t("supplierRequests.selection.title")}
         subtitle={t("supplierRequests.selection.subtitle")}
         actions={
-          <>
-            <LinkButton href="/app/booking">
-              {t("bookingLots.backToList")}
-            </LinkButton>
-            <LinkButton href="/app/supplier-requests">
-              {t("nav.supplierRequests")}
-            </LinkButton>
-          </>
+          <LinkButton href="/app/supplier-requests">
+            {t("nav.supplierRequests")}
+          </LinkButton>
         }
       />
       {errorText ? (
@@ -1655,10 +1650,7 @@ export default async function BookingSelectionPage({
                       </Empty>
                     )}
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <Link href={tabHref("items")} className={linkClass}>
-                      {t("supplierRequests.selection.group.back")}
-                    </Link>
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                     {/* Cancelar: o rascunho some e a seleção fica livre. */}
                     <form action={cancelSelectionDraftAction}>
                       <SubmitButton

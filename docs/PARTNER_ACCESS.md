@@ -46,7 +46,7 @@ Pedido do dono (11/11/2026): administrar, em Cadastros → Outros parceiros, que
 - `role:<papel>`: cliente, fornecedor e os parceiros de sempre (agência, despachante…).
 - `type:<tipo>`: Trading, Factory, Supplier, GP e os tipos criados no painel com login.
 - **Padrão de fábrica**: o do papel (`ROLE_SCREENS`); nos tipos novos, **o do Fornecedor**: Início, Pendências, Notificações, Mensagens, Pedidos, Cotações (com Solicitações ao fornecedor) e Conta corrente, incluindo as páginas de detalhe desses endereços. A **Trading**, a **Factory**, o **Supplier** e o **GP** recebem também o **Booking** (decisões do dono, 11 e 12/11/2026; `PROFILE_EXTRA`): lançam e veem só os bookings da própria empresa (docs/BOOKING.md, "Booking do Trading").
-- O que o administrador muda fica gravado **por perfil**, independente dos outros (mudar o Fornecedor não muda a Trading, e vice-versa). "Voltar ao padrão" apaga o gravado.
+- O que o administrador muda fica gravado **por perfil**, independente dos outros (mudar o Fornecedor não muda a Trading, e vice-versa). "Restaurar o padrão" apaga o gravado.
 
 ## Regras
 

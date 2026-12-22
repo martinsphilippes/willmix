@@ -9,14 +9,7 @@ import { listTeamAreas } from "@/lib/services/team-areas";
 import { listTeamPositions } from "@/lib/services/team-positions";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import {
-  Alert,
-  Badge,
-  Button,
-  Input,
-  PageHeader,
-  TextLink,
-} from "@/components/ui";
+import { Alert, Badge, Button, Input, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { setTeamLoginActiveAction } from "../../actions/access-state";
 import { inviteBlock } from "@/lib/services/team-invite";
@@ -215,7 +208,6 @@ export default async function TeamMemberPage({
                 ) : null}
               </span>
             ) : null}
-            <TextLink href="/app/team">{t("team.person.back")}</TextLink>
           </>
         }
       />

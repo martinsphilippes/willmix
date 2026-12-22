@@ -122,13 +122,7 @@ export default async function CartPage({
     <div className="space-y-4" data-explore-cart={lines.length}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link
-            href="/app/explore"
-            className="text-sm font-medium text-zinc-500 hover:text-brand-700"
-          >
-            ← {t("explore.cart.continue")}
-          </Link>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight text-zinc-900">
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-zinc-900">
             <CartIcon className="h-6 w-6 text-brand-600" />
             {t("explore.cart.title")}
           </h1>

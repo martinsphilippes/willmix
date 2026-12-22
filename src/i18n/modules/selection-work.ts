@@ -57,7 +57,7 @@ export const pt = {
     "Recusar os {n} itens marcados? Eles saem da lista sem entrar numa escolha, contam como trabalhados no book e ficam na aba Recusados, de onde podem voltar para a seleção.",
   "selectionRefuse.empty": "Nenhum item recusado nos books fechados.",
   "selectionRefuse.hint":
-    'Itens recusados na Seleção ou na tela do book e os que não foram o escolhido numa comparação. "Voltar para a seleção" devolve o item para a aba Itens.',
+    'Itens recusados na Seleção ou na tela do book e os que não foram o escolhido numa comparação. "Devolver à seleção" leva o item de volta para a aba Itens.',
   "selectionRefuse.filterHint":
     "Só os itens recusados ou não escolhidos dos books fechados, de todos os analistas.",
   "selectionRefuse.bookOption":
@@ -121,7 +121,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Refuse the {n} ticked items? They leave the list without entering a choice, count as worked in the book and stay in the Refused tab, from where they can go back to the selection.",
   "selectionRefuse.empty": "No refused items in the closed books.",
   "selectionRefuse.hint":
-    'Items refused in the Selection or on the book screen, and the ones not chosen in a comparison. "Back to the selection" returns the item to the Items tab.',
+    'Items refused in the Selection or on the book screen, and the ones not chosen in a comparison. "Send back to the selection" returns the item to the Items tab.',
   "selectionRefuse.filterHint":
     "Only the refused or not chosen items of the closed books, from every analyst.",
   "selectionRefuse.bookOption":

@@ -8,7 +8,6 @@ export const pt = {
   "msgctl.subtitle":
     "Cada assunto de conversa com quem está a bola, há quanto tempo o outro lado espera e o prazo de {days} dia(s) útil(eis) para responder. O que a Wellmix deve e passou do prazo vira pendência do analista e entra no painel de SLA.",
   "msgctl.link": "Controladoria",
-  "msgctl.back": "Voltar às mensagens",
   "msgctl.stat.withWellmix": "Com a Wellmix",
   "msgctl.stat.overdue": "Atrasadas (Wellmix)",
   "msgctl.stat.withParty": "Com a empresa",
@@ -61,7 +60,6 @@ export const en: Record<keyof typeof pt, string> = {
   "msgctl.subtitle":
     "Every conversation subject with who holds the ball, how long the other side has been waiting and the {days} business day(s) deadline to reply. What Wellmix owes past the deadline becomes the analyst's task and enters the SLA board.",
   "msgctl.link": "Control",
-  "msgctl.back": "Back to messages",
   "msgctl.stat.withWellmix": "With Wellmix",
   "msgctl.stat.overdue": "Overdue (Wellmix)",
   "msgctl.stat.withParty": "With the company",
@@ -114,7 +112,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "msgctl.subtitle":
     "每个会话主题：轮到谁回复、对方已等待多久，以及 {days} 个工作日的回复期限。Wellmix 逾期未回的会成为分析师的待办并进入 SLA 看板。",
   "msgctl.link": "管控",
-  "msgctl.back": "返回消息",
   "msgctl.stat.withWellmix": "待 Wellmix 回复",
   "msgctl.stat.overdue": "已逾期（Wellmix）",
   "msgctl.stat.withParty": "待对方回复",

@@ -171,11 +171,6 @@ export default async function SalesOrderPage({
         t={t}
         title={t("salesOrder.title", { n: String(order.number) })}
         subtitle={customer?.name ?? ""}
-        actions={
-          <Link href="/app/sales-orders" className={linkClass}>
-            {t("salesOrder.back")}
-          </Link>
-        }
       />
       <ActionError t={t} code={errorCode} text={errorText} fields={null} />
       {notice ? (

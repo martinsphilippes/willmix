@@ -509,7 +509,7 @@ export async function setTeamPositionFunctionsAction(form: FormData) {
   await run(valid ? `${POSITIONS}#p-${raw}` : POSITIONS, async () => {
     assertRole(user, ["admin"]);
     const positionId = ID.parse(raw);
-    // O botão "Voltar à regra pelo nome" manda mode=name junto do custom.
+    // O botão "Usar a regra pelo nome" manda mode=name junto do custom.
     const custom = !form.getAll("mode").includes("name");
     const functions = custom
       ? z

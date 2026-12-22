@@ -21,7 +21,6 @@ import {
   Badge,
   Card,
   Field,
-  LinkButton,
   OpenLink,
   PageHeader,
   Table,
@@ -325,11 +324,6 @@ export async function QuoteBoard({
         t={t}
         title={t("quote.one", { n: quote.number })}
         subtitle={t("quote.subtitle")}
-        actions={
-          <LinkButton href="/app/supplier-requests">
-            {t("quotation.detail.back")}
-          </LinkButton>
-        }
       />
       <ActionError t={t} code={errorCode} text={errorText} fields={null} />
       {notice ? (

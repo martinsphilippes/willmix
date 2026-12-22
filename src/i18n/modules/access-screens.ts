@@ -6,7 +6,6 @@
 export const pt = {
   "team.edit": "Editar acessos",
   "team.person.title": "Acessos de {name}",
-  "team.person.back": "Voltar à equipe",
   "team.delete.open": "Excluir acesso",
   "team.delete.title": "Excluir acesso",
   "team.delete.close": "Fechar",
@@ -83,7 +82,6 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "team.edit": "Edit access",
   "team.person.title": "Access for {name}",
-  "team.person.back": "Back to team",
   "team.delete.open": "Delete access",
   "team.delete.title": "Delete access",
   "team.delete.close": "Close",
@@ -160,7 +158,6 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "team.edit": "编辑权限",
   "team.person.title": "{name} 的权限",
-  "team.person.back": "返回团队",
   "team.delete.open": "删除权限",
   "team.delete.title": "删除权限",
   "team.delete.close": "关闭",

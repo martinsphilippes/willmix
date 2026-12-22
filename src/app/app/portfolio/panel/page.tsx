@@ -251,14 +251,9 @@ export default async function SalesPanelPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href={exportHref} data-panel-export>
-              {t("salesPanel.export")}
-            </LinkButton>
-            <TextLink href="/app/portfolio/panel">
-              {t("salesPanel.back")}
-            </TextLink>
-          </>
+          <LinkButton href={exportHref} data-panel-export>
+            {t("salesPanel.export")}
+          </LinkButton>
         }
       />
       {errorText ? (

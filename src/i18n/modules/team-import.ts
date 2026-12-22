@@ -7,7 +7,6 @@ export const pt = {
   "teamImport.open": "Importar da planilha",
   "teamImport.subtitle":
     "Logins da equipe a partir da planilha, com cargo, área e funções.",
-  "teamImport.back": "Voltar à equipe",
   "teamImport.title": "Importar equipe da planilha",
   "teamImport.hint":
     "Cole as linhas da planilha: Nome, Cargo, Área e Email, separados por tabulação (copiando as colunas da planilha) ou por “;”. A linha de títulos pode vir junto. “Conferir” mostra o que cada linha vira, sem gravar nada. Cargo e área vêm pelo nome cadastrado; o cargo com área leva a área junto. As funções e o nível são sugeridos pelo cargo; o que não dá para afirmar fica “a conferir” no login, com o motivo, para você detalhar em Editar acessos. Quem já tem login não é criado de novo.",
@@ -84,7 +83,6 @@ export const en: Record<keyof typeof pt, string> = {
   "teamImport.open": "Import from spreadsheet",
   "teamImport.subtitle":
     "Team logins from the spreadsheet, with job title, area and functions.",
-  "teamImport.back": "Back to the team",
   "teamImport.title": "Import the team from a spreadsheet",
   "teamImport.hint":
     "Paste the spreadsheet rows: Name, Job title, Area and Email, separated by tabs (copying the spreadsheet columns) or by “;”. The title row can come along. “Check” shows what each row becomes, without saving anything. Job title and area are matched by the registered name; a job title with an area brings the area along. Functions and level are suggested from the job title; whatever cannot be confirmed is marked “to review” on the login, with the reason, for you to detail in Edit access. People who already have a login are not created again.",
@@ -162,7 +160,6 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "teamImport.open": "从表格导入",
   "teamImport.subtitle": "根据表格创建团队账号，包含职位、部门和职能。",
-  "teamImport.back": "返回团队",
   "teamImport.title": "从表格导入团队",
   "teamImport.hint":
     "粘贴表格的行：姓名、职位、部门和邮箱，用制表符（复制表格的列）或“;”分隔。可以连同标题行一起粘贴。“检查”会显示每一行将变成什么，不保存任何内容。职位和部门按已登记的名称匹配；职位有所属部门时，部门会一并带入。职能和级别根据职位建议；无法确定的会在账号上标记“待核对”并注明原因，供您在“编辑权限”中细化。已有账号的人员不会重复创建。",

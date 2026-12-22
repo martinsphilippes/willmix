@@ -154,14 +154,9 @@ export default async function TradePlanPage({
         title={t("tradePlan.title")}
         subtitle={t("tradePlan.subtitle")}
         actions={
-          <>
-            <LinkButton href={exportHref} data-trade-export>
-              {t("tradePlan.export")}
-            </LinkButton>
-            <TextLink href="/app/portfolio">
-              {t("portfolio.customer.back")}
-            </TextLink>
-          </>
+          <LinkButton href={exportHref} data-trade-export>
+            {t("tradePlan.export")}
+          </LinkButton>
         }
       />
       {errorText ? (

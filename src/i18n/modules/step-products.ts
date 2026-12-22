@@ -37,7 +37,7 @@ export const pt = {
   "stepProducts.noAgency":
     "Este pedido ainda está no bolsão das agências: a conversa sobre a arte começa quando uma agência iniciar o trabalho. O fornecedor não entra nesta conversa.",
   "stepProducts.focus": "Produto {n}: {name}",
-  "stepProducts.back": "← Todos os produtos do pedido #{n}",
+  "stepProducts.allOfOrder": "Todos os produtos do pedido #{n}",
   "stepProducts.lane.die_cut": "Die cut",
   "stepProducts.lane.hd_photo": "Foto em alta",
   "stepProducts.lane.moq_confirmed": "Pedido mínimo",
@@ -123,8 +123,10 @@ export const pt = {
     "Carregar a foto do produto na balança",
   "stepProducts.action.sample_photo_water":
     "Carregar a foto na balança com água, se houver (opcional)",
-  "stepProducts.action.sample_photo_numbered": "Carregar a foto das caixas com os itens dentro, numeradas",
-  "stepProducts.action.sample_photo_package": "Carregar a foto da embalagem do produto",
+  "stepProducts.action.sample_photo_numbered":
+    "Carregar a foto das caixas com os itens dentro, numeradas",
+  "stepProducts.action.sample_photo_package":
+    "Carregar a foto da embalagem do produto",
   "stepProducts.action.sample_video": "Carregar o vídeo do produto",
   "stepProducts.action.sample_review": "Aprovar ou reprovar a amostra",
   "lane.input.sample_photo_box": "Foto da caixa",
@@ -223,7 +225,7 @@ export const en: Record<keyof typeof pt, string> = {
   "stepProducts.noAgency":
     "This order is still in the agency pool: the artwork chat starts when an agency starts work. The supplier does not join this chat.",
   "stepProducts.focus": "Product {n}: {name}",
-  "stepProducts.back": "← All products of order #{n}",
+  "stepProducts.allOfOrder": "All products of order #{n}",
   "stepProducts.lane.die_cut": "Die cut",
   "stepProducts.lane.hd_photo": "HD photo",
   "stepProducts.lane.moq_confirmed": "Minimum order",
@@ -303,8 +305,10 @@ export const en: Record<keyof typeof pt, string> = {
     "Upload the photo of the product on the scale",
   "stepProducts.action.sample_photo_water":
     "Upload the photo on the scale with water, if any (optional)",
-  "stepProducts.action.sample_photo_numbered": "Upload the photo of the boxes with the items inside, numbered",
-  "stepProducts.action.sample_photo_package": "Upload the photo of the product packaging",
+  "stepProducts.action.sample_photo_numbered":
+    "Upload the photo of the boxes with the items inside, numbered",
+  "stepProducts.action.sample_photo_package":
+    "Upload the photo of the product packaging",
   "stepProducts.action.sample_video": "Upload the product video",
   "stepProducts.action.sample_review": "Approve or reject the sample",
   "lane.input.sample_photo_box": "Box photo",
@@ -399,7 +403,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepProducts.noAgency":
     "此订单仍在代理机构订单池中：有机构开始工作后才能就设计稿对话。供应商不参与此对话。",
   "stepProducts.focus": "产品 {n}：{name}",
-  "stepProducts.back": "← 订单 #{n} 的全部产品",
+  "stepProducts.allOfOrder": "订单 #{n} 的全部产品",
   "stepProducts.lane.die_cut": "刀模图",
   "stepProducts.lane.hd_photo": "高清照片",
   "stepProducts.lane.moq_confirmed": "最小起订量",

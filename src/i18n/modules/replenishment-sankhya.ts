@@ -6,8 +6,6 @@
 export const pt = {
   "repSnk.batch.title": "Reposição nº {number} · {n} produtos",
   "repSnk.batch.titleOne": "Reposição nº {number}",
-  "repSnk.back": "Voltar para Reposição",
-  "repSnk.backToBatch": "Voltar para a reposição",
   "repSnk.preOrder.title": "Pre-order do Sankhya",
   "repSnk.preOrder.hint":
     "O que veio da Pre-order 1100 do Sankhya. A data desejada e a programação são a chegada na Wellmix.",
@@ -53,8 +51,6 @@ export const pt = {
 export const en: typeof pt = {
   "repSnk.batch.title": "Replenishment no. {number} · {n} products",
   "repSnk.batch.titleOne": "Replenishment no. {number}",
-  "repSnk.back": "Back to Replenishment",
-  "repSnk.backToBatch": "Back to the replenishment",
   "repSnk.preOrder.title": "Sankhya pre-order",
   "repSnk.preOrder.hint":
     "What came from the Sankhya pre-order 1100. The desired date and the schedule are the arrival at Wellmix.",
@@ -100,8 +96,6 @@ export const en: typeof pt = {
 export const zh: typeof pt = {
   "repSnk.batch.title": "补货单 {number} · {n} 个产品",
   "repSnk.batch.titleOne": "补货单 {number}",
-  "repSnk.back": "返回补货",
-  "repSnk.backToBatch": "返回该补货单",
   "repSnk.preOrder.title": "Sankhya 预订单",
   "repSnk.preOrder.hint":
     "来自 Sankhya 预订单 1100 的信息。期望日期和排期为到达 Wellmix 的日期。",
