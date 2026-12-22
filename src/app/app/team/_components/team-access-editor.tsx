@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveBar } from "@/components/save-bar";
 import {
   useActionState,
   useEffect,
@@ -781,44 +782,41 @@ export function TeamAccessEditor({
         ) : null}
       </div>
 
-      <div
-        className={cx(
-          "flex flex-wrap items-center justify-end gap-2 border-t border-zinc-200 bg-white py-3",
-          mode === "drawer"
-            ? "px-4 sm:px-5"
-            : "sticky bottom-0 z-10 mt-4 bg-white/95 backdrop-blur",
-        )}
+      <SaveBar
+        place={mode === "drawer" ? "panel" : "page"}
+        start={
+          <span
+            role="status"
+            aria-live="polite"
+            className="mr-auto text-sm"
+            data-team-save-status={
+              pending
+                ? "saving"
+                : state.error
+                  ? "error"
+                  : dirty
+                    ? "dirty"
+                    : state.ok
+                      ? "saved"
+                      : "idle"
+            }
+          >
+            {pending ? (
+              <span className="text-zinc-500">{texts.saving}</span>
+            ) : state.error ? (
+              <span className="text-red-700" data-team-save-error>
+                {state.message}
+              </span>
+            ) : dirty ? (
+              <span className="text-amber-700">{texts.dirty}</span>
+            ) : state.ok ? (
+              <span className="font-medium text-emerald-700" data-team-saved>
+                {texts.saved.replace("{time}", savedAt)}
+              </span>
+            ) : null}
+          </span>
+        }
       >
-        <span
-          role="status"
-          aria-live="polite"
-          className="mr-auto text-sm"
-          data-team-save-status={
-            pending
-              ? "saving"
-              : state.error
-                ? "error"
-                : dirty
-                  ? "dirty"
-                  : state.ok
-                    ? "saved"
-                    : "idle"
-          }
-        >
-          {pending ? (
-            <span className="text-zinc-500">{texts.saving}</span>
-          ) : state.error ? (
-            <span className="text-red-700" data-team-save-error>
-              {state.message}
-            </span>
-          ) : dirty ? (
-            <span className="text-amber-700">{texts.dirty}</span>
-          ) : state.ok ? (
-            <span className="font-medium text-emerald-700" data-team-saved>
-              {texts.saved.replace("{time}", savedAt)}
-            </span>
-          ) : null}
-        </span>
         {onCancel ? (
           <Button
             type="button"
@@ -832,7 +830,7 @@ export function TeamAccessEditor({
         <SubmitButton pendingText={texts.saving} data-team-save>
           {texts.save}
         </SubmitButton>
-      </div>
+      </SaveBar>
     </form>
   );
 }

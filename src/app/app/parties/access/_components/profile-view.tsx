@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import Link from "next/link";
 import type { Translate } from "@/i18n";
 import { SCREEN_GROUPS, SCREEN_LABEL, type Screen } from "@/lib/auth/screens";
@@ -518,44 +519,46 @@ export function ProfileView({
         )}
 
         {/* Barra de salvar: sempre à vista, com o perfil que muda. */}
-        <div className="sticky bottom-0 z-10 -mx-3.5 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-zinc-200 bg-white/95 px-3.5 py-3 backdrop-blur sm:mx-0 sm:rounded-b-xl sm:px-0">
-          <p
-            className="min-w-0 flex-1 text-sm text-zinc-700"
-            data-access-target
-          >
-            {t("partnerAccess.saveTarget")}{" "}
-            <strong className="text-zinc-900">{name}</strong>{" "}
-            <Badge>{kindLabel(current, t)}</Badge>{" "}
-            <span className="whitespace-nowrap text-xs text-zinc-500">
-              {t("partnerAccess.users", { n: current.users })}
-            </span>{" "}
-            <AccessMatrix unsavedLabel={t("partnerAccess.unsaved")} />
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {access.custom ? (
-              <SubmitButton
-                form="access-reset"
-                variant="secondary"
-                confirmText={t("partnerAccess.reset.confirm", {
-                  profile: name,
-                  n: current.users,
-                })}
-                data-access-reset
-              >
-                {t("partnerAccess.reset")}
-              </SubmitButton>
-            ) : null}
+        <SaveBar
+          place="card"
+          start={
+            <p
+              className="min-w-0 flex-1 text-sm text-zinc-700"
+              data-access-target
+            >
+              {t("partnerAccess.saveTarget")}{" "}
+              <strong className="text-zinc-900">{name}</strong>{" "}
+              <Badge>{kindLabel(current, t)}</Badge>{" "}
+              <span className="whitespace-nowrap text-xs text-zinc-500">
+                {t("partnerAccess.users", { n: current.users })}
+              </span>{" "}
+              <AccessMatrix unsavedLabel={t("partnerAccess.unsaved")} />
+            </p>
+          }
+        >
+          {access.custom ? (
             <SubmitButton
-              confirmText={t("partnerAccess.save.confirm", {
+              form="access-reset"
+              variant="secondary"
+              confirmText={t("partnerAccess.reset.confirm", {
                 profile: name,
                 n: current.users,
               })}
-              data-access-save
+              data-access-reset
             >
-              {t("partnerAccess.saveAll")}
+              {t("partnerAccess.reset")}
             </SubmitButton>
-          </div>
-        </div>
+          ) : null}
+          <SubmitButton
+            confirmText={t("partnerAccess.save.confirm", {
+              profile: name,
+              n: current.users,
+            })}
+            data-access-save
+          >
+            {t("partnerAccess.saveAll")}
+          </SubmitButton>
+        </SaveBar>
       </form>
       {access.custom ? (
         <form id="access-reset" action={resetPartnerAccessAction} hidden>

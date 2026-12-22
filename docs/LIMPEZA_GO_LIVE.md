@@ -120,6 +120,8 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - P2 (paginação igual): um rodapé só em toda tabela, com a escolha de 15, 25 ou 50 linhas valendo para todas (antes, as listas grandes eram fixas em 50 ou 100, e Pedidos, Produtos, Mesa do NCM, Auditoria e a ficha do parceiro tinham rodapé próprio). A Auditoria passou a ordenar a lista inteira, e não só a página. Regra em docs/ARQUITETURA.md ("Paginação igual em toda tabela").
 - P7 (conversa de cada produto): o ícone do chat em toda linha de produto do pedido, e a conversa aberta por ele fica só naquele produto. Regra em docs/ARQUITETURA.md ("Conversa de cada produto na linha").
 - P1 (abas num desenho só): a peça `LinkTabs`, com o desenho da lista de Pre-orders, no lugar das pílulas e das barras feitas à mão. Regra em docs/ARQUITETURA.md ("Abas num desenho só").
+- P5 (erro que leva ao campo e mantém o digitado): o envio recusado devolve o que foi digitado em qualquer formulário, também o escolhido nas buscas, e o aviso diz qual campo e leva até ele, abrindo o bloco, a aba ou a caixa. Mais de 90 avisos eram um texto vermelho comum. Regra em docs/ARQUITETURA.md ("Erro que leva ao campo e mantém o digitado").
+- P6 (barra de Salvar): uma peça só (`SaveBar`) nas telas que já tinham a barra e nas que tinham o botão solto no fim: Nova solicitação, criação do pedido da consulta, novo parceiro e novo cliente, acordo de comissão, textos do kit de marketing, ficha da pessoa, Funções e Tipos e acessos. Regra em docs/ARQUITETURA.md ("Barra de Salvar fixa no pé").
 
 **Ficou para depois, com o motivo:**
 

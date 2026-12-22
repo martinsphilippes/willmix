@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -295,21 +296,11 @@ export default async function FamilyPage({
       </form>
       {/* Salvar sempre à vista, numa barra fixa no pé da tela; um Salvar
           grava todas as abas (como nas Configurações). */}
-      <div
-        className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
-        data-family-save-bar
-      >
-        <span className="hidden text-xs text-zinc-500 sm:inline">
-          {t("familyRules.saveHint")}
-        </span>
-        <SubmitButton
-          form={FORM_ID}
-          className="w-full py-3 sm:w-auto sm:py-2"
-          data-family-save
-        >
+      <SaveBar hint={t("familyRules.saveHint")} data-family-save-bar="">
+        <SubmitButton form={FORM_ID} data-family-save>
           {t("familyRules.save")}
         </SubmitButton>
-      </div>
+      </SaveBar>
     </div>
   );
 }

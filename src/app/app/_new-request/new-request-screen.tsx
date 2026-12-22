@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { ActionError } from "@/components/action-error";
 import { ownsUser } from "@/lib/auth/profile-view";
 import { WELLMIX_TIERS } from "@/lib/order-terms";
@@ -1510,52 +1511,54 @@ export async function renderNewRequest({
                 </Field>
               </div>
             )}
-            <div className="border-t border-zinc-100 pt-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <SubmitButton
-                  pendingText="..."
-                  // Ocupação mínima dos containers (dono, 07/12/2026): nas
-                  // telas TS e Venda (encomenda e reposição), o "Enviar"
-                  // passa pela trava da Composição de containers.
-                  data-occupancy-gate={occupancyGate ? "" : undefined}
-                >
-                  {addToRequest ? t("reqAdd.submit") : t("common.send")}
-                </SubmitButton>
-                {occupancyGate ? (
-                  <ContainerOccupancyGate
-                    formId={FORM_ID}
-                    labels={occupancyGateLabels(t)}
-                  />
-                ) : null}
-                {/* Rascunho (dono, 15/11/2026): grava como está, sem
+            <SaveBar
+              place="card"
+              start={
+                <div className="mr-auto text-xs text-zinc-500">
+                  {sellsToCustomer ? (
+                    <RequestDraftAutosave
+                      formId={FORM_ID}
+                      mode={mode}
+                      initialDraftId={draft?.id ?? null}
+                      savedText={t("requestDraft.autosaved", {
+                        time: "{time}",
+                      })}
+                    />
+                  ) : null}
+                </div>
+              }
+            >
+              {/* Rascunho (dono, 15/11/2026): grava como está, sem
                     conferir; o vendedor completa depois. */}
-                {sellsToCustomer ? (
-                  <button
-                    type="submit"
-                    formAction={
-                      mode
-                        ? saveScreenRequestDraftAction
-                        : saveRequestDraftAction
-                    }
-                    formNoValidate
-                    className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
-                    data-request-draft-save
-                  >
-                    {t("requestDraft.save")}
-                  </button>
-                ) : null}
-                {sellsToCustomer ? (
-                  <RequestDraftAutosave
-                    formId={FORM_ID}
-                    mode={mode}
-                    initialDraftId={draft?.id ?? null}
-                    savedText={t("requestDraft.autosaved", {
-                      time: "{time}",
-                    })}
-                  />
-                ) : null}
-              </div>
-            </div>
+              {sellsToCustomer ? (
+                <button
+                  type="submit"
+                  formAction={
+                    mode ? saveScreenRequestDraftAction : saveRequestDraftAction
+                  }
+                  formNoValidate
+                  className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+                  data-request-draft-save
+                >
+                  {t("requestDraft.save")}
+                </button>
+              ) : null}
+              <SubmitButton
+                pendingText="..."
+                // Ocupação mínima dos containers (dono, 07/12/2026): nas
+                // telas TS e Venda (encomenda e reposição), o "Enviar"
+                // passa pela trava da Composição de containers.
+                data-occupancy-gate={occupancyGate ? "" : undefined}
+              >
+                {addToRequest ? t("reqAdd.submit") : t("common.send")}
+              </SubmitButton>
+              {occupancyGate ? (
+                <ContainerOccupancyGate
+                  formId={FORM_ID}
+                  labels={occupancyGateLabels(t)}
+                />
+              ) : null}
+            </SaveBar>
           </form>
         </Card>
 

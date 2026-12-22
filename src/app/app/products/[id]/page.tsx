@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { productNameText } from "@/i18n";
@@ -576,17 +577,9 @@ export default async function ProductSheetPage({
 
           {/* Salvar sempre à vista, numa barra fixa no pé da tela (dono,
             29/11/2026: ficava solto no meio da página). */}
-          <div
-            className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
-            data-product-save-bar
-          >
-            <span className="hidden text-xs text-zinc-500 sm:inline">
-              {t("productTabs.saveHint")}
-            </span>
-            <SubmitButton className="w-full py-3 sm:w-auto sm:py-2">
-              {t("catalog.saveSheet")}
-            </SubmitButton>
-          </div>
+          <SaveBar hint={t("productTabs.saveHint")} data-product-save-bar="">
+            <SubmitButton>{t("catalog.saveSheet")}</SubmitButton>
+          </SaveBar>
         </form>
       </div>
 

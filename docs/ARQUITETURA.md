@@ -181,6 +181,15 @@ Padrão P5 de docs/LIMPEZA_GO_LIVE.md (seção 0), em todo formulário do portal
 - **A ação diz qual campo.** Campo lido com `field(form, "nome", esquema)` ou `fieldNumber(...)`, ou objeto validado com zod: a recusa leva o nome dele (`src/app/app/actions/helpers.ts`). Nunca `esquema.parse(str(form, "nome"))`, que recusa sem dizer onde.
 - O teste `tests/unit/error-alert-rule.test.ts` reprova o erro de envio num `Alert` comum, e `tests/e2e/form-keeper.spec.ts` confere na tela.
 
+## Barra de Salvar fixa no pé (dono, 21/12/2026)
+
+Padrão P6 de docs/LIMPEZA_GO_LIVE.md (seção 0): o botão que grava um formulário comprido fica sempre à vista, numa barra presa no fim da tela, igual em todo o portal: a `SaveBar` (`src/components/save-bar.tsx`).
+
+- À esquerda, o que ele grava (`hint`, "Grava todas as abas") ou o estado do envio e do rascunho (`start`); à direita, os botões, o que grava por último. No celular, os botões ocupam a largura toda.
+- `place`: `page` (padrão, solta na tela), `card` (formulário dentro de um `Card`) ou `panel` (pé de um painel lateral, que já é preso). `above` mostra algo na largura toda acima dos botões (a prévia de quem perde acesso, em Funções).
+- Fora do `<form>` (abaixo dos quadros com formulário próprio), o botão se liga a ele pelo `form`.
+- O teste `tests/unit/save-bar-rule.test.ts` reprova a barra feita à mão e o formulário de 14 campos ou mais sem ela. O que não é a ficha de uma tela entra em `LONG_ELSEWHERE`, com o motivo.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):

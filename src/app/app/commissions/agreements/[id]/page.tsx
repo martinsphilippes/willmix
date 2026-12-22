@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -520,9 +521,11 @@ export default async function AgreementPage({
           </Card>
         </fieldset>
         {editable ? (
-          <SubmitButton data-agreement-save>
-            {t("commission.form.save")}
-          </SubmitButton>
+          <SaveBar>
+            <SubmitButton data-agreement-save>
+              {t("commission.form.save")}
+            </SubmitButton>
+          </SaveBar>
         ) : null}
       </form>
 

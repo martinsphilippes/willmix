@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
 import { CARTON_WEIGHT_LIMIT_MAX } from "@/lib/carton-weight";
@@ -1618,17 +1619,9 @@ export default async function SettingsPage({
           coisa de toda aba (dono, 02/12/2026): fica fora do formulário,
           depois dos quadros que têm formulário próprio, ligada a ele pelo
           `form`. Um Salvar grava todas as abas. */}
-      <div
-        className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
-        data-settings-save-bar
-      >
-        <span className="hidden text-xs text-zinc-500 sm:inline">
-          {t("settingsTabs.saveHint")}
-        </span>
-        <SubmitButton form={FORM_ID} className="w-full py-3 sm:w-auto sm:py-2">
-          {t("common.save")}
-        </SubmitButton>
-      </div>
+      <SaveBar hint={t("settingsTabs.saveHint")} data-settings-save-bar="">
+        <SubmitButton form={FORM_ID}>{t("common.save")}</SubmitButton>
+      </SaveBar>
     </>
   );
 }

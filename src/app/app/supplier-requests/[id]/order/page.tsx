@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { ActionError } from "@/components/action-error";
 import { IMPORT_ORDER_FIXED } from "@/lib/inquiry-order-terms";
 import { childKindLabel } from "@/lib/order-kind";
@@ -777,7 +778,23 @@ export default async function InquiryOrderPage({
                       ? t("inquiryOrder.form.samplesBook")
                       : t("inquiryOrder.form.samplesNone")}
                 </p>
-                <div className="flex flex-wrap items-center gap-3">
+                {summary.canOrder ? null : (
+                  <Alert tone="warning">
+                    {t("inquiryOrder.blocked.pending")}
+                  </Alert>
+                )}
+                <SaveBar
+                  place="card"
+                  hint={
+                    summary.canOrder
+                      ? t(
+                          sankhya.on
+                            ? "inquiryOrder.submitHint"
+                            : "inquiryOrder.submitHintOff",
+                        )
+                      : null
+                  }
+                >
                   <SubmitButton
                     variant="secondary"
                     formAction={saveInquiryOrderDraftAction}
@@ -787,41 +804,27 @@ export default async function InquiryOrderPage({
                     {t("inquiryOrder.form.saveDraft")}
                   </SubmitButton>
                   {summary.canOrder ? (
-                    <>
-                      <SubmitButton
-                        pendingText={t("inquiryOrder.pending")}
-                        disabled={
-                          !customer ||
-                          // Sem a condição preferencial no Sankhya, o pedido
-                          // não sai (dono, 16/12/2026).
-                          (sankhya.on && !fixed.payment) ||
-                          // Só um Comprador cria o pedido (seção 18).
-                          !view.buyer.ok
-                        }
-                        data-occupancy-gate=""
-                        data-inquiry-order-submit
-                      >
-                        {t(
-                          sankhya.on
-                            ? "inquiryOrder.submit"
-                            : "inquiryOrder.submitPortal",
-                        )}
-                      </SubmitButton>
-                      <span className="text-xs text-zinc-500">
-                        {t(
-                          sankhya.on
-                            ? "inquiryOrder.submitHint"
-                            : "inquiryOrder.submitHintOff",
-                        )}
-                      </span>
-                    </>
+                    <SubmitButton
+                      pendingText={t("inquiryOrder.pending")}
+                      disabled={
+                        !customer ||
+                        // Sem a condição preferencial no Sankhya, o pedido
+                        // não sai (dono, 16/12/2026).
+                        (sankhya.on && !fixed.payment) ||
+                        // Só um Comprador cria o pedido (seção 18).
+                        !view.buyer.ok
+                      }
+                      data-occupancy-gate=""
+                      data-inquiry-order-submit
+                    >
+                      {t(
+                        sankhya.on
+                          ? "inquiryOrder.submit"
+                          : "inquiryOrder.submitPortal",
+                      )}
+                    </SubmitButton>
                   ) : null}
-                </div>
-                {summary.canOrder ? null : (
-                  <Alert tone="warning">
-                    {t("inquiryOrder.blocked.pending")}
-                  </Alert>
-                )}
+                </SaveBar>
               </div>
             </Card>
           </form>

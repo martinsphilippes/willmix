@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { ActionError } from "@/components/action-error";
 import { listByIds } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
@@ -702,14 +703,11 @@ export default async function MarketingKitPage({
                     />
                   </Field>
                 </div>
-                <div className="border-t border-zinc-100 pt-3 @xl:col-span-6">
-                  <SubmitButton
-                    pendingText="..."
-                    className="w-full py-2.5 sm:w-auto sm:py-1.5"
-                  >
+                <SaveBar place="card" className="@xl:col-span-6">
+                  <SubmitButton pendingText="...">
                     {t("marketing.texts.save")}
                   </SubmitButton>
-                </div>
+                </SaveBar>
               </form>
             ) : textItems.some(([, v]) => !!v) ? (
               <DescriptionList

@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveBar } from "@/components/save-bar";
 import {
   useActionState,
   useEffect,
@@ -516,150 +517,157 @@ export function FunctionPermissions({
             prévia de impacto aparece aqui dentro, junto do botão: no fim da
             lista ela ficava fora da vista e o "Salvar" parecia não gravar
             (dono, 21/12/2026). */}
-        <div className="sticky bottom-0 z-10 -mx-3.5 mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-3.5 py-3 backdrop-blur sm:-mx-4 sm:px-4">
-          {impact ? (
-            <div
-              className="max-h-[45vh] w-full overflow-y-auto rounded-xl border border-amber-200 bg-amber-50/70 p-3"
-              role="region"
-              aria-label={texts.impactTitle}
-              data-fn-impact={impact.rows.length}
+        <SaveBar
+          place="card"
+          above={
+            <>
+              {impact ? (
+                <div
+                  className="max-h-[45vh] w-full overflow-y-auto rounded-xl border border-amber-200 bg-amber-50/70 p-3"
+                  role="region"
+                  aria-label={texts.impactTitle}
+                  data-fn-impact={impact.rows.length}
+                >
+                  <h3 className="text-sm font-semibold text-zinc-900">
+                    {texts.impactTitle}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-zinc-600">
+                    {texts.impactSummary
+                      .replace("{n}", String(impact.holders))
+                      .replace("{m}", String(impact.rows.length))}
+                  </p>
+                  <ul className="mt-2 divide-y divide-amber-100 text-sm">
+                    {impact.rows.map((row) => (
+                      <li
+                        key={row.id}
+                        className="py-1.5"
+                        data-fn-impact-person={row.id}
+                      >
+                        <span className="font-medium text-zinc-900">
+                          {row.name}
+                        </span>
+                        <span className="mt-0.5 block space-y-0.5 text-xs">
+                          {row.gainedScreens.length ? (
+                            <span
+                              className="block text-emerald-800"
+                              data-fn-impact-gain-screens
+                            >
+                              {texts.gainScreens.replace(
+                                "{list}",
+                                screenNames(row.gainedScreens),
+                              )}
+                            </span>
+                          ) : null}
+                          {row.lostScreens.length ? (
+                            <span
+                              className="block text-red-700"
+                              data-fn-impact-lose-screens
+                            >
+                              {texts.loseScreens.replace(
+                                "{list}",
+                                screenNames(row.lostScreens),
+                              )}
+                            </span>
+                          ) : null}
+                          {row.gainedActions.length ? (
+                            <span
+                              className="block text-emerald-800"
+                              data-fn-impact-gain-actions
+                            >
+                              {texts.gainActions.replace(
+                                "{list}",
+                                actionNames(row.gainedActions),
+                              )}
+                            </span>
+                          ) : null}
+                          {row.lostActions.length ? (
+                            <span
+                              className="block text-red-700"
+                              data-fn-impact-lose-actions
+                            >
+                              {texts.loseActions.replace(
+                                "{list}",
+                                actionNames(row.lostActions),
+                              )}
+                            </span>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      onClick={submitNow}
+                      disabled={pending}
+                      data-fn-impact-confirm
+                    >
+                      {texts.impactConfirm}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setPreview(null)}
+                      data-fn-impact-cancel
+                    >
+                      {texts.impactCancel}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+              {impactFailed ? (
+                <div className="w-full space-y-2" data-fn-impact-error>
+                  <Alert tone="warning">{texts.impactError}</Alert>
+                  <Button type="button" variant="secondary" onClick={submitNow}>
+                    {texts.saveAnyway}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          }
+          start={
+            <span
+              role="status"
+              aria-live="polite"
+              className="mr-auto text-sm"
+              data-fn-status={
+                pending
+                  ? "saving"
+                  : checking
+                    ? "checking"
+                    : impact
+                      ? "impact"
+                      : dirty
+                        ? "dirty"
+                        : state.ok
+                          ? "saved"
+                          : state.error
+                            ? "error"
+                            : "idle"
+              }
             >
-              <h3 className="text-sm font-semibold text-zinc-900">
-                {texts.impactTitle}
-              </h3>
-              <p className="mt-0.5 text-xs text-zinc-600">
-                {texts.impactSummary
-                  .replace("{n}", String(impact.holders))
-                  .replace("{m}", String(impact.rows.length))}
-              </p>
-              <ul className="mt-2 divide-y divide-amber-100 text-sm">
-                {impact.rows.map((row) => (
-                  <li
-                    key={row.id}
-                    className="py-1.5"
-                    data-fn-impact-person={row.id}
-                  >
-                    <span className="font-medium text-zinc-900">
-                      {row.name}
-                    </span>
-                    <span className="mt-0.5 block space-y-0.5 text-xs">
-                      {row.gainedScreens.length ? (
-                        <span
-                          className="block text-emerald-800"
-                          data-fn-impact-gain-screens
-                        >
-                          {texts.gainScreens.replace(
-                            "{list}",
-                            screenNames(row.gainedScreens),
-                          )}
-                        </span>
-                      ) : null}
-                      {row.lostScreens.length ? (
-                        <span
-                          className="block text-red-700"
-                          data-fn-impact-lose-screens
-                        >
-                          {texts.loseScreens.replace(
-                            "{list}",
-                            screenNames(row.lostScreens),
-                          )}
-                        </span>
-                      ) : null}
-                      {row.gainedActions.length ? (
-                        <span
-                          className="block text-emerald-800"
-                          data-fn-impact-gain-actions
-                        >
-                          {texts.gainActions.replace(
-                            "{list}",
-                            actionNames(row.gainedActions),
-                          )}
-                        </span>
-                      ) : null}
-                      {row.lostActions.length ? (
-                        <span
-                          className="block text-red-700"
-                          data-fn-impact-lose-actions
-                        >
-                          {texts.loseActions.replace(
-                            "{list}",
-                            actionNames(row.lostActions),
-                          )}
-                        </span>
-                      ) : null}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  onClick={submitNow}
-                  disabled={pending}
-                  data-fn-impact-confirm
-                >
-                  {texts.impactConfirm}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setPreview(null)}
-                  data-fn-impact-cancel
-                >
-                  {texts.impactCancel}
-                </Button>
-              </div>
-            </div>
-          ) : null}
-          {impactFailed ? (
-            <div className="w-full space-y-2" data-fn-impact-error>
-              <Alert tone="warning">{texts.impactError}</Alert>
-              <Button type="button" variant="secondary" onClick={submitNow}>
-                {texts.saveAnyway}
-              </Button>
-            </div>
-          ) : null}
-
-          <span
-            role="status"
-            aria-live="polite"
-            className="mr-auto text-sm"
-            data-fn-status={
-              pending
-                ? "saving"
-                : checking
-                  ? "checking"
-                  : impact
-                    ? "impact"
-                    : dirty
-                      ? "dirty"
-                      : state.ok
-                        ? "saved"
-                        : state.error
-                          ? "error"
-                          : "idle"
-            }
-          >
-            {pending ? (
-              <span className="text-zinc-500">{texts.saving}</span>
-            ) : checking ? (
-              <span className="text-zinc-500">{texts.impactChecking}</span>
-            ) : impact ? (
-              <span className="font-medium text-amber-800">
-                {texts.impactPending}
-              </span>
-            ) : dirty ? (
-              <span className="text-amber-700">{texts.dirty}</span>
-            ) : state.ok ? (
-              <span className="font-medium text-emerald-700" data-fn-saved>
-                {texts.saved.replace("{time}", savedAt)}
-              </span>
-            ) : null}
-          </span>
+              {pending ? (
+                <span className="text-zinc-500">{texts.saving}</span>
+              ) : checking ? (
+                <span className="text-zinc-500">{texts.impactChecking}</span>
+              ) : impact ? (
+                <span className="font-medium text-amber-800">
+                  {texts.impactPending}
+                </span>
+              ) : dirty ? (
+                <span className="text-amber-700">{texts.dirty}</span>
+              ) : state.ok ? (
+                <span className="font-medium text-emerald-700" data-fn-saved>
+                  {texts.saved.replace("{time}", savedAt)}
+                </span>
+              ) : null}
+            </span>
+          }
+        >
           <SubmitButton pendingText={texts.saving} data-fn-save>
             {texts.save}
           </SubmitButton>
-        </div>
+        </SaveBar>
         {state.error && !pending ? (
           <div className="mt-2" data-fn-error>
             <Alert tone="danger">{state.message}</Alert>

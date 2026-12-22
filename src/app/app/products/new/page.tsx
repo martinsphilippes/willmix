@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import { MAIN_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -176,15 +177,11 @@ export default async function NewProductPage({
         <Card title={t("newProduct.after.title")} dense>
           <p className="text-sm text-zinc-600">{t("newProduct.after.body")}</p>
         </Card>
-        {/* Botão principal no fim, fixo ao alcance do polegar no celular. */}
-        <div className="sticky bottom-0 z-10 -mx-4 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
-          <SubmitButton
-            className="w-full py-3 sm:w-auto sm:py-2"
-            data-new-product-submit
-          >
+        <SaveBar>
+          <SubmitButton data-new-product-submit>
             {t(byAdmin ? "newProduct.create.admin" : "newProduct.create")}
           </SubmitButton>
-        </div>
+        </SaveBar>
       </form>
     </>
   );
