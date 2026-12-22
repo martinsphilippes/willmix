@@ -4,7 +4,15 @@ import type { Order, OrderItem } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { childKindLabel, childSortKey } from "@/lib/order-kind";
 import { currentMilestone, milestoneTitle } from "@/lib/milestones";
-import { Badge, Card, formatMoney, Table, Td, Th } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  formatDate,
+  formatMoney,
+  Table,
+  Td,
+  Th,
+} from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
@@ -183,7 +191,9 @@ export async function MasterOverview({
               {rounds.map((r) => (
                 <Th key={r.index} className={num}>
                   {t("purchaseRounds.overview.roundShort", { n: r.index })}
-                  <span className="block font-normal">{r.expectedAt}</span>
+                  <span className="block font-normal">
+                    {formatDate(r.expectedAt, t)}
+                  </span>
                 </Th>
               ))}
               <Th className={num}>{t("purchaseRounds.overview.deliveries")}</Th>
@@ -341,7 +351,9 @@ export async function MasterOverview({
                       "—"
                     )}
                   </Td>
-                  <Td className="whitespace-nowrap">{row.date ?? "—"}</Td>
+                  <Td className="whitespace-nowrap">
+                    {formatDate(row.date, t)}
+                  </Td>
                   <Td>
                     {o ? (
                       <span className="inline-flex flex-wrap items-center gap-1">

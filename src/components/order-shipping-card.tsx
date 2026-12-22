@@ -697,7 +697,7 @@ export function OrderShippingCard({
                         </>
                       ) : (
                         <p className="text-sm font-semibold">
-                          {shipping?.nextInspectionAt ?? "—"}
+                          {formatDate(shipping?.nextInspectionAt, t)}
                         </p>
                       ),
                     )}

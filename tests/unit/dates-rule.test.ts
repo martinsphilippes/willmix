@@ -21,6 +21,24 @@ const OWN_PERIOD: Record<string, string> = {
     "a vigência do acordo, que pode ficar sem o fim",
 };
 
+/**
+ * Data escrita direto na tela ("2026-12-22"), sem passar por `formatDate`.
+ * Fora: as que já chegam escritas, com o motivo.
+ */
+const RAW_DATE =
+  />\s*\{(?!labels\.|texts\.)[\w?.]*(?:At|Date|Etd|Eta|\.date)(?: \?\? "—")?\}\s*</;
+const WRITTEN_BEFORE: Record<string, string> = {
+  "src/app/app/purchase-strategy/_components/strategy-queue.tsx":
+    "a página escreve a data antes de mandar",
+  "src/app/app/requests/_details/details-view.tsx":
+    "quem abre a ficha já manda a data escrita",
+  "src/components/import-flow-card.tsx": "escrita ao montar a linha",
+  "src/components/customer-purchase-history.tsx":
+    "o serviço do histórico já escreve a data",
+  "src/components/freight-tariff-sheet.tsx":
+    "a linha igual à do arquivo do Sankhya",
+};
+
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
@@ -35,6 +53,11 @@ const code = (f: string) =>
 const files = walk("src").filter((f) => !GENERATED.has(f));
 
 describe("datas iguais, no horário de Brasília (P12)", () => {
+  it("nenhuma tela mostra a data crua, como no banco", () => {
+    const raw = files.filter((f) => RAW_DATE.test(code(f)));
+    expect(raw.sort()).toEqual(Object.keys(WRITTEN_BEFORE).sort());
+  });
+
   it("nenhuma tela ou serviço formata a data por conta própria", () => {
     const own = files.filter((f) =>
       /\.toLocale(Date|Time)String\(|DateTimeFormat|America\/Sao_Paulo|split\("-"\)\s*\.reverse\(\)/.test(
