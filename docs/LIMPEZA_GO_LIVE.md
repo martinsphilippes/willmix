@@ -115,6 +115,8 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - No pedido do cliente (ficha do cliente), o "#nº" segue abrindo a folha do pedido dentro da ficha, porque é a única entrada dela.
 - P3 (uma busca só por tela): Equipe, Parceiros e Clientes perderam os filtros de texto das colunas (a busca geral acha por todos, e os endereços antigos `?name=`, `?email=`… viram a busca); na Seleção de itens, Auditoria, Carteira, Plano de ação Trade, Tabela de preço, Avaliação de fornecedores, ficha do parceiro (Produtos), Estoque e Encomendas, a busca da tela ficou e a da tabela saiu. O observador dos testes de ponta a ponta (`tests/e2e/fixtures.ts`) aponta a tela com mais de uma busca à vista.
 
+- P4 (um Voltar só por tela): saíram os links e botões próprios de voltar de cerca de 70 telas (cabeçalho, alto da página e blocos no meio, também o "Voltar às solicitações" que lembrava a lista; o Voltar do portal faz o mesmo). Os botões que fazem algo deixaram de se chamar "Voltar": "Devolver à seleção", "Devolver à estratégia de compra", "Restaurar o padrão", "Sair desta visão", "Fechar e ajustar", "Usar de novo a data automática…". Ficaram os links para a lista de produtos do mesmo pedido ou Pre-order ("Todos os produtos do pedido", "Ver todos os produtos da Pre-order"), que o Voltar do portal não alcança (mesma tela, outro produto), e os links com o nome da tela mãe sem "Voltar" (Acordos, Produtos, Contagens), à espera do dono. Regra em docs/ARQUITETURA.md ("Um Voltar só por tela") e o teste `tests/unit/back-link-rule.test.ts`.
+
 **Ficou para depois, com o motivo:**
 
 - **A cópia bruta das views de compra (2 GB):** a carga dos pedidos recarrega ela quando o de-para sair (D12b, previsto até 25/12), então esvazio nessa hora.
