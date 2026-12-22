@@ -108,7 +108,6 @@ export function SheetPhotoChecklist({
                     name="photos"
                     label={ok ? t("sheet.photos.more") : t("sheet.photos.add")}
                     pendingLabel={t("sheet.photos.sending")}
-                    capture={false}
                     maxDimension={1400}
                     quality={0.78}
                     autoSubmit

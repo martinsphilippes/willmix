@@ -29,7 +29,7 @@ export async function addCommercialPhotoAction(form: FormData) {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     z.string().regex(ID).parse(itemId);
-    const sent = files(form, "photo");
+    const sent = await files(form, "photo");
     const keys = uploadedPhotoKeys(form);
     const service = await import("@/lib/services/commercial-photo");
     await service.assertCanSendCommercialPhoto(

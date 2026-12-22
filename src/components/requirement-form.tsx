@@ -143,7 +143,6 @@ export function RequirementForm({
         <PhotoInput
           name="file"
           multiple={false}
-          capture={false}
           // Documento ou arte fotografados precisam continuar legíveis.
           maxDimension={requirement.type === "file" ? 2400 : 1600}
           quality={requirement.type === "file" ? 0.88 : 0.82}

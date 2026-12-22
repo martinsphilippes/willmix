@@ -1,3 +1,4 @@
+import { FileField } from "@/components/file-field";
 import type { Translate } from "@/i18n";
 import type { Order, Requirement, User } from "@/lib/db/schema";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
@@ -163,8 +164,7 @@ export function ContractTd({
           {side === "onBehalf" ? (
             <input type="hidden" name="onBehalf" value="1" />
           ) : null}
-          <input
-            type="file"
+          <FileField
             name="signedFile"
             required
             accept="application/pdf,image/jpeg,image/png,image/webp"

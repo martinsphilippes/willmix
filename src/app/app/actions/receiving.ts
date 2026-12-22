@@ -60,13 +60,13 @@ export async function saveUnloadingAction(form: FormData) {
     const [sealPhoto] = await upload(
       user,
       orderId,
-      files(form, "sealPhoto").slice(0, 1),
+      (await files(form, "sealPhoto")).slice(0, 1),
       "photo",
     );
     const containerPhotos = await upload(
       user,
       orderId,
-      files(form, "containerPhotos").slice(0, 20),
+      (await files(form, "containerPhotos")).slice(0, 20),
       "photo",
     );
     const { saveUnloading } = await import("@/lib/services/receiving");
@@ -112,7 +112,7 @@ export async function saveRicAction(form: FormData) {
     const [doc] = await upload(
       user,
       orderId,
-      files(form, "ricFile").slice(0, 1),
+      (await files(form, "ricFile")).slice(0, 1),
       "customs",
     );
     const { saveRic } = await import("@/lib/services/receiving");
@@ -134,7 +134,7 @@ export async function saveReturnAction(form: FormData) {
     const [doc] = await upload(
       user,
       orderId,
-      files(form, "returnFile").slice(0, 1),
+      (await files(form, "returnFile")).slice(0, 1),
       "customs",
     );
     const { saveReturn } = await import("@/lib/services/receiving");

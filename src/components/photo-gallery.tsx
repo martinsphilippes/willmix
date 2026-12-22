@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cx } from "./ui";
 
 /*
@@ -52,8 +52,7 @@ export function PhotoGallery({
   /** O número de fotos no canto da miniatura (padrão: sim). */
   badge?: boolean;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [current, setCurrent] = useState(0);
+  const [open, setOpen] = useState(false);
   const base =
     "shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100";
   if (!photos.length)
@@ -77,15 +76,11 @@ export function PhotoGallery({
         <span aria-hidden>📷</span>
       </span>
     );
-  const shown = photos[Math.min(current, photos.length - 1)];
   return (
     <>
       <button
         type="button"
-        onClick={() => {
-          setCurrent(0);
-          dialog.current?.showModal();
-        }}
+        onClick={() => setOpen(true)}
         title={labels.title}
         aria-label={labels.title}
         className={cx(
@@ -112,81 +107,119 @@ export function PhotoGallery({
           </span>
         ) : null}
       </button>
-      <dialog
-        ref={dialog}
-        className="m-auto w-[min(56rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200 bg-white p-0 shadow-2xl backdrop:bg-zinc-900/50"
-        onClick={(e) => {
-          // Toque fora do quadro fecha.
-          if (e.target === dialog.current) dialog.current?.close();
-        }}
-        data-gallery
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3">
-          <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-zinc-900">
-              {name}
-            </h2>
-            <p className="text-xs text-zinc-500">{labels.count}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => dialog.current?.close()}
-            aria-label={labels.close}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-xl text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
-          >
-            ×
-          </button>
-        </div>
-        <div className="space-y-3 p-4">
-          <a
-            href={`/api/files/${shown.id}`}
-            target="_blank"
-            rel="noopener"
-            title={labels.open}
-            className="block"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
-            <img
-              src={`/api/files/${shown.id}`}
-              alt={shown.label ?? name}
-              className="mx-auto h-[45vh] w-full rounded-lg bg-zinc-50 object-contain"
-            />
-          </a>
-          {shown.label ? (
-            <p className="text-center text-xs text-zinc-600">{shown.label}</p>
-          ) : null}
-          <ul
-            className="grid grid-cols-[repeat(auto-fill,4.5rem)] gap-2"
-            data-gallery-grid
-          >
-            {photos.map((ph, i) => (
-              <li key={ph.id}>
-                <button
-                  type="button"
-                  onClick={() => setCurrent(i)}
-                  title={ph.label ?? undefined}
-                  className={cx(
-                    "block aspect-square w-full overflow-hidden rounded-md border bg-zinc-50",
-                    i === current
-                      ? "border-brand-600 ring-2 ring-brand-600"
-                      : "border-zinc-200 hover:border-zinc-400",
-                  )}
-                  data-gallery-item
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
-                  <img
-                    src={`/api/files/${ph.id}?thumb=1`}
-                    alt={ph.label ?? name}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </dialog>
+      {open ? (
+        <GalleryDialog
+          photos={photos}
+          name={name}
+          labels={labels}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
     </>
+  );
+}
+
+/**
+ * A galeria: a foto grande em cima e todas em quadrados pequenos embaixo. A
+ * mesma da miniatura da linha e do toque em qualquer foto do portal
+ * (photo-tap-gallery.tsx).
+ */
+export function GalleryDialog({
+  photos,
+  name,
+  labels,
+  start = 0,
+  onClose,
+}: {
+  photos: GalleryPhoto[];
+  name: string;
+  labels: { close: string; open: string; count: string };
+  /** A foto que abre grande. */
+  start?: number;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [current, setCurrent] = useState(start);
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
+  const shown = photos[Math.min(current, photos.length - 1)];
+  return (
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      className="m-auto w-[min(56rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200 bg-white p-0 shadow-2xl backdrop:bg-zinc-900/50"
+      onClick={(e) => {
+        // Toque fora do quadro fecha.
+        if (e.target === dialog.current) dialog.current?.close();
+      }}
+      data-gallery
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-base font-semibold text-zinc-900">
+            {name}
+          </h2>
+          <p className="text-xs text-zinc-500">{labels.count}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => dialog.current?.close()}
+          aria-label={labels.close}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-xl text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+        >
+          ×
+        </button>
+      </div>
+      <div className="space-y-3 p-4">
+        <a
+          href={`/api/files/${shown.id}`}
+          target="_blank"
+          rel="noopener"
+          title={labels.open}
+          className="block"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
+          <img
+            src={`/api/files/${shown.id}`}
+            alt={shown.label ?? name}
+            className="mx-auto h-[45vh] w-full rounded-lg bg-zinc-50 object-contain"
+          />
+        </a>
+        {shown.label ? (
+          <p className="text-center text-xs text-zinc-600">{shown.label}</p>
+        ) : null}
+        <ul
+          className="grid grid-cols-[repeat(auto-fill,4.5rem)] gap-2"
+          data-gallery-grid
+        >
+          {photos.map((ph, i) => (
+            <li key={ph.id}>
+              <button
+                type="button"
+                onClick={() => setCurrent(i)}
+                title={ph.label ?? undefined}
+                className={cx(
+                  "block aspect-square w-full overflow-hidden rounded-md border bg-zinc-50",
+                  i === current
+                    ? "border-brand-600 ring-2 ring-brand-600"
+                    : "border-zinc-200 hover:border-zinc-400",
+                )}
+                data-gallery-item
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
+                <img
+                  src={`/api/files/${ph.id}?thumb=1`}
+                  alt={ph.label ?? name}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </dialog>
   );
 }
 

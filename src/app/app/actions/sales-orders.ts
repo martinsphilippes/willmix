@@ -5,12 +5,12 @@ import { assertScreen } from "@/lib/auth/screens";
 import { parseNumberInput } from "@/lib/number-input";
 import {
   field,
-  files,
   flowReturnTo,
   requireUser,
   run,
   str,
   withQuery,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -210,7 +210,7 @@ const dayOf = (form: FormData, key: string) =>
 
 /** Arquivo do formulário (NF ou comprovante), interno da Wellmix. */
 async function uploadOf(form: FormData, key: string) {
-  const [file] = files(form, key);
+  const file = await oneFile(form, key);
   if (!file) return null;
   const { uploadDocument } = await import("@/lib/services/documents");
   return (

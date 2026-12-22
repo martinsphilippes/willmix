@@ -58,19 +58,17 @@ export function mapStages(html: string = PLATAFORMA_HTML): MapStage[] {
     /<script id="wm-data" type="application\/json">([\s\S]*?)<\/script>/,
   );
   const data = m ? (JSON.parse(m[1]) as { etapas?: RawStage[] }) : {};
-  const stages = (data.etapas ?? []).map(
-    (e): MapStage => ({
-      key: str(e.key),
-      name: str(e.nome),
-      parallel: e.paralela === true,
-      steps: (e.passos ?? []).map((p) => ({
-        id: str(p.id),
-        name: str(p.nome),
-        desc: str(p.desc),
-        status: str(p.status),
-      })),
-    }),
-  );
+  const stages = (data.etapas ?? []).map((e): MapStage => ({
+    key: str(e.key),
+    name: str(e.nome),
+    parallel: e.paralela === true,
+    steps: (e.passos ?? []).map((p) => ({
+      id: str(p.id),
+      name: str(p.nome),
+      desc: str(p.desc),
+      status: str(p.status),
+    })),
+  }));
   if (html === PLATAFORMA_HTML) cached = stages;
   return stages;
 }
@@ -216,7 +214,10 @@ export const MAP_MENU: Record<string, MapMenuLink> = {
   V3: { hrefs: [flow("sales", "offers")] },
   V4: { hrefs: ["/app/inventory"], note: "Reservas no estoque." },
   V5: { hrefs: ["/app/explore"] },
-  V6: { hrefs: ["/app/requests"], note: "O carrinho da vitrine vira encomenda." },
+  V6: {
+    hrefs: ["/app/requests"],
+    note: "O carrinho da vitrine vira encomenda.",
+  },
   V7: { hrefs: [flow("sales", "sale")] },
   V8: { hrefs: [flow("sales", "sale")] },
   // Financeiro (paralela).
@@ -248,9 +249,7 @@ export interface MenuItem {
  * Os itens do menu lateral da Wellmix, na ordem do menu, como o
  * administrador vê (todas as telas): o grupo, o subgrupo e o item.
  */
-export function adminMenuItems(
-  t: (key: DictionaryKey) => string,
-): MenuItem[] {
+export function adminMenuItems(t: (key: DictionaryKey) => string): MenuItem[] {
   const user = { role: "admin" as const, functions: [] };
   const out: MenuItem[] = [];
   const add = (prefix: string[], link: NavLink) => {

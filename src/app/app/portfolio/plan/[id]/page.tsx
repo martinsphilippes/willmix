@@ -306,7 +306,6 @@ export default async function TradeActivityPage({
                 <PhotoInput
                   name="files"
                   label={t("tradePlan.update.files")}
-                  capture={false}
                   compact
                 />
               ) : null}

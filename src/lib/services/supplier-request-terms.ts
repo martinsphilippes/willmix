@@ -179,9 +179,7 @@ export async function applyRequestTerms(
     return { request: updated, changed: false };
   }
   const reopens =
-    priceChanged ||
-    (scheduleChanged && !datesOnly) ||
-    otherChanged;
+    priceChanged || (scheduleChanged && !datesOnly) || otherChanged;
   const answered = request.status !== "open" && reopens;
   const history = [...(request.negotiation ?? [])];
   // A resposta antiga, de antes do histórico, entra nele antes de sair dos

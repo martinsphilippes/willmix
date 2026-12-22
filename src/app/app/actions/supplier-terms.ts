@@ -11,6 +11,7 @@ import {
   str,
   withQuery,
   fieldNumber,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -50,12 +51,12 @@ export async function markSupplierPaymentPaidAction(form: FormData) {
       "fxRate",
       z.number().positive().nullable(),
     );
-    const proof = form.get("proof");
+    const proof = await oneFile(form, "proof");
     const { markSupplierPaymentPaid } =
       await import("@/lib/services/supplier-payment");
     await markSupplierPaymentPaid(user, orderId, paymentId, {
       fxRate,
-      proof: proof instanceof File ? proof : null,
+      proof,
     });
     return flow
       ? withQuery(flow, "paid", "marked")

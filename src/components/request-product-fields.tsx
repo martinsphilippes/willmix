@@ -1,5 +1,6 @@
 "use client";
 
+import { FileField } from "@/components/file-field";
 import { useRef, useState } from "react";
 import { inputClass } from "@/components/ui";
 import { ProductPicker } from "@/components/product-picker";
@@ -677,10 +678,9 @@ export function RequestProductFields({
           >
             {labels.attachments}
           </label>
-          <input
+          <FileField
             id={`rp-${prefix}attachments`}
             name={`${prefix}attachments`}
-            type="file"
             multiple
             accept="image/*,application/pdf"
             className={inputClass}

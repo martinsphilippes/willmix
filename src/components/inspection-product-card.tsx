@@ -1021,7 +1021,7 @@ function UploadEvidence({ ctx, slot }: { ctx: EvidenceCtx; slot: PhotoSlot }) {
               <PhotoInput
                 name="photo"
                 multiple
-                capture={false}
+                camera={false}
                 autoSubmit
                 direct
                 compact

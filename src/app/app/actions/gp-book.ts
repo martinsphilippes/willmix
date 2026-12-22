@@ -5,7 +5,7 @@ import { SHEET_CURRENCIES, SHEET_INCOTERMS } from "@/lib/db/schema";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { parseNumberInput } from "@/lib/number-input";
-import { files, requireUser, run, str, withQuery, field } from "./helpers";
+import { requireUser, run, str, withQuery, field, oneFile } from "./helpers";
 
 /*
  * Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o aceite do Supplier
@@ -66,7 +66,7 @@ export async function setGpItemArtAction(form: FormData) {
   const back = lotId ? `/app/booking/lots/${lotId}` : "/app/booking";
   await run(back, async () => {
     const itemId = ID.parse(str(form, "itemId"));
-    const [file] = files(form, "art");
+    const file = await oneFile(form, "art");
     const { GpBookError, setGpItemArt } =
       await import("@/lib/services/gp-book");
     if (!file) throw new GpBookError("gp_art_required");

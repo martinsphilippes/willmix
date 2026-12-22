@@ -377,10 +377,7 @@ export const registrationInquiryKey = (r: SupplierRequest): string =>
 
 /** Próxima ação do produto no cadastro, numa palavra para a coluna. */
 export type RegistrationNextAction =
-  | "complete"
-  | "register"
-  | "send"
-  | "wait_sample";
+  "complete" | "register" | "send" | "wait_sample";
 
 export function registrationNextAction(row: {
   state: RegistrationState;
@@ -2472,8 +2469,7 @@ export interface RegistrationTaskDraft {
   detail: string;
   text: {
     title:
-      | "productRegistration.task.title"
-      | "productRegistration.task.videoTitle";
+      "productRegistration.task.title" | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };

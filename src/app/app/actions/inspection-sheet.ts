@@ -186,7 +186,7 @@ export async function addInspectionPhotoAction(form: FormData) {
     z.string().regex(ID).parse(itemId);
     const slot = str(form, "slot");
     if (!isInspectionPhotoSlot(slot)) throw new Error("invalid_input");
-    const sent = files(form, "photo");
+    const sent = await files(form, "photo");
     const photoKeys = uploadedPhotoKeys(form);
     const fileKey = str(form, "uploadedFileId");
     if (fileKey)

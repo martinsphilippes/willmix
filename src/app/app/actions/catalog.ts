@@ -24,6 +24,7 @@ import {
   run,
   str,
   uploadedPhotoKeys,
+  oneFile,
 } from "./helpers";
 import { parseCurrency } from "@/lib/currencies";
 import { awaitingApproval } from "@/lib/product-approval";
@@ -445,7 +446,10 @@ export async function addProductPhotosAction(form: FormData) {
       });
     if (!(await getStore().get("products", productId)))
       throw new Error("product_not_found");
-    const photos = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const photos = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (photos.length === 0) throw new Error("file_required");
     const added = await addPhotos(user, { productId }, photos, parsed.kind, {
       caption: parsed.caption,
@@ -504,7 +508,7 @@ export async function addProductMeasurementAction(form: FormData) {
       });
     if (!(await getStore().get("products", productId)))
       throw new Error("product_not_found");
-    const [photo] = files(form, "photo");
+    const photo = await oneFile(form, "photo");
     await addMeasurement(user, "product", productId, {
       ...parsed,
       photo: photo ?? null,

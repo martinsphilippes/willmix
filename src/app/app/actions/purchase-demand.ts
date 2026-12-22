@@ -225,7 +225,10 @@ export async function addQuoteScalePhotoAction(form: FormData) {
     assertScreen(user, "quotes");
     const quoteId = ID.parse(id);
     const productId = ID.parse(str(form, "productId"));
-    const [photo] = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const [photo] = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (!photo) throw new Error("photo_required");
     const { addQuoteScalePhoto } =
       await import("@/lib/services/purchase-quote");

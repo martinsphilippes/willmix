@@ -4,7 +4,7 @@ import { z } from "zod";
 import { isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { runProductLookup } from "@/lib/services/product-lookup";
-import { files, requireUser, run, str } from "./helpers";
+import { requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Nova solicitação: busca do produto por foto ou link. Cliente e Wellmix.
@@ -22,7 +22,7 @@ export async function lookupProductAction(form: FormData) {
     const url = str(form, "url");
     if (url && !z.string().url().max(2000).safeParse(url).success)
       throw new Error("lookup_invalid_url");
-    const [photo] = files(form, "photo");
+    const photo = await oneFile(form, "photo");
     const row = await runProductLookup(user, {
       file: photo ?? null,
       url: url || null,

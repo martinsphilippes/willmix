@@ -1677,7 +1677,6 @@ export function QuoteAnswerForm({
                         multiple={false}
                         label={p.photoUrl ? L.photoReplace : L.photoAdd}
                         pendingLabel={L.photoSending}
-                        capture={false}
                         maxDimension={1400}
                         quality={0.78}
                         autoSubmit

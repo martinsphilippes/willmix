@@ -27,6 +27,7 @@ import {
   uploadedPhotoKeys,
   withQuery,
   field,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -359,7 +360,7 @@ export async function setBookingItemVideoAction(
           itemId: str(form, "itemId"),
           fileKey: str(form, "fileKey") || undefined,
         });
-      const [file] = files(form, "video");
+      const file = await oneFile(form, "video");
       const source =
         str(form, "remove") === "1"
           ? null
@@ -901,7 +902,7 @@ export async function addBookingItemPhotosAction(form: FormData) {
     const { addBookingItemPhotos } =
       await import("@/lib/services/booking-lots");
     await addBookingItemPhotos(user, input.lotId, input.itemId, {
-      files: files(form, "photo").slice(0, 12),
+      files: (await files(form, "photo")).slice(0, 12),
       uploadedIds: uploadedPhotoKeys(form),
     });
     revalidatePath(back);

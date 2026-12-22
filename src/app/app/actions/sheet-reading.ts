@@ -7,12 +7,12 @@ import { assertAnyScreen } from "@/lib/auth/screens";
 import { aiErrorCode, AiError } from "@/lib/integrations/ai";
 import { READING_FIELDS } from "@/lib/services/sheet-reading-calc";
 import {
-  files,
   requireUser,
   run,
   str,
   uploadedPhotoKeys,
   field,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -41,7 +41,7 @@ export async function readSheetBoardAction(form: FormData) {
     if (isWellmix(user))
       assertAnyScreen(user, ["quotes", "orders", "products"]);
     if (!scope.success || !key.success) throw new Error("invalid_input");
-    const photo = files(form, "photo")[0] ?? uploadedPhotoKeys(form)[0];
+    const photo = (await oneFile(form, "photo")) ?? uploadedPhotoKeys(form)[0];
     if (!photo) throw new Error("photo_required");
     const { readSheetBoard } = await import("@/lib/services/sheet-reading");
     try {

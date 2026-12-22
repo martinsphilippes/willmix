@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ZodError, type z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { User } from "@/lib/db";
+import { parseDirectFile } from "@/lib/direct-file";
 import type { FormActionState } from "@/lib/form-action-state";
 
 /*
@@ -56,11 +57,48 @@ export function uploadedPhotoKeys(form: FormData): string[] {
   return [...new Set(keys)].slice(0, 12);
 }
 
-/** Arquivos enviados num campo (ignora vazios). */
-export function files(form: FormData, key: string): File[] {
-  return form
-    .getAll(key)
-    .filter((f): f is File => f instanceof File && f.size > 0);
+/**
+ * Arquivos enviados num campo (ignora vazios): os que vieram na requisição e
+ * os grandes, que o navegador já subiu direto ao armazenamento (`FileField`;
+ * docs/ARQUITETURA.md, "Envio de arquivo sempre direto", padrão P9).
+ */
+export async function files(form: FormData, key: string): Promise<File[]> {
+  const list: File[] = [];
+  for (const value of form.getAll(key)) {
+    if (value instanceof File) {
+      if (value.size > 0) list.push(value);
+      continue;
+    }
+    const stored = parseDirectFile(value);
+    if (stored) {
+      const { takeUploadedFile } = await import("@/lib/services/documents");
+      list.push(await takeUploadedFile(stored.key, stored.name));
+    }
+  }
+  return list;
+}
+
+/** O arquivo de um campo que aceita um só; nulo sem arquivo. */
+export async function oneFile(
+  form: FormData,
+  key: string,
+): Promise<File | null> {
+  return (await files(form, key))[0] ?? null;
+}
+
+/**
+ * Formulário lido por quem não espera o armazenamento (os anexos de cada
+ * produto da solicitação): troca antes cada chave pelo arquivo dela.
+ */
+export async function resolveUploads(form: FormData): Promise<void> {
+  const names = new Set(
+    [...form.entries()].filter(([, v]) => parseDirectFile(v)).map(([k]) => k),
+  );
+  for (const name of names) {
+    const list = await files(form, name);
+    form.delete(name);
+    for (const file of list) form.append(name, file);
+  }
 }
 
 const ERROR_CODE = /^[a-z][a-z0-9_]{1,59}$/;

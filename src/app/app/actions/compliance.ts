@@ -15,7 +15,7 @@ import {
   suggestTaxCandidates,
   validateTaxClassification,
 } from "@/lib/services/taxes";
-import { files, num, requireUser, run, str } from "./helpers";
+import { num, requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Segunda Onda, catálogo: classificação fiscal (NCM) com validação humana,
@@ -214,7 +214,7 @@ export async function addCertificationAction(form: FormData) {
         ? await store.get("parties", entityId)
         : await store.get("products", entityId);
     if (!target) throw new Error("not_found");
-    const [document] = files(form, "document");
+    const document = await oneFile(form, "document");
     await addCertification(user, entity, entityId, {
       ...parsed,
       document: document ?? null,

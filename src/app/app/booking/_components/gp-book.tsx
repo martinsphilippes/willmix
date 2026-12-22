@@ -230,12 +230,13 @@ export function GpArtCard({
                   >
                     <input type="hidden" name="lotId" value={lotId} />
                     <input type="hidden" name="itemId" value={item.id} />
-                    <input
+                    <Input
                       type="file"
+                      dense
                       name="art"
                       required
                       accept="image/*,application/pdf"
-                      className="max-w-56 text-sm"
+                      className="max-w-56"
                       aria-label={t("gpBook.art.upload")}
                     />
                     <SubmitButton variant="secondary">

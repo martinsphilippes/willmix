@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import type { ShippingDocLine } from "@/lib/db/schema";
-import { files, requireUser, run, str, field } from "./helpers";
+import { requireUser, run, str, field, oneFile } from "./helpers";
 
 /*
  * Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md): check
@@ -47,7 +47,7 @@ function linesOf(form: FormData): ShippingDocLine[] {
 }
 
 async function fileOf(form: FormData, orderId: string, bl: boolean) {
-  const [file] = files(form, "file");
+  const file = await oneFile(form, "file");
   if (!file) return null;
   const { uploadDocument } = await import("@/lib/services/documents");
   return (

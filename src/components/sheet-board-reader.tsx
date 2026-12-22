@@ -111,7 +111,6 @@ export function SheetBoardReader({
               label={t("board.send")}
               pendingLabel={t("board.sending")}
               multiple={false}
-              capture={false}
               maxDimension={2200}
               quality={0.85}
               autoSubmit

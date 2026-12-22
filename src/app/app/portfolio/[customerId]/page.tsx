@@ -285,7 +285,6 @@ export default async function PortfolioCustomerPage({
               <PhotoInput
                 name="files"
                 label={t("portfolio.register.files")}
-                capture={false}
                 compact
               />
               <div>

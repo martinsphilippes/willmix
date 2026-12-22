@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { CameraButton, addPhotoTo } from "@/components/camera-button";
+import { FileField } from "@/components/file-field";
+import { useEffect, useId, useRef, useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import { cx } from "@/components/ui";
@@ -231,6 +233,7 @@ function MessageForm({
 }) {
   const [fileName, setFileName] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const fileId = useId();
   return (
     <ActionForm
       action={postSupplierRequestMessageStateAction}
@@ -266,24 +269,32 @@ function MessageForm({
           📎 {fileName}
         </p>
       ) : null}
+      {/* Fora do rótulo: o andamento do arquivo grande aparece por extenso. */}
+      <FileField
+        id={fileId}
+        camera={false}
+        name="file"
+        accept={ACCEPT}
+        className="sr-only"
+        ref={fileInput}
+        onChange={(e) => setFileName(e.currentTarget.files?.[0]?.name ?? "")}
+        data-negotiation-message-file
+      />
       <div className="flex items-end gap-1.5">
+        <CameraButton
+          compact
+          className="rounded-full"
+          onPhoto={(photo) => {
+            if (fileInput.current) addPhotoTo(fileInput.current, photo);
+          }}
+        />
         <label
+          htmlFor={fileId}
           className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100"
           title={labels.attach}
         >
           <span className="sr-only">{labels.attach}</span>
           <ClipIcon />
-          <input
-            type="file"
-            name="file"
-            accept={ACCEPT}
-            className="sr-only"
-            ref={fileInput}
-            onChange={(e) =>
-              setFileName(e.currentTarget.files?.[0]?.name ?? "")
-            }
-            data-negotiation-message-file
-          />
         </label>
         <textarea
           name="text"

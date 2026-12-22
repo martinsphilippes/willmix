@@ -29,6 +29,7 @@ import {
   str,
   uploadedPhotoKeys,
   field,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -226,7 +227,10 @@ export async function saveSourcingItemAction(form: FormData) {
       },
       id,
     );
-    const photos = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const photos = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (photos.length > 0) {
       await addPhotos(user, { sourcingItemId: item.id }, photos, "original");
       await audit(
@@ -264,7 +268,10 @@ export async function addSourcingPhotosAction(form: FormData) {
     const store = getStore();
     const item = await store.get("sourcing_items", parsed.itemId);
     if (!item) throw new Error("item_not_found");
-    const photos = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const photos = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (photos.length === 0) throw new Error("no_photos");
     let derivedFromPhotoId: string | null = null;
     if (parsed.kind === "commercial") {
@@ -344,7 +351,7 @@ export async function addSourcingMeasurementAction(form: FormData) {
       unit: str(form, "unit"),
       note: str(form, "note") || null,
     });
-    const [photo] = files(form, "photo");
+    const photo = await oneFile(form, "photo");
     await addMeasurement(user, "sourcing_item", item.id, {
       ...parsed,
       photo: photo ?? null,

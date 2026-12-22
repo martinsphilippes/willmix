@@ -838,7 +838,6 @@ export async function renderNewRequest({
               <PhotoInput
                 name="photo"
                 multiple={false}
-                capture={false}
                 autoSubmit
                 disabled={lookupPaused}
                 label={t("lookup.photo")}

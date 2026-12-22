@@ -142,6 +142,34 @@ export async function fileKeyTaken(fileKey: string): Promise<boolean> {
 }
 
 /**
+ * Arquivo grande que o navegador subiu direto, entregue como se tivesse vindo
+ * no formulário (padrão P9): quem o recebe confere o tipo e grava como
+ * sempre. O que subiu era só a passagem: sai do armazenamento aqui. Arquivo
+ * que já é de um documento é recusado, sem tocar nele.
+ */
+export async function takeUploadedFile(
+  fileKey: string,
+  name = "",
+): Promise<File> {
+  const store = getStore();
+  const stored = await store.statFile(fileKey);
+  if (!stored) throw new DocumentError("upload_missing");
+  if (await fileKeyTaken(fileKey)) throw new DocumentError("upload_missing");
+  const content =
+    stored.size > 0 && stored.size <= MAX_BYTES
+      ? await store.getFile(fileKey)
+      : null;
+  await store.removeFile(fileKey).catch((error: unknown) => {
+    console.error("takeUploadedFile: passagem não apagada", error);
+  });
+  if (!content)
+    throw new DocumentError(stored.size > MAX_BYTES ? "too_large" : "empty");
+  return new File([Buffer.from(content.bytes)], name || stored.name, {
+    type: stored.mime || content.mime,
+  });
+}
+
+/**
  * Outro documento com o mesmo arquivo (preenchimento em massa do passo
  * Embalagem, dono, 17/12/2026): a foto ou a faca enviada uma vez vale para
  * cada produto marcado, cada um com o seu documento (versão do item), sem

@@ -887,7 +887,6 @@ function SampleBoxes({
           <PhotoInput
             name="photo"
             multiple={false}
-            capture="environment"
             direct
             required
             label={t("orderShipping.boxPhoto")}

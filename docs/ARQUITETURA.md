@@ -18,7 +18,7 @@ Cada agente recebe um aviso, abre um link, vê a própria pendência, preenche, 
 | Autorização            | Server-side, por papel, parceiro e login               | Cliente não vê outro cliente e cada login do cliente vê só o que solicitou; fornecedor não vê outro fornecedor nem margem; Wellmix vê tudo |
 | Permissões no Appwrite | Tabelas sem permissão de usuário (só API key)          | Simplifica: leitura e escrita sempre pelo servidor. Permissão de linha fica como hardening futuro                                          |
 | Workflow               | Etapas e requisitos em tabelas, engine simples         | Flexível o bastante para a Wellmix sem motor BPMN                                                                                          |
-| Integrações            | Adaptadores com modo manual/mock                       | Sankhya, boleto e e-mail não bloqueiam o fluxo                                                                                           |
+| Integrações            | Adaptadores com modo manual/mock                       | Sankhya, boleto e e-mail não bloqueiam o fluxo                                                                                             |
 | i18n                   | Dicionários pt, en, zh em código                       | Fornecedores em chinês e inglês; sem plataforma de tradução                                                                                |
 | Testes                 | vitest (fluxo e permissões) e Playwright (E2E)         | Happy path garantido antes de aumentar cobertura                                                                                           |
 | IA                     | Adaptador `api`/`mock`/`manual`, prompts centralizados | Sugere; nunca decide. Sem chave o sistema segue manual; prompts por linha em `product_lines.prompts`                                       |
@@ -190,16 +190,37 @@ Padrão P6 de docs/LIMPEZA_GO_LIVE.md (seção 0): o botão que grava um formul�
 - Fora do `<form>` (abaixo dos quadros com formulário próprio), o botão se liga a ele pelo `form`.
 - O teste `tests/unit/save-bar-rule.test.ts` reprova a barra feita à mão e o formulário de 14 campos ou mais sem ela. O que não é a ficha de uma tela entra em `LONG_ELSEWHERE`, com o motivo.
 
+## Foto igual em todo lugar (dono, 21/12/2026)
+
+Padrão P8. Toda foto do portal se comporta igual, em qualquer tela, sem a tela fazer nada:
+
+- **Passar o mouse** mostra a prévia grande (`PhotoHoverPreview`, no layout raiz). A miniatura das buscas (`HoverZoomPhoto`) não tem mais o zoom próprio, que aparecia junto com a prévia.
+- **Tocar abre a galeria** (`PhotoTapGallery`, no layout do portal): a foto grande, com "Abrir em tamanho real", e as outras fotos da mesma linha da tabela ou do mesmo bloco. É a mesma caixa da miniatura do `PhotoGallery` (`GalleryDialog`). Um conjunto que não é uma linha nem um bloco leva `data-photo-group`.
+- **O que não abre a galeria**: a foto que já é um botão ou a opção de uma lista, a de dentro de um rótulo, e a do cartão que leva a uma página (fora de tabela). Na tabela, quem leva ao item é o nome (P16) e a foto abre a galeria. `data-photo-no-gallery` desliga, com o motivo.
+- **Câmera**: no celular e no tablet, todo campo que aceita foto tem "Tirar foto" ao lado (`CameraButton`), junto da escolha na galeria. No computador, nada aparece. A `PhotoInput`, o campo de arquivo, o anexo que envia sozinho e as conversas já trazem.
+
+Olhar a foto na galeria não conta como 1º download do passo (docs/STEP_TOUCHES.md); "Abrir em tamanho real" conta, como antes. O teste `tests/unit/upload-field-rule.test.ts` reprova outra galeria ou outra câmera, e `tests/e2e/photo-gallery.spec.ts` confere nas telas.
+
+## Envio de arquivo sempre direto (dono, 21/12/2026)
+
+Padrão P9. A Vercel corta a requisição em cerca de 4,5 MB; arquivo maior que isso falhava nos campos comuns (proposta do frete, comprovante, contrato assinado, fotos do recebimento).
+
+- **Na tela**, o campo é `<Input type="file">` (o `FileField`), a `PhotoInput` ou o `FileAutoInput`; nunca um `<input type="file">` próprio. Quando os arquivos do formulário passam do que a requisição aceita, o campo sobe o arquivo direto ao armazenamento na hora da escolha, com o andamento à vista. Quem clica em enviar antes do fim não precisa clicar de novo: o envio sai sozinho.
+- **No servidor**, a ação lê por `files(form, campo)` ou `oneFile(form, campo)` (`actions/helpers.ts`, os dois com `await`), que devolvem o arquivo do formulário ou o que já subiu, com o nome original. O que subiu é só a passagem: sai do armazenamento depois de lido (`takeUploadedFile`). A chave de um arquivo que já é de um documento é recusada.
+- **Teto**: 50 MB por arquivo, avisado antes de subir.
+
+O teste `tests/unit/upload-field-rule.test.ts` reprova o campo próprio e a ação que lê o `File` cru.
+
 ## Idioma pelo país (dono, 19/12/2026)
 
 O idioma do portal depende de quem entra (`src/lib/locale-policy.ts`, `allowedLocales`):
 
-| Quem entra | Idioma | Troca |
-| --- | --- | --- |
-| Administrador do portal | o que ele escolher | Português, inglês e chinês |
-| Equipe da Wellmix e empresa do Brasil | Português | não tem |
-| Empresa da China | Chinês de saída | Chinês e inglês |
-| Empresa de outro país | Inglês | não tem |
+| Quem entra                            | Idioma             | Troca                      |
+| ------------------------------------- | ------------------ | -------------------------- |
+| Administrador do portal               | o que ele escolher | Português, inglês e chinês |
+| Equipe da Wellmix e empresa do Brasil | Português          | não tem                    |
+| Empresa da China                      | Chinês de saída    | Chinês e inglês            |
+| Empresa de outro país                 | Inglês             | não tem                    |
 
 - O país é o do cadastro da empresa do login (`parties.country`: "BR", "BRASIL", "Brazil"; "CN", "CHINA", "中国"). O cadastro sem país conta como Brasil, a mesma leitura de quando o login é gerado (`localeForCountry`).
 - A equipe da Wellmix (login sem empresa) conta como Brasil.

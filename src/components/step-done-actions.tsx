@@ -87,7 +87,6 @@ export function StepDoneActions({
           <PhotoInput
             name="file"
             multiple
-            capture={false}
             maxDimension={requirement.type === "file" ? 2400 : 1600}
             quality={requirement.type === "file" ? 0.88 : 0.82}
             autoSubmit

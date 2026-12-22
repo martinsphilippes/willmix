@@ -185,6 +185,7 @@ import * as notifications from "./notifications";
 import * as productSheetImport from "./product-sheet-import";
 import * as productVariants from "./product-variants";
 import * as messages from "./messages";
+import { uploadFieldEn, uploadFieldPt, uploadFieldZh } from "./upload-field";
 import * as purchaseHistory from "./purchase-history";
 import * as customerRca from "./customer-rca";
 import * as listPicker from "./list-picker";
@@ -223,6 +224,7 @@ import * as settingsTabs from "./settings-tabs";
 
 export const modulesPt = {
   ...messages.pt,
+  ...uploadFieldPt,
   ...productVariants.pt,
   ...productSheetImport.pt,
   ...notifications.pt,
@@ -442,6 +444,7 @@ export const modulesPt = {
 };
 export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...messages.en,
+  ...uploadFieldEn,
   ...productVariants.en,
   ...productSheetImport.en,
   ...notifications.en,
@@ -661,6 +664,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
 };
 export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...messages.zh,
+  ...uploadFieldZh,
   ...productVariants.zh,
   ...productSheetImport.zh,
   ...notifications.zh,

@@ -53,9 +53,6 @@ import type { getT } from "@/i18n/server";
 
 type Translate = Awaited<ReturnType<typeof getT>>;
 
-const fileClass =
-  "block w-full text-sm text-zinc-700 file:mr-2 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm";
-
 export function ReceivingCard({
   t,
   order,
@@ -187,21 +184,10 @@ export function ReceivingCard({
           </Select>
         </Field>
         <Field label={t("receiving.sealPhoto")}>
-          <input
-            type="file"
-            name="sealPhoto"
-            accept="image/*"
-            className={fileClass}
-          />
+          <Input type="file" name="sealPhoto" accept="image/*" />
         </Field>
         <Field label={t("receiving.containerPhotos")}>
-          <input
-            type="file"
-            name="containerPhotos"
-            accept="image/*"
-            multiple
-            className={fileClass}
-          />
+          <Input type="file" name="containerPhotos" accept="image/*" multiple />
         </Field>
       </div>
       <fieldset className="grid gap-1 sm:grid-cols-2">
@@ -341,7 +327,7 @@ export function ReceivingCard({
         />
       </Field>
       <Field label={t("receiving.step.ricFile")}>
-        <input type="file" name="ricFile" className={fileClass} />
+        <Input type="file" name="ricFile" />
       </Field>
       <SubmitButton variant="secondary">{t("receiving.saveRic")}</SubmitButton>
     </form>
@@ -362,7 +348,7 @@ export function ReceivingCard({
         />
       </Field>
       <Field label={t("receiving.step.returnFile")}>
-        <input type="file" name="returnFile" className={fileClass} />
+        <Input type="file" name="returnFile" />
       </Field>
       <SubmitButton variant="secondary">
         {t("receiving.saveReturn")}

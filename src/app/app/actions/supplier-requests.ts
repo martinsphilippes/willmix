@@ -6,7 +6,15 @@ import type { AiReferencePrompts } from "@/lib/db/schema";
 import { parseNumberInput } from "@/lib/number-input";
 import type { User } from "@/lib/db";
 import type { FormActionState } from "@/lib/form-action-state";
-import { requireUser, run, runState, str, withQuery, field } from "./helpers";
+import {
+  requireUser,
+  run,
+  runState,
+  str,
+  withQuery,
+  field,
+  oneFile,
+} from "./helpers";
 
 /*
  * Seleção de itens e solicitação ao fornecedor (docs/SUPPLIER_REQUESTS.md):
@@ -734,8 +742,7 @@ async function messageDo(user: User, form: FormData) {
     .max(4000)
     .nullable()
     .parse(str(form, "text") || null);
-  const raw = form.get("file");
-  const file = raw instanceof File && raw.size > 0 ? raw : null;
+  const file = await oneFile(form, "file");
   const { postRequestMessage } =
     await import("@/lib/services/supplier-request-negotiation");
   await postRequestMessage(user, id, { text, file });
@@ -894,8 +901,7 @@ export async function editRequestVariantAction(form: FormData) {
   const id = ID.parse(str(form, "id"));
   await run(detail(id), async () => {
     const variation = field(form, "variation", z.string().max(200));
-    const raw = form.get("art");
-    const art = raw instanceof File && raw.size > 0 ? raw : null;
+    const art = await oneFile(form, "art");
     const { editRequestVariant } =
       await import("@/lib/services/supplier-request-terms");
     await editRequestVariant(user, id, {

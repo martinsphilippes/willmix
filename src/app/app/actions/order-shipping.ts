@@ -4,7 +4,6 @@ import { z } from "zod";
 import type { FormActionState } from "@/lib/form-action-state";
 import { assertScreen } from "@/lib/auth/screens";
 import {
-  files,
   flowReturnTo,
   requireUser,
   run,
@@ -12,6 +11,7 @@ import {
   str,
   uploadedPhotoKeys,
   withQuery,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -139,7 +139,7 @@ export async function addShippingBoxStateAction(
       type: "photo" as const,
       visibility: "supplier" as const,
     };
-    const [file] = files(form, "photo");
+    const file = await oneFile(form, "photo");
     const [key] = uploadedPhotoKeys(form);
     const photo = file
       ? (await documents.uploadDocument(user, file, target)).id

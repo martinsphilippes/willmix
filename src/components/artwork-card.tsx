@@ -42,9 +42,6 @@ import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 type Translate = Awaited<ReturnType<typeof getT>>;
 
-const fileClass =
-  "block w-full text-sm text-zinc-700 file:mr-2 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm";
-
 export function ArtworkCard({
   t,
   order,
@@ -274,10 +271,10 @@ export function ArtworkCard({
                                 maxLength={2000}
                                 placeholder={t("artwork.fixPh")}
                               />
-                              <input
+                              <Input
                                 type="file"
+                                dense
                                 name="file"
-                                className={fileClass}
                                 aria-label={t("artwork.file")}
                               />
                               <SubmitButton
@@ -377,10 +374,10 @@ export function ArtworkCard({
                 placeholder={t("artwork.issuePh")}
                 className="min-w-0 flex-1"
               />
-              <input
+              <Input
                 type="file"
+                dense
                 name="file"
-                className={fileClass}
                 aria-label={t("artwork.file")}
               />
               <SubmitButton

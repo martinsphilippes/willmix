@@ -101,6 +101,8 @@ import {
   run,
   str,
   withQuery,
+  oneFile,
+  resolveUploads,
 } from "./actions/helpers";
 import { rejectNoteOk } from "@/lib/workflow/reject-note";
 import { dieCutHref, dieCutItemOf } from "@/lib/die-cut-step";
@@ -243,6 +245,8 @@ async function createRequest(
           throw new ForbiddenError();
       }
       const store = getStore();
+      // Anexo grande de um produto: já subiu direto (P9).
+      await resolveUploads(form);
       const rows = parseRequestItems(form);
       if (!rows.length) throw new Error("no_products");
       assertSameSchedule(rows);
@@ -1072,8 +1076,8 @@ export async function registerCustomerPaymentAction(form: FormData) {
         note: str(form, "note") || null,
       });
     let proofDocumentId: string | null = null;
-    const proof = form.get("proof");
-    if (proof instanceof File && proof.size > 0) {
+    const proof = await oneFile(form, "proof");
+    if (proof) {
       const doc = await uploadDocument(user, proof, {
         orderId,
         type: "proof",
@@ -1148,8 +1152,8 @@ export async function registerSupplierPaymentAction(form: FormData) {
         installment: num(form, "installment"),
       });
     let proofDocumentId: string | null = null;
-    const proof = form.get("proof");
-    if (proof instanceof File && proof.size > 0) {
+    const proof = await oneFile(form, "proof");
+    if (proof) {
       const doc = await uploadDocument(user, proof, {
         orderId,
         type: "proof",
@@ -1219,8 +1223,8 @@ export async function createPenaltyAction(form: FormData) {
         responsiblePartyId: str(form, "responsiblePartyId") || null,
       });
     let evidenceDocumentId: string | null = null;
-    const evidence = form.get("evidence");
-    if (evidence instanceof File && evidence.size > 0) {
+    const evidence = await oneFile(form, "evidence");
+    if (evidence) {
       const doc = await uploadDocument(user, evidence, {
         orderId,
         type: "other",

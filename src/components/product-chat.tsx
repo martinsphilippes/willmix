@@ -6,6 +6,7 @@ import {
   productChatSendFileAction,
   productChatViewAction,
 } from "@/app/app/actions/product-chat";
+import { CameraButton } from "@/components/camera-button";
 import { SERVER_MAX_BYTES, uploadDirect } from "./direct-upload";
 import type { ProductChatView } from "@/lib/services/product-chat";
 import { ChatIcon } from "./chat-open-button";
@@ -307,6 +308,11 @@ export function ProductChatButton({
                   aria-label={labels.placeholder}
                   data-product-chat-input
                   className="min-w-0 flex-1 resize-y rounded-md border border-zinc-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none"
+                />
+                <CameraButton
+                  compact
+                  disabled={!!uploading}
+                  onPhoto={(photo) => void sendFiles([photo])}
                 />
                 <label
                   className={`relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-300 text-zinc-600 hover:bg-zinc-50 ${uploading ? "opacity-50" : ""}`}

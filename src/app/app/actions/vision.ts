@@ -23,7 +23,7 @@ import {
   releaseKit,
   updateKit,
 } from "@/lib/services/marketing";
-import { files, num, requireUser, run, str } from "./helpers";
+import { files, num, requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Visão de Produto: IA de cadastro por foto (humano confirma), prompts por
@@ -223,7 +223,7 @@ export async function addKitFileAction(form: FormData) {
     assertWellmix(user);
     assertScreen(user, "marketing");
     const stage = str(form, "stage") === "final" ? "final" : "preview";
-    const list = files(form, "files");
+    const list = await files(form, "files");
     if (list.length === 0) throw new Error("file_required");
     for (const file of list) await addKitFile(user, id, file, stage);
     return `${kitBack(id)}?ok=file`;
@@ -275,7 +275,7 @@ export async function confirmKitPaymentAction(form: FormData) {
   const id = str(form, "id");
   await run(kitBack(id), async () => {
     assertRole(user, ["admin"]);
-    const [proof] = files(form, "proof");
+    const proof = await oneFile(form, "proof");
     await confirmKitPayment(user, id, proof ?? null);
     return `${kitBack(id)}?ok=paid`;
   });

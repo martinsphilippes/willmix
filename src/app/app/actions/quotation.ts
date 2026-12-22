@@ -6,7 +6,15 @@ import { parseNumberInput } from "@/lib/number-input";
 import type { FormActionState } from "@/lib/form-action-state";
 import { assertScreen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
-import { requireUser, run, runState, str, withQuery, field } from "./helpers";
+import {
+  requireUser,
+  run,
+  runState,
+  str,
+  withQuery,
+  field,
+  oneFile,
+} from "./helpers";
 
 /*
  * Cotação unificada (dono, 22/11/2026; docs/QUOTATION.md): a contraproposta
@@ -133,10 +141,7 @@ export async function postQuoteMessageStateAction(
       responseId: responseId ? ID.parse(responseId) : null,
       productId: product ? ID.parse(product) : null,
       text: field(form, "text", z.string().max(4000)),
-      file: (() => {
-        const raw = form.get("file");
-        return raw instanceof File && raw.size > 0 ? raw : null;
-      })(),
+      file: await oneFile(form, "file"),
     });
     return isWellmix(user)
       ? withQuery(back, "chat", `response:${updated.id}`) + "#conversa"

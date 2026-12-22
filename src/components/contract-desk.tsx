@@ -1,3 +1,4 @@
+import { FileField } from "@/components/file-field";
 import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { Order, Requirement, User } from "@/lib/db/schema";
@@ -224,8 +225,7 @@ export function ContractDesk({
                     {row.side === "onBehalf" ? (
                       <input type="hidden" name="onBehalf" value="1" />
                     ) : null}
-                    <input
-                      type="file"
+                    <FileField
                       name="signedFile"
                       required
                       accept="application/pdf,image/jpeg,image/png,image/webp"

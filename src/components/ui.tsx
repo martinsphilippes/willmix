@@ -1,3 +1,4 @@
+import { FileField } from "./file-field";
 import Link from "next/link";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { cloneElement, isValidElement, useId } from "react";
@@ -531,6 +532,17 @@ export function Input({
   dense,
   ...props
 }: ComponentProps<"input"> & { dense?: boolean }) {
+  // Campo de arquivo: sempre o do portal (envio direto e câmera, P9).
+  if (props.type === "file") {
+    const { type, ...rest } = props;
+    void type;
+    return (
+      <FileField
+        {...rest}
+        className={cx(dense ? inputDenseClass : inputClass, className)}
+      />
+    );
+  }
   return (
     <input
       {...props}

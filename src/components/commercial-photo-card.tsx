@@ -111,7 +111,6 @@ export function CommercialPhotoCard({
             <PhotoInput
               name="photo"
               multiple={false}
-              capture={false}
               autoSubmit
               direct
               compact
