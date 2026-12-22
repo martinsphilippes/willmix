@@ -96,7 +96,11 @@ test("cliente: a mesma busca por foto no pedido dele, no lugar da antiga", async
   // A busca antiga por foto ou link saiu.
   await expect(page.locator("input[name=url]")).toHaveCount(0);
   const row = page.locator('[data-request-item="0"]');
+  // "Ainda não está no catálogo" e "Por foto" não valem juntas.
+  const outside = row.locator('input[name="p0.sourcingDemand"]');
+  await outside.check();
   await row.locator('[data-product-mode="photo"]').click();
+  await expect(outside).toHaveCount(0);
   await row
     .locator('input[type="file"][name="p0.wantedPhotoFile"]')
     .setInputFiles(png);

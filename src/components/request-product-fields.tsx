@@ -313,6 +313,8 @@ export function RequestProductFields({
   function switchByPhoto(on: boolean) {
     if (on === byPhoto) return;
     setByPhoto(on);
+    // As duas formas não valem juntas: por foto, a caixa some.
+    if (on) setNotInCatalog(false);
     onCatalogModeChange?.(on);
     onWantedPhoto?.(on ? photoId : null);
     setFillFailed(false);
@@ -430,7 +432,7 @@ export function RequestProductFields({
             )}
           </span>
         </div>
-      ) : catalogOnly ? null : (
+      ) : catalogOnly || byPhoto ? null : (
         <label className="col-span-2 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 px-3 py-2 sm:col-span-4">
           <input
             type="checkbox"
