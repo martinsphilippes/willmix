@@ -3,7 +3,7 @@
 ## A regra que vale hoje
 
 - Na TS (`/app/new-request/ts`), cada produto entra de uma de duas formas (dono, 22/12/2026): **Buscar no catálogo**, como sempre, ou **Por foto (produto novo)**. A Venda e a Reposição seguem só com o catálogo.
-- **Uma busca por foto só** (dono, 22/12/2026): o login do cliente tem as mesmas duas formas em `/app/requests/new`. Como ele não escolhe país nem família, a busca dele é em todo o catálogo e só mostra fotos da vitrine. A busca antiga por foto ou link saiu do portal.
+- **Uma busca por foto só** (dono, 22/12/2026): o login do cliente tem as mesmas duas formas em `/app/requests/new`. Como ele não escolhe país nem família, a busca dele é em todo o catálogo e só mostra fotos da vitrine. A busca antiga por foto ou link saiu do portal, e a caixa "Produto ainda não está no catálogo" saiu da tela do cliente (o servidor recusa; ela segue só na tela geral da Wellmix e no "Adicionar produto"): o que não está no catálogo, o cliente pede por foto.
 - **Por foto:** a pessoa carrega a foto e o portal indica os **3 produtos mais parecidos** do país e da família do pedido. Escolher um volta à primeira forma, com ele no campo. Se nenhum servir, a pessoa escreve o nome do produto desejado.
 - **O que o produto novo tem:** foto, nome e quantidade em **peças**. Sem caixa, medidas, CBM nem previsão de preço. Entra na programação de entregas e nas empresas do grupo econômico como os outros.
 - **O book:** ao salvar a TS, os produtos novos dela abrem **um book** (um item por produto), que fica com a **Wellmix**. O book abre no envio, mesmo antes de o cliente confirmar; o quadro do book diz quando a confirmação ainda falta.

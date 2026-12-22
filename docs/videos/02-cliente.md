@@ -225,9 +225,9 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 
 **Cena 8 · 2:15–2:50 · Mais de um produto e pedido mínimo · `/app/requests/new`**
 
-- 🎬 Imagem: clicar em **+ Adicionar outro produto**. Aparece "Produto 2" vazio, com a caixa "Produto ainda não está no catálogo: quero que a Wellmix encontre fornecedores". Apontar a caixa. Escolher **Piscina inflável 2.000 L** em "Produto": aparece "Pedido mínimo: 300 un". Digitar 100 em "Quantidade" e sair do campo: a quantidade sobe para 300 e o aviso "Abaixo do pedido mínimo (300 un). Ao sair do campo, a quantidade sobe para o mínimo." aparece. Clicar em **Remover** no "Produto 2" para voltar ao pedido da jarra.
+- 🎬 Imagem: clicar em **+ Adicionar outro produto**. Aparece "Produto 2" vazio, com os botões "Buscar no catálogo" e "Por foto (produto novo)". Apontar "Por foto". Escolher **Piscina inflável 2.000 L** em "Produto": aparece "Pedido mínimo: 300 un". Digitar 100 em "Quantidade" e sair do campo: a quantidade sobe para 300 e o aviso "Abaixo do pedido mínimo (300 un). Ao sair do campo, a quantidade sobe para o mínimo." aparece. Clicar em **Remover** no "Produto 2" para voltar ao pedido da jarra.
 - 🎙 Narração: "Precisa de mais de um item? Clique em Adicionar outro produto. Cada produto vira uma solicitação própria, mas todas nascem juntas, num lote. Veja o pedido mínimo: a piscina pede trezentas unidades. Se digitar menos, a quantidade sobe para o mínimo ao sair do campo."
-- 🔤 Na tela: `[PASSO 5/7] Adicione outro produto (opcional)`; `[BOTÃO] "+ Adicionar outro produto"`; `[SETA]` "Não achou? Marque aqui e descreva o que procura" na caixa "Produto ainda não está no catálogo"; `[ERRO COMUM]` "Abaixo do pedido mínimo (300 un). Ao sair do campo, a quantidade sobe para o mínimo."; `[BOTÃO] "Remover"`.
+- 🔤 Na tela: `[PASSO 5/7] Adicione outro produto (opcional)`; `[BOTÃO] "+ Adicionar outro produto"`; `[SETA]` "Não achou? Carregue uma foto e escreva o nome" no botão "Por foto (produto novo)"; `[ERRO COMUM]` "Abaixo do pedido mínimo (300 un). Ao sair do campo, a quantidade sobe para o mínimo."; `[BOTÃO] "Remover"`.
 - ✂️ Edição: `[ZOOM 150 %]` na caixa de pedido mínimo; cortar a espera do campo atualizar; ao remover, voltar à tela da jarra com um `[CORTE]`.
 
 **Cena 9 · 2:50–3:15 · Prazo de resposta e observação · `/app/requests/new`**
@@ -276,7 +276,7 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 
 1. No menu, abra **Meus pedidos** e clique em **Orçamentos**.
 2. Clique em **+ Nova solicitação**.
-3. Em **Produto**, escolha o item do catálogo. O nome, a descrição e a especificação vêm da ficha e podem ser editados. Se o produto não está no catálogo, marque **Produto ainda não está no catálogo: quero que a Wellmix encontre fornecedores** e descreva o que procura.
+3. Em **Produto**, escolha o item do catálogo. O nome, a descrição e a especificação vêm da ficha e podem ser editados. Se o produto não está no catálogo, clique em **Por foto (produto novo)**, carregue a foto e, se nenhum dos parecidos servir, escreva o nome.
 4. Preencha a **Descrição** e, no bloco **Programação de compra**, a **Quantidade (peças)**. A **Especificação** é opcional. A quantidade não pode ficar abaixo do pedido mínimo do produto.
 5. Para comprar em mais de uma programação, clique em **+ Programação de compra** (ou em **Gerar programação**, com o total de caixas e o número de datas), escolha o **Intervalo entre programações** (30, 45, 60 dias ou outro) e a **Data da 1ª programação**. O total acompanha as programações; **+ Programação** acrescenta uma data.
 6. Para pedir outro produto, clique em **+ Adicionar outro produto**. Cada produto vira uma solicitação própria, e todas nascem juntas, num lote.

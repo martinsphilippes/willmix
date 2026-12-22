@@ -1602,3 +1602,17 @@ export async function openChildRows(page: Page) {
       els.forEach((el) => ((el as HTMLDetailsElement).open = true)),
     );
 }
+
+/**
+ * Produto novo por foto numa linha do pedido (docs/WANTED_PRODUCTS.md): o
+ * caminho do cliente para o que não está no catálogo.
+ */
+export async function wantedByPhoto(page: Page, index: number, name: string) {
+  const row = page.locator(`[data-request-item="${index}"]`);
+  await row.locator('[data-product-mode="photo"]').click();
+  await row
+    .locator(`input[type="file"][name="p${index}.wantedPhotoFile"]`)
+    .setInputFiles(png);
+  await row.locator("[data-wanted-ai]").waitFor();
+  await row.locator(`input[name="p${index}.productName"]`).fill(name);
+}

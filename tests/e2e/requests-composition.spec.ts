@@ -5,6 +5,7 @@ import {
   png,
   createdRequestId,
   sendRequest,
+  wantedByPhoto,
 } from "./helpers";
 
 /*
@@ -58,9 +59,7 @@ async function sendBatch(page: Page) {
   await page.fill('input[name="p0.schedule.qty.3"]', "340");
   await expect(page.locator('input[name="p0.quantity"]')).toHaveValue("1007");
   await page.click("[data-add-request-item]");
-  await page.check('[data-request-item="1"] input[name="p1.sourcingDemand"]');
-  await page.fill('input[name="p1.productName"]', `Copo de vidro ${TAG}`);
-  await page.fill('textarea[name="p1.description"]', "Copo de vidro 300 ml");
+  await wantedByPhoto(page, 1, `Copo de vidro ${TAG}`);
   await page.fill('input[name="p1.schedule.qty.1"]', "100");
   await page.fill('input[name="p1.schedule.qty.2"]', "50");
   await page.fill('input[name="p1.schedule.qty.3"]', "50");
