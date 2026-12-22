@@ -1,5 +1,6 @@
 import "server-only";
 
+import { contestLot } from "@/lib/demand-book";
 import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { GROUP_MAX } from "@/lib/booking-selection";
@@ -1009,8 +1010,8 @@ export async function openGroupRequests(
       const lot = chosen ? await store.get("booking_lots", chosen.lotId) : null;
       // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o Supplier já foi
       // escolhido pelo menor preço, então a consulta vai direto para ele,
-      // como no book da Wellmix.
-      if (lot && !lot.gpPartyId && !(await lotUploadedByWellmix(lot))) {
+      // como no book da Wellmix. O dos produtos novos de uma TS, igual.
+      if (lot && !contestLot(lot) && !(await lotUploadedByWellmix(lot))) {
         const demandIds = await groupToStrategy(user, group);
         await store.update("selection_groups", group.id, {
           status: "requested",

@@ -46,11 +46,16 @@ export default async function GpBookPage({
   return (
     <>
       <PageHeader
-        title={t("gpBook.bookOfGp", { n: view.lot.number })}
+        title={t(
+          view.from === "wellmix" ? "demandBook.of" : "gpBook.bookOfGp",
+          { n: view.lot.number },
+        )}
         subtitle={t(
           view.side === "gp"
             ? "gpBook.subtitle.gp"
-            : "gpBook.subtitle.supplier",
+            : view.from === "wellmix"
+              ? "demandBook.subtitle.supplier"
+              : "gpBook.subtitle.supplier",
         )}
       />
       <GpBookScreen

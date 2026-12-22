@@ -14,6 +14,10 @@ import type {
   SearchPickerLabels,
 } from "@/components/search-picker";
 import { SearchSelect } from "./search-select";
+import {
+  WantedProductSearch,
+  type WantedProductLabels,
+} from "./wanted-product-search";
 
 /*
  * Parte "produto" da nova solicitação:
@@ -106,7 +110,15 @@ export function RequestProductFields({
   onProductChange,
   onCatalogModeChange,
   catalogOnly = false,
+  presetWanted = false,
+  presetWantedPhotoId = null,
+  onWantedPhoto,
 }: {
+  /** "Por foto (produto novo)" já escolhido (rascunho e edição). */
+  presetWanted?: boolean;
+  presetWantedPhotoId?: string | null;
+  /** A foto do produto novo mudou (nula: voltou à busca no catálogo). */
+  onWantedPhoto?: (photoId: string | null) => void;
   /**
    * Só produtos do catálogo (telas TS e Venda; dono, 19/11/2026): sem o
    * "Produto ainda não está no catálogo".
@@ -174,6 +186,8 @@ export function RequestProductFields({
     lockedHint?: string;
     /** Escolha o país e o grupo antes do produto (docs/ORDER_TERMS.md). */
     originFirst?: string;
+    /** As duas formas de adicionar o produto; só na TS (WANTED_PRODUCTS.md). */
+    wanted?: WantedProductLabels;
     /** Seletor de produtos pela lupa (Wellmix, condições do pedido). */
     browser?: ProductBrowserLabels;
   };
@@ -205,6 +219,11 @@ export function RequestProductFields({
   const [notInCatalog, setNotInCatalog] = useState(
     defaultNotInCatalog && !initial && !catalogOnly,
   );
+  // Produto novo por foto (dono, 22/12/2026): a forma escolhida e a foto.
+  const [byPhoto, setByPhoto] = useState(
+    presetWanted && !initial && !!labels.wanted,
+  );
+  const [photoId, setPhotoId] = useState(presetWantedPhotoId);
   const [productId, setProductId] = useState(initial?.id ?? "");
   // Variação escolhida (só para produto com variações; "" = ainda não escolheu).
   const [variantId, setVariantId] = useState(initialVariant?.id ?? "");
@@ -306,6 +325,23 @@ export function RequestProductFields({
     onCatalogModeChange?.(checked);
     setFillFailed(false);
     if (checked && (productId || loadingId)) fillFrom("", null);
+  }
+
+  function switchByPhoto(on: boolean) {
+    if (on === byPhoto) return;
+    setByPhoto(on);
+    onCatalogModeChange?.(on);
+    onWantedPhoto?.(on ? photoId : null);
+    setFillFailed(false);
+    if (on && (productId || loadingId)) fillFrom("", null);
+  }
+
+  /** Um dos parecidos serve: volta à primeira forma, com ele escolhido. */
+  async function pickSimilar(product: { id: string; name: string }) {
+    switchByPhoto(false);
+    await choose({ id: product.id, name: product.name });
+    // O campo da busca abre de novo, já com o produto escolhido.
+    setPickerKey((k) => k + 1);
   }
 
   const selected = (productId && fills[productId]) || null;
@@ -468,8 +504,65 @@ export function RequestProductFields({
         </label>
       )}
 
+      {/* As duas formas de adicionar o produto na TS (dono, 22/12/2026;
+          docs/WANTED_PRODUCTS.md). */}
+      {labels.wanted ? (
+        <div
+          role="group"
+          aria-label={labels.wanted.modes}
+          className="col-span-2 space-y-1 sm:col-span-4"
+        >
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={!byPhoto}
+              onClick={() => switchByPhoto(false)}
+              className={`${chip} ${byPhoto ? off : on}`}
+              data-product-mode="catalog"
+            >
+              {labels.wanted.byCatalog}
+            </button>
+            <button
+              type="button"
+              aria-pressed={byPhoto}
+              onClick={() => switchByPhoto(true)}
+              className={`${chip} ${byPhoto ? on : off}`}
+              data-product-mode="photo"
+            >
+              {labels.wanted.byPhoto}
+            </button>
+          </div>
+          {byPhoto ? (
+            <p className="text-xs text-zinc-500">{labels.wanted.byPhotoHint}</p>
+          ) : null}
+          {byPhoto && originMissing ? (
+            <p
+              className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200"
+              data-request-origin-missing
+            >
+              {labels.originFirst ?? ""}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {labels.wanted && byPhoto ? (
+        <WantedProductSearch
+          prefix={prefix}
+          photoId={photoId}
+          onPhoto={(id) => {
+            setPhotoId(id);
+            onWantedPhoto?.(id);
+          }}
+          name={values.productName}
+          onName={(productName) => setValues((v) => ({ ...v, productName }))}
+          onPick={(p) => void pickSimilar(p)}
+          origin={origin}
+          labels={labels.wanted}
+        />
+      ) : null}
+
       {/* 2) Produto da Wellmix: preenche os campos com a ficha. */}
-      {!notInCatalog ? (
+      {!notInCatalog && !byPhoto ? (
         <div className="col-span-2 min-w-0 space-y-1">
           <label
             htmlFor={`rp-${prefix}productId`}
@@ -643,7 +736,7 @@ export function RequestProductFields({
           os textos da ficha vão escondidos no formulário (o servidor grava os
           da ficha de qualquer forma). Fora do catálogo, não há ficha: os
           textos são a única descrição do que se procura e continuam. */}
-      {notInCatalog ? (
+      {byPhoto ? null : notInCatalog ? (
         <>
           {field("productName", labels.productName, false)}
           {field("description", labels.description, true)}

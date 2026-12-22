@@ -330,7 +330,13 @@ export async function ncmPendingRequests(): Promise<Request[]> {
     await store.list("requests", {
       filter: { status: [...NCM_OPEN_STATUSES] },
     })
-  ).filter((r) => !r.orderId && !normalizeNcm(r.ncm));
+  ).filter(
+    (r) =>
+      !r.orderId &&
+      !normalizeNcm(r.ncm) &&
+      // Produto novo da TS: o NCM é pedido no item do book dele.
+      !(r.wantedPhotoId && !r.productId),
+  );
   const productIds = [
     ...new Set(open.map((r) => r.productId).filter((id): id is string => !!id)),
   ];

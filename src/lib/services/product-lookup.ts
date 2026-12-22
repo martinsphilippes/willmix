@@ -238,7 +238,7 @@ const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
 /** Reduz a imagem para enviar à IA (menos dados, mesma informação visual). */
-async function thumbnail(
+export async function thumbnail(
   bytes: Uint8Array,
   size: number,
 ): Promise<{ bytes: Uint8Array; mime: string } | null> {

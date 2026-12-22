@@ -531,3 +531,21 @@ export async function browseOrigin(input: {
     family: { products: inFamily.length, seen: seenIds.size },
   };
 }
+
+/** Os produtos com foto do país e da família, para a busca por foto da TS. */
+export async function photoFacesOfOrigin(
+  country: string,
+  family: string,
+): Promise<
+  { id: string; name: string; sku: string | null; photoId: string }[]
+> {
+  const index = await originIndex();
+  const out = [];
+  for (const [id, o] of index.byProduct) {
+    if (o.country !== country || o.family !== family) continue;
+    const face = index.faces.get(id);
+    if (face?.photoId)
+      out.push({ id, name: face.name, sku: face.sku, photoId: face.photoId });
+  }
+  return out;
+}

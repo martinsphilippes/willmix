@@ -1,3 +1,4 @@
+import { demandBookWithWellmix } from "@/lib/demand-book";
 import type { BookingGpOffer, BookingLot } from "@/lib/db/schema";
 
 /*
@@ -11,6 +12,8 @@ import type { BookingGpOffer, BookingLot } from "@/lib/db/schema";
  */
 /** Em que ponto está o book do GP, para a tela. */
 export type GpBookStage =
+  /** Produtos novos de uma TS: a Wellmix conclui o book antes da disputa. */
+  | "wellmix"
   /** O GP ainda preenche (falta enviar). */
   | "preparing"
   /** Enviado sem família: a Wellmix escolhe a família para convidar. */
@@ -25,11 +28,18 @@ export type GpBookStage =
 export function gpBookStage(
   lot: Pick<
     BookingLot,
-    "status" | "partnerId" | "familyCode" | "gpOfferDueAt" | "gpOfferClosedAt"
+    | "status"
+    | "partnerId"
+    | "familyCode"
+    | "gpOfferDueAt"
+    | "gpOfferClosedAt"
+    | "demandKey"
+    | "demandSentAt"
   >,
 ): GpBookStage {
   if (lot.status === "preparing") return "preparing";
   if (lot.partnerId) return "chosen";
+  if (demandBookWithWellmix(lot)) return "wellmix";
   if (lot.gpOfferClosedAt) return "no_offer";
   if (lot.gpOfferDueAt) return "offers";
   return lot.familyCode ? "offers" : "family";

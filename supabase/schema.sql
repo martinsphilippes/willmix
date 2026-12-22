@@ -235,6 +235,7 @@ alter table public."requests" add column if not exists "companyAllocations" json
 alter table public."requests" add column if not exists "sentForm" jsonb;
 alter table public."requests" add column if not exists "innerRequirement" jsonb;
 alter table public."requests" add column if not exists "bookingSource" jsonb;
+alter table public."requests" add column if not exists "wantedPhotoId" text;
 alter table public."requests" add column if not exists "preOrder" jsonb;
 create index if not exists "requests_by_customer" on public."requests" ("customerId");
 create index if not exists "requests_by_status" on public."requests" ("status");
@@ -2167,9 +2168,12 @@ alter table public."booking_lots" add column if not exists "gpOfferClosedAt" tim
 alter table public."booking_lots" add column if not exists "gpIndication" jsonb;
 alter table public."booking_lots" add column if not exists "gpSupplierId" text;
 alter table public."booking_lots" add column if not exists "gpFactoryId" text;
+alter table public."booking_lots" add column if not exists "demandKey" text;
+alter table public."booking_lots" add column if not exists "demandSentAt" timestamptz;
 create index if not exists "booking_lots_by_status" on public."booking_lots" ("status");
 create index if not exists "booking_lots_by_supplier" on public."booking_lots" ("supplierId");
 create index if not exists "booking_lots_by_gp" on public."booking_lots" ("gpPartyId");
+create index if not exists "booking_lots_by_demand" on public."booking_lots" ("demandKey");
 create index if not exists "booking_lots_created" on public."booking_lots" ("createdAt");
 create index if not exists "booking_lots_created_id" on public."booking_lots" ("createdAt", "id");
 
@@ -2398,6 +2402,7 @@ alter table public."booking_items" add column if not exists "sheetStore" text;
 alter table public."booking_items" add column if not exists "extraPhotoDocumentIds" jsonb;
 alter table public."booking_items" add column if not exists "videoDocumentId" text;
 alter table public."booking_items" add column if not exists "artDocumentId" text;
+alter table public."booking_items" add column if not exists "demandRequestId" text;
 create index if not exists "booking_items_by_lot" on public."booking_items" ("lotId");
 create index if not exists "booking_items_by_product" on public."booking_items" ("productId");
 create index if not exists "booking_items_created" on public."booking_items" ("createdAt");
