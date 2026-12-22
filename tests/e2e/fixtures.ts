@@ -122,11 +122,11 @@ function observer([currencyPattern, incotermPattern]: readonly [
 
 /*
  * Uma busca só por tela (dono, 21/12/2026; docs/LIMPEZA_GO_LIVE.md, P3): a
- * busca da lista (o campo `q` da tela, a busca da tabela `[data-table-search]`
- * ou o campo de busca de um filtro por endereço) aparece uma vez só na tela.
- * O observador conta as buscas à vista e anota a tela com mais de uma. Fica
- * de fora o que estiver dentro de `[data-no-search-check]` (com o motivo no
- * código).
+ * busca da tela (o campo `q` ou o campo de busca de um filtro por endereço)
+ * não aparece junto com outra busca da tela nem com a busca de uma tabela
+ * (`[data-table-search]`). Várias tabelas, cada uma com a sua busca e sem a
+ * busca da tela (a página do pedido), não contam. Fica de fora o que estiver
+ * dentro de `[data-no-search-check]` (com o motivo no código).
  */
 function searchObserver() {
   const seen = new Set<string>();
@@ -150,7 +150,9 @@ function searchObserver() {
         !el.closest("[data-no-search-check], dialog, [role=dialog]") &&
         visible(el),
     );
-    if (boxes.length < 2) return;
+    const tables = boxes.filter((el) => el.hasAttribute("data-table-search"));
+    const pageSearches = boxes.length - tables.length;
+    if (!pageSearches || boxes.length < 2) return;
     const key = `${location.pathname}${location.search}`;
     if (seen.has(key)) return;
     seen.add(key);

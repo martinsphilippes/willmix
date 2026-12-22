@@ -208,7 +208,7 @@ test.describe("Equipe Externa", () => {
     test.setTimeout(180_000);
     const { tag, many, one, none } = await partners(page);
     await login(page, ADMIN);
-    await page.goto(`/app/parties?name=${tag}`);
+    await page.goto(`/app/parties?q=${tag}`);
     // Vários logins: cada um com o estado.
     await page
       .locator(`[data-party-row="${many}"] [data-party-logins]`)
@@ -223,7 +223,7 @@ test.describe("Equipe Externa", () => {
     await expect(panel).toContainText(`m1-${tag}@login.com`);
     await expect(panel.locator("[data-party-logins-create]")).toBeVisible();
     await panel.locator("[data-side-panel-close]").click();
-    await page.waitForURL(new RegExp(`/app/parties\\?name=${tag}$`));
+    await page.waitForURL(new RegExp(`/app/parties\\?q=${tag}$`));
     await expect(page.locator("[data-party-logins-panel]")).toHaveCount(0);
 
     // Um login.
@@ -231,7 +231,7 @@ test.describe("Equipe Externa", () => {
     panel = page.locator(`[data-party-logins-panel="${one}"]`);
     await expect(panel.locator("[data-party-login]")).toHaveCount(1);
     await page.keyboard.press("Escape");
-    await page.waitForURL(new RegExp(`/app/parties\\?name=${tag}$`));
+    await page.waitForURL(new RegExp(`/app/parties\\?q=${tag}$`));
 
     // Zero logins.
     await page
