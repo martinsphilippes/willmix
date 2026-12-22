@@ -17,6 +17,7 @@ import {
   Card,
   Empty,
   Input,
+  LinkButton,
   OpenLink,
   PageHeader,
   Select,
@@ -33,7 +34,9 @@ import {
   type BuilderTexts,
 } from "@/components/freight-booking-builder";
 import {
+  BOOKING_ANSWER_STATES,
   BOOKING_CATEGORIES,
+  type BookingAnswerState,
   inWindow,
   MAX_BOOKING_CONTAINERS,
   OPPORTUNITY_DAYS,
@@ -41,11 +44,13 @@ import {
 import {
   FREIGHT_BOOKING_PATH,
   bookingPool,
-  bookingsFor,
+  bookingRowsFor,
   ensureAirBookings,
   logisticsAgents,
 } from "@/lib/services/freight-booking";
+import { flowPartnerAllFor } from "@/lib/services/flow";
 import { getStore } from "@/lib/db";
+import { answerLabel, answerTone } from "./_answer";
 import { PeriodField } from "@/components/period-field";
 
 /*
@@ -53,8 +58,8 @@ import { PeriodField } from "@/components/period-field";
  * a Wellmix, duas abas: "Montar" (a fila do Booking por Supplier, porto de
  * origem e família, com os filtros, a sugestão do portal, a ocupação na hora
  * dos marcados e as oportunidades dos próximos 7 dias) e "Solicitações"
- * (rascunhos, enviadas e canceladas). O agente de carga vê só as enviadas a
- * ele.
+ * (rascunhos, enviadas e canceladas). Para o agente de carga, é o Booking do
+ * menu: as enviadas a ele, em abas pela resposta.
  */
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -130,12 +135,20 @@ export default async function BookingRequestsPage({
   ) : null;
 
   if (tab === "list") {
-    const rows = await bookingsFor(user);
+    const all = await bookingRowsFor(user);
+    // O agente (dono, 22/12/2026): as abas pela resposta dele.
+    const wanted = get("answer");
+    const state: BookingAnswerState | "all" =
+      wanted === "all"
+        ? "all"
+        : (BOOKING_ANSWER_STATES.find((s) => s === wanted) ?? "answer");
+    const rows =
+      wellmix || state === "all" ? all : all.filter((r) => r.answer === state);
     const store = getStore();
     const partyIds = [
       ...new Set(
         rows
-          .flatMap((b) => [b.supplierId, b.logisticsId])
+          .flatMap(({ booking: b }) => [b.supplierId, b.logisticsId])
           .filter((x): x is string => !!x),
       ),
     ];
@@ -144,34 +157,68 @@ export default async function BookingRequestsPage({
       : [];
     const nameOf = (id: string | null) =>
       (id && parties.find((p) => p.id === id)?.name) || "—";
+    const answerTabs = wellmix ? null : (
+      <LinkTabs
+        label={t("freightBooking.title")}
+        data-flow-tabs=""
+        tabs={([...BOOKING_ANSWER_STATES, "all"] as const).map((id) => ({
+          id,
+          href:
+            id === "answer"
+              ? FREIGHT_BOOKING_PATH
+              : `${FREIGHT_BOOKING_PATH}?answer=${id}`,
+          count:
+            id === "all"
+              ? all.length
+              : all.filter((r) => r.answer === id).length,
+          active: id === state,
+          label: tk(`freightAnswer.tab.${id}`),
+          data: { "data-freight-tab": id },
+        }))}
+      />
+    );
+    // Pedidos com o booking aberto fora de uma solicitação (os antigos): o
+    // agente continua a fazê-los no pedido.
+    const inRequest = new Set(all.flatMap((r) => r.booking.orderIds));
+    const loose = wellmix
+      ? []
+      : (
+          (await flowPartnerAllFor(user)).get("production/booking") ?? []
+        ).filter((e) => !inRequest.has(e.order.id));
+    const num = (n: number | null | undefined, d = 2) =>
+      n?.toLocaleString(t.intl, { maximumFractionDigits: d }) ?? "—";
     return (
       <div data-freight-bookings="list">
         {header}
         {tabs}
+        {answerTabs}
         {notice}
         {rows.length ? (
           <Table>
             <thead>
               <tr>
                 <Th>{t("freightBooking.col.number")}</Th>
-                <Th>{t("freightBooking.col.mode")}</Th>
                 <Th>{t("freightBooking.col.status")}</Th>
                 <Th>{t("freightBooking.col.supplier")}</Th>
-                <Th>{t("freightBooking.col.port")}</Th>
-                <Th>{t("freightBooking.col.destination")}</Th>
-                <Th>{t("freightBooking.col.category")}</Th>
+                <Th>{t("freightAnswer.route")}</Th>
+                <Th>{t("freightBooking.col.ready")}</Th>
                 <Th className="text-right">
                   {t("freightBooking.col.containers")}
                 </Th>
+                <Th className="text-right">{t("freightAnswer.weight")}</Th>
                 <Th className="text-right">{t("freightBooking.col.cbm")}</Th>
-                <Th className="text-right">{t("freightBooking.col.orders")}</Th>
-                <Th>{t("freightBooking.col.agent")}</Th>
+                <Th>{t("freightBooking.col.orders")}</Th>
+                {wellmix ? <Th>{t("freightBooking.col.agent")}</Th> : null}
                 <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
-              {rows.map((b) => (
-                <tr key={b.id} data-freight-booking={b.number}>
+              {rows.map(({ booking: b, answer, dueAt, overdue, ...r }) => (
+                <tr
+                  key={b.id}
+                  data-freight-booking={b.number}
+                  data-freight-answer-state={answer ?? b.status}
+                >
                   {/* O nº abre a solicitação, como o ícone (P16). */}
                   <Td>
                     <TextLink
@@ -180,54 +227,116 @@ export default async function BookingRequestsPage({
                     >
                       #{b.number}
                     </TextLink>
+                    <div className="text-xs text-zinc-500">
+                      {tk(`freightBooking.mode.${b.mode}`)}
+                      {b.sentAt ? ` · ${formatDate(b.sentAt, t)}` : ""}
+                    </div>
                   </Td>
-                  <Td>{tk(`freightBooking.mode.${b.mode}`)}</Td>
                   <Td>
-                    <Badge
-                      tone={
-                        b.status === "sent"
-                          ? "success"
-                          : b.status === "draft"
-                            ? "warning"
-                            : "neutral"
-                      }
-                    >
-                      {tk(`freightBooking.status.${b.status}`)}
+                    <Badge tone={answerTone(b, answer, overdue)}>
+                      {tk(answerLabel(b, answer, r.rejected))}
                     </Badge>
+                    {dueAt ? (
+                      <div
+                        className={
+                          overdue
+                            ? "text-xs font-medium text-red-700"
+                            : "text-xs text-zinc-500"
+                        }
+                      >
+                        {t(
+                          overdue ? "freightAnswer.late" : "freightAnswer.due",
+                          { date: formatDate(dueAt, t) },
+                        )}
+                      </div>
+                    ) : r.value ? (
+                      <div className="text-xs text-zinc-500" data-no-translate>
+                        {[r.value, b.vessel].filter(Boolean).join(" · ")}
+                      </div>
+                    ) : null}
                   </Td>
-                  <Td>{nameOf(b.supplierId)}</Td>
-                  <Td>{b.originPort ?? "—"}</Td>
-                  <Td>{b.destinationPort ?? "—"}</Td>
                   <Td>
-                    {b.category
-                      ? tk(`freightBooking.category.${b.category}`)
+                    {nameOf(b.supplierId)}
+                    {b.category ? (
+                      <div className="text-xs text-zinc-500">
+                        {tk(`freightBooking.category.${b.category}`)}
+                      </div>
+                    ) : null}
+                  </Td>
+                  <Td>
+                    {b.originPort ?? "—"} → {b.destinationPort ?? "—"}
+                    {b.sheet?.incoterm ? (
+                      <div className="text-xs text-zinc-500">
+                        {b.sheet.incoterm}
+                      </div>
+                    ) : null}
+                  </Td>
+                  <Td>{formatDate(b.cargoReadyAt, t)}</Td>
+                  <Td className="text-right tabular-nums">
+                    {b.containers
+                      ? `${b.containers} × ${b.containerCode ?? ""}`
                       : "—"}
                   </Td>
                   <Td className="text-right tabular-nums">
-                    {b.containers ?? "—"}
+                    {num(b.sheet?.grossKg, 0)}
                   </Td>
-                  <Td className="text-right tabular-nums">
-                    {b.totalCbm?.toLocaleString(t.intl, {
-                      maximumFractionDigits: 2,
-                    }) ?? "—"}
+                  <Td className="text-right tabular-nums">{num(b.totalCbm)}</Td>
+                  <Td>
+                    {[...new Set(b.lines.map((l) => l.orderNumber))].map(
+                      (n) => (
+                        <div key={n}>#{n}</div>
+                      ),
+                    )}
                   </Td>
-                  <Td className="text-right tabular-nums">
-                    {b.orderIds.length}
-                  </Td>
-                  <Td>{nameOf(b.logisticsId)}</Td>
+                  {wellmix ? <Td>{nameOf(b.logisticsId)}</Td> : null}
                   <ActionsTd>
-                    <OpenLink
-                      href={`${FREIGHT_BOOKING_PATH}/${b.id}`}
-                      label={t("freightBooking.col.open")}
-                    />
+                    {!wellmix && answer === "answer" ? (
+                      <LinkButton
+                        variant="primary"
+                        href={`${FREIGHT_BOOKING_PATH}/${b.id}`}
+                      >
+                        {t("freightAnswer.reply")}
+                      </LinkButton>
+                    ) : (
+                      <OpenLink
+                        href={`${FREIGHT_BOOKING_PATH}/${b.id}`}
+                        label={t("freightBooking.col.open")}
+                      />
+                    )}
                   </ActionsTd>
                 </tr>
               ))}
             </tbody>
           </Table>
         ) : (
-          <Empty>{t("freightBooking.list.empty")}</Empty>
+          <Empty>
+            {t(
+              wellmix || state === "all"
+                ? "freightBooking.list.empty"
+                : "freightAnswer.empty",
+            )}
+          </Empty>
         )}
+        {loose.length ? (
+          <div className="mt-4" data-freight-loose="">
+            <Card title={t("freightAnswer.loose.title")}>
+              <p className="mb-2 text-sm text-zinc-600">
+                {t("freightAnswer.loose.hint")}
+              </p>
+              <ul className="space-y-1 text-sm">
+                {loose.map((e) => (
+                  <li key={e.order.id}>
+                    <TextLink
+                      href={`/app/flow/production/booking/${e.order.id}`}
+                    >
+                      #{e.order.number}
+                    </TextLink>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </div>
+        ) : null}
       </div>
     );
   }

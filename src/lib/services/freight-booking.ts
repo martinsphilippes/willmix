@@ -12,6 +12,8 @@ import {
   type User,
 } from "@/lib/db";
 import {
+  bookingAnswerDueOf,
+  bookingAnswerState,
   bookingCategoryOf,
   bookingPlan,
   candidateCartons,
@@ -24,7 +26,10 @@ import {
   groupKeyOf,
   prospectsFor,
   suggestBooking,
+  voyageProblem,
   type AdvanceCandidate,
+  type BookingAnswerState,
+  type BookingVoyage,
   type BookingCandidate,
   type BookingCategory,
   type ClosingCandidate,
@@ -592,11 +597,13 @@ export async function buildPool(now: Date): Promise<BookingPool> {
  * gravação dos resumos e na reconstrução de toda noite.
  */
 export const FREIGHT_BOOKING_TASKS_KEY = "freight-booking-tasks";
-const FREIGHT_BOOKING_TASKS_VERSION = 2;
+const FREIGHT_BOOKING_TASKS_VERSION = 3;
 
 export interface FreightBookingTaskDraft {
   /** Rascunho do fechamento automático à espera do agente de carga. */
   draft?: number;
+  /** O agente disse que não consegue reservar. */
+  declined?: boolean;
   values: {
     n?: number;
     supplier: string;
@@ -626,7 +633,7 @@ async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
     await safeList(() =>
       getStore().list("freight_bookings", { filter: { status: "draft" } }),
     )
-  ).filter((b) => b.autoReason);
+  ).filter((b) => b.autoReason || b.declinedAt);
   const names = waiting.length
     ? await getStore().list("parties", {
         filter: {
@@ -638,6 +645,7 @@ async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
   const kg = pool.container?.maxWeightKg ?? null;
   const agentless = waiting.map((b) => ({
     draft: b.number,
+    declined: !!b.declinedAt,
     values: {
       n: b.number,
       supplier: names.find((p) => p.id === b.supplierId)?.name ?? "—",
@@ -647,7 +655,7 @@ async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
       containers: b.containers ?? 0,
     },
     link: `${FREIGHT_BOOKING_PATH}/${b.id}`,
-    sinceAt: b.createdAt,
+    sinceAt: b.declinedAt ?? b.createdAt,
   }));
   const manual = pool.groups
     .filter(
@@ -992,6 +1000,14 @@ async function notifyAgent(booking: FreightBooking) {
   );
 }
 
+/** O prazo da resposta conta de agora (envio, reenvio ou resposta recusada). */
+const freshAnswer = (logisticsId: string | null, days: number) => ({
+  answerDueAt: logisticsId
+    ? new Date(Date.now() + days * 86_400_000).toISOString()
+    : null,
+  overdueNotifiedAt: null,
+});
+
 /** Envia ao agente de carga: os pedidos aparecem no passo Booking dele. */
 export async function sendBooking(
   /** Nulo: o portal, no fechamento automático. */
@@ -1033,6 +1049,10 @@ export async function sendBooking(
     // A ficha como foi: o que mudar depois no cadastro não muda o que o
     // agente recebeu.
     sheet: await sheetOf(booking),
+    ...freshAnswer(booking.logisticsId, settings.freightBookingAnswerDays),
+    declinedAt: null,
+    declineReason: null,
+    declinedByUserId: null,
   });
   await audit(
     user,
@@ -1136,6 +1156,7 @@ export async function ensureAirBookings(): Promise<number> {
     if (agent) {
       await store.update("freight_bookings", booking.id, {
         sheet: await sheetOf(booking),
+        ...freshAnswer(agent, (await getSettings()).freightBookingAnswerDays),
       });
       await notifyAgent(booking);
     }
@@ -1143,22 +1164,29 @@ export async function ensureAirBookings(): Promise<number> {
   return created;
 }
 
-/** Escolhe o agente da solicitação aérea em rascunho e envia. */
+/** O agente e, na solicitação devolvida, a data da carga pronta do rascunho. */
 export async function setBookingAgent(
   user: User,
   id: string,
-  logisticsId: string,
+  logisticsId: string | null,
+  cargoReadyAt: string | null = null,
 ): Promise<FreightBooking> {
   assertWellmix(user);
   const store = getStore();
   const booking = await store.get("freight_bookings", id);
   if (!booking || booking.status !== "draft")
     throw new FreightBookingError("freight_booking_not_draft");
-  const party = await store.get("parties", logisticsId);
-  if (!party || party.type !== "logistics")
-    throw new FreightBookingError("freight_booking_agent_invalid");
-  await store.update("freight_bookings", id, { logisticsId });
-  return booking;
+  if (logisticsId) {
+    const party = await store.get("parties", logisticsId);
+    if (!party || party.type !== "logistics")
+      throw new FreightBookingError("freight_booking_agent_invalid");
+  }
+  const data = {
+    ...(logisticsId ? { logisticsId } : {}),
+    ...(cargoReadyAt ? { cargoReadyAt } : {}),
+  };
+  if (!Object.keys(data).length) return booking;
+  return store.update("freight_bookings", id, data);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1180,6 +1208,141 @@ export async function bookingsFor(user: User): Promise<FreightBooking[]> {
     .sort((a, b) => b.number - a.number);
 }
 
+/** Uma solicitação na lista, com a resposta do agente. */
+export interface BookingRow {
+  booking: FreightBooking;
+  /** Nula no rascunho e na cancelada. */
+  answer: BookingAnswerState | null;
+  dueAt: string | null;
+  overdue: boolean;
+  /** O booking recusado pela Wellmix, a refazer. */
+  rejected: boolean;
+  /** O número do booking respondido. */
+  value: string | null;
+}
+
+/** As solicitações com a resposta de cada uma (pelos passos dos pedidos). */
+async function withAnswers(
+  bookings: readonly FreightBooking[],
+  now: Date,
+): Promise<BookingRow[]> {
+  const store = getStore();
+  const ids = [
+    ...new Set(
+      bookings.filter((b) => b.status === "sent").flatMap((b) => b.orderIds),
+    ),
+  ];
+  const [steps, orders, settings] = await Promise.all([
+    ids.length
+      ? safeList(() =>
+          store.list("import_steps", {
+            filter: { orderId: ids, key: "booking" },
+          }),
+        )
+      : [],
+    ids.length ? store.list("orders", { filter: { id: ids } }) : [],
+    getSettings(),
+  ]);
+  const statusOf = new Map(steps.map((s) => [s.orderId, s.status]));
+  const valueOf = new Map(steps.map((s) => [s.orderId, s.value]));
+  // O pedido cancelado não espera booking.
+  const live = new Set(
+    orders.filter((o) => o.status !== "CANCELLED").map((o) => o.id),
+  );
+  return bookings.map((booking) => {
+    if (booking.status !== "sent")
+      return {
+        booking,
+        answer: null,
+        dueAt: null,
+        overdue: false,
+        rejected: false,
+        value: null,
+      };
+    const statuses = booking.orderIds
+      .filter((id) => live.has(id))
+      .map((id) => statusOf.get(id));
+    const answer = bookingAnswerState(statuses);
+    const dueAt =
+      answer === "answer"
+        ? bookingAnswerDueOf(booking, settings.freightBookingAnswerDays)
+        : null;
+    return {
+      booking,
+      answer,
+      dueAt,
+      overdue: !!dueAt && Date.parse(dueAt) < now.getTime(),
+      rejected: statuses.includes("rejected"),
+      value:
+        booking.orderIds.map((id) => valueOf.get(id)).find((v) => !!v) ?? null,
+    };
+  });
+}
+
+/**
+ * O booking do pedido foi recusado (na solicitação ou no pedido): o agente
+ * ganha o prazo de novo. Devolve a tela da solicitação; nula sem solicitação.
+ */
+export async function restartAnswer(orderId: string): Promise<string | null> {
+  const booking = (await liveBookings()).find(
+    (b) => b.status === "sent" && b.orderIds.includes(orderId),
+  );
+  if (!booking?.logisticsId) return null;
+  await getStore().update(
+    "freight_bookings",
+    booking.id,
+    freshAnswer(
+      booking.logisticsId,
+      (await getSettings()).freightBookingAnswerDays,
+    ),
+  );
+  return `${FREIGHT_BOOKING_PATH}/${booking.id}`;
+}
+
+/** A lista das solicitações do login, com a resposta de cada uma. */
+export const bookingRowsFor = async (user: User, now = new Date()) =>
+  withAnswers(await bookingsFor(user), now);
+
+/** Pedidos que o agente responde numa solicitação enviada a ele. */
+export async function answeredInBooking(
+  user: User,
+  orderIds: readonly string[],
+): Promise<Set<string>> {
+  if (user.role !== "logistics" || !orderIds.length) return new Set();
+  const inSent = new Set((await bookingsFor(user)).flatMap((b) => b.orderIds));
+  return new Set(orderIds.filter((id) => inSent.has(id)));
+}
+
+/**
+ * Prazo da resposta vencido (dono, 22/12/2026): avisa uma vez o agente e a
+ * Wellmix. Corre com a passada de hora em hora.
+ */
+export async function notifyLateAnswers(now = new Date()): Promise<number> {
+  const store = getStore();
+  const waiting = (await liveBookings()).filter(
+    (b) => b.status === "sent" && b.logisticsId && !b.overdueNotifiedAt,
+  );
+  const late = (await withAnswers(waiting, now)).filter((r) => r.overdue);
+  for (const { booking } of late) {
+    await store.update("freight_bookings", booking.id, {
+      overdueNotifiedAt: now.toISOString(),
+    });
+    const message = {
+      link: `${FREIGHT_BOOKING_PATH}/${booking.id}`,
+      kind: "action" as const,
+      text: (t: Translate) => ({
+        subject: t("freightBooking.notify.late.subject", {
+          n: String(booking.number),
+        }),
+        body: t("freightBooking.notify.late.body"),
+      }),
+    };
+    await notify({ role: "logistics", partyId: booking.logisticsId! }, message);
+    await notifyWellmix(message);
+  }
+  return late.length;
+}
+
 export interface BookingDetail {
   booking: FreightBooking;
   supplierName: string | null;
@@ -1199,6 +1362,9 @@ export interface BookingDetail {
   }>;
   /** O booking respondido de todos os pedidos (o mesmo número). */
   answer: string | null;
+  /** Até quando o agente responde; nulo depois de respondida. */
+  dueAt: string | null;
+  overdue: boolean;
   allSubmitted: boolean;
   allValidated: boolean;
 }
@@ -1228,6 +1394,7 @@ export async function bookingDetail(
     booking.logisticsId ? store.get("parties", booking.logisticsId) : null,
   ]);
   const rows = orders
+    .filter((o) => o.status !== "CANCELLED")
     .sort((a, b) => a.number - b.number)
     .map((o) => {
       const s = steps.find((x) => x.orderId === o.id);
@@ -1244,6 +1411,14 @@ export async function bookingDetail(
       };
     });
   const values = [...new Set(rows.map((r) => r.step?.value).filter(Boolean))];
+  const dueAt =
+    booking.status === "sent" &&
+    bookingAnswerState(rows.map((r) => r.step?.status)) === "answer"
+      ? bookingAnswerDueOf(
+          booking,
+          (await getSettings()).freightBookingAnswerDays,
+        )
+      : null;
   return {
     booking,
     supplierName: supplier?.name ?? null,
@@ -1252,6 +1427,8 @@ export async function bookingDetail(
     answerDocumentId: steps.find((s) => s.documentId)?.documentId ?? null,
     orders: rows,
     answer: values.length === 1 ? (values[0] as string) : null,
+    dueAt,
+    overdue: !!dueAt && Date.parse(dueAt) < Date.now(),
     allSubmitted:
       rows.length > 0 &&
       rows.every(
@@ -1284,7 +1461,12 @@ export async function answerBooking(
   documentId: string | null,
   /** Data do agendamento (dia ISO), com o número (PR 1161). */
   bookingDate: string | null = null,
+  /** Armador, navio e as datas (dono, 22/12/2026): obrigatórios na tela. */
+  voyage: BookingVoyage | null = null,
 ): Promise<number> {
+  const problem = voyage ? voyageProblem(voyage) : null;
+  if (problem)
+    throw new FreightBookingError(`freight_booking_voyage_${problem}`);
   const detail = await bookingDetail(user, id);
   if (!detail || detail.booking.status !== "sent")
     throw new FreightBookingError("freight_booking_not_found");
@@ -1318,6 +1500,13 @@ export async function answerBooking(
     n++;
   }
   if (!n) throw new FreightBookingError("freight_booking_nothing_to_answer");
+  if (voyage)
+    await store.update("freight_bookings", id, {
+      vessel: voyage.vessel,
+      vesselEtd: voyage.etd,
+      vesselEta: voyage.eta,
+      cargoCutoffAt: voyage.cutoffAt,
+    });
   const text = {
     link: `${FREIGHT_BOOKING_PATH}/${id}`,
     kind: "action" as const,
@@ -1333,6 +1522,61 @@ export async function answerBooking(
     await notify({ userIds: [detail.booking.sentByUserId] }, text);
   else await notifyWellmix(text);
   return n;
+}
+
+/**
+ * "Não consigo reservar" (dono, 22/12/2026): com o motivo, a solicitação volta
+ * à Wellmix em rascunho, com os mesmos pedidos, para trocar o agente ou a data
+ * e enviar de novo. O portal não a reenvia sozinho.
+ */
+export async function declineBooking(
+  user: User,
+  id: string,
+  reason: string,
+): Promise<void> {
+  const detail = await bookingDetail(user, id);
+  if (user.role !== "logistics" || !detail || detail.booking.status !== "sent")
+    throw new FreightBookingError("freight_booking_not_found");
+  if (
+    detail.orders.some(
+      (o) => o.step?.status === "submitted" || o.step?.status === "validated",
+    )
+  )
+    throw new FreightBookingError("freight_booking_answered");
+  const { number } = detail.booking;
+  await getStore().update("freight_bookings", id, {
+    status: "draft",
+    sheet: null,
+    answerDueAt: null,
+    overdueNotifiedAt: null,
+    vessel: null,
+    vesselEtd: null,
+    vesselEta: null,
+    cargoCutoffAt: null,
+    declinedAt: new Date().toISOString(),
+    declineReason: reason,
+    declinedByUserId: user.id,
+  });
+  await audit(
+    user,
+    "freight_booking.declined",
+    "freight_booking",
+    id,
+    `Solicitação de Booking #${number}: ${detail.agentName ?? "o agente"} não consegue reservar (${reason})`,
+  );
+  await notifyWellmix({
+    link: `${FREIGHT_BOOKING_PATH}/${id}`,
+    kind: "action",
+    text: (t) => ({
+      subject: t("freightBooking.notify.declined.subject", {
+        n: String(number),
+      }),
+      body: t("freightBooking.notify.declined.body", {
+        agent: detail.agentName ?? "—",
+        reason,
+      }),
+    }),
+  });
 }
 
 /** A Wellmix valida ou recusa o booking de todos os pedidos da solicitação. */

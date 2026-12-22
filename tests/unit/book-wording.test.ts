@@ -43,6 +43,9 @@ const SHIP_BOOKING_PREFIXES = [
   "tasks.group.freight_booking",
   // Adiantar a produção para completar o container do booking.
   "freightAdvance.",
+  // O agente de carga responde a Solicitação de Booking.
+  "freightAnswer.",
+  "tasks.group.freight_answer",
 ];
 const isShipBooking = (key: string) =>
   SHIP_BOOKING.includes(key) ||

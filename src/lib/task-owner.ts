@@ -144,6 +144,7 @@ export function kindGate(
       return { action: "purchaseOrder.generate" };
     // Montar a Solicitação de Booking: quem abre a tela Produção.
     case "freight_booking":
+    case "freight_answer":
     case "freight_advance":
       return { screen: "production" };
     case "production_follow":

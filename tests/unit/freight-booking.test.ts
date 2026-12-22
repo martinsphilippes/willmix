@@ -274,6 +274,116 @@ describe("Solicitação de Booking", () => {
     expect(step?.containerCount).toBe(1);
   });
 
+  it("o agente tem uma pendência por solicitação, com prazo, e o navio na resposta", async () => {
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const x = await purchaseOrder(50);
+    const y = await purchaseOrder(49);
+    const saved = await svc.saveSeaBooking(admin, {
+      orderIds: [x.id, y.id],
+      logisticsId: agentPartyId,
+      notes: null,
+    });
+    await svc.sendBooking(admin, saved.id);
+    const link = `/app/production/booking-requests/${saved.id}`;
+    const mine = (await pendingTasksFor(agent)).filter(
+      (t) =>
+        t.link === link ||
+        (t.stepKey === "booking" && [x.id, y.id].includes(t.orderId ?? "")),
+    );
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ kind: "freight_answer", overdue: false });
+    const days = (Date.parse(mine[0].dueAt!) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(1.9);
+    expect(days).toBeLessThanOrEqual(2);
+    // Passou do prazo: avisa uma vez só.
+    const later = new Date(Date.now() + 3 * 86_400_000);
+    expect(await svc.notifyLateAnswers(later)).toBe(1);
+    expect(await svc.notifyLateAnswers(later)).toBe(0);
+    const voyage = {
+      vessel: "Armador / Navio / 001E",
+      etd: "2027-02-01",
+      eta: "2027-03-18",
+      cutoffAt: "2027-01-28",
+    };
+    const doc = await bookingDocument(agent, x.id);
+    await expect(
+      svc.answerBooking(agent, saved.id, "BK-N", doc, null, {
+        ...voyage,
+        eta: "2027-01-30",
+      }),
+    ).rejects.toThrow("freight_booking_voyage_eta");
+    await expect(
+      svc.answerBooking(agent, saved.id, "BK-N", doc, null, {
+        ...voyage,
+        cutoffAt: "2027-02-02",
+      }),
+    ).rejects.toThrow("freight_booking_voyage_cutoff");
+    await svc.answerBooking(agent, saved.id, "BK-N", doc, null, voyage);
+    const row = async () =>
+      (await svc.bookingRowsFor(agent)).find((r) => r.booking.id === saved.id)!;
+    expect(await row()).toMatchObject({
+      answer: "review",
+      value: "BK-N",
+      dueAt: null,
+      booking: { vessel: voyage.vessel, vesselEtd: voyage.etd },
+    });
+    // Respondida, não devolve.
+    await expect(
+      svc.declineBooking(agent, saved.id, "sem espaço"),
+    ).rejects.toThrow("freight_booking_answered");
+    // Recusada num pedido só: volta a pendência, com o prazo de novo.
+    await flow.validateStep(admin, x.id, "booking", "rejected", "data errada");
+    expect(await row()).toMatchObject({
+      answer: "answer",
+      rejected: true,
+      overdue: false,
+    });
+    expect((await row()).booking.overdueNotifiedAt).toBeNull();
+  });
+
+  it("não consegue reservar: volta à Wellmix, que troca a data e reenvia", async () => {
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const solo = await purchaseOrder(99);
+    const saved = await svc.saveSeaBooking(admin, {
+      orderIds: [solo.id],
+      logisticsId: agentPartyId,
+      notes: null,
+    });
+    await svc.sendBooking(admin, saved.id);
+    await expect(
+      svc.declineBooking(admin, saved.id, "sem espaço"),
+    ).rejects.toThrow("freight_booking_not_found");
+    await svc.declineBooking(agent, saved.id, "sem espaço no navio");
+    // Sai do agente e fica com a Wellmix, com o motivo e a pendência.
+    expect(await svc.bookingDetail(agent, saved.id)).toBeNull();
+    const back = (await svc.bookingDetail(admin, saved.id))!.booking;
+    expect(back).toMatchObject({
+      status: "draft",
+      declineReason: "sem espaço no navio",
+      orderIds: [solo.id],
+    });
+    await svc.rebuildFreightBookingTasks();
+    expect(
+      (await pendingTasksFor(admin)).some(
+        (t) =>
+          t.kind === "freight_booking" &&
+          t.link.endsWith(saved.id) &&
+          t.title.includes("não consegue reservar"),
+      ),
+    ).toBe(true);
+    // O portal não a reenvia sozinho.
+    const { sweepFreightClosing } =
+      await import("@/lib/services/freight-closing");
+    await sweepFreightClosing();
+    expect((await getStore().get("freight_bookings", saved.id))?.status).toBe(
+      "draft",
+    );
+    await svc.setBookingAgent(admin, saved.id, agentPartyId, "2027-02-10");
+    const again = await svc.sendBooking(admin, saved.id);
+    expect(again).toMatchObject({ status: "sent", declinedAt: null });
+    expect(again.sheet?.cargoReadyAt).toBe("2027-02-10");
+  });
+
   it("amostra emergencial: solicitação aérea direto ao agente", async () => {
     const urgent = await purchaseOrder(1, "booking", {
       sampleUrgent: true,

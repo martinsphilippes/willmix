@@ -4305,6 +4305,20 @@ export interface FreightBooking extends BaseRow {
   sentByUserId: string | null;
   cancelledAt: string | null;
   cancelledByUserId: string | null;
+  /** Até quando o agente responde; nulo = o envio + o prazo das Configurações. */
+  answerDueAt?: string | null;
+  /** O aviso de atraso da resposta já saiu. */
+  overdueNotifiedAt?: string | null;
+  /** O que o agente reservou: armador, navio e viagem (aéreo: companhia e voo). */
+  vessel?: string | null;
+  /** Saída, chegada e limite para entregar a carga (dias ISO), só informação. */
+  vesselEtd?: string | null;
+  vesselEta?: string | null;
+  cargoCutoffAt?: string | null;
+  /** "Não consigo reservar": quando, por quê e qual agente (até o reenvio). */
+  declinedAt?: string | null;
+  declineReason?: string | null;
+  declinedByUserId?: string | null;
 }
 
 /**
@@ -8254,6 +8268,15 @@ export const TABLES: Record<TableName, TableDef> = {
       sentByUserId: id(false),
       cancelledAt: datetime(),
       cancelledByUserId: id(false),
+      answerDueAt: datetime(),
+      overdueNotifiedAt: datetime(),
+      vessel: str(200),
+      vesselEtd: str(10),
+      vesselEta: str(10),
+      cargoCutoffAt: str(10),
+      declinedAt: datetime(),
+      declineReason: text(),
+      declinedByUserId: id(false),
     },
     indexes: [
       { key: "number_unique", type: "unique", columns: ["number"] },

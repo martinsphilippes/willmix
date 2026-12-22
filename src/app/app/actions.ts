@@ -1603,7 +1603,8 @@ export async function saveSettingsAction(form: FormData) {
         key === "freightSlackDays" ||
         key === "freightAdvanceWindowDays" ||
         key === "freightAdvanceEtdDays" ||
-        key === "freightAdvanceAnswerDays"
+        key === "freightAdvanceAnswerDays" ||
+        key === "freightBookingAnswerDays"
       ) {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 365)
