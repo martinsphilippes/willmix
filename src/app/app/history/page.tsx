@@ -35,6 +35,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
@@ -170,7 +171,7 @@ export default async function HistoryPage({
   const shown = serverTable(rows, columns, {
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const listHref = (patch: { sort?: string | null; page?: number }) => {

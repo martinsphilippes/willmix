@@ -109,7 +109,7 @@ async function importBooking(page: Page) {
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   await expect(page.locator("tr[data-booking-item]")).toHaveCount(ROWS);
   // Todas as linhas na mesma página.
-  await page.locator("[data-table-page-size]").selectOption("50");
+  await page.locator("[data-pager-size]").selectOption("50");
   await expect(page.locator("tr[data-booking-item]:visible")).toHaveCount(ROWS);
   return new URL(page.url()).pathname;
 }

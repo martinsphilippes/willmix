@@ -13,7 +13,8 @@ import {
   productSheetStates,
   sheetSortValue,
 } from "@/lib/services/product-sheet-state";
-import { SortTh } from "@/components/server-table";
+import { ServerPager, SortTh } from "@/components/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
 import {
@@ -205,8 +206,6 @@ export default async function ProductsPage({
           : null;
       case "category":
         return p.category;
-      case "sku":
-        return p.sku;
       case "supplierSku":
         return p.supplierSku;
       case "line":
@@ -236,7 +235,8 @@ export default async function ProductsPage({
   });
   // Uma página por vez: ficha, fotos, variações e vínculos só dos produtos
   // mostrados (o cadastro tem dezenas de milhares de produtos).
-  const paging = productPage(products.length, sp.page);
+  const pageSize = await currentPageSize();
+  const paging = productPage(products.length, sp.page, pageSize);
   const pageIds = products.slice(paging.start, paging.end).map((p) => p.id);
   const fullById = indexBy(await listByIds(store, "products", pageIds), "id");
   const visible = pageIds
@@ -602,7 +602,6 @@ export default async function ProductsPage({
                   {sortTh(t("prodList.col.approval"), "approval")}
                   <Th>{t("prodList.col.variants")}</Th>
                   {sortTh(t("prodList.col.category"), "category")}
-                  {sortTh(t("prodList.col.sku"), "sku")}
                   {sortTh(t("prodList.col.supplierSku"), "supplierSku")}
                   {sortTh(t("catalog.line"), "line")}
                   {seesPrice
@@ -672,7 +671,8 @@ export default async function ProductsPage({
                         >
                           {productNameText(t, p.name)}
                         </TextLink>
-                        {/* Código Wellmix em cinza abaixo do nome (P17). */}
+                        {/* Código Wellmix em cinza abaixo do nome (P17), sem
+                            a coluna SKU (dono, 22/12/2026). */}
                         {p.sku ? (
                           <span className="block font-mono text-xs font-normal text-zinc-500">
                             {p.sku}
@@ -724,11 +724,6 @@ export default async function ProductsPage({
                         title={p.category ?? undefined}
                       >
                         {p.category ?? "—"}
-                      </span>
-                    </Td>
-                    <Td>
-                      <span className="whitespace-nowrap font-mono text-xs text-zinc-700">
-                        {p.sku ?? "—"}
                       </span>
                     </Td>
                     <Td>
@@ -861,46 +856,18 @@ export default async function ProductsPage({
               </tbody>
             </Table>
           )}
-          {paging.pages > 1 ? (
-            <nav
-              className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-600"
-              aria-label={t("prodList.page.label")}
-              data-product-pager={paging.page}
-              data-product-pages={paging.pages}
-            >
-              <span>
-                {t("prodList.page.showing", {
-                  from: paging.start + 1,
-                  to: paging.end,
-                  n: products.length,
-                })}
-              </span>
-              <span className="flex items-center gap-2">
-                {paging.page > 1 ? (
-                  <LinkButton
-                    href={pageHref(paging.page - 1)}
-                    data-product-page-prev
-                  >
-                    {t("prodList.page.prev")}
-                  </LinkButton>
-                ) : null}
-                <span>
-                  {t("prodList.page.of", {
-                    page: paging.page,
-                    pages: paging.pages,
-                  })}
-                </span>
-                {paging.page < paging.pages ? (
-                  <LinkButton
-                    href={pageHref(paging.page + 1)}
-                    data-product-page-next
-                  >
-                    {t("prodList.page.next")}
-                  </LinkButton>
-                ) : null}
-              </span>
-            </nav>
-          ) : null}
+          <ServerPager
+            page={{
+              page: paging.page - 1,
+              pages: paging.pages,
+              from: paging.start + 1,
+              to: paging.end,
+              matched: products.length,
+              size: pageSize,
+            }}
+            href={(page) => pageHref(page + 1)}
+            t={t}
+          />
         </div>
       </div>
     </>

@@ -12,6 +12,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { LiveSearch } from "@/components/live-search";
 import {
   Card,
@@ -69,7 +70,7 @@ export default async function PriceTablePage({
     q,
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const listHref = (patch: { sort?: string | null; page?: number }) => {

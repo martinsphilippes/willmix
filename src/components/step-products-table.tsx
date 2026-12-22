@@ -20,6 +20,7 @@ import { galleryProps } from "./photo-gallery-props";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import type { StepTouchCells } from "@/lib/services/step-touch";
 import { ProductChatButton, type ProductChatLabels } from "./product-chat";
+import { ChatOpenButton } from "./chat-open-button";
 import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   Badge,
@@ -171,10 +172,16 @@ export function StepProductsTable({
   current = null,
   bulk = null,
   touches = null,
+  orderId,
   chat = null,
   firstFills = null,
 }: {
   t: Translate;
+  /**
+   * O pedido dos produtos da tabela: sem a conversa do produto (`chat`), o
+   * ícone abre a conversa do item do pedido na linha (dono, 21/12/2026, P7).
+   */
+  orderId: string;
   /**
    * Conversa do produto entre a Agência e o Supplier (dono, 17/12/2026,
    * passo Embalagem): o ícone de mensagem ao lado do "Abrir o produto".
@@ -476,6 +483,9 @@ export function StepProductsTable({
                 ) : null}
                 <StepTouchTds t={t} cells={touches?.get(r.itemId)} />
                 <ActionsTd>
+                  {/* P7: a conversa de cada produto na linha. Nos passos da
+                      arte, a conversa do produto entre a Agência e o
+                      Supplier; nos outros, a do item do pedido. */}
                   {chat ? (
                     <ProductChatButton
                       orderId={chat.orderId}
@@ -483,7 +493,12 @@ export function StepProductsTable({
                       stepId={chat.stepId}
                       labels={productChatLabels(t, r.name)}
                     />
-                  ) : null}
+                  ) : (
+                    <ChatOpenButton
+                      target={{ orderId, orderItemId: r.itemId }}
+                      label={`${t("chat.openItem")}: ${r.name}`}
+                    />
+                  )}
                   <OpenLink
                     href={r.href}
                     label={t("stepProducts.open")}

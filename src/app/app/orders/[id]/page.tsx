@@ -3311,6 +3311,7 @@ export default async function OrderPage({
                         <Th className="text-right">
                           {t("samplesFlow.col.total")}
                         </Th>
+                        <ActionsTh label={t("tableParts.actions")} />
                       </tr>
                     </thead>
                     <tbody>
@@ -3329,6 +3330,16 @@ export default async function OrderPage({
                             {l.china}
                           </Td>
                           <Td className="text-right">{l.total}</Td>
+                          {/* P7: a conversa de cada produto na linha. */}
+                          <ActionsTd>
+                            <ChatOpenButton
+                              target={{
+                                orderId: order.id,
+                                orderItemId: l.itemId,
+                              }}
+                              label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                            />
+                          </ActionsTd>
                         </tr>
                       ))}
                     </tbody>
@@ -3421,6 +3432,7 @@ export default async function OrderPage({
                               <Th className="text-right">
                                 {t("showroom.col.received")}
                               </Th>
+                              <ActionsTh label={t("tableParts.actions")} />
                             </tr>
                           </thead>
                           <tbody>
@@ -3457,6 +3469,16 @@ export default async function OrderPage({
                                     l.received
                                   )}
                                 </Td>
+                                {/* P7: a conversa de cada produto na linha. */}
+                                <ActionsTd>
+                                  <ChatOpenButton
+                                    target={{
+                                      orderId: order.id,
+                                      orderItemId: l.itemId,
+                                    }}
+                                    label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                                  />
+                                </ActionsTd>
                               </tr>
                             ))}
                           </tbody>

@@ -23,6 +23,8 @@ import {
 import { SubmitButton } from "./submit-button";
 import type { getT } from "@/i18n/server";
 import { DistributeLink } from "@/components/distribute-link";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Artes do pedido (Fase F): quem faz a arte, não conformidade por SKU com a
@@ -86,6 +88,13 @@ export function ArtworkCard({
     part === "item"
       ? view.items.filter(({ item }) => item.id === itemId)
       : view.items;
+  // P7: a conversa de cada produto na linha (o item do pedido).
+  const chatOf = (item: ArtworkView["items"][number]["item"]) => (
+    <ChatOpenButton
+      target={{ orderId: order.id, orderItemId: item.id }}
+      label={`${t("chat.openItem")}: ${productNameText(t, item.name)}`}
+    />
+  );
 
   return (
     <Card
@@ -174,6 +183,7 @@ export function ArtworkCard({
                 <Th>{t("artwork.col.issue")}</Th>
                 <Th>{t("artwork.col.fix")}</Th>
                 <Th>{t("artwork.col.action")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -194,6 +204,7 @@ export function ArtworkCard({
                         <Td>—</Td>
                         <Td>—</Td>
                         <Td>—</Td>
+                        <ActionsTd>{chatOf(item)}</ActionsTd>
                       </tr>,
                     ]
                   : issues.map((issue, n) => (
@@ -314,6 +325,7 @@ export function ArtworkCard({
                             "—"
                           )}
                         </Td>
+                        <ActionsTd>{chatOf(item)}</ActionsTd>
                       </tr>
                     )),
               )}

@@ -340,11 +340,6 @@ export default async function SupplierSheetPage({
           </form>
         </Card>
       ) : null}
-      <p className="mt-3 text-xs">
-        <Link href="/app/supplier-sheets" className={linkClass}>
-          {t("supplierSheet.openList")}
-        </Link>
-      </p>
     </div>
   );
 }

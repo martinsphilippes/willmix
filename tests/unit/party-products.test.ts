@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  PARTY_PRODUCTS_PAGE,
-  pagePartyProducts,
-  partyQuadros,
-} from "@/lib/party-products";
+import { pagePartyProducts, partyQuadros } from "@/lib/party-products";
 
 describe("quadros da ficha do parceiro por tipo (dono, 07/12/2026)", () => {
   it("Trading e Supplier: Produtos e Visitas, sem Certificações", () => {
@@ -50,31 +46,34 @@ describe("página do quadro Produtos", () => {
   }));
 
   it("50 por página, com o total e a última página menor", () => {
-    expect(PARTY_PRODUCTS_PAGE).toBe(50);
-    const first = pagePartyProducts(rows, { q: "", page: 1 });
+    const first = pagePartyProducts(rows, { size: 50, q: "", page: 1 });
     expect(first.rows).toHaveLength(50);
     expect(first.pages).toBe(3);
     expect(first.matched).toBe(120);
-    const last = pagePartyProducts(rows, { q: "", page: 3 });
+    const last = pagePartyProducts(rows, { size: 50, q: "", page: 3 });
     expect(last.rows).toHaveLength(20);
     expect(last.rows[0].product.name).toBe("Produto 101");
   });
 
   it("página fora do intervalo cai na primeira ou na última", () => {
-    expect(pagePartyProducts(rows, { q: "", page: 99 }).page).toBe(3);
-    expect(pagePartyProducts(rows, { q: "", page: 0 }).page).toBe(1);
-    expect(pagePartyProducts(rows, { q: "", page: NaN }).page).toBe(1);
+    expect(pagePartyProducts(rows, { size: 50, q: "", page: 99 }).page).toBe(3);
+    expect(pagePartyProducts(rows, { size: 50, q: "", page: 0 }).page).toBe(1);
+    expect(pagePartyProducts(rows, { size: 50, q: "", page: NaN }).page).toBe(
+      1,
+    );
   });
 
   it("busca por nome, SKU ou código do fornecedor, sem acento", () => {
-    expect(pagePartyProducts(rows, { q: "fab-777", page: 1 }).rows).toEqual([
-      rows[7],
-    ]);
-    expect(pagePartyProducts(rows, { q: "wx120", page: 1 }).matched).toBe(1);
-    expect(pagePartyProducts(rows, { q: "120 PRODÚTO", page: 1 }).rows).toEqual(
-      [rows[119]],
-    );
-    const none = pagePartyProducts(rows, { q: "nada", page: 1 });
+    expect(
+      pagePartyProducts(rows, { size: 50, q: "fab-777", page: 1 }).rows,
+    ).toEqual([rows[7]]);
+    expect(
+      pagePartyProducts(rows, { size: 50, q: "wx120", page: 1 }).matched,
+    ).toBe(1);
+    expect(
+      pagePartyProducts(rows, { size: 50, q: "120 PRODÚTO", page: 1 }).rows,
+    ).toEqual([rows[119]]);
+    const none = pagePartyProducts(rows, { size: 50, q: "nada", page: 1 });
     expect(none).toMatchObject({ matched: 0, pages: 1, rows: [] });
   });
 });

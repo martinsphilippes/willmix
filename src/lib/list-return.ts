@@ -113,10 +113,10 @@ export const listReturnKey = (list: ReturnList) =>
 /** Lê o que a lista guardou (nulo sem armazenamento ou sem nada guardado). */
 export function readListReturn(list: ReturnList): ListReturn | null {
   try {
-    return parseListReturn(
-      window.sessionStorage.getItem(listReturnKey(list)),
-      [LIST_RETURN_PATHS[list], ...LIST_RETURN_ALSO[list]],
-    );
+    return parseListReturn(window.sessionStorage.getItem(listReturnKey(list)), [
+      LIST_RETURN_PATHS[list],
+      ...LIST_RETURN_ALSO[list],
+    ]);
   } catch {
     return null;
   }

@@ -41,7 +41,9 @@ export async function loadContractSignatures(
     .catch(() => [] as Requirement[]);
   for (const id of orderIds)
     out.set(id, {
-      wellmix: rows.find((r) => r.orderId === id && r.key === ORDER_SIGNED_WELLMIX) ?? null,
+      wellmix:
+        rows.find((r) => r.orderId === id && r.key === ORDER_SIGNED_WELLMIX) ??
+        null,
       supplier:
         rows.find((r) => r.orderId === id && r.key === ORDER_SIGNED_SUPPLIER) ??
         null,
@@ -120,7 +122,10 @@ export function ContractTd({
     </span>
   );
   return (
-    <Td className="min-w-[15rem] whitespace-nowrap" data-flow-contract={order.id}>
+    <Td
+      className="min-w-[15rem] whitespace-nowrap"
+      data-flow-contract={order.id}
+    >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {/* rel="noopener" (sem noreferrer): o 1º download do passo vem
             pelo endereço de origem (docs/STEP_TOUCHES.md). */}
@@ -140,7 +145,9 @@ export function ContractTd({
         >
           Excel
         </a>
-        {sig.wellmix ? badge(wellmixDone, t("flow.contract.wellmix"), "wellmix") : null}
+        {sig.wellmix
+          ? badge(wellmixDone, t("flow.contract.wellmix"), "wellmix")
+          : null}
         {sig.supplier
           ? badge(supplierDone, t("flow.contract.supplier"), "supplier")
           : null}

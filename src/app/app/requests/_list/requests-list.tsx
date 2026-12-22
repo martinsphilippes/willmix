@@ -13,6 +13,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { LiveSearch } from "@/components/live-search";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -690,7 +691,7 @@ export async function RequestsList({
   const paged = serverTable(listed, columns, {
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(listed.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(listed.length, 1),
     decimalComma: t.locale === "pt",
   });
   const pagedEntries = paged.rows.flatMap((r) =>

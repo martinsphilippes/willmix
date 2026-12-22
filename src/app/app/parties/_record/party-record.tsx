@@ -8,6 +8,9 @@ import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { servesFamilies } from "@/lib/party-families";
 import { PartyFamiliesCard } from "@/components/party-families-card";
 import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
+import { ServerPager } from "@/components/server-table";
+import { SERVER_TABLE_FROM } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import {
   getStore,
@@ -238,10 +241,17 @@ export async function renderPartyRecord({
         : [];
     }),
   ].sort((a, b) => a.product.name.localeCompare(b.product.name));
-  // Quadro Produtos paginado (dono, 07/12/2026): 50 por vez, busca por nome,
-  // SKU ou código do fornecedor (?pq=) e a página (?pp=).
+  // Quadro Produtos paginado (dono, 07/12/2026): busca por nome, SKU ou
+  // código do fornecedor (?pq=). Até SERVER_TABLE_FROM produtos, a tabela
+  // ordena e pagina no navegador; acima disso, a página é do servidor (?pp=),
+  // com o mesmo rodapé (dono, 21/12/2026, P2).
   const productQuery = typeof query.pq === "string" ? query.pq.trim() : "";
+  const productsOnServer = supplierProducts.length > SERVER_TABLE_FROM;
+  const productPageSize = productsOnServer
+    ? await currentPageSize()
+    : Math.max(supplierProducts.length, 1);
   const productPage = pagePartyProducts(supplierProducts, {
+    size: productPageSize,
     q: productQuery,
     page: Number(typeof query.pp === "string" ? query.pp : 1),
   });
@@ -1309,18 +1319,22 @@ export async function renderPartyRecord({
                 </Empty>
               ) : (
                 /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
-             SKU | Papel | Cód. fornecedor | Preço | MOQ, com a foto
-             primeiro e o ícone de abrir o produto no fim. O preço segue
+             Papel | Cód. fornecedor | Preço | MOQ, com a foto primeiro e o
+             ícone de abrir o produto no fim. O SKU fica em cinza embaixo do
+             nome, sem coluna própria (dono, 22/12/2026). O preço segue
              só para quem vê o preço de compra (seesPrice). A busca é a do
              quadro, acima (dono, 21/12/2026, P3: uma busca só). */
-                <Table searchable={false}>
+                <Table
+                  searchable={false}
+                  sortable={!productsOnServer}
+                  paginated={!productsOnServer}
+                >
                   <thead>
                     <tr>
                       <Th className="w-14">
                         {t("catalog.party.products.photo")}
                       </Th>
                       <Th>{t("common.product")}</Th>
-                      <Th>{t("catalog.party.products.sku")}</Th>
                       <Th>{t("common.role")}</Th>
                       <Th>{t("catalog.supplierSku")}</Th>
                       {seesPrice ? (
@@ -1350,11 +1364,6 @@ export async function renderPartyRecord({
                               href={`/app/products/${p.id}`}
                               code={p.sku}
                             />
-                          </Td>
-                          <Td>
-                            <span className="font-mono text-xs">
-                              {p.sku || "—"}
-                            </span>
                           </Td>
                           <Td>
                             {main
@@ -1388,38 +1397,23 @@ export async function renderPartyRecord({
                   </tbody>
                 </Table>
               )}
-              {productPage.pages > 1 ? (
-                <nav
-                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600"
-                  aria-label={t("catalog.party.products.pages")}
-                  data-party-products-pager
-                >
-                  <span>
-                    {t("catalog.party.products.pageOf", {
-                      page: productPage.page,
-                      pages: productPage.pages,
-                      n: productPage.matched.toLocaleString(t.intl),
-                    })}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    {productPage.page > 1 ? (
-                      <TextLink
-                        href={productPageHref(productPage.page - 1)}
-                        data-party-products-prev
-                      >
-                        ‹ {t("catalog.party.products.prev")}
-                      </TextLink>
-                    ) : null}
-                    {productPage.page < productPage.pages ? (
-                      <TextLink
-                        href={productPageHref(productPage.page + 1)}
-                        data-party-products-next
-                      >
-                        {t("catalog.party.products.next")} ›
-                      </TextLink>
-                    ) : null}
-                  </span>
-                </nav>
+              {productsOnServer ? (
+                <ServerPager
+                  page={{
+                    page: productPage.page - 1,
+                    pages: productPage.pages,
+                    from: (productPage.page - 1) * productPageSize + 1,
+                    to: Math.min(
+                      productPage.matched,
+                      productPage.page * productPageSize,
+                    ),
+                    matched: productPage.matched,
+                    total: supplierProducts.length,
+                    size: productPageSize,
+                  }}
+                  href={(page) => productPageHref(page + 1)}
+                  t={t}
+                />
               ) : null}
             </Card>
           </div>

@@ -30,12 +30,12 @@ import {
 } from "@/lib/services/pipeline";
 import {
   ORDERS_FILTER_KEYS,
-  ORDERS_PAGE_SIZE,
   filterOrderRows,
   ordersPage,
   ordersPhaseFilter,
   parseOrdersSort,
 } from "@/lib/orders-filter";
+import { currentPageSize } from "@/lib/page-size";
 import {
   JOURNEY_STEPS,
   journeyPercent,
@@ -522,9 +522,14 @@ export async function OrdersList({
     parseOrdersSort(one(params.sort)),
     { today, showCustomer, showSupplier },
   );
-  const { page, pages, start } = ordersPage(one(params.pg), matched.length);
+  const pageSize = await currentPageSize();
+  const { page, pages, start } = ordersPage(
+    one(params.pg),
+    matched.length,
+    pageSize,
+  );
   const pageEntries = matched
-    .slice(start, start + ORDERS_PAGE_SIZE)
+    .slice(start, start + pageSize)
     .map((r) => entryOf.get(r)!);
   // Os itens inteiros só dos pedidos da página.
   await loadPipelineItems(
@@ -608,6 +613,7 @@ export async function OrdersList({
           paging={{
             page,
             pages,
+            size: pageSize,
             matched: matched.length,
             total: entries.length,
             phases: phaseOptions,
@@ -676,12 +682,16 @@ export async function OrdersList({
               shown: "{shown}",
               total: "{total}",
             }),
-            pageOf: t("orders.panel.pageOf", {
-              page: "{page}",
-              pages: "{pages}",
-            }),
-            pagePrev: t("orders.panel.pagePrev"),
-            pageNext: t("orders.panel.pageNext"),
+            pager: {
+              range: t("tableTools.range", {
+                from: "{from}",
+                to: "{to}",
+                total: "{total}",
+              }),
+              perPage: t("tableTools.perPage"),
+              prev: t("tableTools.prev"),
+              next: t("tableTools.next"),
+            },
             clear: t("orders.panel.clear"),
             empty: t("orders.panel.empty"),
             sortBy: t("orders.panel.sortBy"),

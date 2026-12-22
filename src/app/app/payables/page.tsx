@@ -44,6 +44,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 
 /*
  * Contas a pagar (só Wellmix): uma linha por parcela de pagamento ao
@@ -180,7 +181,7 @@ export default async function PayablesPage({
     page: parseServerPage(
       typeof params.page === "string" ? params.page : undefined,
     ),
-    size: serverMode ? undefined : Math.max(inTabRows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(inTabRows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const shown = paged.rows;

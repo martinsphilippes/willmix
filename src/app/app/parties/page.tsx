@@ -46,6 +46,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import {
   NO_COUNTRY,
   OTHER_TYPES,
@@ -190,6 +191,7 @@ export default async function PartiesPage({
   const filtered = applyPartnerFilters(rows, filters);
   const sort = parseServerSort(one(sp.sort), columns);
   const shown = serverTable(filtered, columns, {
+    size: await currentPageSize(),
     q: filters.q,
     sort,
     page: parseServerPage(one(sp.page)),

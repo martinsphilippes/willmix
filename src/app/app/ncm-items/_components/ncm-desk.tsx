@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
+import { Pager, usePageSize } from "@/components/pager";
 import { Button, Input, Select, cx } from "@/components/ui";
 import {
-  PAGE_SIZES,
+  MIN_PAGED_ROWS,
   compareKeys,
   matchesQuery,
   sortKey,
-  type PageSize,
 } from "@/lib/table-tools";
 import type { NcmDeskRow } from "@/lib/services/booking-ncm";
 import { applyNcmDeskAction } from "../../actions/booking-ncm";
@@ -52,11 +52,6 @@ export type NcmDeskLabels = Record<
   | "needItems"
   | "needNcm"
   | "tooMany"
-  | "rows"
-  | "of"
-  | "prev"
-  | "next"
-  | "perPage"
   | "empty"
   | "colPhoto"
   | "colBook"
@@ -199,11 +194,14 @@ const fill = (text: string, values: Record<string, string | number>) =>
 export function NcmDesk({
   rows,
   labels: L,
+  pager,
   initial,
   intl,
 }: {
   rows: NcmDeskRow[];
   labels: NcmDeskLabels;
+  /** Textos do rodapé de página, os mesmos de toda tabela (P2). */
+  pager: { range: string; perPage: string; prev: string; next: string };
   initial: { group?: string; book?: string; q?: string };
   /** Tag do idioma para as datas (pt-BR, en-US, zh-CN). */
   intl: string;
@@ -218,7 +216,7 @@ export function NcmDesk({
   const [pkg, setPkg] = useState("");
   const [group, setGroup] = useState(initial.group ?? "");
   const [sort, setSort] = useState<{ key: ColKey; desc: boolean } | null>(null);
-  const [size, setSize] = useState<PageSize>(PAGE_SIZES[1]);
+  const size = usePageSize();
   const [page, setPage] = useState(0);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [ncm, setNcm] = useState("");
@@ -785,64 +783,21 @@ export function NcmDesk({
         </table>
       </div>
 
-      {/* Paginação: 15, 25 ou 50 por página. */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-600"
-        data-ncm-pager
-      >
-        <span data-ncm-count={filtered.length}>
-          {filtered.length
-            ? fill(L.rows, {
-                from: current * size + 1,
-                to: current * size + shown.length,
-                total: filtered.length,
-              })
-            : fill(L.rows, { from: 0, to: 0, total: 0 })}
-        </span>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1 whitespace-nowrap">
-            {L.perPage}
-            <Select
-              dense
-              value={String(size)}
-              onChange={(e) => {
-                setSize(Number(e.target.value) as PageSize);
-                reset();
-              }}
-              data-ncm-page-size
-            >
-              {PAGE_SIZES.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setPage(current - 1)}
-            disabled={current === 0}
-            aria-label={L.prev}
-            data-ncm-prev
-          >
-            ‹
-          </Button>
-          <span>
-            {current + 1} {L.of} {pages}
-          </span>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setPage(current + 1)}
-            disabled={current >= pages - 1}
-            aria-label={L.next}
-            data-ncm-next
-          >
-            ›
-          </Button>
-        </div>
-      </div>
+      {filtered.length && rows.length >= MIN_PAGED_ROWS ? (
+        <Pager
+          kind="ncm"
+          range={fill(pager.range, {
+            from: current * size + 1,
+            to: current * size + shown.length,
+            total: filtered.length,
+          })}
+          size={size}
+          onSize={reset}
+          prev={current > 0 ? () => setPage(current - 1) : null}
+          next={current < pages - 1 ? () => setPage(current + 1) : null}
+          labels={pager}
+        />
+      ) : null}
     </div>
   );
 }

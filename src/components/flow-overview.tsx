@@ -510,11 +510,11 @@ async function EntityOverview({
               })}
             >
               <FlowCases
-              step={current.step}
-              tasks={current.tasks}
-              t={t}
-              touches={touches}
-            />
+                step={current.step}
+                tasks={current.tasks}
+                t={t}
+                touches={touches}
+              />
             </Card>
           ) : null}
         </div>

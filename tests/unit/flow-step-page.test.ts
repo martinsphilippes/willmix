@@ -39,7 +39,7 @@ describe("aba Todos no passo, paginada", () => {
     let seen = 0;
     for (const step of progressSteps) {
       const expected = (all.get(stepId(step)) ?? []).map((e) => e.order.id);
-      const got = await flow.flowStepEntities(admin, step);
+      const got = await flow.flowStepEntities(admin, step, { size: 50 });
       expect(got.total, stepId(step)).toBe(expected.length);
       expect(got.entities.map((e) => e.order.id).sort(), stepId(step)).toEqual(
         [...expected].sort(),
@@ -51,8 +51,11 @@ describe("aba Todos no passo, paginada", () => {
 
   it("só contar não lê os pedidos", async () => {
     const step = progressSteps.find((s) => s.key === "orders")!;
-    const counted = await flow.flowStepEntities(admin, step, { load: false });
-    const loaded = await flow.flowStepEntities(admin, step);
+    const counted = await flow.flowStepEntities(admin, step, {
+      size: 50,
+      load: false,
+    });
+    const loaded = await flow.flowStepEntities(admin, step, { size: 50 });
     expect(counted.entities).toEqual([]);
     expect(counted.total).toBe(loaded.total);
   });
@@ -67,7 +70,7 @@ describe("aba Todos no passo, paginada", () => {
     const store = getStore();
     await store.update("orders", first.order.id, { held: true });
     await summary.rebuildOrderSummaries(NOW);
-    const got = await flow.flowStepEntities(admin, step);
+    const got = await flow.flowStepEntities(admin, step, { size: 50 });
     expect(got.entities.at(-1)?.order.id).toBe(first.order.id);
     await store.update("orders", first.order.id, { held: false });
     await summary.rebuildOrderSummaries(NOW);
@@ -82,9 +85,11 @@ describe("aba Todos no passo, paginada", () => {
     )!;
     const list = all.get(stepId(step))!;
     const target = list.at(-1)!.order;
-    const total = (await flow.flowStepEntities(admin, step)).total;
+    const total = (await flow.flowStepEntities(admin, step, { size: 50 }))
+      .total;
 
     const byNumber = await flow.flowStepEntities(admin, step, {
+      size: 50,
       q: `#${target.number}`,
     });
     expect(byNumber.total).toBe(total);
@@ -99,11 +104,13 @@ describe("aba Todos no passo, paginada", () => {
     const supplier = await getStore().get("parties", target.supplierId);
     expect(supplier).toBeTruthy();
     const bySupplier = await flow.flowStepEntities(admin, step, {
+      size: 50,
       q: supplier!.name.toUpperCase(),
     });
     expect(bySupplier.entities.map((e) => e.order.id)).toContain(target.id);
 
     const none = await flow.flowStepEntities(admin, step, {
+      size: 50,
       q: "zz-nenhum-pedido-zz",
     });
     expect(none).toMatchObject({ entities: [], matched: 0, total, pages: 1 });
@@ -127,6 +134,7 @@ describe("aba Todos no passo, paginada", () => {
       expect(await summary.summariesReady()).toBe(false);
       const supplier = await store.get("parties", target.supplierId);
       const found = await flow.flowStepEntities(admin, step, {
+        size: 50,
         q: `${target.number} ${supplier!.name}`,
       });
       expect(found.entities.map((e) => e.order.id)).toContain(target.id);
@@ -152,6 +160,7 @@ describe("aba Todos no passo, paginada", () => {
     const got = await flow.flowStepEntities(
       { ...admin, role: "supplier" },
       progressSteps[0],
+      { size: 50 },
     );
     expect(got.total).toBe(0);
   });

@@ -28,6 +28,8 @@ import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
 import { SuggestInput } from "@/components/suggest-input";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   addShippingBoxAction,
   removeShippingBoxAction,
@@ -327,6 +329,7 @@ export function OrderShippingCard({
                       <Th>{t("orderShipping.col.net")}</Th>
                       <Th>{t("orderShipping.col.gross")}</Th>
                       <Th>{t("orderShipping.col.cbm")}</Th>
+                      <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
                   <tbody>
@@ -459,6 +462,17 @@ export function OrderShippingCard({
                               ? number(c * l.cbmPerCarton, 4)
                               : "—"}
                           </Td>
+                          {/* P7: a conversa de cada produto na linha (o
+                              primeiro item do produto, a chave da linha). */}
+                          <ActionsTd>
+                            <ChatOpenButton
+                              target={{
+                                orderId: order.id,
+                                orderItemId: l.key,
+                              }}
+                              label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                            />
+                          </ActionsTd>
                         </tr>
                       );
                     })}
@@ -588,6 +602,7 @@ export function OrderShippingCard({
           {kind === "sample" ? (
             <SampleBoxes
               t={t}
+              orderId={order.id}
               view={view}
               hidden={hidden}
               editing={can("boxes")}
@@ -637,6 +652,7 @@ export function OrderShippingCard({
 /** As caixas do pedido de amostras: o que falta, as fechadas e a nova. */
 function SampleBoxes({
   t,
+  orderId,
   view,
   hidden,
   editing,
@@ -644,6 +660,8 @@ function SampleBoxes({
   number,
 }: {
   t: T;
+  /** O pedido de amostras: a conversa de cada produto na linha (P7). */
+  orderId: string;
   view: ShippingView;
   hidden: ReactNode;
   editing: boolean;
@@ -662,6 +680,7 @@ function SampleBoxes({
             <Th>{t("orderShipping.col.ordered")}</Th>
             <Th>{t("orderShipping.col.boxed")}</Th>
             <Th>{t("orderShipping.col.remaining")}</Th>
+            <ActionsTh label={t("tableParts.actions")} />
           </tr>
         </thead>
         <tbody>
@@ -683,6 +702,13 @@ function SampleBoxes({
               >
                 {u.remaining}
               </Td>
+              {/* P7: a conversa de cada produto na linha. */}
+              <ActionsTd>
+                <ChatOpenButton
+                  target={{ orderId, orderItemId: u.orderItemId }}
+                  label={`${t("chat.openItem")}: ${unitName(u)}`}
+                />
+              </ActionsTd>
             </tr>
           ))}
         </tbody>

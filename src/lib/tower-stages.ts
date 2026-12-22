@@ -151,7 +151,6 @@ export const ACTION_CARDS: ReadonlyArray<{
 export const isActionCardKey = (key: string | undefined) =>
   !!key && ACTION_CARDS.some((a) => a.key === key);
 
-
 /** Um passo da etapa: o mesmo quadrado do tower-board, com a lista dele. */
 export interface StageGroup {
   /** Chave do quadrado (o texto vem de `board.card.<chave>`). */

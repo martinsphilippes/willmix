@@ -29,7 +29,6 @@ import {
   Card,
   Field,
   Input,
-  LinkButton,
   PageHeader,
   Select,
   Textarea,
@@ -140,11 +139,6 @@ export default async function AgreementPage({
               <span>{row.name}</span>
             </span>
           ) : null
-        }
-        actions={
-          <LinkButton href="/app/commissions">
-            {t("commission.tab.agreements")}
-          </LinkButton>
         }
       />
       <div className="mb-3 space-y-2">

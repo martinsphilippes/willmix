@@ -43,9 +43,9 @@ test("tabela padrão: ordena, busca e pagina", async ({ page }) => {
   await expect(tools.locator("[data-table-search]")).toHaveCount(0);
 
   // Paginação: 15, 25 ou 50 linhas.
-  const size = tools.locator("[data-table-page-size]");
+  const size = tools.locator("[data-pager-size]");
   await expect(size.locator("option")).toHaveText(["15", "25", "50"]);
-  await expect(tools.locator("[data-table-range]")).toContainText(
+  await expect(tools.locator("[data-pager-range]")).toContainText(
     `1–${firstPage} de ${total}`,
   );
 

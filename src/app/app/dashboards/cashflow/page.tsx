@@ -7,6 +7,7 @@ import { addDays } from "@/lib/supplier-terms";
 import { loadCashflow, type CashBucket } from "@/lib/services/cashflow";
 import { ServerPager } from "@/components/server-table";
 import { parseServerPage } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { pageRange } from "@/lib/table-tools";
 import {
   Alert,
@@ -45,18 +46,18 @@ export default async function CashflowPage({
   const detailPage = parseServerPage(
     typeof sp.page === "string" ? sp.page : undefined,
   );
-  const DETAIL_PAGE = 50;
+  const pageSize = await currentPageSize();
   const detailOf = (b: CashBucket) => {
     const range = pageRange(
       b.key === openBucket ? detailPage : 0,
-      DETAIL_PAGE,
+      pageSize,
       b.items.length,
     );
     return {
       range,
       items: b.items.slice(
-        range.current * DETAIL_PAGE,
-        (range.current + 1) * DETAIL_PAGE,
+        range.current * pageSize,
+        (range.current + 1) * pageSize,
       ),
     };
   };
@@ -177,19 +178,18 @@ export default async function CashflowPage({
                             </li>
                           ))}
                         </ul>
-                        {b.items.length > DETAIL_PAGE ? (
-                          <ServerPager
-                            page={{
-                              ...detailOf(b).range,
-                              page: detailOf(b).range.current,
-                              matched: b.items.length,
-                            }}
-                            href={(page) =>
-                              `/app/dashboards/cashflow?open=${encodeURIComponent(b.key)}${page ? `&page=${page + 1}` : ""}#cash-${b.key}`
-                            }
-                            t={t}
-                          />
-                        ) : null}
+                        <ServerPager
+                          page={{
+                            ...detailOf(b).range,
+                            page: detailOf(b).range.current,
+                            matched: b.items.length,
+                            size: pageSize,
+                          }}
+                          href={(page) =>
+                            `/app/dashboards/cashflow?open=${encodeURIComponent(b.key)}${page ? `&page=${page + 1}` : ""}#cash-${b.key}`
+                          }
+                          t={t}
+                        />
                       </details>
                     ) : null}
                   </div>
