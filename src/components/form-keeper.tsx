@@ -32,6 +32,21 @@ const MAX_AGE_MS = 10 * 60 * 1000;
 /** Acima disso (planilha inteira num formulário), não cabe na aba. */
 const MAX_CHARS = 1_000_000;
 
+/**
+ * Ligado só enquanto os valores são devolvidos aos campos: o "input" que isso
+ * dispara não é a pessoa mexendo.
+ */
+const restoring = { on: false };
+export const isRestoringForm = () => restoring.on;
+function quietly(restore: () => void) {
+  restoring.on = true;
+  try {
+    restore();
+  } finally {
+    restoring.on = false;
+  }
+}
+
 interface LastSubmit {
   user: string;
   path: string;
@@ -111,11 +126,10 @@ export function FormKeeper({ userId }: { userId: string }) {
   const at = query.get("at");
   /** Os campos mexidos desde o último envio. */
   const touched = useRef(new Set<EventTarget>());
-  const muted = useRef(false);
 
   useEffect(() => {
     const onTouch = (event: Event) => {
-      if (event.target && !muted.current) touched.current.add(event.target);
+      if (event.target && !restoring.on) touched.current.add(event.target);
     };
     // O React limpa o formulário depois do envio: nada mais está mexido.
     const forget = () => touched.current.clear();
@@ -173,16 +187,14 @@ export function FormKeeper({ userId }: { userId: string }) {
       const form = findForm(last);
       if (!form) return;
       // O que a própria devolução preenche não é a pessoa mexendo.
-      muted.current = true;
-      form.dispatchEvent(
-        new CustomEvent(DRAFT_RESTORE_EVENT, { detail: values }),
+      quietly(() =>
+        form.dispatchEvent(
+          new CustomEvent(DRAFT_RESTORE_EVENT, { detail: values }),
+        ),
       );
-      muted.current = false;
       // Segunda passada: os campos que o evento acabou de abrir.
       second = window.setTimeout(() => {
-        muted.current = true;
-        applyFormValues(form, values, touched.current);
-        muted.current = false;
+        quietly(() => applyFormValues(form, values, touched.current));
         form.setAttribute("data-form-kept", "");
       }, 40);
     }, 20);

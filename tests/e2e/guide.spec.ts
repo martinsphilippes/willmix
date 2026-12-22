@@ -63,11 +63,17 @@ test("a prova final aberta fecha o Guia na tela e no servidor", async ({
   await login(page, "admin@wellmix.com");
   await page.goto("/app");
   await expect(page.locator("[data-guide-button]")).toBeVisible();
-  // O player do curso avisa a página do portal enquanto a prova está aberta.
-  await page.evaluate(() =>
-    window.postMessage({ wmGuideExam: true }, window.location.origin),
-  );
-  await expect(page.locator("[data-guide-bubble]")).toHaveCount(0);
+  // O player do curso avisa a página do portal enquanto a prova está aberta,
+  // de segundo em segundo (exam-watch.ts): um aviso só se perdia quando a
+  // tela ainda estava carregando.
+  await expect(async () => {
+    await page.evaluate(() =>
+      window.postMessage({ wmGuideExam: true }, window.location.origin),
+    );
+    await expect(page.locator("[data-guide-bubble]")).toHaveCount(0, {
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 20_000 });
   // ... e o servidor: a IA do Guia não responde a esse login.
   const lock = await page.request.post("/api/guide/exam", {
     data: { open: true },

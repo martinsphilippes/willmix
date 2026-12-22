@@ -21,7 +21,8 @@ test("envio recusado: os campos voltam, também a busca, e o aviso leva ao campo
   // O cliente vem da busca: volta o escolhido, com o nome.
   const picker = form.locator("[data-party-picker]").first();
   if (await picker.count()) {
-    await picker.locator("[data-party-picker-input]").fill("Cl");
+    // Cliente dos dados de fábrica: não depende de outro teste.
+    await picker.locator("[data-party-picker-input]").fill("loja");
     await picker.locator("[data-party-picker-option]").first().click();
   }
   const customer = await form.locator("input[name=customerId]").inputValue();
@@ -93,6 +94,31 @@ test("envio recusado numa caixa: ela abre de novo no campo, com o digitado", asy
   await expect(field).toBeVisible();
   await expect(field).toHaveValue("-5");
   await expect(field).toHaveAttribute("aria-invalid", "true");
+});
+
+test("aparelho lento: o campo recusado segue vermelho depois de o digitado voltar", async ({
+  page,
+}) => {
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/containers");
+  const form = page.locator("form:has(input[name=code])");
+  const code = form.locator("input[name=code]");
+  await form.locator("select[name=type]").selectOption({ index: 1 });
+  await code.evaluate((el: HTMLInputElement) => (el.maxLength = 500));
+  await code.fill("x".repeat(80));
+  // As esperas curtas atrasam: o digitado volta depois de o campo ser marcado.
+  await page.evaluate(() => {
+    const real = window.setTimeout.bind(window);
+    window.setTimeout = ((run: () => void, ms = 0) =>
+      real(run, ms > 0 && ms < 100 ? ms + 300 : ms)) as typeof setTimeout;
+  });
+  await form.locator("button[type=submit]").click();
+  await page.waitForURL(/error=invalid_input&fields=code&at=/);
+  await expect(code).toHaveValue("x".repeat(80));
+  await expect(code).toHaveAttribute("aria-invalid", "true");
+  // A correção da pessoa continua tirando a marca.
+  await code.fill("TESTE-P5-LENTO");
+  await expect(code).not.toHaveAttribute("aria-invalid", "true");
 });
 
 test("envio recusado: o campo em que a pessoa já mexeu de novo fica como ela deixou", async ({
