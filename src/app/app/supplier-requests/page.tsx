@@ -335,7 +335,10 @@ export default async function SupplierRequestsPage({
       <Td className={numTd} data-consulta-col="rounds">
         {s ? s.rounds : "—"}
       </Td>
-      <Td className="whitespace-nowrap tabular-nums" data-consulta-col="etd">
+      <Td
+        className="whitespace-nowrap tabular-nums"
+        data-consulta-col="deadline"
+      >
         {s?.dates.length
           ? s.dates.length === 1
             ? ymd(s.dates[0])
@@ -554,7 +557,7 @@ export default async function SupplierRequestsPage({
                   [
                     ["items", "consultaList.hint.items"],
                     ["rounds", "consultaList.hint.rounds"],
-                    ["etd", "consultaList.hint.etd"],
+                    ["deadline", "consultaList.hint.deadline"],
                     ["containers", "consultaList.hint.containers"],
                     ["cbm", null],
                     ...(seesPrice

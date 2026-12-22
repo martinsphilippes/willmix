@@ -424,8 +424,10 @@ export interface ClosingRules {
 
 /** Uma inspeção da fila com as datas e o valor dela. */
 export interface ClosingCandidate extends BookingCandidate {
-  etd: string | null;
-  eta: string | null;
+  /** Sempre há (dono, 22/12/2026): o real ou o previsto (`orderDates`). */
+  etd: string;
+  /** Prazo de entrega, a data prometida: é dele a folga, nunca do ETA. */
+  dueAt: string;
   /** Valor dos itens em USD; nulo sem preço ou sem câmbio. */
   valueUsd: number | null;
 }
@@ -440,7 +442,7 @@ export const closesAlone = (c: BookingCandidate) =>
 
 /** Um pedido do grupo que ainda vai passar pela inspeção. */
 export interface AdvanceCandidate extends BookingCandidate {
-  etd: string | null;
+  etd: string;
 }
 
 /** Um pedido de adiantamento já feito ao Supplier. */
@@ -460,8 +462,8 @@ export const ADVANCE_INSPECTION_GRACE_DAYS = 1;
 export type ClosingReason =
   /** 1 container com o valor acima do limite. */
   | "value"
-  /** 2 ou mais containers e a folga do ETA acabou. */
-  | "eta"
+  /** 2 ou mais containers e a folga até o Prazo de entrega acabou. */
+  | "deadline"
   /** Chegou a 5 containers. */
   | "max"
   /** A inspeção adiantada entrou. */
@@ -481,7 +483,7 @@ export type ClosingDecision =
     }
   | {
       action: "wait";
-      reason: "eta" | "answer" | "inspection";
+      reason: "deadline" | "answer" | "inspection";
       /** Dia em que fecha mesmo assim. */
       until: string;
       orderIds: string[];
@@ -506,9 +508,9 @@ const latest = (days: Array<string | null>) =>
     .at(-1) ?? null;
 
 /**
- * O que fazer agora com um grupo da fila. As datas são dias ISO; sem o ETD
- * de um pedido vale o dia da inspeção (ou hoje), e sem o ETA, o ETD mais o
- * trânsito (sem folga nenhuma).
+ * O que fazer agora com um grupo da fila. As datas são dias ISO. A folga
+ * conta do Prazo de entrega (a data prometida), não do ETA, que depois do
+ * sinal é ETD + trânsito + margem e nunca teria folga (dono, 22/12/2026).
  */
 export function decideClosing(input: {
   candidates: readonly ClosingCandidate[];
@@ -531,8 +533,6 @@ export function decideClosing(input: {
   if (!best) return { action: "none", reason: "no_container" };
   const { orderIds, plan } = best;
   const picked = usable.filter((c) => orderIds.includes(c.orderId));
-  const readyOf = (c: ClosingCandidate) =>
-    dayOf(c.etd ?? c.inspectedAt ?? today);
   const inBase = new Set(usable.map((c) => c.orderId));
   // Os pedidos de adiantamento desta solicitação em construção.
   const mine = asks.filter(
@@ -540,7 +540,7 @@ export function decideClosing(input: {
       a.status !== "cancelled" && a.baseOrderIds.some((i) => inBase.has(i)),
   );
   const accepted = mine.filter((a) => a.status === "accepted");
-  const etd = latest(picked.map(readyOf))!;
+  const etd = latest(picked.map((c) => c.etd))!;
   const send = (reason: ClosingReason): ClosingDecision => ({
     action: "send",
     reason,
@@ -557,15 +557,13 @@ export function decideClosing(input: {
     // O Supplier que se comprometeu cumpriu: fecha.
     if (accepted.some((a) => orderIds.includes(a.orderId)))
       return send("advance");
-    const etas = picked.map((c) =>
-      c.eta ? dayOf(c.eta) : plusDays(readyOf(c), rules.transitDays),
-    );
-    const eta = etas.sort()[0];
-    // X dias antes do embarque limite (o ETA mais cedo menos o trânsito).
-    const until = plusDays(eta, -(rules.transitDays + rules.slackDays));
+    const dueAt = picked.map((c) => dayOf(c.dueAt)).sort()[0];
+    // X dias antes do embarque limite (o Prazo de entrega mais cedo menos o
+    // trânsito).
+    const until = plusDays(dueAt, -(rules.transitDays + rules.slackDays));
     return until <= etd || until <= today
-      ? send("eta")
-      : { action: "wait", reason: "eta", until, orderIds, plan };
+      ? send("deadline")
+      : { action: "wait", reason: "deadline", until, orderIds, plan };
   }
   // Um container só.
   const values = picked.map((c) => c.valueUsd);
@@ -592,7 +590,6 @@ export function decideClosing(input: {
     const targets = input.prospects.filter(
       (p) =>
         candidateComplete(p) &&
-        !!p.etd &&
         dayOf(p.etd) <= limit &&
         couldJoinGroup(picked[0], p),
     );

@@ -302,6 +302,12 @@ export const DEFAULT_SETTINGS = {
    * Supplier responder. Agente em branco: o único agente de carga ativo.
    */
   freightTransitDays: 45,
+  /**
+   * Prazo de entrega sem programação: a Pre-order + estes dias; e a margem
+   * somada ao trânsito no ETA (dono, 22/12/2026; docs/PRODUCTION.md).
+   */
+  deliveryDeadlineDays: 120,
+  etaMarginDays: 3,
   freightSlackDays: 7,
   freightSingleValueUsd: 50000,
   freightAdvanceWindowDays: 15,

@@ -32,7 +32,7 @@ export const pt = {
   "freightBooking.auto.title": "O que o portal vai fazer",
   "freightBooking.auto.send":
     "Fecha e envia ao agente de carga na próxima passada: {reason}.",
-  "freightBooking.auto.wait.eta":
+  "freightBooking.auto.wait.deadline":
     "Fica aberta recebendo novas inspeções até {date} (ou até 5 containers) e então fecha sozinha.",
   "freightBooking.auto.wait.answer":
     "Espera a resposta dos Suppliers sobre adiantar a produção, até {date}.",
@@ -48,7 +48,7 @@ export const pt = {
     "Pedido só do portal (teste): o portal nunca envia sozinho. Monte à mão.",
   "freightBooking.reason.value":
     "um container acima do valor das Configurações",
-  "freightBooking.reason.eta": "a folga até o ETA acabou",
+  "freightBooking.reason.deadline": "a folga até o Prazo de entrega acabou",
   "freightBooking.reason.max": "chegou a 5 containers",
   "freightBooking.reason.advance": "a produção adiantada entrou",
   "freightBooking.reason.single":
@@ -196,7 +196,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.auto.title": "What the portal will do",
   "freightBooking.auto.send":
     "Closes and sends to the freight forwarder on the next run: {reason}.",
-  "freightBooking.auto.wait.eta":
+  "freightBooking.auto.wait.deadline":
     "Stays open for new inspections until {date} (or 5 containers), then closes by itself.",
   "freightBooking.auto.wait.answer":
     "Waits for the Suppliers to answer about advancing production, until {date}.",
@@ -211,7 +211,8 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.auto.manual":
     "Portal-only order (test): the portal never sends it by itself. Build it by hand.",
   "freightBooking.reason.value": "one container above the value in Settings",
-  "freightBooking.reason.eta": "no slack left before the ETA",
+  "freightBooking.reason.deadline":
+    "no slack left before the delivery deadline",
   "freightBooking.reason.max": "it reached 5 containers",
   "freightBooking.reason.advance": "the advanced production came in",
   "freightBooking.reason.single": "no other order fills another container",
@@ -355,7 +356,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.weight": "每柜 {kg} kg（上限 {max} kg）",
   "freightBooking.auto.title": "系统将执行",
   "freightBooking.auto.send": "下次运行时关闭并发送给货代：{reason}。",
-  "freightBooking.auto.wait.eta":
+  "freightBooking.auto.wait.deadline":
     "继续接收新的验货至 {date}（或满 5 柜），然后自动关闭。",
   "freightBooking.auto.wait.answer": "等待供应商回复是否提前生产，至 {date}。",
   "freightBooking.auto.wait.inspection":
@@ -369,7 +370,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.auto.manual":
     "仅系统内订单（测试）：系统不会自动发送。请手动拼柜。",
   "freightBooking.reason.value": "单柜金额超过设置",
-  "freightBooking.reason.eta": "距 ETA 已无余量",
+  "freightBooking.reason.deadline": "距交货期限已无余量",
   "freightBooking.reason.max": "已满 5 柜",
   "freightBooking.reason.advance": "提前生产的货物已到",
   "freightBooking.reason.single": "没有其他订单可再装满一柜",

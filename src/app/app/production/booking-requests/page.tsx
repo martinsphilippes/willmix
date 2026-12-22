@@ -285,6 +285,7 @@ export default async function BookingRequestsPage({
     colShare: t("freightBooking.col.share"),
     colInspected: t("freightBooking.col.inspected"),
     colEtd: t("freightBooking.col.etd"),
+    colDue: t("deliveryDates.due"),
     kindSample: t("freightBooking.kind.sample"),
     kindDelivery: t("freightBooking.kind.delivery"),
     missingPacking: t("freightBooking.missingPacking"),

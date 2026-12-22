@@ -303,7 +303,7 @@ function RoundsTable({
       <thead>
         <tr>
           <Th>{t("purchaseRounds.col.round")}</Th>
-          <Th>{t("purchaseRounds.col.etd")}</Th>
+          <Th>{t("deliveryDates.due")}</Th>
           {packed ? (
             <Th className="text-right">
               {t("supplierRequests.variant.col.packs")}

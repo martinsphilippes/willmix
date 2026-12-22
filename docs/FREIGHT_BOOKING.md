@@ -3,7 +3,7 @@
 ## A regra que vale hoje
 
 - **O portal fecha e envia sozinho** (dono, 22/12/2026): depois da Inspeção aprovada, junta as inspeções de um mesmo Supplier, local de envio, porto de destino e categoria (Wellmix Glass, Cerâmica, Brinquedos ou UD Diversos) em 1 a 5 containers inteiros, cada um com 98% ou mais e dentro do peso, e envia ao agente de carga com a ficha "Booking Request", sem valor (seções 1, 2 e 4). Montar à mão continua possível em `/app/production/booking-requests`.
-- **Quando sai**: 5 containers, na hora; de 2 a 4, quando `ETA − trânsito ≤ ETD + X`; 1 acima de USD 50.000, na hora; 1 até esse valor, depois de perguntar aos Suppliers se adiantam a produção (seção 3). Os números ficam nas Configurações, aba Pedido e produção.
+- **Quando sai**: 5 containers, na hora; de 2 a 4, quando `Prazo de entrega − trânsito ≤ ETD + X`; 1 acima de USD 50.000, na hora; 1 até esse valor, depois de perguntar aos Suppliers se adiantam a produção (seção 3). Os números ficam nas Configurações, aba Pedido e produção.
 - **O agente de carga** responde uma vez por todos os pedidos, com o número e o documento do booking, obrigatório. O passo `booking` só fica pronto com a solicitação enviada (`primeBookingGate`, erro `freight_booking_required`).
 - **Vão à parte**: a amostra emergencial, sozinha, por aéreo (`ensureAirBookings`); o pedido só do portal (`portalOnly`), que nunca é enviado sozinho.
 - **Inspeção parcial** (dono, 21/12/2026, seção 7): o que entra na solicitação é a quantidade inspecionada. A parte vira um pedido só do portal, que nunca vai ao Sankhya, e o original volta para a inspeção do que falta; o que já foi aprovado fica aprovado.
@@ -24,7 +24,7 @@ Depois da Inspeção aprovada, o portal junta as inspeções em containers cheio
 ## 2. Quando o portal fecha (`decideClosing`)
 
 1. **5 containers**: sai na hora.
-2. **2 a 4 containers**: sai quando `ETA − trânsito ≤ ETD + X`. Com folga, fica aberta recebendo inspeções e fecha sozinha X dias antes do embarque limite (ETA − trânsito). Vale o ETA mais cedo e o ETD mais tarde.
+2. **2 a 4 containers**: sai quando `Prazo de entrega − trânsito ≤ ETD + X`. Com folga, fica aberta recebendo inspeções e fecha sozinha X dias antes do embarque limite (Prazo de entrega − trânsito). Vale o Prazo de entrega mais cedo e o ETD mais tarde. A conta é pelo Prazo de entrega, a data prometida, e não pelo ETA (dono, 22/12/2026): depois do sinal o ETA é ETD + trânsito + 3 e nunca teria folga (docs/PRODUCTION.md).
 3. **1 container com o valor dos itens acima de USD 50.000**: sai.
 4. **1 container até esse valor**: o portal procura pedidos do mesmo grupo que ainda vão à Inspeção, com o ETD até 15 dias depois do ETD da solicitação, e pergunta aos Suppliers se adiantam a produção para o ETD da solicitação + 7 dias (seção 3). Só pergunta se o volume deles **enche outro container**. Sem ninguém a perguntar, sai com 1.
 
@@ -37,7 +37,7 @@ Os números ficam em **Configurações → Pedido e produção**: trânsito (45)
 ## 3. Adiantar a produção
 
 - A pergunta (`freight_advances`) vai por aviso e pendência ao Supplier, na tela `/app/orders/<id>/advance`, com o novo ETD e o prazo de 2 dias.
-- **Sim**: ele informa a **nova data de inspeção**, até o novo ETD. O ETD do pedido passa para o novo (se era depois) e a inspeção fica marcada. O booking não espera o ETD + 7: espera a **inspeção** desse pedido. Aprovada, ela entra na solicitação, que fecha com o novo ETD como data da carga, mesmo com atraso no ETA.
+- **Sim**: ele informa a **nova data de inspeção**, até o novo ETD. O ETD do pedido passa para o novo (se era depois) e a inspeção fica marcada. O booking não espera o ETD + 7: espera a **inspeção** desse pedido. Aprovada, ela entra na solicitação, que fecha com o novo ETD como data da carga, mesmo com atraso no Prazo de entrega.
 - O Sim só segura a solicitação se o volume encher outro container, e até a **data da inspeção que o Supplier assumiu + 1 dia** (dono, 22/12/2026): sem a inspeção aprovada até lá, sai com 1 container. Remarcar a inspeção depois do Sim não estende essa espera.
 - **Não** ou sem resposta em 2 dias: sai com 1 container.
 - A Wellmix vê as perguntas e as respostas na tela das solicitações.
@@ -88,7 +88,7 @@ O documento do booking (Freight Reference) é obrigatório com o número nos doi
 
 ### Leitura a confirmar com o dono
 
-- Sem o ETD, vale o dia da Inspeção; sem o ETA, o ETD + trânsito (sem folga: sai).
+- Todo pedido tem ETD, ETA e Prazo de entrega (dono, 22/12/2026; docs/PRODUCTION.md): não há mais regra para a falta deles.
 
 ## 7. Inspeção parcial (dono, 21/12/2026)
 

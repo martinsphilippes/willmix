@@ -55,7 +55,7 @@ const cand = (
   readyAt: "2026-12-30",
   inspectedAt: "2026-12-20",
   etd: "2026-12-30",
-  eta: null,
+  dueAt: "2027-02-13",
   valueUsd: 10_000,
   lines: [
     {
@@ -150,33 +150,33 @@ describe("decideClosing", () => {
     ).toBe("ask");
   });
 
-  it("2 containers: sai quando ETA − trânsito ≤ ETD + X", () => {
+  it("2 containers: sai quando Prazo de entrega − trânsito ≤ ETD + X", () => {
     // 2027-02-20 − 45 = 2027-01-06 = ETD (30/12) + 7: sai.
-    const eta = (d: string) => [
-      cand("o1", 69.5, { eta: d }),
-      cand("o2", 69.5, { eta: d }),
+    const due = (d: string) => [
+      cand("o1", 69.5, { dueAt: d }),
+      cand("o2", 69.5, { dueAt: d }),
     ];
-    expect(decide(eta("2027-02-20"))).toMatchObject({
+    expect(decide(due("2027-02-20"))).toMatchObject({
       action: "send",
-      reason: "eta",
+      reason: "deadline",
     });
     // Um dia a mais de folga: espera até 7 dias antes do embarque limite.
-    expect(decide(eta("2027-02-21"))).toMatchObject({
+    expect(decide(due("2027-02-21"))).toMatchObject({
       action: "wait",
-      reason: "eta",
+      reason: "deadline",
       until: "2026-12-31",
     });
     // Chegou o dia: sai sozinha.
     expect(
-      decide(eta("2027-02-21"), [], [], new Date("2026-12-31T03:00:00Z")),
-    ).toMatchObject({ action: "send", reason: "eta" });
+      decide(due("2027-02-21"), [], [], new Date("2026-12-31T03:00:00Z")),
+    ).toMatchObject({ action: "send", reason: "deadline" });
   });
 
   it("5 containers saem na hora", () => {
     expect(
       decide(
         Array.from({ length: 6 }, (_, i) =>
-          cand(`o${i + 1}`, 69.8, { eta: "2027-12-01" }),
+          cand(`o${i + 1}`, 69.8, { dueAt: "2027-12-01" }),
         ),
       ),
     ).toMatchObject({ action: "send", reason: "max" });
@@ -252,7 +252,7 @@ describe("decideClosing", () => {
     ).toMatchObject({ action: "send", reason: "single" });
     // Inspecionado: fecha com 2 e o ETD da solicitação é o novo.
     expect(
-      decide([...list, cand("p1", 69.5, { eta: "2027-12-01" })], [], yes),
+      decide([...list, cand("p1", 69.5, { dueAt: "2027-12-01" })], [], yes),
     ).toMatchObject({
       action: "send",
       reason: "advance",

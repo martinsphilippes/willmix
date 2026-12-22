@@ -2,7 +2,7 @@
 
 ## A regra que vale hoje
 
-- **Calendário da programação** (dono, 04/12/2026): em Pedido → Pedidos, o seletor Lista | Calendário abre `/app/orders/calendar` com cada entrega no dia dela (dia combinado, embarque, chegada ao porto e chegada na Wellmix; filtro `?k=`, mês `?m=`), a Wellmix vê todos e o fornecedor só os dele (`src/lib/purchase-calendar.ts`). `docs/INTERACOES.md`: roteiros das interações entre usuários (I2, Analista Wellmix ↔ Supplier/Trading, com o teste `tests/e2e/interaction-i2.spec.ts`, sem administrador).
+- **Calendário da programação** (dono, 04/12/2026): em Pedido → Pedidos, o seletor Lista | Calendário abre `/app/orders/calendar` com cada entrega no dia dela (Prazo de entrega, embarque, chegada ao porto e chegada na Wellmix; filtro `?k=`, mês `?m=`), a Wellmix vê todos e o fornecedor só os dele (`src/lib/purchase-calendar.ts`). `docs/INTERACOES.md`: roteiros das interações entre usuários (I2, Analista Wellmix ↔ Supplier/Trading, com o teste `tests/e2e/interaction-i2.spec.ts`, sem administrador).
 
 <!-- fim da regra -->
 
@@ -130,10 +130,9 @@ pedido (o filho da entrega, se já nasceu). Embaixo, a lista das datas do mês
 com o fornecedor, as peças e os containers. Só leitura: nada grava e nada
 muda no que vai ao Sankhya.
 
-- **Datas (decisão do dono: as três):** o dia combinado da entrega
-  (`purchaseRounds[].expectedAt`), o embarque e a chegada ao porto
-  (`importTerms.deliveries[i].etd`/`.eta`) e, quando há, a chegada na Wellmix
-  (`.wellmixAt`). O filtro "Datas" (`?k=delivery|etd|eta|wellmix`) mostra só
+- **Datas (decisão do dono: as três):** o Prazo de entrega,
+  o embarque, a chegada ao porto e a chegada na Wellmix, por `deliveryDates`
+  (docs/PRODUCTION.md, "Prazo de entrega, ETD e ETA"; dono, 22/12/2026). O filtro "Datas" (`?k=delivery|etd|eta|wellmix`) mostra só
   uma; o mês vai em `?m=AAAA-MM`.
 - **Pedido sem programação:** as datas do pedido de importação (uma
   entrega). **Pedido vindo do Sankhya:** a chegada na Wellmix

@@ -19,7 +19,9 @@ const dayText = (iso: string | null, t: Translate) =>
   formatDate(iso?.slice(0, 10), t);
 
 export function PreProductionHeads({ t }: { t: Translate }) {
-  const head = (key: "paid" | "start" | "ack" | "etd" | "inspection") => (
+  const head = (
+    key: "paid" | "start" | "ack" | "etd" | "inspection" | "due" | "eta",
+  ) => (
     <Th className={nowrap} data-pre-production-head={key}>
       <span title={t(`preProduction.col.${key}.hint`)}>
         {t(`preProduction.col.${key}`)}
@@ -33,6 +35,8 @@ export function PreProductionHeads({ t }: { t: Translate }) {
       {head("ack")}
       {head("etd")}
       {head("inspection")}
+      {head("due")}
+      {head("eta")}
     </>
   );
 }
@@ -85,6 +89,12 @@ export function PreProductionTds({
       </Td>
       <Td className={nowrap} data-pre-production="inspection">
         {dayText(c?.inspectionDueAt ?? null, t)}
+      </Td>
+      <Td className={nowrap} data-pre-production="due">
+        {dayText(c?.dueAt ?? null, t)}
+      </Td>
+      <Td className={nowrap} data-pre-production="eta">
+        {dayText(c?.eta ?? null, t)}
       </Td>
     </>
   );

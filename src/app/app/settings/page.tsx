@@ -134,6 +134,8 @@ type PurchaseDaysField =
   | "purchaseInspectionMaxAttempts"
   | "urgentSampleEtdDays"
   | "freightTransitDays"
+  | "deliveryDeadlineDays"
+  | "etaMarginDays"
   | "freightSlackDays"
   | "freightAdvanceWindowDays"
   | "freightAdvanceEtdDays"
@@ -771,11 +773,21 @@ export default async function SettingsPage({
               )}
             </div>
           </Group>
+          {/* Prazo de entrega e ETA (dono, 22/12/2026; docs/PRODUCTION.md). */}
+          <Group title={t("deliveryDates.settings.title")}>
+            <div className={grid}>
+              {days(
+                "deliveryDeadlineDays",
+                t("deliveryDates.settings.deadline"),
+              )}
+              {days("freightTransitDays", t("freightBooking.settings.transit"))}
+              {days("etaMarginDays", t("deliveryDates.settings.margin"))}
+            </div>
+          </Group>
           {/* Fechamento automático da Solicitação de Booking (dono,
               22/12/2026; docs/FREIGHT_BOOKING.md). */}
           <Group title={t("freightBooking.settings.title")}>
             <div className={grid}>
-              {days("freightTransitDays", t("freightBooking.settings.transit"))}
               {days("freightSlackDays", t("freightBooking.settings.slack"))}
               <Field label={t("freightBooking.settings.value")}>
                 <Input

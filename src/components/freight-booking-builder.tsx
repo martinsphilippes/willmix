@@ -23,7 +23,9 @@ export interface BuilderRow extends BookingCandidate {
   cbm: number;
   cartons: number;
   complete: boolean;
-  etd: string | null;
+  etd: string;
+  /** Prazo de entrega. */
+  dueAt: string;
   sampleOrder: boolean;
 }
 
@@ -108,6 +110,7 @@ export function FreightBookingBuilder({
             <Th className="text-right">{texts.colShare}</Th>
             <Th>{texts.colInspected}</Th>
             <Th>{texts.colEtd}</Th>
+            <Th>{texts.colDue}</Th>
           </tr>
         </thead>
         <tbody>
@@ -165,6 +168,7 @@ export function FreightBookingBuilder({
                 </Td>
                 <Td>{date(r.inspectedAt)}</Td>
                 <Td>{date(r.etd)}</Td>
+                <Td>{date(r.dueAt)}</Td>
               </tr>
             );
           })}

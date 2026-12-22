@@ -257,8 +257,8 @@ export function SupplierRequestTable({
     "masterCartonQty",
     "innerQty",
     "cbmPerCarton",
-    // "ETD": a data de cada programação (dono, 07/12/2026; antes
-    // "Programações", com o número delas).
+    // Prazo de entrega: a data de cada programação (dono, 22/12/2026; antes
+    // "ETD" e "Programações", com o número delas).
     "rounds",
     "perRound",
     "quantity",
@@ -294,7 +294,7 @@ export function SupplierRequestTable({
     setMode && SET_COLS.has(c)
       ? k(`set.col.${c}`)
       : c === "rounds"
-        ? k("col.etd")
+        ? t("deliveryDates.due")
         : k(`col.${c}`);
   // Condições iniciais (primeira resposta) e finais (as que valem hoje).
   // Incoterm, moeda e preço, nessa ordem (dono, 07/12/2026).

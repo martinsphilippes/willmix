@@ -90,8 +90,8 @@ export function PurchaseScheduleTable({
         <thead>
           <tr>
             <Th>{t("purchaseRounds.col.round")}</Th>
-            {/* "ETD": a data da programação (dono, 07/12/2026). */}
-            <Th>{t("purchaseRounds.col.etd")}</Th>
+            {/* Prazo de entrega: a data da programação (dono, 22/12/2026). */}
+            <Th>{t("deliveryDates.due")}</Th>
             <Th className="text-right">{t("purchaseRounds.col.pieces")}</Th>
             {packing ? (
               <>
