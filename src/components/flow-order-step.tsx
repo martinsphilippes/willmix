@@ -33,7 +33,7 @@ import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
 import { ChatOpenButton } from "./chat-open-button";
 import { ActionsTd, ActionsTh } from "./table-parts";
-import { OrderShippingCard } from "./order-shipping-card";
+import { OrderShippingCard, sampleStages } from "./order-shipping-card";
 import { ShippingSummaryCard } from "./shipping-summary-card";
 import { CommercialPhotoCard } from "./commercial-photo-card";
 import { StepFlowBar } from "./step-flow-bar";
@@ -74,6 +74,7 @@ import {
   laneInputKeys,
   LANE_KEYS,
   isSampleMediaKey,
+  sampleReviewSources,
   laneKey,
   baseKeyOf,
   isAutoGateKey,
@@ -175,6 +176,8 @@ export async function FlowOrderInStep({
     sheetDone?: string | null;
     /** Dados do pedido para o booking (dono, 21/12/2026). */
     shippingDone?: string | null;
+    /** Pedido de amostras: o bloco da ação ("data" ou "boxes"). */
+    shippingAt?: string | null;
     /** Agenda da certificação mudou agora (?certAgenda=saved). */
     certAgendaSaved?: boolean;
     /** Memorial de certificação: o aviso e o erro da última ação. */
@@ -245,12 +248,16 @@ export async function FlowOrderInStep({
       : Promise.resolve(null),
   ]);
   const approvesOwn = (r: Requirement) => {
+    // A amostra: a aprovação confere as fotos e o vídeo do fornecedor. Ele a
+    // vê, para o produto só aparecer concluído depois de aprovado (dono,
+    // 22/12/2026).
     const source = approvalSourceOf(r.key);
+    const sources = source ? [source] : sampleReviewSources(r.key);
     return (
-      !!source &&
+      sources.length > 0 &&
       requirements.some(
         (x) =>
-          x.key === source &&
+          sources.includes(x.key) &&
           (x.role === user.role || canSubmitRequirement(user, order, x)),
       )
     );
@@ -446,7 +453,6 @@ export async function FlowOrderInStep({
             text,
             images: [],
             file: null,
-            ...(r.type === "date" ? { day: r.value.slice(0, 10) } : {}),
           };
         },
         redo: mayRedo,
@@ -456,6 +462,16 @@ export async function FlowOrderInStep({
   const focusRow = focusOn
     ? (productRows.find((p) => p.itemId === focus) ?? null)
     : null;
+  // Pedido de amostras: os dados do pedido e as caixas são do pedido inteiro,
+  // fora da tela de um produto só.
+  const sample = shipping?.kind === "sample" && !focusRow ? shipping : null;
+  const shippingNotice = (part: "data" | "boxes") =>
+    notices.shippingAt === part
+      ? {
+          error: notices.sheetError ?? null,
+          done: notices.shippingDone ?? null,
+        }
+      : {};
   // Foto comercial da agência no produto aberto do Artwork (dono, 20/12/2026).
   const commercialItem =
     focusRow && id === "order/art"
@@ -502,8 +518,8 @@ export async function FlowOrderInStep({
             const s = flowStepOfImportKey(v.template.key);
             return s && stepId(s) === id;
           })
-          // Retirada das amostras por produto (dono, 18/12/2026): a data vai
-          // na tabela de produtos; o passo do pedido fecha sozinho.
+          // Retirada das amostras: a data vai nos dados do pedido para o
+          // booking; o passo do pedido fecha sozinho.
           .filter(
             (v) => !(v.template.key === "samples_picked" && productRows.length),
           )
@@ -1505,7 +1521,7 @@ export async function FlowOrderInStep({
             </>
           ) : null}
           {/* Dados do pedido para o booking (dono, 21/12/2026). */}
-          {shipping ? (
+          {shipping && shipping.kind === "purchase" ? (
             <OrderShippingCard
               t={t}
               view={shipping}
@@ -1525,6 +1541,7 @@ export async function FlowOrderInStep({
               trading={supplier?.type === "trading"}
               // O briefing foi para a Seleção (dono, 17/12/2026).
               briefWritten={null}
+              {...(sample ? sampleStages(t, sample) : {})}
               agencyMissingHref={
                 // No bolsão: sem agência nem o Designer da Wellmix (D6b).
                 id === "order/art" &&
@@ -1534,6 +1551,19 @@ export async function FlowOrderInStep({
                   ? AGENCY_POOL_HREF
                   : null
               }
+            />
+          ) : null}
+          {/* Passo Amostra em três blocos (dono, 22/12/2026;
+              docs/SAMPLE_FLOW.md): 1. dados do pedido, 2. produtos e
+              3. Montagem de caixas. */}
+          {sample ? (
+            <OrderShippingCard
+              t={t}
+              view={sample}
+              returnTo={returnTo}
+              part="data"
+              title={`1. ${t("orderShipping.title")}`}
+              {...shippingNotice("data")}
             />
           ) : null}
           {/* Fotos da amostra e aprovação (dono, 20/12/2026): o que o
@@ -1560,6 +1590,17 @@ export async function FlowOrderInStep({
               touches={productTouches}
               chat={productChat}
               firstFills={firstFills}
+              title={sample ? `2. ${t("stepProducts.title")}` : null}
+              boxes={
+                sample
+                  ? new Map(
+                      productRows.map((r) => [
+                        r.itemId,
+                        sample.units.filter((u) => u.orderItemId === r.itemId),
+                      ]),
+                    )
+                  : null
+              }
               lanes={productLanes ?? []}
               current={focusOn ? focus : null}
               // Preenchimento em massa (dono, 17/12/2026, passo Embalagem).
@@ -1568,6 +1609,16 @@ export async function FlowOrderInStep({
                   ? { stepId: id, orderId: order.id, returnTo }
                   : null
               }
+            />
+          ) : null}
+          {sample ? (
+            <OrderShippingCard
+              t={t}
+              view={sample}
+              returnTo={returnTo}
+              part="boxes"
+              title={`3. ${t("orderShipping.boxes.title")}`}
+              {...shippingNotice("boxes")}
             />
           ) : null}
           {/* Foto comercial da agência, além do artwork (dono, 20/12/2026):

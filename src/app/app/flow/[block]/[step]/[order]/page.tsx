@@ -131,6 +131,7 @@ export default async function FlowOrderStepPage({
       sheetError: str("error"),
       sheetDone: str("sheetDone"),
       shippingDone: str("shippingDone"),
+      shippingAt: str("shippingAt"),
       certAgendaSaved: str("certAgenda") === "saved",
       certMemorialDone: str("certMemorial"),
       certMemorialError: str("error"),
@@ -190,6 +191,8 @@ export default async function FlowOrderStepPage({
       {str("error") &&
       str("error") !== "reject_note_short" &&
       !(block === "production" && step.key === "inspection") &&
+      // Dados do pedido e Montagem de caixas da amostra: o erro vai no bloco.
+      !str("shippingAt") &&
       !(block === "order" && step.key === "certification") &&
       !(block === "sales" && step.key === "sale") ? (
         <div className="mb-3" data-flow-order-error={str("error")}>

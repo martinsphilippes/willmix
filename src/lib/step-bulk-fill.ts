@@ -10,7 +10,7 @@ import { LANE_KEYS } from "./purchase-lanes";
  */
 
 /** Como a coluna é preenchida: um número ou um arquivo (foto ou faca). */
-export type BulkFillKind = "number" | "photo" | "file" | "video" | "date";
+export type BulkFillKind = "number" | "photo" | "file" | "video";
 
 /** As colunas com preenchimento em massa, por passo, e o que cada uma pede. */
 export const STEP_BULK_FILL: Readonly<
@@ -21,18 +21,14 @@ export const STEP_BULK_FILL: Readonly<
     [LANE_KEYS.hdPhoto]: "photo",
     [LANE_KEYS.leadTime]: "number",
   },
-  // Passo Amostra (dono, 18/12/2026): a data da retirada das amostras, no
-  // campo de cada linha e no "Preencher" do alto da coluna.
-  // As fotos e o vídeo da amostra também (dono, 21/12/2026: "a mesma
+  // Passo Amostra: as fotos e o vídeo (dono, 21/12/2026: "a mesma
   // capacidade de preenchimento massivo" da Embalagem): a mesma foto ou o
   // mesmo vídeo para os produtos marcados.
   "production/sample": {
-    [LANE_KEYS.samplePickup]: "date",
     [LANE_KEYS.samplePhotoBox]: "photo",
     [LANE_KEYS.samplePhotoOut]: "photo",
     [LANE_KEYS.samplePhotoScale]: "photo",
     [LANE_KEYS.samplePhotoWater]: "photo",
-    [LANE_KEYS.samplePhotoNumbered]: "photo",
     [LANE_KEYS.samplePhotoPackage]: "photo",
     [LANE_KEYS.sampleVideo]: "video",
   },
@@ -43,16 +39,6 @@ export const BULK_FILL_STEPS = Object.keys(STEP_BULK_FILL) as [
   string,
   ...string[],
 ];
-
-/** Dia da coluna de data (AAAA-MM-DD, um dia que existe); nulo se não for. */
-export function parseBulkDate(raw: string): string | null {
-  const day = raw.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
-  const at = new Date(`${day}T00:00:00Z`);
-  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day
-    ? day
-    : null;
-}
 
 /** O que a coluna pede no preenchimento em massa; nulo sem ele. */
 export const bulkFillKind = (

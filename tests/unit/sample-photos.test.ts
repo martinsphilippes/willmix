@@ -6,13 +6,17 @@ import {
   LANE_KEYS,
   blockedBy,
   isRetiredInspectionItem,
-  isRetiredSamplePhoto,
+  isRetiredSampleItem,
   isSampleMediaKey,
   laneInputKeys,
   laneKey,
   sampleReviewSources,
 } from "@/lib/purchase-lanes";
-import { stepProductLanes } from "@/lib/step-products";
+import {
+  laneRequirements,
+  productNow,
+  stepProductLanes,
+} from "@/lib/step-products";
 import { requirementStepOfKey } from "@/lib/flow";
 
 /*
@@ -33,15 +37,27 @@ describe("fotos da amostra e aprovação", () => {
       { key: k(LANE_KEYS.sampleReview), status: "pending" },
     ];
     expect(blockedBy(k(LANE_KEYS.sampleReview), old)).toEqual([]);
-    expect(isRetiredSamplePhoto(old[0])).toBe(true);
-    expect(isRetiredSamplePhoto(old[1])).toBe(true);
+    expect(isRetiredSampleItem(old[0])).toBe(true);
+    expect(isRetiredSampleItem(old[1])).toBe(true);
     expect(isRetiredInspectionItem(old[0])).toBe(true);
-    expect(isRetiredSamplePhoto({ ...old[0], status: "done" })).toBe(false);
+    expect(isRetiredSampleItem({ ...old[0], status: "done" })).toBe(false);
     expect(
-      isRetiredSamplePhoto({
+      isRetiredSampleItem({
         key: k(LANE_KEYS.samplePhotoPackage),
         status: "pending",
         required: false,
+      }),
+    ).toBe(false);
+    // A foto das caixas numeradas e a data por produto também saíram (dono,
+    // 22/12/2026); a foto já enviada fica à vista.
+    for (const base of [LANE_KEYS.samplePhotoNumbered, LANE_KEYS.samplePickup])
+      expect(isRetiredSampleItem({ key: k(base), status: "pending" })).toBe(
+        true,
+      );
+    expect(
+      isRetiredSampleItem({
+        key: k(LANE_KEYS.samplePhotoNumbered),
+        status: "done",
       }),
     ).toBe(false);
     // Emergencial: a foto na balança e o vídeo.
@@ -52,12 +68,10 @@ describe("fotos da amostra e aprovação", () => {
         status: "pending",
         required: false,
       },
-      { key: k(LANE_KEYS.samplePhotoNumbered), status: "pending" },
       { key: k(LANE_KEYS.sampleVideo), status: "pending" },
       { key: k(LANE_KEYS.sampleReview), status: "pending" },
     ];
     expect(blockedBy(k(LANE_KEYS.sampleReview), urgent)).toEqual([
-      k(LANE_KEYS.samplePhotoNumbered),
       k(LANE_KEYS.sampleVideo),
     ]);
   });
@@ -71,7 +85,6 @@ describe("fotos da amostra e aprovação", () => {
         status: "pending",
         required: false,
       },
-      { key: k(LANE_KEYS.samplePhotoNumbered), status: "done" },
       { key: k(LANE_KEYS.samplePhotoPackage), status: "pending" },
       { key: k(LANE_KEYS.sampleVideo), status: "done" },
       { key: k(LANE_KEYS.sampleReview), status: "pending" },
@@ -79,7 +92,7 @@ describe("fotos da amostra e aprovação", () => {
     expect(blockedBy(k(LANE_KEYS.sampleReview), normal)).toEqual([
       k(LANE_KEYS.samplePhotoPackage),
     ]);
-    normal[3].status = "done";
+    normal[2].status = "done";
     expect(blockedBy(k(LANE_KEYS.sampleReview), normal)).toEqual([]);
   });
 
@@ -101,10 +114,8 @@ describe("fotos da amostra e aprovação", () => {
   it("tudo no passo Amostra, na tabela de produtos", () => {
     const lanes = stepProductLanes("production/sample") ?? [];
     for (const base of [
-      LANE_KEYS.samplePickup,
       LANE_KEYS.samplePhotoBox,
       LANE_KEYS.samplePhotoScale,
-      LANE_KEYS.samplePhotoNumbered,
       LANE_KEYS.samplePhotoPackage,
       LANE_KEYS.sampleVideo,
       LANE_KEYS.sampleReview,
@@ -112,5 +123,40 @@ describe("fotos da amostra e aprovação", () => {
       expect(lanes).toContain(base);
       expect(requirementStepOfKey(k(base))).toBe("production/sample");
     }
+    expect(lanes).not.toContain(LANE_KEYS.samplePickup);
+    expect(lanes).not.toContain(LANE_KEYS.samplePhotoNumbered);
+  });
+
+  it("o produto só conclui aprovado, e a balança com água não o segura", () => {
+    const lanes = stepProductLanes("production/sample")!;
+    const row = (review: Requirement["status"]) => {
+      const all = [
+        { key: k(LANE_KEYS.samplePhotoScale), status: "done" as const },
+        {
+          key: k(LANE_KEYS.samplePhotoWater),
+          status: "pending" as const,
+          required: false,
+        },
+        { key: k(LANE_KEYS.sampleVideo), status: "done" as const },
+        { key: k(LANE_KEYS.sampleReview), status: review },
+      ].map((r) => ({
+        ...r,
+        role: (r.key.startsWith("sample_review")
+          ? "operator"
+          : "supplier") as Requirement["role"],
+      }));
+      return productNow(
+        lanes,
+        laneRequirements("production/sample", all).get(item)!,
+        all,
+        { viewer: "supplier" },
+      );
+    };
+    expect(row("pending")).toMatchObject({
+      state: "with",
+      party: "wellmix",
+      action: LANE_KEYS.sampleReview,
+    });
+    expect(row("done").state).toBe("done");
   });
 });

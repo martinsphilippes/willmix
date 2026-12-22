@@ -152,6 +152,8 @@ export async function sendOrderShipping(
   supplier: User,
   orderId: string,
   reviewer?: User,
+  /** Pedido de amostras: a data da retirada. */
+  pickupDate = new Date().toISOString().slice(0, 10),
 ) {
   const svc = await import("@/lib/services/order-shipping");
   const view = await svc.orderShippingView(supplier, orderId);
@@ -160,6 +162,7 @@ export async function sendOrderShipping(
     await svc.saveOrderShipping(supplier, orderId, {
       address: view.suggestedAddress ?? "Fábrica de teste, Ningbo",
       originPort: view.defaultPort ?? view.ports[0] ?? "NINGBO",
+      ...(view.kind === "sample" ? { pickupDate } : {}),
       cartons: Object.fromEntries(
         view.cartonLines.map((l) => [l.key, String(l.suggested ?? 1)]),
       ),

@@ -11,9 +11,10 @@ import type {
  * - Pedido de compra (no passo Inspeção): local de envio do container, porto
  *   de origem, porto de destino (do pedido), caixas de cada produto e os
  *   totais que o portal calcula (peso líquido, peso bruto e CBM).
- * - Pedido de amostras (no passo Amostra): os mesmos local e portos e as
- *   caixas montadas com os produtos e variações do pedido (foto, medidas,
- *   cubagem e etiqueta de cada uma).
+ * - Pedido de amostras (no passo Amostra; dono, 22/12/2026): os mesmos local
+ *   e portos, a data da retirada das amostras (uma por pedido) e as caixas
+ *   montadas com os produtos aprovados do pedido (foto, medidas, cubagem e
+ *   etiqueta de cada uma).
  *
  * A Wellmix (ou o GP do book) diz Sim ou Não a cada dado, como na inspeção
  * dos produtos.
@@ -32,12 +33,30 @@ export const PURCHASE_SHIPPING_KEYS = [
   "cbmTotal",
 ] as const;
 
-/** No pedido de amostras: local, portos e cada caixa. */
+/** No pedido de amostras: local, portos, data da retirada e cada caixa. */
 export const SAMPLE_SHIPPING_BASE_KEYS = [
   "address",
   "originPort",
   "destinationPort",
+  "pickupDate",
 ] as const;
+
+/** Os dados do pedido de amostras que o Supplier informa (bloco 1). */
+export const SAMPLE_SUPPLIER_FIELDS = [
+  "address",
+  "originPort",
+  "pickupDate",
+] as const;
+
+/** Dia ISO que existe (AAAA-MM-DD); nulo se não for. */
+export function parseShippingDay(raw: string): string | null {
+  const day = raw.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day
+    ? day
+    : null;
+}
 
 export const boxKey = (id: string) => `box.${id}`;
 
@@ -161,6 +180,10 @@ export function shippingMissing(input: {
   nextInspectionAt?: string | null;
   /** Na parcial, falta informar as peças de cada cor de algum item. */
   colorsMissing?: boolean;
+  /** Pedido de amostras: a data da retirada. */
+  pickupDate?: string | null;
+  /** Pedido de amostras: há produto sem a aprovação da Wellmix (ou do GP). */
+  unapproved?: boolean;
 }): string[] {
   const missing: string[] = [];
   if (!input.address?.trim()) missing.push("address");
@@ -172,6 +195,8 @@ export function shippingMissing(input: {
       missing.push("nextInspection");
     if (input.partial && input.colorsMissing) missing.push("colors");
   } else {
+    if (!input.pickupDate) missing.push("pickupDate");
+    if (input.unapproved) missing.push("approval");
     if (!input.boxes?.length) missing.push("boxes");
     if (input.remaining > 0) missing.push("unboxed");
   }

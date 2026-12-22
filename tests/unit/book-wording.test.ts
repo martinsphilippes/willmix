@@ -29,6 +29,7 @@ const SHIP_BOOKING: string[] = [
   // que o agente de carga faz com eles.
   "orderShipping.title",
   "orderShipping.hint.sample",
+  "orderShipping.stage.data",
   "orderShipping.notify.sent.subject",
   "orderShipping.notify.returned.subject",
   "importFlow.shippingSummary",

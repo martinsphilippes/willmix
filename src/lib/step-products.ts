@@ -2,6 +2,7 @@ import {
   LANE_KEYS,
   baseKeyOf,
   blockedBy,
+  isSampleMediaKey,
   itemIdOf,
   laneTurnRole,
 } from "./purchase-lanes";
@@ -31,17 +32,15 @@ export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
   // download do Supplier (a validação da Wellmix saiu, também dos antigos).
   "order/art": [LANE_KEYS.art, LANE_KEYS.artFinal, LANE_KEYS.artDownloaded],
   "order/certification": [LANE_KEYS.memorial, LANE_KEYS.certificate],
-  // Pedido de amostras (dono, 18/12/2026): a data da retirada das amostras
-  // de cada produto, informada pelo fornecedor na própria tabela.
-  // As fotos (e, na emergencial, o vídeo) da amostra e a aprovação da
+  // Pedido de amostras: as fotos e o vídeo da amostra e a aprovação da
   // Wellmix ou do GP (dono, 20/12/2026); cada coluna só aparece com o item.
+  // A data da retirada e a foto das caixas saíram da tabela (dono,
+  // 22/12/2026): ficam nos dados do pedido e na Montagem de caixas.
   "production/sample": [
-    LANE_KEYS.samplePickup,
     LANE_KEYS.samplePhotoBox,
     LANE_KEYS.samplePhotoOut,
     LANE_KEYS.samplePhotoScale,
     LANE_KEYS.samplePhotoWater,
-    LANE_KEYS.samplePhotoNumbered,
     LANE_KEYS.samplePhotoPackage,
     LANE_KEYS.sampleVideo,
     LANE_KEYS.sampleReview,
@@ -154,6 +153,16 @@ export interface ProductNow {
   stage: number;
 }
 
+/**
+ * Item que quem envia pode deixar em branco e que não segura o produto: a
+ * foto da amostra na balança com água, "se houver".
+ */
+export const isOptionalLane = (r: {
+  key: string;
+  status: string;
+  required?: boolean | null;
+}) => r.required === false && r.status !== "done" && isSampleMediaKey(r.key);
+
 type Req = {
   key: string;
   status: Requirement["status"];
@@ -182,7 +191,7 @@ export function productNow(
   const offset = brief === undefined || brief === null ? 0 : 2;
   for (const [index, lane] of lanes.entries()) {
     const r = row.get(lane);
-    if (!r || r.status === "done") continue;
+    if (!r || r.status === "done" || isOptionalLane(r)) continue;
     const missing = blockedBy(r.key, [...all]);
     const blocker = missing.length
       ? (all.find((x) => x.key === missing[0]) ?? null)

@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import type { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { errorTextFor } from "@/i18n/error-text";
+import { errorTextFor, errorTextsFor } from "@/i18n/error-text";
 import {
   boxCbm,
   canEditShipping,
   PARTIAL_KEY,
+  SAMPLE_SUPPLIER_FIELDS,
   shippingEditable,
 } from "@/lib/order-shipping";
 import type { ShippingView } from "@/lib/services/order-shipping";
@@ -21,17 +22,21 @@ import {
   Textarea,
   Th,
   cx,
+  formatDate,
   intlOf,
 } from "@/components/ui";
+import { ActionForm } from "@/components/action-form";
 import { ActionError } from "@/components/action-error";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { PhotoInput } from "@/components/photo-input";
-import { SubmitButton } from "@/components/submit-button";
+import { QuickDialog } from "@/components/quick-dialog";
+import { FormDoneSignal, SubmitButton } from "@/components/submit-button";
+import type { ExtraStage } from "@/components/step-flow-bar";
 import { SuggestInput } from "@/components/suggest-input";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
-  addShippingBoxAction,
+  addShippingBoxStateAction,
   removeShippingBoxAction,
   reviewOrderShippingAction,
   saveOrderShippingAction,
@@ -53,6 +58,11 @@ const statusTone = {
  * (pedido de amostras). O Supplier informa o local de envio do container, o
  * porto de origem e as caixas; o portal põe o porto de destino e calcula os
  * totais; a Wellmix (ou o GP) diz Sim ou Não a cada dado.
+ *
+ * No pedido de amostras (dono, 22/12/2026) são dois blocos da tela: os dados
+ * do pedido, com a data da retirada (`part` "data"), e a Montagem de caixas,
+ * por modal, com o resumo das caixas, o envio para a Wellmix e a validação
+ * (`part` "boxes").
  */
 export function OrderShippingCard({
   t,
@@ -60,10 +70,16 @@ export function OrderShippingCard({
   returnTo,
   error = null,
   done = null,
+  part = null,
+  title = null,
 }: {
   t: T;
   view: ShippingView;
   returnTo: string;
+  /** Pedido de amostras: qual dos dois blocos; nulo no pedido de compra. */
+  part?: "data" | "boxes" | null;
+  /** Título, quando a tela numera os blocos. */
+  title?: string | null;
   error?: string | null;
   done?: string | null;
 }) {
@@ -73,6 +89,8 @@ export function OrderShippingCard({
     editing && canEditShipping(status, shipping?.review ?? null, key);
   const reviewing = view.canReview && status === "submitted";
   const reviewId = `order-shipping-review-${order.id}`;
+  const formId = `order-shipping-form-${order.id}`;
+  const pickupDate = shipping?.pickupDate ?? "";
   const number = (n: number | null, places = 3) =>
     n === null
       ? "—"
@@ -85,6 +103,7 @@ export function OrderShippingCard({
     <>
       <input type="hidden" name="orderId" value={order.id} />
       <input type="hidden" name="returnTo" value={returnTo} />
+      {part ? <input type="hidden" name="at" value={part} /> : null}
     </>
   );
   const address = shipping?.address ?? view.suggestedAddress ?? "";
@@ -165,6 +184,109 @@ export function OrderShippingCard({
     </div>
   );
 
+  const missingText = view.missing.length ? (
+    <p className="text-xs text-amber-700" data-shipping-missing>
+      {t("orderShipping.missing", {
+        list: view.missing
+          .map((m) => t(k(`orderShipping.missing.${m}`)))
+          .join(", "),
+      })}
+    </p>
+  ) : null;
+
+  const reviewForm = reviewing ? (
+    <form
+      id={reviewId}
+      action={reviewOrderShippingAction}
+      className="space-y-2 border-t border-zinc-200 pt-3"
+      data-shipping-review-form
+    >
+      {hidden}
+      {!view.destinationPort ? (
+        <label className="block max-w-sm text-xs text-zinc-600">
+          {t("orderShipping.destinationInput")}
+          <Input
+            name="destinationPort"
+            maxLength={120}
+            className="mt-0.5"
+            data-shipping-destination-input
+          />
+        </label>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <SubmitButton
+          pendingText={t("requirement.sending")}
+          data-shipping-review-save
+        >
+          {t("inspectionV2.review.save")}
+        </SubmitButton>
+        <p className="text-xs text-zinc-500 sm:max-w-md">
+          {t(
+            part === "boxes"
+              ? "orderShipping.reviewHint.sample"
+              : "orderShipping.reviewHint",
+          )}
+        </p>
+      </div>
+    </form>
+  ) : null;
+
+  const notices = (
+    <>
+      <ActionError t={t} code={error ?? ""} text={errorText} fields={null} />
+      {t(doneKey) !== doneKey ? (
+        <Alert tone="success">
+          <span data-order-shipping-done={done ?? undefined}>{t(doneKey)}</span>
+        </Alert>
+      ) : null}
+    </>
+  );
+
+  if (part === "boxes")
+    return (
+      <div id="order-boxes" className="scroll-mt-24" data-order-boxes>
+        <Card
+          title={title ?? t("orderShipping.boxes.title")}
+          actions={
+            <Badge tone={statusTone[status]}>
+              {t(k(`orderShipping.status.${status}`))}
+            </Badge>
+          }
+        >
+          <div className="space-y-3">
+            {notices}
+            <p className="max-w-3xl text-xs leading-relaxed text-zinc-500">
+              {t("orderShipping.boxes.hint")}
+            </p>
+            <SampleBoxes
+              t={t}
+              view={view}
+              hidden={hidden}
+              editing={can("boxes")}
+              decision={decision}
+              number={number}
+            />
+            {editing ? (
+              // O envio leva junto o que está no bloco 1, ainda sem salvar.
+              <div className="flex flex-col gap-2 border-t border-zinc-200 pt-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <SubmitButton
+                  form={formId}
+                  name="intent"
+                  value="submit"
+                  pendingText={t("requirement.sending")}
+                  data-shipping-submit
+                >
+                  {t("orderShipping.submit")}
+                </SubmitButton>
+                {missingText}
+              </div>
+            ) : null}
+            {reviewForm}
+          </div>
+        </Card>
+      </div>
+    );
+
   return (
     <div
       id="order-shipping"
@@ -172,7 +294,7 @@ export function OrderShippingCard({
       data-order-shipping={kind}
     >
       <Card
-        title={t("orderShipping.title")}
+        title={title ?? t("orderShipping.title")}
         actions={
           <Badge tone={statusTone[status]}>
             {t(k(`orderShipping.status.${status}`))}
@@ -180,19 +302,7 @@ export function OrderShippingCard({
         }
       >
         <div className="space-y-3">
-          <ActionError
-            t={t}
-            code={error ?? ""}
-            text={errorText}
-            fields={null}
-          />
-          {t(doneKey) !== doneKey ? (
-            <Alert tone="success">
-              <span data-order-shipping-done={done ?? undefined}>
-                {t(doneKey)}
-              </span>
-            </Alert>
-          ) : null}
+          {notices}
           <p className="max-w-3xl text-xs leading-relaxed text-zinc-500">
             {t(
               kind === "sample"
@@ -205,12 +315,21 @@ export function OrderShippingCard({
           ) : null}
 
           <form
+            id={formId}
             action={saveOrderShippingAction}
             className="space-y-3"
             data-order-shipping-form
           >
             {hidden}
-            <div className="grid gap-3 lg:grid-cols-3">
+            {part ? <FormDoneSignal /> : null}
+            <div
+              className={cx(
+                "grid gap-3",
+                kind === "sample"
+                  ? "sm:grid-cols-2 xl:grid-cols-4"
+                  : "lg:grid-cols-3",
+              )}
+            >
               {field(
                 "address",
                 t("orderShipping.field.address"),
@@ -316,6 +435,26 @@ export function OrderShippingCard({
                   )}
                 </p>,
               )}
+              {/* Uma data por pedido (dono, 22/12/2026). */}
+              {kind === "sample"
+                ? field(
+                    "pickupDate",
+                    t("orderShipping.field.pickupDate"),
+                    can("pickupDate") ? (
+                      <Input
+                        type="date"
+                        name="pickupDate"
+                        defaultValue={pickupDate}
+                        aria-label={t("orderShipping.field.pickupDate")}
+                        data-shipping-pickup
+                      />
+                    ) : (
+                      <p className="text-sm text-zinc-900">
+                        {pickupDate ? formatDate(pickupDate, t) : "—"}
+                      </p>
+                    ),
+                  )
+                : null}
             </div>
 
             {kind === "purchase" ? (
@@ -578,81 +717,77 @@ export function OrderShippingCard({
                 >
                   {t("orderShipping.save")}
                 </SubmitButton>
-                <SubmitButton
-                  name="intent"
-                  value="submit"
-                  pendingText={t("requirement.sending")}
-                  data-shipping-submit
-                >
-                  {t("orderShipping.submit")}
-                </SubmitButton>
-                {view.missing.length ? (
-                  <p className="text-xs text-amber-700" data-shipping-missing>
-                    {t("orderShipping.missing", {
-                      list: view.missing
-                        .map((m) => t(k(`orderShipping.missing.${m}`)))
-                        .join(", "),
-                    })}
-                  </p>
-                ) : null}
+                {part ? null : (
+                  <>
+                    <SubmitButton
+                      name="intent"
+                      value="submit"
+                      pendingText={t("requirement.sending")}
+                      data-shipping-submit
+                    >
+                      {t("orderShipping.submit")}
+                    </SubmitButton>
+                    {missingText}
+                  </>
+                )}
               </div>
             ) : null}
           </form>
 
-          {kind === "sample" ? (
-            <SampleBoxes
-              t={t}
-              orderId={order.id}
-              view={view}
-              hidden={hidden}
-              editing={can("boxes")}
-              decision={decision}
-              number={number}
-            />
-          ) : null}
-
-          {reviewing ? (
-            <form
-              id={reviewId}
-              action={reviewOrderShippingAction}
-              className="space-y-2 border-t border-zinc-200 pt-3"
-              data-shipping-review-form
-            >
-              {hidden}
-              {!view.destinationPort ? (
-                <label className="block max-w-sm text-xs text-zinc-600">
-                  {t("orderShipping.destinationInput")}
-                  <Input
-                    name="destinationPort"
-                    maxLength={120}
-                    className="mt-0.5"
-                    data-shipping-destination-input
-                  />
-                </label>
-              ) : null}
-              <div className="flex flex-wrap items-center gap-2">
-                <SubmitButton
-                  pendingText={t("requirement.sending")}
-                  data-shipping-review-save
-                >
-                  {t("inspectionV2.review.save")}
-                </SubmitButton>
-                <p className="text-xs text-zinc-500 sm:max-w-md">
-                  {t("orderShipping.reviewHint")}
-                </p>
-              </div>
-            </form>
-          ) : null}
+          {part ? null : reviewForm}
         </div>
       </Card>
     </div>
   );
 }
 
-/** As caixas do pedido de amostras: o que falta, as fechadas e a nova. */
+/**
+ * As partes do "Como este passo anda" que não são por produto (dono,
+ * 22/12/2026): os dados do pedido antes, as caixas e a validação depois.
+ */
+export function sampleStages(
+  t: T,
+  view: ShippingView,
+): { before: ExtraStage[]; after: ExtraStage[] } {
+  const filled = SAMPLE_SUPPLIER_FIELDS.filter(
+    (f) => !!view.shipping?.[f]?.trim(),
+  ).length;
+  const ordered = view.units.reduce((n, u) => n + u.ordered, 0);
+  const boxed = view.units.reduce((n, u) => n + u.boxed, 0);
+  const yes = view.evidence.filter((e) => view.review[e]?.ok === true).length;
+  const stage = (
+    id: "data" | "boxes" | "validation",
+    who: ExtraStage["who"],
+    done: number,
+    total: number,
+  ): ExtraStage => ({
+    id: `sample-${id}`,
+    label: t(`orderShipping.stage.${id}`),
+    who,
+    done,
+    total,
+    count: t(`orderShipping.stage.${id}.count`, {
+      done: String(done),
+      total: String(total),
+    }),
+  });
+  const trading = view.supplier?.type === "trading" ? "trading" : "supplier";
+  return {
+    before: [stage("data", trading, filled, SAMPLE_SUPPLIER_FIELDS.length)],
+    after: [
+      stage("boxes", trading, boxed, ordered),
+      stage("validation", "wellmix", yes, view.evidence.length),
+    ],
+  };
+}
+
+/**
+ * Montagem de caixas do pedido de amostras (dono, 22/12/2026): o modal que
+ * monta e fecha cada caixa, só com os produtos aprovados, e o resumo das
+ * caixas na tela.
+ */
 function SampleBoxes({
   t,
-  orderId,
   view,
   hidden,
   editing,
@@ -661,7 +796,6 @@ function SampleBoxes({
 }: {
   t: T;
   /** O pedido de amostras: a conversa de cada produto na linha (P7). */
-  orderId: string;
   view: ShippingView;
   hidden: ReactNode;
   editing: boolean;
@@ -669,50 +803,145 @@ function SampleBoxes({
   number: (n: number | null, places?: number) => string;
 }) {
   const left = view.units.filter((u) => u.remaining > 0);
+  // Só o produto com a amostra aprovada entra nas caixas.
+  const ready = left.filter((u) => u.approved);
+  const waiting = [
+    ...new Set(
+      view.units
+        .filter((u) => !u.approved)
+        .map((u) => productNameText(t, u.name)),
+    ),
+  ];
+  const ordered = view.units.reduce((n, u) => n + u.ordered, 0);
+  const boxed = view.units.reduce((n, u) => n + u.boxed, 0);
+  const cbm = view.boxes.reduce((n, b) => n + (boxCbm(b) ?? 0), 0);
   const unitName = (u: { name: string; variation: string | null }) =>
     `${productNameText(t, u.name)}${u.variation ? ` · ${u.variation}` : ""}`;
+  const newBox = () => (
+    <ActionForm
+      action={addShippingBoxStateAction}
+      errors={errorTextsFor(t, ["orderShipping.error", "orders.error"])}
+      fallbackError={`${t("common.error")} ({code})`}
+      pendingLabel={t("requirement.sending")}
+      data-shipping-new-box
+    >
+      {hidden}
+      <div className="space-y-3">
+        <p className="text-xs text-zinc-500">{t("orderShipping.newBoxHint")}</p>
+        <div className="space-y-1.5">
+          {ready.map((u, i) => (
+            <label
+              key={`${u.orderItemId}|${u.variation ?? ""}`}
+              className="flex flex-wrap items-center gap-2 text-sm"
+            >
+              <input
+                type="hidden"
+                name={`unit_${i}`}
+                value={`${u.orderItemId}|${u.variation ?? ""}`}
+              />
+              <Input
+                dense
+                type="number"
+                min={0}
+                max={u.remaining}
+                name={`qty_${i}`}
+                defaultValue="0"
+                className="w-24"
+                data-shipping-box-qty={i}
+              />
+              <span>
+                {unitName(u)}{" "}
+                <span className="text-xs text-zinc-500">
+                  {t("orderShipping.left", { n: String(u.remaining) })}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-4">
+          {(["lengthCm", "widthCm", "heightCm"] as const).map((f) => (
+            <label key={f} className="text-xs text-zinc-600">
+              {t(k(`orderShipping.${f}`))}
+              <Input
+                name={f}
+                inputMode="decimal"
+                maxLength={10}
+                required
+                className="mt-0.5"
+                data-shipping-box-size={f}
+              />
+            </label>
+          ))}
+          <label className="text-xs text-zinc-600">
+            {t("orderShipping.label")}
+            <Input
+              name="label"
+              maxLength={80}
+              required
+              className="mt-0.5"
+              data-shipping-box-label
+            />
+          </label>
+        </div>
+        <div className="max-w-xs">
+          <PhotoInput
+            name="photo"
+            multiple={false}
+            capture="environment"
+            direct
+            required
+            label={t("orderShipping.boxPhoto")}
+            pendingLabel={t("requirement.sending")}
+            uploadingLabel={t("photo.uploading")}
+            failedLabel={t("photo.failed")}
+          />
+        </div>
+        <SubmitButton
+          pendingText={t("requirement.sending")}
+          data-shipping-box-close
+        >
+          {t("orderShipping.closeBox")}
+        </SubmitButton>
+      </div>
+    </ActionForm>
+  );
   return (
     <div className="space-y-3" data-shipping-boxes>
-      <Table tools={false}>
-        <thead>
-          <tr>
-            <Th>{t("orderShipping.col.product")}</Th>
-            <Th>{t("orderShipping.col.ordered")}</Th>
-            <Th>{t("orderShipping.col.boxed")}</Th>
-            <Th>{t("orderShipping.col.remaining")}</Th>
-            <ActionsTh label={t("tableParts.actions")} />
-          </tr>
-        </thead>
-        <tbody>
-          {view.units.map((u) => (
-            <tr
-              key={`${u.orderItemId}|${u.variation ?? ""}`}
-              data-shipping-unit
-            >
-              <Td>{unitName(u)}</Td>
-              <Td className="tabular-nums">{u.ordered}</Td>
-              <Td className="tabular-nums">{u.boxed}</Td>
-              <Td
-                className={cx(
-                  "tabular-nums",
-                  u.remaining > 0
-                    ? "font-semibold text-amber-700"
-                    : "text-emerald-700",
-                )}
-              >
-                {u.remaining}
-              </Td>
-              {/* P7: a conversa de cada produto na linha. */}
-              <ActionsTd>
-                <ChatOpenButton
-                  target={{ orderId, orderItemId: u.orderItemId }}
-                  label={`${t("chat.openItem")}: ${unitName(u)}`}
-                />
-              </ActionsTd>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {editing && left.length ? (
+          <QuickDialog
+            // Caixa fechada: o modal renasce fechado e em branco.
+            key={view.boxes.length}
+            label={t("orderShipping.buildBox")}
+            title={t("orderShipping.box", { n: String(view.boxes.length + 1) })}
+            closeLabel={t("bulkFill.close")}
+            tone="primary"
+            size="lg"
+            disabled={!ready.length}
+            closeOnSubmit={false}
+            className="px-4! py-2! text-sm"
+            data-shipping-build-box="1"
+          >
+            {newBox()}
+          </QuickDialog>
+        ) : null}
+        <p className="text-sm text-zinc-700" data-shipping-boxes-summary>
+          {t("orderShipping.boxes.summary", {
+            boxes: String(view.boxes.length),
+            done: String(boxed),
+            total: String(ordered),
+            cbm: number(view.boxes.length ? cbm : null, 4),
+          })}
+        </p>
+      </div>
+      {waiting.length ? (
+        <p
+          className="text-xs text-amber-700"
+          data-shipping-boxes-waiting={waiting.length}
+        >
+          {t("orderShipping.boxes.waiting", { list: waiting.join(", ") })}
+        </p>
+      ) : null}
 
       {view.boxes.length ? (
         <div className="grid gap-3 md:grid-cols-2">
@@ -785,97 +1014,6 @@ function SampleBoxes({
             </div>
           ))}
         </div>
-      ) : null}
-
-      {editing && left.length ? (
-        <form
-          action={addShippingBoxAction}
-          className="space-y-3 rounded-lg border border-dashed border-zinc-300 p-3"
-          data-shipping-new-box
-        >
-          {hidden}
-          <p className="text-sm font-semibold text-zinc-900">
-            {t("orderShipping.newBox")}
-          </p>
-          <p className="text-xs text-zinc-500">
-            {t("orderShipping.newBoxHint")}
-          </p>
-          <div className="space-y-1.5">
-            {left.map((u, i) => (
-              <label
-                key={`${u.orderItemId}|${u.variation ?? ""}`}
-                className="flex flex-wrap items-center gap-2 text-sm"
-              >
-                <input
-                  type="hidden"
-                  name={`unit_${i}`}
-                  value={`${u.orderItemId}|${u.variation ?? ""}`}
-                />
-                <Input
-                  dense
-                  type="number"
-                  min={0}
-                  max={u.remaining}
-                  name={`qty_${i}`}
-                  defaultValue="0"
-                  className="w-24"
-                  data-shipping-box-qty={i}
-                />
-                <span>
-                  {unitName(u)}{" "}
-                  <span className="text-xs text-zinc-500">
-                    {t("orderShipping.left", { n: String(u.remaining) })}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
-          <div className="grid gap-2 sm:grid-cols-4">
-            {(["lengthCm", "widthCm", "heightCm"] as const).map((f) => (
-              <label key={f} className="text-xs text-zinc-600">
-                {t(k(`orderShipping.${f}`))}
-                <Input
-                  name={f}
-                  inputMode="decimal"
-                  maxLength={10}
-                  required
-                  className="mt-0.5"
-                  data-shipping-box-size={f}
-                />
-              </label>
-            ))}
-            <label className="text-xs text-zinc-600">
-              {t("orderShipping.label")}
-              <Input
-                name="label"
-                maxLength={80}
-                required
-                className="mt-0.5"
-                data-shipping-box-label
-              />
-            </label>
-          </div>
-          <div className="max-w-xs">
-            <PhotoInput
-              name="photo"
-              multiple={false}
-              capture="environment"
-              direct
-              compact
-              className="min-h-11 w-full"
-              label={t("orderShipping.boxPhoto")}
-              pendingLabel={t("requirement.sending")}
-              uploadingLabel={t("photo.uploading")}
-              failedLabel={t("photo.failed")}
-            />
-          </div>
-          <SubmitButton
-            pendingText={t("requirement.sending")}
-            data-shipping-box-close
-          >
-            {t("orderShipping.closeBox")}
-          </SubmitButton>
-        </form>
       ) : null}
     </div>
   );

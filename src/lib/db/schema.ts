@@ -3565,6 +3565,11 @@ export interface OrderShipping extends BaseRow {
   /** De quem é o endereço: da Factory do book ou do Supplier. */
   addressPartyId: string | null;
   originPort: string | null;
+  /**
+   * Pedido de amostras (dono, 22/12/2026): a data da retirada das amostras,
+   * uma por pedido (dia ISO).
+   */
+  pickupDate?: string | null;
   /** Porto de destino que a Wellmix pôs na validação (o pedido sem ele). */
   destinationPort: string | null;
   /**
@@ -7789,6 +7794,7 @@ export const TABLES: Record<TableName, TableDef> = {
       originPort: str(120),
       destinationPort: str(120),
       nextInspectionAt: str(10),
+      pickupDate: str(10),
       colorPieces: json(),
       cartons: json(),
       boxes: json(),

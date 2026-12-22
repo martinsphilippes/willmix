@@ -75,6 +75,8 @@ export const pt = {
   "stepFlow.title": "Como este passo anda",
   "stepFlow.hint":
     "A ordem de cada produto, quem faz cada parte e quantos produtos já passaram dela.",
+  "stepFlow.optional": "(opcional)",
+  "stepFlow.overall.hintParts": "Média das {n} partes obrigatórias do passo",
   "stepFlow.material": "Material do fornecedor (die cut e foto em alta)",
   "stepFlow.brief": "Briefing da Wellmix para a agência",
   "stepFlow.brief.done": "Escrito",
@@ -104,15 +106,10 @@ export const pt = {
   "bulkFill.apply": "Aplicar nos {n} produto(s)",
   "bulkFill.number.moq_confirmed": "Pedido mínimo (peças)",
   "bulkFill.number.lead_time_confirmed": "Prazo de produção (dias)",
-  "bulkFill.number.sample_pickup": "Data da retirada das amostras",
-  "stepProducts.lane.sample_pickup": "Retirada das amostras",
-  "stepProducts.action.sample_pickup":
-    "Informar a data da retirada das amostras",
   "stepProducts.lane.sample_photo_box": "Foto da caixa",
   "stepProducts.lane.sample_photo_out": "Fora da caixa",
   "stepProducts.lane.sample_photo_scale": "Foto na balança",
   "stepProducts.lane.sample_photo_water": "Balança com água",
-  "stepProducts.lane.sample_photo_numbered": "Caixas numeradas",
   "stepProducts.lane.sample_photo_package": "Embalagem",
   "stepProducts.lane.sample_video": "Vídeo do produto",
   "stepProducts.lane.sample_review": "Aprovação da amostra",
@@ -123,8 +120,6 @@ export const pt = {
     "Carregar a foto do produto na balança",
   "stepProducts.action.sample_photo_water":
     "Carregar a foto na balança com água, se houver (opcional)",
-  "stepProducts.action.sample_photo_numbered":
-    "Carregar a foto das caixas com os itens dentro, numeradas",
   "stepProducts.action.sample_photo_package":
     "Carregar a foto da embalagem do produto",
   "stepProducts.action.sample_video": "Carregar o vídeo do produto",
@@ -137,12 +132,11 @@ export const pt = {
   "lane.input.sample_photo_package": "Embalagem do produto",
   "lane.input.sample_video": "Vídeo do produto",
   "samplePhotos.hint":
-    "Carregue de cada produto: a foto do produto na balança, a foto na balança com água (se houver, para validar os ml), a foto das caixas com os itens dentro, numeradas, a foto da embalagem e o vídeo do produto. A Wellmix (ou o GP do book) aprova a amostra, ou reprova com o motivo para você ajustar. O passo seguinte só abre com a amostra de todos os produtos aprovada.",
+    "Carregue de cada produto: a foto do produto na balança, a foto na balança com água (se houver, para validar os ml), a foto da embalagem e o vídeo do produto. A Wellmix (ou o GP do book) aprova a amostra, ou reprova com o motivo para você ajustar. O passo seguinte só abre com a amostra de todos os produtos aprovada.",
   "samplePhotos.hint.urgent":
-    "Amostra emergencial: carregue a foto do produto na balança, a foto na balança com água (se houver, para validar os ml), a foto das caixas com os itens dentro, numeradas, e o vídeo do produto. A Wellmix (ou o GP do book) aprova a amostra, ou reprova com o motivo para você ajustar. O passo seguinte só abre com a amostra de todos os produtos aprovada.",
+    "Amostra emergencial: carregue a foto do produto na balança, a foto na balança com água (se houver, para validar os ml) e o vídeo do produto. A Wellmix (ou o GP do book) aprova a amostra, ou reprova com o motivo para você ajustar. O passo seguinte só abre com a amostra de todos os produtos aprovada.",
   "orders.error.sample_media_missing":
     "A amostra ainda não tem as fotos (ou o vídeo) obrigatórias do fornecedor: aprove ou reprove depois do envio.",
-  "stepProducts.date.save": "Salvar",
   "bulkFill.selectAll": "Marcar todos os produtos",
   "bulkFill.select": "Marcar {name}",
   "bulkFill.selected": "{n} produto(s) marcado(s)",
@@ -262,6 +256,8 @@ export const en: Record<keyof typeof pt, string> = {
   "stepFlow.title": "How this step moves",
   "stepFlow.hint":
     "The order for each product, who does each part and how many products have passed it.",
+  "stepFlow.optional": "(optional)",
+  "stepFlow.overall.hintParts": "Average of the step's {n} required parts",
   "stepFlow.material": "Supplier material (die cut and HD photo)",
   "stepFlow.brief": "Wellmix brief to the agency",
   "stepFlow.brief.done": "Written",
@@ -287,14 +283,10 @@ export const en: Record<keyof typeof pt, string> = {
   "bulkFill.apply": "Apply to {n} product(s)",
   "bulkFill.number.moq_confirmed": "Minimum order (pieces)",
   "bulkFill.number.lead_time_confirmed": "Production lead time (days)",
-  "bulkFill.number.sample_pickup": "Sample pickup date",
-  "stepProducts.lane.sample_pickup": "Sample pickup",
-  "stepProducts.action.sample_pickup": "Enter the sample pickup date",
   "stepProducts.lane.sample_photo_box": "Box photo",
   "stepProducts.lane.sample_photo_out": "Out of the box",
   "stepProducts.lane.sample_photo_scale": "Photo on the scale",
   "stepProducts.lane.sample_photo_water": "Scale with water",
-  "stepProducts.lane.sample_photo_numbered": "Numbered boxes",
   "stepProducts.lane.sample_photo_package": "Packaging",
   "stepProducts.lane.sample_video": "Product video",
   "stepProducts.lane.sample_review": "Sample approval",
@@ -305,8 +297,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Upload the photo of the product on the scale",
   "stepProducts.action.sample_photo_water":
     "Upload the photo on the scale with water, if any (optional)",
-  "stepProducts.action.sample_photo_numbered":
-    "Upload the photo of the boxes with the items inside, numbered",
   "stepProducts.action.sample_photo_package":
     "Upload the photo of the product packaging",
   "stepProducts.action.sample_video": "Upload the product video",
@@ -319,12 +309,11 @@ export const en: Record<keyof typeof pt, string> = {
   "lane.input.sample_photo_package": "Product packaging",
   "lane.input.sample_video": "Product video",
   "samplePhotos.hint":
-    "Upload for each product: the photo of the product on the scale, the photo on the scale with water (if any, to check the ml), the photo of the boxes with the items inside, numbered, the photo of the packaging and the product video. Wellmix (or the book's GP) approves the sample, or rejects it with the reason for you to adjust. The next step only opens once every product's sample is approved.",
+    "Upload for each product: the photo of the product on the scale, the photo on the scale with water (if any, to check the ml), the photo of the packaging and the product video. Wellmix (or the book's GP) approves the sample, or rejects it with the reason for you to adjust. The next step only opens once every product's sample is approved.",
   "samplePhotos.hint.urgent":
-    "Urgent sample: upload the photo of the product on the scale, the photo on the scale with water (if any, to check the ml), the photo of the boxes with the items inside, numbered, and the product video. Wellmix (or the book's GP) approves the sample, or rejects it with the reason for you to adjust. The next step only opens once every product's sample is approved.",
+    "Urgent sample: upload the photo of the product on the scale, the photo on the scale with water (if any, to check the ml) and the product video. Wellmix (or the book's GP) approves the sample, or rejects it with the reason for you to adjust. The next step only opens once every product's sample is approved.",
   "orders.error.sample_media_missing":
     "The sample does not have the supplier's required photos (or video) yet: approve or reject after they are sent.",
-  "stepProducts.date.save": "Save",
   "bulkFill.selectAll": "Check all products",
   "bulkFill.select": "Check {name}",
   "bulkFill.selected": "{n} product(s) checked",
@@ -440,6 +429,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepFlow.title": "本步骤的流程",
   "stepFlow.hint":
     "每个产品的顺序、每一部分由谁完成，以及已完成该部分的产品数量。",
+  "stepFlow.optional": "（可选）",
+  "stepFlow.overall.hintParts": "本步骤 {n} 个必需部分的平均值",
   "stepFlow.material": "供应商资料（刀模图和高清照片）",
   "stepFlow.brief": "Wellmix 给设计公司的简报",
   "stepFlow.brief.done": "已撰写",
@@ -463,14 +454,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "bulkFill.apply": "应用到 {n} 个产品",
   "bulkFill.number.moq_confirmed": "最小起订量（件）",
   "bulkFill.number.lead_time_confirmed": "生产周期（天）",
-  "bulkFill.number.sample_pickup": "样品取件日期",
-  "stepProducts.lane.sample_pickup": "样品取件",
-  "stepProducts.action.sample_pickup": "填写样品取件日期",
   "stepProducts.lane.sample_photo_box": "包装盒照片",
   "stepProducts.lane.sample_photo_out": "拆盒照片",
   "stepProducts.lane.sample_photo_scale": "称重照片",
   "stepProducts.lane.sample_photo_water": "加水称重",
-  "stepProducts.lane.sample_photo_numbered": "编号箱子",
   "stepProducts.lane.sample_photo_package": "包装",
   "stepProducts.lane.sample_video": "产品视频",
   "stepProducts.lane.sample_review": "样品审批",
@@ -479,7 +466,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepProducts.action.sample_photo_scale": "上传产品在秤上的照片",
   "stepProducts.action.sample_photo_water":
     "上传加水后在秤上的照片（如有，可选）",
-  "stepProducts.action.sample_photo_numbered": "上传装有产品并已编号的箱子照片",
   "stepProducts.action.sample_photo_package": "上传产品包装照片",
   "stepProducts.action.sample_video": "上传产品视频",
   "stepProducts.action.sample_review": "批准或驳回样品",
@@ -491,12 +477,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "lane.input.sample_photo_package": "产品包装",
   "lane.input.sample_video": "产品视频",
   "samplePhotos.hint":
-    "请为每个产品上传：产品在秤上的照片、加水后在秤上的照片（如有，用于核对毫升数）、装有产品并已编号的箱子照片、包装照片以及产品视频。Wellmix（或该 book 的 GP）批准样品，或说明原因驳回以便您调整。所有产品的样品获批后，下一步才会开启。",
+    "请为每个产品上传：产品在秤上的照片、加水后在秤上的照片（如有，用于核对毫升数）、包装照片以及产品视频。Wellmix（或该 book 的 GP）批准样品，或说明原因驳回以便您调整。所有产品的样品获批后，下一步才会开启。",
   "samplePhotos.hint.urgent":
-    "紧急样品：请上传产品在秤上的照片、加水后在秤上的照片（如有，用于核对毫升数）、装有产品并已编号的箱子照片以及产品视频。Wellmix（或该 book 的 GP）批准样品，或说明原因驳回以便您调整。所有产品的样品获批后，下一步才会开启。",
+    "紧急样品：请上传产品在秤上的照片、加水后在秤上的照片（如有，用于核对毫升数）以及产品视频。Wellmix（或该 book 的 GP）批准样品，或说明原因驳回以便您调整。所有产品的样品获批后，下一步才会开启。",
   "orders.error.sample_media_missing":
     "样品尚未收到供应商必需的照片（或视频）：请在上传后批准或驳回。",
-  "stepProducts.date.save": "保存",
   "bulkFill.selectAll": "勾选全部产品",
   "bulkFill.select": "勾选 {name}",
   "bulkFill.selected": "已勾选 {n} 个产品",
