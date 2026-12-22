@@ -81,18 +81,13 @@ export default async function VisitPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/sourcing?tab=visits">
-              {t("common.back")}
-            </LinkButton>
-            <LinkButton
-              href={addHref}
-              variant="primary"
-              className="py-2.5 text-base sm:py-1.5 sm:text-sm"
-            >
-              + {t("sourcing.addItem")}
-            </LinkButton>
-          </>
+          <LinkButton
+            href={addHref}
+            variant="primary"
+            className="py-2.5 text-base sm:py-1.5 sm:text-sm"
+          >
+            + {t("sourcing.addItem")}
+          </LinkButton>
         }
       />
       {errorText ? (

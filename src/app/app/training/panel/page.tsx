@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getT } from "@/i18n/server";
@@ -84,14 +83,6 @@ export default async function TrainingPanelPage({
           team
             ? t("training.panel.teamHint", { company: teamCompany ?? "" })
             : undefined
-        }
-        actions={
-          <Link
-            href={TRAINING_PATH}
-            className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
-          >
-            ← {t("training.title")}
-          </Link>
         }
       />
       <div className="space-y-4" data-training-panel>

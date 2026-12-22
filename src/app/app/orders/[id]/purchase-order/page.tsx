@@ -362,9 +362,15 @@ export default async function PurchaseOrderPage({
               back={`/app/orders/${order.id}/purchase-order`}
               t={t}
             />
-            <Link href={`/app/orders/${order.id}`} className={linkClass}>
-              {t(isSupplier ? "orderSign.back.supplier" : "orderSign.back")}
-            </Link>
+            {/* O fornecedor entra pelo documento do pedido (pipelineFor): o
+                link leva às etapas e pendências dele no pedido. O "Voltar ao
+                pedido" da Wellmix saiu (P4, dono, 21/12/2026: um Voltar só
+                por tela, o do portal). */}
+            {isSupplier ? (
+              <Link href={`/app/orders/${order.id}`} className={linkClass}>
+                {t("orderSign.back.supplier")}
+              </Link>
+            ) : null}
           </span>
         }
       />

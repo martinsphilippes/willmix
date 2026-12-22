@@ -131,7 +131,6 @@ export const pt = {
   "paymentConditions.noneForCustomer":
     'Nenhuma condição está marcada "Usada para cliente": a Nova solicitação oferece todas as condições ativas do Sankhya. Marcar uma passa a mostrar só as marcadas.',
   "paymentConditions.openPage": "Marcar em Cadastros → Condições de pagamento",
-  "paymentConditions.back": "Voltar às condições",
   "customerPayment.error.plan_installments":
     "A forma precisa de 1 a 12 parcelas.",
   "orders.error.plan_installments": "A forma precisa de 1 a 12 parcelas.",
@@ -313,7 +312,6 @@ export const en: Record<keyof typeof pt, string> = {
   "paymentConditions.noneForCustomer":
     'No term is marked "Used for customers": New request offers every active Sankhya term. Marking one shows only the marked ones.',
   "paymentConditions.openPage": "Mark them in Registry → Payment terms",
-  "paymentConditions.back": "Back to payment terms",
   "customerPayment.error.plan_installments":
     "The method needs 1 to 12 installments.",
   "orders.error.plan_installments": "The method needs 1 to 12 installments.",
@@ -488,7 +486,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "paymentConditions.noneForCustomer":
     "没有标记为“用于客户”的条件：新申请提供 Sankhya 中所有启用的条件。标记任一条件后，只显示已标记的条件。",
   "paymentConditions.openPage": "在 档案 → 付款条件 中标记",
-  "paymentConditions.back": "返回付款条件",
   "customerPayment.error.plan_installments": "付款方式需要 1 到 12 期。",
   "orders.error.plan_installments": "付款方式需要 1 到 12 期。",
   "customerPayment.error.plan_event": "分期事件无效。",

@@ -21,7 +21,6 @@ export const pt = {
   "tariff.import.submit": "Importar planilha",
   "tariff.imported":
     "Planilha importada ({source}): {rates} tarifas de {forwarders} companhias. O comparativo já usa ela.",
-  "tariff.backToOrder": "← Voltar ao pedido",
   "tariff.empty": "Nenhum tarifário importado ainda. Importe a planilha acima.",
   "tariff.status.active": "Vigente",
   "tariff.status.replaced": "Substituído",
@@ -181,7 +180,6 @@ export const pt = {
     "Escolha de quem é a planilha: a companhia ou a consolidada.",
   "tariff.error.tariff_company_invalid":
     "Companhia marítima não encontrada no cadastro.",
-  "tariff.backToCompare": "← Voltar ao comparativo",
   "tariff.viewingSource":
     "Você está vendo só a planilha de {source} (referência {date}), com o câmbio dela.",
   "tariff.compare.consolidated": "Planilha consolidada",
@@ -297,7 +295,6 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.import.submit": "Import spreadsheet",
   "tariff.imported":
     "Spreadsheet imported ({source}): {rates} rates from {forwarders} lines. The comparison already uses it.",
-  "tariff.backToOrder": "← Back to the order",
   "tariff.empty": "No tariff imported yet. Import the spreadsheet above.",
   "tariff.status.active": "Current",
   "tariff.status.replaced": "Replaced",
@@ -456,7 +453,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Choose whose spreadsheet it is: the line or the consolidated one.",
   "tariff.error.tariff_company_invalid":
     "Shipping line not found in the registry.",
-  "tariff.backToCompare": "← Back to the comparison",
   "tariff.viewingSource":
     "You are viewing only {source}'s spreadsheet (reference {date}), with its own FX.",
   "tariff.compare.consolidated": "Consolidated spreadsheet",
@@ -572,7 +568,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.import.submit": "导入表格",
   "tariff.imported":
     "已导入（{source}）：{forwarders} 家船公司的 {rates} 条运价。对比已使用这张表。",
-  "tariff.backToOrder": "← 返回订单",
   "tariff.empty": "尚未导入运价表。请在上方导入表格。",
   "tariff.status.active": "当前",
   "tariff.status.replaced": "已替换",
@@ -720,7 +715,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.error.tariff_company_required":
     "请选择这张表属于哪家船公司，或选择汇总表。",
   "tariff.error.tariff_company_invalid": "登记中找不到该船公司。",
-  "tariff.backToCompare": "← 返回对比",
   "tariff.viewingSource":
     "你正在查看 {source} 的单张表（参考日期 {date}），使用该表自己的汇率。",
   "tariff.compare.consolidated": "汇总表",

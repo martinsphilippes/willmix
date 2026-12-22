@@ -55,7 +55,6 @@ export const pt = {
     "A assinatura registra o seu nome, o seu login, a data e a hora e esta versão do documento. É um aceite no portal, não um certificado digital.",
   "orderSign.done": "Assinatura registrada.",
   "orderSign.print": "Imprimir ou salvar em PDF",
-  "orderSign.back": "Voltar ao pedido",
   "orderSign.back.supplier": "Etapas e pendências do pedido",
   "orderSign.tasks.title": "Suas pendências neste pedido",
   "orderSign.error.signature_required":
@@ -258,7 +257,6 @@ export const en: Record<keyof typeof pt, string> = {
     "The signature records your name, your login, the date and time and this version of the document. It is an acceptance in the portal, not a digital certificate.",
   "orderSign.done": "Signature registered.",
   "orderSign.print": "Print or save as PDF",
-  "orderSign.back": "Back to the order",
   "orderSign.back.supplier": "Order steps and pending items",
   "orderSign.tasks.title": "Your pending items on this order",
   "orderSign.error.signature_required":
@@ -453,7 +451,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "签署会记录您的姓名、登录账号、日期时间以及文件的这一版本。这是系统内的确认，不是数字证书。",
   "orderSign.done": "签署已登记。",
   "orderSign.print": "打印或保存为 PDF",
-  "orderSign.back": "返回订单",
   "orderSign.back.supplier": "订单步骤与待办",
   "orderSign.tasks.title": "您在此订单的待办事项",
   "orderSign.error.signature_required": "此项只能通过签署订单文件来完成。",

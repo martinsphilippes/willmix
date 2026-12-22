@@ -5,14 +5,7 @@ import {
   type ProductLine,
   type SourcingItem,
 } from "@/lib/db";
-import {
-  Badge,
-  Field,
-  Input,
-  LinkButton,
-  Select,
-  Textarea,
-} from "@/components/ui";
+import { Badge, Field, Input, Select, Textarea } from "@/components/ui";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { CURRENCIES } from "@/lib/currencies";
 import { PhotoInput } from "@/components/photo-input";
@@ -535,17 +528,6 @@ export function ItemForm({
         >
           {t("common.save")}
         </SubmitButton>
-        <LinkButton
-          href={
-            preset?.visitId && isNew
-              ? `/app/sourcing/visits/${preset.visitId}`
-              : "/app/sourcing"
-          }
-          variant="ghost"
-          className="shrink-0 py-2.5 sm:py-1.5"
-        >
-          {t("common.back")}
-        </LinkButton>
       </SaveBar>
     </form>
   );

@@ -66,7 +66,6 @@ export const pt = {
   "portfolio.search.none": "Nenhum cliente encontrado.",
   "portfolio.search.open": "Abrir",
 
-  "portfolio.customer.back": "← Carteira e atendimento",
   "portfolio.customer.notFollowed":
     "Este cliente não está acompanhado: não está num grupo nem tem responsável escolhido. O atendimento fica registrado, mas ele não entra na carteira nem gera pendência.",
   "portfolio.customer.last": "Último atendimento confirmado",
@@ -285,7 +284,6 @@ export const en: Record<keyof typeof pt, string> = {
   "portfolio.search.none": "No customer found.",
   "portfolio.search.open": "Open",
 
-  "portfolio.customer.back": "← Accounts and customer service",
   "portfolio.customer.notFollowed":
     "This customer is not followed: not in a group and with no one chosen as responsible. The contact is recorded, but the customer is not in the accounts and creates no task.",
   "portfolio.customer.last": "Last confirmed contact",
@@ -497,7 +495,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "portfolio.search.none": "未找到客户。",
   "portfolio.search.open": "打开",
 
-  "portfolio.customer.back": "← 客户组合与拜访",
   "portfolio.customer.notFollowed":
     "此客户未被跟进：不在任何集团中，也没有指定负责人。拜访会被记录，但客户不进入组合，也不产生待办。",
   "portfolio.customer.last": "最近一次已确认拜访",

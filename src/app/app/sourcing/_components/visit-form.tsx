@@ -1,6 +1,6 @@
 import type { Translate } from "@/i18n";
 import { VISIT_STATUSES, type Party, type SupplierVisit } from "@/lib/db";
-import { Field, Input, LinkButton, Select, Textarea } from "@/components/ui";
+import { Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { saveVisitAction } from "../../actions/sourcing";
 import { SaveBar, Section, bigField, dateValue, todayValue } from "./shared";
@@ -179,13 +179,6 @@ export function VisitForm({
         >
           {t("common.save")}
         </SubmitButton>
-        <LinkButton
-          href={visit ? "/app/sourcing?tab=visits" : "/app/sourcing"}
-          variant="ghost"
-          className="shrink-0 py-2.5 sm:py-1.5"
-        >
-          {t("common.back")}
-        </LinkButton>
       </SaveBar>
     </form>
   );

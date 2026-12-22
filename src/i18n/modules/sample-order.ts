@@ -10,7 +10,6 @@ export const pt = {
     "ETD das amostras emergenciais (hoje + dias)",
   "sampleOrder.subtitle":
     "Contrato à parte do pedido de compra: amostras para o show room no Brasil e para a agência de marketing na China.",
-  "sampleOrder.back": "← Voltar ao pedido",
   "sampleOrder.open": "Pedido de amostras",
   "sampleOrder.card.title": "Amostras por produto",
   "sampleOrder.rule":
@@ -75,7 +74,6 @@ export const en: Record<keyof typeof pt, string> = {
   "sampleOrder.urgent.settingsDays": "Emergency samples ETD (today + days)",
   "sampleOrder.subtitle":
     "Separate contract from the purchase order: samples for the showroom in Brazil and for the marketing agency in China.",
-  "sampleOrder.back": "← Back to the order",
   "sampleOrder.open": "Sample order",
   "sampleOrder.card.title": "Samples per product",
   "sampleOrder.rule":
@@ -139,7 +137,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "sampleOrder.urgent.settingsDays": "紧急样品 ETD（今天 + 天数）",
   "sampleOrder.subtitle":
     "采购订单之外的单独合同：巴西展厅和中国营销代理的样品。",
-  "sampleOrder.back": "← 返回订单",
   "sampleOrder.open": "样品订单",
   "sampleOrder.card.title": "各产品样品",
   "sampleOrder.rule":

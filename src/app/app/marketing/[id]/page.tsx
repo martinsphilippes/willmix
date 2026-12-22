@@ -223,14 +223,11 @@ export default async function MarketingKitPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/marketing">{t("common.back")}</LinkButton>
-            {wellmix && product ? (
-              <LinkButton href={`/app/products/${product.id}`}>
-                {t("marketing.product.openSheet")}
-              </LinkButton>
-            ) : null}
-          </>
+          wellmix && product ? (
+            <LinkButton href={`/app/products/${product.id}`}>
+              {t("marketing.product.openSheet")}
+            </LinkButton>
+          ) : null
         }
       />
       {errorText ? <Alert tone="danger">{errorText}</Alert> : null}

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -19,7 +18,6 @@ import {
   Td,
   Th,
   formatDate,
-  linkClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
@@ -101,11 +99,6 @@ export default async function ShippingDocsPage({
         t={t}
         title={t("shippingDocs.title", { n: String(order.number) })}
         subtitle={t("shippingDocs.subtitle")}
-        actions={
-          <Link href={`/app/orders/${order.id}`} className={linkClass}>
-            {t("shippingDocs.back")}
-          </Link>
-        }
       />
       <ActionError t={t} code={errorCode} text={errorText} fields={null} />
       {t(doneKey as DictionaryKey) !== doneKey ? (

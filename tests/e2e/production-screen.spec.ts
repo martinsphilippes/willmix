@@ -67,10 +67,11 @@ test("Produção: menu, Overview, Telas e links e acesso pelo endereço", async 
   await expect(current).toHaveCount(1);
   await expect(current).toHaveAttribute("data-nav-link", "/app/production");
 
-  // Tela do passo: título, volta ao Overview e os filtros de prazo.
+  // Tela do passo: título e os filtros de prazo.
   await page.goto("/app/flow/production/inspection");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inspeção");
-  await expect(page.locator("[data-flow-back]")).toBeVisible();
+  // P4: um Voltar só por tela (o do portal); o "Voltar ao Overview" saiu.
+  await expect(page.locator("[data-flow-back]")).toHaveCount(0);
   await expect(page.locator("[data-flow-filter]")).toHaveCount(4);
 
   // Equipe e acessos → Telas e links: a seção Produção vem logo depois da

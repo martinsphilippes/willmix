@@ -7,7 +7,6 @@ export const pt = {
   "shippingDocs.title": "Documentos do embarque · pedido #{n}",
   "shippingDocs.subtitle":
     "Check list de carga, packing list, invoice e BL. O sistema confere cada documento com o anterior, linha a linha: caixas, peças, peso líquido e peso bruto.",
-  "shippingDocs.back": "← Voltar ao pedido",
   "shippingDocs.open": "Documentos do embarque",
   "shippingDocs.orderHint":
     "Check list de carga, packing list, invoice e BL, conferidos pelo sistema.",
@@ -122,7 +121,6 @@ export const en: Record<keyof typeof pt, string> = {
   "shippingDocs.title": "Shipping documents · order #{n}",
   "shippingDocs.subtitle":
     "Load checklist, packing list, invoice and BL. The system checks each document against the previous one, line by line: cartons, pieces, net and gross weight.",
-  "shippingDocs.back": "← Back to the order",
   "shippingDocs.open": "Shipping documents",
   "shippingDocs.orderHint":
     "Load checklist, packing list, invoice and BL, checked by the system.",
@@ -234,7 +232,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "shippingDocs.title": "出运单据 · 订单 #{n}",
   "shippingDocs.subtitle":
     "装柜清单、装箱单、发票和提单。系统将每份单据与上一份逐行核对：箱数、件数、净重和毛重。",
-  "shippingDocs.back": "← 返回订单",
   "shippingDocs.open": "出运单据",
   "shippingDocs.orderHint": "装柜清单、装箱单、发票和提单，由系统核对。",
   "shippingDocs.status.draft": "进行中",

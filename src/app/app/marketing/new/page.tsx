@@ -10,14 +10,7 @@ import {
   productOptionLabel,
 } from "@/lib/services/product-search";
 import { getT } from "@/i18n/server";
-import {
-  Alert,
-  Card,
-  Field,
-  Input,
-  LinkButton,
-  PageHeader,
-} from "@/components/ui";
+import { Alert, Card, Field, Input, PageHeader } from "@/components/ui";
 import { PartyPicker } from "@/components/party-picker";
 import { ProductPicker } from "@/components/product-picker";
 import {
@@ -90,9 +83,6 @@ export default async function NewMarketingKitPage({
         }}
         t={t}
         title={t("marketing.new.title")}
-        actions={
-          <LinkButton href="/app/marketing">{t("common.back")}</LinkButton>
-        }
       />
       {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
       {!settings.marketingEnabled ? (

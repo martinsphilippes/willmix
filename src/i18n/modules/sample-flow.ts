@@ -39,7 +39,6 @@ export const pt = {
   "realMedia.title": "Fotos e vídeos reais · pedido #{n}",
   "realMedia.subtitle":
     "A agência de marketing na China fotografa e filma a amostra de cada produto. O marketing aprova: as fotos reais viram as principais do catálogo, as de referência saem da vitrine (ficam guardadas) e o produto é liberado para venda.",
-  "realMedia.back": "← Voltar ao pedido",
   "realMedia.open": "Fotos e vídeos reais",
   "realMedia.orderHint":
     "Fotos e vídeos do produto real feitos pela agência na China, aprovação do marketing e ativação da venda.",
@@ -153,7 +152,6 @@ export const en: Record<keyof typeof pt, string> = {
   "realMedia.title": "Real photos and videos · order #{n}",
   "realMedia.subtitle":
     "The marketing agency in China shoots photos and videos of each product's sample. Marketing approves: the real photos become the main catalog ones, the reference ones leave the showcase (kept on file) and the product is released for sale.",
-  "realMedia.back": "← Back to the order",
   "realMedia.open": "Real photos and videos",
   "realMedia.orderHint":
     "Real product photos and videos from the agency in China, marketing approval and sales activation.",
@@ -263,7 +261,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "realMedia.title": "实物照片和视频 · 订单 #{n}",
   "realMedia.subtitle":
     "中国营销代理为每个产品的样品拍摄照片和视频。市场部审核：实物照片成为目录主图，参考图从展示中移除（保留存档），产品开放销售。",
-  "realMedia.back": "← 返回订单",
   "realMedia.open": "实物照片和视频",
   "realMedia.orderHint": "中国代理拍摄的实物照片和视频、市场部审核和开启销售。",
   "realMedia.waiting": "代理收到样品后开放（样品卡片）。",

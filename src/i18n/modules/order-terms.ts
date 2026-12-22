@@ -182,7 +182,7 @@ export const pt = {
   "composition.gate.or": " ou ",
   "composition.gate.noFit":
     "Nenhuma caixa master dos produtos do pedido cabe no espaço livre.",
-  "composition.gate.back": "Voltar e ajustar",
+  "composition.gate.back": "Fechar e ajustar",
   "composition.gate.sendAnyway": "Enviar assim mesmo",
   "composition.gate.close": "Fechar",
   "orderTerms.switchTitle": "Trocar o país ou a família?",
@@ -514,7 +514,7 @@ export const en: Record<keyof typeof pt, string> = {
   "composition.gate.or": " or ",
   "composition.gate.noFit":
     "No master carton of the order's products fits in the free space.",
-  "composition.gate.back": "Go back and adjust",
+  "composition.gate.back": "Close and adjust",
   "composition.gate.sendAnyway": "Send anyway",
   "composition.gate.close": "Close",
   "orderTerms.switchTitle": "Change the country or family?",
@@ -828,7 +828,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "composition.gate.fit": "{name} {cartons} 箱",
   "composition.gate.or": " 或 ",
   "composition.gate.noFit": "订单中产品的外箱都放不进剩余空间。",
-  "composition.gate.back": "返回调整",
+  "composition.gate.back": "关闭并调整",
   "composition.gate.sendAnyway": "仍然发送",
   "composition.gate.close": "关闭",
   "orderTerms.switchTitle": "要更换国家或产品系列吗？",

@@ -66,13 +66,14 @@ export default async function ProductTaxPage({
           </span>
         }
         actions={
+          // A ficha do produto, para a Wellmix (a tela fiscal também abre
+          // pelo pedido e pelas Pendências). O "Voltar" de quem é de fora
+          // saiu: um Voltar só por tela, o do portal (P4, dono, 21/12/2026).
           isWellmix(user) ? (
             <LinkButton href={`/app/products/${product.id}`}>
               {t("catalog.tax.backToProduct")}
             </LinkButton>
-          ) : (
-            <LinkButton href="/app">{t("common.back")}</LinkButton>
-          )
+          ) : null
         }
       />
       {errorText ? <Alert tone="danger">{errorText}</Alert> : null}

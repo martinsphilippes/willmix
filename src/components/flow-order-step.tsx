@@ -1242,16 +1242,9 @@ export async function FlowOrderInStep({
               ) : null}
               {focusRow ? (
                 <TextLink href={returnTo} data-flow-order-all>
-                  {t("stepProducts.back", { n: order.number })}
+                  {t("stepProducts.allOfOrder", { n: order.number })}
                 </TextLink>
-              ) : (
-                <TextLink
-                  href={`/app/flow/${step.block}/${step.key}`}
-                  data-flow-back-step
-                >
-                  {t("flow.order.back", { step: t(stepLabelKey(step)) })}
-                </TextLink>
-              )}
+              ) : null}
             </span>
             {/* Baixar o contrato do pedido no passo Embalagem (dono,
               17/12/2026): o PDF e o Excel do passo Contrato, para a Wellmix

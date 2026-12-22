@@ -266,14 +266,9 @@ export default async function DivergenceLotPage({
         title={t("lot.title", { n: String(lot.number) })}
         subtitle={`${t("lot.order")} #${order.number}${supplier ? ` · ${t("lot.supplier")}: ${supplier.name}` : ""}`}
         actions={
-          <span className="flex gap-3">
-            <Link href={`/app/orders/${order.id}`} className={linkClass}>
-              {t("lot.order")} #{order.number}
-            </Link>
-            <Link href="/app/lots" className={linkClass}>
-              {t("lot.back")}
-            </Link>
-          </span>
+          <Link href={`/app/orders/${order.id}`} className={linkClass}>
+            {t("lot.order")} #{order.number}
+          </Link>
         }
       />
       <ActionError t={t} code={errorCode} text={errorText} fields={null} />

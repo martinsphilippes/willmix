@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -7,7 +6,6 @@ import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore } from "@/lib/db";
 import { PAYMENT_PLAN_EVENTS, planPercent } from "@/lib/customer-payment";
-import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
 import { isCustomerCondition } from "@/lib/services/customer-payment";
 import {
   Alert,
@@ -63,14 +61,6 @@ export default async function PaymentConditionPage({
         title={`${condition.code} · ${condition.name}`}
         subtitle={t("paymentConditions.title")}
       />
-      <p className="mb-3 text-sm">
-        <Link
-          href={PAYMENT_CONDITIONS_PATH}
-          className="text-brand-700 underline"
-        >
-          {t("paymentConditions.back")}
-        </Link>
-      </p>
       {error ? (
         <Alert tone="danger">
           {t(errorKey) !== errorKey ? t(errorKey) : t("common.error")}

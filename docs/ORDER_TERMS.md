@@ -102,7 +102,7 @@ Nada existente foi removido ou alterado.
 - **Linhas fechadas ao abrir**; "▸ Container N" abre a linha e mostra, por produto, a ocupação dele naquele container e as caixas.
 - Produto sem caixa master ou CBM no cadastro, ou com a caixa maior que o container, fica fora da conta e é listado embaixo.
 - **Ocupação mínima para enviar (dono, 07/12/2026):** em toda Nova solicitação com a composição ao lado (TS, Venda e Reposição, docs/REQUEST_SCREENS.md, e a de Encomendas, `/app/requests/new`), a solicitação só é criada com cada container de cada programação em pelo menos **98%** (o ideal é 100%).
-  - Abaixo de 98% em algum container: o "Enviar" abre o modal "Ocupação dos containers insuficiente" com cada container que falta ("Programação 2 · Container 3: 61,5% ocupado (26,2 m³ livres)") e quantas caixas master de cada produto do pedido ainda cabem nele; a solicitação não é criada (só "Voltar e ajustar").
+  - Abaixo de 98% em algum container: o "Enviar" abre o modal "Ocupação dos containers insuficiente" com cada container que falta ("Programação 2 · Container 3: 61,5% ocupado (26,2 m³ livres)") e quantas caixas master de cada produto do pedido ainda cabem nele; a solicitação não é criada (só "Fechar e ajustar").
   - Todos com 98% ou mais, mas algum abaixo de 100%: o modal "Containers abaixo de 100%" diz onde ainda cabem itens, com "Enviar assim mesmo".
   - A conta é a mesma da tabela (o container de referência, a programação e as caixas inteiras); o percentual do modal tem uma casa decimal, para baixo.
   - O "Salvar rascunho" não passa pela trava. Formulário com campo obrigatório vazio mostra primeiro o que falta. Sem composição (nenhum produto com caixa master e CBM, ou sem programação), não há o que conferir.

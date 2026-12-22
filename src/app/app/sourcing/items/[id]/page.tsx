@@ -172,17 +172,14 @@ export default async function SourcingItemPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/sourcing">{t("common.back")}</LinkButton>
-            {item.productId ? (
-              <LinkButton
-                href={`/app/products/${item.productId}`}
-                variant="primary"
-              >
-                {t("sourcing.item.viewProduct")}
-              </LinkButton>
-            ) : null}
-          </>
+          item.productId ? (
+            <LinkButton
+              href={`/app/products/${item.productId}`}
+              variant="primary"
+            >
+              {t("sourcing.item.viewProduct")}
+            </LinkButton>
+          ) : null
         }
       />
       {/* Erro da sugestão da IA aparece na própria seção (lá embaixo). */}

@@ -36,7 +36,6 @@ export const pt = {
   "salesPanel.unconverted":
     "{n} linha(s) vendidas numa unidade sem conversão para peças ficaram fora das peças.",
   "salesPanel.openPanel": "Painel",
-  "salesPanel.back": "← Painel comercial",
 
   "salesPanel.tab.executive": "01 · Visão executiva",
   "salesPanel.tab.ranking": "02 · Ranking de produtos",
@@ -244,7 +243,6 @@ export const en: Record<keyof typeof pt, string> = {
   "salesPanel.unconverted":
     "{n} line(s) sold in a unit with no conversion to pieces were left out of the pieces.",
   "salesPanel.openPanel": "Panel",
-  "salesPanel.back": "← Sales panel",
 
   "salesPanel.tab.executive": "01 · Executive view",
   "salesPanel.tab.ranking": "02 · Product ranking",
@@ -447,7 +445,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "salesPanel.empty": "此范围没有销售数据。",
   "salesPanel.unconverted": "{n} 行以无法换算为件数的单位销售，未计入件数。",
   "salesPanel.openPanel": "看板",
-  "salesPanel.back": "← 销售看板",
 
   "salesPanel.tab.executive": "01 · 总览",
   "salesPanel.tab.ranking": "02 · 产品排名",

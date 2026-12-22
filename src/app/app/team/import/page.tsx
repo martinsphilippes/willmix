@@ -7,7 +7,7 @@ import { JOB_LEVELS } from "@/lib/db/schema";
 import { loadFunctionDefs } from "@/lib/services/team-functions";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { PageHeader, TextLink } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { TeamAreaNav } from "@/components/team-area-nav";
 import { TeamImport } from "../_components/team-import";
 
@@ -39,11 +39,6 @@ export default async function TeamImportPage() {
         t={t}
         title={t("nav.teamAccess")}
         subtitle={t("teamImport.subtitle")}
-        actions={
-          <TextLink href="/app/team?tab=team" data-team-import-back>
-            {t("teamImport.back")}
-          </TextLink>
-        }
       />
       <TeamAreaNav t={t} user={user} active="team" />
       <TeamImport

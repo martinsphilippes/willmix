@@ -112,9 +112,6 @@ export default async function TradeActivityPage({
             <TradeStatus t={t} row={row} />
           </span>
         }
-        actions={
-          <TextLink href="/app/portfolio/plan">{t("tradePlan.back")}</TextLink>
-        }
       />
       {errorText ? (
         <div className="mb-3">

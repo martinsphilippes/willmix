@@ -15,7 +15,6 @@ import {
   Empty,
   Field,
   Input,
-  LinkButton,
   PageHeader,
   Progress,
   Select,
@@ -141,7 +140,6 @@ export default async function ContainerPage({
         }
         actions={
           <>
-            <LinkButton href="/app/containers">{t("common.back")}</LinkButton>
             <form
               action={setContainerStatusAction}
               className="flex items-center gap-2"

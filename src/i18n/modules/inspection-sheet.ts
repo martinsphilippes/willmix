@@ -84,7 +84,6 @@ export const pt = {
   "inspectionSheet.title": "Relatório de inspeção · pedido #{n}",
   "inspectionSheet.subtitle":
     "Planilha FOR-CI-0001: uma linha por produto do pedido. O fornecedor envia as fotos de cada grupo e informa o que o portal ainda não tem; a Wellmix valida cada linha.",
-  "inspectionSheet.back": "← Voltar ao pedido",
   "inspectionSheet.open": "Relatório de inspeção",
   "inspectionSheet.orderHint":
     "Fotos e dados de cada produto do pedido (planilha FOR-CI-0001), validados pela Wellmix.",
@@ -303,7 +302,6 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSheet.title": "Inspection report · order #{n}",
   "inspectionSheet.subtitle":
     "Sheet FOR-CI-0001: one row per product of the order. The supplier sends the photos of each group and fills in what the portal does not have yet; Wellmix validates each row.",
-  "inspectionSheet.back": "← Back to the order",
   "inspectionSheet.open": "Inspection report",
   "inspectionSheet.orderHint":
     "Photos and data of each product of the order (sheet FOR-CI-0001), validated by Wellmix.",
@@ -512,7 +510,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSheet.title": "验货报告 · 订单 #{n}",
   "inspectionSheet.subtitle":
     "FOR-CI-0001 表格：订单中每个产品一行。供应商上传每组照片并填写系统中尚缺的信息；Wellmix 逐行审核。",
-  "inspectionSheet.back": "← 返回订单",
   "inspectionSheet.open": "验货报告",
   "inspectionSheet.orderHint":
     "订单中每个产品的照片和数据（FOR-CI-0001 表格），由 Wellmix 审核。",

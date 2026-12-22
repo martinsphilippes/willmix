@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
 import { inspectionSheetView } from "@/lib/services/inspection-sheet";
-import { PageHeader, linkClass } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { InspectionSheetCard } from "@/components/inspection-sheet-card";
 import { InspectionProductCard } from "@/components/inspection-product-card";
 
@@ -40,18 +39,6 @@ export default async function InspectionSheetPage({
         t={t}
         title={t("inspectionSheet.title", { n: String(view.order.number) })}
         subtitle={t("inspectionSheet.subtitle")}
-        actions={
-          // O GP do book não abre o pedido (docs/GP_BOOK.md): volta aos books.
-          view.gp ? (
-            <Link href="/app/booking" className={linkClass}>
-              {t("gpBook.backToBooks")}
-            </Link>
-          ) : (
-            <Link href={`/app/orders/${view.order.id}`} className={linkClass}>
-              {t("inspectionSheet.back")}
-            </Link>
-          )
-        }
       />
       {line ? (
         <InspectionProductCard

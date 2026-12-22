@@ -83,7 +83,6 @@ export const pt = {
   "training.status.in_progress": "Em andamento",
   "training.status.passed": "Concluído",
   "training.status.failed": "Reprovado na prova final",
-  "training.back": "Voltar aos cursos",
   "training.viewOnly":
     "Visão por perfil: o curso aparece como o perfil vê, sem gravar andamento.",
   "training.panel.link": "Painel de acompanhamento",
@@ -265,7 +264,6 @@ export const en: typeof pt = {
   "training.status.in_progress": "In progress",
   "training.status.passed": "Completed",
   "training.status.failed": "Failed the final test",
-  "training.back": "Back to courses",
   "training.viewOnly":
     "Profile view: the course shows as the profile sees it, without recording progress.",
   "training.panel.link": "Tracking panel",
@@ -444,7 +442,6 @@ export const zh: typeof pt = {
   "training.status.in_progress": "进行中",
   "training.status.passed": "已完成",
   "training.status.failed": "期末测验未通过",
-  "training.back": "返回课程",
   "training.viewOnly": "角色视图：按该角色所见显示课程，不记录进度。",
   "training.panel.link": "跟踪面板",
   "training.panel.title": "培训跟踪",
