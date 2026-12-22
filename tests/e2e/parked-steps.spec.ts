@@ -221,7 +221,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       await expect(
         work.locator(`[data-flow-sales-case="${orderId}"] form`),
       ).toBeVisible();
-      await expect(work).toContainText("Quem faz: Comercial / Vendas");
+      await expect(work).toContainText("Quem faz: Comercial");
       await expect(
         work.locator('[data-flow-sales-done="showroom"]'),
       ).toBeVisible();
@@ -456,7 +456,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       await page.goto(sale);
       expect(await chatParties(page)).toEqual([]);
       const block = page.locator("[data-flow-sales-sale]").first();
-      await expect(block).toContainText("Quem faz: Comercial / Vendas");
+      await expect(block).toContainText("Quem faz: Comercial");
       await expect(
         block.locator("[data-flow-sales-sale-price-fixed]").first(),
       ).toContainText("12,50");

@@ -973,7 +973,9 @@ async function notifyReleased(
 /* ------------------------------------------------------------------------ */
 
 const queued = new Set<string>();
-let scheduled = false;
+/** Quando foi agendada (0 = não está); marca velha não segura as seguintes. */
+let scheduledAt = 0;
+const STUCK_SCHEDULE_MS = 10_000;
 
 /**
  * Pede a sincronização do pedido (gravações fora do motor, cancelamento): uma por
@@ -984,18 +986,18 @@ let scheduled = false;
 export function queueMilestoneSync(orderId: string | null | undefined) {
   if (!orderId) return;
   queued.add(orderId);
-  if (scheduled) return;
-  scheduled = true;
+  if (scheduledAt && Date.now() - scheduledAt < STUCK_SCHEDULE_MS) return;
+  scheduledAt = Date.now();
   try {
     after(() => flushMilestoneSync());
   } catch {
-    scheduled = false;
+    scheduledAt = 0;
   }
 }
 
 /** Sincroniza os pedidos da fila; falha de um pedido só é registrada. */
 export async function flushMilestoneSync(): Promise<number> {
-  scheduled = false;
+  scheduledAt = 0;
   const ids = [...queued];
   queued.clear();
   let done = 0;

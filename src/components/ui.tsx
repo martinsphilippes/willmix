@@ -627,7 +627,8 @@ export function Table({
   /** Lista que lembra a vista ao voltar dos detalhes (TableTools `returnKey`). */
   returnKey?: ReturnList;
 } & DataAttrs) {
-  if (dense)
+  // Com o cabeçalho congelado, as células baixas vão no mesmo TableTools.
+  if (dense && !stickyHead)
     return (
       <div
         className={cx(
@@ -672,6 +673,7 @@ export function Table({
       sortable={sortable}
       searchable={searchable}
       paginated={paginated}
+      dense={dense}
       stickyHead={stickyHead}
       tableClassName={tableClassName}
       returnKey={returnKey}

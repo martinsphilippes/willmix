@@ -58,6 +58,8 @@ Para saber o pedido de uma linha apagada, a linha é lida antes de apagar.
 
 O resumo dos pedidos marcados é recalculado depois da resposta, pelo `after()` do Next. Se a mesma instância ler os resumos antes disso, recalcula logo antes da leitura (`readOrderSummaries`). Assim a tela aberta depois de uma ação já vem certa.
 
+A fila se recupera sozinha (22/12/2026): o agendamento que não rodou em 10 segundos não segura a gravação seguinte, que agenda outro; o recálculo que passa de 60 segundos não segura os próximos e fica no registro de erros (`[resumos] recálculo parado`). Numa bateria do E2E os marcos de um pedido deixaram de ser regravados, sem erro nenhum no registro, e a causa não apareceu nas repetições (`tests/unit/summary-queue.test.ts`).
+
 Uma falha no recálculo só vai para o log. A reconstrução noturna corrige.
 
 ## Reconstrução (reserva)
