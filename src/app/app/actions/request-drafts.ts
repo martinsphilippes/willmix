@@ -5,6 +5,7 @@ import { ForbiddenError, assertWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import {
   canDraft,
+  deleteListedDraft,
   deleteRequestDraft,
   saveRequestDraft,
 } from "@/lib/services/request-drafts";
@@ -50,6 +51,19 @@ export async function deleteRequestDraftAction(form: FormData) {
     assertScreen(user, "requests");
     if (ID.test(id)) await deleteRequestDraft(user, id);
     return "/app/requests/new?draftDeleted=1";
+  });
+}
+
+/** Excluir o rascunho na lista do Trade Sales (dono, 22/12/2026). */
+export async function deleteListedDraftAction(form: FormData) {
+  const user = await requireUser();
+  const id = str(form, "draftId");
+  await run("/app/requests", async () => {
+    assertWellmix(user);
+    assertScreen(user, "requests");
+    if (!(await deleteListedDraft(user, id)))
+      throw new Error("draft_not_deleted");
+    return "/app/requests?draftDeleted=1";
   });
 }
 

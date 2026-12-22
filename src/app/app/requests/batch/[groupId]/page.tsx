@@ -46,6 +46,7 @@ import {
 import { encomendaTotals } from "@/lib/request-totals";
 import { productNameText } from "@/i18n";
 import { SubmitButton } from "@/components/submit-button";
+import { inTradeStage } from "@/lib/request-stage";
 import { deleteRequestsAction } from "../../../actions/requests";
 import { AUTO_ACTOR_ID } from "@/lib/purchase-demand";
 import { canOpen } from "@/lib/auth/screens";
@@ -587,7 +588,9 @@ export default async function RequestBatchPage({
                   )}
                 </span>
               ) : null}
-              {canDeleteRequest(user, r) ? (
+              {/* A venda que espera o cliente sai inteira ("Excluir" no
+                  pé); um produto só se tira em "Editar". */}
+              {canDeleteRequest(user, r) && !inTradeStage(r) ? (
                 <form action={deleteRequestsAction}>
                   <input type="hidden" name="ids" value={r.id} />
                   <input type="hidden" name="groupId" value={groupId} />
@@ -608,7 +611,7 @@ export default async function RequestBatchPage({
       })}
       footer={
         <>
-          {deletable.length > 1 ? (
+          {deletable.length > 1 || deletable.some(inTradeStage) ? (
             <form action={deleteRequestsAction} className="mt-3">
               {deletable.map((r) => (
                 <input key={r.id} type="hidden" name="ids" value={r.id} />

@@ -909,9 +909,12 @@ export const DELETABLE_REQUEST_STATUSES = [
 ] as const;
 
 export function canDeleteRequest(user: User, request: Request) {
-  return (
-    canViewRequest(user, request) &&
-    (DELETABLE_REQUEST_STATUSES as readonly string[]).includes(request.status)
+  if (!canViewRequest(user, request)) return false;
+  // A venda não concluída (espera o cliente confirmar) também não virou
+  // pedido: a Wellmix, que a abriu, exclui (dono, 22/12/2026).
+  if (request.status === "AWAITING_CUSTOMER") return isWellmix(user);
+  return (DELETABLE_REQUEST_STATUSES as readonly string[]).includes(
+    request.status,
   );
 }
 
