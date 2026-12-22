@@ -393,10 +393,10 @@ async function createRequest(
       if (replenish && forStock && items.some((i) => !i.productId))
         throw new Error("replenishment_product");
       // TS e Venda (dono, 19/11/2026): só produtos da base; o "Produto
-      // ainda não está no catálogo" saiu dessas telas.
-      // O produto novo por foto (só na TS, dono, 22/12/2026) é a exceção.
+      // ainda não está no catálogo" saiu dessas telas e, em 22/12/2026, da
+      // tela do cliente. O produto novo por foto (TS e cliente) é a exceção.
       if (
-        screenDef &&
+        (screenDef || user.role === "customer") &&
         items.some(
           (i) => (!i.productId && !i.wantedPhotoId) || i.sourcingDemand,
         )

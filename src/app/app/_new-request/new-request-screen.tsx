@@ -1184,7 +1184,7 @@ export async function renderNewRequest({
               pickerLabels={productPickerLabels(t)}
               // TS e Venda (dono, 19/11/2026): só produtos da base, sem o
               // "Produto ainda não está no catálogo".
-              catalogOnly={!!screenDef}
+              catalogOnly={!!screenDef || user.role === "customer"}
             />
             {/* Prazo (data, estreito) ao lado da observação. Adicionando a uma
               solicitação: o prazo é o SLA e a observação fica a dela. */}

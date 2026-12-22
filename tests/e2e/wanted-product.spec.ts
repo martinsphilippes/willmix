@@ -68,9 +68,17 @@ test("TS: produto novo por foto entra em peças e abre o book com a Wellmix", as
   await page.waitForURL(/\/app\/requests\/batch\/[^/?]+\?created=1/);
   await expect(page.locator("[data-batch-item]").first()).toContainText(NAME);
 
-  // Pendência da Wellmix → o book, com o que falta para enviar.
+  const number = /nº (\d+)/.exec(
+    (await page.locator("h1").textContent()) ?? "",
+  )![1];
+
+  // Pendência da Wellmix → o book desta TS (outros testes também abrem
+  // books), com o que falta para enviar.
   await page.goto("/app/tasks");
-  const task = page.locator('a[href*="#book-gp"]').first();
+  const task = page
+    .locator("[data-task-row]", { hasText: `TS nº ${number} ·` })
+    .locator('a[href*="#book-gp"]')
+    .first();
   await expect(task).toBeVisible();
   await page.goto((await task.getAttribute("href"))!);
   const panel = page.locator("[data-gp-panel]");
@@ -96,11 +104,9 @@ test("cliente: a mesma busca por foto no pedido dele, no lugar da antiga", async
   // A busca antiga por foto ou link saiu.
   await expect(page.locator("input[name=url]")).toHaveCount(0);
   const row = page.locator('[data-request-item="0"]');
-  // "Ainda não está no catálogo" e "Por foto" não valem juntas.
-  const outside = row.locator('input[name="p0.sourcingDemand"]');
-  await outside.check();
+  // "Ainda não está no catálogo" saiu da tela do cliente: o caminho é a foto.
+  await expect(row.locator('input[name="p0.sourcingDemand"]')).toHaveCount(0);
   await row.locator('[data-product-mode="photo"]').click();
-  await expect(outside).toHaveCount(0);
   await row
     .locator('input[type="file"][name="p0.wantedPhotoFile"]')
     .setInputFiles(png);

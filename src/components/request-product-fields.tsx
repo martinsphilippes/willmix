@@ -116,7 +116,7 @@ export function RequestProductFields({
   /** A foto do produto novo mudou (nula: voltou à busca no catálogo). */
   onWantedPhoto?: (photoId: string | null) => void;
   /**
-   * Só produtos do catálogo (telas TS e Venda; dono, 19/11/2026): sem o
+   * Só produtos do catálogo (TS, Venda e a tela do cliente): sem o
    * "Produto ainda não está no catálogo".
    */
   catalogOnly?: boolean;
