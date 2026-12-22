@@ -460,6 +460,8 @@ describe("rascunhos nas listas (dono, 17/11/2026)", () => {
     await expect(
       drafts.saveRequestDraft(otherBuyer, form("Bule 2"), theirs.id, "ts"),
     ).rejects.toThrow("draft_not_found");
+    // Nem exclui pela lista do Trade Sales (dono, 22/12/2026).
+    expect(await drafts.deleteListedDraft(otherBuyer, theirs.id)).toBe(false);
     // O administrador completa e salva: o rascunho continua de quem o salvou
     // (não sai da lista dele), com o mesmo número.
     const completed = await drafts.saveRequestDraft(
@@ -479,7 +481,10 @@ describe("rascunhos nas listas (dono, 17/11/2026)", () => {
         (d) => d.draft.id,
       ),
     ).toEqual([theirs.id]);
-    await drafts.deleteRequestDraft(buyer, theirs.id, "ts");
+    // Quem salvou exclui pela lista, sem dizer de qual tela ele veio.
+    expect(await drafts.deleteListedDraft(buyer, theirs.id)).toBe(true);
+    expect(await getStore().get("request_drafts", theirs.id)).toBeNull();
+    expect(await drafts.deleteListedDraft(buyer, theirs.id)).toBe(false);
     for (const [d, screen] of [
       [legacy, null],
       [ts, "ts"],

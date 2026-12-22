@@ -116,14 +116,11 @@ export function BulkDeleteBar({
   formId,
   action,
   labels,
-  fields,
   primaryTone = "danger",
   extra,
 }: {
   formId: string;
   action: (form: FormData) => Promise<void>;
-  /** Campos fixos que vão junto (ex.: a lista de onde saiu). */
-  fields?: Record<string, string>;
   /** "neutral" quando a ação principal não apaga (ex.: restaurar). */
   primaryTone?: "danger" | "neutral";
   /** Segunda ação sobre a mesma seleção (botão vermelho à direita). */
@@ -148,9 +145,6 @@ export function BulkDeleteBar({
       action={action}
       className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 shadow-sm"
     >
-      {Object.entries(fields ?? {}).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <button
           type="button"

@@ -910,8 +910,8 @@ export const DELETABLE_REQUEST_STATUSES = [
 
 export function canDeleteRequest(user: User, request: Request) {
   if (!canViewRequest(user, request)) return false;
-  // A venda que espera o cliente confirmar também não virou pedido (dono,
-  // 22/12/2026): a Wellmix, que a abriu, exclui; o cliente confirma ou não.
+  // A venda não concluída (espera o cliente confirmar) também não virou
+  // pedido: a Wellmix, que a abriu, exclui (dono, 22/12/2026).
   if (request.status === "AWAITING_CUSTOMER") return isWellmix(user);
   return (DELETABLE_REQUEST_STATUSES as readonly string[]).includes(
     request.status,
@@ -921,7 +921,7 @@ export function canDeleteRequest(user: User, request: Request) {
 /**
  * Excluir solicitações = cancelar (status CANCELLED), sem apagar dados: a
  * solicitação sai da lista e das pendências, fica na auditoria e pode ser vista
- * no filtro "Excluídas". A cotação e a Pre-order dela são encerradas.
+ * no filtro "Excluídas".
  * Solicitação que virou pedido não é excluída por aqui (o pedido segue).
  */
 export async function deleteRequests(
@@ -936,10 +936,8 @@ export async function deleteRequests(
     ? await store.list("requests", { filter: { id: unique } })
     : [];
   let deleted = 0;
-  const removing = rows.filter((r) => canDeleteRequest(user, r));
-  const { closePurchaseOfRequests } = await import("./request-purchase-close");
-  await closePurchaseOfRequests(user, removing);
-  for (const request of removing) {
+  for (const request of rows) {
+    if (!canDeleteRequest(user, request)) continue;
     await store.update("requests", request.id, { status: "CANCELLED" });
     await emitProcessEvent(user, "request:CANCELLED", {
       requestId: request.id,

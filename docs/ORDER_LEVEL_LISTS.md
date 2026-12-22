@@ -15,6 +15,12 @@ Pedido do dono (18/11/2026), com as respostas às perguntas: vale para Encomenda
 - Quem cria solicitações com vários produtos grava o lote junto. A Nova solicitação usa `createRequestBatch`. A carga do Sankhya grava a reposição da 1100 com `groupId` = `snk-r<TRACK_ID>` (`sankhyaReplenishmentGroupId`), a mesma página do lote para todos os itens do track.
 - Exceção, por decisão do dono: a Estratégia de compra é **por produto** (docs/PURCHASE_DEMAND.md, 18/11/2026).
 
+### Excluir no Trade Sales (dono, 22/12/2026)
+
+- Em `/app/requests`, a lixeira da linha exclui o **rascunho** e a **venda não concluída** (a que espera o cliente confirmar). A venda também sai pela seleção e no pé da página dela, sempre inteira; tirar um produto só é em "Editar".
+- **Rascunho**: quem o salvou e o administrador. Sai de vez, como no "Apagar" do formulário; a Auditoria guarda o número, o título e quem excluiu (`deleteListedDraft`).
+- **Venda não concluída**: só a Wellmix. Não é apagada: fica em "Ver canceladas e excluídas" e na Auditoria (`canDeleteRequest`). O cliente não confirma mais.
+
 ## 1. A lista é do pedido, não do produto
 
 Um pedido pode ter milhares de produtos, então as listas não mostram foto, nome ou quantidade de produto.
@@ -218,7 +224,7 @@ Os vínculos reais em produção mostram a divergência:
 - **"Continuar edição"**: o formulário da tela de onde o rascunho veio (`draftResumeHref`), com tudo o que foi salvo, só para quem salvou. O envio continua só por lá, com as validações de sempre.
 - **Totais e tabela**: os dados disponíveis, mesmo incompletos. O que falta aparece como "—", e o total com algum produto sem o dado leva "Total parcial". O preço total é "—": a previsão de venda só é gravada no envio. Os containers são "—" quando algum produto ainda não tem quantidade, porque a conta sairia menor do que é.
 - **Situação por produto**: "Rascunho". O produto sem produto escolhido, sem nome ou sem quantidade também leva "Incompleto", como no formulário.
-- **Sem etapa, prazo ou pedido**: Prazo e Pedido mostram "—", com a dica "o prazo começa quando a solicitação é enviada". Não há SLA, pendência, "Enviar para cotação" nem excluir. A conversa do rascunho veio depois, na seção 8.
+- **Sem etapa, prazo ou pedido**: Prazo e Pedido mostram "—", com a dica "o prazo começa quando a solicitação é enviada". Não há SLA, pendência nem "Enviar para cotação". Excluir entrou em 22/12/2026 (abaixo, "Excluir no Trade Sales"). A conversa do rascunho veio depois, na seção 8.
 - **Detalhes de cada produto**: `/app/requests/batch/<id do rascunho>?item=<posição>`. Mostra o produto (catálogo ou "Fora do catálogo", com o link para a ficha no cadastro quando a pessoa abre Produtos). Também mostra a descrição, a especificação, a quantidade digitada e a embalagem, cada número com a origem: Rascunho, Variação, Ficha atual, Calculado, Programação, Negociação ou Book do produto. Seguem a programação, entrega por entrega, e as empresas do grupo econômico. A tabela mostra só esse produto, com "Ver todos os N produtos do rascunho".
 - **Quantidade em branco × zero**: uma entrega em branco aparece como "—" (com "Sem quantidade digitada nesta entrega"), e um zero digitado aparece como "0 un". O produto sem nenhuma quantidade digitada fica sem peças, caixas, inner e cubagem. A variação escolhida entra como no envio, só na leitura: o nome "Produto · Variação", a cópia dos valores e a especificação dela quando o rascunho não tem. Assim a embalagem bate com a que a solicitação terá.
 

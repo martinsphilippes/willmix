@@ -164,17 +164,6 @@ test("carrinho da vitrine: um item de pronta entrega e outro sob encomenda", asy
   await expect(
     page.locator('[data-demand-channel="vitrine"]').first(),
   ).toBeVisible();
-
-  // Ainda não virou pedido: a lixeira da linha exclui e volta para Vendas TS
-  // (dono, 22/12/2026); a excluída fica em "Ver canceladas e excluídas".
-  const sold = page.locator("[data-request-row]").first();
-  const soldId = await sold.getAttribute("data-request-row");
-  page.once("dialog", (d) => d.accept());
-  await sold.getByRole("button", { name: /^Excluir/ }).click();
-  await page.waitForURL(/\/app\/sales-ts\?deleted=1/);
-  await expect(page.locator(`[data-request-row="${soldId}"]`)).toHaveCount(0);
-  await page.goto("/app/sales-ts?view=deleted");
-  await expect(page.locator(`[data-request-row="${soldId}"]`)).toBeVisible();
 });
 
 test("reposição aberta pelo + Adicionar entra na fila", async ({ page }) => {

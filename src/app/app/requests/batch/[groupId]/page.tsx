@@ -588,7 +588,9 @@ export default async function RequestBatchPage({
                   )}
                 </span>
               ) : null}
-              {canDeleteRequest(user, r) ? (
+              {/* A venda que espera o cliente sai inteira ("Excluir" no
+                  pé); um produto só se tira em "Editar". */}
+              {canDeleteRequest(user, r) && !inTradeStage(r) ? (
                 <form action={deleteRequestsAction}>
                   <input type="hidden" name="ids" value={r.id} />
                   <input type="hidden" name="groupId" value={groupId} />
@@ -609,17 +611,8 @@ export default async function RequestBatchPage({
       })}
       footer={
         <>
-          {deletable.length > 1 ? (
+          {deletable.length > 1 || deletable.some(inTradeStage) ? (
             <form action={deleteRequestsAction} className="mt-3">
-              <input
-                type="hidden"
-                name="stage"
-                value={
-                  isWellmix(user) && !inTradeStage(rows[0])
-                    ? "confirmed"
-                    : "trade"
-                }
-              />
               {deletable.map((r) => (
                 <input key={r.id} type="hidden" name="ids" value={r.id} />
               ))}
