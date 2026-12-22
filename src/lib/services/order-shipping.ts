@@ -25,6 +25,8 @@ import {
   boxCbm,
   canEditShipping,
   cartonTotals,
+  contactComplete,
+  contactKey,
   parseShippingDay,
   sampleRemaining,
   shippingEditable,
@@ -32,6 +34,7 @@ import {
   shippingMissing,
   suggestedCartons,
   type CartonLine,
+  type ShippingContact,
   type ShippingKind,
   type SampleUnit,
 } from "@/lib/order-shipping";
@@ -119,6 +122,12 @@ export interface ShippingView {
   addresses: AddressOption[];
   /** O endereço sugerido (o da Factory, quando existe). */
   suggestedAddress: string | null;
+  /** Contatos do cadastro (Supplier e Factory) e os já usados, sem repetir. */
+  contacts: ShippingContact[];
+  /** O contato gravado; sem ele, o último usado ou o do cadastro. */
+  contact: ShippingContact;
+  /** Produto com pilha ou bateria no pedido (lembrete da carga perigosa). */
+  battery: boolean;
   ports: string[];
   /** O porto prioritário do Supplier (o preferencial do Sankhya). */
   defaultPort: string | null;
@@ -207,6 +216,38 @@ export async function orderShippingView(
         })
         .catch(() => [])
     : [];
+  const usedContacts =
+    kind === "purchase" && parties.length
+      ? await store
+          .list("party_contacts", {
+            filter: { partyId: parties.map((p) => p.party.id) },
+          })
+          .catch(() => [])
+      : [];
+  const contacts: ShippingContact[] = [];
+  for (const c of [
+    ...usedContacts
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(({ name, email, phone }) => ({ name, email, phone })),
+    ...[...parties].reverse().map(({ party }) => ({
+      name: party.contactName ?? null,
+      email: party.email ?? null,
+      phone: party.phone ?? null,
+    })),
+  ])
+    if (
+      (c.name || c.email || c.phone) &&
+      !contacts.some((x) => contactKey(x) === contactKey(c))
+    )
+      contacts.push(c);
+  const contact: ShippingContact =
+    shipping?.contactName || shipping?.contactEmail || shipping?.contactPhone
+      ? {
+          name: shipping.contactName ?? null,
+          email: shipping.contactEmail ?? null,
+          phone: shipping.contactPhone ?? null,
+        }
+      : (contacts[0] ?? { name: null, email: null, phone: null });
   const seen = new Set<string>();
   const addresses: AddressOption[] = [];
   for (const { party, owner } of parties)
@@ -346,6 +387,11 @@ export async function orderShippingView(
     kind,
     address: shipping?.address ?? null,
     originPort: shipping?.originPort ?? null,
+    contact: {
+      name: shipping?.contactName ?? null,
+      email: shipping?.contactEmail ?? null,
+      phone: shipping?.contactPhone ?? null,
+    },
     cartons: shipping?.cartons ?? null,
     cartonKeys: cartonLines.map((l) => l.key),
     boxes,
@@ -368,6 +414,9 @@ export async function orderShippingView(
     supplier,
     addresses,
     suggestedAddress,
+    contacts,
+    contact,
+    battery: sheet.lines.some((l) => l.row.battery),
     ports,
     defaultPort,
     destinationPort,
@@ -453,6 +502,10 @@ export async function saveOrderShipping(
     originPort?: string | null;
     /** Pedido de amostras: a data da retirada (dia ISO). */
     pickupDate?: string | null;
+    /** O contato do Supplier: o novo entra na lista dele para as próximas. */
+    contact?: ShippingContact;
+    /** Carga perigosa; nulo = o Supplier não disse. */
+    dangerousGoods?: boolean | null;
     cartons?: Record<string, string>;
     /** Inspeção parcial: a nova data de inspeção do que falta (dia ISO). */
     nextInspectionAt?: string | null;
@@ -486,6 +539,28 @@ export async function saveOrderShipping(
     if (raw && !day) throw new OrderShippingError("shipping_invalid_pickup");
     patch.pickupDate = day;
   }
+  if (input.contact && view.kind === "purchase" && can("contact")) {
+    const clean = (v: string | null, max: number) =>
+      v?.trim().replace(/\s+/g, " ").slice(0, max) || null;
+    const contact: ShippingContact = {
+      name: clean(input.contact.name, 120),
+      email: clean(input.contact.email, 254),
+      phone: clean(input.contact.phone, 60),
+    };
+    if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email))
+      throw new OrderShippingError("shipping_invalid_contact");
+    patch.contactName = contact.name;
+    patch.contactEmail = contact.email;
+    patch.contactPhone = contact.phone;
+    if (view.supplier && contactComplete(contact))
+      await saveContact(user, view.supplier, contact);
+  }
+  if (
+    input.dangerousGoods !== undefined &&
+    view.kind === "purchase" &&
+    can("dangerousGoods")
+  )
+    patch.dangerousGoods = input.dangerousGoods;
   if (input.cartons && view.kind === "purchase" && can("cartons")) {
     const next: Record<string, number> = { ...(row.cartons ?? {}) };
     for (const line of view.cartonLines) {
@@ -527,9 +602,20 @@ export async function saveOrderShipping(
   }
   // O dado aprovado que muda volta a esperar a conferência (inspeção do que
   // falta, dono, 21/12/2026).
-  const changedKeys = (["address", "originPort", "pickupDate"] as const).filter(
-    (k) => k in patch && (patch[k] ?? null) !== (row[k] ?? null),
-  );
+  const evidenceOf = {
+    address: "address",
+    originPort: "originPort",
+    pickupDate: "pickupDate",
+    contactName: "contact",
+    contactEmail: "contact",
+    contactPhone: "contact",
+    dangerousGoods: "dangerousGoods",
+  } as const;
+  const changedKeys = (
+    Object.keys(evidenceOf) as Array<keyof typeof evidenceOf>
+  )
+    .filter((k) => k in patch && (patch[k] ?? null) !== (row[k] ?? null))
+    .map((k) => evidenceOf[k]);
   if (changedKeys.some((k) => row.review?.[k]?.ok === true)) {
     const review = { ...(row.review ?? {}) };
     for (const k of changedKeys) delete review[k];
@@ -537,6 +623,31 @@ export async function saveOrderShipping(
   }
   if (Object.keys(patch).length)
     await getStore().update("order_shipping", row.id, patch);
+}
+
+/** O contato novo do Supplier, se ainda não está na lista nem no cadastro. */
+async function saveContact(user: User, party: Party, contact: ShippingContact) {
+  const store = getStore();
+  const key = contactKey(contact);
+  if (
+    contactKey({
+      name: party.contactName ?? null,
+      email: party.email ?? null,
+      phone: party.phone ?? null,
+    }) === key
+  )
+    return;
+  const list = await store.list("party_contacts", {
+    filter: { partyId: party.id },
+  });
+  if (list.some((c) => contactKey(c) === key)) return;
+  await store.create("party_contacts", {
+    partyId: party.id,
+    name: contact.name!,
+    email: contact.email!,
+    phone: contact.phone!,
+    createdByUserId: user.id,
+  });
 }
 
 /** O endereço novo do parceiro, se ainda não está na lista (nem no cadastro). */
@@ -700,6 +811,8 @@ export async function reviewOrderShipping(
   orderId: string,
   decisions: Record<string, { ok: boolean; note: string | null }>,
   destinationPort: string | null = null,
+  /** Carga perigosa que o Supplier não disse: a Wellmix diz aqui. */
+  dangerousGoods: boolean | null = null,
 ): Promise<"approved" | "rejected" | "submitted"> {
   const view = await orderShippingView(user, orderId);
   if (!view || !view.canReview) throw new ForbiddenError();
@@ -723,7 +836,9 @@ export async function reviewOrderShipping(
     given++;
   }
   const port = destinationPort?.trim().slice(0, 120) || null;
-  if (!given && !port)
+  const danger =
+    typeof view.shipping.dangerousGoods === "boolean" ? null : dangerousGoods;
+  if (!given && !port && danger === null)
     throw new OrderShippingError("inspection_sheet_no_decision");
   if (
     review.destinationPort?.ok === true &&
@@ -732,10 +847,17 @@ export async function reviewOrderShipping(
     !view.shipping.destinationPort
   )
     throw new OrderShippingError("shipping_destination_required");
+  if (
+    review.dangerousGoods?.ok === true &&
+    danger === null &&
+    typeof view.shipping.dangerousGoods !== "boolean"
+  )
+    throw new OrderShippingError("shipping_dangerous_required");
   const outcome = reviewOutcome(view.evidence, review);
   await getStore().update("order_shipping", view.shipping.id, {
     review,
     ...(port ? { destinationPort: port } : {}),
+    ...(danger !== null ? { dangerousGoods: danger } : {}),
     ...(outcome === "submitted"
       ? {}
       : { status: outcome, reviewedByUserId: user.id, reviewedAt: now }),
@@ -800,6 +922,8 @@ async function afterShippingChange(
     const { refreshPurchaseGates } = await import("./purchase-gates");
     await refreshPurchaseGates(order.id, user);
     await refreshPurchaseGates(order.id, user);
+    // A inspeção aprovada pode fechar uma Solicitação de Booking.
+    (await import("./freight-closing")).sweepFreightClosingLater();
   } else {
     const { closeSamplePickupIfReady } = await import("./sample-pickup");
     await closeSamplePickupIfReady(user, order);
@@ -818,6 +942,14 @@ export async function shippingSummaryOf(order: Order) {
     status: shipping.status,
     address: shipping.address,
     originPort: shipping.originPort,
+    contact: [
+      shipping.contactName,
+      shipping.contactEmail,
+      shipping.contactPhone,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    dangerousGoods: shipping.dangerousGoods ?? null,
     destinationPort: order.arrivalPort?.trim() || shipping.destinationPort,
     pickupDate: shipping.pickupDate ?? null,
     totals: shipping.totals ?? null,

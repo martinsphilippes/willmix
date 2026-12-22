@@ -140,6 +140,13 @@ export const STEP_SCREENS: readonly StepScreen[] = [
     pattern: new RegExp(`^/app/orders/${ID}/purchase-order$`),
     context: (m) => order("order/contract", m[1]),
   },
+  // Adiantar a produção (docs/FREIGHT_BOOKING.md): do passo Inspeção.
+  {
+    screen: "freightAdvance",
+    page: "src/app/app/orders/[id]/advance/page.tsx",
+    pattern: new RegExp(`^/app/orders/${ID}/advance$`),
+    context: (m) => order("production/inspection", m[1]),
+  },
   {
     screen: "samples",
     page: "src/app/app/orders/[id]/samples/page.tsx",

@@ -51,6 +51,7 @@ const KPI_TABLES = new Set<TableName>([
   // Solicitação de Booking e os dados do pedido para o booking: a pendência
   // pronta "Montar a Solicitação de Booking" (docs/FREIGHT_BOOKING.md).
   "freight_bookings",
+  "freight_advances",
   "order_shipping",
 ]);
 /**

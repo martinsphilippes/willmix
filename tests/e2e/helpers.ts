@@ -1417,6 +1417,16 @@ export async function sendOrderShippingE2E(page: Page, step: string) {
       );
     if (!(await origin.inputValue())) await origin.selectOption(options[0]);
   } else if (!(await origin.inputValue())) await origin.fill("NINGBO");
+  // O contato para o agente de carga (dono, 22/12/2026).
+  for (const [key, value] of [
+    ["name", "Li Wei"],
+    ["email", "li.wei@example.com"],
+    ["phone", "+86 574 0000"],
+  ]) {
+    const field = card.locator(`[data-shipping-contact="${key}"]`);
+    if ((await field.count()) && !(await field.inputValue()))
+      await field.fill(value);
+  }
   const cartons = card.locator("[data-shipping-cartons]");
   for (let i = 0; i < (await cartons.count()); i++)
     if (!(await cartons.nth(i).inputValue())) await cartons.nth(i).fill("1");
@@ -1571,6 +1581,9 @@ export async function approveInspectionSheet(page: Page, orderUrl: string) {
     for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
     const destination = page.locator("[data-shipping-destination-input]");
     if (await destination.count()) await destination.fill("SANTOS");
+    // O Supplier não disse se é carga perigosa: a Wellmix diz.
+    const danger = page.locator("[data-shipping-dangerous-review]");
+    if (await danger.count()) await danger.selectOption("no");
     await page.locator("[data-shipping-review-save]").click();
     await page.waitForURL(/shippingDone=approved/);
   }

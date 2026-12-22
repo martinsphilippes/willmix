@@ -38,6 +38,7 @@ export function FreightBookingBuilder({
   groupKey,
   rows,
   capacityCbm,
+  maxWeightKg,
   containerCode,
   suggestion,
   agents,
@@ -48,6 +49,7 @@ export function FreightBookingBuilder({
   groupKey: string;
   rows: BuilderRow[];
   capacityCbm: number;
+  maxWeightKg: number | null;
   containerCode: string;
   suggestion: string[];
   agents: Array<{ id: string; name: string }>;
@@ -61,8 +63,9 @@ export function FreightBookingBuilder({
       bookingPlan(
         rows.filter((r) => picked.has(r.orderId)),
         capacityCbm,
+        maxWeightKg,
       ),
-    [rows, picked, capacityCbm],
+    [rows, picked, capacityCbm, maxWeightKg],
   );
   const num = (n: number, digits = 2) =>
     n.toLocaleString(intl, { maximumFractionDigits: digits });
@@ -217,6 +220,14 @@ export function FreightBookingBuilder({
                 );
               })}
             </div>
+            {plan.grossPerContainerKg !== null && maxWeightKg ? (
+              <p className="mt-2 text-zinc-600">
+                {fill(texts.weight, {
+                  kg: num(plan.grossPerContainerKg, 0),
+                  max: num(maxWeightKg, 0),
+                })}
+              </p>
+            ) : null}
             {plan.problems.includes("under_min") ? (
               <p className="mt-2 text-amber-800">
                 {fill(texts.planMissing, {
@@ -234,6 +245,7 @@ export function FreightBookingBuilder({
                 <p key={p} className="mt-1 text-red-700">
                   {fill(texts[`problem_${p}`] ?? p, {
                     max: MAX_BOOKING_CONTAINERS,
+                    kg: maxWeightKg ? num(maxWeightKg, 0) : "—",
                   })}
                 </p>
               ))}

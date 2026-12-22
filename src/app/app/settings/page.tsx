@@ -132,7 +132,12 @@ type PurchaseDaysField =
   | "purchaseInspectionMediaSlaDays"
   | "purchaseInspectionReviewSlaDays"
   | "purchaseInspectionMaxAttempts"
-  | "urgentSampleEtdDays";
+  | "urgentSampleEtdDays"
+  | "freightTransitDays"
+  | "freightSlackDays"
+  | "freightAdvanceWindowDays"
+  | "freightAdvanceEtdDays"
+  | "freightAdvanceAnswerDays";
 
 /** Id do formulário único das Configurações (todas as abas). */
 const FORM_ID = "settings-form";
@@ -184,6 +189,8 @@ export default async function SettingsPage({
       // senha nunca vem (só quando foi gravada).
       user.role === "admin" ? emailSettingsView() : Promise.resolve(null),
     ]);
+  const { logisticsAgents } = await import("@/lib/services/freight-booking");
+  const freightAgents = await logisticsAgents();
   const carrierNames = [...new Set(carrierRows.map((c) => c.name))];
   const carrierOptions = (current: string) =>
     current && !carrierNames.includes(current)
@@ -755,6 +762,52 @@ export default async function SettingsPage({
                 "urgentSampleEtdDays",
                 t("sampleOrder.urgent.settingsDays"),
               )}
+            </div>
+          </Group>
+          {/* Fechamento automático da Solicitação de Booking (dono,
+              22/12/2026; docs/FREIGHT_BOOKING.md). */}
+          <Group title={t("freightBooking.settings.title")}>
+            <div className={grid}>
+              {days("freightTransitDays", t("freightBooking.settings.transit"))}
+              {days("freightSlackDays", t("freightBooking.settings.slack"))}
+              <Field label={t("freightBooking.settings.value")}>
+                <Input
+                  type="number"
+                  name="freightSingleValueUsd"
+                  min={0}
+                  step={1}
+                  required
+                  defaultValue={s.freightSingleValueUsd}
+                />
+              </Field>
+              {days(
+                "freightAdvanceWindowDays",
+                t("freightBooking.settings.window"),
+              )}
+              {days(
+                "freightAdvanceEtdDays",
+                t("freightBooking.settings.advance"),
+              )}
+              {days(
+                "freightAdvanceAnswerDays",
+                t("freightBooking.settings.answer"),
+              )}
+              <Field label={t("freightBooking.settings.agent")}>
+                <Select
+                  search
+                  name="freightDefaultAgentId"
+                  defaultValue={s.freightDefaultAgentId}
+                >
+                  <option value="">
+                    {t("freightBooking.settings.agent.only")}
+                  </option>
+                  {freightAgents.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
             </div>
           </Group>
           <Group title={t("orderRecheck.settings.title")}>

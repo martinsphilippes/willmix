@@ -3,22 +3,58 @@ import {
   MIN_CONTAINER_SHARE,
   roundShare,
 } from "@/lib/container-composition";
+import { addressKey } from "@/lib/order-shipping";
+import { addDaysIso } from "@/lib/pre-production";
 
 /*
- * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md). Regras
- * puras, sem banco:
+ * Solicitação de Booking (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md).
+ * Regras puras, sem banco:
  *
- * - o pedido inspecionado entra no Booking com a ação da Wellmix, que junta
- *   pedidos num pedido de reserva ao agente de carga;
- * - uma solicitação é de um Supplier, um porto de origem e uma família só
- *   (`groupKeyOf`);
+ * - o que entra é a inspeção aprovada (o pedido inteiro ou a parte dele que
+ *   foi inspecionada), nunca parte dela;
+ * - uma solicitação é de um Supplier, um local de envio do container, um
+ *   porto de destino e uma categoria de família só (`groupKeyOf`);
  * - marítimo: de 1 a 5 containers inteiros, cada um com pelo menos 98%
- *   (`bookingPlan`), pelas caixas master de cada produto;
+ *   (`bookingPlan`), sem passar do peso do container;
  * - a sugestão (`suggestBooking`) procura o maior número de containers
- *   cheios, com os pedidos mais antigos primeiro;
- * - oportunidade: pedido do mesmo grupo com a inspeção prevista em até 7
- *   dias (em pré-produção) ou com o sinal a pagar.
+ *   cheios, com os mais antigos primeiro;
+ * - o portal fecha e envia sozinho (`decideClosing`): 1 container acima do
+ *   valor; 2 ou mais quando a folga do ETA acaba; 1 abaixo do valor depois
+ *   de perguntar ao Supplier se adianta outro pedido.
  */
+
+/**
+ * As quatro categorias em que as famílias se dividem no booking (dono,
+ * 22/12/2026): Wellmix Glass, Cerâmica, Brinquedos e UD Diversos (as outras,
+ * também a família nova do Sankhya).
+ */
+export const BOOKING_CATEGORIES = [
+  "glass",
+  "ceramic",
+  "toys",
+  "other",
+] as const;
+export type BookingCategory = (typeof BOOKING_CATEGORIES)[number];
+
+const CATEGORY_OF_FAMILY: Readonly<Record<string, BookingCategory>> = {
+  "70000000": "glass", // WELLMIX GLASS
+  "160000000": "ceramic", // CERAMICA
+  "10000000": "toys", // BRINQUEDO
+  "110000000": "toys", // BRINQUEDO JOY
+  "80000000": "toys", // FUNS
+  "120000000": "toys", // FUNS JOY
+  "140000000": "toys", // WELLBABY
+  "150000000": "toys", // WELLBABY JOY
+};
+
+/** A categoria da família; nula quando o pedido não tem família. */
+export const bookingCategoryOf = (
+  familyCode: string | null | undefined,
+): BookingCategory | null =>
+  familyCode ? (CATEGORY_OF_FAMILY[familyCode] ?? "other") : null;
+
+export const isBookingCategory = (v: string): v is BookingCategory =>
+  (BOOKING_CATEGORIES as readonly string[]).includes(v);
 
 /** Containers por solicitação, no máximo. */
 export const MAX_BOOKING_CONTAINERS = 5;
@@ -32,15 +68,20 @@ export interface BookingLineInput {
   cartons: number | null;
   /** CBM de uma caixa master. */
   cbmPerCarton: number | null;
+  /** Peso bruto de uma caixa master (kg); nulo = não informado. */
+  grossKgPerCarton?: number | null;
 }
 
-/** Um pedido que pode entrar numa solicitação. */
+/** Uma inspeção (pedido ou parte dele) que pode entrar numa solicitação. */
 export interface BookingCandidate {
   orderId: string;
   orderNumber: number;
   supplierId: string | null;
+  /** Local de envio do container (o endereço da estufagem). */
+  loadingAddress: string | null;
+  destinationPort: string | null;
+  category: BookingCategory | null;
   originPort: string | null;
-  familyCode: string | null;
   /** Data de entrega (ETD) ou, sem ela, o dia da inspeção (ISO). */
   readyAt: string | null;
   inspectedAt: string | null;
@@ -51,10 +92,42 @@ const pos = (n: number | null | undefined): n is number =>
   typeof n === "number" && Number.isFinite(n) && n > 0;
 const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
 
-/** Supplier, porto de origem e família: o que não se mistura. */
-export const groupKeyOf = (
-  c: Pick<BookingCandidate, "supplierId" | "originPort" | "familyCode">,
-) => `${c.supplierId ?? "-"}|${c.originPort ?? "-"}|${c.familyCode ?? "-"}`;
+type GroupFacts = Pick<
+  BookingCandidate,
+  "supplierId" | "loadingAddress" | "destinationPort" | "category"
+>;
+
+const placeKey = (text: string | null) => (text && addressKey(text)) || "-";
+
+/** Supplier, local de envio, porto de destino e categoria: não se misturam. */
+export const groupKeyOf = (c: GroupFacts) =>
+  [
+    c.supplierId ?? "-",
+    placeKey(c.loadingAddress),
+    placeKey(c.destinationPort),
+    c.category ?? "-",
+  ].join("|");
+
+/**
+ * O pedido ainda sem inspeção pode compor o grupo: mesmo Supplier e mesma
+ * categoria; o local e o destino só separam quando já foram informados.
+ */
+export const couldJoinGroup = (group: GroupFacts, c: GroupFacts) =>
+  !!group.supplierId &&
+  group.supplierId === c.supplierId &&
+  group.category === c.category &&
+  (!c.loadingAddress ||
+    placeKey(c.loadingAddress) === placeKey(group.loadingAddress)) &&
+  (!c.destinationPort ||
+    placeKey(c.destinationPort) === placeKey(group.destinationPort));
+
+/** Local de envio e portos: sem eles não há booking a pedir. */
+export const candidateShips = (
+  c: Pick<
+    BookingCandidate,
+    "loadingAddress" | "destinationPort" | "originPort"
+  >,
+) => !!(c.loadingAddress && c.destinationPort && c.originPort);
 
 export const lineComplete = (l: BookingLineInput) =>
   pos(l.cartons) && pos(l.cbmPerCarton);
@@ -75,13 +148,27 @@ export const candidateCbm = (c: Pick<BookingCandidate, "lines">) =>
 export const candidateCartons = (c: Pick<BookingCandidate, "lines">) =>
   c.lines.reduce((a, l) => a + (pos(l.cartons) ? l.cartons : 0), 0);
 
+/** Peso bruto (kg) das linhas; nulo quando falta o de alguma. */
+export const candidateGrossKg = (
+  c: Pick<BookingCandidate, "lines">,
+): number | null =>
+  c.lines.length &&
+  c.lines.every((l) => pos(l.cartons) && pos(l.grossKgPerCarton))
+    ? Math.round(
+        c.lines.reduce((a, l) => a + l.cartons! * l.grossKgPerCarton!, 0) *
+          1000,
+      ) / 1000
+    : null;
+
 export type BookingProblem =
   | "empty"
   | "mixed_group"
+  | "missing_shipping"
   | "missing_packing"
   | "too_big"
   | "over_max"
-  | "under_min";
+  | "under_min"
+  | "over_weight";
 
 export interface BookingPlan {
   totalCbm: number;
@@ -93,6 +180,9 @@ export interface BookingPlan {
   missingCbm: number;
   /** m³ livres até encher o último container. */
   freeCbm: number;
+  /** Peso bruto total e por container (kg); nulo = falta o de algum. */
+  grossKg: number | null;
+  grossPerContainerKg: number | null;
   problems: BookingProblem[];
   ok: boolean;
 }
@@ -101,16 +191,19 @@ export interface BookingPlan {
  * Os containers dos pedidos escolhidos: as caixas master enchem os
  * containers em ordem, as maiores primeiro (a mesma conta da Composição de
  * containers do portal). Vale com 1 a 5 containers, todos com 98% ou mais,
- * e os pedidos do mesmo grupo.
+ * do mesmo grupo e sem passar do peso do container (a carga se divide por
+ * igual entre eles).
  */
 export function bookingPlan(
   picked: readonly BookingCandidate[],
   capacityCbm: number,
+  maxWeightKg: number | null = null,
   max = MAX_BOOKING_CONTAINERS,
 ): BookingPlan {
   const problems: BookingProblem[] = [];
   if (!picked.length) problems.push("empty");
   if (new Set(picked.map(groupKeyOf)).size > 1) problems.push("mixed_group");
+  if (picked.some((c) => !candidateShips(c))) problems.push("missing_shipping");
   if (picked.some((c) => !candidateComplete(c)))
     problems.push("missing_packing");
   const lines = picked
@@ -139,6 +232,21 @@ export function bookingPlan(
   if (shares.length > max) problems.push("over_max");
   if (shares.some((s) => roundShare(s) < MIN_CONTAINER_SHARE))
     problems.push("under_min");
+  const weights = picked.map(candidateGrossKg);
+  const grossKg = weights.reduce<number | null>(
+    (a, w) => (a === null || w === null ? null : a + w),
+    weights.length ? 0 : null,
+  );
+  const grossPerContainerKg =
+    grossKg !== null && shares.length ? grossKg / shares.length : null;
+  // Com o peso de algum por informar, o que se conhece já pode passar.
+  const knownKg = weights.reduce<number>((a, w) => a + (w ?? 0), 0);
+  if (
+    pos(maxWeightKg) &&
+    shares.length &&
+    knownKg / shares.length > maxWeightKg + 1e-6
+  )
+    problems.push("over_weight");
   return {
     totalCbm,
     cartons: lines.reduce((a, l) => a + l.cartons!, 0),
@@ -148,6 +256,8 @@ export function bookingPlan(
       ? r4(Math.max(0, (MIN_CONTAINER_SHARE - last) * capacityCbm))
       : r4(MIN_CONTAINER_SHARE * capacityCbm),
     freeCbm: shares.length ? r4(Math.max(0, (1 - last) * capacityCbm)) : 0,
+    grossKg,
+    grossPerContainerKg,
     problems: [...new Set(problems)],
     ok: problems.length === 0,
   };
@@ -175,6 +285,7 @@ export function fullContainersOf(
 export function suggestBooking(
   candidates: readonly BookingCandidate[],
   capacityCbm: number,
+  maxWeightKg: number | null = null,
   max = MAX_BOOKING_CONTAINERS,
 ): { orderIds: string[]; plan: BookingPlan } | null {
   if (!pos(capacityCbm)) return null;
@@ -237,7 +348,7 @@ export function suggestBooking(
     for (const sum of sums.slice(0, 40)) {
       const ids = new Set(pick(sum));
       const chosen = usable.filter((x) => ids.has(x.c.orderId)).map((x) => x.c);
-      const plan = bookingPlan(chosen, capacityCbm, max);
+      const plan = bookingPlan(chosen, capacityCbm, maxWeightKg, max);
       if (plan.ok && plan.containers === containers)
         return { orderIds: chosen.map((c) => c.orderId), plan };
     }
@@ -245,10 +356,9 @@ export function suggestBooking(
   return null;
 }
 
-export interface BookingProspect {
+export interface BookingProspect extends GroupFacts {
   orderId: string;
   orderNumber: number;
-  groupKey: string;
   cbm: number;
   /** Inspeção prevista (ISO); nula no sinal a pagar. */
   expectedAt: string | null;
@@ -260,7 +370,7 @@ export interface BookingProspect {
  * pagar (a inspeção vem uns 8 dias depois do pagamento).
  */
 export function prospectsFor(
-  groupKey: string,
+  group: GroupFacts,
   prospects: readonly BookingProspect[],
   now: Date,
   days = OPPORTUNITY_DAYS,
@@ -269,7 +379,7 @@ export function prospectsFor(
   return prospects
     .filter(
       (p) =>
-        p.groupKey === groupKey &&
+        couldJoinGroup(group, p) &&
         (p.stage === "down_payment" ||
           (p.expectedAt !== null && Date.parse(p.expectedAt) <= limit)),
     )
@@ -290,4 +400,234 @@ export function inWindow(
   if (!readyAt) return false;
   const day = readyAt.slice(0, 10);
   return (!from || day >= from) && (!to || day <= to);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Fechamento automático (dono, 22/12/2026)                                  */
+/* ------------------------------------------------------------------------ */
+
+/** Os números das Configurações → Pedido e produção. */
+export interface ClosingRules {
+  /** Tempo de trânsito, em dias (ETD → ETA). */
+  transitDays: number;
+  /** X: dias de folga antes do embarque limite. */
+  slackDays: number;
+  /** Valor (USD) acima do qual 1 container já sai. */
+  singleValueUsd: number;
+  /** Até quantos dias depois do ETD vale perguntar pelo adiantamento. */
+  advanceWindowDays: number;
+  /** O novo ETD pedido: o da solicitação mais estes dias. */
+  advanceEtdDays: number;
+  /** Dias para o Supplier responder. */
+  advanceAnswerDays: number;
+}
+
+/** Uma inspeção da fila com as datas e o valor dela. */
+export interface ClosingCandidate extends BookingCandidate {
+  etd: string | null;
+  eta: string | null;
+  /** Valor dos itens em USD; nulo sem preço ou sem câmbio. */
+  valueUsd: number | null;
+}
+
+/** Tem tudo o que o portal precisa para fechar sem ninguém olhar. */
+export const closesAlone = (c: BookingCandidate) =>
+  candidateComplete(c) &&
+  candidateShips(c) &&
+  candidateGrossKg(c) !== null &&
+  !!c.supplierId &&
+  !!c.category;
+
+/** Um pedido do grupo que ainda vai passar pela inspeção. */
+export interface AdvanceCandidate extends BookingCandidate {
+  etd: string | null;
+}
+
+/** Um pedido de adiantamento já feito ao Supplier. */
+export interface AdvanceAsk {
+  orderId: string;
+  baseOrderIds: readonly string[];
+  requestedEtd: string;
+  status: "pending" | "accepted" | "declined" | "expired" | "cancelled";
+  dueAt: string;
+}
+
+export type ClosingReason =
+  /** 1 container com o valor acima do limite. */
+  | "value"
+  /** 2 ou mais containers e a folga do ETA acabou. */
+  | "eta"
+  /** Chegou a 5 containers. */
+  | "max"
+  /** A inspeção adiantada entrou. */
+  | "advance"
+  /** 1 container: ninguém adiantou (ou não havia quem). */
+  | "single";
+
+export type ClosingDecision =
+  | { action: "none"; reason: "incomplete" | "no_container" }
+  | {
+      action: "send";
+      reason: ClosingReason;
+      orderIds: string[];
+      plan: BookingPlan;
+      /** Data em que a carga da solicitação fica pronta (a mais tarde). */
+      cargoReadyAt: string | null;
+    }
+  | {
+      action: "wait";
+      reason: "eta" | "answer" | "inspection";
+      /** Dia em que fecha mesmo assim. */
+      until: string;
+      orderIds: string[];
+      plan: BookingPlan;
+    }
+  | {
+      action: "ask";
+      targets: string[];
+      baseEtd: string;
+      requestedEtd: string;
+      orderIds: string[];
+      plan: BookingPlan;
+    };
+
+const dayOf = (at: string) => at.slice(0, 10);
+const plusDays = (at: string, n: number) => dayOf(addDaysIso(at, n));
+const latest = (days: Array<string | null>) =>
+  days
+    .filter((d): d is string => !!d)
+    .map(dayOf)
+    .sort()
+    .at(-1) ?? null;
+
+/**
+ * O que fazer agora com um grupo da fila. As datas são dias ISO; sem o ETD
+ * de um pedido vale o dia da inspeção (ou hoje), e sem o ETA, o ETD mais o
+ * trânsito (sem folga nenhuma).
+ */
+export function decideClosing(input: {
+  candidates: readonly ClosingCandidate[];
+  prospects: readonly AdvanceCandidate[];
+  asks: readonly AdvanceAsk[];
+  capacityCbm: number;
+  maxWeightKg: number | null;
+  rules: ClosingRules;
+  now: Date;
+}): ClosingDecision {
+  const { asks, capacityCbm, maxWeightKg, rules, now } = input;
+  const today = now.toISOString().slice(0, 10);
+  const usable = input.candidates.filter(closesAlone);
+  if (!usable.length)
+    return {
+      action: "none",
+      reason: input.candidates.length ? "incomplete" : "no_container",
+    };
+  const best = suggestBooking(usable, capacityCbm, maxWeightKg);
+  if (!best) return { action: "none", reason: "no_container" };
+  const { orderIds, plan } = best;
+  const picked = usable.filter((c) => orderIds.includes(c.orderId));
+  const readyOf = (c: ClosingCandidate) =>
+    dayOf(c.etd ?? c.inspectedAt ?? today);
+  const inBase = new Set(usable.map((c) => c.orderId));
+  // Os pedidos de adiantamento desta solicitação em construção.
+  const mine = asks.filter(
+    (a) =>
+      a.status !== "cancelled" && a.baseOrderIds.some((i) => inBase.has(i)),
+  );
+  const accepted = mine.filter((a) => a.status === "accepted");
+  const etd = latest(picked.map(readyOf))!;
+  const send = (reason: ClosingReason): ClosingDecision => ({
+    action: "send",
+    reason,
+    orderIds,
+    plan,
+    // Com o adiantamento aceito, o ETD da solicitação é o novo.
+    cargoReadyAt:
+      reason === "advance"
+        ? latest([etd, ...accepted.map((a) => a.requestedEtd)])
+        : etd,
+  });
+  if (plan.containers >= MAX_BOOKING_CONTAINERS) return send("max");
+  if (plan.containers >= 2) {
+    // O Supplier que se comprometeu cumpriu: fecha.
+    if (accepted.some((a) => orderIds.includes(a.orderId)))
+      return send("advance");
+    const etas = picked.map((c) =>
+      c.eta ? dayOf(c.eta) : plusDays(readyOf(c), rules.transitDays),
+    );
+    const eta = etas.sort()[0];
+    // X dias antes do embarque limite (o ETA mais cedo menos o trânsito).
+    const until = plusDays(eta, -(rules.transitDays + rules.slackDays));
+    return until <= etd || until <= today
+      ? send("eta")
+      : { action: "wait", reason: "eta", until, orderIds, plan };
+  }
+  // Um container só.
+  const values = picked.map((c) => c.valueUsd);
+  if (values.reduce<number>((a, v) => a + (v ?? 0), 0) > rules.singleValueUsd)
+    return send("value");
+  /** Com estes pedidos a mais, dá outro container cheio? */
+  const fillsAnother = (ids: ReadonlySet<string>) => {
+    const extra = input.prospects
+      .filter((p) => ids.has(p.orderId) && candidateComplete(p))
+      .map((p) => ({
+        ...p,
+        // O que ainda não foi inspecionado segue o local da solicitação.
+        supplierId: picked[0].supplierId,
+        loadingAddress: picked[0].loadingAddress,
+        destinationPort: picked[0].destinationPort,
+        originPort: picked[0].originPort,
+        category: picked[0].category,
+      }));
+    const all = suggestBooking([...usable, ...extra], capacityCbm, maxWeightKg);
+    return !!all && all.plan.containers >= 2;
+  };
+  if (!mine.length) {
+    const limit = plusDays(etd, rules.advanceWindowDays);
+    const targets = input.prospects.filter(
+      (p) =>
+        candidateComplete(p) &&
+        !!p.etd &&
+        dayOf(p.etd) <= limit &&
+        couldJoinGroup(picked[0], p),
+    );
+    const requestedEtd = plusDays(etd, rules.advanceEtdDays);
+    const ids = new Set(targets.map((p) => p.orderId));
+    // O novo ETD já passou: não há o que adiantar.
+    if (requestedEtd < today || !ids.size || !fillsAnother(ids))
+      return send("single");
+    return {
+      action: "ask",
+      targets: [...ids],
+      baseEtd: etd,
+      requestedEtd,
+      orderIds,
+      plan,
+    };
+  }
+  const pending = mine.filter(
+    (a) => a.status === "pending" && Date.parse(a.dueAt) > now.getTime(),
+  );
+  const idsOf = (list: readonly AdvanceAsk[]) =>
+    new Set(list.map((a) => a.orderId));
+  if (pending.length && fillsAnother(idsOf([...accepted, ...pending])))
+    return {
+      action: "wait",
+      reason: "answer",
+      until: dayOf(
+        pending
+          .map((a) => a.dueAt)
+          .sort()
+          .at(-1)!,
+      ),
+      orderIds,
+      plan,
+    };
+  const coming = accepted.filter((a) => !inBase.has(a.orderId));
+  const until = latest(coming.map((a) => a.requestedEtd));
+  // O aceite só segura se o volume encher mesmo outro container, e até o
+  // novo ETD: a inspeção que não veio até lá não prende a carga pronta.
+  if (coming.length && until && until >= today && fillsAnother(idsOf(coming)))
+    return { action: "wait", reason: "inspection", until, orderIds, plan };
+  return send("single");
 }

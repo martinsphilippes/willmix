@@ -58,12 +58,14 @@ describe("pedido de compra: caixas por produto e os totais", () => {
   it("o que a Wellmix confere, na ordem do mapa", () => {
     expect(shippingEvidence("purchase", null)).toEqual([
       "address",
+      "contact",
       "originPort",
       "destinationPort",
       "cartons",
       "netTotal",
       "grossTotal",
       "cbmTotal",
+      "dangerousGoods",
     ]);
     expect(shippingEvidence("sample", [{ id: "x" }])).toEqual([
       "address",
@@ -140,7 +142,7 @@ describe("pedido de amostras: caixas", () => {
         boxes: null,
         remaining: 0,
       }),
-    ).toEqual(["address", "originPort", "cartons"]);
+    ).toEqual(["address", "originPort", "contact", "cartons"]);
   });
 });
 
