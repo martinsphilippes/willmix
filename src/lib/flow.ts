@@ -361,6 +361,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   freight_quote: "production/logistics",
   // Solicitação de Booking a montar (docs/FREIGHT_BOOKING.md).
   freight_booking: "production/booking",
+  // O agente de carga responde a solicitação que recebeu.
+  freight_answer: "production/booking",
   // O Supplier diz se adianta a produção para completar o container.
   freight_advance: "production/inspection",
   confirm_receipt: "delivery/delivery",

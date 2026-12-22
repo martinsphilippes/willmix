@@ -1555,9 +1555,14 @@ export async function validateStep(
     orderId,
     `${auditLabel(tpl)}: ${key} ${decision === "validated" ? "validado" : `recusado (${reason})`}`,
   );
+  // Booking pedido numa solicitação: o prazo recomeça e o agente refaz nela.
+  const request =
+    key === "booking" && decision === "rejected"
+      ? await (await import("./freight-booking")).restartAnswer(orderId)
+      : null;
   if (decision === "rejected")
     await notify(await targetFor(order, tpl.actor), {
-      link: stepLink(orderId, tpl, "do"),
+      link: request ?? stepLink(orderId, tpl, "do"),
       kind: "action",
       text: (t) => ({
         subject: t("importFlow.notify.rejected.subject", {
@@ -1675,6 +1680,15 @@ export async function importFlowView(
     };
   };
   const artValidator = can(user, "art.validate");
+  // O agente responde o booking na solicitação, por todos os pedidos dela.
+  const inRequest =
+    group === "import" &&
+    user.role === "logistics" &&
+    (
+      await (
+        await import("./freight-booking")
+      ).answeredInBooking(user, [order.id])
+    ).has(order.id);
   return Promise.all(
     shown.map(async (tpl) => {
       const step = steps.find((s) => s.key === tpl.key) ?? null;
@@ -1693,6 +1707,7 @@ export async function importFlowView(
         canSubmit:
           open &&
           !purchaseBl &&
+          !(tpl.key === "booking" && inRequest) &&
           tpl.key !== "samples_brazil_received" &&
           isReady &&
           !(tpl.validator && step?.status === "validated") &&

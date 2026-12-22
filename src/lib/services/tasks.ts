@@ -101,6 +101,8 @@ export type TaskKind =
   | "freight_booking"
   /** Supplier: dizer se adianta a produção (docs/FREIGHT_BOOKING.md). */
   | "freight_advance"
+  // Agente de carga: responder a Solicitação de Booking recebida.
+  | "freight_answer"
   | "sampling"
   | "sampling_validate"
   | "art_fix"
@@ -416,6 +418,7 @@ const KIND_ORDER: string[] = [
   "inquiry_order",
   "freight_booking",
   "freight_advance",
+  "freight_answer",
   "sampling_validate",
   "freight_quote",
   "supplier_payment",
@@ -1209,6 +1212,9 @@ export async function pendingTasksFor(
     tasks.push(...(await freightBookingTasks(user, now).catch(() => [])));
   if (supplier)
     tasks.push(...(await freightAdvanceTasks(user, now).catch(() => [])));
+  // Agente de carga (dono, 22/12/2026): uma pendência por solicitação.
+  if (user.role === "logistics")
+    tasks.push(...(await freightAnswerTasks(user, now)));
   // Amostragem: o responsável envia; a Wellmix (com a ação) valida.
   if (supplier || (wellmix && can(user, "sampling.validate")))
     tasks.push(...(await samplingTasks(user, supplier, now)));
@@ -1589,12 +1595,23 @@ export async function pendingTasksFor(
             p.order.status !== "DELIVERED" ||
             isDivergenceStep(p.key),
         );
+    // Booking pedido numa solicitação: a pendência do agente é a dela.
+    const inBooking =
+      importRole === "logistics"
+        ? await (
+            await import("./freight-booking")
+          ).answeredInBooking(
+            user,
+            drafts.map((p) => p.order.id),
+          )
+        : new Set<string>();
     // Pedidos que já ganharam a pendência de vincular a certificadora.
     const assigningOcp = new Set<string>();
     for (const p of drafts) {
       // Pedido de amostras: a retirada fecha sozinha com os dados e as
       // caixas aprovados; a pendência é a deles (`orderShippingTasks`).
       if (p.key === "samples_picked" && p.order.sampleOrder) continue;
+      if (p.key === "booking" && inBooking.has(p.order.id)) continue;
       const step = IMPORT_STEP_LABEL[p.key] ?? p.key;
       const cert = p.kind === "cert_step" || p.kind === "cert_validate";
       const validate =
@@ -2577,9 +2594,12 @@ async function freightBookingTasks(user: User, now: Date): Promise<Task[]> {
   const ptText = translator("pt");
   return (await readFreightBookingTasks(now)).map((d) => {
     // Fechada pelo portal sem agente: escolher o agente e enviar.
-    const title = d.draft
-      ? "freightBooking.task.agent.title"
-      : "freightBooking.task.title";
+    // Devolvida pelo agente: trocar o agente ou a data.
+    const title = d.declined
+      ? "freightBooking.task.declined.title"
+      : d.draft
+        ? "freightBooking.task.agent.title"
+        : "freightBooking.task.title";
     const values = {
       ...d.values,
       category: d.values.category
@@ -2601,6 +2621,44 @@ async function freightBookingTasks(user: User, now: Date): Promise<Task[]> {
       now,
     );
   });
+}
+
+/** Agente de carga: as solicitações que esperam o booking dele. */
+async function freightAnswerTasks(user: User, now: Date): Promise<Task[]> {
+  const { FREIGHT_BOOKING_PATH, bookingRowsFor } =
+    await import("./freight-booking");
+  const ptText = translator("pt");
+  return (await bookingRowsFor(user, now))
+    .filter((r) => r.answer === "answer")
+    .map(({ booking: b, dueAt, rejected }) => {
+      const title = rejected
+        ? "freightBooking.task.redo.title"
+        : "freightBooking.task.answer.title";
+      const detail =
+        b.mode === "air"
+          ? "freightBooking.task.answer.detailAir"
+          : "freightBooking.task.answer.detail";
+      const values = {
+        n: b.number,
+        from: b.originPort ?? "—",
+        to: b.destinationPort ?? "—",
+        containers: b.containers ?? 0,
+        orders: b.orderIds.length,
+        date: formatDate(b.cargoReadyAt),
+      };
+      return finish(
+        {
+          kind: "freight_answer",
+          title: ptText(title, values),
+          detail: ptText(detail, values),
+          text: { title, detail, values },
+          link: `${FREIGHT_BOOKING_PATH}/${b.id}`,
+          dueAt,
+          sinceAt: b.sentAt,
+        },
+        now,
+      );
+    });
 }
 
 /** Supplier: os pedidos que a Wellmix pergunta se dá para adiantar. */

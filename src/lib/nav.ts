@@ -674,7 +674,14 @@ export function navFor(
           .map((step): Entry => [
             "orders",
             {
-              href: stepHref(step),
+              // O Booking do agente são as solicitações que ele recebe.
+              ...(user.role === "logistics" &&
+              stepId(step) === "production/booking"
+                ? {
+                    href: "/app/production/booking-requests",
+                    match: [stepHref(step)],
+                  }
+                : { href: stepHref(step) }),
               key: stepLabelKey(step),
               step: stepId(step),
             },

@@ -132,8 +132,6 @@ export const pt = {
   "freightBooking.status.sent": "Enviada ao agente",
   "freightBooking.status.cancelled": "Cancelada",
   "freightBooking.detail.title": "Solicitação de Booking #{n}",
-  "freightBooking.detail.summary": "Resumo",
-  "freightBooking.detail.lines": "Produtos e caixas",
   "freightBooking.detail.ordersTitle": "Pedidos e o booking de cada um",
   "freightBooking.detail.noAgent":
     "Sem agente de carga escolhido, a Wellmix faz o booking nesta solicitação.",
@@ -336,8 +334,6 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.status.sent": "Sent to forwarder",
   "freightBooking.status.cancelled": "Cancelled",
   "freightBooking.detail.title": "Booking Request #{n}",
-  "freightBooking.detail.summary": "Summary",
-  "freightBooking.detail.lines": "Products and cartons",
   "freightBooking.detail.ordersTitle": "Orders and their booking",
   "freightBooking.detail.noAgent":
     "With no freight forwarder chosen, Wellmix makes the booking in this request.",
@@ -528,8 +524,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.status.sent": "已发货代",
   "freightBooking.status.cancelled": "已取消",
   "freightBooking.detail.title": "订舱申请 #{n}",
-  "freightBooking.detail.summary": "摘要",
-  "freightBooking.detail.lines": "产品与箱数",
   "freightBooking.detail.ordersTitle": "订单及各自的订舱",
   "freightBooking.detail.noAgent": "未选择货代时，由 Wellmix 在此申请中订舱。",
   "freightBooking.detail.send": "发送给货代",

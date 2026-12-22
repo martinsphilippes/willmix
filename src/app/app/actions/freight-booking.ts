@@ -46,7 +46,14 @@ export async function sendFreightBookingAction(form: FormData) {
     const { sendBooking, setBookingAgent } =
       await import("@/lib/services/freight-booking");
     const agent = str(form, "logisticsId");
-    if (agent) await setBookingAgent(user, id, ID.parse(agent));
+    await setBookingAgent(
+      user,
+      id,
+      agent ? ID.parse(agent) : null,
+      str(form, "cargoReadyAt")
+        ? field(form, "cargoReadyAt", z.iso.date())
+        : null,
+    );
     await sendBooking(user, id);
     return `${BASE}/${id}?done=sent`;
   });
@@ -71,8 +78,21 @@ export async function answerFreightBookingAction(form: FormData) {
     const value = field(form, "value", z.string().trim().min(1).max(120));
     const raw = str(form, "bookingDate");
     const bookingDate = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+    const voyage = {
+      vessel: field(form, "vessel", z.string().trim().min(1).max(200)),
+      etd: field(form, "vesselEtd", z.iso.date()),
+      eta: field(form, "vesselEta", z.iso.date()),
+      cutoffAt: str(form, "cargoCutoffAt")
+        ? field(form, "cargoCutoffAt", z.iso.date())
+        : null,
+    };
+    const { voyageProblem } = await import("@/lib/freight-booking");
     const { answerBooking, bookingDetail, FreightBookingError } =
       await import("@/lib/services/freight-booking");
+    // Antes de subir o arquivo.
+    const problem = voyageProblem(voyage);
+    if (problem)
+      throw new FreightBookingError(`freight_booking_voyage_${problem}`);
     // O documento do booking (Freight Reference) entra no 1º pedido que
     // ainda espera a resposta; o serviço o leva aos outros.
     const detail = await bookingDetail(user, id);
@@ -105,8 +125,25 @@ export async function answerFreightBookingAction(form: FormData) {
             )
           ).id
         : null;
-    await answerBooking(user, id, value, documentId, bookingDate);
+    await answerBooking(user, id, value, documentId, bookingDate, voyage);
     return `${BASE}/${id}?done=answered`;
+  });
+}
+
+/** "Não consigo reservar": a solicitação volta à Wellmix, com o motivo. */
+export async function declineFreightBookingAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  await run(`${BASE}/${id}`, async () => {
+    assertScreen(user, screenOf(user));
+    const reason = field(
+      form,
+      "declineReason",
+      z.string().trim().min(3).max(1000),
+    );
+    const { declineBooking } = await import("@/lib/services/freight-booking");
+    await declineBooking(user, id, reason);
+    return `${BASE}?done=declined`;
   });
 }
 

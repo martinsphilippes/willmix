@@ -222,6 +222,7 @@ import * as agencyPool from "./agency-pool";
 import * as freightBooking from "./freight-booking";
 import * as deliveryDates from "./delivery-dates";
 import * as freightClosing from "./freight-closing";
+import * as freightAnswer from "./freight-answer";
 import * as settingsTabs from "./settings-tabs";
 
 export const modulesPt = {
@@ -440,6 +441,7 @@ export const modulesPt = {
   ...freightBooking.pt,
   ...deliveryDates.pt,
   ...freightClosing.pt,
+  ...freightAnswer.pt,
   ...settingsTabs.pt,
   ...familyRules.pt,
   ...purchaseCalendar.pt,
@@ -662,6 +664,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...freightBooking.en,
   ...deliveryDates.en,
   ...freightClosing.en,
+  ...freightAnswer.en,
   ...settingsTabs.en,
   ...familyRules.en,
   ...purchaseCalendar.en,
@@ -884,6 +887,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...freightBooking.zh,
   ...deliveryDates.zh,
   ...freightClosing.zh,
+  ...freightAnswer.zh,
   ...settingsTabs.zh,
   ...familyRules.zh,
   ...purchaseCalendar.zh,

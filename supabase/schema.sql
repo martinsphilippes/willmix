@@ -2220,6 +2220,15 @@ alter table public."freight_bookings" add column if not exists "sentAt" timestam
 alter table public."freight_bookings" add column if not exists "sentByUserId" text;
 alter table public."freight_bookings" add column if not exists "cancelledAt" timestamptz;
 alter table public."freight_bookings" add column if not exists "cancelledByUserId" text;
+alter table public."freight_bookings" add column if not exists "answerDueAt" timestamptz;
+alter table public."freight_bookings" add column if not exists "overdueNotifiedAt" timestamptz;
+alter table public."freight_bookings" add column if not exists "vessel" text;
+alter table public."freight_bookings" add column if not exists "vesselEtd" text;
+alter table public."freight_bookings" add column if not exists "vesselEta" text;
+alter table public."freight_bookings" add column if not exists "cargoCutoffAt" text;
+alter table public."freight_bookings" add column if not exists "declinedAt" timestamptz;
+alter table public."freight_bookings" add column if not exists "declineReason" text;
+alter table public."freight_bookings" add column if not exists "declinedByUserId" text;
 create unique index if not exists "freight_bookings_number_unique" on public."freight_bookings" ("number");
 create index if not exists "freight_bookings_by_status" on public."freight_bookings" ("status");
 create index if not exists "freight_bookings_by_logistics" on public."freight_bookings" ("logisticsId");
