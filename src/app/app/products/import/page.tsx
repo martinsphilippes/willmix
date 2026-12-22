@@ -17,7 +17,6 @@ import {
   Empty,
   Field,
   Input,
-  LinkButton,
   PageHeader,
   Select,
   TextLink,
@@ -76,9 +75,6 @@ export default async function ProductSheetImportPage({
         t={t}
         title={t("sheetImport.title")}
         subtitle={t("sheetImport.subtitle")}
-        actions={
-          <LinkButton href="/app/products">{t("products.title")}</LinkButton>
-        }
       />
       {errorText ? (
         <div className="mb-3">

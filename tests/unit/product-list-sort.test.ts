@@ -30,10 +30,11 @@ const ids = (list: Row[]) => list.map((r) => r.id);
 
 describe("ordem pela coluna da lista de produtos", () => {
   it("lê ?sort=coluna e ?sort=-coluna; coluna desconhecida não ordena", () => {
-    expect(readProductSort({ sort: "sku" }, { seesPrice: false })).toEqual({
-      key: "sku",
-      desc: false,
-    });
+    expect(
+      readProductSort({ sort: "supplierSku" }, { seesPrice: false }),
+    ).toEqual({ key: "supplierSku", desc: false });
+    // A coluna SKU saiu (o código fica embaixo do nome): a ordem dela também.
+    expect(readProductSort({ sort: "sku" }, { seesPrice: true })).toBeNull();
     expect(readProductSort({ sort: "-cbm" }, { seesPrice: false })).toEqual({
       key: "cbm",
       desc: true,
@@ -58,8 +59,8 @@ describe("ordem pela coluna da lista de produtos", () => {
 
   it("escreve a ordem no endereço", () => {
     expect(productSortParam(null)).toBeNull();
-    expect(productSortParam({ key: "sku", desc: false })).toBe("sku");
-    expect(productSortParam({ key: "sku", desc: true })).toBe("-sku");
+    expect(productSortParam({ key: "moq", desc: false })).toBe("moq");
+    expect(productSortParam({ key: "moq", desc: true })).toBe("-moq");
   });
 
   it("texto sem acento nem caixa, com número natural; vazio e — no fim", () => {

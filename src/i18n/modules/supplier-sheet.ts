@@ -149,7 +149,6 @@ export const pt = {
   "supplierSheet.error.not_found": "Ficha não encontrada.",
   "supplierSheet.error.invalid_input": "Confira os campos.",
   "supplierSheet.open": "Abrir",
-  "supplierSheet.openList": "Ver as fichas técnicas dos fornecedores",
   "tasks.group.supplier_sheet_review": "Revisar ficha técnica do fornecedor",
   "action.supplierSheet.review": "Revisar a ficha técnica do fornecedor",
   "action.desc.supplierSheet.review":
@@ -312,7 +311,6 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierSheet.error.not_found": "Sheet not found.",
   "supplierSheet.error.invalid_input": "Check the fields.",
   "supplierSheet.open": "Open",
-  "supplierSheet.openList": "See the supplier technical sheets",
   "tasks.group.supplier_sheet_review": "Review supplier technical sheet",
   "action.supplierSheet.review": "Review the supplier technical sheet",
   "action.desc.supplierSheet.review":
@@ -459,7 +457,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierSheet.error.not_found": "未找到此资料。",
   "supplierSheet.error.invalid_input": "请检查各字段。",
   "supplierSheet.open": "打开",
-  "supplierSheet.openList": "查看供应商技术资料",
   "tasks.group.supplier_sheet_review": "审核供应商技术资料",
   "action.supplierSheet.review": "审核供应商技术资料",
   "action.desc.supplierSheet.review":

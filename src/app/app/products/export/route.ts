@@ -88,8 +88,6 @@ export async function GET(request: NextRequest) {
         return awaitingApproval(p) ? p.approvalStatus : null;
       case "category":
         return p.category;
-      case "sku":
-        return p.sku;
       case "supplierSku":
         return p.supplierSku;
       case "line":

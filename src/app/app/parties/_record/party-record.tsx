@@ -1309,8 +1309,9 @@ export async function renderPartyRecord({
                 </Empty>
               ) : (
                 /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
-             SKU | Papel | Cód. fornecedor | Preço | MOQ, com a foto
-             primeiro e o ícone de abrir o produto no fim. O preço segue
+             Papel | Cód. fornecedor | Preço | MOQ, com a foto primeiro e o
+             ícone de abrir o produto no fim. O SKU fica em cinza embaixo do
+             nome, sem coluna própria (dono, 22/12/2026). O preço segue
              só para quem vê o preço de compra (seesPrice). A busca é a do
              quadro, acima (dono, 21/12/2026, P3: uma busca só). */
                 <Table searchable={false}>
@@ -1320,7 +1321,6 @@ export async function renderPartyRecord({
                         {t("catalog.party.products.photo")}
                       </Th>
                       <Th>{t("common.product")}</Th>
-                      <Th>{t("catalog.party.products.sku")}</Th>
                       <Th>{t("common.role")}</Th>
                       <Th>{t("catalog.supplierSku")}</Th>
                       {seesPrice ? (
@@ -1350,11 +1350,6 @@ export async function renderPartyRecord({
                               href={`/app/products/${p.id}`}
                               code={p.sku}
                             />
-                          </Td>
-                          <Td>
-                            <span className="font-mono text-xs">
-                              {p.sku || "—"}
-                            </span>
                           </Td>
                           <Td>
                             {main

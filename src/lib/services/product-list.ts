@@ -215,14 +215,14 @@ export function productPhotoList(
 /**
  * Colunas que ordenam o catálogo inteiro ao clicar no cabeçalho (dono,
  * 06/12/2026: "clicar no cabeçalho ordena o catálogo inteiro, e não só a
- * página"). `price` só para quem vê o preço de compra: sem a permissão, a
+ * página"). O SKU saiu com a coluna dele (dono, 22/12/2026: fica embaixo do
+ * nome). `price` só para quem vê o preço de compra: sem a permissão, a
  * ordem pelo preço não existe (nem pelo endereço), para não revelar o preço.
  */
 export const PRODUCT_SORT_KEYS = [
   "name",
   "approval",
   "category",
-  "sku",
   "supplierSku",
   "line",
   "price",

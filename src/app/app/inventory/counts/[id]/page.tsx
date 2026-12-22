@@ -10,7 +10,6 @@ import {
   Alert,
   Badge,
   Input,
-  LinkButton,
   PageHeader,
   Table,
   Td,
@@ -124,23 +123,18 @@ export default async function StockCountPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/inventory/counts">
-              {t("stockCount.title")}
-            </LinkButton>
-            {admin && open ? (
-              <form action={closeStockCountAction}>
-                <input type="hidden" name="countId" value={count.id} />
-                <SubmitButton
-                  variant="primary"
-                  disabled={done < items.length}
-                  title={t("stockCount.closeHint")}
-                >
-                  {t("stockCount.close")}
-                </SubmitButton>
-              </form>
-            ) : null}
-          </>
+          admin && open ? (
+            <form action={closeStockCountAction}>
+              <input type="hidden" name="countId" value={count.id} />
+              <SubmitButton
+                variant="primary"
+                disabled={done < items.length}
+                title={t("stockCount.closeHint")}
+              >
+                {t("stockCount.close")}
+              </SubmitButton>
+            </form>
+          ) : null
         }
       />
       {sp.started ? (

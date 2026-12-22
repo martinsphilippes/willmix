@@ -205,8 +205,6 @@ export default async function ProductsPage({
           : null;
       case "category":
         return p.category;
-      case "sku":
-        return p.sku;
       case "supplierSku":
         return p.supplierSku;
       case "line":
@@ -602,7 +600,6 @@ export default async function ProductsPage({
                   {sortTh(t("prodList.col.approval"), "approval")}
                   <Th>{t("prodList.col.variants")}</Th>
                   {sortTh(t("prodList.col.category"), "category")}
-                  {sortTh(t("prodList.col.sku"), "sku")}
                   {sortTh(t("prodList.col.supplierSku"), "supplierSku")}
                   {sortTh(t("catalog.line"), "line")}
                   {seesPrice
@@ -672,7 +669,8 @@ export default async function ProductsPage({
                         >
                           {productNameText(t, p.name)}
                         </TextLink>
-                        {/* Código Wellmix em cinza abaixo do nome (P17). */}
+                        {/* Código Wellmix em cinza abaixo do nome (P17), sem
+                            a coluna SKU (dono, 22/12/2026). */}
                         {p.sku ? (
                           <span className="block font-mono text-xs font-normal text-zinc-500">
                             {p.sku}
@@ -724,11 +722,6 @@ export default async function ProductsPage({
                         title={p.category ?? undefined}
                       >
                         {p.category ?? "—"}
-                      </span>
-                    </Td>
-                    <Td>
-                      <span className="whitespace-nowrap font-mono text-xs text-zinc-700">
-                        {p.sku ?? "—"}
                       </span>
                     </Td>
                     <Td>
