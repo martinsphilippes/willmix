@@ -1,6 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import {
   GUIDE_CHAT_MAX_TEXT,
   GUIDE_CHAT_DEFAULT_MODEL,
@@ -401,12 +408,18 @@ export function GuideChat({
   fullHref,
   onClose,
   autoFocus,
+  onDragStart,
+  onDragReset,
 }: {
   labels: GuideChatLabels;
   firstName: string;
   fullHref: string;
   onClose: () => void;
   autoFocus: boolean;
+  /** Arrastar o painel pelo cabeçalho (o balão, no computador). */
+  onDragStart?: (e: PointerEvent<HTMLElement>) => void;
+  /** Dois cliques no cabeçalho: o balão volta ao canto. */
+  onDragReset?: () => void;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -549,7 +562,21 @@ export function GuideChat({
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-no-translate>
-      <header className="flex items-center gap-2.5 border-b border-zinc-100 px-3.5 py-2.5">
+      <header
+        className={`flex items-center gap-2.5 border-b border-zinc-100 px-3.5 py-2.5 ${onDragStart ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`}
+        onPointerDown={(e) => {
+          if (!onDragStart) return;
+          if ((e.target as HTMLElement).closest("button, a, select, input"))
+            return;
+          onDragStart(e);
+        }}
+        onDoubleClick={(e) => {
+          if ((e.target as HTMLElement).closest("button, a, select, input"))
+            return;
+          onDragReset?.();
+        }}
+        data-guide-drag
+      >
         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white">
           <GuideSpark className="h-4.5 w-4.5" />
         </span>
