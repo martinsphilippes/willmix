@@ -23,6 +23,11 @@ import {
   type FunctionDef,
 } from "@/lib/auth/function-access";
 import {
+  MENU_LINK_GROUPS,
+  linkMarksOf,
+  linksOfScreen,
+} from "@/lib/auth/menu-links";
+import {
   PERMISSION_MODULES,
   isRetiredAction,
 } from "@/lib/auth/permission-modules";
@@ -66,6 +71,14 @@ export function permissionGroups(t: Translate): {
         label: t(SCREEN_LABEL[s]),
         note: [
           SCREEN_NOTE[s] ? t(SCREEN_NOTE[s]) : null,
+          // Tela que abre mais de um link do menu: quais (menu-links.ts).
+          linksOfScreen(s).length
+            ? t("fn.link.opens", {
+                list: linksOfScreen(s)
+                  .map((l) => t(l.label))
+                  .join(", "),
+              })
+            : null,
           ADMIN_ONLY.includes(s) ? t("fn.screens.adminOnly") : null,
         ]
           .filter(Boolean)
@@ -86,11 +99,37 @@ export function permissionGroups(t: Translate): {
   };
 }
 
-/** Telas marcadas numa função: as do Início que ela deixa e as outras. */
-export const functionScreenMarks = (def: FunctionDef): string[] => [
-  ...WELLMIX_BASE.filter((s) => !def.baseOff.includes(s)),
-  ...def.screens,
-];
+/**
+ * "Telas e links" de Funções e acessos (dono, 23/12/2026): uma caixa por link
+ * do menu, na ordem e com o nome do menu (src/lib/auth/menu-links.ts).
+ */
+export const functionLinkGroups = (t: Translate): PermissionGroup[] =>
+  MENU_LINK_GROUPS.map((g) => ({
+    key: g.key,
+    label: t(g.label),
+    items: g.links.map((l) => ({
+      key: l.key,
+      label: t(l.label),
+      note: l.note ? t(l.note) : null,
+      locked: l.locked,
+    })),
+  }));
+
+/** Caixas marcadas numa função: telas de um link só e links do menu. */
+export const functionScreenMarks = (def: FunctionDef): string[] =>
+  linkMarksOf(def);
+
+/** Funções ativas com as mesmas telas, links e ações desta. */
+export function sameAccessAs(def: FunctionDef, defs: FunctionDef[]): string[] {
+  const sign = (d: FunctionDef) =>
+    [...functionScreenMarks(d), ...d.actions.filter((a) => !isRetiredAction(a))]
+      .sort()
+      .join("|");
+  const mine = sign(def);
+  return defs
+    .filter((d) => d.key !== def.key && !d.archived && sign(d) === mine)
+    .map((d) => d.key);
+}
 
 export function editorFunctions(
   defs: FunctionDef[],

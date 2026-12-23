@@ -1,6 +1,7 @@
 import type { User } from "@/lib/db/schema";
 import { isPathReleased } from "@/lib/rollout";
 import { trainingLockFor } from "@/lib/training-gate";
+import { isLinkOff } from "./menu-links";
 import { rolloutOf, trainingGateOf } from "./access-cache";
 import { canOpen, screenPath } from "./screens";
 
@@ -12,6 +13,8 @@ export function linkInPhase(
   user: Pick<User, "role">,
   link: string | null | undefined,
 ): boolean {
+  // Link do menu desmarcado nas funções do login: o atalho para ele some.
+  if (link && isLinkOff(user, link)) return false;
   const lens = rolloutOf(user);
   return !lens || !link || isPathReleased(lens.areas, user, link);
 }

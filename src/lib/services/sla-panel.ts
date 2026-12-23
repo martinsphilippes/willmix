@@ -496,6 +496,8 @@ async function accessChangesFor(
       impact?: Array<{
         id: string;
         name: string;
+        gainedLinks?: string[];
+        lostLinks?: string[];
         gainedScreens?: string[];
         lostScreens?: string[];
         gainedActions?: string[];
@@ -512,8 +514,12 @@ async function accessChangesFor(
         personName: row.name,
         kind: "function",
         fnKey: after.key ?? null,
-        gainedScreens: row.gainedScreens ?? [],
-        lostScreens: row.lostScreens ?? [],
+        // Com os links do menu das telas divididas (menu-links.ts).
+        gainedScreens: [
+          ...(row.gainedScreens ?? []),
+          ...(row.gainedLinks ?? []),
+        ],
+        lostScreens: [...(row.lostScreens ?? []), ...(row.lostLinks ?? [])],
         gainedActions: row.gainedActions ?? [],
         lostActions: row.lostActions ?? [],
       });

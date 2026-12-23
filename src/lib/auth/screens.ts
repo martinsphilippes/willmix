@@ -145,6 +145,8 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/suppliers", "parties"],
   ["/app/lines", "lines"],
   ["/app/explore", "explore"],
+  ["/app/dashboards/cashflow", "finance"],
+  ["/app/dashboards/owner", "finance"],
   ["/app/dashboards", "dashboards"],
   ["/app/finance", "finance"],
   // Acordos comerciais e comissões (docs/COMMISSIONS.md): quem abre o Financeiro.
