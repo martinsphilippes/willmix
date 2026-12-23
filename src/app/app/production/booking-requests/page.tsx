@@ -396,14 +396,14 @@ export default async function BookingRequestsPage({
   };
   const container = pool.container;
   // Os produtos de cada inspeção, para dividir o plano (seção 8): só nos
-  // grupos que dão dois containers ou mais.
+  // grupos que dão ao menos um container cheio.
   const rowsOf = new Map(
     await Promise.all(
       groups.map(
         async (g) =>
           [
             g.key,
-            container && g.totalCbm >= container.capacityCbm * 1.9
+            container && g.possible > 0
               ? await withLoadUnits(user, g.candidates)
               : g.candidates.map((c) => ({ ...c, units: [] })),
           ] as const,
@@ -473,7 +473,7 @@ export default async function BookingRequestsPage({
       closingDecision(g, pool, advances, rules, now),
     ]),
   );
-  const autoText = (key: string) => {
+  const autoText = (key: string, possible: number) => {
     const d = auto.get(key);
     if (!d) return "";
     switch (d.action) {
@@ -491,7 +491,10 @@ export default async function BookingRequestsPage({
           date: formatDate(d.requestedEtd, t),
         });
       default:
-        return tk(`freightBooking.auto.none.${d.reason}`);
+        // Dá container cheio, mas só dividindo uma inspeção: é da Wellmix.
+        return d.reason === "no_container" && possible > 0
+          ? t("freightBooking.auto.none.divide")
+          : tk(`freightBooking.auto.none.${d.reason}`);
     }
   };
   const recent = advances.filter((a) => a.status !== "cancelled").slice(0, 20);
@@ -630,7 +633,7 @@ export default async function BookingRequestsPage({
                   <span className="font-semibold">
                     {t("freightBooking.auto.title")}:{" "}
                   </span>
-                  {autoText(g.key)}
+                  {autoText(g.key, g.possible)}
                 </div>
                 <div className="mb-3 text-sm" data-freight-suggestion="">
                   <span className="font-semibold">
@@ -642,7 +645,9 @@ export default async function BookingRequestsPage({
                         orders: String(g.suggestion.orderIds.length),
                         numbers: suggestionNumbers.join(", "),
                       })
-                    : t("freightBooking.suggestion.none")}
+                    : g.possible
+                      ? t("freightBooking.suggestion.divide")
+                      : t("freightBooking.suggestion.none")}
                 </div>
                 {container && can(user, "freightBooking.manage") ? (
                   <FreightBookingBuilder

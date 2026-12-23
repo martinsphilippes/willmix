@@ -130,8 +130,27 @@ describe("splitBooking", () => {
     expect(splitBooking(list, [2, 1], CAP, KG)!.ok).toBe(false);
     const heavy = [inspection("a", [["x", 200, 0.68, 300]])];
     expect(splitBooking(heavy, [1, 1], CAP, KG)!.ok).toBe(false);
-    expect(splitBooking(list, [2], CAP, KG)).toBe(null);
+    expect(splitBooking(list, [], CAP, KG)).toBe(null);
     expect(splitBooking(list, [6, 1], CAP, KG)).toBe(null);
+  });
+});
+
+describe("uma solicitação só, o resto na fila", () => {
+  it("a inspeção de 1,4 container vai com 1", () => {
+    const list = [inspection("a", [["x", 140, 0.68, 10]])];
+    expect(defaultSizes(list, CAP, KG)).toEqual([1]);
+    const r = splitBooking(list, [1], CAP, KG)!;
+    expect(r.ok).toBe(true);
+    expect(total(r.loads[0].takes)).toBe(100);
+    expect(total(r.rest)).toBe(40);
+  });
+
+  it("até 5 containers propõe uma só; duas, quando a Wellmix pede", () => {
+    const list = [inspection("a", [["x", 340, 0.68, 10]])];
+    expect(defaultSizes(list, CAP, KG)).toEqual([3]);
+    expect(defaultSizes(list, CAP, KG, 2)).toEqual([2, 1]);
+    const small = [inspection("a", [["x", 60, 0.68, 10]])];
+    expect(defaultSizes(small, CAP, KG)).toEqual([]);
   });
 });
 
@@ -390,6 +409,39 @@ describe("saveSplitBookings", () => {
       });
       expect(open.map((m) => m.key).sort()).toEqual(["booking", "production"]);
     }
+  });
+
+  it("uma inspeção de 1,4 container: pendência, 1 vai e o resto fica na fila", async () => {
+    const order = await approved([90, 50]);
+    const [group] = (await svc.bookingPool(admin)).groups.filter((g) =>
+      g.candidates.some((c) => c.orderId === order.id),
+    );
+    // Sozinha na fila: nenhuma combinação inteira fecha.
+    expect(group.candidates).toHaveLength(1);
+    expect(group.suggestion).toBeNull();
+    const tasks = await svc.rebuildFreightBookingTasks();
+    expect(tasks.map((d) => d.values.containers)).toContain(1);
+    const [only, ...more] = await split.saveSplitBookings(admin, {
+      orderIds: [order.id],
+      sizes: [1],
+      logisticsId: null,
+      notes: null,
+    });
+    expect(more).toEqual([]);
+    expect(only.containers).toBe(1);
+    const parts = await family(order.id);
+    expect(parts).toHaveLength(2);
+    const queue = (await svc.bookingPool(admin)).groups
+      .flatMap((g) => g.candidates)
+      .map((c) => c.orderId);
+    const rest = parts.find((p) => !only.orderIds.includes(p.id))!;
+    expect(queue).toEqual([rest.id]);
+    // O que sobrou não enche container: a pendência sai.
+    expect(await svc.rebuildFreightBookingTasks()).toEqual([]);
+    const pieces = await Promise.all(parts.map((p) => piecesOf(p.id)));
+    expect(
+      pieces.flatMap((p) => Object.values(p)).reduce((a, n) => a + n, 0),
+    ).toBe(1400);
   });
 
   it("o pedido inspecionado inteiro ganha as partes; o resto fica na fila", async () => {

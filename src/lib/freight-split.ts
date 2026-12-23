@@ -8,11 +8,12 @@ import {
 } from "@/lib/freight-booking";
 
 /*
- * Dividir o plano em duas ou mais Solicitações de Booking (dono, 23/12/2026;
+ * Dividir o plano em uma ou mais Solicitações de Booking (dono, 23/12/2026;
  * docs/FREIGHT_BOOKING.md, seção 8). A Wellmix diz só quantos containers
  * ficam em cada uma; o portal reparte a carga das inspeções marcadas por
  * produto, juntando o mesmo produto de inspeções diferentes e cortando o
- * mínimo de produtos. Regras puras, usadas pela tela e pelo servidor.
+ * mínimo de produtos. Com uma só, vão os containers cheios e o resto fica na
+ * fila. Regras puras, usadas pela tela e pelo servidor.
  */
 
 /** Solicitações de uma vez, no máximo. */
@@ -233,7 +234,7 @@ export function splitBooking(
   if (
     !picked.length ||
     !(capacityCbm > 0) ||
-    sizes.length < 2 ||
+    sizes.length < 1 ||
     sizes.length > MAX_SPLIT_BOOKINGS ||
     sizes.some(
       (n) => !Number.isInteger(n) || n < 1 || n > MAX_BOOKING_CONTAINERS,
@@ -310,17 +311,27 @@ export function splitBooking(
 }
 
 /**
- * A divisão que a tela propõe: em duas, a que corta menos produtos (no
- * empate, a primeira com mais containers); acima de 10 containers, de 5 em 5.
+ * A divisão que a tela propõe: até 5 containers, uma solicitação com os cheios
+ * (o resto fica na fila); acima, em duas, a que corta menos produtos (no
+ * empate, a primeira com mais containers); acima de 10, de 5 em 5. `atLeast`
+ * 2: o plano já fecha numa só e a Wellmix pediu para dividir.
  */
 export function defaultSizes(
   picked: readonly SplittableCandidate[],
   capacityCbm: number,
   maxWeightKg: number | null = null,
+  atLeast: 1 | 2 = 1,
 ): number[] {
   const n = splittableContainers(picked, capacityCbm);
   const max = MAX_BOOKING_CONTAINERS;
-  if (n < 2) return [];
+  if (n < atLeast) return [];
+  if (
+    n === 1 ||
+    (n <= max &&
+      atLeast === 1 &&
+      splitBooking(picked, [n], capacityCbm, maxWeightKg)?.ok)
+  )
+    return [n];
   if (n > 2 * max)
     return Array.from({ length: Math.ceil(n / max) }, (_, i) =>
       Math.min(max, n - i * max),

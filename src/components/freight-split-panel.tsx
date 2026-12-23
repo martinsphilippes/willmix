@@ -109,7 +109,7 @@ export function FreightSplitPanel({
             {texts.splitAdd}
           </Button>
         ) : null}
-        {sizes.length > 2 ? (
+        {sizes.length > 1 ? (
           <Button
             type="button"
             variant="secondary"
