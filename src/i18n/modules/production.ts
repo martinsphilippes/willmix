@@ -87,6 +87,8 @@ export const pt = {
     "Aguarde a correção do fornecedor antes de inspecionar de novo.",
   "production.error.invalid_status": "Esta inspeção não aceita mais correção.",
   "production.error.action_required": "Escreva o que foi corrigido.",
+  "production.error.master_control":
+    "O Master control não vai à produção nem à inspeção: abra a Entrega.",
   "production.error.order_closed": "Pedido encerrado ou cancelado.",
   "tasks.group.production_follow": "Follow da produção",
   "tasks.group.sku_inspection": "Inspecionar de novo",
@@ -181,6 +183,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Wait for the supplier's fix before inspecting again.",
   "production.error.invalid_status": "This inspection no longer accepts a fix.",
   "production.error.action_required": "Write what was fixed.",
+  "production.error.master_control":
+    "The Master control does not go to production or inspection: open the Delivery.",
   "production.error.order_closed": "Order closed or cancelled.",
   "tasks.group.production_follow": "Production follow-up",
   "tasks.group.sku_inspection": "Inspect again",
@@ -267,6 +271,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.error.waiting_supplier": "请等待供应商整改后再重新验货。",
   "production.error.invalid_status": "该验货记录已不能提交整改。",
   "production.error.action_required": "请填写整改内容。",
+  "production.error.master_control":
+    "Master control 不进入生产和验货：请打开交货订单。",
   "production.error.order_closed": "订单已结束或取消。",
   "tasks.group.production_follow": "生产跟进",
   "tasks.group.sku_inspection": "重新验货",

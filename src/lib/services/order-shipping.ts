@@ -1,4 +1,6 @@
 import "server-only";
+
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import {
   getStore,
@@ -58,7 +60,8 @@ export async function shippingKindOf(
   order: Order,
 ): Promise<ShippingKind | null> {
   if (order.sampleOrder) return "sample";
-  if (order.flow !== "supplier_request") return null;
+  // Os dados do booking são de cada entrega: nunca do Master control.
+  if (order.flow !== "supplier_request" || isRoundsParent(order)) return null;
   const { inspectionSheetGated } = await import("./inspection-sheet");
   return (await inspectionSheetGated(order.id)) ? "purchase" : null;
 }

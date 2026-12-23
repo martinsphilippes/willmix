@@ -30,6 +30,7 @@ import {
   SAMPLE_ORDER_KEY,
 } from "@/lib/purchase-lanes";
 import { parseSampleOrder } from "@/lib/sample-order";
+import { orderHasStep } from "@/lib/milestone-release";
 import { isRoundsParent } from "@/lib/purchase-rounds";
 import { autoPreProduction, preProductionDone } from "@/lib/pre-production";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
@@ -205,6 +206,11 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
       done: importStepDone(saved.get(tpl.key)),
     });
   }
+  // Master control (dono, 23/12/2026): para nos marcos dele. A produção, a
+  // inspeção, o booking e o resto são de cada entrega e de cada amostra; sem
+  // isto, o pai ia sozinho para a Inspeção com a quantidade total.
+  if (isRoundsParent(order))
+    return out.filter((s) => orderHasStep(order, s.step));
   // Fase 5e: a produção e o recebimento pelos marcos, não mais pela etapa
   // da Inspeção nem pela situação do pedido. Uma primeira conta só com os
   // itens e os passos diz onde o pedido está.

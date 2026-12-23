@@ -122,8 +122,9 @@ export function buildPurchaseRounds(
 }
 
 /** O pedido é pai de uma programação de compra. */
-export const isRoundsParent = (order: Pick<Order, "purchaseRounds">): boolean =>
-  !!order.purchaseRounds?.length;
+export const isRoundsParent = (
+  order: Partial<Pick<Order, "purchaseRounds">>,
+): boolean => !!order.purchaseRounds?.length;
 
 /**
  * O documento do pedido (o contrato em PDF e em Excel) é só dos pedidos que

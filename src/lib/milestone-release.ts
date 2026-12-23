@@ -5,6 +5,7 @@ import {
   contractFirst,
   depsOf,
   isOffFlowItem,
+  milestoneOfStep,
   milestoneOfStoredItem,
   type MilestoneKey,
   type MilestoneState,
@@ -47,6 +48,27 @@ export const ROUNDS_PARENT_MILESTONES: readonly MilestoneKey[] = [
   "art-material",
   "art",
 ];
+
+/**
+ * Marcos que existem no Master control (dono, 23/12/2026): os dele e o
+ * contrato (o de uma entrega). Do sinal em diante (produção, inspeção,
+ * booking, embarque...), quem anda é cada Entrega e cada Amostra; no Master
+ * control a quantidade é só gerencial.
+ */
+export const PARENT_OWN_MILESTONES: readonly MilestoneKey[] = [
+  ...ROUNDS_PARENT_MILESTONES,
+  "contract",
+];
+
+/** O pedido passa pelo passo? O Master control, só pelos passos dos marcos dele. */
+export function orderHasStep(
+  order: Pick<Order, "purchaseRounds">,
+  step: string,
+): boolean {
+  if (!isRoundsParent(order)) return true;
+  const key = milestoneOfStep(step);
+  return !key || PARENT_OWN_MILESTONES.includes(key);
+}
 
 /** Marco do item: o gravado (fase 5b); sem ele, pelo passo ou pela chave (fase 5g). */
 export const milestoneOfItem = (r: StoredItem): MilestoneKey | null =>

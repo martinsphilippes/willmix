@@ -2,7 +2,9 @@ import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isWellmix } from "@/lib/auth/permissions";
+import { canViewOrder, isWellmix } from "@/lib/auth/permissions";
+import { getStore } from "@/lib/db";
+import { orderHasStep } from "@/lib/milestone-release";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -14,6 +16,7 @@ import {
   stepLabelKey,
 } from "@/lib/flow";
 import { stepProductLanes } from "@/lib/step-products";
+import { MasterStepCard } from "@/components/master-step-card";
 import { FlowOrderInStep } from "@/components/flow-order-step";
 import { DownPaymentStep } from "@/components/down-payment-step";
 import { Alert, PageHeader } from "@/components/ui";
@@ -60,6 +63,20 @@ export default async function FlowOrderStepPage({
     str("decided") === "approved" || str("decided") === "rejected"
       ? (str("decided") as "approved" | "rejected")
       : null;
+  // Passo que não é do Master control (dono, 23/12/2026): leva às Entregas.
+  const target = await getStore().get("orders", orderId);
+  if (target && !orderHasStep(target, stepId(step))) {
+    if (!canViewOrder(user, target)) notFound();
+    return (
+      <div data-flow-order-step={`${block}/${key}`}>
+        <PageHeader
+          title={t(stepLabelKey(step))}
+          subtitle={t(stepHelpKey(step))}
+        />
+        <MasterStepCard user={user} order={target} step={step} t={t} />
+      </div>
+    );
+  }
   // Um processo só para a arte (dono, 05/12/2026): a arte por produto.
   if (
     block === "order" &&
