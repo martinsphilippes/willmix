@@ -61,6 +61,20 @@ export const pt = {
   "familyRules.map.save": "Salvar categorias",
   "familyRules.map.saveHint": "Grava a família de todas as categorias.",
   "familyRules.map.saved": "Categorias que mudaram de família: {n}.",
+  // Os Suppliers da Família (dono, 23/12/2026).
+  "familyRules.col.suppliers": "Suppliers",
+  "familyRules.suppliers.hint":
+    "Os Suppliers marcados são os convidados quando o portal busca fornecedor pela família: a cotação da reposição (os do país de origem do produto), o book do GP e o do produto novo da Trade Sales. É o mesmo vínculo da aba Famílias da ficha do parceiro.",
+  "familyRules.suppliers.search": "Buscar Supplier por nome, cidade ou país",
+  "familyRules.suppliers.selected": "Selecionados ({n})",
+  "familyRules.suppliers.none": "Nenhum Supplier.",
+  "familyRules.suppliers.noMatch": "Nenhum Supplier com esse nome.",
+  "familyRules.suppliers.edit": "Suppliers da família {name}",
+  "familyRules.suppliers.save": "Salvar Suppliers",
+  "familyRules.suppliers.saved": "Suppliers da família {name} salvos.",
+  "familyRules.suppliers.inactive": "Inativo",
+  "familyRules.error.family_supplier_unknown":
+    "Um dos Suppliers marcados não está mais ativo no cadastro. Recarregue a página e marque de novo.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -120,6 +134,20 @@ export const en: Record<keyof typeof pt, string> = {
   "familyRules.map.save": "Save categories",
   "familyRules.map.saveHint": "Stores the family of every category.",
   "familyRules.map.saved": "Categories that changed family: {n}.",
+  // Os Suppliers da Família (dono, 23/12/2026).
+  "familyRules.col.suppliers": "Suppliers",
+  "familyRules.suppliers.hint":
+    "The selected Suppliers are the ones invited when the portal looks for a supplier by family: the replenishment quote (those in the product's country of origin), the GP book and the book of a new Trade Sales product. It is the same link as the Families tab of the partner record.",
+  "familyRules.suppliers.search": "Search Supplier by name, city or country",
+  "familyRules.suppliers.selected": "Selected ({n})",
+  "familyRules.suppliers.none": "No Supplier.",
+  "familyRules.suppliers.noMatch": "No Supplier with that name.",
+  "familyRules.suppliers.edit": "Suppliers of the {name} family",
+  "familyRules.suppliers.save": "Save Suppliers",
+  "familyRules.suppliers.saved": "Suppliers of the {name} family saved.",
+  "familyRules.suppliers.inactive": "Inactive",
+  "familyRules.error.family_supplier_unknown":
+    "One of the selected Suppliers is no longer active in the registry. Reload the page and select again.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -174,4 +202,18 @@ export const zh: Record<keyof typeof pt, string> = {
   "familyRules.map.save": "保存类别",
   "familyRules.map.saveHint": "保存所有类别的品类。",
   "familyRules.map.saved": "更改了品类的类别：{n}。",
+  // Os Suppliers da Família (dono, 23/12/2026).
+  "familyRules.col.suppliers": "供应商",
+  "familyRules.suppliers.hint":
+    "系统按品类寻找供应商时，将邀请所选供应商：补货报价（限产品原产国的供应商）、GP 的 Book 以及 Trade Sales 新产品的 Book。与合作伙伴资料中“品类”标签页为同一关联。",
+  "familyRules.suppliers.search": "按名称、城市或国家搜索供应商",
+  "familyRules.suppliers.selected": "已选择（{n}）",
+  "familyRules.suppliers.none": "无供应商。",
+  "familyRules.suppliers.noMatch": "没有该名称的供应商。",
+  "familyRules.suppliers.edit": "品类 {name} 的供应商",
+  "familyRules.suppliers.save": "保存供应商",
+  "familyRules.suppliers.saved": "品类 {name} 的供应商已保存。",
+  "familyRules.suppliers.inactive": "停用",
+  "familyRules.error.family_supplier_unknown":
+    "所选供应商中有一个已不再启用。请刷新页面后重新选择。",
 };

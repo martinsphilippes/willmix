@@ -1660,7 +1660,7 @@ export interface Order extends BaseRow {
    * Inspeção do pedido (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7):
    * esta linha não é um pedido, é uma inspeção (N×1) do pedido
    * `splitOfOrderId`, com o número dele e a vez dela (1, 2…). Guarda as
-   * quantidades inspecionadas e anda do Booking ao recebimento.
+   * quantidades inspecionadas e anda da Produção ao recebimento.
    */
   splitOfOrderId?: string | null;
   inspectionPart?: number | null;

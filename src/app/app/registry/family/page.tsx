@@ -11,7 +11,10 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { rulesOfFamily } from "@/lib/family-rules";
 import { categoryNeedsReview, UNUSED_CATEGORY } from "@/lib/families";
 import { familyIndex } from "@/lib/services/families";
-import { ensureFamilyRegistry } from "@/lib/services/product-families";
+import {
+  ensureFamilyRegistry,
+  familySuppliers,
+} from "@/lib/services/product-families";
 import {
   Alert,
   Badge,
@@ -26,16 +29,23 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { pinnedColumns } from "@/components/pinned-columns";
-import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
+import {
+  ActionsTd,
+  ActionsTh,
+  ItemName,
+  PencilIcon,
+} from "@/components/table-parts";
 import { QuickDialog } from "@/components/quick-dialog";
 import { SaveBar } from "@/components/save-bar";
 import {
   createFamilyAction,
   refreshFamilyRulesAction,
   saveCategoryFamiliesAction,
+  saveFamilySuppliersAction,
 } from "../../actions/family-rules";
 import { FamilyNameFields } from "./_name-fields";
 import { familyRegistryError } from "./_errors";
+import { FamilySuppliersPicker, supplierOptions } from "./_suppliers";
 
 /*
  * Cadastros → Famílias (dono, 03 e 23/12/2026; docs/PARTNER_FAMILIES.md):
@@ -45,6 +55,9 @@ import { familyRegistryError } from "./_errors";
  *   de IA; a divisão fica em Equipe Interna → Famílias e divisões);
  * - embaixo, as Categorias do grupo lidas do Sankhya, cada uma com a Família
  *   que a agrega, num Salvar só.
+ *
+ * Os Suppliers de cada Família (dono, 23/12/2026) se veem e se escolhem na
+ * própria célula, ou na aba Suppliers da página dela.
  *
  * Mesma tela de acesso das antigas Linhas ("lines").
  *
@@ -58,6 +71,8 @@ import { familyRegistryError } from "./_errors";
  */
 
 const PAGE = "/app/registry/family";
+/** Suppliers à vista na célula; os outros contam no "+n". */
+const SHOWN_SUPPLIERS = 6;
 
 export default async function FamilyRulesPage({
   searchParams,
@@ -84,16 +99,19 @@ export default async function FamilyRulesPage({
   const t = await getT();
   await ensureFamilyRegistry();
   const store = getStore();
-  const [index, lines, agencies] = await Promise.all([
+  const [index, lines, agencies, suppliers] = await Promise.all([
     familyIndex(),
     listColumns(store, "product_lines", ["familyCode"]),
     store.list("parties", { filter: { type: "agency", active: true } }),
+    familySuppliers(),
   ]);
   const groupCount = new Map<string, number>();
   for (const l of lines)
     if (l.familyCode)
       groupCount.set(l.familyCode, (groupCount.get(l.familyCode) ?? 0) + 1);
   const { families, categories } = index;
+  const options = supplierOptions(t, suppliers.options);
+  const suppliersSaved = index.byCode.get(one("suppliers") ?? "");
   const agencyName = new Map(agencies.map((a) => [a.id, a.name]));
   const errorText = familyRegistryError(t, one("error"));
   // A Família fixa na rolagem (dono, 06/12/2026).
@@ -142,6 +160,13 @@ export default async function FamilyRulesPage({
           </Alert>
         </div>
       ) : null}
+      {suppliersSaved ? (
+        <div className="mb-3" role="status" data-family-suppliers-saved>
+          <Alert tone="success">
+            {t("familyRules.suppliers.saved", { name: suppliersSaved.name })}
+          </Alert>
+        </div>
+      ) : null}
       {one("synced") ? (
         <div className="mb-3" role="status">
           <Alert tone="success">
@@ -161,6 +186,7 @@ export default async function FamilyRulesPage({
               {t("familyRules.col.family")}
             </Th>
             <Th>{t("familyRules.col.categories")}</Th>
+            <Th>{t("familyRules.col.suppliers")}</Th>
             <Th className="text-right">{t("familyRules.col.groups")}</Th>
             <Th>{t("lines.requirements")}</Th>
             <Th>{t("catalog.lines.certifications")}</Th>
@@ -179,6 +205,7 @@ export default async function FamilyRulesPage({
             const rules = rulesOfFamily(f);
             const mine = index.categoriesOf(f.code);
             const prompts = rules.prompts;
+            const linked = suppliers.ofFamily(f.code);
             const href = `${PAGE}/${encodeURIComponent(f.code)}`;
             return (
               <tr
@@ -203,6 +230,53 @@ export default async function FamilyRulesPage({
                       {t("familyRules.noCategories")}
                     </span>
                   )}
+                </Td>
+                <Td className="text-sm" data-family-suppliers={f.code}>
+                  <div className="flex min-w-48 items-start justify-between gap-2 whitespace-normal">
+                    {linked.length ? (
+                      <span
+                        data-no-translate
+                        title={linked.map((s) => s.name).join(", ")}
+                      >
+                        {linked
+                          .slice(0, SHOWN_SUPPLIERS)
+                          .map((s) => s.name)
+                          .join(", ")}
+                        {linked.length > SHOWN_SUPPLIERS
+                          ? ` +${linked.length - SHOWN_SUPPLIERS}`
+                          : ""}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-500">
+                        {t("familyRules.suppliers.none")}
+                      </span>
+                    )}
+                    <QuickDialog
+                      label={<PencilIcon />}
+                      hint={t("familyRules.suppliers.edit", { name: f.name })}
+                      title={t("familyRules.suppliers.edit", { name: f.name })}
+                      closeLabel={t("internalTeam.panel.close")}
+                      size="lg"
+                      lazy
+                      className="shrink-0"
+                      data-family-suppliers-edit={f.code}
+                    >
+                      <form
+                        action={saveFamilySuppliersAction}
+                        className="space-y-3"
+                      >
+                        <input type="hidden" name="familyCode" value={f.code} />
+                        <FamilySuppliersPicker
+                          t={t}
+                          options={options}
+                          selected={linked}
+                        />
+                        <SubmitButton data-family-suppliers-save>
+                          {t("familyRules.suppliers.save")}
+                        </SubmitButton>
+                      </form>
+                    </QuickDialog>
+                  </div>
                 </Td>
                 <Td className="text-right tabular-nums">
                   {mine.reduce((n, c) => n + (groupCount.get(c.code) ?? 0), 0)}

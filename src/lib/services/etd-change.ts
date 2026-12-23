@@ -18,9 +18,10 @@ import { ProductionError, canEditProduction, getTrack } from "./production";
 
 /*
  * Mudança do ETD (dono, 23/12/2026; docs/PRODUCTION.md, "Mudança do ETD"): o
- * ETD do pedido não muda sozinho. O Supplier ou a Wellmix pede, enquanto o
- * pedido ainda tem o que inspecionar (depois disso a carga está no Booking),
- * e a Diretoria de compras aprova. O ETD aprovado é o do pedido inteiro:
+ * ETD do pedido não muda sozinho. O Supplier ou a Wellmix pede, com o pedido
+ * (ou uma inspeção dele) no passo Produção, e a Diretoria de compras aprova. A
+ * exceção é o adiantamento para completar um container, que vale com o Sim do
+ * Supplier (`advanceEtd`). O ETD aprovado é o do pedido inteiro:
  * vale para o pedido e para todas as inspeções dele, e as parcelas do
  * Supplier acompanham.
  */
@@ -29,21 +30,28 @@ export const ETD_APPROVE_ACTION = "approve.purchasingDirector" as const;
 
 const dayOf = (iso: string) => iso.slice(0, 10);
 
-/** O pedido ainda está em produção (nem tudo foi inspecionado). */
-async function stillProducing(order: Order): Promise<boolean> {
-  if (
-    order.splitOfOrderId ||
-    order.splitDoneAt ||
-    order.status === "CANCELLED" ||
-    order.status === "CLOSED"
-  )
-    return false;
+/**
+ * O pedido está no passo Produção (dono, 23/12/2026): ele ou, inspecionado
+ * em partes, alguma das inspeções dele.
+ */
+async function inProduction(order: Order): Promise<boolean> {
+  if (order.status === "CANCELLED" || order.status === "CLOSED") return false;
+  const parts = (await partsOf(order.id)).filter(
+    (p) => p.status !== "CANCELLED" && p.status !== "CLOSED",
+  );
   const rows = await getStore().list("order_milestones", {
-    filter: { orderId: order.id, key: "inspection", status: "done" },
+    filter: {
+      orderId: [order.id, ...parts.map((p) => p.id)],
+      key: "production",
+      status: "active",
+    },
     limit: 1,
   });
-  return !rows.length;
+  return rows.length > 0;
 }
+
+const partsOf = (orderId: string) =>
+  getStore().list("orders", { filter: { splitOfOrderId: orderId } });
 
 export interface EtdChangeView {
   order: Order;
@@ -57,9 +65,13 @@ export interface EtdChangeView {
 /** O ETD do pedido e o que dá para fazer com ele; nulo sem ETD ou para os outros papéis. */
 export async function etdChangeView(
   user: User,
-  order: Order,
+  opened: Order,
 ): Promise<EtdChangeView | null> {
-  if (order.splitOfOrderId || !canEditProduction(user, order)) return null;
+  // O ETD é do pedido: a inspeção mostra e muda o dele.
+  const order = opened.splitOfOrderId
+    ? await getStore().get("orders", opened.splitOfOrderId)
+    : opened;
+  if (!order || !canEditProduction(user, order)) return null;
   const track = await getTrack(order.id);
   if (!track?.etd) return null;
   const pending =
@@ -68,7 +80,7 @@ export async function etdChangeView(
     order,
     track,
     pending,
-    canRequest: !pending && (await stillProducing(order)),
+    canRequest: !pending && (await inProduction(order)),
     canDecide: !!pending && can(user, ETD_APPROVE_ACTION),
   };
 }
@@ -99,13 +111,12 @@ export async function requestEtdChange(
   user: User,
   orderId: string,
   input: { etd: string; reason: string | null },
-  /** O adiantamento aceito pelo Supplier troca um pedido que já esperava. */
-  { replace = false }: { replace?: boolean } = {},
 ): Promise<ProductionTrack> {
   const { order, track, etd } = await orderAndTrack(orderId);
-  if (!canEditProduction(user, order)) throw new ForbiddenError();
-  if (!(await stillProducing(order))) throw new ProductionError("etd_locked");
-  if (track.etdRequestStatus === "pending" && !replace)
+  if (order.splitOfOrderId || !canEditProduction(user, order))
+    throw new ForbiddenError();
+  if (!(await inProduction(order))) throw new ProductionError("etd_locked");
+  if (track.etdRequestStatus === "pending")
     throw new ProductionError("etd_request_pending");
   const reason = input.reason?.trim() || null;
   if (!reason) throw new ProductionError("etd_reason_required");
@@ -147,6 +158,64 @@ export async function requestEtdChange(
   return saved;
 }
 
+/**
+ * Grava o novo ETD no pedido e em todas as inspeções dele, com o histórico. As
+ * inspeções primeiro: se algo falhar no meio, dá para repetir. O prazo da
+ * Produção acompanha.
+ */
+async function applyEtd(
+  track: ProductionTrack,
+  change: Omit<EtdChange, "from" | "to"> & { to: string },
+  patch: Partial<ProductionTrack>,
+): Promise<void> {
+  const store = getStore();
+  const parts = await partsOf(track.orderId);
+  const tracks = parts.length
+    ? await store.list("production_tracks", {
+        filter: { orderId: parts.map((p) => p.id) },
+      })
+    : [];
+  for (const row of tracks)
+    if (!row.etd || dayOf(row.etd) !== dayOf(change.to))
+      await store.update("production_tracks", row.id, {
+        etd: change.to,
+        etdHistory: [...(row.etdHistory ?? []), { ...change, from: row.etd }],
+      });
+  await store.update("production_tracks", track.id, {
+    ...patch,
+    etd: change.to,
+    etdHistory: [...(track.etdHistory ?? []), { ...change, from: track.etd }],
+  });
+  const { syncMilestones } = await import("./order-milestones");
+  for (const id of [track.orderId, ...parts.map((p) => p.id)])
+    await syncMilestones(id);
+}
+
+/**
+ * O Supplier aceitou adiantar a produção para completar o container do booking
+ * (docs/FREIGHT_BOOKING.md): o ETD do pedido muda na hora, sem a Diretoria de
+ * compras (dono, 23/12/2026).
+ */
+export async function advanceEtd(
+  user: User,
+  orderId: string,
+  etd: string,
+): Promise<void> {
+  const { track } = await orderAndTrack(orderId);
+  await applyEtd(
+    track,
+    {
+      to: addDaysIso(dayOf(etd), 0),
+      at: new Date().toISOString(),
+      byUserId: user.id,
+      reason: "Produção adiantada para completar o container do booking",
+    },
+    // O pedido de mudança que esperava a Diretoria perde o efeito: valeria por
+    // cima do que o Supplier acabou de aceitar.
+    { etdRequest: null, etdRequestStatus: null, updatedByUserId: user.id },
+  );
+}
+
 /** A Diretoria de compras aprova (o ETD muda no pedido inteiro) ou recusa. */
 export async function decideEtdChange(
   user: User,
@@ -168,37 +237,21 @@ export async function decideEtdChange(
     note,
   };
   if (input.approve) {
-    const parts = await store.list("orders", {
-      filter: { splitOfOrderId: orderId },
-    });
-    const tracks = parts.length
-      ? await store.list("production_tracks", {
-          filter: { orderId: parts.map((p) => p.id) },
-        })
-      : [];
-    const change = (from: string | null): EtdChange => ({
-      from,
-      to: ask.to,
-      at: decided.decidedAt,
-      byUserId: ask.byUserId,
-      reason: ask.reason,
-      approvedByUserId: user.id,
-    });
-    // As inspeções primeiro: se algo falhar no meio, o pedido segue pendente
-    // e a aprovação pode ser repetida.
-    for (const row of tracks)
-      if (!row.etd || dayOf(row.etd) !== dayOf(ask.to))
-        await store.update("production_tracks", row.id, {
-          etd: ask.to,
-          etdHistory: [...(row.etdHistory ?? []), change(row.etd)],
-        });
-    await store.update("production_tracks", track.id, {
-      etd: ask.to,
-      etdHistory: [...(track.etdHistory ?? []), change(track.etd)],
-      etdRequest: decided,
-      etdRequestStatus: "approved",
-      updatedByUserId: user.id,
-    });
+    await applyEtd(
+      track,
+      {
+        to: ask.to,
+        at: decided.decidedAt,
+        byUserId: ask.byUserId,
+        reason: ask.reason,
+        approvedByUserId: user.id,
+      },
+      {
+        etdRequest: decided,
+        etdRequestStatus: "approved",
+        updatedByUserId: user.id,
+      },
+    );
   } else
     await store.update("production_tracks", track.id, {
       etdRequest: decided,

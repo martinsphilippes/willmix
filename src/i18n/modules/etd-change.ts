@@ -15,7 +15,8 @@ export const pt = {
   "etdChange.note": "Observação (obrigatória para recusar)",
   "etdChange.approve": "Aprovar o novo ETD",
   "etdChange.reject": "Recusar",
-  "etdChange.locked": "A produção terminou: o ETD não muda mais",
+  "etdChange.locked":
+    "A mudança do ETD se pede no passo Produção, depois da inspeção",
   "etdChange.approvedBy": "Aprovado por",
   "etdChange.task.title": "Aprovar a mudança do ETD do pedido #{n}",
   "etdChange.task.detail": "De {from} para {to}. Motivo: {reason}",
@@ -30,7 +31,7 @@ export const pt = {
   "production.error.etd_needs_approval":
     "O ETD só muda com a aprovação da Diretoria de compras: peça a mudança no cartão ETD do pedido.",
   "production.error.etd_locked":
-    "A produção do pedido terminou: o ETD não muda mais.",
+    "O ETD só muda com o pedido no passo Produção, depois da inspeção.",
   "production.error.etd_request_pending":
     "Já há uma mudança do ETD à espera da Diretoria de compras.",
   "production.error.etd_request_closed":
@@ -53,7 +54,8 @@ export const en: Record<keyof typeof pt, string> = {
   "etdChange.note": "Note (required to decline)",
   "etdChange.approve": "Approve the new ETD",
   "etdChange.reject": "Decline",
-  "etdChange.locked": "Production is over: the ETD no longer changes",
+  "etdChange.locked":
+    "ETD changes are asked in the Production step, after the inspection",
   "etdChange.approvedBy": "Approved by",
   "etdChange.task.title": "Approve the ETD change of order #{n}",
   "etdChange.task.detail": "From {from} to {to}. Reason: {reason}",
@@ -68,7 +70,7 @@ export const en: Record<keyof typeof pt, string> = {
   "production.error.etd_needs_approval":
     "The ETD only changes with the Purchasing director's approval: ask for the change in the order's ETD card.",
   "production.error.etd_locked":
-    "The order's production is over: the ETD no longer changes.",
+    "The ETD only changes with the order in the Production step, after the inspection.",
   "production.error.etd_request_pending":
     "An ETD change is already waiting for the Purchasing director.",
   "production.error.etd_request_closed":
@@ -91,7 +93,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "etdChange.note": "备注（拒绝时必填）",
   "etdChange.approve": "批准新 ETD",
   "etdChange.reject": "拒绝",
-  "etdChange.locked": "生产已结束，ETD 不再更改",
+  "etdChange.locked": "验货后在“生产”步骤申请更改 ETD",
   "etdChange.approvedBy": "批准人",
   "etdChange.task.title": "批准订单 #{n} 的 ETD 更改",
   "etdChange.task.detail": "由 {from} 改为 {to}。原因：{reason}",
@@ -105,7 +107,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "etdChange.notify.no.body": "ETD 不改为 {to}。{note}",
   "production.error.etd_needs_approval":
     "ETD 须经采购总监批准才能更改：请在订单的 ETD 卡片中申请。",
-  "production.error.etd_locked": "订单生产已结束，ETD 不再更改。",
+  "production.error.etd_locked":
+    "只有订单处于“生产”步骤（验货之后）时才能更改 ETD。",
   "production.error.etd_request_pending": "已有一项 ETD 更改等待采购总监批准。",
   "production.error.etd_request_closed": "该 ETD 更改已处理。",
   "production.error.etd_invalid": "请选择与当前不同且不早于今天的新 ETD。",

@@ -120,8 +120,10 @@ import { releaseOf } from "@/lib/milestone-release";
  * 27: o ETD do pedido (`etd`): as parcelas do Supplier que contam do embarque
  * e da entrega vencem por ele, e a mudança pedida do ETD é pendência (`e`;
  * dono, 23/12/2026).
+ * 28: a Produção anda junto com o Booking depois da inspeção (dono,
+ * 23/12/2026).
  */
-export const SUMMARY_VERSION = 27;
+export const SUMMARY_VERSION = 28;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";

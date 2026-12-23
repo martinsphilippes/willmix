@@ -98,6 +98,26 @@ export async function saveCategoryFamiliesAction(form: FormData) {
   });
 }
 
+/** Os Suppliers marcados na Família. */
+const readSuppliers = (form: FormData): string[] =>
+  z.array(z.string().max(64)).max(1000).parse(form.getAll("supplierId"));
+
+/** Os Suppliers de uma Família, direto na lista (dono, 23/12/2026). */
+export async function saveFamilySuppliersAction(form: FormData) {
+  const user = await requireUser();
+  await run(PAGE, async () => {
+    const family = await familyOf(user, form);
+    const { applyFamilySuppliers, planFamilySuppliers } =
+      await import("@/lib/services/product-families");
+    await applyFamilySuppliers(
+      user,
+      family,
+      await planFamilySuppliers(user, family, readSuppliers(form)),
+    );
+    return `${PAGE}?suppliers=${encodeURIComponent(family.code)}`;
+  });
+}
+
 const back = (family: Family, extra = "") =>
   `${familyPage(family.code)}?saved=1${extra}`;
 
@@ -269,7 +289,7 @@ const same = (a: unknown, b: unknown) =>
 
 /**
  * Salvar único da página da família (dono, 06/12/2026): nome, checklist,
- * certificações, agência e IA de uma vez. Tudo é validado antes de gravar
+ * Suppliers, certificações, agência e IA de uma vez. Tudo é validado antes de gravar
  * (um campo recusado não deixa nada pela metade), e só a parte que mudou
  * é gravada e vai para a auditoria. A agência, quando há, é aplicada de novo
  * aos pedidos abertos sem agência, como no Salvar da agência de antes.
@@ -283,8 +303,16 @@ export async function saveFamilyAction(form: FormData) {
     const certifications = readCertifications(form);
     const agencyId = await readAgency(form);
     const prompts = readPrompts(form);
+    const { applyFamilySuppliers, planFamilySuppliers } =
+      await import("@/lib/services/product-families");
+    const suppliers = await planFamilySuppliers(
+      user,
+      family,
+      readSuppliers(form),
+    );
     const { renameFamily } = await import("@/lib/services/families");
     await renameFamily(user, family, names);
+    await applyFamilySuppliers(user, family, suppliers);
     if (!same(requirements.length ? requirements : null, family.requirements))
       await applyRequirements(user, family, requirements);
     if (

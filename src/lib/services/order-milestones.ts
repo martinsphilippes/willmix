@@ -207,7 +207,8 @@ export function blockedMilestonesFromStages(
 export interface MilestonePlanInput {
   order: Pick<Order, "id" | "status" | "held" | "closedAt"> &
     Partial<Pick<Order, "purchaseRounds" | "splitOfOrderId" | "splitDoneAt">>;
-  views: readonly Pick<MilestoneView, "key" | "state">[];
+  views: readonly (Pick<MilestoneView, "key" | "state"> &
+    Partial<Pick<MilestoneView, "dueAt">>)[];
   existing: readonly OrderMilestone[];
   blocked: ReadonlyMap<MilestoneKey, string | null>;
   dueDays: Record<MilestoneKey, number | null>;
@@ -271,6 +272,9 @@ export function planMilestoneRows(input: MilestonePlanInput): {
           held,
         };
       } else next = { ...next, status, completedAt: null, blockReason };
+      // A Produção vence no ETD do pedido.
+      if (view.key === "production" && view.dueAt)
+        next = { ...next, dueAt: view.dueAt };
     } else if (
       !cancelled &&
       (view.state === "waiting" ||
@@ -1465,11 +1469,12 @@ const RULES_KEY = "milestones.rulesVersion";
  * 17/12/2026). 2: o contrato já assinado pela Wellmix (dono, 18/12/2026). 3: a
  * Pré-produção automática, com a ciência do Supplier (dono, 18/12/2026). 4: o
  * Master control para nos marcos dele (dono, 23/12/2026). 5: a inspeção anda
- * do Booking ao recebimento e o pedido dela, até a Produção (dono,
- * 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * sozinha até o recebimento (dono, 23/12/2026). 6: a inspeção concluída vai à
+ * Produção e ao Booking ao mesmo tempo, e a Produção fecha com o container
+ * carregado (dono, 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 5;
+export const MILESTONE_RULES_VERSION = 6;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os

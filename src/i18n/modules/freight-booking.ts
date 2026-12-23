@@ -11,7 +11,7 @@ export const pt = {
   "inspectionSplit.line":
     "as caixas cobrem {inspected} de {remaining} pcs que faltam",
   "inspectionSplit.partial":
-    "Inspeção parcial: as caixas cobrem {inspected} de {remaining} peças que faltam. Aprovada pela Wellmix, a parte inspecionada segue para o Booking como uma inspeção deste pedido. O que falta fica na Pré-produção, e o Supplier abre outra inspeção com ele.",
+    "Inspeção parcial: as caixas cobrem {inspected} de {remaining} peças que faltam. Aprovada pela Wellmix, a parte inspecionada segue para a Produção e para a Solicitação de Booking como uma inspeção deste pedido. O que falta fica na Pré-produção, e o Supplier abre outra inspeção com ele.",
   "inspectionSplit.rest": "O que falta inspecionar",
   "inspectionSplit.rest.waiting": "Aguardando nova inspeção",
   "inspectionSplit.rest.col": "Peças que faltam",
@@ -22,9 +22,9 @@ export const pt = {
     "Estas peças ficaram fora da inspeção anterior. Aguardando o Supplier abrir a nova inspeção.",
   "inspectionSplit.notify.subject": "Pedido #{n}: inspeção {part} aprovada",
   "inspectionSplit.notify.body":
-    "As {pieces} peças da Inspeção {part} seguem para o Booking. O que falta fica no pedido, na Pré-produção, de onde o Supplier abre a próxima inspeção.",
+    "As {pieces} peças da Inspeção {part} seguem para a Produção e para a Solicitação de Booking. O que falta fica no pedido, na Pré-produção, de onde o Supplier abre a próxima inspeção.",
   "inspectionSplit.notify.bodyLast":
-    "As {pieces} peças da Inspeção {part} seguem para o Booking. Nada mais falta inspecionar neste pedido.",
+    "As {pieces} peças da Inspeção {part} seguem para a Produção e para a Solicitação de Booking. Nada mais falta inspecionar neste pedido.",
   "inspectionSplit.kind": "{kind} · inspeção {part}",
   "inspectionSplit.kindAlone": "Inspeção {part}",
   "inspectionSplit.progress.partial": "Parcialmente concluído",
@@ -36,7 +36,7 @@ export const pt = {
   "inspectionSplit.partOf": "Inspeção {part} do pedido #{n}: abrir o pedido",
   "inspectionSplit.list.title": "Inspeções deste pedido",
   "inspectionSplit.list.hint":
-    "Cada inspeção leva uma parte das peças e segue sozinha do Booking ao recebimento. O pedido encerra com todas recebidas.",
+    "Cada inspeção leva uma parte das peças e segue sozinha da Produção e da Solicitação de Booking ao recebimento. O pedido encerra com todas recebidas.",
   "inspectionSplit.list.col": "Inspeção",
   "inspectionSplit.list.pieces": "Peças",
   "inspectionSplit.list.inOrder": "Neste pedido",
@@ -224,7 +224,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.line":
     "the cartons cover {inspected} of the {remaining} pcs left",
   "inspectionSplit.partial":
-    "Partial inspection: the cartons cover {inspected} of the {remaining} pieces left. Once Wellmix approves, the inspected part goes to Booking as an inspection of this order. The rest stays in Pre-production, and the Supplier opens another inspection for it.",
+    "Partial inspection: the cartons cover {inspected} of the {remaining} pieces left. Once Wellmix approves, the inspected part goes to Production and to the Booking Request as an inspection of this order. The rest stays in Pre-production, and the Supplier opens another inspection for it.",
   "inspectionSplit.rest": "Still to inspect",
   "inspectionSplit.rest.waiting": "Waiting for a new inspection",
   "inspectionSplit.rest.col": "Pieces left",
@@ -235,9 +235,9 @@ export const en: Record<keyof typeof pt, string> = {
     "These pieces were left out of the previous inspection. Waiting for the Supplier to open the new inspection.",
   "inspectionSplit.notify.subject": "Order #{n}: inspection {part} approved",
   "inspectionSplit.notify.body":
-    "The {pieces} pieces of Inspection {part} go to Booking. The rest stays in the order, in Pre-production, where the Supplier opens the next inspection.",
+    "The {pieces} pieces of Inspection {part} go to Production and to the Booking Request. The rest stays in the order, in Pre-production, where the Supplier opens the next inspection.",
   "inspectionSplit.notify.bodyLast":
-    "The {pieces} pieces of Inspection {part} go to Booking. Nothing else is left to inspect in this order.",
+    "The {pieces} pieces of Inspection {part} go to Production and to the Booking Request. Nothing else is left to inspect in this order.",
   "inspectionSplit.kind": "{kind} · inspection {part}",
   "inspectionSplit.kindAlone": "Inspection {part}",
   "inspectionSplit.progress.partial": "Partially completed",
@@ -250,7 +250,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.partOf": "Inspection {part} of order #{n}: open the order",
   "inspectionSplit.list.title": "Inspections of this order",
   "inspectionSplit.list.hint":
-    "Each inspection takes part of the pieces and goes on its own from Booking to receiving. The order closes when all are received.",
+    "Each inspection takes part of the pieces and goes on its own from Production and the Booking Request to receiving. The order closes when all are received.",
   "inspectionSplit.list.col": "Inspection",
   "inspectionSplit.list.pieces": "Pieces",
   "inspectionSplit.list.inOrder": "In this order",
@@ -436,7 +436,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.colorLeft": "剩余 {n}",
   "inspectionSplit.line": "箱数覆盖剩余 {remaining} 件中的 {inspected} 件",
   "inspectionSplit.partial":
-    "部分验货：箱数覆盖剩余 {remaining} 件中的 {inspected} 件。Wellmix 批准后，已验部分作为本订单的一次验货进入订舱。剩余部分留在预生产，由供应商再开启一次验货。",
+    "部分验货：箱数覆盖剩余 {remaining} 件中的 {inspected} 件。Wellmix 批准后，已验部分作为本订单的一次验货同时进入生产和订舱申请。剩余部分留在预生产，由供应商再开启一次验货。",
   "inspectionSplit.rest": "剩余待验货",
   "inspectionSplit.rest.waiting": "等待新的验货",
   "inspectionSplit.rest.col": "剩余件数",
@@ -447,9 +447,9 @@ export const zh: Record<keyof typeof pt, string> = {
     "这些件数未包含在上次验货中。等待供应商开启新的验货。",
   "inspectionSplit.notify.subject": "订单 #{n}：第 {part} 次验货已批准",
   "inspectionSplit.notify.body":
-    "第 {part} 次验货的 {pieces} 件进入订舱。剩余部分留在订单的预生产，由供应商开启下一次验货。",
+    "第 {part} 次验货的 {pieces} 件同时进入生产和订舱申请。剩余部分留在订单的预生产，由供应商开启下一次验货。",
   "inspectionSplit.notify.bodyLast":
-    "第 {part} 次验货的 {pieces} 件进入订舱。本订单已无剩余待验。",
+    "第 {part} 次验货的 {pieces} 件同时进入生产和订舱申请。本订单已无剩余待验。",
   "inspectionSplit.kind": "{kind} · 第 {part} 次验货",
   "inspectionSplit.kindAlone": "第 {part} 次验货",
   "inspectionSplit.progress.partial": "部分完成",
@@ -461,7 +461,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.partOf": "订单 #{n} 的第 {part} 次验货：打开订单",
   "inspectionSplit.list.title": "本订单的验货",
   "inspectionSplit.list.hint":
-    "每次验货带走部分件数，从订舱到收货单独推进。全部收货后订单结束。",
+    "每次验货带走部分件数，从生产和订舱申请到收货单独推进。全部收货后订单结束。",
   "inspectionSplit.list.col": "验货",
   "inspectionSplit.list.pieces": "件数",
   "inspectionSplit.list.inOrder": "在本订单中",

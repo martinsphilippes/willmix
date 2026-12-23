@@ -561,6 +561,12 @@ export async function FlowOrderInStep({
 
   // Cartão do passo para este pedido.
   // Produção: a Wellmix e o fornecedor do pedido (a regra do pedido).
+  // A produção (fábrica, início, ETD, acompanhamento) é do pedido: a inspeção
+  // no passo Produção mostra a dele.
+  const productionOrder =
+    (id === "production/production" && order.splitOfOrderId
+      ? await store.get("orders", order.splitOfOrderId)
+      : null) ?? order;
   const production =
     (wellmix ||
       (user.role === "supplier" && ownsParty(user, order.supplierId))) &&
@@ -569,7 +575,7 @@ export async function FlowOrderInStep({
       ? await (
           await import("@/lib/services/production")
         )
-          .productionView(order)
+          .productionView(productionOrder)
           .catch(() => null)
       : null;
   // Frete pelo tarifário (saiu dos marcos do pedido, dono, 06/12/2026): no
@@ -1883,7 +1889,7 @@ export async function FlowOrderInStep({
             <ProductionCard
               t={t}
               user={user}
-              order={order}
+              order={productionOrder}
               view={production}
               wellmix={wellmix}
               names={names}
@@ -1898,7 +1904,7 @@ export async function FlowOrderInStep({
               returnTo={returnTo}
             />
           ) : null}
-          {production ? (
+          {production && step.key === "production" ? (
             <EtdChangeCard
               t={t}
               user={user}

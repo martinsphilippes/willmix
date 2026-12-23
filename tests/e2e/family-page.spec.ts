@@ -5,7 +5,7 @@ import { login, openPartyTab } from "./helpers";
  * Famílias (dono, 06/12/2026: "cada família numa página própria com abas e
  * um Salvar só"; docs/PARTNER_FAMILIES.md, "Regras pela Família"): o ícone
  * de abrir da lista leva à página da família, com as abas Checklist da
- * Preparação, Certificações e agência e IA, um formulário só e um Salvar
+ * Preparação, Suppliers, Certificações e agência e IA, um formulário só e um Salvar
  * que grava todas as abas; o antigo ?edit= da lista leva para lá.
  */
 
@@ -28,6 +28,7 @@ test("Família numa página própria: abas, um Salvar só e o ?edit= antigo", as
   await expect(page.locator(`[data-family-page="${code}"]`)).toBeVisible();
   await expect(page.locator("[data-tab-bar] [data-tab]")).toHaveText([
     "Checklist da Preparação",
+    "Suppliers",
     "Certificações e agência",
     "IA",
   ]);
@@ -127,4 +128,45 @@ test("Mapeamento: Família nova recebe uma Categoria do grupo e o parceiro passa
   await select.selectOption("20000000");
   await page.locator("[data-category-save]").click();
   await page.waitForURL(/\?mapped=1/);
+});
+
+test("Suppliers da Família: na célula da lista, na página dela e na ficha do parceiro", async ({
+  page,
+}) => {
+  const name = `Supplier Família E2E ${Date.now().toString(36)}`;
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/parties/new?type=trading");
+  await page.fill('input[name="name"]', name);
+  await page.getByRole("button", { name: "Salvar" }).first().click();
+  await page.waitForURL(/\/app\/parties\/[^/?]+$/);
+  const party = new URL(page.url()).pathname;
+  const id = party.split("/").pop()!;
+  const code = "160000000";
+
+  // Na célula da lista.
+  await page.goto("/app/registry/family");
+  const cell = page.locator(`[data-family-suppliers="${code}"]`);
+  await expect(cell).not.toContainText(name);
+  await cell.locator("[data-family-suppliers-edit]").click();
+  const dialog = page.locator("dialog[open]");
+  await dialog.locator("[data-family-suppliers-search]").fill(name);
+  await dialog.locator(`[data-family-supplier="${id}"]`).check();
+  await dialog.locator("[data-family-suppliers-save]").click();
+  await page.waitForURL(/\?suppliers=160000000/);
+  await expect(page.locator("[data-family-suppliers-saved]")).toBeVisible();
+  await expect(cell).toContainText(name);
+
+  // O mesmo vínculo na ficha do parceiro.
+  await page.goto(party);
+  await openPartyTab(page, "familias");
+  await expect(page.locator(`[data-party-family="${code}"]`)).toBeChecked();
+
+  // Na página da família: sai pelo "×" e pelo Salvar único.
+  await page.goto(`/app/registry/family/${code}`);
+  await tab(page, "suppliers").click();
+  await page.locator(`[data-family-supplier-chip="${id}"] button`).click();
+  await page.locator("[data-family-save]").click();
+  await page.waitForURL(/\?saved=1/);
+  await page.goto("/app/registry/family");
+  await expect(cell).not.toContainText(name);
 });
