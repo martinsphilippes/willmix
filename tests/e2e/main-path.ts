@@ -21,7 +21,9 @@ import {
   png,
   showOrderRest,
   selectAndOpenSupplierRequest,
+  mp4,
   sendInspectionSheet,
+  sendOrderShippingE2E,
   openChildRows,
 } from "./helpers";
 
@@ -284,6 +286,158 @@ export interface MainPathContext {
   orderUrl: string;
   orderId: string;
   orderNumber: string;
+  /** Pedidos de amostras: a 1 vai ao show room no Brasil; a 5, à agência na China. */
+  brazil: SampleOrderRef;
+  china: SampleOrderRef;
+}
+
+export interface SampleOrderRef {
+  url: string;
+  id: string;
+  number: string;
+}
+
+/** O pedido de amostra N do Master control, pela tela do pai. */
+async function sampleOrderRef(
+  page: Page,
+  parentUrl: string,
+  index: number,
+): Promise<SampleOrderRef> {
+  await openOrder(page, parentUrl);
+  const href = await page
+    .locator("[data-order-sample-child-link]")
+    .nth(index - 1)
+    .getAttribute("href");
+  const url = new URL(href!, page.url());
+  await page.goto(url.href);
+  await expect(page.locator("[data-order-round-of]")).toContainText(
+    `Amostra ${index} do Master control`,
+  );
+  const text = await page
+    .getByText(/Pedido #\d+/)
+    .first()
+    .textContent();
+  return {
+    url: `${url.origin}${url.pathname}`,
+    id: url.pathname.split("/").pop()!,
+    number: text!.match(/#(\d+)/)![1],
+  };
+}
+
+/** Contrato e sinal do pedido de amostra, como o de qualquer entrega. */
+async function signAndPaySample(page: Page, sample: SampleOrderRef) {
+  await login(page, "supplier.a@china.com");
+  await uploadSignedContract(page, sample.url);
+  await login(page, "admin@wellmix.com");
+  await openOrder(page, sample.url);
+  await Promise.all([
+    page.waitForURL(/paid=transfer_copied/),
+    page.getByRole("button", { name: /Copiar dados para o banco/ }).click(),
+  ]);
+  await login(page, "supplier.a@china.com");
+  await page.goto("/app/account");
+  const row = page
+    .locator("tr", {
+      has: page.locator("td", { hasText: new RegExp(`^#${sample.number}$`) }),
+    })
+    .filter({
+      has: page.locator("button", {
+        hasText: /确认收款|Confirm receipt|Confirmar recebimento/,
+      }),
+    });
+  await revealRow(row);
+  await row
+    .first()
+    .getByRole("button", {
+      name: /确认收款|Confirm receipt|Confirmar recebimento/,
+    })
+    .click();
+  await page.waitForLoadState("networkidle");
+  await login(page, "admin@wellmix.com");
+  await approveMilestoneRows(page, sample.url, [
+    /Sinal aprovado pela Diretoria de compras/,
+  ]);
+}
+
+/**
+ * Passo Amostra do pedido de amostra (docs/SAMPLE_FLOW.md, "Passo Amostra em
+ * três blocos"): as fotos e o vídeo do Supplier, a aprovação da Wellmix, os
+ * dados com a data da retirada e as caixas; tudo aprovado, a retirada fecha.
+ */
+async function completeSamplePickup(page: Page, sample: SampleOrderRef) {
+  const step = `/app/flow/production/sample/${sample.id}`;
+  await login(page, "supplier.a@china.com");
+  await page.goto(step);
+  const items = await page
+    .locator("[data-step-product]")
+    .evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-step-product")!),
+    );
+  expect(items.length).toBeGreaterThan(0);
+  const action = (key: string) =>
+    page.locator(
+      `[data-step-action="open"][data-flow-order-requirement="${key}"]`,
+    );
+  for (const item of items)
+    for (const [base, file] of [
+      ["sample_photo_scale", png],
+      ["sample_photo_package", png],
+      ["sample_video", mp4],
+    ] as const) {
+      await page.goto(`${step}?item=${item}`);
+      await Promise.all([
+        page.waitForResponse((r) => r.request().method() === "POST"),
+        action(`${base}__${item}`)
+          .locator("input[type=file]")
+          .first()
+          .setInputFiles(file),
+      ]);
+      await page.waitForLoadState("networkidle");
+      expect(page.url()).not.toContain("error=");
+    }
+  await login(page, "admin@wellmix.com");
+  for (const item of items) {
+    await page.goto(`${step}?item=${item}`);
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST"),
+      action(`sample_review__${item}`)
+        .locator("form button[type=submit]")
+        .first()
+        .click(),
+    ]);
+    await page.waitForLoadState("networkidle");
+  }
+  await login(page, "supplier.a@china.com");
+  await page.goto(step);
+  await page.locator("[data-shipping-build-box]").first().click();
+  const box = page.locator("form[data-shipping-new-box]");
+  const quantities = box.locator("[data-shipping-box-qty]");
+  await expect(quantities.first()).toBeVisible();
+  for (let i = 0; i < (await quantities.count()); i++)
+    await quantities
+      .nth(i)
+      .fill((await quantities.nth(i).getAttribute("max"))!);
+  for (const size of ["lengthCm", "widthCm", "heightCm"])
+    await box.locator(`[data-shipping-box-size="${size}"]`).fill("30");
+  await box.locator("[data-shipping-box-label]").fill("CX-E2E");
+  await box
+    .locator('input[type=file]:not([name="video"])')
+    .first()
+    .setInputFiles(png);
+  await box.locator("[data-shipping-box-video]").setInputFiles(mp4);
+  await box.locator("[data-shipping-box-close]").click();
+  await expect(page.locator("[data-shipping-box]")).toHaveCount(1);
+  await page.goto(step);
+  await page.locator("[data-shipping-pickup]").fill("2026-10-11");
+  await sendOrderShippingE2E(page, step, { keepPage: true });
+  await login(page, "admin@wellmix.com");
+  await page.goto(`${step}#order-shipping`);
+  const yes = page.locator("[data-shipping-yes]");
+  for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
+  const destination = page.locator("[data-shipping-destination-input]");
+  if (await destination.count()) await destination.fill("SANTOS");
+  await page.locator("[data-shipping-review-save]").first().click();
+  await page.waitForURL(/shippingDone=approved/);
 }
 
 /** Ganchos das paradas: rodam com o pedido no passo e o caminho segue depois. */
@@ -1106,7 +1260,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.locator('[data-order-progress-block="order"]').click();
   await expect(page.locator("[data-order-progress-detail]")).toHaveCount(0);
   let orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
-  ctx = { orderUrl, orderId, orderNumber: orderNumber! };
   // O pedido no passo Artwork pronto: a tabela dos produtos, o produto abre
   // só o dele.
   await page.goto(`/app/flow/order/art/${orderId}`);
@@ -1523,7 +1676,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       .first()
       .textContent()
   )?.match(/#(\d+)/)?.[1];
-  ctx = { orderUrl, orderId, orderNumber: orderNumber! };
+  const brazil = await sampleOrderRef(page, parentUrl, 1);
+  const china = await sampleOrderRef(page, parentUrl, 5);
+  await openOrder(page, orderUrl);
+  ctx = { orderUrl, orderId, orderNumber: orderNumber!, brazil, china };
   await page.goto(`${orderUrl}/purchase-order`);
   await expect(
     page.locator("[data-order-signature=wellmix][data-signed=yes]"),
@@ -1616,6 +1772,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await approveMilestoneRows(page, orderUrl, [
     /Sinal aprovado pela Diretoria de compras/,
   ]);
+  for (const sample of [brazil, china]) await signAndPaySample(page, sample);
   // Pré-produção automática (dono, 18/12/2026; docs/PRODUCTION.md): com o
   // sinal pago, o início da produção, o ETD e o prazo da inspeção nascem
   // sozinhos. A Wellmix não tem o que fazer: a tela abre em "Todos no
@@ -1766,6 +1923,17 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       path: `${process.env.SHOT_DIR}/step-wellmix-done.png`,
       fullPage: true,
     });
+  // A primeira inspeção abre a Amostra nos pedidos de amostras, e a entrega
+  // não entra (dono, 23/12/2026).
+  await page.goto("/app/flow/production/sample?tab=all");
+  await openChildRows(page);
+  for (const sample of [brazil, china])
+    await expect(
+      page.locator(`[data-flow-all-order="${sample.id}"]`),
+    ).not.toHaveCount(0);
+  await expect(page.locator(`[data-flow-all-order="${orderId}"]`)).toHaveCount(
+    0,
+  );
   // Inspecionado, o pedido vai à Produção e ao Booking (dono, 23/12/2026).
   await stop("production", "admin@wellmix.com");
   await openOrder(page, orderUrl);
@@ -1876,28 +2044,18 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator("[data-shipping-doc=invoice] [data-shipping-status]"),
   ).toHaveAttribute("data-shipping-status", "accepted");
   await stop("sample", "supplier.a@china.com");
-  // Amostras (docs/SAMPLE_FLOW.md): o pedido tem pedido de amostras, então
-  // o carregamento espera a amostra da China voltar à trading, depois das
-  // fotos reais aprovadas. Sem agência na China designada, a Wellmix faz a
-  // parte dela.
-  await sendStep(page, orderUrl, "samples-flow", "samples_picked", {
-    value: "2026-10-11",
-  });
-  await sendStep(page, orderUrl, "samples-flow", "samples_brazil", {
-    value: "AWB-BR-E2E",
-    file: true,
-  });
-  await sendStep(page, orderUrl, "samples-flow", "samples_china", {
-    value: "SF-CN-E2E",
-    file: true,
-  });
+  // Amostras (docs/SAMPLE_FLOW.md): cada pedido de amostra tem o destino
+  // dele. A 5 vai à agência na China (sem agência designada, a Wellmix faz a
+  // parte dela) e a 1, ao show room no Brasil.
+  for (const sample of [brazil, china])
+    await completeSamplePickup(page, sample);
   await login(page, "admin@wellmix.com");
-  await page.goto(`${orderUrl}#samples`);
+  await page.goto(`${china.url}#samples`);
   await expect(page.locator("[data-sample-split]").first()).toBeVisible();
-  await sendStep(page, orderUrl, "samples-flow", "samples_china_received", {
+  await sendStep(page, china.url, "samples-flow", "samples_china_received", {
     value: "2026-10-12",
   });
-  await page.goto(`${orderUrl}/real-media`);
+  await page.goto(`${china.url}/real-media`);
   const sendForms = page.locator("form[data-real-media-send]");
   while ((await sendForms.count()) > 0) {
     const form = sendForms.first();
@@ -1919,7 +2077,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toHaveAttribute("data-real-media-status", "approved");
   // Show room do Brasil: a Wellmix confere as peças que chegaram (as
   // esperadas já vêm preenchidas) e vendas fica sabendo.
-  await page.goto(`${orderUrl}#samples`);
+  await page.goto(`${brazil.url}#samples`);
   const showroomForm = page.locator("form[data-showroom-form]");
   await Promise.all([
     page.waitForURL(/showroom=received/),
@@ -1933,7 +2091,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Vendas (docs/FLOW_MENU.md): a amostra que chegou ao Brasil vira caso em
   // Vendas → Amostras; o produto com a venda ativada (foto real aprovada),
   // em Vendas → Ofertas. Registrar a quem foi oferecido tira o caso.
-  const salesOrderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
+  const salesOrderId = brazil.id;
   // Oferecer a amostra só no pedido no passo (dono, 08/12/2026): a lista
   // mostra o que espera e o histórico, sem o formulário.
   await page.goto(`/app/flow/sales/samples/${salesOrderId}`);
@@ -1956,15 +2114,13 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toBeVisible();
   // Oferta do produto no pedido no passo (dono, 08/12/2026): fica ligada ao
   // pedido e ao produto; o histórico da lista mostra o produto e o pedido.
-  await page.goto(`/app/flow/sales/offers/${salesOrderId}`);
+  await page.goto(`/app/flow/sales/offers/${china.id}`);
   const productCase = page
     .locator("[data-flow-sales-work=offer] [data-flow-sales-case]")
     .first();
   await productCase.locator("[data-flow-sales-to]").fill("Rede Exemplo E2E");
   await Promise.all([
-    page.waitForURL(
-      new RegExp(`/app/flow/sales/offers/${salesOrderId}\\?saved=1`),
-    ),
+    page.waitForURL(new RegExp(`/app/flow/sales/offers/${china.id}\\?saved=1`)),
     productCase.locator("[data-flow-sales-submit]").click(),
   ]);
   await expect(
@@ -1985,11 +2141,12 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-offer-decide]").first()).toBeVisible();
   await page.goto("/app/sales-orders");
   await expect(page.locator("[data-sales-order-new]")).toBeVisible();
-  await sendStep(page, orderUrl, "samples-flow", "samples_returned", {
+  await sendStep(page, china.url, "samples-flow", "samples_returned", {
     value: "Amostra devolvida à trading",
   });
   await login(page, "supplier.a@china.com");
-  await validateStep(page, orderUrl, "samples-flow", "samples_returned");
+  await validateStep(page, china.url, "samples-flow", "samples_returned");
+  // O carregamento da entrega não espera as amostras (dono, 23/12/2026).
   // O carregamento é conferido pela Wellmix; depois lacre e porto.
   await sendStep(page, orderUrl, "container-origin", "container_loaded", {
     value: "Carga completa",

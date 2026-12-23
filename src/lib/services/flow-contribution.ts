@@ -27,7 +27,7 @@ import {
   preProductionDone,
   restInPreProduction,
 } from "@/lib/pre-production";
-import { parseSampleOrder } from "@/lib/sample-order";
+import { carriesSamples, parseSampleOrder } from "@/lib/sample-order";
 import { salesPendingKey } from "@/lib/sales-pending";
 import { openCertKeys, openImportStepKeys } from "./import-flow";
 import {
@@ -455,6 +455,7 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   const samples =
     reached("samples") &&
     isPurchaseFlow(order) &&
+    carriesSamples(order) &&
     sampleDoc?.status === "ordered" &&
     !!sampleDoc.lines?.length;
   const after =

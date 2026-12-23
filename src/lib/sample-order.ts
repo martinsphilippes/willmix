@@ -39,9 +39,9 @@ export interface SampleLine {
   /** Peças de amostra: 5 × 3 × variantes. */
   quantity: number;
   /**
-   * Amostra emergencial (dono, 18/12/2026): todas as peças vão a um destino
-   * só, o show room no Brasil ou a agência na China. Sem: a divisão 4 × 3
-   * Brasil e 1 × 3 China de sempre.
+   * Pedido de amostra numerado: todas as peças vão a um destino só, o show
+   * room no Brasil ou a agência na China. Sem: a divisão 4 × 3 Brasil e 1 × 3
+   * China do pedido único.
    */
   destination?: SampleDestination | null;
 }
@@ -49,14 +49,26 @@ export interface SampleLine {
 export type SampleDestination = "brazil" | "china";
 
 /**
- * Destino da amostra emergencial pelo nº dela (dono, 18/12/2026): as quatro
- * primeiras (6 a 9) vão ao show room no Brasil e a quinta (10) à agência na
- * China, como os 4 × 3 e 1 × 3 por variação das amostras de sempre.
+ * Destino do pedido de amostra pelo nº dele (dono, 18/12/2026 e 23/12/2026):
+ * em cada cinco, os quatro primeiros (1 a 4; emergenciais 6 a 9) vão ao show
+ * room no Brasil e o quinto (5; emergencial 10) à agência na China, como os
+ * 4 × 3 e 1 × 3 por variação.
  */
-export const urgentSampleDestination = (
+export const sampleDestination = (
   index: number | null | undefined,
 ): SampleDestination =>
-  (index ?? 0) - SAMPLE_ORDER_COUNT >= SAMPLE_ORDER_COUNT ? "china" : "brazil";
+  index && index % SAMPLE_ORDER_COUNT === 0 ? "china" : "brazil";
+
+/**
+ * As amostras andam neste pedido? Com as amostras em pedidos próprios
+ * (`samplesApart`), só nos pedidos de amostras: a entrega e as inspeções dela
+ * não passam pelo passo Amostra (dono, 23/12/2026). O pedido de antes de
+ * 17/12/2026 leva as amostras dentro dele.
+ */
+export const carriesSamples = (order: {
+  samplesApart?: boolean | null;
+  sampleOrder?: boolean | null;
+}): boolean => !!order.sampleOrder || !order.samplesApart;
 
 /** Passos da etapa Amostras de cada destino (os outros não se aplicam). */
 const CHINA_SAMPLE_STEPS = new Set([
@@ -84,14 +96,16 @@ type SampleStepOrder = {
   sampleIndex?: number | null;
 };
 
-/** O passo das amostras vale no pedido? A emergencial só tem os do destino dela. */
+/** O passo das amostras vale no pedido? O de amostra só tem os do destino dele. */
 export function sampleStepApplies(
   order: SampleStepOrder,
   key: string,
 ): boolean {
   if (order.sampleOrder && SAMPLE_SHIPMENT_STEPS.has(key)) return false;
-  if (!order.sampleUrgent) return true;
-  const to = urgentSampleDestination(order.sampleIndex);
+  // O pedido de amostras único, de antes dos cinco, não tem número: leva tudo.
+  if (!order.sampleUrgent && !(order.sampleOrder && order.sampleIndex))
+    return true;
+  const to = sampleDestination(order.sampleIndex);
   return to === "brazil"
     ? !CHINA_SAMPLE_STEPS.has(key)
     : !BRAZIL_SAMPLE_STEPS.has(key);
