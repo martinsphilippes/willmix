@@ -50,6 +50,7 @@ export const pt = {
   "orderShipping.col.net": "Peso líquido (kg)",
   "orderShipping.col.gross": "Peso bruto (kg)",
   "orderShipping.col.cbm": "CBM",
+  "orderShipping.col.review": "Validação",
   "orderShipping.col.ordered": "Pedido",
   "orderShipping.col.boxed": "Nas caixas",
   "orderShipping.col.remaining": "Falta",
@@ -69,7 +70,7 @@ export const pt = {
   "orderShipping.missing.unboxed": "pôr todas as peças nas caixas",
   "orderShipping.destinationInput": "Porto de destino (o pedido não tem)",
   "orderShipping.reviewHint":
-    "Marque Sim ou Não em cada dado acima. Todas Sim: aprovado. Algum Não: volta ao Supplier com o motivo.",
+    "Marque Sim ou Não nas caixas de cada produto; o Não pede o motivo. Todos Sim: aprovado. Algum Não: volta ao Supplier. O porto de destino e a carga perigosa que estiverem acima são os que valem.",
   "orderShipping.boxPhoto": "Foto da caixa fechada",
   "orderShipping.boxVideo.open": "Ver o vídeo da caixa",
   "orderShipping.boxVideo": "Vídeo da caixa",
@@ -87,7 +88,7 @@ export const pt = {
   "orderShipping.notify.sent.subject":
     "Pedido #{n}: dados para o booking enviados",
   "orderShipping.notify.sent.body":
-    "O Supplier enviou o local de envio, os portos e as caixas do pedido. Valide cada dado.",
+    "O Supplier enviou o local de envio, os portos e as caixas do pedido. Confira e valide.",
   "orderShipping.notify.returned.subject":
     "Pedido #{n}: dados para o booking devolvidos",
   "orderShipping.notify.returned.body": "A Wellmix recusou: {note}",
@@ -215,6 +216,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.col.net": "Net weight (kg)",
   "orderShipping.col.gross": "Gross weight (kg)",
   "orderShipping.col.cbm": "CBM",
+  "orderShipping.col.review": "Validation",
   "orderShipping.col.ordered": "Ordered",
   "orderShipping.col.boxed": "In cartons",
   "orderShipping.col.remaining": "Left",
@@ -234,7 +236,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.missing.unboxed": "putting every piece in a carton",
   "orderShipping.destinationInput": "Destination port (the order has none)",
   "orderShipping.reviewHint":
-    "Mark Yes or No on each item above. All Yes: approved. Any No: back to the Supplier with the reason.",
+    "Mark Yes or No on the cartons of each product; a No asks for the reason. All Yes: approved. Any No: back to the Supplier. The destination port and dangerous goods shown above are the ones that count.",
   "orderShipping.boxPhoto": "Photo of the closed carton",
   "orderShipping.boxVideo.open": "Watch the carton video",
   "orderShipping.boxVideo": "Video of the carton",
@@ -251,7 +253,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.closeBox": "Close the carton",
   "orderShipping.notify.sent.subject": "Order #{n}: booking data sent",
   "orderShipping.notify.sent.body":
-    "The Supplier sent the pickup location, the ports and the cartons of the order. Validate each item.",
+    "The Supplier sent the pickup location, the ports and the cartons of the order. Check and validate.",
   "orderShipping.notify.returned.subject": "Order #{n}: booking data returned",
   "orderShipping.notify.returned.body": "Wellmix refused: {note}",
   "orderShipping.error.shipping_closed":
@@ -378,6 +380,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.col.net": "净重（kg）",
   "orderShipping.col.gross": "毛重（kg）",
   "orderShipping.col.cbm": "CBM",
+  "orderShipping.col.review": "审核",
   "orderShipping.col.ordered": "订单数量",
   "orderShipping.col.boxed": "已装箱",
   "orderShipping.col.remaining": "剩余",
@@ -397,7 +400,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.missing.unboxed": "所有件数装箱",
   "orderShipping.destinationInput": "目的港（订单没有）",
   "orderShipping.reviewHint":
-    "在上面每项选择“是”或“否”。全部“是”：批准。有“否”：连同原因退回供应商。",
+    "请对每个产品的箱数选择是或否；选否需填写原因。全部为是：批准。有任一为否：退回供应商。以上方填写的目的港和危险品为准。",
   "orderShipping.boxPhoto": "封箱后的照片",
   "orderShipping.boxVideo.open": "查看箱子视频",
   "orderShipping.boxVideo": "箱子的视频",
@@ -413,7 +416,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.closeBox": "封箱",
   "orderShipping.notify.sent.subject": "订单 #{n}：订舱数据已提交",
   "orderShipping.notify.sent.body":
-    "供应商已提交订单的出发地点、港口和箱子。请逐项审核。",
+    "供应商已提交订单的提货地点、港口和箱数。请核对并审核。",
   "orderShipping.notify.returned.subject": "订单 #{n}：订舱数据被退回",
   "orderShipping.notify.returned.body": "Wellmix 拒绝：{note}",
   "orderShipping.error.shipping_closed": "该订单的数据已不能修改。",

@@ -3,6 +3,7 @@ import {
   addressKey,
   boxCbm,
   canEditShipping,
+  destinationPortOf,
   cartonTotals,
   parseShippingDay,
   sampleRemaining,
@@ -55,17 +56,21 @@ describe("pedido de compra: caixas por produto e os totais", () => {
     ).toBeNull();
   });
 
+  it("o porto de destino da Wellmix vale no pedido de compra", () => {
+    const set = { destinationPort: "ITAJAI" };
+    expect(destinationPortOf({ arrivalPort: "SANTOS" }, set)).toBe("ITAJAI");
+    expect(destinationPortOf({ arrivalPort: "SANTOS" }, null)).toBe("SANTOS");
+    expect(
+      destinationPortOf({ arrivalPort: "SANTOS", sampleOrder: true }, set),
+    ).toBe("SANTOS");
+    expect(destinationPortOf({}, null)).toBeNull();
+  });
+
   it("o que a Wellmix confere, na ordem do mapa", () => {
-    expect(shippingEvidence("purchase", null)).toEqual([
-      "address",
-      "contact",
-      "originPort",
-      "destinationPort",
-      "cartons",
-      "netTotal",
-      "grossTotal",
-      "cbmTotal",
-      "dangerousGoods",
+    // Pedido de compra (dono, 23/12/2026): só as caixas de cada produto.
+    expect(shippingEvidence("purchase", null, ["a", "b"])).toEqual([
+      "line.a",
+      "line.b",
     ]);
     expect(shippingEvidence("sample", [{ id: "x" }])).toEqual([
       "address",
@@ -152,8 +157,11 @@ describe("devolvido: só o recusado reabre", () => {
     expect(canEditShipping("rejected", review, "originPort")).toBe(true);
     expect(canEditShipping("rejected", review, "address")).toBe(false);
     expect(
-      canEditShipping("rejected", { netTotal: { ok: false } }, "cartons"),
+      canEditShipping("rejected", { "line.a": { ok: false } }, "line.a"),
     ).toBe(true);
+    expect(
+      canEditShipping("rejected", { "line.a": { ok: false } }, "line.b"),
+    ).toBe(false);
     expect(
       canEditShipping("rejected", { "box.x": { ok: false } }, "boxes"),
     ).toBe(true);

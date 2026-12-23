@@ -1577,15 +1577,23 @@ export async function approveInspectionSheet(page: Page, orderUrl: string) {
     await page.locator("[data-inspection-review-save]").click();
     await page.waitForURL(/sheetDone=approved/);
   }
-  // Os dados do pedido para o booking: Sim em cada dado (e o porto de
-  // destino, se o pedido não tem).
+  // Os dados do pedido para o booking: Sim nas caixas de cada produto; o
+  // porto de destino e a carga perigosa são da Wellmix (dono, 23/12/2026).
   await page.goto(`${step}#order-shipping`);
   const yes = page.locator("[data-shipping-yes]");
   if (await yes.count()) {
+    // O motivo só aparece com o Não; o local do Supplier não se valida.
+    const note = page.locator("[data-shipping-note]");
+    await expect(note).toHaveCount(0);
+    await page.locator("[data-shipping-no]").first().check();
+    await expect(note).toHaveCount(1);
+    await expect(
+      page.locator("#ship-address [data-shipping-review]"),
+    ).toHaveCount(0);
     for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
+    await expect(note).toHaveCount(0);
     const destination = page.locator("[data-shipping-destination-input]");
     if (await destination.count()) await destination.fill("SANTOS");
-    // O Supplier não disse se é carga perigosa: a Wellmix diz.
     const danger = page.locator("[data-shipping-dangerous-review]");
     if (await danger.count()) await danger.selectOption("no");
     await page.locator("[data-shipping-review-save]").click();

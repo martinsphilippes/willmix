@@ -1415,7 +1415,30 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       await ship.submitOrderShipping(supplierA, order.id);
       const sent = (await ship.orderShippingView(admin, order.id))!;
       expect(sent.partial).toBe(half);
-      expect(sent.evidence.includes("partial")).toBe(half);
+      // Só as caixas de cada produto se validam (dono, 23/12/2026).
+      const open = sent.cartonLines.filter((l) => l.remaining > 0);
+      expect(sent.evidence).toEqual(open.map((l) => `line.${l.key}`));
+      if (half) {
+        // O Não pede o motivo e devolve só as caixas daquele produto.
+        const no = sent.evidence[0];
+        await expect(
+          ship.reviewOrderShipping(admin, order.id, {
+            [no]: { ok: false, note: null },
+          }),
+        ).rejects.toThrow("inspection_sheet_note_required");
+        await ship.reviewOrderShipping(admin, order.id, {
+          [no]: { ok: false, note: "conte de novo" },
+        });
+        expect(await ship.orderShippingStatus(order.id)).toBe("rejected");
+        await ship.saveOrderShipping(supplierA, order.id, {
+          address: "Outro endereço",
+        });
+        expect(
+          (await ship.orderShippingView(supplierA, order.id))!.shipping!
+            .address,
+        ).toBe("Fábrica de teste, Ningbo");
+        await ship.submitOrderShipping(supplierA, order.id);
+      }
       await ship.reviewOrderShipping(
         admin,
         order.id,
@@ -1423,6 +1446,8 @@ describe("pedido de compra: sequência do mapa do processo", () => {
           sent.pendingReview.map((k) => [k, { ok: true, note: null }]),
         ),
         "SANTOS",
+        // A Wellmix muda o que o Supplier disse, e é o que vale.
+        true,
       );
       const lines = (await sheet.inspectionSheetView(admin, order.id))!.lines;
       const pending = lines.filter((l) => l.row.status === "submitted");
@@ -1480,6 +1505,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       (await store.list("order_milestones", { filter: { orderId, key } }))[0];
     expect((await milestone(first.id, "booking"))?.status).toBe("active");
     expect(await pieces(order.id)).toBe(total);
+    const partShipping = (await ship.orderShippingOf(first.id))!;
+    expect(partShipping.destinationPort).toBe("SANTOS");
+    expect(partShipping.dangerousGoods).toBe(true);
     expect(
       (await requirementsOf(order.id)).find(
         (r) => r.key === "inspection_sheet_approved",

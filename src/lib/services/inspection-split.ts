@@ -484,20 +484,9 @@ async function reopenOriginal(original: Order, done: ReadonlySet<string>) {
       status: "draft",
       cartons: {},
       totals: null,
-      // O local, os portos, o contato e a carga perigosa ficam; as caixas, a parcial e as
-      // cores são desta inspeção.
-      review: Object.fromEntries(
-        Object.entries(shipping.review ?? {}).filter(
-          ([k, r]) =>
-            [
-              "address",
-              "originPort",
-              "destinationPort",
-              "contact",
-              "dangerousGoods",
-            ].includes(k) && r?.ok === true,
-        ),
-      ),
+      // O local, os portos, o contato e a carga perigosa ficam como estão; a
+      // validação é das caixas desta inspeção.
+      review: {},
       colorPieces: null,
       awaitingOpenAt: new Date().toISOString(),
       submittedAt: null,

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { assertCan } from "@/lib/auth/function-access";
+import { destinationPortOf } from "@/lib/order-shipping";
 import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { ownsParty } from "@/lib/auth/profile-view";
 import {
@@ -273,8 +274,7 @@ async function orderFacts(orders: readonly Order[]) {
     const grossTotal = shipping?.totals?.grossKg ?? null;
     out.set(order.id, {
       loadingAddress: shipping?.address?.trim() || null,
-      destinationPort:
-        order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null,
+      destinationPort: destinationPortOf(order, shipping),
       category: bookingCategoryOf(familyCode),
       incoterm: order.incoterm ?? terms?.incoterm ?? null,
       datesWith: (trackEtd) =>
