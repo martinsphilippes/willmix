@@ -9,12 +9,7 @@ import { SheetBoardReader } from "@/components/sheet-board-reader";
 import { ProductManufacturerCards } from "@/components/manufacturer-cards";
 import { productCards } from "@/lib/services/manufacturer-cards";
 import { sheetReadingView } from "@/lib/services/sheet-reading";
-import {
-  getStore,
-  MEASUREMENT_KINDS,
-  PHOTO_KINDS,
-  type ProductPhoto,
-} from "@/lib/db";
+import { getStore, MEASUREMENT_KINDS } from "@/lib/db";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { loadProductSheet } from "@/lib/services/sourcing";
 import {
@@ -76,11 +71,10 @@ import {
   rowClass,
 } from "@/components/ui";
 import { PhotoInput } from "@/components/photo-input";
-import { SubmitButton, SubmitTextButton } from "@/components/submit-button";
+import { SubmitButton } from "@/components/submit-button";
 import {
   addProductMeasurementAction,
   saveProductPriceTiersAction,
-  setPrimaryPhotoAction,
   updateProductSheetAction,
 } from "../../actions/catalog";
 import { CertificationsSection } from "../_components/certifications-section";
@@ -104,6 +98,7 @@ import {
 import { VariantsCard } from "../_components/variants-card";
 import { listProductVariants } from "@/lib/services/product-variants";
 import { CommercialPhotoRequestCard } from "../_components/commercial-photo-request-card";
+import { ProductMediaCard } from "../_components/product-media-card";
 import { SheetPhotoChecklist } from "../_components/sheet-photo-checklist";
 import { MissingFields } from "@/components/missing-fields";
 import { FoldSection } from "@/components/fold-section";
@@ -115,7 +110,6 @@ import { canOpen } from "@/lib/auth/screens";
 import { SankhyaRegistration } from "../_components/sankhya-registration";
 import { missingFieldsView } from "@/components/missing-fields-view";
 import { hasFeatureCode } from "@/lib/services/product-features";
-import { SHEET_PHOTO_KINDS } from "@/lib/services/purchase-sheet";
 import { productSuppliersView } from "@/lib/services/product-suppliers";
 import { unifiedProductNotes } from "@/lib/sheet-registration";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
@@ -125,19 +119,6 @@ const sourceTone = {
   sourcing: "brand",
   import: "info",
 } as const;
-
-/** Miniatura de foto do produto (download controlado por /api/files). */
-function Thumb({ photo, alt }: { photo: ProductPhoto; alt: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- arquivo servido pela API com controle de acesso
-    <img
-      src={`/api/files/${photo.documentId}`}
-      alt={alt}
-      loading="lazy"
-      className="aspect-square w-full rounded-lg border border-zinc-200 bg-zinc-50 object-cover"
-    />
-  );
-}
 
 export default async function ProductSheetPage({
   params,
@@ -220,10 +201,6 @@ export default async function ProductSheetPage({
   // Produto com o código do Sankhya: material, cor e Pantone só em
   // Características (dono, 22/12/2026). Sem o código, o quadro não tem o que
   // ler, e os campos continuam no quadro Produto.
-  // A foto veio do Sankhya? A da carga tem a legenda; a que o portal enviou
-  // para lá (docs/AGENCY_POOL.md) continua sendo do portal.
-  const fromSankhya = (photo: ProductPhoto) =>
-    !!photo.caption?.startsWith("Sankhya: ");
   const looksInFeatures =
     isWellmix(user) && !product.portalOnly && hasFeatureCode(product);
   const userName = (uid: string | null) =>
@@ -234,13 +211,6 @@ export default async function ProductSheetPage({
     product.boxHeightCm,
   );
   const cbmShown = cbmComputed ?? product.cbm;
-  const photosByKind = PHOTO_KINDS.map((kind) => ({
-    kind,
-    items: photos
-      .filter((p) => p.kind === kind)
-      .sort((a, b) => (a.takenAt ?? "").localeCompare(b.takenAt ?? "")),
-  })).filter((g) => g.items.length > 0);
-
   /* Segunda Onda: NCM, certificações/compliance e oportunidade de compra. */
   const [
     taxRows,
@@ -803,91 +773,20 @@ export default async function ProductSheetPage({
               photos={photos}
               canEdit
             />
-            {photosByKind.length === 0 ? (
-              <Empty>{t("catalog.photos.empty")}</Empty>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-xs leading-relaxed text-zinc-600">
-                  {t("photoRequest.origin.legend")}
+            <Suspense
+              fallback={
+                <p className="text-sm text-zinc-600">
+                  {t("productMedia.loading")}
                 </p>
-                {photosByKind.map((group) => (
-                  <div key={group.kind}>
-                    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                      {t(`catalog.photoKind.${group.kind}` as DictionaryKey)}
-                    </h3>
-                    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-5">
-                      {group.items.map((photo) => (
-                        <li key={photo.id} className="min-w-0 space-y-1">
-                          <a
-                            href={`/api/files/${photo.documentId}`}
-                            target="_blank"
-                            className="block"
-                          >
-                            <Thumb
-                              photo={photo}
-                              alt={
-                                photo.caption ??
-                                productNameText(t, product.name)
-                              }
-                            />
-                          </a>
-                          {photo.caption ? (
-                            <p className="truncate text-xs text-zinc-600">
-                              {photo.caption}
-                            </p>
-                          ) : null}
-                          <div
-                            className="flex flex-wrap gap-1"
-                            data-photo-origin={
-                              fromSankhya(photo) ? "sankhya" : "portal"
-                            }
-                          >
-                            <Badge
-                              tone={fromSankhya(photo) ? "info" : "neutral"}
-                            >
-                              {t(
-                                fromSankhya(photo)
-                                  ? "photoRequest.origin.sankhya"
-                                  : "photoRequest.origin.portal",
-                              )}
-                            </Badge>
-                            {(SHEET_PHOTO_KINDS as readonly string[]).includes(
-                              photo.kind,
-                            ) ? (
-                              <Badge tone="success">
-                                {t("photoRequest.origin.sheet")}
-                              </Badge>
-                            ) : null}
-                          </div>
-                          {photo.isPrimary ? (
-                            <Badge tone="brand">
-                              {t("catalog.photos.primary")}
-                            </Badge>
-                          ) : photo.kind === "weight_scale" ? null : (
-                            // A foto na balança nunca é a capa (dono, 04/12/2026).
-                            <form action={setPrimaryPhotoAction}>
-                              <input
-                                type="hidden"
-                                name="productId"
-                                value={product.id}
-                              />
-                              <input
-                                type="hidden"
-                                name="photoId"
-                                value={photo.id}
-                              />
-                              <SubmitTextButton className="text-xs">
-                                {t("catalog.photos.setPrimary")}
-                              </SubmitTextButton>
-                            </form>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
+              }
+            >
+              <ProductMediaCard
+                t={t}
+                product={product}
+                photos={photos}
+                process={isWellmix(user)}
+              />
+            </Suspense>
           </FoldSection>
 
           <FoldSection

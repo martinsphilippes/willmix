@@ -48,4 +48,12 @@ test("nova foto comercial: ficha do produto, bolsão, aprovação", async ({
     "data-photo-sankhya",
     "pending",
   );
+  // A foto entra na coleção do produto com a etapa de onde veio
+  // (docs/PRODUCT_MEDIA.md).
+  await page.goto("/app/products/prod-jarra#commercial-photo");
+  await expect(
+    page.locator(
+      '[data-product-media-group="commercial"] [data-product-media="photoRequest"]',
+    ),
+  ).toBeVisible();
 });
