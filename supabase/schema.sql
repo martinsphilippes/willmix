@@ -2149,6 +2149,7 @@ alter table public."booking_lots" add column if not exists "gpSupplierId" text;
 alter table public."booking_lots" add column if not exists "gpFactoryId" text;
 alter table public."booking_lots" add column if not exists "demandKey" text;
 alter table public."booking_lots" add column if not exists "demandSentAt" timestamptz;
+alter table public."booking_lots" add column if not exists "ncmLock" jsonb;
 create index if not exists "booking_lots_by_status" on public."booking_lots" ("status");
 create index if not exists "booking_lots_by_supplier" on public."booking_lots" ("supplierId");
 create index if not exists "booking_lots_by_gp" on public."booking_lots" ("gpPartyId");

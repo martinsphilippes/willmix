@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
+import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
+import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { getStore } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { getT } from "@/i18n/server";
@@ -24,6 +26,9 @@ export default async function InvoicePage({
   const store = getStore();
   const order = await store.get("orders", id);
   if (!order || !canSeeStep(user, order, "invoice_packing")) notFound();
+  // Pedido de compra: a página traz o preço de compra (dono, 23/12/2026).
+  if (isPurchaseFlow(order) && !canSeeOrderPurchasePrice(user, order))
+    notFound();
   const t = await getT();
   const [items, supplier, [sheet], settings] = await Promise.all([
     store.list("order_items", { filter: { orderId: order.id } }),

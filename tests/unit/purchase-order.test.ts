@@ -1652,17 +1652,64 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       (firstColored.colors ?? []).reduce((a, c) => a + c.quantity, 0),
     ).toBe(firstColored.quantity);
 
-    // Inspeção do resto: o que a Wellmix aprovou fica aprovado; sem mudar
-    // nada, o produto volta aprovado no reenvio.
+    // Inspeção do resto (dono, 23/12/2026): o relatório segue aprovado, com
+    // os dados da primeira, e o Supplier só informa as caixas.
     const reopened = (await sheet.inspectionSheetView(supplierA, order.id))!;
-    expect(reopened.lines.every((l) => l.row.status === "draft")).toBe(true);
-    await sheet.submitInspectionSheet(supplierA, order.id);
-    const resent = (await sheet.inspectionSheetView(admin, order.id))!;
-    expect(resent.lines.every((l) => l.row.status === "approved")).toBe(true);
+    expect(reopened.progress.approvedAll).toBe(true);
+    expect(
+      reopened.lines.every((l) => l.row.cells.netUnitKg.informed !== null),
+    ).toBe(true);
+    expect(
+      (await inspectionSheetTasks(supplierA)).some(
+        (x) => x.order.id === order.id,
+      ),
+    ).toBe(false);
+    const { orderShippingTasks } =
+      await import("@/lib/services/shipping-progress");
+    expect(
+      (await orderShippingTasks(supplierA)).find((x) => x.order.id === order.id)
+        ?.kind,
+    ).toBe("fill");
+    // O relatório que voltou a rascunho antes dessa data também vale.
+    const [old] = await store.list("inspection_sheets", {
+      filter: { orderId: order.id },
+    });
+    await store.update("inspection_sheets", old.id, { status: "draft" });
+    expect(
+      (await sheet.inspectionSheetView(supplierA, order.id))!.progress
+        .approvedAll,
+    ).toBe(true);
+    // Cada produto mostra o que saiu na primeira e o que resta.
+    const leftFirst = opened.cartonLines
+      .flatMap((l) => l.history)
+      .reduce((n, h) => n + (h.cartons ?? 0), 0);
+    expect(leftFirst).toBe(
+      Object.values(partShipping.cartons ?? {}).reduce((n, c) => n + c, 0),
+    );
+    for (const l of opened.cartonLines) {
+      const out = l.history.reduce((n, h) => n + h.pieces, 0);
+      expect(l.history.map((h) => h.part)).toEqual([1]);
+      expect(l.history[0].cartons).toBeGreaterThan(0);
+      expect(l.orderedPieces - out).toBe(l.remaining);
+    }
 
     // 2ª inspeção: o resto inteiro. Da Produção em diante, só as inspeções.
     await inspect(false, false);
     const all = await splits();
+    // Tudo saiu: o quadro segue com todos os produtos e as duas inspeções.
+    const closedView = (await ship.orderShippingView(admin, order.id))!;
+    expect(closedView.cartonLines).toHaveLength(opened.cartonLines.length);
+    for (const l of closedView.cartonLines) {
+      expect(l.remaining).toBe(0);
+      expect(l.history.map((h) => h.part)).toEqual([1, 2]);
+    }
+    expect(
+      (
+        await store.list("inspection_sheets", {
+          filter: { orderId: all[1].id },
+        })
+      ).every((s) => s.status === "approved"),
+    ).toBe(true);
     expect(all.map((o) => o.inspectionPart)).toEqual([1, 2]);
     expect((await pieces(all[0].id)) + (await pieces(all[1].id))).toBe(total);
     // A última parte leva o que faltava de cada cor.

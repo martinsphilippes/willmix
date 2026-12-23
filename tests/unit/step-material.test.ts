@@ -118,6 +118,30 @@ describe("material do trabalho no passo", () => {
     ]);
   });
 
+  it("o arquivo da invoice de compra não abre pelo endereço para quem não vê o preço", async () => {
+    const { canAccessDocument } = await import("@/lib/services/documents");
+    const docs = await getStore().list("shipping_docs", {
+      filter: { orderId: order.id },
+    });
+    const opens = async (email: string, kind: string) => {
+      const id = docs.find((d) => d.kind === kind)!.documentId!;
+      return canAccessDocument(
+        await as(email),
+        (await getStore().get("documents", id))!,
+      );
+    };
+    for (const email of ["comex@assessoria.com", "armador@maritima.com"]) {
+      expect(await opens(email, "invoice")).toBe(false);
+      expect(await opens(email, "packing_list")).toBe(true);
+    }
+    for (const email of [
+      "despachante@comex.com",
+      "supplier.a@china.com",
+      "admin@wellmix.com",
+    ])
+      expect(await opens(email, "invoice")).toBe(true);
+  });
+
   it("viagem e entrega: cada um vê só o que lhe cabe", async () => {
     const store = getStore();
     await store.create("order_shipping", {

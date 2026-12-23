@@ -8,7 +8,7 @@ export const pt = {
   "agencyPool.intro":
     'Aqui ficam os seus trabalhos e os que esperam no bolsão, vindos de um pedido ou da atualização de um produto. Clique em "Iniciar trabalho" para ficar com um pedido: ele trava para a sua agência e o prazo de {days} dia(s) começa a contar. Cada login faz um trabalho por vez, com as artes e as fotos comerciais. No fim do prazo sem terminar, o pedido volta ao bolsão e a sua agência fica 24 h sem poder pegá-lo de novo.',
   "agencyPool.introWellmix":
-    "A Wellmix não vincula mais a agência ao pedido. Toda agência cadastrada e o Designer da Wellmix veem os pedidos com arte por fazer; quem inicia o trabalho fica com o pedido por {days} dia(s), faz a arte e recebe as pendências dela. Vencido o prazo, o pedido volta ao bolsão. Quem fecha a arte de todos os produtos fica vinculado ao pedido.",
+    "A Wellmix não vincula mais a agência ao pedido. Toda agência cadastrada e o Designer da Wellmix veem os pedidos com arte por fazer; quem inicia o trabalho fica com o pedido por {days} dia(s), faz as artes e as fotos comerciais e recebe as pendências delas. Vencido o prazo, o pedido volta ao bolsão. Quem entrega as artes e as fotos de todos os produtos fica vinculado ao pedido.",
   "agencyPool.introDesigner":
     'Você é Designer da Wellmix: trabalha no bolsão como uma agência. "Iniciar trabalho" trava o pedido para você por {days} dia(s), com as mesmas regras: um pedido por vez, postergação nas últimas 24 h (outra pessoa da Wellmix decide) e, vencido o prazo, o pedido volta ao bolsão e a Wellmix fica 24 h sem poder pegá-lo de novo.',
   "agencyPool.wellmixDesigner": "Designer da Wellmix",
@@ -57,13 +57,11 @@ export const pt = {
     "Outra agência iniciou o trabalho deste pedido antes.",
   "agencyPool.error.user_busy":
     "Você já está com um pedido. Termine-o para iniciar outro.",
-  "agencyPool.error.photo_pending":
-    "Falta a foto comercial de um pedido que está com você. Envie-a para iniciar outro trabalho.",
   "agencyPool.error.photo_request_pending":
     "Você está fazendo uma foto comercial. Envie-a para iniciar outro trabalho.",
   "agencyPool.task.photo.title": "Pedido #{n}: enviar a foto comercial",
   "agencyPool.task.photo.detail":
-    "A arte está pronta. Falta a foto comercial de: {products}. Só depois dela você inicia outro trabalho.",
+    "A arte está pronta. Falta a foto comercial de: {products}. Ela conta no prazo do trabalho; sem ela, o pedido volta ao bolsão.",
   "tasks.group.order_photo": "Enviar a foto comercial",
   "agencyPool.error.relock_blocked":
     "O prazo deste pedido venceu com a sua agência há menos de 24 h. Ela ainda não pode pegá-lo de novo.",
@@ -89,9 +87,9 @@ export const pt = {
     "{name} iniciou o trabalho de arte do pedido #{n}. O prazo começou a contar.",
   "agencyPool.notify.expired.subject": "Pedido #{n}: prazo da agência vencido",
   "agencyPool.notify.expired.body":
-    "O prazo do pedido #{n} terminou sem a arte de todos os produtos. O pedido voltou ao bolsão e a sua agência só pode pegá-lo de novo depois de 24 h.",
+    "O prazo do pedido #{n} terminou sem as artes e as fotos comerciais de todos os produtos. O pedido voltou ao bolsão e a sua agência só pode pegá-lo de novo depois de 24 h.",
   "agencyPool.notify.expiredWellmix.body":
-    "O prazo da agência no pedido #{n} terminou sem a arte de todos os produtos. O pedido voltou ao bolsão das agências.",
+    "O prazo da agência no pedido #{n} terminou sem as artes e as fotos comerciais de todos os produtos. O pedido voltou ao bolsão das agências.",
   "agencyPool.notify.extension.subject":
     "Pedido #{n}: postergação da arte pedida",
   "agencyPool.notify.extension.body":
@@ -148,7 +146,7 @@ export const en = {
   "agencyPool.intro":
     'Your jobs and the ones waiting in the pool are listed here, from an order or from a product update. Click "Start work" to take an order: it is locked to your agency and the {days}-day deadline starts. Each login does one job at a time, including artworks and commercial photos. If the deadline ends before you finish, the order returns to the pool and your agency cannot take it again for 24 h.',
   "agencyPool.introWellmix":
-    "Wellmix no longer assigns the agency to the order. Every registered agency and the Wellmix designer see the orders with artwork to do; whoever starts work keeps the order for {days} day(s), makes the artwork and receives its tasks. When the deadline ends, the order returns to the pool. Whoever finishes the artwork of every product stays linked to the order.",
+    "Wellmix no longer assigns the agency to the order. Every registered agency and the Wellmix designer see the orders with artwork to do; whoever starts work keeps the order for {days} day(s), makes the artworks and commercial photos and receives their tasks. When the deadline ends, the order returns to the pool. Whoever delivers the artworks and photos of every product stays linked to the order.",
   "agencyPool.introDesigner":
     'You are a Wellmix designer: you work in the pool like an agency. "Start work" locks the order to you for {days} day(s), with the same rules: one order at a time, an extension in the last 24 h (someone else at Wellmix decides) and, when the deadline ends, the order returns to the pool and Wellmix cannot take it again for 24 h.',
   "agencyPool.wellmixDesigner": "Wellmix designer",
@@ -195,13 +193,11 @@ export const en = {
   "agencyPool.error.taken": "Another agency started work on this order first.",
   "agencyPool.error.user_busy":
     "You already have an order. Finish it to start another one.",
-  "agencyPool.error.photo_pending":
-    "An order with you is missing the commercial photo. Send it to start another job.",
   "agencyPool.error.photo_request_pending":
     "You are making a commercial photo. Send it to start another job.",
   "agencyPool.task.photo.title": "Order #{n}: send the commercial photo",
   "agencyPool.task.photo.detail":
-    "The artwork is done. The commercial photo is missing for: {products}. You can start another job only after sending it.",
+    "The artwork is done. The commercial photo is missing for: {products}. It counts in the job deadline; without it, the order returns to the pool.",
   "tasks.group.order_photo": "Send the commercial photo",
   "agencyPool.error.relock_blocked":
     "The deadline of this order expired with your agency less than 24 h ago. It cannot take it again yet.",
@@ -228,9 +224,9 @@ export const en = {
     "{name} started the artwork of order #{n}. The deadline is running.",
   "agencyPool.notify.expired.subject": "Order #{n}: agency deadline expired",
   "agencyPool.notify.expired.body":
-    "The deadline of order #{n} ended without the artwork of every product. The order returned to the pool and your agency can only take it again after 24 h.",
+    "The deadline of order #{n} ended without the artworks and commercial photos of every product. The order returned to the pool and your agency can only take it again after 24 h.",
   "agencyPool.notify.expiredWellmix.body":
-    "The agency deadline of order #{n} ended without the artwork of every product. The order returned to the agency pool.",
+    "The agency deadline of order #{n} ended without the artworks and commercial photos of every product. The order returned to the agency pool.",
   "agencyPool.notify.extension.subject":
     "Order #{n}: artwork extension requested",
   "agencyPool.notify.extension.body":
@@ -287,7 +283,7 @@ export const zh = {
   "agencyPool.intro":
     "这里列出您的任务和任务池中等待的任务，来源为订单或产品更新。点击“开始工作”即可接单：订单锁定给贵机构，{days} 天期限开始计时。每个账号一次只能处理一项任务，包括设计稿和商业图。期限结束仍未完成，订单退回订单池，贵机构 24 小时内不能再接此单。",
   "agencyPool.introWellmix":
-    "Wellmix 不再为订单指定代理机构。所有已登记的代理机构和 Wellmix 设计师都能看到待做设计稿的订单；开始工作的一方在 {days} 天内持有该订单，制作设计稿并接收相关待办。期限结束，订单退回订单池。完成全部产品设计稿的一方与订单绑定。",
+    "Wellmix 不再为订单指定代理机构。所有已登记的代理机构和 Wellmix 设计师都能看到待做设计稿的订单；开始工作的一方在 {days} 天内持有该订单，制作设计稿和商业图并接收相关待办。期限结束，订单退回订单池。提交全部产品设计稿和商业图的一方与订单绑定。",
   "agencyPool.introDesigner":
     "您是 Wellmix 设计师：在订单池中的工作方式与代理机构相同。“开始工作”会将订单锁定给您 {days} 天，规则相同：一次一个订单，最后 24 小时内可申请延期（由 Wellmix 的其他人决定），期限结束订单退回订单池，Wellmix 在 24 小时内不能再次接该订单。",
   "agencyPool.wellmixDesigner": "Wellmix 设计师",
@@ -326,13 +322,11 @@ export const zh = {
   "agencyPool.error.not_in_pool": "该订单已不在订单池中。",
   "agencyPool.error.taken": "另一家代理机构已先开始此订单。",
   "agencyPool.error.user_busy": "您已有一个订单，请先完成。",
-  "agencyPool.error.photo_pending":
-    "您负责的一个订单还缺商业图。请先提交，再开始其他任务。",
   "agencyPool.error.photo_request_pending":
     "您正在制作一张商业图。请先提交，再开始其他任务。",
   "agencyPool.task.photo.title": "订单 #{n}：提交商业图",
   "agencyPool.task.photo.detail":
-    "设计稿已完成。以下产品还缺商业图：{products}。提交后才能开始其他任务。",
+    "设计稿已完成。以下产品还缺商业图：{products}。商业图计入任务期限；未提交则订单退回订单池。",
   "tasks.group.order_photo": "提交商业图",
   "agencyPool.error.relock_blocked":
     "此订单在贵机构的期限过期不足 24 小时，暂时不能再接。",
@@ -356,9 +350,9 @@ export const zh = {
     "{name} 已开始订单 #{n} 的设计稿工作。期限开始计时。",
   "agencyPool.notify.expired.subject": "订单 #{n}：代理机构期限已过",
   "agencyPool.notify.expired.body":
-    "订单 #{n} 的期限已结束，但未完成全部产品的设计稿。订单已退回订单池，贵机构 24 小时后才能再次接单。",
+    "订单 #{n} 的期限已结束，但未完成全部产品的设计稿和商业图。订单已退回订单池，贵机构 24 小时后才能再次接单。",
   "agencyPool.notify.expiredWellmix.body":
-    "订单 #{n} 的代理机构期限已结束，未完成全部产品的设计稿。订单已退回代理机构订单池。",
+    "订单 #{n} 的代理机构期限已结束，未完成全部产品的设计稿和商业图。订单已退回代理机构订单池。",
   "agencyPool.notify.extension.subject": "订单 #{n}：设计稿申请延期",
   "agencyPool.notify.extension.body":
     "{name} 申请为订单 #{n} 增加 {days} 天期限。请在设计稿步骤中批准或拒绝。",

@@ -147,8 +147,12 @@ export interface ShippingView {
       suggested: number | null;
       /** Caixas do pedido inteiro (dono, 23/12/2026). */
       ordered: number | null;
+      /** Peças do pedido inteiro. */
+      orderedPieces: number;
       /** Peças que ainda faltam inspecionar do produto. */
       remaining: number;
+      /** O que saiu do produto em cada inspeção já feita deste pedido. */
+      history: Array<{ part: number; cartons: number | null; pieces: number }>;
       /** Peças que as caixas informadas cobrem. */
       inspected: number;
       /** Os itens (variações) do produto, com o que já saiu em inspeções. */
@@ -303,7 +307,7 @@ export async function orderShippingView(
   const takes =
     kind === "purchase"
       ? await splitTakes(order.id)
-      : { pieces: new Map<string, number>(), colors: new Map() };
+      : { pieces: new Map<string, number>(), colors: new Map(), parts: [] };
   const taken = takes.pieces;
   const cartonLines =
     kind === "purchase"
@@ -324,16 +328,24 @@ export async function orderShippingView(
             return Number.isFinite(n) && n > 0 ? n : null;
           };
           const masterQty = num(line.row.cells.masterQty.value);
+          const orderedPieces = items.reduce((sum, i) => sum + i.quantity, 0);
+          const sumOf = (map: ReadonlyMap<string, number>) =>
+            items.reduce((sum, i) => sum + (map.get(i.id) ?? 0), 0);
           return {
             key: line.item.id,
             name: line.item.name,
             code: line.row.code,
             cartons: num(shipping?.cartons?.[line.item.id]),
             suggested: suggestedCartons(pieces, masterQty),
-            ordered: suggestedCartons(
-              items.reduce((sum, i) => sum + i.quantity, 0),
-              masterQty,
-            ),
+            ordered: suggestedCartons(orderedPieces, masterQty),
+            orderedPieces,
+            history: takes.parts
+              .map((p) => ({
+                part: p.part,
+                cartons: sumOf(p.cartons) || null,
+                pieces: sumOf(p.pieces),
+              }))
+              .filter((h) => h.pieces > 0),
             masterQty,
             netUnitKg: num(line.row.cells.netUnitKg.value),
             grossUnitKg: num(line.row.cells.grossUnitKg.value),
