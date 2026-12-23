@@ -30,7 +30,6 @@ import {
   SAMPLE_ORDER_COUNT,
   sampleChildQuantity,
   sampleOrderHash,
-  urgentSampleDestination,
   type SampleLine,
   type SampleOrderDoc,
 } from "@/lib/sample-order";
@@ -670,49 +669,12 @@ async function startUrgentSample(
   for (let i = 0; i < writes.length; i += 8)
     await Promise.all(writes.slice(i, i + 8).map((w) => w()));
   // O que foi pedido, com o destino desta amostra: abre a etapa Amostras.
-  if (!requirements.some((r) => r.key === SAMPLE_ORDER_KEY)) {
-    const destination = urgentSampleDestination(child.sampleIndex);
-    const items = await store.list("order_items", {
-      filter: { orderId: child.id },
-    });
-    const own: SampleLine[] = items
-      .filter((i) => i.quantity > 0)
-      .map((i) => ({
-        itemId: i.id,
-        productId: i.productId ?? null,
-        name: i.name,
-        variants:
-          lines.find((l) => l.productId && l.productId === i.productId)
-            ?.variants ?? 1,
-        quantity: i.quantity,
-        destination,
-      }));
-    const doc: SampleOrderDoc = {
-      status: "ordered",
-      lines: own,
-      note: `Amostra emergencial ${child.sampleIndex ?? ""} (${destination === "china" ? "agência na China" : "show room no Brasil"})`,
-      at,
-      userId: user.id,
-      userName: user.name,
-      hash: sampleOrderHash(child.id, "ordered", own),
-    };
-    await store.create("requirements", {
-      orderId: child.id,
-      stageId: null,
-      key: SAMPLE_ORDER_KEY,
-      label: "Pedido de amostras definido (show room e agência na China)",
-      type: "confirm",
-      required: false,
-      role: "operator",
-      status: "done",
-      value: JSON.stringify(doc),
-      documentId: null,
-      submittedByUserId: user.id,
-      submittedAt: at,
-      note: null,
-      ...requirementFlowFields("PACKAGING", SAMPLE_ORDER_KEY),
-    });
-  }
+  const { recordOwnSample } = await import("./sample-release");
+  await recordOwnSample(
+    user,
+    child,
+    new Map(lines.map((l) => [l.productId ?? "", l.variants])),
+  );
   await store.update("orders", child.id, { held: null });
   const { syncMilestones } = await import("./order-milestones");
   await syncMilestones(child.id).catch((error) =>
@@ -738,11 +700,10 @@ interface SampleSpec {
 }
 
 /**
- * As amostras andam com a 1ª entrega depois da inspeção (retirada, envios,
- * fotos reais e a devolução antes do carregamento; docs/SAMPLE_FLOW.md). O
- * pedido de amostras filho deixa nela o registro do que foi pedido, já feito
- * e não obrigatório (o contrato da entrega não espera nada por ele), no
- * mesmo formato do pedido de amostras antigo, que essas telas leem.
+ * O pedido de amostras filho deixa na 1ª entrega o registro do que foi
+ * pedido, já feito e não obrigatório. É só registro (dono, 23/12/2026): quem
+ * passa pela Amostra são os pedidos de amostras (`carriesSamples`,
+ * docs/SAMPLE_FLOW.md), nunca a entrega.
  */
 async function recordSamplesOnFirstRound(
   user: User | null,

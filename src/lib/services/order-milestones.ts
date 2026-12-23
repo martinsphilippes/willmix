@@ -747,6 +747,25 @@ export async function syncMilestones(
   // envia outro item) não vê a mesma transição de novo.
   if (moved.started.length || moved.closed.length)
     await afterTransitions(order, input, views, moved, options.user ?? null);
+  // A primeira inspeção aprovada abre o passo Amostra dos pedidos de amostras
+  // do mesmo Master control (dono, 23/12/2026). Pelo estado, não pela
+  // transição: vale também para o que já estava inspecionado.
+  if (
+    order.samplesApart &&
+    order.parentOrderId &&
+    !order.sampleUrgent &&
+    !isHeld(order) &&
+    order.status !== "CANCELLED" &&
+    (isInspection(order) ||
+      views.some((v) => v.key === "inspection" && v.state === "done"))
+  )
+    await (
+      await import("./sample-release")
+    )
+      .releaseSampleOrders(order, options)
+      .catch((error) =>
+        console.error("[milestones] liberar amostras", order.id, error),
+      );
   return {
     rows: plan.rows.length,
     milestoneKey: plan.milestoneKey,
@@ -1471,10 +1490,12 @@ const RULES_KEY = "milestones.rulesVersion";
  * Master control para nos marcos dele (dono, 23/12/2026). 5: a inspeção anda
  * sozinha até o recebimento (dono, 23/12/2026). 6: a inspeção concluída vai à
  * Produção e ao Booking ao mesmo tempo, e a Produção fecha com o container
- * carregado (dono, 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * carregado (dono, 23/12/2026). 7: a entrega não passa pela Amostra, e a
+ * primeira inspeção aprovada abre o passo nos pedidos de amostras (dono,
+ * 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 6;
+export const MILESTONE_RULES_VERSION = 7;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os

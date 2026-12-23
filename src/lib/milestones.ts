@@ -315,21 +315,34 @@ const URGENT_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
 };
 
 /**
+ * Amostra normal liberada (dono, 23/12/2026): a primeira inspeção aprovada de
+ * uma entrega do mesmo Master control abre o passo Amostra
+ * (`orders.sampleReleasedAt`), sem esperar a inspeção da própria amostra.
+ */
+const RELEASED_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
+  samples: ["down-payment"],
+};
+
+/**
  * Ordem das dependências do pedido: `false` a de sempre, `true` a do pedido
  * de compra (contrato antes da Embalagem), `"urgent"` a da amostra
- * emergencial (a do pedido de compra com `URGENT_SAMPLE_DEPS` por cima).
+ * emergencial (a do pedido de compra com `URGENT_SAMPLE_DEPS` por cima),
+ * `"sample"` a da amostra normal liberada (`RELEASED_SAMPLE_DEPS`).
  */
-export type DepsMode = boolean | "urgent";
+export type DepsMode = boolean | "urgent" | "sample";
 
 /** O pedido segue a ordem nova (contrato antes da Embalagem)? Pedido de compra. */
 export const contractFirst = (order: {
   flow?: string | null;
   sampleUrgent?: boolean | null;
+  sampleReleasedAt?: string | null;
 }): DepsMode =>
   order.flow === "supplier_request"
     ? order.sampleUrgent
       ? "urgent"
-      : true
+      : order.sampleReleasedAt
+        ? "sample"
+        : true
     : false;
 
 /** Dependências do marco: as do pedido de compra ou as de sempre. */
@@ -340,6 +353,7 @@ export function depsOf(
   const def = MILESTONES.find((d) => d.key === key)!;
   return (
     (first === "urgent" ? URGENT_SAMPLE_DEPS[key] : undefined) ??
+    (first === "sample" ? RELEASED_SAMPLE_DEPS[key] : undefined) ??
     (first ? CONTRACT_FIRST_DEPS[key] : undefined) ??
     def.deps
   );

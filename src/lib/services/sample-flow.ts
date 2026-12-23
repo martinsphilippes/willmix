@@ -17,6 +17,7 @@ import {
 import { SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
 import {
   brazilSendStep,
+  carriesSamples,
   parseSampleOrder,
   sampleSplit,
   type SampleLine,
@@ -73,7 +74,11 @@ export async function orderedSamples(
 
 /** O pedido tem amostras a cuidar (pedido de compra, com amostras pedidas). */
 export async function samplesOrdered(order: Order) {
-  return isPurchaseFlow(order) && !!(await orderedSamples(order.id));
+  return (
+    isPurchaseFlow(order) &&
+    carriesSamples(order) &&
+    !!(await orderedSamples(order.id))
+  );
 }
 
 /** Os passos das amostras estão abertos (SKU aprovado, já no Embarque ou depois). */

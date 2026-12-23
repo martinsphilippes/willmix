@@ -1657,6 +1657,12 @@ export interface Order extends BaseRow {
   /** ETD da amostra emergencial (AAAA-MM-DD): hoje + `urgentSampleEtdDays`. */
   sampleEtd?: string | null;
   /**
+   * Amostra normal (1 a 5) liberada para o passo Amostra pela primeira
+   * inspeção aprovada de uma entrega do mesmo Master control (dono,
+   * 23/12/2026; docs/SAMPLE_FLOW.md).
+   */
+  sampleReleasedAt?: string | null;
+  /**
    * Inspeção do pedido (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7):
    * esta linha não é um pedido, é uma inspeção (N×1) do pedido
    * `splitOfOrderId`, com o número dele e a vez dela (1, 2…). Guarda as
@@ -6583,6 +6589,7 @@ export const TABLES: Record<TableName, TableDef> = {
       sampleIndex: int(),
       sampleUrgent: bool(),
       sampleEtd: str(10),
+      sampleReleasedAt: datetime(),
       splitOfOrderId: id(false),
       inspectionPart: int(),
       splitDoneAt: datetime(),
