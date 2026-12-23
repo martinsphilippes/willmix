@@ -81,7 +81,7 @@ import {
 } from "@/lib/ncm-fiscal";
 import { groupParents, type GroupParentTuple } from "@/lib/sankhya-registry";
 import { audit } from "./audit";
-import { familiesByCode } from "./family-rules";
+import { familyIndex } from "./families";
 import { rulesOfFamily } from "@/lib/family-rules";
 import {
   readLookupSources,
@@ -787,8 +787,11 @@ export interface RegistrationContext {
    * 01/12/2026): os níveis de cima do grupo e se dá para criar agora.
    */
   registry: { parents: GroupParentTuple[]; canCreate: boolean };
-  /** Família escolhida antes (a do book), para o aviso de divergência. */
-  family: GroupNode | null;
+  /**
+   * A Família do book e as Categorias do grupo dela (códigos do Sankhya),
+   * para o aviso de divergência.
+   */
+  family: { name: string; categories: string[] } | null;
   /**
    * O Gerente de Produto do cabeçalho (dono, 30/11/2026), sem edição: o do
    * produto que já existe ou o de quem travou o book.
@@ -867,7 +870,7 @@ async function prefillSource(
   // Certificações: as da família do book (Regras pela Família, dono,
   // 03/12/2026; src/lib/family-rules.ts).
   const family = lot?.familyCode
-    ? ((await familiesByCode()).get(lot.familyCode) ?? null)
+    ? ((await familyIndex()).byCode.get(lot.familyCode) ?? null)
     : null;
   const variant = request.variant ?? null;
   return {
@@ -1338,11 +1341,7 @@ export async function registrationContext(
     registrationLookups(),
     readLookupSources(),
     groupChoices(lines),
-    lot?.familyCode
-      ? import("./product-families")
-          .then((m) => m.listProductFamilies({ includeInactive: true }))
-          .catch(() => [])
-      : Promise.resolve([]),
+    familyIndex(),
   ]);
   // Criar no Sankhya: quem cadastra, com a execução ligada.
   const creates =
@@ -1350,9 +1349,6 @@ export async function registrationContext(
     (await import("./sankhya-registry")
       .then((m) => m.registryWritable())
       .catch(() => false));
-  const familyRow = lot?.familyCode
-    ? families.find((f) => f.code === lot.familyCode)
-    : null;
   // Rascunho de antes da lista de grupos (27/11/2026): a linha do portal
   // escolhida vale como o Grupo.
   const saved = request.registration?.values ?? null;
@@ -1385,7 +1381,10 @@ export async function registrationContext(
     groupsFromSankhya: groupData.fromSankhya,
     registry: { parents: groupData.parents, canCreate: creates },
     family: lot?.familyCode
-      ? { code: lot.familyCode, name: familyRow?.name ?? lot.familyCode }
+      ? {
+          name: families.nameOf(lot.familyCode),
+          categories: families.categoriesOf(lot.familyCode).map((c) => c.code),
+        }
       : null,
     columns,
     dictionary: dict,
@@ -2720,8 +2719,12 @@ export async function createPortalTestCopy(
       filter: { active: true },
       orderBy: "name",
     });
+    const families = await familyIndex();
     line =
-      lines.find((l) => lot?.familyCode && l.familyCode === lot.familyCode) ??
+      lines.find(
+        (l) =>
+          lot?.familyCode && families.familyOf(l.familyCode) === lot.familyCode,
+      ) ??
       lines[0] ??
       null;
   }

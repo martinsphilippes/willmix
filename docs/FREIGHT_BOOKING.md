@@ -2,7 +2,7 @@
 
 ## A regra que vale hoje
 
-- **O portal fecha e envia sozinho** (dono, 22/12/2026): depois da Inspeção aprovada, junta as inspeções de um mesmo Supplier, local de envio, porto de destino e categoria (Wellmix Glass, Cerâmica, Brinquedos ou UD Diversos) em 1 a 5 containers inteiros, cada um com 98% ou mais e dentro do peso, e envia ao agente de carga com a ficha "Booking Request", sem valor (seções 1, 2 e 4). Montar à mão continua possível em `/app/production/booking-requests`.
+- **O portal fecha e envia sozinho** (dono, 22/12/2026): depois da Inspeção aprovada, junta as inspeções de um mesmo Supplier, local de envio, porto de destino e **Família** (a do portal, ajustável em Cadastros → Famílias; docs/PARTNER_FAMILIES.md) em 1 a 5 containers inteiros, cada um com 98% ou mais e dentro do peso, e envia ao agente de carga com a ficha "Booking Request", sem valor (seções 1, 2 e 4). Montar à mão continua possível em `/app/production/booking-requests`.
 - **Quando sai**: 5 containers, na hora; de 2 a 4, quando `Prazo de entrega − trânsito ≤ ETD + X`; 1 acima de USD 50.000, na hora; 1 até esse valor, depois de perguntar aos Suppliers se adiantam a produção (seção 3). Os números ficam nas Configurações, aba Pedido e produção.
 - **O agente de carga** (dono, 22/12/2026) tem no Booking do menu as solicitações que recebeu, uma pendência por solicitação e **2 dias** para responder (Configurações). Responde uma vez por todos os pedidos, com o número, o documento, o navio e as datas, ou diz **"Não consigo reservar"**, com o motivo, e a solicitação volta à Wellmix (seção 5). O passo `booking` só fica pronto com a solicitação enviada (`primeBookingGate`, erro `freight_booking_required`).
 - **Vão à parte**: a amostra emergencial, sozinha, por aéreo (`ensureAirBookings`); o pedido só do portal (`portalOnly`), que nunca é enviado sozinho.
@@ -15,8 +15,8 @@ Depois da Inspeção aprovada, o portal junta as inspeções em containers cheio
 
 ## 1. O grupo
 
-- Uma solicitação é de um **Supplier + local de envio do container + porto de destino + categoria** (`groupKeyOf`); nada se mistura. Os quatro vêm da Inspeção aprovada (docs/INSPECTION_SHEET.md, seção 11).
-- As famílias se dividem em quatro categorias (`bookingCategoryOf`): **Wellmix Glass**; **Cerâmica**; **Brinquedos** (BRINQUEDO, BRINQUEDO JOY, FUNS, FUNS JOY, WELLBABY e WELLBABY JOY); **UD Diversos** (todas as outras, também a família nova).
+- Uma solicitação é de um **Supplier + local de envio do container + porto de destino + Família** (`groupKeyOf`); nada se mistura. Os quatro vêm da Inspeção aprovada (docs/INSPECTION_SHEET.md, seção 11).
+- A **Família** é a do cadastro (dono, 23/12/2026), a mesma da Trade Sales, do book e do parceiro: sai da Categoria do grupo do produto pelo mapeamento de `/app/registry/family`. As quatro categorias fixas daqui saíram e viraram as quatro Famílias de partida. Mudar o mapeamento reagrupa os pedidos que ainda não estão numa solicitação; a solicitação gravada fica com a Família dela (`freight_bookings.category`).
 - O que entra inteiro é a **Inspeção**, não o pedido: o pedido dividido em inspeções parciais (seção 7) entra uma parte por vez. Uma inspeção fica numa solicitação viva por vez.
 - O produto **não passa da Inspeção** sem as peças da caixa master e o CBM (`inspection_sheet_missing_packing`).
 - De 1 a 5 containers inteiros, cada um com 98% ou mais (`MIN_CONTAINER_SHARE`), do container de referência das Configurações (40HC). O **peso** acima do limite do container impede (`over_weight`).
@@ -28,7 +28,7 @@ Depois da Inspeção aprovada, o portal junta as inspeções em containers cheio
 3. **1 container com o valor dos itens acima de USD 50.000**: sai.
 4. **1 container até esse valor**: o portal procura pedidos do mesmo grupo que ainda vão à Inspeção, com o ETD até 15 dias depois do ETD da solicitação, e pergunta aos Suppliers se adiantam a produção para o ETD da solicitação + 7 dias (seção 3). Só pergunta se o volume deles **enche outro container**. Sem ninguém a perguntar, sai com 1.
 
-O portal fecha sozinho só o que tem caixa, CBM, peso, local, portos, Supplier e categoria (`closesAlone`). O pedido só do portal (`portalOnly`, homologação) nunca é enviado sozinho: a Wellmix monta à mão.
+O portal fecha sozinho só o que tem caixa, CBM, peso, local, portos, Supplier e Família (`closesAlone`). O pedido só do portal (`portalOnly`, homologação) nunca é enviado sozinho: a Wellmix monta à mão.
 
 A passada (`sweepFreightClosing`, uma por vez) corre de hora em hora (`/api/jobs/freight-bookings`, minuto 52) e logo depois de uma Inspeção aprovada ou da resposta do Supplier. O agente é o das Configurações ou, em branco, o único agente ativo. Sem um deles, a solicitação fica fechada em rascunho, com a pendência "Escolher o agente de carga".
 
@@ -54,7 +54,7 @@ Uma por solicitação, na tela e em PDF (em inglês, `/api/freight-bookings/<id>
 | Incoterm / Named Place         | o do pedido; no EXW, o local de envio; nos outros, o porto de origem       |
 | Cargo Ready Date               | a data mais tarde entre os pedidos                                         |
 | Container Quantity / Type      | o plano; "40'HC - Standard"                                                |
-| Commodity                      | a categoria e os produtos                                                  |
+| Commodity                      | a Família, em inglês, e os produtos                                        |
 | Gross Weight, Total CBM        | os totais aprovados na Inspeção, também por container                      |
 | Port of Loading / Discharge    | os da Inspeção                                                             |
 | Inspection Status              | Approved com a Inspeção concluída                                          |

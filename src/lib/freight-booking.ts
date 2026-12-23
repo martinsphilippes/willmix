@@ -13,7 +13,7 @@ import { addDaysIso } from "@/lib/pre-production";
  * - o que entra é a inspeção aprovada (o pedido inteiro ou a parte dele que
  *   foi inspecionada), nunca parte dela;
  * - uma solicitação é de um Supplier, um local de envio do container, um
- *   porto de destino e uma categoria de família só (`groupKeyOf`);
+ *   porto de destino e uma Família só (`groupKeyOf`);
  * - marítimo: de 1 a 5 containers inteiros, cada um com pelo menos 98%
  *   (`bookingPlan`), sem passar do peso do container;
  * - a sugestão (`suggestBooking`) procura o maior número de containers
@@ -22,39 +22,6 @@ import { addDaysIso } from "@/lib/pre-production";
  *   valor; 2 ou mais quando a folga do ETA acaba; 1 abaixo do valor depois
  *   de perguntar ao Supplier se adianta outro pedido.
  */
-
-/**
- * As quatro categorias em que as famílias se dividem no booking (dono,
- * 22/12/2026): Wellmix Glass, Cerâmica, Brinquedos e UD Diversos (as outras,
- * também a família nova do Sankhya).
- */
-export const BOOKING_CATEGORIES = [
-  "glass",
-  "ceramic",
-  "toys",
-  "other",
-] as const;
-export type BookingCategory = (typeof BOOKING_CATEGORIES)[number];
-
-const CATEGORY_OF_FAMILY: Readonly<Record<string, BookingCategory>> = {
-  "70000000": "glass", // WELLMIX GLASS
-  "160000000": "ceramic", // CERAMICA
-  "10000000": "toys", // BRINQUEDO
-  "110000000": "toys", // BRINQUEDO JOY
-  "80000000": "toys", // FUNS
-  "120000000": "toys", // FUNS JOY
-  "140000000": "toys", // WELLBABY
-  "150000000": "toys", // WELLBABY JOY
-};
-
-/** A categoria da família; nula quando o pedido não tem família. */
-export const bookingCategoryOf = (
-  familyCode: string | null | undefined,
-): BookingCategory | null =>
-  familyCode ? (CATEGORY_OF_FAMILY[familyCode] ?? "other") : null;
-
-export const isBookingCategory = (v: string): v is BookingCategory =>
-  (BOOKING_CATEGORIES as readonly string[]).includes(v);
 
 /** Containers por solicitação, no máximo. */
 export const MAX_BOOKING_CONTAINERS = 5;
@@ -80,7 +47,8 @@ export interface BookingCandidate {
   /** Local de envio do container (o endereço da estufagem). */
   loadingAddress: string | null;
   destinationPort: string | null;
-  category: BookingCategory | null;
+  /** A Família do pedido (`families.code`; dono, 23/12/2026). */
+  family: string | null;
   originPort: string | null;
   /** Data de entrega (ETD) ou, sem ela, o dia da inspeção (ISO). */
   readyAt: string | null;
@@ -94,28 +62,28 @@ const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
 
 type GroupFacts = Pick<
   BookingCandidate,
-  "supplierId" | "loadingAddress" | "destinationPort" | "category"
+  "supplierId" | "loadingAddress" | "destinationPort" | "family"
 >;
 
 const placeKey = (text: string | null) => (text && addressKey(text)) || "-";
 
-/** Supplier, local de envio, porto de destino e categoria: não se misturam. */
+/** Supplier, local de envio, porto de destino e Família: não se misturam. */
 export const groupKeyOf = (c: GroupFacts) =>
   [
     c.supplierId ?? "-",
     placeKey(c.loadingAddress),
     placeKey(c.destinationPort),
-    c.category ?? "-",
+    c.family ?? "-",
   ].join("|");
 
 /**
  * O pedido ainda sem inspeção pode compor o grupo: mesmo Supplier e mesma
- * categoria; o local e o destino só separam quando já foram informados.
+ * Família; o local e o destino só separam quando já foram informados.
  */
 export const couldJoinGroup = (group: GroupFacts, c: GroupFacts) =>
   !!group.supplierId &&
   group.supplierId === c.supplierId &&
-  group.category === c.category &&
+  group.family === c.family &&
   (!c.loadingAddress ||
     placeKey(c.loadingAddress) === placeKey(group.loadingAddress)) &&
   (!c.destinationPort ||
@@ -438,7 +406,7 @@ export const closesAlone = (c: BookingCandidate) =>
   candidateShips(c) &&
   candidateGrossKg(c) !== null &&
   !!c.supplierId &&
-  !!c.category;
+  !!c.family;
 
 /** Um pedido do grupo que ainda vai passar pela inspeção. */
 export interface AdvanceCandidate extends BookingCandidate {
@@ -580,7 +548,7 @@ export function decideClosing(input: {
         loadingAddress: picked[0].loadingAddress,
         destinationPort: picked[0].destinationPort,
         originPort: picked[0].originPort,
-        category: picked[0].category,
+        family: picked[0].family,
       }));
     const all = suggestBooking([...usable, ...extra], capacityCbm, maxWeightKg);
     return !!all && all.plan.containers >= 2;

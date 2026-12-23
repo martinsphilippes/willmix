@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  bookingCategoryOf,
   bookingPlan,
   decideClosing,
   type AdvanceAsk,
@@ -50,7 +49,7 @@ const cand = (
   supplierId: "s1",
   loadingAddress: "Rua 1, Ningbo",
   destinationPort: "SANTOS",
-  category: "toys",
+  family: "10000000",
   originPort: "NINGBO",
   readyAt: "2026-12-30",
   inspectedAt: "2026-12-20",
@@ -102,17 +101,6 @@ const ask = (over: Partial<AdvanceAsk> = {}): AdvanceAsk => ({
   dueAt: "2026-12-24T12:00:00Z",
   inspectionAt: null,
   ...over,
-});
-
-describe("as quatro categorias", () => {
-  it("FUNS e WELLBABY são Brinquedos; o resto é UD Diversos", () => {
-    expect(bookingCategoryOf("70000000")).toBe("glass");
-    expect(bookingCategoryOf("160000000")).toBe("ceramic");
-    for (const code of ["10000000", "80000000", "120000000", "150000000"])
-      expect(bookingCategoryOf(code)).toBe("toys");
-    expect(bookingCategoryOf("999")).toBe("other");
-    expect(bookingCategoryOf(null)).toBeNull();
-  });
 });
 
 describe("decideClosing", () => {
@@ -391,7 +379,7 @@ describe("a passada do portal", () => {
       autoReason: "value",
       logisticsId: agentPartyId,
       orderIds: [o.id],
-      category: "glass",
+      category: "70000000",
       cargoReadyAt: "2026-12-30",
     });
     expect(b.sheet).toMatchObject({
@@ -521,7 +509,7 @@ describe("a ficha em PDF", () => {
   const input: FreightSheetInput = {
     number: 12,
     mode: "sea",
-    category: "Toys",
+    family: "Toys",
     reference: null,
     notes: null,
     sheet: {

@@ -2678,7 +2678,11 @@ async function freightBookingTasks(user: User, now: Date): Promise<Task[]> {
   if (!isWellmix(user)) return [];
   const { readFreightBookingTasks } = await import("./freight-booking");
   const ptText = translator("pt");
-  return (await readFreightBookingTasks(now)).map((d) => {
+  const drafts = await readFreightBookingTasks(now);
+  if (!drafts.length) return [];
+  const { familyIndex } = await import("./families");
+  const families = await familyIndex();
+  return drafts.map((d) => {
     // Fechada pelo portal sem agente: escolher o agente e enviar.
     // Devolvida pelo agente: trocar o agente ou a data.
     const title = d.declined
@@ -2688,11 +2692,7 @@ async function freightBookingTasks(user: User, now: Date): Promise<Task[]> {
         : "freightBooking.task.title";
     const values = {
       ...d.values,
-      category: d.values.category
-        ? ptText(
-            `freightBooking.category.${d.values.category}` as DictionaryKey,
-          )
-        : "—",
+      family: d.values.family ? families.nameOf(d.values.family) : "—",
     };
     return finish(
       {

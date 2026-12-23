@@ -1,74 +1,48 @@
 /**
- * Dicionário do módulo "party-families" (seção "Grupo de produto (família)"
+ * Dicionário do módulo "party-families" (seção "Famílias de produto"
  * do cadastro do parceiro, no lugar das "Linhas atendidas";
  * docs/PARTNER_FAMILIES.md): mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "partyFamilies.title": "Grupo de produto (família)",
+  "partyFamilies.title": "Famílias de produto",
   "partyFamilies.hint":
-    "Selecione os grupos de produto (famílias) atendidos por este parceiro.",
-  "partyFamilies.search": "Buscar por nome ou código",
+    "Selecione as famílias atendidas por este parceiro. Abaixo de cada uma, as Categorias do grupo que ela agrega (Cadastros → Famílias).",
+  "partyFamilies.search": "Buscar por família ou Categoria do grupo",
   "partyFamilies.selected": "Selecionadas ({n})",
   "partyFamilies.none": "Nenhuma família selecionada.",
-  "partyFamilies.noMatch": "Nenhuma família com esse nome ou código.",
-  "partyFamilies.code": "Cód. {code}",
-  "partyFamilies.inactive": "(inativa no Sankhya)",
+  "partyFamilies.noMatch": "Nenhuma família ou categoria com esse nome.",
   "partyFamilies.remove": "Tirar {name}",
-  "partyFamilies.empty":
-    "O cadastro de famílias ainda está vazio: ele vem do Sankhya (o 1º nível dos grupos de produto, o mesmo da Nova solicitação).",
-  "partyFamilies.sync": "Atualizar do Sankhya",
-  "partyFamilies.synced": "Famílias atualizadas do Sankhya: {n}.",
-  "partyFamilies.syncedAt": "Atualizado do Sankhya em {date}.",
   "partyFamilies.error.family_unknown":
     "Uma das famílias marcadas não está no cadastro. Recarregue a página e marque de novo.",
   "partyFamilies.error.family_party_type":
-    "Este tipo de parceiro não tem grupo de produto (família).",
-  "partyFamilies.error.families_sankhya_unavailable":
-    "Não foi possível ler as famílias do Sankhya agora. Tente de novo em alguns minutos.",
+    "Este tipo de parceiro não tem famílias de produto.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "partyFamilies.title": "Product group (family)",
+  "partyFamilies.title": "Product families",
   "partyFamilies.hint":
-    "Select the product groups (families) this partner supplies.",
-  "partyFamilies.search": "Search by name or code",
+    "Select the families this partner supplies. Below each one, the Group categories it brings together (Registers → Families).",
+  "partyFamilies.search": "Search by family or Group category",
   "partyFamilies.selected": "Selected ({n})",
   "partyFamilies.none": "No family selected.",
-  "partyFamilies.noMatch": "No family with that name or code.",
-  "partyFamilies.code": "Code {code}",
-  "partyFamilies.inactive": "(inactive in Sankhya)",
+  "partyFamilies.noMatch": "No family or category with that name.",
   "partyFamilies.remove": "Remove {name}",
-  "partyFamilies.empty":
-    "The family registry is still empty: it comes from Sankhya (the first level of product groups, the same as in New request).",
-  "partyFamilies.sync": "Update from Sankhya",
-  "partyFamilies.synced": "Families updated from Sankhya: {n}.",
-  "partyFamilies.syncedAt": "Updated from Sankhya on {date}.",
   "partyFamilies.error.family_unknown":
     "One of the selected families is not in the registry. Reload the page and select again.",
   "partyFamilies.error.family_party_type":
-    "This partner type has no product group (family).",
-  "partyFamilies.error.families_sankhya_unavailable":
-    "Could not read the families from Sankhya right now. Try again in a few minutes.",
+    "This partner type has no product families.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "partyFamilies.title": "产品组（品类）",
-  "partyFamilies.hint": "选择该合作伙伴供应的产品组（品类）。",
-  "partyFamilies.search": "按名称或代码搜索",
+  "partyFamilies.title": "产品品类",
+  "partyFamilies.hint":
+    "选择该合作伙伴供应的品类。每个品类下方是其包含的分组类别（登记 → 品类）。",
+  "partyFamilies.search": "按品类或分组类别搜索",
   "partyFamilies.selected": "已选择（{n}）",
   "partyFamilies.none": "未选择任何品类。",
-  "partyFamilies.noMatch": "没有该名称或代码的品类。",
-  "partyFamilies.code": "代码 {code}",
-  "partyFamilies.inactive": "（在 Sankhya 中已停用）",
+  "partyFamilies.noMatch": "没有该名称的品类或类别。",
   "partyFamilies.remove": "移除 {name}",
-  "partyFamilies.empty":
-    "品类目录仍为空：它来自 Sankhya（产品组的第一层，与新申请相同）。",
-  "partyFamilies.sync": "从 Sankhya 更新",
-  "partyFamilies.synced": "已从 Sankhya 更新品类：{n}。",
-  "partyFamilies.syncedAt": "于 {date} 从 Sankhya 更新。",
   "partyFamilies.error.family_unknown":
     "所选品类中有一个不在目录中。请刷新页面后重新选择。",
-  "partyFamilies.error.family_party_type": "该合作伙伴类型没有产品组（品类）。",
-  "partyFamilies.error.families_sankhya_unavailable":
-    "暂时无法从 Sankhya 读取品类。请几分钟后再试。",
+  "partyFamilies.error.family_party_type": "该合作伙伴类型没有产品品类。",
 };

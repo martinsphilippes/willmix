@@ -210,7 +210,7 @@ export const pt = {
   "productRegistration.groupInfo.group": "Grupo",
   "productRegistration.groupInfo.subgroup": "Sub grupo",
   "productRegistration.groupInfo.collection": "Coleção do grupo",
-  "productRegistration.groupInfo.category": "Categoria do grupo (família)",
+  "productRegistration.groupInfo.category": "Categoria do grupo",
   "productRegistration.groupInfo.fromFamily": "Da família do book",
   "productRegistration.groupInfo.otherFamilies": "Outras famílias",
   "productRegistration.groupInfo.family": "Família escolhida no book: {family}",

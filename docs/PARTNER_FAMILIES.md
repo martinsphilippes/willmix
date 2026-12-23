@@ -1,10 +1,28 @@
-# Grupo de produto (família) no cadastro do parceiro
+# Família, Categoria do grupo e as famílias do parceiro
 
 ## A regra que vale hoje
 
-- Grupo de produto (família) no cadastro do parceiro (Fornecedor, Trading, Supplier e Factory), no lugar das "Linhas atendidas". O cadastro `product_families` é o 1º nível da árvore de grupos do Sankhya pelo código, a família da Nova solicitação; carrega sozinho quando vazio ou pelo "Atualizar do Sankhya" do administrador. Também: `party_families`, `product_lines.familyCode`, a conversão única dos vínculos antigos (`supplier_lines.familyConvertedAt`, que saiu em 03/12/2026) e a cotação de compra pelas famílias nos quatro tipos, cada parceiro uma vez só (decisões do dono de 18/11/2026). Regras pela Família (dono, 03/12/2026, seção de mesmo nome): `/app/lines` saiu; a "Linha" do portal é o grupo do Sankhya e virou "Grupo" na tela; o checklist da Preparação, as certificações, os prompts de IA, a agência de arte e a divisão ficam na família (`product_families`, Cadastros → Famílias (Categoria), `/app/registry/family`, tela `lines`; Equipe → Famílias e divisões), lidos por `lineWithRules`/`linesWithRules` (`src/lib/family-rules.ts`).
+- **Categoria do grupo** (dono, 23/12/2026) é o nome do campo do Sankhya: o 1º nível da árvore de grupos (TGFGRU, `GRAU = 1`), gravado pelo código em `product_families`. O portal só lê; carrega sozinha quando a tabela está vazia ou pelo "Atualizar do Sankhya" do administrador. O grupo (`product_lines.familyCode`) guarda o código da Categoria dele.
+- **Família** é do portal (`families`) e **agrega Categorias do grupo**. É o que todos usam: Trade Sales, book, Pre-order, Estratégia de compra, parceiros, painel comercial, regras do produto e **Solicitação de Booking**.
+- **O mapeamento** (`product_families.familyCode`) se ajusta em Cadastros → Famílias (`/app/registry/family`, tela `lines`), num Salvar só, com Auditoria (`family.mapping`). Vale na hora, sem mexer no que já foi gravado.
+- **As quatro de partida** são o agrupamento que a Solicitação de Booking já usava: **Wellmix Glass** (WELLMIX GLASS); **Cerâmica** (CERAMICA); **Brinquedos** (BRINQUEDO, BRINQUEDO JOY, FUNS, FUNS JOY, WELLBABY, WELLBABY JOY); **UD Diversos** (as outras). Categoria nova do Sankhya entra em UD Diversos com o selo "Nova: conferir a família".
+- **Escolhida a Família, só valem as Categorias do grupo dela**: o filtro "Categoria do grupo" do seletor de produtos da Trade Sales e o Grupo no Cadastrar produto saem do mapeamento.
+- **Regras pela Família** (dono, 03/12/2026): o checklist da Preparação, as certificações, os prompts de IA, a agência de arte e a divisão ficam em `families` e são lidos por `lineWithRules`/`linesWithRules`.
+- **Parceiro**: Fornecedor, Supplier/Trading e Factory marcam as Famílias que atendem (aba Famílias da ficha, `party_families`) e entram na cotação delas, cada um uma vez só.
 
 <!-- fim da regra -->
+
+## Como a Família funciona no código (dono, 23/12/2026)
+
+- **Regras puras** em `src/lib/families.ts`: as quatro de partida (`DEFAULT_FAMILIES`), o agrupamento de partida (`familyOfCategoryDefault`) e o índice (`buildFamilyIndex`: `familyOf` da categoria, `categoriesOf` da Família). No servidor, `familyIndex()` em `src/lib/services/families.ts`. Quem precisa da Família de um produto vai grupo → `product_lines.familyCode` (a categoria) → `familyOf`; ninguém compara o código da categoria com o da Família.
+- **O código da Família** é interno e não aparece na tela. O das quatro de partida é o código da categoria principal (70000000, 160000000, 10000000, 20000000), para os books gravados antes apontarem para a Família certa sem migração. As criadas no portal são `f5`, `f6`…
+- **Onde fica gravado o código da Família**: `booking_lots.familyCode`, `party_families.familyCode`, `freight_bookings.category` e `orderTerms.productFamily`. **Onde fica o da categoria**: só `product_lines.familyCode` e `product_families.code`.
+- **Família sem Categoria do grupo ativa** não aparece nas escolhas novas (`pickableFamilies`); continua onde já está gravada.
+- **Produto sem Categoria do grupo** (sem grupo no Sankhya): na Trade Sales a própria linha faz o papel da Família (`ln:<id>`), como antes.
+- As colunas de regras de `product_families` (`requirements`, `requiredCertifications`, `prompts`, `agencyId`, `division`) saíram do código e ficam no banco, todas vazias em produção (conferido em 23/12/2026).
+- Testes: `tests/unit/families.test.ts`, `tests/e2e/family-page.spec.ts`.
+
+As seções abaixo são de antes desta decisão: onde dizem "família" como o 1º nível do Sankhya, leia Categoria do grupo.
 
 Desde 26/11/2026, Trading e Supplier são um tipo só, **Supplier/Trading** (chave `trading`; docs/PARTNER_TYPES.md, seção "Supplier/Trading"). Onde este documento fala de Trading ou de Supplier, vale o Supplier/Trading.
 
@@ -38,24 +56,19 @@ Nomes repetidos são grupos diferentes do Sankhya, como BRINQUEDOS 10000000 e BR
    - Supplier (`supplier_partner`);
    - Factory (`factory`).
 2. **Onde fica a seção** (âncora `#families`):
-   - na ficha de Parceiros (`/app/parties/<id>`, aba Grupo de produto) do Fornecedor, da Trading, do Supplier e da Factory, gravada pelo Salvar da ficha (a ficha do Fornecedor em `/app/suppliers/<id>`, com o botão próprio, saiu em 21/12/2026, D7a).
+   - na ficha de Parceiros (`/app/parties/<id>`, aba Famílias) do Fornecedor, da Trading, do Supplier e da Factory, gravada pelo Salvar da ficha (a ficha do Fornecedor em `/app/suppliers/<id>`, com o botão próprio, saiu em 21/12/2026, D7a).
 3. **Seleção**:
    - várias famílias por parceiro;
-   - busca por nome (sem acento e sem caixa) ou por código;
-   - as selecionadas ficam à vista, com o código, e saem pelo "×";
+   - busca pelo nome da Família ou de uma Categoria do grupo dela (sem acento e sem caixa);
+   - as selecionadas ficam à vista e saem pelo "×";
    - gravar troca a lista inteira daquele parceiro, e cada parceiro tem as suas;
    - ao reabrir, a ficha carrega as gravadas.
-4. **Identificadores**:
-   - cada código aparece uma vez só;
-   - o código aparece sempre ao lado do nome, para distinguir famílias de mesmo nome.
-5. **Família que saiu do Sankhya**:
-   - fica inativa e não é apagada;
-   - continua na ficha de quem já a tinha, com "(inativa no Sankhya)";
-   - não aparece para quem não a tinha.
+4. **Categorias à vista**: abaixo de cada Família, as Categorias do grupo que ela agrega.
+5. **Família que ficou sem categoria**: continua na ficha de quem já a tinha e não aparece para os outros.
 6. **Quem edita**:
    - a equipe Wellmix com a tela Cadastros (`parties`), a mesma regra das "Linhas atendidas", conferida pelo serviço;
    - o login do parceiro não vê a seção;
-   - "Atualizar do Sankhya" é só do administrador;
+   - "Atualizar do Sankhya" é só do administrador, em Cadastros → Famílias (saiu da ficha do parceiro em 23/12/2026);
    - as permissões de telas e ações continuam na gestão de acessos.
 7. **Auditoria**:
    - `party.families`, com a lista antes e depois;
@@ -65,14 +78,14 @@ Nomes repetidos são grupos diferentes do Sankhya, como BRINQUEDOS 10000000 e BR
 
 - **Origem**: a árvore de grupos do Sankhya (`sankhyaProductGroups`), a mesma leitura da Nova solicitação, guardada por 30 minutos.
 - **Quando carrega**:
-  - sozinho, quando o cadastro está vazio, na primeira abertura da ficha de um parceiro desses tipos (autocorreção, como os resumos dos pedidos);
+  - sozinho, quando o cadastro está vazio, na primeira abertura de Cadastros → Famílias (autocorreção, como os resumos dos pedidos);
   - sem o Sankhya, tenta de novo depois de 10 minutos;
   - pelo botão "Atualizar do Sankhya" (administrador).
 - **Atualização pelo código**:
   - cria a família nova, atualiza o nome e reativa;
   - a família que sumiu da árvore fica inativa;
   - nada é apagado.
-- `nameKey`: a chave da Nova solicitação (`fm:<NOME>`).
+- `nameKey`: a chave pelo nome, que a Nova solicitação usava até 23/12/2026.
 - **Família da linha** (`product_lines.familyCode`): sobe a árvore a partir do grupo da linha (`sankhyaCode`) até o topo.
   - Na atualização, é gravada em lotes.
   - Na cotação, quando falta, é calculada na hora e gravada.
@@ -182,7 +195,7 @@ Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **gr
 
 - **As regras sobem para a família** (`product_families`, a Categoria, 1º nível): o checklist da Preparação, as certificações obrigatórias, os prompts de IA, a agência de arte e a divisão (o analista responsável). Valem para todos os produtos dos grupos da família (produto → grupo → `familyCode` → família).
 - **Leitura**: `src/lib/family-rules.ts` (`rulesOfFamily`, `withFamilyRules`) e `src/lib/services/family-rules.ts` (`lineWithRules`, `linesWithRules`). Família sem regra: o checklist padrão (`DEFAULT_PREPARATION_REQUIREMENTS`) e nada mais. As colunas antigas da linha ficam no banco, mas ninguém as lê.
-- **Tela**: Cadastros → **Famílias (Categoria)** (`/app/registry/family`), ao lado de Grupos de produto, na tabela padrão, com "Editar regras" por família (checklist, certificações, agência e IA; `src/app/app/actions/family-rules.ts`). Acesso: a tela de sempre das Linhas (`lines`, mesma chave, as funções gravadas continuam valendo). O "Atualizar do Sankhya" ali é do administrador.
+- **Tela**: Cadastros → **Famílias** (`/app/registry/family`), ao lado de Grupos de produto, na tabela padrão, com "Editar regras" por família (checklist, certificações, agência e IA; `src/app/app/actions/family-rules.ts`). Acesso: a tela de sempre das Linhas (`lines`, mesma chave, as funções gravadas continuam valendo). O "Atualizar do Sankhya" ali é do administrador.
 - **Divisão**: Equipe Interna → **Famílias e divisões** (`/app/team?tab=lines`, `setFamilyDivision`); o "Distribuir agora" e a escolha do analista (`pickOwner`) seguem a divisão da família do produto.
 - **Agência**: o pedido novo herda a agência da família do grupo (`lineAgencyOf`); ao salvar a agência na família, os pedidos abertos dos grupos dela sem agência a recebem (`applyFamilyAgency`).
 - **`/app/lines` saiu**: o endereço leva para Famílias; o item do menu saiu. Na tela, a palavra "Linha" (do produto) virou **Grupo**, o nome do Sankhya (lista e filtro de Produtos, ficha, comissões e margem, tabela de preços, importação). O "Cód. da Linha" (AD_LINHA, `/app/registry/line`) é outra coisa e não mudou.
@@ -206,5 +219,5 @@ Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **gr
 
 ## O que ficou de fora
 
-- **Nova solicitação**: continua juntando as famílias pelo nome (`fm:<NOME>`), então as duas BRINQUEDOS aparecem como uma só lá. O cadastro do parceiro distingue pelo código. Levar a Nova solicitação para o código é uma decisão à parte.
+- **Nova solicitação** (até 23/12/2026; hoje usa a Família): juntava as famílias pelo nome (`fm:<NOME>`), então as duas BRINQUEDOS aparecem como uma só lá. O cadastro do parceiro distingue pelo código. Levar a Nova solicitação para o código é uma decisão à parte.
 - **Outras operações**: Trading, Supplier e Factory continuam fora do booking como fornecedor e do pedido fora da cotação (docs/PARTNER_TYPES.md, "Vínculo com a operação").

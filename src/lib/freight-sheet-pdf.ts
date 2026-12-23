@@ -40,7 +40,7 @@ export interface FreightSheetInput {
   mode: "sea" | "air";
   sheet: FreightBookingSheet;
   /** Categoria da família, em inglês. */
-  category: string | null;
+  family: string | null;
   /** Número do booking que o agente informou. */
   reference: string | null;
   notes: string | null;
@@ -74,7 +74,7 @@ export function freightSheetRows(input: FreightSheetInput): [string, string][] {
       : []),
     [
       "Commodity",
-      printable([input.category, s.commodity].filter(Boolean).join(": ")),
+      printable([input.family, s.commodity].filter(Boolean).join(": ")),
     ],
     [
       "Gross Weight (kg)",

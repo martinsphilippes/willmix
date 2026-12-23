@@ -34,11 +34,11 @@ export const pt = {
   "inspectionSplit.label": "Inspeção parcial",
   "freightBooking.task.title": "Montar a Solicitação de Booking",
   "freightBooking.task.detail":
-    "{supplier} · {port} · {category}: {orders} pedidos inspecionados fecham {containers} container(s) cheio(s)",
+    "{supplier} · {port} · {family}: {orders} pedidos inspecionados fecham {containers} container(s) cheio(s)",
   "tasks.group.freight_booking": "Montar a Solicitação de Booking",
   "freightBooking.title": "Solicitações de Booking",
   "freightBooking.subtitle":
-    "O portal junta as inspeções aprovadas de um mesmo Supplier, local de envio, porto de destino e categoria em containers cheios e envia sozinho ao agente de carga.",
+    "O portal junta as inspeções aprovadas de um mesmo Supplier, local de envio, porto de destino e Família em containers cheios e envia sozinho ao agente de carga.",
   "freightBooking.subtitleAgent":
     "Os pedidos que a Wellmix juntou para você reservar. Informe o booking de cada solicitação.",
   "freightBooking.link":
@@ -48,11 +48,11 @@ export const pt = {
   "freightBooking.tab.build": "Montar",
   "freightBooking.tab.list": "Solicitações",
   "freightBooking.rules":
-    "Regras: um Supplier, um local de envio, um porto de destino e uma categoria por solicitação; de 1 a {max} containers {container} inteiros, cada um com pelo menos 98% e dentro do peso. Quando a regra é atingida, o portal fecha e envia sozinho; montar à mão continua possível. A amostra emergencial vai sozinha, por aéreo, direto ao agente.",
+    "Regras: um Supplier, um local de envio, um porto de destino e uma Família por solicitação; de 1 a {max} containers {container} inteiros, cada um com pelo menos 98% e dentro do peso. Quando a regra é atingida, o portal fecha e envia sozinho; montar à mão continua possível. A amostra emergencial vai sozinha, por aéreo, direto ao agente.",
   "freightBooking.filters": "Filtros",
   "freightBooking.filter.supplier": "Supplier",
   "freightBooking.filter.port": "Porto de destino",
-  "freightBooking.filter.category": "Categoria",
+  "freightBooking.filter.family": "Família",
   "freightBooking.filter.period": "Pronto entre",
   "freightBooking.filter.q": "Nº do pedido",
   "freightBooking.filter.all": "Todos",
@@ -99,7 +99,7 @@ export const pt = {
     "Faltam {cbm} m³ para o último container chegar a 98% (ou desmarque {free} m³).",
   "freightBooking.problem.empty": "Marque pelo menos um pedido.",
   "freightBooking.problem.mixed_group":
-    "Os pedidos têm Supplier, local de envio, porto de destino ou categoria diferentes.",
+    "Os pedidos têm Supplier, local de envio, porto de destino ou Família diferentes.",
   "freightBooking.problem.missing_packing":
     "Há pedido sem caixa master ou CBM em algum produto.",
   "freightBooking.problem.too_big": "Há caixa maior que o container.",
@@ -172,7 +172,7 @@ export const pt = {
     "Não deu para gravar. Confira e tente de novo.",
   "freightBooking.error.freight_booking_empty": "Marque pelo menos um pedido.",
   "freightBooking.error.freight_booking_mixed_group":
-    "Os pedidos têm Supplier, local de envio, porto de destino ou categoria diferentes.",
+    "Os pedidos têm Supplier, local de envio, porto de destino ou Família diferentes.",
   "freightBooking.error.freight_booking_missing_packing":
     "Há pedido sem caixa master ou CBM em algum produto.",
   "freightBooking.error.freight_booking_too_big":
@@ -240,11 +240,11 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.label": "Partial inspection",
   "freightBooking.task.title": "Build the Booking Request",
   "freightBooking.task.detail":
-    "{supplier} · {port} · {category}: {orders} inspected orders fill {containers} full container(s)",
+    "{supplier} · {port} · {family}: {orders} inspected orders fill {containers} full container(s)",
   "tasks.group.freight_booking": "Build the Booking Request",
   "freightBooking.title": "Booking Requests",
   "freightBooking.subtitle":
-    "The portal groups approved inspections of the same Supplier, loading address, destination port and category into full containers and sends them to the freight forwarder by itself.",
+    "The portal groups approved inspections of the same Supplier, loading address, destination port and family into full containers and sends them to the freight forwarder by itself.",
   "freightBooking.subtitleAgent":
     "The orders Wellmix grouped for you to reserve. Enter the booking for each request.",
   "freightBooking.link":
@@ -254,11 +254,11 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.tab.build": "Build",
   "freightBooking.tab.list": "Requests",
   "freightBooking.rules":
-    "Rules: one Supplier, one loading address, one destination port and one category per request; 1 to {max} whole {container} containers, each at least 98% full and within the weight limit. When the rule is met the portal closes and sends by itself; building by hand is still possible. An urgent sample goes alone, by air, straight to the forwarder.",
+    "Rules: one Supplier, one loading address, one destination port and one family per request; 1 to {max} whole {container} containers, each at least 98% full and within the weight limit. When the rule is met the portal closes and sends by itself; building by hand is still possible. An urgent sample goes alone, by air, straight to the forwarder.",
   "freightBooking.filters": "Filters",
   "freightBooking.filter.supplier": "Supplier",
   "freightBooking.filter.port": "Destination port",
-  "freightBooking.filter.category": "Category",
+  "freightBooking.filter.family": "Family",
   "freightBooking.filter.period": "Ready between",
   "freightBooking.filter.q": "Order no.",
   "freightBooking.filter.all": "All",
@@ -305,7 +305,7 @@ export const en: Record<keyof typeof pt, string> = {
     "{cbm} m³ missing for the last container to reach 98% (or untick {free} m³).",
   "freightBooking.problem.empty": "Tick at least one order.",
   "freightBooking.problem.mixed_group":
-    "The orders have different Supplier, loading address, destination port or category.",
+    "The orders have different Supplier, loading address, destination port or family.",
   "freightBooking.problem.missing_packing":
     "An order lacks master carton or CBM on some product.",
   "freightBooking.problem.too_big": "A carton is bigger than the container.",
@@ -379,7 +379,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.error.generic": "Could not save. Check and try again.",
   "freightBooking.error.freight_booking_empty": "Tick at least one order.",
   "freightBooking.error.freight_booking_mixed_group":
-    "The orders have different Supplier, loading address, destination port or category.",
+    "The orders have different Supplier, loading address, destination port or family.",
   "freightBooking.error.freight_booking_missing_packing":
     "An order lacks master carton or CBM on some product.",
   "freightBooking.error.freight_booking_too_big":
@@ -443,11 +443,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.label": "部分验货",
   "freightBooking.task.title": "编制订舱申请",
   "freightBooking.task.detail":
-    "{supplier} · {port} · {category}：{orders} 个已验货订单可装满 {containers} 个整柜",
+    "{supplier} · {port} · {family}：{orders} 个已验货订单可装满 {containers} 个整柜",
   "tasks.group.freight_booking": "编制订舱申请",
   "freightBooking.title": "订舱申请",
   "freightBooking.subtitle":
-    "系统将同一供应商、同一装柜地址、同一目的港、同一类别的已批准验货拼成整柜，并自动发送给货代。",
+    "系统将同一供应商、同一装柜地址、同一目的港、同一品类的已批准验货拼成整柜，并自动发送给货代。",
   "freightBooking.subtitleAgent":
     "Wellmix 为您拼好的待订舱订单。请填写每个申请的订舱号。",
   "freightBooking.link": "订舱申请：{n} 个订单等待 Wellmix 拼柜",
@@ -455,11 +455,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.tab.build": "拼柜",
   "freightBooking.tab.list": "申请",
   "freightBooking.rules":
-    "规则：每个申请只含一个供应商、一个装柜地址、一个目的港、一个类别；1 到 {max} 个整柜 {container}，每柜至少 98% 且不超重。达到规则时系统自动关闭并发送；仍可手动拼柜。紧急样品单独走空运，直接发给货代。",
+    "规则：每个申请只含一个供应商、一个装柜地址、一个目的港、一个品类；1 到 {max} 个整柜 {container}，每柜至少 98% 且不超重。达到规则时系统自动关闭并发送；仍可手动拼柜。紧急样品单独走空运，直接发给货代。",
   "freightBooking.filters": "筛选",
   "freightBooking.filter.supplier": "供应商",
   "freightBooking.filter.port": "目的港",
-  "freightBooking.filter.category": "类别",
+  "freightBooking.filter.family": "品类",
   "freightBooking.filter.period": "就绪日期",
   "freightBooking.filter.q": "订单号",
   "freightBooking.filter.all": "全部",
@@ -473,7 +473,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.group.cbm": "{cbm} m³",
   "freightBooking.group.possible": "可拼 {n} 个整柜",
   "freightBooking.group.none": "尚不足一个整柜",
-  "freightBooking.group.noFamily": "无产品族",
+  "freightBooking.group.noFamily": "无品类",
   "freightBooking.group.noSupplier": "无供应商",
   "freightBooking.suggestion": "门户建议",
   "freightBooking.suggestion.text":
@@ -503,7 +503,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "最后一个柜还差 {cbm} m³ 才到 98%（或取消勾选 {free} m³）。",
   "freightBooking.problem.empty": "请至少勾选一个订单。",
   "freightBooking.problem.mixed_group":
-    "订单的供应商、装柜地址、目的港或类别不同。",
+    "订单的供应商、装柜地址、目的港或品类不同。",
   "freightBooking.problem.missing_packing": "有订单的产品缺少外箱或体积。",
   "freightBooking.problem.too_big": "有外箱大于集装箱。",
   "freightBooking.problem.over_max": "超过 {max} 个柜。",
@@ -569,7 +569,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.error.generic": "无法保存，请检查后重试。",
   "freightBooking.error.freight_booking_empty": "请至少勾选一个订单。",
   "freightBooking.error.freight_booking_mixed_group":
-    "订单的供应商、装柜地址、目的港或类别不同。",
+    "订单的供应商、装柜地址、目的港或品类不同。",
   "freightBooking.error.freight_booking_missing_packing":
     "有订单的产品缺少外箱或体积。",
   "freightBooking.error.freight_booking_too_big": "有外箱大于集装箱。",

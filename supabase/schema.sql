@@ -2530,15 +2530,31 @@ alter table public."product_families" add column if not exists "name" text;
 alter table public."product_families" add column if not exists "nameKey" text;
 alter table public."product_families" add column if not exists "active" boolean;
 alter table public."product_families" add column if not exists "syncedAt" timestamptz;
-alter table public."product_families" add column if not exists "requirements" jsonb;
-alter table public."product_families" add column if not exists "requiredCertifications" jsonb;
-alter table public."product_families" add column if not exists "prompts" jsonb;
-alter table public."product_families" add column if not exists "agencyId" text;
-alter table public."product_families" add column if not exists "division" text;
+alter table public."product_families" add column if not exists "familyCode" text;
 create unique index if not exists "product_families_by_code" on public."product_families" ("code");
 create index if not exists "product_families_created" on public."product_families" ("createdAt");
 create index if not exists "product_families_created_id" on public."product_families" ("createdAt", "id");
 create index if not exists "product_families_name_id" on public."product_families" ("name", "id");
+
+create table if not exists public."families" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."families" enable row level security;
+alter table public."families" add column if not exists "code" text;
+alter table public."families" add column if not exists "name" text;
+alter table public."families" add column if not exists "nameEn" text;
+alter table public."families" add column if not exists "nameZh" text;
+alter table public."families" add column if not exists "requirements" jsonb;
+alter table public."families" add column if not exists "requiredCertifications" jsonb;
+alter table public."families" add column if not exists "prompts" jsonb;
+alter table public."families" add column if not exists "agencyId" text;
+alter table public."families" add column if not exists "division" text;
+create unique index if not exists "families_by_code" on public."families" ("code");
+create index if not exists "families_created" on public."families" ("createdAt");
+create index if not exists "families_created_id" on public."families" ("createdAt", "id");
+create index if not exists "families_name_id" on public."families" ("name", "id");
 
 create table if not exists public."party_families" (
   "id" text primary key,

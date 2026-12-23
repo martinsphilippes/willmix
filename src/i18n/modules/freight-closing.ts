@@ -4,10 +4,6 @@
  * docs/FREIGHT_BOOKING.md). Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "freightBooking.category.glass": "Wellmix Glass",
-  "freightBooking.category.ceramic": "Cerâmica",
-  "freightBooking.category.toys": "Brinquedos",
-  "freightBooking.category.other": "UD Diversos",
   "freightBooking.col.address": "Local de envio",
   "freightBooking.col.ready": "Carga pronta",
   "freightBooking.group.noAddress": "sem local de envio",
@@ -166,10 +162,6 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "freightBooking.category.glass": "Wellmix Glass",
-  "freightBooking.category.ceramic": "Ceramics",
-  "freightBooking.category.toys": "Toys",
-  "freightBooking.category.other": "General household goods",
   "freightBooking.col.address": "Loading address",
   "freightBooking.col.ready": "Cargo ready",
   "freightBooking.group.noAddress": "no loading address",
@@ -327,10 +319,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "freightBooking.category.glass": "Wellmix Glass",
-  "freightBooking.category.ceramic": "陶瓷",
-  "freightBooking.category.toys": "玩具",
-  "freightBooking.category.other": "日用百货",
   "freightBooking.col.address": "装柜地址",
   "freightBooking.col.ready": "货物就绪",
   "freightBooking.group.noAddress": "无装柜地址",

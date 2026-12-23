@@ -460,9 +460,7 @@ export async function ncmDeskRows(user: User): Promise<NcmDeskRow[]> {
     ...new Set(lots.map((l) => l.familyCode).filter((c): c is string => !!c)),
   ];
   const families = codes.length
-    ? await store
-        .list("product_families", { filter: { code: codes } })
-        .catch(() => [])
+    ? await store.list("families", { filter: { code: codes } }).catch(() => [])
     : [];
   const familyOf = new Map(families.map((f) => [f.code, f.name]));
   const suggestions = await bookingNcmSuggestions(items).catch(

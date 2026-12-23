@@ -43,9 +43,9 @@ export const pt = {
   "strategy.recipients.origin":
     "Fornecedores de {origin} (marcados para receber; desmarque quem não deve receber)",
   "strategy.recipients.originNone":
-    "Nenhum fornecedor ativo de {origin}. Marque a família no cadastro do parceiro (Grupo de produto (família)) ou busque abaixo.",
+    "Nenhum fornecedor ativo de {origin}. Marque a família no cadastro do parceiro (aba Famílias) ou busque abaixo.",
   "strategy.recipients.none":
-    "Nenhum parceiro marcou a família {family}. Marque no cadastro do parceiro (Grupo de produto (família)) ou busque abaixo.",
+    "Nenhum parceiro marcou a família {family}. Marque no cadastro do parceiro (aba Famílias) ou busque abaixo.",
   "strategy.recipients.search":
     "Buscar outro parceiro (Fornecedor, Trading, Supplier ou Factory)",
   "strategy.recipients.added": "Escolhidos na busca",
@@ -182,9 +182,9 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.recipients.origin":
     "Suppliers of {origin} (checked to receive; uncheck who should not)",
   "strategy.recipients.originNone":
-    "No active supplier of {origin}. Tick the family in the partner record (Product group (family)) or search below.",
+    "No active supplier of {origin}. Tick the family in the partner record (Families tab) or search below.",
   "strategy.recipients.none":
-    "No partner has the {family} family. Tick it in the partner record (Product group (family)) or search below.",
+    "No partner has the {family} family. Tick it in the partner record (Families tab) or search below.",
   "strategy.recipients.search":
     "Search another partner (Supplier, Trading, Supplier partner or Factory)",
   "strategy.recipients.added": "Chosen in the search",
@@ -319,9 +319,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.recipients.origin":
     "{origin} 的供应商（已勾选接收；取消勾选不应接收的）",
   "strategy.recipients.originNone":
-    "{origin} 没有有效供应商。请在合作伙伴档案中勾选品类（产品组（品类）），或在下方搜索。",
+    "{origin} 没有有效供应商。请在合作伙伴档案中勾选品类（“品类”标签页），或在下方搜索。",
   "strategy.recipients.none":
-    "没有合作伙伴勾选 {family} 品类。请在合作伙伴档案中勾选（产品组（品类）），或在下方搜索。",
+    "没有合作伙伴勾选 {family} 品类。请在合作伙伴档案中勾选（“品类”标签页），或在下方搜索。",
   "strategy.recipients.search":
     "搜索其他合作伙伴（供应商、贸易商、Supplier 或工厂）",
   "strategy.recipients.added": "搜索中选择的",

@@ -10,13 +10,9 @@ import { listColumns } from "@/lib/db/lookup";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { rulesOfFamily } from "@/lib/family-rules";
-import {
-  ensureFamilyRegistry,
-  listProductFamilies,
-} from "@/lib/services/product-families";
+import { familyIndex } from "@/lib/services/families";
 import {
   Alert,
-  Badge,
   Card,
   Field,
   Input,
@@ -28,14 +24,14 @@ import {
 import { FormDoneSignal, SubmitButton } from "@/components/submit-button";
 import { TabBar, TabInvalidOpener } from "@/components/tab-panels";
 import { saveFamilyAction } from "../../../actions/family-rules";
-import { catalogError } from "../../../products/_components/shared";
-import { visionError } from "../../../products/_components/ai-section";
+import { FamilyNameFields } from "../_name-fields";
+import { familyRegistryError } from "../_errors";
 
 /*
  * Página da família (dono, 06/12/2026: "Famílias: cada família numa página
  * própria com abas e um Salvar só"; docs/PARTNER_FAMILIES.md, "Regras pela
  * Família"). O editor que abria em cima da lista (`?edit=`) virou esta
- * página: as regras em abas (Checklist da Preparação, Certificações e
+ * página: o nome e as regras em abas (Checklist da Preparação, Certificações e
  * agência, IA), um formulário só e o Salvar numa barra fixa no pé, que
  * grava todas as abas (`saveFamilyAction`). A divisão segue em Equipe
  * Interna → Famílias e divisões (só leitura aqui). Mesma tela de acesso da
@@ -57,37 +53,47 @@ export default async function FamilyPage({
   const sp = await searchParams;
   const t = await getT();
   const one = (k: string) => (typeof sp[k] === "string" ? sp[k] : null);
-  await ensureFamilyRegistry();
   const store = getStore();
-  const [families, lines, agencies] = await Promise.all([
-    listProductFamilies({ includeInactive: true }),
+  const [index, lines, agencies] = await Promise.all([
+    familyIndex(),
     listColumns(store, "product_lines", ["familyCode"]),
     store.list("parties", { filter: { type: "agency", active: true } }),
   ]);
-  const family = families.find((f) => f.code === code);
+  const family = index.byCode.get(code);
   if (!family) redirect(`${PAGE}?error=family_not_found`);
-  const groups = lines.filter((l) => l.familyCode === family.code).length;
+  const categories = index.categoriesOf(family.code);
+  const groups = lines.filter(
+    (l) => index.familyOf(l.familyCode) === family.code,
+  ).length;
   const rules = rulesOfFamily(family);
   const toText = (reqs: typeof rules.requirements) =>
     reqs
       .map((r) => `${r.key} | ${r.label} | ${r.type} | ${r.required ? 1 : 0}`)
       .join("\n");
-  const error = one("error");
-  const errorText = error
-    ? error === "family_not_found"
-      ? t("familyRules.error.family_not_found")
-      : (visionError(t, error) ?? catalogError(t, error) ?? t("common.error"))
-    : null;
+  const errorText = familyRegistryError(t, one("error"));
   const agencyApplied = one("agencyApplied");
 
   return (
     <div data-family-page={family.code}>
       <PageHeader
-        title={`${family.code} - ${family.name}`}
+        title={family.name}
         subtitle={t("registry.page.family.subtitle")}
       />
       {/* Os dados da família, só leitura. */}
       <dl className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-700">
+        <div className="flex gap-1">
+          <dt className="shrink-0 text-zinc-500">
+            {t("familyRules.col.categories")}:
+          </dt>
+          <dd>
+            <span data-no-translate>
+              {categories.map((c) => c.name).join(", ") || "—"}
+            </span>{" "}
+            <Link href={`${PAGE}#categories`} className={linkClass}>
+              {t("common.edit")}
+            </Link>
+          </dd>
+        </div>
         <div className="flex gap-1">
           <dt className="text-zinc-500">{t("familyRules.col.groups")}:</dt>
           <dd className="tabular-nums">{groups}</dd>
@@ -98,16 +104,6 @@ export default async function FamilyPage({
             {rules.division
               ? t(`division.${rules.division}` as DictionaryKey)
               : "—"}
-          </dd>
-        </div>
-        <div className="flex items-center gap-1">
-          <dt className="text-zinc-500">{t("familyRules.col.status")}:</dt>
-          <dd>
-            <Badge tone={family.active ? "success" : "neutral"}>
-              {family.active
-                ? t("familyRules.active")
-                : t("familyRules.inactive")}
-            </Badge>
           </dd>
         </div>
       </dl>
@@ -148,6 +144,9 @@ export default async function FamilyPage({
           tirada), não o que foi digitado. */}
       <form
         key={JSON.stringify([
+          family.name,
+          family.nameEn,
+          family.nameZh,
           family.requirements,
           family.requiredCertifications,
           family.agencyId,
@@ -161,6 +160,12 @@ export default async function FamilyPage({
         {/* O Salvar fica fora do formulário: avisa o fim do envio. */}
         <FormDoneSignal />
         <input type="hidden" name="familyCode" value={family.code} />
+
+        <Card title={t("familyRules.names")} className="mb-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <FamilyNameFields t={t} family={family} />
+          </div>
+        </Card>
 
         {/* ---- Checklist da Preparação ---- */}
         <div data-tab-panel="checklist" className="space-y-4">

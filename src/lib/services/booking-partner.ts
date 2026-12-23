@@ -509,10 +509,8 @@ export async function launchPartnerBooking(
   const gp = party.type === "gp";
   let familyCode: string | null = null;
   if (gp && options.familyCode) {
-    const { listProductFamilies } = await import("./product-families");
-    if (
-      !(await listProductFamilies()).some((f) => f.code === options.familyCode)
-    )
+    const { listFamilies } = await import("./families");
+    if (!(await listFamilies()).some((f) => f.code === options.familyCode))
       throw new PartnerBookingError("booking_family_invalid");
     familyCode = options.familyCode;
   }

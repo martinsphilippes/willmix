@@ -15,7 +15,6 @@ import {
 import {
   bookingAnswerDueOf,
   bookingAnswerState,
-  bookingCategoryOf,
   bookingPlan,
   candidateCartons,
   candidateCbm,
@@ -32,7 +31,6 @@ import {
   type BookingAnswerState,
   type BookingVoyage,
   type BookingCandidate,
-  type BookingCategory,
   type ClosingCandidate,
   type BookingPlan,
   type BookingProspect,
@@ -47,6 +45,7 @@ import {
 import { inspectionDueOf } from "@/lib/pre-production";
 import { getSettings } from "@/lib/settings";
 import { audit } from "./audit";
+import { familyIndex } from "./families";
 import { notify, notifyWellmix } from "./notifications";
 import { referenceContainer } from "./request-occupancy";
 
@@ -142,7 +141,7 @@ export interface BookingGroup {
   supplierName: string | null;
   loadingAddress: string | null;
   destinationPort: string | null;
-  category: BookingCategory | null;
+  family: string | null;
   candidates: PoolCandidate[];
   totalCbm: number;
   /** Containers cheios que a fila do grupo daria (até 5). */
@@ -172,8 +171,7 @@ interface OrderFacts {
   originPort: string | null;
   loadingAddress: string | null;
   destinationPort: string | null;
-  category: BookingCategory | null;
-  familyCode: string | null;
+  family: string | null;
   incoterm: string | null;
   /** ETD e ETA combinados na entrega (dias ISO). */
   /** As datas do pedido, dado o ETD da produção (docs/PRODUCTION.md). */
@@ -196,7 +194,7 @@ function usdOf(
   return from && rates.USD ? (value * from) / rates.USD : null;
 }
 
-/** Local, portos, categoria, datas, valor e as caixas de cada pedido. */
+/** Local, portos, Família, datas, valor e as caixas de cada pedido. */
 async function orderFacts(orders: readonly Order[]) {
   const store = getStore();
   const { getFxRates } = await import("./fx");
@@ -244,7 +242,10 @@ async function orderFacts(orders: readonly Order[]) {
   const lines = lineIds.length
     ? await store.list("product_lines", { filter: { id: lineIds } })
     : [];
-  const familyOfLine = new Map(lines.map((l) => [l.id, l.familyCode ?? null]));
+  const registry = await familyIndex();
+  const categoryOfLine = new Map(
+    lines.map((l) => [l.id, l.familyCode ?? null]),
+  );
   const productOf = new Map(products.map((p) => [p.id, p]));
   const parentOf = new Map(parents.map((p) => [p.id, p]));
   const out = new Map<string, OrderFacts>();
@@ -260,9 +261,10 @@ async function orderFacts(orders: readonly Order[]) {
     const firstProduct = mine
       .map((i) => (i.productId ? productOf.get(i.productId) : undefined))
       .find((p) => !!p);
-    const familyCode =
-      (order.lineId ? familyOfLine.get(order.lineId) : null) ??
-      (firstProduct?.lineId ? familyOfLine.get(firstProduct.lineId) : null) ??
+    // A Família sai da Categoria do grupo do produto (docs/PARTNER_FAMILIES.md).
+    const categoryCode =
+      (order.lineId ? categoryOfLine.get(order.lineId) : null) ??
+      (firstProduct?.lineId ? categoryOfLine.get(firstProduct.lineId) : null) ??
       null;
     const shipping = shippingOf.get(order.id) ?? null;
     const priced = mine.length > 0 && mine.every((i) => i.unitPrice !== null);
@@ -275,7 +277,7 @@ async function orderFacts(orders: readonly Order[]) {
       loadingAddress: shipping?.address?.trim() || null,
       destinationPort:
         order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null,
-      category: bookingCategoryOf(familyCode),
+      family: registry.familyOf(categoryCode),
       incoterm: order.incoterm ?? terms?.incoterm ?? null,
       datesWith: (trackEtd) =>
         orderDates(
@@ -290,7 +292,6 @@ async function orderFacts(orders: readonly Order[]) {
         shipping?.originPort?.trim() ||
         (terms as { portCode?: string } | null)?.portCode?.trim() ||
         null,
-      familyCode,
       // Com os totais da Inspeção (as caixas informadas pelo Supplier e a
       // caixa master medida e aprovada), o pedido entra por eles: uma linha
       // com todas as caixas e a caixa média.
@@ -352,7 +353,7 @@ function poolCandidate(
     supplierId: order.supplierId ?? null,
     loadingAddress: f.loadingAddress,
     destinationPort: f.destinationPort,
-    category: f.category,
+    family: f.family,
     originPort: f.originPort,
     readyAt: etd,
     inspectedAt,
@@ -501,7 +502,7 @@ export async function buildPool(now: Date): Promise<BookingPool> {
       supplierId: order.supplierId ?? null,
       loadingAddress: f.loadingAddress,
       destinationPort: f.destinationPort,
-      category: f.category,
+      family: f.family,
       cbm: candidateCbm({ lines: f.lines }),
       expectedAt:
         stage === "down_payment"
@@ -555,7 +556,7 @@ export async function buildPool(now: Date): Promise<BookingPool> {
         suppliers.find((s) => s.id === first.supplierId)?.name ?? null,
       loadingAddress: first.loadingAddress,
       destinationPort: first.destinationPort,
-      category: first.category,
+      family: first.family,
       candidates: sorted,
       totalCbm: Math.round(totalCbm * 1000) / 1000,
       possible: fullContainersOf(totalCbm, cap),
@@ -598,7 +599,7 @@ export async function buildPool(now: Date): Promise<BookingPool> {
  * gravação dos resumos e na reconstrução de toda noite.
  */
 export const FREIGHT_BOOKING_TASKS_KEY = "freight-booking-tasks";
-const FREIGHT_BOOKING_TASKS_VERSION = 3;
+const FREIGHT_BOOKING_TASKS_VERSION = 4;
 
 export interface FreightBookingTaskDraft {
   /** Rascunho do fechamento automático à espera do agente de carga. */
@@ -609,8 +610,8 @@ export interface FreightBookingTaskDraft {
     n?: number;
     supplier: string;
     port: string;
-    /** Categoria (`BOOKING_CATEGORIES`), traduzida nas Pendências. */
-    category: string;
+    /** A Família (`families.code`); as Pendências mostram o nome. */
+    family: string;
     orders: number;
     containers: number;
   };
@@ -651,7 +652,7 @@ async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
       n: b.number,
       supplier: names.find((p) => p.id === b.supplierId)?.name ?? "—",
       port: b.destinationPort ?? "—",
-      category: b.category ?? "",
+      family: b.category ?? "",
       orders: b.orderIds.length,
       containers: b.containers ?? 0,
     },
@@ -677,13 +678,13 @@ async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
       const query = new URLSearchParams();
       if (g.supplierId) query.set("supplier", g.supplierId);
       if (g.destinationPort) query.set("port", g.destinationPort);
-      if (g.category) query.set("category", g.category);
+      if (g.family) query.set("family", g.family);
       const qs = query.toString();
       return {
         values: {
           supplier: g.supplierName ?? "—",
           port: g.destinationPort ?? "—",
-          category: g.category ?? "",
+          family: g.family ?? "",
           orders: g.candidates.length,
           containers: g.possible,
         },
@@ -914,7 +915,7 @@ export async function saveSeaBooking(
     originPort: portsOf(picked),
     loadingAddress: first.loadingAddress,
     destinationPort: first.destinationPort,
-    category: first.category,
+    category: first.family,
     cargoReadyAt: input.cargoReadyAt ?? latestReady(picked),
     autoReason: input.autoReason ?? null,
     logisticsId: input.logisticsId,
@@ -1130,7 +1131,7 @@ export async function ensureAirBookings(): Promise<number> {
       originPort: c.originPort,
       loadingAddress: c.loadingAddress,
       destinationPort: c.destinationPort,
-      category: c.category,
+      category: c.family,
       cargoReadyAt: latestReady([c]),
       logisticsId: agent,
       containerCode: null,

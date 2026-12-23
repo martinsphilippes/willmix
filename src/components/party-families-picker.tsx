@@ -3,11 +3,12 @@
 import { useMemo, useState } from "react";
 import { familyMatches } from "@/lib/party-families";
 
-/** Família oferecida no cadastro do parceiro (já sem códigos repetidos). */
+/** Família oferecida no cadastro do parceiro. */
 export interface FamilyChoice {
   code: string;
   name: string;
-  active: boolean;
+  /** As Categorias do grupo dela, para reconhecer e buscar. */
+  categories: string;
 }
 
 export interface PartyFamiliesLabels {
@@ -16,18 +17,15 @@ export interface PartyFamiliesLabels {
   selected: string;
   none: string;
   noMatch: string;
-  /** "Cód. {code}". */
-  code: string;
-  inactive: string;
   /** "Tirar {name}". */
   remove: string;
 }
 
 /*
- * Grupo de produto (família) do parceiro (docs/PARTNER_FAMILIES.md): busca
- * por nome ou código, várias seleções e as selecionadas à vista, com o
- * código ao lado do nome (distingue famílias de mesmo nome). As caixas
- * escondidas pela busca continuam no formulário: gravar não perde a seleção.
+ * Famílias de produto do parceiro (docs/PARTNER_FAMILIES.md): busca pelo nome
+ * da Família ou de uma Categoria do grupo dela, várias seleções e as
+ * selecionadas à vista. As caixas escondidas pela busca continuam no
+ * formulário: gravar não perde a seleção.
  */
 export function PartyFamiliesPicker({
   families,
@@ -55,7 +53,6 @@ export function PartyFamiliesPicker({
       return next;
     });
   const picked = families.filter((f) => chosen.has(f.code));
-  const codeText = (code: string) => labels.code.replace("{code}", code);
   return (
     <div className="space-y-3" data-party-families-picker>
       <div data-party-families-selected={picked.length}>
@@ -71,9 +68,6 @@ export function PartyFamiliesPicker({
                 data-party-family-chip={f.code}
               >
                 {f.name}
-                <span className="font-mono text-[11px] text-brand-700">
-                  {codeText(f.code)}
-                </span>
                 <button
                   type="button"
                   onClick={() => toggle(f.code, false)}
@@ -115,15 +109,15 @@ export function PartyFamiliesPicker({
               className="h-4 w-4 shrink-0 accent-brand-600"
               data-party-family={f.code}
             />
-            <span className="min-w-0 truncate">{f.name}</span>
-            <span className="shrink-0 font-mono text-[11px] text-zinc-500">
-              {codeText(f.code)}
-            </span>
-            {!f.active ? (
-              <span className="shrink-0 text-[11px] text-amber-700">
-                {labels.inactive}
+            <span className="min-w-0">
+              {f.name}
+              <span
+                className="block truncate text-[11px] text-zinc-500"
+                title={f.categories}
+              >
+                {f.categories}
               </span>
-            ) : null}
+            </span>
           </label>
         ))}
       </div>

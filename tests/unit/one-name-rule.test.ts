@@ -27,6 +27,7 @@ const OLD_NAMES: Record<Locale, [RegExp, string][]> = {
     [/pedidos? pais?\b/i, "Master control"],
     [/\bbookings\b/i, "Book (Booking é o do embarque)"],
     [/^produto novo$/i, "Backlog"],
+    [/grupos? de produtos? \(fam[ií]lias?\)/i, "Família"],
   ],
   en: [
     [/supplier requests?\b/i, "Pre-order"],
@@ -35,12 +36,14 @@ const OLD_NAMES: Record<Locale, [RegExp, string][]> = {
     [/\bCustomer orders\b/, "Trade Sales (the customer keeps it)"],
     [/art material/i, "Packaging"],
     [/parent orders?\b/i, "Master control"],
-    [/product lines served/i, "Product group (family)"],
+    [/product lines served/i, "Family"],
+    [/product groups? \((family|families)\)/i, "Family"],
   ],
   zh: [
     [/询单|咨询单|询盘|询价单|供应商申请/, "Pre-order"],
     [/采购报价/, "采购 Pre-order"],
     [/产品系列|系列集/, "品类 (Família) ou 系列 (Coleção)"],
+    [/产品组（品类）/, "品类 (Família)"],
     [/主控订单|母订单/, "Master control"],
   ],
 };

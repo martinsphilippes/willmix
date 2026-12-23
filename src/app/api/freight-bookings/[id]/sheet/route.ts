@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { canOpen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
-import { translator } from "@/i18n";
-import type { DictionaryKey } from "@/i18n/dictionaries";
 import { renderFreightSheet } from "@/lib/freight-sheet-pdf";
+import { familyNameOf } from "@/lib/services/families";
 import { bookingDetail } from "@/lib/services/freight-booking";
 import { recordStepDownloadLater } from "@/lib/services/step-touch";
 
@@ -30,14 +29,11 @@ export async function GET(
   if (!detail)
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   const { booking } = detail;
-  const en = translator("en");
   const bytes = renderFreightSheet({
     number: booking.number,
     mode: booking.mode,
     sheet: detail.sheet,
-    category: booking.category
-      ? en(`freightBooking.category.${booking.category}` as DictionaryKey)
-      : null,
+    family: await familyNameOf(booking.category, "en"),
     reference: detail.answer,
     notes: booking.notes,
   });

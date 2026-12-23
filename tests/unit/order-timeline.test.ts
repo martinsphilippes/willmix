@@ -122,7 +122,7 @@ async function purchaseOrder(sku: string, owner: User): Promise<Order> {
   await lots.closeBookingLot(admin, lot.id);
   // As certificações exigidas vêm da família do grupo (dono, 03/12/2026).
   const certFamilies = new Set(
-    (await store.list("product_families"))
+    (await store.list("families"))
       .filter((f) => f.requiredCertifications?.length)
       .map((f) => f.code),
   );

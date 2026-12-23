@@ -43,6 +43,7 @@ import { notify } from "./notifications";
 import { isStockCustomer } from "./stock-party";
 import { countryKey } from "@/lib/order-terms";
 import { servesFamilies } from "@/lib/party-families";
+import { familyIndex, listFamilies } from "./families";
 import { getSettings } from "@/lib/settings";
 
 /*
@@ -214,7 +215,7 @@ export interface StrategyOrigin {
   /** País de origem (chave de `countryKey`); "" = não informado. */
   country: string;
   countryName: string;
-  /** Família ("fm:<NOME>" ou "ln:<linha>"); nula = sem família. */
+  /** Código da Família ou "ln:<linha>"; nula = sem família. */
   family: string | null;
   familyName: string | null;
   /** Parceiros do País × Família, por nome. */
@@ -225,7 +226,7 @@ export interface StrategyOrigin {
  * Os fornecedores do País × Família da solicitação (dono, 18/11/2026), a
  * lista que a tela mostra marcada para "cotar com outros fornecedores",
  * cada um uma vez só:
- * - quem marcou a família no cadastro ("Grupo de produto (família)",
+ * - quem marcou a família no cadastro (aba Famílias,
  *   `party_families`; docs/PARTNER_FAMILIES.md);
  * - o fornecedor principal dos produtos ativos da família e os ligados aos
  *   produtos da solicitação (`product_suppliers`).
@@ -271,12 +272,7 @@ export async function strategySuppliers(
   const ids = new Set<string>();
   const { familyCodesForLines } = await import("./product-families");
   const codes = new Set(await familyCodesForLines(lineIds).catch(() => []));
-  if (family?.startsWith("fm:")) {
-    const named = await store
-      .list("product_families", { filter: { nameKey: family } })
-      .catch(() => []);
-    for (const f of named) codes.add(f.code);
-  }
+  if (family && !family.startsWith("ln:")) codes.add(family);
   if (codes.size) {
     const links = await store
       .list("party_families", { filter: { familyCode: [...codes] } })
@@ -1000,7 +996,7 @@ export interface StrategyLine {
   /** A família da linha do produto, pelo código do Sankhya (docs/PARTNER_FAMILIES.md). */
   family: { key: string; name: string } | null;
   last: LastPurchase | null;
-  /** Parceiros que marcaram a família no cadastro ("Grupo de produto (família)"). */
+  /** Parceiros que marcaram a família no cadastro (aba Famílias). */
   linkedIds: string[];
   /** Sugeridos pelo histórico (sem vínculo): a última compra, o fornecedor do produto e quem mais forneceu a família. */
   suggestedIds: string[];
@@ -1032,9 +1028,9 @@ export const MAX_RECIPIENTS = 200;
 const FAMILY_SUGGESTIONS = 8;
 
 /**
- * A família de cada linha (o "Grupo de produto (família)" do cadastro,
- * docs/PARTNER_FAMILIES.md): o código gravado na linha (calculado pela árvore
- * do Sankhya quando falta), o nome do cadastro de famílias, quem marcou a
+ * A família de cada linha (a do cadastro,
+ * docs/PARTNER_FAMILIES.md): a que agrega a Categoria do grupo da linha
+ * (calculada pela árvore do Sankhya quando falta), o nome, quem marcou a
  * família e quem mais forneceu produtos das linhas dela.
  */
 async function familiesForLines(lineIds: readonly string[]): Promise<{
@@ -1050,21 +1046,17 @@ async function familiesForLines(lineIds: readonly string[]): Promise<{
     history: new Map<string, string[]>(),
   };
   if (!ids.length) return out;
-  const { familyCodesForLines, listProductFamilies } =
-    await import("./product-families");
+  const { familyCodesForLines } = await import("./product-families");
   // Linha ainda sem a família gravada: calculada e gravada (autocorreção).
   await familyCodesForLines(ids).catch(() => [] as string[]);
   const [lines, registry] = await Promise.all([
     listByIds(store, "product_lines", ids),
-    listProductFamilies({ includeInactive: true }).catch(() => []),
+    familyIndex(),
   ]);
-  for (const l of lines)
-    if (l.familyCode)
-      out.ofLine.set(l.id, {
-        key: l.familyCode,
-        name:
-          registry.find((f) => f.code === l.familyCode)?.name ?? l.familyCode,
-      });
+  for (const l of lines) {
+    const key = registry.familyOf(l.familyCode);
+    if (key) out.ofLine.set(l.id, { key, name: registry.nameOf(key) });
+  }
   const codes = unique([...out.ofLine.values()].map((f) => f.key));
   if (!codes.length) return out;
   const [links, familyLines] = await Promise.all([
@@ -1072,7 +1064,11 @@ async function familiesForLines(lineIds: readonly string[]): Promise<{
       .list("party_families", { filter: { familyCode: codes } })
       .catch(() => []),
     listColumns(store, "product_lines", ["familyCode"], {
-      filter: { familyCode: codes },
+      filter: {
+        familyCode: codes.flatMap((f) =>
+          registry.categoriesOf(f).map((c) => c.code),
+        ),
+      },
     }).catch(() => [] as Array<{ id: string; familyCode?: string | null }>),
   ]);
   for (const l of links)
@@ -1082,7 +1078,7 @@ async function familiesForLines(lineIds: readonly string[]): Promise<{
     );
   // Quem mais forneceu a família: o fornecedor dos produtos ativos das linhas dela.
   const lineFamily = new Map(
-    familyLines.map((l) => [l.id, l.familyCode ?? null] as const),
+    familyLines.map((l) => [l.id, registry.familyOf(l.familyCode)] as const),
   );
   const products = lineFamily.size
     ? await listColumns(store, "products", ["supplierId", "lineId"], {
@@ -1185,9 +1181,7 @@ export async function strategyBoard(t: Translate): Promise<{
   const bookFamilyCodes = unique(bookLots.map((l) => l.familyCode ?? null));
   const [bookFamilies, bookFamilyLinks] = bookFamilyCodes.length
     ? await Promise.all([
-        store
-          .list("product_families", { filter: { code: bookFamilyCodes } })
-          .catch(() => []),
+        listFamilies(),
         store
           .list("party_families", { filter: { familyCode: bookFamilyCodes } })
           .catch(() => []),
@@ -1245,9 +1239,7 @@ export async function strategyBoard(t: Translate): Promise<{
         familyName:
           origin?.familyName ??
           members.find((m) => m.family)?.family?.name ??
-          (bookFamily
-            ? `${bookFamily.name} · ${t("partyFamilies.code", { code: bookFamily.code })}`
-            : null),
+          (bookFamily ? bookFamily.name : null),
         last: same ? (references.get(productIdsHere[0]) ?? null) : null,
         // Item de book (sem produto): não há compra anterior.
         missingLast:

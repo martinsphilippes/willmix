@@ -13,8 +13,8 @@ export interface ProductBrowserLabels {
   open: string;
   title: string;
   close: string;
-  /** Grupo, Sub grupo e Coleção do grupo (os níveis abaixo da família). */
-  levels: [string, string, string];
+  /** Categoria do grupo, Grupo, Sub grupo e Coleção do grupo. */
+  levels: [string, string, string, string];
   all: string;
   /** "✓ visto" (opção com todos os produtos vistos). */
   seenMark: string;
@@ -51,7 +51,7 @@ export interface ProductBrowserLabels {
   noPhoto: string;
 }
 
-type Levels = [string | null, string | null, string | null];
+type Levels = [string | null, string | null, string | null, string | null];
 
 interface Facet {
   key: string;
@@ -75,19 +75,21 @@ interface Result {
   family: { products: number; seen: number };
 }
 
-const EMPTY: Levels = [null, null, null];
+const EMPTY: Levels = [null, null, null, null];
 const sameCombo = (a: Levels, b: Levels) => a.every((v, i) => v === b[i]);
 
 /** Os filtros marcados como vistos, por cliente, país e família (no navegador). */
 function seenKey(customer: string, country: string, family: string) {
-  return `wellmix.browse-seen.v1:${customer}:${country}:${family}`;
+  return `wellmix.browse-seen.v2:${customer}:${country}:${family}`;
 }
 function readSeen(key: string): Levels[] {
   try {
     const raw = JSON.parse(window.localStorage.getItem(key) ?? "[]");
     return Array.isArray(raw)
       ? (
-          raw.filter((c) => Array.isArray(c) && c.length === 3) as Levels[]
+          raw.filter(
+            (c) => Array.isArray(c) && c.length === EMPTY.length,
+          ) as Levels[]
         ).slice(0, 300)
       : [];
   } catch {
@@ -105,7 +107,8 @@ function writeSeen(key: string, combos: Levels[]) {
 /**
  * Lupa ao lado da busca de produto da Nova solicitação (dono, 15/11/2026;
  * docs/ORDER_TERMS.md 11.5): abre o seletor com os produtos do país e da
- * família do pedido, filtrados por Grupo, Sub grupo e Coleção do grupo (as
+ * família do pedido, filtrados por Categoria do grupo (só as da família),
+ * Grupo, Sub grupo e Coleção do grupo (as
  * opções de cada filtro andam com os outros), em uma tabela paginada com a
  * foto grande e o nome. Clique acrescenta ao pedido sem fechar; a seleção
  * acrescenta vários de uma vez; a quantidade padrão vale para todos; cada
@@ -295,7 +298,7 @@ function ProductBrowserDialog({
             }}
           />
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {labels.levels.map((label, level) => (
             <label
               key={level}

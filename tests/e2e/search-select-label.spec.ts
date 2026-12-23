@@ -123,6 +123,6 @@ test("Lista simples controlada: a escolha feita pela pessoa fica", async ({
   await expect(select).toHaveValue("CHINA");
   // O grupo de produto abre com as famílias do país escolhido.
   await expect(
-    page.locator('select[name="productFamily"] option[value="fm:BRINQUEDOS"]'),
+    page.locator('select[name="productFamily"] option[value="10000000"]'),
   ).toBeAttached();
 });

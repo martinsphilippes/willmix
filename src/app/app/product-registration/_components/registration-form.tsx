@@ -81,7 +81,7 @@ export interface FormExtras {
     /** "Incluir na lista de cores do Sankhya" (15/12/2026); nulo: sem. */
     color?: MultiCreate | null;
   };
-  family: { code: string; name: string } | null;
+  family: { name: string; categories: readonly string[] } | null;
   groupLabels: GroupLabels;
   /**
    * Campos fora do formulário: no produto pai, a cor solicitada e o Pantone

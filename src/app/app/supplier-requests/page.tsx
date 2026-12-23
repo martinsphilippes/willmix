@@ -315,7 +315,7 @@ export default async function SupplierRequestsPage({
   const familyName = new Map(
     (familyCodes.length
       ? await store
-          .list("product_families", { filter: { code: familyCodes } })
+          .list("families", { filter: { code: familyCodes } })
           .catch(() => [])
       : []
     ).map((f) => [f.code, f.name]),

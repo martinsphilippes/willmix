@@ -13733,7 +13733,7 @@
     {
       "$id": "product_families",
       "databaseId": "willmix",
-      "name": "Grupos de produto (famílias)",
+      "name": "Categorias do grupo (Sankhya)",
       "enabled": true,
       "rowSecurity": false,
       "$permissions": [],
@@ -13775,6 +13775,64 @@
           "array": false,
           "default": null,
           "type": "datetime"
+        },
+        {
+          "key": "familyCode",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 40
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_code",
+          "type": "unique",
+          "columns": ["code"],
+          "orders": ["ASC"]
+        }
+      ]
+    },
+    {
+      "$id": "families",
+      "databaseId": "willmix",
+      "name": "Famílias (agregam as Categorias do grupo)",
+      "enabled": true,
+      "rowSecurity": false,
+      "$permissions": [],
+      "columns": [
+        {
+          "key": "code",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 40
+        },
+        {
+          "key": "name",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 160
+        },
+        {
+          "key": "nameEn",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 160
+        },
+        {
+          "key": "nameZh",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 160
         },
         {
           "key": "requirements",

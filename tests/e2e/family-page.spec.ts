@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { login } from "./helpers";
+import { login, openPartyTab } from "./helpers";
 
 /*
  * Famílias (dono, 06/12/2026: "cada família numa página própria com abas e
@@ -60,8 +60,58 @@ test("Família numa página própria: abas, um Salvar só e o ?edit= antigo", as
   await tab(page, "certificacoes").click();
   await expect(certs).toHaveValue(originalCerts);
 
+  // O nome da família fica no mesmo formulário.
+  await expect(page.locator('input[name="familyName"]')).not.toHaveValue("");
+
   // O link antigo do editor leva à página da família.
   await page.goto(`/app/registry/family?edit=${code}`);
   await page.waitForURL(new RegExp(`/app/registry/family/${code}$`));
   await expect(page.locator(`[data-family-page="${code}"]`)).toBeVisible();
+});
+
+test("Mapeamento: Família nova recebe uma Categoria do grupo e o parceiro passa a vê-la", async ({
+  page,
+}) => {
+  const name = `Família E2E ${Date.now().toString(36)}`;
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/registry/family");
+  await page.locator("[data-family-new]").click();
+  await page.locator('dialog[open] input[name="familyName"]').fill(name);
+  await page.locator("dialog[open] [data-family-create]").click();
+  await page.waitForURL(/\?created=1/);
+  await expect(page.locator("[data-family-done]")).toBeVisible();
+  const row = page.locator("[data-family-row]", { hasText: name });
+  await expect(row).toContainText("não aparece nas escolhas de família");
+  const code = (await row.getAttribute("data-family-row"))!;
+
+  // Sem categoria, não é oferecida ao parceiro.
+  await page.goto("/app/parties/fornecedor-a");
+  await openPartyTab(page, "familias");
+  const option = page.locator(`[data-party-family-option="${code}"]`);
+  await expect(page.locator("[data-party-families]")).toBeVisible();
+  await expect(option).toHaveCount(0);
+
+  // DECORACAO sai de UD Diversos para a nova.
+  await page.goto("/app/registry/family");
+  const select = page.locator('select[name="category.40000000"]');
+  await expect(select).toHaveValue("20000000");
+  await select.selectOption(code);
+  await page.locator("[data-category-save]").click();
+  await page.waitForURL(/\?mapped=1/);
+  await expect(select).toHaveValue(code);
+  await expect(page.locator(`[data-family-categories="${code}"]`)).toHaveText(
+    "DECORACAO",
+  );
+  await expect(
+    page.locator('[data-family-categories="20000000"]'),
+  ).not.toContainText("DECORACAO");
+  await page.goto("/app/parties/fornecedor-a");
+  await openPartyTab(page, "familias");
+  await expect(option).toContainText("DECORACAO");
+
+  // Volta como estava (os outros testes usam o mapeamento de partida).
+  await page.goto("/app/registry/family");
+  await select.selectOption("20000000");
+  await page.locator("[data-category-save]").click();
+  await page.waitForURL(/\?mapped=1/);
 });

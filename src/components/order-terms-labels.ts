@@ -266,6 +266,7 @@ export function productBrowserLabels(t: Translate): ProductBrowserLabels {
     next: t("productBrowser.next"),
     noPhoto: t("productBrowser.noPhoto"),
     levels: [
+      t("productBrowser.category"),
       t("productBrowser.level1"),
       t("productBrowser.level2"),
       t("productBrowser.level3"),

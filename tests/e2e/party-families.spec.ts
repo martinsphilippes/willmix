@@ -2,13 +2,13 @@ import { expect, test, type Page } from "./fixtures";
 import { login, openPartyTab, savePartyRecord } from "./helpers";
 
 /*
- * Grupo de produto (família) no cadastro do parceiro (dono, 18/11/2026;
- * docs/PARTNER_FAMILIES.md), no lugar das "Linhas atendidas": Fornecedor,
- * Trading, Supplier e Factory. Busca por nome ou código, várias famílias,
- * as selecionadas à vista, gravadas e recarregadas, cada parceiro com as
- * suas. Famílias da demonstração: 20000000 UTILIDADES DOMESTICAS, 10000000
- * e 110000000 BRINQUEDOS (mesmo nome, códigos diferentes), 40000000
- * DECORACAO.
+ * Famílias de produto no cadastro do parceiro (dono, 18/11 e 23/12/2026;
+ * docs/PARTNER_FAMILIES.md): Fornecedor, Supplier/Trading e Factory. Busca
+ * pela família ou por uma Categoria do grupo dela, várias famílias, as
+ * selecionadas à vista, gravadas e recarregadas, cada parceiro com as suas.
+ * Famílias da demonstração: 20000000 UD Diversos (com DECORACAO), 10000000
+ * Brinquedos (com BRINQUEDOS JOY), 70000000 Wellmix Glass e 160000000
+ * Cerâmica.
  */
 
 const tag = Date.now().toString(36);
@@ -26,35 +26,29 @@ async function newPartner(page: Page, type: string, name: string) {
   return new URL(page.url()).pathname;
 }
 
-/**
- * Busca pelo nome (sem acento e sem caixa) e pelo código: os dois BRINQUEDOS
- * aparecem, cada um com o seu código; nada encontrado mostra o aviso.
- */
+/** Busca pelo nome (sem acento e sem caixa) e pela Categoria do grupo. */
 async function checkSearch(page: Page) {
   await openFamilies(page);
   const section = page.locator("[data-party-families]");
   const search = section.locator("[data-party-families-search]");
   const option = (code: string) =>
     section.locator(`[data-party-family-option="${code}"]`);
-  await search.fill("brinq");
+  await search.fill("ceramica");
+  await expect(option("160000000")).toBeVisible();
+  await expect(option("10000000")).toBeHidden();
+  await search.fill("joy");
   await expect(option("10000000")).toBeVisible();
-  await expect(option("110000000")).toBeVisible();
-  await expect(option("110000000")).toContainText("110000000");
+  await expect(option("10000000")).toContainText("BRINQUEDOS JOY");
   await expect(option("20000000")).toBeHidden();
-  await search.fill("Doméstica");
+  await search.fill("decoração");
   await expect(option("20000000")).toBeVisible();
-  await expect(option("10000000")).toBeHidden();
-  await search.fill("11000");
-  await expect(option("10000000")).toBeHidden();
-  await expect(option("110000000")).toBeVisible();
   await search.fill("nada-assim");
   await expect(section.locator("[data-party-families-no-match]")).toBeVisible();
   await search.fill("");
 }
 
 /**
- * Ficha do parceiro em abas (dono, 06/12/2026): a seção fica na aba Grupo de
- * produto e grava pelo Salvar único da ficha. A tela própria do Fornecedor
+ * Ficha do parceiro em abas (dono, 06/12/2026): a seção fica na aba Famílias e grava pelo Salvar único da ficha. A tela própria do Fornecedor
  * (/app/suppliers/<id>, com o botão dela) saiu em 21/12/2026 (D7a).
  */
 async function openFamilies(page: Page) {
@@ -67,11 +61,9 @@ async function chooseFamilies(page: Page, codes: string[]) {
   const section = page.locator("[data-party-families]");
   await expect(section).toBeVisible();
   // O título é o do quadro (#families), acima do texto de apoio.
-  await expect(page.locator("#families")).toContainText(
-    "Grupo de produto (família)",
-  );
+  await expect(page.locator("#families")).toContainText("Famílias de produto");
   await expect(section).toContainText(
-    "Selecione os grupos de produto (famílias) atendidos por este parceiro.",
+    "Selecione as famílias atendidas por este parceiro.",
   );
   for (const code of codes)
     await section.locator(`[data-party-family="${code}"]`).check();
@@ -94,7 +86,7 @@ async function chooseFamilies(page: Page, codes: string[]) {
   }
 }
 
-test("Fornecedor: a seção substitui as Linhas atendidas; busca por nome e código; grava e recarrega; cada um com as suas", async ({
+test("Fornecedor: a seção substitui as Linhas atendidas; busca por família e categoria; grava e recarrega; cada um com as suas", async ({
   page,
 }) => {
   await login(page, "admin@wellmix.com");
@@ -113,7 +105,7 @@ test("Fornecedor: a seção substitui as Linhas atendidas; busca por nome e cód
     "data-party-families",
     "0",
   );
-  await chooseFamilies(page, ["110000000"]);
+  await chooseFamilies(page, ["160000000"]);
   expect(new URL(page.url()).pathname).toBe(other);
   // O primeiro continua com as dele.
   await page.goto("/app/parties/fornecedor-a");
@@ -125,15 +117,15 @@ test("Fornecedor: a seção substitui as Linhas atendidas; busca por nome e cód
 });
 
 // Os parceiros criados aqui entram na cotação de compra das famílias que
-// marcam (é a regra). Por isso ficam fora de UTILIDADES (20000000): a
+// marcam (é a regra). Por isso ficam fora de UD Diversos (20000000): a
 // cotação de utilidades do purchase-quote.spec conta os convidados, e os
 // testes dividem o mesmo banco.
 for (const [type, codes] of [
-  ["trading", ["110000000", "40000000"]],
-  ["supplier_partner", ["10000000", "40000000"]],
-  ["factory", ["10000000", "110000000", "40000000"]],
+  ["trading", ["160000000", "70000000"]],
+  ["supplier_partner", ["10000000", "70000000"]],
+  ["factory", ["10000000", "160000000", "70000000"]],
 ] as const)
-  test(`${type}: busca por nome e código, seleciona várias famílias, grava e recarrega; cada parceiro com as suas`, async ({
+  test(`${type}: busca por família e categoria, seleciona várias famílias, grava e recarrega; cada parceiro com as suas`, async ({
     page,
   }) => {
     await login(page, "admin@wellmix.com");

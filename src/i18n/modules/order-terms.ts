@@ -37,7 +37,7 @@ export const pt = {
   "orderTerms.delivery": "Entrega",
   // Quadro Entrega (dono, 21/11/2026; docs/ORDER_TERMS.md, seção 11.24).
   "orderTerms.deliveryHint":
-    "Como o pedido sai do fornecedor e chega ao cliente. Escolha o país e o grupo antes dos produtos.",
+    "Como o pedido sai do fornecedor e chega ao cliente. Escolha o país e a família antes dos produtos.",
   "orderTerms.carrier": "Transportador",
   "orderTerms.carrierNone": "Escolha o transportador",
   "orderTerms.redispatch": "Re-despacho",
@@ -48,14 +48,14 @@ export const pt = {
     "Não deu para ler as transportadoras no Sankhya agora: só as do cadastro do portal.",
   "orderTerms.country": "País (de origem)",
   "orderTerms.countryChoose": "Escolha o país",
-  "orderTerms.group": "Grupo de produto (família)",
-  "orderTerms.groupChoose": "Escolha o grupo",
+  "orderTerms.group": "Família",
+  "orderTerms.groupChoose": "Escolha a família",
   "orderTerms.groupPickCountry": "Escolha o país primeiro",
-  "orderTerms.groupNone": "Nenhum grupo com produto neste país",
+  "orderTerms.groupNone": "Nenhuma família com produto neste país",
   "orderTerms.originHint":
-    "País do fornecedor do produto (cadastro ou Sankhya) e família (o 1º nível dos grupos no Sankhya). Só os produtos deste país e família entram no pedido; produto sem país não é vendido.",
+    "País do fornecedor do produto (cadastro ou Sankhya) e família (agrega as Categorias do grupo do Sankhya, em Cadastros → Famílias). Só os produtos deste país e família entram no pedido; produto sem país não é vendido.",
   "orderTerms.originFirst":
-    "Escolha o país de origem e o grupo de produto nas condições do pedido para buscar o produto.",
+    "Escolha o país de origem e a família nas condições do pedido para buscar o produto.",
   "orderTerms.loading": "Carregando…",
   "orderTerms.error": "Não deu para carregar as opções. Recarregue a página.",
   "orderTerms.productsCount": "{n} produtos",
@@ -191,6 +191,7 @@ export const pt = {
   "productBrowser.open": "Escolher produtos pela foto",
   "productBrowser.title": "Escolher produtos da família",
   "productBrowser.close": "Fechar",
+  "productBrowser.category": "Categoria do grupo",
   "productBrowser.level1": "Grupo",
   "productBrowser.level2": "Sub grupo",
   "productBrowser.level3": "Coleção do grupo",
@@ -278,11 +279,10 @@ export const pt = {
     "Formato Wellmix: escolha Pleno, Mega, Hiper, Ultra, Evo ou Super.",
   "reqBatch.error.order_terms_carrier":
     "A transportadora escolhida não está mais na lista. Escolha de novo.",
-  "reqBatch.error.order_terms_origin":
-    "Escolha o país de origem e o grupo de produto.",
+  "reqBatch.error.order_terms_origin": "Escolha o país de origem e a família.",
   "reqBatch.error.order_terms_invalid": "Confira as condições do pedido.",
   "reqBatch.error.order_terms_mismatch":
-    "Há produto de outro país ou grupo. Um pedido só tem produtos do país e do grupo escolhidos.",
+    "Há produto de outro país ou família. Um pedido só tem produtos do país e da família escolhidos.",
   "reqBatch.error.rca_invalid":
     "Escolha um RCA da lista de vendedores ativos do Sankhya.",
   "reqBatch.error.container_occupancy":
@@ -377,14 +377,14 @@ export const en: Record<keyof typeof pt, string> = {
     "Could not read the carriers from Sankhya right now: only the portal ones.",
   "orderTerms.country": "Country (of origin)",
   "orderTerms.countryChoose": "Choose the country",
-  "orderTerms.group": "Product group (family)",
-  "orderTerms.groupChoose": "Choose the group",
+  "orderTerms.group": "Family",
+  "orderTerms.groupChoose": "Choose the family",
   "orderTerms.groupPickCountry": "Choose the country first",
-  "orderTerms.groupNone": "No group with products in this country",
+  "orderTerms.groupNone": "No family with products in this country",
   "orderTerms.originHint":
-    "Country of the product's supplier (portal or Sankhya) and family (the 1st level of the groups in Sankhya). Only products of this country and family go into the order; products without a country are not sold.",
+    "Country of the product's supplier (portal or Sankhya) and family (it brings together the Sankhya Group categories, in Registers → Families). Only products of this country and family go into the order; products without a country are not sold.",
   "orderTerms.originFirst":
-    "Choose the country of origin and the product group in the order terms to search for the product.",
+    "Choose the country of origin and the family in the order terms to search for the product.",
   "orderTerms.loading": "Loading…",
   "orderTerms.error": "Could not load the options. Reload the page.",
   "orderTerms.productsCount": "{n} products",
@@ -518,6 +518,7 @@ export const en: Record<keyof typeof pt, string> = {
   "productBrowser.open": "Pick products by photo",
   "productBrowser.title": "Pick products from the family",
   "productBrowser.close": "Close",
+  "productBrowser.category": "Group category",
   "productBrowser.level1": "Group",
   "productBrowser.level2": "Subgroup",
   "productBrowser.level3": "Group collection",
@@ -606,7 +607,7 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.error.order_terms_carrier":
     "The chosen carrier is no longer on the list. Choose again.",
   "reqBatch.error.order_terms_origin":
-    "Choose the country of origin and the product group.",
+    "Choose the country of origin and the family.",
   "reqBatch.error.order_terms_invalid": "Check the order terms.",
   "reqBatch.error.order_terms_mismatch":
     "There is a product from another country or group. An order only has products of the chosen country and group.",
@@ -690,7 +691,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.delivery": "交货",
   // 交货卡片（所有者，2026/11/21；docs/ORDER_TERMS.md 第 11.24 节）。
   "orderTerms.deliveryHint":
-    "订单如何从供应商发出并送达客户。请先选择国家和产品组，再选择产品。",
+    "订单如何从供应商发出并送达客户。请先选择国家和品类，再选择产品。",
   "orderTerms.carrier": "承运商",
   "orderTerms.carrierNone": "请选择承运商",
   "orderTerms.redispatch": "转运",
@@ -701,13 +702,13 @@ export const zh: Record<keyof typeof pt, string> = {
     "暂时无法从 Sankhya 读取承运商：仅显示门户登记的承运商。",
   "orderTerms.country": "原产国",
   "orderTerms.countryChoose": "选择国家",
-  "orderTerms.group": "产品组（品类）",
-  "orderTerms.groupChoose": "选择产品组",
+  "orderTerms.group": "品类",
+  "orderTerms.groupChoose": "选择品类",
   "orderTerms.groupPickCountry": "请先选择国家",
-  "orderTerms.groupNone": "该国家没有含产品的产品组",
+  "orderTerms.groupNone": "该国家没有含产品的品类",
   "orderTerms.originHint":
-    "产品供应商所在国家（门户或 Sankhya）以及品类（Sankhya 中分组的第一层）。订单只包含该国家和品类的产品；没有国家的产品不予销售。",
-  "orderTerms.originFirst": "请先在订单条件中选择原产国和产品组，再搜索产品。",
+    "产品供应商所在国家（门户或 Sankhya）以及品类（汇总 Sankhya 的分组类别，见 登记 → 品类）。订单只包含该国家和品类的产品；没有国家的产品不予销售。",
+  "orderTerms.originFirst": "请先在订单条件中选择原产国和品类，再搜索产品。",
   "orderTerms.loading": "加载中…",
   "orderTerms.error": "无法加载选项，请刷新页面。",
   "orderTerms.productsCount": "{n} 个产品",
@@ -826,6 +827,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "productBrowser.open": "按图片选择产品",
   "productBrowser.title": "从产品族中选择产品",
   "productBrowser.close": "关闭",
+  "productBrowser.category": "分组类别",
   "productBrowser.level1": "组",
   "productBrowser.level2": "子组",
   "productBrowser.level3": "组系列",
@@ -909,10 +911,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.error.order_terms_tier":
     "Wellmix 模式：请选择 Pleno、Mega、Hiper、Ultra、Evo 或 Super。",
   "reqBatch.error.order_terms_carrier": "所选承运商已不在列表中，请重新选择。",
-  "reqBatch.error.order_terms_origin": "请选择原产国和产品组。",
+  "reqBatch.error.order_terms_origin": "请选择原产国和品类。",
   "reqBatch.error.order_terms_invalid": "请检查订单条件。",
   "reqBatch.error.order_terms_mismatch":
-    "有来自其他国家或产品组的产品。订单只能包含所选国家和产品组的产品。",
+    "有来自其他国家或品类的产品。订单只能包含所选国家和品类的产品。",
   "reqBatch.error.rca_invalid":
     "请从 Sankhya 的在职销售代表列表中选择一位销售代表。",
   "reqBatch.error.container_occupancy":

@@ -21,7 +21,8 @@ import {
   type GpChatEntry,
 } from "@/lib/services/gp-book";
 import { demandBookGaps, demandBookSource } from "@/lib/services/demand-book";
-import { listProductFamilies } from "@/lib/services/product-families";
+import { pickableFamilies } from "@/lib/families";
+import { familyIndex } from "@/lib/services/families";
 import {
   Alert,
   Badge,
@@ -98,7 +99,9 @@ function Thumb({ id, label }: { id: string; label: string }) {
 
 /** No lançamento do GP: só a família (linha de produtos), sem obrigação. */
 export async function GpLaunchFields({ t }: { t: Translate }) {
-  const families = await listProductFamilies().catch(() => []);
+  const families = await familyIndex()
+    .then((index) => pickableFamilies(index))
+    .catch(() => []);
   return (
     <>
       <Alert tone="info">{t("gpBook.launch.hint")}</Alert>
