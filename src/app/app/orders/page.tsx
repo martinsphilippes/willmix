@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { FLOW_ORDERS_HREF, usesFlowOrders } from "@/lib/flow";
 import { PageHeader } from "@/components/ui";
 import { CreateOrderButton } from "@/components/create-order-button";
@@ -40,6 +41,8 @@ export default async function OrdersPage({
     if (text) query.set("q", text);
     redirect(`${FLOW_ORDERS_HREF}?${query.toString()}`);
   }
+  // A agência (dono, 23/12/2026): os pedidos dela ficam no passo Artwork.
+  if (user.role === "agency") redirect(`${AGENCY_POOL_HREF}?tab=all`);
   const t = await getT();
   return (
     <>

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { EXTENSION_MAX_DAYS } from "@/lib/agency-lock";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { assertScreen } from "@/lib/auth/screens";
 import { requireUser, run, str, field } from "./helpers";
 
@@ -13,7 +14,7 @@ import { requireUser, run, str, field } from "./helpers";
  */
 
 const ID = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
-const POOL = "/app/orders/agency-pool";
+const POOL = AGENCY_POOL_HREF;
 
 export async function startAgencyWorkAction(form: FormData) {
   const user = await requireUser();

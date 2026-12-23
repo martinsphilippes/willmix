@@ -1,5 +1,6 @@
 import "server-only";
 
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { can, holdersOf } from "@/lib/auth/function-access";
 import {
   assertWellmix,
@@ -268,7 +269,7 @@ export async function sweepPhotoRequests(now = new Date()): Promise<number> {
           (id): id is string => !!id,
         ),
       },
-      "/app/orders/agency-pool",
+      AGENCY_POOL_HREF,
       { product },
       "alert",
     );

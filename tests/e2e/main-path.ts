@@ -987,7 +987,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // nasce sem agência; a agência o acha no bolsão e inicia o trabalho, e o
   // pedido fica travado para ela, com o prazo contando.
   const poolOrderId = orderPath.split("/").pop();
-  await page.goto("/app/orders/agency-pool");
+  await page.goto("/app/flow/order/art");
   await page
     .locator(`[data-agency-pool-order="${poolOrderId}"] [data-agency-start]`)
     .click();

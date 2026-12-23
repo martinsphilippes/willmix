@@ -3,7 +3,7 @@ import type { User } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import { canOpen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
-import { countByStep } from "@/lib/flow";
+import { casesInStep, countByStep, findStep } from "@/lib/flow";
 import {
   isNavGroup,
   navFooterFor,
@@ -15,7 +15,7 @@ import {
 import { looseCounts, type MenuBadges } from "@/lib/nav-badges";
 import { projectManagementNav } from "@/lib/project-management";
 import { getSettings } from "@/lib/settings";
-import { flowCasesFor, flowTasksFor } from "./flow";
+import { flowCasesFor, flowTasksFor, type FlowCase } from "./flow";
 
 /*
  * Os balões do menu (docs/FLOW_MENU.md, "Balões do menu"): quantos casos
@@ -46,6 +46,26 @@ export async function menuLinksFor(user: User): Promise<MenuLinks> {
     nav: [...navFor(user, { partnerAccount }), ...projectManagementNav(user)],
     footerNav: navFooterFor(user),
   };
+}
+
+/** Os trabalhos do passo Artwork; nulo para quem não trabalha no bolsão. */
+async function artworkCount(
+  user: User,
+  cases: readonly FlowCase[],
+): Promise<number | null> {
+  if (user.role !== "agency" && !isWellmix(user)) return null;
+  try {
+    const { worksInPool } = await import("./agency-lock");
+    if (!(await worksInPool(user))) return null;
+    const mine = casesInStep(findStep("order", "art")!, [...cases]);
+    const { agencyWork, agencyWorkCount, casesOutsideWork } =
+      await import("./agency-work");
+    const work = await agencyWork(user, mine);
+    return agencyWorkCount(work, casesOutsideWork(work, mine));
+  } catch (error) {
+    console.error("artworkCount failed", error);
+    return null;
+  }
 }
 
 /** O balão de cada item do menu, pelo endereço dele; sem nada, fica de fora. */
@@ -91,6 +111,17 @@ export async function menuBadgesFor(
       count: locked.count,
       overdue: locked.overdue,
     });
+  // Artwork (dono, 23/12/2026): os trabalhos da agência e do Designer da
+  // Wellmix, com os do bolsão; o mesmo número da aba Pendências.
+  const art = seesTasks ? await artworkCount(user, flowCases) : null;
+  if (art !== null) {
+    if (art)
+      flowCounts.set("order/art", {
+        count: art,
+        overdue: Math.min(flowCounts.get("order/art")?.overdue ?? 0, art),
+      });
+    else flowCounts.delete("order/art");
+  }
   // Reposição e Encomendas (dono, 11/12/2026): por solicitação, para quem
   // abre as telas (antes, por produto e só para quem não escolhe a
   // estratégia). O atraso continua o das pendências do passo.

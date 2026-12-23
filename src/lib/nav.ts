@@ -639,7 +639,9 @@ export function navFor(
       // Pedidos (/app/orders) saiu do menu de quem tem o passo Pedidos no
       // bloco Pedido (dono, 27/11/2026: dois "Pedidos" no menu, e o de fora
       // do bloco antes dele). A tela segue abrindo pelo endereço.
-      ...(hasOrderStep
+      // A agência também não tem (dono, 23/12/2026): os pedidos dela são os
+      // trabalhos do passo Artwork.
+      ...(hasOrderStep || user.role === "agency"
         ? []
         : ([
             ["orders", { href: "/app/orders", key: "nav.orders" }],
@@ -691,6 +693,10 @@ export function navFor(
                     match: [stepHref(step)],
                   }
                 : { href: stepHref(step) }),
+              // A foto comercial sem pedido é trabalho do passo Artwork.
+              ...(user.role === "agency" && stepId(step) === "order/art"
+                ? { match: ["/app/orders/agency-pool"] }
+                : {}),
               key: stepLabelKey(step),
               step: stepId(step),
             },

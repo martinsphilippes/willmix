@@ -6,7 +6,9 @@ import { lockDueText } from "@/lib/booking-locks";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
+import { getStore } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
+import { productWorkMedia } from "@/lib/services/product-work-material";
 import { worksInPool } from "@/lib/services/agency-lock";
 import {
   canDecidePhoto,
@@ -14,6 +16,7 @@ import {
 } from "@/lib/services/commercial-photo-request";
 import { ActionError } from "@/components/action-error";
 import { PhotoInput } from "@/components/photo-input";
+import { ProductWorkMaterial } from "@/components/product-work-material";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Alert,
@@ -75,6 +78,10 @@ export default async function PhotoRequestPage({
     const text = t(key);
     return text === key ? fallbackError(t, error) : text;
   })();
+  const full =
+    isWellmix(user) || (row.mine && request.status !== "approved")
+      ? await getStore().get("products", product.id)
+      : null;
   const canStart = request.status === "pool" && (await worksInPool(user));
   const canSend = request.status === "in_progress" && row.mine;
   const decides =
@@ -215,6 +222,19 @@ export default async function PhotoRequestPage({
           </div>
         </Card>
       </div>
+      {/* Com o trabalho iniciado, os dados e as fotos do produto. */}
+      {full ? (
+        <div className="mt-3">
+          <ProductWorkMaterial
+            t={t}
+            product={full}
+            media={await productWorkMedia(full, {
+              kind: "photo",
+              id: request.id,
+            })}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
