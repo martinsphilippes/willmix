@@ -10,7 +10,7 @@ export const pt = {
   "agencyPool.introWellmix":
     "A Wellmix não vincula mais a agência ao pedido. Toda agência cadastrada e o Designer da Wellmix veem os pedidos com arte por fazer; quem inicia o trabalho fica com o pedido por {days} dia(s), faz as artes e as fotos comerciais e recebe as pendências delas. Vencido o prazo, o pedido volta ao bolsão. Quem entrega as artes e as fotos de todos os produtos fica vinculado ao pedido.",
   "agencyPool.introDesigner":
-    'Você é Designer da Wellmix: trabalha no bolsão como uma agência. "Iniciar trabalho" trava o pedido para você por {days} dia(s), com as mesmas regras: um pedido por vez, postergação nas últimas 24 h (outra pessoa da Wellmix decide) e, vencido o prazo, o pedido volta ao bolsão e a Wellmix fica 24 h sem poder pegá-lo de novo.',
+    'Você é Designer da Wellmix: trabalha no bolsão como uma agência. "Iniciar trabalho" trava o pedido para você por {days} dia(s), com as mesmas regras: um pedido por vez, com as artes e as fotos comerciais, postergação nas últimas 24 h (outra pessoa da Wellmix decide) e, vencido o prazo, o pedido volta ao bolsão e a Wellmix fica 24 h sem poder pegá-lo de novo.',
   "agencyPool.wellmixDesigner": "Designer da Wellmix",
   "agencyPool.busy":
     "Você já está com um trabalho. Envie as artes e as fotos comerciais dele para iniciar outro.",
@@ -148,7 +148,7 @@ export const en = {
   "agencyPool.introWellmix":
     "Wellmix no longer assigns the agency to the order. Every registered agency and the Wellmix designer see the orders with artwork to do; whoever starts work keeps the order for {days} day(s), makes the artworks and commercial photos and receives their tasks. When the deadline ends, the order returns to the pool. Whoever delivers the artworks and photos of every product stays linked to the order.",
   "agencyPool.introDesigner":
-    'You are a Wellmix designer: you work in the pool like an agency. "Start work" locks the order to you for {days} day(s), with the same rules: one order at a time, an extension in the last 24 h (someone else at Wellmix decides) and, when the deadline ends, the order returns to the pool and Wellmix cannot take it again for 24 h.',
+    'You are a Wellmix designer: you work in the pool like an agency. "Start work" locks the order to you for {days} day(s), with the same rules: one order at a time, including artworks and commercial photos, an extension in the last 24 h (someone else at Wellmix decides) and, when the deadline ends, the order returns to the pool and Wellmix cannot take it again for 24 h.',
   "agencyPool.wellmixDesigner": "Wellmix designer",
   "agencyPool.busy":
     "You already have a job. Send its artworks and commercial photos to start another one.",
@@ -285,7 +285,7 @@ export const zh = {
   "agencyPool.introWellmix":
     "Wellmix 不再为订单指定代理机构。所有已登记的代理机构和 Wellmix 设计师都能看到待做设计稿的订单；开始工作的一方在 {days} 天内持有该订单，制作设计稿和商业图并接收相关待办。期限结束，订单退回订单池。提交全部产品设计稿和商业图的一方与订单绑定。",
   "agencyPool.introDesigner":
-    "您是 Wellmix 设计师：在订单池中的工作方式与代理机构相同。“开始工作”会将订单锁定给您 {days} 天，规则相同：一次一个订单，最后 24 小时内可申请延期（由 Wellmix 的其他人决定），期限结束订单退回订单池，Wellmix 在 24 小时内不能再次接该订单。",
+    "您是 Wellmix 设计师：在订单池中的工作方式与代理机构相同。“开始工作”会将订单锁定给您 {days} 天，规则相同：一次一个订单（包括设计稿和商业图），最后 24 小时内可申请延期（由 Wellmix 的其他人决定），期限结束订单退回订单池，Wellmix 在 24 小时内不能再次接该订单。",
   "agencyPool.wellmixDesigner": "Wellmix 设计师",
   "agencyPool.busy":
     "您已有一项任务。请先提交该任务的设计稿和商业图，再开始下一项。",
