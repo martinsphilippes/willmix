@@ -870,6 +870,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     ),
   ).toHaveCount(0);
   const stepOrderId = orderPath.split("/").pop()!;
+  // Só a etapa Embalagem: com mais de 15 pendências, a linha cai na página 2.
+  await page.goto("/app/tasks?type=supplier.dieline");
   const dieCutTask = page.locator(
     `[data-task-group="supplier.dieline"]:has(a[href*="/app/flow/order/art-material/${stepOrderId}"])`,
   );
