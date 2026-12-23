@@ -449,6 +449,9 @@ async function copyState(
       ...rest,
       orderId: split.id,
       restAwaitingAt: null,
+      // A mudança do ETD é do pedido, nunca da inspeção.
+      etdRequest: null,
+      etdRequestStatus: null,
     } as never);
   }
 }

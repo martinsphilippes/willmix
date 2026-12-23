@@ -36,7 +36,11 @@ import {
   saleFxFromRecord,
   type FinanceSummaryRow,
 } from "./finance";
-import { SCHEDULE_REQUIREMENT_KEYS, payableFor } from "./supplier-terms";
+import {
+  SCHEDULE_REQUIREMENT_KEYS,
+  etaTravelDays,
+  payableFor,
+} from "./supplier-terms";
 import type { BoardOrder } from "./tower-board";
 import {
   compactMilestones,
@@ -113,8 +117,11 @@ import { releaseOf } from "@/lib/milestone-release";
  * parados"); antes, o encerrado não contribuía.
  * 26: a inspeção é do pedido (N×1; dono, 23/12/2026): não conta como outro
  * pedido em andamento, não entra nos totais e não tem parcela a pagar.
+ * 27: o ETD do pedido (`etd`): as parcelas do Supplier que contam do embarque
+ * e da entrega vencem por ele, e a mudança pedida do ETD é pendência (`e`;
+ * dono, 23/12/2026).
  */
-export const SUMMARY_VERSION = 26;
+export const SUMMARY_VERSION = 27;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";
@@ -176,6 +183,8 @@ export interface OrderFacts {
   ship: FactMilestoneRow[];
   /** Itens do cronograma de pagamento (datas de embarque e entrega, pagamento antigo). */
   sreqs: FactScheduleRequirement[];
+  /** ETD do pedido: as parcelas do Supplier vencem por ele. */
+  etd?: string | null;
   /**
    * Os 16 marcos do pedido (docs/MILESTONES.md, fase 4a). Opcional: resumo
    * de formato antigo não tem; quem lê cai na situação (`milestoneOfFacts`).
@@ -231,6 +240,8 @@ interface Sources {
   /** Frete das ordens de venda ligadas ao pedido (docs/SALES_ORDERS.md). */
   salesFreights: Map<string, import("./finance").OriginCost[]>;
   tracks: Map<string, ProductionTrack[]>;
+  /** Dias do ETD ao ETA (vencimento das parcelas do Supplier). */
+  travelDays: number;
   skus: Map<string, SkuInspection[]>;
   art: Map<string, ArtIssue[]>;
   receivings: Map<string, Receiving[]>;
@@ -295,6 +306,7 @@ async function loadSources(ids: string[] | null): Promise<Sources> {
       steps: new Map(),
       salesFreights: new Map(),
       tracks: new Map(),
+      travelDays: 0,
       skus: new Map(),
       art: new Map(),
       receivings: new Map(),
@@ -395,6 +407,7 @@ async function loadSources(ids: string[] | null): Promise<Sources> {
     steps: groupBy(steps, (r) => r.orderId),
     salesFreights,
     tracks: groupBy(tracks, (r) => r.orderId),
+    travelDays: await etaTravelDays(),
     skus: groupBy(skus, (r) => r.orderId),
     art: groupBy(art, (r) => r.orderId),
     receivings: groupBy(receivings, (r) => r.orderId),
@@ -500,6 +513,7 @@ export function buildOrderFacts(
       salesFreights: sfr,
     },
   );
+  const etd = src.tracks.get(id)?.[0]?.etd ?? null;
   const payable = payableFor(
     order,
     supplier,
@@ -508,6 +522,7 @@ export function buildOrderFacts(
     reqs.filter((r) => SCHEDULE_KEYS.includes(r.key)),
     items,
     today,
+    { etd, travelDays: src.travelDays },
   );
   const m = factMilestones(order, src);
   return {
@@ -563,6 +578,7 @@ export function buildOrderFacts(
     ...(pop.length ? { pop } : {}),
     ...(sfr.length ? { sfr } : {}),
     ship: shipRows,
+    etd,
     sreqs: reqs
       .filter((r) => SCHEDULE_KEYS.includes(r.key))
       .map((r) => ({
@@ -661,6 +677,8 @@ export interface StoredTasks {
   o: TaskOrder;
   /** Produção: follows ainda não registrados (com a data) e reinspeção. */
   p?: import("./production").ProductionCandidate[];
+  /** Mudança do ETD à espera da Diretoria de compras (docs/PRODUCTION.md). */
+  e?: import("@/lib/db/schema").EtdRequest;
   /** Embarque, desembaraço e certificação, antes de saber quem vê. */
   i?: import("./import-flow").ImportCandidate[];
   /** Artes: as não conformidades abertas ou corrigidas (ordem de criação). */
@@ -784,6 +802,13 @@ async function tasksOf(
       );
       if (p.length) stored.p = p;
     }
+    const track = src.tracks.get(order.id)?.[0];
+    if (
+      track?.etdRequestStatus === "pending" &&
+      track.etdRequest &&
+      isOrderOpen(order.status)
+    )
+      stored.e = track.etdRequest;
     // Embarque, desembaraço e certificação (Fases D e F).
     if (phase.beforeDelivery) {
       const needsCert =
@@ -850,6 +875,7 @@ async function tasksOf(
         f.sreqs as Requirement[],
         (f.product != null ? [{ name: f.product }] : []) as OrderItem[],
         today,
+        { etd: f.etd ?? null, travelDays: src.travelDays },
       );
       const parts = payable.schedule.installments
         .filter((i) => i.open > 0 && TIMED.includes(i.status))
@@ -867,7 +893,14 @@ async function tasksOf(
           parts,
         };
     }
-    if (stored.s.length || stored.p || stored.i || stored.a || stored.f)
+    if (
+      stored.s.length ||
+      stored.p ||
+      stored.e ||
+      stored.i ||
+      stored.a ||
+      stored.f
+    )
       out.set(order.id, stored);
   }
   return out;

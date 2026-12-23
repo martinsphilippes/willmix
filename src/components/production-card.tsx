@@ -160,7 +160,7 @@ export function ProductionCard({
   );
 
   /* 1. Dados da produção e ETD (Mapa R1 e R11: o fornecedor informa; a
-     Wellmix também pode). Fica aberto: o ETD muda com motivo. */
+     Wellmix também pode). A mudança do ETD é no cartão ETD do pedido. */
   if (show("plan")) {
     const planFacts = view.startAuto
       ? t(
@@ -217,8 +217,9 @@ export function ProductionCard({
               >
                 <Input
                   type="date"
-                  name="etd"
+                  name={track?.etd ? undefined : "etd"}
                   defaultValue={dateValue(track?.etd)}
+                  disabled={!!track?.etd}
                   data-production-etd
                 />
               </Field>
@@ -245,11 +246,6 @@ export function ProductionCard({
                   defaultValue={track?.factoryAddress ?? own?.address ?? ""}
                 />
               </Field>
-              {track?.etd ? (
-                <Field label={t("production.etdReason")}>
-                  <Input name="etdReason" maxLength={1000} />
-                </Field>
-              ) : null}
             </div>
             <SubmitButton variant="secondary" data-production-save>
               {t("production.save")}
@@ -308,46 +304,6 @@ export function ProductionCard({
             </tbody>
           </Table>
         </div>,
-      );
-    }
-
-    if (track?.etdHistory?.length) {
-      done.push(
-        <details key="etd-history">
-          <summary className="cursor-pointer text-sm font-medium text-zinc-700">
-            {t("production.etdHistory")} ({track.etdHistory.length})
-          </summary>
-          <div className="mt-2">
-            <Table tools={false}>
-              <thead>
-                <tr>
-                  <Th>{t("production.col.from")}</Th>
-                  <Th>{t("production.col.to")}</Th>
-                  <Th>{t("production.col.who")}</Th>
-                  <Th>{t("production.col.when")}</Th>
-                  <Th>{t("production.col.reason")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {track.etdHistory.map((h, i) => (
-                  <tr key={i} className={rowClass}>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {day(h.from)}
-                    </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {day(h.to)}
-                    </Td>
-                    <Td className="whitespace-nowrap">{name(h.byUserId)}</Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {day(h.at)}
-                    </Td>
-                    <Td>{h.reason ?? "—"}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </div>
-        </details>,
       );
     }
   }

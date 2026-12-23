@@ -148,9 +148,6 @@ export async function spawnDueRounds(
       parent.status === "CLOSED"
     )
       continue;
-    // Pedido de homologação: a rodada diária não o move (as entregas avisariam
-    // o fornecedor de verdade).
-    if (!options.orderId && parent.portalOnly) continue;
     // Algo no dia: uma rodada por nascer, um filho em espera por começar ou
     // o pedido de amostras em espera (ele não espera data, só a Preparação).
     const starts = await roundStarts(parent);

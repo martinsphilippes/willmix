@@ -56,6 +56,7 @@ import { ReceivingCard } from "@/components/receiving-card";
 import { OrderDivergenceLots } from "./_components/divergence-lots";
 import { SalesFreightLine } from "./_components/sales-freight-line";
 import { ImportFlowCard, stepActorLabel } from "@/components/import-flow-card";
+import { EtdChangeCard } from "@/components/etd-change-card";
 import { ProductionCard } from "@/components/production-card";
 import { ActionError } from "@/components/action-error";
 import { Fragment, type ReactNode } from "react";
@@ -371,8 +372,6 @@ export default async function OrderPage({
       ? await (await import("@/lib/services/production")).productionView(order)
       : null;
   const productionUserIds = new Set<string>();
-  for (const h of productionView?.track?.etdHistory ?? [])
-    productionUserIds.add(h.byUserId);
   for (const f of productionView?.track?.followups ?? [])
     productionUserIds.add(f.byUserId);
   /* Embarque e desembaraço (Fase D): passos que o usuário vê. */
@@ -3079,6 +3078,10 @@ export default async function OrderPage({
                 </div>
               </Alert>
             </div>
+          ) : null}
+
+          {productionView ? (
+            <EtdChangeCard t={t} user={user} order={order} />
           ) : null}
 
           {/* Produção (Fase C): ETD, follow 5/15/25, inspeção agendada e por SKU. */}

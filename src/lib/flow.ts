@@ -368,6 +368,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   freight_answer: "production/booking",
   // O Supplier diz se adianta a produção para completar o container.
   freight_advance: "production/inspection",
+  // Mudança do ETD a aprovar (docs/PRODUCTION.md).
+  etd_change: "production/production",
   confirm_receipt: "delivery/delivery",
   supplier_payment: "finance/finance",
   invoice_due: "finance/finance",

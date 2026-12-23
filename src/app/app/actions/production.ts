@@ -48,9 +48,44 @@ export async function saveProductionPlanAction(form: FormData) {
         field(form, "factoryAddress", z.string().trim().max(1000)) || null,
       productionStartAt: start ? isoDay(DATE.parse(start)) : null,
       ...(etd ? { etd: isoDay(DATE.parse(etd)) } : {}),
-      etdReason: note(form, "etdReason"),
     });
     return `${to}?production=saved#production`;
+  });
+}
+
+const saved = (to: string) => `${to}${to.includes("?") ? "&" : "?"}saved=1#etd`;
+
+/** Pede a mudança do ETD (dono, 23/12/2026): o Supplier ou a Wellmix. */
+export async function requestEtdChangeAction(form: FormData) {
+  const user = await requireUser();
+  const to = back(form);
+  await run(`${to}#etd`, async () => {
+    assertScreen(user, "orders");
+    const orderId = ID.parse(str(form, "orderId"));
+    const etd = field(form, "etd", DATE);
+    const { requestEtdChange } = await import("@/lib/services/etd-change");
+    await requestEtdChange(user, orderId, {
+      etd,
+      reason: note(form, "etdReason"),
+    });
+    return saved(to);
+  });
+}
+
+/** A Diretoria de compras aprova ou recusa a mudança do ETD. */
+export async function decideEtdChangeAction(form: FormData) {
+  const user = await requireUser();
+  const to = back(form);
+  await run(`${to}#etd`, async () => {
+    assertScreen(user, "orders");
+    const orderId = ID.parse(str(form, "orderId"));
+    const decision = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const { decideEtdChange } = await import("@/lib/services/etd-change");
+    await decideEtdChange(user, orderId, {
+      approve: decision === "approve",
+      note: note(form, "note"),
+    });
+    return saved(to);
   });
 }
 

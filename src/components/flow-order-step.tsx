@@ -97,6 +97,7 @@ import { stepWaiting } from "@/lib/requirement-waiting";
 import { RequirementForm } from "./requirement-form";
 import { ImportFlowCard } from "./import-flow-card";
 import { ProductionCard } from "./production-card";
+import { EtdChangeCard } from "./etd-change-card";
 import { PreProductionSummary } from "./pre-production-summary";
 import { autoPreProduction } from "@/lib/pre-production";
 import { ReceivingCard } from "./receiving-card";
@@ -699,7 +700,6 @@ export async function FlowOrderInStep({
     if (v.step?.submittedByUserId) userIds.add(v.step.submittedByUserId);
     if (v.step?.validatedByUserId) userIds.add(v.step.validatedByUserId);
   }
-  for (const h of production?.track?.etdHistory ?? []) userIds.add(h.byUserId);
   for (const f of production?.track?.followups ?? []) userIds.add(f.byUserId);
   for (const r of mine)
     if (r.submittedByUserId) userIds.add(r.submittedByUserId);
@@ -1895,6 +1895,14 @@ export async function FlowOrderInStep({
                     ? ["plan"]
                     : ["plan", "followup"]
               }
+              returnTo={returnTo}
+            />
+          ) : null}
+          {production ? (
+            <EtdChangeCard
+              t={t}
+              user={user}
+              order={order}
               returnTo={returnTo}
             />
           ) : null}

@@ -105,6 +105,8 @@ export type TaskKind =
   | "freight_booking"
   /** Supplier: dizer se adianta a produção (docs/FREIGHT_BOOKING.md). */
   | "freight_advance"
+  /** Diretoria de compras: aprovar a mudança do ETD (docs/PRODUCTION.md). */
+  | "etd_change"
   /**
    * Supplier: dar ciência do início da produção e abrir a nova inspeção com
    * o que falta (dono, 23/12/2026; docs/PRODUCTION.md).
@@ -436,6 +438,7 @@ const KIND_ORDER: string[] = [
   "inquiry_order",
   "freight_booking",
   "freight_advance",
+  "etd_change",
   "preproduction_plan",
   "freight_answer",
   "sampling_validate",
@@ -1240,6 +1243,18 @@ export async function pendingTasksFor(
   // um grupo da fila que já fecha containers cheios.
   if (wellmix)
     tasks.push(...(await freightBookingTasks(user, now).catch(() => [])));
+  // Mudança do ETD (dono, 23/12/2026): a Diretoria de compras decide.
+  if (wellmix)
+    tasks.push(
+      ...etdChangeTasks(
+        readyList
+          ? readyList.orders.flatMap(({ order, tasks: t }) =>
+              t.e ? [{ order, ask: t.e }] : [],
+            )
+          : await (await import("./etd-change")).pendingEtdChanges(),
+        now,
+      ),
+    );
   if (supplier)
     tasks.push(
       ...(await freightAdvanceTasks(user, now).catch(() => [])),
@@ -2761,6 +2776,42 @@ async function freightAnswerTasks(user: User, now: Date): Promise<Task[]> {
         now,
       );
     });
+}
+
+/** Diretoria de compras: as mudanças do ETD a aprovar. */
+function etdChangeTasks(
+  rows: Awaited<ReturnType<typeof import("./etd-change").pendingEtdChanges>>,
+  now: Date,
+): Task[] {
+  const ptText = translator("pt");
+  return rows.map(({ order, ask }) => {
+    const values = {
+      n: order.number,
+      from: formatDate(ask.from),
+      to: formatDate(ask.to),
+      reason: ask.reason,
+    };
+    return finish(
+      {
+        kind: "etd_change",
+        title: ptText("etdChange.task.title", values),
+        detail: ptText("etdChange.task.detail", values),
+        text: {
+          title: "etdChange.task.title",
+          detail: "etdChange.task.detail",
+          values,
+        },
+        link: `/app/orders/${order.id}#etd`,
+        orderId: order.id,
+        orderNumber: order.number,
+        customerId: order.customerId,
+        ownerUserId: order.ownerUserId ?? null,
+        dueAt: null,
+        sinceAt: ask.at,
+      },
+      now,
+    );
+  });
 }
 
 /** Supplier: os pedidos que a Wellmix pergunta se dá para adiantar. */
