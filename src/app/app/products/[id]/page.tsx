@@ -13,7 +13,6 @@ import { getStore, MEASUREMENT_KINDS } from "@/lib/db";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { loadProductSheet } from "@/lib/services/sourcing";
 import {
-  catalogPhotoKinds,
   getProductSheet,
   productSheetDraft,
   withProductColumns,
@@ -101,7 +100,6 @@ import { VariantsCard } from "../_components/variants-card";
 import { listProductVariants } from "@/lib/services/product-variants";
 import { CommercialPhotoRequestCard } from "../_components/commercial-photo-request-card";
 import { ProductMediaCard } from "../_components/product-media-card";
-import { SheetPhotoChecklist } from "../_components/sheet-photo-checklist";
 import { MissingFields } from "@/components/missing-fields";
 import { FoldSection } from "@/components/fold-section";
 import { FoldMemory } from "@/components/fold-memory";
@@ -269,7 +267,6 @@ export default async function ProductSheetPage({
   });
   // Observações: um texto só (cadastro, ficha mestre e e-commerce).
   const notesView = unifiedProductNotes(product, masterSheet);
-  const masterPhotoKinds = await catalogPhotoKinds(product.id);
   const masterContainer =
     settings.containerTypes.find(
       (c) => c.code === (masterSheet?.containerType ?? "40HC"),
@@ -692,15 +689,10 @@ export default async function ProductSheetPage({
               token={saveToken}
             />
             <p className="text-xs text-zinc-500" data-master-photos>
-              {t("productSheet.photos", { n: masterPhotoKinds.length })}
-              {masterPhotoKinds.length < 5 ? (
-                <>
-                  {" "}
-                  <TextLink href="#sheet-photos" className="font-medium">
-                    {t("productSheet.photosLink")}
-                  </TextLink>
-                </>
-              ) : null}
+              {t("productSheet.photosHint")}{" "}
+              <TextLink href="#sheet-photos" className="font-medium">
+                {t("productSheet.photosLink")}
+              </TextLink>
             </p>
             <form
               // Refeita quando a ficha ou o produto mudam no servidor (ex.: material
@@ -737,9 +729,6 @@ export default async function ProductSheetPage({
                   await ncmSuggestionsFor(product.id),
                 )}
               />
-              <p className="text-xs text-zinc-500 lg:order-7 lg:col-span-2">
-                {t("productSheet.photosHint")}
-              </p>
               <div className="lg:order-7 lg:col-span-2">
                 <SubmitButton>{t("productSheet.save")}</SubmitButton>
               </div>
@@ -768,13 +757,6 @@ export default async function ProductSheetPage({
                 hasCode={hasFeatureCode(product)}
               />
             ) : null}
-            {/* As 5 fotos da ficha mestre: aviso do que falta, com envio direto. */}
-            <SheetPhotoChecklist
-              t={t}
-              productId={product.id}
-              photos={photos}
-              canEdit
-            />
             <Suspense
               fallback={
                 <p className="text-sm text-zinc-600">

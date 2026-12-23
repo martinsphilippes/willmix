@@ -7,7 +7,7 @@ O pedido nasce pela tela de criação do pedido (docs/INQUIRY_ORDER.md), sem a f
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
 - **Reconferência no pedido** (dono, 15/12/2026): no pedido, o "NCM validado" fecha sozinho com o NCM do book e o "MOQ confirmado" e o "Prazo de produção confirmado" com a resposta do fornecedor na consulta (`refreshPurchaseGates`); a dupla checagem volta pelas Configurações → Pedido e produção (`orderRecheckNcm`, `orderRecheckMoqLeadTime`, padrão Não).
-- **Ficha mestre: só os dados seguram** (dono, 23/12/2026, "Foto não segura mais"): "Ficha mestre completa" fecha com os campos preenchidos (`masterSheetMissing`). As 5 fotos (balança, régua, lado, ângulo e original) são aviso na aba Fotos e medições do produto e não seguram a Pré-produção nem a aprovação do GP.
+- **Ficha mestre: só os dados seguram** (dono, 23/12/2026, "Foto não segura mais"): "Ficha mestre completa" fecha com os campos preenchidos (`masterSheetMissing`). As fotos dela (docs/PRODUCT_MEDIA.md) são aviso na aba Fotos e medições do produto e não seguram a Pré-produção nem a aprovação do GP.
 
 <!-- fim da regra -->
 

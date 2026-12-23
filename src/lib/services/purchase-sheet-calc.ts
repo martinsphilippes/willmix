@@ -547,7 +547,7 @@ export function missingForCompletion(
 
 /**
  * O que falta na ficha mestre do produto: só os dados. Lotes e início da
- * produção são de cada compra, e as 5 fotos são aviso na aba Fotos e
+ * produção são de cada compra, e as fotos são aviso na aba Fotos e
  * medições, sem segurar o pedido (dono, 23/12/2026; docs/PRODUCT_MEDIA.md).
  */
 export function masterSheetMissing(

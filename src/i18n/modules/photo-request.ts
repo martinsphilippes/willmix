@@ -32,7 +32,6 @@ export const pt = {
   "photoRequest.sankhya.noCode":
     "O produto ainda não tem o código do Sankhya; a foto vai quando ele tiver.",
   "photoRequest.sankhya.send": "Enviar ao Sankhya agora",
-  "photoRequest.origin.sheet": "Ficha mestre",
   "photoRequest.pool.title": "Fotos comerciais sem pedido ({n})",
   "photoRequest.pool.hint":
     "Trabalhos só de cadastro: nova foto comercial de um produto, sem pedido de compra. O prazo é o mesmo do bolsão ({days} dia(s)) e cada login faz uma foto por vez, à parte do pedido que já tem.",
@@ -131,7 +130,6 @@ export const en = {
   "photoRequest.sankhya.noCode":
     "The product has no Sankhya code yet; the photo will be sent once it has one.",
   "photoRequest.sankhya.send": "Send to Sankhya now",
-  "photoRequest.origin.sheet": "Master sheet",
   "photoRequest.pool.title": "Commercial photos without an order ({n})",
   "photoRequest.pool.hint":
     "Registration-only work: a new commercial photo for a product, with no purchase order. Same deadline as the pool ({days} day(s)); each login makes one photo at a time, apart from the order it already has.",
@@ -230,7 +228,6 @@ export const zh = {
   "photoRequest.sankhya.noCode":
     "产品尚无 Sankhya 编码；获得编码后将发送照片。",
   "photoRequest.sankhya.send": "立即发送至 Sankhya",
-  "photoRequest.origin.sheet": "主资料",
   "photoRequest.pool.title": "无订单的商业图（{n}）",
   "photoRequest.pool.hint":
     "仅用于产品档案的任务：为产品制作新的商业图，无采购订单。期限与订单池相同（{days} 天），每个账号一次只能制作一张照片，与已有订单分开计算。",

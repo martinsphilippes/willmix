@@ -13,9 +13,8 @@ export const pt = {
   "productSheet.save": "Salvar ficha mestre",
   "productSheet.saved": "Ficha mestre salva.",
   "productSheet.savedPartial": "Ficha mestre salva; faltam: {fields}.",
-  "productSheet.photos": "Fotos da ficha no cadastro: {n} de 5.",
   "productSheet.photosHint":
-    "As 5 fotos da ficha ficam no card Fotos deste produto (balança, régua, lado, ângulo e original). Pedidos e Pre-orders deste produto não precisam delas de novo.",
+    "As fotos da ficha (balança, alta resolução, embalagem e etiqueta) chegam sozinhas das etapas do processo e ficam na aba Fotos e medições. A que falta não segura o pedido.",
   "productSheet.scheduleHint":
     "Início da produção, programações e o fechamento do container são definidos em cada pedido ou Pre-order; aqui fica só o container padrão do produto.",
   "sheet.prefilledNotice.master":
@@ -45,9 +44,8 @@ export const en: Record<keyof typeof pt, string> = {
   "productSheet.save": "Save master sheet",
   "productSheet.saved": "Master sheet saved.",
   "productSheet.savedPartial": "Master sheet saved; missing: {fields}.",
-  "productSheet.photos": "Sheet photos in the record: {n} of 5.",
   "productSheet.photosHint":
-    "The 5 sheet photos live in this product's Photos card (scale, ruler, side, angle and original). Orders and quotes for this product do not need them again.",
+    "The sheet photos (scale, high resolution, packaging and label) arrive by themselves from the process steps and live in the Photos and measurements tab. A missing one does not hold the order.",
   "productSheet.scheduleHint":
     "Production start, shipments and container fill are set on each order or quote; only the product's default container lives here.",
   "sheet.prefilledNotice.master":
@@ -77,9 +75,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "productSheet.save": "保存主档采购单",
   "productSheet.saved": "主档采购单已保存。",
   "productSheet.savedPartial": "主档采购单已保存；缺少：{fields}。",
-  "productSheet.photos": "档案中的采购单照片：{n}/5。",
   "productSheet.photosHint":
-    "采购单的 5 张照片放在本产品的“照片”卡片中（称重、带尺、侧面、其他角度、原始）。该产品的订单和报价无需再次上传。",
+    "主表照片（称重、高清、包装和标签）由流程各步骤自动带入，显示在照片与尺寸页签。缺少照片不会阻止订单。",
   "productSheet.scheduleHint":
     "生产开始日期、批次和集装箱凑整在每个订单或报价中填写；这里只保留产品的默认集装箱。",
   "sheet.prefilledNotice.master":
