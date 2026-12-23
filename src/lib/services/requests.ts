@@ -1,5 +1,6 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
+import { sameWorld } from "@/lib/test-seed/ids";
 import { orderRequest } from "@/lib/services/order-request";
 import { realName } from "@/lib/placeholder-name";
 
@@ -839,9 +840,11 @@ export async function assignDefaultPartners(
   ] as const) {
     // Já designado (ex.: agência do briefing de embalagem) não é sobrescrito.
     if (order[field] || patch[field]) continue;
-    const parties = await store.list("parties", {
-      filter: { type, active: true },
-    });
+    // Pedido de teste só com parceiro de teste, e o real só com o real.
+    const parties = sameWorld(
+      await store.list("parties", { filter: { type, active: true } }),
+      order.id,
+    );
     if (parties.length === 1) patch[field] = parties[0].id;
   }
   if (Object.keys(patch).length) await store.update("orders", order.id, patch);

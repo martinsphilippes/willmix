@@ -1,4 +1,5 @@
 import "server-only";
+import { sameWorld } from "@/lib/test-seed/ids";
 
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
@@ -116,11 +117,10 @@ export function closingDecision(
 }
 
 /** O agente do envio automático: o das Configurações ou o único ativo. */
-async function defaultAgent(): Promise<string | null> {
-  const [settings, agents] = await Promise.all([
-    getSettings(),
-    logisticsAgents(),
-  ]);
+async function defaultAgent(orderId: string): Promise<string | null> {
+  const [settings, all] = await Promise.all([getSettings(), logisticsAgents()]);
+  // Carga de teste só com o agente de teste (docs/CARGA_TESTE.md).
+  const agents = sameWorld(all, orderId);
   const chosen = agents.find((a) => a.id === settings.freightDefaultAgentId);
   return chosen?.id ?? (agents.length === 1 ? agents[0].id : null);
 }
@@ -128,7 +128,7 @@ async function defaultAgent(): Promise<string | null> {
 async function closeBooking(
   decision: Extract<ClosingDecision, { action: "send" }>,
 ): Promise<boolean> {
-  const agent = await defaultAgent();
+  const agent = await defaultAgent(decision.orderIds[0]);
   const booking = await saveSeaBooking(null, {
     orderIds: decision.orderIds,
     logisticsId: agent,

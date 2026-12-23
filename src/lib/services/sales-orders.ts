@@ -1,5 +1,6 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
+import { isTestId } from "@/lib/test-seed/ids";
 
 import { canOpen } from "@/lib/auth/screens";
 import { ForbiddenError, isAdmin, isWellmix } from "@/lib/auth/permissions";
@@ -415,6 +416,8 @@ export async function confirmSalesOrder(user: User, id: string) {
 
 /** Pedido de venda no Sankhya (TOP de venda; cliente e produtos com código). */
 async function sendToSankhya(order: SalesOrder): Promise<SalesOrder> {
+  // Carga de teste (docs/CARGA_TESTE.md): a venda não sai do portal.
+  if (isTestId(order.id)) return order;
   const store = getStore();
   const top = (await getSettings()).salesTop;
   const { getSankhyaErpSettings } =

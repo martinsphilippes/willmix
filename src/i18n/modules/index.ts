@@ -115,6 +115,7 @@ import * as flow from "./flow";
 import * as orderSummary from "./order-summary";
 import * as replenishmentSankhya from "./replenishment-sankhya";
 import * as rollout from "./rollout";
+import * as testSeed from "./test-seed";
 import * as autoTranslate from "./auto-translate";
 import * as milestones from "./milestones";
 import * as milestoneMigration from "./milestone-migration";
@@ -312,6 +313,7 @@ export const modulesPt = {
   ...orderSummary.pt,
   ...replenishmentSankhya.pt,
   ...rollout.pt,
+  ...testSeed.pt,
   ...autoTranslate.pt,
   ...milestones.pt,
   ...milestoneMigration.pt,
@@ -540,6 +542,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...orderSummary.en,
   ...replenishmentSankhya.en,
   ...rollout.en,
+  ...testSeed.en,
   ...autoTranslate.en,
   ...milestones.en,
   ...milestoneMigration.en,
@@ -768,6 +771,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...orderSummary.zh,
   ...replenishmentSankhya.zh,
   ...rollout.zh,
+  ...testSeed.zh,
   ...autoTranslate.zh,
   ...milestones.zh,
   ...milestoneMigration.zh,

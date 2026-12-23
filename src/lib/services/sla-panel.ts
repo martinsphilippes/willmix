@@ -1,4 +1,5 @@
 import "server-only";
+import { withoutTests } from "@/lib/test-seed/ids";
 import { withoutPlaceholder } from "@/lib/placeholder-name";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 
@@ -753,7 +754,8 @@ export async function rebuildSlaDone(now: Date = new Date()): Promise<SlaDone> {
     { filter: { status: "done" } },
   ).catch(() => [] as DoneRow[]);
   const since = new Date(now.getTime() - WINDOW_MS).toISOString();
-  const done = rows.filter(
+  // O "no prazo" mede o trabalho de verdade (docs/CARGA_TESTE.md).
+  const done = withoutTests(rows).filter(
     (s) =>
       !!s.completedAt &&
       !!s.dueAt &&

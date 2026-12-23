@@ -201,6 +201,47 @@ export class MemoryStore implements Store {
     this.save();
   }
 
+  async removeTestRows(table: TableName, columns: string[]) {
+    const isTest = (r: BaseRow) =>
+      columns.some((c) => {
+        const v = (r as unknown as Record<string, unknown>)[c];
+        return typeof v === "string" && v.startsWith("tst-");
+      });
+    const list = this.db[table] as BaseRow[];
+    const gone = list.filter(isTest) as unknown as Record<string, unknown>[];
+    (this.db[table] as BaseRow[]) = list.filter((r) => !isTest(r));
+    if (gone.length) this.save();
+    return table === "documents"
+      ? gone
+          .flatMap((r) => [r.storageKey, r.thumbKey])
+          .filter((k): k is string => typeof k === "string" && !!k)
+      : [];
+  }
+
+  async upsertRaw<K extends TableName>(
+    table: K,
+    rows: Record<string, unknown>[],
+  ) {
+    const ids = new Set(rows.map((r) => r.id));
+    (this.db[table] as BaseRow[]) = [
+      ...(this.db[table] as BaseRow[]).filter((r) => !ids.has(r.id)),
+      ...(clone(rows) as unknown as BaseRow[]),
+    ];
+    this.save();
+  }
+
+  async putFileAt(key: string, bytes: Uint8Array, mime: string) {
+    if (!this.persist) {
+      this.memFiles.set(key, { bytes, name: key, mime });
+      return;
+    }
+    writeFileSync(join(this.filesDir, key), bytes);
+    writeFileSync(
+      join(this.filesDir, `${key}.json`),
+      JSON.stringify({ name: key, mime }),
+    );
+  }
+
   async putFile(
     bytes: Uint8Array,
     name: string,

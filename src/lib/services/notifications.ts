@@ -1,6 +1,7 @@
 import { ownsUser, userFilter } from "@/lib/auth/profile-view";
 import { linkInPhase } from "@/lib/auth/phase";
 import "server-only";
+import { isTestId, TEST_PREFIX } from "@/lib/test-seed/ids";
 
 import {
   getStore,
@@ -11,7 +12,7 @@ import {
   type User,
 } from "@/lib/db";
 import type { NewRow } from "@/lib/db/store";
-import { WELLMIX_ROLES } from "@/lib/auth/permissions";
+import { isWellmix, WELLMIX_ROLES } from "@/lib/auth/permissions";
 import { isPathReleased } from "@/lib/rollout";
 import { isLocale, translator, type Translate } from "@/i18n";
 
@@ -106,7 +107,12 @@ export async function isHeldOrderLink(link: string | undefined | null) {
 
 export async function notify(target: NotifyTarget, message: NotifyMessage) {
   if (await isHeldOrderLink(message.link)) return;
-  const users = await resolveUsers(target);
+  // Carga de teste (docs/CARGA_TESTE.md): o aviso de um item de teste nunca
+  // chega a um login de fora de verdade, e nenhum deles vira e-mail.
+  const test = JSON.stringify([target, message.link]).includes(TEST_PREFIX);
+  const users = (await resolveUsers(target)).filter(
+    (u) => !test || isTestId(u.id) || isWellmix(u),
+  );
   const kind = message.kind ?? "info";
   const actor =
     message.actor === undefined
@@ -144,7 +150,7 @@ export async function notify(target: NotifyTarget, message: NotifyMessage) {
       actor,
     };
     await createNotification({ ...row, channel: "inapp", status: "sent" });
-    if (!message.inAppOnly)
+    if (!message.inAppOnly && !test && !isTestId(user.id))
       mail.push({ user, subject: row.subject, body: row.body });
   }
   if (mail.length) {

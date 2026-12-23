@@ -1,3 +1,4 @@
+import { isTestId } from "@/lib/test-seed/ids";
 import { NOT_NULL, type FilterValue } from "@/lib/db/store";
 
 /*
@@ -53,7 +54,23 @@ export function viewLensOf(user: object | null | undefined): ViewLens | null {
 
 /** O login da requisição é a lente de um perfil (visão do administrador)? */
 export const isProfileView = (user: { id: string } | null | undefined) =>
-  user?.id === VIEW_ID;
+  user?.id === VIEW_ID || viewLensOf(user) !== null;
+
+/*
+ * Com a carga de teste ligada (docs/CARGA_TESTE.md), a lente usa o login e a
+ * empresa de teste do perfil, para as ações nos artefatos de teste gravarem
+ * como ele. O que faz dela uma lente é estar em `lensByUser`, não o id.
+ */
+const isLens = (user: object, id: string | null | undefined) =>
+  id === VIEW_ID || viewLensOf(user) !== null;
+
+/**
+ * A lente agindo num artefato de teste: ela tem o login de teste do perfil e
+ * a linha é de teste, então a ação vale (docs/CARGA_TESTE.md). No real, a
+ * visão continua só consulta.
+ */
+export const viewActsOn = (user: { id: string }, id: string) =>
+  isTestId(user.id) && isTestId(id);
 
 type PartyOwner = { partyId?: string | null };
 type UserOwner = { id: string };
@@ -66,7 +83,7 @@ export function ownsParty(
   user: PartyOwner,
   id: string | null | undefined,
 ): boolean {
-  if (user.partyId !== VIEW_ID) return id === user.partyId;
+  if (!user.partyId || !isLens(user, user.partyId)) return id === user.partyId;
   if (!id) return false;
   // A lente fica guardada no próprio login (objeto da requisição).
   const lens = viewLensOf(user);
@@ -78,7 +95,7 @@ export function ownsParty(
  * antes) ou, na lente, os parceiros do perfil (qualquer um preenchido).
  */
 export function partyFilter(user: PartyOwner): FilterValue {
-  if (user.partyId !== VIEW_ID) return user.partyId ?? null;
+  if (!user.partyId || !isLens(user, user.partyId)) return user.partyId ?? null;
   const ids = viewLensOf(user)?.partyIds;
   if (!ids) return NOT_NULL;
   return ids.size ? [...ids] : ["~none"];
@@ -86,13 +103,13 @@ export function partyFilter(user: PartyOwner): FilterValue {
 
 /** O login `id` é "o login"? Na lente: qualquer login do perfil. */
 export function ownsUser(user: UserOwner, id: string | null | undefined) {
-  if (user.id !== VIEW_ID) return id === user.id;
+  if (!isLens(user, user.id)) return id === user.id;
   return !!id && !!viewLensOf(user)?.userIds.has(id);
 }
 
 /** Filtro do banco pelo login (na lente, os logins do perfil). */
 export function userFilter(user: UserOwner): FilterValue {
-  if (user.id !== VIEW_ID) return user.id;
+  if (!isLens(user, user.id)) return user.id;
   const ids = viewLensOf(user)?.userIds;
   return ids?.size ? [...ids] : ["~none"];
 }
@@ -106,7 +123,7 @@ export function ownsRequester(
   user: UserOwner,
   id: string | null | undefined,
 ): boolean {
-  return user.id === VIEW_ID || id === user.id;
+  return isLens(user, user.id) || id === user.id;
 }
 
 /** Filtro "pedido por este login" (vazio na lente: qualquer um). */
@@ -114,5 +131,7 @@ export function requesterScope<F extends string>(
   user: UserOwner,
   field: F,
 ): Partial<Record<F, string>> {
-  return user.id === VIEW_ID ? {} : ({ [field]: user.id } as Record<F, string>);
+  return isLens(user, user.id)
+    ? {}
+    : ({ [field]: user.id } as Record<F, string>);
 }

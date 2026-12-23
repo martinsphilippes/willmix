@@ -574,7 +574,10 @@ export async function loadTowerTotals(): Promise<TowerTotals> {
     summary = summarizeFinance(rows);
   } else {
     // Só o que foi lançado (sem estimar pelo câmbio do dia).
-    ({ rows, summary } = await loadFinance({ estimate: false }));
+    ({ rows, summary } = await loadFinance({
+      estimate: false,
+      realOnly: true,
+    }));
   }
   return buildTowerTotals(
     rows,

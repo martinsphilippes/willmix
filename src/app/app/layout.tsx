@@ -1,3 +1,4 @@
+import { isTestId } from "@/lib/test-seed/ids";
 import { loginLabel } from "@/lib/auth/login-id";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -621,7 +622,12 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                   role="status"
                 >
                   <span>
-                    {t("profileView.banner", { profile: viewLabel ?? "" })}
+                    {t(
+                      isTestId(user.id)
+                        ? "profileView.bannerTest"
+                        : "profileView.banner",
+                      { profile: viewLabel ?? "" },
+                    )}
                   </span>
                   <form action={setProfileViewAction}>
                     <input type="hidden" name="profile" value="" />

@@ -338,13 +338,22 @@ export default async function SettingsPage({
              virou item de Cadastros e o Sankhya, item próprio do menu
              (dono, 02/12/2026; docs/SETTINGS.md). */
           user.role === "admin" ? (
-            <LinkButton
-              href="/app/settings/phase"
-              variant="secondary"
-              data-settings-phase
-            >
-              {t("rollout.link")}
-            </LinkButton>
+            <>
+              <LinkButton
+                href="/app/settings/test-seed"
+                variant="secondary"
+                data-settings-test-seed
+              >
+                {t("testSeed.link")}
+              </LinkButton>
+              <LinkButton
+                href="/app/settings/phase"
+                variant="secondary"
+                data-settings-phase
+              >
+                {t("rollout.link")}
+              </LinkButton>
+            </>
           ) : null
         }
       />

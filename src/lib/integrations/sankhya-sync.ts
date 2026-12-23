@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestId } from "@/lib/test-seed/ids";
 import {
   getStore,
   type Order,
@@ -303,6 +304,8 @@ export async function syncParty(
   erp: SankhyaErpSettings,
   kind: SyncKind,
 ): Promise<Logged> {
+  if (isTestId(party.id))
+    throw new Error("empresa da carga de teste não vai ao Sankhya");
   const store = getStore();
   let result: Logged;
   try {
@@ -655,7 +658,9 @@ export async function listPendingSync(
     parties: parties
       .filter(
         (p) =>
-          SYNC_PARTY_TYPES.has(p.type) && !p.sankhyaCode?.startsWith("EMP-"),
+          SYNC_PARTY_TYPES.has(p.type) &&
+          !isTestId(p.id) &&
+          !p.sankhyaCode?.startsWith("EMP-"),
       )
       .map((row) => ({ row, kind: pendingKind(row, since) }))
       .filter((p): p is { row: Party; kind: SyncKind } => p.kind !== null),
@@ -929,7 +934,8 @@ export async function syncSoon(
     const store = getStore();
     if (entity === "party") {
       const row = await store.get("parties", id);
-      if (!row || !SYNC_PARTY_TYPES.has(row.type)) return;
+      // Empresa da carga de teste (docs/CARGA_TESTE.md): só no portal.
+      if (!row || isTestId(row.id) || !SYNC_PARTY_TYPES.has(row.type)) return;
       const kind = pendingKind(row, erp.syncSince);
       if (kind) await syncParty(user, row, erp, kind);
     } else {

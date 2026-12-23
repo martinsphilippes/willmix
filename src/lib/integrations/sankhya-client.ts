@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNotInView } from "@/lib/db/test-scope";
 
 /*
  * Cliente da API do Sankhya Om pelo API Gateway (docs/SANKHYA.md).
@@ -314,6 +315,7 @@ export async function uploadSessionFile(
   file: { bytes: Uint8Array; name: string; mime: string },
   options: SankhyaClientOptions = {},
 ): Promise<void> {
+  await assertNotInView();
   if (!/^[A-Za-z0-9_]{1,60}$/.test(sessionKey))
     throw new SankhyaError("sankhya_service", "chave de arquivo inválida");
   const body = new FormData();
@@ -616,6 +618,7 @@ export async function datasetSave(
   input: DatasetSaveInput,
   options: SankhyaClientOptions = {},
 ): Promise<SankhyaTable> {
+  await assertNotInView();
   if (!ENTITY_NAME.test(input.entity))
     throw new SankhyaError(
       "sankhya_service",
@@ -659,6 +662,7 @@ export async function datasetRemove(
   input: { entity: string; pk: Record<string, string | number> },
   options: SankhyaClientOptions = {},
 ): Promise<void> {
+  await assertNotInView();
   const keys = Object.keys(input.pk);
   if (!ENTITY_NAME.test(input.entity) || !keys.length)
     throw new SankhyaError(
@@ -730,6 +734,7 @@ export async function createNote(
   input: NoteInput,
   options: SankhyaClientOptions = {},
 ): Promise<{ nunota: string | null }> {
+  await assertNotInView();
   if (!input.items.length)
     throw new SankhyaError("sankhya_service", "nota sem itens");
   const json = await callService(
@@ -755,6 +760,7 @@ export async function upsertNoteItems(
   informPrice = true,
   options: SankhyaClientOptions = {},
 ) {
+  await assertNotInView();
   let last: unknown = null;
   for (const item of items) {
     const json = await callService(
@@ -787,6 +793,7 @@ export async function cancelNotes(
   justification: string,
   options: SankhyaClientOptions = {},
 ) {
+  await assertNotInView();
   const json = await callService(
     "CACSP.cancelarNota",
     {
@@ -807,6 +814,7 @@ export async function invoiceNotes(
   targetTop: string | number,
   options: SankhyaClientOptions & { date?: string; series?: string } = {},
 ) {
+  await assertNotInView();
   const json = await callService(
     "SelecaoDocumentoSP.faturar",
     {

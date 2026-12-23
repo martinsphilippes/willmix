@@ -1,4 +1,5 @@
 import "server-only";
+import { withoutTests } from "@/lib/test-seed/ids";
 import { realName } from "@/lib/placeholder-name";
 import {
   columnsExcept,
@@ -654,6 +655,8 @@ export async function loadFinance(
   options: {
     /** Câmbio do dia e da venda (estimativa da margem). A Control Tower não usa. */
     estimate?: boolean;
+    /** Painéis de dinheiro: sem os pedidos da carga de teste (docs/CARGA_TESTE.md). */
+    realOnly?: boolean;
   } = {},
 ): Promise<{
   rows: OrderFinance[];
@@ -661,12 +664,13 @@ export async function loadFinance(
 }> {
   const store = getStore();
   // Sem a cópia do registro do ERP (sankhyaRefs): mais da metade dos pedidos.
-  const orders = await listColumns(
+  const all = await listColumns(
     store,
     "orders",
     columnsExcept("orders", ["sankhyaRefs"]),
     { orderBy: "number", direction: "desc" },
   );
+  const orders = options.realOnly ? withoutTests(all) : all;
   const lookup = await financeLookup(orders);
   const originOf = await lookup.originCosts();
   const freightOf = await lookup.salesFreights();

@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestId } from "@/lib/test-seed/ids";
 
 import { fromSankhyaLoad } from "@/lib/sankhya-origin";
 import { getStore, type Order, type Requirement, type User } from "@/lib/db";
@@ -141,6 +142,8 @@ export async function runReminders(now: Date = new Date()) {
     // Pedido do histórico do Sankhya em espera: sem avisos (docs/SANKHYA.md;
     // o resumo não leva ao pedido, e `notify` não o barraria pelo link).
     if (!order || !isOrderOpen(order.status) || isHeld(order)) continue;
+    // Carga de teste (docs/CARGA_TESTE.md): fica nas Pendências, sem lembrete.
+    if (isTestId(order.id)) continue;
     // Pedido que veio da carga do Sankhya: sem lembrete, a não ser que as
     // Configurações liguem (dono, 02/12/2026; docs/REMINDERS.md, seção 4).
     if (!settings.sankhyaOrderReminders && fromSankhyaLoad(order)) continue;

@@ -884,7 +884,9 @@ export async function loadTowerBoard(options: {
         )
       : Promise.resolve([]),
     options.finance
-      ? import("./finance").then((m) => m.loadFinance({ estimate: false }))
+      ? import("./finance").then((m) =>
+          m.loadFinance({ estimate: false, realOnly: true }),
+        )
       : Promise.resolve(null),
     ids.length
       ? safe(store.list("order_milestones", { filter: { orderId: ids } }))

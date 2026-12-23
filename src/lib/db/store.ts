@@ -43,6 +43,11 @@ export interface ListOptions<T> {
    * src/lib/sankhya-origin.ts). Só a própria carga e a limpeza usam.
    */
   includeSankhyaLoad?: boolean;
+  /**
+   * Em `users`: traz também os logins da carga de teste, ocultos das listas
+   * (docs/CARGA_TESTE.md). Só a visão por perfil e a própria carga usam.
+   */
+  includeTestLogins?: boolean;
 }
 
 /** As colunas JSON da linha só com as chaves de `jsonKeys` (ausente: nula). */
@@ -199,6 +204,19 @@ export interface Store {
     filter: Filter<Tables[K]>,
     patch: Patch<Tables[K]>,
   ): Promise<void>;
+  /**
+   * Carga de teste (docs/CARGA_TESTE.md): apaga as linhas em que uma das
+   * colunas começa com `tst-` e devolve as chaves de arquivo delas (só em
+   * `documents`). Nunca toca outra linha. Opcional.
+   */
+  removeTestRows?(table: TableName, columns: string[]): Promise<string[]>;
+  /** Grava a linha como veio, com id e datas (carga de teste). Opcional. */
+  upsertRaw?<K extends TableName>(
+    table: K,
+    rows: Record<string, unknown>[],
+  ): Promise<void>;
+  /** Arquivo com a chave escolhida; substitui se existir. Opcional. */
+  putFileAt?(key: string, bytes: Uint8Array, mime: string): Promise<void>;
   /** Quantas linhas casam com o filtro, sem trazê-las. Opcional. */
   count?<K extends TableName>(
     table: K,
