@@ -1136,6 +1136,7 @@ export async function openStrategyBlock(
   for (let i = 0; i < (await heads.count()); i++)
     if (i !== column)
       await heads.nth(i).locator('input[type="checkbox"]').uncheck();
+  const own = await row.locator("[data-strategy-block-cell]").inputValue();
   const others = page.locator(`[data-strategy-block-cell$=":${column}"]`);
   for (let i = 0; i < (await others.count()); i++)
     await others.nth(i).fill("0");
@@ -1144,6 +1145,7 @@ export async function openStrategyBlock(
   const share = row.locator("[data-strategy-block-share]");
   if (cartons) await row.locator("[data-strategy-block-cell]").fill(cartons);
   else if (await share.count()) await share.fill("99");
+  else await row.locator("[data-strategy-block-cell]").fill(own);
   return row;
 }
 
