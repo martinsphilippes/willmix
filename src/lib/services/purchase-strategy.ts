@@ -44,6 +44,8 @@ import { isStockCustomer } from "./stock-party";
 import { countryKey } from "@/lib/order-terms";
 import { servesFamilies } from "@/lib/party-families";
 import { getSettings } from "@/lib/settings";
+import { forEachInChunks } from "@/lib/in-chunks";
+import { isBlockDemand } from "@/lib/strategy-blocks";
 
 /*
  * Estratégia de compra (mapa B10?, dono 15/11/2026; docs/PURCHASE_DEMAND.md).
@@ -689,14 +691,14 @@ export async function linkDemandsToOrder(
     filter: { id: [...demandIds] },
   });
   await store.update("orders", order.id, { demandIds: [...demandIds] });
-  for (const d of demands) {
+  await forEachInChunks(demands, async (d) => {
     await store.update("requests", d.id, {
       status: "ORDERED",
       orderId: order.id,
     });
     if (demandKind(d) === "order" && !isStockCustomer(d.customerId))
       await reserveOnArrival(user, d, order);
-  }
+  });
 }
 
 async function reserveOnArrival(user: User, demand: Request, order: Order) {
@@ -784,24 +786,46 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
       detail: ptText(d.text.detail, values),
     };
   };
-  const drafts: Draft[] = waiting.map((r) =>
+  // A reposição tem uma pendência por bloco (fornecedor e família; dono,
+  // 23/12/2026), que abre o bloco; a encomenda, uma por demanda.
+  const { blocksOf, blockHref } = await import("./strategy-blocks");
+  const blocks = await blocksOf(waiting.filter(isBlockDemand));
+  const drafts: Draft[] = blocks.map((b) =>
     draft({
       kind: "purchase_strategy",
       text: {
-        title: "strategy.task.choose.title",
-        detail:
-          demandKind(r) === "replenishment"
-            ? "strategy.task.choose.detail.replenishment"
-            : "strategy.task.choose.detail.order",
-        values: { product: r.productName, unit: r.unit },
-        numbers: { quantity: r.quantity },
+        title: "strategy.task.block.title",
+        detail: "strategy.task.block.detail",
+        values: {
+          supplier: b.supplierName ?? "—",
+          family: b.family?.name ?? "—",
+          products: new Set(b.demands.map((d) => d.productId)).size,
+          demands: b.demands.length,
+        },
       },
-      link: "/app/purchase-strategy",
+      link: blockHref(b.key),
       dueAt: null,
-      customerId: r.customerId,
-      ownerUserId: r.ownerUserId ?? null,
     }),
   );
+  for (const r of waiting.filter((d) => !isBlockDemand(d)))
+    drafts.push(
+      draft({
+        kind: "purchase_strategy",
+        text: {
+          title: "strategy.task.choose.title",
+          detail:
+            demandKind(r) === "replenishment"
+              ? "strategy.task.choose.detail.replenishment"
+              : "strategy.task.choose.detail.order",
+          values: { product: r.productName, unit: r.unit },
+          numbers: { quantity: r.quantity },
+        },
+        link: "/app/purchase-strategy",
+        dueAt: null,
+        customerId: r.customerId,
+        ownerUserId: r.ownerUserId ?? null,
+      }),
+    );
   // Estratégia com encomenda cancelada ou já em outro pedido (dono,
   // 18/11/2026): não gera o pedido, então a pendência "Gerar pedido" some.
   const toOrder = decisions.filter(
@@ -1037,7 +1061,7 @@ const FAMILY_SUGGESTIONS = 8;
  * do Sankhya quando falta), o nome do cadastro de famílias, quem marcou a
  * família e quem mais forneceu produtos das linhas dela.
  */
-async function familiesForLines(lineIds: readonly string[]): Promise<{
+export async function familiesForLines(lineIds: readonly string[]): Promise<{
   ofLine: Map<string, { key: string; name: string }>;
   linked: Map<string, string[]>;
   history: Map<string, string[]>;
@@ -1123,7 +1147,10 @@ export async function strategyBoard(t: Translate): Promise<{
     filter: { status: "REQUESTED" },
     orderBy: "createdAt",
   });
-  const waiting = requested.filter(inStrategyQueue);
+  // A reposição vai por bloco (src/lib/services/strategy-blocks.ts).
+  const waiting = requested.filter(
+    (r) => inStrategyQueue(r) && !isBlockDemand(r),
+  );
   const productIds = unique(waiting.map((d) => d.productId));
   const [products, customers, references, productLinks] = await Promise.all([
     listByIds(store, "products", productIds),
@@ -1224,13 +1251,7 @@ export async function strategyBoard(t: Translate): Promise<{
       const bookPartners = unique(
         demands.map((d) => d.bookingSource?.partnerId ?? null),
       );
-      // Reposição do Sankhya (dono, 11/12/2026): o fornecedor da Pre-order
-      // 1100 é o principal e já vem marcado.
-      const preOrderSuppliers = unique(
-        demands.map((d) => d.preOrder?.supplierId ?? null),
-      );
       const linkedIds = unique([
-        ...preOrderSuppliers,
         ...bookPartners,
         ...(origin?.supplierIds ?? []),
       ]);
@@ -1396,7 +1417,9 @@ async function runLine(
     productId: productIds.length === 1 ? productIds[0] : null,
     lineId: lineIds.length === 1 ? lineIds[0] : null,
     demandIds: demands.map((d) => d.id),
-    quantity: demands.reduce((sum, d) => sum + d.quantity, 0),
+    quantity: line.plan
+      ? line.plan.items.reduce((sum, i) => sum + i.quantity, 0)
+      : demands.reduce((sum, d) => sum + d.quantity, 0),
     choice: line.choice,
     reference,
     note,
@@ -1415,16 +1438,15 @@ async function runLine(
     recipientIds: quotes ? line.recipientIds : null,
     sendId,
   });
-  for (const d of demands)
-    await store.update("requests", d.id, {
-      purchaseDecisionId: decision.id,
-    });
+  await forEachInChunks(demands, (d) =>
+    store.update("requests", d.id, { purchaseDecisionId: decision.id }),
+  );
   await audit(
     actor,
     "purchase_strategy.choose",
     "purchase_decision",
     decision.id,
-    `Estratégia nº ${decision.number}: ${choiceLabel(line.choice)} para a solicitação nº ${first.number ?? first.id}, ${demands.length} produto(s) (envio nº ${sendNumber})`,
+    `Estratégia nº ${decision.number}: ${line.plan ? `cotar o bloco ${line.plan.supplierName ?? "sem fornecedor"} · ${line.plan.familyName ?? "sem família"}, ${line.plan.items.length} produto(s) de ${demands.length} reposição(ões)` : `${choiceLabel(line.choice)} para a solicitação nº ${first.number ?? first.id}, ${demands.length} produto(s)`} (envio nº ${sendNumber})`,
   );
   if (!quotes) {
     const approvers = await teamHolders("purchaseStrategy.approve");
@@ -1448,6 +1470,7 @@ async function runLine(
     // (`notifyAutoQuote`), com o motivo; o "sem resposta" genérico fica.
     opened = await openQuoteWithRecipients(actor, decision, okIds, now, {
       quietEmpty: !actor,
+      plan: line.plan,
     });
   } catch (error) {
     // A estratégia ficou gravada; a cotação, não: o "Tentar de novo" retoma.
@@ -1594,7 +1617,7 @@ export async function sendStrategy(
  * (o Comprador) ou pela cotação da confirmação do cliente (o portal sozinho,
  * `actor` nulo).
  */
-async function executeSend(
+export async function executeSend(
   actor: User | null,
   lines: StrategySendLine[],
   demands: readonly Request[],
@@ -1651,7 +1674,8 @@ async function executeSend(
     0,
   );
   const products = done.reduce(
-    (sum, l) => sum + (l.demandIds ?? [l.demandId]).length,
+    (sum, l) =>
+      sum + (l.plan?.items.length ?? (l.demandIds ?? [l.demandId]).length),
     0,
   );
   await audit(
@@ -1659,7 +1683,7 @@ async function executeSend(
     "purchase_strategy.send",
     "purchase_strategy_send",
     send.id,
-    `Envio nº ${send.number} da Estratégia de Compra${actor ? "" : " (automático: a encomenda virou cotação sozinha)"}: ${done.length} solicitação(ões), ${products} produto(s), ${sentCount} convite(s) enviado(s), ${pendingRecipients(saved)} parceiro(s) sem receber`,
+    `Envio nº ${send.number} da Estratégia de Compra${actor ? "" : " (automático: a encomenda virou cotação sozinha)"}: ${done.length} ${done.some((l) => l.plan) ? "bloco(s)" : "solicitação(ões)"}, ${products} produto(s), ${sentCount} convite(s) enviado(s), ${pendingRecipients(saved)} parceiro(s) sem receber`,
   );
   return saved;
 }
@@ -2133,7 +2157,7 @@ export async function retryStrategySend(
     if (!quote && !line.quoteId && line.decisionId) {
       const decision = await store.get("purchase_decisions", line.decisionId);
       if (decision?.status === "approved")
-        quote = await createQuoteForDecision(user, decision)
+        quote = await createQuoteForDecision(user, decision, line.plan)
           .then((r) => r.quote)
           .catch(() => null);
     }

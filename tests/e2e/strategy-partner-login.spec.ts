@@ -1,12 +1,16 @@
 import { expect, test } from "./fixtures";
-import { login, openReplenishment, servePartyFamily } from "./helpers";
+import {
+  login,
+  openReplenishment,
+  openStrategyBlock,
+  servePartyFamily,
+} from "./helpers";
 
 /*
  * Gerar o login do parceiro na tela da Estratégia de compra (dono,
  * 20/11/2026; docs/PURCHASE_DEMAND.md, "Login do parceiro na Estratégia"):
  * o fornecedor "Sem login ativo" ganha o acesso ali mesmo, sem ir ao
- * cadastro; criado, ele é conferido de novo, fica Apto e marcado, e a
- * escolha "cotar com outros" continua.
+ * cadastro; criado, ele é conferido de novo e fica Apto e marcado.
  */
 test("Estratégia de compra: o administrador gera o login do parceiro ali mesmo e ele fica Apto", async ({
   page,
@@ -25,12 +29,11 @@ test("Estratégia de compra: o administrador gera o login do parceiro ali mesmo 
   const id = new URL(page.url()).pathname.split("/").pop()!;
   await servePartyFamily(page, id, "20000000");
 
-  // Reposição da jarra; na Estratégia, cotar com outros fornecedores.
-  const demandId = await openReplenishment(page, "UTL-001", "4000");
-  await page.goto("/app/purchase-strategy");
-  const line = page.locator(`[data-strategy-line="${demandId}"]`);
-  await line.locator('[data-strategy-choice="quote"]').check();
-  const row = line.locator(`[data-strategy-recipient="${id}"]`);
+  // Reposição da jarra; no bloco dela, os outros parceiros da família.
+  await openReplenishment(page, "UTL-001", "4000");
+  await openStrategyBlock(page, "UTL-001");
+  await page.locator("[data-strategy-block-others] summary").click();
+  const row = page.locator(`[data-strategy-recipient="${id}"]`);
   await expect(row).toHaveAttribute("data-strategy-recipient-ok", "0");
   await expect(row.locator("[data-strategy-recipient-issues]")).toContainText(
     "Sem login ativo",
@@ -53,10 +56,9 @@ test("Estratégia de compra: o administrador gera o login do parceiro ali mesmo 
   await expect(done.locator("[data-partner-login-password]")).toHaveText(
     password,
   );
-  // Conferido de novo: Apto e marcado; a escolha continua.
+  // Conferido de novo: Apto e marcado.
   await expect(row).toHaveAttribute("data-strategy-recipient-ok", "1");
   await expect(
-    line.locator(`[data-strategy-recipient-box="${id}"]`),
+    page.locator(`[data-strategy-recipient-box="${id}"]`),
   ).toBeChecked();
-  await expect(line.locator('[data-strategy-choice="quote"]')).toBeChecked();
 });

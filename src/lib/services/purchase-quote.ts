@@ -12,6 +12,8 @@ import {
   type SupplierRequest,
   type User,
 } from "@/lib/db";
+import type { StrategyBlockPlan } from "@/lib/db/schema";
+import { forEachInChunks } from "@/lib/in-chunks";
 import { SHEET_CURRENCIES, SHEET_INCOTERMS } from "@/lib/db/schema";
 import { assertCan, can, holdersOf } from "@/lib/auth/function-access";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
@@ -329,6 +331,34 @@ export function quoteItemsFor(
 }
 
 /**
+ * Os itens da cotação de um bloco (dono, 23/12/2026): os produtos do bloco,
+ * com a quantidade e a programação ajustadas lá no lugar da soma das
+ * demandas; o resto (especificação, inner) vem delas.
+ */
+export function quoteItemsForPlan(
+  demands: readonly Request[],
+  products: readonly Pick<Product, "id" | "name">[],
+  plan: StrategyBlockPlan,
+): PurchaseQuoteItem[] {
+  const base = quoteItemsFor(demands, products);
+  return plan.items.flatMap((p) => {
+    const item = base.find((i) => i.productId === p.productId);
+    return item
+      ? [
+          {
+            ...item,
+            quantity: p.quantity,
+            unit: p.unit,
+            schedule: p.schedule,
+            desiredAt: p.schedule?.items[0]?.expectedAt ?? item.desiredAt,
+            planned: true,
+          },
+        ]
+      : [];
+  });
+}
+
+/**
  * Cria a cotação de compra da estratégia (sem convidar ninguém): os itens,
  * o prazo de cada parceiro e as demandas em "cotação aberta". Uma cotação só
  * por estratégia: chamada de novo, devolve a que já existe.
@@ -337,6 +367,8 @@ export async function createQuoteForDecision(
   /** Nulo = o portal sozinho (cotação na confirmação do cliente). */
   user: User | null,
   decision: PurchaseDecision,
+  /** O bloco por fornecedor e família (as quantidades ajustadas nele). */
+  plan?: StrategyBlockPlan,
 ): Promise<{ quote: PurchaseQuote; fresh: boolean }> {
   const store = getStore();
   if (decision.choice === "last_supplier" || decision.status !== "approved")
@@ -354,7 +386,9 @@ export async function createQuoteForDecision(
   const products = await store.list("products", {
     filter: { id: productIds },
   });
-  const items = quoteItemsFor(demands, products);
+  const items = plan
+    ? quoteItemsForPlan(demands, products, plan)
+    : quoteItemsFor(demands, products);
   const lineIds = [
     ...new Set(products.map((p) => p.lineId).filter(Boolean)),
   ] as string[];
@@ -379,8 +413,9 @@ export async function createQuoteForDecision(
     emptyNotifiedAt: null,
   });
   await store.update("purchase_decisions", decision.id, { quoteId: quote.id });
-  for (const d of demands)
-    await store.update("requests", d.id, { status: "RFQ_OPEN" });
+  await forEachInChunks(demands, (d) =>
+    store.update("requests", d.id, { status: "RFQ_OPEN" }),
+  );
   return { quote, fresh: true };
 }
 
@@ -400,9 +435,13 @@ export async function openQuoteWithRecipients(
    * motivo (a cotação automática da encomenda); o "sem resposta" fica marcado
    * como avisado.
    */
-  opts: { quietEmpty?: boolean } = {},
+  opts: { quietEmpty?: boolean; plan?: StrategyBlockPlan } = {},
 ): Promise<{ quote: PurchaseQuote; results: InviteResult[] }> {
-  const { quote, fresh } = await createQuoteForDecision(user, decision);
+  const { quote, fresh } = await createQuoteForDecision(
+    user,
+    decision,
+    opts.plan,
+  );
   const results = await inviteSuppliers(quote, [...new Set(recipientIds)], now);
   const sent = results.filter((r) => r.status === "sent").length;
   if (fresh)
@@ -920,8 +959,9 @@ export async function decideWinner(
     approvalNote: input.note?.trim() || null,
     supplierRequestIds: requests.map((r) => r.id),
   });
-  for (const id of quote.demandIds)
-    await store.update("requests", id, { status: "SUPPLIER_SELECTED" });
+  await forEachInChunks(quote.demandIds, (id) =>
+    store.update("requests", id, { status: "SUPPLIER_SELECTED" }),
+  );
   await audit(
     user,
     "purchase_quote.approve",
@@ -1115,6 +1155,8 @@ async function supplierRequestsFromWinner(
       decisionNote: null,
       createdByUserId: user.id,
       productId: item.productId,
+      // As programações do bloco (dono, 23/12/2026) seguem até o pedido.
+      ...(item.planned && item.schedule ? { schedule: item.schedule } : {}),
       productAction: "linked",
       productLinkedAt: now.toISOString(),
       productLinkedByUserId: user.id,
@@ -1226,11 +1268,12 @@ export async function backToStrategy(
     status: "rejected",
     approvalNote: "Pre-order de compra cancelada: voltou para a estratégia.",
   });
-  for (const id of quote.demandIds)
-    await store.update("requests", id, {
+  await forEachInChunks(quote.demandIds, (id) =>
+    store.update("requests", id, {
       status: "REQUESTED",
       purchaseDecisionId: null,
-    });
+    }),
+  );
   await audit(
     user,
     "purchase_quote.back_to_strategy",

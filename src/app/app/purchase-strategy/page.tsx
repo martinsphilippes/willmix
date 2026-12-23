@@ -2,18 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isAdmin, isWellmix } from "@/lib/auth/permissions";
-import { PORTAL_MIN_PASSWORD } from "@/lib/services/portal-access";
+import { isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { LOCALE_NAMES, productNameText } from "@/i18n";
+import { productNameText } from "@/i18n";
 import { getStore, type LastPurchase, type Request } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
-import {
-  RECIPIENT_ISSUES,
-  RECIPIENT_WARNINGS,
-} from "@/lib/purchase-recipients";
 import {
   canApproveStrategy,
   canChooseStrategy,
@@ -52,6 +47,17 @@ import {
   type StrategyTexts,
 } from "./_components/strategy-queue";
 import { PackingCells, type PackingTexts } from "./_components/packing-cells";
+import {
+  blockSubjects,
+  firstTouch,
+  partnerLoginSetup,
+  planTitle,
+  recipientTexts,
+  StrategyBlockPage,
+  strategyBlockRows,
+  StrategyBlocksTable,
+} from "./_components/strategy-block-view";
+import { waitingBlocks } from "@/lib/services/strategy-blocks";
 import {
   CARD_PRODUCTS,
   CompactPack,
@@ -124,7 +130,11 @@ export default async function PurchaseStrategyPage({
     reopened,
     tab: tabParam,
     view: viewParam,
+    block: blockParam,
   } = await searchParams;
+  // Um bloco da reposição (fornecedor e família; dono, 23/12/2026).
+  if (typeof blockParam === "string" && blockParam)
+    return <StrategyBlockPage user={user} blockKey={blockParam} />;
   // Cards ou tabela (dono, 23/11/2026): o endereço manda; sem ele, a última
   // escolha lembrada no navegador; sem nada, os cards de sempre.
   const viewCookie = (await cookies()).get(STRATEGY_VIEW_COOKIE)?.value;
@@ -144,8 +154,9 @@ export default async function PurchaseStrategyPage({
         : "waiting";
   const t = await getT();
   const store = getStore();
-  const [board, decisions, sends] = await Promise.all([
+  const [board, blocks, decisions, sends] = await Promise.all([
     strategyBoard(t),
+    waitingBlocks(),
     openDecisions(),
     recentStrategySends(30),
   ]);
@@ -181,7 +192,7 @@ export default async function PurchaseStrategyPage({
   // "Embalagem e cubagem na Estratégia"): as fontes da ficha completa de
   // cada encomenda, numa leitura só para a fila e "Em andamento".
   const queueDemands = board.lines.map((l) => l.demand);
-  const [parties, packings] = await Promise.all([
+  const [parties, packings, blockRows] = await Promise.all([
     listByIds(
       store,
       "parties",
@@ -193,6 +204,7 @@ export default async function PurchaseStrategyPage({
         (d) => !queueDemands.some((q) => q.id === d.id),
       ),
     ]),
+    tab === "waiting" ? strategyBlockRows(user, blocks) : [],
   ]);
   const partyName = (id: string) =>
     parties.find((p) => p.id === id)?.name ?? "—";
@@ -218,10 +230,10 @@ export default async function PurchaseStrategyPage({
   };
   const deskSubjects: { subject: StepTouchSubject; subjectId: string }[] =
     tab === "waiting"
-      ? board.groups.map((g) => ({
-          subject: "request",
-          subjectId: groupSubject(g.demandIds),
-        }))
+      ? [
+          ...board.groups.map((g) => groupSubject(g.demandIds)),
+          ...new Set(blocks.flatMap(blockSubjects)),
+        ].map((subjectId) => ({ subject: "request", subjectId }))
       : tab === "open"
         ? decisions.map((d) => ({
             subject: "purchase_decision",
@@ -454,25 +466,10 @@ export default async function PurchaseStrategyPage({
     none: t("strategy.recipients.none"),
     search: t("strategy.recipients.search"),
     added: t("strategy.recipients.added"),
-    checking: t("strategy.recipients.checking"),
     allOk: t("strategy.recipients.allOk"),
     clear: t("strategy.recipients.clear"),
-    logins: t("strategy.recipients.logins"),
-    ok: t("strategy.recipients.ok"),
+    ...recipientTexts(t),
     lastBadge: t("strategy.recipients.lastBadge"),
-    issues: Object.fromEntries(
-      RECIPIENT_ISSUES.map((i) => [
-        i,
-        t(`strategy.issue.${i}` as DictionaryKey),
-      ]),
-    ),
-    warnings: Object.fromEntries(
-      RECIPIENT_WARNINGS.map((w) => [
-        w,
-        t(`strategy.warning.${w}` as DictionaryKey),
-      ]),
-    ),
-    fix: t("strategy.issue.fix"),
     review: t("strategy.review"),
     reviewNone: t("strategy.review.none"),
     chooseOne: t("strategy.card.chooseOne"),
@@ -1160,7 +1157,7 @@ export default async function PurchaseStrategyPage({
         data-strategy-tabs={tab}
         tabs={(
           [
-            ["waiting", board.groups.length],
+            ["waiting", blocks.length + board.groups.length],
             ["open", decisions.length],
             ["sent", sentRows.length],
           ] as const
@@ -1174,7 +1171,8 @@ export default async function PurchaseStrategyPage({
         }))}
         // Enviadas já é uma tabela: a escolha vale nas outras duas abas.
         end={
-          tab === "sent" ? null : (
+          tab === "sent" ||
+          (tab === "waiting" && !board.groups.length) ? null : (
             <StrategyViewToggle
               view={view}
               chosen={viewParam === "table" || viewParam === "cards"}
@@ -1194,69 +1192,51 @@ export default async function PurchaseStrategyPage({
 
       {tab === "waiting" ? (
         <>
-          <StrategyQueue
-            view={view}
-            tableTexts={{
-              heads: [
-                t("strategyTable.request"),
-                t("strategyTable.customer"),
-                t("strategyTable.origin"),
-                t("strategyTable.products"),
-                t("strategyTable.pieces"),
-                t("strategyTable.boxes"),
-                t("strategyTable.cbm"),
-                // Uma informação por coluna (dono, 06/12/2026): o fornecedor
-                // e o preço da última compra em colunas próprias; o preço só
-                // para quem vê o preço de compra.
-                t("strategyTable.lastSupplier"),
-                ...(seesPrice ? [t("strategyTable.lastPrice")] : []),
-                t("strategyTable.choice"),
-              ],
-              open: t("strategyTable.open"),
-              close: t("strategyTable.close"),
-              productsN: t("strategyTable.productsN", { n: "{n}" }),
-              showLastPrice: seesPrice,
-            }}
-            lines={lines}
-            groups={groups}
-            checks={Object.fromEntries(board.checks)}
-            texts={texts}
-            canChoose={canChoose}
-            // Gerar o login do parceiro aqui (dono, 20/11/2026): só o
-            // administrador (docs/EQUIPE_ACESSOS.md, R5).
-            partnerLogin={
-              isAdmin(user)
-                ? {
-                    minPassword: PORTAL_MIN_PASSWORD,
-                    texts: {
-                      open: t("partnerLogin.open"),
-                      loading: t("partnerLogin.loading"),
-                      title: t("partnerLogin.title"),
-                      login: t("reqFix.customerLogin.login"),
-                      loginHint: t("partnerLogin.loginHint"),
-                      name: t("reqFix.customerLogin.name"),
-                      password: t("reqFix.customerLogin.password"),
-                      passwordHint: t("partnerLogin.passwordHint", {
-                        n: PORTAL_MIN_PASSWORD,
-                      }),
-                      locale: t("partnerLogin.locale"),
-                      localeNames: LOCALE_NAMES,
-                      submit: t("partnerLogin.submit"),
-                      working: t("reqFix.customerLogin.working"),
-                      cancel: t("partnerLogin.cancel"),
-                      done: t("partnerLogin.done"),
-                      changeHint: t("partnerLogin.changeHint"),
-                      portal: t("reqFix.portal"),
-                      loginLabel: t("reqFix.login"),
-                      passwordLabel: t("reqFix.customerLogin.password"),
-                      copy: t("reqFix.copy"),
-                      copied: t("reqFix.copied"),
-                      copyFailed: t("reqFix.copyFailed"),
-                    },
-                  }
-                : null
-            }
+          <StrategyBlocksTable
+            t={t}
+            rows={blockRows}
+            touchTexts={touchTexts}
+            touchOf={(row) => firstTouch(row.subjectIds.map(touchOf))}
           />
+          {board.groups.length ? (
+            <section className="mt-4">
+              <h2 className="mb-2 text-sm font-semibold text-zinc-900">
+                {t("strategyBlock.requestsTitle", { n: board.groups.length })}
+              </h2>
+              <StrategyQueue
+                view={view}
+                tableTexts={{
+                  heads: [
+                    t("strategyTable.request"),
+                    t("strategyTable.customer"),
+                    t("strategyTable.origin"),
+                    t("strategyTable.products"),
+                    t("strategyTable.pieces"),
+                    t("strategyTable.boxes"),
+                    t("strategyTable.cbm"),
+                    // Uma informação por coluna (dono, 06/12/2026): o fornecedor
+                    // e o preço da última compra em colunas próprias; o preço só
+                    // para quem vê o preço de compra.
+                    t("strategyTable.lastSupplier"),
+                    ...(seesPrice ? [t("strategyTable.lastPrice")] : []),
+                    t("strategyTable.choice"),
+                  ],
+                  open: t("strategyTable.open"),
+                  close: t("strategyTable.close"),
+                  productsN: t("strategyTable.productsN", { n: "{n}" }),
+                  showLastPrice: seesPrice,
+                }}
+                lines={lines}
+                groups={groups}
+                checks={Object.fromEntries(board.checks)}
+                texts={texts}
+                canChoose={canChoose}
+                // Gerar o login do parceiro aqui (dono, 20/11/2026): só o
+                // administrador (docs/EQUIPE_ACESSOS.md, R5).
+                partnerLogin={partnerLoginSetup(user, t)}
+              />
+            </section>
+          ) : null}
         </>
       ) : null}
 
@@ -1390,13 +1370,22 @@ export default async function PurchaseStrategyPage({
                 const demands = (line.demandIds ?? [line.demandId])
                   .map((id) => sentDemands.find((d) => d.id === id))
                   .filter((d): d is Request => !!d);
-                const shown = demands.slice(0, 3);
-                const numbers = shown
-                  .map((d) => (d.number ? `#${d.number}` : null))
-                  .filter((n): n is string => !!n);
-                const more =
-                  demands.length > shown.length
-                    ? ` ${t("strategy.sent.more", { n: demands.length - shown.length })}`
+                // O bloco (dono, 23/12/2026): os produtos sem repetir.
+                const names = [
+                  ...new Set(
+                    demands.map((d) => productNameText(t, d.productName)),
+                  ),
+                ];
+                const shownNames = names.slice(0, 3);
+                const requestNumbers = [
+                  ...new Set(
+                    demands.flatMap((d) => (d.number ? [d.number] : [])),
+                  ),
+                ];
+                const shown = requestNumbers.slice(0, 3);
+                const more = (total: number, seen: number) =>
+                  total > seen
+                    ? ` ${t("strategy.sent.more", { n: total - seen })}`
                     : "";
                 const missing = line.recipients.filter(
                   (r) => r.status === "blocked" || r.status === "failed",
@@ -1422,19 +1411,22 @@ export default async function PurchaseStrategyPage({
                       className="text-right tabular-nums"
                       data-strategy-sent-count
                     >
-                      {demands.length || "—"}
-                    </Td>
-                    <Td>
-                      {numbers.length ? numbers.join(", ") : "—"}
-                      {more}
+                      {line.plan?.items.length ?? (demands.length || "—")}
                     </Td>
                     <Td>
                       {shown.length
-                        ? shown
-                            .map((d) => productNameText(t, d.productName))
-                            .join(", ")
+                        ? shown.map((n) => `#${n}`).join(", ")
                         : "—"}
-                      {more}
+                      {more(requestNumbers.length, shown.length)}
+                    </Td>
+                    <Td>
+                      {line.plan ? (
+                        <span className="block text-xs text-zinc-500">
+                          {planTitle(line.plan, t)}
+                        </span>
+                      ) : null}
+                      {shownNames.join(", ") || "—"}
+                      {more(names.length, shownNames.length)}
                     </Td>
                     <Td className="whitespace-nowrap text-zinc-600">
                       {formatDate(send.createdAt, t)}
