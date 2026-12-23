@@ -95,6 +95,8 @@ export function InquiryOrderLines({
     container: { code: string; capacityCbm: number } | null;
     composition: ContainerCompositionLabels;
     gate: OccupancyGateLabels;
+    /** Reposição: o container incompleto passa, confirmado. */
+    confirmShort?: { text: string; send: string } | null;
   };
   /** O que o rascunho guardou (pelo nome do campo). */
   initialTyped?: Record<string, string>;
@@ -411,6 +413,7 @@ export function InquiryOrderLines({
           <ContainerOccupancyGate
             formId={occupancy.formId}
             labels={occupancy.gate}
+            confirmShort={occupancy.confirmShort}
           />
         </CompositionSourceProvider>
       ) : null}

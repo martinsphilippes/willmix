@@ -25,6 +25,7 @@ import type { SupplierSheetBaseline } from "@/lib/db/schema";
 withTempStore();
 
 const { approveQuoteSample } = await import("./helpers/sampling");
+const { closeQuoteWith } = await import("./helpers/quote-close");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -359,6 +360,8 @@ describe("na cotação de compra", () => {
     decline: false,
     currency: "USD",
     incoterm: "EXW",
+    // Plus charge por container: obrigatório no EXW, zero se não houver.
+    incotermValue: 0,
     leadTimeDays: 40,
     port: "Ningbo",
     moq: 500,
@@ -379,6 +382,7 @@ describe("na cotação de compra", () => {
   it("comercial obrigatório: prazo, pedido mínimo e porto (também no EXW)", async () => {
     const quote = await openQuote();
     for (const [patch, code] of [
+      [{ incotermValue: null }, "quote_plus_required"],
       [{ leadTimeDays: null }, "quote_lead_required"],
       [{ moq: null }, "quote_moq_required"],
       [{ port: "  " }, "quote_port_required"],
@@ -692,11 +696,7 @@ describe("na cotação de compra", () => {
     const rC = await responseOf(quote.id, supplierC);
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quote.id, rC.id);
-    await quotes.chooseWinner(buyer, quote.id, rC.id, null, plus(2));
-    const approved = await quotes.decideWinner(director, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quote.id, rC.id, plus(2));
     const [sr] = await getStore().list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });

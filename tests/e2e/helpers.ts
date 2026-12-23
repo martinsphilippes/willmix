@@ -276,6 +276,19 @@ export async function openPartyTab(page: Page, tab: PartyTab) {
   }).toPass();
 }
 
+/**
+ * Abre a caixa de um botão (`QuickDialog`) e devolve a caixa aberta. O clique
+ * antes da hidratação não abre nada: tenta de novo até ela aparecer.
+ */
+export async function openQuickDialog(page: Page, button: Locator) {
+  const dialog = page.locator("dialog[open]");
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await button.click({ timeout: 2_000 });
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  return dialog;
+}
+
 /** O Salvar único da ficha (barra fixa no pé): volta com ?saved=record. */
 export async function savePartyRecord(page: Page) {
   await page.locator("[data-party-save-bar] button").click();
@@ -1318,7 +1331,7 @@ const inspectionStepOf = (orderUrl: string) =>
     .pop()}`;
 
 /** Um vídeo curto de mentira (o portal só confere o tipo). */
-const mp4 = {
+export const mp4 = {
   name: "produto.mp4",
   mimeType: "video/mp4",
   buffer: Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50]),
@@ -1469,8 +1482,13 @@ async function checkPartialInspection(page: Page, step: string) {
   await expect(page.locator("[data-shipping-partial-alert]")).toHaveCount(0);
 }
 
-export async function sendOrderShippingE2E(page: Page, step: string) {
-  await page.goto(`${step}#order-shipping`);
+export async function sendOrderShippingE2E(
+  page: Page,
+  step: string,
+  options: { keepPage?: boolean } = {},
+) {
+  // `keepPage`: a tela já está aberta, com um campo preenchido.
+  if (!options.keepPage) await page.goto(`${step}#order-shipping`);
   const card = page.locator("[data-order-shipping-form]");
   await expect(card).toBeVisible();
   await checkPartialInspection(page, step);
@@ -1498,7 +1516,8 @@ export async function sendOrderShippingE2E(page: Page, step: string) {
   const cartons = card.locator("[data-shipping-cartons]");
   for (let i = 0; i < (await cartons.count()); i++)
     if (!(await cartons.nth(i).inputValue())) await cartons.nth(i).fill("1");
-  await card.locator("[data-shipping-submit]").click();
+  // Na amostra, o envio fica no bloco das caixas.
+  await page.locator("[data-shipping-submit]").first().click();
   await page.waitForURL(/shippingDone=submitted/);
 }
 

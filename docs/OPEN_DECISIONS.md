@@ -52,7 +52,7 @@ Saíram em 21/12/2026, por não terem efeito (decisão D10 do dono, docs/LIMPEZA
 - Compra por demanda (dono, 15/11/2026; docs/PURCHASE_DEMAND.md e docs/MAPA_PROCESSO.md, passos B10, B14, B10? e B13): reposição e encomenda do cliente seguem o mesmo caminho até a estratégia de compra.
   - Pedido da vitrine vira encomenda só para o que o estoque livre ou uma compra a caminho não atende; o resto segue para a ordem de venda.
   - Quem registra e qualifica a encomenda: Vendas, sem aprovador.
-  - Quem escolhe a estratégia de compra e a cotação vencedora: o Comprador, com aprovação da Diretoria de compras. A aprovação fica na própria decisão e na própria cotação, liberada pela ação de permissão (o mecanismo genérico de aprovações saiu em 11/11/2026).
+  - Quem escolhe a estratégia de compra: o Comprador; o pedido direto tem aprovação da Diretoria de compras. A Pre-order de compra é decidida pelo preço campeão e pelo Comprador, sem a Diretoria (dono, 23/12/2026; docs/PURCHASE_DEMAND.md). A aprovação fica na própria decisão, liberada pela ação de permissão (o mecanismo genérico de aprovações saiu em 11/11/2026).
   - Toda compra passa pela cotação e pela Pre-order; o pedido direto ao fornecedor da última compra saiu em 01/12/2026 (docs/INQUIRY_ORDER.md, seção 10).
   - A reposição entra direto na fila da estratégia de compra; a aprovação da Diretoria de compras acontece só na estratégia (B10?).
   - Cotação de compra: 24 h corridas por fornecedor (configurável). Sem resposta em 24 h, o Comprador reabre por mais 24 h, convida outros fornecedores ou volta para "fornecedor da última compra". O vencimento é calculado na leitura; o lembrete antes de vencer usa um agendamento de hora em hora (ou o diário, se o plano da Vercel não permitir).

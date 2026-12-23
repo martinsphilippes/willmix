@@ -171,6 +171,9 @@ import { StepTouchHistoryCard } from "@/components/step-touch-history";
  * alternativas e decide (a resposta é só do fornecedor).
  */
 
+// A confirmação da Pre-order de compra cria os pedidos depois da resposta.
+export const maxDuration = 300;
+
 export default async function SupplierRequestPage({
   params,
   searchParams,

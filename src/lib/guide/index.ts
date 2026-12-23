@@ -24,13 +24,15 @@ export const isGuideKnowledgeFile = (v: unknown): v is GuideKnowledgeFile =>
 
 /**
  * Quem usa (dono, 15/12/2026: "pro usuário do Well e dos admins e também da
- * Maria Luiza"): todo administrador, os logins do Well (os mesmos da Gestão
+ * Maria Luiza"; 23/12/2026: também o Cesar): todo administrador, os logins do Well (os mesmos da Gestão
  * do projeto) e os e-mails desta lista. Para abrir a mais gente, acrescente
  * aqui (o teste confere a lista).
  */
 export const GUIDE_EMAILS: readonly string[] = [
   ...PROJECT_MANAGEMENT_EMAILS,
   "marialuiza.wensel@wellmix.com.br",
+  // Cesar Antonello (dono, 23/12/2026: "liberar ele também para o usuário do cesar").
+  "cesar.antonello@wellmix.com.br",
 ];
 
 type GuideUser = Partial<Pick<User, "email" | "role">> | null | undefined;

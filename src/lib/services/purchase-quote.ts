@@ -9,7 +9,6 @@ import {
   type PurchaseQuoteItem,
   type PurchaseQuoteResponse,
   type Request,
-  type SupplierRequest,
   type User,
 } from "@/lib/db";
 import type { StrategyBlockPlan } from "@/lib/db/schema";
@@ -31,7 +30,6 @@ import { AUTO_ACTOR_ID, isBookKey, quoteItemKey } from "@/lib/purchase-demand";
 import {
   appendQuoteEvent,
   pendingQuoteProposals,
-  quoteProductTerms,
   quoteTermsSummary,
 } from "@/lib/quote-negotiation";
 import {
@@ -43,12 +41,8 @@ import {
   type QuoteSheetInput,
   soldBeforeProducts,
 } from "./supplier-sheets";
-import {
-  quoteNeedsSampling,
-  quoteSamplingReady,
-  quoteSamplingToSend,
-  skippedSampling,
-} from "@/lib/quote-sampling";
+import { quoteNeedsSampling, quoteSamplingToSend } from "@/lib/quote-sampling";
+import { proposalPending } from "@/lib/quote-champion";
 
 /*
  * Cotação de compra (mapa B13; dono, 15/11/2026; docs/PURCHASE_DEMAND.md).
@@ -63,10 +57,9 @@ import {
  * - Um fornecedor só lê a própria resposta: nunca quem mais foi convidado,
  *   as outras respostas nem o cliente da encomenda (conferido aqui, no
  *   servidor).
- * - Encerrado o prazo de todos ou respondidos todos, o Comprador escolhe a
- *   vencedora (ação purchaseQuote.choose) e a Diretoria de compras aprova
- *   (purchaseQuote.approve). Aprovada, vira a Solicitação ao fornecedor (B7)
- *   já preenchida com o preço e a condição cotados.
+ * - Encerrado o prazo de todos ou respondidos todos, começa a rodada do
+ *   preço campeão (dono, 23/12/2026; ./quote-round.ts), que termina em
+ *   pedido, um por fornecedor. A aprovação da Diretoria saiu.
  * - Sem nenhuma resposta: o Comprador reabre por mais um prazo, convida
  *   outros fornecedores ou volta para a estratégia (fornecedor da última
  *   compra).
@@ -83,9 +76,12 @@ export type ResponseState = "open" | "answered" | "declined" | "expired";
 
 /** Situação de uma resposta agora (o vencimento é calculado na leitura). */
 export function responseState(
-  r: Pick<PurchaseQuoteResponse, "status" | "dueAt">,
+  r: Pick<PurchaseQuoteResponse, "status" | "dueAt" | "proposal">,
   now: Date,
 ): ResponseState {
+  // A contraproposta espera por ele até o prazo; vencida, vale o que ele já
+  // tinha oferecido (dono, 23/12/2026).
+  if (proposalPending(r) && Date.parse(r.dueAt) > now.getTime()) return "open";
   if (r.status === "answered") return "answered";
   if (r.status === "declined") return "declined";
   return Date.parse(r.dueAt) <= now.getTime() ? "expired" : "open";
@@ -94,20 +90,24 @@ export function responseState(
 /**
  * O fornecedor ainda pode enviar ou corrigir a resposta (dono, 21/11/2026):
  * a cotação aberta e o prazo dele correndo. Enviada, a resposta continua
- * corrigível até o prazo; a escolha da vencedora (ou o cancelamento) trava
+ * corrigível até o prazo; a rodada do preço campeão (ou o cancelamento) trava
  * antes. Vale para a tela e para o servidor.
  */
 export function quoteEditable(
-  quote: Pick<PurchaseQuote, "status">,
+  quote: Pick<PurchaseQuote, "status"> & { round?: unknown },
   response: Pick<PurchaseQuoteResponse, "dueAt">,
   now: Date,
 ): boolean {
-  return quote.status === "open" && Date.parse(response.dueAt) > now.getTime();
+  return (
+    quote.status === "open" &&
+    !quote.round &&
+    Date.parse(response.dueAt) > now.getTime()
+  );
 }
 
 /** Encerrada para escolha: ninguém mais pode responder (todos responderam ou o prazo de todos passou). */
 export function quoteClosed(
-  responses: Pick<PurchaseQuoteResponse, "status" | "dueAt">[],
+  responses: Pick<PurchaseQuoteResponse, "status" | "dueAt" | "proposal">[],
   now: Date,
 ): boolean {
   return responses.every((r) => responseState(r, now) !== "open");
@@ -115,7 +115,7 @@ export function quoteClosed(
 
 /** Sem nenhuma resposta e sem ninguém mais no prazo. */
 export function quoteEmpty(
-  responses: Pick<PurchaseQuoteResponse, "status" | "dueAt">[],
+  responses: Pick<PurchaseQuoteResponse, "status" | "dueAt" | "proposal">[],
   now: Date,
 ): boolean {
   return (
@@ -171,7 +171,8 @@ export async function supplierIdsForLines(
     .sort();
 }
 
-async function wellmixHolders(action: Parameters<typeof can>[1]) {
+/** Quem na Wellmix tem a ação (sem ninguém, os administradores). */
+export async function wellmixHolders(action: Parameters<typeof can>[1]) {
   const users = (
     await getStore().list("users", { filter: { active: true } })
   ).filter((u) => isWellmix(u));
@@ -495,6 +496,61 @@ export async function openQuoteForDecision(
 }
 
 /** Comprador avisado: ninguém respondeu (ou não havia fornecedor da linha). */
+/**
+ * A situação da Pre-order de compra, a mesma em todas as telas, contadores e
+ * Pendências: com os fornecedores (`open` na 1ª oferta, `proposal` na
+ * contraproposta), com o Comprador (`closed`: decidir, escolher ou confirmar;
+ * `empty`: ninguém respondeu) ou com o portal (`placing`: criando os pedidos).
+ */
+export type QuoteState =
+  | "open"
+  | "proposal"
+  | "closed"
+  | "empty"
+  | "placing"
+  | "approved"
+  | "cancelled";
+
+/** A 1ª oferta deste fornecedor não muda mais. */
+export function offerClosed(
+  r: Pick<PurchaseQuoteResponse, "status" | "dueAt" | "negotiation">,
+  now: Date,
+): boolean {
+  const due = Date.parse(r.dueAt) <= now.getTime();
+  if (r.status === "invited") return due;
+  // Contraproposta da Wellmix esperando a correção dele, dentro do prazo.
+  if (r.status === "answered" && pendingQuoteProposals(r).length > 0)
+    return due;
+  return true;
+}
+
+export function quoteState(
+  quote: Pick<PurchaseQuote, "status" | "round">,
+  responses: readonly PurchaseQuoteResponse[],
+  now: Date,
+): QuoteState {
+  if (quote.status !== "open") return quote.status;
+  const stage = quote.round?.stage;
+  if (stage === "proposal") return "proposal";
+  if (stage === "placing" || stage === "done") return "placing";
+  if (stage) return "closed";
+  if (quoteEmpty([...responses], now)) return "empty";
+  return responses.length > 0 && responses.every((r) => offerClosed(r, now))
+    ? "closed"
+    : "open";
+}
+
+/** O prazo que corre agora: o último de quem ainda precisa responder. */
+export const quoteRunningDue = (
+  responses: readonly PurchaseQuoteResponse[],
+  now: Date,
+): string | null =>
+  responses
+    .filter((r) => !offerClosed(r, now) || responseState(r, now) === "open")
+    .map((r) => r.dueAt)
+    .sort()
+    .at(-1) ?? null;
+
 async function notifyEmpty(quote: PurchaseQuote, now: Date) {
   const buyers = await wellmixHolders("purchaseQuote.choose");
   if (buyers.length)
@@ -515,11 +571,14 @@ async function notifyEmpty(quote: PurchaseQuote, now: Date) {
 /**
  * Lembretes e avisos que dependem do relógio (rodam no agendamento diário e
  * a cada abertura das telas da cotação): o lembrete ao fornecedor antes de
- * vencer (uma vez) e o aviso ao Comprador quando ninguém respondeu.
+ * vencer (uma vez), o aviso ao Comprador quando ninguém respondeu e a rodada
+ * do preço campeão, que abre e fecha sozinha (./quote-round.ts).
  */
 export async function sweepQuotes(now = new Date()): Promise<{
   reminded: number;
   empty: number;
+  /** Rodadas do preço campeão abertas ou encerradas nesta passada. */
+  advanced: number;
 }> {
   const store = getStore();
   const quotes = await store
@@ -527,12 +586,15 @@ export async function sweepQuotes(now = new Date()): Promise<{
     .catch(() => [] as PurchaseQuote[]);
   let reminded = 0;
   let empty = 0;
+  let advanced = 0;
+  const { advanceQuote, placeAfterResponse } = await import("./quote-round");
   for (const quote of quotes) {
     const responses = await store.list("purchase_quote_responses", {
       filter: { quoteId: quote.id },
     });
     for (const r of responses) {
-      if (r.status !== "invited" || r.reminderSentAt) continue;
+      if (r.reminderSentAt) continue;
+      if (r.status !== "invited" && !proposalPending(r)) continue;
       const left = Date.parse(r.dueAt) - now.getTime();
       if (left <= 0 || left > reminderLeadMs(quote.hours)) continue;
       await notify(
@@ -557,8 +619,17 @@ export async function sweepQuotes(now = new Date()): Promise<{
       await notifyEmpty(quote, now);
       empty++;
     }
+    // Falhar numa Pre-order não segura as outras.
+    try {
+      if (await advanceQuote(quote, responses, now)) {
+        advanced++;
+        await placeAfterResponse(quote.id);
+      }
+    } catch (error) {
+      console.error("[quote] rodada", quote.id, error);
+    }
   }
-  return { reminded, empty };
+  return { reminded, empty, advanced };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -596,6 +667,14 @@ export async function supplierQuoteView(user: User, quoteId: string) {
       // "Necessita amostragem" (dono, 27/11/2026): a amostragem só aparece
       // para ele quando a Wellmix marca.
       samplingNeed: quote.samplingNeed ?? null,
+      // Só a etapa da rodada: os campeões e quem mais disputa são da Wellmix.
+      round: quote.round ? { stage: quote.round.stage } : null,
+      // Este fornecedor levou algum produto.
+      won: !!quote.round?.awards?.some(
+        (a) =>
+          a.responseId === response.id &&
+          (quote.status === "approved" || quote.round?.stage === "done"),
+      ),
     },
     response,
   };
@@ -628,6 +707,8 @@ export async function supplierInvitations(user: User, now = new Date()) {
               status: quote.status,
               samplingNeed: quote.samplingNeed ?? null,
               createdAt: quote.createdAt,
+              // Só a etapa da rodada; os campeões são da Wellmix.
+              round: quote.round ? { stage: quote.round.stage } : null,
             },
           }
         : null;
@@ -683,7 +764,7 @@ export async function answerQuote(
   if (!response) throw new PurchaseQuoteError("not_found");
   const store = getStore();
   const quote = await store.get("purchase_quotes", quoteId);
-  if (!quote || quote.status !== "open")
+  if (!quote || quote.status !== "open" || quote.round)
     throw new PurchaseQuoteError("quote_closed");
   if (Date.parse(response.dueAt) <= now.getTime())
     throw new PurchaseQuoteError("quote_expired");
@@ -732,6 +813,16 @@ export async function answerQuote(
       !(SHEET_INCOTERMS as readonly string[]).includes(input.incoterm)
     )
       throw new PurchaseQuoteError("quote_incoterm_required");
+    // EXW: o plus charge por container entra na comparação dos preços (dono,
+    // 23/12/2026); pode ser zero, não pode faltar.
+    if (
+      input.incoterm === "EXW" &&
+      (input.incotermValue === null ||
+        input.incotermValue === undefined ||
+        !Number.isFinite(input.incotermValue) ||
+        input.incotermValue < 0)
+    )
+      throw new PurchaseQuoteError("quote_plus_required");
     // Comercial obrigatório em toda cotação (dono, 20/11/2026): prazo de
     // produção e pedido mínimo (conferidos acima, por produto) e o porto
     // (também no EXW).
@@ -803,6 +894,16 @@ export async function answerQuote(
         body: "Veja o quadro comparativo.",
       },
     );
+  // O último a responder já abre a rodada do preço campeão.
+  try {
+    const { quote: fresh, responses } = await loadOpen(quote.id);
+    const { advanceQuote, placeAfterResponse } = await import("./quote-round");
+    if (await advanceQuote(fresh, responses, now))
+      await placeAfterResponse(quote.id);
+  } catch (error) {
+    // A resposta está gravada; o agendamento abre a rodada depois.
+    console.error("[quote] rodada", quote.id, error);
+  }
   return updated;
 }
 
@@ -821,7 +922,7 @@ export async function addQuoteScalePhoto(
   const response = await ownResponse(user, quoteId);
   if (!response) throw new PurchaseQuoteError("not_found");
   const quote = await getStore().get("purchase_quotes", quoteId);
-  if (!quote || quote.status !== "open")
+  if (!quote || quote.status !== "open" || quote.round)
     throw new PurchaseQuoteError("quote_closed");
   if (Date.parse(response.dueAt) <= now.getTime())
     throw new PurchaseQuoteError("quote_expired");
@@ -839,7 +940,7 @@ export async function addQuoteScalePhoto(
 }
 
 /* ------------------------------------------------------------------------ */
-/* Escolha, aprovação e o que fazer sem resposta                            */
+/* O que fazer sem resposta (a escolha e os pedidos: ./quote-round.ts)       */
 /* ------------------------------------------------------------------------ */
 
 async function loadOpen(quoteId: string) {
@@ -852,324 +953,6 @@ async function loadOpen(quoteId: string) {
   return { quote, responses };
 }
 
-/** O Comprador escolhe a vencedora (encerrado o prazo ou respondidos todos). */
-export async function chooseWinner(
-  user: User,
-  quoteId: string,
-  responseId: string,
-  note: string | null,
-  now = new Date(),
-): Promise<PurchaseQuote> {
-  if (!isWellmix(user)) throw new PurchaseQuoteError("forbidden");
-  assertCan(user, "purchaseQuote.choose");
-  const { quote, responses } = await loadOpen(quoteId);
-  if (quote.status !== "open") throw new PurchaseQuoteError("quote_closed");
-  if (!quoteClosed(responses, now))
-    throw new PurchaseQuoteError("quote_still_open");
-  const winner = responses.find((r) => r.id === responseId);
-  if (!winner || winner.status !== "answered")
-    throw new PurchaseQuoteError("quote_winner_invalid");
-  // Só vence quem tem a amostra de todos os produtos aprovada, ou é
-  // conhecido do produto (dono, 22/11/2026; docs/SUPPLIER_SAMPLING.md).
-  const productIds = quote.items.map((i) => i.productId);
-  const known = await soldBeforeProducts(winner.supplierId, productIds);
-  // Sem "Necessita amostragem" (dono, 27/11/2026), a amostra não trava.
-  if (
-    quoteNeedsSampling(quote, winner) &&
-    !quoteSamplingReady(winner, productIds, known)
-  )
-    throw new PurchaseQuoteError("quote_winner_sampling");
-  const updated = await getStore().update("purchase_quotes", quote.id, {
-    status: "chosen",
-    winnerResponseId: winner.id,
-    chosenByUserId: user.id,
-    chosenAt: now.toISOString(),
-    chosenNote: note,
-  });
-  await audit(
-    user,
-    "purchase_quote.choose",
-    "purchase_quote",
-    quote.id,
-    `Pre-order de compra nº ${quote.number}: vencedora ${winner.supplierId}`,
-  );
-  const approvers = await wellmixHolders("purchaseQuote.approve");
-  if (approvers.length)
-    await notify(
-      { userIds: approvers.map((u) => u.id) },
-      {
-        kind: "action",
-        link: `/app/purchase-quotes/${quote.id}`,
-        subject: `Aprovar a vencedora da Pre-order de compra nº ${quote.number}`,
-        body: "O Comprador escolheu a cotação vencedora.",
-      },
-    );
-  return updated;
-}
-
-/**
- * A Diretoria de compras aprova a vencedora (vira a Solicitação ao
- * fornecedor, B7) ou recusa (a cotação volta para a escolha, com o motivo).
- */
-export async function decideWinner(
-  user: User,
-  quoteId: string,
-  input: { approve: boolean; note: string | null },
-  now = new Date(),
-): Promise<PurchaseQuote> {
-  if (!isWellmix(user)) throw new PurchaseQuoteError("forbidden");
-  assertCan(user, "purchaseQuote.approve");
-  const { quote, responses } = await loadOpen(quoteId);
-  if (quote.status !== "chosen")
-    throw new PurchaseQuoteError("quote_not_chosen");
-  const store = getStore();
-  if (!input.approve) {
-    if (!input.note?.trim()) throw new PurchaseQuoteError("quote_reject_note");
-    const back = await store.update("purchase_quotes", quote.id, {
-      status: "open",
-      winnerResponseId: null,
-      approvalNote: input.note.trim(),
-    });
-    await audit(
-      user,
-      "purchase_quote.reject",
-      "purchase_quote",
-      quote.id,
-      `Pre-order de compra nº ${quote.number}: vencedora recusada (${input.note})`,
-    );
-    if (quote.chosenByUserId)
-      await notify(
-        { userIds: [quote.chosenByUserId] },
-        {
-          kind: "alert",
-          link: `/app/purchase-quotes/${quote.id}`,
-          subject: `Vencedora da cotação nº ${quote.number} recusada`,
-          body: `Motivo: ${input.note}`,
-        },
-      );
-    return back;
-  }
-  const winner = responses.find((r) => r.id === quote.winnerResponseId);
-  if (!winner) throw new PurchaseQuoteError("quote_winner_invalid");
-  const requests = await supplierRequestsFromWinner(user, quote, winner, now);
-  const updated = await store.update("purchase_quotes", quote.id, {
-    status: "approved",
-    approvedByUserId: user.id,
-    approvedAt: now.toISOString(),
-    approvalNote: input.note?.trim() || null,
-    supplierRequestIds: requests.map((r) => r.id),
-  });
-  await forEachInChunks(quote.demandIds, (id) =>
-    store.update("requests", id, { status: "SUPPLIER_SELECTED" }),
-  );
-  await audit(
-    user,
-    "purchase_quote.approve",
-    "purchase_quote",
-    quote.id,
-    `Pre-order de compra nº ${quote.number}: vencedora ${winner.supplierId} aprovada; Pre-order nº ${requests[0]?.number ?? "—"}`,
-  );
-  await notify(
-    { partyId: winner.supplierId, role: "supplier" },
-    {
-      kind: "info",
-      link: `/app/supplier-requests/${requests[0]?.id ?? ""}`,
-      text: (t) => ({
-        subject: t("quote.notify.won.subject", { n: String(quote.number) }),
-        body: t("quote.notify.won.body"),
-      }),
-    },
-  );
-  if (quote.chosenByUserId)
-    await notify(
-      { userIds: [quote.chosenByUserId] },
-      {
-        kind: "action",
-        link: `/app/supplier-requests/${requests[0]?.id ?? ""}`,
-        subject: `Cotação nº ${quote.number} aprovada: Pre-order criada`,
-        body: "Siga com a decisão e a amostragem na Pre-order.",
-      },
-    );
-  return updated;
-}
-
-/**
- * A vencedora vira a Solicitação ao fornecedor (B7), uma por produto (mesmo
- * número, mesmo lote), já respondida com o preço e a condição cotados e com
- * o produto do catálogo ligado. Sem item de book: o produto já existe.
- */
-async function supplierRequestsFromWinner(
-  user: User,
-  quote: PurchaseQuote,
-  winner: PurchaseQuoteResponse,
-  now: Date,
-): Promise<SupplierRequest[]> {
-  const store = getStore();
-  const number = await store.nextNumber("supplier_request_number");
-  const batchId = crypto.randomUUID();
-  const out: SupplierRequest[] = [];
-  const currency = SHEET_CURRENCIES.find((c) => c === winner.currency) ?? null;
-  const incoterm = SHEET_INCOTERMS.find((c) => c === winner.incoterm) ?? null;
-  // A amostragem vai com a vencedora: a aprovada na cotação ou, para o
-  // fornecedor conhecido do produto, a dispensada (dono, 22/11/2026). Assim
-  // a solicitação não pede a amostra de novo.
-  const known = await soldBeforeProducts(
-    winner.supplierId,
-    quote.items.map((i) => i.productId),
-  );
-  // "Necessita amostragem" passa da cotação para a solicitação (dono,
-  // 27/11/2026); sem ela, a solicitação nasce sem amostragem.
-  const needsSampling = quoteNeedsSampling(quote, winner);
-  const samplingNeed = needsSampling ? ("yes" as const) : ("no" as const);
-  for (const item of quote.items) {
-    const sampled = winner.sampling?.[item.productId];
-    const sampling = !needsSampling
-      ? null
-      : sampled?.status === "approved"
-        ? sampled
-        : known.has(item.productId)
-          ? skippedSampling(now.toISOString())
-          : null;
-    const price =
-      winner.prices?.find((p) => p.productId === item.productId)?.unitPrice ??
-      null;
-    // A ficha técnica que a vencedora informou (dono, 20/11/2026): a
-    // solicitação já nasce com a embalagem e o peso dela.
-    const sheet =
-      winner.items?.find((i) => i.productId === item.productId)?.sheet ?? null;
-    const inner = quoteInnerState(item.inner);
-    // Item de book sem produto (dono, 26/11/2026): a solicitação nasce
-    // ligada ao item do book, com a cópia dele e as condições da vencedora;
-    // o produto nasce depois da aprovação, como na solicitação do book.
-    if (item.book) {
-      const book = item.book;
-      const terms = quoteProductTerms(winner, item.productId);
-      const request = await store.create("supplier_requests", {
-        number,
-        batchId,
-        status: "answered",
-        supplierId: winner.supplierId,
-        bookingItemId: book.bookingItemId,
-        bookingLotId: book.bookingLotId,
-        alternativeItemIds: null,
-        item: {
-          ...book.snapshot,
-          incoterm: incoterm ?? book.snapshot.incoterm,
-          currency: currency ?? book.snapshot.currency,
-          price: price ?? book.snapshot.price,
-          moq: terms.moq ?? book.snapshot.moq,
-        },
-        ...(book.variant ? { variant: book.variant } : {}),
-        ...(item.schedule ? { schedule: item.schedule } : {}),
-        quantity: Math.round(item.quantity),
-        unit: "pcs",
-        needs: [
-          `Pre-order de compra nº ${quote.number}${winner.port ? ` · porto ${winner.port}` : ""}`,
-          item.specification,
-        ]
-          .filter(Boolean)
-          .join(" · ")
-          .slice(0, 4000),
-        searchQuery: null,
-        supplierCanDo: "yes",
-        supplierPrice: price,
-        supplierCurrency: currency,
-        supplierMoq: terms.moq,
-        supplierLeadTimeDays: terms.leadTimeDays,
-        supplierIncoterm: incoterm,
-        supplierNote: winner.note,
-        respondedAt: winner.answeredAt ?? now.toISOString(),
-        respondedByUserId: winner.answeredByUserId,
-        decidedAt: null,
-        decidedByUserId: null,
-        decisionNote: null,
-        createdByUserId: user.id,
-        quoteResponseId: winner.id,
-        demandIds: quote.demandIds,
-        samplingNeed,
-        ...(sampling ? { sampling } : {}),
-      });
-      out.push(request);
-      continue;
-    }
-    const request = await store.create("supplier_requests", {
-      number,
-      batchId,
-      status: "answered",
-      supplierId: winner.supplierId,
-      // Sem book: a solicitação nasce da cotação, com o produto do catálogo.
-      bookingItemId: "",
-      bookingLotId: "",
-      alternativeItemIds: null,
-      item: {
-        itemNumber: null,
-        factoryItemCode: sheet?.factoryItemCode ?? null,
-        productName: item.name,
-        description: null,
-        incoterm,
-        currency,
-        price,
-        masterCartonQty: sheet?.masterBoxQty ?? null,
-        // O inner é o exigido pelo cliente (dono, 21/11/2026); nas fichas
-        // antigas, o que ele informava.
-        innerQty:
-          (inner.kind === "required" ? inner.qty : null) ??
-          (sheet?.innerBoxQty || null),
-        netWeightPcKg: sheet?.netWeightKg ?? null,
-        // "Sem peso": a solicitação nasce sem o peso bruto.
-        grossWeightPcKg:
-          sheet && sheet.grossWeightBoxKg !== null
-            ? sheet.grossWeightBoxKg / sheet.masterBoxQty
-            : null,
-        cbmPerCarton: sheet?.cbm ?? null,
-        // Medidas da solicitação são do produto (as do Book); as da ficha
-        // técnica são da caixa master: não entram aqui.
-        lengthCm: null,
-        widthCm: null,
-        heightCm: null,
-        capacityMl: null,
-        packageType: null,
-        material: sheet?.material ?? null,
-        moq: quoteProductTerms(winner, item.productId).moq,
-        colorAssortment: null,
-        powerDetail: null,
-        photoDocumentId: null,
-      },
-      quantity: Math.round(item.quantity),
-      unit: "pcs",
-      needs: `Pre-order de compra nº ${quote.number}${winner.port ? ` · porto ${winner.port}` : ""}`,
-      searchQuery: null,
-      supplierCanDo: "yes",
-      supplierPrice: price,
-      supplierCurrency: currency,
-      // Prazo e mínimo do produto (dono, 23/11/2026).
-      supplierMoq: quoteProductTerms(winner, item.productId).moq,
-      supplierLeadTimeDays: quoteProductTerms(winner, item.productId)
-        .leadTimeDays,
-      supplierIncoterm: incoterm,
-      supplierNote: winner.note,
-      respondedAt: winner.answeredAt ?? now.toISOString(),
-      respondedByUserId: winner.answeredByUserId,
-      decidedAt: null,
-      decidedByUserId: null,
-      decisionNote: null,
-      createdByUserId: user.id,
-      productId: item.productId,
-      // As programações do bloco (dono, 23/12/2026) seguem até o pedido.
-      ...(item.planned && item.schedule ? { schedule: item.schedule } : {}),
-      productAction: "linked",
-      productLinkedAt: now.toISOString(),
-      productLinkedByUserId: user.id,
-      quoteResponseId: winner.id,
-      demandIds: quote.demandIds,
-      samplingNeed,
-      ...(sampling ? { sampling } : {}),
-    });
-    out.push(request);
-  }
-  return out;
-}
-
 /** Sem resposta: o Comprador reabre por mais um prazo para quem não respondeu. */
 export async function reopenQuote(
   user: User,
@@ -1180,6 +963,8 @@ export async function reopenQuote(
   assertCan(user, "purchaseQuote.choose");
   const { quote, responses } = await loadOpen(quoteId);
   if (quote.status !== "open") throw new PurchaseQuoteError("quote_closed");
+  // Com os preços campeões já enviados, ninguém mais entra na disputa.
+  if (quote.round) throw new PurchaseQuoteError("quote_round_started");
   const store = getStore();
   const dueAt = new Date(now.getTime() + quote.hours * HOUR).toISOString();
   const expired = responses.filter((r) => responseState(r, now) === "expired");
@@ -1225,6 +1010,8 @@ export async function inviteMore(
   assertCan(user, "purchaseQuote.choose");
   const { quote, responses } = await loadOpen(quoteId);
   if (quote.status !== "open") throw new PurchaseQuoteError("quote_closed");
+  // Com os preços campeões já enviados, ninguém mais entra na disputa.
+  if (quote.round) throw new PurchaseQuoteError("quote_round_started");
   const already = new Set(responses.map((r) => r.supplierId));
   const parties = supplierIds.length
     ? await getStore().list("parties", {
@@ -1262,6 +1049,9 @@ export async function backToStrategy(
   assertCan(user, "purchaseQuote.choose");
   const { quote } = await loadOpen(quoteId);
   if (quote.status !== "open") throw new PurchaseQuoteError("quote_closed");
+  // Pedidos sendo criados: não volta mais.
+  if (quote.round?.stage === "placing" || quote.round?.stage === "done")
+    throw new PurchaseQuoteError("quote_closed");
   const store = getStore();
   await store.update("purchase_quotes", quote.id, { status: "cancelled" });
   await store.update("purchase_decisions", quote.decisionId, {
@@ -1338,9 +1128,10 @@ export async function setQuoteItemInner(
 
 /**
  * Pendências da cotação de compra (passo "Cotação de compra" do menu): o
- * fornecedor responde a dele no prazo; o Comprador escolhe a vencedora (ou
- * decide o que fazer sem resposta) e define o inner que ficou a definir; a
- * Diretoria aprova a vencedora. As portas por ação ficam em
+ * fornecedor responde a dele no prazo, e depois a contraproposta; o Comprador
+ * decide (um só respondeu, mais de um aceitou tudo, ou a confirmação do
+ * pedido), vê o que fazer sem resposta e define o inner que ficou a definir.
+ * As portas por ação ficam em
  * src/lib/task-owner.ts (kindGate).
  */
 export async function quoteTaskDrafts(user: User, now = new Date()) {
@@ -1349,8 +1140,7 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
       | "purchase_quote_answer"
       | "purchase_quote_choose"
       | "purchase_quote_inner"
-      | "purchase_quote_empty"
-      | "purchase_quote_approve";
+      | "purchase_quote_empty";
     title: string;
     detail: string;
     link: string;
@@ -1401,9 +1191,14 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
           link: `/app/purchase-quotes/${quote.id}`,
           dueAt: response.dueAt,
           supplierStep: "request",
-          sinceAt: response.invitedAt ?? null,
+          sinceAt:
+            (proposalPending(response) ? response.proposal?.sentAt : null) ??
+            response.invitedAt ??
+            null,
           text: {
-            title: "quote.one",
+            title: proposalPending(response)
+              ? "quote.task.proposal.title"
+              : "quote.one",
             detail:
               more > 0
                 ? "quote.task.answer.detailMore"
@@ -1422,7 +1217,7 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
   }
   if (!isWellmix(user)) return drafts;
   const quotes = await store
-    .list("purchase_quotes", { filter: { status: ["open", "chosen"] } })
+    .list("purchase_quotes", { filter: { status: "open" } })
     .catch(() => [] as PurchaseQuote[]);
   if (!quotes.length) return drafts;
   const responses = await store.list("purchase_quote_responses", {
@@ -1438,19 +1233,19 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
     };
     // Inner do cliente a definir (dono, 21/11/2026): uma pendência por
     // produto, enquanto a cotação está aberta.
-    if (q.status === "open")
-      for (const item of q.items)
-        if (quoteInnerState(item.inner).kind === "pending")
-          drafts.push({
-            ...base,
-            kind: "purchase_quote_inner",
-            detail: item.name,
-          });
-    if (q.status === "chosen")
-      drafts.push({ ...base, kind: "purchase_quote_approve" });
-    else if (quoteEmpty(mine, now))
+    for (const item of q.items)
+      if (quoteInnerState(item.inner).kind === "pending")
+        drafts.push({
+          ...base,
+          kind: "purchase_quote_inner",
+          detail: item.name,
+        });
+    // Com os fornecedores ou com o portal (criando os pedidos), a vez não é do
+    // Comprador.
+    const state = quoteState(q, mine, now);
+    if (state === "empty")
       drafts.push({ ...base, kind: "purchase_quote_empty" });
-    else if (quoteClosed(mine, now))
+    else if (state === "closed")
       drafts.push({ ...base, kind: "purchase_quote_choose" });
   }
   return drafts;

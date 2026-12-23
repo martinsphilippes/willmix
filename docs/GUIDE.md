@@ -2,7 +2,11 @@
 
 ## A regra que vale hoje
 
-- Guia Wellmix no portal (dono, 15/12/2026): o assistente do artifact (dúvidas do portal, do Treinamento e da Plataforma) num balão no canto da tela e no Treinamento (`/app/training`), só para os administradores, os logins do Well e a Maria Luiza (`canUseGuide`, `GUIDE_EMAILS` em `src/lib/guide/index.ts`), fora da Gestão do projeto; a página `/app/guide/frame` com a ponte (`src/lib/guide/shim.ts`: IA das Configurações por `/api/guide/sample`, lições e conversas em `project_docs` por `/api/guide/db`), a base compactada em `src/lib/guide/knowledge` e o botão "Verificar as fontes" em cada resposta; fechado durante a prova final (vigia no player, `src/lib/guide/exam-watch.ts`: some da tela e a IA recusa com `exam_lock` por `/api/guide/exam`).
+- **Quem usa**: os administradores, os logins do Well, a Maria Luiza e o Cesar Antonello (dono, 23/12/2026) (`canUseGuide`, `GUIDE_EMAILS` em `src/lib/guide/index.ts`), sempre pelo login de verdade. Fora da Gestão do projeto.
+- **Balão** no canto de baixo da tela: um chat simples (seção 7), com a escolha do modelo (Opus, Sonnet ou Haiku 5.5, seção 7.1), que responde as dúvidas do dia a dia com a tela aberta, o menu e as Pendências de quem pergunta. **Arrasta** (seção 8): o botão a qualquer momento e o painel pelo cabeçalho, para clicar no que está embaixo; a posição fica no navegador e dois cliques no cabeçalho voltam ao canto.
+- **Treinamento** (`/app/training`): o Guia completo (o artifact, pela ponte de `src/lib/guide/shim.ts`), com lições, cursos e "Verificar as fontes".
+- **Base** em `src/lib/guide/knowledge` (documentação, cursos e manual da Plataforma), regerada por `scripts/guide/` (seção 9); a documentação foi refeita em 23/12/2026.
+- **Prova final**: o Guia some da tela e a IA recusa com `exam_lock` (seção 3).
 
 <!-- fim da regra -->
 
@@ -21,7 +25,7 @@ Também pedido no mesmo dia: cada resposta tem o botão **"Verificar as fontes"*
 
 - todo administrador;
 - os logins do Well, os mesmos da Gestão do projeto: `well@wellmix.com.br` e `well_wellmix@wellmix.com`;
-- os e-mails de `GUIDE_EMAILS`, hoje `marialuiza.wensel@wellmix.com.br` (Maria Luiza Wensel Fabricio).
+- os e-mails de `GUIDE_EMAILS`, hoje `marialuiza.wensel@wellmix.com.br` (Maria Luiza Wensel Fabricio) e, desde 23/12/2026, `cesar.antonello@wellmix.com.br` (Cesar Antonello).
 
 Para abrir a mais gente, acrescente o e-mail em `GUIDE_EMAILS`; o teste `tests/unit/guide.test.ts` confere a lista.
 
@@ -123,3 +127,19 @@ Pedido do dono: "o guia que fica no bubble temos que poder escolher o modelo de 
 - A rota recebe `model` (só os de `GUIDE_MODELS`) e usa esse modelo com a credencial da IA das Configurações.
 - Cada resposta mostra, ao lado do copiar, o modelo que respondeu. Na Vercel sem o modelo, o gateway usa outro, e é esse que aparece.
 - O Guia completo (Treinamento e o botão de expandir) já tinha o seletor "Modelo das respostas" com os mesmos três.
+
+## 8. Balão arrastável (dono, 23/12/2026)
+
+Pedido do dono: "o bubble chat dele tem que me permitir arrastar para caso eu queira clicar em algo abaixo dele".
+
+- O botão redondo arrasta a qualquer momento (mouse ou dedo); um toque sem arrasto continua abrindo e fechando.
+- Com o painel aberto, no computador, o painel arrasta pelo cabeçalho (fora dos botões). O botão e o painel andam juntos, pelo mesmo deslocamento.
+- Nenhum dos dois sai da tela: o deslocamento é preso à borda (`clampGuideOffset`, `src/lib/guide/drag.ts`), também ao abrir o painel e ao mudar o tamanho da janela.
+- A posição fica no navegador (`localStorage`, chave `wm-guide-pos`); dois cliques no cabeçalho voltam ao canto.
+- No celular o painel ocupa a tela e não arrasta; só o botão anda.
+- Peças: `useGuideDrag` em `src/components/guide-bubble.tsx`; `onDragStart`/`onDragReset` no cabeçalho do `GuideChat`.
+
+## 9. Atualizar a base
+
+- Documentação: `node scripts/guide/gerar-docs.mjs . <saída>/docs.json` e `gzip -9` para `src/lib/guide/knowledge/docs.json.gz` (feito em 23/12/2026, commit 69feb283c: 2.410 trechos).
+- Cursos e manual da Plataforma: `scripts/guide/LEIA-ME.md`. Os cursos do Treinamento não mudaram desde 15/12/2026, então `treinamentos.json.gz` ficou como estava.

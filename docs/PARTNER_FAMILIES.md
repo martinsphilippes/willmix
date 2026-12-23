@@ -106,7 +106,7 @@ Entram só os parceiros ativos dos quatro tipos. O resto do fluxo não muda:
 - a estratégia "cotar entre fornecedores";
 - a aprovação da Diretoria de compras;
 - o prazo e os lembretes;
-- a escolha e a aprovação da vencedora.
+- a contraproposta com o preço campeão e a decisão do Comprador.
 
 **Outros pontos da cotação**:
 

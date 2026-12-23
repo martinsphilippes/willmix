@@ -145,6 +145,10 @@ export const pt = {
     "O pedido não foi criado: cada container de cada entrega precisa ter no mínimo {min}% de ocupação (o ideal é 100%). Ajuste as quantidades ou acrescente itens do mesmo Supplier e família à Pre-order:",
   "inquiryOrder.gate.partialText":
     "Todos os containers têm o mínimo de {min}%, mas estes ainda têm espaço. O ideal é 100%; dá para acrescentar itens aqui:",
+  "inquiryOrder.gate.shortText":
+    "Há containers abaixo de {min}%. É reposição: o pedido pode ser feito assim. Confirma?",
+  "inquiryOrder.gate.shortSend": "Confirmar e criar",
+  "inquiryOrder.form.perContainer": "por container",
   "inquiryOrder.gate.sendAnyway": "Criar assim mesmo",
   "inquiryOrder.error.inquiry_order_mixed_origin":
     "Book e fora de book não se misturam num pedido: um item é de book só na primeira compra do produto. Crie um pedido para os itens de book e outro para os demais.",
@@ -377,6 +381,10 @@ export const en: Record<keyof typeof pt, string> = {
     "The order was not created: each container in each delivery must be at least {min}% full (ideally 100%). Adjust the quantities or add items of the same Supplier and family to the Pre-order:",
   "inquiryOrder.gate.partialText":
     "All containers reach the {min}% minimum, but these still have room. Ideally 100%; you can add items here:",
+  "inquiryOrder.gate.shortText":
+    "Some containers are below {min}%. This is a replenishment: the order can go on as is. Confirm?",
+  "inquiryOrder.gate.shortSend": "Confirm and create",
+  "inquiryOrder.form.perContainer": "per container",
   "inquiryOrder.gate.sendAnyway": "Create anyway",
   "inquiryOrder.error.inquiry_order_mixed_origin":
     "Book and non-book items cannot be mixed in one order: an item is from a book only on the product's first purchase. Create one order for the book items and another for the rest.",
@@ -604,6 +612,10 @@ export const zh: Record<keyof typeof pt, string> = {
     "订单未创建：每批交货的每个集装箱装载率至少需达到{min}%（理想为100%）。请调整数量，或向 Pre-order 中添加同一供应商和品类的产品：",
   "inquiryOrder.gate.partialText":
     "所有集装箱都已达到{min}%的最低装载率，但以下集装箱仍有空间。理想为100%；可以在此添加产品：",
+  "inquiryOrder.gate.shortText":
+    "有货柜低于 {min}%。这是补货，可照常下单。是否确认？",
+  "inquiryOrder.gate.shortSend": "确认并创建",
+  "inquiryOrder.form.perContainer": "每柜",
   "inquiryOrder.gate.sendAnyway": "仍然创建",
   "inquiryOrder.error.inquiry_order_mixed_origin":
     "Book 与非 Book 的项目不能混在一个订单中：只有产品的首次采购才算来自 Book。请为 Book 项目和其他项目分别创建订单。",

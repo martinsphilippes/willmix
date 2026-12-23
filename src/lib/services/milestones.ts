@@ -29,7 +29,7 @@ import {
   LANE_KEYS,
   SAMPLE_ORDER_KEY,
 } from "@/lib/purchase-lanes";
-import { parseSampleOrder } from "@/lib/sample-order";
+import { carriesSamples, parseSampleOrder } from "@/lib/sample-order";
 import { isInspection, orderHasStep } from "@/lib/milestone-release";
 import { isRoundsParent } from "@/lib/purchase-rounds";
 import { autoPreProduction, preProductionDone } from "@/lib/pre-production";
@@ -170,6 +170,7 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
   );
   const samples =
     isPurchaseFlow(order) &&
+    carriesSamples(order) &&
     sampleDoc?.status === "ordered" &&
     !!sampleDoc.lines?.length;
   // Fase 5d: a certificação do cartão do pedido (memorial, selo e arte com

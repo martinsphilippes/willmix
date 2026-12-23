@@ -12,6 +12,7 @@ import { sheetFor } from "./quote-sheet-fixture";
 withTempStore();
 
 const { approveQuoteSample } = await import("./helpers/sampling");
+const { closeQuoteWith } = await import("./helpers/quote-close");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -112,6 +113,9 @@ const counter = (responseIds: string[], price: number | null = 1.8) => ({
 describe("contraproposta em massa na cotação", () => {
   it("vai a todos os marcados, só a quem respondeu, e cada um ganha prazo para corrigir", async () => {
     const quote = await openQuote();
+    // Um terceiro ainda no prazo: a rodada do preço campeão não abriu e a
+    // contraproposta à mão continua valendo.
+    await quotes.inviteMore(buyer, quote.id, [supplierB.partyId!], plus(40));
     await quotes.answerQuote(supplierA, quote.id, answer(2.4), plus(1));
     await quotes.answerQuote(supplierC, quote.id, answer(2.1), plus(2));
     const a = await responseOf(quote.id, supplierA);
@@ -153,7 +157,7 @@ describe("contraproposta em massa na cotação", () => {
       ]);
     }
     // Respondida continua respondida: a escolha da vencedora não trava.
-    expect(quotes.quoteClosed(await responsesOf(quote.id), plus(25))).toBe(
+    expect(quotes.quoteClosed(await responsesOf(quote.id), plus(65))).toBe(
       true,
     );
 
@@ -189,7 +193,7 @@ describe("contraproposta em massa na cotação", () => {
     ).toEqual([]);
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quote.id, a.id);
-    await quotes.chooseWinner(buyer, quote.id, a.id, null, plus(25));
+    await closeQuoteWith(buyer, quote.id, a.id, plus(25));
     await expect(
       negotiation.proposeQuoteCounter(buyer, quote.id, counter([a.id])),
     ).rejects.toThrow("quote_closed");

@@ -107,7 +107,7 @@ export function quoteResponseCompletion(
 
 /** A cotação de compra na visão da Wellmix: respostas e a escolha. */
 export function quoteCompletion(
-  quote: Pick<PurchaseQuote, "status">,
+  quote: Pick<PurchaseQuote, "status" | "round">,
   responses: ReadonlyArray<Pick<PurchaseQuoteResponse, "status">>,
 ): Completion {
   const total = responses.length + 1;
@@ -116,5 +116,5 @@ export function quoteCompletion(
   const answered = responses.filter(
     (r) => r.status === "answered" || r.status === "declined",
   ).length;
-  return completion(answered + (quote.status === "chosen" ? 1 : 0), total);
+  return completion(answered, total);
 }

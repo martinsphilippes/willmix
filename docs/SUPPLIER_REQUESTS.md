@@ -453,7 +453,7 @@ Tudo fica na auditoria: `product.create`, `product.link_booking`, `product.showc
 
 ## Solicitação nascida da cotação de compra (15/11/2026)
 
-A cotação de compra vencedora, aprovada pela Diretoria de compras (docs/PURCHASE_DEMAND.md), cria a solicitação ao fornecedor sem item de book (`bookingItemId` e `bookingLotId` vazios): uma por produto, com o mesmo número, o produto do catálogo já ligado (`productAction: "linked"`) e a resposta preenchida com o preço, a moeda, o incoterm, o prazo de produção e o pedido mínimo cotados (`status: "answered"`). Guarda `quoteResponseId` e as demandas (`demandIds`). A Wellmix decide, a amostragem e o pedido de compra seguem como sempre; o pedido de compra leva as demandas (`orders.demandIds`).
+A Pre-order de compra decidida (docs/PURCHASE_DEMAND.md, "Preço campeão e contraproposta automática") cria, por fornecedor, a solicitação ao fornecedor sem item de book (`bookingItemId` e `bookingLotId` vazios): uma por produto, com o mesmo número, o produto do catálogo já ligado (`productAction: "linked"`) e a resposta preenchida com o preço, a moeda, o incoterm, o prazo de produção e o pedido mínimo fechados, já aprovada (`status: "approved"`). Guarda `quoteResponseId` e as demandas (`demandIds`). O pedido nasce em seguida e leva as demandas (`orders.demandIds`).
 
 ## Solicitações do cliente e Books no menu do fornecedor (dono, 23/11/2026)
 

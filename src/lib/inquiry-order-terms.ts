@@ -64,6 +64,8 @@ export interface InquiryOrderDelivery {
   eta: string;
   /** Previsão de entrega na Wellmix. */
   wellmixAt: string;
+  /** Containers desta entrega (só com o plus charge por container). */
+  containers?: number;
 }
 
 export const IMPORT_TYPES = ["N", "E", "C", "T"] as const;
@@ -113,6 +115,12 @@ export interface InquiryOrderTerms {
    */
   plusCharge?: string;
   plusChargeCurrency?: string;
+  /**
+   * Plus charge por container que o fornecedor informou na Pre-order de
+   * compra (dono, 23/12/2026). Com ele, `plusCharge` é o do pedido inteiro
+   * (o valor vezes os containers) e cada entrega leva a parte dela.
+   */
+  plusChargePerContainer?: string;
   /**
    * Trading do pedido (AD_TRADECHINA, código de parceiro; técnico do
    * Sankhya, 16/12/2026): o importador quando não é a WELLMIX - SC. Em
@@ -270,6 +278,26 @@ export function mergeTerms(
         wellmixAt: s && ISO.test(s.wellmixAt) ? s.wellmixAt : d.wellmixAt,
       };
     }),
+  };
+}
+
+/**
+ * Os dados do pedido com o plus charge de um documento só: o de uma entrega
+ * é o valor por container vezes os containers dela; na amostra, um. Sem o
+ * valor por container (o do cadastro), os mesmos dados.
+ */
+export function termsForContainers(
+  terms: InquiryOrderTerms,
+  containers: number | null | undefined,
+): InquiryOrderTerms {
+  const each = amount(terms.plusChargePerContainer ?? "");
+  if (!(terms.plusChargePerContainer ?? "").trim() || each === null)
+    return terms;
+  return {
+    ...terms,
+    plusCharge: String(
+      Math.round(each * Math.max(1, containers ?? 1) * 100) / 100,
+    ),
   };
 }
 

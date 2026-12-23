@@ -11,6 +11,8 @@ import { xlsxBytes } from "./xlsx-fixture";
  */
 withTempStore();
 
+const { closeQuoteWith } = await import("./helpers/quote-close");
+
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const lots = await import("@/lib/services/booking-lots");
@@ -323,20 +325,14 @@ describe("gravar escolha com embalagens e variações", () => {
     });
     const { approveQuoteSample } = await import("./helpers/sampling");
     await approveQuoteSample(quote.id, response.id);
-    const users = await store.list("users");
-    const director = users.find((u) => u.email === "diretoria@wellmix.com")!;
-    await quotes.chooseWinner(admin, quote.id, response.id, null);
-    const approved = await quotes.decideWinner(director, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(admin, quote.id, response.id);
     const created = await store.list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });
     expect(created).toHaveLength(4);
     for (const r of created) {
       expect(r).toMatchObject({
-        status: "answered",
+        status: "approved",
         supplierId: supplierA.partyId,
         bookingItemId: item.id,
         bookingLotId: lot.id,

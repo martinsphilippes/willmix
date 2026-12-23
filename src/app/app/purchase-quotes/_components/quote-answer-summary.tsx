@@ -12,7 +12,7 @@ import { quoteInnerState } from "@/lib/quote-inner";
 
 /*
  * A cotação travada para o fornecedor (dono, 21/11/2026, opção 1): passado o
- * prazo, ou escolhida a vencedora, o formulário sai e fica só a resposta que
+ * prazo, ou encerrada a coleta das ofertas, o formulário sai e fica só a resposta que
  * ele enviou (preço de cada produto, ficha técnica, foto e condições), com o
  * motivo da trava. Só leitura.
  */
@@ -27,7 +27,7 @@ export function QuoteAnswerSummary({
   t: Translate;
   items: readonly PurchaseQuoteItem[];
   response: PurchaseQuoteResponse;
-  /** "deadline": o prazo dele acabou; "closed": vencedora escolhida ou cotação encerrada. */
+  /** "deadline": o prazo dele acabou; "closed": as ofertas já foram recolhidas ou a cotação encerrou. */
   reason: "deadline" | "closed";
   /** O prazo em Brasília e na China. */
   times: { br: string; cn: string };
@@ -57,9 +57,8 @@ export function QuoteAnswerSummary({
           : n(s.grossWeightBoxKg)
       }`,
       `${t("supplierSheet.board.col.material")}: ${
-        (s.materialIds?.length
-          ? materialsText(s.materialIds, byId)
-          : "") || s.material
+        (s.materialIds?.length ? materialsText(s.materialIds, byId) : "") ||
+        s.material
       }`,
       `${t("supplierSheet.board.col.code")}: ${s.factoryItemCode ?? t("supplierSheet.noCode")}`,
     ]

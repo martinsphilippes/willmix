@@ -77,7 +77,6 @@ export type TaskKind =
   | "purchase_quote_choose"
   | "purchase_quote_inner"
   | "purchase_quote_empty"
-  | "purchase_quote_approve"
   | "supplier_sheet_review"
   | "requirement"
   | "review"
@@ -435,7 +434,6 @@ const KIND_ORDER: string[] = [
   "purchase_quote_choose",
   "purchase_quote_inner",
   "purchase_quote_empty",
-  "purchase_quote_approve",
   "supplier_sheet_review",
   "supplier_request",
   "inquiry_order",

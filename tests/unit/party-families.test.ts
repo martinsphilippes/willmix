@@ -22,6 +22,7 @@ vi.mock("@/lib/services/sankhya-product-families", () => ({
 withTempStore();
 
 const { approveQuoteSample } = await import("./helpers/sampling");
+const { closeQuoteWith } = await import("./helpers/quote-close");
 
 const { getStore } = await import("@/lib/db");
 const { PARTY_EXTRA_DEFAULTS } = await import("@/lib/db/schema");
@@ -454,11 +455,7 @@ describe("cotação de compra pelas famílias", () => {
     const mine = responses.find((r) => r.supplierId === party.factory)!;
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quoteId, mine.id);
-    await quotes.chooseWinner(buyer, quoteId, mine.id, null, plus(25));
-    const approved = await quotes.decideWinner(director, quoteId, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quoteId, mine.id, plus(25));
     const [sr] = await store.list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });
