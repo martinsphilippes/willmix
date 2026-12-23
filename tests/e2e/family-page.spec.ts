@@ -109,6 +109,16 @@ test("Mapeamento: Família nova recebe uma Categoria do grupo e o parceiro passa
   await openPartyTab(page, "familias");
   await expect(option).toContainText("DECORACAO");
 
+  // "-": não usamos; sai da Família e a situação muda.
+  await page.goto("/app/registry/family");
+  await select.selectOption("-");
+  await page.locator("[data-category-save]").click();
+  await page.waitForURL(/\?mapped=1/);
+  await expect(select).toHaveValue("-");
+  await expect(page.locator('[data-category-row="40000000"]')).toContainText(
+    "Não usamos",
+  );
+
   // Volta como estava (os outros testes usam o mapeamento de partida).
   await page.goto("/app/registry/family");
   await select.selectOption("20000000");

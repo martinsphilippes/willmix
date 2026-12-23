@@ -139,13 +139,12 @@ export async function productInfos(
   for (const p of products) {
     if (!p.sankhyaCode || out.has(p.sankhyaCode)) continue;
     const line = lineById.get(p.lineId);
+    const family = families.familyOf(line?.familyCode);
     out.set(p.sankhyaCode, {
       name: p.name,
       sku: p.sku,
       // A Família (dono, 23/12/2026; docs/PARTNER_FAMILIES.md).
-      group: line?.familyCode
-        ? families.nameOf(families.familyOf(line.familyCode)!)
-        : NO_GROUP,
+      group: family ? families.nameOf(family) : NO_GROUP,
       category: line?.name ?? NO_GROUP,
       productId: p.id,
     });

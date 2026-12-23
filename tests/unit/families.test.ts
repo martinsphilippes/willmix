@@ -118,6 +118,54 @@ describe("ajuste do mapeamento", () => {
     expect(audit.after).toEqual({ "110000000": pets.code });
   });
 
+  it('"-": sem Família e fora das escolhas; volta ao escolher de novo', async () => {
+    const { searchProducts } = await import("@/lib/services/product-search");
+    const origin = await import("@/lib/services/product-origin");
+    const store = getStore();
+    const [product] = await store.list("products", {
+      filter: { lineId: "linha-utilidades", active: true },
+    });
+    // O país de origem é o do fornecedor do produto.
+    const [maker] = await store.list("parties", {
+      filter: { type: "supplier", active: true },
+    });
+    await store.update("parties", maker.id, { country: "China" });
+    await store.update("products", product.id, { supplierId: maker.id });
+    origin.resetOriginIndex();
+    const found = async () =>
+      (await searchProducts({ q: product.name, scope: "active" })).some(
+        (p) => p.id === product.id,
+      );
+    const { country } = (await origin.productOrigin(product.id))!;
+    const offered = async () =>
+      (await origin.originGroups(country)).map((g) => g.id);
+    expect(await found()).toBe(true);
+    expect(await offered()).toContain("20000000");
+
+    expect(
+      await families.setCategoryFamilies(admin, new Map([["20000000", "-"]])),
+    ).toBe(1);
+    const index = await families.familyIndex();
+    expect(index.familyOf("20000000")).toBeNull();
+    expect(index.isUnused("20000000")).toBe(true);
+    expect(index.categoriesOf("20000000").map((c) => c.code)).not.toContain(
+      "20000000",
+    );
+    expect(await found()).toBe(false);
+    expect(await offered()).not.toContain("20000000");
+    expect(await offered()).not.toContain("ln:linha-utilidades");
+    const { familyCodesForLines } =
+      await import("@/lib/services/product-families");
+    expect(await familyCodesForLines(["linha-utilidades"])).toEqual([]);
+
+    await families.setCategoryFamilies(
+      admin,
+      new Map([["20000000", "20000000"]]),
+    );
+    expect(await found()).toBe(true);
+    expect(await offered()).toContain("20000000");
+  });
+
   it("recusa família ou categoria desconhecida sem gravar nada; só a Wellmix", async () => {
     await expect(
       families.setCategoryFamilies(
