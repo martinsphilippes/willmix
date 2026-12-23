@@ -3,7 +3,7 @@ import { pickableFamilies } from "@/lib/families";
 import { familyIndex } from "@/lib/services/families";
 import { partyFamilyCodes } from "@/lib/services/product-families";
 import { Card } from "./ui";
-import { PartyFamiliesPicker } from "./party-families-picker";
+import { CheckPicker } from "./check-picker";
 
 /** Erros desta seção (?error=) com texto próprio. */
 const FAMILY_ERRORS = ["family_unknown", "family_party_type"] as const;
@@ -39,11 +39,13 @@ export async function PartyFamiliesCard({
       ? t(`partyFamilies.error.${error}` as Parameters<Translate>[0])
       : null;
   const picker = (
-    <PartyFamiliesPicker
-      families={families.map((f) => ({
-        code: f.code,
+    <CheckPicker
+      name="familyCode"
+      marker={{ list: "party-families", item: "party-family" }}
+      options={families.map((f) => ({
+        value: f.code,
         name: f.name,
-        categories: index
+        detail: index
           .categoriesOf(f.code)
           .filter((c) => c.active)
           .map((c) => c.name)

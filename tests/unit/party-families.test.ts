@@ -125,11 +125,11 @@ describe("regras puras", () => {
       "30000000",
       "20000000",
     ]);
-    const toys = { name: "Brinquedos", categories: "BRINQUEDO, FUNS JOY" };
-    expect(pure.familyMatches(toys, "brinq")).toBe(true);
-    expect(pure.familyMatches(toys, "funs")).toBe(true);
-    expect(pure.familyMatches(toys, "")).toBe(true);
-    expect(pure.familyMatches(toys, "vidro")).toBe(false);
+    const toys = "Brinquedos BRINQUEDO, FUNS JOY";
+    expect(pure.textMatches(toys, "brinq")).toBe(true);
+    expect(pure.textMatches(toys, "funs")).toBe(true);
+    expect(pure.textMatches(toys, "")).toBe(true);
+    expect(pure.textMatches(toys, "vidro")).toBe(false);
   });
 
   it("os quatro tipos com família e na cotação", () => {
@@ -238,6 +238,61 @@ describe("famílias do parceiro", () => {
       fam.setPartyFamilies(sales, party.factory, ["10000000"]),
     ).rejects.toThrow();
     expect(await fam.partyFamilyCodes(party.factory)).toEqual(["20000000"]);
+  });
+});
+
+describe("Suppliers da Família, pelo lado dela (dono, 23/12/2026)", () => {
+  const save = async (user: User, ids: string[]) => {
+    const family = { code: "70000000", name: "Wellmix Glass" };
+    return fam.applyFamilySuppliers(
+      user,
+      family,
+      await fam.planFamilySuppliers(user, family, ids),
+    );
+  };
+  const ofFamily = async () =>
+    (await fam.familySuppliers()).ofFamily("70000000").map((s) => s.id);
+
+  it("grava o mesmo vínculo do parceiro, sem tocar na Factory nem nas outras famílias", async () => {
+    const before = await fam.partyFamilyCodes(party.trading);
+    const factoryBefore = await fam.partyFamilyCodes(party.factory);
+    await fam.setPartyFamilies(admin, party.factory, [
+      ...factoryBefore,
+      "70000000",
+    ]);
+    expect(await save(admin, [party.trading])).toBe(true);
+    expect(await save(admin, [party.trading])).toBe(false);
+    expect(await ofFamily()).toEqual([party.trading]);
+    expect(await fam.partyFamilyCodes(party.trading)).toEqual(
+      [...before, "70000000"].sort(),
+    );
+    // Inativo depois de vinculado: continua à vista e pode ficar.
+    await getStore().update("parties", party.trading, { active: false });
+    expect(await ofFamily()).toEqual([party.trading]);
+    expect(await save(admin, [party.trading])).toBe(false);
+    expect(await save(admin, [])).toBe(true);
+    // Inativo não entra de novo.
+    await expect(save(admin, [party.trading])).rejects.toThrow(
+      "family_supplier_unknown",
+    );
+    await getStore().update("parties", party.trading, { active: true });
+    expect(await fam.partyFamilyCodes(party.trading)).toEqual(before);
+    expect(await fam.partyFamilyCodes(party.factory)).toContain("70000000");
+    await fam.setPartyFamilies(admin, party.factory, factoryBefore);
+    const log = await getStore().list("audit_log", {
+      filter: { action: "family.suppliers", entityId: "70000000" },
+    });
+    expect(log).toHaveLength(2);
+  });
+
+  it("recusa Factory, cliente e quem é de fora", async () => {
+    for (const id of [party.factory, "cliente-joao", "nao-existe"])
+      await expect(save(admin, [id])).rejects.toThrow(
+        "family_supplier_unknown",
+      );
+    await expect(save(supplierUser, [party.trading])).rejects.toThrow(
+      "forbidden",
+    );
   });
 });
 

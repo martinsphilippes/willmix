@@ -87,10 +87,6 @@ export function byNameAndCode(
   );
 }
 
-/** A família bate com a busca: pelo nome dela ou de uma categoria dela. */
-export function familyMatches(
-  family: { name: string; categories: string },
-  query: string,
-): boolean {
-  return plain(`${family.name} ${family.categories}`).includes(plain(query));
-}
+/** O texto bate com a busca (Família e as categorias dela, Supplier...). */
+export const textMatches = (text: string, query: string): boolean =>
+  plain(text).includes(plain(query));
