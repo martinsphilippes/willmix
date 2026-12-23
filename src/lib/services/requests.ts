@@ -936,7 +936,7 @@ export function canDeleteRequest(user: User, request: Request) {
 /**
  * Excluir solicitações = cancelar (status CANCELLED), sem apagar dados: a
  * solicitação sai da lista e das pendências, fica na auditoria e pode ser vista
- * no filtro "Excluídas".
+ * no filtro "Excluídas". A cotação e a Pre-order dela são encerradas.
  * Solicitação que virou pedido não é excluída por aqui (o pedido segue).
  */
 export async function deleteRequests(
@@ -952,8 +952,10 @@ export async function deleteRequests(
     : [];
   let deleted = 0;
   const books = new Set<string>();
-  for (const request of rows) {
-    if (!canDeleteRequest(user, request)) continue;
+  const removing = rows.filter((r) => canDeleteRequest(user, r));
+  const { closePurchaseOfRequests } = await import("./request-purchase-close");
+  await closePurchaseOfRequests(user, removing);
+  for (const request of removing) {
     await store.update("requests", request.id, { status: "CANCELLED" });
     await emitProcessEvent(user, "request:CANCELLED", {
       requestId: request.id,

@@ -192,6 +192,15 @@ Depois da estratégia parada (seção anterior), o dono pediu o botão para tir�
 - **O servidor confere:** quem pode (`canCloseStrategy`: ação "Escolher a estratégia de compra" ou "Aprovar a estratégia de compra"), que a estratégia está aprovada sem pedido nem cotação aberta e que ela parou mesmo (`strategy_not_stopped`, "Só dá para encerrar a estratégia aprovada que parou").
 - **Testes:** `tests/unit/strategy-packing.test.ts` ("Encerrar a estratégia parada": Comprador e Diretoria encerram, Vendas não, a encomenda aberta do lote volta para a fila, a cancelada segue cancelada, Auditoria, sem pendência; esperando aprovação não encerra) e a E2E `tests/e2e/purchase-strategy.spec.ts`, parte (e) (encomenda cancelada depois da aprovação, estratégia parada sem "Gerar pedido" e encerrada pela tela).
 
+## Excluir a venda em cotação (dono, 22/12/2026)
+
+Excluir a encomenda já prometia encerrar as Pre-orders em aberto, mas a cotação seguia aberta com os fornecedores, e aprovar a vencedora reabria a encomenda excluída.
+
+- **Sai a encomenda inteira:** a cotação é cancelada, a estratégia dela fica Encerrada e a Pre-order que nasceu da vencedora (ainda sem pedido) é cancelada. Os fornecedores convidados que não recusaram são avisados e não respondem mais.
+- **Sai só um produto:** a cotação e a Pre-order seguem com os produtos que ficaram.
+- **Estratégia que ainda não abriu cotação:** nada muda; o Comprador ou a Diretoria encerra ou recusa (seção anterior).
+- A Auditoria guarda cada encerramento. Código: `src/lib/services/request-purchase-close.ts`, chamado por `deleteRequests`. Testes: `tests/unit/purchase-quote.test.ts`.
+
 ## Grade de estratégias (dono, 19/11/2026)
 
 A tela mostra mais estratégias de uma vez, em cards pequenos. Os dados, as regras e as ações são os mesmos de antes.

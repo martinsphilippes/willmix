@@ -318,3 +318,79 @@ describe("sem nenhuma resposta", () => {
     expect(again.reminded).toBe(0);
   });
 });
+
+describe("encomenda excluída encerra a compra (dono, 22/12/2026)", () => {
+  it("cotação aberta: cancela a cotação, encerra a estratégia e o fornecedor não responde mais", async () => {
+    const store = getStore();
+    const { demand, quote } = await openQuote();
+    expect(await requests.deleteRequests(buyer, [demand.id])).toEqual({
+      deleted: 1,
+      skipped: 0,
+    });
+    expect((await store.get("requests", demand.id))!.status).toBe("CANCELLED");
+    expect((await store.get("purchase_quotes", quote.id))!.status).toBe(
+      "cancelled",
+    );
+    expect(
+      (await store.get("purchase_decisions", quote.decisionId))!.status,
+    ).toBe("closed");
+    await expect(
+      quotes.answerQuote(supplierA, quote.id, answer(2), plus(1)),
+    ).rejects.toThrow();
+  });
+
+  it("vencedora aprovada: a Pre-order que nasceu dela é cancelada", async () => {
+    const store = getStore();
+    const { demand, quote } = await openQuote();
+    await quotes.answerQuote(supplierA, quote.id, answer(2), plus(1));
+    const [rA] = await store.list("purchase_quote_responses", {
+      filter: { quoteId: quote.id, supplierId: supplierA.partyId! },
+    });
+    await approveQuoteSample(quote.id, rA.id);
+    await quotes.chooseWinner(buyer, quote.id, rA.id, null, plus(30));
+    const approved = await quotes.decideWinner(director, quote.id, {
+      approve: true,
+      note: null,
+    });
+    await requests.deleteRequests(buyer, [demand.id]);
+    const preOrder = await store.get(
+      "supplier_requests",
+      approved.supplierRequestIds![0],
+    );
+    expect(preOrder!.status).toBe("cancelled");
+  });
+
+  it("sai um produto só: a cotação segue com os que ficaram", async () => {
+    const store = getStore();
+    const { demand, quote } = await openQuote();
+    const other = await requests.createRequest(joao, {
+      customerId: "cliente-joao",
+      productId: "prod-panela",
+      productName: "Panela",
+      description: "Encomenda",
+      quantity: 500,
+      unit: "un",
+    });
+    const demandIds = [demand.id, other.id];
+    await store.update("requests", other.id, {
+      status: "RFQ_OPEN",
+      purchaseDecisionId: quote.decisionId,
+    });
+    await store.update("purchase_decisions", quote.decisionId, { demandIds });
+    await store.update("purchase_quotes", quote.id, {
+      demandIds,
+      items: [
+        ...quote.items,
+        { ...quote.items[0], productId: "prod-panela", name: "Panela" },
+      ],
+    });
+    await requests.deleteRequests(buyer, [demand.id]);
+    const after = (await store.get("purchase_quotes", quote.id))!;
+    expect(after.status).toBe("open");
+    expect(after.demandIds).toEqual([other.id]);
+    expect(after.items.map((i) => i.productId)).toEqual(["prod-panela"]);
+    expect(
+      (await store.get("purchase_decisions", quote.decisionId))!,
+    ).toMatchObject({ status: "approved", demandIds: [other.id] });
+  });
+});
