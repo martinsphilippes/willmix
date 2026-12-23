@@ -1402,7 +1402,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // detalhe do pedido no passo, com a foto e o arquivo para enviar, e o
   // envio volta ao mesmo produto.
   await page.goto("/app/flow/order/certification");
-  await expect(page.locator("[data-flow-tab]")).toHaveCount(2);
+  // Pendências, Todos no passo e Todos os pedidos (parceiro sem o passo
+  // Pedidos; dono, 23/12/2026).
+  await expect(page.locator("[data-flow-tab]")).toHaveCount(3);
   await expect(page.locator("[data-flow-filter]")).toHaveCount(4);
   await expect(page.locator("[data-flow-requirements]")).toHaveCount(0);
   await expect(page.locator("[data-flow-work]")).toHaveCount(0);
