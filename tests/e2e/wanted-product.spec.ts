@@ -79,7 +79,16 @@ test("TS: produto novo por foto entra em peças e abre o book com a Wellmix", as
     .locator("[data-task-row]", { hasText: `TS nº ${number} ·` })
     .locator('a[href*="#book-gp"]')
     .first();
-  await expect(task).toBeVisible();
+  // Com as pendências dos outros testes, ela fica noutra página: pela busca
+  // (a lista curta não tem a caixa).
+  await expect(async () => {
+    if (!(await task.isVisible()))
+      await page
+        .locator("[data-table-search]")
+        .first()
+        .fill(`TS nº ${number}`, { timeout: 1_000 });
+    await expect(task).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   await page.goto((await task.getAttribute("href"))!);
   const panel = page.locator("[data-gp-panel]");
   await expect(panel.locator('[data-gp-stage="wellmix"]')).toBeVisible();
