@@ -10,6 +10,7 @@
 - **Escolhida a Família, só valem as Categorias do grupo dela**: o filtro "Categoria do grupo" do seletor de produtos da Trade Sales e o Grupo no Cadastrar produto saem do mapeamento.
 - **Regras pela Família** (dono, 03/12/2026): o checklist da Preparação, as certificações, os prompts de IA, a agência de arte e a divisão ficam em `families` e são lidos por `lineWithRules`/`linesWithRules`.
 - **Parceiro**: Fornecedor, Supplier/Trading e Factory marcam as Famílias que atendem (aba Famílias da ficha, `party_families`) e entram na cotação delas, cada um uma vez só.
+- **Suppliers da Família** (dono, 23/12/2026): o mesmo vínculo (`party_families`), escolhido pelo lado da Família em Cadastros → Famílias, na célula **Suppliers** da lista (o lápis) ou na aba **Suppliers** da página dela. Só Supplier/Trading; os vínculos da Factory e do Fornecedor antigo ficam na ficha deles e não mudam por aqui. Auditoria `family.suppliers`. Quem lê o vínculo: a Estratégia de compra (reposição em blocos e cotação, só os do país de origem), a Pre-order de compra, o book do GP e o do produto novo da Trade Sales. Tela nova que direciona Supplier pela Família lê daqui (`familySuppliers`).
 
 <!-- fim da regra -->
 
@@ -207,16 +208,16 @@ Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **gr
 
 ## Onde está
 
-| Parte          | Arquivo                                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Regras puras   | `src/lib/party-families.ts`                                                                                                                                                                             |
-| Serviço        | `src/lib/services/product-families.ts`                                                                                                                                                                  |
-| Cotação        | `src/lib/services/purchase-quote.ts` (`supplierIdsForLines`, `inviteMore`)                                                                                                                              |
-| Ações          | `src/app/app/actions/party-families.ts`                                                                                                                                                                 |
-| Telas          | `src/components/party-families-card.tsx`, `src/components/party-families-picker.tsx`, `src/app/app/_party-accounts/detail.tsx` (Fornecedor), `src/app/app/parties/_record/party-record.tsx` (os outros) |
-| Convite manual | `src/lib/services/party-search.ts`, `src/app/api/parties/search/route.ts`, `src/components/party-picker.tsx`                                                                                            |
-| Textos         | `src/i18n/modules/party-families.ts`                                                                                                                                                                    |
-| Testes         | `tests/unit/party-families.test.ts`, `tests/e2e/party-families.spec.ts`, `tests/e2e/purchase-quote.spec.ts`, `tests/e2e/family-page.spec.ts`                                                            |
+| Parte          | Arquivo                                                                                                                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regras puras   | `src/lib/party-families.ts`                                                                                                                                                                    |
+| Serviço        | `src/lib/services/product-families.ts`                                                                                                                                                         |
+| Cotação        | `src/lib/services/purchase-quote.ts` (`supplierIdsForLines`, `inviteMore`)                                                                                                                     |
+| Ações          | `src/app/app/actions/party-families.ts`                                                                                                                                                        |
+| Telas          | `src/components/party-families-card.tsx`, `src/components/check-picker.tsx`, `src/app/app/_party-accounts/detail.tsx` (Fornecedor), `src/app/app/parties/_record/party-record.tsx` (os outros) |
+| Convite manual | `src/lib/services/party-search.ts`, `src/app/api/parties/search/route.ts`, `src/components/party-picker.tsx`                                                                                   |
+| Textos         | `src/i18n/modules/party-families.ts`                                                                                                                                                           |
+| Testes         | `tests/unit/party-families.test.ts`, `tests/e2e/party-families.spec.ts`, `tests/e2e/purchase-quote.spec.ts`, `tests/e2e/family-page.spec.ts`                                                   |
 
 ## O que ficou de fora
 

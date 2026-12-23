@@ -7,6 +7,7 @@ const OWN = [
   "family_name_required",
   "family_name_taken",
   "category_not_found",
+  "family_supplier_unknown",
 ] as const;
 
 /** O texto do `?error=` da lista e da página da Família. */

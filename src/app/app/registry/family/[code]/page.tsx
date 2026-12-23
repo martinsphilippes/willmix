@@ -11,6 +11,7 @@ import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { rulesOfFamily } from "@/lib/family-rules";
 import { familyIndex } from "@/lib/services/families";
+import { familySuppliers } from "@/lib/services/product-families";
 import {
   Alert,
   Card,
@@ -26,13 +27,14 @@ import { TabBar, TabInvalidOpener } from "@/components/tab-panels";
 import { saveFamilyAction } from "../../../actions/family-rules";
 import { FamilyNameFields } from "../_name-fields";
 import { familyRegistryError } from "../_errors";
+import { FamilySuppliersPicker, supplierOptions } from "../_suppliers";
 
 /*
  * Página da família (dono, 06/12/2026: "Famílias: cada família numa página
  * própria com abas e um Salvar só"; docs/PARTNER_FAMILIES.md, "Regras pela
  * Família"). O editor que abria em cima da lista (`?edit=`) virou esta
- * página: o nome e as regras em abas (Checklist da Preparação, Certificações e
- * agência, IA), um formulário só e o Salvar numa barra fixa no pé, que
+ * página: o nome e as regras em abas (Checklist da Preparação, Suppliers,
+ * Certificações e agência, IA), um formulário só e o Salvar numa barra fixa no pé, que
  * grava todas as abas (`saveFamilyAction`). A divisão segue em Equipe
  * Interna → Famílias e divisões (só leitura aqui). Mesma tela de acesso da
  * lista ("lines").
@@ -54,10 +56,11 @@ export default async function FamilyPage({
   const t = await getT();
   const one = (k: string) => (typeof sp[k] === "string" ? sp[k] : null);
   const store = getStore();
-  const [index, lines, agencies] = await Promise.all([
+  const [index, lines, agencies, suppliers] = await Promise.all([
     familyIndex(),
     listColumns(store, "product_lines", ["familyCode"]),
     store.list("parties", { filter: { type: "agency", active: true } }),
+    familySuppliers(),
   ]);
   const family = index.byCode.get(code);
   if (!family) redirect(`${PAGE}?error=family_not_found`);
@@ -66,6 +69,7 @@ export default async function FamilyPage({
     (l) => index.familyOf(l.familyCode) === family.code,
   ).length;
   const rules = rulesOfFamily(family);
+  const linked = suppliers.ofFamily(family.code);
   const toText = (reqs: typeof rules.requirements) =>
     reqs
       .map((r) => `${r.key} | ${r.label} | ${r.type} | ${r.required ? 1 : 0}`)
@@ -133,6 +137,7 @@ export default async function FamilyPage({
         storageKey="family"
         tabs={[
           { id: "checklist", label: t("familyRules.tab.checklist") },
+          { id: "suppliers", label: t("familyRules.col.suppliers") },
           { id: "certificacoes", label: t("familyRules.tab.certAgency") },
           { id: "ia", label: t("familyRules.tab.ai") },
         ]}
@@ -151,6 +156,7 @@ export default async function FamilyPage({
           family.requiredCertifications,
           family.agencyId,
           family.prompts,
+          linked.map((s) => s.id),
         ])}
         id={FORM_ID}
         action={saveFamilyAction}
@@ -185,6 +191,17 @@ export default async function FamilyPage({
                 placeholder={toText(rules.requirements)}
               />
             </Field>
+          </Card>
+        </div>
+
+        {/* ---- Suppliers da família (dono, 23/12/2026) ---- */}
+        <div data-tab-panel="suppliers" hidden>
+          <Card title={t("familyRules.col.suppliers")}>
+            <FamilySuppliersPicker
+              t={t}
+              options={supplierOptions(t, suppliers.options)}
+              selected={linked}
+            />
           </Card>
         </div>
 

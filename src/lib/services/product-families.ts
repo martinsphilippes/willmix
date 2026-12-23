@@ -2,12 +2,16 @@ import "server-only";
 
 import {
   getStore,
+  type Family,
+  type Party,
   type ProductFamilyRow,
   type ProductLine,
   type User,
 } from "@/lib/db";
+import { listByIds, listColumns } from "@/lib/db/lookup";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
+import { BOOK_SUPPLIER_TYPES } from "@/lib/booking-lots";
 import {
   byNameAndCode,
   familiesOfTree,
@@ -46,6 +50,7 @@ export class PartyFamilyError extends Error {
       | "not_found"
       | "family_party_type"
       | "family_unknown"
+      | "family_supplier_unknown"
       | "families_sankhya_unavailable",
   ) {
     super(code);
@@ -306,6 +311,133 @@ export async function setPartyFamilies(
       { families: [...wanted].sort() },
     );
   return { added, removed };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Os Suppliers da Família (dono, 23/12/2026): o mesmo vínculo, editado pela  */
+/* Família em /app/registry/family                                            */
+/* ------------------------------------------------------------------------ */
+
+export type FamilySupplier = Pick<Party, "id" | "name" | "active"> & {
+  city: string | null;
+  country: string | null;
+};
+
+const isFamilySupplier = (party: Pick<Party, "type"> | null | undefined) =>
+  !!party && (BOOK_SUPPLIER_TYPES as readonly string[]).includes(party.type);
+
+/**
+ * Os Suppliers para escolher (os ativos, mais os inativos ainda vinculados),
+ * por nome, e os de cada Família. O vínculo da Factory e do Fornecedor antigo
+ * fica na ficha deles e não aparece aqui.
+ */
+export async function familySuppliers(): Promise<{
+  options: FamilySupplier[];
+  ofFamily(code: string): FamilySupplier[];
+}> {
+  const store = getStore();
+  const [parties, links] = await Promise.all([
+    listColumns(store, "parties", ["name", "active", "city", "country"], {
+      filter: { type: [...BOOK_SUPPLIER_TYPES] },
+    }),
+    store.list("party_families"),
+  ]);
+  const linked = new Set(links.map((l) => l.partyId));
+  const options = parties
+    .filter((p) => p.active || linked.has(p.id))
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      active: p.active,
+      city: p.city ?? null,
+      country: p.country ?? null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt"));
+  return {
+    options,
+    ofFamily: (code) => {
+      const ids = new Set(
+        links.filter((l) => l.familyCode === code).map((l) => l.partyId),
+      );
+      return options.filter((p) => ids.has(p.id));
+    },
+  };
+}
+
+export interface FamilySuppliersPlan {
+  before: string[];
+  after: string[];
+  add: string[];
+  /** Ids das linhas de `party_families` que saem. */
+  remove: string[];
+  names: string[];
+}
+
+/**
+ * Confere a lista de Suppliers da Família, sem gravar. Só mexe em vínculo de
+ * Supplier: o da Factory e o do Fornecedor antigo continuam.
+ */
+export async function planFamilySuppliers(
+  user: User,
+  family: Pick<Family, "code">,
+  partyIds: readonly string[],
+): Promise<FamilySuppliersPlan> {
+  if (!isWellmix(user)) throw new PartyFamilyError("forbidden");
+  assertScreen(user, "lines");
+  const store = getStore();
+  const wanted = [...new Set(partyIds.map((id) => id.trim()).filter(Boolean))];
+  const links = await store.list("party_families", {
+    filter: { familyCode: family.code },
+  });
+  const parties = new Map(
+    (
+      await listByIds(store, "parties", [
+        ...new Set([...wanted, ...links.map((l) => l.partyId)]),
+      ])
+    ).map((p) => [p.id, p]),
+  );
+  const mine = links.filter((l) => isFamilySupplier(parties.get(l.partyId)));
+  const have = new Set(mine.map((l) => l.partyId));
+  // O inativo só continua onde já estava.
+  for (const id of wanted) {
+    const party = parties.get(id);
+    if (!isFamilySupplier(party) || (!party!.active && !have.has(id)))
+      throw new PartyFamilyError("family_supplier_unknown");
+  }
+  return {
+    before: [...have].sort(),
+    after: [...wanted].sort(),
+    add: wanted.filter((id) => !have.has(id)),
+    remove: mine.filter((l) => !wanted.includes(l.partyId)).map((l) => l.id),
+    names: wanted.map((id) => parties.get(id)!.name).sort(),
+  };
+}
+
+/** Grava a lista conferida, com a Auditoria. Devolve se algo mudou. */
+export async function applyFamilySuppliers(
+  user: User,
+  family: Pick<Family, "code" | "name">,
+  plan: FamilySuppliersPlan,
+): Promise<boolean> {
+  if (!plan.add.length && !plan.remove.length) return false;
+  const store = getStore();
+  for (const partyId of plan.add)
+    await store.create("party_families", {
+      partyId,
+      familyCode: family.code,
+      createdByUserId: user.id,
+    });
+  for (const id of plan.remove) await store.remove("party_families", id);
+  await audit(
+    user,
+    "family.suppliers",
+    "family",
+    family.code,
+    `Suppliers de ${family.name}: ${plan.names.join(", ") || "nenhum"}`,
+    { suppliers: plan.before },
+    { suppliers: plan.after },
+  );
+  return true;
 }
 
 /** Atualizar do Sankhya (botão do administrador). */
