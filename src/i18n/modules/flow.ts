@@ -88,6 +88,7 @@ export const pt = {
   "preProduction.ack.button": "Ciente: a produção começou",
   "preProduction.ack.waiting": "Aguardando fornecedor",
   "preProduction.ack.late": "depois do início",
+  "preProduction.ack.byDelivery": "Encerrada pela inspeção da entrega",
   "preProduction.card.title": "Pré-produção",
   "preProduction.card.hint":
     "Nada a preencher: o início da produção, o ETD e o prazo da inspeção são calculados pelo portal a partir do pagamento do sinal. O fornecedor só dá ciência de que a produção começou.",
@@ -554,6 +555,7 @@ export const en: Record<keyof typeof pt, string> = {
   "preProduction.ack.button": "Acknowledged: production started",
   "preProduction.ack.waiting": "Waiting for supplier",
   "preProduction.ack.late": "after the start",
+  "preProduction.ack.byDelivery": "Closed by the delivery inspection",
   "preProduction.card.title": "Pre-production",
   "preProduction.card.hint":
     "Nothing to fill in: the production start, the ETD and the inspection deadline are calculated by the portal from the down payment. The supplier only acknowledges that production has started.",
@@ -1013,6 +1015,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "preProduction.ack.button": "已知悉：生产已开始",
   "preProduction.ack.waiting": "等待供应商",
   "preProduction.ack.late": "晚于开始日期",
+  "preProduction.ack.byDelivery": "已随交付订单验货关闭",
   "preProduction.card.title": "产前",
   "preProduction.card.hint":
     "无需填写：生产开始日期、ETD 和验货期限由系统根据定金付款自动计算。供应商只需确认生产已开始。",

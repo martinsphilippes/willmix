@@ -29,6 +29,8 @@ export interface PreProductionCell {
   eta: string | null;
   inspectionDueAt: string | null;
   ackAt: string | null;
+  /** Amostra normal: a primeira inspeção da entrega encerrou, sem a ciência. */
+  closedByDelivery: boolean;
   /** O que faltou da inspeção parcial espera a nova inspeção. */
   rest: boolean;
   /** Quem vê é o fornecedor do pedido e ainda não deu ciência. */
@@ -83,11 +85,13 @@ export async function preProductionCells(
       eta: dates?.eta ?? null,
       inspectionDueAt: auto ? inspectionDueOf(startAt) : null,
       ackAt: track?.startAckAt ?? null,
+      closedByDelivery: auto && !track?.startAckAt && !!order.sampleReleasedAt,
       rest: auto && restInPreProduction(track),
       canAck:
         auto &&
         !!startAt &&
         !track?.startAckAt &&
+        !order.sampleReleasedAt &&
         !order.held &&
         user.role === "supplier" &&
         ownsParty(user, order.supplierId),

@@ -650,12 +650,26 @@ export async function syncMilestones(
   orderId: string,
   options: SyncOptions = {},
 ): Promise<SyncResult | null> {
-  const [src, settings] = await Promise.all([
+  const [first, settings] = await Promise.all([
     loadSlice([orderId]),
     getSettings(),
   ]);
+  let src = first;
   const loaded = src.orders[0];
   if (!loaded) return null;
+  // Amostra liberada pela inspeção da entrega: a Pré-produção e a Inspeção
+  // dela encerram antes da conta dos marcos (dono, 23/12/2026).
+  if (loaded.sampleReleasedAt && !loaded.sampleUrgent) {
+    const { closeReleasedSample } = await import("./sample-release");
+    if (
+      await closeReleasedSample(
+        options.user ?? null,
+        loaded,
+        src.requirements.get(loaded.id) ?? [],
+      )
+    )
+      src = await loadSlice([orderId]);
+  }
   const now = (options.now ?? new Date()).toISOString();
   const roundsParent = isRoundsParent(loaded);
   let input = inputOf(loaded, src);
@@ -1492,10 +1506,11 @@ const RULES_KEY = "milestones.rulesVersion";
  * Produção e ao Booking ao mesmo tempo, e a Produção fecha com o container
  * carregado (dono, 23/12/2026). 7: a entrega não passa pela Amostra, e a
  * primeira inspeção aprovada abre o passo nos pedidos de amostras (dono,
+ * 23/12/2026). 8: e encerra a Pré-produção e a Inspeção deles (dono,
  * 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 7;
+export const MILESTONE_RULES_VERSION = 8;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os

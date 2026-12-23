@@ -317,10 +317,14 @@ const URGENT_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
 /**
  * Amostra normal liberada (dono, 23/12/2026): a primeira inspeção aprovada de
  * uma entrega do mesmo Master control abre o passo Amostra
- * (`orders.sampleReleasedAt`), sem esperar a inspeção da própria amostra.
+ * (`orders.sampleReleasedAt`) e encerra a Pré-produção e a Inspeção da
+ * amostra (`closeReleasedSample`), como na emergencial; o Booking abre junto.
  */
 const RELEASED_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
+  "pre-production": ["down-payment"],
+  inspection: ["down-payment"],
   samples: ["down-payment"],
+  booking: ["down-payment"],
 };
 
 /**

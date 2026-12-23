@@ -1,7 +1,8 @@
 import "server-only";
 import { getStore } from "@/lib/db";
-import type { Order, User } from "@/lib/db/schema";
+import type { Order, Requirement, User } from "@/lib/db/schema";
 import { requirementFlowFields } from "@/lib/milestones";
+import { milestoneOfItem } from "@/lib/milestone-release";
 import { SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
 import {
   sampleDestination,
@@ -15,7 +16,8 @@ import { audit } from "./audit";
  * Passo Amostra dos pedidos de amostras normais (dono, 23/12/2026;
  * docs/SAMPLE_FLOW.md, "A primeira inspeção abre a Amostra"): com a primeira
  * inspeção aprovada de uma entrega, as amostras 1 a 5 do mesmo Master control
- * entram no passo Amostra. A entrega não entra.
+ * entram no passo Amostra, e a Pré-produção e a Inspeção delas encerram, como
+ * na emergencial. A entrega não entra.
  */
 
 /**
@@ -75,6 +77,54 @@ export async function recordOwnSample(
     ...(order.held && !order.sampleUrgent ? { held: true } : {}),
     ...requirementFlowFields("PACKAGING", SAMPLE_ORDER_KEY),
   });
+}
+
+const CLOSED_NOTE =
+  "Encerrado pela primeira inspeção aprovada da entrega do mesmo Master control";
+
+/** Marcos da amostra que a inspeção da entrega encerra (dono, 23/12/2026). */
+const CLOSED_MILESTONES: readonly string[] = ["pre-production", "inspection"];
+
+/**
+ * Encerra o que falta da Pré-produção e da Inspeção da amostra liberada. A
+ * que já inspecionou uma parte por conta própria termina a inspeção dela.
+ * Devolve quantos itens fechou.
+ */
+export async function closeReleasedSample(
+  user: User | null,
+  order: Order,
+  requirements: readonly Requirement[],
+): Promise<number> {
+  const open = requirements.filter((r) => {
+    const key = milestoneOfItem(r);
+    return r.status !== "done" && !!key && CLOSED_MILESTONES.includes(key);
+  });
+  if (!open.length) return 0;
+  const store = getStore();
+  const own = await store.list("orders", {
+    filter: { splitOfOrderId: order.id },
+    limit: 1,
+  });
+  if (own.length) return 0;
+  const at = new Date().toISOString();
+  await Promise.all(
+    open.map((r) =>
+      store.update("requirements", r.id, {
+        status: "done",
+        note: CLOSED_NOTE,
+        submittedByUserId: user?.id ?? null,
+        submittedAt: at,
+      }),
+    ),
+  );
+  await audit(
+    user,
+    "order.sample_closed_by_delivery",
+    "order",
+    order.id,
+    `Pedido #${order.number}: Pré-produção e Inspeção encerradas pela inspeção da entrega`,
+  );
+  return open.length;
 }
 
 /**

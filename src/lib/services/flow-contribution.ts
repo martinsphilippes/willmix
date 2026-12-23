@@ -249,6 +249,7 @@ export function productionFlowEntries(input: {
     | "sampleUrgent"
     | "flow"
     | "splitOfOrderId"
+    | "sampleReleasedAt"
   >;
   track: ProductionTrack | null;
   downPayment: Pick<Requirement, "submittedAt" | "updatedAt"> | null;
@@ -290,7 +291,7 @@ export function productionFlowEntries(input: {
   // Pré-produção: sinal pago e a produção sem ETD.
   if (
     input.downPayment &&
-    (auto ? !preProductionDone(track) : !track?.etd) &&
+    (auto ? !preProductionDone(track, order) : !track?.etd) &&
     preProductionApplies(order)
   )
     out.push({

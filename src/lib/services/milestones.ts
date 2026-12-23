@@ -238,7 +238,7 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
     out.push({
       step: "production/pre-production",
       key: "production_plan",
-      done: !!input.track?.etd || inspecting,
+      done: !!input.track?.etd || inspecting || !!order.sampleReleasedAt,
     });
   // Pedido de compra (dono, 18/12/2026): a Pré-produção conclui com a
   // ciência do Supplier de que a produção começou (o início e o ETD são
@@ -248,7 +248,7 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
     out.push({
       step: "production/pre-production",
       key: "production_ack",
-      done: preProductionDone(input.track),
+      done: preProductionDone(input.track, order),
     });
   // A inspeção já nasce inspecionada: a Produção dela começa na hora.
   const inspected = isInspection(order);
