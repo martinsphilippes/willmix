@@ -107,6 +107,16 @@ export function ownsUser(user: UserOwner, id: string | null | undefined) {
   return !!id && !!viewLensOf(user)?.userIds.has(id);
 }
 
+/**
+ * "Este login está ocupado?": a visão que age (carga de teste) é o login de
+ * teste do perfil, e o trabalho de um colega não o ocupa. Nos outros casos,
+ * o mesmo que `ownsUser`.
+ */
+export const isSameLogin = (user: UserOwner, id: string | null | undefined) =>
+  isLens(user, user.id) && isTestId(user.id)
+    ? id === user.id
+    : ownsUser(user, id);
+
 /** Filtro do banco pelo login (na lente, os logins do perfil). */
 export function userFilter(user: UserOwner): FilterValue {
   if (!isLens(user, user.id)) return user.id;

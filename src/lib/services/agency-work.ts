@@ -7,7 +7,7 @@ import {
   isAgencyWorkKey,
 } from "@/lib/agency-lock";
 import { isWellmix } from "@/lib/auth/permissions";
-import { partyFilter, userFilter } from "@/lib/auth/profile-view";
+import { isSameLogin, partyFilter, userFilter } from "@/lib/auth/profile-view";
 import { getStore, type Order, type User } from "@/lib/db";
 import { isOrderOpen } from "@/lib/order-status";
 import { findStep, itemsInStep, orderInStepHref } from "@/lib/flow";
@@ -213,7 +213,10 @@ export async function agencyWork(
     });
   }
   const photoBusy = photos.some(
-    (p) => p.mine && p.request.status === "in_progress",
+    (p) =>
+      p.mine &&
+      p.request.status === "in_progress" &&
+      isSameLogin(user, p.request.workerUserId),
   );
   for (const p of view.pool)
     rows.push({

@@ -2,6 +2,7 @@ import "server-only";
 
 import { gunzipSync } from "node:zlib";
 import { getStore, TABLES, type TableName, type User } from "@/lib/db";
+import { functionLabel } from "@/lib/auth/function-access";
 import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";
 import { TEST_EXTERNAL_KEY } from "@/lib/db/test-scope";
 import type { Store } from "@/lib/db/store";
@@ -127,10 +128,13 @@ async function realBuyer(store: Store): Promise<string> {
 
 /** Um login de teste por perfil da Visão, também os criados no painel. */
 async function testLogins() {
-  const [{ loadFunctionDefs }, { listAccessProfiles }] = await Promise.all([
-    import("./team-functions"),
-    import("./partner-access"),
-  ]);
+  const [{ loadFunctionDefs }, { listAccessProfiles }, { translator }] =
+    await Promise.all([
+      import("./team-functions"),
+      import("./partner-access"),
+      import("@/i18n"),
+    ]);
+  const t = translator("pt");
   const [defs, profiles] = await Promise.all([
     loadFunctionDefs(),
     listAccessProfiles(),
@@ -145,7 +149,12 @@ async function testLogins() {
     });
   return [
     ...testLoginRows(
-      defs.filter((d) => !d.archived).map((d) => ({ key: d.key, name: d.key })),
+      defs
+        .filter((d) => !d.archived)
+        .map((d) => ({
+          key: d.key,
+          name: functionLabel(d.key, defs, (k) => t(k as never)),
+        })),
     ),
     ...extra,
     testTeamLogin(),

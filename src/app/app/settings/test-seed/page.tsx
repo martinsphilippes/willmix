@@ -56,7 +56,7 @@ export default async function TestSeedPage({
         </ActionError>
       ) : null}
       {state && !state.ok ? (
-        <Alert tone="danger">
+        <Alert tone="warning">
           {t("testSeed.lastError", {
             when: when(state.at),
             error: state.error ?? "",
