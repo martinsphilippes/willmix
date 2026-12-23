@@ -110,3 +110,22 @@ export async function reclassifyBookingNcmAction(form: FormData) {
     return `${back}?ncmMatched=${matched}&ncmLeft=${toBroker}`;
   });
 }
+
+/** Trava do NCM por book: "Iniciar trabalho" e "Devolver à fila". */
+export async function startNcmLotAction(form: FormData) {
+  const user = await requireUser();
+  await run(NCM_PAGE, async () => {
+    const lotId = ID.parse(str(form, "lotId"));
+    const { startNcmLot } = await import("@/lib/services/booking-ncm");
+    await startNcmLot(user, lotId);
+  });
+}
+
+export async function releaseNcmLotAction(form: FormData) {
+  const user = await requireUser();
+  await run(NCM_PAGE, async () => {
+    const lotId = ID.parse(str(form, "lotId"));
+    const { releaseNcmLot } = await import("@/lib/services/booking-ncm");
+    await releaseNcmLot(user, lotId);
+  });
+}

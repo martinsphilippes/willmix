@@ -71,11 +71,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pt",
-            "en",
-            "zh"
-          ]
+          "elements": ["pt", "en", "zh"]
         },
         {
           "key": "passwordHash",
@@ -130,10 +126,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "wellmix",
-            "wellkids"
-          ]
+          "elements": ["wellmix", "wellkids"]
         },
         {
           "key": "areaId",
@@ -207,22 +200,14 @@
         {
           "key": "email_unique",
           "type": "unique",
-          "columns": [
-            "email"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["email"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_manager",
           "type": "key",
-          "columns": [
-            "managerUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["managerUserId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -361,11 +346,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "own_import",
-            "via_trade",
-            "other"
-          ]
+          "elements": ["own_import", "via_trade", "other"]
         },
         {
           "key": "radar",
@@ -374,12 +355,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "none",
-            "express",
-            "limited",
-            "unlimited"
-          ]
+          "elements": ["none", "express", "limited", "unlimited"]
         },
         {
           "key": "radarNotes",
@@ -614,52 +590,32 @@
         {
           "key": "by_type",
           "type": "key",
-          "columns": [
-            "type"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["type"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_owner",
           "type": "key",
-          "columns": [
-            "ownerUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["ownerUserId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_sankhya",
           "type": "key",
-          "columns": [
-            "sankhyaCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaCode"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer_group",
           "type": "key",
-          "columns": [
-            "customerGroupId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerGroupId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_economic_group",
           "type": "key",
-          "columns": [
-            "economicGroupCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["economicGroupCode"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -722,10 +678,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "wellmix",
-            "wellkids"
-          ]
+          "elements": ["wellmix", "wellkids"]
         },
         {
           "key": "sankhyaCode",
@@ -756,22 +709,14 @@
         {
           "key": "by_sankhya",
           "type": "key",
-          "columns": [
-            "sankhyaCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaCode"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_family",
           "type": "key",
-          "columns": [
-            "familyCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["familyCode"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -1003,11 +948,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "manual",
-            "sourcing",
-            "import"
-          ]
+          "elements": ["manual", "sourcing", "import"]
         },
         {
           "key": "negotiatedAt",
@@ -1142,11 +1083,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "no",
-            "pre",
-            "post"
-          ]
+          "elements": ["no", "pre", "post"]
         },
         {
           "key": "dun14Inner",
@@ -1191,11 +1128,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "approved",
-            "rejected"
-          ]
+          "elements": ["pending", "approved", "rejected"]
         },
         {
           "key": "approvalRequestedByUserId",
@@ -1240,42 +1173,26 @@
         {
           "key": "by_sankhya",
           "type": "key",
-          "columns": [
-            "sankhyaCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaCode"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_line",
           "type": "key",
-          "columns": [
-            "lineId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["lineId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_approval",
           "type": "key",
-          "columns": [
-            "approvalStatus"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["approvalStatus"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -1457,12 +1374,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "product",
-            "ai",
-            "table",
-            "manual"
-          ]
+          "elements": ["product", "ai", "table", "manual"]
         },
         {
           "key": "ncmConfirmedByUserId",
@@ -1546,12 +1458,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "vitrine",
-            "cliente",
-            "vendedor",
-            "operador"
-          ]
+          "elements": ["vitrine", "cliente", "vendedor", "operador"]
         },
         {
           "key": "desiredAt",
@@ -1645,62 +1552,38 @@
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_origin",
           "type": "key",
-          "columns": [
-            "origin"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["origin"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_group",
           "type": "key",
-          "columns": [
-            "groupId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["groupId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_number",
           "type": "key",
-          "columns": [
-            "number"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["number"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_owner",
           "type": "key",
-          "columns": [
-            "ownerUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["ownerUserId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -1832,12 +1715,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "synced",
-            "failed",
-            "manual"
-          ]
+          "elements": ["pending", "synced", "failed", "manual"]
         },
         {
           "key": "erpNumber",
@@ -1970,11 +1848,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "own_import",
-            "via_trade",
-            "other"
-          ]
+          "elements": ["own_import", "via_trade", "other"]
         },
         {
           "key": "requestedByUserId",
@@ -2055,11 +1929,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "requested",
-            "rejected",
-            "approved"
-          ]
+          "elements": ["requested", "rejected", "approved"]
         },
         {
           "key": "cancelRequestedAt",
@@ -2158,9 +2028,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "supplier_request"
-          ]
+          "elements": ["supplier_request"]
         },
         {
           "key": "fxRate",
@@ -2307,11 +2175,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "approved",
-            "rejected"
-          ]
+          "elements": ["pending", "approved", "rejected"]
         },
         {
           "key": "customerCharges",
@@ -2401,11 +2265,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "none",
-            "partial",
-            "shipped"
-          ]
+          "elements": ["none", "partial", "shipped"]
         },
         {
           "key": "sankhyaSituation",
@@ -2442,114 +2302,68 @@
         {
           "key": "number_order_unique",
           "type": "unique",
-          "columns": [
-            "number"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["number"],
+          "orders": ["ASC"]
         },
         {
           "key": "inspection_part_unique",
           "type": "unique",
-          "columns": [
-            "splitOfOrderId",
-            "inspectionPart"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["splitOfOrderId", "inspectionPart"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_payment_plan",
           "type": "key",
-          "columns": [
-            "paymentPlanStatus"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["paymentPlanStatus"],
+          "orders": ["ASC"]
         },
         {
           "key": "live_by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_parent",
           "type": "key",
-          "columns": [
-            "parentOrderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["parentOrderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_sankhya",
           "type": "key",
-          "columns": [
-            "sankhyaCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaCode"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_sankhya_track",
           "type": "key",
-          "columns": [
-            "sankhyaTrackId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaTrackId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_owner",
           "type": "key",
-          "columns": [
-            "ownerUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["ownerUserId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -2699,12 +2513,8 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -2758,13 +2568,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "active",
-            "blocked",
-            "done",
-            "cancelled"
-          ]
+          "elements": ["pending", "active", "blocked", "done", "cancelled"]
         },
         {
           "key": "responsibleRole",
@@ -2851,32 +2655,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "live_by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -2974,11 +2766,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "done",
-            "rejected"
-          ]
+          "elements": ["pending", "done", "rejected"]
         },
         {
           "key": "value",
@@ -3045,54 +2833,32 @@
         {
           "key": "by_stage",
           "type": "key",
-          "columns": [
-            "stageId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["stageId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order_milestone",
           "type": "key",
-          "columns": [
-            "orderId",
-            "milestoneKey"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["orderId", "milestoneKey"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "live_by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "live_by_key",
           "type": "key",
-          "columns": [
-            "key"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["key"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -3127,11 +2893,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "active",
-            "blocked",
-            "done"
-          ]
+          "elements": ["active", "blocked", "done"]
         },
         {
           "key": "startedAt",
@@ -3180,34 +2942,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "order_key_unique",
           "type": "unique",
-          "columns": [
-            "orderId",
-            "key"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["orderId", "key"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "live_by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -3329,12 +3077,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "internal",
-            "customer",
-            "supplier",
-            "all"
-          ]
+          "elements": ["internal", "customer", "supplier", "all"]
         },
         {
           "key": "productId",
@@ -3397,32 +3140,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_request",
           "type": "key",
-          "columns": [
-            "requestId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["requestId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -3457,10 +3188,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "customer_in",
-            "supplier_out"
-          ]
+          "elements": ["customer_in", "supplier_out"]
         },
         {
           "key": "amount",
@@ -3499,11 +3227,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "confirmed",
-            "received"
-          ]
+          "elements": ["pending", "confirmed", "received"]
         },
         {
           "key": "proofDocumentId",
@@ -3571,32 +3295,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_request",
           "type": "key",
-          "columns": [
-            "requestId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["requestId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_sankhya",
           "type": "key",
-          "columns": [
-            "sankhyaCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaCode"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -3654,11 +3366,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "inapp",
-            "email",
-            "whatsapp"
-          ]
+          "elements": ["inapp", "email", "whatsapp"]
         },
         {
           "key": "subject",
@@ -3690,11 +3398,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "sent",
-            "mock",
-            "failed"
-          ]
+          "elements": ["sent", "mock", "failed"]
         },
         {
           "key": "readAt",
@@ -3710,12 +3414,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "action",
-            "alert",
-            "info",
-            "done"
-          ]
+          "elements": ["action", "alert", "info", "done"]
         },
         {
           "key": "actor",
@@ -3730,26 +3429,14 @@
         {
           "key": "by_user",
           "type": "key",
-          "columns": [
-            "userId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["userId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_user_channel_created",
           "type": "key",
-          "columns": [
-            "userId",
-            "channel",
-            "createdAt"
-          ],
-          "orders": [
-            "ASC",
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["userId", "channel", "createdAt"],
+          "orders": ["ASC", "ASC", "ASC"]
         }
       ]
     },
@@ -3820,14 +3507,8 @@
         {
           "key": "by_entity",
           "type": "key",
-          "columns": [
-            "entity",
-            "entityId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["entity", "entityId"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -3892,12 +3573,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "disputed",
-            "paid",
-            "cancelled"
-          ]
+          "elements": ["open", "disputed", "paid", "cancelled"]
         },
         {
           "key": "createdByUserId",
@@ -3912,12 +3588,8 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -3949,12 +3621,8 @@
         {
           "key": "key_unique",
           "type": "unique",
-          "columns": [
-            "key"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["key"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -3986,12 +3654,8 @@
         {
           "key": "key_unique",
           "type": "unique",
-          "columns": [
-            "key"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["key"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -4093,10 +3757,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "planned",
-            "done"
-          ]
+          "elements": ["planned", "done"]
         },
         {
           "key": "createdByUserId",
@@ -4111,22 +3772,14 @@
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_date",
           "type": "key",
-          "columns": [
-            "visitedAt"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["visitedAt"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -4420,32 +4073,20 @@
         {
           "key": "by_visit",
           "type": "key",
-          "columns": [
-            "visitId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["visitId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -4568,42 +4209,26 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_item",
           "type": "key",
-          "columns": [
-            "sourcingItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sourcingItemId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_variant",
           "type": "key",
-          "columns": [
-            "variantId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["variantId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -4707,14 +4332,8 @@
         {
           "key": "by_entity",
           "type": "key",
-          "columns": [
-            "entity",
-            "entityId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["entity", "entityId"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -4985,12 +4604,8 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -5109,12 +4724,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "planned",
-            "confirmed",
-            "ordered",
-            "cancelled"
-          ]
+          "elements": ["planned", "confirmed", "ordered", "cancelled"]
         },
         {
           "key": "notes",
@@ -5136,22 +4746,14 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -5208,13 +4810,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "planning",
-            "loading",
-            "shipped",
-            "arrived",
-            "closed"
-          ]
+          "elements": ["planning", "loading", "shipped", "arrived", "closed"]
         },
         {
           "key": "etd",
@@ -5273,32 +4869,20 @@
         {
           "key": "by_sankhya",
           "type": "key",
-          "columns": [
-            "sankhyaCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaCode"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -5398,22 +4982,14 @@
         {
           "key": "by_container",
           "type": "key",
-          "columns": [
-            "containerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["containerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -5464,10 +5040,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "viewed",
-            "confirmed"
-          ]
+          "elements": ["viewed", "confirmed"]
         },
         {
           "key": "at",
@@ -5488,14 +5061,8 @@
         {
           "key": "by_entity",
           "type": "key",
-          "columns": [
-            "entity",
-            "entityId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["entity", "entityId"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -5607,11 +5174,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "resolved",
-            "dismissed"
-          ]
+          "elements": ["open", "resolved", "dismissed"]
         },
         {
           "key": "resolvedByUserId",
@@ -5640,22 +5203,14 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -5698,11 +5253,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "APPROVED",
-            "DIVERGENT",
-            "REVIEW_REQUIRED"
-          ]
+          "elements": ["APPROVED", "DIVERGENT", "REVIEW_REQUIRED"]
         },
         {
           "key": "comparisons",
@@ -5738,12 +5289,8 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -5822,12 +5369,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "uploaded",
-            "mapped",
-            "imported",
-            "cancelled"
-          ]
+          "elements": ["uploaded", "mapped", "imported", "cancelled"]
         },
         {
           "key": "summary",
@@ -5856,12 +5398,8 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -5924,12 +5462,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "manual",
-            "heuristic",
-            "ai",
-            "broker"
-          ]
+          "elements": ["manual", "heuristic", "ai", "broker"]
         },
         {
           "key": "sourceRef",
@@ -5946,11 +5479,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "suggested",
-            "validated",
-            "rejected"
-          ]
+          "elements": ["suggested", "validated", "rejected"]
         },
         {
           "key": "suggestedByUserId",
@@ -5980,12 +5509,8 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -6067,12 +5592,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "valid",
-            "expired",
-            "rejected"
-          ]
+          "elements": ["pending", "valid", "expired", "rejected"]
         },
         {
           "key": "notes",
@@ -6109,24 +5629,14 @@
         {
           "key": "by_entity",
           "type": "key",
-          "columns": [
-            "entity",
-            "entityId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["entity", "entityId"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -6161,11 +5671,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "answered",
-            "closed"
-          ]
+          "elements": ["open", "answered", "closed"]
         },
         {
           "key": "rating",
@@ -6209,11 +5715,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "yes",
-            "maybe",
-            "no"
-          ]
+          "elements": ["yes", "maybe", "no"]
         },
         {
           "key": "answeredAt",
@@ -6249,32 +5751,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -6309,10 +5799,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "product_fields",
-            "marketing_text"
-          ]
+          "elements": ["product_fields", "marketing_text"]
         },
         {
           "key": "source",
@@ -6321,10 +5808,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "api",
-            "mock"
-          ]
+          "elements": ["api", "mock"]
         },
         {
           "key": "model",
@@ -6370,11 +5854,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "suggested",
-            "applied",
-            "discarded"
-          ]
+          "elements": ["suggested", "applied", "discarded"]
         },
         {
           "key": "requestedByUserId",
@@ -6411,14 +5891,8 @@
         {
           "key": "by_entity",
           "type": "key",
-          "columns": [
-            "entity",
-            "entityId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["entity", "entityId"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -6600,32 +6074,20 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -6707,10 +6169,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "FOB",
-            "EXW"
-          ]
+          "elements": ["FOB", "EXW"]
         },
         {
           "key": "currency",
@@ -6719,12 +6178,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "USD",
-            "RMB",
-            "BRL",
-            "EUR"
-          ]
+          "elements": ["USD", "RMB", "BRL", "EUR"]
         },
         {
           "key": "price",
@@ -6841,14 +6295,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "none",
-            "battery",
-            "110v",
-            "220v",
-            "bivolt",
-            "usb"
-          ]
+          "elements": ["none", "battery", "110v", "220v", "bivolt", "usb"]
         },
         {
           "key": "powerDetail",
@@ -6938,10 +6385,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "yes",
-            "no"
-          ]
+          "elements": ["yes", "no"]
         },
         {
           "key": "dumpingNote",
@@ -6986,10 +6430,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "yes",
-            "no"
-          ]
+          "elements": ["yes", "no"]
         },
         {
           "key": "certificationNote",
@@ -7003,12 +6444,8 @@
         {
           "key": "by_order",
           "type": "unique",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7051,11 +6488,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "invited",
-            "answered",
-            "cancelled"
-          ]
+          "elements": ["invited", "answered", "cancelled"]
         },
         {
           "key": "totalCbm",
@@ -7134,34 +6567,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_request",
           "type": "key",
-          "columns": [
-            "requestId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["requestId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_carrier_status",
           "type": "key",
-          "columns": [
-            "carrierId",
-            "status"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["carrierId", "status"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -7233,12 +6652,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "catalog",
-            "quote",
-            "manual",
-            "sankhya"
-          ]
+          "elements": ["catalog", "quote", "manual", "sankhya"]
         },
         {
           "key": "createdByUserId",
@@ -7295,24 +6709,14 @@
         {
           "key": "product_supplier_unique",
           "type": "unique",
-          "columns": [
-            "productId",
-            "supplierId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["productId", "supplierId"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7331,10 +6735,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "order",
-            "product"
-          ]
+          "elements": ["order", "product"]
         },
         {
           "key": "sheetKey",
@@ -7359,10 +6760,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "api",
-            "mock"
-          ]
+          "elements": ["api", "mock"]
         },
         {
           "key": "model",
@@ -7413,12 +6811,8 @@
         {
           "key": "by_sheet",
           "type": "key",
-          "columns": [
-            "sheetKey"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sheetKey"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7535,22 +6929,14 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7620,12 +7006,8 @@
         {
           "key": "by_user",
           "type": "key",
-          "columns": [
-            "userId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["userId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7713,14 +7095,8 @@
         {
           "key": "by_user_form",
           "type": "unique",
-          "columns": [
-            "userId",
-            "form"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["userId", "form"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -7760,24 +7136,14 @@
         {
           "key": "by_doc",
           "type": "unique",
-          "columns": [
-            "collection",
-            "docId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["collection", "docId"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_collection",
           "type": "key",
-          "columns": [
-            "collection"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["collection"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7832,12 +7198,8 @@
         {
           "key": "by_owner",
           "type": "key",
-          "columns": [
-            "ownerUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["ownerUserId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7885,22 +7247,14 @@
         {
           "key": "by_group",
           "type": "key",
-          "columns": [
-            "groupCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["groupCode"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7947,12 +7301,8 @@
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -7987,14 +7337,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "visit",
-            "call",
-            "whatsapp",
-            "email",
-            "video",
-            "other"
-          ]
+          "elements": ["visit", "call", "whatsapp", "email", "video", "other"]
         },
         {
           "key": "occurredAt",
@@ -8031,12 +7374,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending_customer",
-            "confirmed",
-            "disputed",
-            "cancelled"
-          ]
+          "elements": ["pending_customer", "confirmed", "disputed", "cancelled"]
         },
         {
           "key": "linkNonce",
@@ -8095,32 +7433,20 @@
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_attendant",
           "type": "key",
-          "columns": [
-            "attendedByUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["attendedByUserId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -8220,24 +7546,14 @@
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer_month",
           "type": "key",
-          "columns": [
-            "customerId",
-            "month"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["customerId", "month"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -8299,14 +7615,8 @@
         {
           "key": "by_dataset_nunota",
           "type": "key",
-          "columns": [
-            "dataset",
-            "nunota"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["dataset", "nunota"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -8400,14 +7710,8 @@
         {
           "key": "by_kind_situation",
           "type": "key",
-          "columns": [
-            "kind",
-            "situation"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["kind", "situation"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -8476,12 +7780,8 @@
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -8571,13 +7871,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "investigating",
-            "pilot",
-            "done",
-            "cancelled"
-          ]
+          "elements": ["pending", "investigating", "pilot", "done", "cancelled"]
         },
         {
           "key": "notes",
@@ -8628,42 +7922,26 @@
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_group",
           "type": "key",
-          "columns": [
-            "groupId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["groupId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_responsible",
           "type": "key",
-          "columns": [
-            "responsibleUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["responsibleUserId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -8727,16 +8005,8 @@
         {
           "key": "user_product_variant_unique",
           "type": "unique",
-          "columns": [
-            "userId",
-            "productId",
-            "variantId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["userId", "productId", "variantId"],
+          "orders": ["ASC", "ASC", "ASC"]
         }
       ]
     },
@@ -8779,10 +8049,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "active",
-            "replaced"
-          ]
+          "elements": ["active", "replaced"]
         },
         {
           "key": "fx",
@@ -8847,24 +8114,14 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_line",
           "type": "key",
-          "columns": [
-            "shippingLineId",
-            "status"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["shippingLineId", "status"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -9067,24 +8324,14 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "product_key_unique",
           "type": "unique",
-          "columns": [
-            "productId",
-            "key"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["productId", "key"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -9134,10 +8381,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "closed"
-          ]
+          "elements": ["open", "closed"]
         },
         {
           "key": "wellmixUserId",
@@ -9160,42 +8404,26 @@
         {
           "key": "by_party",
           "type": "key",
-          "columns": [
-            "partyId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["partyId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_user",
           "type": "key",
-          "columns": [
-            "userId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["userId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_wellmix_user",
           "type": "key",
-          "columns": [
-            "wellmixUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["wellmixUserId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_external_user",
           "type": "key",
-          "columns": [
-            "externalUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["externalUserId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -9222,14 +8450,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "general",
-            "request",
-            "order",
-            "item",
-            "draft",
-            "batch"
-          ]
+          "elements": ["general", "request", "order", "item", "draft", "batch"]
         },
         {
           "key": "requestId",
@@ -9291,42 +8512,26 @@
         {
           "key": "by_conversation",
           "type": "key",
-          "columns": [
-            "conversationId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["conversationId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_draft",
           "type": "key",
-          "columns": [
-            "draftId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["draftId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -9369,10 +8574,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "wellmix",
-            "external"
-          ]
+          "elements": ["wellmix", "external"]
         },
         {
           "key": "body",
@@ -9409,22 +8611,14 @@
         {
           "key": "by_topic",
           "type": "key",
-          "columns": [
-            "topicId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["topicId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_conversation",
           "type": "key",
-          "columns": [
-            "conversationId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["conversationId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -9451,10 +8645,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "factory",
-            "trade"
-          ]
+          "elements": ["factory", "trade"]
         },
         {
           "key": "factoryName",
@@ -9570,12 +8761,8 @@
         {
           "key": "order_unique",
           "type": "unique",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -9602,12 +8789,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "load",
-            "packing_list",
-            "invoice",
-            "bl"
-          ]
+          "elements": ["load", "packing_list", "invoice", "bl"]
         },
         {
           "key": "status",
@@ -9616,12 +8798,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "draft",
-            "submitted",
-            "accepted",
-            "rejected"
-          ]
+          "elements": ["draft", "submitted", "accepted", "rejected"]
         },
         {
           "key": "number",
@@ -9703,14 +8880,8 @@
         {
           "key": "order_kind_unique",
           "type": "unique",
-          "columns": [
-            "orderId",
-            "kind"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["orderId", "kind"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -9779,12 +8950,8 @@
         {
           "key": "order_unique",
           "type": "unique",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -9827,11 +8994,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "sent",
-            "approved",
-            "rejected"
-          ]
+          "elements": ["sent", "approved", "rejected"]
         },
         {
           "key": "documentIds",
@@ -9882,22 +9045,14 @@
         {
           "key": "item_unique",
           "type": "unique",
-          "columns": [
-            "orderItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderItemId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -10008,11 +9163,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "synced",
-            "error"
-          ]
+          "elements": ["pending", "synced", "error"]
         },
         {
           "key": "erpNumber",
@@ -10187,22 +9338,14 @@
         {
           "key": "number_unique",
           "type": "unique",
-          "columns": [
-            "number"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["number"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -10243,10 +9386,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "closed"
-          ]
+          "elements": ["open", "closed"]
         },
         {
           "key": "note",
@@ -10310,22 +9450,14 @@
         {
           "key": "number_unique",
           "type": "unique",
-          "columns": [
-            "number"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["number"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -10366,11 +9498,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "closed",
-            "cancelled"
-          ]
+          "elements": ["open", "closed", "cancelled"]
         },
         {
           "key": "createdByUserId",
@@ -10438,12 +9566,8 @@
         {
           "key": "by_sales_order",
           "type": "key",
-          "columns": [
-            "salesOrderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["salesOrderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -10462,10 +9586,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "sample",
-            "product"
-          ]
+          "elements": ["sample", "product"]
         },
         {
           "key": "orderId",
@@ -10564,22 +9685,14 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -10621,10 +9734,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "approved",
-            "rejected"
-          ]
+          "elements": ["approved", "rejected"]
         },
         {
           "key": "note",
@@ -10675,22 +9785,14 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_item",
           "type": "key",
-          "columns": [
-            "orderItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderItemId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -10725,12 +9827,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "draft",
-            "submitted",
-            "approved",
-            "rejected"
-          ]
+          "elements": ["draft", "submitted", "approved", "rejected"]
         },
         {
           "key": "photos",
@@ -10823,22 +9920,14 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "item_unique",
           "type": "unique",
-          "columns": [
-            "orderItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderItemId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -10865,12 +9954,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "draft",
-            "submitted",
-            "approved",
-            "rejected"
-          ]
+          "elements": ["draft", "submitted", "approved", "rejected"]
         },
         {
           "key": "address",
@@ -11019,12 +10103,8 @@
         {
           "key": "order_unique",
           "type": "unique",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -11072,12 +10152,8 @@
         {
           "key": "by_party",
           "type": "key",
-          "columns": [
-            "partyId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["partyId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -11134,12 +10210,8 @@
         {
           "key": "by_party",
           "type": "key",
-          "columns": [
-            "partyId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["partyId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -11214,12 +10286,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "submitted",
-            "validated",
-            "rejected"
-          ]
+          "elements": ["pending", "submitted", "validated", "rejected"]
         },
         {
           "key": "value",
@@ -11309,24 +10376,14 @@
         {
           "key": "order_key_unique",
           "type": "unique",
-          "columns": [
-            "orderId",
-            "key"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["orderId", "key"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_document",
           "type": "key",
-          "columns": [
-            "documentId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["documentId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -11361,10 +10418,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "yes",
-            "no"
-          ]
+          "elements": ["yes", "no"]
         },
         {
           "key": "sealPhotoDocumentId",
@@ -11498,12 +10552,8 @@
         {
           "key": "order_unique",
           "type": "unique",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -11576,11 +10626,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "scheduled",
-            "done",
-            "cancelled"
-          ]
+          "elements": ["scheduled", "done", "cancelled"]
         },
         {
           "key": "createdByUserId",
@@ -11603,12 +10649,8 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -11701,32 +10743,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "item_unique",
           "type": "unique",
-          "columns": [
-            "orderItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderItemId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -11761,11 +10791,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "fixed",
-            "accepted"
-          ]
+          "elements": ["open", "fixed", "accepted"]
         },
         {
           "key": "note",
@@ -11840,12 +10866,8 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -11885,24 +10907,14 @@
         {
           "key": "topic_user_unique",
           "type": "unique",
-          "columns": [
-            "topicId",
-            "userId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["topicId", "userId"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_user",
           "type": "key",
-          "columns": [
-            "userId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["userId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -12022,22 +11034,14 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_count",
           "type": "key",
-          "columns": [
-            "countId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["countId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -12063,10 +11067,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "closed"
-          ]
+          "elements": ["open", "closed"]
         },
         {
           "key": "note",
@@ -12103,12 +11104,8 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -12158,13 +11155,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "retry",
-            "review",
-            "ok",
-            "approved"
-          ]
+          "elements": ["pending", "retry", "review", "ok", "approved"]
         },
         {
           "key": "attempt1Qty",
@@ -12251,24 +11242,14 @@
         {
           "key": "count_product_unique",
           "type": "unique",
-          "columns": [
-            "countId",
-            "productId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["countId", "productId"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_count",
           "type": "key",
-          "columns": [
-            "countId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["countId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -12318,11 +11299,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "active",
-            "used",
-            "cancelled"
-          ]
+          "elements": ["active", "used", "cancelled"]
         },
         {
           "key": "expiresAt",
@@ -12382,32 +11359,20 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_customer",
           "type": "key",
-          "columns": [
-            "customerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["customerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -12602,10 +11567,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "store",
-            "factory"
-          ]
+          "elements": ["store", "factory"]
         },
         {
           "key": "storeNumber",
@@ -12630,10 +11592,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "FOB",
-            "EXW"
-          ]
+          "elements": ["FOB", "EXW"]
         },
         {
           "key": "exwValue",
@@ -12747,48 +11706,39 @@
           "array": false,
           "default": null,
           "type": "datetime"
+        },
+        {
+          "key": "ncmLock",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
         }
       ],
       "indexes": [
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_gp",
           "type": "key",
-          "columns": [
-            "gpPartyId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["gpPartyId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_demand",
           "type": "key",
-          "columns": [
-            "demandKey"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["demandKey"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -12807,10 +11757,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "lot",
-            "type"
-          ]
+          "elements": ["lot", "type"]
         },
         {
           "key": "lotId",
@@ -12856,22 +11803,14 @@
         {
           "key": "by_user",
           "type": "key",
-          "columns": [
-            "userId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["userId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_lot",
           "type": "key",
-          "columns": [
-            "lotId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["lotId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -12897,10 +11836,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "sea",
-            "air"
-          ]
+          "elements": ["sea", "air"]
         },
         {
           "key": "status",
@@ -12909,11 +11845,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "draft",
-            "sent",
-            "cancelled"
-          ]
+          "elements": ["draft", "sent", "cancelled"]
         },
         {
           "key": "supplierId",
@@ -13146,32 +12078,20 @@
         {
           "key": "number_unique",
           "type": "unique",
-          "columns": [
-            "number"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["number"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_logistics",
           "type": "key",
-          "columns": [
-            "logisticsId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["logisticsId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -13301,32 +12221,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -13369,11 +12277,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "active",
-            "done",
-            "expired"
-          ]
+          "elements": ["active", "done", "expired"]
         },
         {
           "key": "lockedAt",
@@ -13425,11 +12329,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "approved",
-            "denied"
-          ]
+          "elements": ["pending", "approved", "denied"]
         },
         {
           "key": "extensionDecidedByUserId",
@@ -13451,32 +12351,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_user",
           "type": "key",
-          "columns": [
-            "userId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["userId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -13638,32 +12526,20 @@
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_sankhya",
           "type": "key",
-          "columns": [
-            "sankhyaStatus"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaStatus"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -13682,12 +12558,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "ready",
-            "running",
-            "done",
-            "cancelled"
-          ]
+          "elements": ["ready", "running", "done", "cancelled"]
         },
         {
           "key": "source",
@@ -13696,10 +12567,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "drive",
-            "zip"
-          ]
+          "elements": ["drive", "zip"]
         },
         {
           "key": "sourceUrl",
@@ -13780,12 +12648,8 @@
         {
           "key": "by_creator",
           "type": "key",
-          "columns": [
-            "createdByUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["createdByUserId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -13812,11 +12676,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "book",
-            "book_item",
-            "product"
-          ]
+          "elements": ["book", "book_item", "product"]
         },
         {
           "key": "refId",
@@ -13854,22 +12714,14 @@
         {
           "key": "by_party",
           "type": "key",
-          "columns": [
-            "partyId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["partyId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_ref",
           "type": "key",
-          "columns": [
-            "refId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["refId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -13977,22 +12829,14 @@
         {
           "key": "by_user",
           "type": "key",
-          "columns": [
-            "userId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["userId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_document",
           "type": "key",
-          "columns": [
-            "documentId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["documentId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -14065,10 +12909,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "FOB",
-            "EXW"
-          ]
+          "elements": ["FOB", "EXW"]
         },
         {
           "key": "currency",
@@ -14077,12 +12918,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "USD",
-            "RMB",
-            "BRL",
-            "EUR"
-          ]
+          "elements": ["USD", "RMB", "BRL", "EUR"]
         },
         {
           "key": "price",
@@ -14292,11 +13128,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "match",
-            "broker",
-            "manual"
-          ]
+          "elements": ["match", "broker", "manual"]
         },
         {
           "key": "ncmMatchProductIds",
@@ -14341,11 +13173,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "no",
-            "pre",
-            "post"
-          ]
+          "elements": ["no", "pre", "post"]
         },
         {
           "key": "workedAt",
@@ -14444,22 +13272,14 @@
         {
           "key": "by_lot",
           "type": "key",
-          "columns": [
-            "lotId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["lotId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -14514,11 +13334,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "approved",
-            "cancelled"
-          ]
+          "elements": ["open", "approved", "cancelled"]
         },
         {
           "key": "hours",
@@ -14608,10 +13424,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "yes",
-            "no"
-          ]
+          "elements": ["yes", "no"]
         },
         {
           "key": "round",
@@ -14625,22 +13438,14 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_decision",
           "type": "key",
-          "columns": [
-            "decisionId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["decisionId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -14675,11 +13480,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "invited",
-            "answered",
-            "declined"
-          ]
+          "elements": ["invited", "answered", "declined"]
         },
         {
           "key": "invitedAt",
@@ -14809,34 +13610,20 @@
         {
           "key": "by_quote",
           "type": "key",
-          "columns": [
-            "quoteId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["quoteId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "quote_supplier_unique",
           "type": "unique",
-          "columns": [
-            "quoteId",
-            "supplierId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["quoteId", "supplierId"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -14871,11 +13658,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "declared",
-            "confirmed",
-            "corrected"
-          ]
+          "elements": ["declared", "confirmed", "corrected"]
         },
         {
           "key": "data",
@@ -14912,10 +13695,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "quote",
-            "purchase_sheet"
-          ]
+          "elements": ["quote", "purchase_sheet"]
         },
         {
           "key": "quoteId",
@@ -14971,11 +13751,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "accepted",
-            "rejected"
-          ]
+          "elements": ["pending", "accepted", "rejected"]
         },
         {
           "key": "reviewedAt",
@@ -15004,34 +13780,20 @@
         {
           "key": "product_supplier_sheet_unique",
           "type": "unique",
-          "columns": [
-            "productId",
-            "supplierId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["productId", "supplierId"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_review",
           "type": "key",
-          "columns": [
-            "review"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["review"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15079,22 +13841,14 @@
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_line",
           "type": "key",
-          "columns": [
-            "lineId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["lineId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15189,22 +13943,14 @@
         {
           "key": "by_name_key",
           "type": "unique",
-          "columns": [
-            "nameKey"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["nameKey"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_sankhya_code",
           "type": "key",
-          "columns": [
-            "sankhyaCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["sankhyaCode"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15267,12 +14013,8 @@
         {
           "key": "by_code",
           "type": "unique",
-          "columns": [
-            "code"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["code"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15352,22 +14094,15 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "wellmix",
-            "wellkids"
-          ]
+          "elements": ["wellmix", "wellkids"]
         }
       ],
       "indexes": [
         {
           "key": "by_code",
           "type": "unique",
-          "columns": [
-            "code"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["code"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15408,22 +14143,14 @@
         {
           "key": "by_party",
           "type": "key",
-          "columns": [
-            "partyId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["partyId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_family",
           "type": "key",
-          "columns": [
-            "familyCode"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["familyCode"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15479,11 +14206,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "last_supplier",
-            "quote",
-            "quote_last"
-          ]
+          "elements": ["last_supplier", "quote", "quote_last"]
         },
         {
           "key": "reference",
@@ -15506,13 +14229,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "pending",
-            "approved",
-            "rejected",
-            "done",
-            "closed"
-          ]
+          "elements": ["pending", "approved", "rejected", "done", "closed"]
         },
         {
           "key": "chosenByUserId",
@@ -15587,22 +14304,14 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15628,10 +14337,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "ok",
-            "failures"
-          ]
+          "elements": ["ok", "failures"]
         },
         {
           "key": "lines",
@@ -15667,22 +14373,14 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_creator",
           "type": "key",
-          "columns": [
-            "createdByUserId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["createdByUserId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15716,11 +14414,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "answered",
-            "cancelled"
-          ]
+          "elements": ["open", "answered", "cancelled"]
         },
         {
           "key": "bookingItemId",
@@ -15810,32 +14504,20 @@
         {
           "key": "by_item",
           "type": "key",
-          "columns": [
-            "bookingItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["bookingItemId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_partner",
           "type": "key",
-          "columns": [
-            "partnerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["partnerId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_group",
           "type": "key",
-          "columns": [
-            "groupId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["groupId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -15870,13 +14552,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "invited",
-            "accepted",
-            "declined",
-            "won",
-            "lost"
-          ]
+          "elements": ["invited", "accepted", "declined", "won", "lost"]
         },
         {
           "key": "dueAt",
@@ -15892,12 +14568,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "USD",
-            "RMB",
-            "BRL",
-            "EUR"
-          ]
+          "elements": ["USD", "RMB", "BRL", "EUR"]
         },
         {
           "key": "incoterm",
@@ -15906,10 +14577,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "FOB",
-            "EXW"
-          ]
+          "elements": ["FOB", "EXW"]
         },
         {
           "key": "prices",
@@ -15959,22 +14627,14 @@
         {
           "key": "by_lot",
           "type": "key",
-          "columns": [
-            "lotId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["lotId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_partner",
           "type": "key",
-          "columns": [
-            "partnerId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["partnerId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -16007,13 +14667,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "open",
-            "answered",
-            "approved",
-            "declined",
-            "cancelled"
-          ]
+          "elements": ["open", "answered", "approved", "declined", "cancelled"]
         },
         {
           "key": "supplierId",
@@ -16090,10 +14744,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "yes",
-            "no"
-          ]
+          "elements": ["yes", "no"]
         },
         {
           "key": "supplierPrice",
@@ -16109,12 +14760,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "USD",
-            "RMB",
-            "BRL",
-            "EUR"
-          ]
+          "elements": ["USD", "RMB", "BRL", "EUR"]
         },
         {
           "key": "supplierMoq",
@@ -16137,10 +14783,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "FOB",
-            "EXW"
-          ]
+          "elements": ["FOB", "EXW"]
         },
         {
           "key": "supplierNote",
@@ -16218,10 +14861,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "created",
-            "linked"
-          ]
+          "elements": ["created", "linked"]
         },
         {
           "key": "productLinkedAt",
@@ -16375,62 +15015,39 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "yes",
-            "no"
-          ]
+          "elements": ["yes", "no"]
         }
       ],
       "indexes": [
         {
           "key": "by_supplier",
           "type": "key",
-          "columns": [
-            "supplierId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["supplierId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_item",
           "type": "key",
-          "columns": [
-            "bookingItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["bookingItemId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_product",
           "type": "key",
-          "columns": [
-            "productId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["productId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -16449,11 +15066,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "saved",
-            "requested",
-            "replaced"
-          ]
+          "elements": ["saved", "requested", "replaced"]
         },
         {
           "key": "itemIds",
@@ -16576,22 +15189,14 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_chosen",
           "type": "key",
-          "columns": [
-            "chosenItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["chosenItemId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -16645,12 +15250,8 @@
         {
           "key": "code_unique",
           "type": "unique",
-          "columns": [
-            "code"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["code"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -16699,12 +15300,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "draft",
-            "active",
-            "suspended",
-            "ended"
-          ]
+          "elements": ["draft", "active", "suspended", "ended"]
         },
         {
           "key": "category",
@@ -16841,22 +15437,14 @@
         {
           "key": "by_root",
           "type": "key",
-          "columns": [
-            "rootId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["rootId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -16883,10 +15471,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "accrual",
-            "adjustment"
-          ]
+          "elements": ["accrual", "adjustment"]
         },
         {
           "key": "originalEntryId",
@@ -17043,42 +15628,26 @@
         {
           "key": "key_unique",
           "type": "unique",
-          "columns": [
-            "key"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["key"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_beneficiary",
           "type": "key",
-          "columns": [
-            "beneficiaryPartyId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["beneficiaryPartyId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -17170,12 +15739,8 @@
         {
           "key": "by_beneficiary",
           "type": "key",
-          "columns": [
-            "beneficiaryPartyId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["beneficiaryPartyId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -17231,12 +15796,8 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -17341,12 +15902,8 @@
         {
           "key": "by_area",
           "type": "key",
-          "columns": [
-            "areaId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["areaId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -17373,11 +15930,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "waiting",
-            "created",
-            "removed"
-          ]
+          "elements": ["waiting", "created", "removed"]
         },
         {
           "key": "positionId",
@@ -17462,12 +16015,8 @@
         {
           "key": "by_status",
           "type": "key",
-          "columns": [
-            "status"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["status"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -17563,12 +16112,8 @@
         {
           "key": "key_unique",
           "type": "unique",
-          "columns": [
-            "key"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["key"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -17686,10 +16231,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "sankhya",
-            "portal"
-          ]
+          "elements": ["sankhya", "portal"]
         },
         {
           "key": "updatedByUserId",
@@ -17747,12 +16289,8 @@
         {
           "key": "code_unique",
           "type": "unique",
-          "columns": [
-            "code"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["code"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -17818,12 +16356,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "done",
-            "simulated",
-            "skipped",
-            "error"
-          ]
+          "elements": ["done", "simulated", "skipped", "error"]
         },
         {
           "key": "detail",
@@ -17877,42 +16410,26 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_request",
           "type": "key",
-          "columns": [
-            "requestId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["requestId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_event",
           "type": "key",
-          "columns": [
-            "event"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["event"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_entity",
           "type": "key",
-          "columns": [
-            "entityId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["entityId"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -18001,32 +16518,20 @@
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_live",
           "type": "key",
-          "columns": [
-            "live"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["live"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_has_tasks",
           "type": "key",
-          "columns": [
-            "hasTasks"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["hasTasks"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -18079,12 +16584,8 @@
         {
           "key": "by_key",
           "type": "unique",
-          "columns": [
-            "key"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["key"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -18181,24 +16682,14 @@
         {
           "key": "by_user_course",
           "type": "unique",
-          "columns": [
-            "userId",
-            "course"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["userId", "course"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_course",
           "type": "key",
-          "columns": [
-            "course"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["course"],
+          "orders": ["ASC"]
         }
       ]
     },
@@ -18217,10 +16708,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": [
-            "access",
-            "download"
-          ]
+          "elements": ["access", "download"]
         },
         {
           "key": "stepId",
@@ -18305,14 +16793,8 @@
         {
           "key": "by_subject",
           "type": "key",
-          "columns": [
-            "subject",
-            "subjectId"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
+          "columns": ["subject", "subjectId"],
+          "orders": ["ASC", "ASC"]
         }
       ]
     },
@@ -18384,22 +16866,14 @@
         {
           "key": "by_item",
           "type": "key",
-          "columns": [
-            "orderItemId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderItemId"],
+          "orders": ["ASC"]
         },
         {
           "key": "by_order",
           "type": "key",
-          "columns": [
-            "orderId"
-          ],
-          "orders": [
-            "ASC"
-          ]
+          "columns": ["orderId"],
+          "orders": ["ASC"]
         }
       ]
     }
@@ -18410,9 +16884,7 @@
       "name": "Arquivos",
       "enabled": true,
       "fileSecurity": false,
-      "$permissions": [
-        "create(\"users\")"
-      ],
+      "$permissions": ["create(\"users\")"],
       "maximumFileSize": 50000000,
       "allowedFileExtensions": [
         "pdf",

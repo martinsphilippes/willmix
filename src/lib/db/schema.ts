@@ -4171,6 +4171,17 @@ export interface BookingLot extends BaseRow {
   demandKey?: string | null;
   /** Quando a Wellmix concluiu o book e o abriu à disputa. Nulo: com ela. */
   demandSentAt?: string | null;
+  /**
+   * Mesa do NCM (dono, 23/12/2026; docs/BOOKING.md): o login do despachante
+   * que está com os itens sem NCM deste book. Nulo: livre.
+   */
+  ncmLock?: NcmLock | null;
+}
+
+/** Com quem está o NCM do book, quando há mais de um despachante. */
+export interface NcmLock {
+  userId: string;
+  lockedAt: string;
 }
 
 /** O que o GP digita ao indicar o Supplier e a fábrica dele. */
@@ -8399,6 +8410,7 @@ export const TABLES: Record<TableName, TableDef> = {
       gpFactoryId: id(false),
       demandKey: id(false),
       demandSentAt: datetime(),
+      ncmLock: json(),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },

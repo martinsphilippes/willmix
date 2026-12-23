@@ -2,13 +2,13 @@
 
 ## A regra que vale hoje
 
-- Bolsão das agências (dono, 18/12/2026; vale por cima do que fala da Wellmix designar a agência): a Wellmix não vincula mais a agência ao pedido (nem pela família nem pela única agência ativa; `assignPartnerAction` recusa `agencyId`); toda agência vê os pedidos sem agência com arte pronta para começar na aba Pendências do passo Artwork (`/app/flow/order/art`), o login que clica em "Iniciar trabalho" trava o pedido para a agência dele (`agency_locks`, `orders.agencyId`) e o prazo conta (`agencyLockSlaDays`, padrão 5 dias); um trabalho por login por vez; nas últimas 24 h pode pedir a postergação, que a Wellmix autoriza ou não na mesma tabela; vencido o prazo, o pedido volta ao bolsão e a agência fica 24 h sem travá-lo de novo; quem fecha a arte de todos os produtos fica vinculada (`src/lib/agency-lock.ts`, `src/lib/services/agency-lock.ts`, job `/api/jobs/agency-locks`, `sweepAgencyLocks`). Nos testes, a agência entra no pedido por `agencyTakesOrder` (`tests/unit/setup.ts`).
+- Bolsão das agências (dono, 18/12/2026; vale por cima do que fala da Wellmix designar a agência): a Wellmix não vincula mais a agência ao pedido (nem pela família nem pela única agência ativa; `assignPartnerAction` recusa `agencyId`); toda agência vê os pedidos sem agência com arte pronta para começar na aba Pendências do passo Artwork (`/app/flow/order/art`), o login que clica em "Iniciar trabalho" trava o pedido para a agência dele (`agency_locks`, `orders.agencyId`) e o prazo conta (`agencyLockSlaDays`, padrão 5 dias); um trabalho por login por vez; nas últimas 24 h pode pedir a postergação, que a Wellmix autoriza ou não na mesma tabela; vencido o prazo, o pedido volta ao bolsão e a agência fica 24 h sem travá-lo de novo; quem entrega as artes e as fotos comerciais de todos os produtos fica vinculada (`src/lib/agency-lock.ts`, `src/lib/services/agency-lock.ts`, job `/api/jobs/agency-locks`, `sweepAgencyLocks`). Nos testes, a agência entra no pedido por `agencyTakesOrder` (`tests/unit/setup.ts`).
 
 - **Foto comercial sem pedido** (dono, 22/12/2026): na ficha do produto, aba Fotos e medições, a Wellmix pede uma nova foto comercial; o trabalho entra no bolsão, sem pedido de compra, a Wellmix aprova ou devolve e a aprovada vira a foto principal no portal e a foto do produto no Sankhya. Detalhe na seção de mesmo nome.
 
 - **Os trabalhos ficam no passo Artwork** (dono, 23/12/2026): a tela à parte do bolsão saiu. A aba **Pendências** de `/app/flow/order/art` tem uma tabela só com o que está com a agência e o que espera no bolsão: a origem (**Pedido** ou **Atualização de produto**), com quem está, o que fazer, artes feitas, fotos comerciais, prazo e postergação, com "Iniciar trabalho" e "Abrir o trabalho" na linha. O histórico fica em "Todos no passo". O número da aba é o mesmo do balão do menu. A agência não tem mais "Pedidos" no menu.
 - **Com o trabalho iniciado, a agência vê o que já temos do produto** (dono, 23/12/2026): dados (códigos, medidas da peça, da embalagem e da caixa, material, cores, selo) e as fotos e vídeos de todas as etapas, por tipo, na tela em que ela envia o Artwork e a foto comercial. Nunca o preço, o fornecedor, as conversas nem as ocorrências. Detalhe na seção "Telas".
-- **A foto comercial também segura o login** (dono, 23/12/2026): um trabalho por login por vez, venha de um pedido ou de uma atualização de produto. O pedido só solta o login com as artes prontas **e** a foto comercial de cada produto enviada; até lá, ele não inicia outro pedido nem outra foto. Detalhe na seção "A foto comercial segura o login".
+- **A foto comercial é do Artwork e conta no mesmo prazo** (dono, 23/12/2026): ela é feita nesta etapa, muito antes da produção, ou fora do fluxo, na atualização de um produto. O trabalho só termina com as artes **e** a foto comercial de cada produto; até lá, o login não inicia outro. Vencido o prazo sem a foto, o pedido volta ao bolsão. Detalhe na seção "Artwork e foto comercial, um trabalho só".
 
 <!-- fim da regra -->
 
@@ -23,21 +23,24 @@ Pedido do dono (18/12/2026). Vale por cima do que os outros documentos dizem sob
 3. **Iniciar trabalho trava o pedido.** O login da agência clica em "Iniciar trabalho": o pedido passa a ser da agência dele e o prazo começa a contar. O prazo vem das Configurações → Pedido e produção, "Prazo da agência com o pedido travado (dias)" (`agencyLockSlaDays`, padrão 5 dias corridos).
 4. **Um trabalho por login por vez.** O login com um pedido ou uma foto comercial em andamento não inicia outro. Outro login da mesma agência pode pegar outro trabalho.
 5. **Postergação.** Faltando menos de 24 h para o fim do prazo, o login que travou pode pedir mais dias (de 1 a 30) com o motivo. A Wellmix autoriza ou não, na tabela do passo Artwork. Autorizada, os dias somam ao fim do prazo. Sem resposta até o fim do prazo, o pedido vence do mesmo jeito.
-6. **Fim do prazo.** Vencido o prazo sem a arte de todos os produtos, o pedido volta ao bolsão e a agência perde o acesso a ele. Essa agência fica 24 h sem poder travar o mesmo pedido; as outras podem na hora. O que ela já enviou continua no pedido.
-7. **Quem fecha fica vinculada.** A agência que termina a arte e a arte final de todos os produtos do pedido fica vinculada a ele (`orders.agencyId`). O login fica livre para outro trabalho quando envia também as fotos comerciais do pedido.
+6. **Fim do prazo.** Vencido o prazo sem as artes e as fotos comerciais de todos os produtos, o pedido volta ao bolsão e a agência perde o acesso a ele. Essa agência fica 24 h sem poder travar o mesmo pedido; as outras podem na hora. O que ela já enviou continua no pedido.
+7. **Quem fecha fica vinculada.** A agência que entrega a arte, a arte final e a foto comercial de todos os produtos do pedido fica vinculada a ele (`orders.agencyId`), e o login fica livre para outro trabalho.
 
-## A foto comercial segura o login (dono, 23/12/2026)
+## Artwork e foto comercial, um trabalho só (dono, 23/12/2026)
 
-- **Pedido com a arte pronta e sem a foto:** continua com o login que o fez, na tabela dos trabalhos e nas Pendências ("Pedido #n: enviar a foto comercial", `order_photo`), até a última foto. Conta uma foto por produto com arte; as variações do mesmo item do book contam juntas, e a foto do pedido pai ou de outra entrega serve (`commercialPhotoWork`).
-- **Sem prazo nesta parte:** a foto é feita depois de 7 dias de produção e o prazo do bolsão é de 5 dias. O prazo vale para a arte; feita a arte, o pedido não volta ao bolsão pela falta da foto.
+"A foto comercial é feita na etapa do Artwork, muito antes de haver produção ou fora do fluxo de produção, quando se quer atualizar um produto."
+
+- **O pedido com a arte pronta e sem a foto** continua travado com o login, no mesmo prazo, na tabela dos trabalhos e nas Pendências ("Pedido #n: enviar a foto comercial", `order_photo`), até a última foto. Conta uma foto por produto com arte; as variações do mesmo item do book contam juntas, e a foto do pedido pai ou de outra entrega serve (`commercialPhotoWork`).
+- **Vencido o prazo sem a foto**, o pedido volta ao bolsão, só pela foto, e outra agência a entrega. O pedido que nunca passou pelo bolsão (arte feita fora dele) não entra na fila só pela falta da foto.
 - **Vale nos dois sentidos:** quem está com um pedido não inicia uma atualização de produto, e quem está com uma foto não inicia um pedido. A foto já enviada, que espera a aprovação da Wellmix, não segura.
-- **Solta sozinho** com a foto enviada (pela agência ou pela Wellmix), o pedido encerrado, cancelado ou suspenso, ou o pedido que passou para outra agência.
-- Código: `photoHolds`, `assertFreeForWork` e `orderPhotoTaskDrafts` em `src/lib/services/agency-lock.ts`; `photoInProgressOf` em `src/lib/services/commercial-photo-request.ts`. Sem coluna nova.
+- A falta da foto não segura a Pré-produção do pedido (docs/INSPECTION_SHEET.md, 10.8).
+- Código: `sweepAgencyLocks`, `poolOrders`, `assertFreeForWork` e `orderPhotoTaskDrafts` em `src/lib/services/agency-lock.ts`; `photoInProgressOf` em `src/lib/services/commercial-photo-request.ts`. Sem coluna nova.
 
 ## Como foi lido (para o dono conferir)
 
 - "SLA" é um prazo único por pedido, em dias corridos, igual para todas as agências. Não para enquanto a agência espera alguém (o selo da certificadora, por exemplo): para isso existe a postergação.
-- "Fechar todos os produtos" é concluir a arte e, onde existe, a arte final com o selo de cada produto.
+- "Fechar todos os produtos" é concluir a arte, onde existe a arte final com o selo, e a foto comercial de cada produto.
+- A foto comercial entrou no prazo do bolsão porque o dono disse que ela é da etapa do Artwork (23/12/2026). Antes, o portal lia do mapa do processo que ela vinha 7 dias depois do início da produção e a deixava sem prazo.
 - "Um trabalho por usuário por vez" é por login: uma agência com três logins faz até três trabalhos.
 - Enquanto o pedido está no bolsão, a arte não é de ninguém (D6b, 21/12/2026; antes, ela aparecia para o Designer ou o analista da Wellmix). O Designer da Wellmix que quiser fazer a arte trava o pedido como uma agência.
 - Se a arte de um pedido já fechado for reaberta, ela volta para a agência vinculada, sem prazo novo.

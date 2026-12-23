@@ -13,8 +13,9 @@ import {
  * em "Iniciar trabalho" trava o pedido para a agência dele e o prazo começa.
  * Faltando menos de 24 h, ele pode pedir mais dias, e a Wellmix autoriza ou
  * não. No fim do prazo sem terminar, o pedido volta ao bolsão e essa agência
- * fica 24 h sem poder travar o mesmo pedido. Quem fecha a arte de todos os
- * produtos fica vinculada ao pedido. Cada login trabalha um pedido por vez.
+ * fica 24 h sem poder travar o mesmo pedido. O trabalho é a arte e a foto
+ * comercial de cada produto, no mesmo prazo (dono, 23/12/2026); quem entrega
+ * tudo fica vinculada ao pedido. Cada login trabalha um pedido por vez.
  *
  * Designer da Wellmix no bolsão (dono, 21/12/2026, D6b): quem tem "Fazer a
  * arte" na Wellmix atua como uma agência. Trava, prazo, postergação, fim do
@@ -73,7 +74,7 @@ export function agencyWorkReady<R extends Req>(
   );
 }
 
-/** O pedido tem arte e toda ela está feita: a agência fechou o pedido. */
+/** O pedido tem arte e toda ela está feita (falta conferir a foto comercial). */
 export function agencyWorkDone(requirements: readonly Req[]): boolean {
   const work = requirements.filter(
     (r) => isAgencyWorkKey(r.key) && !isRetiredInspectionItem(r),

@@ -9,6 +9,14 @@ Cada documento aberto conta no passo **Documentos de carga** de quem o faz,
 também no da companhia marítima, que faz o BL (dono, 23/12/2026). No pedido no
 passo, o botão "Documentos do embarque" leva à tela.
 
+**A invoice daqui é a do pedido de compra** (do Supplier para a Wellmix) e traz
+o preço de compra. O arquivo só abre para quem vê esse preço
+(`canSeeOrderPurchasePrice`): a Wellmix, o Supplier e o despachante do pedido.
+O comex, a companhia marítima e os outros parceiros não o abrem, nem pelo
+endereço (dono, 23/12/2026); a página gerada `/app/orders/<id>/invoice` segue a
+mesma regra no pedido de compra. A invoice substituída fica com a Wellmix e com
+quem a enviou.
+
 ## Sequência
 
 | #   | Documento           | Quem faz                                                         | Abre quando                                                           | Conferência                                                                                                               |

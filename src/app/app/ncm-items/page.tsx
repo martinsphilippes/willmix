@@ -2,12 +2,17 @@ import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { canFillBookingNcm, ncmDeskRows } from "@/lib/services/booking-ncm";
+import {
+  canFillBookingNcm,
+  ncmDeskRows,
+  ncmLotRows,
+} from "@/lib/services/booking-ncm";
 import { getT } from "@/i18n/server";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import { Alert, Empty, PageHeader } from "@/components/ui";
 import { NcmDesk, type NcmDeskLabels } from "./_components/ncm-desk";
+import { NcmLots } from "./_components/ncm-lots";
 import { recordStepDeskAccess } from "@/lib/services/step-touch";
 
 /*
@@ -73,6 +78,8 @@ const LABELS: Array<keyof NcmDeskLabels> = [
   "liNo",
   "liPre",
   "liPost",
+  "heldBy",
+  "startFirst",
 ];
 
 export default async function NcmItemsPage({
@@ -88,7 +95,7 @@ export default async function NcmItemsPage({
     return typeof v === "string" ? v : "";
   };
   const t = await getT();
-  const rows = await ncmDeskRows(user);
+  const [rows, lots] = await Promise.all([ncmDeskRows(user), ncmLotRows(user)]);
   // 1º acesso à Mesa do NCM (dono, 17/12/2026; docs/STEP_TOUCHES.md): o NCM
   // se faz na própria tabela, então a 1ª vez de quem vê conta em cada book
   // dos itens da mesa (passo Book), gravada depois de responder.
@@ -131,6 +138,7 @@ export default async function NcmItemsPage({
           <Alert tone="success">{t("bookingNcm.page.done", { n: done })}</Alert>
         ) : null}
       </div>
+      {lots?.length ? <NcmLots t={t} rows={lots} /> : null}
       {rows.length ? (
         <NcmDesk
           rows={rows}

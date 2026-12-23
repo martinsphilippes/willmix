@@ -203,7 +203,7 @@ const wellmixTarget = (order: Pick<Order, "ownerUserId">): NotifyTarget =>
 /* Passada do prazo                                                          */
 /* ------------------------------------------------------------------------ */
 
-/** Fecha a trava: a agência terminou a arte de todos os produtos. */
+/** Fecha a trava: as artes e as fotos comerciais de todos os produtos. */
 async function finishLock(lock: AgencyLock, order: Order, now: Date) {
   await getStore().update("agency_locks", lock.id, {
     status: "done",
@@ -215,8 +215,8 @@ async function finishLock(lock: AgencyLock, order: Order, now: Date) {
     "order",
     order.id,
     isWellmixLock(lock)
-      ? `Pedido #${order.number}: o Designer da Wellmix fechou a arte de todos os produtos e fica vinculado ao pedido`
-      : `Pedido #${order.number}: a agência fechou a arte de todos os produtos e fica vinculada ao pedido`,
+      ? `Pedido #${order.number}: o Designer da Wellmix entregou as artes e as fotos comerciais de todos os produtos e fica vinculado ao pedido`
+      : `Pedido #${order.number}: a agência entregou as artes e as fotos comerciais de todos os produtos e fica vinculada ao pedido`,
   );
 }
 
@@ -271,8 +271,23 @@ async function expireLock(lock: AgencyLock, order: Order | null, now: Date) {
 }
 
 /**
+ * As fotos comerciais dos pedidos com a arte toda feita (o que decide se a
+ * trava fecha). Nos outros a arte ainda falta e a foto não muda nada.
+ */
+async function photosOfArtDone(
+  rows: Array<{ order: Order; requirements: Requirement[] }>,
+): Promise<Map<string, CommercialPhotoWork>> {
+  const ready = rows.filter((r) => agencyWorkDone(r.requirements));
+  if (!ready.length) return new Map();
+  const { commercialPhotoWork } = await import("./commercial-photo");
+  return commercialPhotoWork(ready.map((r) => r.order));
+}
+
+/**
  * A passada (job de hora em hora, a abertura do bolsão e cada ação): fecha a
- * trava do pedido com a arte toda feita e vence a que passou do prazo.
+ * trava do pedido com as artes e as fotos comerciais entregues e vence a que
+ * passou do prazo. A foto comercial é do Artwork e conta no mesmo prazo
+ * (dono, 23/12/2026).
  */
 export async function sweepAgencyLocks(
   now = new Date(),
@@ -287,11 +302,21 @@ export async function sweepAgencyLocks(
     store.list("requirements", { filter: { orderId: orderIds } }),
   ]);
   const orderById = new Map(orders.map((o) => [o.id, o]));
+  const photos = await photosOfArtDone(
+    orders.map((order) => ({
+      order,
+      requirements: requirements.filter((r) => r.orderId === order.id),
+    })),
+  );
   for (const lock of active) {
     const order = orderById.get(lock.orderId) ?? null;
     const reqs = requirements.filter((r) => r.orderId === lock.orderId);
     // O feito vale mais que o prazo: terminou, fica com o pedido.
-    if (order && agencyWorkDone(reqs)) {
+    if (
+      order &&
+      agencyWorkDone(reqs) &&
+      !photos.get(order.id)?.missing.length
+    ) {
       await finishLock(lock, order, now);
       report.done++;
     } else if (
@@ -317,54 +342,13 @@ async function sweepQuietly() {
 }
 
 /* ------------------------------------------------------------------------ */
-/* A foto comercial segura o login (dono, 23/12/2026)                         */
+/* Um trabalho por login (dono, 23/12/2026)                                   */
 /* ------------------------------------------------------------------------ */
-
-export interface PhotoHold {
-  lock: AgencyLock;
-  order: Order;
-  photo: CommercialPhotoWork;
-}
-
-/**
- * Os pedidos com a arte pronta e a foto comercial por enviar: o login que os
- * fez continua com eles, sem prazo (a foto depende da produção), e não
- * inicia outro trabalho. O pedido encerrado ou suspenso solta o login.
- */
-export async function photoHolds(
-  filter: { userId?: string } = {},
-): Promise<PhotoHold[]> {
-  const done = await allLocks({ status: "done", ...filter });
-  if (!done.length) return [];
-  const orders = (
-    await getStore().list("orders", {
-      filter: { id: [...new Set(done.map((l) => l.orderId))] },
-    })
-  ).filter((o) => isOrderOpen(o.status) && !o.held);
-  const { commercialPhotoWork } = await import("./commercial-photo");
-  const photos = await commercialPhotoWork(orders);
-  return orders.flatMap((order) => {
-    const photo = photos.get(order.id);
-    // Só quem segue com o pedido: a última trava fechada de quem o tem.
-    const lock = done
-      .filter(
-        (l) =>
-          l.orderId === order.id &&
-          (isWellmixLock(l)
-            ? order.designerUserId === l.userId
-            : order.agencyId === l.agencyId),
-      )
-      .sort((a, b) => (b.endedAt ?? "").localeCompare(a.endedAt ?? ""))[0];
-    return lock && photo?.missing.length ? [{ lock, order, photo }] : [];
-  });
-}
 
 /** O trabalho que já está com o login: um por vez, venha de onde vier. */
 export async function assertFreeForWork(userId: string): Promise<void> {
   if ((await allLocks({ userId, status: "active" })).length)
     throw new AgencyLockError("user_busy");
-  if ((await photoHolds({ userId })).length)
-    throw new AgencyLockError("photo_pending");
   const { photoInProgressOf } = await import("./commercial-photo-request");
   if (await photoInProgressOf(userId))
     throw new AgencyLockError("photo_request_pending");
@@ -373,11 +357,33 @@ export async function assertFreeForWork(userId: string): Promise<void> {
 /** Pendências: a foto comercial do pedido com a arte pronta. */
 export async function orderPhotoTaskDrafts(user: User) {
   if (user.role !== "agency" && !isWellmix(user)) return [];
-  const holds = (await photoHolds()).filter((h) => ownsLock(user, h.lock));
-  if (!holds.length) return [];
+  const locks = (await allLocks({ status: "active" })).filter((l) =>
+    ownsLock(user, l),
+  );
+  if (!locks.length) return [];
+  const store = getStore();
+  const orderIds = locks.map((l) => l.orderId);
+  const [orders, requirements] = await Promise.all([
+    store.list("orders", { filter: { id: orderIds } }),
+    store.list("requirements", { filter: { orderId: orderIds } }),
+  ]);
+  const photos = await photosOfArtDone(
+    orders
+      .filter((o) => isOrderOpen(o.status))
+      .map((order) => ({
+        order,
+        requirements: requirements.filter((r) => r.orderId === order.id),
+      })),
+  );
+  const waiting = locks.flatMap((lock) => {
+    const order = orders.find((o) => o.id === lock.orderId);
+    const photo = photos.get(lock.orderId);
+    return order && photo?.missing.length ? [{ lock, order, photo }] : [];
+  });
+  if (!waiting.length) return [];
   const { translator } = await import("@/i18n");
   const pt = translator("pt");
-  return holds.map(({ lock, order, photo }) => {
+  return waiting.map(({ lock, order, photo }) => {
     const values = {
       n: String(order.number),
       products: photo.missing.map((i) => i.name).join(", "),
@@ -391,8 +397,8 @@ export async function orderPhotoTaskDrafts(user: User) {
       text: { title, detail, values },
       link: `${AGENCY_POOL_PATH}/${order.id}?item=${photo.missing[0].id}`,
       orderId: order.id,
-      dueAt: null,
-      sinceAt: lock.endedAt,
+      dueAt: lock.dueAt,
+      sinceAt: lock.lockedAt,
       ownerUserId: lock.userId,
     };
   });
@@ -407,7 +413,7 @@ export interface PoolOrderRow {
   number: number | string;
   /** Família ou grupo do pedido, para a agência reconhecer o trabalho. */
   group: string | null;
-  /** Produtos com arte por fazer e, deles, os que já podem ser feitos. */
+  /** Produtos por fazer (arte ou foto) e, deles, os que já podem ser feitos. */
   products: number;
   ready: number;
   /** Artes feitas e o total do pedido. */
@@ -433,8 +439,6 @@ export interface LockRow {
 }
 
 export interface AgencyPoolView {
-  /** Arte pronta e foto comercial por enviar: o login segue com o pedido. */
-  waitingPhoto: LockRow[];
   wellmix: boolean;
   /** Quem vê autoriza ou nega a postergação (ação da função). */
   decides: boolean;
@@ -457,19 +461,29 @@ export interface AgencyPoolView {
 
 const itemOf = (key: string) => key.split("__")[1] ?? key;
 
+interface PoolOrder {
+  order: Order;
+  requirements: Requirement[];
+  /** Produtos sem a foto comercial, com a arte toda feita. */
+  missingPhotos: number;
+}
+
 /**
  * Pedidos abertos sem quem faça a arte (sem agência, sem o Designer da
- * Wellmix que travou e sem trava ativa) e com arte por fazer.
+ * Wellmix que travou e sem trava ativa) e com arte por fazer. O que venceu
+ * com a arte feita e a foto comercial por enviar também volta ao bolsão, só
+ * pela foto. O pedido que nunca passou pelo bolsão não entra só pela foto.
  */
-async function poolOrders(): Promise<
-  Array<{ order: Order; requirements: Requirement[] }>
-> {
+async function poolOrders(): Promise<PoolOrder[]> {
   const store = getStore();
-  const [candidates, active] = await Promise.all([
+  const [candidates, locks] = await Promise.all([
     store.list("orders", { filter: { agencyId: null, held: null } }),
-    allLocks({ status: "active" }),
+    allLocks({ status: ["active", "expired"] }),
   ]);
-  const locked = new Set(active.map((l) => l.orderId));
+  const withStatus = (status: AgencyLock["status"]) =>
+    new Set(locks.filter((l) => l.status === status).map((l) => l.orderId));
+  const locked = withStatus("active");
+  const expired = withStatus("expired");
   let orders = candidates.filter(
     (o) => isOrderOpen(o.status) && !locked.has(o.id),
   );
@@ -489,9 +503,22 @@ async function poolOrders(): Promise<
     list.push(r);
     byOrder.set(r.orderId, list);
   }
-  return orders
-    .map((order) => ({ order, requirements: byOrder.get(order.id) ?? [] }))
-    .filter((row) => agencyWorkReady(row.requirements).length > 0);
+  const rows = orders.map((order) => ({
+    order,
+    requirements: byOrder.get(order.id) ?? [],
+  }));
+  const photos = await photosOfArtDone(
+    rows.filter((row) => expired.has(row.order.id)),
+  );
+  return rows
+    .map((row) => ({
+      ...row,
+      missingPhotos: photos.get(row.order.id)?.missing.length ?? 0,
+    }))
+    .filter(
+      (row) =>
+        agencyWorkReady(row.requirements).length > 0 || row.missingPhotos > 0,
+    );
 }
 
 function artProgress(requirements: Requirement[]) {
@@ -561,10 +588,8 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
   ]);
   const mine = (l: AgencyLock) => wellmix || ownsParty(user, l.agencyId);
   const active = locks.filter((l) => l.status === "active" && mine(l));
-  const holds = (await photoHolds()).filter((h) => mine(h.lock));
-  const held = new Set(holds.map((h) => h.lock.id));
   const closed = locks
-    .filter((l) => l.status !== "active" && mine(l) && !held.has(l.id))
+    .filter((l) => l.status !== "active" && mine(l))
     .sort((a, b) => (b.endedAt ?? "").localeCompare(a.endedAt ?? ""))
     .slice(0, 20);
   const store = getStore();
@@ -579,26 +604,19 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
     now,
     slaDays: settings.agencyLockSlaDays,
     locks: await lockRows(active, now, user),
-    waitingPhoto: await lockRows(
-      holds.map((h) => h.lock),
-      now,
-      user,
-    ),
-    busy:
-      !!lockAgency &&
-      [...active, ...holds.map((h) => h.lock)].some((l) =>
-        ownsUser(user, l.userId),
-      ),
+    busy: !!lockAgency && active.some((l) => ownsUser(user, l.userId)),
     pool: pool
-      .map(({ order, requirements }) => ({
+      .map(({ order, requirements, missingPhotos }) => ({
         orderId: order.id,
         number: order.number,
         group: lines.find((l) => l.id === order.lineId)?.name ?? null,
-        products: new Set(
-          agencyWorkOpen(requirements).map((r) => itemOf(r.key)),
-        ).size,
-        ready: new Set(agencyWorkReady(requirements).map((r) => itemOf(r.key)))
-          .size,
+        // Só com a foto por fazer, contam os produtos sem ela.
+        products:
+          missingPhotos ||
+          new Set(agencyWorkOpen(requirements).map((r) => itemOf(r.key))).size,
+        ready:
+          missingPhotos ||
+          new Set(agencyWorkReady(requirements).map((r) => itemOf(r.key))).size,
         art: artProgress(requirements),
         blockedUntil: lockAgency
           ? relockBlockedUntil(locks, lockAgency, order.id, now)
@@ -663,10 +681,7 @@ export async function startAgencyWork(
   const now = new Date();
   if (relockBlockedUntil(locks, lockAgency, orderId, now.getTime()))
     throw new AgencyLockError("relock_blocked");
-  const requirements = await store.list("requirements", {
-    filter: { orderId },
-  });
-  if (!agencyWorkReady(requirements).length)
+  if (!(await poolOrders()).some((row) => row.order.id === orderId))
     throw new AgencyLockError("not_in_pool");
   const settings = await getSettings();
   const lockedAt = now.toISOString();

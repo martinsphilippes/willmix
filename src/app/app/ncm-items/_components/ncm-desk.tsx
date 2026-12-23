@@ -80,7 +80,9 @@ export type NcmDeskLabels = Record<
   | "liKeep"
   | "liNo"
   | "liPre"
-  | "liPost",
+  | "liPost"
+  | "heldBy"
+  | "startFirst",
   string
 >;
 
@@ -241,6 +243,12 @@ export function NcmDesk({
     [rows],
   );
 
+  // Com mais de um despachante, só se marca o item do book que está com ele.
+  const workable = useMemo(
+    () => new Set(rows.filter((r) => r.workable).map((r) => r.id)),
+    [rows],
+  );
+
   const filtered = useMemo(() => {
     const list = rows.filter(
       (r) =>
@@ -288,14 +296,16 @@ export function NcmDesk({
   const pages = Math.max(1, Math.ceil(filtered.length / size));
   const current = Math.min(page, pages - 1);
   const shown = filtered.slice(current * size, current * size + size);
+  const shownWorkable = shown.filter((r) => r.workable);
   const allShownPicked =
-    shown.length > 0 && shown.every((r) => picked.has(r.id));
+    shownWorkable.length > 0 && shownWorkable.every((r) => picked.has(r.id));
+  const filteredWorkable = filtered.filter((r) => r.workable);
 
   const reset = () => setPage(0);
   const toggle = (id: string, on: boolean) =>
     setPicked((prev) => {
       const next = new Set(prev);
-      if (on) next.add(id);
+      if (on && workable.has(id)) next.add(id);
       else next.delete(id);
       return next;
     });
@@ -446,14 +456,14 @@ export function NcmDesk({
           onClick={() =>
             setPicked((prev) => {
               const next = new Set(prev);
-              for (const r of filtered) next.add(r.id);
+              for (const r of filteredWorkable) next.add(r.id);
               return next;
             })
           }
-          disabled={!filtered.length}
+          disabled={!filteredWorkable.length}
           data-ncm-select-filtered
         >
-          {fill(L.selectFiltered, { n: filtered.length })}
+          {fill(L.selectFiltered, { n: filteredWorkable.length })}
         </Button>
         {picked.size ? (
           <Button
@@ -551,10 +561,11 @@ export function NcmDesk({
               <input
                 type="checkbox"
                 checked={allShownPicked}
+                disabled={!shownWorkable.length}
                 onChange={(e) =>
                   setPicked((prev) => {
                     const next = new Set(prev);
-                    for (const r of shown)
+                    for (const r of shownWorkable)
                       if (e.target.checked) next.add(r.id);
                       else next.delete(r.id);
                     return next;
@@ -601,7 +612,7 @@ export function NcmDesk({
               <tr
                 key={r.id}
                 className={cx(
-                  "cursor-pointer hover:bg-zinc-50",
+                  r.workable && "cursor-pointer hover:bg-zinc-50",
                   on && "bg-brand-50/60 hover:bg-brand-50",
                 )}
                 onClick={(e) => {
@@ -615,6 +626,8 @@ export function NcmDesk({
                   <input
                     type="checkbox"
                     checked={on}
+                    disabled={!r.workable}
+                    title={r.workable ? undefined : L.startFirst}
                     onChange={(e) => toggle(r.id, e.target.checked)}
                     aria-label={r.description ?? r.id}
                     data-ncm-pick={r.id}
@@ -660,7 +673,17 @@ export function NcmDesk({
                 </Td>
                 {COLS.map((c) => (
                   <Td key={c.key} className={c.cls}>
-                    {c.key === "group" ? (
+                    {c.key === "book" && r.holder ? (
+                      <span>
+                        {cellText(r, c.key, intl)}
+                        <span
+                          className="block text-[11px] text-zinc-500"
+                          data-ncm-holder
+                        >
+                          {fill(L.heldBy, { name: r.holder })}
+                        </span>
+                      </span>
+                    ) : c.key === "group" ? (
                       <button
                         type="button"
                         className="text-left text-brand-700 hover:underline"
@@ -723,7 +746,8 @@ export function NcmDesk({
                           key={s.ncm}
                           type="button"
                           className="rounded-md border border-zinc-200 px-2 py-1 text-left text-xs hover:border-brand-300 hover:bg-brand-50"
-                          title={L.useSuggestion}
+                          title={r.workable ? L.useSuggestion : L.startFirst}
+                          disabled={!r.workable}
                           onClick={() => {
                             setNcm(fmtNcm(s.ncm));
                             toggle(r.id, true);
