@@ -1402,7 +1402,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // detalhe do pedido no passo, com a foto e o arquivo para enviar, e o
   // envio volta ao mesmo produto.
   await page.goto("/app/flow/order/certification");
-  await expect(page.locator("[data-flow-tab]")).toHaveCount(2);
+  // Pendências, Todos no passo e Todos os pedidos (dono, 23/12/2026: a lista
+  // saiu do menu do parceiro e virou aba do passo dele).
+  await expect(page.locator("[data-flow-tab]")).toHaveCount(3);
+  await expect(page.locator('[data-nav-link="/app/orders"]')).toHaveCount(0);
   await expect(page.locator("[data-flow-filter]")).toHaveCount(4);
   await expect(page.locator("[data-flow-requirements]")).toHaveCount(0);
   await expect(page.locator("[data-flow-work]")).toHaveCount(0);
@@ -2262,6 +2265,18 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "despachante@comex.com");
   await fillMyRequirements(page, orderUrl);
   await login(page, "transportadora@rodo.com");
+  // A tela de trabalho diz o que e onde entregar (dono, 23/12/2026).
+  await page.goto(
+    `/app/flow/delivery/delivery/${new URL(orderUrl, "http://x").pathname.split("/").pop()}`,
+  );
+  await expect(page.locator("[data-step-material-item]")).not.toHaveCount(0);
+  for (const fact of ["container", "deliverTo", "deliveryAddress"])
+    await expect(
+      page.locator(`[data-step-material-fact="${fact}"]`),
+    ).toBeVisible();
+  await expect(page.locator('[data-step-material-file="invoice"]')).toHaveCount(
+    0,
+  );
   await fillMyRequirements(page, orderUrl);
 
   // 11. Entrega: o cliente do pedido é a própria Wellmix (CODEMP do

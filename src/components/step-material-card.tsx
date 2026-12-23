@@ -131,6 +131,31 @@ export function StepMaterialCard({
               : "stepMaterial.calculated",
           )}
         </p>
+        {material.facts.length ? (
+          <>
+            <h3 className="mt-4 text-sm font-semibold text-zinc-900">
+              {t("stepMaterial.trip")}
+            </h3>
+            <dl className="mt-1.5 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              {material.facts.map((f) => (
+                <div key={f.key} data-step-material-fact={f.key}>
+                  <dt className="text-xs text-zinc-500">
+                    {t(`stepMaterial.fact.${f.key}` as DictionaryKey)}
+                  </dt>
+                  <dd className="text-zinc-900">
+                    {f.value == null
+                      ? t("buyerDelivery.noAddress")
+                      : f.kind === "date"
+                        ? formatDate(f.value, t)
+                        : f.kind === "port"
+                          ? t(`delivery.port.${f.value}` as DictionaryKey)
+                          : f.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        ) : null}
         <h3 className="mt-4 text-sm font-semibold text-zinc-900">
           {t("stepMaterial.files")}
         </h3>

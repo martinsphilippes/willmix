@@ -156,6 +156,14 @@ const IMPORT_GROUPS = [
   "divergence",
 ] as const;
 
+/** Os passos da Produção que já mostram a viagem do container. */
+const TRIP_STEPS = new Set([
+  "production/booking",
+  "production/logistics",
+  "production/loading",
+  "production/cargo-docs",
+  "production/shipment",
+]);
 export async function FlowOrderInStep({
   user,
   step,
@@ -815,7 +823,11 @@ export async function FlowOrderInStep({
       ? await (
           await import("@/lib/services/step-material")
         )
-          .stepMaterial(user, order)
+          .stepMaterial(
+            user,
+            order,
+            step.block === "delivery" || TRIP_STEPS.has(id),
+          )
           .catch((error: unknown) => {
             console.error("stepMaterial", order.id, error);
             return null;
