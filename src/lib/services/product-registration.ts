@@ -82,6 +82,7 @@ import {
 import { groupParents, type GroupParentTuple } from "@/lib/sankhya-registry";
 import { audit } from "./audit";
 import { familyIndex } from "./families";
+import type { FamilyIndex } from "@/lib/families";
 import { rulesOfFamily } from "@/lib/family-rules";
 import {
   readLookupSources,
@@ -1087,14 +1088,22 @@ export async function usableGroups(): Promise<Set<string> | null> {
 /**
  * Os Grupos para escolher (dono, 27/11/2026): os do último nível da árvore do
  * Sankhya, cada um com Sub grupo, Coleção e Categoria. Sem a árvore (Sankhya
- * fora do ar ou não configurado, e nos testes), as linhas do portal.
+ * fora do ar ou não configurado, e nos testes), as linhas do portal. A
+ * Categoria com "-" no mapeamento das Famílias não aparece; o Grupo já
+ * gravado no rascunho (`keep`) continua.
  */
-async function groupChoices(lines: ProductLine[]): Promise<{
+async function groupChoices(
+  lines: ProductLine[],
+  families: FamilyIndex,
+  keep: string | null,
+): Promise<{
   groups: GroupChoice[];
   fromSankhya: boolean;
   /** Categorias, Coleções e Sub grupos para o modal "criar novo grupo". */
   parents: GroupParentTuple[];
 }> {
+  const offered = (g: GroupChoice) =>
+    g.value === keep || !families.isUnused(g.path.category?.code);
   // Com os grupos criados pelo portal por cima (01/12/2026): aparecem na
   // hora, antes de a árvore guardada ser lida de novo.
   const { groupTree } = await import("./sankhya-registry");
@@ -1109,23 +1118,32 @@ async function groupChoices(lines: ProductLine[]): Promise<{
       .map((code) => groupPath(code, tree))
       .filter((p): p is GroupPath => !!p)
       .map((path) => ({ value: path.group.code, path }))
+      .filter(offered)
       .sort((a, b) => a.path.group.name.localeCompare(b.path.group.name));
     const leaves = new Set([...(usable ?? leafGroups(tree)), ...created]);
-    return { groups, fromSankhya: true, parents: groupParents(tree, leaves) };
+    return {
+      groups,
+      fromSankhya: true,
+      parents: groupParents(tree, leaves).filter(
+        (p) => !families.isUnused(p[0]),
+      ),
+    };
   }
   return {
     parents: [],
-    groups: lines.map((l) => ({
-      value: l.id,
-      path: {
-        group: { code: l.sankhyaCode ?? "", name: l.name },
-        subgroup: null,
-        collection: null,
-        category: l.familyCode
-          ? { code: l.familyCode, name: l.familyCode }
-          : null,
-      },
-    })),
+    groups: lines
+      .map((l) => ({
+        value: l.id,
+        path: {
+          group: { code: l.sankhyaCode ?? "", name: l.name },
+          subgroup: null,
+          collection: null,
+          category: l.familyCode
+            ? { code: l.familyCode, name: l.familyCode }
+            : null,
+        },
+      }))
+      .filter(offered),
     fromSankhya: false,
   };
 }
@@ -1337,11 +1355,17 @@ export async function registrationContext(
     request.item.photoDocumentId,
     ...(item?.extraPhotoDocumentIds ?? []),
   ].filter((x): x is string => !!x);
-  const [lookups, lookupSources, groupData, families] = await Promise.all([
+  const families = await familyIndex();
+  const [lookups, lookupSources, groupData] = await Promise.all([
     registrationLookups(),
     readLookupSources(),
-    groupChoices(lines),
-    familyIndex(),
+    groupChoices(
+      lines,
+      families,
+      request.registration?.values?.group ||
+        request.registration?.values?.lineId ||
+        null,
+    ),
   ]);
   // Criar no Sankhya: quem cadastra, com a execução ligada.
   const creates =

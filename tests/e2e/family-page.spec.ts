@@ -20,6 +20,9 @@ test("Família numa página própria: abas, um Salvar só e o ?edit= antigo", as
   const open = page.locator("[data-family-open]").first();
   const code = await open.getAttribute("data-family-open");
   expect(code).toBeTruthy();
+  // Com as 99 famílias dos testes, a busca e a paginação entram depois da
+  // carga e empurram a lista: o clique antes disso cai fora do ícone.
+  await expect(page.locator("[data-family-row]:visible")).toHaveCount(15);
   await open.click();
   await page.waitForURL(new RegExp(`/app/registry/family/${code}$`));
   await expect(page.locator(`[data-family-page="${code}"]`)).toBeVisible();
@@ -108,6 +111,16 @@ test("Mapeamento: Família nova recebe uma Categoria do grupo e o parceiro passa
   await page.goto("/app/parties/fornecedor-a");
   await openPartyTab(page, "familias");
   await expect(option).toContainText("DECORACAO");
+
+  // "-": não usamos; sai da Família e a situação muda.
+  await page.goto("/app/registry/family");
+  await select.selectOption("-");
+  await page.locator("[data-category-save]").click();
+  await page.waitForURL(/\?mapped=1/);
+  await expect(select).toHaveValue("-");
+  await expect(page.locator('[data-category-row="40000000"]')).toContainText(
+    "Não usamos",
+  );
 
   // Volta como estava (os outros testes usam o mapeamento de partida).
   await page.goto("/app/registry/family");

@@ -95,6 +95,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | Amostragem antes do pedido                                      | `docs/SUPPLIER_SAMPLING.md`                                                       |
 | Reposição, Trade Sales, Estratégia de compra                    | `docs/PURCHASE_DEMAND.md`                                                         |
 | Cadastrar produto; produto novo; variações                      | `docs/PRODUCT_REGISTRATION.md`, `docs/NEW_PRODUCT.md`, `docs/PRODUCT_VARIANTS.md` |
+| Fotos e vídeos do produto, de todas as etapas                   | `docs/PRODUCT_MEDIA.md`                                                           |
 | Criar pedido e o envio ao Sankhya                               | `docs/INQUIRY_ORDER.md`                                                           |
 | Pedido de compra; programação e calendário                      | `docs/PURCHASE_ORDER.md`, `docs/PURCHASE_SCHEDULE.md`                             |
 | Contrato, folha do pedido, imagens do produto                   | `docs/ORDER_SIGNATURE.md`                                                         |

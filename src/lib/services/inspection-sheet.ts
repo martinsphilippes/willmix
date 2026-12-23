@@ -125,7 +125,7 @@ async function requestsOf(order: Order): Promise<SupplierRequest[]> {
  * variação): as variações do mesmo item do book, na mesma embalagem, ficam
  * juntas; o primeiro item é a linha.
  */
-function groupsOf(
+export function groupsOf(
   items: OrderItem[],
   requests: SupplierRequest[],
 ): OrderItem[][] {

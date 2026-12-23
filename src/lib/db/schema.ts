@@ -5152,7 +5152,8 @@ export interface ProductFamilyRow extends BaseRow {
   /**
    * A Família do portal (`families.code`) que agrega esta Categoria do grupo
    * (dono, 23/12/2026), escolhida em /app/registry/family. Nulo = o
-   * agrupamento de partida (`familyOfCategoryDefault`, src/lib/families.ts).
+   * agrupamento de partida (`familyOfCategoryDefault`, src/lib/families.ts);
+   * "-" = não usamos: sem Família e fora das escolhas (`UNUSED_CATEGORY`).
    */
   familyCode?: string | null;
 }
