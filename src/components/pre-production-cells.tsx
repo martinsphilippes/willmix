@@ -77,6 +77,10 @@ export function PreProductionTds({
               </span>
             ) : null}
           </span>
+        ) : c?.closedByDelivery ? (
+          <span data-pre-production-closed>
+            {t("preProduction.ack.byDelivery")}
+          </span>
         ) : c?.canAck ? (
           <form action={acknowledgeProductionStartAction}>
             <input type="hidden" name="orderId" value={orderId} />

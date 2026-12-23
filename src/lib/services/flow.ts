@@ -321,7 +321,8 @@ export const flowPreProductionCasesFor = cache(
       // Pedido de compra (dono, 18/12/2026): nada a fazer do lado da
       // Wellmix; o Supplier dá ciência de que a produção começou.
       const auto = autoPreProduction(order);
-      if (auto ? wellmix || preProductionDone(track) : !!track?.etd) continue;
+      if (auto ? wellmix || preProductionDone(track, order) : !!track?.etd)
+        continue;
       // O que faltou da inspeção parcial espera o Supplier abrir a nova
       // inspeção, na tela do pedido no passo (dono, 23/12/2026).
       const rest = auto && restInPreProduction(track);

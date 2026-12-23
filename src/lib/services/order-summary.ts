@@ -126,8 +126,9 @@ import { releaseOf } from "@/lib/milestone-release";
  * 23/12/2026).
  * 30: a entrega não passa pela Amostra; a primeira inspeção aprovada abre o
  * passo nos pedidos de amostras (dono, 23/12/2026).
+ * 31: e encerra a Pré-produção e a Inspeção deles (dono, 23/12/2026).
  */
-export const SUMMARY_VERSION = 30;
+export const SUMMARY_VERSION = 31;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";

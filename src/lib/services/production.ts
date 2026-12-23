@@ -315,7 +315,13 @@ export async function acknowledgeProductionStart(user: User, orderId: string) {
   if (user.role !== "supplier" || !ownsParty(user, order.supplierId))
     throw new ForbiddenError();
   const { autoPreProduction } = await import("@/lib/pre-production");
-  if (!autoPreProduction(order) || !isOrderOpen(order.status) || order.held)
+  if (
+    !autoPreProduction(order) ||
+    !isOrderOpen(order.status) ||
+    order.held ||
+    // A primeira inspeção da entrega já encerrou a Pré-produção da amostra.
+    order.sampleReleasedAt
+  )
     throw new ProductionError("start_ack_not_applicable");
   const store = getStore();
   const { ensureAutoPlans } = await import("./order-signature");
