@@ -63,7 +63,7 @@ export const pt = {
   "familyRules.map.saved": "Categorias que mudaram de família: {n}.",
   // Os Suppliers da Família (dono, 23/12/2026).
   "familyRules.col.suppliers": "Suppliers",
-  "familyRules.col.supplierCount": "Qtd. de Suppliers",
+  "familyRules.col.supplierCount": "# Suppliers",
   "familyRules.suppliers.hint":
     "Os Suppliers marcados são os convidados quando o portal busca fornecedor pela família: a cotação da reposição (os do país de origem do produto), o book do GP e o do produto novo da Trade Sales. É o mesmo vínculo da aba Famílias da ficha do parceiro.",
   "familyRules.suppliers.search":
@@ -138,7 +138,7 @@ export const en: Record<keyof typeof pt, string> = {
   "familyRules.map.saved": "Categories that changed family: {n}.",
   // Os Suppliers da Família (dono, 23/12/2026).
   "familyRules.col.suppliers": "Suppliers",
-  "familyRules.col.supplierCount": "No. of Suppliers",
+  "familyRules.col.supplierCount": "# Suppliers",
   "familyRules.suppliers.hint":
     "The selected Suppliers are the ones invited when the portal looks for a supplier by family: the replenishment quote (those in the product's country of origin), the GP book and the book of a new Trade Sales product. It is the same link as the Families tab of the partner record.",
   "familyRules.suppliers.search":
@@ -208,7 +208,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "familyRules.map.saved": "更改了品类的类别：{n}。",
   // Os Suppliers da Família (dono, 23/12/2026).
   "familyRules.col.suppliers": "供应商",
-  "familyRules.col.supplierCount": "供应商数量",
+  "familyRules.col.supplierCount": "# 供应商",
   "familyRules.suppliers.hint":
     "系统按品类寻找供应商时，将邀请所选供应商：补货报价（限产品原产国的供应商）、GP 的 Book 以及 Trade Sales 新产品的 Book。与合作伙伴资料中“品类”标签页为同一关联。",
   "familyRules.suppliers.search": "按名称、代码、城市或国家搜索供应商",

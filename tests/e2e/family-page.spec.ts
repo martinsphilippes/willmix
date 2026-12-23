@@ -147,6 +147,18 @@ test("Suppliers da Família: na célula da lista, na página dela e na ficha do 
   await page.goto("/app/registry/family");
   const cell = page.locator(`[data-family-suppliers="${code}"]`);
   await expect(cell).not.toContainText(name);
+  // A ordem das colunas pedida pelo dono (23/12/2026).
+  const heads = await page
+    .locator("table", { has: page.locator("[data-family-row]") })
+    .locator("thead th")
+    .allInnerTexts();
+  expect(heads.slice(0, 5).map((h) => h.trim().toLowerCase())).toEqual([
+    "família",
+    "categorias do grupo",
+    "grupos",
+    "suppliers",
+    "# suppliers",
+  ]);
   const count = page.locator(`[data-family-supplier-count="${code}"]`);
   const before = Number(await count.innerText());
   await cell.locator("[data-family-suppliers-edit]").click();

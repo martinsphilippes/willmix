@@ -183,13 +183,13 @@ export default async function FamilyRulesPage({
             <Th className={pin.cell(0, true)} style={pin.style(0)}>
               {t("familyRules.col.family")}
             </Th>
-            <Th className="text-right">{t("familyRules.col.supplierCount")}</Th>
             <Th>{t("familyRules.col.categories")}</Th>
-            <Th>{t("familyRules.col.suppliers")}</Th>
             <Th className="text-right">{t("familyRules.col.groups")}</Th>
-            <Th>{t("lines.requirements")}</Th>
-            <Th>{t("catalog.lines.certifications")}</Th>
+            <Th>{t("familyRules.col.suppliers")}</Th>
+            <Th className="text-right">{t("familyRules.col.supplierCount")}</Th>
             <Th>{t("catalog.lines.agency")}</Th>
+            <Th>{t("catalog.lines.certifications")}</Th>
+            <Th>{t("lines.requirements")}</Th>
             <Th>{t("familyRules.col.attributes")}</Th>
             <Th className="text-right">
               {t("familyRules.col.validationRules")}
@@ -219,12 +219,6 @@ export default async function FamilyRulesPage({
                     <ItemName name={f.name} href={href} />
                   </div>
                 </Td>
-                <Td
-                  className="text-right tabular-nums"
-                  data-family-supplier-count={f.code}
-                >
-                  {linked.length}
-                </Td>
                 <Td className="text-sm" data-family-categories={f.code}>
                   {mine.length ? (
                     <span data-no-translate>
@@ -235,6 +229,9 @@ export default async function FamilyRulesPage({
                       {t("familyRules.noCategories")}
                     </span>
                   )}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {mine.reduce((n, c) => n + (groupCount.get(c.code) ?? 0), 0)}
                 </Td>
                 <Td className="text-sm" data-family-suppliers={f.code}>
                   <div className="flex min-w-48 items-start justify-between gap-2 whitespace-normal">
@@ -282,8 +279,29 @@ export default async function FamilyRulesPage({
                     </QuickDialog>
                   </div>
                 </Td>
-                <Td className="text-right tabular-nums">
-                  {mine.reduce((n, c) => n + (groupCount.get(c.code) ?? 0), 0)}
+                <Td
+                  className="text-right tabular-nums"
+                  data-family-supplier-count={f.code}
+                >
+                  {linked.length}
+                </Td>
+                <Td className="text-sm">
+                  {rules.agencyId
+                    ? (agencyName.get(rules.agencyId) ?? "—")
+                    : "—"}
+                </Td>
+                <Td>
+                  <div className="flex flex-wrap gap-1 text-xs">
+                    {rules.requiredCertifications?.length ? (
+                      rules.requiredCertifications.map((c) => (
+                        <Badge key={c} tone="brand">
+                          {c}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-zinc-500">—</span>
+                    )}
+                  </div>
                 </Td>
                 <Td>
                   <ul className="flex flex-wrap gap-1 text-xs">
@@ -302,24 +320,6 @@ export default async function FamilyRulesPage({
                       </li>
                     ) : null}
                   </ul>
-                </Td>
-                <Td>
-                  <div className="flex flex-wrap gap-1 text-xs">
-                    {rules.requiredCertifications?.length ? (
-                      rules.requiredCertifications.map((c) => (
-                        <Badge key={c} tone="brand">
-                          {c}
-                        </Badge>
-                      ))
-                    ) : (
-                      <span className="text-zinc-500">—</span>
-                    )}
-                  </div>
-                </Td>
-                <Td className="text-sm">
-                  {rules.agencyId
-                    ? (agencyName.get(rules.agencyId) ?? "—")
-                    : "—"}
                 </Td>
                 <Td>
                   {prompts?.requiredAttributes?.length ? (
