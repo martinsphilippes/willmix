@@ -78,6 +78,8 @@ const PRODUCTION = [
   "/app/flow/production/inspection",
   "/app/flow/production/sample",
   "/app/flow/production/production",
+  // Seleção de Booking, antes do Booking (dono, 23/12/2026).
+  "/app/production/booking-requests",
   "/app/flow/production/booking",
   "/app/flow/production/logistics",
   "/app/flow/production/loading",
@@ -925,6 +927,16 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
    o grupo do menu acima do Trade Sales, o bloco do processo (Control Tower,
    marcos, "Voltar para") e a área do go-live têm o mesmo nome, nas três
    línguas; a função "Vendas" da equipe não muda. */
+describe("Seleção de Booking no menu (dono, 23/12/2026)", () => {
+  it("acende sozinha, sem o Overview nem o Booking", () => {
+    const path = "/app/production/booking-requests/b1";
+    const active = flattenNav(navFor(ADMIN)).filter((l) =>
+      isActiveLink(l, path),
+    );
+    expect(active.map((l) => l.step)).toEqual(["production/booking-selection"]);
+  });
+});
+
 describe("Comercial no lugar de Vendas", () => {
   it("menu, bloco do processo e área do go-live com o mesmo nome", () => {
     const names = { pt: "Comercial", en: "Commercial", zh: "商务" } as const;

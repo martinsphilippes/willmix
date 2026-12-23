@@ -1694,18 +1694,22 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       total,
     });
 
-    // Na lista do passo Booking aparecem as inspeções, não o pedido, mesmo
-    // antes da solicitação ao agente.
+    // Antes da solicitação enviada, as inspeções (não o pedido) estão na
+    // Seleção de Booking, fora do Booking (dono, 23/12/2026).
     const { flowStepEntities } = await import("@/lib/services/flow");
-    const inBooking = (
-      await flowStepEntities(
-        admin,
-        { block: "production", key: "booking" },
-        { size: 50 },
-      )
-    ).entities.map((e) => e.order.id);
-    expect(inBooking).toEqual(expect.arrayContaining(all.map((o) => o.id)));
-    expect(inBooking).not.toContain(order.id);
+    const inStep = async (key: string) =>
+      (
+        await flowStepEntities(
+          admin,
+          { block: "production", key },
+          { size: 50 },
+        )
+      ).entities.map((e) => e.order.id);
+    const selecting = await inStep("booking-selection");
+    expect(selecting).toEqual(expect.arrayContaining(all.map((o) => o.id)));
+    expect(selecting).not.toContain(order.id);
+    const early = await inStep("booking");
+    for (const o of all) expect(early).not.toContain(o.id);
     const { flowPartnerAllFor } = await import("@/lib/services/flow");
     for (const entities of [
       (
@@ -1724,6 +1728,12 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       expect(inProduction).not.toContain(order.id);
     }
     for (const o of all) await releaseForBooking(o.id);
+    // Enviada a solicitação, passam para o Booking.
+    expect(await inStep("booking")).toEqual(
+      expect.arrayContaining(all.map((o) => o.id)),
+    );
+    const left = await inStep("booking-selection");
+    for (const o of all) expect(left).not.toContain(o.id);
     // A 1ª inspeção anda sozinha: o booking dela abre o container dela, e a
     // 2ª continua no Booking.
     const importFlow = await import("@/lib/services/import-flow");

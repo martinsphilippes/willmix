@@ -157,7 +157,9 @@ export const MAP_MENU: Record<string, MapMenuLink> = {
   "R4?": { hrefs: [flow("production", "inspection")] },
   R10: { hrefs: [flow("production", "inspection")] },
   R11: { hrefs: [flow("production", "inspection")] },
-  R8: { hrefs: [flow("production", "booking")] },
+  R8: {
+    hrefs: ["/app/production/booking-requests", flow("production", "booking")],
+  },
   R12: { hrefs: [flow("production", "sample")] },
   R13: { hrefs: [flow("production", "sample")] },
   R14: { hrefs: [flow("production", "sample")] },

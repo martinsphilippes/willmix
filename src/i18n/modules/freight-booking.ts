@@ -49,10 +49,9 @@ export const pt = {
     "O portal junta as inspeções aprovadas de um mesmo Supplier, local de envio, porto de destino e Família em containers cheios e envia sozinho ao agente de carga.",
   "freightBooking.subtitleAgent":
     "Os pedidos que a Wellmix juntou para você reservar. Informe o booking de cada solicitação.",
-  "freightBooking.link":
-    "Solicitações de Booking: {n} pedido(s) esperando a Wellmix montar",
-  "freightBooking.linkHint":
-    "o agente de carga só recebe o pedido numa solicitação enviada",
+  "freightBooking.held":
+    "Este pedido está na Seleção de Booking: entra no Booking quando a Solicitação de Booking for enviada ao agente de carga.",
+  "freightBooking.held.open": "Abrir na Seleção de Booking",
   "freightBooking.tab.build": "Montar",
   "freightBooking.tab.list": "Solicitações",
   "freightBooking.rules":
@@ -263,10 +262,9 @@ export const en: Record<keyof typeof pt, string> = {
     "The portal groups approved inspections of the same Supplier, loading address, destination port and family into full containers and sends them to the freight forwarder by itself.",
   "freightBooking.subtitleAgent":
     "The orders Wellmix grouped for you to reserve. Enter the booking for each request.",
-  "freightBooking.link":
-    "Booking Requests: {n} order(s) waiting for Wellmix to group",
-  "freightBooking.linkHint":
-    "the freight forwarder only gets an order in a sent request",
+  "freightBooking.held":
+    "This order is in Booking selection: it moves to Booking once the booking request is sent to the freight forwarder.",
+  "freightBooking.held.open": "Open in Booking selection",
   "freightBooking.tab.build": "Build",
   "freightBooking.tab.list": "Requests",
   "freightBooking.rules":
@@ -474,8 +472,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "系统将同一供应商、同一装柜地址、同一目的港、同一品类的已批准验货拼成整柜，并自动发送给货代。",
   "freightBooking.subtitleAgent":
     "Wellmix 为您拼好的待订舱订单。请填写每个申请的订舱号。",
-  "freightBooking.link": "订舱申请：{n} 个订单等待 Wellmix 拼柜",
-  "freightBooking.linkHint": "货代只在申请发出后才收到订单",
+  "freightBooking.held": "此订单在订舱选单中：订舱申请发送给货代后进入订舱。",
+  "freightBooking.held.open": "在订舱选单中打开",
   "freightBooking.tab.build": "拼柜",
   "freightBooking.tab.list": "申请",
   "freightBooking.rules":

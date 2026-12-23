@@ -99,7 +99,6 @@ const overview = (block: FlowBlock, screen: Screen) =>
 const STEP_MORE: Record<string, { paths?: string[]; exact?: string[] }> = {
   "order/orders": { paths: ["/app/orders/calendar"], exact: ["/app/orders"] },
   "order/art": { paths: ["/app/orders/agency-pool"] },
-  "production/booking": { paths: ["/app/production/booking-requests"] },
   "sales/sale": { paths: ["/app/sales-orders"] },
 };
 

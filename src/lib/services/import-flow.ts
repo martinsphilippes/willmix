@@ -2549,8 +2549,9 @@ export function openImportStepKeys(
     /** A arte com o selo vale (`sealArtApplies`). */
     sealArt?: boolean;
     /**
-     * As listas da Wellmix ("Todos no passo") mostram quem está no Booking
-     * também antes da Solicitação de Booking; a trava é de quem responde.
+     * As listas da Wellmix contam o booking aberto também antes da
+     * solicitação enviada (o pedido fica na Seleção de Booking); a trava é
+     * de quem responde.
      */
     listed?: boolean;
   },

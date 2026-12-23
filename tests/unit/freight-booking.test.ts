@@ -274,6 +274,47 @@ describe("Solicitação de Booking", () => {
     expect(step?.containerCount).toBe(1);
   });
 
+  it("o pedido fica na Seleção de Booking até a solicitação ser enviada", async () => {
+    const { flowStepEntities } = await import("@/lib/services/flow");
+    const order = await purchaseOrder(99);
+    for (const key of ["contract", "down-payment", "inspection"])
+      await getStore().create("order_milestones", {
+        orderId: order.id,
+        key,
+        status: "done",
+      } as never);
+    const where = async () => {
+      const found: string[] = [];
+      for (const key of ["booking-selection", "booking"]) {
+        const { entities } = await flowStepEntities(
+          admin,
+          { block: "production", key },
+          { size: 500 },
+        );
+        if (entities.some((e) => e.order.id === order.id)) found.push(key);
+      }
+      return found;
+    };
+    expect(await where()).toEqual(["booking-selection"]);
+    expect(await svc.bookingSelectionHref(order)).toBe(
+      `/app/production/booking-requests?q=${order.number}`,
+    );
+    const saved = await svc.saveSeaBooking(admin, {
+      orderIds: [order.id],
+      logisticsId: agentPartyId,
+      notes: null,
+    });
+    expect(await where()).toEqual(["booking-selection"]);
+    expect(await svc.bookingSelectionHref(order)).toBe(
+      `/app/production/booking-requests/${saved.id}`,
+    );
+    await svc.sendBooking(admin, saved.id);
+    expect(await where()).toEqual(["booking"]);
+    // Devolvida pelo agente: volta para a Seleção.
+    await svc.declineBooking(agent, saved.id, "sem espaço no navio");
+    expect(await where()).toEqual(["booking-selection"]);
+  });
+
   it("o agente tem uma pendência por solicitação, com prazo, e o navio na resposta", async () => {
     const { pendingTasksFor } = await import("@/lib/services/tasks");
     const x = await purchaseOrder(50);

@@ -94,6 +94,15 @@ export const FLOW_STEPS: FlowStep[] = [
   s("production", "inspection", "production"),
   s("production", "sample", "production"),
   s("production", "production", "production"),
+  // Seleção de Booking (dono, 23/12/2026; docs/FREIGHT_BOOKING.md): a Wellmix
+  // junta as inspeções em containers e envia a solicitação ao agente de
+  // carga. O pedido só entra no Booking com a solicitação enviada.
+  s(
+    "production",
+    "booking-selection",
+    "production",
+    "/app/production/booking-requests",
+  ),
   s("production", "booking", "production"),
   s("production", "logistics", "production"),
   s("production", "loading", "production"),
@@ -363,8 +372,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   showroom_receive: "sales/samples",
   freight_quote: "production/logistics",
   // Solicitação de Booking a montar (docs/FREIGHT_BOOKING.md).
-  freight_booking: "production/booking",
-  // O agente de carga responde a solicitação que recebeu.
+  freight_booking: "production/booking-selection",
+  // O agente de carga responde a solicitação que recebeu: é o Booking.
   freight_answer: "production/booking",
   // O Supplier diz se adianta a produção para completar o container.
   freight_advance: "production/inspection",
