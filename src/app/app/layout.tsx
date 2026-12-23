@@ -314,6 +314,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     label: t(l.key),
     ...(l.icon ? { icon: l.icon } : {}),
     ...(l.match ? { match: l.match } : {}),
+    ...(l.except ? { except: l.except } : {}),
     ...lockOf(l.href),
   });
   // Item com subitens (ex.: Entrada): abre e fecha dentro do grupo.

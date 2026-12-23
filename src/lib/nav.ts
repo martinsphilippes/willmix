@@ -70,6 +70,8 @@ export interface NavLink {
    * um endereço: Equipe Acessos e Parceiros também em /app/parties).
    */
   match?: string[];
+  /** Subpáginas com item próprio no mesmo menu: o item não acende nelas. */
+  except?: string[];
   /**
    * Subitens (dono, 22/11/2026): o item abre e fecha uma lista dentro do
    * grupo (ex.: "Entrada" com Book, Reposição e Encomendas). O item não tem
@@ -583,7 +585,14 @@ export function navFor(
             ["explore", { href: "/app/explore", key: "nav.explore" }],
             // Encomendas (dono, 15/11/2026; docs/PURCHASE_DEMAND.md): a
             // lista volta ao menu do cliente.
-            ["requests", { href: "/app/requests", key: "nav.demands" }],
+            [
+              "requests",
+              {
+                href: "/app/requests",
+                key: "nav.demands",
+                except: ["/app/requests/new"],
+              },
+            ],
             // A lista de solicitações segue fora do menu (MENU_HIDDEN); a
             // entrada da encomenda fica à vista (dono, 14/11/2026).
             [
@@ -864,9 +873,14 @@ export function isActiveHref(href: string, pathname: string): boolean {
 
 /** O item acende na tela atual: o próprio endereço ou um dos outros da área (`match`). */
 export function isActiveLink(
-  link: { href: string; match?: readonly string[] },
+  link: {
+    href: string;
+    match?: readonly string[];
+    except?: readonly string[];
+  },
   pathname: string,
 ): boolean {
+  if (link.except?.includes(pathname)) return false;
   return (
     isActiveHref(link.href, pathname) ||
     (link.match ?? []).some((href) => isActiveHref(href, pathname))

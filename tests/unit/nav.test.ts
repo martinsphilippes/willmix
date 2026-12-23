@@ -393,6 +393,13 @@ describe("menu lateral", () => {
       (l) => l.href === "/app/supplier-requests",
     )!;
     expect(isActiveLink(inquiries, "/app/purchase-quotes/q1")).toBe(true);
+    // "Criar pedido" do cliente acende sozinho, sem "Encomendas" junto.
+    const lit = (path: string) =>
+      flattenNav(navFor({ role: "customer" }))
+        .filter((l) => isActiveLink(l, path))
+        .map((l) => l.href);
+    expect(lit("/app/requests/new")).toEqual(["/app/requests/new"]);
+    expect(lit("/app/requests/r1")).toEqual(["/app/requests"]);
     expect(hrefsOf({ role: "supplier" })).not.toContain("/app/orders");
     expect(view({ role: "shipping_line" })).toEqual([
       ...top,
