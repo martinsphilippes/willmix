@@ -103,10 +103,9 @@ beforeAll(async () => {
       }),
     );
   };
-  await store.create("product_families", {
+  await store.create("families", {
     code: FAMILY,
     name: "Utilidades",
-    active: true,
   } as never);
   gpUser = await login("gp", GP_NAME, "gp@estudio.com", false);
   cheap = await login("trading", CHEAP, "barato@supplier.com", true);

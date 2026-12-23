@@ -1522,8 +1522,8 @@ export async function setBookingLotFamily(
   const code = familyCode?.trim() || null;
   let name: string | null = null;
   if (code) {
-    const { listProductFamilies } = await import("./product-families");
-    const family = (await listProductFamilies()).find((f) => f.code === code);
+    const { listFamilies } = await import("./families");
+    const family = (await listFamilies()).find((f) => f.code === code);
     if (!family) throw new BookingLotError("family_unknown");
     name = family.name;
   }

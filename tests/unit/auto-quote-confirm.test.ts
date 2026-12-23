@@ -62,7 +62,7 @@ const party = async (type: string, name: string) =>
 /** Venda TS da Wellmix para o João (aguardando a confirmação dele). */
 async function sale(
   products: string[],
-  family = { key: "fm:UTILIDADES_DOMESTICAS", name: "UTILIDADES DOMESTICAS" },
+  family = { key: "20000000", name: "UD Diversos" },
 ): Promise<Request[]> {
   return requests.createRequestBatch(
     seller,
@@ -250,7 +250,7 @@ describe("cliente confirma: a cotação sai sozinha", () => {
 
   it("sem nenhum parceiro apto: a cotação nasce sem convite e o Comprador é avisado para gerar os logins", async () => {
     const store = getStore();
-    // Família Decoração com um fornecedor sem login.
+    // Família Cerâmica com um fornecedor sem login.
     const lonely = await party("supplier", "Fornecedor sem login");
     await store.create("product_lines", {
       ...LINE_EXTRA_DEFAULTS,
@@ -259,7 +259,7 @@ describe("cliente confirma: a cotação sai sozinha", () => {
       manualDocumentId: null,
       requirements: [],
       active: true,
-      familyCode: "40000000",
+      familyCode: "160000000",
     } as never);
     await store.create("products", {
       ...PRODUCT_EXTRA_DEFAULTS,
@@ -274,8 +274,8 @@ describe("cliente confirma: a cotação sai sozinha", () => {
       cbm: null,
     } as never);
     const [r] = await sale(["prod-vaso"], {
-      key: "fm:DECORACAO",
-      name: "DECORACAO",
+      key: "160000000",
+      name: "Cerâmica",
     });
     await confirm(r);
     const [after] = await fresh([r.id]);

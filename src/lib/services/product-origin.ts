@@ -3,7 +3,10 @@ import { getStore } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
 import { countryKey, countryName } from "@/lib/order-terms";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
+import { familyCodeOf } from "@/lib/party-families";
 import { hiddenBookingProductIds } from "./booking-visibility";
+import { familyIndex } from "./families";
+import { listGroupCategories } from "./product-families";
 import { sankhyaProductSuppliers } from "./sankhya-product-suppliers";
 import {
   sankhyaFamiliesByProduct,
@@ -15,11 +18,12 @@ import {
  * docs/ORDER_TERMS.md): o vendedor escolhe o país e depois o grupo, e só os
  * produtos daquele país e grupo entram no pedido.
  *
- * - Grupo de produto = a família, o PRIMEIRO nível da árvore de grupos do
- *   Sankhya (TGFGRU.GRAU = 1; técnico do Sankhya, 15/11/2026), de cada
- *   produto pelo DbExplorer (sankhya-product-families.ts). Sem ela: a raiz
- *   da árvore da linha; sem a árvore, o nome da linha. Famílias com o mesmo
- *   nome são uma só (chave "fm:<NOME>").
+ * - Grupo de produto = a Família do portal (dono, 23/12/2026;
+ *   docs/PARTNER_FAMILIES.md), que agrega as Categorias do grupo: o PRIMEIRO
+ *   nível da árvore de grupos do Sankhya (TGFGRU.GRAU = 1; técnico do
+ *   Sankhya, 15/11/2026), de cada produto pelo DbExplorer
+ *   (sankhya-product-families.ts). Sem ele: a raiz da árvore da linha; sem a
+ *   árvore, a categoria gravada na linha.
  * - País de origem = o país do fornecedor do produto: o fornecedor do
  *   cadastro (`supplierId`) ou, sem ele, o fornecedor que veio do Sankhya
  *   (`sankhyaRefs.CODPARCFORN` → parceiro com esse código). Sem nenhum dos
@@ -37,7 +41,7 @@ export interface OriginCountry {
 }
 
 export interface OriginGroup {
-  /** Chave da família ("sk:<CODGRUPAI>" ou "ln:<id da linha>"). */
+  /** Código da Família; "ln:<id da linha>" na linha sem Categoria do grupo. */
   id: string;
   name: string;
   products: number;
@@ -49,39 +53,70 @@ export interface ProductOrigin {
   family: string;
 }
 
-/** Os três níveis abaixo da família: Grupo, Sub grupo e Coleção do grupo. */
-export const BROWSE_LEVELS = 3;
-export type BrowseLevels = [string | null, string | null, string | null];
+/**
+ * Os níveis dentro da Família: Categoria do grupo (dono, 23/12/2026), Grupo,
+ * Sub grupo e Coleção do grupo.
+ */
+export const BROWSE_LEVELS = 4;
+export type BrowseLevels = [
+  string | null,
+  string | null,
+  string | null,
+  string | null,
+];
 
 interface ProductFace {
   name: string;
   sku: string | null;
   photoId: string | null;
-  /** Chaves ("lv:<NOME>") de Grupo, Sub grupo e Coleção do grupo. */
+  /** Chaves ("lv:<NOME>") de Categoria do grupo, Grupo, Sub grupo e Coleção. */
   levels: BrowseLevels;
 }
 
-interface OriginIndex {
+/** Categoria do grupo (o 1º nível da árvore do Sankhya). */
+interface OriginCategory {
+  code: string;
+  name: string;
+}
+
+interface BaseOrigin {
+  country: string;
+  lineId: string;
+  category: OriginCategory | null;
+}
+
+/** O que vem do banco e do Sankhya, guardado por alguns minutos. */
+interface BaseIndex {
   at: number;
-  /** produto → país, linha e família */
-  byProduct: Map<string, ProductOrigin>;
+  /** produto → país, linha e Categoria do grupo */
+  byProduct: Map<string, BaseOrigin>;
   countryNames: Map<string, string>;
-  /** família → nome e as linhas dela */
-  families: Map<string, { name: string; lineIds: Set<string> }>;
-  /** linha → família */
-  lineFamily: Map<string, { key: string; name: string }>;
+  /** linha → Categoria do grupo */
+  lineCategory: Map<string, OriginCategory | null>;
+  /** linha → nome */
+  lineNames: Map<string, string>;
   /** CODPROD do Sankhya → produto do portal */
   byCode: Map<string, string>;
-  /** produto → nome, SKU, foto e os níveis abaixo da família */
+  /** produto → nome, SKU, foto e os níveis dentro da Família */
   faces: Map<string, ProductFace>;
   /** chave do nível → nome */
   levelNames: Map<string, string>;
 }
 
+/** Com a Família de cada produto, pelo mapeamento de agora. */
+interface OriginIndex extends Omit<BaseIndex, "byProduct"> {
+  /** produto → país, linha e Família */
+  byProduct: Map<string, ProductOrigin>;
+  /** Família → nome e as linhas dela */
+  families: Map<string, { name: string; lineIds: Set<string> }>;
+  /** linha → Família */
+  lineFamily: Map<string, string>;
+}
+
 const TTL_MS = 10 * 60 * 1000;
 
 /**
- * Chave da família pelo nome: sem acento, sem caixa e só letras e números
+ * Chave de um nível da árvore pelo nome: sem acento, sem caixa e só letras e números
  * ("Utilidades Domésticas" e "UTILIDADES DOMESTICAS" = "fm:UTILIDADES_DOMESTICAS").
  */
 export function familyKey(name: string | null | undefined): string | null {
@@ -95,16 +130,19 @@ export function familyKey(name: string | null | undefined): string | null {
   return slug ? `fm:${slug}` : null;
 }
 
-let cached: OriginIndex | null = null;
-let pending: Promise<OriginIndex> | null = null;
+let cached: BaseIndex | null = null;
+let pending: Promise<BaseIndex> | null = null;
+let mapped: { base: BaseIndex; mapping: string; index: OriginIndex } | null =
+  null;
 
 /** Para testes: esquece o índice. */
 export function resetOriginIndex() {
   cached = null;
   pending = null;
+  mapped = null;
 }
 
-async function buildIndex(): Promise<OriginIndex> {
+async function buildIndex(): Promise<BaseIndex> {
   const store = getStore();
   const [products, suppliers, hidden, lines, groups] = await Promise.all([
     listColumns(
@@ -132,44 +170,43 @@ async function buildIndex(): Promise<OriginIndex> {
       filter: { type: [...SANKHYA_SUPPLIER_TYPES] },
     }),
     hiddenBookingProductIds(),
-    listColumns(store, "product_lines", ["name", "sankhyaCode"]),
+    listColumns(store, "product_lines", ["name", "sankhyaCode", "familyCode"]),
     sankhyaProductGroups(),
   ]);
-  // Família de cada produto pelo Sankhya: o 1º nível da árvore (técnico do
-  // Sankhya, 15/11/2026). Vale por cima da família da linha.
-  const productFamilies = await sankhyaFamiliesByProduct();
-  // Família de cada linha (quando o produto não tem a dele pelo Sankhya):
-  // a raiz da árvore de grupos da linha (o 1º nível, GRAU = 1); sem a
-  // árvore, o nome da própria linha. Mesmo nome = mesma família.
-  const lineFamily = new Map<string, { key: string; name: string }>();
+  // Categoria do grupo de cada produto pelo Sankhya: o 1º nível da árvore
+  // (técnico do Sankhya, 15/11/2026). Vale por cima da categoria da linha.
+  const productCategories = await sankhyaFamiliesByProduct();
+  // Categoria do grupo de cada linha (quando o produto não tem a dele pelo
+  // Sankhya): a raiz da árvore de grupos da linha (o 1º nível, GRAU = 1);
+  // sem a árvore, a gravada na linha.
+  const registry = new Map(
+    (await listGroupCategories({ includeInactive: true })).map((c) => [
+      c.code,
+      c.name,
+    ]),
+  );
+  const lineCategory = new Map<string, OriginCategory | null>();
+  const lineNames = new Map<string, string>();
   for (const l of lines) {
-    let at = l.sankhyaCode ? groups.get(String(Number(l.sankhyaCode))) : null;
-    let root: string | null = null;
-    for (let up = 0; up < 10 && at?.parent; up++) {
-      root = at.parent;
-      at = groups.get(at.parent) ?? null;
-    }
-    const name = root ? (groups.get(root)?.name ?? root) : l.name;
-    lineFamily.set(l.id, { key: familyKey(name) ?? `ln:${l.id}`, name });
+    lineNames.set(l.id, l.name);
+    const code = familyCodeOf(l.sankhyaCode, groups) ?? l.familyCode ?? null;
+    lineCategory.set(
+      l.id,
+      code
+        ? { code, name: groups.get(code)?.name ?? registry.get(code) ?? code }
+        : null,
+    );
   }
-  const families = new Map<string, { name: string; lineIds: Set<string> }>();
-  const familyOf = (p: { lineId: string; sankhyaCode?: string | null }) => {
+  const categoryOf = (p: {
+    lineId: string;
+    sankhyaCode?: string | null;
+  }): OriginCategory | null => {
     const own = p.sankhyaCode
-      ? productFamilies.get(String(Number(p.sankhyaCode)))
+      ? productCategories.get(String(Number(p.sankhyaCode)))
       : null;
-    const key = own ? familyKey(own.name) : null;
-    const chosen =
-      own && key
-        ? { key, name: own.name }
-        : (lineFamily.get(p.lineId) ?? { key: `ln:${p.lineId}`, name: "" });
-    // As linhas da família (a busca filtra por elas no banco).
-    const family = families.get(chosen.key) ?? {
-      name: chosen.name,
-      lineIds: new Set<string>(),
-    };
-    family.lineIds.add(p.lineId);
-    families.set(chosen.key, family);
-    return chosen.key;
+    return own
+      ? { code: own.code, name: own.name }
+      : (lineCategory.get(p.lineId) ?? null);
   };
   const supplierCountry = new Map<string, string>();
   const bySankhya = new Map<string, string>();
@@ -181,7 +218,7 @@ async function buildIndex(): Promise<OriginIndex> {
     supplierCountry.set(s.id, key);
     if (s.sankhyaCode) bySankhya.set(String(s.sankhyaCode), key);
   }
-  const byProduct = new Map<string, ProductOrigin>();
+  const byProduct = new Map<string, BaseOrigin>();
   // Sem fornecedor no portal: o fornecedor do produto no Sankhya
   // (TGFPRO.CODPARCFORN), lido pela API enquanto a carga não grava no banco
   // (dono, 15/11/2026). Sem o Sankhya, esses produtos ficam sem país.
@@ -229,12 +266,16 @@ async function buildIndex(): Promise<OriginIndex> {
       (p.supplierId ? supplierCountry.get(p.supplierId) : undefined) ??
       (forn != null ? bySankhya.get(String(forn)) : undefined) ??
       "";
-    byProduct.set(p.id, { country, lineId: p.lineId, family: familyOf(p) });
+    byProduct.set(p.id, {
+      country,
+      lineId: p.lineId,
+      category: categoryOf(p),
+    });
   }
-  // Grupo, Sub grupo e Coleção do grupo de cada produto (seletor de
-  // produtos; docs/ORDER_TERMS.md 11.5): sobe na árvore do grupo do produto
-  // (ou da linha) até a família e fica com os 3 níveis logo abaixo dela.
-  // Mesmo nome no mesmo nível = um só (como a família).
+  // Categoria do grupo, Grupo, Sub grupo e Coleção do grupo de cada produto
+  // (seletor de produtos; docs/ORDER_TERMS.md 11.5): sobe na árvore do grupo
+  // do produto (ou da linha) até a categoria e fica com ela e os 3 níveis
+  // logo abaixo. Mesmo nome no mesmo nível = um só.
   const levelNames = new Map<string, string>();
   const lineCode = new Map(
     lines.map((l) => [
@@ -246,15 +287,17 @@ async function buildIndex(): Promise<OriginIndex> {
   for (const p of products) {
     if (!byProduct.has(p.id)) continue;
     const own = p.sankhyaCode
-      ? productFamilies.get(String(Number(p.sankhyaCode)))
+      ? productCategories.get(String(Number(p.sankhyaCode)))
       : null;
     const chain = groupChain(
       groups,
       own?.group ?? lineCode.get(p.lineId) ?? null,
       own?.code ?? null,
     );
-    const levels: BrowseLevels = [null, null, null];
-    chain.slice(0, BROWSE_LEVELS).forEach((name, i) => {
+    const levels: BrowseLevels = [null, null, null, null];
+    // A categoria no 1º lugar, mesmo desconhecida, para não deslocar os outros.
+    const names = [byProduct.get(p.id)!.category?.name ?? "", ...chain];
+    names.slice(0, BROWSE_LEVELS).forEach((name, i) => {
       const key = familyKey(name)?.replace(/^fm:/, "lv:") ?? null;
       if (!key) return;
       if (!levelNames.has(key)) levelNames.set(key, name);
@@ -275,8 +318,8 @@ async function buildIndex(): Promise<OriginIndex> {
     at: Date.now(),
     byProduct,
     countryNames,
-    families,
-    lineFamily,
+    lineCategory,
+    lineNames,
     byCode,
     faces,
     levelNames,
@@ -310,13 +353,56 @@ function groupChain(
   return up.reverse();
 }
 
-async function originIndex(): Promise<OriginIndex> {
+async function baseIndex(): Promise<BaseIndex> {
   if (cached && Date.now() - cached.at < TTL_MS) return cached;
   pending ??= buildIndex().finally(() => {
     pending = null;
   });
   cached = await pending;
   return cached;
+}
+
+/**
+ * O índice com a Família de cada produto. O mapeamento é lido a cada
+ * consulta (são poucas linhas): mudou em /app/registry/family, vale na hora,
+ * em todas as instâncias, sem refazer a leitura dos produtos.
+ */
+async function originIndex(): Promise<OriginIndex> {
+  const [base, registry] = await Promise.all([baseIndex(), familyIndex()]);
+  const mapping = JSON.stringify([
+    registry.families.map((f) => [
+      f.code,
+      f.name,
+      registry.categoriesOf(f.code).map((c) => c.code),
+    ]),
+  ]);
+  if (mapped?.base === base && mapped.mapping === mapping) return mapped.index;
+  const familyOf = (category: OriginCategory | null, lineId: string) =>
+    registry.familyOf(category?.code) ?? `ln:${lineId}`;
+  const byProduct = new Map<string, ProductOrigin>();
+  const families: OriginIndex["families"] = new Map();
+  for (const [id, { country, lineId, category }] of base.byProduct) {
+    const key = familyOf(category, lineId);
+    byProduct.set(id, { country, lineId, family: key });
+    const family = families.get(key) ?? {
+      name: category
+        ? registry.nameOf(key)
+        : (base.lineNames.get(lineId) ?? ""),
+      lineIds: new Set<string>(),
+    };
+    // As linhas da família (a busca filtra por elas no banco).
+    family.lineIds.add(lineId);
+    families.set(key, family);
+  }
+  const lineFamily = new Map(
+    [...base.lineCategory].map(([id, category]) => [
+      id,
+      familyOf(category, id),
+    ]),
+  );
+  const index = { ...base, byProduct, families, lineFamily };
+  mapped = { base, mapping, index };
+  return index;
 }
 
 /** País e grupo de um produto do catálogo (nulo = fora do catálogo). */
@@ -336,7 +422,7 @@ export async function productOrigin(
   return {
     country: countryKey(supplier?.country),
     lineId: product.lineId,
-    family: index.lineFamily.get(product.lineId)?.key ?? `ln:${product.lineId}`,
+    family: index.lineFamily.get(product.lineId) ?? `ln:${product.lineId}`,
   };
 }
 
@@ -423,7 +509,7 @@ export async function originsByCode(
   return out;
 }
 
-/** Um filtro "visto" (dono, 15/11/2026): Grupo, Sub grupo e Coleção. */
+/** Um filtro "visto" (dono, 15/11/2026): as escolhas dos quatro níveis. */
 export type BrowseCombo = BrowseLevels;
 
 export interface BrowseFacetOption {
@@ -456,7 +542,8 @@ const comboMatches = (combo: BrowseCombo, levels: BrowseLevels) =>
 /**
  * Seletor de produtos da Nova solicitação (dono, 15/11/2026;
  * docs/ORDER_TERMS.md 11.5): os produtos do país e da família do pedido,
- * filtrados por Grupo, Sub grupo e Coleção do grupo. Cada filtro mostra as
+ * filtrados por Categoria do grupo, Grupo, Sub grupo e Coleção do grupo. As
+ * categorias são só as da Família escolhida. Cada filtro mostra as
  * opções que sobram com os outros (as contas andam juntas) e quantos
  * produtos de cada uma já foram vistos (filtros marcados como vistos).
  */

@@ -152,7 +152,7 @@ describe("menu lateral", () => {
           "/app/products",
           // Catálogo de materiais (dono, 21/11/2026).
           "/app/materials",
-          // Famílias (Categoria) com as regras, no lugar de Linhas (dono,
+          // Famílias com as regras, no lugar de Linhas (dono,
           // 03/12/2026).
           "/app/registry/family",
           // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).

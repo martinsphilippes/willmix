@@ -1,3 +1,4 @@
+import { DEFAULT_FAMILIES } from "@/lib/families";
 import "server-only";
 
 import {
@@ -362,62 +363,68 @@ export async function seedDemo(): Promise<{
       requiredCertifications: ["Inmetro"],
     },
   ];
-  // Grupo de produto (família) da demonstração (docs/PARTNER_FAMILIES.md):
-  // em produção o cadastro vem do Sankhya (1º nível da árvore de grupos).
-  // Duas famílias com o mesmo nome e códigos diferentes, como há no Sankhya:
-  // a tela mostra o código para distinguir.
-  const families = [
+  // Categorias do grupo da demonstração (docs/PARTNER_FAMILIES.md): em
+  // produção vêm do Sankhya (1º nível da árvore de grupos). As duas de
+  // brinquedos ficam na mesma Família, como as do Sankhya.
+  const categories = [
     { code: "20000000", name: "UTILIDADES DOMESTICAS" },
     { code: "10000000", name: "BRINQUEDOS" },
-    { code: "110000000", name: "BRINQUEDOS" },
+    { code: "110000000", name: "BRINQUEDOS JOY" },
     { code: "40000000", name: "DECORACAO" },
-    // Só no E2E (E2E_FAMILIES=n, playwright.config.ts): famílias a mais, com
-    // as regras de utilidades, para cada teste ter a sua consulta conjunta
-    // (Supplier + família, docs/SUPPLIER_REQUESTS.md) sem herdar a de outro.
-    ...Array.from(
-      { length: Math.min(Number(process.env.E2E_FAMILIES) || 0, 99) },
-      (_, i) => ({
-        code: `9${String(i + 1).padStart(2, "0")}000000`,
-        name: `E2E ${String(i + 1).padStart(2, "0")}`,
-      }),
-    ),
+    { code: "70000000", name: "WELLMIX GLASS" },
+    { code: "160000000", name: "CERAMICA" },
   ];
+  // Só no E2E (E2E_FAMILIES=n, playwright.config.ts): famílias a mais, cada
+  // uma com a categoria dela e as regras de UD Diversos, para cada teste ter
+  // a sua consulta conjunta (Supplier + família, docs/SUPPLIER_REQUESTS.md)
+  // sem herdar a de outro.
+  const e2eFamilies = Array.from(
+    { length: Math.min(Number(process.env.E2E_FAMILIES) || 0, 99) },
+    (_, i) => ({
+      code: `9${String(i + 1).padStart(2, "0")}000000`,
+      name: `E2E ${String(i + 1).padStart(2, "0")}`,
+    }),
+  );
   const lineFamily: Record<string, string> = {
     "linha-utilidades": "20000000",
     "linha-brinquedos": "10000000",
     "linha-inflaveis": "110000000",
   };
   // Regras pela Família (dono, 03/12/2026): o checklist, as certificações e
-  // os prompts ficam na família do grupo (src/lib/family-rules.ts).
+  // os prompts ficam na Família do grupo (src/lib/family-rules.ts).
   const familyRules = new Map(lines.map((l) => [lineFamily[l.id], l] as const));
-  // Sem data de atualização: na demonstração as famílias não vieram do
-  // Sankhya, e a tela não deve dizer que vieram.
-  for (const f of families) {
+  for (const f of [...DEFAULT_FAMILIES, ...e2eFamilies]) {
     const rules = familyRules.get(
       f.name.startsWith("E2E ") ? "20000000" : f.code,
     );
     await store
-      .create("product_families", {
-        code: f.code,
-        name: f.name,
-        nameKey: `fm:${f.name.replace(/[^A-Z0-9]+/g, "_")}`,
-        active: true,
-        syncedAt: null,
+      .create("families", {
+        ...f,
         requirements: DEFAULT_PREPARATION_REQUIREMENTS,
         requiredCertifications: rules?.requiredCertifications ?? null,
         prompts: rules?.prompts ?? null,
-        agencyId: null,
-        division: null,
       })
       .catch(() => undefined);
   }
+  // Sem data de atualização: na demonstração as categorias não vieram do
+  // Sankhya, e a tela não deve dizer que vieram.
+  for (const c of [...categories, ...e2eFamilies])
+    await store
+      .create("product_families", {
+        ...c,
+        nameKey: `fm:${c.name.replace(/[^A-Z0-9]+/g, "_")}`,
+        active: true,
+        syncedAt: null,
+        familyCode: c.name.startsWith("E2E ") ? c.code : null,
+      })
+      .catch(() => undefined);
   for (const line of lines) {
     await store.create("product_lines", {
       ...LINE_EXTRA_DEFAULTS,
       id: line.id,
       name: line.name,
       manualDocumentId: null,
-      // As regras ficam na família (acima); a linha guarda só o padrão.
+      // As regras ficam na Família (acima); a linha guarda só o padrão.
       requirements: line.requirements,
       requiredCertifications: null,
       prompts: null,

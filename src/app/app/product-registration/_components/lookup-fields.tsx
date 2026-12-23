@@ -362,7 +362,7 @@ export function GroupField({
 }: {
   groups: readonly GroupTuple[];
   initial: string | null;
-  family: { code: string; name: string } | null;
+  family: { name: string; categories: readonly string[] } | null;
   labels: GroupLabels;
   ariaLabel: string;
   /** "Criar novo grupo" (dono, 01/12/2026): os níveis de cima da árvore. */
@@ -390,7 +390,7 @@ export function GroupField({
       hint: g[8] || null,
       keywords: [g[4], g[6], g[8]].filter(Boolean).join(" "),
       group: family
-        ? g[7] === family.code
+        ? family.categories.includes(g[7])
           ? labels.fromFamily
           : labels.otherFamilies
         : null,
@@ -403,7 +403,10 @@ export function GroupField({
     );
   const start = chosen;
   const mismatch =
-    !!chosen && !!family && !!chosen[7] && chosen[7] !== family.code;
+    !!chosen &&
+    !!family &&
+    !!chosen[7] &&
+    !family.categories.includes(chosen[7]);
   return (
     <div className="space-y-2" data-registration-group>
       <SearchPicker
@@ -439,7 +442,7 @@ export function GroupField({
           labels={create.labels}
           data={{
             parents: [...create.parents, ...addedParents],
-            categoryCode: family?.code ?? null,
+            categoryCodes: family?.categories ?? null,
           }}
           onClose={() => setCreating(null)}
           onCreated={(result) => {
@@ -484,7 +487,7 @@ export function GroupField({
       ) : null}
       {family ? (
         <p className="text-xs text-zinc-500">
-          {labels.family.replace("{family}", join(family.code, family.name))}
+          {labels.family.replace("{family}", family.name)}
         </p>
       ) : null}
       {mismatch ? (
@@ -492,7 +495,7 @@ export function GroupField({
           <Alert tone="warning">
             {labels.mismatch
               .replace("{chosen}", join(chosen[7], chosen[8]))
-              .replace("{family}", join(family.code, family.name))}
+              .replace("{family}", family.name)}
           </Alert>
         </div>
       ) : null}

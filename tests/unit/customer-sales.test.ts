@@ -350,17 +350,19 @@ describe("gravação, carteira e painel", () => {
     expect(panel.parseScope("x:abc")).toBeNull();
   });
 
-  it("produto do catálogo: grupo (família) e categoria (linha)", async () => {
+  it("produto do catálogo: Família e categoria (linha)", async () => {
     const store = getStore();
     const [line] = await store.list("product_lines", { limit: 1 });
     await store.update("product_lines", line.id, { familyCode: "99999001" });
     await store.create("product_families", {
       code: "99999001",
       name: "DECORACAO TESTE",
-      nameKey: "fm:DECORACAO TESTE",
+      nameKey: null,
       active: true,
       syncedAt: null,
-    } as never);
+      familyCode: "f9",
+    });
+    await store.create("families", { code: "f9", name: "Decoração" });
     const [product] = await store.list("products", {
       filter: { lineId: line.id },
       limit: 1,
@@ -368,7 +370,7 @@ describe("gravação, carteira e painel", () => {
     await store.update("products", product.id, { sankhyaCode: "10" });
     const infos = await panel.productInfos(["10", "999"]);
     expect(infos.get("10")).toMatchObject({
-      group: "DECORACAO TESTE",
+      group: "Decoração",
       category: line.name,
       productId: product.id,
     });

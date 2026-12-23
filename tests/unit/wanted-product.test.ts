@@ -63,10 +63,9 @@ beforeAll(async () => {
   const store = getStore();
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
   joao = users.find((u) => u.email === "joao@lojista.com")!;
-  await store.create("product_families", {
+  await store.create("families", {
     code: FAMILY,
     name: "Novidades",
-    active: true,
   } as never);
   const { createPortalLogin } = await import("@/lib/services/portal-access");
   const supplier = async (name: string, email: string, family: boolean) => {
@@ -136,6 +135,7 @@ const itemsOf = async (lotId: string) =>
   );
 
 describe("busca de produtos parecidos pela foto", () => {
+  let mugs = "";
   it("a mesma foto primeiro, depois os que a IA achou, até 3, só da família", async () => {
     const store = getStore();
     const { uploadDocument } = await import("@/lib/services/documents");
@@ -150,7 +150,9 @@ describe("busca de produtos parecidos pela foto", () => {
     } as never);
     const line = async (name: string) =>
       (await store.create("product_lines", { name, active: true } as never)).id;
+    // Sem Categoria do grupo: a própria linha faz o papel da família.
     const [mine, other] = [await line("Canecas Foto"), await line("Outra")];
+    mugs = `ln:${mine}`;
     const ids: string[] = [];
     for (let i = 0; i < 6; i++) {
       const file = await photoFile(i === 5 ? 26 : 20 + i);
@@ -188,7 +190,7 @@ describe("busca de produtos parecidos pela foto", () => {
       admin,
       {
         file: await photoFile(22),
-        origin: { country: countryKey("China")!, family: "fm:CANECAS_FOTO" },
+        origin: { country: countryKey("China")!, family: mugs },
       },
       { adapter },
     );
@@ -207,7 +209,7 @@ describe("busca de produtos parecidos pela foto", () => {
   it("sem IA ou com a IA fora do ar, a busca segue e avisa", async () => {
     const input = {
       file: await photoFile(23),
-      origin: { country: countryKey("China")!, family: "fm:CANECAS_FOTO" },
+      origin: { country: countryKey("China")!, family: mugs },
     };
     const off = await wantedProduct.findSimilarProducts(admin, input, {
       adapter: { mode: "mock", model: null, complete: async () => null },

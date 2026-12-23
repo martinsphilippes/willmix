@@ -1,15 +1,14 @@
 import type { PartyType } from "@/lib/db/schema";
 
 /*
- * Grupo de produto (família) do parceiro (dono, 18/11/2026;
- * docs/PARTNER_FAMILIES.md): regras puras. A família é o 1º nível da árvore
- * de grupos do Sankhya (TGFGRU), a mesma da Nova solicitação; o parceiro
- * marca as famílias que atende e entra na cotação de compra das linhas
- * delas.
+ * Famílias do parceiro e a árvore de grupos do Sankhya (dono, 18/11/2026;
+ * docs/PARTNER_FAMILIES.md): regras puras. A Categoria do grupo é o 1º nível
+ * da árvore (TGFGRU); a Família do portal agrega as categorias
+ * (src/lib/families.ts) e o parceiro marca as que atende.
  */
 
 /**
- * Tipos de parceiro com a seção "Grupo de produto (família)" e que entram na
+ * Tipos de parceiro com a seção "Famílias de produto" e que entram na
  * cotação de compra: Fornecedor, Trading, Supplier e Factory (dono,
  * 18/11/2026; antes, só o Fornecedor entrava).
  */
@@ -36,8 +35,8 @@ export function groupCode(value: unknown): string | null {
 }
 
 /**
- * Família de um grupo: sobe a árvore até o topo (o 1º nível). O grupo que já
- * é do topo é a própria família. Grupo fora da árvore: nulo. Resistente a
+ * Categoria de um grupo: sobe a árvore até o topo (o 1º nível). O grupo que já
+ * é do topo é a própria categoria. Grupo fora da árvore: nulo. Resistente a
  * ciclo (cadastro corrompido).
  */
 export function familyCodeOf(
@@ -57,7 +56,7 @@ export function familyCodeOf(
   return at;
 }
 
-/** As famílias da árvore: os grupos do topo, por nome e código. */
+/** As categorias da árvore: os grupos do topo, por nome e código. */
 export function familiesOfTree(
   groups: ReadonlyMap<string, GroupNode>,
 ): Array<{ code: string; name: string }> {
@@ -88,35 +87,10 @@ export function byNameAndCode(
   );
 }
 
-/** A família bate com a busca: pelo nome (sem acento e caixa) ou pelo código. */
+/** A família bate com a busca: pelo nome dela ou de uma categoria dela. */
 export function familyMatches(
-  family: { name: string; code: string },
+  family: { name: string; categories: string },
   query: string,
 ): boolean {
-  const q = plain(query);
-  if (!q) return true;
-  return plain(family.name).includes(q) || family.code.includes(q.trim());
-}
-
-/**
- * Nomes que aparecem em mais de uma família (códigos diferentes): a tela
- * mostra o código ao lado do nome para distinguir.
- */
-export function repeatedNames(
-  families: ReadonlyArray<{ name: string }>,
-): Set<string> {
-  const count = new Map<string, number>();
-  for (const f of families)
-    count.set(plain(f.name), (count.get(plain(f.name)) ?? 0) + 1);
-  return new Set([...count].filter(([, n]) => n > 1).map(([k]) => k));
-}
-
-/** Lista sem repetir o mesmo código (vale a primeira). */
-export function uniqueByCode<T extends { code: string }>(
-  list: readonly T[],
-): T[] {
-  const seen = new Set<string>();
-  return list.filter((f) =>
-    seen.has(f.code) ? false : (seen.add(f.code), true),
-  );
+  return plain(`${family.name} ${family.categories}`).includes(plain(query));
 }

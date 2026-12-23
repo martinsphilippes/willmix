@@ -361,7 +361,7 @@ Na tela (Configurações → Sankhya → Carga do Sankhya, quadro **Rodada diár
 | Listas do Cadastrar produto (grupo, linha, marca) | as tabelas de `sankhya-lookups.ts`             | Ao abrir a tela, com cópia de 12 horas                 | docs/PRODUCT_REGISTRATION.md    |
 | Transportadoras                                   | TGFPAR                                         | Ao abrir a tela, com cópia de 30 minutos               |                                 |
 
-**Não atualiza sozinho:** as famílias (`product_families`: carrega quando a tabela está vazia ou pelo "Atualizar do Sankhya" do administrador).
+**Não atualiza sozinho:** as Categorias do grupo (`product_families`: carrega quando a tabela está vazia ou pelo "Atualizar do Sankhya" do administrador).
 
 #### Quem manda em cada campo (conferido no código em 02/12/2026)
 

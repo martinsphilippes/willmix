@@ -859,7 +859,7 @@ export async function renderPartyRecord({
             </div>
           ) : null}
 
-          {/* Grupo de produto (família) que o parceiro atende (dono, 18/11/2026;
+          {/* Famílias de produto que o parceiro atende (dono, 18/11/2026;
             docs/PARTNER_FAMILIES.md): Fornecedor, Trading, Supplier e Factory
             entram na cotação de compra das linhas das famílias marcadas. */}
           {showFamilies ? (
@@ -867,12 +867,7 @@ export async function renderPartyRecord({
               <PartyFamiliesCard
                 partyId={party.id}
                 t={t}
-                admin={admin}
-                notice={
-                  typeof query.families === "string" ? query.families : null
-                }
                 error={typeof error === "string" ? error : null}
-                synced={typeof query.n === "string" ? query.n : null}
               />
             </div>
           ) : null}

@@ -42,6 +42,7 @@ import {
 import { durationText, lockLate, workedShare } from "@/lib/booking-locks";
 import { GROUP_MAX } from "@/lib/booking-selection";
 import { getSettings } from "@/lib/settings";
+import { pickableFamilies } from "@/lib/families";
 import { bookIncotermLabels } from "../../_components/book-meta-fields";
 import { BookingItemForecast } from "@/components/booking-item-forecast";
 import {
@@ -254,8 +255,9 @@ export default async function BookingLotPage({
       bookingItemTypes(),
       getSettings(),
       // Família do produto na capa do book (dono, 26/11/2026).
-      import("@/lib/services/product-families")
-        .then((m) => m.listProductFamilies())
+      import("@/lib/services/families")
+        .then((m) => m.familyIndex())
+        .then((index) => pickableFamilies(index, [lot.familyCode]))
         .catch(() => []),
       // Linha de produto ao lado (dono, 17/12/2026): a lista do Cód. Linha
       // do Sankhya e o "Criar novo…" do Cadastrar produto.
@@ -1342,7 +1344,7 @@ export default async function BookingLotPage({
                     <option value="">{t("bookFamily.choose")}</option>
                     {families.map((f) => (
                       <option key={f.code} value={f.code}>
-                        {t("bookFamily.option", { name: f.name, code: f.code })}
+                        {f.name}
                       </option>
                     ))}
                   </Select>
@@ -1425,11 +1427,7 @@ export default async function BookingLotPage({
             <p className="mt-4 text-sm text-zinc-600" data-book-family-shown>
               {family ? (
                 <>
-                  {t("bookFamily.label")}:{" "}
-                  {t("bookFamily.option", {
-                    name: family.name,
-                    code: family.code,
-                  })}
+                  {t("bookFamily.label")}: {family.name}
                 </>
               ) : null}
               {lot.productLineCode ? (

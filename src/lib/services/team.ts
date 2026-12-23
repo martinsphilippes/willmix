@@ -388,7 +388,7 @@ export async function removeTeamMember(
 }
 
 /**
- * Define a divisão de uma família (Categoria) de produto (só admin). Regras
+ * Define a divisão de uma família de produto (só admin). Regras
  * pela Família (dono, 03/12/2026): vale para todos os grupos da família.
  */
 export async function setFamilyDivision(
@@ -398,17 +398,17 @@ export async function setFamilyDivision(
 ): Promise<void> {
   if (!isAdmin(user)) throw new ForbiddenError();
   const store = getStore();
-  const [family] = await store.list("product_families", {
+  const [family] = await store.list("families", {
     filter: { code: familyCode },
   });
   if (!family) throw new TeamError("not_found");
-  await store.update("product_families", family.id, { division });
+  await store.update("families", family.id, { division });
   await audit(
     user,
     "team.family_division",
-    "product_family",
+    "family",
     family.code,
-    `Divisão da família ${family.name} (${family.code})`,
+    `Divisão da família ${family.name}`,
     { division: family.division ?? null },
     { division },
   );

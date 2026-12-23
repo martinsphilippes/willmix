@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getStore, type Order } from "@/lib/db";
+import { familyIndex } from "./families";
 import { lineWithRules } from "./family-rules";
 
 /*
@@ -69,14 +70,20 @@ export async function applyFamilyAgency(familyCode: string): Promise<number> {
   if (!FAMILY_AGENCY_APPLIES) return 0;
   const store = getStore();
   const family = (
-    await store.list("product_families", { filter: { code: familyCode } })
+    await store.list("families", { filter: { code: familyCode } })
   )[0];
   const agencyId = family?.agencyId ?? null;
   if (!agencyId) return 0;
   const party = await store.get("parties", agencyId);
   if (!party || party.type !== "agency" || !party.active) return 0;
   const lineIds = (
-    await store.list("product_lines", { filter: { familyCode } })
+    await store.list("product_lines", {
+      filter: {
+        familyCode: (await familyIndex())
+          .categoriesOf(familyCode)
+          .map((c) => c.code),
+      },
+    })
   ).map((l) => l.id);
   if (!lineIds.length) return 0;
   const orders = (

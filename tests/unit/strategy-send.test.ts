@@ -251,7 +251,7 @@ describe("quem recebe a cotação", () => {
   });
 });
 
-describe("Grupo de produto (família) do cadastro (docs/PARTNER_FAMILIES.md)", () => {
+describe("Famílias do cadastro (docs/PARTNER_FAMILIES.md)", () => {
   it("a fila mostra quem marcou a família da linha e sugere quem já forneceu (sem vínculo)", async () => {
     // A família das utilidades domésticas (20000000) na Trading.
     await productFamilies.setPartyFamilies(admin, traderParty, ["20000000"]);
@@ -260,7 +260,7 @@ describe("Grupo de produto (família) do cadastro (docs/PARTNER_FAMILIES.md)", (
     const line = board.lines.find((l) => l.demand.id === d.id)!;
     expect(line.family).toEqual({
       key: "20000000",
-      name: "UTILIDADES DOMESTICAS",
+      name: "UD Diversos",
     });
     expect(line.linkedIds).toEqual([traderParty]);
     expect(line.last?.supplierId).toBe("fornecedor-a");
@@ -291,8 +291,8 @@ describe("por solicitação (dono, 18/11/2026)", () => {
         orderTerms: {
           originCountry: countryKey("CN"),
           originCountryName: "China",
-          productFamily: "fm:UTILIDADES_DOMESTICAS",
-          productFamilyName: "UTILIDADES DOMESTICAS",
+          productFamily: "20000000",
+          productFamilyName: "UD Diversos",
         } as never,
       },
       [
@@ -316,7 +316,7 @@ describe("por solicitação (dono, 18/11/2026)", () => {
     expect([...group.demandIds].sort()).toEqual([...ids].sort());
     expect(group).toMatchObject({
       countryName: "China",
-      familyName: "UTILIDADES DOMESTICAS",
+      familyName: "UD Diversos",
       // A jarra não tem compra anterior: a última compra não vale.
       last: null,
       missingLast: true,

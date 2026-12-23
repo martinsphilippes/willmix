@@ -262,7 +262,7 @@ describe("gravar escolha com embalagens e variações", () => {
     expect(card.linkedIds).toContain(supplierA.partyId);
     // A Família do produto da capa do book dá o nome no cartão (dono,
     // 26/11/2026).
-    expect(card.familyName).toContain("UTILIDADES DOMESTICAS");
+    expect(card.familyName).toContain("UD Diversos");
     // Sem última compra nem cotar com a última compra: só cotar.
     await expect(
       strategy.sendStrategy(

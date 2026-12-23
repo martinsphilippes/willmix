@@ -40,9 +40,8 @@ beforeAll(async () => {
   const line = (await store.get("product_lines", "linha-utilidades"))!;
   lineId = line.id;
   familyCode = line.familyCode!;
-  familyId = (
-    await store.list("product_families", { filter: { code: familyCode } })
-  )[0].id;
+  familyId = (await store.list("families", { filter: { code: familyCode } }))[0]
+    .id;
   const agency = await store.create("parties", {
     type: "agency",
     name: "Agência da Linha",
@@ -60,7 +59,7 @@ describe("agência da família: não é mais aplicada aos pedidos", () => {
   it("a agência gravada na família não vai para o pedido aberto nem para o novo", async () => {
     const store = getStore();
     const open = await makeOrder({ lineId });
-    await store.update("product_families", familyId, { agencyId });
+    await store.update("families", familyId, { agencyId });
     expect(await la.lineAgencyOf(lineId)).toBeNull();
     expect(await la.applyFamilyAgency(familyCode)).toBe(0);
     expect((await store.get("orders", open.id))!.agencyId).toBeNull();

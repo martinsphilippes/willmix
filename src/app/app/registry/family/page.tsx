@@ -9,16 +9,16 @@ import { getT } from "@/i18n/server";
 import { requirementLabel } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { rulesOfFamily } from "@/lib/family-rules";
-import {
-  ensureFamilyRegistry,
-  listProductFamilies,
-} from "@/lib/services/product-families";
+import { categoryNeedsReview } from "@/lib/families";
+import { familyIndex } from "@/lib/services/families";
+import { ensureFamilyRegistry } from "@/lib/services/product-families";
 import {
   Alert,
   Badge,
   Card,
   OpenLink,
   PageHeader,
+  Select,
   Table,
   Td,
   Th,
@@ -27,23 +27,30 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { pinnedColumns } from "@/components/pinned-columns";
 import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
-import { refreshFamilyRulesAction } from "../../actions/family-rules";
-import { catalogError } from "../../products/_components/shared";
-import { visionError } from "../../products/_components/ai-section";
+import { QuickDialog } from "@/components/quick-dialog";
+import { SaveBar } from "@/components/save-bar";
+import {
+  createFamilyAction,
+  refreshFamilyRulesAction,
+  saveCategoryFamiliesAction,
+} from "../../actions/family-rules";
+import { FamilyNameFields } from "./_name-fields";
+import { familyRegistryError } from "./_errors";
 
 /*
- * Cadastros → Famílias (Categoria) (dono, 03/12/2026, "Regras pela Família";
- * docs/PARTNER_FAMILIES.md): as regras que antes eram de cada linha
- * (/app/lines, ~1 mil grupos) ficam na família, o 1º nível da árvore de
- * grupos do Sankhya, e valem para todos os produtos dos grupos dela:
- * checklist da Preparação, certificações obrigatórias, agência de arte e
- * prompts de IA. A divisão fica em Equipe Interna → Famílias e divisões.
+ * Cadastros → Famílias (dono, 03 e 23/12/2026; docs/PARTNER_FAMILIES.md):
+ *
+ * - as Famílias do portal, com as regras que valem para todos os produtos
+ *   delas (checklist da Preparação, certificações, agência de arte e prompts
+ *   de IA; a divisão fica em Equipe Interna → Famílias e divisões);
+ * - embaixo, as Categorias do grupo lidas do Sankhya, cada uma com a Família
+ *   que a agrega, num Salvar só.
+ *
  * Mesma tela de acesso das antigas Linhas ("lines").
  *
  * Uma informação por coluna (dono, 06/12/2026): a antiga coluna IA virou
  * Atributos obrigatórios | Regras de validação | Prompts, o vazio é "—",
- * Cód. e Família ficam fixos na rolagem e o "Editar regras" virou o ícone de
- * abrir.
+ * a Família fica fixa na rolagem e o "Editar regras" virou o ícone de abrir.
  *
  * Cada família numa página própria (dono, 06/12/2026): o ícone de abrir
  * leva a `/app/registry/family/<código>` (abas e um Salvar só); o antigo
@@ -77,8 +84,8 @@ export default async function FamilyRulesPage({
   const t = await getT();
   await ensureFamilyRegistry();
   const store = getStore();
-  const [families, lines, agencies] = await Promise.all([
-    listProductFamilies({ includeInactive: true }),
+  const [index, lines, agencies] = await Promise.all([
+    familyIndex(),
     listColumns(store, "product_lines", ["familyCode"]),
     store.list("parties", { filter: { type: "agency", active: true } }),
   ]);
@@ -86,16 +93,11 @@ export default async function FamilyRulesPage({
   for (const l of lines)
     if (l.familyCode)
       groupCount.set(l.familyCode, (groupCount.get(l.familyCode) ?? 0) + 1);
+  const { families, categories } = index;
   const agencyName = new Map(agencies.map((a) => [a.id, a.name]));
-  const error = one("error");
-  const errorText = error
-    ? error === "family_not_found"
-      ? t("familyRules.error.family_not_found")
-      : (visionError(t, error) ?? catalogError(t, error) ?? t("common.error"))
-    : null;
-  const agencyApplied = one("agencyApplied");
-  // Cód. e Família fixos na rolagem (dono, 06/12/2026).
-  const pin = pinnedColumns(["4rem", "12rem"]);
+  const errorText = familyRegistryError(t, one("error"));
+  // A Família fixa na rolagem (dono, 06/12/2026).
+  const pin = pinnedColumns(["12rem"]);
 
   return (
     <div data-registry="family">
@@ -103,21 +105,40 @@ export default async function FamilyRulesPage({
         title={t("registry.page.family.title")}
         subtitle={t("registry.page.family.subtitle")}
         actions={
-          isAdmin(user) ? (
-            <form action={refreshFamilyRulesAction}>
-              <SubmitButton variant="secondary" data-family-refresh>
-                {t("familyRules.refresh")}
-              </SubmitButton>
-            </form>
-          ) : undefined
+          <>
+            {isAdmin(user) ? (
+              <form action={refreshFamilyRulesAction}>
+                <SubmitButton variant="secondary" data-family-refresh>
+                  {t("familyRules.refresh")}
+                </SubmitButton>
+              </form>
+            ) : null}
+            <QuickDialog
+              label={t("familyRules.new")}
+              title={t("familyRules.new")}
+              closeLabel={t("internalTeam.panel.close")}
+              tone="primary"
+              data-family-new=""
+            >
+              <form action={createFamilyAction} className="space-y-3">
+                <p className="text-sm text-zinc-600">
+                  {t("familyRules.newHint")}
+                </p>
+                <FamilyNameFields t={t} />
+                <SubmitButton data-family-create>
+                  {t("familyRules.create")}
+                </SubmitButton>
+              </form>
+            </QuickDialog>
+          </>
         }
       />
-      {one("saved") ? (
-        <div className="mb-3" role="status">
+      {one("created") || one("mapped") ? (
+        <div className="mb-3" role="status" data-family-done>
           <Alert tone="success">
-            {agencyApplied
-              ? t("catalog.lines.agency.applied", { n: agencyApplied })
-              : t("catalog.saved")}
+            {one("created")
+              ? t("familyRules.created")
+              : t("familyRules.map.saved", { n: one("mapped") ?? "0" })}
           </Alert>
         </div>
       ) : null}
@@ -133,165 +154,231 @@ export default async function FamilyRulesPage({
           <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
-      {families.length === 0 ? (
-        <Card>
-          <p className="text-sm text-zinc-600" data-registry-empty>
-            {t("familyRules.empty")}
-          </p>
-        </Card>
-      ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th className={pin.cell(0, true)} style={pin.style(0)}>
-                {t("familyRules.col.code")}
-              </Th>
-              <Th className={pin.cell(1, true)} style={pin.style(1)}>
-                {t("familyRules.col.family")}
-              </Th>
-              <Th className="text-right">{t("familyRules.col.groups")}</Th>
-              <Th>{t("lines.requirements")}</Th>
-              <Th>{t("catalog.lines.certifications")}</Th>
-              <Th>{t("catalog.lines.agency")}</Th>
-              <Th>{t("familyRules.col.attributes")}</Th>
-              <Th className="text-right">
-                {t("familyRules.col.validationRules")}
-              </Th>
-              <Th>{t("familyRules.col.prompts")}</Th>
-              <Th>{t("team.col.division")}</Th>
-              <Th>{t("familyRules.col.status")}</Th>
-              <ActionsTh label={t("tableParts.actions")} />
-            </tr>
-          </thead>
-          <tbody>
-            {families.map((f) => {
-              const rules = rulesOfFamily(f);
-              const prompts = rules.prompts;
-              const href = `${PAGE}/${encodeURIComponent(f.code)}`;
-              return (
-                <tr
-                  key={f.id}
-                  className={`${rowClass} ${pin.row}`}
-                  data-registry-row={f.code}
-                  data-family-row={f.code}
-                >
-                  <Td
-                    className={`tabular-nums ${pin.cell(0)}`}
-                    style={pin.style(0)}
-                  >
-                    {/* O código leva à família, como o ícone de abrir (P16). */}
-                    <div style={pin.box(0)}>
-                      <ItemName name={f.code} href={href} />
-                    </div>
-                  </Td>
-                  <Td
-                    className={`font-semibold text-zinc-900 ${pin.cell(1)}`}
-                    style={pin.style(1)}
-                  >
-                    <div style={pin.box(1)} className="whitespace-normal">
-                      {f.name}
-                    </div>
-                  </Td>
-                  <Td className="text-right tabular-nums">
-                    {groupCount.get(f.code) ?? 0}
-                  </Td>
-                  <Td>
-                    <ul className="flex flex-wrap gap-1 text-xs">
-                      {rules.requirements.map((r) => (
-                        <li
-                          key={r.key}
-                          className="rounded-full bg-zinc-50 px-2 py-0.5 font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200"
-                        >
-                          {requirementLabel(t, r)}
-                          {!r.required ? "*" : ""}
-                        </li>
-                      ))}
-                      {!f.requirements?.length ? (
-                        <li className="text-zinc-500">
-                          ({t("familyRules.default")})
-                        </li>
-                      ) : null}
-                    </ul>
-                  </Td>
-                  <Td>
-                    <div className="flex flex-wrap gap-1 text-xs">
-                      {rules.requiredCertifications?.length ? (
-                        rules.requiredCertifications.map((c) => (
-                          <Badge key={c} tone="brand">
-                            {c}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-zinc-500">—</span>
-                      )}
-                    </div>
-                  </Td>
-                  <Td className="text-sm">
-                    {rules.agencyId
-                      ? (agencyName.get(rules.agencyId) ?? "—")
-                      : "—"}
-                  </Td>
-                  <Td>
-                    {prompts?.requiredAttributes?.length ? (
-                      <div className="flex flex-wrap items-center gap-1 text-xs">
-                        {prompts.requiredAttributes.map((a) => (
-                          <Badge key={a} tone="info">
-                            {a}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-zinc-500">—</span>
-                    )}
-                  </Td>
-                  <Td className="text-right tabular-nums">
-                    {prompts?.validationRules?.length ? (
-                      <span
-                        data-family-rules-count={prompts.validationRules.length}
+      <Table>
+        <thead>
+          <tr>
+            <Th className={pin.cell(0, true)} style={pin.style(0)}>
+              {t("familyRules.col.family")}
+            </Th>
+            <Th>{t("familyRules.col.categories")}</Th>
+            <Th className="text-right">{t("familyRules.col.groups")}</Th>
+            <Th>{t("lines.requirements")}</Th>
+            <Th>{t("catalog.lines.certifications")}</Th>
+            <Th>{t("catalog.lines.agency")}</Th>
+            <Th>{t("familyRules.col.attributes")}</Th>
+            <Th className="text-right">
+              {t("familyRules.col.validationRules")}
+            </Th>
+            <Th>{t("familyRules.col.prompts")}</Th>
+            <Th>{t("team.col.division")}</Th>
+            <ActionsTh label={t("tableParts.actions")} />
+          </tr>
+        </thead>
+        <tbody>
+          {families.map((f) => {
+            const rules = rulesOfFamily(f);
+            const mine = index.categoriesOf(f.code);
+            const prompts = rules.prompts;
+            const href = `${PAGE}/${encodeURIComponent(f.code)}`;
+            return (
+              <tr
+                key={f.id}
+                className={`${rowClass} ${pin.row}`}
+                data-registry-row={f.code}
+                data-family-row={f.code}
+              >
+                <Td className={pin.cell(0)} style={pin.style(0)}>
+                  {/* O nome leva à família, como o ícone de abrir (P16). */}
+                  <div style={pin.box(0)} className="whitespace-normal">
+                    <ItemName name={f.name} href={href} />
+                  </div>
+                </Td>
+                <Td className="text-sm" data-family-categories={f.code}>
+                  {mine.length ? (
+                    <span data-no-translate>
+                      {mine.map((c) => c.name).join(", ")}
+                    </span>
+                  ) : (
+                    <span className="text-zinc-500">
+                      {t("familyRules.noCategories")}
+                    </span>
+                  )}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {mine.reduce((n, c) => n + (groupCount.get(c.code) ?? 0), 0)}
+                </Td>
+                <Td>
+                  <ul className="flex flex-wrap gap-1 text-xs">
+                    {rules.requirements.map((r) => (
+                      <li
+                        key={r.key}
+                        className="rounded-full bg-zinc-50 px-2 py-0.5 font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200"
                       >
-                        {prompts.validationRules.length}
-                      </span>
+                        {requirementLabel(t, r)}
+                        {!r.required ? "*" : ""}
+                      </li>
+                    ))}
+                    {!f.requirements?.length ? (
+                      <li className="text-zinc-500">
+                        ({t("familyRules.default")})
+                      </li>
+                    ) : null}
+                  </ul>
+                </Td>
+                <Td>
+                  <div className="flex flex-wrap gap-1 text-xs">
+                    {rules.requiredCertifications?.length ? (
+                      rules.requiredCertifications.map((c) => (
+                        <Badge key={c} tone="brand">
+                          {c}
+                        </Badge>
+                      ))
                     ) : (
                       <span className="text-zinc-500">—</span>
                     )}
-                  </Td>
-                  <Td>
-                    {prompts?.descriptionPrompt ||
-                    prompts?.marketingPrompt ||
-                    prompts?.imagePrompt ? (
-                      <Badge tone="success">
-                        {t("vision.lines.configured")}
-                      </Badge>
-                    ) : (
-                      <Badge>{t("vision.lines.notConfigured")}</Badge>
-                    )}
-                  </Td>
-                  <Td className="text-sm">
-                    {rules.division
-                      ? t(`division.${rules.division}` as DictionaryKey)
-                      : "—"}
-                  </Td>
-                  <Td>
-                    <Badge tone={f.active ? "success" : "neutral"}>
-                      {f.active
-                        ? t("familyRules.active")
-                        : t("familyRules.inactive")}
-                    </Badge>
-                  </Td>
-                  <ActionsTd>
-                    {/* Abre a página da família (dono, 06/12/2026). */}
-                    <OpenLink
-                      href={href}
-                      label={t("familyRules.edit")}
-                      data-family-open={f.code}
-                    />
-                  </ActionsTd>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
-      )}
+                  </div>
+                </Td>
+                <Td className="text-sm">
+                  {rules.agencyId
+                    ? (agencyName.get(rules.agencyId) ?? "—")
+                    : "—"}
+                </Td>
+                <Td>
+                  {prompts?.requiredAttributes?.length ? (
+                    <div className="flex flex-wrap items-center gap-1 text-xs">
+                      {prompts.requiredAttributes.map((a) => (
+                        <Badge key={a} tone="info">
+                          {a}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-zinc-500">—</span>
+                  )}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {prompts?.validationRules?.length ? (
+                    <span
+                      data-family-rules-count={prompts.validationRules.length}
+                    >
+                      {prompts.validationRules.length}
+                    </span>
+                  ) : (
+                    <span className="text-zinc-500">—</span>
+                  )}
+                </Td>
+                <Td>
+                  {prompts?.descriptionPrompt ||
+                  prompts?.marketingPrompt ||
+                  prompts?.imagePrompt ? (
+                    <Badge tone="success">{t("vision.lines.configured")}</Badge>
+                  ) : (
+                    <Badge>{t("vision.lines.notConfigured")}</Badge>
+                  )}
+                </Td>
+                <Td className="text-sm">
+                  {rules.division
+                    ? t(`division.${rules.division}` as DictionaryKey)
+                    : "—"}
+                </Td>
+                <ActionsTd>
+                  {/* Abre a página da família (dono, 06/12/2026). */}
+                  <OpenLink
+                    href={href}
+                    label={t("familyRules.edit")}
+                    data-family-open={f.code}
+                  />
+                </ActionsTd>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+
+      {/* O mapeamento (dono, 23/12/2026): a Família de cada categoria. */}
+      <section id="categories" className="mt-6 scroll-mt-4">
+        <Card title={t("familyRules.map.title")}>
+          <p className="mb-3 text-sm text-zinc-600">
+            {t("familyRules.map.hint")}
+          </p>
+          {categories.length === 0 ? (
+            <p className="text-sm text-zinc-600" data-registry-empty>
+              {t("familyRules.empty")}
+            </p>
+          ) : (
+            <form
+              // Refeito quando o mapeamento muda no servidor.
+              key={categories.map((c) => index.familyOf(c.code)).join()}
+              action={saveCategoryFamiliesAction}
+              data-category-form
+            >
+              <Table dense>
+                <thead>
+                  <tr>
+                    <Th>{t("familyRules.map.category")}</Th>
+                    <Th className="text-right">
+                      {t("familyRules.col.groups")}
+                    </Th>
+                    <Th>{t("familyRules.col.family")}</Th>
+                    <Th>{t("familyRules.col.status")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categories.map((c) => (
+                    <tr
+                      key={c.id}
+                      className={rowClass}
+                      data-category-row={c.code}
+                    >
+                      <Td data-no-translate>
+                        <ItemName name={c.name} code={c.code} />
+                      </Td>
+                      <Td className="text-right tabular-nums">
+                        {groupCount.get(c.code) ?? 0}
+                      </Td>
+                      <Td>
+                        <div className="w-56">
+                          <Select
+                            dense
+                            search
+                            name={`category.${c.code}`}
+                            defaultValue={index.familyOf(c.code) ?? ""}
+                            aria-label={`${t("familyRules.col.family")}: ${c.name}`}
+                          >
+                            {families.map((f) => (
+                              <option key={f.code} value={f.code}>
+                                {f.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+                      </Td>
+                      <Td>
+                        {categoryNeedsReview(c) ? (
+                          <Badge tone="warning">
+                            {t("familyRules.map.review")}
+                          </Badge>
+                        ) : (
+                          <Badge tone={c.active ? "success" : "neutral"}>
+                            {c.active
+                              ? t("familyRules.active")
+                              : t("familyRules.inactive")}
+                          </Badge>
+                        )}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+              <SaveBar place="card" hint={t("familyRules.map.saveHint")}>
+                <SubmitButton data-category-save>
+                  {t("familyRules.map.save")}
+                </SubmitButton>
+              </SaveBar>
+            </form>
+          )}
+        </Card>
+      </section>
     </div>
   );
 }
