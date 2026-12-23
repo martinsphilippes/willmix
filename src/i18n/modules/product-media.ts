@@ -13,6 +13,9 @@ export const pt = {
   "productMedia.shared": "Com outros produtos",
   "productMedia.more": "Ver mais {n}",
   "productMedia.loading": "Carregando as fotos e os vídeos…",
+  "productMedia.outside": "Fora da Ficha mestre ({n})",
+  "productMedia.outside.hint":
+    "Fotos reais, medidas, caixas e fechamento da bateria: continuam guardadas no produto.",
   "productMedia.group.commercial": "Foto comercial",
   "productMedia.group.hd": "Alta resolução",
   "productMedia.group.real": "Fotos reais (agência na China)",
@@ -61,6 +64,9 @@ export const en = {
   "productMedia.shared": "With other products",
   "productMedia.more": "Show {n} more",
   "productMedia.loading": "Loading photos and videos…",
+  "productMedia.outside": "Outside the master sheet ({n})",
+  "productMedia.outside.hint":
+    "Real photos, measurements, cartons and battery closure: still kept in the product.",
   "productMedia.group.commercial": "Commercial photo",
   "productMedia.group.hd": "High resolution",
   "productMedia.group.real": "Real photos (agency in China)",
@@ -109,6 +115,8 @@ export const zh = {
   "productMedia.shared": "含其他产品",
   "productMedia.more": "再看 {n} 个",
   "productMedia.loading": "正在加载照片和视频…",
+  "productMedia.outside": "不属于主表 ({n})",
+  "productMedia.outside.hint": "实拍照片、尺寸、外箱和电池盖：仍保存在产品中。",
   "productMedia.group.commercial": "商业图",
   "productMedia.group.hd": "高清照片",
   "productMedia.group.real": "实拍照片（中国代理）",

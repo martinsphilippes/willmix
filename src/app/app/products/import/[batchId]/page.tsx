@@ -13,7 +13,7 @@ import {
   importBatchMode,
 } from "@/lib/services/product-sheet-import";
 import { getProductVariants } from "@/lib/services/product-variants";
-import { missingForCompletion } from "@/lib/services/purchase-sheet-calc";
+import { masterSheetMissing } from "@/lib/services/purchase-sheet-calc";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { dictionaries } from "@/i18n/dictionaries";
@@ -110,12 +110,7 @@ export default async function ProductSheetImportResultPage({
             .filter((p) => p.productId === product.id)
             .map((p) => p.kind as string)
         : [];
-      // Lotes e início da produção são de cada compra, não da ficha mestre.
-      const missing = product
-        ? missingForCompletion(sheet, kinds).filter(
-            (m) => m !== "lot1" && m !== "productionStartAt",
-          )
-        : [];
+      const missing = product ? masterSheetMissing(sheet) : [];
       return {
         index: Number(index),
         status,

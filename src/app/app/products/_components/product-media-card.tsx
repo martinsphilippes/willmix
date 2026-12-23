@@ -2,12 +2,17 @@ import type { Product, ProductPhoto } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { orderKindLabel } from "@/lib/order-kind";
-import { EXPECTED_GROUPS, isImage, isVideo } from "@/lib/product-media";
+import {
+  EXPECTED_GROUPS,
+  OUTSIDE_MASTER,
+  isImage,
+  isVideo,
+} from "@/lib/product-media";
 import { productMedia, type MediaItem } from "@/lib/services/product-media";
-import { SHEET_PHOTO_KINDS } from "@/lib/services/purchase-sheet";
 import { Badge, Empty, TextLink, formatDate } from "@/components/ui";
 import { SubmitTextButton } from "@/components/submit-button";
 import { setPrimaryPhotoAction } from "../../actions/catalog";
+import { SheetPhotoChecklist } from "./sheet-photo-checklist";
 
 /*
  * As fotos e os vídeos do produto por tipo (dono, 23/12/2026;
@@ -85,10 +90,6 @@ function Tile({
         {photo?.isPrimary ? (
           <Badge tone="brand">{t("catalog.photos.primary")}</Badge>
         ) : null}
-        {photo &&
-        (SHEET_PHOTO_KINDS as readonly string[]).includes(photo.kind) ? (
-          <Badge tone="success">{t("photoRequest.origin.sheet")}</Badge>
-        ) : null}
         {item.old ? (
           <Badge tone="neutral">{t("productMedia.old")}</Badge>
         ) : null}
@@ -123,14 +124,64 @@ export async function ProductMediaCard({
   process: boolean;
 }) {
   const groups = await productMedia(product, photos, process);
-  if (!groups.length) return <Empty>{t("catalog.photos.empty")}</Empty>;
+  // As fotos da ficha mestre, com a etapa que traz a que falta.
+  const checklist = process ? (
+    <SheetPhotoChecklist t={t} productId={product.id} groups={groups} />
+  ) : null;
+  if (!groups.length)
+    return (
+      <>
+        {checklist}
+        <Empty>{t("catalog.photos.empty")}</Empty>
+      </>
+    );
+  // Quem é de fora vê as fotos do cadastro como antes, sem a separação.
+  const outside = process
+    ? groups.filter((g) => OUTSIDE_MASTER.includes(g.group))
+    : [];
+  const inside = groups.filter((g) => !outside.includes(g));
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const missing = EXPECTED_GROUPS.filter(
     (g) => !groups.some((x) => x.group === g),
   );
   const list = "grid grid-cols-3 gap-2 sm:grid-cols-5";
+  const section = ({ group, items }: (typeof groups)[number]) => (
+    <section key={group} data-product-media-group={group} data-photo-group="">
+      <h4 className="mb-1.5 text-xs font-semibold text-zinc-700">
+        {t(`productMedia.group.${group}` as DictionaryKey)} ({items.length})
+      </h4>
+      <ul className={list}>
+        {items.slice(0, SHOWN).map((item) => (
+          <Tile
+            key={item.document.id}
+            t={t}
+            item={item}
+            productId={product.id}
+          />
+        ))}
+      </ul>
+      {items.length > SHOWN ? (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs font-medium text-brand-700">
+            {t("productMedia.more", { n: items.length - SHOWN })}
+          </summary>
+          <ul className={`${list} mt-2`}>
+            {items.slice(SHOWN).map((item) => (
+              <Tile
+                key={item.document.id}
+                t={t}
+                item={item}
+                productId={product.id}
+              />
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
+  );
   return (
     <div className="space-y-4" data-product-media-total={total}>
+      {checklist}
       <div className="space-y-1">
         <h3 className="text-sm font-semibold text-zinc-900">
           {t("productMedia.title", { n: total })}
@@ -150,44 +201,20 @@ export async function ProductMediaCard({
           </p>
         ) : null}
       </div>
-      {groups.map(({ group, items }) => (
-        <section
-          key={group}
-          data-product-media-group={group}
-          data-photo-group=""
-        >
-          <h4 className="mb-1.5 text-xs font-semibold text-zinc-700">
-            {t(`productMedia.group.${group}` as DictionaryKey)} ({items.length})
-          </h4>
-          <ul className={list}>
-            {items.slice(0, SHOWN).map((item) => (
-              <Tile
-                key={item.document.id}
-                t={t}
-                item={item}
-                productId={product.id}
-              />
-            ))}
-          </ul>
-          {items.length > SHOWN ? (
-            <details className="mt-2">
-              <summary className="cursor-pointer text-xs font-medium text-brand-700">
-                {t("productMedia.more", { n: items.length - SHOWN })}
-              </summary>
-              <ul className={`${list} mt-2`}>
-                {items.slice(SHOWN).map((item) => (
-                  <Tile
-                    key={item.document.id}
-                    t={t}
-                    item={item}
-                    productId={product.id}
-                  />
-                ))}
-              </ul>
-            </details>
-          ) : null}
-        </section>
-      ))}
+      {inside.map(section)}
+      {outside.length ? (
+        <details data-product-media-outside>
+          <summary className="cursor-pointer text-sm font-semibold text-zinc-700">
+            {t("productMedia.outside", {
+              n: outside.reduce((n, g) => n + g.items.length, 0),
+            })}
+          </summary>
+          <p className="mt-1 text-xs text-zinc-600">
+            {t("productMedia.outside.hint")}
+          </p>
+          <div className="mt-3 space-y-4">{outside.map(section)}</div>
+        </details>
+      ) : null}
     </div>
   );
 }

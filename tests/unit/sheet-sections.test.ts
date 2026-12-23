@@ -64,7 +64,7 @@ describe("ficha em blocos", () => {
     const by = Object.fromEntries(sections.map((s) => [s.key, s]));
     expect(by.schedule.optional).toBe(true);
     expect(by.photos.href).toBe("#photos");
-    expect(by.photos.optional).toBe(false);
+    expect(by.photos.optional).toBe(true);
   });
 
   it("tela do produto: campos do cadastro não contam nos blocos e bloco vazio some", () => {

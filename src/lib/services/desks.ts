@@ -298,7 +298,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
         {
           key: "sheet",
           rows: openLane(data, [LANE_KEYS.sheetComplete], (o, _r, p) =>
-            p ? `/app/products/${p}#photos` : `/app/orders/${o.id}`,
+            p ? `/app/products/${p}#product-sheet` : `/app/orders/${o.id}`,
           ),
         },
         {

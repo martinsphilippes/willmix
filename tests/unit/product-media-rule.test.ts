@@ -4,6 +4,9 @@ import { PHOTO_KINDS, TABLES } from "@/lib/db/schema";
 import { INSPECTION_UPLOAD_SLOTS } from "@/lib/inspection-sheet";
 import {
   EXPECTED_GROUPS,
+  MASTER_PHOTOS,
+  MASTER_PHOTO_KIND,
+  OUTSIDE_MASTER,
   INSPECTION_SLOT_GROUP,
   MEDIA_GROUPS,
   MEDIA_SOURCES,
@@ -175,7 +178,15 @@ describe("fotos e vídeos do produto: nada fica fora do mapa", () => {
       expect(STEP_KEY_GROUP[key], key).toBeTruthy();
     for (const kind of PHOTO_KINDS)
       expect(PHOTO_KIND_GROUP[kind], kind).not.toBeUndefined();
-    expect(EXPECTED_GROUPS.every((g) => MEDIA_GROUPS.includes(g))).toBe(true);
+    // Ficha mestre, outros esperados e fora da ficha: um tipo num lugar só.
+    const split = [...MASTER_PHOTOS, ...EXPECTED_GROUPS, ...OUTSIDE_MASTER];
+    expect(split.every((g) => MEDIA_GROUPS.includes(g))).toBe(true);
+    expect(new Set(split).size).toBe(split.length);
+    // O envio à mão da ficha grava num tipo que conta para ela.
+    for (const g of MASTER_PHOTOS) {
+      const kind = MASTER_PHOTO_KIND[g];
+      if (kind) expect(PHOTO_KIND_GROUP[kind]).toBe(g);
+    }
   });
 
   it("todo tipo e toda etapa têm nome nas três línguas", () => {

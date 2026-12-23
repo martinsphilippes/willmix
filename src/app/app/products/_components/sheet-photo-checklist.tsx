@@ -1,33 +1,36 @@
-import type { ProductPhoto } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { SHEET_PHOTO_KINDS } from "@/lib/services/purchase-sheet";
-import { REQUIRED_SHEET_PHOTOS } from "@/lib/services/purchase-sheet-calc";
+import {
+  MASTER_PHOTOS,
+  MASTER_PHOTO_KIND,
+  type MediaGroup,
+} from "@/lib/product-media";
+import type { MediaItem } from "@/lib/services/product-media";
 import { addProductPhotosAction } from "../../actions/catalog";
 import { PhotoInput } from "@/components/photo-input";
 import { cx } from "@/components/ui";
 
 /**
- * Fotos que a ficha mestre exige (balança, régua, lateral, ângulo e
- * original): uma linha por tipo, verde quando já tem, vermelha quando falta,
- * com envio direto do tipo certo. Com as 5, a ficha mestre fica completa e os
- * pedidos e cotações do produto não precisam delas de novo.
+ * Fotos da ficha mestre (dono, 23/12/2026): balança, alta resolução,
+ * embalagem e etiqueta, contadas do que os passos já juntaram. Verde quando
+ * tem, âmbar quando falta, com a etapa de onde vem. É aviso: não segura o
+ * pedido. O envio à mão serve ao produto que não passou pelo processo.
  */
 export function SheetPhotoChecklist({
   t,
   productId,
-  photos,
-  canEdit,
+  groups,
 }: {
   t: Translate;
   productId: string;
-  photos: Pick<ProductPhoto, "kind">[];
-  canEdit: boolean;
+  groups: { group: MediaGroup; items: MediaItem[] }[];
 }) {
-  const rows = SHEET_PHOTO_KINDS.map((kind) => ({
-    kind,
-    field: REQUIRED_SHEET_PHOTOS[kind],
-    count: photos.filter((p) => p.kind === kind).length,
+  const rows = MASTER_PHOTOS.map((group) => ({
+    group,
+    kind: MASTER_PHOTO_KIND[group],
+    count:
+      groups.find((g) => g.group === group)?.items.filter((i) => !i.old)
+        .length ?? 0,
   }));
   const done = rows.filter((r) => r.count > 0).length;
   return (
@@ -43,7 +46,7 @@ export function SheetPhotoChecklist({
         <span
           className={cx(
             "text-xs font-semibold",
-            done === rows.length ? "text-emerald-700" : "text-red-700",
+            done === rows.length ? "text-emerald-700" : "text-amber-800",
           )}
         >
           {t("productPhotos.sheet.status", { done, total: rows.length })}
@@ -58,15 +61,13 @@ export function SheetPhotoChecklist({
           const ok = row.count > 0;
           return (
             <li
-              key={row.kind}
-              data-field-anchor={row.field}
-              data-missing={ok ? undefined : "true"}
-              data-sheet-photo={row.kind}
+              key={row.group}
+              data-sheet-photo={row.group}
               className={cx(
                 "flex scroll-mt-24 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-lg border px-2.5 py-1.5",
                 ok
                   ? "border-emerald-300 bg-emerald-50"
-                  : "border-red-300 bg-red-50",
+                  : "border-amber-300 bg-amber-50",
               )}
             >
               <div className="flex min-w-0 items-center gap-2">
@@ -76,30 +77,30 @@ export function SheetPhotoChecklist({
                     "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
                     ok
                       ? "bg-emerald-600 text-white"
-                      : "border-2 border-red-400 bg-white text-red-600",
+                      : "border-2 border-amber-400 bg-white text-amber-700",
                   )}
                 >
                   {ok ? "✓" : "!"}
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-zinc-900">
-                    {t(`catalog.photoKind.${row.kind}` as DictionaryKey)}
+                    {t(`productMedia.group.${row.group}` as DictionaryKey)}
                   </p>
                   <p
                     className={cx(
                       "text-[11px] leading-4",
                       ok
                         ? "font-medium text-emerald-800"
-                        : "font-semibold text-red-700",
+                        : "font-semibold text-amber-800",
                     )}
                   >
                     {ok
                       ? t("sheet.photos.count", { n: String(row.count) })
-                      : t("productPhotos.sheet.missing")}
+                      : t(`productPhotos.from.${row.group}` as DictionaryKey)}
                   </p>
                 </div>
               </div>
-              {canEdit ? (
+              {row.kind ? (
                 <form action={addProductPhotosAction} className="shrink-0">
                   <input type="hidden" name="productId" value={productId} />
                   <input type="hidden" name="kind" value={row.kind} />

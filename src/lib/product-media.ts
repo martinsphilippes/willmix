@@ -31,14 +31,32 @@ export const MEDIA_GROUPS = [
 ] as const;
 export type MediaGroup = (typeof MEDIA_GROUPS)[number];
 
-/** Os tipos que o processo do produto novo sempre junta: a tela diz o que falta. */
+/**
+ * As fotos que a Ficha mestre acompanha (dono, 23/12/2026: "Troca as 5"): só
+ * as que o processo já coleta. A que falta avisa e não segura o pedido.
+ */
+export const MASTER_PHOTOS = ["scale", "hd", "packaging", "label"] as const;
+
+/** Tipo do cadastro de quem envia à mão. A etiqueta só chega pela Inspeção. */
+export const MASTER_PHOTO_KIND: Record<
+  (typeof MASTER_PHOTOS)[number],
+  PhotoKind | null
+> = { scale: "weight_scale", hd: "hd", packaging: "packaging", label: null };
+
+/**
+ * Fora da Ficha mestre (dono, 23/12/2026): o arquivo continua no produto, num
+ * quadro recolhido à parte, para nada se perder.
+ */
+export const OUTSIDE_MASTER: readonly MediaGroup[] = [
+  "real",
+  "measure",
+  "cartons",
+  "battery",
+];
+
+/** Os outros tipos que o processo sempre junta: a tela diz o que falta. */
 export const EXPECTED_GROUPS: readonly MediaGroup[] = [
   "commercial",
-  "hd",
-  "scale",
-  "packaging",
-  "label",
-  "cartons",
   "art",
   "video",
 ];

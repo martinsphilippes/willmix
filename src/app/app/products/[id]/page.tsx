@@ -13,14 +13,15 @@ import { getStore, MEASUREMENT_KINDS } from "@/lib/db";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { loadProductSheet } from "@/lib/services/sourcing";
 import {
-  catalogPhotoKinds,
   getProductSheet,
   productSheetDraft,
   withProductColumns,
   autoProductSpec,
-  productSheetMissing,
 } from "@/lib/services/product-sheet";
-import { planSheet } from "@/lib/services/purchase-sheet-calc";
+import {
+  masterSheetMissing,
+  planSheet,
+} from "@/lib/services/purchase-sheet-calc";
 import { PurchaseSheetFields } from "@/components/purchase-sheet-fields";
 import { SheetSafety } from "@/components/sheet-safety";
 import { ClearDraft, FormDraftGuard } from "@/components/form-draft-guard";
@@ -99,7 +100,6 @@ import { VariantsCard } from "../_components/variants-card";
 import { listProductVariants } from "@/lib/services/product-variants";
 import { CommercialPhotoRequestCard } from "../_components/commercial-photo-request-card";
 import { ProductMediaCard } from "../_components/product-media-card";
-import { SheetPhotoChecklist } from "../_components/sheet-photo-checklist";
 import { MissingFields } from "@/components/missing-fields";
 import { FoldSection } from "@/components/fold-section";
 import { FoldMemory } from "@/components/fold-memory";
@@ -252,7 +252,7 @@ export default async function ProductSheetPage({
   const variants = await listProductVariants(product.id, {
     includeInactive: true,
   });
-  const masterMissing = await productSheetMissing(product.id, masterView);
+  const masterMissing = masterSheetMissing(masterView);
   // Campo do cadastro que também é da ficha mestre (src/lib/sheet-registration.ts):
   // a caixa fica só aqui; o aviso "faltam" da ficha leva até ele.
   const sheetField = (...keys: string[]) => ({ anchor: keys.join(" ") });
@@ -267,7 +267,6 @@ export default async function ProductSheetPage({
   });
   // Observações: um texto só (cadastro, ficha mestre e e-commerce).
   const notesView = unifiedProductNotes(product, masterSheet);
-  const masterPhotoKinds = await catalogPhotoKinds(product.id);
   const masterContainer =
     settings.containerTypes.find(
       (c) => c.code === (masterSheet?.containerType ?? "40HC"),
@@ -690,15 +689,10 @@ export default async function ProductSheetPage({
               token={saveToken}
             />
             <p className="text-xs text-zinc-500" data-master-photos>
-              {t("productSheet.photos", { n: masterPhotoKinds.length })}
-              {masterPhotoKinds.length < 5 ? (
-                <>
-                  {" "}
-                  <TextLink href="#sheet-photos" className="font-medium">
-                    {t("productSheet.photosLink")}
-                  </TextLink>
-                </>
-              ) : null}
+              {t("productSheet.photosHint")}{" "}
+              <TextLink href="#sheet-photos" className="font-medium">
+                {t("productSheet.photosLink")}
+              </TextLink>
             </p>
             <form
               // Refeita quando a ficha ou o produto mudam no servidor (ex.: material
@@ -735,9 +729,6 @@ export default async function ProductSheetPage({
                   await ncmSuggestionsFor(product.id),
                 )}
               />
-              <p className="text-xs text-zinc-500 lg:order-7 lg:col-span-2">
-                {t("productSheet.photosHint")}
-              </p>
               <div className="lg:order-7 lg:col-span-2">
                 <SubmitButton>{t("productSheet.save")}</SubmitButton>
               </div>
@@ -766,13 +757,6 @@ export default async function ProductSheetPage({
                 hasCode={hasFeatureCode(product)}
               />
             ) : null}
-            {/* As 5 fotos que a ficha mestre exige: o que falta, com envio direto. */}
-            <SheetPhotoChecklist
-              t={t}
-              productId={product.id}
-              photos={photos}
-              canEdit
-            />
             <Suspense
               fallback={
                 <p className="text-sm text-zinc-600">

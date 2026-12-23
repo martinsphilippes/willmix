@@ -2,25 +2,11 @@
  * Pedido de compra (docs/PURCHASE_ORDER.md, "Sequência e dependências"): o
  * contrato só começa com o NCM validado e a ficha mestre completa de cada
  * produto. Nos testes que seguem até o contrato, o cadastro e fiscal faz a
- * parte dele como nas telas: valida o NCM, preenche a ficha e sobe as cinco
- * fotos obrigatórias.
+ * parte dele como nas telas: valida o NCM e preenche a ficha.
  *
  * Importe depois de `withTempStore()`.
  */
 import type { User } from "@/lib/db";
-
-const png = () =>
-  new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "foto.png", {
-    type: "image/png",
-  });
-
-export const SHEET_PHOTO_KINDS_REQUIRED = [
-  "weight_scale",
-  "dimension_scale",
-  "dimension_side",
-  "angle",
-  "original",
-] as const;
 
 /** NCM validado na tela fiscal (a classificação vira a do produto). */
 export async function validateNcm(admin: User, productId: string) {
@@ -34,12 +20,9 @@ export async function validateNcm(admin: User, productId: string) {
   await taxes.validateTaxClassification(admin, row.id);
 }
 
-/** Ficha mestre completa: os campos obrigatórios e as cinco fotos. */
+/** Ficha mestre completa: os campos obrigatórios (a foto que falta só avisa). */
 export async function completeSheet(admin: User, productId: string) {
   const { saveProductSheet } = await import("@/lib/services/product-sheet");
-  const { addPhotos } = await import("@/lib/services/sourcing");
-  for (const kind of SHEET_PHOTO_KINDS_REQUIRED)
-    await addPhotos(admin, { productId }, [png()], kind);
   await saveProductSheet(admin, productId, {
     supplierName: "Shenzhen Supplier A",
     incoterm: "FOB",

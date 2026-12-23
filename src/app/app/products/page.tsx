@@ -291,7 +291,7 @@ export default async function ProductsPage({
     const out = q.toString();
     return `/app/products${out ? `?${out}` : ""}`;
   })();
-  // Fotos dos produtos (uma consulta): as 5 da ficha contam para "completa".
+  // Fotos dos produtos (uma consulta), para a galeria.
   const productPhotos = visibleIds.length
     ? await store.list("product_photos", {
         filter: { productId: visibleIds },
@@ -300,7 +300,7 @@ export default async function ProductsPage({
   // Ficha mestre de cada produto da página: completa, parcial ou sem ficha
   // (a mesma regra da ordem pela coluna Ficha).
   const sheetStates =
-    sortSheets ?? (await productSheetStates(store, visibleIds, productPhotos));
+    sortSheets ?? (await productSheetStates(store, visibleIds));
   const masterState = (productId: string) =>
     sheetStates.get(productId) ?? "none";
   // Variações ativas (uma consulta): preço "a partir de" e selo "N variações".

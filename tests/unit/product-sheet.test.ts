@@ -10,6 +10,7 @@ const { orderFromRequest } = await import("./helpers/order");
 const ps = await import("@/lib/services/product-sheet");
 const r = await import("@/lib/services/requests");
 const sheets = await import("@/lib/services/purchase-sheet");
+const calc = await import("@/lib/services/purchase-sheet-calc");
 type User = import("@/lib/db").User;
 
 let admin: User;
@@ -65,16 +66,9 @@ describe("ficha mestre do produto", () => {
     expect(sheet.productId).toBe("prod-jarra");
     expect(sheet.price).toBe(2.5);
     expect(sheet.colorPantones).toEqual([{ code: "185 C", hex: "#e4002b" }]);
-    // Campos obrigatórios da ficha preenchidos: falta o fornecedor e as 5
-    // fotos da ficha (do card Fotos do produto); lote é de cada compra.
-    expect(missing).toEqual([
-      "supplierName",
-      "scalePhoto",
-      "rulerPhoto",
-      "sidePhoto",
-      "anglePhoto",
-      "originalPhoto",
-    ]);
+    // Campos obrigatórios da ficha preenchidos: falta só o
+    // fornecedor (as fotos avisam, sem contar); lote é de cada compra.
+    expect(missing).toEqual(["supplierName"]);
     const product = (await store.get("products", "prod-jarra"))!;
     expect(product.price).toBe(2.5);
     expect(product.currency).toBe("USD");
@@ -132,6 +126,9 @@ describe("ficha mestre do produto", () => {
   it("pedido do produto nasce com a ficha mestre e com as fotos do cadastro", async () => {
     const store = getStore();
     await ps.saveProductSheet(admin, "prod-jarra", master);
+    // Sem foto nenhuma, só os dados contam (dono, 23/12/2026): o que falta é
+    // o mesmo antes e depois das fotos.
+    expect(calc.masterSheetMissing(master)).toEqual(["supplierName"]);
     // Fotos do cadastro: 5 tipos da ficha.
     const doc = await store.create("documents", {
       fileKey: "k",
@@ -160,9 +157,7 @@ describe("ficha mestre do produto", () => {
         derivedFromPhotoId: null,
         isPrimary: false,
       });
-    expect(await ps.productSheetMissing("prod-jarra", master)).toEqual([
-      "supplierName",
-    ]);
+    expect(calc.masterSheetMissing(master)).toEqual(["supplierName"]);
     expect((await ps.catalogPhotoKinds("prod-jarra")).length).toBe(5);
     expect(await ps.catalogPhotoKinds(null)).toEqual([]);
 

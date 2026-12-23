@@ -1,13 +1,16 @@
 /**
- * Dicionário do módulo "product-photos" (fotos que a ficha mestre exige, no
+ * Dicionário do módulo "product-photos" (fotos da ficha mestre, no
  * card Fotos do produto): mesmas chaves em pt, en e zh.
  */
 export const pt = {
   "productPhotos.sheet.title": "Fotos da ficha mestre",
   "productPhotos.sheet.hint":
-    "Estas 5 fotos completam a ficha mestre. Pedidos e Pre-orders deste produto já usam as fotos daqui e não pedem de novo.",
-  "productPhotos.sheet.status": "{done} de {total} enviadas",
-  "productPhotos.sheet.missing": "Falta enviar",
+    "Vêm sozinhas das etapas do processo. A que falta é só um aviso: não segura o pedido.",
+  "productPhotos.sheet.status": "{done} de {total} no produto",
+  "productPhotos.from.scale": "Falta: vem do Book, da Amostra ou da Inspeção",
+  "productPhotos.from.hd": "Falta: vem do passo Embalagem",
+  "productPhotos.from.packaging": "Falta: vem da Amostra ou da Inspeção",
+  "productPhotos.from.label": "Falta: vem da Inspeção",
   "productSheet.photosLink": "Ver quais faltam",
   "photo.uploading": "Enviando {percent}%",
   "photo.failed": "Não foi possível enviar a foto. Tente de novo",
@@ -16,9 +19,14 @@ export const pt = {
 export const en = {
   "productPhotos.sheet.title": "Master sheet photos",
   "productPhotos.sheet.hint":
-    "These 5 photos complete the master sheet. Orders and Pre-orders for this product use the photos from here and do not ask for them again.",
-  "productPhotos.sheet.status": "{done} of {total} uploaded",
-  "productPhotos.sheet.missing": "Not uploaded yet",
+    "They arrive by themselves from the process steps. A missing one is only a notice: it does not hold the order.",
+  "productPhotos.sheet.status": "{done} of {total} in the product",
+  "productPhotos.from.scale":
+    "Missing: comes from the Book, the Sample or the Inspection",
+  "productPhotos.from.hd": "Missing: comes from the Packaging step",
+  "productPhotos.from.packaging":
+    "Missing: comes from the Sample or the Inspection",
+  "productPhotos.from.label": "Missing: comes from the Inspection",
   "productSheet.photosLink": "See which are missing",
   "photo.uploading": "Uploading {percent}%",
   "photo.failed": "Could not upload the photo. Try again",
@@ -27,9 +35,12 @@ export const en = {
 export const zh = {
   "productPhotos.sheet.title": "主采购单照片",
   "productPhotos.sheet.hint":
-    "上传这 5 张照片后主采购单即完整。本产品的订单和报价直接使用这里的照片，不再重复索要。",
-  "productPhotos.sheet.status": "已上传 {done}/{total}",
-  "productPhotos.sheet.missing": "尚未上传",
+    "由流程各步骤自动带入。缺少照片只是提醒，不会阻止订单。",
+  "productPhotos.sheet.status": "产品已有 {done}/{total}",
+  "productPhotos.from.scale": "缺少：来自 Book、样品或验货",
+  "productPhotos.from.hd": "缺少：来自包装步骤",
+  "productPhotos.from.packaging": "缺少：来自样品或验货",
+  "productPhotos.from.label": "缺少：来自验货",
   "productSheet.photosLink": "查看缺少哪些",
   "photo.uploading": "上传中 {percent}%",
   "photo.failed": "照片上传失败，请重试",

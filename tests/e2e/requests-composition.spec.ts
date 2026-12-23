@@ -80,7 +80,7 @@ test("Encomendas: lista no nível do pedido e a página do pedido com os produto
       (r) => r.request().method() === "POST" && r.status() < 400,
     ),
     page
-      .locator('[data-sheet-photo="original"] input[type=file]')
+      .locator('[data-sheet-photo="packaging"] input[type=file]')
       .first()
       .setInputFiles(png),
   ]);
