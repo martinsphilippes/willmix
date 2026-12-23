@@ -4,7 +4,12 @@ import { isOrderOpen } from "@/lib/order-status";
 import { realName } from "@/lib/placeholder-name";
 
 import { getStore, type Order, type User } from "@/lib/db";
-import { currentMilestone, type MilestoneKey } from "@/lib/milestones";
+import { orderProgress } from "@/lib/flow-progress";
+import {
+  compactMilestones,
+  currentMilestone,
+  type MilestoneKey,
+} from "@/lib/milestones";
 import { requirementReleased } from "@/lib/milestone-release";
 import { ordersRelease } from "./order-milestones";
 import { canViewOrder } from "@/lib/auth/permissions";
@@ -15,7 +20,7 @@ export interface OrderInProgress {
   /** Marco atual do pedido (fase 5e; antes, a etapa). */
   milestone: MilestoneKey | null;
   blocked: boolean;
-  /** Andamento do marco atual. */
+  /** Completude do pedido inteiro, a mesma conta da tela dele (`orderProgress`). */
   percent: number;
   /** Prazo do marco atual. */
   stageDueAt: string | null;
@@ -86,7 +91,7 @@ export async function customerOrdersInProgress(
         `#${order.number}`,
       milestone,
       blocked: mine.some((r) => r.status === "blocked"),
-      percent: view?.percent ?? 0,
+      percent: orderProgress(compactMilestones(views), mine).overall,
       stageDueAt: due,
       overdue: !!due && Date.parse(due) < now,
       waitingOnYou:
