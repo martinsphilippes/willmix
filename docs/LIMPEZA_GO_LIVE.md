@@ -101,7 +101,7 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 **Banco (onda C), com cópia no esquema `backup` (`cleanup_20261221_*`):**
 
 - 511 itens "Ficha de compra", todos nos pedidos ocultos da carga do Sankhya;
-- 19 fichas de compra presas a pedidos que não existem mais;
+- 19 fichas de compra presas a pedidos que não existem mais (**engano, corrigido em 23/12/2026**: eram fichas mestre de produtos vivos, que guardam o id do produto em `orderId`; as 19 voltaram da cópia, com registro na Auditoria, `product.sheet_restore`: 18 do pedido 10000007 e a do produto ESPELHO). Ficha com `orderId` igual a `productId` é a ficha mestre: nunca é órfã;
 - as 3 formas de pagamento antigas;
 - 4 linhas sem uso das Configurações.
 - As 11 tabelas de cópia saíram do esquema que a API expõe e ganharam a trava de leitura (D16b).
