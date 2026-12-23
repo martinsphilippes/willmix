@@ -38,6 +38,8 @@ export interface NavItemView {
   badgeAlert?: boolean;
   /** Outros endereços em que o item também acende (src/lib/nav.ts, NavLink.match). */
   match?: string[];
+  /** Subpáginas com item próprio, em que este não acende (NavLink.except). */
+  except?: string[];
   /** Chave estável do item com subitens. */
   id?: string;
   /** Subitens: o item abre e fecha dentro do grupo (ex.: Entrada). */

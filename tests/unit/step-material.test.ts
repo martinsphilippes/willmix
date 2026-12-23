@@ -118,6 +118,58 @@ describe("material do trabalho no passo", () => {
     ]);
   });
 
+  it("viagem e entrega: cada um vê só o que lhe cabe", async () => {
+    const store = getStore();
+    await store.create("order_shipping", {
+      orderId: order.id,
+      status: "validated",
+      address: "Rua da Fábrica, 10, Ningbo",
+      originPort: "NINGBO",
+      destinationPort: "SANTOS",
+    } as never);
+    const base = { orderId: order.id, type: "date", required: false } as const;
+    await store.create("requirements", {
+      ...base,
+      key: "eta",
+      label: "Chegada",
+      role: "shipping_line",
+      status: "submitted",
+      value: "2027-01-10",
+    } as never);
+    await store.create("requirements", {
+      ...base,
+      key: "eta",
+      label: "Entrega",
+      role: "carrier",
+      status: "submitted",
+      value: "2027-01-20",
+    } as never);
+    const facts = async (email: string) =>
+      Object.fromEntries(
+        (await stepMaterial(await as(email), order, true)).facts.map((f) => [
+          f.key,
+          f.value,
+        ]),
+      );
+    const comex = await facts("comex@assessoria.com");
+    expect(comex).toMatchObject({
+      originPort: "NINGBO",
+      arrival: "2027-01-10",
+    });
+    for (const key of ["loadingAddress", "deliverTo", "deliveryAddress"])
+      expect(comex).not.toHaveProperty(key);
+    const supplier = await facts("supplier.a@china.com");
+    expect(supplier.loadingAddress).toBe("Rua da Fábrica, 10, Ningbo");
+    expect(supplier).not.toHaveProperty("deliverTo");
+    const carrier = getStore();
+    const [u] = await carrier.list("users", { filter: { role: "carrier" } });
+    const seen = (await stepMaterial(u, order, true)).facts.map((f) => f.key);
+    expect(seen).toEqual(
+      expect.arrayContaining(["deliverTo", "deliveryAddress"]),
+    );
+    expect(seen).not.toContain("loadingAddress");
+  });
+
   it("o BL a fazer da companhia marítima está no passo dela", async () => {
     const { flowPartnerAllFor } = await import("@/lib/services/flow");
     const { stepId, partnerStepsOf } = await import("@/lib/flow");

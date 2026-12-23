@@ -1,9 +1,12 @@
 import "server-only";
 import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
+import { isWellmix } from "@/lib/auth/permissions";
 import {
   getStore,
+  type ImportStep,
   type ImportStepKey,
   type Order,
+  type ShippingDoc,
   type ShippingDocKind,
   type User,
 } from "@/lib/db";
@@ -44,7 +47,29 @@ export type StepMaterialFile = {
   | { source: "import"; key: ImportStepKey }
 );
 
+/** Um dado da viagem ou da entrega; a data vem em dia ISO. */
+export interface StepMaterialFact {
+  key:
+    | "booking"
+    | "vessel"
+    | "container"
+    | "bl"
+    | "loadingAddress"
+    | "originPort"
+    | "destinationPort"
+    | "shipDate"
+    | "arrival"
+    | "atPort"
+    | "invoiceNumber"
+    | "deliverTo"
+    | "deliveryAddress";
+  value: string | null;
+  kind: "text" | "date" | "port";
+}
+
 export interface StepMaterial {
+  /** Viagem e entrega: só o que já foi informado e o login pode ver. */
+  facts: StepMaterialFact[];
   lines: StepMaterialLine[];
   /** A carga veio do packing list (senão, é a conta pelo cadastro). */
   fromPackingList: boolean;
@@ -53,12 +78,87 @@ export interface StepMaterial {
   shippingDocsHref: string | null;
 }
 
+/**
+ * O que já se sabe da viagem e da entrega. O local de coleta identifica a
+ * fábrica: só a Wellmix, o fornecedor e o agente de carga. O comprador e o
+ * endereço dele: só a Wellmix e a transportadora, como na tela do pedido.
+ */
+async function tripFacts(
+  user: User,
+  order: Order,
+  docs: ShippingDoc[],
+  steps: ImportStep[],
+): Promise<StepMaterialFact[]> {
+  const store = getStore();
+  const [requirements, shipping] = await Promise.all([
+    store.list("requirements", {
+      filter: { orderId: order.id, key: ["ship_date", "eta", "vessel"] },
+    }),
+    store.list("order_shipping", { filter: { orderId: order.id } }),
+  ]);
+  const place = shipping[0] ?? null;
+  // "eta" existe na chegada do navio e na entrega: aqui, a do navio.
+  const sea = (key: string) =>
+    requirements.find((r) => r.key === key && r.role === "shipping_line")
+      ?.value ?? null;
+  const step = (key: ImportStepKey) =>
+    steps.find(
+      (s) =>
+        s.key === key && (s.status === "submitted" || s.status === "validated"),
+    )?.value ?? null;
+  const bl = docs.find((d) => d.kind === "bl" && d.status === "accepted");
+  const facts: StepMaterialFact[] = [];
+  const add = (
+    key: StepMaterialFact["key"],
+    value: string | null | undefined,
+    kind: StepMaterialFact["kind"] = "text",
+  ) => {
+    if (value) facts.push({ key, value, kind });
+  };
+  add("booking", step("booking"));
+  add("vessel", sea("vessel"));
+  add(
+    "container",
+    step("container_sealed") ??
+      docs.find((d) => d.containerNumber)?.containerNumber,
+  );
+  add("bl", bl?.number ?? step("bl"));
+  if (isWellmix(user) || user.role === "supplier" || user.role === "logistics")
+    add("loadingAddress", place?.address);
+  add("originPort", place?.originPort);
+  if (order.arrivalPort) add("destinationPort", order.arrivalPort, "port");
+  else add("destinationPort", place?.destinationPort);
+  add("shipDate", sea("ship_date"), "date");
+  add("arrival", sea("eta"), "date");
+  add("atPort", step("container_at_port"), "date");
+  if (isWellmix(user) || user.role === "carrier") {
+    add("invoiceNumber", step("danfe"));
+    const buyer = order.customerId
+      ? await store.get("parties", order.customerId)
+      : null;
+    if (buyer) {
+      add("deliverTo", buyer.name);
+      // Sem endereço no cadastro, a tela diz que falta.
+      facts.push({
+        key: "deliveryAddress",
+        value:
+          [buyer.address, buyer.city].filter((x) => x?.trim()).join(", ") ||
+          null,
+        kind: "text",
+      });
+    }
+  }
+  return facts;
+}
+
 const kg = (perPiece: number | null | undefined, pieces: number) =>
   perPiece ? Math.round(perPiece * pieces * 100) / 100 : null;
 
 export async function stepMaterial(
   user: User,
   order: Order,
+  /** Os passos da carga em diante mostram a viagem e a entrega. */
+  trip = false,
 ): Promise<StepMaterial> {
   const store = getStore();
   const [items, docs, steps] = await Promise.all([
@@ -165,6 +265,7 @@ export async function stepMaterial(
       .map((d) => [d.id, d]),
   );
   return {
+    facts: trip ? await tripFacts(user, order, docs, steps) : [],
     lines: lines.map((l) => ({
       ...l,
       photoId: l.photoId && open.has(l.photoId) ? l.photoId : null,

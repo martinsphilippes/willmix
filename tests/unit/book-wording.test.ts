@@ -13,6 +13,7 @@ import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 const SHIP_BOOKING: string[] = [
   "containers.codeHint",
   "importFlow.step.booking",
+  "stepMaterial.fact.booking",
   "importFlow.ph.booking",
   "board.card.ordBooking",
   // Passo Booking do bloco Produção do menu (R8, reserva com a marítima).
