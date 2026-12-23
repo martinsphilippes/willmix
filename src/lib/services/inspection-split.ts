@@ -23,8 +23,8 @@ import { notify, notifyWellmix } from "./notifications";
  * parcial"). Aprovados os dados do pedido para o booking com a parcial
  * autorizada, a parte inspecionada vira um pedido só do portal (o Sankhya fica
  * com o original, que não muda), que segue para o Booking com tudo o que o
- * original já fez; o que falta fica no original até o Supplier abrir a nova
- * inspeção (dono, 23/12/2026). Quando a última parte é inspecionada, ela também vira
+ * original já fez; o que falta fica no original, que volta para a Pré-produção
+ * até o Supplier abrir a nova inspeção (dono, 23/12/2026). Quando a última parte é inspecionada, ela também vira
  * um pedido, e o original fica parado ("todo dividido em inspeções").
  */
 
@@ -435,12 +435,14 @@ async function copyState(
     await store.create("production_tracks", {
       ...rest,
       orderId: split.id,
+      restAwaitingAt: null,
     } as never);
   }
 }
 
 /**
- * O original volta para a inspeção do que falta e espera o Supplier abri-la.
+ * O original volta para a Pré-produção com o que falta e espera o Supplier
+ * abrir a nova inspeção.
  * O produto já todo inspecionado (`done`, a chave da linha) segue aprovado.
  */
 async function reopenOriginal(original: Order, done: ReadonlySet<string>) {
@@ -506,10 +508,23 @@ async function reopenOriginal(original: Order, done: ReadonlySet<string>) {
   const [track] = await store
     .list("production_tracks", { filter: { orderId: original.id }, limit: 1 })
     .catch(() => []);
-  // A data da inspeção que já passou não vale para o que falta.
-  if (track?.inspectionScheduledAt)
+  // A Inspeção deixa de estar concluída: espera a Pré-produção e recomeça,
+  // com prazo novo, quando o Supplier abrir a nova inspeção
+  // (`planMilestoneRows` tira a linha que voltou a esperar).
+  for (const row of await store.list("order_milestones", {
+    filter: { orderId: original.id, key: "inspection" },
+  }))
+    if (row.status === "done")
+      await store.update("order_milestones", row.id, {
+        status: "active",
+        completedAt: null,
+      });
+  // A data da inspeção que já passou não vale para o que falta, que volta
+  // para a Pré-produção.
+  if (track)
     await store.update("production_tracks", track.id, {
       inspectionScheduledAt: null,
+      restAwaitingAt: new Date().toISOString(),
     });
 }
 

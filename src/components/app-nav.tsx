@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { MenuBadges } from "@/lib/nav-badges";
+import { useMenuBadges } from "./menu-badges";
 import {
   useCallback,
   useEffect,
@@ -245,6 +247,18 @@ function CountBadge({
     >
       {n > 99 ? "99+" : n}
     </span>
+  );
+}
+
+/** Os itens do menu com o balão da hora (src/components/menu-badges.tsx). */
+function withBadges<T extends NavItemView | NavEntryView>(
+  items: T[],
+  badges: MenuBadges,
+): T[] {
+  return items.map((i) =>
+    i.items
+      ? { ...i, items: withBadges(i.items, badges) }
+      : { ...i, ...(i.href ? badges[i.href] : undefined) },
   );
 }
 
@@ -754,8 +768,8 @@ function NavList({
 
 /** Barra lateral do computador (a partir do tablet). */
 export function AppSidebar({
-  entries,
-  footer,
+  entries: links,
+  footer: footerLinks,
   labels,
   account,
 }: {
@@ -771,6 +785,9 @@ export function AppSidebar({
     menu: ReactNode;
   };
 }) {
+  const badges = useMenuBadges();
+  const entries = withBadges(links, badges);
+  const footer = withBadges(footerLinks, badges);
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     try {
@@ -863,8 +880,8 @@ export function AppSidebar({
 
 /** Celular: botão que abre o painel com todo o menu e, no fim, os "extras" (idioma, demo, Sair). */
 export function MobileNav({
-  entries,
-  footer,
+  entries: links,
+  footer: footerLinks,
   labels,
   extras,
 }: {
@@ -873,6 +890,9 @@ export function MobileNav({
   labels: { open: string; close: string; main: string };
   extras?: ReactNode;
 }) {
+  const badges = useMenuBadges();
+  const entries = withBadges(links, badges);
+  const footer = withBadges(footerLinks, badges);
   const [open, setOpen] = useState(false);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);

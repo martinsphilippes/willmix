@@ -17,6 +17,8 @@ export interface UiTextValues {
   stale: string;
   /** Com {max} (MB). */
   tooBig: string;
+  /** Campo que só aceita vídeo. */
+  notVideo: string;
   camera: string;
   /** Fechar a caixa ou o painel. */
   close: string;
@@ -28,6 +30,7 @@ const UiTextsContext = createContext<UiTextValues>({
   failed: uploadFieldPt["uploadField.failed"],
   stale: uploadFieldPt["uploadField.stale"],
   tooBig: uploadFieldPt["uploadField.tooBig"],
+  notVideo: uploadFieldPt["uploadField.notVideo"],
   camera: uploadFieldPt["uploadField.camera"],
   close: uploadFieldPt["photoTap.close"],
 });

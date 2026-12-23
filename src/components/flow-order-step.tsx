@@ -234,6 +234,21 @@ export async function FlowOrderInStep({
           .orderShippingView(user, order.id)
           .catch(() => null)
       : null;
+  // O que faltou de uma inspeção parcial fica na Pré-produção (dono,
+  // 23/12/2026), de onde o Supplier abre a nova inspeção.
+  const remainder =
+    step.block === "production" &&
+    step.key === "pre-production" &&
+    order.status !== "CANCELLED"
+      ? await (
+          await import("@/lib/services/order-shipping")
+        )
+          .orderShippingView(user, order.id)
+          .then((v) => (v?.awaitingOpen ? v : null))
+          .catch(() => null)
+      : shipping?.awaitingOpen
+        ? shipping
+        : null;
   const shippingSummary =
     step.block === "production" && step.key === "booking"
       ? await (
@@ -1538,10 +1553,10 @@ export async function FlowOrderInStep({
             </>
           ) : null}
           {/* Dados do pedido para o booking (dono, 21/12/2026). */}
-          {shipping?.awaitingOpen ? (
+          {remainder ? (
             <InspectionRemainderCard
               t={t}
-              view={shipping}
+              view={remainder}
               returnTo={returnTo}
               error={notices.sheetError ?? null}
             />

@@ -727,15 +727,16 @@ export async function submitRequirementAction(form: FormData) {
       requirement.type === "photo"
         ? "photo"
         : (docTypeForKey(requirement.key) ?? "other");
+    // O vídeo da amostra: só vídeo (dono, 23/12/2026).
+    const videoOnly = baseKeyOf(requirement.key) === LANE_KEYS.sampleVideo;
     if (file instanceof File && file.size > 0) {
       const doc = await uploadDocument(user, file, {
         orderId,
         requirementId,
         type,
         // Vídeo da produção (inspeção do pedido de compra).
-        video:
-          requirement.key === PRODUCTION_VIDEO_KEY ||
-          baseKeyOf(requirement.key) === LANE_KEYS.sampleVideo,
+        video: requirement.key === PRODUCTION_VIDEO_KEY,
+        videoOnly,
       });
       documentId = doc.id;
     } else if (uploadedFileId) {
@@ -748,9 +749,8 @@ export async function submitRequirementAction(form: FormData) {
         requirementId,
         type,
         // Vídeo da produção (inspeção do pedido de compra).
-        video:
-          requirement.key === PRODUCTION_VIDEO_KEY ||
-          baseKeyOf(requirement.key) === LANE_KEYS.sampleVideo,
+        video: requirement.key === PRODUCTION_VIDEO_KEY,
+        videoOnly,
       });
       documentId = doc.id;
     } else if (uploadedPhotoId) {
@@ -761,6 +761,7 @@ export async function submitRequirementAction(form: FormData) {
         orderId,
         requirementId,
         type,
+        videoOnly,
       });
       documentId = doc.id;
     }

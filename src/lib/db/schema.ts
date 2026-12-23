@@ -3417,6 +3417,12 @@ export interface ProductionTrack extends BaseRow {
    */
   startAckAt?: string | null;
   startAckByUserId?: string | null;
+  /**
+   * Inspeção parcial (dono, 23/12/2026): o que faltou do pedido voltou para a
+   * Pré-produção e espera o Supplier abrir a nova inspeção. Anda junto com
+   * `order_shipping.awaitingOpenAt`; a ciência do início continua gravada.
+   */
+  restAwaitingAt?: string | null;
 }
 
 /*
@@ -3528,6 +3534,8 @@ export interface ShippingBox {
   /** Fechada: com a foto, as medidas e a etiqueta. */
   closedAt: string | null;
   photoDocumentId: string | null;
+  /** O vídeo da caixa (dono, 23/12/2026); as caixas de antes não têm. */
+  videoDocumentId?: string | null;
   lengthCm: number | null;
   widthCm: number | null;
   heightCm: number | null;
@@ -7653,6 +7661,7 @@ export const TABLES: Record<TableName, TableDef> = {
       updatedByUserId: id(false),
       startAckAt: datetime(),
       startAckByUserId: id(false),
+      restAwaitingAt: datetime(),
     },
     indexes: [{ key: "order_unique", type: "unique", columns: ["orderId"] }],
   },

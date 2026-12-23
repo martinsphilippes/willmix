@@ -176,6 +176,20 @@ export async function adoptSamplePickupLanesFor(
 }
 
 /**
+ * Todos os pedidos de amostras abertos (a lista do passo e o job diário): o
+ * que falta de cada produto entra sem esperar alguém abrir o pedido, e o
+ * balão do menu conta (dono, 23/12/2026).
+ */
+export async function adoptAllSamplePickupLanes(): Promise<number> {
+  const orders = await getStore().list("orders", {
+    filter: { sampleOrder: true },
+  });
+  return adoptSamplePickupLanesFor(
+    orders.filter((o) => !closed(o)).map((o) => o.id),
+  );
+}
+
+/**
  * Fecha a retirada das amostras (`samples_picked`) com a data informada nos
  * dados do pedido para o booking, quando a amostra de todo produto está
  * aprovada e os dados e as caixas do pedido também (docs/INSPECTION_SHEET.md,

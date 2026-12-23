@@ -71,12 +71,14 @@ export const pt = {
   "orderShipping.reviewHint":
     "Marque Sim ou Não em cada dado acima. Todas Sim: aprovado. Algum Não: volta ao Supplier com o motivo.",
   "orderShipping.boxPhoto": "Foto da caixa fechada",
+  "orderShipping.boxVideo.open": "Ver o vídeo da caixa",
+  "orderShipping.boxVideo": "Vídeo da caixa",
   "orderShipping.box": "Caixa {n}",
   "orderShipping.removeBox": "Tirar a caixa",
   "orderShipping.removeBoxConfirm":
     "Tirar esta caixa? O que está nela volta a faltar.",
   "orderShipping.newBoxHint":
-    "Escolha quanto de cada produto vai nesta caixa; depois de fechar, tire a foto e informe as medidas e o código da etiqueta.",
+    "Escolha quanto de cada produto vai nesta caixa; depois de fechar, tire a foto, grave o vídeo e informe as medidas e o código da etiqueta.",
   "orderShipping.lengthCm": "Comprimento (cm)",
   "orderShipping.widthCm": "Largura (cm)",
   "orderShipping.heightCm": "Altura (cm)",
@@ -99,6 +101,7 @@ export const pt = {
   "orderShipping.error.shipping_box_too_many":
     "A quantidade passa do que falta encaixotar.",
   "orderShipping.error.shipping_box_photo": "Tire a foto da caixa fechada.",
+  "orderShipping.error.shipping_box_video": "Envie o vídeo da caixa.",
   "orderShipping.error.shipping_box_size": "Informe as três medidas da caixa.",
   "orderShipping.error.shipping_box_label":
     "Informe o código da etiqueta da caixa.",
@@ -130,7 +133,7 @@ export const pt = {
     "Marque Sim ou Não em cada dado do bloco 1 e em cada caixa. Todos Sim: aprovado. Algum Não: volta ao Supplier com o motivo.",
   "orderShipping.boxes.title": "Montagem de caixas",
   "orderShipping.boxes.hint":
-    "Monte cada caixa com os produtos já aprovados: as quantidades, a foto da caixa fechada, as medidas e a etiqueta. Com todas as peças nas caixas, envie para a Wellmix validar.",
+    "Monte cada caixa com os produtos já aprovados: as quantidades, a foto da caixa fechada, o vídeo dela, as medidas e a etiqueta. Com todas as peças nas caixas, envie para a Wellmix validar.",
   "orderShipping.boxes.summary":
     "{boxes} caixa(s) · {done} de {total} peças nas caixas · {cbm} m³",
   "orderShipping.boxes.waiting":
@@ -233,12 +236,14 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.reviewHint":
     "Mark Yes or No on each item above. All Yes: approved. Any No: back to the Supplier with the reason.",
   "orderShipping.boxPhoto": "Photo of the closed carton",
+  "orderShipping.boxVideo.open": "Watch the carton video",
+  "orderShipping.boxVideo": "Video of the carton",
   "orderShipping.box": "Carton {n}",
   "orderShipping.removeBox": "Remove the carton",
   "orderShipping.removeBoxConfirm":
     "Remove this carton? What is in it goes back to missing.",
   "orderShipping.newBoxHint":
-    "Choose how much of each product goes in this carton; once closed, take the photo and enter the size and the label code.",
+    "Choose how much of each product goes in this carton; once closed, take the photo, record the video and enter the size and the label code.",
   "orderShipping.lengthCm": "Length (cm)",
   "orderShipping.widthCm": "Width (cm)",
   "orderShipping.heightCm": "Height (cm)",
@@ -261,6 +266,7 @@ export const en: Record<keyof typeof pt, string> = {
     "The quantity is more than what is left to pack.",
   "orderShipping.error.shipping_box_photo":
     "Take the photo of the closed carton.",
+  "orderShipping.error.shipping_box_video": "Send the carton video.",
   "orderShipping.error.shipping_box_size":
     "Enter the three sizes of the carton.",
   "orderShipping.error.shipping_box_label": "Enter the carton's label code.",
@@ -293,7 +299,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Mark Yes or No on each item of block 1 and on each carton. All Yes: approved. Any No: back to the Supplier with the reason.",
   "orderShipping.boxes.title": "Packing the cartons",
   "orderShipping.boxes.hint":
-    "Pack each carton with the products already approved: the quantities, the photo of the closed carton, the size and the label. With every piece in a carton, send to Wellmix to validate.",
+    "Pack each carton with the products already approved: the quantities, the photo of the closed carton, its video, the size and the label. With every piece in a carton, send to Wellmix to validate.",
   "orderShipping.boxes.summary":
     "{boxes} carton(s) · {done} of {total} pieces packed · {cbm} m³",
   "orderShipping.boxes.waiting":
@@ -393,11 +399,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.reviewHint":
     "在上面每项选择“是”或“否”。全部“是”：批准。有“否”：连同原因退回供应商。",
   "orderShipping.boxPhoto": "封箱后的照片",
+  "orderShipping.boxVideo.open": "查看箱子视频",
+  "orderShipping.boxVideo": "箱子的视频",
   "orderShipping.box": "第 {n} 箱",
   "orderShipping.removeBox": "移除该箱",
   "orderShipping.removeBoxConfirm": "移除这箱？箱内数量将重新计为未装箱。",
   "orderShipping.newBoxHint":
-    "选择每个产品装入此箱的数量；封箱后拍照并填写尺寸和标签编码。",
+    "选择每个产品装入此箱的数量；封箱后拍照、拍摄视频并填写尺寸和标签编码。",
   "orderShipping.lengthCm": "长（cm）",
   "orderShipping.widthCm": "宽（cm）",
   "orderShipping.heightCm": "高（cm）",
@@ -415,6 +423,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.error.shipping_box_empty": "箱内至少放一件。",
   "orderShipping.error.shipping_box_too_many": "数量超过剩余未装箱数量。",
   "orderShipping.error.shipping_box_photo": "请拍摄封箱照片。",
+  "orderShipping.error.shipping_box_video": "请上传箱子的视频。",
   "orderShipping.error.shipping_box_size": "请填写箱子的三个尺寸。",
   "orderShipping.error.shipping_box_label": "请填写箱子的标签编码。",
   "orderShipping.error.shipping_not_submitted": "数据尚未提交。",
@@ -436,7 +445,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "对第 1 部分的每项数据和每个箱子选择“是”或“否”。全部“是”：批准。有“否”：连同原因退回供应商。",
   "orderShipping.boxes.title": "装箱",
   "orderShipping.boxes.hint":
-    "用已获批准的产品装箱：数量、封箱后的照片、尺寸和标签。所有件数装箱后，提交给 Wellmix 审核。",
+    "用已获批准的产品装箱：数量、封箱后的照片、箱子的视频、尺寸和标签。所有件数装箱后，提交给 Wellmix 审核。",
   "orderShipping.boxes.summary":
     "{boxes} 箱 · 已装箱 {done} / {total} 件 · {cbm} m³",
   "orderShipping.boxes.waiting": "尚未获批准，不能装箱：{list}。",

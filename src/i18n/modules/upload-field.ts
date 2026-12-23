@@ -6,6 +6,8 @@ export const uploadFieldPt = {
   "uploadField.stale":
     "O portal foi atualizado. Recarregue a página e escolha o arquivo de novo.",
   "uploadField.tooBig": "Arquivo acima de {max} MB. Envie um menor.",
+  "uploadField.notVideo":
+    "Aqui só entra vídeo (MP4, MOV ou WebM). Escolha um vídeo.",
   "uploadField.camera": "Tirar foto",
   "photoTap.title": "Fotos",
   "photoTap.close": "Fechar",
@@ -20,6 +22,8 @@ export const uploadFieldEn: Record<keyof typeof uploadFieldPt, string> = {
   "uploadField.stale":
     "The portal was updated. Reload the page and choose the file again.",
   "uploadField.tooBig": "File over {max} MB. Send a smaller one.",
+  "uploadField.notVideo":
+    "Only a video goes here (MP4, MOV or WebM). Choose a video.",
   "uploadField.camera": "Take photo",
   "photoTap.title": "Photos",
   "photoTap.close": "Close",
@@ -33,6 +37,7 @@ export const uploadFieldZh: Record<keyof typeof uploadFieldPt, string> = {
   "uploadField.failed": "文件上传失败，请重新选择。",
   "uploadField.stale": "系统已更新。请刷新页面后重新选择文件。",
   "uploadField.tooBig": "文件超过 {max} MB，请上传较小的文件。",
+  "uploadField.notVideo": "此处只能上传视频（MP4、MOV 或 WebM）。请选择视频。",
   "uploadField.camera": "拍照",
   "photoTap.title": "图片",
   "photoTap.close": "关闭",

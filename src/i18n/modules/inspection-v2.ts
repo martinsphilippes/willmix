@@ -61,7 +61,6 @@ export const pt = {
     "O dígito verificador não confere: confira o código na etiqueta.",
   "inspectionV2.invalid.integer": "Informe um número inteiro maior que zero.",
   "inspectionV2.invalid.number": "Informe um número maior que zero.",
-  "inspectionV2.invalid.text": "Texto longo demais.",
   "inspectionV2.bulk.hint":
     'Marque os produtos e use "Preencher" no alto da coluna para escrever o mesmo valor em todos eles; depois, "Salvar" ou "Enviar".',
   "inspectionV2.bulk.applies":
@@ -74,7 +73,6 @@ export const pt = {
   "inspectionV2.measures.title": "Medidas da embalagem e das caixas",
   "inspectionV2.measures.hint":
     "Vão para o cadastro do produto quando ele for aprovado. Não passam pela validação.",
-  "inspectionV2.field.itemCode": "Código do item",
   "inspectionV2.field.ean13": "Código de barras do item (EAN)",
   "inspectionV2.field.dun14Master": "Código DUN da caixa master",
   "inspectionV2.field.masterQty": "Peças na caixa master",
@@ -214,7 +212,6 @@ export const en: Record<keyof typeof pt, string> = {
     "The check digit does not match: check the code on the label.",
   "inspectionV2.invalid.integer": "Enter a whole number greater than zero.",
   "inspectionV2.invalid.number": "Enter a number greater than zero.",
-  "inspectionV2.invalid.text": "Text too long.",
   "inspectionV2.bulk.hint":
     'Tick the products and use "Fill in" at the top of the column to write the same value in all of them; then "Save" or "Send".',
   "inspectionV2.bulk.applies":
@@ -227,7 +224,6 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionV2.measures.title": "Package and carton measurements",
   "inspectionV2.measures.hint":
     "They go to the product record when it is approved. They are not validated.",
-  "inspectionV2.field.itemCode": "Item code",
   "inspectionV2.field.ean13": "Item barcode (EAN)",
   "inspectionV2.field.dun14Master": "Master carton DUN code",
   "inspectionV2.field.masterQty": "Pieces in the master carton",
@@ -358,7 +354,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionV2.invalid.checkDigit": "校验位不符：请核对标签上的编码。",
   "inspectionV2.invalid.integer": "请输入大于零的整数。",
   "inspectionV2.invalid.number": "请输入大于零的数字。",
-  "inspectionV2.invalid.text": "文字过长。",
   "inspectionV2.bulk.hint":
     "勾选产品，点击列顶部的“填写”，为所有产品填写相同的值；然后点击“保存”或“提交”。",
   "inspectionV2.bulk.applies":
@@ -369,7 +364,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionV2.bulk.value": "数值",
   "inspectionV2.measures.title": "包装和箱子尺寸",
   "inspectionV2.measures.hint": "产品批准后写入产品档案。不参与审核。",
-  "inspectionV2.field.itemCode": "产品编码",
   "inspectionV2.field.ean13": "产品条形码（EAN）",
   "inspectionV2.field.dun14Master": "外箱 DUN 码",
   "inspectionV2.field.masterQty": "外箱装数",

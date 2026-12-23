@@ -69,14 +69,19 @@ export const CHAT_EXTRA_MIME = [
   "video/quicktime",
   "video/webm",
   "video/3gpp",
+  "video/x-m4v",
 ];
 
+type MimeTarget = Pick<
+  UploadInput,
+  "conversationTopicId" | "video" | "videoOnly"
+>;
+
 /** Tipos aceitos para o destino do arquivo (o chat aceita alguns a mais). */
-function acceptsMime(
-  mime: string,
-  input?: Pick<UploadInput, "conversationTopicId" | "video">,
-): boolean {
+function acceptsMime(mime: string, input?: MimeTarget): boolean {
   const m = mime.toLowerCase();
+  if (input?.videoOnly)
+    return m.startsWith("video/") && CHAT_EXTRA_MIME.includes(m);
   return (
     ALLOWED_MIME.includes(m) ||
     (!!input?.conversationTopicId && CHAT_EXTRA_MIME.includes(m)) ||
@@ -85,6 +90,10 @@ function acceptsMime(
 }
 
 export class DocumentError extends Error {}
+
+/** O que dizer de um tipo recusado: onde só cabe vídeo, isso mesmo. */
+const mimeError = (input?: MimeTarget) =>
+  new DocumentError(input?.videoOnly ? "video_only" : "mime");
 
 export interface UploadInput {
   orderId?: string | null;
@@ -101,21 +110,23 @@ export interface UploadInput {
   supplierRequestId?: string | null;
   /** Aceita vídeo (amostragem da solicitação ao fornecedor). */
   video?: boolean;
+  /**
+   * Só vídeo (dono, 23/12/2026): o vídeo do produto e o da caixa nas
+   * amostras e o da inspeção. Foto e documento são recusados.
+   */
+  videoOnly?: boolean;
   type: DocumentType;
   visibility?: Visibility;
 }
 
 /** Upload com versionamento: um novo arquivo para o mesmo requisito mantém o anterior. */
 /** Mesma checagem do upload, sem gravar: para validar antes de criar o que o arquivo acompanha. */
-export function assertUploadable(
-  file: File,
-  input?: Pick<UploadInput, "conversationTopicId" | "video">,
-): void {
+export function assertUploadable(file: File, input?: MimeTarget): void {
   if (file.size === 0) throw new DocumentError("empty");
   if (file.size > MAX_BYTES) throw new DocumentError("too_large");
   // Sem diferenciar maiúsculas: o navegador manda "macroEnabled" no .xlsm.
   const mime = (file.type || "application/octet-stream").toLowerCase();
-  if (!acceptsMime(mime, input)) throw new DocumentError("mime");
+  if (!acceptsMime(mime, input)) throw mimeError(input);
 }
 
 export async function uploadDocument(
@@ -219,7 +230,7 @@ export async function registerUploadedDocument(
   const mime = stored.mime || "application/octet-stream";
   if (!acceptsMime(mime, input)) {
     await store.removeFile(fileKey);
-    throw new DocumentError("mime");
+    throw mimeError(input);
   }
   return createDocumentRow(user, { ...stored, mime }, input, null);
 }
@@ -236,9 +247,9 @@ export async function registerUploadedPhoto(
   const stored = await getStore().statFile(fileKey);
   if (!stored) throw new DocumentError("upload_missing");
   if (await fileKeyTaken(fileKey)) throw new DocumentError("upload_missing");
-  if (!(stored.mime ?? "").startsWith("image/")) {
+  if (input.videoOnly || !(stored.mime ?? "").startsWith("image/")) {
     await getStore().removeFile(fileKey);
-    throw new DocumentError("mime");
+    throw mimeError(input);
   }
   return registerUploadedDocument(user, fileKey, input);
 }

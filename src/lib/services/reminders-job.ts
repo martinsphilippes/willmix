@@ -119,6 +119,12 @@ export const REMINDER_JOB_STEPS: readonly JobStep[] = [
     name: "artLanes",
     run: async () => (await import("./art-lanes")).adoptAllArtLanes(),
   },
+  // Os itens por produto dos pedidos de amostras de antes (docs/SAMPLE_FLOW.md).
+  {
+    name: "sampleLanes",
+    run: async () =>
+      (await import("./sample-pickup")).adoptAllSamplePickupLanes(),
+  },
   {
     name: "purchaseQuotes",
     run: async () => (await import("./purchase-quote")).sweepQuotes(),

@@ -69,6 +69,13 @@ export function PreProductionTds({
           <span className={late ? "font-medium text-amber-700" : undefined}>
             {formatDate(c.ackAt, t)}
             {late ? ` · ${t("preProduction.ack.late")}` : ""}
+            {c.rest ? (
+              <span className="mt-1 block" data-pre-production-rest>
+                <Badge tone="warning">
+                  {t("inspectionSplit.rest.waiting")}
+                </Badge>
+              </span>
+            ) : null}
           </span>
         ) : c?.canAck ? (
           <form action={acknowledgeProductionStartAction}>

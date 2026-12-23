@@ -909,6 +909,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
           },
         ],
         photoDocumentId: "qualquer",
+        videoDocumentId: "qualquer",
         lengthCm: 40,
         widthCm: 30,
         heightCm: 20,

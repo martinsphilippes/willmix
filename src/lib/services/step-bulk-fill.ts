@@ -108,12 +108,11 @@ export async function bulkFillLane(
     orderId: order.id,
     requirementId: r.id,
     type: typeOf(r),
+    videoOnly: kind === "video",
   });
   let source: Document;
   if (input.file instanceof File && input.file.size > 0) {
     if (kind === "photo" && !(input.file.type ?? "").startsWith("image/"))
-      throw new BulkFillError("mime");
-    if (kind === "video" && !(input.file.type ?? "").startsWith("video/"))
       throw new BulkFillError("mime");
     source = await docs.uploadDocument(user, input.file, target(first));
   } else if (input.uploadedPhotoId && kind !== "video") {

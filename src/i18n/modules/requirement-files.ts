@@ -5,6 +5,9 @@
 export const pt = {
   "requirement.photo.add": "Tirar ou escolher foto",
   "requirement.file.add": "Escolher arquivo",
+  "requirement.video.add": "Escolher vídeo",
+  "orders.error.video_only":
+    "Aqui só entra vídeo (MP4, MOV ou WebM). Escolha um vídeo.",
   "requirement.sending": "Enviando…",
   "requirement.file.tooBig":
     "Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado.",
@@ -47,6 +50,9 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "requirement.photo.add": "Take or choose photo",
   "requirement.file.add": "Choose file",
+  "requirement.video.add": "Choose video",
+  "orders.error.video_only":
+    "Only a video goes here (MP4, MOV or WebM). Choose a video.",
   "requirement.sending": "Sending…",
   "requirement.file.tooBig":
     "File too large (max. 50 MB). Reduce it or send a compressed PDF.",
@@ -89,6 +95,9 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "requirement.photo.add": "拍照或选择照片",
   "requirement.file.add": "选择文件",
+  "requirement.video.add": "选择视频",
+  "orders.error.video_only":
+    "此处只能上传视频（MP4、MOV 或 WebM）。请选择视频。",
   "requirement.sending": "正在发送…",
   "requirement.file.tooBig":
     "文件过大（最大 50 MB）。请压缩或发送压缩后的 PDF。",

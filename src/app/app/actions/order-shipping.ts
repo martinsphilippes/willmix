@@ -123,7 +123,11 @@ export async function openNextInspectionAction(form: FormData) {
     const { openNextInspection } =
       await import("@/lib/services/order-shipping");
     await openNextInspection(user, orderId);
-    return done(back, "opened");
+    // Aberta na Pré-produção, o trabalho segue na Inspeção.
+    return done(
+      `/app/flow/production/inspection/${orderId}#order-shipping`,
+      "opened",
+    );
   });
 }
 
@@ -169,14 +173,27 @@ export async function addShippingBoxStateAction(
     };
     const file = await oneFile(form, "photo");
     const [key] = uploadedPhotoKeys(form);
+    const film = await oneFile(form, "video");
+    // Os dois conferidos antes de gravar o primeiro.
+    if (!film) throw new Error("shipping_box_video");
+    documents.assertUploadable(film, { videoOnly: true });
     const photo = file
       ? (await documents.uploadDocument(user, file, target)).id
       : key
         ? (await documents.registerUploadedPhoto(user, key, target)).id
         : null;
+    if (!photo) throw new Error("shipping_box_photo");
+    const video = (
+      await documents.uploadDocument(user, film, {
+        ...target,
+        type: "other",
+        videoOnly: true,
+      })
+    ).id;
     await svc.addShippingBox(user, orderId, {
       items,
       photoDocumentId: photo,
+      videoDocumentId: video,
       lengthCm: num(str(form, "lengthCm")),
       widthCm: num(str(form, "widthCm")),
       heightCm: num(str(form, "heightCm")),

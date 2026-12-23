@@ -104,6 +104,19 @@ export default async function FlowStepPage({
       redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
     }
   }
+  // Pedidos de amostras de antes: as fotos, o vídeo e a aprovação de cada
+  // produto entram antes da lista (dono, 23/12/2026).
+  if (stepId(step) === "production/sample") {
+    const { adoptAllSamplePickupLanes } =
+      await import("@/lib/services/sample-pickup");
+    if ((await adoptAllSamplePickupLanes().catch(() => 0)) > 0) {
+      const query = new URLSearchParams();
+      for (const [k, v] of Object.entries(await searchParams))
+        if (typeof v === "string") query.set(k, v);
+      const qs = query.toString();
+      redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
+    }
+  }
   // O Booking do agente de carga são as solicitações que ele recebe (dono,
   // 22/12/2026; docs/FREIGHT_BOOKING.md, seção 5).
   if (stepId(step) === "production/booking" && user.role === "logistics")

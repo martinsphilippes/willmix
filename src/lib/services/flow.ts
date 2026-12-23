@@ -298,7 +298,8 @@ export const flowPreProductionCasesFor = cache(
     if (!wellmix && !user.partyId) return [];
     const { ownsParty } = await import("@/lib/auth/profile-view");
     const { preProductionApplies } = await import("./flow-contribution");
-    const { autoPreProduction } = await import("@/lib/pre-production");
+    const { autoPreProduction, preProductionDone, restInPreProduction } =
+      await import("@/lib/pre-production");
     const store = getStore();
     const paid = await store.list("requirements", {
       filter: { key: "down_payment", status: "done" },
@@ -321,7 +322,10 @@ export const flowPreProductionCasesFor = cache(
       // Pedido de compra (dono, 18/12/2026): nada a fazer do lado da
       // Wellmix; o Supplier dá ciência de que a produção começou.
       const auto = autoPreProduction(order);
-      if (auto ? wellmix || !!track?.startAckAt : !!track?.etd) continue;
+      if (auto ? wellmix || preProductionDone(track) : !!track?.etd) continue;
+      // O que faltou da inspeção parcial espera o Supplier abrir a nova
+      // inspeção, na tela do pedido no passo (dono, 23/12/2026).
+      const rest = auto && restInPreProduction(track);
       const since = paid.find((r) => r.orderId === order.id);
       out.push({
         kind: "preproduction_plan",
@@ -329,13 +333,15 @@ export const flowPreProductionCasesFor = cache(
         detail: "",
         text: {
           title: "flow.preproduction.title",
-          detail: auto
-            ? "flow.preproduction.ackMine"
-            : "flow.preproduction.detail",
+          detail: rest
+            ? "flow.preproduction.restMine"
+            : auto
+              ? "flow.preproduction.ackMine"
+              : "flow.preproduction.detail",
           values: { n: order.number },
         },
         link: auto
-          ? "/app/flow/production/pre-production"
+          ? `/app/flow/production/pre-production${rest ? `/${order.id}` : ""}`
           : `/app/orders/${order.id}#production`,
         dueAt: null,
         overdue: false,
@@ -343,7 +349,11 @@ export const flowPreProductionCasesFor = cache(
         orderId: order.id,
         customerId: order.customerId,
         ownerUserId: order.ownerUserId ?? null,
-        sinceAt: since?.submittedAt ?? since?.updatedAt ?? null,
+        sinceAt:
+          (rest ? track?.restAwaitingAt : null) ??
+          since?.submittedAt ??
+          since?.updatedAt ??
+          null,
         group: "preproduction_plan",
         due: "none",
         daysLeft: null,

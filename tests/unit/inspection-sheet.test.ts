@@ -80,7 +80,6 @@ describe("inspeção pelo mapa: o que se pede", () => {
     ]);
     expect(INSPECTION_UPLOAD_SLOTS.at(-1)?.key).toBe("video");
     expect(INSPECTION_CHECK_FIELDS).toEqual([
-      "itemCode",
       "ean13",
       "dun14Master",
       "masterQty",
@@ -112,10 +111,8 @@ describe("inspeção pelo mapa: o que se pede", () => {
 
   it("o Supplier informa os dados do mapa mesmo quando o portal os tem; as medidas só o que falta", () => {
     const r = row();
-    expect(r.cells.itemCode).toMatchObject({
-      value: "WX2020",
-      fillable: false,
-    });
+    // O código só identifica o produto: não se informa nem se valida.
+    expect(r.code).toBe("WX2020");
     expect(r.missingFields).toEqual([
       "ean13",
       "dun14Master",
@@ -189,7 +186,14 @@ describe("validação por evidência", () => {
       COMMERCIAL_KEY,
       "video",
     ]);
-    expect(r.evidence).toContain("f.itemCode");
+    expect(r.evidence).not.toContain("f.itemCode");
+    // O Não que o código levou antes de sair não segura mais o produto.
+    const old = { ok: false, note: "?", byUserId: "u", at: "" };
+    expect(
+      sheetStatusOf(
+        sheet({ status: "submitted", review: { "f.itemCode": old } }),
+      ),
+    ).toBe("submitted");
     expect(r.evidence).not.toContain("f.dun14Inner");
     expect(r.pendingReview).toEqual(r.evidence);
   });
@@ -217,12 +221,11 @@ describe("validação por evidência", () => {
       return autoApprovedEvidence(r, review);
     };
     const good = sent({ ean13: "7891234567895", grossUnitKg: "0.61" });
-    expect(good).toContain("f.itemCode");
     expect(good).toContain("f.ean13");
     expect(good).toContain("f.grossUnitKg");
     // Sem o dado informado, ou fora da regra: a Wellmix decide.
     const bad = sent({ ean13: "7891234567888", grossUnitKg: "0.9" });
-    expect(bad).toEqual(["f.itemCode"]);
+    expect(bad).toEqual([]);
     // O que já levou um Não volta para uma pessoa.
     expect(
       sent(

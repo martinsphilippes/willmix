@@ -1479,6 +1479,28 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     );
 
     // O que falta espera o Supplier abrir a nova inspeção; só ele abre.
+    // Enquanto isso, ele está na Pré-produção, com o Supplier (dono,
+    // 23/12/2026), e não na Inspeção.
+    expect((await milestone(order.id, "pre-production"))?.status).toBe(
+      "active",
+    );
+    expect(await milestone(order.id, "inspection")).toBeUndefined();
+    const { flowPreProductionCasesFor } = await import("@/lib/services/flow");
+    const caseOf = async (user: User) =>
+      (await flowPreProductionCasesFor(user)).find(
+        (c) => c.orderId === order.id,
+      );
+    expect((await caseOf(supplierA))?.text?.detail).toBe(
+      "flow.preproduction.restMine",
+    );
+    expect(await caseOf(admin)).toBeUndefined();
+    const { inspectionSheetTasks } =
+      await import("@/lib/services/inspection-sheet");
+    expect(
+      (await inspectionSheetTasks(supplierA)).some(
+        (x) => x.order.id === order.id,
+      ),
+    ).toBe(false);
     expect(again.awaitingOpen).toBe(true);
     expect(again.canFill).toBe(false);
     expect(again.canOpen).toBe(true);
@@ -1490,6 +1512,10 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const opened = (await ship.orderShippingView(supplierA, order.id))!;
     expect(opened.awaitingOpen).toBe(false);
     expect(opened.canFill).toBe(true);
+    // Aberta, a Pré-produção conclui e o pedido volta para a Inspeção.
+    expect((await milestone(order.id, "pre-production"))?.status).toBe("done");
+    expect((await milestone(order.id, "inspection"))?.status).toBe("active");
+    expect(await caseOf(supplierA)).toBeUndefined();
 
     // Na lista do passo, o original fica parcialmente concluído.
     const { splitProgressOf } =
