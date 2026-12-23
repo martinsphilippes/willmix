@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import {
   INSPECTION_CHECK_FIELDS,
   parseSheetValue,
+  systemFor,
   withinTolerance,
 } from "@/lib/inspection-sheet";
 
@@ -39,7 +40,11 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ out: false });
   }
-  const out = !withinTolerance(field, typed, line.row.cells[field].system);
+  const out = !withinTolerance(
+    field,
+    typed,
+    systemFor(line.row, field, typed, line.row.cells[field].system),
+  );
   return NextResponse.json(
     { out },
     { headers: { "Cache-Control": "no-store" } },

@@ -6,6 +6,7 @@ import {
   REQUEST_EXTRA_DEFAULTS,
   type Order,
   type OrderItem,
+  type OrderShipping,
   type User,
 } from "@/lib/db";
 import type { Translate } from "@/i18n";
@@ -15,6 +16,7 @@ import {
   splitQuantities,
   type SplitLine,
 } from "@/lib/inspection-split";
+import { sheetStatusOf } from "@/lib/inspection-sheet";
 import { audit } from "./audit";
 import { notify, notifyWellmix } from "./notifications";
 
@@ -50,6 +52,15 @@ export async function takenBySplits(
   return (await splitTakes(orderId)).pieces;
 }
 
+/** O que uma inspeção levou de cada item do pedido. */
+export interface PartTake {
+  orderId: string;
+  part: number;
+  pieces: Map<string, number>;
+  /** Caixas, na chave do item do pedido em que a linha dela ficou. */
+  cartons: Map<string, number>;
+}
+
 /**
  * O que as inspeções anteriores já levaram de cada item: as peças e, por cor,
  * as peças de cada cor (dono, 21/12/2026).
@@ -57,17 +68,36 @@ export async function takenBySplits(
 export async function splitTakes(orderId: string): Promise<{
   pieces: Map<string, number>;
   colors: Map<string, Map<string, number>>;
+  /** O que cada inspeção já feita levou de cada item, em ordem. */
+  parts: PartTake[];
 }> {
   const store = getStore();
   const pieces = new Map<string, number>();
   const colors = new Map<string, Map<string, number>>();
-  const splits = await store
-    .list("orders", { filter: { splitOfOrderId: orderId } })
-    .catch(() => [] as Order[]);
-  const live = splits.filter((o) => o.status !== "CANCELLED");
-  if (!live.length) return { pieces, colors };
-  const items = await store.list("order_items", {
-    filter: { orderId: live.map((o) => o.id) },
+  const live = (await splitsOf(orderId)).filter(
+    (o) => o.status !== "CANCELLED",
+  );
+  if (!live.length) return { pieces, colors, parts: [] };
+  const ids = live.map((o) => o.id);
+  const [items, shippings] = await Promise.all([
+    store.list("order_items", { filter: { orderId: ids } }),
+    store
+      .list("order_shipping", { filter: { orderId: ids } })
+      .catch(() => [] as OrderShipping[]),
+  ]);
+  const parts = live.map((o, index): PartTake => {
+    const own = items.filter((i) => i.orderId === o.id && i.sourceItemId);
+    const cartons = shippings.find((s) => s.orderId === o.id)?.cartons ?? null;
+    return {
+      orderId: o.id,
+      part: o.inspectionPart ?? index + 1,
+      pieces: new Map(own.map((i) => [i.sourceItemId!, i.quantity])),
+      cartons: new Map(
+        own
+          .filter((i) => cartons?.[i.id])
+          .map((i) => [i.sourceItemId!, cartons![i.id]]),
+      ),
+    };
   });
   for (const i of items) {
     if (!i.sourceItemId) continue;
@@ -77,7 +107,7 @@ export async function splitTakes(orderId: string): Promise<{
       byColor.set(c.color, (byColor.get(c.color) ?? 0) + c.quantity);
     colors.set(i.sourceItemId, byColor);
   }
-  return { pieces, colors };
+  return { pieces, colors, parts };
 }
 
 /** Os pedidos que nasceram das inspeções do pedido, em ordem. */
@@ -179,15 +209,7 @@ export async function applyInspectionSplit(
   await syncMilestones(split.id);
 
   if (last) await finishOriginal(actor, original, part);
-  else
-    await reopenOriginal(
-      original,
-      new Set(
-        view.cartonLines
-          .filter((l) => exhausts(l.items, inspected))
-          .map((l) => l.key),
-      ),
-    );
+  else await reopenOriginal(original);
   await syncMilestones(original.id);
 
   const pieces = [...inspected.values()].reduce((a, n) => a + n, 0);
@@ -410,6 +432,7 @@ async function copyState(
     void _u;
     await store.create("inspection_sheets", {
       ...rest,
+      status: sheetStatusOf(sheet),
       orderId: split.id,
       orderItemId: to,
     } as never);
@@ -458,10 +481,10 @@ async function copyState(
 
 /**
  * O original volta para a Pré-produção com o que falta e espera o Supplier
- * abrir a nova inspeção.
- * O produto já todo inspecionado (`done`, a chave da linha) segue aprovado.
+ * abrir a nova inspeção. O relatório de cada produto segue aprovado (dono,
+ * 23/12/2026): na nova inspeção o Supplier só informa as caixas que vão sair.
  */
-async function reopenOriginal(original: Order, done: ReadonlySet<string>) {
+async function reopenOriginal(original: Order) {
   const store = getStore();
   const reqs = await store.list("requirements", {
     filter: { orderId: original.id },
@@ -479,19 +502,6 @@ async function reopenOriginal(original: Order, done: ReadonlySet<string>) {
         submittedAt: null,
         note: "Inspeção parcial: o que falta volta a ser inspecionado",
       });
-  for (const sheet of await store
-    .list("inspection_sheets", { filter: { orderId: original.id } })
-    .catch(() => [])) {
-    if (done.has(sheet.orderItemId)) continue;
-    // O que a Wellmix aprovou fica aprovado (dono, 21/12/2026): o Supplier
-    // muda só o que for novo, e só isso volta para a conferência.
-    await store.update("inspection_sheets", sheet.id, {
-      status: "draft",
-      reviewNote: null,
-      submittedAt: null,
-      submittedByUserId: null,
-    } as never);
-  }
   const [shipping] = await store
     .list("order_shipping", { filter: { orderId: original.id }, limit: 1 })
     .catch(() => []);

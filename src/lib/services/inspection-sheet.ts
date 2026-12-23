@@ -280,7 +280,6 @@ export async function inspectionSheetView(
       .filter((p): p is Product => !!p);
     const product = groupProducts[0] ?? null;
     const sheet = sheets.find((s) => s.orderItemId === item.id) ?? null;
-    const legacy = (sheet?.model ?? 1) < INSPECTION_MODEL;
     const photos: Record<string, Document[]> = {};
     for (const slot of INSPECTION_UPLOAD_SLOTS)
       photos[slot.key] = (sheet?.photos?.[slot.key] ?? [])
@@ -311,11 +310,14 @@ export async function inspectionSheetView(
       product,
       products: groupProducts,
       sheet:
-        legacy && sheet ? { ...sheet, status: sheetStatusOf(sheet) } : sheet,
+        sheet && sheetStatusOf(sheet) !== sheet.status
+          ? { ...sheet, status: sheetStatusOf(sheet) }
+          : sheet,
       row: sheetRow({
         order,
         item,
         product,
+        products: groupProducts,
         variants: group.length,
         sheet,
         hasCommercial: !!commercialId,

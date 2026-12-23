@@ -235,6 +235,43 @@ describe("validação por evidência", () => {
     ).not.toContain("f.ean13");
   });
 
+  it("o EAN e o DUN de qualquer variação da linha batem com o portal", () => {
+    const products = [
+      product,
+      { ...product, ean: "7891234567888", dun14Master: "17891234567885" },
+    ];
+    const read = (ean13: string, over: Partial<SheetRowInput> = {}) =>
+      row({ products, sheet: sheet({ values: { ean13 } }), ...over }).cells
+        .ean13;
+    expect(read("7891234567888").outOfRange).toBe(false);
+    expect(read("7891234567888").system).toBe("7891234567888");
+    expect(read("7891234567895").outOfRange).toBe(false);
+    // De nenhuma delas, ou numa linha de uma variação só: diferente.
+    expect(read("7891234567871").outOfRange).toBe(true);
+    expect(read("7891234567888", { products: [product] }).outOfRange).toBe(
+      true,
+    );
+  });
+
+  it("o relatório já aprovado que voltou a rascunho segue aprovado", () => {
+    const yes = { ok: true, note: null, byUserId: "u", at: "" };
+    const old = { status: "draft" as const, model: INSPECTION_MODEL };
+    const at = "2026-12-23T03:20:34.509Z";
+    expect(
+      sheetStatusOf({ ...old, review: { video: yes }, reviewedAt: at }),
+    ).toBe("approved");
+    // Um dado mudado depois, ou nunca conferido: rascunho mesmo.
+    expect(
+      sheetStatusOf({
+        ...old,
+        review: { video: yes, assortment: { ...yes, ok: null } },
+        reviewedAt: at,
+      }),
+    ).toBe("draft");
+    expect(sheetStatusOf({ ...old, review: {}, reviewedAt: at })).toBe("draft");
+    expect(sheetStatusOf({ ...old, review: { video: yes } })).toBe("draft");
+  });
+
   it("na restrição o Supplier mexe só no que foi recusado (e nas medidas)", () => {
     const r = row({
       sheet: sheet({

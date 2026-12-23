@@ -17,7 +17,7 @@ export const pt = {
   "inspectionSplit.rest.col": "Peças que faltam",
   "inspectionSplit.open": "Abrir nova inspeção com o que falta",
   "inspectionSplit.open.hint":
-    "Estas peças ficaram fora da inspeção anterior e continuam neste pedido, na Pré-produção. Quando estiverem prontas, abra a nova inspeção para enviar as fotos, os dados e as caixas.",
+    "Estas peças ficaram fora da inspeção anterior e continuam neste pedido, na Pré-produção. Quando estiverem prontas, abra a nova inspeção e informe só as caixas que vão sair: as fotos e os dados já aprovados continuam valendo.",
   "inspectionSplit.open.waiting":
     "Estas peças ficaram fora da inspeção anterior. Aguardando o Supplier abrir a nova inspeção.",
   "inspectionSplit.notify.subject": "Pedido #{n}: inspeção {part} aprovada",
@@ -229,7 +229,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.rest.col": "Pieces left",
   "inspectionSplit.open": "Open a new inspection with the rest",
   "inspectionSplit.open.hint":
-    "These pieces were left out of the previous inspection and stay in this order, in Pre-production. When they are ready, open the new inspection to send the photos, the data and the cartons.",
+    "These pieces were left out of the previous inspection and stay in this order, in Pre-production. When they are ready, open the new inspection and enter only the cartons that will leave: the photos and data already approved remain valid.",
   "inspectionSplit.open.waiting":
     "These pieces were left out of the previous inspection. Waiting for the Supplier to open the new inspection.",
   "inspectionSplit.notify.subject": "Order #{n}: inspection {part} approved",
@@ -440,7 +440,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.rest.col": "剩余件数",
   "inspectionSplit.open": "用剩余部分开启新的验货",
   "inspectionSplit.open.hint":
-    "这些件数未包含在上次验货中，仍保留在本订单的产前阶段。准备好后，请开启新的验货并提交照片、数据和箱数。",
+    "这些件数未包含在上次验货中，仍保留在本订单的产前阶段。准备好后，请开启新的验货，只需填写本次出货的箱数：已批准的照片和数据继续有效。",
   "inspectionSplit.open.waiting":
     "这些件数未包含在上次验货中。等待供应商开启新的验货。",
   "inspectionSplit.notify.subject": "订单 #{n}：第 {part} 次验货已批准",
