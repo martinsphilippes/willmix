@@ -91,7 +91,12 @@ async function completeOrder(orderId: string) {
     if (pending.length === 0) return;
     // Inspeção: o relatório por produto, enviado e validado.
     if (stage.key === "INSPECTION") {
-      await sendInspectionSheet(admin, orderId, admin);
+      // Só o Supplier do pedido preenche (dono, 23/12/2026).
+      const [supplier] = await store.list("users", {
+        filter: { partyId: progress.order.supplierId!, role: "supplier" },
+        limit: 1,
+      });
+      await sendInspectionSheet(supplier, orderId, admin);
       continue;
     }
     // Fase 5d: os passos do embarque, do desembaraço e da NF fazem parte dos

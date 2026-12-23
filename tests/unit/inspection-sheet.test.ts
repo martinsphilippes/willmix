@@ -6,6 +6,7 @@ import {
   INSPECTION_PHOTO_SLOTS,
   INSPECTION_UPLOAD_SLOTS,
   canEditEvidence,
+  autoApprovedEvidence,
   inspectionGroups,
   parseSheetValue,
   productPatchOf,
@@ -202,6 +203,33 @@ describe("validação por evidência", () => {
     expect(reviewOutcome(keys, { a: { ok: true }, b: { ok: false } })).toBe(
       "rejected",
     );
+    // Um Não volta na hora, mesmo com o resto sem decisão (dono, 23/12/2026).
+    expect(reviewOutcome(keys, { a: { ok: false } })).toBe("rejected");
+    const no = { ok: false, note: "código errado", byUserId: "u", at: "" };
+    const stuck = sheet({ status: "submitted", review: { package_label: no } });
+    expect(sheetStatusOf(stuck)).toBe("rejected");
+    expect(canEditEvidence(row({ sheet: stuck }), "package_label")).toBe(true);
+  });
+
+  it("o dado que bate com o do portal recebe Sim sozinho no envio", () => {
+    const sent = (values: Record<string, string>, review = {}) => {
+      const r = row({ sheet: sheet({ status: "draft", values, review }) });
+      return autoApprovedEvidence(r, review);
+    };
+    const good = sent({ ean13: "7891234567895", grossUnitKg: "0.61" });
+    expect(good).toContain("f.itemCode");
+    expect(good).toContain("f.ean13");
+    expect(good).toContain("f.grossUnitKg");
+    // Sem o dado informado, ou fora da regra: a Wellmix decide.
+    const bad = sent({ ean13: "7891234567888", grossUnitKg: "0.9" });
+    expect(bad).toEqual(["f.itemCode"]);
+    // O que já levou um Não volta para uma pessoa.
+    expect(
+      sent(
+        { ean13: "7891234567895" },
+        { "f.ean13": { ok: null, prevNote: "errado", byUserId: null, at: "" } },
+      ),
+    ).not.toContain("f.ean13");
   });
 
   it("na restrição o Supplier mexe só no que foi recusado (e nas medidas)", () => {
