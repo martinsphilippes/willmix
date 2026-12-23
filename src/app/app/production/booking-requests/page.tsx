@@ -32,10 +32,8 @@ import {
 } from "@/components/ui";
 import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
-import {
-  FreightBookingBuilder,
-  type BuilderTexts,
-} from "@/components/freight-booking-builder";
+import { FreightBookingBuilder } from "@/components/freight-booking-builder";
+import type { BuilderTexts } from "@/lib/freight-builder-texts";
 import {
   BOOKING_ANSWER_STATES,
   type BookingAnswerState,
@@ -50,6 +48,7 @@ import {
   ensureAirBookings,
   logisticsAgents,
 } from "@/lib/services/freight-booking";
+import { withLoadUnits } from "@/lib/services/freight-split";
 import { flowPartnerAllFor } from "@/lib/services/flow";
 import { getStore } from "@/lib/db";
 import { answerLabel, answerTone } from "./_answer";
@@ -396,6 +395,21 @@ export default async function BookingRequestsPage({
     ],
   };
   const container = pool.container;
+  // Os produtos de cada inspeção, para dividir o plano (seção 8): só nos
+  // grupos que dão dois containers ou mais.
+  const rowsOf = new Map(
+    await Promise.all(
+      groups.map(
+        async (g) =>
+          [
+            g.key,
+            container && g.totalCbm >= container.capacityCbm * 1.9
+              ? await withLoadUnits(user, g.candidates)
+              : g.candidates.map((c) => ({ ...c, units: [] })),
+          ] as const,
+      ),
+    ),
+  );
   const texts: BuilderTexts = {
     useSuggestion: t("freightBooking.suggestion.use"),
     colPick: t("freightBooking.col.pick"),
@@ -429,6 +443,20 @@ export default async function BookingRequestsPage({
     agentChoose: t("freightBooking.agent.choose"),
     notes: t("freightBooking.notes"),
     save: t("freightBooking.save"),
+    splitTitle: t("freightBooking.split.title"),
+    splitOpen: t("freightBooking.split.open"),
+    splitClose: t("freightBooking.split.close"),
+    splitHint: t("freightBooking.split.hint"),
+    splitRequest: t("freightBooking.split.request"),
+    splitAdd: t("freightBooking.split.add"),
+    splitRemove: t("freightBooking.split.remove"),
+    splitSum: t("freightBooking.split.sum"),
+    splitOver: t("freightBooking.split.over"),
+    splitRest: t("freightBooking.split.rest"),
+    splitCut: t("freightBooking.split.cut"),
+    splitImpossible: t("freightBooking.split.impossible"),
+    splitInspections: t("freightBooking.split.inspections"),
+    splitSave: t("freightBooking.split.save"),
   };
   const num = (n: number, d = 2) =>
     n.toLocaleString(t.intl, { maximumFractionDigits: d });
@@ -619,7 +647,7 @@ export default async function BookingRequestsPage({
                 {container && can(user, "freightBooking.manage") ? (
                   <FreightBookingBuilder
                     groupKey={g.key}
-                    rows={g.candidates}
+                    rows={rowsOf.get(g.key) ?? []}
                     capacityCbm={container.capacityCbm}
                     maxWeightKg={container.maxWeightKg ?? null}
                     containerCode={container.code}

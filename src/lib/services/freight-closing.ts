@@ -249,6 +249,42 @@ const readLock = async (): Promise<Lock> => {
   );
 };
 
+/** Pega a vez de mexer na fila; falso = outra passada está com ela. */
+async function takeClosingLock(settleMs: number): Promise<boolean> {
+  const lock = await readLock();
+  if (lock.lockUntil && Date.parse(lock.lockUntil) > Date.now()) return false;
+  const token = randomBytes(8).toString("hex");
+  try {
+    await setRawSetting(LOCK_KEY, {
+      lockUntil: new Date(Date.now() + LOCK_MS).toISOString(),
+      lockToken: token,
+    });
+  } catch (error) {
+    // Duas passadas criando a trava ao mesmo tempo: a outra ficou com ela.
+    if ((await readLock()).lockToken) return false;
+    throw error;
+  }
+  if (settleMs > 0) await new Promise((r) => setTimeout(r, settleMs));
+  return (await readLock()).lockToken === token;
+}
+
+const freeClosingLock = () =>
+  setRawSetting(LOCK_KEY, { lockUntil: null, lockToken: null });
+
+/**
+ * Roda com o fechamento automático parado: a divisão do plano (seção 8) mexe
+ * nas inspeções da fila e o portal não pode fechá-las no meio.
+ */
+export async function withClosingPaused<T>(fn: () => Promise<T>): Promise<T> {
+  if (!(await takeClosingLock(200)))
+    throw new FreightBookingError("freight_booking_busy");
+  try {
+    return await fn();
+  } finally {
+    await freeClosingLock();
+  }
+}
+
 export interface ClosingSweep {
   ran: boolean;
   sent: number;
@@ -273,21 +309,7 @@ export async function sweepFreightClosing({
     expired: 0,
     failed: 0,
   };
-  const lock = await readLock();
-  if (lock.lockUntil && Date.parse(lock.lockUntil) > Date.now()) return out;
-  const token = randomBytes(8).toString("hex");
-  try {
-    await setRawSetting(LOCK_KEY, {
-      lockUntil: new Date(Date.now() + LOCK_MS).toISOString(),
-      lockToken: token,
-    });
-  } catch (error) {
-    // Duas passadas criando a trava ao mesmo tempo: a outra ficou com ela.
-    if ((await readLock()).lockToken) return out;
-    throw error;
-  }
-  if (settleMs > 0) await new Promise((r) => setTimeout(r, settleMs));
-  if ((await readLock()).lockToken !== token) return out;
+  if (!(await takeClosingLock(settleMs))) return out;
   out.ran = true;
   try {
     const store = getStore();
@@ -330,7 +352,7 @@ export async function sweepFreightClosing({
       if (!a.baseOrderIds.some((id) => queue.has(id)))
         await store.update("freight_advances", a.id, { status: "cancelled" });
   } finally {
-    await setRawSetting(LOCK_KEY, { lockUntil: null, lockToken: null });
+    await freeClosingLock();
   }
   return out;
 }

@@ -184,6 +184,7 @@ export async function OrderOriginLinks({
         "sampleIndex",
         "sampleUrgent",
         "inspectionPart",
+        "inspectionLabel",
       ],
       {
         filter: { parentOrderId: rootId },

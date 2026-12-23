@@ -12,6 +12,8 @@
 
 - **Seleção de Booking é um passo próprio** (dono, 23/12/2026): item do menu entre Produção e Booking, com esta tela. O pedido fica nela até a solicitação ser enviada e só então entra no Booking (`bookingHeldIds`); devolvida pelo agente ou cancelada, ele volta. O balão conta o que a Wellmix precisa fazer (`freight_booking`): o grupo cheio a que falta dado e a solicitação sem agente ou devolvida. O agente de carga segue respondendo no item Booking dele.
 
+- **O plano que não fecha numa solicitação se divide em duas ou mais** (dono, 23/12/2026, seção 8): na aba Montar, a Wellmix marca as inspeções e escolhe só **quantos containers ficam em cada solicitação**; o portal reparte a carga por produto, cortando o mínimo de produtos, e grava um rascunho para cada uma. A inspeção que fica em mais de uma é dividida em partes do mesmo pedido (Inspeção 1A e 1B).
+
 <!-- fim da regra -->
 
 Depois da Inspeção aprovada, o portal junta as inspeções em containers cheios, fecha a solicitação quando a regra é atingida e a envia **sozinho** ao Operador de Carga (o agente de carga), com a ficha "Booking Request". A Wellmix acompanha e ainda pode montar à mão. A **amostra emergencial** vai direto, sozinha, como solicitação do tipo **Aéreo** (`ensureAirBookings`).
@@ -20,7 +22,7 @@ Depois da Inspeção aprovada, o portal junta as inspeções em containers cheio
 
 - Uma solicitação é de um **Supplier + local de envio do container + porto de destino + Família** (`groupKeyOf`); nada se mistura. Os quatro vêm da Inspeção aprovada (docs/INSPECTION_SHEET.md, seção 11).
 - A **Família** é a do cadastro (dono, 23/12/2026), a mesma da Trade Sales, do book e do parceiro: sai da Categoria do grupo do produto pelo mapeamento de `/app/registry/family`. As quatro categorias fixas daqui saíram e viraram as quatro Famílias de partida. Mudar o mapeamento reagrupa os pedidos que ainda não estão numa solicitação; a solicitação gravada fica com a Família dela (`freight_bookings.category`).
-- O que entra inteiro é a **Inspeção**, não o pedido: o pedido dividido em inspeções parciais (seção 7) entra uma parte por vez. Uma inspeção fica numa solicitação viva por vez.
+- O que entra inteiro é a **Inspeção**, não o pedido: o pedido dividido em inspeções parciais (seção 7) entra uma parte por vez. Uma inspeção fica numa solicitação viva por vez; para ficar em mais de uma, ela é dividida (seção 8).
 - O produto **não passa da Inspeção** sem as peças da caixa master e o CBM (`inspection_sheet_missing_packing`).
 - De 1 a 5 containers inteiros, cada um com 98% ou mais (`MIN_CONTAINER_SHARE`), do container de referência das Configurações (40HC). O **peso** acima do limite do container impede (`over_weight`).
 
@@ -85,7 +87,7 @@ O documento do booking (Freight Reference) é obrigatório com o número nos doi
 
 - Tabelas `freight_bookings`, `freight_advances` e `party_contacts` (a coluna `freight_bookings.familyCode` ficou no banco, sem uso).
 - Regras puras: `src/lib/freight-booking.ts`. Serviços: `src/lib/services/freight-booking.ts` (fila, ficha, envio, resposta) e `src/lib/services/freight-closing.ts` (fechamento e adiantamento). PDF: `src/lib/freight-sheet-pdf.ts`. Textos: `src/i18n/modules/freight-booking.ts`, `freight-closing.ts` e `freight-answer.ts`.
-- Testes: `tests/unit/freight-booking-rules.test.ts`, `freight-booking.test.ts` e `freight-closing.test.ts`.
+- Testes: `tests/unit/freight-booking-rules.test.ts`, `freight-booking.test.ts`, `freight-closing.test.ts` e `freight-split.test.ts`.
 
 ### Leituras confirmadas pelo dono (22/12/2026)
 
@@ -129,3 +131,15 @@ Como funciona:
 
 - **Cores**: na parcial, o item com mais de uma cor que não vai inteiro pede ao Supplier as peças de cada cor inspecionadas (cada uma até o que falta dela, a soma igual às peças do item nesta inspeção; `order_shipping.colorPieces`, `needsColors`, `colorsValid`). A parte leva essas cores; o item que vai com tudo o que falta leva o que falta de cada cor (`remainingColors`, pelo que as partes anteriores já levaram, `splitTakes`). As cores entram no Sim ou Não das caixas do produto.
 - **Reaproveitar o aprovado** (dono, 23/12/2026): na inspeção seguinte o Supplier só informa as **caixas que vão sair**. O relatório de cada produto (fotos, vídeo, EAN e demais dados) segue aprovado, com o que foi enviado na primeira, sem reenvio nem nova conferência. O relatório que a regra anterior (21/12) tinha posto de volta em rascunho, com tudo aprovado, também vale como aprovado (`sheetStatusOf`; leitura que sai quando não houver mais pedido partido antes de 23/12/2026). Nos dados do pedido para o booking, o local, os portos, o contato e a carga perigosa ficam como estavam; as caixas e as cores são de cada inspeção.
+
+## 8. Dividir o plano em duas ou mais solicitações (dono, 23/12/2026)
+
+O caso que pediu a regra: o #10000024 tinha três inspeções com 407 m³, 6 containers, e só a primeira já passava de 4. Nenhuma combinação de inspeções inteiras fechava de 1 a 5 containers com 98%.
+
+- **Onde**: `/app/production/booking-requests`, aba Montar. Quando os marcados dão 2 containers cheios ou mais, aparece "Dividir em mais de uma solicitação". Abre sozinho se o plano não fecha numa só; se fecha, a Wellmix abre com "Dividir este plano".
+- **O que a Wellmix escolhe**: quantas solicitações (de 2 a 10) e os containers de cada uma (de 1 a 5). O portal já propõe a divisão que corta menos produtos.
+- **O que o portal faz** (`splitBooking`, `src/lib/freight-split.ts`, a mesma conta na tela e no servidor): junta o mesmo produto das inspeções marcadas, põe os produtos inteiros que cabem e só corta um para fechar o container. Cada solicitação segue as regras de sempre: 98% por container e o peso. O que não enche outro container **fica na fila**.
+- **A inspeção dividida** (`divideInspection`, `src/lib/services/inspection-split.ts`): cada parte é uma inspeção do mesmo pedido, com as caixas, as peças, as cores, o relatório e os totais dela, e segue sozinha até o recebimento. O nome guarda o número da inspeção: 1A, 1B (`orders.inspectionLabel`, `inspectionTag`); a contagem de inspeções não muda (`countInspections`). O pedido inspecionado inteiro, sem inspeção à parte, ganha as partes dele aqui. O pedido não muda, e nada vai ao Sankhya. As variações e as cores vão em ordem, uma depois da outra.
+- **Não se divide** a amostra nem a inspeção cujas caixas por produto não batem com os totais aprovados: vão inteiras.
+- O resultado são **rascunhos**: a Wellmix confere e envia cada um. Enquanto divide, o fechamento automático fica parado (`withClosingPaused`). Cancelar um rascunho devolve as partes à fila; elas não se juntam de novo.
+- Fica na Auditoria (`order.inspection_divided`).

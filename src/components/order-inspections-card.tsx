@@ -7,6 +7,7 @@ import {
   orderMilestoneText,
   type MilestoneKey,
 } from "@/lib/milestones";
+import { inspectionNumber, inspectionTag } from "@/lib/order-kind";
 import { splitsOf } from "@/lib/services/inspection-split";
 import { Badge, Card, Table, Td, TextLink, Th } from "./ui";
 
@@ -26,9 +27,9 @@ export async function OrderInspectionsCard({
   t: Translate;
 }) {
   const ownerId = order.splitOfOrderId ?? order.id;
-  const parts = (await splitsOf(ownerId)).filter(
-    (o) => o.status !== "CANCELLED" && canViewOrder(user, o),
-  );
+  const parts = (await splitsOf(ownerId))
+    .filter((o) => o.status !== "CANCELLED" && canViewOrder(user, o))
+    .sort((a, b) => inspectionNumber(a) - inspectionNumber(b));
   if (!parts.length) return null;
   const items = await getStore().list("order_items", {
     filter: { orderId: [ownerId, ...parts.map((p) => p.id)] },
@@ -60,7 +61,7 @@ export async function OrderInspectionsCard({
           <tbody>
             {parts.map((p) => {
               const label = t("inspectionSplit.kindAlone", {
-                part: p.inspectionPart ?? 0,
+                part: inspectionTag(p),
               });
               return (
                 <tr key={p.id} data-order-inspection={p.inspectionPart}>

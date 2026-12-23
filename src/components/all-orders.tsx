@@ -72,6 +72,7 @@ type Node = {
   sampleIndex: number | null;
   sampleUrgent: boolean;
   inspectionPart: number | null;
+  inspectionLabel: string | null;
   status: string;
 };
 
@@ -125,6 +126,7 @@ export async function AllOrders({
           "sampleIndex",
           "sampleUrgent",
           "inspectionPart",
+          "inspectionLabel",
         ],
         { filter: { id: ids } },
       )
@@ -141,6 +143,7 @@ export async function AllOrders({
       sampleIndex: f?.sampleIndex ?? null,
       sampleUrgent: !!f?.sampleUrgent,
       inspectionPart: f?.inspectionPart ?? null,
+      inspectionLabel: f?.inspectionLabel ?? null,
       status: f?.status ?? "",
     };
   });
@@ -161,6 +164,7 @@ export async function AllOrders({
       sampleOrder: n.sample,
       sampleIndex: n.sampleIndex,
       inspectionPart: n.inspectionPart,
+      inspectionLabel: n.inspectionLabel,
     });
   for (const list of childrenOf.values())
     list.sort(
@@ -241,6 +245,7 @@ export async function AllOrders({
             sampleIndex: n.sampleIndex,
             sampleUrgent: n.sampleUrgent,
             inspectionPart: n.inspectionPart,
+            inspectionLabel: n.inspectionLabel,
           })}
         </span>
       ) : null}

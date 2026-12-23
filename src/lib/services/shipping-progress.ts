@@ -2,6 +2,7 @@ import "server-only";
 
 import { isRoundsParent } from "@/lib/purchase-rounds";
 import { getStore, type Order, type Requirement, type User } from "@/lib/db";
+import { countInspections } from "@/lib/order-kind";
 import { isWellmix } from "@/lib/auth/permissions";
 import { partyFilter } from "@/lib/auth/profile-view";
 import { SAMPLE_SUPPLIER_FIELDS, sampleRemaining } from "@/lib/order-shipping";
@@ -147,7 +148,7 @@ export async function splitProgressOf(
   for (const order of originals) {
     const own = parts.filter((p) => p.splitOfOrderId === order.id);
     const progress = splitProgress({
-      parts: own.length,
+      parts: countInspections(own),
       pieces: pieces(own.map((p) => p.id)),
       total: pieces([order.id]),
       splitDoneAt: order.splitDoneAt,

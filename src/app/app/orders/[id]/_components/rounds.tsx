@@ -13,7 +13,7 @@ import {
   spawnUrgentSamplesAction,
   splitSampleOrderAction,
 } from "../../../actions/purchase-rounds";
-import { childKindLabel } from "@/lib/order-kind";
+import { childKindLabel, inspectionTag } from "@/lib/order-kind";
 import { MasterOverview } from "./master-overview";
 import { brasiliaDay } from "@/lib/dates";
 
@@ -51,7 +51,7 @@ export async function OrderRoundsSection({
             className="font-medium underline underline-offset-2"
           >
             {t("inspectionSplit.partOf", {
-              part: order.inspectionPart ?? 1,
+              part: inspectionTag(order),
               n: order.number,
             })}
           </Link>

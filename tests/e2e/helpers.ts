@@ -1460,7 +1460,9 @@ async function checkPartialInspection(page: Page, step: string) {
   const key = (await first.getAttribute("data-shipping-cartons"))!;
   // O saldo em caixas acompanha o que se digita (dono, 23/12/2026).
   const balance = card.locator(`[data-shipping-balance="${key}"]`);
+  const balancePieces = card.locator(`[data-shipping-balance-pieces="${key}"]`);
   await expect(balance).toHaveText("0");
+  await expect(balancePieces).toHaveText("0");
   await expect(
     card.locator(`[data-shipping-order-cartons="${key}"]`),
   ).toHaveText(/\d/);
@@ -1471,6 +1473,7 @@ async function checkPartialInspection(page: Page, step: string) {
     );
   await first.fill(String(full - 1));
   await expect(balance).toHaveText("1");
+  await expect(balancePieces).toHaveText(/[1-9]/);
   await card.locator("[data-shipping-save]").click();
   await page.waitForURL(/shippingDone=/);
   await expect(page.locator("[data-shipping-partial-alert]")).toBeVisible();
