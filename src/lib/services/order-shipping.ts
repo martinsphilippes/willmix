@@ -139,6 +139,8 @@ export interface ShippingView {
       name: string;
       code: string | null;
       suggested: number | null;
+      /** Caixas do pedido inteiro (dono, 23/12/2026). */
+      ordered: number | null;
       /** Peças que ainda faltam inspecionar do produto. */
       remaining: number;
       /** Peças que as caixas informadas cobrem. */
@@ -160,16 +162,24 @@ export interface ShippingView {
   >;
   /**
    * Inspeção parcial (dono, 21/12/2026): as caixas cobrem menos do que falta;
-   * o resto volta para a inspeção na nova data.
+   * o resto fica no pedido até o Supplier abrir a nova inspeção.
    */
   partial: boolean;
+  /** O que falta espera o Supplier abrir a nova inspeção. */
+  awaitingOpen: boolean;
+  /** Quem vê é o Supplier do pedido, que pode abri-la. */
+  canOpen: boolean;
   totals: ReturnType<typeof cartonTotals>;
   /**
    * Pedido de amostras: o que falta encaixotar e se o produto já foi
    * aprovado (só o aprovado entra nas caixas; dono, 22/12/2026).
    */
   units: Array<
-    ReturnType<typeof sampleRemaining>[number] & { approved: boolean }
+    ReturnType<typeof sampleRemaining>[number] & {
+      approved: boolean;
+      /** O código do produto, para achar no buscador da caixa. */
+      code: string | null;
+    }
   >;
   boxes: ShippingBox[];
   missing: string[];
@@ -192,7 +202,8 @@ export async function orderShippingView(
   if (!kind) return null;
   // Quem vê e quem age: os mesmos da inspeção (Wellmix, o Supplier do
   // pedido e o GP do book, que valida e não preenche).
-  const { inspectionSheetView } = await import("./inspection-sheet");
+  const { inspectionSheetView, isOrderSupplier } =
+    await import("./inspection-sheet");
   const sheet = await inspectionSheetView(user, orderId);
   if (!sheet) return null;
   const shipping = await orderShippingOf(order.id);
@@ -314,6 +325,10 @@ export async function orderShippingView(
             code: (line.row.cells.itemCode.system as string | null) ?? null,
             cartons: num(shipping?.cartons?.[line.item.id]),
             suggested: suggestedCartons(pieces, masterQty),
+            ordered: suggestedCartons(
+              items.reduce((sum, i) => sum + i.quantity, 0),
+              masterQty,
+            ),
             masterQty,
             netUnitKg: num(line.row.cells.netUnitKg.value),
             grossUnitKg: num(line.row.cells.grossUnitKg.value),
@@ -379,9 +394,18 @@ export async function orderShippingView(
     kind === "sample"
       ? await unapprovedSampleItems(order.id)
       : new Set<string>();
+  const codeOf = new Map(
+    sheet.lines.flatMap((l) =>
+      l.items.map((i): [string, string | null] => {
+        const p = l.products.find((x) => x.id === i.productId);
+        return [i.id, p?.sku || p?.sankhyaCode || null];
+      }),
+    ),
+  );
   const units = sampleRemaining(unitList, boxes).map((u) => ({
     ...u,
     approved: !unapproved.has(u.orderItemId),
+    code: codeOf.get(u.orderItemId) ?? null,
   }));
   const missing = shippingMissing({
     kind,
@@ -393,11 +417,11 @@ export async function orderShippingView(
       phone: shipping?.contactPhone ?? null,
     },
     cartons: shipping?.cartons ?? null,
-    cartonKeys: cartonLines.map((l) => l.key),
+    // O produto já todo inspecionado não pede caixas de novo.
+    cartonKeys: cartonLines.filter((l) => l.remaining > 0).map((l) => l.key),
     boxes,
     remaining: units.reduce((s, u) => s + u.remaining, 0),
     partial,
-    nextInspectionAt: shipping?.nextInspectionAt ?? null,
     colorsMissing,
     pickupDate: shipping?.pickupDate ?? null,
     unapproved: units.some((u) => !u.approved),
@@ -422,6 +446,8 @@ export async function orderShippingView(
     destinationPort,
     cartonLines,
     partial,
+    awaitingOpen: sheet.awaitingOpen,
+    canOpen: live && sheet.awaitingOpen && isOrderSupplier(user, order),
     totals: cartonTotals(cartonLines),
     units,
     boxes,
@@ -434,7 +460,8 @@ export async function orderShippingView(
         : [],
     // Não depende do relatório dos produtos (no pedido de amostras a
     // inspeção pode ter sido dada como feita fora dele).
-    canFill: live && !sheet.gp,
+    // Só o Supplier do pedido preenche (dono, 23/12/2026).
+    canFill: live && !sheet.awaitingOpen && isOrderSupplier(user, order),
     canReview: live && (isWellmix(user) || sheet.gp),
     gp: sheet.gp,
   };
@@ -507,8 +534,6 @@ export async function saveOrderShipping(
     /** Carga perigosa; nulo = o Supplier não disse. */
     dangerousGoods?: boolean | null;
     cartons?: Record<string, string>;
-    /** Inspeção parcial: a nova data de inspeção do que falta (dia ISO). */
-    nextInspectionAt?: string | null;
     /** Inspeção parcial: peças de cada cor por item (`item → cor → peças`). */
     colorPieces?: Record<string, Record<string, string>>;
   },
@@ -594,12 +619,6 @@ export async function saveOrderShipping(
       }
     patch.colorPieces = next;
   }
-  if (input.nextInspectionAt !== undefined && can("nextInspectionAt")) {
-    const day = input.nextInspectionAt?.trim() || null;
-    if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))
-      throw new OrderShippingError("shipping_invalid_next_inspection");
-    patch.nextInspectionAt = day;
-  }
   // O dado aprovado que muda volta a esperar a conferência (inspeção do que
   // falta, dono, 21/12/2026).
   const evidenceOf = {
@@ -623,6 +642,30 @@ export async function saveOrderShipping(
   }
   if (Object.keys(patch).length)
     await getStore().update("order_shipping", row.id, patch);
+}
+
+/**
+ * Inspeção parcial (dono, 23/12/2026): o que falta fica no pedido, sem data,
+ * e o Supplier abre a nova inspeção quando a tiver pronta.
+ */
+export async function openNextInspection(
+  user: User,
+  orderId: string,
+): Promise<void> {
+  const view = await orderShippingView(user, orderId);
+  if (!view || !view.shipping) throw new ForbiddenError();
+  if (!view.awaitingOpen) throw new OrderShippingError("shipping_closed");
+  if (!view.canOpen) throw new ForbiddenError();
+  await getStore().update("order_shipping", view.shipping.id, {
+    awaitingOpenAt: null,
+  });
+  await audit(
+    user,
+    "order.inspection_opened",
+    "order",
+    view.order.id,
+    `Nova inspeção aberta pelo Supplier: ${view.cartonLines.reduce((n, l) => n + l.remaining, 0)} pcs que faltavam do pedido #${view.order.number}`,
+  );
 }
 
 /** O contato novo do Supplier, se ainda não está na lista nem no cadastro. */

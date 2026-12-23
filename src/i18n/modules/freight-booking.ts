@@ -11,13 +11,18 @@ export const pt = {
   "inspectionSplit.line":
     "as caixas cobrem {inspected} de {remaining} pcs que faltam",
   "inspectionSplit.partial":
-    "Inspeção parcial: as caixas cobrem {inspected} de {remaining} peças que faltam. Aprovada pela Wellmix, a parte inspecionada vira um pedido que segue para o Booking, e o que falta volta para a inspeção na nova data.",
-  "inspectionSplit.nextAt": "Nova data de inspeção do que falta",
-  "inspectionSplit.nextAtHint":
-    "Só na inspeção parcial (as caixas não cobrem tudo o que falta).",
+    "Inspeção parcial: as caixas cobrem {inspected} de {remaining} peças que faltam. Aprovada pela Wellmix, a parte inspecionada vira um pedido que segue para o Booking. O que falta fica neste pedido, e o Supplier abre uma nova inspeção com ele.",
+  "inspectionSplit.rest": "O que falta inspecionar",
+  "inspectionSplit.rest.pieces": "{n} peças ficam neste pedido",
+  "inspectionSplit.rest.col": "Peças que faltam",
+  "inspectionSplit.open": "Abrir nova inspeção com o que falta",
+  "inspectionSplit.open.hint":
+    "Estas peças ficaram fora da inspeção anterior e continuam neste pedido. Quando estiverem prontas, abra a nova inspeção para enviar as fotos, os dados e as caixas.",
+  "inspectionSplit.open.waiting":
+    "Estas peças ficaram fora da inspeção anterior. Aguardando o Supplier abrir a nova inspeção.",
   "inspectionSplit.notify.subject": "Pedido #{n}: inspeção {part} aprovada",
   "inspectionSplit.notify.body":
-    "As {pieces} peças inspecionadas viraram o pedido #{split}, que segue para o Booking. O que falta volta para a inspeção em {date}.",
+    "As {pieces} peças inspecionadas viraram o pedido #{split}, que segue para o Booking. O que falta fica no pedido original, onde o Supplier abre a nova inspeção.",
   "inspectionSplit.notify.bodyLast":
     "As {pieces} peças inspecionadas viraram o pedido #{split}, que segue para o Booking. Nada mais falta inspecionar.",
   "inspectionSplit.kind": "{kind} · inspeção {part}",
@@ -210,13 +215,18 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.line":
     "the cartons cover {inspected} of the {remaining} pcs left",
   "inspectionSplit.partial":
-    "Partial inspection: the cartons cover {inspected} of the {remaining} pieces left. Once Wellmix approves, the inspected part becomes an order that goes on to Booking, and the rest goes back to inspection on the new date.",
-  "inspectionSplit.nextAt": "New inspection date for the rest",
-  "inspectionSplit.nextAtHint":
-    "Only for a partial inspection (the cartons do not cover everything left).",
+    "Partial inspection: the cartons cover {inspected} of the {remaining} pieces left. Once Wellmix approves, the inspected part becomes an order that goes on to Booking. The rest stays in this order, and the Supplier opens a new inspection with it.",
+  "inspectionSplit.rest": "Still to inspect",
+  "inspectionSplit.rest.pieces": "{n} pieces stay in this order",
+  "inspectionSplit.rest.col": "Pieces left",
+  "inspectionSplit.open": "Open a new inspection with the rest",
+  "inspectionSplit.open.hint":
+    "These pieces were left out of the previous inspection and stay in this order. When they are ready, open the new inspection to send the photos, the data and the cartons.",
+  "inspectionSplit.open.waiting":
+    "These pieces were left out of the previous inspection. Waiting for the Supplier to open the new inspection.",
   "inspectionSplit.notify.subject": "Order #{n}: inspection {part} approved",
   "inspectionSplit.notify.body":
-    "The {pieces} inspected pieces became order #{split}, which goes on to Booking. The rest goes back to inspection on {date}.",
+    "The {pieces} inspected pieces became order #{split}, which goes on to Booking. The rest stays in the original order, where the Supplier opens the new inspection.",
   "inspectionSplit.notify.bodyLast":
     "The {pieces} inspected pieces became order #{split}, which goes on to Booking. Nothing is left to inspect.",
   "inspectionSplit.kind": "{kind} · inspection {part}",
@@ -408,12 +418,18 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.colorLeft": "剩余 {n}",
   "inspectionSplit.line": "箱数覆盖剩余 {remaining} 件中的 {inspected} 件",
   "inspectionSplit.partial":
-    "部分验货：箱数覆盖剩余 {remaining} 件中的 {inspected} 件。Wellmix 批准后，已验货部分成为新订单进入订舱，剩余部分在新日期重新验货。",
-  "inspectionSplit.nextAt": "剩余部分的新验货日期",
-  "inspectionSplit.nextAtHint": "仅部分验货时填写（箱数未覆盖全部剩余）。",
+    "部分验货：箱数覆盖剩余 {remaining} 件中的 {inspected} 件。Wellmix 批准后，已验货部分成为新订单进入订舱。剩余部分保留在本订单中，由供应商开启新的验货。",
+  "inspectionSplit.rest": "剩余待验货",
+  "inspectionSplit.rest.pieces": "{n} 件保留在本订单中",
+  "inspectionSplit.rest.col": "剩余件数",
+  "inspectionSplit.open": "用剩余部分开启新的验货",
+  "inspectionSplit.open.hint":
+    "这些件数未包含在上次验货中，仍保留在本订单。准备好后，请开启新的验货并提交照片、数据和箱数。",
+  "inspectionSplit.open.waiting":
+    "这些件数未包含在上次验货中。等待供应商开启新的验货。",
   "inspectionSplit.notify.subject": "订单 #{n}：第 {part} 次验货已批准",
   "inspectionSplit.notify.body":
-    "已验货的 {pieces} 件成为订单 #{split}，进入订舱。剩余部分于 {date} 重新验货。",
+    "已验货的 {pieces} 件成为订单 #{split}，进入订舱。剩余部分保留在原订单中，由供应商开启新的验货。",
   "inspectionSplit.notify.bodyLast":
     "已验货的 {pieces} 件成为订单 #{split}，进入订舱。已无剩余待验货。",
   "inspectionSplit.kind": "{kind} · 第 {part} 次验货",

@@ -17,6 +17,7 @@ import {
 import {
   AI_READ_TARGETS,
   aiWeightFill,
+  autoApprovedEvidence,
   portalValues,
   COMMERCIAL_KEY,
   INSPECTION_FIELDS,
@@ -74,7 +75,11 @@ import { notify, notifyWellmix } from "./notifications";
 
 export class InspectionSheetError extends Error {}
 
-const isOrderSupplier = (user: User, order: Order) =>
+/**
+ * O Supplier do pedido: só ele preenche, envia e monta caixas (dono,
+ * 23/12/2026); a Wellmix só confere.
+ */
+export const isOrderSupplier = (user: User, order: Order) =>
   user.role === "supplier" &&
   !!user.partyId &&
   ownsParty(user, order.supplierId);
@@ -160,8 +165,10 @@ export interface InspectionSheetView {
   order: Order;
   lines: InspectionSheetLine[];
   progress: SheetProgress;
-  /** Preenche e envia: o fornecedor do pedido (a Wellmix pode agir por ele). */
+  /** Preenche e envia: só o fornecedor do pedido (dono, 23/12/2026). */
   canFill: boolean;
+  /** Inspeção parcial: o que falta espera o Supplier abrir a nova inspeção. */
+  awaitingOpen: boolean;
   /** Valida: a Wellmix e, no pedido de um book do GP, o GP. */
   canReview: boolean;
   /** Quem vê é o GP do book de onde o pedido saiu (docs/GP_BOOK.md). */
@@ -202,20 +209,25 @@ export async function inspectionSheetView(
     (await (await import("./gp-book")).userIsGpOfOrder(user, order));
   if (!canViewInspectionSheet(user, order) && !gp) return null;
   await adoptInspectionSheet(order);
-  const [items, sheets, inspections, gates, requests] = await Promise.all([
-    itemsOf(order.id),
-    sheetsOf(order.id),
-    store
-      .list("sku_inspections", { filter: { orderId: order.id } })
-      .catch(() => [] as SkuInspection[]),
-    store.list("requirements", {
-      filter: {
-        orderId: order.id,
-        key: [INSPECTION_SHEET_SENT_KEY, INSPECTION_SHEET_APPROVED_KEY],
-      },
-    }),
-    requestsOf(order),
-  ]);
+  const [items, sheets, inspections, gates, requests, shippings] =
+    await Promise.all([
+      itemsOf(order.id),
+      sheetsOf(order.id),
+      store
+        .list("sku_inspections", { filter: { orderId: order.id } })
+        .catch(() => [] as SkuInspection[]),
+      store.list("requirements", {
+        filter: {
+          orderId: order.id,
+          key: [INSPECTION_SHEET_SENT_KEY, INSPECTION_SHEET_APPROVED_KEY],
+        },
+      }),
+      requestsOf(order),
+      store
+        .list("order_shipping", { filter: { orderId: order.id }, limit: 1 })
+        .catch(() => []),
+    ]);
+  const awaitingOpen = !!shippings[0]?.awaitingOpenAt;
   const gated = gates.some((g) => g.key === INSPECTION_SHEET_SENT_KEY);
   const productIds = [
     ...new Set(items.map((i) => i.productId).filter(Boolean)),
@@ -328,7 +340,8 @@ export async function inspectionSheetView(
     lines,
     progress,
     doneOutside,
-    canFill: live && !gp,
+    canFill: live && !awaitingOpen && isOrderSupplier(user, order),
+    awaitingOpen,
     // Conferência cega (dono, 20/12/2026): quem é de fora não vê o portal.
     blind: !isWellmix(user) && !gp,
     canReview: live && (isWellmix(user) || gp),
@@ -805,7 +818,9 @@ export async function submitInspectionSheet(
     const review: Record<string, InspectionEvidenceReview> = {
       ...(sheet.review ?? {}),
     };
-    for (const key of line.row.rejectedEvidence)
+    for (const key of Object.keys(review).filter(
+      (k) => review[k]?.ok === false,
+    ))
       review[key] = {
         ok: null,
         note: null,
@@ -813,6 +828,15 @@ export async function submitInspectionSheet(
         at: null,
         prevNote: review[key]?.note ?? null,
         reply: replyOf(line, key) || null,
+      };
+    // O dado que bate com o do portal chega à Wellmix como Sim.
+    for (const key of autoApprovedEvidence(line.row, review))
+      review[key] = {
+        ok: true,
+        note: null,
+        byUserId: null,
+        at: now,
+        auto: true,
       };
     const alerted = line.row.alerts.length || line.row.aiAlerts.length;
     // Inspeção do que falta: com tudo já aprovado e nada mudado, o produto
@@ -874,9 +898,10 @@ export interface EvidenceDecision {
 
 /**
  * Wellmix (ou o GP) diz Sim ou Não a cada evidência de um produto enviado.
- * O Não exige o motivo. Com todas decididas: todas Sim aprovam o produto;
- * algum Não põe o produto em restrição e avisa o Supplier com o link que
- * leva direto ao que foi recusado. Decisão parcial fica gravada.
+ * O Não exige o motivo. Todas Sim aprovam o produto; algum Não põe o
+ * produto em restrição na hora e avisa o Supplier com o link que leva direto
+ * ao que foi recusado (o que ficou sem decisão se decide no reenvio). Só Sim,
+ * faltando alguma: fica gravado.
  */
 export async function reviewInspectionEvidence(
   user: User,
@@ -900,8 +925,11 @@ export async function reviewInspectionEvidence(
     const note = d.note?.trim() || null;
     if (!d.ok && !note)
       throw new InspectionSheetError("inspection_sheet_note_required");
+    // O Sim automático que a Wellmix não mudou continua automático.
+    if (d.ok && review[key]?.ok === true && review[key].auto) continue;
     review[key] = {
       ...(review[key] ?? {}),
+      auto: null,
       ok: d.ok,
       note: d.ok ? null : note,
       byUserId: user.id,
@@ -1296,7 +1324,7 @@ export async function inspectionSheetTasks(
   if (wellmix) {
     const sent = (
       await store.list("inspection_sheets", { filter: { status: "submitted" } })
-    ).filter((s) => (s.model ?? 1) >= INSPECTION_MODEL);
+    ).filter((s) => sheetStatusOf(s) === "submitted");
     const count = new Map<string, number>();
     for (const s of sent) count.set(s.orderId, (count.get(s.orderId) ?? 0) + 1);
     const orders = count.size

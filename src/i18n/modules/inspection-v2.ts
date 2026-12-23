@@ -97,6 +97,7 @@ export const pt = {
     'As fotos e o vídeo gravam na hora. Os dados gravam em "Salvar". Com valor fora da tolerância, corrija ou use "Enviar assim mesmo": a Wellmix recebe o alerta.',
   "inspectionV2.anyway": "Enviar assim mesmo (com alerta para a Wellmix)",
   "inspectionV2.review.yes": "Sim",
+  "inspectionV2.review.auto": "Sim · confere com o portal",
   "inspectionV2.review.no": "Não",
   "inspectionV2.review.pending": "Aguardando a validação",
   "inspectionV2.review.note": "Motivo do Não (obrigatório no Não)",
@@ -109,7 +110,7 @@ export const pt = {
   "inspectionV2.review.summary": "{yes} Sim · {no} Não · {pending} sem decisão",
   "inspectionV2.review.save": "Gravar a validação",
   "inspectionV2.review.saveHint":
-    "Marque Sim ou Não em cada foto, no vídeo e em cada dado acima. Todas Sim: o produto está aprovado. Algum Não: o produto fica em restrição e o Supplier recebe o link para trocar só o que foi recusado.",
+    "Marque Sim ou Não em cada foto, no vídeo e em cada dado acima. O dado que confere com o portal já vem com Sim. Todas Sim: o produto está aprovado. Com um Não, ao gravar, o produto volta na hora ao Supplier, que troca só o que foi recusado; o que ficar sem decisão você decide no reenvio.",
   "inspectionV2.review.approveAll":
     "Sim para tudo o que falta (aprovar o produto)",
   "inspectionV2.review.useInformed":
@@ -249,6 +250,7 @@ export const en: Record<keyof typeof pt, string> = {
     'Photos and the video are saved right away. Data is saved with "Save". With a value outside the tolerance, fix it or use "Send anyway": Wellmix gets the alert.',
   "inspectionV2.anyway": "Send anyway (with an alert to Wellmix)",
   "inspectionV2.review.yes": "Yes",
+  "inspectionV2.review.auto": "Yes · matches the portal",
   "inspectionV2.review.no": "No",
   "inspectionV2.review.pending": "Waiting for validation",
   "inspectionV2.review.note": "Reason for No (required with No)",
@@ -261,7 +263,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionV2.review.summary": "{yes} Yes · {no} No · {pending} undecided",
   "inspectionV2.review.save": "Save the validation",
   "inspectionV2.review.saveHint":
-    "Mark Yes or No on each photo, the video and each data field above. All Yes: the product is approved. Any No: the product is on hold and the Supplier gets the link to replace only what was refused.",
+    "Mark Yes or No on each photo, the video and each data field above. Data that matches the portal already comes with Yes. All Yes: the product is approved. With a No, saving sends the product back to the Supplier right away to replace only what was refused; anything left undecided is decided when it is sent again.",
   "inspectionV2.review.approveAll":
     "Yes to everything left (approve the product)",
   "inspectionV2.review.useInformed":
@@ -390,6 +392,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "照片和视频即时保存。数据点击“保存”后保存。数值超出容差时，请修改或使用“仍然提交”：Wellmix 会收到警示。",
   "inspectionV2.anyway": "仍然提交（向 Wellmix 发出警示）",
   "inspectionV2.review.yes": "是",
+  "inspectionV2.review.auto": "是 · 与系统一致",
   "inspectionV2.review.no": "否",
   "inspectionV2.review.pending": "等待审核",
   "inspectionV2.review.note": "“否”的原因（选“否”必填）",
@@ -402,7 +405,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionV2.review.summary": "{yes} 是 · {no} 否 · {pending} 未决定",
   "inspectionV2.review.save": "保存审核",
   "inspectionV2.review.saveHint":
-    "在上方每张照片、视频和每项数据上选择“是”或“否”。全部“是”：产品批准。有“否”：产品受限，供应商收到链接，只需更换被拒绝的内容。",
+    "在上方每张照片、视频和每项数据上选择“是”或“否”。与系统一致的数据已自动选“是”。全部“是”：产品批准。有“否”时，保存后产品立即退回供应商，只需更换被拒绝的内容；未决定的内容在重新提交后再决定。",
   "inspectionV2.review.approveAll": "其余全部选“是”（批准产品）",
   "inspectionV2.review.useInformed": "将与系统不同的 {n} 个填写值写入产品档案",
   "inspectionV2.review.rejectProductHint":

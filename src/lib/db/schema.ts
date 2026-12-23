@@ -3476,6 +3476,8 @@ export interface InspectionEvidenceReview {
   prevNote?: string | null;
   /** O que o Supplier respondeu ao Não (obrigatório na foto comercial). */
   reply?: string | null;
+  /** Sim que o portal deu sozinho no envio: o dado bate com o do portal. */
+  auto?: boolean | null;
 }
 
 export interface InspectionSheetAlerts {
@@ -3548,10 +3550,10 @@ export interface OrderShipping extends BaseRow {
   /** Porto de destino que a Wellmix pôs na validação (o pedido sem ele). */
   destinationPort: string | null;
   /**
-   * Inspeção parcial (dono, 21/12/2026): a nova data de inspeção do que
-   * falta, informada pelo Supplier (dia ISO).
+   * Inspeção parcial (dono, 23/12/2026): desde quando o que falta espera, no
+   * pedido, o Supplier abrir a nova inspeção; nulo com a inspeção aberta.
    */
-  nextInspectionAt?: string | null;
+  awaitingOpenAt?: string | null;
   /**
    * Inspeção parcial (dono, 21/12/2026): as peças de cada cor inspecionadas,
    * por item do pedido, quando o item não vai inteiro.
@@ -7869,7 +7871,7 @@ export const TABLES: Record<TableName, TableDef> = {
       addressPartyId: id(false),
       originPort: str(120),
       destinationPort: str(120),
-      nextInspectionAt: str(10),
+      awaitingOpenAt: datetime(),
       pickupDate: str(10),
       contactName: str(120),
       contactEmail: str(254),

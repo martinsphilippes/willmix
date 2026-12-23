@@ -33,7 +33,11 @@ import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
 import { ChatOpenButton } from "./chat-open-button";
 import { ActionsTd, ActionsTh } from "./table-parts";
-import { OrderShippingCard, sampleStages } from "./order-shipping-card";
+import {
+  InspectionRemainderCard,
+  OrderShippingCard,
+  sampleStages,
+} from "./order-shipping-card";
 import { ShippingSummaryCard } from "./shipping-summary-card";
 import { CommercialPhotoCard } from "./commercial-photo-card";
 import { StepFlowBar } from "./step-flow-bar";
@@ -1534,7 +1538,14 @@ export async function FlowOrderInStep({
             </>
           ) : null}
           {/* Dados do pedido para o booking (dono, 21/12/2026). */}
-          {shipping && shipping.kind === "purchase" ? (
+          {shipping?.awaitingOpen ? (
+            <InspectionRemainderCard
+              t={t}
+              view={shipping}
+              returnTo={returnTo}
+              error={notices.sheetError ?? null}
+            />
+          ) : shipping && shipping.kind === "purchase" ? (
             <OrderShippingCard
               t={t}
               view={shipping}

@@ -416,7 +416,7 @@ async function assertReleased(order: Order, requirement: Requirement) {
     throw new WorkflowError("stage_not_active");
 }
 
-/** Quem pode preencher: Wellmix sempre; o papel do requisito quando vinculado ao parceiro certo. */
+/** Quem pode preencher: Wellmix (menos as evidências da amostra); o papel do requisito quando vinculado ao parceiro certo. */
 export function canSubmitRequirement(
   user: User,
   order: Order,
@@ -429,6 +429,8 @@ export function canSubmitRequirement(
     // Ações que dependem de permissão (Equipe → Funções e acessos): validar
     // a arte do pedido de compra e assinar o contrato pela Wellmix.
     const key = requirement.key ?? "";
+    // As fotos e o vídeo da amostra são do Supplier (dono, 23/12/2026).
+    if (isSampleMediaKey(key)) return false;
     if (baseKeyOf(key) === LANE_KEYS.artReview)
       return can(user, "art.validate");
     if (key === ORDER_SIGNED_WELLMIX) return can(user, "contract.sign");

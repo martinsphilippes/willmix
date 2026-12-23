@@ -35,9 +35,11 @@ import type { ExtraStage } from "@/components/step-flow-bar";
 import { ShippingContactFields } from "@/components/shipping-contact-fields";
 import { SuggestInput } from "@/components/suggest-input";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { CartonBalance } from "@/components/carton-balance";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import {
   addShippingBoxStateAction,
+  openNextInspectionAction,
   removeShippingBoxAction,
   reviewOrderShippingAction,
   saveOrderShippingAction,
@@ -108,6 +110,10 @@ export function OrderShippingCard({
       {part ? <input type="hidden" name="at" value={part} /> : null}
     </>
   );
+  // O produto já todo inspecionado nas partes anteriores não volta aqui.
+  const cartonLines = view.cartonLines.filter((l) => l.remaining > 0);
+  const inspected = cartonLines.reduce((a, l) => a + l.inspected, 0);
+  const remaining = cartonLines.reduce((a, l) => a + l.remaining, 0);
   const address = shipping?.address ?? view.suggestedAddress ?? "";
   const originPort = shipping?.originPort ?? view.defaultPort ?? "";
   const refused = Object.entries(review).filter(([, r]) => r?.ok === false);
@@ -559,7 +565,9 @@ export function OrderShippingCard({
                   <thead>
                     <tr>
                       <Th>{t("orderShipping.col.product")}</Th>
+                      <Th>{t("orderShipping.col.orderCartons")}</Th>
                       <Th>{t("orderShipping.col.cartons")}</Th>
+                      <Th>{t("orderShipping.col.balance")}</Th>
                       <Th>{t("orderShipping.col.perCarton")}</Th>
                       <Th>{t("orderShipping.col.net")}</Th>
                       <Th>{t("orderShipping.col.gross")}</Th>
@@ -568,13 +576,19 @@ export function OrderShippingCard({
                     </tr>
                   </thead>
                   <tbody>
-                    {view.cartonLines.map((l) => {
+                    {cartonLines.map((l) => {
                       const c = l.cartons ?? 0;
                       return (
                         <tr key={l.key} data-shipping-line={l.key}>
                           <Td>
                             {l.code ? `${l.code} - ` : ""}
                             {productNameText(t, l.name)}
+                          </Td>
+                          <Td
+                            className="tabular-nums"
+                            data-shipping-order-cartons={l.key}
+                          >
+                            {number(l.ordered, 0)}
                           </Td>
                           <Td>
                             {can("cartons") ? (
@@ -679,6 +693,18 @@ export function OrderShippingCard({
                                 </div>
                               ))}
                           </Td>
+                          {/* Caixas que ainda ficam no pedido (dono,
+                              23/12/2026): acompanha o que se digita. */}
+                          <Td data-shipping-balance={l.key}>
+                            <CartonBalance
+                              field={`cartons_${l.key}`}
+                              left={l.suggested}
+                              cartons={
+                                l.cartons ??
+                                (can("cartons") ? l.suggested : null)
+                              }
+                            />
+                          </Td>
                           <Td className="tabular-nums">
                             {number(l.masterQty, 0)}
                           </Td>
@@ -746,56 +772,28 @@ export function OrderShippingCard({
                     </p>,
                   )}
                 </div>
-                {/* Inspeção parcial (dono, 21/12/2026): as caixas cobrem
-                    menos do que falta; o Supplier informa a nova data do
-                    resto e a Wellmix autoriza junto com a validação. */}
-                {view.partial || can("nextInspectionAt") ? (
+                {/* Inspeção parcial: as caixas cobrem menos do que falta. O
+                    resto fica no pedido, sem data, e o Supplier abre a nova
+                    inspeção depois (dono, 23/12/2026); a Wellmix autoriza a
+                    parcial junto com a validação. */}
+                {view.partial ? (
                   <div className="space-y-2" data-shipping-partial>
-                    {view.partial ? (
-                      <div data-shipping-partial-alert>
-                        <Alert tone="warning">
-                          {t("inspectionSplit.partial", {
-                            inspected: number(
-                              view.cartonLines.reduce(
-                                (a, l) => a + l.inspected,
-                                0,
-                              ),
-                              0,
-                            ),
-                            remaining: number(
-                              view.cartonLines.reduce(
-                                (a, l) => a + l.remaining,
-                                0,
-                              ),
-                              0,
-                            ),
-                          })}
-                        </Alert>
-                      </div>
-                    ) : null}
+                    <div data-shipping-partial-alert>
+                      <Alert tone="warning">
+                        {t("inspectionSplit.partial", {
+                          inspected: number(inspected, 0),
+                          remaining: number(remaining, 0),
+                        })}
+                      </Alert>
+                    </div>
                     {field(
                       PARTIAL_KEY,
-                      t("inspectionSplit.nextAt"),
-                      can("nextInspectionAt") ? (
-                        <>
-                          <Input
-                            dense
-                            type="date"
-                            name="nextInspectionAt"
-                            defaultValue={shipping?.nextInspectionAt ?? ""}
-                            className="w-44"
-                            aria-label={t("inspectionSplit.nextAt")}
-                            data-shipping-next-inspection
-                          />
-                          <span className="mt-1 block text-[11px] text-zinc-500">
-                            {t("inspectionSplit.nextAtHint")}
-                          </span>
-                        </>
-                      ) : (
-                        <p className="text-sm font-semibold">
-                          {formatDate(shipping?.nextInspectionAt, t)}
-                        </p>
-                      ),
+                      t("inspectionSplit.rest"),
+                      <p className="text-sm font-semibold tabular-nums">
+                        {t("inspectionSplit.rest.pieces", {
+                          n: number(remaining - inspected, 0),
+                        })}
+                      </p>,
                     )}
                   </div>
                 ) : null}
@@ -831,6 +829,79 @@ export function OrderShippingCard({
           </form>
 
           {part ? null : reviewForm}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Inspeção parcial (dono, 23/12/2026): o que falta fica no pedido, sem data,
+ * e o Supplier abre a nova inspeção daqui. No lugar do quadro dos dados do
+ * booking, que é de cada inspeção.
+ */
+export function InspectionRemainderCard({
+  t,
+  view,
+  returnTo,
+  error = null,
+}: {
+  t: T;
+  view: ShippingView;
+  returnTo: string;
+  error?: string | null;
+}) {
+  const number = (n: number | null) =>
+    n === null ? "—" : n.toLocaleString(intlOf(t));
+  return (
+    <div id="order-shipping" className="scroll-mt-24" data-inspection-remainder>
+      <Card title={t("inspectionSplit.rest")}>
+        <div className="space-y-3">
+          <ActionError t={t}>
+            {error ? errorTextFor(t, error, ["orderShipping.error"]) : null}
+          </ActionError>
+          <p className="max-w-3xl text-sm text-zinc-700">
+            {t(
+              view.canOpen
+                ? "inspectionSplit.open.hint"
+                : "inspectionSplit.open.waiting",
+            )}
+          </p>
+          <Table dense>
+            <thead>
+              <tr>
+                <Th>{t("orderShipping.col.product")}</Th>
+                <Th>{t("inspectionSplit.rest.col")}</Th>
+                <Th>{t("orderShipping.col.cartons")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {view.cartonLines
+                .filter((l) => l.remaining > 0)
+                .map((l) => (
+                  <tr key={l.key} data-inspection-remainder-line={l.key}>
+                    <Td>
+                      {l.code ? `${l.code} - ` : ""}
+                      {productNameText(t, l.name)}
+                    </Td>
+                    <Td className="tabular-nums">{number(l.remaining)}</Td>
+                    <Td className="tabular-nums">{number(l.suggested)}</Td>
+                  </tr>
+                ))}
+            </tbody>
+          </Table>
+          {view.canOpen ? (
+            <form action={openNextInspectionAction}>
+              <input type="hidden" name="orderId" value={view.order.id} />
+              <input type="hidden" name="returnTo" value={returnTo} />
+              <SubmitButton
+                pendingText={t("requirement.sending")}
+                data-inspection-open-next
+              >
+                {t("inspectionSplit.open")}
+              </SubmitButton>
+            </form>
+          ) : null}
         </div>
       </Card>
     </div>
@@ -924,36 +995,56 @@ function SampleBoxes({
       {hidden}
       <div className="space-y-3">
         <p className="text-xs text-zinc-500">{t("orderShipping.newBoxHint")}</p>
-        <div className="space-y-1.5">
-          {ready.map((u, i) => (
-            <label
-              key={`${u.orderItemId}|${u.variation ?? ""}`}
-              className="flex flex-wrap items-center gap-2 text-sm"
-            >
-              <input
-                type="hidden"
-                name={`unit_${i}`}
-                value={`${u.orderItemId}|${u.variation ?? ""}`}
-              />
-              <Input
-                dense
-                type="number"
-                min={0}
-                max={u.remaining}
-                name={`qty_${i}`}
-                defaultValue="0"
-                className="w-24"
-                data-shipping-box-qty={i}
-              />
-              <span>
-                {unitName(u)}{" "}
-                <span className="text-xs text-zinc-500">
-                  {t("orderShipping.left", { n: String(u.remaining) })}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
+        {/* O buscador filtra ao digitar (nome, variação ou código); a
+            quantidade da linha escondida continua valendo (dono,
+            23/12/2026). */}
+        <Table
+          alwaysSearch
+          paginated={false}
+          className="max-h-[45vh] overflow-y-auto"
+          data-shipping-box-products
+        >
+          <thead className="sticky top-0 z-10">
+            <tr>
+              <Th className="bg-zinc-50">{t("orderShipping.col.product")}</Th>
+              <Th className="bg-zinc-50">{t("orderShipping.col.remaining")}</Th>
+              <Th className="bg-zinc-50">{t("orderShipping.col.inBox")}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {ready.map((u, i) => (
+              <tr key={`${u.orderItemId}|${u.variation ?? ""}`}>
+                <Td>
+                  {unitName(u)}
+                  {u.code ? (
+                    <span className="block font-mono text-xs text-zinc-500">
+                      {u.code}
+                    </span>
+                  ) : null}
+                </Td>
+                <Td className="tabular-nums">{number(u.remaining, 0)}</Td>
+                <Td>
+                  <input
+                    type="hidden"
+                    name={`unit_${i}`}
+                    value={`${u.orderItemId}|${u.variation ?? ""}`}
+                  />
+                  <Input
+                    dense
+                    type="number"
+                    min={0}
+                    max={u.remaining}
+                    name={`qty_${i}`}
+                    defaultValue="0"
+                    className="w-24"
+                    aria-label={`${t("orderShipping.col.inBox")}: ${unitName(u)}`}
+                    data-shipping-box-qty={i}
+                  />
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
         <div className="grid gap-2 sm:grid-cols-4">
           {(["lengthCm", "widthCm", "heightCm"] as const).map((f) => (
             <label key={f} className="text-xs text-zinc-600">

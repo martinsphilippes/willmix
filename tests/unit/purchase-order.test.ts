@@ -1355,11 +1355,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         { color: "Rosa", quantity: colored.quantity - azul },
       ],
     });
-    const inspect = async (
-      half: boolean,
-      nextAt: string | null,
-      refill = true,
-    ) => {
+    const inspect = async (half: boolean, refill = true) => {
       if (refill) {
         await fillInspectionSheet(supplierA, order.id);
         await sheet.submitInspectionSheet(supplierA, order.id);
@@ -1378,7 +1374,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
             ),
           ]),
         ),
-        nextInspectionAt: nextAt,
       });
       if (half) {
         // Sem as cores do item que não vai inteiro, não envia.
@@ -1433,7 +1428,13 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         0,
       );
 
-    // Parcial sem a nova data: não envia.
+    // A Wellmix não faz o que é do Supplier (dono, 23/12/2026).
+    await expect(
+      ship.saveOrderShipping(admin, order.id, { address: "Wellmix" }),
+    ).rejects.toThrow();
+    expect((await sheet.inspectionSheetView(admin, order.id))!.canFill).toBe(
+      false,
+    );
     await fillInspectionSheet(supplierA, order.id);
     const draft = (await ship.orderShippingView(supplierA, order.id))!;
     await ship.saveOrderShipping(supplierA, order.id, {
@@ -1447,12 +1448,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       dangerousGoods: false,
       cartons: Object.fromEntries(draft.cartonLines.map((l) => [l.key, "1"])),
     });
-    await expect(ship.submitOrderShipping(supplierA, order.id)).rejects.toThrow(
-      "shipping_missing_nextInspection",
-    );
 
     // 1ª inspeção, parcial, autorizada junto com a validação.
-    await inspect(true, "2027-01-10");
+    await inspect(true);
     const [first] = await splits();
     expect(first).toBeTruthy();
     expect(first.inspectionPart).toBe(1);
@@ -1474,11 +1472,24 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const [track] = await store.list("production_tracks", {
       filter: { orderId: order.id },
     });
-    expect(track?.inspectionScheduledAt?.slice(0, 10)).toBe("2027-01-10");
+    expect(track?.inspectionScheduledAt ?? null).toBe(null);
     const again = (await ship.orderShippingView(supplierA, order.id))!;
     expect(again.cartonLines.reduce((a, l) => a + l.remaining, 0)).toBe(
       total - firstPieces,
     );
+
+    // O que falta espera o Supplier abrir a nova inspeção; só ele abre.
+    expect(again.awaitingOpen).toBe(true);
+    expect(again.canFill).toBe(false);
+    expect(again.canOpen).toBe(true);
+    await expect(
+      sheet.submitInspectionSheet(supplierA, order.id),
+    ).rejects.toThrow();
+    await expect(ship.openNextInspection(admin, order.id)).rejects.toThrow();
+    await ship.openNextInspection(supplierA, order.id);
+    const opened = (await ship.orderShippingView(supplierA, order.id))!;
+    expect(opened.awaitingOpen).toBe(false);
+    expect(opened.canFill).toBe(true);
 
     // Na lista do passo, o original fica parcialmente concluído.
     const { splitProgressOf } =
@@ -1511,7 +1522,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(resent.lines.every((l) => l.row.status === "approved")).toBe(true);
 
     // 2ª inspeção: o resto inteiro; vira a 2ª parte e o original para.
-    await inspect(false, null, false);
+    await inspect(false, false);
     const all = await splits();
     expect(all.map((o) => o.inspectionPart)).toEqual([1, 2]);
     expect((await pieces(all[0].id)) + (await pieces(all[1].id))).toBe(total);

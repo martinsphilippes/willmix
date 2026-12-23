@@ -10863,12 +10863,11 @@
           "size": 120
         },
         {
-          "key": "nextInspectionAt",
+          "key": "awaitingOpenAt",
           "required": false,
           "array": false,
           "default": null,
-          "type": "varchar",
-          "size": 10
+          "type": "datetime"
         },
         {
           "key": "pickupDate",

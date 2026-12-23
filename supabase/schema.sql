@@ -1826,7 +1826,7 @@ alter table public."order_shipping" add column if not exists "address" text;
 alter table public."order_shipping" add column if not exists "addressPartyId" text;
 alter table public."order_shipping" add column if not exists "originPort" text;
 alter table public."order_shipping" add column if not exists "destinationPort" text;
-alter table public."order_shipping" add column if not exists "nextInspectionAt" text;
+alter table public."order_shipping" add column if not exists "awaitingOpenAt" timestamptz;
 alter table public."order_shipping" add column if not exists "pickupDate" text;
 alter table public."order_shipping" add column if not exists "contactName" text;
 alter table public."order_shipping" add column if not exists "contactEmail" text;
