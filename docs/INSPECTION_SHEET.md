@@ -2,7 +2,7 @@
 
 ## A regra que vale hoje
 
-Uma linha por produto do pedido. O Supplier manda as fotos 1 a 6, o vídeo e os 9 dados; o portal traz a foto do book e a foto comercial da agência. Só o Supplier do pedido preenche; a Wellmix ou o GP diz Sim ou Não a cada evidência, e um Não devolve o produto na hora ao Supplier, que troca só o recusado (seção 10). O dado que confere com o portal já chega com Sim. Com os Dados do pedido para o booking aprovados (seção 11), a Inspeção conclui. O vídeo da produção, a declaração de conformidade e a validação por linha das seções 1 a 9 saíram.
+A inspeção é de cada Entrega (e o que ela desmembra), nunca do Master control (dono, 23/12/2026). Uma linha por produto do pedido. O Supplier manda as fotos 1 a 6, o vídeo e os 9 dados; o portal traz a foto do book e a foto comercial da agência. Só o Supplier do pedido preenche; a Wellmix ou o GP diz Sim ou Não a cada evidência, e um Não devolve o produto na hora ao Supplier, que troca só o recusado (seção 10). O dado que confere com o portal já chega com Sim. Com os Dados do pedido para o booking aprovados (seção 11), a Inspeção conclui. O vídeo da produção, a declaração de conformidade e a validação por linha das seções 1 a 9 saíram.
 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
@@ -60,7 +60,7 @@ situação da linha.
 | Produto: comprimento, largura, altura (sem embalagem) | variação ou cadastro; sem eles, o fornecedor                             |
 | Embalagem: comprimento, largura, altura               | o fornecedor (o portal não tem a embalagem da peça)                      |
 | EAN-13                                                | `products.ean`; sem ele, o fornecedor (13 dígitos)                       |
-| DUN-14 master e inner                                 | o Sankhya (só consulta; seção 8)                                        |
+| DUN-14 master e inner                                 | o Sankhya (só consulta; seção 8)                                         |
 | Currency (USD/RMB) e Price                            | preço do item do pedido; sem ele, o fornecedor                           |
 | Peças na caixa master e na inner                      | variação ou cadastro; sem elas, o fornecedor (inner é opcional)          |
 | Order of the Carton                                   | conta: peças do pedido ÷ peças na master, para cima                      |
@@ -405,19 +405,19 @@ O dono mandou o mapa "INSPEÇÃO" e pediu para **não manter nada do que havia**
 
 ### 10.1 O que se pede, nesta ordem (uma linha por produto)
 
-| Ordem | O quê | Quem | Chave |
-| ----- | ----- | ---- | ----- |
-| 0 | **Fotos do sistema**: a primeira foto do item no book (na balança, sobre a lousa branca com as anotações), para o Supplier comparar com o que foi vendido. Só para ver. | portal | `supplier_requests.item.photoDocumentId` |
-| 1 | Produto sem embalagem na balança | Supplier | `scale_unpacked` |
-| 2 | Produto com os 6 lados da embalagem | Supplier | `package_sides` |
-| 3 | Produto com as cores misturadas (só com mais de uma variação ou cor) | Supplier | `assortment` |
-| 4 | Etiqueta do produto na embalagem | Supplier | `package_label` |
-| 5 | Caixa master, com o DUN legível | Supplier | `master_dun` |
-| 6 | Caixa inner, com o DUN da inner (só com caixa inner) | Supplier | `inner_dun` |
-| 7 | **Foto comercial** feita pela agência: a que ela enviou no passo Artwork (seção 10.8), que o portal traz para conferir se é o mesmo produto | portal | `commercial` |
-| — | **Vídeo** do produto com e sem embalagem, funcionando (até 3 arquivos) | Supplier | `video` |
-| — | **Dados** (os 9 do mapa): código do item (só o portal), EAN, DUN da master, peças na caixa, peso líquido, peso bruto, CBM, peças na inner e DUN da inner (os dois últimos só com inner) | Supplier informa o que leu; o portal mostra o que tem | `values` |
-| — | **Medidas** da embalagem e das caixas master e inner (resposta 6): continuam pedidas quando o portal não as tem (o Cadastrar produto e o Sankhya só as têm daqui), mas **não passam pela validação** | Supplier | `values` |
+| Ordem | O quê                                                                                                                                                                                                | Quem                                                  | Chave                                    |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| 0     | **Fotos do sistema**: a primeira foto do item no book (na balança, sobre a lousa branca com as anotações), para o Supplier comparar com o que foi vendido. Só para ver.                              | portal                                                | `supplier_requests.item.photoDocumentId` |
+| 1     | Produto sem embalagem na balança                                                                                                                                                                     | Supplier                                              | `scale_unpacked`                         |
+| 2     | Produto com os 6 lados da embalagem                                                                                                                                                                  | Supplier                                              | `package_sides`                          |
+| 3     | Produto com as cores misturadas (só com mais de uma variação ou cor)                                                                                                                                 | Supplier                                              | `assortment`                             |
+| 4     | Etiqueta do produto na embalagem                                                                                                                                                                     | Supplier                                              | `package_label`                          |
+| 5     | Caixa master, com o DUN legível                                                                                                                                                                      | Supplier                                              | `master_dun`                             |
+| 6     | Caixa inner, com o DUN da inner (só com caixa inner)                                                                                                                                                 | Supplier                                              | `inner_dun`                              |
+| 7     | **Foto comercial** feita pela agência: a que ela enviou no passo Artwork (seção 10.8), que o portal traz para conferir se é o mesmo produto                                                          | portal                                                | `commercial`                             |
+| —     | **Vídeo** do produto com e sem embalagem, funcionando (até 3 arquivos)                                                                                                                               | Supplier                                              | `video`                                  |
+| —     | **Dados** (os 9 do mapa): código do item (só o portal), EAN, DUN da master, peças na caixa, peso líquido, peso bruto, CBM, peças na inner e DUN da inner (os dois últimos só com inner)              | Supplier informa o que leu; o portal mostra o que tem | `values`                                 |
+| —     | **Medidas** da embalagem e das caixas master e inner (resposta 6): continuam pedidas quando o portal não as tem (o Cadastrar produto e o Sankhya só as têm daqui), mas **não passam pela validação** | Supplier                                              | `values`                                 |
 
 - **Uma linha por produto, não por variação** (dono): as variações do mesmo item do book, na mesma embalagem, ficam numa linha só (`inspectionGroups`; chave `bookingItemId` + unidades da solicitação). O relatório fica no primeiro item; a foto 3 mostra as cores. O que o portal tem vem do primeiro item.
 - Saíram (nada apagado): os grupos de foto antigos (frente, verso, laterais, fora da embalagem, balança com embalagem, master com marcações, arquivo sem fundo), Track, Factory Code, medidas da peça, moeda e preço, caixas e CBM total, pesos da master e o "medido".

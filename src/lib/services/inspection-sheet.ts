@@ -1,6 +1,7 @@
 import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import {
   getStore,
@@ -201,7 +202,8 @@ export async function inspectionSheetView(
 ): Promise<InspectionSheetView | null> {
   const store = getStore();
   const order = await store.get("orders", orderId);
-  if (!order) return null;
+  // A inspeção é de cada entrega (dono, 23/12/2026): nunca do Master control.
+  if (!order || isRoundsParent(order)) return null;
   // O GP do book de onde o pedido saiu (docs/GP_BOOK.md): vê o relatório e
   // valida, como a Wellmix; nunca preenche.
   const gp =
@@ -1228,7 +1230,7 @@ const RETIRED_BY_VIDEO = [PRODUCTION_VIDEO_KEY, SUPPLIER_CONFORMITY_KEY];
  */
 export async function adoptInspectionSheet(order: Order): Promise<boolean> {
   try {
-    if (!isOrderOpen(order.status)) return false;
+    if (!isOrderOpen(order.status) || isRoundsParent(order)) return false;
     const store = getStore();
     const requirements = await store.list("requirements", {
       filter: { orderId: order.id },
@@ -1331,7 +1333,11 @@ export async function inspectionSheetTasks(
       ? await store.list("orders", { filter: { id: [...count.keys()] } })
       : [];
     for (const order of orders)
-      if (isOrderOpen(order.status) && order.held !== true)
+      if (
+        isOrderOpen(order.status) &&
+        order.held !== true &&
+        !isRoundsParent(order)
+      )
         out.push({ order, kind: "review", count: count.get(order.id)! });
     return out;
   }
@@ -1346,7 +1352,7 @@ export async function inspectionSheetTasks(
         supplierId: partyFilter(user),
       },
     })
-  ).filter((o) => isOrderOpen(o.status));
+  ).filter((o) => isOrderOpen(o.status) && !isRoundsParent(o));
   if (!orders.length) return [];
   const ids = orders.map((o) => o.id);
   const [gates, items, sheets] = await Promise.all([

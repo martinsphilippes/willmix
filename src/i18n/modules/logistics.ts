@@ -89,6 +89,8 @@ export const pt = {
   "containers.error.box_count_required":
     "Informe o número de caixas (ou as unidades por caixa na ficha do produto).",
   "containers.error.quantity_required": "Informe a quantidade.",
+  "containers.error.container_master_control":
+    "O Master control não vai ao container: escolha a Entrega.",
   "containers.error.container_closed":
     "Container encerrado: não aceita mais itens.",
   "containers.error.container_type":
@@ -213,6 +215,8 @@ export const en: Record<keyof typeof pt, string> = {
   "containers.error.box_count_required":
     "Enter the number of boxes (or the units per box on the product sheet).",
   "containers.error.quantity_required": "Enter the quantity.",
+  "containers.error.container_master_control":
+    "The Master control is not loaded: choose the Delivery.",
   "containers.error.container_closed":
     "Container is closed: it accepts no more items.",
   "containers.error.container_type":
@@ -333,6 +337,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "containers.error.box_count_required":
     "请填写箱数（或在产品资料中登记每箱数量）。",
   "containers.error.quantity_required": "请填写数量。",
+  "containers.error.container_master_control":
+    "Master control 不装箱：请选择交货订单。",
   "containers.error.container_closed": "集装箱已关闭，不再接受货物。",
   "containers.error.container_type": "未知箱型。请在设置中登记。",
   "containers.error.order_not_found": "未找到订单。",

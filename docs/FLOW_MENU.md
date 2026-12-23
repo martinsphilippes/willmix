@@ -621,6 +621,17 @@ O Master control anda só pelos marcos dele (pedido novo, certificação,
 embalagem, artwork) e pelo contrato de uma entrega; do sinal em diante, quem
 está em cada passo são os filhos (entregas e amostras).
 
+**A regra que vale (dono, 23/12/2026):** o Master control só reúne os filhos e
+a quantidade dele é gerencial. Do sinal em diante (pré-produção, produção,
+inspeção, booking, embarque...) ele não tem marco (`orderSubtasks`,
+`PARENT_OWN_MILESTONES` em `src/lib/milestone-release.ts`): com os marcos dele
+prontos, fica no último deles. O servidor recusa produção, relatório de
+inspeção, dados do booking e item de container no Master control, e o passo
+aberto nele mostra as Entregas e as Amostras com o atalho para cada uma
+(`MasterStepCard`). Até essa data os marcos do pai eram calculados como os de
+qualquer pedido, e ele abria a Inspeção com a quantidade total (o #10000023).
+Teste: `tests/unit/master-control-steps.test.ts`.
+
 - **Todos no passo:** o pai não entra por conta própria nos passos do sinal
   em diante (`parentOwnStep`, `orderFlowEntries` em
   `src/lib/services/flow-contribution.ts`); ele é só a linha que agrupa os

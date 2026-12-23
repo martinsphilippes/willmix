@@ -1,4 +1,6 @@
 import "server-only";
+
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { isOrderOpen } from "@/lib/order-status";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 
@@ -147,6 +149,9 @@ export async function addContainerItem(
 
   const order = input.orderId ? await store.get("orders", input.orderId) : null;
   if (input.orderId && !order) throw new ContainerError("order_not_found");
+  // A carga é de cada entrega; a do Master control seria contada duas vezes.
+  if (order && isRoundsParent(order))
+    throw new ContainerError("container_master_control");
   // Regra de consolidação: não misturar clientes sem permissão explícita.
   if (order) {
     if (!container.customerId) {
@@ -392,13 +397,18 @@ export async function listOrderItemChoices(): Promise<OrderItemChoice[]> {
   // Só as colunas usadas (antes: pedidos e itens inteiros, com a cópia do
   // registro do ERP; ~8 mil pedidos e ~100 mil itens).
   const [orders, items] = await Promise.all([
-    listColumns(store, "orders", ["number", "status", "customerId"], {
-      orderBy: "number",
-      direction: "desc",
-    }),
+    listColumns(
+      store,
+      "orders",
+      ["number", "status", "customerId", "purchaseRounds"],
+      { orderBy: "number", direction: "desc" },
+    ),
     listColumns(store, "order_items", ["orderId", "name", "quantity", "unit"]),
   ]);
-  const open = orders.filter((o) => isOrderOpen(o.status));
+  // O Master control fica fora: a carga é das entregas (dono, 23/12/2026).
+  const open = orders.filter(
+    (o) => isOrderOpen(o.status) && !isRoundsParent(o),
+  );
   // Só os clientes dos pedidos abertos (antes: a tabela inteira, ~32 mil).
   const parties = indexBy(
     await listByIds(

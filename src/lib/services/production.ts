@@ -1,5 +1,7 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
+
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { isOrderOpen } from "@/lib/order-status";
 
 import {
@@ -57,6 +59,8 @@ async function loadOrder(orderId: string) {
   if (!order) throw new ProductionError("order_not_found");
   if (order.status === "CANCELLED" || order.status === "CLOSED")
     throw new ProductionError("order_closed");
+  // Produção e inspeção são de cada entrega (dono, 23/12/2026).
+  if (isRoundsParent(order)) throw new ProductionError("master_control");
   return order;
 }
 
