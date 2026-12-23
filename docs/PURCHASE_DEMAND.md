@@ -555,6 +555,7 @@ Pedido do dono: em vez de ver por reposição, ver como na Seleção de itens, p
 8. **O ajuste** vale para a cotação, a Pre-order e o pedido; a reposição original não muda. Fica no envio (`StrategySendLine.plan`) e na cotação (`PurchaseQuoteItem.planned`), e as programações chegam à Pre-order. O que foi digitado e não enviado não fica guardado ao sair da tela.
 9. **Pendências**: uma por bloco (`strategy.task.block.*`), com o endereço do bloco.
 10. **Depois**: cotação (24 h) → vencedora escolhida pelo Comprador e aprovada pela Diretoria de compras → Pre-order de cada produto → Criar pedido. Como a origem não é book, o produto já está no catálogo (não passa por Cadastrar produto), o pedido nasce sem as amostras do book e a amostragem só acontece quando marcada.
+11. **A Pre-order 1100 original** é cancelada no Sankhya quando todos os produtos dela já estão em pedidos do portal, com a observação dizendo para quais (dono, 23/12/2026; docs/INQUIRY_ORDER.md, seção 19).
 
 Testes: `tests/unit/strategy-blocks.test.ts`; `tests/e2e/purchase-strategy.spec.ts`, `purchase-quote.spec.ts` e `strategy-partner-login.spec.ts`.
 

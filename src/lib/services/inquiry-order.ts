@@ -56,6 +56,11 @@ import {
 } from "@/lib/inquiry-order-fixed";
 import { audit } from "./audit";
 import {
+  cancelRedirectedOf,
+  preOrderRedirects,
+  type PreOrderRedirect,
+} from "./pre-order-redirect";
+import {
   createPurchaseOrder,
   PurchaseOrderError,
   purchaseOrderCustomer,
@@ -119,6 +124,8 @@ export interface InquiryOrderRecord {
   items: number;
   /** Último envio ao Sankhya registrado. */
   lastSend: ProcessEvent | null;
+  /** Pre-orders 1100 de onde os produtos vieram (seção 19). */
+  redirects: PreOrderRedirect[];
 }
 
 export interface InquiryOrderView {
@@ -488,6 +495,7 @@ export async function inquiryOrderView(
         .list("orders", { filter: { parentOrderId: orderIds } })
         .catch(() => [] as Order[])
     : [];
+  const redirects = await preOrderRedirects(orders);
   const childSends = await lastSends(children.map((c) => c.id));
   const childItems = children.length
     ? await store.list("order_items", {
@@ -622,6 +630,7 @@ export async function inquiryOrderView(
           parent: null,
           items: rows.filter((r) => r.orderId === order.id).length,
           lastSend: sends.get(order.id) ?? null,
+          redirects: redirects.get(order.id) ?? [],
         },
         ...children
           .filter((c) => c.parentOrderId === order.id)
@@ -632,6 +641,7 @@ export async function inquiryOrderView(
             parent: order,
             items: childItems.filter((i) => i.orderId === child.id).length,
             lastSend: childSends.get(child.id) ?? null,
+            redirects: [],
           })),
       ]),
   };
@@ -1339,7 +1349,11 @@ export async function sendOrderToSankhya(
       console.error("[inquiry-order] amostras no reenvio", order.id, error);
     }
   }
-  return sendNote(user, order, reference);
+  const deadline = Date.now() + SEND_BUDGET_MS;
+  const sent = await sendNote(user, order, reference, { deadline });
+  if (sent.status === "done")
+    await cancelRedirectedOf(user, order.id, { deadline });
+  return sent;
 }
 
 /**
@@ -1753,5 +1767,9 @@ export async function confirmInquiryOrder(
     `consulta nº ${view.anchor.number}`,
     { deadline },
   );
+  // A Pre-order 1100 original é cancelada só com o pedido novo já no Sankhya
+  // (dono, 23/12/2026; seção 19).
+  if (sankhya.status === "done")
+    await cancelRedirectedOf(user, order.id, { deadline });
   return { order: (await store.get("orders", order.id)) ?? order, sankhya };
 }
