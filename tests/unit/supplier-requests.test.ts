@@ -580,6 +580,11 @@ describe("produto da solicitação aprovada", () => {
       }),
     ).rejects.toThrow();
 
+    // Como na Pre-order aberta de um book fechado, que exige os dois.
+    await store.update("supplier_requests", request.id, {
+      supplierIncoterm: "FOB",
+      item: { ...request.item, packageType: "COLOUR BOX" },
+    });
     const created = await product.createProductFromRequest(admin, request.id, {
       name: "Garrafa térmica 500 ml",
       lineId,
@@ -602,6 +607,11 @@ describe("produto da solicitação aprovada", () => {
       filter: { orderId: created.id },
     });
     expect(master).toMatchObject({ price: 2.1, currency: "USD", moq: 1500 });
+    // FOB/EXW e tipo de embalagem vêm sozinhos (dono, 23/12/2026).
+    expect(master).toMatchObject({
+      incoterm: "FOB",
+      packageType: "COLOUR BOX",
+    });
     // Itens ligados; fornecedores das alternativas na lista do produto.
     expect((await store.get("booking_items", itemA.id))!.productId).toBe(
       created.id,
