@@ -12,7 +12,7 @@ import { Badge, Card, Table, Td, TextLink, Th } from "./ui";
 
 /*
  * As inspeções do pedido (N×1; dono, 23/12/2026; docs/FREIGHT_BOOKING.md,
- * seção 7): quanto cada uma levou e onde está, do Booking ao recebimento, e
+ * seção 7): quanto cada uma levou e onde está, da Produção ao recebimento, e
  * o que ainda falta inspecionar. Na tela de uma inspeção, a dela fica
  * marcada. Sem inspeção parcial: nada.
  */

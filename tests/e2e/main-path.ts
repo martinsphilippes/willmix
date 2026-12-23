@@ -870,6 +870,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     ),
   ).toHaveCount(0);
   const stepOrderId = orderPath.split("/").pop()!;
+  // Só a etapa Embalagem: com mais de 15 pendências, a linha cai na página 2.
+  await page.goto("/app/tasks?type=supplier.dieline");
   const dieCutTask = page.locator(
     `[data-task-group="supplier.dieline"]:has(a[href*="/app/flow/order/art-material/${stepOrderId}"])`,
   );
@@ -1665,8 +1667,6 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator(`[data-step-order="${preId}"]`)).toHaveCount(0);
   await login(page, "admin@wellmix.com");
 
-  await stop("production", "admin@wellmix.com");
-
   // De volta ao fornecedor: a inspeção é dele.
   await login(page, "supplier.a@china.com");
   // Menu do parceiro pelos passos dele (docs/FLOW_MENU.md): Produção →
@@ -1782,6 +1782,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       path: `${process.env.SHOT_DIR}/step-wellmix-done.png`,
       fullPage: true,
     });
+  // Inspecionado, o pedido vai à Produção e ao Booking (dono, 23/12/2026).
+  await stop("production", "admin@wellmix.com");
   await openOrder(page, orderUrl);
   await expect(page.locator("[data-inspection-sheet-link]")).toBeVisible();
   await expect(page.locator("[data-sku-item]")).toHaveCount(0);
@@ -1799,14 +1801,18 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await openOrder(page, orderUrl);
   await expect(page.locator("[data-stage-mine-hint]")).toHaveCount(0);
   await expect(page.getByText(/Revisão necessária/)).toHaveCount(0);
-  // Fase 5d: com a produção concluída, o marco Booking e logística entra em
-  // andamento, com o link para a tela do passo; o Embarque espera o booking
+  // Com a inspeção concluída, a Produção e o Booking entram juntos em
+  // andamento (dono, 23/12/2026), com o link para a tela do passo; o Embarque espera o booking
   // e o carregamento (fase 3 e 5d, docs/MILESTONES.md).
   const bookingRow = page.locator('[data-milestone="booking"]');
   await expect(bookingRow).toHaveAttribute("data-milestone-state", "active");
   await expect(page.locator('[data-milestone="shipment"]')).toHaveAttribute(
     "data-milestone-state",
     "waiting",
+  );
+  await expect(page.locator('[data-milestone="production"]')).toHaveAttribute(
+    "data-milestone-state",
+    "active",
   );
   const bookingStep = await bookingRow
     .locator("[data-milestone-step-href]")

@@ -39,6 +39,7 @@ export async function EtdChangeCard({
   const view = await etdChangeView(user, order);
   if (!view) return null;
   const { track, pending } = view;
+  const orderId = view.order.id;
   const last =
     track.etdRequestStatus === "rejected" ? (track.etdRequest ?? null) : null;
   const history = track.etdHistory ?? [];
@@ -59,7 +60,7 @@ export async function EtdChangeCard({
     iso ? formatDate(iso, t) : "—";
   const hidden = (
     <>
-      <input type="hidden" name="orderId" value={order.id} />
+      <input type="hidden" name="orderId" value={orderId} />
       {returnTo ? (
         <input type="hidden" name="returnTo" value={returnTo} />
       ) : null}

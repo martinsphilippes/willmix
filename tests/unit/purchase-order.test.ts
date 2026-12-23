@@ -1329,7 +1329,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(view.progress.approvedAll).toBe(true);
   });
 
-  it("inspeções N×1 com o pedido: cada uma vai do Booking ao recebimento; o que falta fica no pedido", async () => {
+  it("inspeções N×1 com o pedido: cada uma vai à Produção e ao Booking; o que falta fica no pedido", async () => {
     // Dono, 21/12/2026 (docs/FREIGHT_BOOKING.md, "Inspeção parcial").
     const store = getStore();
     const terms = await import("@/lib/services/supplier-terms");
@@ -1503,7 +1503,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       );
     const { INSPECTION_MILESTONES, milestoneOfItem } =
       await import("@/lib/milestone-release");
-    // Só tem os passos dela: nada da Arte nem da Produção fica aberto.
+    // Só tem os passos dela: nada da Arte nem da Inspeção fica aberto.
     expect(
       (await keysOf(first.id)).filter(
         (k) => !(INSPECTION_MILESTONES as readonly string[]).includes(k),
@@ -1523,7 +1523,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     // A parte segue para o Booking; o original não muda e volta à inspeção.
     const milestone = async (orderId: string, key: string) =>
       (await store.list("order_milestones", { filter: { orderId, key } }))[0];
+    // Vai à Produção e ao Booking ao mesmo tempo (dono, 23/12/2026).
     expect((await milestone(first.id, "booking"))?.status).toBe("active");
+    expect((await milestone(first.id, "production"))?.status).toBe("active");
     expect(await pieces(order.id)).toBe(total);
     const partShipping = (await ship.orderShippingOf(first.id))!;
     expect(partShipping.destinationPort).toBe("SANTOS");
@@ -1563,6 +1565,10 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       approve: true,
       note: null,
     });
+    // A Produção da inspeção vence no ETD novo.
+    expect((await milestone(first.id, "production"))?.dueAt?.slice(0, 10)).toBe(
+      "2030-01-20",
+    );
     for (const id of [order.id, first.id])
       expect(
         (
@@ -1654,7 +1660,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const resent = (await sheet.inspectionSheetView(admin, order.id))!;
     expect(resent.lines.every((l) => l.row.status === "approved")).toBe(true);
 
-    // 2ª inspeção: o resto inteiro. Do Booking em diante, só as inspeções.
+    // 2ª inspeção: o resto inteiro. Da Produção em diante, só as inspeções.
     await inspect(false, false);
     const all = await splits();
     expect(all.map((o) => o.inspectionPart)).toEqual([1, 2]);
@@ -1680,6 +1686,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       ),
     ).toEqual([]);
     expect((await milestone(all[1].id, "booking"))?.status).toBe("active");
+    expect((await milestone(all[1].id, "production"))?.status).toBe("active");
     expect(await progressNow()).toEqual({
       state: "done",
       parts: 2,
@@ -1699,6 +1706,23 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     ).entities.map((e) => e.order.id);
     expect(inBooking).toEqual(expect.arrayContaining(all.map((o) => o.id)));
     expect(inBooking).not.toContain(order.id);
+    const { flowPartnerAllFor } = await import("@/lib/services/flow");
+    for (const entities of [
+      (
+        await flowStepEntities(
+          admin,
+          { block: "production", key: "production" },
+          { size: 50 },
+        )
+      ).entities,
+      (await flowPartnerAllFor(supplierA)).get("production/production") ?? [],
+    ]) {
+      const inProduction = entities.map((e) => e.order.id);
+      expect(inProduction).toEqual(
+        expect.arrayContaining(all.map((o) => o.id)),
+      );
+      expect(inProduction).not.toContain(order.id);
+    }
     for (const o of all) await releaseForBooking(o.id);
     // A 1ª inspeção anda sozinha: o booking dela abre o container dela, e a
     // 2ª continua no Booking.

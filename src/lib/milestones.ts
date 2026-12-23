@@ -200,7 +200,8 @@ export const MILESTONES: MilestoneDef[] = [
     ["inspection"],
     ["R12", "R13", "R14", "R15", "R5", "R16"],
   ),
-  // Produção concluída: liberada para carregar depois da inspeção aprovada.
+  // A inspeção concluída vai à Produção e ao Booking ao mesmo tempo (dono,
+  // 23/12/2026); a Produção fecha com a mercadoria carregada no container.
   m(
     "production",
     "production",
@@ -212,7 +213,7 @@ export const MILESTONES: MilestoneDef[] = [
     "booking",
     "production",
     ["production/booking", "production/logistics"],
-    ["production"],
+    ["inspection"],
     ["R8", "R17?", "R17", "R18", "R19"],
   ),
   m(
@@ -562,6 +563,9 @@ export function activeMilestones(
  * aplicação), "Entrega e recebimento" (encerrado) ou, sem esse marco (o
  * Master control), o último concluído. Pedido cancelado, ou sem
  * nenhum marco que se aplique (e não encerrado): nulo.
+ *
+ * A Produção corre junto com o Booking e o Carregamento (dono, 23/12/2026):
+ * a manchete é a do marco que faz o pedido andar.
  */
 export function currentMilestone(
   views: readonly MilestoneLike[],
@@ -569,8 +573,10 @@ export function currentMilestone(
 ): MilestoneKey | null {
   if (status === "CANCELLED") return null;
   const state = new Map(views.map((v) => [v.key, v.state]));
-  const first = (s: MilestoneState) =>
-    MILESTONE_KEYS.find((k) => state.get(k) === s) ?? null;
+  const first = (s: MilestoneState) => {
+    const found = MILESTONE_KEYS.filter((k) => state.get(k) === s);
+    return found.find((k) => k !== "production") ?? found[0] ?? null;
+  };
   const found = first("active") ?? first("waiting");
   if (found) return found;
   if (status === "CLOSED") return "delivery";

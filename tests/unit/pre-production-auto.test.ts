@@ -52,29 +52,40 @@ describe("Pré-produção automática: datas", () => {
     );
   });
 
-  it("o passo espera a ciência do Supplier; a Produção começa com ela", async () => {
+  it("o passo espera a ciência do Supplier; a Produção vem depois da Inspeção", async () => {
     const { productionFlowEntries } =
       await import("@/lib/services/flow-contribution");
     const order = { number: 7, status: "INSPECTION", flow: "supplier_request" };
     const paid = { submittedAt: "2026-12-18T10:00:00.000Z", updatedAt: null };
-    const milestones = [
-      { key: "pre-production", status: "active", startedAt: null, dueAt: null },
-    ];
     const track = {
       etd: "2027-02-02T00:00:00.000Z",
       productionStartAt: "2026-12-19T00:00:00.000Z",
       followups: [],
     };
-    const stepsOf = (t: Record<string, unknown>) =>
+    const stepsOf = (
+      t: Record<string, unknown>,
+      milestones: { key: string; status: string }[],
+    ) =>
       productionFlowEntries({
         order: order as never,
         track: t as never,
         downPayment: paid as never,
         milestones: milestones as never,
       }).map((e) => e.step);
-    expect(stepsOf(track)).toEqual(["production/pre-production"]);
     expect(
-      stepsOf({ ...track, startAckAt: "2026-12-20T09:00:00.000Z" }),
+      stepsOf(track, [{ key: "pre-production", status: "active" }]),
+    ).toEqual(["production/pre-production"]);
+    const acked = { ...track, startAckAt: "2026-12-20T09:00:00.000Z" };
+    expect(stepsOf(acked, [{ key: "inspection", status: "active" }])).toEqual(
+      [],
+    );
+    // Inspecionado, vai à Produção junto com o Booking (dono, 23/12/2026).
+    expect(
+      stepsOf(acked, [
+        { key: "inspection", status: "done" },
+        { key: "production", status: "active" },
+        { key: "booking", status: "active" },
+      ]),
     ).toEqual(["production/production"]);
   });
 });

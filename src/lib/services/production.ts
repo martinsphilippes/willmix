@@ -933,7 +933,7 @@ export type ProductionCandidate = Omit<ProductionTaskDraft, "order">;
  * a última inspeção de cada SKU do pedido (`latestByItem`).
  */
 export function wellmixProductionCandidates(
-  order: Pick<Order, "number">,
+  order: Pick<Order, "number" | "splitOfOrderId">,
   track: Pick<
     ProductionTrack,
     "productionStartAt" | "followups" | "etd" | "inspectionScheduledAt"
@@ -946,7 +946,8 @@ export function wellmixProductionCandidates(
   sheetGated = false,
 ): ProductionCandidate[] {
   const out: ProductionCandidate[] = [];
-  for (const f of followupsOpen(track))
+  // O acompanhamento é do pedido, não de cada inspeção dele.
+  for (const f of order.splitOfOrderId ? [] : followupsOpen(track))
     out.push({
       kind: "production_follow",
       title: `Follow de ${f.day} dias: pedido #${order.number}`,

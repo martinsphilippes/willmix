@@ -142,7 +142,11 @@ export default async function FlowStepPage({
   const showList = allFirst && tab === "list";
   // Pré-produção (dono, 18/12/2026): nada a fazer do lado da Wellmix, que
   // abre direto em "Todos no passo"; as Pendências ficam a um clique.
-  const watchOnly = wellmix && stepId(step) === "production/pre-production";
+  // Produção (dono, 23/12/2026): o que foi inspecionado e ainda não está no
+  // container; pendência, só o acompanhamento no dia dele.
+  const watchOnly =
+    stepId(step) === "production/production" ||
+    (wellmix && stepId(step) === "production/pre-production");
   const allDefault = allFirst || watchOnly;
   const showAll =
     !showList && (tab === "all" || (allDefault && tab !== "pending"));

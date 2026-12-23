@@ -9,7 +9,8 @@ Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima
 - **Pré-produção automática** (dono, 18/12/2026): no pedido de compra (nunca o Master control nem a amostra emergencial), o início da produção é o dia do pagamento do sinal + 1, o ETD é o início + o prazo de produção da Embalagem e o prazo da inspeção é o início + 7 dias (`src/lib/pre-production.ts`, `applyProductionStart`); a Wellmix não age (a aprovação do Planner saiu, `isRetiredPreProductionApproval`) e o Supplier dá ciência na linha da tabela (`acknowledgeProductionStart`, `production_tracks.startAckAt`), sem mudar o início; nas tabelas dos passos, Situação pelo marco gravado e itens e valor de compra do próprio pedido (`purchaseOrderCells`).
 - **O que falta de uma inspeção parcial fica aqui** (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7): o pedido volta para a Pré-produção com as peças que faltam, até o Supplier abrir a nova inspeção (`production_tracks.restAwaitingAt`, `restInPreProduction`); a tabela mostra "Aguardando nova inspeção" ao lado da ciência, que não muda.
 - **Nas Pendências do Supplier** (dono, 23/12/2026): a ciência do início da produção e a abertura da nova inspeção contam na tela Pendências dele, na etapa Inspeção, além do balão do passo (`preproduction_plan`, `preProductionTasks` em `src/lib/services/tasks.ts`); a Wellmix não tem pendência aqui.
-- **O ETD do pedido só muda com aprovação** (dono, 23/12/2026; `src/lib/services/etd-change.ts`, seção "Mudança do ETD"): o Supplier ou a Wellmix pede, com o motivo, enquanto o pedido ainda tem o que inspecionar; a **Diretoria de compras** aprova ou recusa. O aprovado vale para o **pedido inteiro**, com todas as inspeções. As parcelas do Supplier vencem pelo ETD do pedido. A reprovação de um produto não soma mais 1 dia ao ETD.
+- **A inspeção concluída vai à Produção e à Solicitação de Booking ao mesmo tempo** (dono, 23/12/2026): o marco Produção abre com a inspeção aprovada, junto com o Booking, e fecha quando a mercadoria é carregada no container (passo "Container carregado"; sem esse passo no pedido, com o Carregamento concluído). O prazo dele é o ETD. A tela do passo abre em "Todos no passo". No pedido inspecionado em partes, cada inspeção tem a Produção dela; os dados, o ETD e o acompanhamento de 5, 15 e 25 dias são do pedido.
+- **O ETD do pedido só muda com aprovação** (dono, 23/12/2026; `src/lib/services/etd-change.ts`, seção "Mudança do ETD"): o Supplier ou a Wellmix pede, com o motivo, com o pedido (ou uma inspeção dele) no **passo Produção**, o que vem depois da Inspeção e da Amostra; a **Diretoria de compras** aprova ou recusa. O adiantamento aceito pelo Supplier para completar um container vale na hora, sem a Diretoria. O aprovado vale para o **pedido inteiro**, com todas as inspeções. As parcelas do Supplier vencem pelo ETD do pedido. A reprovação de um produto não soma mais 1 dia ao ETD.
 - **Prazo de entrega, ETD e ETA** (dono, 22/12/2026; `src/lib/delivery-dates.ts`, seção de mesmo nome): o **Prazo de entrega** é a data prometida (a da programação ou, sem ela, a Pre-order + 120 dias) e não muda; o **ETA** nasce igual a ele e, com o sinal pago, passa a ETD + trânsito (45) + 3 dias; o ETD antes do sinal é o previsto (Prazo de entrega − 48 dias).
 
 <!-- fim da regra -->
@@ -68,14 +69,14 @@ Pedidos abertos antes desta entrega não ganham os itens novos. Prazos e o limit
 
 O dono: "esse ETD não muda a menos que seja solicitado no momento em que a inspeção está em Produção e aprovado pelo Diretor de Compras. E esse ETD ali alinhado vira o ETD do pedido inteiro, não só da inspeção individualizada".
 
-| Quem                 | O que faz                                                                                                      |
-| :------------------- | :------------------------------------------------------------------------------------------------------------- |
-| Supplier ou Wellmix  | pede o novo ETD, com o motivo, no cartão **ETD do pedido** (Pré-produção, Inspeção, Produção e tela do pedido) |
-| Diretoria de compras | aprova ou recusa (recusar pede o motivo): pendência `etd_change`, ação `approve.purchasingDirector`            |
+| Quem                 | O que faz                                                                                           |
+| :------------------- | :-------------------------------------------------------------------------------------------------- |
+| Supplier ou Wellmix  | pede o novo ETD, com o motivo, no cartão **ETD do pedido** (passo Produção e tela do pedido)        |
+| Diretoria de compras | aprova ou recusa (recusar pede o motivo): pendência `etd_change`, ação `approve.purchasingDirector` |
 
-- **Quando se pode pedir**: enquanto falta inspecionar alguma parte do pedido. Com tudo inspecionado, o ETD fica travado (`etd_locked`). Um pedido de mudança por vez.
+- **Quando se pode pedir**: com o marco Produção em andamento no pedido ou em alguma inspeção dele. "Em Produção", no pedido do dono, é o passo Produção, depois da Amostra. Antes da inspeção e depois do container carregado, o ETD fica travado (`etd_locked`). Um pedido de mudança por vez.
 - **O que muda na aprovação**: o ETD do pedido e o de todas as inspeções dele, inclusive as que já estão no Booking; o histórico guarda quem pediu, quem aprovou e o motivo. O ETA acompanha.
-- **Adiantar a produção para completar um container** (docs/FREIGHT_BOOKING.md): o Sim do Supplier marca a inspeção e vira um pedido de mudança do ETD.
+- **Adiantar a produção para completar um container** (docs/FREIGHT_BOOKING.md): o Sim do Supplier marca a inspeção e muda o ETD do pedido inteiro na hora, sem a Diretoria de compras (`advanceEtd`). Uma mudança que esperava a Diretoria nesse momento perde o efeito.
 - **Parcelas do Supplier** (`supplierEvents`, `src/lib/supplier-terms.ts`): com o ETD marcado, a parcela que conta do embarque vence pelo ETD do pedido, e a que conta da entrega, pelo ETA (ETD + trânsito + margem). O valor é o do pedido inteiro. Pedido sem ETD (os antigos) segue pelos acontecimentos.
 - **Gravado** em `production_tracks.etdRequest` e `etdRequestStatus`.
 
@@ -124,7 +125,7 @@ nunca o Master control nem a amostra emergencial, `autoPreProduction` em
   `production_tracks.startAckAt`). A ciência não muda o início da produção,
   mesmo atrasada; a Wellmix vê as duas datas.
 - **Marco:** a Pré-produção conclui com a ciência (subtarefa
-  `production_ack`); só então a Inspeção e a Produção começam.
+  `production_ack`); só então a Inspeção começa; a Produção começa depois dela.
 - **Tela do pedido no passo:** só consulta (`PreProductionSummary`), sem o
   formulário dos dados da produção.
 

@@ -216,8 +216,9 @@ export function nextFollowupOf(
 }
 
 /**
- * Pré-produção (sinal pago e a produção sem ETD) e Produção (com ETD, da
- * pré-produção ao booking) de um pedido em andamento: a mesma regra para a
+ * Pré-produção (sinal pago e a produção sem ETD) e Produção (da inspeção
+ * concluída ao container carregado; dono, 23/12/2026) de um pedido em
+ * andamento: a mesma regra para a
  * Wellmix (todos) e para o fornecedor do pedido (dono, 08/12/2026, mapa R1
  * forn:R). Na Produção, a linha diz quando é o próximo acompanhamento.
  */
@@ -234,27 +235,27 @@ export const preProductionApplies = (
 export function productionFlowEntries(input: {
   order: Pick<
     Order,
-    "number" | "status" | "purchaseRounds" | "sampleUrgent" | "flow"
+    | "number"
+    | "status"
+    | "purchaseRounds"
+    | "sampleUrgent"
+    | "flow"
+    | "splitOfOrderId"
   >;
   track: ProductionTrack | null;
   downPayment: Pick<Requirement, "submittedAt" | "updatedAt"> | null;
   milestones?: OrderFlowInput["milestones"];
 }): FlowEntry[] {
   const { order, track } = input;
-  const reached = (from: MilestoneKey) =>
-    milestoneReached(order, input.milestones, from);
   const out: FlowEntry[] = [];
   // Pedido de compra (dono, 18/12/2026): o início e o ETD são automáticos e
-  // a Pré-produção espera só a ciência do Supplier; a Produção começa com ela.
+  // a Pré-produção espera só a ciência do Supplier.
   const auto = autoPreProduction(order);
-  // Produção em andamento: com ETD, da pré-produção até o booking.
-  if (
-    track?.etd &&
-    (!auto || preProductionDone(track)) &&
-    reached("pre-production") &&
-    !reached("booking")
-  ) {
-    const next = nextFollowupOf(track);
+  // Produção em andamento: o marco aberto, junto com o Booking.
+  const producing = input.milestones?.find((m) => m.key === "production");
+  if (producing && (producing.state ?? producing.status) === "active") {
+    // O acompanhamento é do pedido, não de cada inspeção dele.
+    const next = order.splitOfOrderId ? null : nextFollowupOf(track);
     out.push({
       step: "production/production",
       item: {
@@ -275,7 +276,7 @@ export function productionFlowEntries(input: {
               values: { n: order.number },
             },
       },
-      since: track.productionStartAt ?? null,
+      since: track?.productionStartAt ?? null,
     });
   }
   // Pré-produção: sinal pago e a produção sem ETD.
