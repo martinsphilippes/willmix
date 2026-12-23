@@ -41,6 +41,7 @@ import {
   type GpBookStage,
 } from "@/lib/gp-book";
 import { contestLot, demandBookWithWellmix } from "@/lib/demand-book";
+import { sheetStatusOf } from "@/lib/inspection-sheet";
 import { audit } from "./audit";
 
 /*
@@ -891,7 +892,7 @@ async function inspectionViews(
       {
         orderId: order.id,
         orderNumber: order.number,
-        submitted: own.filter((s) => s.status === "submitted").length,
+        submitted: own.filter((s) => sheetStatusOf(s) === "submitted").length,
         approved: own.filter((s) => s.status === "approved").length,
         total: items.filter((i) => i.orderId === order.id).length,
       },

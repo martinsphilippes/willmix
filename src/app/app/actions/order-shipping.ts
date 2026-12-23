@@ -102,10 +102,6 @@ export async function saveOrderShippingAction(form: FormData) {
         ? dangerousOf(form)
         : undefined,
       cartons,
-      // Inspeção parcial (docs/FREIGHT_BOOKING.md): a nova data do que falta.
-      nextInspectionAt: form.has("nextInspectionAt")
-        ? str(form, "nextInspectionAt")
-        : undefined,
       colorPieces: Object.keys(colorPieces).length ? colorPieces : undefined,
     });
     if (submitting) {
@@ -113,6 +109,21 @@ export async function saveOrderShippingAction(form: FormData) {
       return done(back, "submitted");
     }
     return done(back, "saved");
+  });
+}
+
+/** Supplier: abre a nova inspeção com o que ficou faltando. */
+export async function openNextInspectionAction(form: FormData) {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const back = spotOf(form, orderId);
+  await run(back, async () => {
+    assertScreen(user, "orders");
+    z.string().regex(ID).parse(orderId);
+    const { openNextInspection } =
+      await import("@/lib/services/order-shipping");
+    await openNextInspection(user, orderId);
+    return done(back, "opened");
   });
 }
 

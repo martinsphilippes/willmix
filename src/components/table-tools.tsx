@@ -553,6 +553,10 @@ export function TableTools({
               setQuery(event.target.value);
               setPage(0);
             }}
+            // Tabela dentro de um formulário: Enter na busca não o envia.
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.preventDefault();
+            }}
             placeholder={labels["tableTools.search"]}
             aria-label={labels["tableTools.search"]}
             className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-[13px] text-zinc-900 shadow-sm outline-none placeholder:text-zinc-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:w-64"

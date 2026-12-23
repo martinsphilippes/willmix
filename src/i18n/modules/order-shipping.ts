@@ -14,6 +14,8 @@ export const pt = {
   "orderShipping.done.boxRemoved": "Caixa tirada.",
   "orderShipping.done.reviewSaved": "Validação gravada. Falta decidir o resto.",
   "orderShipping.done.approved": "Dados do pedido aprovados.",
+  "orderShipping.done.opened":
+    "Nova inspeção aberta: envie as fotos, os dados e as caixas do que falta.",
   "orderShipping.done.rejected": "Devolvido ao Supplier.",
   "orderShipping.hint.purchase":
     "No nível do pedido: o local de onde sai o container, o porto de origem e quantas caixas de cada produto vão ser produzidas. O porto de destino vem do pedido e o portal calcula os pesos e o CBM. A inspeção só conclui com estes dados aprovados.",
@@ -40,7 +42,10 @@ export const pt = {
   "orderShipping.destinationMissing":
     "O pedido ainda não tem o porto de destino: a Wellmix informa na validação.",
   "orderShipping.col.product": "Produto",
+  "orderShipping.col.orderCartons": "Caixas no pedido",
   "orderShipping.col.cartons": "Caixas",
+  "orderShipping.col.balance": "Saldo (caixas)",
+  "orderShipping.col.inBox": "Nesta caixa",
   "orderShipping.col.perCarton": "Peças por caixa",
   "orderShipping.col.net": "Peso líquido (kg)",
   "orderShipping.col.gross": "Peso bruto (kg)",
@@ -55,8 +60,6 @@ export const pt = {
   "orderShipping.missing.address": "o local de envio",
   "orderShipping.missing.originPort": "o porto de origem",
   "orderShipping.missing.cartons": "as caixas de cada produto",
-  "orderShipping.missing.nextInspection":
-    "a nova data de inspeção do que falta",
   "orderShipping.missing.colors": "as peças de cada cor",
   "orderShipping.error.shipping_missing_colors":
     "Inspeção parcial: informe as peças de cada cor; a soma precisa dar as peças do item.",
@@ -74,7 +77,6 @@ export const pt = {
     "Tirar esta caixa? O que está nela volta a faltar.",
   "orderShipping.newBoxHint":
     "Escolha quanto de cada produto vai nesta caixa; depois de fechar, tire a foto e informe as medidas e o código da etiqueta.",
-  "orderShipping.left": "(faltam {n})",
   "orderShipping.lengthCm": "Comprimento (cm)",
   "orderShipping.widthCm": "Largura (cm)",
   "orderShipping.heightCm": "Altura (cm)",
@@ -91,10 +93,6 @@ export const pt = {
     "Os dados deste pedido não aceitam mais alteração.",
   "orderShipping.error.shipping_locked":
     "Enviado: só a Wellmix mexe agora (ou o que ela recusar).",
-  "orderShipping.error.shipping_missing_nextInspection":
-    "Inspeção parcial: informe a nova data de inspeção do que falta.",
-  "orderShipping.error.shipping_invalid_next_inspection":
-    "A nova data de inspeção é uma data válida.",
   "orderShipping.error.shipping_invalid_cartons":
     "A quantidade de caixas é um número inteiro maior que zero.",
   "orderShipping.error.shipping_box_empty": "Ponha ao menos uma peça na caixa.",
@@ -179,6 +177,8 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.done.reviewSaved":
     "Validation saved. The rest still needs a decision.",
   "orderShipping.done.approved": "Order data approved.",
+  "orderShipping.done.opened":
+    "New inspection opened: send the photos, the data and the cartons of what is left.",
   "orderShipping.done.rejected": "Returned to the Supplier.",
   "orderShipping.hint.purchase":
     "At order level: where the container leaves from, the origin port and how many cartons of each product will be produced. The destination port comes from the order and the portal calculates the weights and the CBM. The inspection only finishes with these data approved.",
@@ -204,7 +204,10 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.destinationMissing":
     "The order has no destination port yet: Wellmix enters it in the validation.",
   "orderShipping.col.product": "Product",
+  "orderShipping.col.orderCartons": "Cartons in the order",
   "orderShipping.col.cartons": "Cartons",
+  "orderShipping.col.balance": "Balance (cartons)",
+  "orderShipping.col.inBox": "In this carton",
   "orderShipping.col.perCarton": "Pieces per carton",
   "orderShipping.col.net": "Net weight (kg)",
   "orderShipping.col.gross": "Gross weight (kg)",
@@ -219,8 +222,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.missing.address": "the pickup location",
   "orderShipping.missing.originPort": "the origin port",
   "orderShipping.missing.cartons": "the cartons of each product",
-  "orderShipping.missing.nextInspection":
-    "the new inspection date for the rest",
   "orderShipping.missing.colors": "the pieces of each color",
   "orderShipping.error.shipping_missing_colors":
     "Partial inspection: enter the pieces of each color; they must add up to the item pieces.",
@@ -238,7 +239,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Remove this carton? What is in it goes back to missing.",
   "orderShipping.newBoxHint":
     "Choose how much of each product goes in this carton; once closed, take the photo and enter the size and the label code.",
-  "orderShipping.left": "({n} left)",
   "orderShipping.lengthCm": "Length (cm)",
   "orderShipping.widthCm": "Width (cm)",
   "orderShipping.heightCm": "Height (cm)",
@@ -253,10 +253,6 @@ export const en: Record<keyof typeof pt, string> = {
     "The data of this order no longer accept changes.",
   "orderShipping.error.shipping_locked":
     "Sent: only Wellmix changes it now (or what it refuses).",
-  "orderShipping.error.shipping_missing_nextInspection":
-    "Partial inspection: enter the new inspection date for the rest.",
-  "orderShipping.error.shipping_invalid_next_inspection":
-    "The new inspection date must be a valid date.",
   "orderShipping.error.shipping_invalid_cartons":
     "The number of cartons is a whole number above zero.",
   "orderShipping.error.shipping_box_empty":
@@ -343,6 +339,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.done.boxRemoved": "箱子已移除。",
   "orderShipping.done.reviewSaved": "审核已保存。其余仍待决定。",
   "orderShipping.done.approved": "订单数据已批准。",
+  "orderShipping.done.opened":
+    "新的验货已开启：请提交剩余部分的照片、数据和箱数。",
   "orderShipping.done.rejected": "已退回供应商。",
   "orderShipping.hint.purchase":
     "订单层面：集装箱的出发地点、起运港以及每个产品将生产的箱数。目的港来自订单，系统计算重量和体积。只有这些数据获批后验货才完成。",
@@ -366,7 +364,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.destinationMissing":
     "订单尚无目的港：Wellmix 将在审核时填写。",
   "orderShipping.col.product": "产品",
+  "orderShipping.col.orderCartons": "订单箱数",
   "orderShipping.col.cartons": "箱数",
+  "orderShipping.col.balance": "余额（箱）",
+  "orderShipping.col.inBox": "装入此箱",
   "orderShipping.col.perCarton": "每箱件数",
   "orderShipping.col.net": "净重（kg）",
   "orderShipping.col.gross": "毛重（kg）",
@@ -381,7 +382,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.missing.address": "出发地点",
   "orderShipping.missing.originPort": "起运港",
   "orderShipping.missing.cartons": "每个产品的箱数",
-  "orderShipping.missing.nextInspection": "剩余部分的新验货日期",
   "orderShipping.missing.colors": "每种颜色的件数",
   "orderShipping.error.shipping_missing_colors":
     "部分验货：请填写每种颜色的件数，合计须等于该项件数。",
@@ -398,7 +398,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.removeBoxConfirm": "移除这箱？箱内数量将重新计为未装箱。",
   "orderShipping.newBoxHint":
     "选择每个产品装入此箱的数量；封箱后拍照并填写尺寸和标签编码。",
-  "orderShipping.left": "（剩 {n}）",
   "orderShipping.lengthCm": "长（cm）",
   "orderShipping.widthCm": "宽（cm）",
   "orderShipping.heightCm": "高（cm）",
@@ -412,10 +411,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.error.shipping_closed": "该订单的数据已不能修改。",
   "orderShipping.error.shipping_locked":
     "已提交：现在只有 Wellmix 可以修改（或修改被拒绝的项）。",
-  "orderShipping.error.shipping_missing_nextInspection":
-    "部分验货：请填写剩余部分的新验货日期。",
-  "orderShipping.error.shipping_invalid_next_inspection":
-    "新验货日期须为有效日期。",
   "orderShipping.error.shipping_invalid_cartons": "箱数须为大于零的整数。",
   "orderShipping.error.shipping_box_empty": "箱内至少放一件。",
   "orderShipping.error.shipping_box_too_many": "数量超过剩余未装箱数量。",

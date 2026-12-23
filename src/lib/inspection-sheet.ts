@@ -308,12 +308,44 @@ export interface SheetRow {
  * inspeção passam para o modelo novo).
  */
 export function sheetStatusOf(
-  sheet: Pick<InspectionSheet, "status" | "model"> | null,
+  sheet:
+    | (Pick<InspectionSheet, "status" | "model"> &
+        Partial<Pick<InspectionSheet, "review">>)
+    | null,
 ): InspectionSheetStatus {
   if (!sheet) return "draft";
   if ((sheet.model ?? 1) < INSPECTION_MODEL && sheet.status !== "approved")
     return "draft";
+  // Um Não já devolve ao Supplier, mesmo com o resto sem decisão (dono,
+  // 23/12/2026); vale também para o que ficou gravado como enviado.
+  if (
+    sheet.status === "submitted" &&
+    Object.values(sheet.review ?? {}).some((r) => r?.ok === false)
+  )
+    return "rejected";
   return sheet.status;
+}
+
+/**
+ * Os dados que o portal valida sozinho no envio (dono, 23/12/2026): o
+ * informado bate com o do portal (a regra dos 5%; código, igual) e o código
+ * do item, que é do próprio portal. Fica para a Wellmix o dado que o portal
+ * não tem, o que a IA leu diferente na foto e o que já levou um Não.
+ */
+export function autoApprovedEvidence(
+  row: SheetRow,
+  reviews: Record<string, InspectionEvidenceReview>,
+): string[] {
+  const doubted = new Set<string>(row.aiAlerts.map((s) => AI_READ_TARGETS[s]));
+  return INSPECTION_CHECK_FIELDS.filter((f) => {
+    const review = reviews[fieldEvidence(f)];
+    if (!row.evidence.includes(fieldEvidence(f))) return false;
+    if (typeof review?.ok === "boolean" || review?.prevNote) return false;
+    const cell = row.cells[f];
+    if (cell.system === null) return false;
+    if (INSPECTION_FIELD_RULES[f].source === "portal") return true;
+    return cell.informed !== null && !cell.outOfRange && !doubted.has(f);
+  }).map(fieldEvidence);
 }
 
 /** O que o portal já tem de cada dado (variação do pedido antes do cadastro). */
@@ -515,6 +547,9 @@ export function editableEvidence(row: SheetRow): Set<string> | "all" | null {
   return new Set([
     ...row.rejectedEvidence,
     ...INSPECTION_MEASURE_FIELDS.map(fieldEvidence),
+    // O que a correção passou a pedir (ex.: com inner, a foto e o DUN dela).
+    ...row.missingSlots,
+    ...row.missingFields.map(fieldEvidence),
   ]);
 }
 
@@ -524,19 +559,18 @@ export const canEditEvidence = (row: SheetRow, key: string) => {
 };
 
 /**
- * O resultado da validação, com as decisões gravadas: todas Sim = aprovado;
- * todas decididas e algum Não = restrição (volta ao Supplier); falta
- * alguma = segue enviado.
+ * O resultado da validação, com as decisões gravadas: algum Não = restrição
+ * (volta ao Supplier na hora, mesmo com o resto sem decisão; dono,
+ * 23/12/2026); todas Sim = aprovado; falta alguma = segue enviado.
  */
 export function reviewOutcome(
   evidence: string[],
   reviews: Record<string, Pick<InspectionEvidenceReview, "ok">>,
 ): "approved" | "rejected" | "submitted" {
-  const decided = evidence.filter((k) => typeof reviews[k]?.ok === "boolean");
-  if (decided.length < evidence.length) return "submitted";
-  return evidence.every((k) => reviews[k]!.ok === true)
+  if (evidence.some((k) => reviews[k]?.ok === false)) return "rejected";
+  return evidence.every((k) => reviews[k]?.ok === true)
     ? "approved"
-    : "rejected";
+    : "submitted";
 }
 
 /**

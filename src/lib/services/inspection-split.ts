@@ -23,8 +23,8 @@ import { notify, notifyWellmix } from "./notifications";
  * parcial"). Aprovados os dados do pedido para o booking com a parcial
  * autorizada, a parte inspecionada vira um pedido só do portal (o Sankhya fica
  * com o original, que não muda), que segue para o Booking com tudo o que o
- * original já fez; o original volta para a inspeção do que falta, na data que
- * o Supplier informou. Quando a última parte é inspecionada, ela também vira
+ * original já fez; o que falta fica no original até o Supplier abrir a nova
+ * inspeção (dono, 23/12/2026). Quando a última parte é inspecionada, ela também vira
  * um pedido, e o original fica parado ("todo dividido em inspeções").
  */
 
@@ -176,7 +176,15 @@ export async function applyInspectionSplit(
   await syncMilestones(split.id);
 
   if (last) await parkOriginal(actor, original, part);
-  else await reopenOriginal(original, view.shipping.nextInspectionAt ?? null);
+  else
+    await reopenOriginal(
+      original,
+      new Set(
+        view.cartonLines
+          .filter((l) => exhausts(l.items, inspected))
+          .map((l) => l.key),
+      ),
+    );
   await syncMilestones(original.id);
 
   const pieces = [...inspected.values()].reduce((a, n) => a + n, 0);
@@ -185,10 +193,9 @@ export async function applyInspectionSplit(
     "order.inspection_split",
     "order",
     original.id,
-    `Inspeção ${part} do pedido #${original.number}: ${pieces} pcs inspecionadas viraram o pedido #${split.number} (só no portal), que segue para o Booking${last ? "; nada mais falta inspecionar" : `; o que falta volta para a inspeção${view.shipping.nextInspectionAt ? ` em ${view.shipping.nextInspectionAt}` : ""}`}`,
+    `Inspeção ${part} do pedido #${original.number}: ${pieces} pcs inspecionadas viraram o pedido #${split.number} (só no portal), que segue para o Booking${last ? "; nada mais falta inspecionar" : "; o que falta fica no pedido até o Supplier abrir a nova inspeção"}`,
   );
   const link = `/app/orders/${split.id}`;
-  const nextAt = view.shipping.nextInspectionAt ?? "—";
   const text = {
     kind: "info" as const,
     link,
@@ -201,7 +208,7 @@ export async function applyInspectionSplit(
         last
           ? "inspectionSplit.notify.bodyLast"
           : "inspectionSplit.notify.body",
-        { split: String(split.number), pieces: String(pieces), date: nextAt },
+        { split: String(split.number), pieces: String(pieces) },
       ),
     }),
   };
@@ -414,7 +421,7 @@ async function copyState(
     ...ship,
     orderId: split.id,
     cartons,
-    nextInspectionAt: null,
+    awaitingOpenAt: null,
   } as never);
   // A produção (fábrica, início, ETD).
   const [track] = await store
@@ -432,8 +439,11 @@ async function copyState(
   }
 }
 
-/** O original volta para a inspeção do que falta, na data do Supplier. */
-async function reopenOriginal(original: Order, nextAt: string | null) {
+/**
+ * O original volta para a inspeção do que falta e espera o Supplier abri-la.
+ * O produto já todo inspecionado (`done`, a chave da linha) segue aprovado.
+ */
+async function reopenOriginal(original: Order, done: ReadonlySet<string>) {
   const store = getStore();
   const reqs = await store.list("requirements", {
     filter: { orderId: original.id },
@@ -453,7 +463,8 @@ async function reopenOriginal(original: Order, nextAt: string | null) {
       });
   for (const sheet of await store
     .list("inspection_sheets", { filter: { orderId: original.id } })
-    .catch(() => []))
+    .catch(() => [])) {
+    if (done.has(sheet.orderItemId)) continue;
     // O que a Wellmix aprovou fica aprovado (dono, 21/12/2026): o Supplier
     // muda só o que for novo, e só isso volta para a conferência.
     await store.update("inspection_sheets", sheet.id, {
@@ -462,6 +473,7 @@ async function reopenOriginal(original: Order, nextAt: string | null) {
       submittedAt: null,
       submittedByUserId: null,
     } as never);
+  }
   const [shipping] = await store
     .list("order_shipping", { filter: { orderId: original.id }, limit: 1 })
     .catch(() => []);
@@ -485,7 +497,7 @@ async function reopenOriginal(original: Order, nextAt: string | null) {
         ),
       ),
       colorPieces: null,
-      nextInspectionAt: null,
+      awaitingOpenAt: new Date().toISOString(),
       submittedAt: null,
       submittedByUserId: null,
       reviewedAt: null,
@@ -494,9 +506,10 @@ async function reopenOriginal(original: Order, nextAt: string | null) {
   const [track] = await store
     .list("production_tracks", { filter: { orderId: original.id }, limit: 1 })
     .catch(() => []);
-  if (track && nextAt)
+  // A data da inspeção que já passou não vale para o que falta.
+  if (track?.inspectionScheduledAt)
     await store.update("production_tracks", track.id, {
-      inspectionScheduledAt: `${nextAt}T00:00:00.000Z`,
+      inspectionScheduledAt: null,
     });
 }
 

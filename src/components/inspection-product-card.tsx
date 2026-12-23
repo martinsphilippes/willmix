@@ -754,6 +754,10 @@ function EvidenceBox({
   const review = line.row.reviews[evidenceKey];
   const refused = review?.ok === false;
   const pending = reviewing && line.row.pendingReview.includes(evidenceKey);
+  // Já validado pelo portal (o dado bate): chega marcado Sim, e a Wellmix
+  // ainda pode dizer Não (dono, 23/12/2026).
+  const auto = review?.ok === true && !!review.auto;
+  const deciding = pending || (reviewing && auto);
   const heading =
     title ??
     (evidenceKey.startsWith("f.")
@@ -789,7 +793,9 @@ function EvidenceBox({
         </h3>
         <span className="shrink-0 whitespace-nowrap">
           {review?.ok === true ? (
-            <Badge tone="success">{t("inspectionV2.review.yes")}</Badge>
+            <Badge tone="success">
+              {t(auto ? "inspectionV2.review.auto" : "inspectionV2.review.yes")}
+            </Badge>
           ) : refused ? (
             <Badge tone="danger">{t("inspectionV2.review.no")}</Badge>
           ) : line.row.status === "submitted" ? (
@@ -838,7 +844,7 @@ function EvidenceBox({
           />
         </label>
       ) : null}
-      {pending ? (
+      {deciding ? (
         <fieldset
           className="mt-2.5 space-y-1.5 border-t border-zinc-200 pt-2"
           data-evidence-review={evidenceKey}
@@ -851,6 +857,7 @@ function EvidenceBox({
                 form={ctx.reviewId}
                 name={`d.${evidenceKey}`}
                 value="yes"
+                defaultChecked={auto}
                 data-evidence-yes={evidenceKey}
               />
               {t("inspectionV2.review.yes")}
