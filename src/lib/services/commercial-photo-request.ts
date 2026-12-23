@@ -19,7 +19,11 @@ import {
 } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { rejectNoteOk } from "@/lib/workflow/reject-note";
-import { lockAgencyOf } from "./agency-lock";
+import {
+  assertFreeForWork,
+  lockAgencyOf,
+  sweepAgencyLocks,
+} from "./agency-lock";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 import type { TaskText } from "@/lib/task-text";
@@ -33,8 +37,9 @@ import type { TaskText } from "@/lib/task-text";
  * Sankhya (`sendProductPhoto`, src/lib/integrations/sankhya-photo-send.ts).
  *
  * O prazo é o do bolsão (`agencyLockSlaDays`), conta só enquanto está com
- * quem faz e, vencido, o pedido volta ao bolsão. Uma foto por login por vez,
- * à parte do pedido que o login já tem.
+ * quem faz e, vencido, o pedido volta ao bolsão. Um trabalho por login por
+ * vez: a foto segura o login também diante de um pedido, e o contrário
+ * (dono, 23/12/2026).
  */
 
 export class PhotoRequestError extends Error {
@@ -277,6 +282,14 @@ export async function sweepPhotoRequests(now = new Date()): Promise<number> {
   return late.length;
 }
 
+/** O login está fazendo uma foto (a enviada, que espera a Wellmix, não conta). */
+export async function photoInProgressOf(userId: string): Promise<boolean> {
+  await sweepPhotoRequests();
+  return (await listRequests({ status: "in_progress" })).some(
+    (r) => r.workerUserId === userId,
+  );
+}
+
 /** "Iniciar trabalho": o pedido fica com o login, com o prazo do bolsão. */
 export async function startPhotoRequest(user: User, id: string) {
   const agencyId = await lockAgencyOf(user);
@@ -284,12 +297,10 @@ export async function startPhotoRequest(user: User, id: string) {
   await sweepPhotoRequests();
   const request = await requestById(id);
   if (request.status !== "pool") throw new PhotoRequestError("photo_taken");
-  if (
-    (await listRequests({ status: "in_progress" })).some(
-      (r) => r.workerUserId === user.id,
-    )
-  )
+  if (await photoInProgressOf(user.id))
     throw new PhotoRequestError("photo_busy");
+  await sweepAgencyLocks();
+  await assertFreeForWork(user.id);
   const lockedAt = new Date().toISOString();
   const store = getStore();
   await store.update("commercial_photo_requests", id, {

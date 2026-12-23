@@ -74,9 +74,12 @@ export default async function PhotoRequestPage({
   const { request, product } = row;
   const errorText = (() => {
     if (typeof error !== "string" || !error) return null;
-    const key = `photoRequest.error.${error}` as DictionaryKey;
-    const text = t(key);
-    return text === key ? fallbackError(t, error) : text;
+    for (const prefix of ["photoRequest.error", "agencyPool.error"]) {
+      const key = `${prefix}.${error}` as DictionaryKey;
+      const text = t(key);
+      if (text !== key) return text;
+    }
+    return fallbackError(t, error);
   })();
   const full =
     isWellmix(user) || (row.mine && request.status !== "approved")

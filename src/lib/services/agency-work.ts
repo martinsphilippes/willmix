@@ -115,37 +115,40 @@ export async function agencyWork(
   for (const c of cases)
     if (c.kind === "art_fix" && c.orderId)
       fixes.set(c.orderId, (fixes.get(c.orderId) ?? 0) + 1);
-  const linked = await linkedOrders(
-    user,
-    view.worker,
-    new Set(view.locks.map((l) => l.lock.orderId)),
+  const locked = new Set(view.locks.map((l) => l.lock.orderId));
+  const linked = await linkedOrders(user, view.worker, locked);
+  // A Wellmix também acompanha os pedidos que só esperam a foto comercial.
+  const waiting = new Map(view.waitingPhoto.map((l) => [l.lock.orderId, l]));
+  const others = [...waiting.keys()].filter(
+    (id) => !locked.has(id) && !linked.some((o) => o.id === id),
   );
+  if (others.length)
+    linked.push(
+      ...(await getStore().list("orders", { filter: { id: others } })),
+    );
   const orderIds = [
     ...view.locks.map((l) => l.lock.orderId),
     ...view.pool.map((p) => p.orderId),
     ...linked.map((o) => o.id),
   ];
   const store = getStore();
-  const [items, linkedReqs] = await Promise.all([
+  const { commercialPhotoWork } = await import("./commercial-photo");
+  const [items, orders, linkedReqs] = await Promise.all([
     orderIds.length
       ? store.list("order_items", { filter: { orderId: orderIds } })
       : [],
+    orderIds.length ? store.list("orders", { filter: { id: orderIds } }) : [],
     linked.length
       ? store.list("requirements", {
           filter: { orderId: linked.map((o) => o.id) },
         })
       : [],
   ]);
-  const itemsOf = (orderId: string) => {
-    const mine = items.filter((i) => i.orderId === orderId);
-    return {
-      products: mine.length,
-      photo: {
-        done: mine.filter((i) => i.commercialPhotoIds?.length).length,
-        total: mine.length,
-      },
-    };
-  };
+  const photoWork = await commercialPhotoWork(orders);
+  const itemsOf = (orderId: string) => ({
+    products: items.filter((i) => i.orderId === orderId).length,
+    photo: photoWork.get(orderId) ?? { done: 0, total: 0 },
+  });
   const step = findStep("order", "art")!;
   const base = {
     ready: 0,
@@ -186,7 +189,9 @@ export async function agencyWork(
       (r) => isAgencyWorkKey(r.key) && !isRetiredInspectionItem(r),
     ).length;
     const toFix = fixes.get(order.id) ?? 0;
-    if (!open && !toFix) continue;
+    const hold = waiting.get(order.id);
+    if (!open && !toFix && !hold) continue;
+    const own = !hold || hold.mine || !view.wellmix;
     rows.push({
       ...base,
       ...itemsOf(order.id),
@@ -196,16 +201,20 @@ export async function agencyWork(
       label: `#${order.number}`,
       code: null,
       href: orderInStepHref(step, order.id),
-      state: "mine",
-      who: null,
+      state: own ? "mine" : "other",
+      who: hold ? nameOf(hold.userName, hold.agencyName) : null,
       art: { done: total - open, total },
       fixes: toFix,
       sinceAt: null,
       dueAt: null,
       // Parado esperando outro (o selo da certificadora) não é a vez dela.
-      actionable: toFix > 0 || agencyWorkReady(reqs).length > 0,
+      actionable:
+        own && (toFix > 0 || agencyWorkReady(reqs).length > 0 || !!hold?.mine),
     });
   }
+  const photoBusy = photos.some(
+    (p) => p.mine && p.request.status === "in_progress",
+  );
   for (const p of view.pool)
     rows.push({
       ...base,
@@ -225,12 +234,9 @@ export async function agencyWork(
       sinceAt: null,
       dueAt: null,
       blockedUntil: p.blockedUntil,
-      canStart: view.worker && !view.busy && !p.blockedUntil,
+      canStart: view.worker && !view.busy && !photoBusy && !p.blockedUntil,
       actionable: view.worker && !p.blockedUntil,
     });
-  const photoBusy = photos.some(
-    (p) => p.mine && p.request.status === "in_progress",
-  );
   for (const p of photos) {
     const { request, product } = p;
     const review = request.status === "submitted";
@@ -254,7 +260,7 @@ export async function agencyWork(
       returned: request.status === "in_progress" ? request.decisionNote : null,
       sinceAt: request.lockedAt,
       dueAt: request.status === "in_progress" ? request.dueAt : null,
-      canStart: pool && view.worker && !photoBusy,
+      canStart: pool && view.worker && !view.busy && !photoBusy,
       actionable: review
         ? canDecidePhoto(user, request)
         : pool
@@ -284,7 +290,11 @@ export function casesOutsideWork(
       : [],
   );
   return cases.filter((c) => {
-    if (c.kind === "photo_request" || c.kind === "photo_request_review")
+    if (
+      c.kind === "photo_request" ||
+      c.kind === "photo_request_review" ||
+      c.kind === "order_photo"
+    )
       return false;
     if (!c.orderId || !covered.has(c.orderId)) return true;
     if (c.kind === "art_fix") return false;

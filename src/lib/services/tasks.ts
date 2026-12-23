@@ -119,6 +119,8 @@ export type TaskKind =
   | "art_review"
   /** Foto comercial sem pedido: fazer e aprovar (docs/AGENCY_POOL.md). */
   | "photo_request"
+  /** Foto comercial do pedido com a arte pronta (docs/AGENCY_POOL.md). */
+  | "order_photo"
   | "photo_request_review"
   | "invoice_due"
   | "real_media"
@@ -417,6 +419,7 @@ const KIND_ORDER: string[] = [
   "product_registration_video",
   "product_registration",
   "photo_request",
+  "order_photo",
   "photo_request_review",
   "customer_attendance",
   "attendance_confirm",
@@ -460,6 +463,7 @@ const AGENCY_STEP_OF_KIND: Partial<Record<TaskKind, AgencyStep>> = {
   requirement: "art",
   art_fix: "art",
   photo_request: "art",
+  order_photo: "art",
   cert_step: "seal",
 };
 
@@ -1178,6 +1182,9 @@ export async function pendingTasksFor(
           await import("./commercial-photo-request")
         ).photoRequestTaskDrafts(user)
       ).map((draft) => finish(draft, now)),
+      ...(await (await import("./agency-lock")).orderPhotoTaskDrafts(user)).map(
+        (draft) => finish(draft, now),
+      ),
     );
   // Carteira e atendimento (docs/TRADE_COMERCIAL.md): atender o cliente
   // acompanhado atrasado ou nunca atendido e cobrar a confirmação parada. De
