@@ -430,6 +430,17 @@ export async function canAccessDocument(
   if (doc.orderId) {
     const order = await store.get("orders", doc.orderId);
     if (!order || !canViewOrder(user, order)) return false;
+    // Invoice do pedido de compra (dono, 23/12/2026): traz o preço de compra,
+    // então o arquivo só abre para quem vê esse preço (fora o comex também).
+    const [invoice] = await store.list("shipping_docs", {
+      filter: { orderId: order.id, kind: "invoice", documentId: doc.id },
+      limit: 1,
+    });
+    if (invoice) {
+      const { canSeeOrderPurchasePrice } =
+        await import("@/lib/auth/function-access");
+      return canSeeOrderPurchasePrice(user, order);
+    }
     // Anexo da conversa do produto (dono, 17/12/2026): só a Wellmix, o
     // Supplier e a Agência do pedido.
     if (doc.type === "attachment" && !doc.requirementId) {

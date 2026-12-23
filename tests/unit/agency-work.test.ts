@@ -224,29 +224,28 @@ describe("a foto comercial segura o login (dono, 23/12/2026)", () => {
     return { order, item, req };
   };
 
-  it("com a arte pronta e sem a foto, o pedido fica com ela sem prazo e ela não inicia outro", async () => {
+  it("com a arte pronta e sem a foto, o trabalho segue com ela no mesmo prazo e ela não inicia outro", async () => {
     const store = getStore();
     const first = await artOrder();
     const second = await artOrder();
     await locks.startAgencyWork(agency, first.order.id);
     await store.update("requirements", first.req.id, { status: "done" });
-    // Muito depois do prazo: a arte foi feita, o pedido não volta ao bolsão.
-    await locks.sweepAgencyLocks(new Date(Date.now() + 60 * 86_400_000));
-    expect((await store.get("orders", first.order.id))!.agencyId).toBe(
-      agency.partyId,
-    );
+    expect(await locks.sweepAgencyLocks()).toEqual({ done: 0, expired: 0 });
     await expect(
       locks.startAgencyWork(agency, second.order.id),
-    ).rejects.toThrow("photo_pending");
+    ).rejects.toThrow("user_busy");
     await expect(photos.startPhotoRequest(agency, photoId)).rejects.toThrow(
-      "photo_pending",
+      "user_busy",
     );
+    const [lock] = await store.list("agency_locks", {
+      filter: { orderId: first.order.id },
+    });
     const { work, rest } = await load(agency);
     expect(work.view.busy).toBe(true);
     expect(work.rows.find((r) => r.id === first.order.id)).toMatchObject({
       state: "mine",
       photo: { done: 0, total: 1 },
-      dueAt: null,
+      dueAt: lock.dueAt,
       actionable: true,
     });
     expect(work.rows.find((r) => r.id === second.order.id)!.canStart).toBe(
@@ -257,23 +256,54 @@ describe("a foto comercial segura o login (dono, 23/12/2026)", () => {
     const task = (await pendingTasksFor({ ...agency })).find(
       (t) => t.kind === "order_photo",
     );
-    expect(task?.link).toBe(
-      `/app/flow/order/art/${first.order.id}?item=${first.item.id}`,
-    );
+    expect(task).toMatchObject({
+      link: `/app/flow/order/art/${first.order.id}?item=${first.item.id}`,
+      dueAt: lock.dueAt,
+    });
     // A Wellmix vê com quem está.
     expect(
       (await load(admin)).work.rows.find((r) => r.id === first.order.id),
     ).toMatchObject({ state: "other", actionable: false });
 
-    // Enviada a foto, o login fica livre.
+    // Enviada a foto, o trabalho fecha: ela fica vinculada e livre.
     await store.update("order_items", first.item.id, {
       commercialPhotoIds: ["foto"],
     });
+    expect((await locks.sweepAgencyLocks()).done).toBe(1);
+    expect((await store.get("orders", first.order.id))!.agencyId).toBe(
+      agency.partyId,
+    );
     await locks.startAgencyWork(agency, second.order.id);
     // E o pedido em andamento também segura a foto sem pedido.
     await expect(photos.startPhotoRequest(agency, photoId)).rejects.toThrow(
       "user_busy",
     );
+  });
+
+  it("vencido o prazo só sem a foto, o pedido volta ao bolsão e outra agência entrega a foto", async () => {
+    const store = getStore();
+    const { order, item, req } = await artOrder();
+    // Arte feita fora do bolsão: a falta da foto não o põe na fila.
+    await store.update("requirements", req.id, { status: "done" });
+    const inPool = async (user: User) =>
+      (await locks.agencyPoolView(user)).pool.find(
+        (p) => p.orderId === order.id,
+      );
+    expect(await inPool(other)).toBeUndefined();
+    await store.update("requirements", req.id, { status: "pending" });
+    const lock = await locks.startAgencyWork(mate, order.id);
+    await store.update("requirements", req.id, { status: "done" });
+    await store.update("agency_locks", lock.id, {
+      dueAt: new Date(Date.now() - 1000).toISOString(),
+    });
+    expect((await locks.sweepAgencyLocks()).expired).toBe(1);
+    expect((await store.get("orders", order.id))!.agencyId).toBeNull();
+    expect(await inPool(other)).toMatchObject({ products: 1, ready: 1 });
+    await locks.startAgencyWork(other, order.id);
+    await store.update("order_items", item.id, {
+      commercialPhotoIds: ["foto"],
+    });
+    expect((await locks.sweepAgencyLocks()).done).toBe(1);
   });
 
   it("a foto sem pedido segura o login diante de um pedido; enviada, solta", async () => {

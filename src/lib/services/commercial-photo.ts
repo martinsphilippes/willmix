@@ -12,10 +12,9 @@ import { audit } from "./audit";
  * o artwork (dono, 20/12/2026; docs/INSPECTION_SHEET.md, seção 10.8). Fica no
  * item do pedido (`order_items.commercialPhotoIds`, a última vale), fora das
  * fotos do cadastro e do catálogo, e é a foto 7 da inspeção: a inspeção lê só
- * ela. Não segura o Artwork nem a Pré-produção (o mapa diz que a agência a
- * faz depois de 7 dias de produção), mas segura o login que fez a arte: ele
- * só inicia outro trabalho com as fotos do pedido enviadas (dono,
- * 23/12/2026; docs/AGENCY_POOL.md).
+ * ela. É feita na etapa do Artwork, antes da produção (dono, 23/12/2026):
+ * conta no prazo do bolsão junto com a arte, e o trabalho só termina com as
+ * duas (docs/AGENCY_POOL.md). Não segura a Pré-produção.
  */
 
 export class CommercialPhotoError extends Error {}

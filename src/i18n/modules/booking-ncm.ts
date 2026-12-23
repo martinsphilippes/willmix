@@ -56,6 +56,23 @@ export const pt = {
     "Book fechado precisa de NCM em todos os itens: troque por outro, sem apagar.",
   "bookingNcm.error.booking_ncm_no_items": "Marque ao menos um item.",
   "bookingNcm.error.forbidden": "Só a Wellmix e o despachante preenchem o NCM.",
+  "bookingNcm.error.booking_ncm_lot_taken":
+    "Este book está com outro despachante. Escolha um livre.",
+  "bookingNcm.error.booking_ncm_start_first":
+    'Clique em "Iniciar trabalho" no book antes de classificar os itens dele.',
+  "bookingNcm.error.booking_ncm_lot_done":
+    "Este book não tem mais item esperando o NCM.",
+  "bookingNcm.lots.title": "Books esperando o NCM ({n})",
+  "bookingNcm.lots.hint":
+    "Há mais de um despachante. Inicie o trabalho num book para ficar com ele: os outros veem que está com você e não o classificam. Quando todos os itens tiverem NCM, ele sai da fila sozinho.",
+  "bookingNcm.lots.pending": "Itens sem NCM",
+  "bookingNcm.lots.who": "Com quem está",
+  "bookingNcm.lots.since": "Desde",
+  "bookingNcm.lots.free": "Livre",
+  "bookingNcm.lots.start": "Iniciar trabalho",
+  "bookingNcm.lots.release": "Devolver à fila",
+  "bookingNcm.desk.heldBy": "Com {name}",
+  "bookingNcm.desk.startFirst": "Inicie o trabalho neste book para classificar",
   "bookingNcm.desk.howTitle": "Como trabalhar nesta tela",
   "bookingNcm.desk.how1":
     "Encontre os itens: digite na busca (procura em todas as colunas enquanto você escreve) ou use os filtros de book, tipo de item, família, material, embalagem e parecidos.",
@@ -170,6 +187,23 @@ export const en: typeof pt = {
   "bookingNcm.error.booking_ncm_no_items": "Check at least one item.",
   "bookingNcm.error.forbidden":
     "Only Wellmix and the customs broker fill in the NCM.",
+  "bookingNcm.error.booking_ncm_lot_taken":
+    "This book is with another customs broker. Pick a free one.",
+  "bookingNcm.error.booking_ncm_start_first":
+    'Click "Start work" on the book before classifying its items.',
+  "bookingNcm.error.booking_ncm_lot_done":
+    "This book has no more items waiting for the NCM.",
+  "bookingNcm.lots.title": "Books waiting for the NCM ({n})",
+  "bookingNcm.lots.hint":
+    "There is more than one customs broker. Start work on a book to take it: the others see it is with you and cannot classify it. When every item has an NCM, it leaves the queue by itself.",
+  "bookingNcm.lots.pending": "Items without NCM",
+  "bookingNcm.lots.who": "Who has it",
+  "bookingNcm.lots.since": "Since",
+  "bookingNcm.lots.free": "Free",
+  "bookingNcm.lots.start": "Start work",
+  "bookingNcm.lots.release": "Return to the queue",
+  "bookingNcm.desk.heldBy": "With {name}",
+  "bookingNcm.desk.startFirst": "Start work on this book to classify",
   "bookingNcm.desk.howTitle": "How to work on this screen",
   "bookingNcm.desk.how1":
     "Find the items: type in the search (it looks in every column as you type) or use the book, item type, family, material, package and similar-items filters.",
@@ -279,6 +313,22 @@ export const zh: typeof pt = {
     "已关闭的 Book 每个条目都需要 NCM：请替换，不要清空。",
   "bookingNcm.error.booking_ncm_no_items": "请至少勾选一个条目。",
   "bookingNcm.error.forbidden": "只有 Wellmix 和报关行可以填写 NCM。",
+  "bookingNcm.error.booking_ncm_lot_taken":
+    "此 Book 由另一位报关行人员处理，请选择空闲的。",
+  "bookingNcm.error.booking_ncm_start_first":
+    "请先在该 Book 上点击“开始工作”，再归类其条目。",
+  "bookingNcm.error.booking_ncm_lot_done": "此 Book 已没有等待 NCM 的条目。",
+  "bookingNcm.lots.title": "等待 NCM 的 Book（{n}）",
+  "bookingNcm.lots.hint":
+    "有多位报关行人员。在某个 Book 上开始工作即可接手：其他人会看到由您处理，且不能归类。所有条目都有 NCM 后，它会自动离开队列。",
+  "bookingNcm.lots.pending": "无 NCM 的条目",
+  "bookingNcm.lots.who": "由谁处理",
+  "bookingNcm.lots.since": "开始时间",
+  "bookingNcm.lots.free": "空闲",
+  "bookingNcm.lots.start": "开始工作",
+  "bookingNcm.lots.release": "退回队列",
+  "bookingNcm.desk.heldBy": "由 {name} 处理",
+  "bookingNcm.desk.startFirst": "请先在此 Book 上开始工作再归类",
   "bookingNcm.desk.howTitle": "如何使用此页面",
   "bookingNcm.desk.how1":
     "查找条目：在搜索框输入（边输入边在所有列中查找），或使用 Book、条目类型、品类、材质、包装和相似条目筛选。",

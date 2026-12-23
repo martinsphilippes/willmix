@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isWellmix } from "@/lib/auth/permissions";
+import { ownsUser } from "@/lib/auth/profile-view";
 import { assertScreen } from "@/lib/auth/screens";
 import {
   getStore,
@@ -173,6 +174,7 @@ export async function classifyBookingItems(
     }
   }
   if (newlyToBroker.length) await notifyBrokers(newlyToBroker);
+  if (matched) await releaseFinishedNcmLots(pending.map((i) => i.lotId));
   return {
     matched,
     toBroker: pending.length - matched,
@@ -181,11 +183,7 @@ export async function classifyBookingItems(
 
 async function notifyBrokers(items: BookingItem[]) {
   try {
-    const brokers = (
-      await getStore().list("users", {
-        filter: { role: "broker", active: true },
-      })
-    ).filter((u) => !!u.partyId);
+    const brokers = await activeBrokers();
     if (!brokers.length) return;
     const groups = new Set(
       items.map((i) => ncmGroupKey(i.description ?? i.productName)),
@@ -209,10 +207,156 @@ async function notifyBrokers(items: BookingItem[]) {
 
 /** Há despachante com login ativo para receber os itens sem correspondência? */
 export async function hasBroker(): Promise<boolean> {
-  const brokers = await getStore().list("users", {
-    filter: { role: "broker", active: true },
+  return (await activeBrokers()).length > 0;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Trava por book, com mais de um despachante (dono, 23/12/2026)             */
+/* ------------------------------------------------------------------------ */
+
+/** Os logins de despachante que recebem a fila do NCM. */
+async function activeBrokers(): Promise<User[]> {
+  return (
+    await getStore().list("users", { filter: { role: "broker", active: true } })
+  ).filter((u) => !!u.partyId);
+}
+
+/** O item espera o despachante: foi para ele e segue sem NCM. */
+const waitsNcm = (item: BookingItem) =>
+  !!item.ncmRequestedAt && !normalizeNcm(item.ncm);
+
+/**
+ * Com quem está o NCM do book. Nulo: livre. A trava de um login desativado
+ * (ou que deixou de ser despachante) não vale mais.
+ */
+const ncmHolder = (
+  lot: Pick<BookingLot, "ncmLock"> | undefined,
+  brokers: readonly User[],
+): User | null => brokers.find((b) => b.id === lot?.ncmLock?.userId) ?? null;
+
+/** Um book com item esperando o NCM, para a tabela da Mesa. */
+export interface NcmLotRow {
+  lotId: string;
+  lotNumber: number;
+  itemType: string | null;
+  pending: number;
+  holderName: string | null;
+  lockedAt: string | null;
+  canStart: boolean;
+  canRelease: boolean;
+}
+
+/**
+ * Os books da fila e com quem está cada um. Nulo com um despachante só (ou
+ * nenhum): sem disputa, não há trava e ele classifica direto.
+ */
+export async function ncmLotRows(user: User): Promise<NcmLotRow[] | null> {
+  assertNcmFiller(user);
+  const brokers = await activeBrokers();
+  if (brokers.length < 2) return null;
+  const store = getStore();
+  const lots = await store.list("booking_lots", {
+    filter: { status: ["draft", "closed", "in_progress", "done"] },
   });
-  return brokers.some((u) => !!u.partyId);
+  const items = lots.length
+    ? await store.list("booking_items", {
+        filter: { lotId: lots.map((l) => l.id) },
+      })
+    : [];
+  const pending = new Map<string, number>();
+  for (const item of items)
+    if (waitsNcm(item))
+      pending.set(item.lotId, (pending.get(item.lotId) ?? 0) + 1);
+  const rank = (row: NcmLotRow, mine: boolean) =>
+    mine ? 0 : row.holderName ? 2 : 1;
+  return lots
+    .filter((lot) => pending.has(lot.id))
+    .map((lot) => {
+      const holder = ncmHolder(lot, brokers);
+      const mine = !!holder && ownsUser(user, holder.id);
+      const row: NcmLotRow = {
+        lotId: lot.id,
+        lotNumber: lot.number,
+        itemType: lot.itemType ?? null,
+        pending: pending.get(lot.id)!,
+        holderName: holder?.name ?? null,
+        lockedAt: holder ? (lot.ncmLock?.lockedAt ?? null) : null,
+        canStart: !holder && user.role === "broker",
+        canRelease: !!holder && (mine || isWellmix(user)),
+      };
+      return { row, rank: rank(row, mine) };
+    })
+    .sort((a, b) => a.rank - b.rank || a.row.lotNumber - b.row.lotNumber)
+    .map(({ row }) => row);
+}
+
+/** "Iniciar trabalho": o NCM do book fica com o login que clicou. */
+export async function startNcmLot(user: User, lotId: string): Promise<void> {
+  assertNcmFiller(user);
+  if (user.role !== "broker") throw new BookingNcmError("forbidden");
+  const store = getStore();
+  const [lot, brokers, items] = await Promise.all([
+    store.get("booking_lots", lotId),
+    activeBrokers(),
+    store.list("booking_items", { filter: { lotId } }),
+  ]);
+  if (
+    !lot ||
+    lot.status === "cancelled" ||
+    lot.status === "preparing" ||
+    !items.some(waitsNcm)
+  )
+    throw new BookingNcmError("booking_ncm_lot_done");
+  const holder = ncmHolder(lot, brokers);
+  if (holder?.id === user.id) return;
+  if (holder) throw new BookingNcmError("booking_ncm_lot_taken");
+  const lock = { userId: user.id, lockedAt: new Date().toISOString() };
+  await store.update("booking_lots", lotId, { ncmLock: lock });
+  // Dois cliques no mesmo instante: vale o que ficou gravado.
+  if ((await store.get("booking_lots", lotId))?.ncmLock?.userId !== user.id)
+    throw new BookingNcmError("booking_ncm_lot_taken");
+  await audit(
+    user,
+    "booking_lot.ncm_lock",
+    "booking_lot",
+    lotId,
+    `Book nº ${lot.number}: ${user.name} iniciou a classificação do NCM`,
+  );
+}
+
+/** Devolve o book à fila: quem está com ele ou a Wellmix. */
+export async function releaseNcmLot(user: User, lotId: string): Promise<void> {
+  assertNcmFiller(user);
+  const store = getStore();
+  const lot = await store.get("booking_lots", lotId);
+  if (!lot?.ncmLock) return;
+  if (!isWellmix(user) && !ownsUser(user, lot.ncmLock.userId))
+    throw new BookingNcmError("forbidden");
+  await store.update("booking_lots", lotId, { ncmLock: null });
+  await audit(
+    user,
+    "booking_lot.ncm_unlock",
+    "booking_lot",
+    lotId,
+    `Book nº ${lot.number}: o NCM voltou à fila dos despachantes`,
+  );
+}
+
+/** Todos os itens do book com NCM: a trava se solta sozinha. */
+async function releaseFinishedNcmLots(lotIds: string[]): Promise<void> {
+  const store = getStore();
+  const ids = [...new Set(lotIds)];
+  if (!ids.length) return;
+  const lots = (
+    await store.list("booking_lots", { filter: { id: ids } })
+  ).filter((l) => l.ncmLock);
+  if (!lots.length) return;
+  const items = await store.list("booking_items", {
+    filter: { lotId: lots.map((l) => l.id) },
+  });
+  for (const lot of lots)
+    if (!items.some((i) => i.lotId === lot.id && waitsNcm(i)))
+      await store.update("booking_lots", lot.id, { ncmLock: null });
 }
 
 /* ------------------------------------------------------------------------ */
@@ -263,6 +407,19 @@ export async function setBookingItemsNcm(
     if (!ncm && lot.status !== "draft")
       throw new BookingNcmError("booking_ncm_required");
   }
+  // Com mais de um despachante, só quem iniciou o book classifica; corrigir
+  // um item já classificado, de um book livre, segue aberto. A Wellmix sempre.
+  if (user.role === "broker") {
+    const brokers = await activeBrokers();
+    if (brokers.length > 1)
+      for (const item of items) {
+        const holder = ncmHolder(lotOf.get(item.lotId), brokers);
+        if (holder && holder.id !== user.id)
+          throw new BookingNcmError("booking_ncm_lot_taken");
+        if (!holder && waitsNcm(item))
+          throw new BookingNcmError("booking_ncm_start_first");
+      }
+  }
   const now = new Date().toISOString();
   const source = isWellmix(user) ? "manual" : "broker";
   for (const item of items)
@@ -276,6 +433,7 @@ export async function setBookingItemsNcm(
       ...(importLicense !== undefined ? { importLicense } : {}),
       updatedByUserId: user.id,
     });
+  if (ncm) await releaseFinishedNcmLots(lotIds);
   // Fechado: refaz a previsão de preço dos itens com o NCM novo.
   let reanalyzed = 0;
   const closed = items.filter((i) => {
@@ -333,7 +491,10 @@ export interface NcmWorkGroup {
   items: NcmWorkItem[];
 }
 
-/** Itens sem NCM que foram para o despachante, agrupados pelos parecidos. */
+/**
+ * Itens sem NCM que foram para o despachante, agrupados pelos parecidos.
+ * Os do book que está com outro despachante não são pendência deste.
+ */
 export async function pendingNcmGroups(user: User): Promise<NcmWorkGroup[]> {
   assertNcmFiller(user);
   const store = getStore();
@@ -354,9 +515,15 @@ export async function pendingNcmGroups(user: User): Promise<NcmWorkGroup[]> {
     throw error;
   }
   const lotOf = new Map(lots.map((l) => [l.id, l]));
+  const brokers = user.role === "broker" ? await activeBrokers() : [];
+  const withOther = (lotId: string) => {
+    const holder =
+      brokers.length > 1 ? ncmHolder(lotOf.get(lotId), brokers) : null;
+    return !!holder && !ownsUser(user, holder.id);
+  };
   const groups = new Map<string, NcmWorkItem[]>();
   for (const i of items) {
-    if (normalizeNcm(i.ncm) || !i.ncmRequestedAt) continue;
+    if (!waitsNcm(i) || withOther(i.lotId)) continue;
     const key = ncmGroupKey(i.description ?? i.productName);
     const list = groups.get(key) ?? [];
     const dims = [i.lengthCm, i.widthCm, i.heightCm];
@@ -423,6 +590,10 @@ export interface NcmDeskRow {
   /** Licença de importação dita com o NCM. */
   importLicense: ImportLicense | null;
   requestedAt: string | null;
+  /** Com quem está o NCM do book (só com mais de um despachante). */
+  holder: string | null;
+  /** Quem vê pode aplicar o NCM neste item agora. */
+  workable: boolean;
   suggestions: Array<{
     ncm: string;
     score: number;
@@ -476,12 +647,20 @@ export async function ncmDeskRows(user: User): Promise<NcmDeskRow[]> {
       );
     return described.get(ncm) ?? null;
   };
+  const brokers = await activeBrokers();
+  const locking = brokers.length > 1;
   const rows: NcmDeskRow[] = [];
   for (const i of items) {
     const lot = lotOf.get(i.lotId);
     const dims = [i.lengthCm, i.widthCm, i.heightCm];
     const ncm = normalizeNcm(i.ncm);
+    const holder = locking ? ncmHolder(lot, brokers) : null;
     rows.push({
+      holder: holder?.name ?? null,
+      workable:
+        !locking ||
+        isWellmix(user) ||
+        (holder ? ownsUser(user, holder.id) : !waitsNcm(i)),
       id: i.id,
       lotId: i.lotId,
       lotNumber: lot?.number ?? null,

@@ -46,15 +46,21 @@ function linesOf(form: FormData): ShippingDocLine[] {
   }));
 }
 
-async function fileOf(form: FormData, orderId: string, bl: boolean) {
+async function fileOf(
+  form: FormData,
+  orderId: string,
+  kind: "packing_list" | "invoice" | "bl",
+) {
   const file = await oneFile(form, "file");
   if (!file) return null;
   const { uploadDocument } = await import("@/lib/services/documents");
   return (
     await uploadDocument(await requireUser(), file, {
       orderId,
-      type: bl ? "bl" : "attachment",
-      visibility: "supplier",
+      type: kind === "bl" ? "bl" : "attachment",
+      // A invoice traz o preço de compra: a que vale abre pela regra dela
+      // (canAccessDocument); a substituída fica só com a Wellmix e quem enviou.
+      visibility: kind === "invoice" ? "internal" : "supplier",
     })
   ).id;
 }
@@ -95,7 +101,7 @@ export async function submitPackingListAction(form: FormData) {
     z.string().regex(ID).parse(orderId);
     await assertCan(orderId, "packing_list");
     const lines = linesOf(form);
-    const documentId = await fileOf(form, orderId, false);
+    const documentId = await fileOf(form, orderId, "packing_list");
     const { submitPackingList } = await import("@/lib/services/shipping-docs");
     await submitPackingList(user, orderId, { lines, documentId });
     return `${backOf(orderId)}?done=packing_list#packing_list`;
@@ -117,7 +123,7 @@ export async function submitInvoiceAction(form: FormData) {
       : null;
     await assertCan(orderId, "invoice");
     const lines = linesOf(form);
-    const documentId = await fileOf(form, orderId, false);
+    const documentId = await fileOf(form, orderId, "invoice");
     const { submitInvoice } = await import("@/lib/services/shipping-docs");
     await submitInvoice(user, orderId, { number, lines, documentId, currency });
     return `${backOf(orderId)}?done=invoice#invoice`;
@@ -137,7 +143,7 @@ export async function submitBlAction(form: FormData) {
       .parse(str(form, "containerNumber"));
     await assertCan(orderId, "bl");
     const lines = linesOf(form);
-    const documentId = await fileOf(form, orderId, true);
+    const documentId = await fileOf(form, orderId, "bl");
     const { submitBl } = await import("@/lib/services/shipping-docs");
     await submitBl(user, orderId, {
       number,

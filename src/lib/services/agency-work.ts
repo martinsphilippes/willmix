@@ -117,15 +117,6 @@ export async function agencyWork(
       fixes.set(c.orderId, (fixes.get(c.orderId) ?? 0) + 1);
   const locked = new Set(view.locks.map((l) => l.lock.orderId));
   const linked = await linkedOrders(user, view.worker, locked);
-  // A Wellmix também acompanha os pedidos que só esperam a foto comercial.
-  const waiting = new Map(view.waitingPhoto.map((l) => [l.lock.orderId, l]));
-  const others = [...waiting.keys()].filter(
-    (id) => !locked.has(id) && !linked.some((o) => o.id === id),
-  );
-  if (others.length)
-    linked.push(
-      ...(await getStore().list("orders", { filter: { id: others } })),
-    );
   const orderIds = [
     ...view.locks.map((l) => l.lock.orderId),
     ...view.pool.map((p) => p.orderId),
@@ -189,9 +180,7 @@ export async function agencyWork(
       (r) => isAgencyWorkKey(r.key) && !isRetiredInspectionItem(r),
     ).length;
     const toFix = fixes.get(order.id) ?? 0;
-    const hold = waiting.get(order.id);
-    if (!open && !toFix && !hold) continue;
-    const own = !hold || hold.mine || !view.wellmix;
+    if (!open && !toFix) continue;
     rows.push({
       ...base,
       ...itemsOf(order.id),
@@ -201,15 +190,14 @@ export async function agencyWork(
       label: `#${order.number}`,
       code: null,
       href: orderInStepHref(step, order.id),
-      state: own ? "mine" : "other",
-      who: hold ? nameOf(hold.userName, hold.agencyName) : null,
+      state: "mine",
+      who: null,
       art: { done: total - open, total },
       fixes: toFix,
       sinceAt: null,
       dueAt: null,
       // Parado esperando outro (o selo da certificadora) não é a vez dela.
-      actionable:
-        own && (toFix > 0 || agencyWorkReady(reqs).length > 0 || !!hold?.mine),
+      actionable: toFix > 0 || agencyWorkReady(reqs).length > 0,
     });
   }
   const photoBusy = photos.some(
