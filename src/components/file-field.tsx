@@ -17,6 +17,7 @@ import {
   uploadDirect,
 } from "./direct-upload";
 import { useUiTexts } from "./ui-texts";
+import { isVideoFile } from "./video-shrink";
 
 /*
  * O campo de arquivo do portal (dono, 21/12/2026; docs/ARQUITETURA.md,
@@ -76,6 +77,12 @@ export function FileField({
     field.setCustomValidity("");
     const files = Array.from(field.files ?? []);
     if (!files.length || !name) return;
+    // Campo só de vídeo: o que não é vídeo é recusado na escolha.
+    if (acceptsOnlyVideo(props.accept) && !files.every(isVideoFile)) {
+      field.value = "";
+      setError(texts.notVideo);
+      return;
+    }
     if (files.some((f) => f.size > DIRECT_MAX_BYTES)) {
       field.value = "";
       setError(
@@ -188,6 +195,13 @@ function formBytes(field: HTMLInputElement): number {
     (sum, el) =>
       sum + Array.from(el.files ?? []).reduce((s, f) => s + f.size, 0),
     0,
+  );
+}
+
+/** Todos os tipos do campo são de vídeo. */
+export function acceptsOnlyVideo(accept: string | undefined): boolean {
+  return (
+    !!accept && accept.split(",").every((x) => x.trim().startsWith("video/"))
   );
 }
 

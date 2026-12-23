@@ -1,4 +1,4 @@
-import type { Order, Requirement } from "@/lib/db/schema";
+import type { Order, ProductionTrack, Requirement } from "@/lib/db/schema";
 import { isLeadTimeKey } from "@/lib/purchase-lanes";
 
 /*
@@ -44,6 +44,23 @@ export function leadTimeDaysOf(
   }
   return best === null ? null : Math.ceil(best);
 }
+
+/**
+ * O que faltou de uma inspeção parcial está na Pré-produção, à espera de o
+ * Supplier abrir a nova inspeção (dono, 23/12/2026).
+ */
+export const restInPreProduction = (
+  track: Pick<ProductionTrack, "restAwaitingAt"> | null | undefined,
+): boolean => !!track?.restAwaitingAt;
+
+/**
+ * A Pré-produção automática está pronta: o Supplier deu ciência do início e
+ * nada do pedido voltou para ela depois de uma inspeção parcial.
+ */
+export const preProductionDone = (
+  track:
+    Pick<ProductionTrack, "startAckAt" | "restAwaitingAt"> | null | undefined,
+): boolean => !!track?.startAckAt && !restInPreProduction(track);
 
 /** Um dia (ISO, meia-noite UTC) mais N dias. */
 export function addDaysIso(iso: string, days: number): string {

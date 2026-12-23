@@ -61,9 +61,9 @@ type T = Awaited<ReturnType<typeof getT>>;
 
 const FORM_ID = "inspection-sheet-form";
 
-/** Os dados na tabela: os do mapa (menos o código) e as medidas. */
+/** Os dados na tabela: os do mapa e as medidas. */
 const TABLE_FIELDS: InspectionField[] = [
-  ...INSPECTION_CHECK_FIELDS.filter((f) => f !== "itemCode"),
+  ...INSPECTION_CHECK_FIELDS,
   ...INSPECTION_MEASURE_FIELDS,
 ];
 
@@ -81,8 +81,8 @@ function counts(line: InspectionSheetLine) {
     s.key === "video" ? true : row.evidence.includes(s.key),
   );
   const photosDone = slots.filter((s) => line.photos[s.key]?.length).length;
-  const fields = INSPECTION_CHECK_FIELDS.filter(
-    (f) => f !== "itemCode" && row.evidence.includes(fieldEvidence(f)),
+  const fields = INSPECTION_CHECK_FIELDS.filter((f) =>
+    row.evidence.includes(fieldEvidence(f)),
   );
   const fieldsDone = fields.filter(
     (f) => row.cells[f].informed !== null,
@@ -379,9 +379,9 @@ export async function InspectionSheetCard({
                             {index + 1}. {productNameText(t, line.item.name)}
                           </Link>
                           {/* O código do produto em cinza abaixo do nome (P17). */}
-                          {line.row.cells.itemCode.system ? (
+                          {line.row.code ? (
                             <span className="block font-mono text-xs text-zinc-500">
-                              {line.row.cells.itemCode.system}
+                              {line.row.code}
                             </span>
                           ) : null}
                           {line.items.length > 1 ? (

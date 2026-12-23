@@ -209,7 +209,7 @@ export async function addInspectionPhotoAction(form: FormData) {
       visibility: "supplier" as const,
       // O vídeo do produto (com e sem embalagem, funcionando; dono,
       // 20/12/2026) sobe direto ao armazenamento, como arquivo de vídeo.
-      video: slot === "video",
+      videoOnly: slot === "video",
     };
     const ids: string[] = [];
     for (const file of sent)

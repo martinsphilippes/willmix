@@ -1074,18 +1074,13 @@ function CheckField({
         Number(cell.informed) === read.filledValue,
     )
     .map(([slot]) => t(k(`inspectionV2.slot.${slot}`)))[0];
-  const inputMode =
-    rule.kind === "decimal"
-      ? "decimal"
-      : rule.kind === "text"
-        ? "text"
-        : "numeric";
+  const inputMode = rule.kind === "decimal" ? "decimal" : "numeric";
   return (
     <EvidenceBox ctx={ctx} evidenceKey={fieldEvidence(field)} missing={missing}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-sm">
         {/* Conferência cega (dono, 20/12/2026): quem é de fora não vê o que
-            o portal tem; o código do item continua (é o produto). */}
-        {ctx.blind && rule.source !== "portal" ? null : (
+            o portal tem. */}
+        {ctx.blind ? null : (
           <>
             <dt className="text-xs text-zinc-500">
               {t("inspectionV2.data.system")}
@@ -1098,24 +1093,18 @@ function CheckField({
             </dd>
           </>
         )}
-        {rule.source === "portal" ? null : (
-          <>
-            <dt className="text-xs text-zinc-500">
-              {t("inspectionV2.data.informed")}
-            </dt>
-            <dd
-              className={cx(
-                "tabular-nums break-all",
-                cell.outOfRange
-                  ? "font-semibold text-red-700"
-                  : "text-brand-700",
-              )}
-              data-informed-value
-            >
-              {open ? null : shown(cell.informed)}
-            </dd>
-          </>
-        )}
+        <dt className="text-xs text-zinc-500">
+          {t("inspectionV2.data.informed")}
+        </dt>
+        <dd
+          className={cx(
+            "tabular-nums break-all",
+            cell.outOfRange ? "font-semibold text-red-700" : "text-brand-700",
+          )}
+          data-informed-value
+        >
+          {open ? null : shown(cell.informed)}
+        </dd>
       </dl>
       {open ? (
         <Input

@@ -185,6 +185,13 @@ export async function sendOrderShipping(
         }),
         { orderId, type: "photo", visibility: "supplier" },
       );
+      const video = await uploadDocument(
+        supplier,
+        new File([new Uint8Array([1, 2, 3])], "caixa.mp4", {
+          type: "video/mp4",
+        }),
+        { orderId, type: "other", visibility: "supplier", videoOnly: true },
+      );
       await svc.addShippingBox(supplier, orderId, {
         items: view.units
           .filter((u) => u.remaining > 0)
@@ -194,6 +201,7 @@ export async function sendOrderShipping(
             qty: u.remaining,
           })),
         photoDocumentId: photo.id,
+        videoDocumentId: video.id,
         lengthCm: 40,
         widthCm: 30,
         heightCm: 20,

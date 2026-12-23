@@ -31,7 +31,7 @@ import {
 } from "@/lib/purchase-lanes";
 import { parseSampleOrder } from "@/lib/sample-order";
 import { isRoundsParent } from "@/lib/purchase-rounds";
-import { autoPreProduction } from "@/lib/pre-production";
+import { autoPreProduction, preProductionDone } from "@/lib/pre-production";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import {
   IMPORT_STEPS,
@@ -229,12 +229,13 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
     });
   // Pedido de compra (dono, 18/12/2026): a Pré-produção conclui com a
   // ciência do Supplier de que a produção começou (o início e o ETD são
-  // automáticos).
+  // automáticos); com inspeção parcial, o que faltou volta para ela até o
+  // Supplier abrir a nova inspeção (dono, 23/12/2026).
   if (autoPreProduction(order) && (paid || input.track))
     out.push({
       step: "production/pre-production",
       key: "production_ack",
-      done: !!input.track?.startAckAt,
+      done: preProductionDone(input.track),
     });
   if (inspection && inspection.state !== "na")
     out.push({

@@ -228,6 +228,10 @@ export const pt = {
     "Aguardando o fornecedor dar ciência de que a produção começou",
   "flow.preproduction.ackMine":
     "Dê ciência de que a produção começou (botão na linha do pedido)",
+  "flow.preproduction.rest":
+    "Inspeção parcial aprovada: aguardando o Supplier abrir a nova inspeção com o que falta",
+  "flow.preproduction.restMine":
+    "Inspeção parcial aprovada: abra a nova inspeção com o que falta do pedido",
   "flow.books.preparing.title": "Book em preenchimento: {name}",
   "flow.books.preparing.detail":
     "Confira os itens e envie o book para a Wellmix conferir",
@@ -665,6 +669,10 @@ export const en: Record<keyof typeof pt, string> = {
     "Waiting for the supplier to acknowledge that production has started",
   "flow.preproduction.ackMine":
     "Acknowledge that production has started (button on the order row)",
+  "flow.preproduction.rest":
+    "Partial inspection approved: waiting for the Supplier to open the new inspection with the rest",
+  "flow.preproduction.restMine":
+    "Partial inspection approved: open the new inspection with the rest of the order",
   "flow.books.preparing.title": "Book being filled in: {name}",
   "flow.books.preparing.detail":
     "Check the items and send the book for Wellmix to review",
@@ -1092,6 +1100,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.preproduction.detail": "定金已付：生产信息（工厂或贸易）和 ETD",
   "flow.preproduction.ack": "等待供应商确认生产已开始",
   "flow.preproduction.ackMine": "请确认生产已开始（订单行上的按钮）",
+  "flow.preproduction.rest": "部分验货已批准：等待供应商用剩余部分开启新的验货",
+  "flow.preproduction.restMine": "部分验货已批准：请用订单剩余部分开启新的验货",
   "flow.books.preparing.title": "填写中的Book：{name}",
   "flow.books.preparing.detail": "检查商品并将Book发送给 Wellmix 审核",
   "flow.books.draft.title": "Book {n} 号草稿",

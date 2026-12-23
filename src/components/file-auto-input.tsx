@@ -5,7 +5,9 @@ import { useFormStatus } from "react-dom";
 import { createUploadTokenAction } from "@/app/app/actions/uploads";
 import { CameraButton, addPhotoTo } from "@/components/camera-button";
 import { uploadOne } from "@/components/direct-upload";
-import { acceptsPhoto } from "@/components/file-field";
+import { acceptsOnlyVideo, acceptsPhoto } from "@/components/file-field";
+import { useUiTexts } from "@/components/ui-texts";
+import { isVideoFile } from "@/components/video-shrink";
 
 /** Teto do envio pela Server Action na Vercel (~4,5 MB); acima disso o arquivo sobe direto ao armazenamento. */
 const SERVER_MAX_BYTES = 4 * 1024 * 1024;
@@ -41,6 +43,7 @@ export function FileAutoInput({
   /** Largura do botão (ex.: "w-full sm:w-auto" ao lado do botão de foto). */
   className?: string;
 }) {
+  const texts = useUiTexts();
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const { pending } = useFormStatus();
@@ -62,6 +65,13 @@ export function FileAutoInput({
     const file = input.files?.[0];
     if (!file || !form) return;
     setError(null);
+    // Campo de vídeo: o seletor do aparelho deixa trocar para "todos os
+    // arquivos"; o que não é vídeo nem sobe (dono, 23/12/2026).
+    if (acceptsOnlyVideo(accept) && !isVideoFile(file)) {
+      setError(texts.notVideo);
+      input.value = "";
+      return;
+    }
     if (file.size <= SERVER_MAX_BYTES) {
       form.requestSubmit();
       return;

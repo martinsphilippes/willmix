@@ -11,16 +11,7 @@ import { setProfileViewAction } from "./actions/profile-view";
 import { getLocale, getLocaleChoices, getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { Translate } from "@/i18n";
-import {
-  flattenNav,
-  isNavGroup,
-  navFooterFor,
-  navFor,
-  sidebarNav,
-  type NavLink,
-} from "@/lib/nav";
-import { projectManagementNav } from "@/lib/project-management";
-import { getSettings } from "@/lib/settings";
+import { flattenNav, isNavGroup, sidebarNav, type NavLink } from "@/lib/nav";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { partnerTypeLabelOf } from "@/lib/services/partner-access";
@@ -32,9 +23,9 @@ import {
 } from "@/lib/services/messages";
 import { UnreadMessagesBar } from "@/components/unread-messages-bar";
 import { AppSidebar, MobileNav } from "@/components/app-nav";
-import { flowCasesFor, flowTasksFor } from "@/lib/services/flow";
-import { countByStep } from "@/lib/flow";
-import { looseCounts } from "@/lib/nav-badges";
+import { MenuBadgesProvider } from "@/components/menu-badges";
+import type { MenuBadges } from "@/lib/nav-badges";
+import { menuBadgesFor, menuLinksFor } from "@/lib/services/menu-badges";
 import { WellmixLogo } from "@/components/brand";
 import { LogoutButton } from "@/components/logout-button";
 import { PasswordChangeCard } from "@/components/password-change-card";
@@ -221,28 +212,13 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const companyMasterP = isCompanyMaster(user).catch(() => false);
   // As leituras do cabeçalho e do menu saem juntas (desempenho, 05/12/2026):
   // antes, uma esperava a outra. Cada uma segura a própria falha.
-  const seesTasks = canOpen(user, "tasks");
-  const flowTasksP = seesTasks
-    ? flowTasksFor(user).catch((error: unknown) => {
-        console.error("flowTasksFor failed", error);
-        return [];
-      })
-    : Promise.resolve([]);
-  const flowCasesP = seesTasks
-    ? flowCasesFor(user).catch(() => flowTasksP)
-    : flowTasksP;
-  const lockedP = canOpen(user, "booking")
-    ? import("@/lib/services/booking-lots")
-        .then((m) => m.lockedPendingItems(user))
-        .catch(() => null)
-    : Promise.resolve(null);
-  // Reposição e Encomendas: as solicitações que esperam a Wellmix (dono,
-  // 11/12/2026). Falha aqui não derruba o portal.
-  const entryP = import("@/lib/services/entry-counts")
-    .then((m) => m.entryWaitingCounts(user))
-    .catch((error: unknown) => {
-      console.error("entryWaitingCounts failed", error);
-      return null;
+  const menuP = menuLinksFor(user);
+  // Os balões do menu (docs/FLOW_MENU.md). Falha aqui não derruba o portal.
+  const badgesP = menuP
+    .then((menu) => menuBadgesFor(user, t, menu))
+    .catch((error: unknown): MenuBadges => {
+      console.error("menuBadgesFor failed", error);
+      return {};
     });
   const sessionUserP = getSessionUser();
   const viewOptionsP = sessionUserP.then((s) =>
@@ -296,108 +272,27 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         return 0;
       })
     : Promise.resolve(0);
-  const partnerAccountP =
-    !isWellmix(user) && user.role !== "customer"
-      ? getSettings()
-          .then((s) => s.partnerAccountInMenu)
-          .catch(() => false)
-      : Promise.resolve(false);
   const [
     autoTranslate,
     digest,
     unreadMessages,
     unread,
-    flowTasks,
-    flowCases,
-    locked,
-    partnerAccount,
+    { nav, footerNav },
+    badges,
     sessionUserRow,
     viewOptions,
     partnerTypeLabel,
-    entry,
   ] = await Promise.all([
     autoTranslateP,
     digestP,
     unreadMessagesP,
     unreadP,
-    flowTasksP,
-    flowCasesP,
-    lockedP,
-    partnerAccountP,
+    menuP,
+    badgesP,
     sessionUserP,
     viewOptionsP,
     partnerTypeP,
-    entryP,
   ]);
-  // Contadores do menu (docs/FLOW_MENU.md): o que espera ação do login em
-  // cada passo, das mesmas pendências da tela Pendências; vermelho quando
-  // alguma já passou do prazo. Falha aqui não derruba o portal.
-  // Os passos contam também os casos fora das Pendências (recebimento no CD);
-  // a bolinha de Pendências é o total da tela Pendências.
-  const flowCounts = countByStep(flowCases);
-  // Seleção de itens (dono, 26/11/2026): os itens não trabalhados dos books
-  // travados para o login (vermelho quando a trava passou do prazo).
-  if (locked?.count)
-    flowCounts.set("new-product/selection", {
-      count: locked.count,
-      overdue: locked.overdue,
-    });
-  // Reposição e Encomendas (dono, 11/12/2026): por solicitação, para quem
-  // abre as telas (antes, por produto e só para quem não escolhe a
-  // estratégia). O atraso continua o das pendências do passo.
-  if (entry)
-    for (const [step, count] of [
-      ["new-product/replenishment", entry.replenishment],
-      ["new-product/demands", entry.demands],
-    ] as const) {
-      const before = flowCounts.get(step);
-      if (count > 0)
-        flowCounts.set(step, {
-          count,
-          overdue: Math.min(before?.overdue ?? 0, count),
-        });
-    }
-  const tasksOverdue = flowTasks.filter((x) => x.overdue).length;
-  // Gestão do projeto (docs/PROJECT_MANAGEMENT.md): só para os logins da
-  // lista, no fim do menu; para os outros, o menu não muda.
-  // Conta corrente no menu do parceiro (dono, 27/11/2026): oculta até as
-  // Configurações ligarem.
-  const nav = [
-    ...navFor(user, { partnerAccount }),
-    ...projectManagementNav(user),
-  ];
-  const footerNav = navFooterFor(user);
-  // Balões dos itens sem passo (dono, 07/12/2026; docs/FLOW_MENU.md,
-  // "Balões do menu"): o caso que não caiu em nenhum passo à vista no menu
-  // conta no item que acende na tela onde ele se resolve (Fretes, Conta
-  // corrente, Pedidos, Encomendas do cliente…).
-  const menuLeaves = [
-    ...sidebarNav(nav).flatMap((entry) =>
-      (isNavGroup(entry) ? entry.items : [entry]).flatMap(
-        (l) => l.children ?? [l],
-      ),
-    ),
-    ...footerNav,
-  ];
-  const loose = looseCounts(menuLeaves, flowCases);
-  const badgeOf = (l: NavLink) => {
-    const c =
-      l.badge === "tasks"
-        ? { count: flowTasks.length, overdue: tasksOverdue }
-        : l.step
-          ? flowCounts.get(l.step)
-          : l.badge
-            ? undefined
-            : loose.get(l.href);
-    if (!c || c.count <= 0) return {};
-    return {
-      badge: c.count,
-      badgeLabel: c.overdue
-        ? t("flow.badge.overdue", { n: c.count, late: c.overdue })
-        : t("flow.badge", { n: c.count }),
-      ...(c.overdue ? { badgeAlert: true } : {}),
-    };
-  };
   // Telas liberadas pelo treinamento (docs/TRAINING.md, seção 8): o item
   // da tela que ainda pede um curso fica com o cadeado e leva ao curso.
   const lockOf = (href: string) => {
@@ -418,7 +313,6 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     label: t(l.key),
     ...(l.icon ? { icon: l.icon } : {}),
     ...(l.match ? { match: l.match } : {}),
-    ...badgeOf(l),
     ...lockOf(l.href),
   });
   // Item com subitens (ex.: Entrada): abre e fecha dentro do grupo.
@@ -538,315 +432,318 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         failed: t("uploadField.failed"),
         stale: t("uploadField.stale"),
         tooBig: t("uploadField.tooBig"),
+        notVideo: t("uploadField.notVideo"),
         camera: t("uploadField.camera"),
         close: t("photoTap.close"),
       }}
     >
-      <div className="flex min-h-full flex-1 flex-col">
-        <Suspense fallback={null}>
-          <AccessWatcher stamp={accessStamp(user)} />
-          {/* 1º acesso das telas de passo (dono, 17/12/2026; docs/STEP_TOUCHES.md). */}
-          <StepTouchBeacon />
-          {autoTranslate ? <AutoTranslate locale={locale} /> : null}
-          <NavigationProgress />
-          <SelectOnFocus />
-          {/* Envio recusado: o digitado volta ao formulário (P5). */}
-          <FormKeeper userId={user.id} />
-          <MissingLive />
-          {/* Tocar em qualquer foto abre a galeria (P8). */}
-          <PhotoTapGallery
-            labels={{
-              title: t("photoTap.title"),
-              close: t("photoTap.close"),
-              open: t("photoTap.open"),
-              count: t("photoTap.count"),
-            }}
-          />
-        </Suspense>
-        {/* Cabeçalho numa faixa só (marca, idioma, demo, treinamento, mensagens e sino),
+      <MenuBadgesProvider initial={badges}>
+        <div className="flex min-h-full flex-1 flex-col">
+          <Suspense fallback={null}>
+            <AccessWatcher stamp={accessStamp(user)} />
+            {/* 1º acesso das telas de passo (dono, 17/12/2026; docs/STEP_TOUCHES.md). */}
+            <StepTouchBeacon />
+            {autoTranslate ? <AutoTranslate locale={locale} /> : null}
+            <NavigationProgress />
+            <SelectOnFocus />
+            {/* Envio recusado: o digitado volta ao formulário (P5). */}
+            <FormKeeper userId={user.id} />
+            <MissingLive />
+            {/* Tocar em qualquer foto abre a galeria (P8). */}
+            <PhotoTapGallery
+              labels={{
+                title: t("photoTap.title"),
+                close: t("photoTap.close"),
+                open: t("photoTap.open"),
+                count: t("photoTap.count"),
+              }}
+            />
+          </Suspense>
+          {/* Cabeçalho numa faixa só (marca, idioma, demo, treinamento, mensagens e sino),
           fixo no alto em todas as telas; o menu fica na barra lateral (no
           celular, no painel aberto pelo botão). A altura fica em --wm-header
           (globals.css), usada pela barra lateral, pelos painéis laterais
           fixos e pelos saltos para uma seção. */}
-        <header
-          className="sticky top-0 z-40 bg-brand-700 text-white shadow-md shadow-brand-900/20 print:static"
-          data-app-header
-        >
-          <div className="flex h-14 w-full items-center gap-3 px-4">
-            <div className="md:hidden">
-              <MobileNav
-                entries={entries}
-                footer={footerLinks}
-                labels={{
-                  open: t("nav.menu"),
-                  close: t("nav.menu.close"),
-                  main: t("nav.main"),
-                }}
-                extras={
-                  <>
-                    <div className="flex items-center gap-3">
-                      <span
-                        aria-hidden
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white"
-                      >
-                        {user.name.trim().charAt(0).toUpperCase()}
-                      </span>
-                      <span className="min-w-0 leading-tight">
-                        <span className="block truncate text-sm font-semibold">
-                          {user.name}
+          <header
+            className="sticky top-0 z-40 bg-brand-700 text-white shadow-md shadow-brand-900/20 print:static"
+            data-app-header
+          >
+            <div className="flex h-14 w-full items-center gap-3 px-4">
+              <div className="md:hidden">
+                <MobileNav
+                  entries={entries}
+                  footer={footerLinks}
+                  labels={{
+                    open: t("nav.menu"),
+                    close: t("nav.menu.close"),
+                    main: t("nav.main"),
+                  }}
+                  extras={
+                    <>
+                      <div className="flex items-center gap-3">
+                        <span
+                          aria-hidden
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white"
+                        >
+                          {user.name.trim().charAt(0).toUpperCase()}
                         </span>
-                        <span className="block text-xs text-zinc-500">
-                          {roleLabel}
+                        <span className="min-w-0 leading-tight">
+                          <span className="block truncate text-sm font-semibold">
+                            {user.name}
+                          </span>
+                          <span className="block text-xs text-zinc-500">
+                            {roleLabel}
+                          </span>
                         </span>
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      {viewSwitcher("light")}
-                      <LocaleSwitcher
-                        locale={locale}
-                        locales={localeChoices}
-                        dark={false}
-                        label={t("nav.language")}
-                      />
-                      {showDemo ? (
-                        <DemoSwitcher
-                          accounts={demoList}
-                          current={sessionUser.email}
-                          password={DEMO_PASSWORD}
-                          label={t("nav.demo")}
-                          variant="light"
-                          errors={{
-                            missing: t("demo.switch.missing"),
-                            failed: t("demo.switch.failed"),
-                          }}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {viewSwitcher("light")}
+                        <LocaleSwitcher
+                          locale={locale}
+                          locales={localeChoices}
+                          dark={false}
+                          label={t("nav.language")}
                         />
+                        {showDemo ? (
+                          <DemoSwitcher
+                            accounts={demoList}
+                            current={sessionUser.email}
+                            password={DEMO_PASSWORD}
+                            label={t("nav.demo")}
+                            variant="light"
+                            errors={{
+                              missing: t("demo.switch.missing"),
+                              failed: t("demo.switch.failed"),
+                            }}
+                          />
+                        ) : null}
+                      </div>
+                      {companyMaster ? (
+                        <Link
+                          href="/app/company-users"
+                          className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+                          data-company-users-link
+                        >
+                          {t("companyUsers.menu")}
+                        </Link>
                       ) : null}
-                    </div>
-                    {companyMaster ? (
                       <Link
-                        href="/app/company-users"
+                        href="/app/password"
                         className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
-                        data-company-users-link
+                        data-password-link
                       >
-                        {t("companyUsers.menu")}
+                        {t("password.menu")}
                       </Link>
-                    ) : null}
-                    <Link
-                      href="/app/password"
-                      className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
-                      data-password-link
-                    >
-                      {t("password.menu")}
-                    </Link>
-                    <LogoutButton label={t("nav.logout")} variant="light" />
-                  </>
-                }
-              />
-            </div>
-            <Link
-              href="/app"
-              className="flex items-center gap-2.5 rounded-md focus-visible:outline-white"
-              aria-label={t("app.name")}
-            >
-              <WellmixLogo variant="white" className="h-7" />
-              <span className="hidden border-l border-white/25 pl-2.5 text-sm font-medium text-white/85 sm:block">
-                Portal
-              </span>
-            </Link>
-            {/* Abas do portal instalado (Ctrl/⌘ + clique), entre "Portal" e "Visão". */}
-            <PortalTabs
-              labels={{
-                bar: t("portalTabs.bar"),
-                main: t("portalTabs.main"),
-                close: t("portalTabs.close"),
-                limit: t("portalTabs.limit"),
-              }}
-            />
-            <div className="ml-auto flex shrink-0 items-center gap-2">
-              {/* Visão por perfil: só o administrador, à esquerda do idioma. */}
-              <div className="hidden md:block">{viewSwitcher("header")}</div>
-              <div className="hidden md:block">
-                <LocaleSwitcher
-                  locale={locale}
-                  locales={localeChoices}
-                  dark
-                  label={t("nav.language")}
+                      <LogoutButton label={t("nav.logout")} variant="light" />
+                    </>
+                  }
                 />
               </div>
-              {showDemo ? (
+              <Link
+                href="/app"
+                className="flex items-center gap-2.5 rounded-md focus-visible:outline-white"
+                aria-label={t("app.name")}
+              >
+                <WellmixLogo variant="white" className="h-7" />
+                <span className="hidden border-l border-white/25 pl-2.5 text-sm font-medium text-white/85 sm:block">
+                  Portal
+                </span>
+              </Link>
+              {/* Abas do portal instalado (Ctrl/⌘ + clique), entre "Portal" e "Visão". */}
+              <PortalTabs
+                labels={{
+                  bar: t("portalTabs.bar"),
+                  main: t("portalTabs.main"),
+                  close: t("portalTabs.close"),
+                  limit: t("portalTabs.limit"),
+                }}
+              />
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {/* Visão por perfil: só o administrador, à esquerda do idioma. */}
+                <div className="hidden md:block">{viewSwitcher("header")}</div>
                 <div className="hidden md:block">
-                  <DemoSwitcher
-                    accounts={demoList}
-                    current={sessionUser.email}
-                    password={DEMO_PASSWORD}
-                    label={t("nav.demo")}
-                    errors={{
-                      missing: t("demo.switch.missing"),
-                      failed: t("demo.switch.failed"),
-                    }}
+                  <LocaleSwitcher
+                    locale={locale}
+                    locales={localeChoices}
+                    dark
+                    label={t("nav.language")}
                   />
                 </div>
+                {showDemo ? (
+                  <div className="hidden md:block">
+                    <DemoSwitcher
+                      accounts={demoList}
+                      current={sessionUser.email}
+                      password={DEMO_PASSWORD}
+                      label={t("nav.demo")}
+                      errors={{
+                        missing: t("demo.switch.missing"),
+                        failed: t("demo.switch.failed"),
+                      }}
+                    />
+                  </div>
+                ) : null}
+                {/* Treinamento do Portal: todo login, em todos os tamanhos. */}
+                <TrainingLink label={t("nav.training")} />
+                {hasMessages ? (
+                  <MessagesLink
+                    unread={unreadMessages}
+                    label={t("nav.messages")}
+                    unreadLabel={t("messages.unread", { n: unreadMessages })}
+                  />
+                ) : null}
+                {bell}
+              </div>
+            </div>
+          </header>
+          <div className="flex flex-1">
+            <AppSidebar
+              entries={entries}
+              footer={footerLinks}
+              labels={{
+                main: t("nav.main"),
+                collapse: t("nav.sidebar.collapse"),
+                expand: t("nav.sidebar.expand"),
+              }}
+              account={{
+                name: user.name,
+                role: roleLabel,
+                email: loginLabel(user.email),
+                label: t("nav.user"),
+                menu: account,
+              }}
+            />
+            <div className="flex min-w-0 flex-1 flex-col">
+              {viewLens ? (
+                <div
+                  className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-2 text-center text-xs text-amber-950"
+                  data-profile-view-banner={viewLens.key}
+                  role="status"
+                >
+                  <span>
+                    {t("profileView.banner", { profile: viewLabel ?? "" })}
+                  </span>
+                  <form action={setProfileViewAction}>
+                    <input type="hidden" name="profile" value="" />
+                    <button
+                      type="submit"
+                      className="rounded-md bg-amber-950 px-2 py-1 font-semibold text-white hover:bg-amber-900"
+                    >
+                      {t("profileView.exit")}
+                    </button>
+                  </form>
+                </div>
               ) : null}
-              {/* Treinamento do Portal: todo login, em todos os tamanhos. */}
-              <TrainingLink label={t("nav.training")} />
-              {hasMessages ? (
-                <MessagesLink
-                  unread={unreadMessages}
-                  label={t("nav.messages")}
-                  unreadLabel={t("messages.unread", { n: unreadMessages })}
-                />
+              {unreadBar(t, digest)}
+              {dataMode() === "memory" &&
+              process.env.NODE_ENV === "production" ? (
+                <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">
+                  {t("app.demoBanner")}
+                </div>
               ) : null}
-              {bell}
+              <main className="mx-auto w-full portal-wide flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                {/* "Voltar" em todas as telas: para a tela anterior desta aba. */}
+                <Suspense fallback={null}>
+                  <BackButton label={t("common.back")} menu={menuHrefs} />
+                </Suspense>
+                {/* Senha provisória: antes da troca, nenhuma tela abre. */}
+                {user.mustChangePassword ? (
+                  <PasswordChangeCard t={t} firstAccess />
+                ) : (
+                  <ChatAccess enabled={seesMessages}>{children}</ChatAccess>
+                )}
+              </main>
+              <footer className="border-t border-zinc-200 bg-white">
+                <div className="mx-auto flex w-full portal-wide flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-zinc-500">
+                  <div className="flex items-center gap-3">
+                    <WellmixLogo className="h-5" />
+                    <span>
+                      {t("app.name")} · {t("app.tagline")}
+                    </span>
+                  </div>
+                  <span>© Wellmix</span>
+                </div>
+              </footer>
             </div>
           </div>
-        </header>
-        <div className="flex flex-1">
-          <AppSidebar
-            entries={entries}
-            footer={footerLinks}
-            labels={{
-              main: t("nav.main"),
-              collapse: t("nav.sidebar.collapse"),
-              expand: t("nav.sidebar.expand"),
-            }}
-            account={{
-              name: user.name,
-              role: roleLabel,
-              email: loginLabel(user.email),
-              label: t("nav.user"),
-              menu: account,
-            }}
-          />
-          <div className="flex min-w-0 flex-1 flex-col">
-            {viewLens ? (
-              <div
-                className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-2 text-center text-xs text-amber-950"
-                data-profile-view-banner={viewLens.key}
-                role="status"
-              >
-                <span>
-                  {t("profileView.banner", { profile: viewLabel ?? "" })}
-                </span>
-                <form action={setProfileViewAction}>
-                  <input type="hidden" name="profile" value="" />
-                  <button
-                    type="submit"
-                    className="rounded-md bg-amber-950 px-2 py-1 font-semibold text-white hover:bg-amber-900"
-                  >
-                    {t("profileView.exit")}
-                  </button>
-                </form>
-              </div>
-            ) : null}
-            {unreadBar(t, digest)}
-            {dataMode() === "memory" &&
-            process.env.NODE_ENV === "production" ? (
-              <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">
-                {t("app.demoBanner")}
-              </div>
-            ) : null}
-            <main className="mx-auto w-full portal-wide flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-              {/* "Voltar" em todas as telas: para a tela anterior desta aba. */}
-              <Suspense fallback={null}>
-                <BackButton label={t("common.back")} menu={menuHrefs} />
-              </Suspense>
-              {/* Senha provisória: antes da troca, nenhuma tela abre. */}
-              {user.mustChangePassword ? (
-                <PasswordChangeCard t={t} firstAccess />
-              ) : (
-                <ChatAccess enabled={seesMessages}>{children}</ChatAccess>
-              )}
-            </main>
-            <footer className="border-t border-zinc-200 bg-white">
-              <div className="mx-auto flex w-full portal-wide flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-zinc-500">
-                <div className="flex items-center gap-3">
-                  <WellmixLogo className="h-5" />
-                  <span>
-                    {t("app.name")} · {t("app.tagline")}
-                  </span>
-                </div>
-                <span>© Wellmix</span>
-              </div>
-            </footer>
-          </div>
-        </div>
-        {/* Guia Wellmix (docs/GUIDE.md): o balão no canto, só para quem usa o
+          {/* Guia Wellmix (docs/GUIDE.md): o balão no canto, só para quem usa o
           Guia (pelo login de verdade, também na visão por perfil). */}
-        {canUseGuide(sessionUser) && !user.mustChangePassword ? (
-          <GuideBubble
-            open={t("guide.open")}
-            firstName={(user.name ?? "").trim().split(/\s+/)[0] ?? ""}
-            labels={{
-              title: t("guide.title"),
-              subtitle: t("guide.chat.subtitle"),
-              hello: t("guide.chat.hello"),
-              intro: t("guide.chat.intro"),
-              suggestions: [
-                t("guide.chat.s1"),
-                t("guide.chat.s2"),
-                t("guide.chat.s3"),
-                t("guide.chat.s4"),
-              ],
-              placeholder: t("guide.chat.placeholder"),
-              send: t("guide.chat.send"),
-              newChat: t("guide.chat.new"),
-              full: t("guide.chat.fullGuide"),
-              close: t("guide.close"),
-              thinking: t("guide.chat.thinking"),
-              searching: t("guide.chat.searching"),
-              sources: t("guide.chat.sources"),
-              copy: t("guide.chat.copy"),
-              copied: t("guide.chat.copied"),
-              disclaimer: t("guide.chat.disclaimer"),
-              model: t("guide.chat.model"),
-              models: {
-                "claude-opus-5-5": t("guide.chat.model.opus"),
-                "claude-sonnet-5-5": t("guide.chat.model.sonnet"),
-                "claude-haiku-5-5": t("guide.chat.model.haiku"),
-              },
-              errors: {
-                default: t("guide.chat.error.default"),
-                exam_lock: t("guide.chat.error.exam_lock"),
-                ai_off: t("guide.chat.error.ai_off"),
-                rate_limited: t("guide.chat.error.rate_limited"),
-                session_expired: t("guide.chat.error.session_expired"),
-                forbidden: t("guide.chat.error.forbidden"),
-                timeout: t("guide.chat.error.timeout"),
-              },
-            }}
-          />
-        ) : null}
-        {/* Painel lateral de chat: abre de qualquer linha com o ícone de conversa. */}
-        {seesMessages ? (
-          <ChatDrawer
-            labels={{
-              title: t("chat.title"),
-              with: t("chat.with"),
-              about: t("chat.about"),
-              wholeOrder: t("chat.whole.order"),
-              wholeRequest: t("chat.whole.request"),
-              openFull: t("chat.openFull"),
-              close: t("chat.close"),
-              loading: t("chat.loading"),
-              noParticipants: t("chat.noParticipants"),
-              error: t("chat.error"),
-              attachHint: t("chat.attachHint"),
-              send: t("messages.send"),
-              sending: t("messages.sending"),
-              placeholder: t("messages.body.placeholder"),
-              you: t("messages.you"),
-              wellmix: t("messages.side.wellmix"),
-              empty: t("messages.empty.thread"),
-              intl: t.intl,
-              attach: chatUploadLabels(t),
-              reply: chatReplyLabels(t),
-              videoDownload: t("messages.video.download"),
-              identity: chatIdentityLabels(t),
-              errors: chatErrorLabels(t),
-            }}
-          />
-        ) : null}
-      </div>
+          {canUseGuide(sessionUser) && !user.mustChangePassword ? (
+            <GuideBubble
+              open={t("guide.open")}
+              firstName={(user.name ?? "").trim().split(/\s+/)[0] ?? ""}
+              labels={{
+                title: t("guide.title"),
+                subtitle: t("guide.chat.subtitle"),
+                hello: t("guide.chat.hello"),
+                intro: t("guide.chat.intro"),
+                suggestions: [
+                  t("guide.chat.s1"),
+                  t("guide.chat.s2"),
+                  t("guide.chat.s3"),
+                  t("guide.chat.s4"),
+                ],
+                placeholder: t("guide.chat.placeholder"),
+                send: t("guide.chat.send"),
+                newChat: t("guide.chat.new"),
+                full: t("guide.chat.fullGuide"),
+                close: t("guide.close"),
+                thinking: t("guide.chat.thinking"),
+                searching: t("guide.chat.searching"),
+                sources: t("guide.chat.sources"),
+                copy: t("guide.chat.copy"),
+                copied: t("guide.chat.copied"),
+                disclaimer: t("guide.chat.disclaimer"),
+                model: t("guide.chat.model"),
+                models: {
+                  "claude-opus-5-5": t("guide.chat.model.opus"),
+                  "claude-sonnet-5-5": t("guide.chat.model.sonnet"),
+                  "claude-haiku-5-5": t("guide.chat.model.haiku"),
+                },
+                errors: {
+                  default: t("guide.chat.error.default"),
+                  exam_lock: t("guide.chat.error.exam_lock"),
+                  ai_off: t("guide.chat.error.ai_off"),
+                  rate_limited: t("guide.chat.error.rate_limited"),
+                  session_expired: t("guide.chat.error.session_expired"),
+                  forbidden: t("guide.chat.error.forbidden"),
+                  timeout: t("guide.chat.error.timeout"),
+                },
+              }}
+            />
+          ) : null}
+          {/* Painel lateral de chat: abre de qualquer linha com o ícone de conversa. */}
+          {seesMessages ? (
+            <ChatDrawer
+              labels={{
+                title: t("chat.title"),
+                with: t("chat.with"),
+                about: t("chat.about"),
+                wholeOrder: t("chat.whole.order"),
+                wholeRequest: t("chat.whole.request"),
+                openFull: t("chat.openFull"),
+                close: t("chat.close"),
+                loading: t("chat.loading"),
+                noParticipants: t("chat.noParticipants"),
+                error: t("chat.error"),
+                attachHint: t("chat.attachHint"),
+                send: t("messages.send"),
+                sending: t("messages.sending"),
+                placeholder: t("messages.body.placeholder"),
+                you: t("messages.you"),
+                wellmix: t("messages.side.wellmix"),
+                empty: t("messages.empty.thread"),
+                intl: t.intl,
+                attach: chatUploadLabels(t),
+                reply: chatReplyLabels(t),
+                videoDownload: t("messages.video.download"),
+                identity: chatIdentityLabels(t),
+                errors: chatErrorLabels(t),
+              }}
+            />
+          ) : null}
+        </div>
+      </MenuBadgesProvider>
     </UiTexts>
   );
 }

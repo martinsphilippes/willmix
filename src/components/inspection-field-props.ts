@@ -16,7 +16,6 @@ export function sheetValueMessages(
     checkDigit: t("inspectionV2.invalid.checkDigit"),
     integer: t("inspectionV2.invalid.integer"),
     number: t("inspectionV2.invalid.number"),
-    text: t("inspectionV2.invalid.text"),
   };
 }
 
@@ -48,6 +47,6 @@ export function toleranceProps(
 
 /** "Código - Nome" (dono, 20/12/2026): o código do item antes do nome. */
 export function codeAndName(line: InspectionSheetLine, name: string) {
-  const code = line.row.cells.itemCode.system;
+  const code = line.row.code;
   return code ? `${code} - ${name}` : name;
 }

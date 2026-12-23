@@ -1070,7 +1070,7 @@ function SampleBoxes({
             />
           </label>
         </div>
-        <div className="max-w-xs">
+        <div className="grid items-start gap-3 sm:grid-cols-2">
           <PhotoInput
             name="photo"
             multiple={false}
@@ -1081,6 +1081,18 @@ function SampleBoxes({
             uploadingLabel={t("photo.uploading")}
             failedLabel={t("photo.failed")}
           />
+          {/* A foto e o vídeo da caixa (dono, 23/12/2026). */}
+          <label className="text-xs text-zinc-600">
+            {t("orderShipping.boxVideo")}
+            <Input
+              type="file"
+              name="video"
+              accept="video/*"
+              required
+              className="mt-0.5"
+              data-shipping-box-video
+            />
+          </label>
         </div>
         <SubmitButton
           pendingText={t("requirement.sending")}
@@ -1166,6 +1178,17 @@ function SampleBoxes({
                     {number(b.lengthCm, 1)} × {number(b.widthCm, 1)} ×{" "}
                     {number(b.heightCm, 1)} cm · {number(boxCbm(b), 4)} m³
                   </p>
+                  {b.videoDocumentId ? (
+                    <a
+                      href={`/api/files/${b.videoDocumentId}`}
+                      target="_blank"
+                      rel="noopener"
+                      className="text-xs font-medium text-brand-700 hover:underline"
+                      data-shipping-box-video-link={b.id}
+                    >
+                      ▶ {t("orderShipping.boxVideo.open")}
+                    </a>
+                  ) : null}
                   <ul className="mt-1 text-xs text-zinc-700">
                     {b.items.map((i) => {
                       const u = view.units.find(

@@ -17,6 +17,7 @@ import { CURRENCIES } from "@/lib/currencies";
 import { isMoneyRequirement, parseMoneyValue } from "@/lib/workflow/money";
 import { REJECT_NOTE_MIN } from "@/lib/workflow/reject-note";
 import { formatDate } from "@/lib/dates";
+import { baseKeyOf, LANE_KEYS } from "@/lib/purchase-lanes";
 
 /**
  * Formulário inline de um requisito, conforme o tipo. Só renderizado para quem pode preencher.
@@ -159,12 +160,14 @@ export function RequirementForm({
       </form>
     );
     if (requirement.type === "photo") return photo;
+    // O vídeo da amostra: só vídeo, sem o botão de foto (dono, 23/12/2026).
+    const video = baseKeyOf(requirement.key) === LANE_KEYS.sampleVideo;
     return (
       <div
         className="flex w-full flex-col gap-1.5 @sm:flex-row @sm:flex-wrap @sm:items-start @3xl:w-auto @3xl:justify-end"
         data-requirement-upload=""
       >
-        {photo}
+        {video ? null : photo}
         <form
           action={action ?? submitRequirementAction}
           className={`flex flex-wrap items-center gap-1.5 ${wide}`}
@@ -172,7 +175,8 @@ export function RequirementForm({
           {target}
           <FileAutoInput
             name="file"
-            label={t("requirement.file.add")}
+            accept={video ? "video/*" : undefined}
+            label={t(video ? "requirement.video.add" : "requirement.file.add")}
             pendingLabel={t("requirement.sending")}
             uploadingLabel={t("requirement.file.uploading")}
             tooBigLabel={t("requirement.file.tooBig")}

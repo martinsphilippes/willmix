@@ -21,7 +21,11 @@ import {
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { isRoundsParent } from "@/lib/purchase-rounds";
 import { isRetiredPreProductionApproval } from "@/lib/purchase-lanes";
-import { autoPreProduction } from "@/lib/pre-production";
+import {
+  autoPreProduction,
+  preProductionDone,
+  restInPreProduction,
+} from "@/lib/pre-production";
 import { parseSampleOrder } from "@/lib/sample-order";
 import { salesPendingKey } from "@/lib/sales-pending";
 import { openCertKeys, openImportStepKeys } from "./import-flow";
@@ -263,7 +267,7 @@ export function productionFlowEntries(input: {
   // Produção em andamento: com ETD, da pré-produção até o booking.
   if (
     track?.etd &&
-    (!auto || !!track.startAckAt) &&
+    (!auto || preProductionDone(track)) &&
     reached("pre-production") &&
     !reached("booking")
   ) {
@@ -294,7 +298,7 @@ export function productionFlowEntries(input: {
   // Pré-produção: sinal pago e a produção sem ETD.
   if (
     input.downPayment &&
-    (auto ? !track?.startAckAt : !track?.etd) &&
+    (auto ? !preProductionDone(track) : !track?.etd) &&
     preProductionApplies(order)
   )
     out.push({
@@ -303,12 +307,19 @@ export function productionFlowEntries(input: {
         kind: "case",
         title: {
           title: "flow.preproduction.title",
-          detail: auto ? "flow.preproduction.ack" : "flow.preproduction.detail",
+          detail: !auto
+            ? "flow.preproduction.detail"
+            : restInPreProduction(track)
+              ? "flow.preproduction.rest"
+              : "flow.preproduction.ack",
           values: { n: order.number },
         },
       },
       since:
-        input.downPayment.submittedAt ?? input.downPayment.updatedAt ?? null,
+        track?.restAwaitingAt ??
+        input.downPayment.submittedAt ??
+        input.downPayment.updatedAt ??
+        null,
     });
   return out;
 }

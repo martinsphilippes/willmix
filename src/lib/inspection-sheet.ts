@@ -23,7 +23,7 @@ import type {
  * 6. Caixa inner, com o DUN da inner legível.
  * 7. Foto comercial (a agência faz; o portal traz sozinho).
  * Vídeo do produto com e sem embalagem, funcionando.
- * Dados: código do item, EAN, DUN da master, peças na caixa, peso líquido,
+ * Dados: EAN, DUN da master, peças na caixa, peso líquido,
  * peso bruto, CBM, peças na inner e DUN da inner. O portal mostra o que tem,
  * o Supplier informa o que leu, e o que passa de 5% (os códigos: diferente)
  * acende o alerta na hora.
@@ -87,9 +87,12 @@ export const slotMax = (key: string) =>
     ? INSPECTION_VIDEO_MAX
     : INSPECTION_SLOT_MAX;
 
-/** Os nove dados do mapa, na ordem dele (o Wellmix confere um a um). */
+/**
+ * Os oito dados do mapa, na ordem dele (o Wellmix confere um a um). O código
+ * do item não entra: é ele que diz qual produto está sendo inspecionado
+ * (`SheetRow.code`; dono, 23/12/2026).
+ */
 export const INSPECTION_CHECK_FIELDS = [
-  "itemCode",
   "ean13",
   "dun14Master",
   "masterQty",
@@ -124,16 +127,15 @@ export const INSPECTION_FIELDS = [
 export type InspectionField = (typeof INSPECTION_FIELDS)[number];
 export type InspectionCheckField = (typeof INSPECTION_CHECK_FIELDS)[number];
 
-type FieldKind = "text" | "decimal" | "integer" | "ean13" | "dun14";
+type FieldKind = "decimal" | "integer" | "ean13" | "dun14";
 
 interface FieldRule {
   kind: FieldKind;
   /**
-   * "portal": só o portal informa (o código do item); "check": o Supplier
-   * informa o que leu e o portal compara; "fill": o Supplier informa quando
+   * "check": o Supplier informa o que leu e o portal compara; "fill": o Supplier informa quando
    * o portal não tem (as medidas).
    */
-  source: "portal" | "check" | "fill";
+  source: "check" | "fill";
   /** Comparação com o portal: igual (códigos) ou até 5% (números). */
   tolerance?: "exact" | "percent";
   /** Só com caixa inner. */
@@ -141,7 +143,6 @@ interface FieldRule {
 }
 
 export const INSPECTION_FIELD_RULES: Record<InspectionField, FieldRule> = {
-  itemCode: { kind: "text", source: "portal" },
   ean13: { kind: "ean13", source: "check", tolerance: "exact" },
   dun14Master: { kind: "dun14", source: "check", tolerance: "exact" },
   masterQty: { kind: "integer", source: "check", tolerance: "percent" },
@@ -277,6 +278,11 @@ export interface SheetRowInput {
 
 export interface SheetRow {
   status: InspectionSheetStatus;
+  /**
+   * O código do item (SKU ou o do Sankhya): só identifica o produto que está
+   * sendo inspecionado; não se informa nem se valida.
+   */
+  code: string | null;
   cells: Record<InspectionField, SheetCell>;
   /** Mais de uma variação ou cor: a foto do sortimento é exigida. */
   assortment: boolean;
@@ -303,6 +309,12 @@ export interface SheetRow {
 }
 
 /**
+ * O Sim ou Não do código do item, que saiu da validação (dono, 23/12/2026):
+ * o que ficou gravado não segura mais o produto.
+ */
+const RETIRED_CODE_EVIDENCE = "f.itemCode";
+
+/**
  * A situação que vale: a linha gravada antes do mapa (sem `model`) volta a
  * rascunho, a não ser que já tenha sido validada (dono: os pedidos em
  * inspeção passam para o modelo novo).
@@ -320,7 +332,9 @@ export function sheetStatusOf(
   // 23/12/2026); vale também para o que ficou gravado como enviado.
   if (
     sheet.status === "submitted" &&
-    Object.values(sheet.review ?? {}).some((r) => r?.ok === false)
+    Object.entries(sheet.review ?? {}).some(
+      ([key, r]) => key !== RETIRED_CODE_EVIDENCE && r?.ok === false,
+    )
   )
     return "rejected";
   return sheet.status;
@@ -328,8 +342,7 @@ export function sheetStatusOf(
 
 /**
  * Os dados que o portal valida sozinho no envio (dono, 23/12/2026): o
- * informado bate com o do portal (a regra dos 5%; código, igual) e o código
- * do item, que é do próprio portal. Fica para a Wellmix o dado que o portal
+ * informado bate com o do portal (a regra dos 5%; código, igual). Fica para a Wellmix o dado que o portal
  * não tem, o que a IA leu diferente na foto e o que já levou um Não.
  */
 export function autoApprovedEvidence(
@@ -343,7 +356,6 @@ export function autoApprovedEvidence(
     if (typeof review?.ok === "boolean" || review?.prevNote) return false;
     const cell = row.cells[f];
     if (cell.system === null) return false;
-    if (INSPECTION_FIELD_RULES[f].source === "portal") return true;
     return cell.informed !== null && !cell.outOfRange && !doubted.has(f);
   }).map(fieldEvidence);
 }
@@ -363,7 +375,6 @@ export function portalValues(
       ? round((p.boxLengthCm * p.boxWidthCm * p.boxHeightCm) / 1_000_000, 4)
       : null;
   return {
-    itemCode: pick(p?.sku, p?.sankhyaCode),
     ean13: pick(p?.ean),
     dun14Master: pick(p?.dun14Master),
     masterQty: pick(v?.masterBoxQty, p?.masterBoxQty),
@@ -443,9 +454,7 @@ export function sheetRow(input: SheetRowInput): SheetRow {
     // Na linha antiga, o dado do portal não foi lido pelo Supplier: o
     // informado só conta nas medidas (o "preencher o que falta" de antes).
     const own =
-      rule.source === "portal" || (legacy && rule.source === "check")
-        ? null
-        : (supplied[key] ?? null);
+      legacy && rule.source === "check" ? null : (supplied[key] ?? null);
     const informed = known(own) ? own : null;
     if (rule.source === "fill" && known(system)) {
       cells[key] = {
@@ -463,7 +472,7 @@ export function sheetRow(input: SheetRowInput): SheetRow {
       system: known(system) ? system : null,
       informed,
       from: informed !== null ? "supplier" : known(system) ? "portal" : null,
-      fillable: rule.source !== "portal",
+      fillable: true,
       outOfRange:
         rule.source === "check" && !withinTolerance(key, informed, system),
     };
@@ -515,6 +524,7 @@ export function sheetRow(input: SheetRowInput): SheetRow {
   const reviews = legacy ? {} : (input.sheet?.review ?? {});
   return {
     status,
+    code: input.product?.sku || input.product?.sankhyaCode || null,
     cells,
     assortment,
     inner,
@@ -621,11 +631,10 @@ export function gtinCheckDigitOk(code: string): boolean {
  * Por que o valor digitado não vale (dono, 21/12/2026: a validação na hora
  * em que a célula muda, não só no Salvar): "eanLength" (EAN sem 13 dígitos),
  * "dunLength" (DUN sem 14), "checkDigit" (o dígito verificador não confere), "integer"
- * (inteiro maior que zero), "number" (número maior que zero), "text"
- * (longo demais). Nulo: vale (vazio também, que apaga).
+ * (inteiro maior que zero), "number" (número maior que zero). Nulo: vale (vazio também, que apaga).
  */
 export type SheetValueProblem =
-  "eanLength" | "dunLength" | "checkDigit" | "integer" | "number" | "text";
+  "eanLength" | "dunLength" | "checkDigit" | "integer" | "number";
 
 export function sheetValueProblem(
   field: InspectionField,
@@ -635,8 +644,6 @@ export function sheetValueProblem(
   if (!text) return null;
   const { kind } = INSPECTION_FIELD_RULES[field];
   switch (kind) {
-    case "text":
-      return text.length <= 60 ? null : "text";
     case "ean13":
     case "dun14": {
       const d = text.replace(/[\s.-]/g, "");
@@ -668,7 +675,6 @@ export function parseSheetValue(
   if (sheetValueProblem(field, text))
     throw new InspectionSheetValueError(field);
   const { kind } = INSPECTION_FIELD_RULES[field];
-  if (kind === "text") return text;
   if (kind === "ean13" || kind === "dun14") return text.replace(/[\s.-]/g, "");
   return Number(text.replace(/\s/g, "").replace(",", "."));
 }

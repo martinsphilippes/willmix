@@ -322,7 +322,7 @@ export async function orderShippingView(
           return {
             key: line.item.id,
             name: line.item.name,
-            code: (line.row.cells.itemCode.system as string | null) ?? null,
+            code: line.row.code,
             cartons: num(shipping?.cartons?.[line.item.id]),
             suggested: suggestedCartons(pieces, masterQty),
             ordered: suggestedCartons(
@@ -645,8 +645,9 @@ export async function saveOrderShipping(
 }
 
 /**
- * Inspeção parcial (dono, 23/12/2026): o que falta fica no pedido, sem data,
- * e o Supplier abre a nova inspeção quando a tiver pronta.
+ * Inspeção parcial (dono, 23/12/2026): o que falta fica no pedido, na
+ * Pré-produção, sem data, e o Supplier abre a nova inspeção quando a tiver
+ * pronta. Aí a Pré-produção conclui e o pedido volta para a Inspeção.
  */
 export async function openNextInspection(
   user: User,
@@ -656,9 +657,17 @@ export async function openNextInspection(
   if (!view || !view.shipping) throw new ForbiddenError();
   if (!view.awaitingOpen) throw new OrderShippingError("shipping_closed");
   if (!view.canOpen) throw new ForbiddenError();
-  await getStore().update("order_shipping", view.shipping.id, {
+  const store = getStore();
+  await store.update("order_shipping", view.shipping.id, {
     awaitingOpenAt: null,
   });
+  for (const track of await store.list("production_tracks", {
+    filter: { orderId },
+  }))
+    if (track.restAwaitingAt)
+      await store.update("production_tracks", track.id, {
+        restAwaitingAt: null,
+      });
   await audit(
     user,
     "order.inspection_opened",
@@ -666,6 +675,8 @@ export async function openNextInspection(
     view.order.id,
     `Nova inspeção aberta pelo Supplier: ${view.cartonLines.reduce((n, l) => n + l.remaining, 0)} pcs que faltavam do pedido #${view.order.number}`,
   );
+  const { syncMilestones } = await import("./order-milestones");
+  await syncMilestones(orderId, { user });
 }
 
 /** O contato novo do Supplier, se ainda não está na lista nem no cadastro. */
@@ -713,7 +724,7 @@ async function saveAddress(user: User, partyId: string, address: string) {
 /**
  * Pedido de amostras: monta e fecha uma caixa com os produtos aprovados e
  * as variações que ainda faltam (a quantidade do pedido menos o que já está nas caixas),
- * a foto, as medidas e o código da etiqueta.
+ * a foto, o vídeo, as medidas e o código da etiqueta.
  */
 export async function addShippingBox(
   user: User,
@@ -725,6 +736,8 @@ export async function addShippingBox(
       qty: number;
     }>;
     photoDocumentId: string | null;
+    /** O vídeo da caixa (dono, 23/12/2026). */
+    videoDocumentId: string | null;
     lengthCm: number | null;
     widthCm: number | null;
     heightCm: number | null;
@@ -751,6 +764,8 @@ export async function addShippingBox(
   }
   if (!input.photoDocumentId)
     throw new OrderShippingError("shipping_box_photo");
+  if (!input.videoDocumentId)
+    throw new OrderShippingError("shipping_box_video");
   if (!(input.lengthCm && input.widthCm && input.heightCm))
     throw new OrderShippingError("shipping_box_size");
   if (!input.label?.trim()) throw new OrderShippingError("shipping_box_label");
@@ -759,6 +774,7 @@ export async function addShippingBox(
     items,
     closedAt: new Date().toISOString(),
     photoDocumentId: input.photoDocumentId,
+    videoDocumentId: input.videoDocumentId,
     lengthCm: input.lengthCm,
     widthCm: input.widthCm,
     heightCm: input.heightCm,
