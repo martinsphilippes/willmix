@@ -444,106 +444,128 @@ export default async function InquiryOrderPage({
                 </tr>
               </thead>
               <tbody>
-                {view.orders.map(({ order, parent, items, lastSend }) => (
-                  <tr key={order.id} data-inquiry-order-record={order.id}>
-                    <Td>
-                      {ordersOpen ? (
-                        <Link
-                          href={`/app/orders/${order.id}`}
-                          className={linkClass}
-                        >
-                          #{order.number}
-                        </Link>
-                      ) : (
-                        <span>#{order.number}</span>
-                      )}
-                      {parent ? (
-                        <span className="block text-xs text-zinc-500">
-                          {t("inquiryOrder.orders.child", {
-                            kind: childKindLabel(t, order),
-                            parent: parent.number,
-                          })}
-                          {order.held
-                            ? ` · ${t("inquiryOrder.orders.waiting")}`
-                            : ""}
-                        </span>
-                      ) : null}
-                    </Td>
-                    <Td className="tabular-nums">{items}</Td>
-                    <Td data-inquiry-order-sankhya={order.id}>
-                      {order.sankhyaCode ? (
-                        <Badge tone="success">
-                          {t("inquiryOrder.orders.synced", {
-                            nunota: order.sankhyaCode,
-                          })}
-                          {order.sankhyaTrackId
-                            ? ` · ${t("inquiryOrder.orders.track", { track: order.sankhyaTrackId })}`
-                            : ""}
-                        </Badge>
-                      ) : lastSend?.status === "error" ? (
-                        <Badge tone="danger">
-                          {t("inquiryOrder.orders.failed")}
-                        </Badge>
-                      ) : (
-                        <Badge tone="warning">
-                          {t("inquiryOrder.orders.pending")}
-                        </Badge>
-                      )}
-                      {/* Um pedido filho por entrega, todos na confirmação. */}
-                      {(order.purchaseRounds ?? []).map((round) => (
-                        <span
-                          key={round.index}
-                          className="mt-1 block whitespace-nowrap text-xs text-zinc-600"
-                          data-inquiry-order-round-doc={`${order.id}:${round.index}`}
-                        >
-                          {t("inquiryOrder.lines.delivery", { n: round.index })}
-                          {": "}
-                          {round.sankhyaCode
-                            ? `${round.sankhyaCode}${round.sankhyaTrackId ? ` · ${t("inquiryOrder.orders.track", { track: round.sankhyaTrackId })}` : ""}`
-                            : t("inquiryOrder.orders.roundPending")}
-                        </span>
-                      ))}
-                    </Td>
-                    <Td>
-                      <span className="block max-w-xl whitespace-normal text-xs text-zinc-600">
-                        {lastSend?.detail ?? "—"}
-                      </span>
-                    </Td>
-                    <Td>
-                      {/* Falta um documento, ou o track de um já incluído
-                          (o envio lê de novo). */}
-                      {!parent &&
-                      (!order.sankhyaCode ||
-                        !order.sankhyaTrackId ||
-                        (order.purchaseRounds ?? []).some(
-                          (r) => !r.sankhyaCode || !r.sankhyaTrackId,
-                        )) &&
-                      order.status !== "CANCELLED" ? (
-                        <form action={resendInquiryOrderAction}>
-                          <input type="hidden" name="id" value={anchor.id} />
-                          <input
-                            type="hidden"
-                            name="orderId"
-                            value={order.id}
-                          />
-                          <SubmitButton
-                            variant="secondary"
-                            pendingText={t("inquiryOrder.pending")}
-                            disabled={!sankhya.on}
-                            title={
-                              sankhya.on
-                                ? undefined
-                                : t("inquiryOrder.terms.sankhyaOff")
-                            }
-                            data-inquiry-order-resend={order.id}
+                {view.orders.map(
+                  ({ order, parent, items, lastSend, redirects }) => (
+                    <tr key={order.id} data-inquiry-order-record={order.id}>
+                      <Td>
+                        {ordersOpen ? (
+                          <Link
+                            href={`/app/orders/${order.id}`}
+                            className={linkClass}
                           >
-                            {t("inquiryOrder.orders.resend")}
-                          </SubmitButton>
-                        </form>
-                      ) : null}
-                    </Td>
-                  </tr>
-                ))}
+                            #{order.number}
+                          </Link>
+                        ) : (
+                          <span>#{order.number}</span>
+                        )}
+                        {parent ? (
+                          <span className="block text-xs text-zinc-500">
+                            {t("inquiryOrder.orders.child", {
+                              kind: childKindLabel(t, order),
+                              parent: parent.number,
+                            })}
+                            {order.held
+                              ? ` · ${t("inquiryOrder.orders.waiting")}`
+                              : ""}
+                          </span>
+                        ) : null}
+                      </Td>
+                      <Td className="tabular-nums">{items}</Td>
+                      <Td data-inquiry-order-sankhya={order.id}>
+                        {order.sankhyaCode ? (
+                          <Badge tone="success">
+                            {t("inquiryOrder.orders.synced", {
+                              nunota: order.sankhyaCode,
+                            })}
+                            {order.sankhyaTrackId
+                              ? ` · ${t("inquiryOrder.orders.track", { track: order.sankhyaTrackId })}`
+                              : ""}
+                          </Badge>
+                        ) : lastSend?.status === "error" ? (
+                          <Badge tone="danger">
+                            {t("inquiryOrder.orders.failed")}
+                          </Badge>
+                        ) : (
+                          <Badge tone="warning">
+                            {t("inquiryOrder.orders.pending")}
+                          </Badge>
+                        )}
+                        {/* Um pedido filho por entrega, todos na confirmação. */}
+                        {(order.purchaseRounds ?? []).map((round) => (
+                          <span
+                            key={round.index}
+                            className="mt-1 block whitespace-nowrap text-xs text-zinc-600"
+                            data-inquiry-order-round-doc={`${order.id}:${round.index}`}
+                          >
+                            {t("inquiryOrder.lines.delivery", {
+                              n: round.index,
+                            })}
+                            {": "}
+                            {round.sankhyaCode
+                              ? `${round.sankhyaCode}${round.sankhyaTrackId ? ` · ${t("inquiryOrder.orders.track", { track: round.sankhyaTrackId })}` : ""}`
+                              : t("inquiryOrder.orders.roundPending")}
+                          </span>
+                        ))}
+                        {/* A Pre-order 1100 de onde os produtos vieram (dono,
+                          23/12/2026; docs/INQUIRY_ORDER.md, seção 19). */}
+                        {redirects.map((r) => (
+                          <span
+                            key={r.nunota}
+                            className={`mt-1 block max-w-xs whitespace-normal text-xs ${r.state === "error" ? "text-red-700" : "text-zinc-600"}`}
+                            data-pre-order-redirect={`${r.nunota}:${r.state}`}
+                          >
+                            {t(`inquiryOrder.redirect.${r.state}`, {
+                              nunota: r.nunota,
+                              n: r.waiting,
+                              detail: r.detail ?? "",
+                            })}
+                          </span>
+                        ))}
+                      </Td>
+                      <Td>
+                        <span className="block max-w-xl whitespace-normal text-xs text-zinc-600">
+                          {lastSend?.detail ?? "—"}
+                        </span>
+                      </Td>
+                      <Td>
+                        {/* Falta um documento, o track de um já incluído (o
+                          envio lê de novo) ou cancelar a Pre-order original. */}
+                        {!parent &&
+                        (!order.sankhyaCode ||
+                          !order.sankhyaTrackId ||
+                          (order.purchaseRounds ?? []).some(
+                            (r) => !r.sankhyaCode || !r.sankhyaTrackId,
+                          ) ||
+                          redirects.some(
+                            (r) => r.state === "error" || r.state === "ready",
+                          )) &&
+                        order.status !== "CANCELLED" ? (
+                          <form action={resendInquiryOrderAction}>
+                            <input type="hidden" name="id" value={anchor.id} />
+                            <input
+                              type="hidden"
+                              name="orderId"
+                              value={order.id}
+                            />
+                            <SubmitButton
+                              variant="secondary"
+                              pendingText={t("inquiryOrder.pending")}
+                              disabled={!sankhya.on}
+                              title={
+                                sankhya.on
+                                  ? undefined
+                                  : t("inquiryOrder.terms.sankhyaOff")
+                              }
+                              data-inquiry-order-resend={order.id}
+                            >
+                              {t("inquiryOrder.orders.resend")}
+                            </SubmitButton>
+                          </form>
+                        ) : null}
+                      </Td>
+                    </tr>
+                  ),
+                )}
               </tbody>
             </Table>
           </Card>
