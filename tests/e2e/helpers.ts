@@ -1377,18 +1377,22 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
 async function checkPartialInspection(page: Page, step: string) {
   const card = page.locator("[data-order-shipping-form]");
   const first = card.locator("[data-shipping-cartons]").first();
-  if (!(await card.locator("[data-shipping-next-inspection]").count())) return;
   if (!(await first.count())) return;
   const full = Number((await first.inputValue()) || "0");
   if (!(full >= 2)) return;
   const key = (await first.getAttribute("data-shipping-cartons"))!;
+  // O saldo em caixas acompanha o que se digita (dono, 23/12/2026).
+  const balance = card.locator(`[data-shipping-balance="${key}"]`);
+  await expect(balance).toHaveText("0");
+  await expect(
+    card.locator(`[data-shipping-order-cartons="${key}"]`),
+  ).toHaveText(/\d/);
   await first.fill(String(full - 1));
+  await expect(balance).toHaveText("1");
   await card.locator("[data-shipping-save]").click();
   await page.waitForURL(/shippingDone=/);
   await expect(page.locator("[data-shipping-partial-alert]")).toBeVisible();
-  await expect(page.locator("[data-shipping-next-inspection]")).toBeVisible();
   await expect(page.locator(`[data-shipping-pieces="${key}"]`)).toBeVisible();
-  await expect(page.locator("[data-shipping-missing]")).toBeVisible();
   // Volta às caixas de todo o pedido: a parcial some.
   await page
     .locator("[data-order-shipping-form] [data-shipping-cartons]")
