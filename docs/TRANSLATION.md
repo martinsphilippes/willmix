@@ -115,7 +115,9 @@ em chinês recebe a tradução).
   `same = true` e a chave `ownTextKey(idioma, texto)`
   (`src/lib/services/own-language.ts`, chamada pela `CachedStore` em
   `create`, `update` e `upsertMany`). Também dentro dos campos JSON (até 200
-  textos por gravação). O ideograma não ganha a marca de quem escreve em
+  textos por gravação). A palavra solta no formato de situação ou chave
+  interna ("CANCELLED", "approved", "in_progress", `isInternalWord`) não
+  ganha a marca: é o sistema que grava, não uma pessoa (21/12/2026). O ideograma não ganha a marca de quem escreve em
   português ou inglês: é o texto do fornecedor copiado pela Wellmix, que ela
   precisa ver traduzido.
 - **Os cadastros do Sankhya** (parceiros, produtos, grupos, famílias,
@@ -138,6 +140,10 @@ em chinês recebe a tradução).
   a instância nova lê uma linha em vez dos ~33 mil cadastros (2 a 4 s); um
   cadastro novo muda a contagem e refaz a lista; refeita também a cada 6 h.
   Uma leitura por vez em cada instância.
+- Queda de conexão no meio da leitura dos nomes ("terminated", visto em
+  22/12/2026): até 3 tentativas; sem nenhuma e sem nomes guardados na
+  instância, nenhum texto é traduzido naquela chamada (todos voltam como
+  pendentes e a tela pede de novo), para nenhum nome ser traduzido.
 
 ## Nomes de pessoas e logins (dono, 10/12/2026)
 
