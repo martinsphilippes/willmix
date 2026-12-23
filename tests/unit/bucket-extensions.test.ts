@@ -53,6 +53,7 @@ const EXTENSIONS: Record<string, string[]> = {
   ],
   "text/plain": ["txt"],
   "image/gif": ["gif"],
+  "video/x-m4v": ["m4v"],
   "video/mp4": ["mp4", "m4v"],
   "video/quicktime": ["mov", "qt"],
   "video/webm": ["webm"],

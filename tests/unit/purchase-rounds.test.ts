@@ -967,7 +967,28 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       ),
     ).rejects.toThrow();
     await send("sample_photo_scale", one);
-    await send("sample_video", one);
+    // O vídeo em massa (dono, 23/12/2026): só vídeo, e grava de verdade.
+    const { bulkFillLane } = await import("@/lib/services/step-bulk-fill");
+    const bulkVideo = (name: string, type: string) =>
+      bulkFillLane(supplierA, {
+        stepId: "production/sample",
+        orderId: brazil.id,
+        lane: "sample_video",
+        itemIds: [one],
+        value: null,
+        file: new File([new Uint8Array([1, 2, 3])], name, { type }),
+        uploadedFileId: null,
+        uploadedPhotoId: null,
+      });
+    await expect(bulkVideo("foto.png", "image/png")).rejects.toThrow(
+      "video_only",
+    );
+    expect((await laneOf("sample_video", one)).status).toBe("pending");
+    expect(await bulkVideo("amostra.mov", "video/quicktime")).toMatchObject({
+      filled: 1,
+      failed: 0,
+    });
+    expect((await laneOf("sample_video", one)).status).not.toBe("pending");
     // Reprovada com o motivo: as fotos e o vídeo voltam para o fornecedor.
     await engine.decideRequirement(
       admin,
@@ -1027,6 +1048,25 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
       "samples_shipping:orderShipping.task.fill.title",
     ]);
     expect(await tasksOf(admin)).toEqual([]);
+    // A caixa pede a foto e o vídeo (dono, 23/12/2026).
+    const [unit] = (await ship.orderShippingView(supplierA, brazil.id))!.units;
+    await expect(
+      ship.addShippingBox(supplierA, brazil.id, {
+        items: [
+          {
+            orderItemId: unit.orderItemId,
+            variation: unit.variation,
+            qty: 1,
+          },
+        ],
+        photoDocumentId: "qualquer",
+        videoDocumentId: null,
+        lengthCm: 40,
+        widthCm: 30,
+        heightCm: 20,
+        label: "CX-1",
+      }),
+    ).rejects.toThrow("shipping_box_video");
     await sendOrderShipping(supplierA, brazil.id, undefined, day);
     expect(await now()).toEqual(["validate"]);
     expect(await tasksOf(supplierA)).toEqual([]);
@@ -1043,6 +1083,28 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     const { adoptSamplePickupLanesFor } =
       await import("@/lib/services/sample-pickup");
     expect(await adoptSamplePickupLanesFor([parent.id, brazil.id])).toBe(0);
+    // Pedido de antes, sem os itens por produto: a lista do passo e o job os
+    // criam sem ninguém abrir o pedido (dono, 23/12/2026).
+    const { adoptAllSamplePickupLanes } =
+      await import("@/lib/services/sample-pickup");
+    const old = await store.create("orders", {
+      ...brazil,
+      id: undefined,
+      number: 9_900_001,
+      status: "INSPECTION",
+    } as never);
+    await store.create("order_items", {
+      ...brazilItems[0],
+      id: undefined,
+      orderId: old.id,
+    } as never);
+    expect(await adoptAllSamplePickupLanes()).toBeGreaterThan(0);
+    expect(
+      (await store.list("requirements", { filter: { orderId: old.id } })).some(
+        (r) => r.key.startsWith("sample_video__"),
+      ),
+    ).toBe(true);
+    expect(await adoptAllSamplePickupLanes()).toBe(0);
     await expect(
       rounds.spawnUrgentSampleOrders(admin, parent.id),
     ).rejects.toThrow("urgent_samples_already");

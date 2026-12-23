@@ -47,6 +47,26 @@ const kase = (kind: string, link: string, extra: object = {}) => ({
   ...extra,
 });
 
+describe("menuBadgesFor: o que o layout e /api/menu/badges mostram", () => {
+  it("só itens do menu do login, com o número e o texto", async () => {
+    await seedDemo();
+    const { menuBadgesFor, menuLinksFor } =
+      await import("@/lib/services/menu-badges");
+    const { translator } = await import("@/i18n");
+    const admin = (await getStore().list("users")).find(
+      (u) => u.role === "admin",
+    )!;
+    const links = await menuLinksFor(admin);
+    const badges = await menuBadgesFor(admin, translator("pt"), links);
+    const hrefs = [...leaves(links.nav), ...links.footerNav].map((l) => l.href);
+    for (const [href, b] of Object.entries(badges)) {
+      expect(hrefs).toContain(href);
+      expect(b.badge).toBeGreaterThan(0);
+      expect(b.badgeLabel).toContain(String(b.badge));
+    }
+  });
+});
+
 describe("itens do menu com passo", () => {
   it("Consultas e Books do fornecedor contam pelo passo do fluxo", () => {
     const links = flattenNav(
