@@ -75,6 +75,10 @@ export interface AgencyWork {
   rows: AgencyWorkRow[];
 }
 
+/** O login e a agência; uma vez só quando os dois têm o mesmo nome. */
+const nameOf = (...names: Array<string | null | undefined>) =>
+  [...new Set(names.filter(Boolean))].join(" · ") || null;
+
 const RANK: Record<AgencyWorkRow["state"], number> = {
   mine: 0,
   review: 1,
@@ -165,7 +169,7 @@ export async function agencyWork(
       code: null,
       href: orderInStepHref(step, id),
       state: mine ? "mine" : "other",
-      who: [lock.userName, lock.agencyName].filter(Boolean).join(" · "),
+      who: nameOf(lock.userName, lock.agencyName),
       art: { done: lock.total - lock.open, total: lock.total },
       fixes: fixes.get(id) ?? 0,
       sinceAt: lock.lock.lockedAt,
@@ -240,7 +244,7 @@ export async function agencyWork(
       code: product.sankhyaCode ?? product.sku,
       href: photoRequestPath(request.id),
       state: review ? "review" : pool ? "pool" : p.mine ? "mine" : "other",
-      who: [p.workerName, p.agencyName].filter(Boolean).join(" · ") || null,
+      who: nameOf(p.workerName, p.agencyName),
       art: null,
       photo: { done: review ? 1 : 0, total: 1 },
       products: 1,

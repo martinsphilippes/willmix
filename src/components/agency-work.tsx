@@ -286,10 +286,10 @@ export function AgencyWorkTable({
               <Th>{t("agencyWork.col.work")}</Th>
               <Th className={nowrap}>{t("agencyWork.col.origin")}</Th>
               <Th className={nowrap}>{t("agencyWork.col.who")}</Th>
+              <Th className={nowrap}>{t("agencyWork.col.deadline")}</Th>
               <Th>{t("agencyWork.col.todo")}</Th>
               <Th className={nowrap}>{t("agencyWork.col.art")}</Th>
               <Th className={nowrap}>{t("agencyWork.col.photo")}</Th>
-              <Th className={nowrap}>{t("agencyWork.col.deadline")}</Th>
               <Th>{t("agencyWork.col.extension")}</Th>
               <StepTouchHeads t={t} />
               <ActionsTh label={t("tableParts.actions")} />
@@ -344,6 +344,9 @@ export function AgencyWorkTable({
                       </span>
                     ) : null}
                   </Td>
+                  <Td className={nowrap} data-sort={row.dueAt ?? ""}>
+                    <Deadline t={t} row={row} now={view.now} />
+                  </Td>
                   <Td className="min-w-[14rem]">
                     <Todo t={t} row={row} />
                   </Td>
@@ -352,9 +355,6 @@ export function AgencyWorkTable({
                   </Td>
                   <Td className={nowrap}>
                     <Progress value={row.photo} />
-                  </Td>
-                  <Td className={nowrap} data-sort={row.dueAt ?? ""}>
-                    <Deadline t={t} row={row} now={view.now} />
                   </Td>
                   <Td>
                     {row.lock ? (
