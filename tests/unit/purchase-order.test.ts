@@ -904,10 +904,27 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     }
     // Pré-produção automática (dono, 18/12/2026): o Supplier dá ciência de
     // que a produção começou, e a Inspeção abre.
+    // Nas Pendências do Supplier também (dono, 23/12/2026), uma vez só no menu.
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const { flowCasesFor } = await import("@/lib/services/flow");
+    const ackOf = (list: { kind: string; orderId?: string | null }[]) =>
+      list.filter(
+        (x) => x.kind === "preproduction_plan" && x.orderId === order.id,
+      );
+    expect(ackOf(await pendingTasksFor(supplierA))).toMatchObject([
+      {
+        group: "supplier.inspection",
+        text: { detail: "flow.preproduction.ackMine" },
+        link: "/app/flow/production/pre-production",
+      },
+    ]);
+    expect(ackOf(await flowCasesFor(supplierA))).toHaveLength(1);
+    expect(ackOf(await pendingTasksFor(admin))).toHaveLength(0);
     await (
       await import("@/lib/services/production")
     ).acknowledgeProductionStart(supplierA, order.id);
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
+    expect(ackOf(await pendingTasksFor(supplierA))).toHaveLength(0);
     // O ETD já nasceu automático; trocá-lo pede o motivo.
     await production.savePlan(admin, order.id, {
       etd: "2027-01-10",
@@ -1494,6 +1511,15 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       "flow.preproduction.restMine",
     );
     expect(await caseOf(admin)).toBeUndefined();
+    // E nas Pendências do Supplier, com o link para abrir a nova inspeção.
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    expect(
+      (await pendingTasksFor(supplierA)).filter(
+        (x) => x.kind === "preproduction_plan" && x.orderId === order.id,
+      ),
+    ).toMatchObject([
+      { link: `/app/flow/production/pre-production/${order.id}` },
+    ]);
     const { inspectionSheetTasks } =
       await import("@/lib/services/inspection-sheet");
     expect(

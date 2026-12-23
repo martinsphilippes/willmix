@@ -105,6 +105,11 @@ export type TaskKind =
   | "freight_booking"
   /** Supplier: dizer se adianta a produção (docs/FREIGHT_BOOKING.md). */
   | "freight_advance"
+  /**
+   * Supplier: dar ciência do início da produção e abrir a nova inspeção com
+   * o que falta (dono, 23/12/2026; docs/PRODUCTION.md).
+   */
+  | "preproduction_plan"
   // Agente de carga: responder a Solicitação de Booking recebida.
   | "freight_answer"
   | "sampling"
@@ -424,6 +429,7 @@ const KIND_ORDER: string[] = [
   "inquiry_order",
   "freight_booking",
   "freight_advance",
+  "preproduction_plan",
   "freight_answer",
   "sampling_validate",
   "freight_quote",
@@ -1217,7 +1223,13 @@ export async function pendingTasksFor(
   if (wellmix)
     tasks.push(...(await freightBookingTasks(user, now).catch(() => [])));
   if (supplier)
-    tasks.push(...(await freightAdvanceTasks(user, now).catch(() => [])));
+    tasks.push(
+      ...(await freightAdvanceTasks(user, now).catch(() => [])),
+      ...(await preProductionTasks(user, now).catch((error: unknown) => {
+        console.error("preProductionTasks failed", error);
+        return [];
+      })),
+    );
   // Agente de carga (dono, 22/12/2026): uma pendência por solicitação.
   if (user.role === "logistics")
     tasks.push(...(await freightAnswerTasks(user, now)));
@@ -2762,6 +2774,37 @@ async function freightAdvanceTasks(user: User, now: Date): Promise<Task[]> {
         now,
       );
     });
+}
+
+/**
+ * Supplier: a Pré-produção que espera por ele (dono, 23/12/2026), a mesma do
+ * passo: a ciência do início da produção, a nova inspeção com o que falta da
+ * parcial e, no pedido antigo, os dados da produção.
+ */
+async function preProductionTasks(user: User, now: Date): Promise<Task[]> {
+  const { flowPreProductionCasesFor } = await import("./flow");
+  const ptText = translator("pt");
+  return (await flowPreProductionCasesFor(user)).map((c) =>
+    finish(
+      {
+        kind: "preproduction_plan",
+        title: c.text ? ptText(c.text.title, c.text.values) : c.title,
+        detail: c.text?.detail
+          ? ptText(c.text.detail, c.text.values)
+          : c.detail,
+        text: c.text,
+        link: c.link,
+        orderId: c.orderId,
+        orderNumber: c.orderNumber,
+        customerId: c.customerId,
+        ownerUserId: c.ownerUserId,
+        dueAt: null,
+        sinceAt: c.sinceAt,
+        supplierStep: "inspection",
+      },
+      now,
+    ),
+  );
 }
 
 /**

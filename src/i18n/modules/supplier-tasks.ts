@@ -76,7 +76,7 @@ export const pt = {
   "supplierTasks.help.deposit":
     "Confirme na Conta corrente o recebimento do sinal pago pela Wellmix; as outras parcelas do pedido também se confirmam aqui.",
   "supplierTasks.help.inspection":
-    "Envie fotos, peso e vídeo do produto pronto, declare a conformidade e corrija o que for reprovado.",
+    "Dê ciência do início da produção, envie as fotos, o vídeo e os dados do produto pronto e corrija o que for reprovado.",
   "supplierTasks.help.sample":
     "Retire as amostras do pedido, envie ao show room no Brasil e à agência de marketing na China e confirme quando a amostra da China voltar.",
   "supplierTasks.help.carrier":
@@ -156,7 +156,7 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierTasks.help.deposit":
     "Confirm in the Account statement that you received the down payment from Wellmix; the order's other installments are confirmed here too.",
   "supplierTasks.help.inspection":
-    "Send photos, weight and video of the finished product, declare conformity and fix what was rejected.",
+    "Acknowledge the production start, send the photos, video and data of the finished product and fix what was rejected.",
   "supplierTasks.help.sample":
     "Pick up the order samples, send them to the showroom in Brazil and to the marketing agency in China, and confirm when the sample from China comes back.",
   "supplierTasks.help.carrier":
@@ -229,7 +229,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierTasks.help.deposit":
     "请在往来账中确认已收到 Wellmix 支付的定金；订单的其他分期付款也在这里确认。",
   "supplierTasks.help.inspection":
-    "上传成品的照片、重量和视频，声明符合性，并整改被退回的项目。",
+    "确认生产已开始，上传成品的照片、视频和数据，并整改被退回的项目。",
   "supplierTasks.help.sample":
     "提取订单样品，寄往巴西展厅和中国的营销代理，并在中国的样品退回时确认。",
   "supplierTasks.help.carrier":
