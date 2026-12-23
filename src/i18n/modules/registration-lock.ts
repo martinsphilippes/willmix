@@ -27,7 +27,7 @@ export const pt = {
   "productRegistration.error.registration_locked":
     "Outra pessoa está com o cadastro desta Pre-order. Só ela grava e cadastra os produtos até liberar ou terminar.",
   "productRegistration.error.registration_lock_not_buyer":
-    "Só o Analista ou o Assistente de compras inicia o cadastro de uma Pre-order.",
+    'Só quem tem a ação "Cadastrar produto" (de fábrica, o Analista e o Assistente de compras) inicia o cadastro de uma Pre-order.',
   "productRegistration.error.registration_lock_release_denied":
     "Só quem está com a trava, o gestor dessa pessoa ou o administrador liberam.",
   "settings.error.registration_lock_sla_invalid":
@@ -61,7 +61,7 @@ export const en: Record<keyof typeof pt, string> = {
   "productRegistration.error.registration_locked":
     "Someone else has this Pre-order's registration. Only they save and register its products until they release or finish.",
   "productRegistration.error.registration_lock_not_buyer":
-    "Only the Purchasing analyst or assistant starts registering a Pre-order.",
+    'Only someone with the "Register products" action (by default, the purchasing analyst and assistant) starts the registration of a Pre-order.',
   "productRegistration.error.registration_lock_release_denied":
     "Only the lock holder, their manager or the administrator can release it.",
   "settings.error.registration_lock_sla_invalid":
@@ -95,7 +95,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "productRegistration.error.registration_locked":
     "其他人正在负责此 Pre-order 的登记。在其解除或完成之前，只有其本人可以保存和登记产品。",
   "productRegistration.error.registration_lock_not_buyer":
-    "只有采购分析员或采购助理可以开始登记 Pre-order。",
+    "只有拥有“登记产品”操作的人（默认为采购分析员和采购助理）才能开始登记 Pre-order。",
   "productRegistration.error.registration_lock_release_denied":
     "只有锁定人、其主管或管理员可以解除。",
   "settings.error.registration_lock_sla_invalid":

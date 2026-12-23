@@ -1,5 +1,6 @@
 import "server-only";
 
+import { can } from "@/lib/auth/function-access";
 import {
   activeLockOfOrder,
   activeLockOfUser,
@@ -347,6 +348,8 @@ export interface LockRow {
 
 export interface AgencyPoolView {
   wellmix: boolean;
+  /** Quem vê autoriza ou nega a postergação (ação da função). */
+  decides: boolean;
   /**
    * Quem vê trabalha no bolsão: o login da agência ou o Designer da Wellmix
    * (D6b), que inicia o trabalho e pede a postergação.
@@ -474,6 +477,7 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
     : [];
   return {
     wellmix,
+    decides: can(user, "agencyExtension.decide"),
     worker: !!lockAgency,
     now,
     slaDays: settings.agencyLockSlaDays,
@@ -658,7 +662,8 @@ export async function decideAgencyExtension(
   lockId: string,
   approve: boolean,
 ): Promise<void> {
-  if (!isWellmix(user)) throw new AgencyLockError("forbidden");
+  if (!can(user, "agencyExtension.decide"))
+    throw new AgencyLockError("forbidden");
   await sweepAgencyLocks();
   const store = getStore();
   const lock = await store.get("agency_locks", lockId);

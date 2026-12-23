@@ -49,6 +49,7 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
       "purchaseQuote.choose",
       "purchaseQuote.approve",
       "booking.supervise",
+      "product.register",
     ],
   },
   {
@@ -59,6 +60,7 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
       "purchaseOrder.generate",
       "art.validate",
       "art.design",
+      "agencyExtension.decide",
       "contract.sign",
       "order.cancel",
       "approve.productManager",
@@ -69,7 +71,13 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
     key: "production",
     label: "nav.production",
     screens: ["production"],
-    actions: ["container.tracking", "realMedia.approve", "approve.planner"],
+    actions: [
+      "inspection.validate",
+      "freightBooking.manage",
+      "container.tracking",
+      "realMedia.approve",
+      "approve.planner",
+    ],
   },
   {
     key: "delivery",

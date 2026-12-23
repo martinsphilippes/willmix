@@ -1,3 +1,4 @@
+import { attachAccess } from "@/lib/auth/access-cache";
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
 
@@ -93,5 +94,22 @@ describe("relatório de inspeção: o produto aberto no passo", () => {
   it("sem o produto (a tabela), o envio leva todas as linhas completas", async () => {
     expect(await sheet.submitInspectionSheet(supplier, order.id)).toBe(1);
     expect(await statusOf(second)).toBe("submitted");
+  });
+
+  it("valida quem tem a ação; sem ela, só vê e o servidor recusa", async () => {
+    // Ações que faltavam (dono, 23/12/2026; docs/EQUIPE_ACESSOS.md, seção 18).
+    const as = (actions: string[]) => {
+      const user = { ...admin, id: "op-acao", role: "operator" } as User;
+      attachAccess(user, { screens: ["orders", "production"], actions });
+      return user;
+    };
+    const without = as([]);
+    const holder = as(["inspection.validate"]);
+    expect(
+      (await sheet.inspectionSheetView(without, order.id))?.canReview,
+    ).toBe(false);
+    expect((await sheet.inspectionSheetView(holder, order.id))?.canReview).toBe(
+      true,
+    );
   });
 });

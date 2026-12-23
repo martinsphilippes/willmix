@@ -21,7 +21,7 @@ import { STAGE_KEYS } from "@/lib/db/schema";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import type { TaskItem } from "@/lib/task-owner";
 import type { TaskText } from "@/lib/task-text";
-import { can } from "@/lib/auth/function-access";
+import { can, type ActionKey } from "@/lib/auth/function-access";
 import {
   ORDER_SIGN_SEND,
   ORDER_SIGNED_SUPPLIER,
@@ -156,6 +156,8 @@ export type TaskDue = "overdue" | "today" | "week" | "later" | "none";
 
 export interface Task {
   kind: TaskKind;
+  /** Ação que quem resolve precisa ter, além da tela (task-owner.ts). */
+  needs?: ActionKey;
   title: string;
   detail: string;
   /** Pedido/solicitação da conversa (ícone de chat) quando o link não é deles (cotação, embalagem, frete). */
@@ -1904,6 +1906,7 @@ export async function pendingTasksFor(
               detail: ptText(detail, values),
               text: { title, detail, values },
               link: `/app/flow/production/inspection/${p.order.id}#inspection-sheet`,
+              ...(wellmix ? { needs: "inspection.validate" as const } : {}),
               stepKey: "inspection_sheet",
               dueAt: null,
               requestId: p.order.requestId,
@@ -1938,6 +1941,7 @@ export async function pendingTasksFor(
               detail: ptText(detail, values),
               text: { title, detail, values },
               link: `/app/flow/production/${sample ? "sample" : "inspection"}/${p.order.id}#order-shipping`,
+              ...(wellmix ? { needs: "inspection.validate" as const } : {}),
               stepKey,
               dueAt: null,
               requestId: p.order.requestId,

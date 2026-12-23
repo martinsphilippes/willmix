@@ -145,8 +145,9 @@ export function kindGate(
     // Criar o pedido da consulta: quem gera o pedido de compra.
     case "inquiry_order":
       return { action: "purchaseOrder.generate" };
-    // Montar a Solicitação de Booking: quem abre a tela Produção.
+    // Montar a Solicitação de Booking (dono, 23/12/2026).
     case "freight_booking":
+      return { action: "freightBooking.manage" };
     case "freight_answer":
     case "freight_advance":
     case "preproduction_plan":
@@ -195,6 +196,8 @@ interface Filterable {
   stepKey?: string | null;
   items?: TaskItem[];
   ownerUserId?: string | null;
+  /** Ação que quem resolve precisa ter, além da tela da pendência. */
+  needs?: ActionKey;
   /** Para onde a pendência leva (o go-live gradual confere a área). */
   link?: string;
 }
@@ -273,6 +276,7 @@ export function tasksForFunctions<T extends Filterable>(
         out.push(task);
       continue;
     }
+    if (task.needs && !can(user, task.needs)) continue;
     const gate = kindGate(task.kind, task.stepKey);
     if (!gate || passesGate(user, gate)) out.push(task);
   }

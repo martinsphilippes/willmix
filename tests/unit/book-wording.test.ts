@@ -34,6 +34,11 @@ const SHIP_BOOKING: string[] = [
   "orderShipping.notify.sent.subject",
   "orderShipping.notify.returned.subject",
   "importFlow.shippingSummary",
+  // Ações da Solicitação de Booking e da validação dos dados para o booking
+  // (dono, 23/12/2026; docs/EQUIPE_ACESSOS.md, seção 18).
+  "action.freightBooking.manage",
+  "action.desc.freightBooking.manage",
+  "action.desc.inspection.validate",
 ];
 
 /** Módulos inteiros da reserva no navio. */
