@@ -225,6 +225,7 @@ import * as photoRequest from "./photo-request";
 import * as productMedia from "./product-media";
 import * as freightBooking from "./freight-booking";
 import * as deliveryDates from "./delivery-dates";
+import * as etdChange from "./etd-change";
 import * as freightClosing from "./freight-closing";
 import * as freightAnswer from "./freight-answer";
 import * as settingsTabs from "./settings-tabs";
@@ -448,6 +449,7 @@ export const modulesPt = {
   ...productMedia.pt,
   ...freightBooking.pt,
   ...deliveryDates.pt,
+  ...etdChange.pt,
   ...freightClosing.pt,
   ...freightAnswer.pt,
   ...settingsTabs.pt,
@@ -675,6 +677,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...productMedia.en,
   ...freightBooking.en,
   ...deliveryDates.en,
+  ...etdChange.en,
   ...freightClosing.en,
   ...freightAnswer.en,
   ...settingsTabs.en,
@@ -902,6 +905,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...productMedia.zh,
   ...freightBooking.zh,
   ...deliveryDates.zh,
+  ...etdChange.zh,
   ...freightClosing.zh,
   ...freightAnswer.zh,
   ...settingsTabs.zh,

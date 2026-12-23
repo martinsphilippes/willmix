@@ -70,7 +70,7 @@ import { notify, notifyWellmix } from "./notifications";
  *    cadastro recebe o que faltava). Algum Não: restrição, parado até o
  *    Supplier trocar o que foi recusado pelo link que leva direto a ele.
  * 3. A reprovação do produto pela qualidade continua à parte (conta a
- *    tentativa; no pedido de compra, ETD + 1 dia).
+ *    tentativa; o ETD não muda).
  * O vídeo do produto substitui o vídeo da produção e a declaração de
  * conformidade do pedido (resposta 4 do dono).
  */
@@ -1187,7 +1187,7 @@ async function copyToProduct(
 /**
  * Wellmix reprova o produto na qualidade (dono, 20/12/2026, resposta 8:
  * continua): é a reprovação do SKU de docs/PRODUCTION.md (conta a tentativa;
- * no pedido de compra, ETD + 1 dia), contada uma vez pelo produto, e a linha
+ * o ETD não muda), contada uma vez pelo produto, e a linha
  * volta ao Supplier, que corrige, diz o que corrigiu e reenvia.
  */
 export async function rejectInspectionProduct(

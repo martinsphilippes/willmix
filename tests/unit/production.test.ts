@@ -72,7 +72,7 @@ describe("produção do pedido", () => {
       ).rejects.toThrow();
   });
 
-  it("ETD: o primeiro sem motivo; mudar exige motivo, guarda o histórico e avisa a Wellmix", async () => {
+  it("ETD: o primeiro entra direto; mudar pede motivo e a aprovação da Diretoria de compras", async () => {
     await pr.savePlan(supplierA, order.id, {
       mode: "factory",
       productionStartAt: daysAgo(16),
@@ -85,24 +85,63 @@ describe("produção do pedido", () => {
     await backdateStart(order.id, daysAgo(16));
     await expect(
       pr.savePlan(supplierA, order.id, { etd: "2026-12-20T12:00:00.000Z" }),
+    ).rejects.toThrow("etd_needs_approval");
+    const etd = await import("@/lib/services/etd-change");
+    const next = daysAgo(-40).slice(0, 10);
+    await expect(
+      etd.requestEtdChange(supplierA, order.id, { etd: next, reason: " " }),
     ).rejects.toThrow("etd_reason_required");
-    // O alerta de ETD vai a quem tem a função planner/comprador (o operador de
-    // demonstração), não mais aos admins por falta de alguém com a função.
-    const before = await getStore().list("notifications", {
-      filter: { userId: planner.id },
+    await expect(
+      etd.requestEtdChange(joao, order.id, { etd: next, reason: "x" }),
+    ).rejects.toThrow();
+    await etd.requestEtdChange(supplierA, order.id, {
+      etd: next,
+      reason: "Falta de matéria-prima",
     });
-    await pr.savePlan(supplierA, order.id, {
-      etd: "2026-12-20T12:00:00.000Z",
-      etdReason: "Falta de matéria-prima",
+    await expect(
+      etd.requestEtdChange(admin, order.id, { etd: next, reason: "x" }),
+    ).rejects.toThrow("etd_request_pending");
+    // Nada muda antes da decisão, que é só da Diretoria de compras.
+    expect((await pr.getTrack(order.id))!.etd?.slice(0, 10)).toBe("2026-12-01");
+    for (const user of [supplierA, planner])
+      await expect(
+        etd.decideEtdChange(user, order.id, { approve: true, note: null }),
+      ).rejects.toThrow();
+    const asked = async (user: User) =>
+      (await pendingTasksFor(user)).filter(
+        (t) => t.kind === "etd_change" && t.orderId === order.id,
+      );
+    expect(await asked(admin)).toMatchObject([
+      { link: `/app/orders/${order.id}#etd` },
+    ]);
+    expect(await asked(supplierA)).toHaveLength(0);
+    // Recusada: pede o motivo, e o ETD fica.
+    await expect(
+      etd.decideEtdChange(admin, order.id, { approve: false, note: null }),
+    ).rejects.toThrow("note_required");
+    await etd.decideEtdChange(admin, order.id, {
+      approve: false,
+      note: "Navio reservado",
     });
+    expect((await pr.getTrack(order.id))!.etd?.slice(0, 10)).toBe("2026-12-01");
+    expect(await asked(admin)).toHaveLength(0);
+    await etd.requestEtdChange(supplierA, order.id, {
+      etd: next,
+      reason: "Falta de matéria-prima",
+    });
+    await etd.decideEtdChange(admin, order.id, { approve: true, note: null });
+    await expect(
+      etd.decideEtdChange(admin, order.id, { approve: true, note: null }),
+    ).rejects.toThrow("etd_request_closed");
     const track = (await pr.getTrack(order.id))!;
-    expect(track.etd?.slice(0, 10)).toBe("2026-12-20");
+    expect(track.etd?.slice(0, 10)).toBe(next);
     expect(track.etdOriginal?.slice(0, 10)).toBe("2026-12-01");
     expect(track.etdHistory).toHaveLength(2);
-    const after = await getStore().list("notifications", {
-      filter: { userId: planner.id },
+    expect(track.etdHistory[1]).toMatchObject({
+      byUserId: supplierA.id,
+      approvedByUserId: admin.id,
+      reason: "Falta de matéria-prima",
     });
-    expect(after.length).toBeGreaterThan(before.length);
   });
 
   it("follow: 5 e 15 dias vencidos viram pendência da Wellmix; atraso pede observação", async () => {

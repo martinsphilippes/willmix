@@ -21,6 +21,7 @@ import {
   installmentFromNote,
   parseTerms,
   paymentEventsFor,
+  supplierEvents,
   sortTerms,
   termsTotal,
   type EventMilestone,
@@ -246,6 +247,8 @@ export function payableFor(
   requirements: Requirement[],
   items: OrderItem[],
   today: string,
+  /** O ETD do pedido e os dias até o ETA (`etaTravelDays`). */
+  plan: { etd: string | null; travelDays: number },
 ): OrderPayable {
   // A inspeção não tem parcela: o valor e a condição são do pedido dela
   // (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7).
@@ -256,7 +259,11 @@ export function payableFor(
     total: order.fobTotal,
     currency: order.fobCurrency ?? "USD",
     terms,
-    events: paymentEventsFor(order, requirements, milestones),
+    events: supplierEvents(
+      paymentEventsFor(order, requirements, milestones),
+      plan.etd,
+      plan.travelDays,
+    ),
     payments: payments
       .filter((p) => p.direction === "supplier_out")
       .map((p) => ({
@@ -281,10 +288,17 @@ export function payableFor(
   };
 }
 
+/** Dias do ETD ao ETA: o trânsito e a margem das Configurações. */
+export async function etaTravelDays(): Promise<number> {
+  const { getSettings } = await import("@/lib/settings");
+  const s = await getSettings();
+  return s.freightTransitDays + s.etaMarginDays;
+}
+
 /** Cronograma de pagamento de um pedido (card do pedido e valor a pagar agora). */
 export async function orderPayable(order: Order): Promise<OrderPayable> {
   const store = getStore();
-  const [supplier, payments, milestones, items] = await Promise.all([
+  const [supplier, payments, milestones, items, tracks] = await Promise.all([
     store.get("parties", order.supplierId),
     store.list("payments", {
       filter: { orderId: order.id, direction: "supplier_out" },
@@ -295,6 +309,9 @@ export async function orderPayable(order: Order): Promise<OrderPayable> {
       })
       .catch(() => []),
     store.list("order_items", { filter: { orderId: order.id }, limit: 1 }),
+    store
+      .list("production_tracks", { filter: { orderId: order.id }, limit: 1 })
+      .catch(() => []),
   ]);
   const requirements = await store.list("requirements", {
     filter: { orderId: order.id, key: SCHEDULE_REQUIREMENT_KEYS },
@@ -307,6 +324,10 @@ export async function orderPayable(order: Order): Promise<OrderPayable> {
     requirements,
     items,
     brasiliaDay(),
+    {
+      etd: tracks[0]?.etd ?? null,
+      travelDays: await etaTravelDays(),
+    },
   );
 }
 
@@ -367,7 +388,9 @@ export async function listPayables(
     "ship",
     "sreqs",
     "product",
+    "etd",
   ]);
+  const travelDays = await etaTravelDays();
   if (facts) {
     const suppliers = await listColumns(
       store,
@@ -388,11 +411,12 @@ export async function listPayables(
         (f?.sreqs ?? []) as Requirement[],
         (f?.product != null ? [{ name: f.product }] : []) as OrderItem[],
         today,
+        { etd: f?.etd ?? null, travelDays },
       );
     });
   }
 
-  const [payments, milestones, requirements, items, suppliers] =
+  const [payments, milestones, requirements, items, suppliers, tracks] =
     await Promise.all([
       listColumns(
         store,
@@ -419,7 +443,11 @@ export async function listPayables(
       listColumns(store, "parties", columnsExcept("parties", ["sankhyaRefs"]), {
         filter: { id: supplierIds },
       }),
+      store
+        .list("production_tracks", { filter: { orderId: ids } })
+        .catch(() => []),
     ]);
+  const etdOf = new Map(tracks.map((x) => [x.orderId, x.etd]));
   const by = <T extends { orderId: string | null }>(rows: T[]) => {
     const map = new Map<string, T[]>();
     for (const row of rows) {
@@ -444,6 +472,7 @@ export async function listPayables(
       reqsBy.get(order.id) ?? [],
       itemsBy.get(order.id) ?? [],
       today,
+      { etd: etdOf.get(order.id) ?? null, travelDays },
     ),
   );
 }

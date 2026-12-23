@@ -114,7 +114,7 @@ export const pt = {
   "inspectionV2.review.useInformed":
     "Levar ao cadastro os {n} valores informados diferentes do portal",
   "inspectionV2.review.rejectProductHint":
-    'Problema de qualidade no produto (não na foto ou no dado): conta uma tentativa e, no pedido de compra, soma 1 dia ao ETD. O "Não" de uma foto ou de um dado só pede ao Supplier a evidência de novo, sem contar tentativa.',
+    'Problema de qualidade no produto (não na foto ou no dado): conta uma tentativa e o produto volta à produção; o ETD do pedido não muda. O "Não" de uma foto ou de um dado só pede ao Supplier a evidência de novo, sem contar tentativa.',
   "inspectionV2.ai.read": "A IA leu na foto: {read}",
   "inspectionV2.ai.mismatch":
     "A IA leu na foto {read}, que não bate com o informado ({value}).",
@@ -265,7 +265,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionV2.review.useInformed":
     "Take to the product record the {n} entered values that differ from the portal",
   "inspectionV2.review.rejectProductHint":
-    'Quality problem in the product (not in the photo or the data): counts one attempt and, in a purchase order, adds 1 day to the ETD. A "No" on a photo or a data field only asks the Supplier for the evidence again, without counting an attempt.',
+    'Quality problem in the product (not in the photo or the data): counts one attempt and the product goes back to production; the order ETD does not change. A "No" on a photo or a data field only asks the Supplier for the evidence again, without counting an attempt.',
   "inspectionV2.ai.read": "AI read in the photo: {read}",
   "inspectionV2.ai.mismatch":
     "AI read {read} in the photo, which does not match the entered value ({value}).",
@@ -403,7 +403,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionV2.review.approveAll": "其余全部选“是”（批准产品）",
   "inspectionV2.review.useInformed": "将与系统不同的 {n} 个填写值写入产品档案",
   "inspectionV2.review.rejectProductHint":
-    "产品质量问题（不是照片或数据问题）：计一次尝试，采购订单的 ETD 加 1 天。照片或数据的“否”只要求供应商重新提供证据，不计尝试。",
+    "产品质量问题（不是照片或数据问题）：计一次尝试，产品返回生产；订单 ETD 不变。照片或数据的“否”只要求供应商重新提供证据，不计尝试。",
   "inspectionV2.ai.read": "AI 从照片读到：{read}",
   "inspectionV2.ai.mismatch": "AI 从照片读到 {read}，与填写值（{value}）不符。",
   "inspectionV2.ai.unread": "AI 无法读取此照片中的数值。",

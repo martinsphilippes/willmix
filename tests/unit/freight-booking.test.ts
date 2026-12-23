@@ -408,16 +408,16 @@ describe("Solicitação de Booking", () => {
     });
   });
 
-  it("amostra emergencial só do portal (teste): nada vai ao agente", async () => {
+  it("amostra emergencial de teste: vai ao agente como a real", async () => {
     const test = await purchaseOrder(2, "booking", {
       sampleUrgent: true,
       sampleOrder: true,
       portalOnly: true,
       logisticsId: agentPartyId,
     } as Partial<Order>);
-    expect(await svc.ensureAirBookings()).toBe(0);
+    expect(await svc.ensureAirBookings()).toBe(1);
     expect(
       (await svc.bookingsFor(agent)).some((x) => x.orderIds.includes(test.id)),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
