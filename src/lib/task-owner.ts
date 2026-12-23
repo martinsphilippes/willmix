@@ -154,6 +154,9 @@ export function kindGate(
     // Montar a Solicitação de Booking (dono, 23/12/2026).
     case "freight_booking":
       return { action: "freightBooking.manage" };
+    // Mudança do ETD (dono, 23/12/2026): a Diretoria de compras aprova.
+    case "etd_change":
+      return { action: "approve.purchasingDirector" };
     case "freight_answer":
     case "freight_advance":
     case "preproduction_plan":

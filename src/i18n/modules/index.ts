@@ -224,6 +224,7 @@ import * as agencyPool from "./agency-pool";
 import * as photoRequest from "./photo-request";
 import * as freightBooking from "./freight-booking";
 import * as deliveryDates from "./delivery-dates";
+import * as etdChange from "./etd-change";
 import * as freightClosing from "./freight-closing";
 import * as freightAnswer from "./freight-answer";
 import * as settingsTabs from "./settings-tabs";
@@ -446,6 +447,7 @@ export const modulesPt = {
   ...photoRequest.pt,
   ...freightBooking.pt,
   ...deliveryDates.pt,
+  ...etdChange.pt,
   ...freightClosing.pt,
   ...freightAnswer.pt,
   ...settingsTabs.pt,
@@ -672,6 +674,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...photoRequest.en,
   ...freightBooking.en,
   ...deliveryDates.en,
+  ...etdChange.en,
   ...freightClosing.en,
   ...freightAnswer.en,
   ...settingsTabs.en,
@@ -898,6 +901,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...photoRequest.zh,
   ...freightBooking.zh,
   ...deliveryDates.zh,
+  ...etdChange.zh,
   ...freightClosing.zh,
   ...freightAnswer.zh,
   ...settingsTabs.zh,

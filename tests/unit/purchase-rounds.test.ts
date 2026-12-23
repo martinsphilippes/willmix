@@ -579,10 +579,8 @@ describe("programação de compra de ponta a ponta", () => {
     expect((await store.get("orders", born[1].id))!.held).toBe(true);
     expect((await store.get("orders", parent.id))!.status).not.toBe("CLOSED");
     const later = new Date(`${addDaysIso(today, 31)}T15:00:00Z`);
-    // Pedido de homologação fica fora da rodada diária.
+    // O pedido de teste entra na rodada diária como o real (dono, 23/12/2026).
     await store.update("orders", parent.id, { portalOnly: true });
-    expect(await rounds.spawnDueRounds(null, { now: later })).toEqual([]);
-    await store.update("orders", parent.id, { portalOnly: null });
     const started = await rounds.spawnDueRounds(null, { now: later });
     expect(started.map((o) => o.roundIndex)).toEqual([2]);
     expect((await store.get("orders", born[1].id))!.held ?? null).toBeNull();

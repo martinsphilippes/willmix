@@ -59,6 +59,7 @@ const KINDS = [
   "art_fix",
   "art_review",
   "supplier_payment",
+  "etd_change",
 ];
 
 /** Cada login da Wellmix (e o painel de SLA): a mesma lista pelos dois caminhos. */
@@ -197,8 +198,31 @@ beforeAll(async () => {
     inspectionScheduledAt: null,
     inspectionNote: null,
     updatedByUserId: null,
+    etdRequest: {
+      from: iso(0),
+      to: iso(10),
+      reason: "Atraso no material",
+      byUserId: "u",
+      at: iso(-1),
+    },
+    etdRequestStatus: "pending",
   });
   await step(held.id, "booking", "submitted");
+  // b: mudança do ETD à espera da Diretoria de compras (a do pedido em espera
+  // não aparece).
+  const [trackB] = await store.list("production_tracks", {
+    filter: { orderId: b.id },
+  });
+  await store.update("production_tracks", trackB.id, {
+    etdRequest: {
+      from: iso(0),
+      to: iso(10),
+      reason: "Atraso no material",
+      byUserId: "u",
+      at: iso(-1),
+    },
+    etdRequestStatus: "pending",
+  });
   // Entregue com divergência no recebimento (mapa E24 a E27): comunicação
   // validada, resposta do fornecedor a registrar, evidência a validar. Do
   // pedido entregue só a divergência vira pendência (o selo não).

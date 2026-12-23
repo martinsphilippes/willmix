@@ -35,8 +35,8 @@ import { notify, notifyWellmix } from "./notifications";
  * perguntar aos Suppliers se adiantam a produção de outro pedido.
  *
  * Corre de hora em hora (`/api/jobs/freight-bookings`) e logo depois de uma
- * inspeção aprovada ou de uma resposta do Supplier. O pedido só do portal
- * (homologação) nunca entra: a Wellmix monta o dele à mão.
+ * inspeção aprovada ou de uma resposta do Supplier. O pedido de teste
+ * segue o mesmo caminho do real (dono, 23/12/2026).
  */
 
 const DAY_MS = 86_400_000;
@@ -75,7 +75,7 @@ export function closingDecision(
   rules: ClosingRules,
   now: Date,
 ): ClosingDecision {
-  const candidates = group.candidates.filter((c) => !c.portalOnly);
+  const candidates = group.candidates;
   const inGroup = new Set(candidates.map((c) => c.orderId));
   // A parte inspecionada de um pedido cumpre o compromisso dele.
   const partOf = new Map(
@@ -366,8 +366,9 @@ export async function advancesFor(
 }
 
 /**
- * O Supplier diz se adianta. No Sim, o ETD do pedido passa a ser o novo e a
- * inspeção fica marcada para a data que ele informou: quando ela for
+ * O Supplier diz se adianta. No Sim, a mudança do ETD vai à Diretoria de
+ * compras (dono, 23/12/2026) e a inspeção fica marcada para a data que ele
+ * informou: quando ela for
  * aprovada, o pedido entra na solicitação e o booking fecha.
  */
 export async function answerAdvance(
@@ -401,11 +402,19 @@ export async function answerAdvance(
     const etd = addDaysIso(ask.requestedEtd, 0);
     const track = await getTrack(ask.orderId);
     // O ETD que já era antes do novo fica como está.
-    if (!track?.etd || track.etd.slice(0, 10) > ask.requestedEtd)
-      await savePlan(user, ask.orderId, {
-        etd,
-        etdReason: "Produção adiantada para completar o container do booking",
-      });
+    if (!track?.etd) await savePlan(user, ask.orderId, { etd });
+    else if (track.etd.slice(0, 10) > ask.requestedEtd) {
+      const { requestEtdChange } = await import("./etd-change");
+      await requestEtdChange(
+        user,
+        ask.orderId,
+        {
+          etd,
+          reason: "Produção adiantada para completar o container do booking",
+        },
+        { replace: true },
+      );
+    }
     const current = await getTrack(ask.orderId);
     if (current)
       await store.update("production_tracks", current.id, {

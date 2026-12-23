@@ -193,7 +193,7 @@ Nos pedidos com o relatório no passo, **validar a linha é aprovar o SKU**
 - **Devolver** a linha é só correção do relatório (foto ruim, dado errado):
   não conta tentativa nem mexe no ETD;
 - **Reprovar** o produto (qualidade) continua no cartão Produção, com as
-  tentativas, o ETD + 1 dia e o cancelamento.
+  tentativas, o ETD (que não muda mais desde 23/12/2026) e o cancelamento.
 
 Pedidos sem os itens do relatório continuam aprovando o SKU pelo cartão.
 
@@ -265,8 +265,8 @@ pedido, e o que ele substitui sai. Vale por cima das seções 3, 5.2 e 5.3.
   tentativa.
 - **Reprovar o produto** (qualidade): é a reprovação do SKU de
   docs/PRODUCTION.md, agora na mesma tabela (`rejectInspectionProduct`):
-  conta a tentativa e, no pedido de compra, soma 1 dia ao ETD e volta o
-  vídeo e a declaração a pendentes. A linha volta ao fornecedor, que ao
+  conta a tentativa e o produto volta à produção; o ETD não muda (dono,
+  23/12/2026; docs/PRODUCTION.md, "Mudança do ETD"). A linha volta ao fornecedor, que ao
   reenviar escreve **o que foi corrigido** (obrigatório,
   `inspection_sheet_fix_required`).
 - Com todos os produtos validados, o passo conclui e o pedido segue.
@@ -441,7 +441,7 @@ O dono mandou o mapa "INSPEÇÃO" e pediu para **não manter nada do que havia**
 - **Sim automático** (dono, 23/12/2026): no envio, o dado do mapa que confere com o do portal (seção 10.2) recebe Sim sozinho (`review.auto`; na tela, "Sim · confere com o portal"). Ficam para uma pessoa o dado que o portal não tem, o que a IA leu diferente na foto e o que já levou um Não. A Wellmix pode trocar o Sim automático por Não.
 - **Todas Sim**: o produto está **Aprovado** (o SKU de cada variação aprovado e o cadastro recebe o que o Supplier informou e não tinha; com a marca, também o informado diferente; o EAN só com uma variação; nunca o DUN). Resposta 7.
 - **Algum Não**: o produto fica em **Restrição: parado até resolver** (resposta 1) **na hora em que o Não é gravado**, mesmo com outras decisões em aberto (dono, 23/12/2026); o que ficou sem decisão se decide no reenvio. O registro antigo gravado como enviado com um Não é lido como Restrição (`sheetStatusOf`). O Supplier recebe o aviso com o link **direto na evidência recusada** (`?item=<produto>#ev-<chave>`), vê a lista do que foi recusado no alto do produto, e **só pode trocar o que foi recusado** (e as medidas). Pode responder a cada Não; na foto comercial a resposta é obrigatória (não há o que trocar). No reenvio, só o recusado volta a esperar a decisão, com o Não anterior e a resposta à vista.
-- **"Não" × "Reprovar o produto"** (resposta 8): o **Não** de uma foto ou de um dado diz que a **evidência** está ruim (foto tremida, ângulo errado, DUN ilegível, número errado): o Supplier manda de novo só ela, **sem contar tentativa nem mexer no ETD**. **Reprovar o produto** é **problema de qualidade no próprio produto**: continua como era (conta tentativa; no pedido de compra, ETD + 1 dia; o Supplier diz o que corrigiu), contada uma vez pelo produto.
+- **"Não" × "Reprovar o produto"** (resposta 8): o **Não** de uma foto ou de um dado diz que a **evidência** está ruim (foto tremida, ângulo errado, DUN ilegível, número errado): o Supplier manda de novo só ela, **sem contar tentativa nem mexer no ETD**. **Reprovar o produto** é **problema de qualidade no próprio produto**: continua como era (conta tentativa; o ETD não muda desde 23/12/2026, docs/PRODUCTION.md; o Supplier diz o que corrigiu), contada uma vez pelo produto.
 - "Sim para tudo o que falta" e o "Aprovar todos" da lista dizem Sim ao que espera decisão.
 
 ### 10.4 Vídeo da produção e declaração de conformidade (resposta 4)

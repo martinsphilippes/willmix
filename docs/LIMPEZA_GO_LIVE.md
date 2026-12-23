@@ -185,7 +185,7 @@ amostra de teste, que não vai mais ao agente de carga.
    com o agente NEXT SHIPPING, que tem login real. Quando alguém da Wellmix
    abrisse a tela Solicitação de Booking, o portal criaria sozinho uma
    solicitação aérea para cada um, já como enviada, e avisaria o agente.
-   Agora a criação automática pula os pedidos só do portal (os de teste);
+   A criação automática pulava os pedidos só do portal (os de teste) até 23/12/2026, quando o dono pediu o mesmo fluxo do real;
    a Wellmix monta a solicitação deles à mão, se quiser. Ninguém tinha
    aberto a tela ainda: não havia nenhuma solicitação gravada.
 6. **docs/GO_LIVE.md** atualizado para hoje:
