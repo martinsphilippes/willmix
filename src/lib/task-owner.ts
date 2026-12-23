@@ -149,6 +149,7 @@ export function kindGate(
     case "freight_booking":
     case "freight_answer":
     case "freight_advance":
+    case "preproduction_plan":
       return { screen: "production" };
     case "production_follow":
     case "sku_inspection":

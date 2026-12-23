@@ -1,4 +1,6 @@
 import "server-only";
+
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { getStore, type Order, type Requirement, type User } from "@/lib/db";
 import { isWellmix } from "@/lib/auth/permissions";
 import { partyFilter } from "@/lib/auth/profile-view";
@@ -201,7 +203,9 @@ export async function orderShippingTasks(
       ),
     );
   }
-  orders = orders.filter((o) => isOrderOpen(o.status) && o.held !== true);
+  orders = orders.filter(
+    (o) => isOrderOpen(o.status) && o.held !== true && !isRoundsParent(o),
+  );
   const [progress, rows] = await Promise.all([
     shippingProgressOf(orders),
     orders.length

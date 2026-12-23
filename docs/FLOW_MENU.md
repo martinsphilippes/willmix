@@ -84,7 +84,7 @@ Pedido do dono (15/11/2026): os clientes saíram de Equipe Acessos e Parceiros �
   - **Itens com tela e ação próprias** não ganham o formulário comum na tela do passo (o envio comum recusa): o documento do pedido e as assinaturas (documento do pedido), o pedido de amostras e a ficha de compra. No lugar, o botão para a tela deles (`ownScreenOf` em `src/components/flow-step-forms.tsx`). O pedido mínimo e o prazo têm o campo na própria tela do passo desde que o quadro Die Cut saiu (dono, 17/12/2026; seção "O quadro Die Cut saiu").
   - **Recebimento no CD** em Entrega: Armazenagem (descarga, lacre, fotos, checklist e contagem por SKU) e Retorno (RIC, devolução do container e fechamento), com o cartão de recebimento do pedido dividido em duas partes (`sections`). Os casos saem dos recebimentos abertos de pedidos já entregues no CD (ou com a descarga começada): falta descarga ou contagem, Armazenagem; senão, Retorno. Contam no menu, mas não são pendências: a tela Pendências e a bolinha dela não mudam (`flowReceivingCasesFor` em `src/lib/services/flow.ts`, só para a Wellmix com a tela Containers).
 - **Quarta parte** (14/11/2026):
-  - **Pré-produção** ganha casos: pedido em andamento com o sinal ao fornecedor pago (item `down_payment` concluído) e a produção sem ETD. A tela mostra a parte "dados e ETD" do cartão de produção; salvar o ETD tira o caso. Contam no menu, fora das Pendências (`flowPreProductionCasesFor`, Wellmix com a tela Produção).
+  - **Pré-produção** ganha casos: pedido em andamento com o sinal ao fornecedor pago (item `down_payment` concluído) e a produção sem ETD. A tela mostra a parte "dados e ETD" do cartão de produção; salvar o ETD tira o caso. Contam no menu, fora das Pendências, para a Wellmix com a tela Produção (`flowPreProductionCasesFor`); os do Supplier estão nas Pendências dele desde 23/12/2026 (`preProductionTasks`).
   - **Produção → Logística** traz o frete marítimo do pedido (pedir às companhias e as respostas), para os pedidos com caso no passo. O pedido de frete aceita `returnTo` e volta para a tela do passo.
 - **Quinta parte** (14/11/2026): o **relatório da inspeção** (medidas × comprado, fotos, decisão da revisão, divergências) saiu do detalhe do pedido para um componente próprio (`src/components/inspection-result-card.tsx`) e aparece também em Produção → Inspeção, ao lado da agenda e da decisão por SKU, para todo pedido com caso no passo (inclusive o item "inspeção aprovada pela Wellmix" da etapa). O caminho principal aprova o SKU nessa tela.
 - Passos que já tinham tela (Books, Seleção, Convites de book, Encomendas, Negociações, Pedidos, Revisão, Estoque) abrem a tela de sempre, com o contador.
@@ -243,10 +243,12 @@ Os parceiros (fornecedor, agência, certificadora, despachante, comex, agente de
 
 Pedido do dono: "na tela do supplier, quando ele tem atividades em aberto não estão aparecendo os balões no menu do sidebar indicando quantos itens ele tem para resolver (ex.: em Consultas). Em Consultas também não aparecem as pendências do lado da Wellmix. Vale a pena varrer o sistema todo."
 
-Regra: todo item do menu que leva a uma tela onde o login tem algo a fazer mostra o balão com quantos itens esperam por ele, pela regra das Pendências (de quem é a vez, docs/TURNS.md). O balão sai de duas fontes (layout, `src/app/app/layout.tsx`):
+Regra: todo item do menu que leva a uma tela onde o login tem algo a fazer mostra o balão com quantos itens esperam por ele, pela regra das Pendências (de quem é a vez, docs/TURNS.md). O balão sai de duas fontes (`menuBadgesFor`, `src/lib/services/menu-badges.ts`):
 
 1. **Item com passo do fluxo** (`step` em `src/lib/nav.ts`): os casos do passo (`countByStep`), como antes.
 2. **Item sem passo** (as telas próprias dos parceiros e do cliente): o caso que não caiu em nenhum passo à vista no menu do login conta no item que acende na tela onde ele se resolve (o atalho do caso, `isActiveLink`), o primeiro na ordem do menu (`looseCounts`, `src/lib/nav-badges.ts`). Nenhum caso fica sem balão por falta de passo no menu, e nenhum conta duas vezes. Mensagens e Notificações seguem com as não lidas; "/app" (Pendências) segue com o total.
+
+**Sempre em dia** (dono, 23/12/2026: "as atividades migram e os balões não aparecem"): o layout traz os números da hora em que foi desenhado, e o Next não o desenha de novo numa navegação comum. Por isso o menu confere em `/api/menu/badges` a cada navegação, ao voltar para a aba e a cada minuto com a aba visível, com 10 s no mínimo entre duas conferências (`MenuBadgesProvider`, `src/components/menu-badges.tsx`). A ação da própria pessoa redesenha o layout, e valem os números dele.
 
 Casos novos do menu, fora das Pendências (como o recebimento no CD; `src/lib/services/flow.ts`): `partner_book_preparing` e `book_draft` (`flowBookCasesFor`) e `inquiry_order` (`flowInquiryOrderCasesFor`). Leem as tabelas uma vez por página (cache do React), com os filtros da Visão por perfil (`partyFilter`, `ownsParty`, `ownsUser`). Área fora da fase do go-live: o item não aparece, então não há balão.
 
@@ -271,7 +273,7 @@ Casos novos do menu, fora das Pendências (como o recebimento no CD; `src/lib/se
 | Encomendas                                                                                    | cliente                                                                                                       | confirmar o pedido (venda aguardando o cliente)                                                                                                                                                                                                                                                        | sem balão → com                       |
 | Painéis, Explorar, Multas, Tarifário do parceiro                                              | —                                                                                                             | nada espera ação ali                                                                                                                                                                                                                                                                                   | sem balão                             |
 
-Testes: `tests/unit/menu-badges.test.ts` (passos, `looseCounts` por papel e os casos novos lidos do banco) e `tests/e2e/menu-badges.spec.ts` (a Wellmix manda a consulta e o Supplier vê o balão em Consultas; ele responde e a Wellmix vê o balão em Consulta).
+Testes: `tests/unit/menu-badges.test.ts` (passos, `looseCounts` por papel e os casos novos lidos do banco) e `tests/e2e/menu-badges.spec.ts` (a Wellmix manda a consulta e o Supplier vê o balão em Consultas; ele responde e a Wellmix vê o balão em Consulta; com a tela do Supplier aberta, o balão aparece sem recarregar).
 
 ## Próximas etapas (divisão das telas que juntam muitas atividades)
 
@@ -620,6 +622,17 @@ Em `/app/flow/order/orders?tab=all`: sem a coluna do marco ("Situação"/"Marco 
 O Master control anda só pelos marcos dele (pedido novo, certificação,
 embalagem, artwork) e pelo contrato de uma entrega; do sinal em diante, quem
 está em cada passo são os filhos (entregas e amostras).
+
+**A regra que vale (dono, 23/12/2026):** o Master control só reúne os filhos e
+a quantidade dele é gerencial. Do sinal em diante (pré-produção, produção,
+inspeção, booking, embarque...) ele não tem marco (`orderSubtasks`,
+`PARENT_OWN_MILESTONES` em `src/lib/milestone-release.ts`): com os marcos dele
+prontos, fica no último deles. O servidor recusa produção, relatório de
+inspeção, dados do booking e item de container no Master control, e o passo
+aberto nele mostra as Entregas e as Amostras com o atalho para cada uma
+(`MasterStepCard`). Até essa data os marcos do pai eram calculados como os de
+qualquer pedido, e ele abria a Inspeção com a quantidade total (o #10000023).
+Teste: `tests/unit/master-control-steps.test.ts`.
 
 - **Todos no passo:** o pai não entra por conta própria nos passos do sinal
   em diante (`parentOwnStep`, `orderFlowEntries` em

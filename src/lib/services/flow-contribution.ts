@@ -20,6 +20,7 @@ import {
 } from "@/lib/flow-progress";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { isRoundsParent } from "@/lib/purchase-rounds";
+import { orderHasStep } from "@/lib/milestone-release";
 import { isRetiredPreProductionApproval } from "@/lib/purchase-lanes";
 import {
   autoPreProduction,
@@ -229,24 +230,6 @@ export function nextFollowupOf(
 export const preProductionApplies = (
   order: Pick<Order, "purchaseRounds" | "sampleUrgent">,
 ): boolean => !isRoundsParent(order) && !order.sampleUrgent;
-
-/**
- * Passos em que o Master control aparece por conta própria: os dos marcos
- * dele (pedido novo, certificação, embalagem e artwork) e o contrato; os
- * passos fora dos marcos (cadastro, vendas) ficam. Do sinal em diante, quem
- * está no passo são os filhos, e o pai é só a linha que os agrupa.
- */
-const PARENT_OWN_MILESTONES: readonly MilestoneKey[] = [
-  "new-order",
-  "certification",
-  "art-material",
-  "art",
-  "contract",
-];
-const parentOwnStep = (step: string): boolean => {
-  const key = milestoneOfStep(step);
-  return !key || PARENT_OWN_MILESTONES.includes(key);
-};
 
 export function productionFlowEntries(input: {
   order: Pick<
@@ -517,7 +500,7 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   out.push(...salesFlowEntries(input.sales));
   // Master control (dono, 18/12/2026): só nos passos dos marcos dele.
   if (isRoundsParent(order) && isPurchaseFlow(order))
-    return out.filter((e) => parentOwnStep(e.step));
+    return out.filter((e) => orderHasStep(order, e.step));
   return out;
 }
 

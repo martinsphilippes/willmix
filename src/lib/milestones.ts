@@ -559,7 +559,8 @@ export function activeMilestones(
 /**
  * O marco atual do pedido (a manchete das listas): o primeiro em andamento,
  * na ordem do dono; sem nenhum, o primeiro aguardando; tudo concluído (ou sem
- * aplicação), "Entrega e recebimento" (encerrado). Pedido cancelado, ou sem
+ * aplicação), "Entrega e recebimento" (encerrado) ou, sem esse marco (o
+ * Master control), o último concluído. Pedido cancelado, ou sem
  * nenhum marco que se aplique (e não encerrado): nulo.
  */
 export function currentMilestone(
@@ -572,9 +573,12 @@ export function currentMilestone(
     MILESTONE_KEYS.find((k) => state.get(k) === s) ?? null;
   const found = first("active") ?? first("waiting");
   if (found) return found;
-  if (status === "CLOSED" || views.some((v) => v.state === "done"))
-    return "delivery";
-  return null;
+  if (status === "CLOSED") return "delivery";
+  const done = MILESTONE_KEYS.filter((k) => state.get(k) === "done");
+  if (!done.length) return null;
+  // O Master control pronto não tem Entrega e recebimento (é das entregas):
+  // fica no último marco dele.
+  return state.get("delivery") === "na" ? done[done.length - 1] : "delivery";
 }
 
 /**

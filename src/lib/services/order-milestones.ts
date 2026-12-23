@@ -18,6 +18,7 @@ import type { User } from "@/lib/db";
 import { requirementLabel } from "@/i18n";
 import {
   milestoneOfItem,
+  PARENT_OWN_MILESTONES,
   releaseOf,
   requirementReleased,
   ROUNDS_PARENT_MILESTONES,
@@ -203,7 +204,8 @@ export function blockedMilestonesFromStages(
 }
 
 export interface MilestonePlanInput {
-  order: Pick<Order, "id" | "status" | "held" | "closedAt">;
+  order: Pick<Order, "id" | "status" | "held" | "closedAt"> &
+    Partial<Pick<Order, "purchaseRounds">>;
   views: readonly Pick<MilestoneView, "key" | "state">[];
   existing: readonly OrderMilestone[];
   blocked: ReadonlyMap<MilestoneKey, string | null>;
@@ -270,7 +272,12 @@ export function planMilestoneRows(input: MilestonePlanInput): {
       } else next = { ...next, status, completedAt: null, blockReason };
     } else if (
       !cancelled &&
-      view.state === "waiting" &&
+      (view.state === "waiting" ||
+        // O marco que não é do Master control (a Inspeção que ele abria,
+        // dono, 23/12/2026): a linha aberta sai.
+        (view.state === "na" &&
+          isRoundsParent(order) &&
+          !PARENT_OWN_MILESTONES.includes(view.key))) &&
       row &&
       row.status !== "done"
     ) {
@@ -1433,10 +1440,11 @@ const RULES_KEY = "milestones.rulesVersion";
 /**
  * 1: o contrato antes da Embalagem e sem a validação da arte (dono,
  * 17/12/2026). 2: o contrato já assinado pela Wellmix (dono, 18/12/2026). 3: a
- * Pré-produção automática, com a ciência do Supplier (dono, 18/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * Pré-produção automática, com a ciência do Supplier (dono, 18/12/2026). 4: o
+ * Master control para nos marcos dele (dono, 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 3;
+export const MILESTONE_RULES_VERSION = 4;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os

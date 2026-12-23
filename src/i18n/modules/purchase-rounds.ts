@@ -140,6 +140,12 @@ export const pt = {
   "purchaseRounds.col.grossWeight": "Peso bruto (kg)",
 
   "purchaseRounds.order.parentTitle": "Programação de compra (Master control)",
+  "masterStep.title": "Este passo é das Entregas",
+  "masterStep.text":
+    "O #{n} é o Master control: só reúne as Entregas e as Amostras, e a quantidade dele é gerencial. Abra abaixo o pedido que passa por este passo.",
+  "masterStep.held": "Em espera",
+  "masterStep.kind": "Tipo",
+  "masterStep.situation": "Marco atual",
   "orderKind.master": "Master control",
   "orderKind.delivery": "Entrega {n}",
   "orderKind.sample": "Amostra {n}",
@@ -370,6 +376,12 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseRounds.col.grossWeight": "Gross weight (kg)",
 
   "purchaseRounds.order.parentTitle": "Purchase schedule (Master control)",
+  "masterStep.title": "This step belongs to the Deliveries",
+  "masterStep.text":
+    "#{n} is the Master control: it only groups the Deliveries and the Samples, and its quantity is for management only. Open below the order that goes through this step.",
+  "masterStep.held": "On hold",
+  "masterStep.kind": "Type",
+  "masterStep.situation": "Current milestone",
   "orderKind.master": "Master control",
   "orderKind.delivery": "Delivery {n}",
   "orderKind.sample": "Sample {n}",
@@ -590,6 +602,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseRounds.col.grossWeight": "毛重（kg）",
 
   "purchaseRounds.order.parentTitle": "采购计划（Master control）",
+  "masterStep.title": "此步骤属于各交货订单",
+  "masterStep.text":
+    "#{n} 是 Master control：仅汇总各交货和样品订单，其数量仅供管理参考。请在下方打开需要经过此步骤的订单。",
+  "masterStep.held": "等待中",
+  "masterStep.kind": "类型",
+  "masterStep.situation": "当前节点",
   "orderKind.master": "Master control",
   "orderKind.delivery": "交货 {n}",
   "orderKind.sample": "样品 {n}",
