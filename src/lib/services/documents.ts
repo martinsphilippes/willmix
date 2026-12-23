@@ -520,6 +520,19 @@ export async function canAccessDocument(
       (await isCatalogShowcasePhoto(doc.productId, doc.id))
     )
       return true;
+    // Foto comercial pedida na ficha do produto, sem pedido (dono,
+    // 22/12/2026): a agência vê as fotos de vitrine do produto que está no
+    // bolsão ou com ela.
+    if (
+      doc.productId &&
+      user.role === "agency" &&
+      !!user.partyId &&
+      (await isCatalogShowcasePhoto(doc.productId, doc.id))
+    ) {
+      const { agencySeesPhotoRequestProduct } =
+        await import("./commercial-photo-request");
+      if (await agencySeesPhotoRequestProduct(user, doc.productId)) return true;
+    }
     // Cartão do fabricante: além da Wellmix e de quem enviou, só o fornecedor
     // dono do cartão (o que veio na planilha do Booking foi guardado pela
     // Wellmix). Outro fornecedor e o cliente nunca.

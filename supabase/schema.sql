@@ -2265,6 +2265,35 @@ create index if not exists "agency_locks_by_status" on public."agency_locks" ("s
 create index if not exists "agency_locks_created" on public."agency_locks" ("createdAt");
 create index if not exists "agency_locks_created_id" on public."agency_locks" ("createdAt", "id");
 
+create table if not exists public."commercial_photo_requests" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."commercial_photo_requests" enable row level security;
+alter table public."commercial_photo_requests" add column if not exists "productId" text;
+alter table public."commercial_photo_requests" add column if not exists "status" text;
+alter table public."commercial_photo_requests" add column if not exists "brief" text;
+alter table public."commercial_photo_requests" add column if not exists "requestedByUserId" text;
+alter table public."commercial_photo_requests" add column if not exists "agencyId" text;
+alter table public."commercial_photo_requests" add column if not exists "workerUserId" text;
+alter table public."commercial_photo_requests" add column if not exists "lockedAt" timestamptz;
+alter table public."commercial_photo_requests" add column if not exists "dueAt" timestamptz;
+alter table public."commercial_photo_requests" add column if not exists "documentId" text;
+alter table public."commercial_photo_requests" add column if not exists "submittedAt" timestamptz;
+alter table public."commercial_photo_requests" add column if not exists "decidedByUserId" text;
+alter table public."commercial_photo_requests" add column if not exists "decidedAt" timestamptz;
+alter table public."commercial_photo_requests" add column if not exists "decisionNote" text;
+alter table public."commercial_photo_requests" add column if not exists "photoId" text;
+alter table public."commercial_photo_requests" add column if not exists "sankhyaStatus" text;
+alter table public."commercial_photo_requests" add column if not exists "sankhyaDetail" text;
+alter table public."commercial_photo_requests" add column if not exists "sankhyaAt" timestamptz;
+create index if not exists "commercial_photo_requests_by_product" on public."commercial_photo_requests" ("productId");
+create index if not exists "commercial_photo_requests_by_status" on public."commercial_photo_requests" ("status");
+create index if not exists "commercial_photo_requests_by_sankhya" on public."commercial_photo_requests" ("sankhyaStatus");
+create index if not exists "commercial_photo_requests_created" on public."commercial_photo_requests" ("createdAt");
+create index if not exists "commercial_photo_requests_created_id" on public."commercial_photo_requests" ("createdAt", "id");
+
 create table if not exists public."booking_batches" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

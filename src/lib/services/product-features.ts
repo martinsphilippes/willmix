@@ -74,7 +74,7 @@ const errorText = (error: unknown) => {
 };
 
 /** O Sankhya aceita leitura e gravação agora (credencial e execução ligada)? */
-async function sankhyaOn(): Promise<boolean> {
+export async function sankhyaOn(): Promise<boolean> {
   const { getSankhyaConfigStatus, getSankhyaErpSettings } =
     await import("@/lib/integrations/sankhya-settings");
   const [credentials, erp] = await Promise.all([
@@ -96,6 +96,10 @@ async function featureColumns(): Promise<Record<string, ColumnResolution>> {
 
 const codeOf = (product: Pick<Product, "sankhyaCode">) =>
   product.sankhyaCode?.trim() ?? "";
+
+/** O produto tem o CODPROD (as Características podem ser lidas)? */
+export const hasFeatureCode = (product: Pick<Product, "sankhyaCode">) =>
+  CODPROD.test(codeOf(product));
 
 async function subTabRows(entity: string, code: string): Promise<string[]> {
   const { executeQuery } = await import("@/lib/integrations/sankhya-client");

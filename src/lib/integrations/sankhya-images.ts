@@ -335,7 +335,7 @@ async function fetchImageOrFail(
 }
 
 /** Baixa uma imagem do Sankhya (uma por chamada). */
-async function fetchImage(
+export async function fetchImage(
   codProd: number,
   column: string,
 ): Promise<{ image: DecodedImage | null; version: string | null }> {

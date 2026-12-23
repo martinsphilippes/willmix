@@ -79,7 +79,7 @@ async function isDesigner(user: User): Promise<boolean> {
  * para o Designer da Wellmix, a Wellmix (`WELLMIX_AGENCY_ID`). Nulo: o login
  * não trabalha no bolsão.
  */
-async function lockAgencyOf(user: User): Promise<string | null> {
+export async function lockAgencyOf(user: User): Promise<string | null> {
   if (isAgency(user)) return user.partyId;
   return (await isDesigner(user)) ? WELLMIX_AGENCY_ID : null;
 }
@@ -502,10 +502,19 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
   };
 }
 
-/** Quantos pedidos esperam no bolsão (o atalho do passo Artwork). */
+/** Quantos pedidos e fotos comerciais esperam no bolsão (o atalho do passo Artwork). */
 export async function agencyPoolCount(): Promise<number> {
   try {
-    return (await poolOrders()).length;
+    const { openPhotoRequests } = await import("./commercial-photo-request");
+    const [orders, photos] = await Promise.all([
+      poolOrders(),
+      // Foto comercial pedida na ficha do produto, sem pedido (22/12/2026).
+      openPhotoRequests(),
+    ]);
+    return (
+      orders.length +
+      photos.filter((request) => request.status === "pool").length
+    );
   } catch (error) {
     console.error("agencyPoolCount", error);
     return 0;

@@ -5,10 +5,12 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
+import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { EXTENSION_MAX_DAYS } from "@/lib/agency-lock";
 import { bookClock, bookClockText, lockDueText } from "@/lib/booking-locks";
 import { agencyPoolView, type LockRow } from "@/lib/services/agency-lock";
+import { photoPoolRows } from "@/lib/services/commercial-photo-request";
 import {
   Alert,
   Badge,
@@ -26,6 +28,8 @@ import {
   requestAgencyExtensionAction,
   startAgencyWorkAction,
 } from "../../actions/agency-lock";
+import { startPhotoRequestAction } from "../../actions/commercial-photo-request";
+import { PHOTO_STATUS_TONE } from "../../products/_components/commercial-photo-request-card";
 
 /*
  * Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): os pedidos
@@ -35,6 +39,16 @@ import {
  */
 
 export const dynamic = "force-dynamic";
+
+/** O erro do pedido travado ou da foto comercial sem pedido. */
+function errorText(t: Translate, code: string) {
+  for (const prefix of ["agencyPool.error", "photoRequest.error"]) {
+    const key = `${prefix}.${code}` as DictionaryKey;
+    const text = t(key);
+    if (text !== key) return text;
+  }
+  return t("agencyPool.error.unexpected");
+}
 
 const HOUR = 3_600_000;
 
@@ -55,6 +69,7 @@ export default async function AgencyPoolPage({
   const error = one(sp.error);
   const view = await agencyPoolView(user);
   const now = view.now;
+  const photos = await photoPoolRows(user);
   // Hora do fim do prazo em Brasília ("24/11 19:52").
   const at = (iso: string | null | undefined) =>
     iso ? lockDueText(iso, 0) : "—";
@@ -124,11 +139,7 @@ export default async function AgencyPoolPage({
           {t(`agencyPool.done.${done}` as DictionaryKey)}
         </Alert>
       ) : null}
-      {error ? (
-        <ActionError t={t}>
-          {t(`agencyPool.error.${error}` as DictionaryKey)}
-        </ActionError>
-      ) : null}
+      {error ? <ActionError t={t}>{errorText(t, error)}</ActionError> : null}
 
       <Card
         title={t(view.wellmix ? "agencyPool.locksWellmix" : "agencyPool.mine")}
@@ -325,6 +336,76 @@ export default async function AgencyPoolPage({
           </Table>
         ) : (
           <p className="text-sm text-zinc-500">{t("agencyPool.empty")}</p>
+        )}
+      </Card>
+
+      {/* Foto comercial pedida na ficha do produto, sem pedido (22/12/2026). */}
+      <Card title={t("photoRequest.pool.title", { n: photos.length })}>
+        <p className="mb-2 text-xs text-zinc-500">
+          {t("photoRequest.pool.hint", { days: view.slaDays })}
+        </p>
+        {photos.length ? (
+          <Table searchable={false}>
+            <thead>
+              <tr>
+                <Th>{t("photoRequest.pool.product")}</Th>
+                <Th>{t("photoRequest.pool.brief")}</Th>
+                <Th>{t("photoRequest.pool.status")}</Th>
+                <Th>{t("photoRequest.pool.who")}</Th>
+                <Th>{t("photoRequest.pool.deadline")}</Th>
+                <Th />
+              </tr>
+            </thead>
+            <tbody>
+              {photos.map((row) => (
+                <tr
+                  key={row.request.id}
+                  data-photo-request-row={row.request.id}
+                >
+                  <Td>
+                    <Link
+                      href={`/app/orders/agency-pool/photo/${row.request.id}`}
+                      className="font-medium text-brand-700 underline"
+                    >
+                      {row.product.name}
+                    </Link>
+                  </Td>
+                  <Td>{row.request.brief}</Td>
+                  <Td>
+                    <Badge tone={PHOTO_STATUS_TONE[row.request.status]}>
+                      {t(
+                        `photoRequest.status.${row.request.status}` as DictionaryKey,
+                      )}
+                    </Badge>
+                  </Td>
+                  <Td>
+                    {[row.workerName, row.agencyName]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </Td>
+                  <Td>
+                    {row.request.status === "in_progress"
+                      ? at(row.request.dueAt)
+                      : "—"}
+                  </Td>
+                  <Td>
+                    {view.worker && row.request.status === "pool" ? (
+                      <form action={startPhotoRequestAction}>
+                        <input type="hidden" name="id" value={row.request.id} />
+                        <Button data-photo-request-start>
+                          {t("photoRequest.start")}
+                        </Button>
+                      </form>
+                    ) : null}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : (
+          <p className="text-sm text-zinc-500">
+            {t("photoRequest.pool.empty")}
+          </p>
         )}
       </Card>
 

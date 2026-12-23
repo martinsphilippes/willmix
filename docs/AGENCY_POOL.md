@@ -4,6 +4,8 @@
 
 - Bolsão das agências (dono, 18/12/2026; vale por cima do que fala da Wellmix designar a agência): a Wellmix não vincula mais a agência ao pedido (nem pela família nem pela única agência ativa; `assignPartnerAction` recusa `agencyId`); toda agência vê os pedidos sem agência com arte pronta para começar em `/app/orders/agency-pool`, o login que clica em "Iniciar trabalho" trava o pedido para a agência dele (`agency_locks`, `orders.agencyId`) e o prazo conta (`agencyLockSlaDays`, padrão 5 dias); um pedido por login por vez; nas últimas 24 h pode pedir a postergação, que a Wellmix autoriza ou não na mesma tela; vencido o prazo, o pedido volta ao bolsão e a agência fica 24 h sem travá-lo de novo; quem fecha a arte de todos os produtos fica vinculada (`src/lib/agency-lock.ts`, `src/lib/services/agency-lock.ts`, job `/api/jobs/agency-locks`, `sweepAgencyLocks`). Nos testes, a agência entra no pedido por `agencyTakesOrder` (`tests/unit/setup.ts`).
 
+- **Foto comercial sem pedido** (dono, 22/12/2026): na ficha do produto, aba Fotos e medições, a Wellmix pede uma nova foto comercial; o trabalho entra no bolsão, sem pedido de compra, a Wellmix aprova ou devolve e a aprovada vira a foto principal no portal e a foto do produto no Sankhya. Detalhe na seção de mesmo nome.
+
 <!-- fim da regra -->
 
 Pedido do dono (18/12/2026). Vale por cima do que os outros documentos dizem sobre a Wellmix designar a agência do pedido (docs/ARTWORK.md, docs/FLOW_MENU.md, "Arte: material completo, briefing e agência", docs/PARTNER_FAMILIES.md, a agência da família).
@@ -67,3 +69,19 @@ Com a trava, o pedido ganha `orders.agencyId`, e tudo o que já lia esse campo (
 - **Saíram** (o caminho antigo): a arte para quem tem "Fazer a arte" sem trava (o "designer em falta"); o "Designer do pedido" escolhido pela Wellmix no cartão Artes (`assignDesigner`, a ação e a lista), que passava na frente até da agência que travou; e a chave "Arte feita pela agência" das Configurações (`agencyValidationEnabled`), que tirava a arte da agência que travou: a agência que trava sempre faz a arte. O valor gravado dessa chave fica no banco, sem uso. Os pedidos com um designer da Wellmix escolhido à mão antes de 21/12/2026 ficam com ele, como vinculado (fora do bolsão).
 - **Com quem está:** a arte do pedido travado pelo designer vai gravada com o papel da Wellmix (`laneRoleFor`, `artRole`) e o "Com quem está" diz **Designer Wellmix** (`turn.name.designer`, parte `designer` de `TURN_PARTIES`, `laneTurnRole`, `responsibleOfItems`); no bolsão e com a agência, Agência. A passada que acerta os papéis das raias (`normalizeLaneRoles`) corrige sozinha as raias de arte do bolsão gravadas antes como da Wellmix.
 - **Testes:** `tests/unit/agency-lock.test.ts` ("Designer da Wellmix no bolsão"), `tests/unit/purchase-lane-owners.test.ts` ("bolsão das agências … só quem travou faz a arte"); nos outros, `designerTakesOrder` (`tests/unit/setup.ts`).
+
+## Foto comercial sem pedido (dono, 22/12/2026)
+
+"Tem que ser possível solicitar aqui a alteração da foto comercial, que é a mesma que é produzida na etapa de Artwork, gerando uma demanda deste produto às Agências naquela etapa, mesmo sem pedido atrelado."
+
+1. **Pedir:** ficha do produto, aba Fotos e medições, quadro "Foto comercial": o que precisa mudar (mínimo de 10 letras) e "Solicitar nova foto comercial". Quem tem a tela Produtos. Um pedido aberto por produto; dá para cancelar enquanto não for aprovado.
+2. **Fazer:** o pedido aparece no bolsão, em "Fotos comerciais sem pedido", e conta no atalho do passo Artwork e das Pendências. A agência ou o Designer da Wellmix clica em "Iniciar trabalho" e envia a foto na tela dela (`/app/orders/agency-pool/photo/<id>`). A agência vê o produto (nome, códigos e fotos de vitrine), nunca o preço.
+3. **Prazo:** o do bolsão (`agencyLockSlaDays`). Vencido, volta ao bolsão. Não conta enquanto espera a Wellmix, e recomeça quando a foto é devolvida. Uma foto por login por vez, à parte do pedido que ele já tem. Sem postergação e sem o bloqueio de 24 h.
+4. **Aprovar ou devolver:** quem tem "Validar a arte" (`art.validate`), nunca quem fez a foto. A devolução pede o motivo e volta para quem fez.
+5. **Aprovada:** vira foto comercial e principal do produto no portal e fica "Falta enviar ao Sankhya" até o Sankhya confirmar (docs/SANKHYA.md, "Foto do portal para o Sankhya"). Até a aprovação, só a Wellmix e quem enviou abrem o arquivo.
+
+A foto comercial de um pedido, enviada no passo Artwork (docs/INSPECTION_SHEET.md, 10.8), continua igual: fica no item do pedido e não muda o cadastro.
+
+Pendências: `photo_request` (quem está com a foto) e `photo_request_review` (quem aprova). Código: `src/lib/services/commercial-photo-request.ts`, `src/app/app/actions/commercial-photo-request.ts`, `src/app/app/products/_components/commercial-photo-request-card.tsx`; tabela `commercial_photo_requests`; textos `src/i18n/modules/photo-request.ts`; o job `/api/jobs/agency-locks` vence o prazo e reenvia ao Sankhya. Testes: `tests/unit/commercial-photo-request.test.ts`, `tests/e2e/commercial-photo-request.spec.ts`.
+
+Na mesma aba, cada foto diz de onde veio ("Sankhya" ou "Portal") e se é de um tipo que conta para as 5 da Ficha mestre.

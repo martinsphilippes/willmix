@@ -103,6 +103,7 @@ import {
 } from "../_components/features-card";
 import { VariantsCard } from "../_components/variants-card";
 import { listProductVariants } from "@/lib/services/product-variants";
+import { CommercialPhotoRequestCard } from "../_components/commercial-photo-request-card";
 import { SheetPhotoChecklist } from "../_components/sheet-photo-checklist";
 import { MissingFields } from "@/components/missing-fields";
 import { FoldSection } from "@/components/fold-section";
@@ -113,6 +114,8 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { SankhyaRegistration } from "../_components/sankhya-registration";
 import { missingFieldsView } from "@/components/missing-fields-view";
+import { hasFeatureCode } from "@/lib/services/product-features";
+import { SHEET_PHOTO_KINDS } from "@/lib/services/purchase-sheet";
 import { productSuppliersView } from "@/lib/services/product-suppliers";
 import { unifiedProductNotes } from "@/lib/sheet-registration";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
@@ -214,6 +217,15 @@ export default async function ProductSheetPage({
     }),
     store.list("users"),
   ]);
+  // Produto com o código do Sankhya: material, cor e Pantone só em
+  // Características (dono, 22/12/2026). Sem o código, o quadro não tem o que
+  // ler, e os campos continuam no quadro Produto.
+  // A foto veio do Sankhya? A da carga tem a legenda; a que o portal enviou
+  // para lá (docs/AGENCY_POOL.md) continua sendo do portal.
+  const fromSankhya = (photo: ProductPhoto) =>
+    !!photo.caption?.startsWith("Sankhya: ");
+  const looksInFeatures =
+    isWellmix(user) && !product.portalOnly && hasFeatureCode(product);
   const userName = (uid: string | null) =>
     uid ? (users.find((u) => u.id === uid)?.name ?? "—") : "—";
   const cbmComputed = cbmFromDimensions(
@@ -499,7 +511,11 @@ export default async function ProductSheetPage({
               packageType: masterView.packageType ?? null,
               powerSource: masterView.powerSource ?? null,
               powerDetail: masterView.powerDetail ?? null,
+              material: product.material ?? null,
+              color: product.color ?? null,
+              colorPantones: product.colorPantones ?? null,
             }}
+            showsLook={!looksInFeatures}
             pantones={product.colorPantones ?? masterSheet?.colorPantones ?? []}
             notesView={notesView}
             cbmComputed={cbmComputed}
@@ -558,14 +574,24 @@ export default async function ProductSheetPage({
               // Características do Sankhya (dono, 18/12/2026): lidas na hora,
               // sem segurar o resto da ficha enquanto o Sankhya responde.
               isWellmix(user) ? (
-                <Suspense fallback={<ProductFeaturesLoading t={t} />}>
-                  <ProductFeaturesCard
-                    user={user}
-                    product={product}
-                    failed={typeof error === "string" && !!error}
-                    t={t}
-                  />
-                </Suspense>
+                // Material, cor e Pantone só aqui: o "faltam" leva ao quadro.
+                <div
+                  className="scroll-mt-24"
+                  data-field-anchor={
+                    looksInFeatures
+                      ? "material colorAssortment colorPantones"
+                      : undefined
+                  }
+                >
+                  <Suspense fallback={<ProductFeaturesLoading t={t} />}>
+                    <ProductFeaturesCard
+                      user={user}
+                      product={product}
+                      failed={typeof error === "string" && !!error}
+                      t={t}
+                    />
+                  </Suspense>
+                </div>
               ) : null
             }
           />
@@ -761,6 +787,15 @@ export default async function ProductSheetPage({
                 <ActionError t={t}>{errorText}</ActionError>
               </div>
             ) : null}
+            {/* Nova foto comercial, sem pedido (dono, 22/12/2026). */}
+            {isWellmix(user) ? (
+              <CommercialPhotoRequestCard
+                t={t}
+                user={user}
+                productId={product.id}
+                hasCode={hasFeatureCode(product)}
+              />
+            ) : null}
             {/* As 5 fotos que a ficha mestre exige: o que falta, com envio direto. */}
             <SheetPhotoChecklist
               t={t}
@@ -772,6 +807,9 @@ export default async function ProductSheetPage({
               <Empty>{t("catalog.photos.empty")}</Empty>
             ) : (
               <div className="space-y-3">
+                <p className="text-xs leading-relaxed text-zinc-600">
+                  {t("photoRequest.origin.legend")}
+                </p>
                 {photosByKind.map((group) => (
                   <div key={group.kind}>
                     <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
@@ -798,6 +836,29 @@ export default async function ProductSheetPage({
                               {photo.caption}
                             </p>
                           ) : null}
+                          <div
+                            className="flex flex-wrap gap-1"
+                            data-photo-origin={
+                              fromSankhya(photo) ? "sankhya" : "portal"
+                            }
+                          >
+                            <Badge
+                              tone={fromSankhya(photo) ? "info" : "neutral"}
+                            >
+                              {t(
+                                fromSankhya(photo)
+                                  ? "photoRequest.origin.sankhya"
+                                  : "photoRequest.origin.portal",
+                              )}
+                            </Badge>
+                            {(SHEET_PHOTO_KINDS as readonly string[]).includes(
+                              photo.kind,
+                            ) ? (
+                              <Badge tone="success">
+                                {t("photoRequest.origin.sheet")}
+                              </Badge>
+                            ) : null}
+                          </div>
                           {photo.isPrimary ? (
                             <Badge tone="brand">
                               {t("catalog.photos.primary")}

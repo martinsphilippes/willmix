@@ -12334,6 +12334,181 @@
       ]
     },
     {
+      "$id": "commercial_photo_requests",
+      "databaseId": "willmix",
+      "name": "Pedidos de nova foto comercial do produto (sem pedido)",
+      "enabled": true,
+      "rowSecurity": false,
+      "$permissions": [],
+      "columns": [
+        {
+          "key": "productId",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "status",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "format": "enum",
+          "elements": [
+            "pool",
+            "in_progress",
+            "submitted",
+            "approved",
+            "cancelled"
+          ]
+        },
+        {
+          "key": "brief",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 1000
+        },
+        {
+          "key": "requestedByUserId",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "agencyId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "workerUserId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "lockedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "dueAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "documentId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "submittedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "decidedByUserId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "decidedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "decisionNote",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 1000
+        },
+        {
+          "key": "photoId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "sankhyaStatus",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "format": "enum",
+          "elements": [
+            "pending",
+            "sent",
+            "failed",
+            "superseded",
+            "not_applicable"
+          ]
+        },
+        {
+          "key": "sankhyaDetail",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 1000
+        },
+        {
+          "key": "sankhyaAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_product",
+          "type": "key",
+          "columns": ["productId"],
+          "orders": ["ASC"]
+        },
+        {
+          "key": "by_status",
+          "type": "key",
+          "columns": ["status"],
+          "orders": ["ASC"]
+        },
+        {
+          "key": "by_sankhya",
+          "type": "key",
+          "columns": ["sankhyaStatus"],
+          "orders": ["ASC"]
+        }
+      ]
+    },
+    {
       "$id": "booking_batches",
       "databaseId": "willmix",
       "name": "Cargas de vários books",

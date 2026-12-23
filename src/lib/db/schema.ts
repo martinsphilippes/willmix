@@ -464,6 +464,27 @@ export const AGENCY_EXTENSION_STATUSES = [
   "denied",
 ] as const;
 export type AgencyExtensionStatus = (typeof AGENCY_EXTENSION_STATUSES)[number];
+/** Pedido de nova foto comercial do produto (docs/AGENCY_POOL.md, "Foto comercial sem pedido"). */
+export const COMMERCIAL_PHOTO_REQUEST_STATUSES = [
+  "pool",
+  "in_progress",
+  "submitted",
+  "approved",
+  "cancelled",
+] as const;
+export type CommercialPhotoRequestStatus =
+  (typeof COMMERCIAL_PHOTO_REQUEST_STATUSES)[number];
+/** O envio da foto aprovada ao Sankhya (TGFPRO.IMAGEM). */
+export const PHOTO_SANKHYA_STATUSES = [
+  "pending",
+  "sent",
+  "failed",
+  /** Outra foto aprovada depois desta: só a mais nova vai. */
+  "superseded",
+  /** Produto só do portal: nunca vai ao Sankhya. */
+  "not_applicable",
+] as const;
+export type PhotoSankhyaStatus = (typeof PHOTO_SANKHYA_STATUSES)[number];
 /** Solicitação de Booking (docs/FREIGHT_BOOKING.md). */
 export const FREIGHT_BOOKING_MODES = ["sea", "air"] as const;
 export type FreightBookingMode = (typeof FREIGHT_BOOKING_MODES)[number];
@@ -4338,6 +4359,37 @@ export interface AgencyLock extends BaseRow {
 }
 
 /**
+ * Pedido de nova foto comercial de um produto, sem pedido de compra (dono,
+ * 22/12/2026; docs/AGENCY_POOL.md, "Foto comercial sem pedido"): nasce na
+ * ficha do produto, vai ao bolsão das agências e, aprovado pela Wellmix,
+ * vira a foto principal do produto no portal e no Sankhya.
+ */
+export interface CommercialPhotoRequest extends BaseRow {
+  productId: string;
+  status: CommercialPhotoRequestStatus;
+  /** O que mudar na foto. */
+  brief: string;
+  requestedByUserId: string;
+  /** Quem faz: a agência do login ou a Wellmix (`WELLMIX_AGENCY_ID`). */
+  agencyId: string | null;
+  workerUserId: string | null;
+  lockedAt: string | null;
+  dueAt: string | null;
+  /** A foto enviada para aprovar (a última vale). */
+  documentId: string | null;
+  submittedAt: string | null;
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  /** O motivo da devolução. */
+  decisionNote: string | null;
+  /** A foto do produto criada na aprovação (`product_photos`). */
+  photoId: string | null;
+  sankhyaStatus: PhotoSankhyaStatus | null;
+  sankhyaDetail: string | null;
+  sankhyaAt: string | null;
+}
+
+/**
  * Trava de book (dono, 23/11/2026; docs/BOOKING.md, "Travar books"): o
  * analista pega para si um book (`scope: "lot"`) ou todos os de um tipo de
  * item (`scope: "type"`, também os que chegarem depois). Liberar apaga a
@@ -6034,6 +6086,7 @@ export interface Tables {
   booking_items: BookingItem;
   booking_locks: BookingLock;
   agency_locks: AgencyLock;
+  commercial_photo_requests: CommercialPhotoRequest;
   freight_bookings: FreightBooking;
   freight_advances: FreightAdvance;
   booking_batches: BookingBatch;
@@ -8276,6 +8329,33 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_order", type: "key", columns: ["orderId"] },
       { key: "by_user", type: "key", columns: ["userId"] },
       { key: "by_status", type: "key", columns: ["status"] },
+    ],
+  },
+  commercial_photo_requests: {
+    label: "Pedidos de nova foto comercial do produto (sem pedido)",
+    columns: {
+      productId: id(),
+      status: enumOf(COMMERCIAL_PHOTO_REQUEST_STATUSES),
+      brief: str(1000, true),
+      requestedByUserId: id(),
+      agencyId: id(false),
+      workerUserId: id(false),
+      lockedAt: datetime(),
+      dueAt: datetime(),
+      documentId: id(false),
+      submittedAt: datetime(),
+      decidedByUserId: id(false),
+      decidedAt: datetime(),
+      decisionNote: str(1000),
+      photoId: id(false),
+      sankhyaStatus: enumOf(PHOTO_SANKHYA_STATUSES, false),
+      sankhyaDetail: str(1000),
+      sankhyaAt: datetime(),
+    },
+    indexes: [
+      { key: "by_product", type: "key", columns: ["productId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+      { key: "by_sankhya", type: "key", columns: ["sankhyaStatus"] },
     ],
   },
   booking_batches: {
