@@ -1464,6 +1464,11 @@ async function checkPartialInspection(page: Page, step: string) {
   await expect(
     card.locator(`[data-shipping-order-cartons="${key}"]`),
   ).toHaveText(/\d/);
+  // Antes da quantidade da inspeção: as peças do pedido e o que resta.
+  for (const col of ["order-pieces", "cartons-left", "pieces-left"])
+    await expect(card.locator(`[data-shipping-${col}="${key}"]`)).toHaveText(
+      /[1-9]/,
+    );
   await first.fill(String(full - 1));
   await expect(balance).toHaveText("1");
   await card.locator("[data-shipping-save]").click();

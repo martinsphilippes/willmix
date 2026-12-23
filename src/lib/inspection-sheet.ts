@@ -274,10 +274,17 @@ export interface SheetRowInput {
   hasCommercial?: boolean;
   /** O produto usa pilha ou bateria: pede a foto do fechamento dela. */
   battery?: boolean;
+  /**
+   * Os produtos de todas as variações da linha: o EAN e os DUNs são de cada
+   * variação, e o Supplier lê os da que inspecionou, qualquer uma delas.
+   */
+  products?: ReadonlyArray<Partial<Product>>;
 }
 
 export interface SheetRow {
   status: InspectionSheetStatus;
+  /** Os códigos do portal que valem na linha (EAN e DUNs das variações). */
+  codes: Partial<Record<InspectionField, SheetValue[]>>;
   /**
    * O código do item (SKU ou o do Sankhya): só identifica o produto que está
    * sendo inspecionado; não se informa nem se valida.
@@ -322,12 +329,22 @@ const RETIRED_CODE_EVIDENCE = "f.itemCode";
 export function sheetStatusOf(
   sheet:
     | (Pick<InspectionSheet, "status" | "model"> &
-        Partial<Pick<InspectionSheet, "review">>)
+        Partial<Pick<InspectionSheet, "review" | "reviewedAt">>)
     | null,
 ): InspectionSheetStatus {
   if (!sheet) return "draft";
   if ((sheet.model ?? 1) < INSPECTION_MODEL && sheet.status !== "approved")
     return "draft";
+  // Até 23/12/2026 a inspeção parcial punha em rascunho o relatório já
+  // aprovado; o aprovado vale nas inspeções seguintes. Sai quando não houver
+  // mais pedido partido antes dessa data.
+  if (sheet.status === "draft" && sheet.reviewedAt) {
+    const given = Object.entries(sheet.review ?? {}).filter(
+      ([key]) => key !== RETIRED_CODE_EVIDENCE,
+    );
+    if (given.length && given.every(([, r]) => r?.ok === true))
+      return "approved";
+  }
   // Um Não já devolve ao Supplier, mesmo com o resto sem decisão (dono,
   // 23/12/2026); vale também para o que ficou gravado como enviado.
   if (
@@ -443,19 +460,48 @@ export function aiWeightFill(input: {
 }
 
 /** A linha do relatório de um produto: cada dado, o que falta e a validação. */
+/** Os dados que são de cada variação: valem os de qualquer uma da linha. */
+const VARIATION_CODES = {
+  ean13: "ean",
+  dun14Master: "dun14Master",
+  dun14Inner: "dun14Inner",
+} as const satisfies Partial<Record<InspectionField, keyof Product>>;
+
+/**
+ * O valor do portal com que o informado se compara (dono, 23/12/2026): no EAN
+ * e nos DUNs, o da variação que o Supplier leu; sem nenhuma igual, o da linha.
+ */
+export function systemFor(
+  row: Pick<SheetRow, "codes">,
+  field: InspectionField,
+  informed: SheetValue,
+  own: SheetValue,
+): SheetValue {
+  if (!known(informed)) return own;
+  return (
+    row.codes[field]?.find((code) => withinTolerance(field, informed, code)) ??
+    own
+  );
+}
+
 export function sheetRow(input: SheetRowInput): SheetRow {
   const portal = portalValues(input);
+  const codes: SheetRow["codes"] = {};
+  for (const [field, column] of Object.entries(VARIATION_CODES))
+    codes[field as InspectionField] = (input.products ?? [])
+      .map((p) => p[column] ?? null)
+      .filter(known);
   const legacy = (input.sheet?.model ?? 1) < INSPECTION_MODEL;
   const supplied = input.sheet?.values ?? {};
   const cells = {} as Record<InspectionField, SheetCell>;
   for (const key of INSPECTION_FIELDS) {
     const rule = INSPECTION_FIELD_RULES[key];
-    const system = portal[key];
     // Na linha antiga, o dado do portal não foi lido pelo Supplier: o
     // informado só conta nas medidas (o "preencher o que falta" de antes).
     const own =
       legacy && rule.source === "check" ? null : (supplied[key] ?? null);
     const informed = known(own) ? own : null;
+    const system = systemFor({ codes }, key, informed, portal[key]);
     if (rule.source === "fill" && known(system)) {
       cells[key] = {
         value: system,
@@ -524,6 +570,7 @@ export function sheetRow(input: SheetRowInput): SheetRow {
   const reviews = legacy ? {} : (input.sheet?.review ?? {});
   return {
     status,
+    codes,
     code: input.product?.sku || input.product?.sankhyaCode || null,
     cells,
     assortment,

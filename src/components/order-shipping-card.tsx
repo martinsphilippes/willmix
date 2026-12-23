@@ -112,8 +112,9 @@ export function OrderShippingCard({
       {part ? <input type="hidden" name="at" value={part} /> : null}
     </>
   );
-  // O produto já todo inspecionado nas partes anteriores não volta aqui.
-  const cartonLines = view.cartonLines.filter((l) => l.remaining > 0);
+  // Todos os produtos do pedido, também o que já saiu inteiro nas inspeções
+  // anteriores, só para ver (dono, 23/12/2026).
+  const cartonLines = view.cartonLines;
   const inspected = cartonLines.reduce((a, l) => a + l.inspected, 0);
   const remaining = cartonLines.reduce((a, l) => a + l.remaining, 0);
   const address = shipping?.address ?? view.suggestedAddress ?? "";
@@ -604,7 +605,10 @@ export function OrderShippingCard({
                     <tr>
                       <Th>{t("orderShipping.col.product")}</Th>
                       <Th>{t("orderShipping.col.orderCartons")}</Th>
-                      <Th>{t("orderShipping.col.cartons")}</Th>
+                      <Th>{t("orderShipping.col.orderPieces")}</Th>
+                      <Th>{t("orderShipping.col.cartonsLeft")}</Th>
+                      <Th>{t("orderShipping.col.piecesLeft")}</Th>
+                      <Th>{t("orderShipping.col.cartonsNow")}</Th>
                       <Th>{t("orderShipping.col.balance")}</Th>
                       <Th>{t("orderShipping.col.perCarton")}</Th>
                       <Th>{t("orderShipping.col.net")}</Th>
@@ -619,6 +623,7 @@ export function OrderShippingCard({
                   <tbody>
                     {cartonLines.map((l) => {
                       const c = l.cartons ?? 0;
+                      const open = l.remaining > 0;
                       return (
                         <tr key={l.key} data-shipping-line={l.key}>
                           <Td>
@@ -629,10 +634,40 @@ export function OrderShippingCard({
                             className="tabular-nums"
                             data-shipping-order-cartons={l.key}
                           >
-                            {number(l.ordered, 0)}
+                            <CartonHistory
+                              t={t}
+                              id={l.key}
+                              total={number(l.ordered, 0)}
+                              history={l.history}
+                            />
+                          </Td>
+                          <Td
+                            className="tabular-nums"
+                            data-shipping-order-pieces={l.key}
+                          >
+                            {number(l.orderedPieces, 0)}
+                          </Td>
+                          <Td
+                            className="tabular-nums"
+                            data-shipping-cartons-left={l.key}
+                          >
+                            {number(open ? l.suggested : 0, 0)}
+                          </Td>
+                          <Td
+                            className="tabular-nums"
+                            data-shipping-pieces-left={l.key}
+                          >
+                            {number(l.remaining, 0)}
                           </Td>
                           <Td>
-                            {can(lineKey(l.key)) ? (
+                            {!open ? (
+                              <span
+                                className="text-[11px] text-zinc-500"
+                                data-shipping-all-out={l.key}
+                              >
+                                {t("orderShipping.allOut")}
+                              </span>
+                            ) : can(lineKey(l.key)) ? (
                               <Input
                                 dense
                                 name={`cartons_${l.key}`}
@@ -642,7 +677,7 @@ export function OrderShippingCard({
                                   l.cartons ?? l.suggested ?? "",
                                 )}
                                 className="w-24"
-                                aria-label={t("orderShipping.col.cartons")}
+                                aria-label={t("orderShipping.col.cartonsNow")}
                                 data-shipping-cartons={l.key}
                               />
                             ) : (
@@ -739,7 +774,7 @@ export function OrderShippingCard({
                           <Td data-shipping-balance={l.key}>
                             <CartonBalance
                               field={`cartons_${l.key}`}
-                              left={l.suggested}
+                              left={open ? l.suggested : 0}
                               cartons={
                                 l.cartons ??
                                 (can(lineKey(l.key)) ? l.suggested : null)
@@ -869,6 +904,59 @@ export function OrderShippingCard({
         </div>
       </Card>
     </div>
+  );
+}
+
+/**
+ * As caixas do produto no pedido; com inspeções já feitas, abre a lista do que
+ * saiu em cada uma (dono, 23/12/2026).
+ */
+function CartonHistory({
+  t,
+  id,
+  total,
+  history,
+}: {
+  t: T;
+  id: string;
+  total: string;
+  history: ShippingView["cartonLines"][number]["history"];
+}) {
+  if (!history.length) return <>{total}</>;
+  const number = (n: number | null) =>
+    n === null ? "—" : n.toLocaleString(intlOf(t));
+  return (
+    <details className="group/history" data-shipping-history={id}>
+      <summary
+        className="inline-flex min-h-6 cursor-pointer list-none items-center gap-1 rounded font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden"
+        title={t("orderShipping.history.open")}
+      >
+        {total}
+        <svg
+          aria-hidden
+          viewBox="0 0 20 20"
+          className="h-3.5 w-3.5 transition-transform group-open/history:rotate-180"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 8l5 5 5-5" />
+        </svg>
+      </summary>
+      <ul className="mt-1 space-y-0.5 text-[11px] whitespace-nowrap text-zinc-600">
+        {history.map((h) => (
+          <li key={h.part}>
+            {t("orderShipping.history.line", {
+              part: String(h.part),
+              cartons: number(h.cartons),
+              pieces: number(h.pieces),
+            })}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
