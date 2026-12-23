@@ -10,6 +10,7 @@ import {
   type RegistrationField,
   type RegistrationValues,
 } from "@/lib/product-registration";
+import { parseNumberInput } from "@/lib/number-input";
 import { cutAtSeparator } from "@/lib/pantone/color-text";
 
 /*
@@ -131,6 +132,37 @@ export function featureLook(
     else if (names(base, id).length) out[key] = null;
   }
   return out;
+}
+
+/**
+ * "80ML", "80 ml" e "80" → 80; "1,8L" → 1800. Outra unidade ("500G") ou
+ * texto: nulo.
+ */
+export function capacityMlOf(text: string | null | undefined): number | null {
+  const m = /^([\d.,]+)\s*(ML|L|LITROS?)?$/i.exec((text ?? "").trim());
+  if (!m) return null;
+  const liters = /^L/i.test(m[2] ?? "");
+  // Mililitros: "1.000ML" é mil; litros: "1.8L" é 1,8.
+  const n = parseNumberInput(m[1], { int: !liters });
+  if (n === null || !Number.isFinite(n) || n <= 0) return null;
+  return liters ? Math.round(n * 1000) : n;
+}
+
+/**
+ * A capacidade da ficha mestre a partir do quadro (dono, 23/12/2026: um campo
+ * só, o do Sankhya). Trocada agora, vale a nova; sem mexer, só completa a
+ * ficha que está vazia. `undefined`: a ficha fica como está.
+ */
+export function featureCapacity(
+  base: RegistrationValues,
+  next: RegistrationValues,
+  current: number | null | undefined,
+): number | null | undefined {
+  if (!("capacity" in next)) return undefined;
+  const to = capacityMlOf(next.capacity);
+  const changed = (base.capacity ?? "").trim() !== next.capacity.trim();
+  if (changed) return to === (current ?? null) ? undefined : to;
+  return current ? undefined : (to ?? undefined);
 }
 
 /** Número digitado com vírgula ou ponto; nulo se não for número. */

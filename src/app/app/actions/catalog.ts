@@ -330,6 +330,9 @@ export async function updateProductSheetAction(form: FormData) {
       if ("pantone" in look && product.colorPantones?.length)
         next.colorPantones = null;
     }
+    // Capacidade: um campo só, o de Características (dono, 23/12/2026); a
+    // ficha mestre acompanha.
+    let capacityMl: number | null | undefined;
     const cbm = next.cbm;
     // Formulário sem a caixa e produto que nunca a teve: a coluna não é gravada.
     if (next.notesToEcommerce === null)
@@ -341,15 +344,26 @@ export async function updateProductSheetAction(form: FormData) {
         await import("@/lib/services/product-sheet");
       const { sameSpec } = await import("@/lib/product-spec");
       const master = await getProductSheet(id);
-      const typed = parsed.specification;
-      const after = autoProductSpec({ ...product, ...next }, master);
+      if (typed) {
+        const { featureCapacity } = await import("@/lib/product-features");
+        capacityMl = featureCapacity(
+          typed.base,
+          typed.next,
+          master?.capacityMl,
+        );
+      }
+      const written = parsed.specification;
+      const after = autoProductSpec(
+        { ...product, ...next },
+        capacityMl === undefined ? master : { ...master, capacityMl },
+      );
       // Automática (o campo diz, ou o texto é o montado com os dados de
       // antes ou de agora): monta com o que fica gravado.
       if (
         str(form, "specificationAuto") === "1" ||
-        !typed ||
-        sameSpec(typed, autoProductSpec(product, master)) ||
-        sameSpec(typed, after)
+        !written ||
+        sameSpec(written, autoProductSpec(product, master)) ||
+        sameSpec(written, after)
       )
         next.specification = after || null;
     }
@@ -425,9 +439,11 @@ export async function updateProductSheetAction(form: FormData) {
       await ps.syncMainSupplierLink(user, product, next, id);
     }
     // Ficha mestre do produto (se existir) acompanha preço, caixa, medidas, cor e material.
-    const { syncMasterFromProduct } =
+    const { saveProductSheet, syncMasterFromProduct } =
       await import("@/lib/services/product-sheet");
     await syncMasterFromProduct(id);
+    if (capacityMl !== undefined)
+      await saveProductSheet(user, id, { capacityMl });
     await audit(user, "product.update", "product", id, parsed.name, product, {
       ...next,
       cbm,

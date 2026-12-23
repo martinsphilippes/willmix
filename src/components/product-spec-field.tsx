@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Textarea } from "./ui";
-import { featureLook } from "@/lib/product-features";
+import { featureCapacity, featureLook } from "@/lib/product-features";
 import {
   buildProductSpec,
   specNumber,
@@ -10,10 +10,13 @@ import {
   type ProductSpecLabels,
 } from "@/lib/product-spec";
 
-/** Material e cor do quadro Características, se ele está no formulário. */
+/** Material, cor e capacidade do quadro Características, se ele está no formulário. */
 function lookFromFeatures(
   form: HTMLFormElement,
-): Partial<Pick<ProductSpecData, "material" | "color" | "colorPantones">> {
+  capacity: number | null | undefined,
+): Partial<
+  Pick<ProductSpecData, "material" | "color" | "colorPantones" | "capacityMl">
+> {
   const data = new FormData(form);
   let base: Record<string, string>;
   try {
@@ -26,10 +29,12 @@ function lookFromFeatures(
     if (key.startsWith("f.") && typeof value === "string")
       next[key.slice(2)] = value;
   const { material, color, pantone } = featureLook(base, next);
+  const capacityMl = featureCapacity(base, next, capacity);
   return {
     ...(material !== undefined ? { material } : {}),
     ...(color !== undefined ? { color } : {}),
     ...(pantone !== undefined ? { colorPantones: null } : {}),
+    ...(capacityMl !== undefined ? { capacityMl } : {}),
   };
 }
 
@@ -107,7 +112,7 @@ export function ProductSpecField({
             color: v("color"),
             colorPantones: pantones,
           }
-        : lookFromFeatures(form);
+        : lookFromFeatures(form, extras.capacityMl);
     return buildProductSpec(
       {
         ...extras,

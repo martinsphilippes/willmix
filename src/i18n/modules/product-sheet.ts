@@ -5,7 +5,7 @@
 export const pt = {
   "productSheet.title": "Ficha de compra do produto (mestre)",
   "productSheet.hint":
-    "Pedidos e Pre-orders deste produto já nascem com os dados dele (caixa, medidas, pesos, embalagem, cor, material, NCM) e com as fotos do cadastro. Fornecedor, preço, moeda, MOQ, caixa, medidas, pesos, cor, material e observações são preenchidos só no cadastro, acima. Aqui fica o que só existe na ficha: local de saída, loja e telefone do fornecedor, FOB/EXW, embalagem, capacidade, energia, container e impostos.",
+    "Pedidos e Pre-orders deste produto já nascem com os dados dele (caixa, medidas, pesos, embalagem, cor, material, NCM) e com as fotos do cadastro. Fornecedor, preço, moeda, MOQ, caixa, medidas, pesos, cor, material e observações são preenchidos só no cadastro, acima. Aqui fica o que só existe na ficha: local de saída, loja e telefone do fornecedor, FOB/EXW, embalagem, energia, container e impostos.",
   "productSheet.complete": "Ficha mestre completa",
   "productSheet.partial": "Ficha mestre: faltam {n} item(ns)",
   "productSheet.none": "Sem ficha mestre",
@@ -36,7 +36,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "productSheet.title": "Product purchase sheet (master)",
   "productSheet.hint":
-    "Orders and quotes for this product start with its data (carton, dimensions, weights, packaging, color, material, NCM) and with the catalog photos. Supplier, price, currency, MOQ, carton, dimensions, weights, color, material and notes are filled only in the registration above. This sheet keeps what exists only here: place of departure, supplier store and phone, FOB/EXW, packaging, capacity, power, container and taxes.",
+    "Orders and quotes for this product start with its data (carton, dimensions, weights, packaging, color, material, NCM) and with the catalog photos. Supplier, price, currency, MOQ, carton, dimensions, weights, color, material and notes are filled only in the registration above. This sheet keeps what exists only here: place of departure, supplier store and phone, FOB/EXW, packaging, power, container and taxes.",
   "productSheet.complete": "Master sheet complete",
   "productSheet.partial": "Master sheet: {n} item(s) missing",
   "productSheet.none": "No master sheet",
@@ -67,7 +67,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "productSheet.title": "产品采购单（主档）",
   "productSheet.hint":
-    "该产品的订单和报价会带上它的数据（外箱、尺寸、重量、包装、颜色、材质、NCM）以及产品照片。供应商、价格、币种、起订量、外箱、尺寸、重量、颜色、材质和备注只在上方的产品资料中填写。此表只保留这里独有的内容：发货地、供应商店铺和电话、FOB/EXW、包装、容量、供电、集装箱和税费。",
+    "该产品的订单和报价会带上它的数据（外箱、尺寸、重量、包装、颜色、材质、NCM）以及产品照片。供应商、价格、币种、起订量、外箱、尺寸、重量、颜色、材质和备注只在上方的产品资料中填写。此表只保留这里独有的内容：发货地、供应商店铺和电话、FOB/EXW、包装、供电、集装箱和税费。",
   "productSheet.complete": "主档采购单已完整",
   "productSheet.partial": "主档采购单：缺 {n} 项",
   "productSheet.none": "尚无主档采购单",
