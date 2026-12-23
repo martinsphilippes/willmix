@@ -1029,6 +1029,9 @@ async function assertSampleGates(
       throw new ImportFlowError("real_media_required");
     return;
   }
+  // A emergencial que vai ao show room no Brasil não tem a devolução da
+  // agência (dono, 23/12/2026): o carregamento não a espera.
+  if (!sampleStepApplies(order, "samples_returned")) return;
   if (!(await flow.samplesOrdered(order))) return;
   const returned = steps.find((s) => s.key === "samples_returned");
   if (returned?.status !== "validated")
