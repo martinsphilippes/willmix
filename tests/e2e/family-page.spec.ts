@@ -20,6 +20,9 @@ test("Família numa página própria: abas, um Salvar só e o ?edit= antigo", as
   const open = page.locator("[data-family-open]").first();
   const code = await open.getAttribute("data-family-open");
   expect(code).toBeTruthy();
+  // Com as 99 famílias dos testes, a busca e a paginação entram depois da
+  // carga e empurram a lista: o clique antes disso cai fora do ícone.
+  await expect(page.locator("[data-family-row]:visible")).toHaveCount(15);
   await open.click();
   await page.waitForURL(new RegExp(`/app/registry/family/${code}$`));
   await expect(page.locator(`[data-family-page="${code}"]`)).toBeVisible();
