@@ -40,7 +40,7 @@ export const pt = {
   "sheetImport.how.supplier":
     "Os produtos ficam ligados ao fornecedor escolhido no formulário. Sem escolha, vale o nome da planilha: fornecedor que ainda não existe é cadastrado com nome, nº da loja e telefone.",
   "sheetImport.how.missing":
-    "No fim, cada produto mostra o que ainda falta na ficha mestre (medidas da caixa, as outras fotos da ficha…).",
+    "No fim, cada produto mostra o que ainda falta na ficha mestre (medidas da caixa, pesos…).",
   "sheetImport.previous": "Importações anteriores",
   "sheetImport.previous.empty": "Nenhuma importação de ficha técnica ainda.",
   "sheetImport.previous.line":
@@ -168,7 +168,7 @@ export const en = {
   "sheetImport.how.supplier":
     "Products are linked to the supplier chosen in the form. With no choice, the spreadsheet name applies: a supplier that does not exist yet is registered with name, store number and phone.",
   "sheetImport.how.missing":
-    "At the end, each product shows what is still missing in the master sheet (carton size, the other sheet photos…).",
+    "At the end, each product shows what is still missing in the master sheet (carton size, weights…).",
   "sheetImport.previous": "Previous imports",
   "sheetImport.previous.empty": "No technical-sheet import yet.",
   "sheetImport.previous.line":
@@ -292,7 +292,7 @@ export const zh = {
   "sheetImport.how.supplier":
     "产品归属表单中选择的供应商。未选择时以表格中的名称为准：尚未建档的供应商将按名称、店铺号和电话自动建档。",
   "sheetImport.how.missing":
-    "最后，每个产品都会显示主表还缺什么（外箱尺寸、主表其他照片等）。",
+    "最后，每个产品都会显示主表还缺什么（外箱尺寸、重量等）。",
   "sheetImport.previous": "历史导入",
   "sheetImport.previous.empty": "尚无技术表导入记录。",
   "sheetImport.previous.line":

@@ -681,26 +681,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.waitForLoadState("networkidle"),
     page.locator("form[data-tax-validate] button[type=submit]").first().click(),
   ]);
-  // Ficha: as cinco fotos obrigatórias e a cor.
-  for (const kind of [
-    "weight_scale",
-    "dimension_scale",
-    "dimension_side",
-    "angle",
-    "original",
-  ]) {
-    await gotoProduct(page, productId);
-    await Promise.all([
-      page.waitForResponse(
-        (r) => r.request().method() === "POST" && r.status() < 400,
-      ),
-      page
-        .locator(`[data-sheet-photo="${kind}"] input[type=file]`)
-        .first()
-        .setInputFiles(png),
-    ]);
-    await page.waitForLoadState("networkidle");
-  }
+  // Ficha: só os dados (a cor). As fotos que faltam avisam e não seguram o
+  // pedido (dono, 23/12/2026).
   await gotoProduct(page, productId);
   // O cadastro fica em quadros recolhidos: abre todos.
   await page

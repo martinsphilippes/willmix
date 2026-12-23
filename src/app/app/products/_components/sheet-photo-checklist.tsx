@@ -8,10 +8,9 @@ import { PhotoInput } from "@/components/photo-input";
 import { cx } from "@/components/ui";
 
 /**
- * Fotos que a ficha mestre exige (balança, régua, lateral, ângulo e
- * original): uma linha por tipo, verde quando já tem, vermelha quando falta,
- * com envio direto do tipo certo. Com as 5, a ficha mestre fica completa e os
- * pedidos e cotações do produto não precisam delas de novo.
+ * Fotos da ficha mestre (balança, régua, lateral, ângulo e original): uma
+ * linha por tipo, verde quando já tem, âmbar quando falta, com envio direto
+ * do tipo certo. É aviso: a falta não segura o pedido (dono, 23/12/2026).
  */
 export function SheetPhotoChecklist({
   t,
@@ -43,7 +42,7 @@ export function SheetPhotoChecklist({
         <span
           className={cx(
             "text-xs font-semibold",
-            done === rows.length ? "text-emerald-700" : "text-red-700",
+            done === rows.length ? "text-emerald-700" : "text-amber-800",
           )}
         >
           {t("productPhotos.sheet.status", { done, total: rows.length })}
@@ -60,13 +59,12 @@ export function SheetPhotoChecklist({
             <li
               key={row.kind}
               data-field-anchor={row.field}
-              data-missing={ok ? undefined : "true"}
               data-sheet-photo={row.kind}
               className={cx(
                 "flex scroll-mt-24 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-lg border px-2.5 py-1.5",
                 ok
                   ? "border-emerald-300 bg-emerald-50"
-                  : "border-red-300 bg-red-50",
+                  : "border-amber-300 bg-amber-50",
               )}
             >
               <div className="flex min-w-0 items-center gap-2">
@@ -76,7 +74,7 @@ export function SheetPhotoChecklist({
                     "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
                     ok
                       ? "bg-emerald-600 text-white"
-                      : "border-2 border-red-400 bg-white text-red-600",
+                      : "border-2 border-amber-400 bg-white text-amber-700",
                   )}
                 >
                   {ok ? "✓" : "!"}
@@ -90,7 +88,7 @@ export function SheetPhotoChecklist({
                       "text-[11px] leading-4",
                       ok
                         ? "font-medium text-emerald-800"
-                        : "font-semibold text-red-700",
+                        : "font-semibold text-amber-800",
                     )}
                   >
                     {ok

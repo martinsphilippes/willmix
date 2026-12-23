@@ -117,7 +117,7 @@ async function moqVerdict(order: Order, productId: string): Promise<Verdict> {
     : { done: true, value: "book", note: "Pedido mínimo informado no Book" };
 }
 
-/** Ficha mestre do produto sem nada faltando. */
+/** Ficha mestre do produto com todos os dados (a foto que falta só avisa). */
 async function sheetVerdict(productId: string): Promise<Verdict> {
   const { productMasterMissing } = await import("./product-sheet");
   const missing = await productMasterMissing(productId);

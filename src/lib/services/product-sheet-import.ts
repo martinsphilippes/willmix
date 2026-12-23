@@ -20,11 +20,7 @@ import { assertWellmix } from "@/lib/auth/permissions";
 import { audit } from "./audit";
 import { registerUploadedDocument, uploadDocument } from "./documents";
 import { isSchemaMissing } from "@/lib/db/errors";
-import {
-  getProductSheet,
-  productSheetMissing,
-  saveProductSheet,
-} from "./product-sheet";
+import { getProductSheet, saveProductSheet } from "./product-sheet";
 import { syncMainSupplierLink } from "./product-suppliers";
 import {
   setProductVariantPhoto,
@@ -33,7 +29,7 @@ import {
   type VariantInput,
 } from "./product-variants";
 import type { SheetInput } from "./purchase-sheet";
-import type { SheetMissing } from "./purchase-sheet-calc";
+import { masterSheetMissing, type SheetMissing } from "./purchase-sheet-calc";
 import {
   READING_FIELDS,
   normalizeReading,
@@ -2087,10 +2083,7 @@ async function importAsVariants(ctx: ImportContext): Promise<void> {
         (header as Record<string, unknown>)[k] = head[k];
     if (Object.keys(header).length)
       await saveProductSheet(user, product.id, header);
-    result.missing = await productSheetMissing(
-      product.id,
-      await getProductSheet(product.id),
-    );
+    result.missing = masterSheetMissing(await getProductSheet(product.id));
   } catch (error) {
     if (result.status === "created") summary.created--;
     if (result.status === "updated") summary.updated--;

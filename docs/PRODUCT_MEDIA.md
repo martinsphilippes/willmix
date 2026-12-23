@@ -11,7 +11,7 @@ Dono, 23/12/2026: "termos todas as fotos dos produtos realmente de forma padroni
 - A foto trocada ou recusada continua, no fim do tipo, como **Versão anterior**. A foto de uma caixa com vários produtos aparece em cada um, com **Com outros produtos**.
 - A mesma imagem que passa de uma etapa a outra (a do Book vira foto do cadastro) aparece uma vez, com a etapa de onde veio. "Mesma" é o mesmo arquivo; duas fotos só parecidas ficam as duas, e a mesma foto enviada em dois tipos fica nos dois.
 - **Quem vê**: a Wellmix vê tudo. Quem é de fora e abre a ficha vê só as fotos do cadastro, como antes. A vitrine e o cliente não mudam.
-- A ficha não muda o que segura o pedido: a Ficha mestre e as 5 fotos dela continuam como estavam.
+- **Foto não segura o pedido** (dono, 23/12/2026): a Ficha mestre fecha com os dados (docs/PURCHASE_ORDER.md); das 5 fotos dela, a que falta aparece em âmbar, como aviso, nesta aba.
 
 ## O mapa
 

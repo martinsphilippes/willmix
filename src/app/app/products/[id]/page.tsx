@@ -18,9 +18,11 @@ import {
   productSheetDraft,
   withProductColumns,
   autoProductSpec,
-  productSheetMissing,
 } from "@/lib/services/product-sheet";
-import { planSheet } from "@/lib/services/purchase-sheet-calc";
+import {
+  masterSheetMissing,
+  planSheet,
+} from "@/lib/services/purchase-sheet-calc";
 import { PurchaseSheetFields } from "@/components/purchase-sheet-fields";
 import { SheetSafety } from "@/components/sheet-safety";
 import { ClearDraft, FormDraftGuard } from "@/components/form-draft-guard";
@@ -252,7 +254,7 @@ export default async function ProductSheetPage({
   const variants = await listProductVariants(product.id, {
     includeInactive: true,
   });
-  const masterMissing = await productSheetMissing(product.id, masterView);
+  const masterMissing = masterSheetMissing(masterView);
   // Campo do cadastro que também é da ficha mestre (src/lib/sheet-registration.ts):
   // a caixa fica só aqui; o aviso "faltam" da ficha leva até ele.
   const sheetField = (...keys: string[]) => ({ anchor: keys.join(" ") });
@@ -766,7 +768,7 @@ export default async function ProductSheetPage({
                 hasCode={hasFeatureCode(product)}
               />
             ) : null}
-            {/* As 5 fotos que a ficha mestre exige: o que falta, com envio direto. */}
+            {/* As 5 fotos da ficha mestre: aviso do que falta, com envio direto. */}
             <SheetPhotoChecklist
               t={t}
               productId={product.id}

@@ -7,6 +7,7 @@ O pedido nasce pela tela de criação do pedido (docs/INQUIRY_ORDER.md), sem a f
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
 - **Reconferência no pedido** (dono, 15/12/2026): no pedido, o "NCM validado" fecha sozinho com o NCM do book e o "MOQ confirmado" e o "Prazo de produção confirmado" com a resposta do fornecedor na consulta (`refreshPurchaseGates`); a dupla checagem volta pelas Configurações → Pedido e produção (`orderRecheckNcm`, `orderRecheckMoqLeadTime`, padrão Não).
+- **Ficha mestre: só os dados seguram** (dono, 23/12/2026, "Foto não segura mais"): "Ficha mestre completa" fecha com os campos preenchidos (`masterSheetMissing`). As 5 fotos (balança, régua, lado, ângulo e original) são aviso na aba Fotos e medições do produto e não seguram a Pré-produção nem a aprovação do GP.
 
 <!-- fim da regra -->
 
@@ -64,7 +65,7 @@ Pedido gerado ──► Vendas avisada (P2 → V1)
 | Passo                                          | Quem faz                                                | Depende de                                                        | Prazo (Configurações → SLA)                          | Quem é avisado                                                       |
 | ---------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------- |
 | NCM validado (`ncm_validated__item`)           | Cadastro e fiscal, na tela fiscal do produto            | pedido gerado                                                     | `purchaseRegistrationSlaDays` (3) do pedido          | Wellmix, no pedido gerado, com os produtos que faltam                |
-| Ficha mestre completa (`sheet_complete__item`) | Cadastro, na tela do produto (campos e 5 fotos)         | pedido gerado                                                     | `purchaseRegistrationSlaDays` (3) do pedido          | idem                                                                 |
+| Ficha mestre completa (`sheet_complete__item`) | Cadastro, na tela do produto (campos; a foto só avisa)  | pedido gerado                                                     | `purchaseRegistrationSlaDays` (3) do pedido          | idem                                                                 |
 | Faca, foto em alta, MOQ, prazo                 | Fornecedor (quadro Die Cut)                             | pedido gerado                                                     | `purchaseDieCutSlaDays` (7) do pedido                | fornecedor, no pedido gerado                                         |
 | Arte                                           | Designer do pedido (seção 2, "Quem faz cada tarefa")    | faca **e** foto em alta do produto                                | `purchaseArtSlaDays` (5) da faca/foto                | o designer, quando a faca e a foto chegam                            |
 | Validação da arte                              | Operador responsável pelo pedido (`art.validate`)       | arte                                                              | `purchaseArtReviewSlaDays` (2) do envio              | quem valida, a cada envio                                            |
