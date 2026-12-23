@@ -375,6 +375,9 @@ async function originIndex(): Promise<OriginIndex> {
       f.name,
       registry.categoriesOf(f.code).map((c) => c.code),
     ]),
+    registry.categories
+      .filter((c) => registry.isUnused(c.code))
+      .map((c) => c.code),
   ]);
   if (mapped?.base === base && mapped.mapping === mapping) return mapped.index;
   const familyOf = (category: OriginCategory | null, lineId: string) =>
@@ -382,6 +385,8 @@ async function originIndex(): Promise<OriginIndex> {
   const byProduct = new Map<string, ProductOrigin>();
   const families: OriginIndex["families"] = new Map();
   for (const [id, { country, lineId, category }] of base.byProduct) {
+    // "-" no mapeamento: fora das escolhas, como o produto inativo.
+    if (registry.isUnused(category?.code)) continue;
     const key = familyOf(category, lineId);
     byProduct.set(id, { country, lineId, family: key });
     const family = families.get(key) ?? {
@@ -395,10 +400,9 @@ async function originIndex(): Promise<OriginIndex> {
     families.set(key, family);
   }
   const lineFamily = new Map(
-    [...base.lineCategory].map(([id, category]) => [
-      id,
-      familyOf(category, id),
-    ]),
+    [...base.lineCategory]
+      .filter(([, category]) => !registry.isUnused(category?.code))
+      .map(([id, category]) => [id, familyOf(category, id)]),
   );
   const index = { ...base, byProduct, families, lineFamily };
   mapped = { base, mapping, index };

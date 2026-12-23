@@ -6,12 +6,14 @@ import {
   type ProductFamilyRow,
   type User,
 } from "@/lib/db";
+import { listColumns } from "@/lib/db/lookup";
 import { isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import {
   buildFamilyIndex,
   DEFAULT_FAMILIES,
   familyLabel,
+  UNUSED_CATEGORY,
   type FamilyIndex,
 } from "@/lib/families";
 import { plain } from "@/lib/party-families";
@@ -68,6 +70,21 @@ export async function familyIndex(): Promise<FamilyIndex<ProductFamilyRow>> {
     listGroupCategories({ includeInactive: true }),
   ]);
   return buildFamilyIndex(families, categories);
+}
+
+/**
+ * As linhas dos grupos cuja Categoria está com "-" no mapeamento: os produtos
+ * delas saem das buscas para escolher.
+ */
+export async function unusedLineIds(): Promise<Set<string>> {
+  const codes = (await listGroupCategories({ includeInactive: true }))
+    .filter((c) => c.familyCode === UNUSED_CATEGORY)
+    .map((c) => c.code);
+  if (!codes.length) return new Set();
+  const lines = await listColumns(getStore(), "product_lines", ["familyCode"], {
+    filter: { familyCode: codes },
+  });
+  return new Set(lines.map((l) => l.id));
 }
 
 /** O nome de uma Família gravada, no idioma pedido; nulo sem Família. */
@@ -162,7 +179,7 @@ export async function renameFamily(
 }
 
 /**
- * Grava a Família de cada Categoria do grupo. Vale na hora para o que ainda
+ * Grava a Família de cada Categoria do grupo ("-" = não usamos). Vale na hora para o que ainda
  * vai ser agrupado; tudo é conferido antes de gravar a primeira. Devolve
  * quantas mudaram.
  */
@@ -178,8 +195,9 @@ export async function setCategoryFamilies(
   for (const [code, to] of choices) {
     const row = byCode.get(code);
     if (!row) throw new FamilyError("category_not_found");
-    if (!index.byCode.has(to)) throw new FamilyError("family_not_found");
-    const from = index.familyOf(code)!;
+    if (to !== UNUSED_CATEGORY && !index.byCode.has(to))
+      throw new FamilyError("family_not_found");
+    const from = index.familyOf(code) ?? UNUSED_CATEGORY;
     // A escolha igual à de partida também é gravada: foi conferida.
     if (row.familyCode !== to) changes.push({ row, from, to });
   }

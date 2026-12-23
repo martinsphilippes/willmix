@@ -68,6 +68,12 @@ const DEFAULT_MAPPING: Readonly<Record<string, string>> = {
 export const familyOfCategoryDefault = (categoryCode: string): string =>
   DEFAULT_MAPPING[categoryCode] ?? FALLBACK_FAMILY;
 
+/**
+ * "-" no mapeamento (dono, 23/12/2026): a Wellmix não usa a categoria. Ela
+ * fica sem Família e sai das escolhas do portal, como se estivesse inativa.
+ */
+export const UNUSED_CATEGORY = "-";
+
 type Category = Pick<
   ProductFamilyRow,
   "code" | "name" | "familyCode" | "active"
@@ -83,10 +89,12 @@ export interface FamilyIndex<C extends Category = ProductFamilyRow> {
   /** Todas as Categorias do grupo, as inativas também. */
   categories: readonly C[];
   byCode: ReadonlyMap<string, Family>;
-  /** A Família de uma Categoria do grupo; nula só sem categoria. */
+  /** A Família da Categoria do grupo; nula sem categoria ou com "-". */
   familyOf(categoryCode: string | null | undefined): string | null;
   /** As Categorias do grupo de uma Família (as inativas também). */
   categoriesOf(familyCode: string | null | undefined): C[];
+  /** A categoria está com "-" no mapeamento. */
+  isUnused(categoryCode: string | null | undefined): boolean;
   /** O nome da Família; o código, se ela não está no cadastro. */
   nameOf(familyCode: string): string;
 }
@@ -106,8 +114,12 @@ export function buildFamilyIndex<C extends Category>(
     families,
     categories,
     byCode,
-    familyOf: (code) =>
-      code ? (mapping.get(code) ?? familyOfCategoryDefault(code)) : null,
+    familyOf: (code) => {
+      if (!code) return null;
+      const family = mapping.get(code) ?? familyOfCategoryDefault(code);
+      return family === UNUSED_CATEGORY ? null : family;
+    },
+    isUnused: (code) => !!code && mapping.get(code) === UNUSED_CATEGORY,
     categoriesOf: (code) =>
       code ? categories.filter((c) => mapping.get(c.code) === code) : [],
     nameOf: (code) => byCode.get(code)?.name ?? code,

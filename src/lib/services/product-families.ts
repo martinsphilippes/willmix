@@ -238,7 +238,12 @@ export async function familyCodesForLines(
   }
   const { familyIndex } = await import("./families");
   const index = await familyIndex();
-  return [...new Set([...codes].map((c) => index.familyOf(c)!))].sort();
+  // Categoria com "-" no mapeamento: sem Família.
+  return [
+    ...new Set(
+      [...codes].map((c) => index.familyOf(c)).filter((c) => c !== null),
+    ),
+  ].sort();
 }
 
 /** As famílias que o parceiro atende (códigos). */

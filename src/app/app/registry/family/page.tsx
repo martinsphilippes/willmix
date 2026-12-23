@@ -9,7 +9,7 @@ import { getT } from "@/i18n/server";
 import { requirementLabel } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { rulesOfFamily } from "@/lib/family-rules";
-import { categoryNeedsReview } from "@/lib/families";
+import { categoryNeedsReview, UNUSED_CATEGORY } from "@/lib/families";
 import { familyIndex } from "@/lib/services/families";
 import { ensureFamilyRegistry } from "@/lib/services/product-families";
 import {
@@ -342,9 +342,13 @@ export default async function FamilyRulesPage({
                             dense
                             search
                             name={`category.${c.code}`}
-                            defaultValue={index.familyOf(c.code) ?? ""}
+                            defaultValue={
+                              index.familyOf(c.code) ?? UNUSED_CATEGORY
+                            }
                             aria-label={`${t("familyRules.col.family")}: ${c.name}`}
                           >
+                            {/* Não usamos (dono, 23/12/2026). */}
+                            <option value={UNUSED_CATEGORY}>-</option>
                             {families.map((f) => (
                               <option key={f.code} value={f.code}>
                                 {f.name}
@@ -358,6 +362,8 @@ export default async function FamilyRulesPage({
                           <Badge tone="warning">
                             {t("familyRules.map.review")}
                           </Badge>
+                        ) : index.isUnused(c.code) ? (
+                          <Badge>{t("familyRules.map.unused")}</Badge>
                         ) : (
                           <Badge tone={c.active ? "success" : "neutral"}>
                             {c.active
