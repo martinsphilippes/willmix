@@ -10,7 +10,6 @@ export const pt = {
   "production.start": "Início da produção",
   "production.etd": "ETD (saída prevista)",
   "production.etdShift": "Primeiro ETD: {original} ({days} dias de diferença)",
-  "production.etdReason": "Motivo da mudança do ETD (obrigatório ao mudar)",
   "production.etdHistory": "Mudanças do ETD",
   "production.factoryName": "Fábrica",
   "production.factoryHint": "Trade: onde o produto é feito (onde inspecionar)",
@@ -49,14 +48,12 @@ export const pt = {
   "production.sku.approve": "Aprovar SKU",
   "production.sku.reject": "Reprovar SKU",
   "production.supplierHint":
-    "Mantenha o início e o ETD atualizados; a Wellmix é avisada quando o ETD muda.",
+    "Mantenha o início atualizado. A mudança do ETD é pedida à Diretoria de compras.",
   "production.done.saved": "Produção salva.",
   "production.done.followup": "Follow registrado.",
   "production.done.scheduled": "Inspeção agendada; o fornecedor foi avisado.",
   "production.done.inspected": "Resultado da inspeção registrado.",
   "production.done.fixed": "Correção enviada à Wellmix.",
-  "production.notify.etd.subject": "Pedido #{n}: ETD mudou",
-  "production.notify.etd.body": "ETD de {from} para {to}. Motivo: {reason}",
   "production.notify.startAck.subject":
     "Pedido #{n}: o fornecedor deu ciência do início da produção",
   "production.notify.startAck.body":
@@ -103,7 +100,6 @@ export const en: Record<keyof typeof pt, string> = {
   "production.start": "Production start",
   "production.etd": "ETD (estimated departure)",
   "production.etdShift": "First ETD: {original} ({days} days apart)",
-  "production.etdReason": "Reason for the ETD change (required when changing)",
   "production.etdHistory": "ETD changes",
   "production.factoryName": "Factory",
   "production.factoryHint":
@@ -143,15 +139,13 @@ export const en: Record<keyof typeof pt, string> = {
   "production.sku.approve": "Approve SKU",
   "production.sku.reject": "Reject SKU",
   "production.supplierHint":
-    "Keep the start and ETD up to date; Wellmix is notified when the ETD changes.",
+    "Keep the start up to date. ETD changes are asked of the Purchasing director.",
   "production.done.saved": "Production saved.",
   "production.done.followup": "Follow-up recorded.",
   "production.done.scheduled":
     "Inspection scheduled; the supplier was notified.",
   "production.done.inspected": "Inspection result recorded.",
   "production.done.fixed": "Fix sent to Wellmix.",
-  "production.notify.etd.subject": "Order #{n}: ETD changed",
-  "production.notify.etd.body": "ETD from {from} to {to}. Reason: {reason}",
   "production.notify.startAck.subject":
     "Order #{n}: the supplier acknowledged the production start",
   "production.notify.startAck.body":
@@ -199,7 +193,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.start": "开始生产",
   "production.etd": "预计离港日（ETD）",
   "production.etdShift": "首次 ETD：{original}（相差 {days} 天）",
-  "production.etdReason": "ETD 变更原因（变更时必填）",
   "production.etdHistory": "ETD 变更记录",
   "production.factoryName": "工厂",
   "production.factoryHint": "贸易公司：产品的生产工厂（验货地点）",
@@ -238,14 +231,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.sku.approve": "SKU 通过",
   "production.sku.reject": "SKU 不通过",
   "production.supplierHint":
-    "请及时更新开始生产日期和 ETD；ETD 变更会通知 Wellmix。",
+    "请及时更新开始生产日期。更改 ETD 须向采购总监申请。",
   "production.done.saved": "生产信息已保存。",
   "production.done.followup": "跟进已记录。",
   "production.done.scheduled": "验货已安排，已通知供应商。",
   "production.done.inspected": "验货结果已记录。",
   "production.done.fixed": "整改已提交给 Wellmix。",
-  "production.notify.etd.subject": "订单 #{n}：ETD 已变更",
-  "production.notify.etd.body": "ETD 由 {from} 改为 {to}。原因：{reason}",
   "production.notify.startAck.subject": "订单 #{n}：供应商已确认生产开始",
   "production.notify.startAck.body":
     "约定的生产开始日期：{start}。ETD：{etd}。",

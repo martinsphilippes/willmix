@@ -131,8 +131,6 @@ export interface PoolCandidate extends ClosingCandidate {
   cartons: number;
   complete: boolean;
   sampleOrder: boolean;
-  /** Pedido só do portal (homologação): o portal nunca o envia sozinho. */
-  portalOnly: boolean;
   /** Parte inspecionada: o pedido de onde ela saiu. */
   splitOfOrderId: string | null;
 }
@@ -370,7 +368,6 @@ function poolCandidate(
     dueAt,
     valueUsd: f.valueUsd,
     sampleOrder: !!order.sampleOrder,
-    portalOnly: !!order.portalOnly,
     splitOfOrderId: order.splitOfOrderId ?? null,
   };
 }
@@ -516,14 +513,9 @@ export async function buildPool(now: Date): Promise<BookingPool> {
     };
   });
   // Para o adiantamento: só quem já produz (o sinal a pagar depende da
-  // Wellmix) e nunca o pedido só do portal nem a amostra.
+  // Wellmix) e nunca a amostra.
   const upcoming: AdvanceCandidate[] = prospectOrders
-    .filter(
-      (o) =>
-        stageOf.get(o.id) === "pre_production" &&
-        !o.portalOnly &&
-        !o.sampleOrder,
-    )
+    .filter((o) => stageOf.get(o.id) === "pre_production" && !o.sampleOrder)
     .map((o) =>
       poolCandidate(o, facts.get(o.id)!, trackOf.get(o.id)?.etd ?? null, null),
     );
@@ -630,7 +622,7 @@ interface FreightBookingTasksSnapshot {
 
 /**
  * O que ainda pede a Wellmix (dono, 22/12/2026): o grupo cheio que o portal
- * não fecha sozinho (só do portal, sem peso ou sem algum dado do grupo) e a
+ * não fecha sozinho (sem peso ou sem algum dado do grupo) e a
  * solicitação fechada que ficou sem agente de carga.
  */
 async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
@@ -668,7 +660,7 @@ async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
         g.suggestion &&
         g.possible > 0 &&
         !suggestBooking(
-          g.candidates.filter((c) => !c.portalOnly && closesAlone(c)),
+          g.candidates.filter((c) => closesAlone(c)),
           cap,
           kg,
         ),
@@ -1124,12 +1116,10 @@ export async function ensureAirBookings(): Promise<number> {
   const store = getStore();
   const rows = await activeMilestoneOrders(["booking"]);
   if (!rows.length) return 0;
-  // Pedido só do portal (cópia de teste, homologação) nunca vai ao agente
-  // de carga de verdade (limpeza do go-live, 21/12/2026): a Wellmix monta a
-  // solicitação dele à mão, se quiser.
+  // O pedido de teste também: um fluxo só (dono, 23/12/2026).
   const orders = (
     await liveOrders([...new Set(rows.map((r) => r.orderId))])
-  ).filter((o) => o.sampleUrgent && !o.portalOnly);
+  ).filter((o) => o.sampleUrgent);
   if (!orders.length) return 0;
   const live = await liveBookings();
   const taken = new Set(live.flatMap((b) => b.orderIds ?? []));

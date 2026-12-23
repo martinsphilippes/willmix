@@ -191,6 +191,23 @@ export function paymentEventsFor(
   };
 }
 
+/**
+ * As datas do cronograma do Supplier (dono, 23/12/2026; docs/PRODUCTION.md,
+ * "Mudança do ETD"): com o ETD do pedido marcado, a parcela que conta do
+ * embarque vence por ele, e a que conta da entrega, pelo ETA (o ETD mais o
+ * trânsito e a margem). Valem para o pedido inteiro, com uma ou várias
+ * inspeções. Sem ETD (pedido antigo), valem os acontecimentos.
+ */
+export function supplierEvents(
+  events: PaymentEvents,
+  etd: string | null | undefined,
+  travelDays: number,
+): PaymentEvents {
+  if (!etd) return events;
+  const shipped = etd.slice(0, 10);
+  return { ...events, shipped, delivered: addDays(shipped, travelDays) };
+}
+
 export type InstallmentStatus =
   /** Paga e o fornecedor confirmou o recebimento. */
   | "received"

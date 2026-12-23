@@ -118,22 +118,30 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         /(Próximo acompanhamento em |下次跟进：)\d{2}\/\d{2}/,
       );
       await page.goto(step);
-      const plan = page.locator("[data-production-plan] form");
-      const etd = plan.locator("[data-production-etd]");
+      // Mudar o ETD é um pedido à Diretoria de compras (dono, 23/12/2026).
+      const plan = page.locator("[data-etd-request]");
+      const etd = page.locator("[data-production-etd]");
       const next = new Date(
         Date.parse(`${await etd.inputValue()}T12:00:00Z`) + 2 * 86_400_000,
       )
         .toISOString()
         .slice(0, 10);
-      await etd.fill(next);
+      await expect(etd).toBeDisabled();
+      await plan.locator("input[name=etd]").fill(next);
       await plan.locator("input[name=etdReason]").fill("Atraso no material");
       await Promise.all([
-        page.waitForURL(/production=saved/),
-        plan.locator("[data-production-save]").click(),
+        page.waitForURL(/saved=1/),
+        plan.locator("button[type=submit]").click(),
       ]);
       expect(page.url()).not.toContain("error=");
       expect(page.url()).toContain(step);
       await expect(page.locator("[data-production-data]")).toBeVisible();
+      await expect(page.locator("[data-etd-pending]")).toBeVisible();
+      await login(page, "admin@wellmix.com");
+      await page.goto(step);
+      await page.locator("[data-etd-decide] button[value=approve]").click();
+      await page.waitForURL(/saved=1/);
+      await expect(page.locator("[data-etd-pending]")).toHaveCount(0);
       await expect(page.getByText("Atraso no material").first()).toBeAttached();
       // Fornecedor B: o pedido não é dele.
       await login(page, "supplier.b@china.com");

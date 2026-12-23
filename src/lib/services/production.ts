@@ -32,8 +32,8 @@ import {
 /*
  * Produção (Fase C, docs/PRODUCTION.md), fora das etapas do pedido:
  * - fornecedor fábrica ou trade (trade: informar a fábrica, onde se inspeciona);
- * - início da produção e ETD; mudar o ETD exige motivo e avisa a Wellmix (ou
- *   o fornecedor, quando foi a Wellmix);
+ * - início da produção e o primeiro ETD; a mudança do ETD é pedida e a
+ *   Diretoria de compras aprova (src/lib/services/etd-change.ts);
  * - follow aos 5, 15 e 25 dias do início (pendência da Wellmix); atraso avisa
  *   o analista e o planner;
  * - inspeção agendada (o fornecedor é avisado) e resultado por SKU: reprovado
@@ -203,7 +203,6 @@ export interface PlanInput {
   factoryAddress?: string | null;
   productionStartAt?: string | null;
   etd?: string | null;
-  etdReason?: string | null;
 }
 
 /** Fábrica/trade, início da produção e ETD (Wellmix ou fornecedor). */
@@ -265,19 +264,19 @@ export async function savePlan(user: User, orderId: string, input: PlanInput) {
     input.etd !== null &&
     day(input.etd) !== day(track.etd);
   if (etdChanged) {
-    const reason = input.etdReason?.trim() || null;
-    // Primeiro ETD não precisa de motivo; mudar um ETD informado precisa.
-    if (track.etd && !reason) throw new ProductionError("etd_reason_required");
+    // Só o primeiro ETD entra por aqui; mudar pede a aprovação da Diretoria
+    // de compras (dono, 23/12/2026; src/lib/services/etd-change.ts).
+    if (track.etd) throw new ProductionError("etd_needs_approval");
     patch.etd = input.etd!;
     if (!track.etdOriginal) patch.etdOriginal = input.etd!;
     patch.etdHistory = [
       ...(track.etdHistory ?? []),
       {
-        from: track.etd,
+        from: null,
         to: input.etd!,
         at: new Date().toISOString(),
         byUserId: user.id,
-        reason,
+        reason: null,
       },
     ];
   }
@@ -288,7 +287,7 @@ export async function savePlan(user: User, orderId: string, input: PlanInput) {
     "order",
     orderId,
     etdChanged
-      ? `ETD ${day(track.etd)} → ${day(input.etd!)}${input.etdReason ? ` (${input.etdReason})` : ""}`
+      ? `ETD informado: ${day(input.etd!)}`
       : "Dados da produção atualizados",
     {
       mode: track.mode,
@@ -301,36 +300,6 @@ export async function savePlan(user: User, orderId: string, input: PlanInput) {
       etd: updated.etd,
     },
   );
-  if (etdChanged && track.etd) {
-    const link = `/app/orders/${orderId}#production`;
-    const message = {
-      link,
-      actor: null,
-      text: (
-        t: Parameters<NonNullable<Parameters<typeof notify>[1]["text"]>>[0],
-      ) => ({
-        subject: t("production.notify.etd.subject", {
-          n: String(order.number),
-        }),
-        body: t("production.notify.etd.body", {
-          from: day(track.etd),
-          to: day(input.etd!),
-          reason: input.etdReason ?? "—",
-        }),
-      }),
-    };
-    // Mudou pelo fornecedor: avisa a Wellmix; pela Wellmix: avisa o fornecedor.
-    if (isWellmix(user))
-      await notify(
-        { role: "supplier", partyId: order.supplierId },
-        { ...message, kind: "info" },
-      );
-    else
-      await notify(
-        { userIds: await wellmixFor(order, ["planner", "buyer"]) },
-        { ...message, kind: "alert" },
-      );
-  }
   return updated;
 }
 
@@ -656,7 +625,7 @@ export const attemptsExhausted = (
 
 /**
  * Pedido de compra, SKU reprovado (mapa R10/R11): até o limite de
- * tentativas, o ETD ganha 1 dia e o pedido volta à produção (o fornecedor
+ * tentativas, o pedido volta à produção, sem mudar o ETD (o fornecedor
  * manda de novo fotos, peso, vídeo e a declaração). Passou do limite: a
  * Wellmix é chamada a confirmar o cancelamento do pedido, com a mensagem ao
  * fornecedor, e a escolher outro fornecedor na Seleção.
@@ -686,25 +655,8 @@ async function afterPurchaseRejection(
     });
     return;
   }
-  // ETD + 1 dia, registrado com o motivo.
-  const track = await getTrack(order.id);
-  if (track?.etd) {
-    const next = new Date(Date.parse(track.etd) + DAY).toISOString();
-    await store.update("production_tracks", track.id, {
-      etd: next,
-      etdHistory: [
-        ...(track.etdHistory ?? []),
-        {
-          from: track.etd,
-          to: next,
-          at: new Date().toISOString(),
-          byUserId: user.id,
-          reason: `Inspeção reprovada (tentativa ${row.round} de ${maxAttempts}): +1 dia`,
-        },
-      ],
-      updatedByUserId: user.id,
-    });
-  }
+  // O ETD não muda com a reprovação (dono, 23/12/2026): quem precisar de mais
+  // prazo pede a mudança à Diretoria de compras.
   // Volta à produção: o fornecedor manda de novo o que vai para a inspeção.
   const reqs = await store.list("requirements", {
     filter: {
@@ -726,7 +678,7 @@ async function afterPurchaseRejection(
     "production.retry",
     "order",
     order.id,
-    `${item.name}: tentativa ${row.round} de ${maxAttempts} reprovada; ETD +1 dia e volta à produção`,
+    `${item.name}: tentativa ${row.round} de ${maxAttempts} reprovada; volta à produção`,
   );
 }
 

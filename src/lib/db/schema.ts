@@ -3148,6 +3148,20 @@ export interface EtdChange {
   at: string;
   byUserId: string;
   reason: string | null;
+  /** Quem aprovou a mudança (Diretoria de compras, desde 23/12/2026). */
+  approvedByUserId?: string;
+}
+
+/** Mudança do ETD pedida à Diretoria de compras (dono, 23/12/2026). */
+export interface EtdRequest {
+  from: string;
+  to: string;
+  reason: string;
+  byUserId: string;
+  at: string;
+  decidedByUserId?: string;
+  decidedAt?: string;
+  note?: string | null;
 }
 
 export interface ProductionFollowup {
@@ -3446,6 +3460,12 @@ export interface ProductionTrack extends BaseRow {
    * `order_shipping.awaitingOpenAt`; a ciência do início continua gravada.
    */
   restAwaitingAt?: string | null;
+  /**
+   * A última mudança do ETD pedida (docs/PRODUCTION.md, "Mudança do ETD"): o
+   * ETD só muda com a aprovação, e vale para o pedido e as inspeções dele.
+   */
+  etdRequest?: EtdRequest | null;
+  etdRequestStatus?: "pending" | "approved" | "rejected" | null;
 }
 
 /*
@@ -7777,6 +7797,8 @@ export const TABLES: Record<TableName, TableDef> = {
       startAckAt: datetime(),
       startAckByUserId: id(false),
       restAwaitingAt: datetime(),
+      etdRequest: json(),
+      etdRequestStatus: str(20),
     },
     indexes: [{ key: "order_unique", type: "unique", columns: ["orderId"] }],
   },

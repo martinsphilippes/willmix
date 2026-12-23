@@ -438,14 +438,12 @@ export default async function BookingRequestsPage({
   const auto = new Map(
     pool.groups.map((g) => [
       g.key,
-      g.candidates.some((c) => !c.portalOnly)
-        ? closingDecision(g, pool, advances, rules, now)
-        : null,
+      closingDecision(g, pool, advances, rules, now),
     ]),
   );
   const autoText = (key: string) => {
     const d = auto.get(key);
-    if (!d) return t("freightBooking.auto.manual");
+    if (!d) return "";
     switch (d.action) {
       case "send":
         return t("freightBooking.auto.send", {

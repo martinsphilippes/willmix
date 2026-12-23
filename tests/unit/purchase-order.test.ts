@@ -925,11 +925,10 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     ).acknowledgeProductionStart(supplierA, order.id);
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
     expect(ackOf(await pendingTasksFor(supplierA))).toHaveLength(0);
-    // O ETD já nasceu automático; trocá-lo pede o motivo.
-    await production.savePlan(admin, order.id, {
-      etd: "2027-01-10",
-      etdReason: "Ajuste do teste",
-    });
+    // O ETD já nasceu automático; trocá-lo pede a Diretoria de compras.
+    await expect(
+      production.savePlan(admin, order.id, { etd: "2030-01-10" }),
+    ).rejects.toThrow("etd_needs_approval");
     const [a, b] = [...items].sort((x, y) =>
       x.createdAt.localeCompare(y.createdAt),
     );
@@ -952,7 +951,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       }),
     ).rejects.toThrow("use_inspection_sheet");
-    // Reprovado 1 a 3 vezes: ETD +1 dia a cada vez.
+    // Reprovado 1 a 3 vezes: conta a tentativa e o ETD não muda sozinho (dono,
+    // 23/12/2026).
+    const etd = (await production.getTrack(order.id))!.etd;
     for (let round = 1; round <= 3; round++) {
       const row = await production.inspectSku(admin, order.id, {
         orderItemId: a.id,
@@ -961,11 +962,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       });
       expect(row.round).toBe(round);
       const track = (await production.getTrack(order.id))!;
-      expect(track.etd!.slice(0, 10)).toBe(
-        new Date(Date.parse("2027-01-10") + round * 86_400_000)
-          .toISOString()
-          .slice(0, 10),
-      );
+      expect(track.etd).toBe(etd);
       await production.respondSku(supplierA, row.id, `Corrigido ${round}`);
     }
     // 4ª reprovação: passou do limite; a Wellmix confirma o cancelamento.
@@ -1546,6 +1543,39 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       total - firstPieces,
     );
 
+    // O ETD é do pedido inteiro (dono, 23/12/2026): a mudança aprovada vale
+    // para a inspeção que já está no Booking, e a inspeção não pede a dela.
+    const etdSvc = await import("@/lib/services/etd-change");
+    await store.update("production_tracks", track.id, {
+      etd: "2030-01-05T00:00:00.000Z",
+    });
+    await expect(
+      etdSvc.requestEtdChange(supplierA, first.id, {
+        etd: "2030-01-20",
+        reason: "Atraso",
+      }),
+    ).rejects.toThrow();
+    await etdSvc.requestEtdChange(supplierA, order.id, {
+      etd: "2030-01-20",
+      reason: "Atraso",
+    });
+    await etdSvc.decideEtdChange(admin, order.id, {
+      approve: true,
+      note: null,
+    });
+    for (const id of [order.id, first.id])
+      expect(
+        (
+          await store.list("production_tracks", { filter: { orderId: id } })
+        )[0].etd?.slice(0, 10),
+      ).toBe("2030-01-20");
+    // A parcela do Supplier (60 dias após a entrega) vence pelo pedido: ETD +
+    // trânsito (45) + margem (3) + 60, com inspeções em datas diferentes.
+    const due = (await terms.orderPayable(
+      (await store.get("orders", order.id))!,
+    ))!.schedule.installments;
+    expect(due.map((i) => i.dueDate)).toEqual(["2030-05-08"]);
+
     // O que falta espera o Supplier abrir a nova inspeção; só ele abre.
     // Enquanto isso, ele está na Pré-produção, com o Supplier (dono,
     // 23/12/2026), e não na Inspeção.
@@ -1733,15 +1763,16 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await receive(all[0].id);
     expect(await statusOf(all[0].id)).toBe("CLOSED");
     expect(await statusOf(order.id)).not.toBe("CLOSED");
-    // As parcelas do Supplier esperam a última inspeção entregue.
+    // As parcelas do Supplier vencem pelo ETD do pedido, e não pela entrega
+    // de cada inspeção (dono, 23/12/2026).
     const { orderPayable } = await import("@/lib/services/supplier-terms");
     const balance = async (id: string) =>
       (await orderPayable((await store.get("orders", id))!)).schedule
         .installments;
-    expect((await balance(order.id)).at(-1)?.dueDate ?? null).toBe(null);
+    expect((await balance(order.id)).at(-1)?.dueDate).toBe("2030-05-08");
     expect(await balance(all[0].id)).toEqual([]);
     await receive(all[1].id);
-    expect((await balance(order.id)).at(-1)?.dueDate).toBeTruthy();
+    expect((await balance(order.id)).at(-1)?.dueDate).toBe("2030-05-08");
     expect(await statusOf(order.id)).toBe("CLOSED");
   });
 
