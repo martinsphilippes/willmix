@@ -148,6 +148,13 @@ export function noteWrite(
       ?.purchaseOrderId;
     if (typeof orderId !== "string" || !orderId) return;
     pending.orders.add(orderId);
+  } else if (table === "freight_bookings") {
+    // Solicitação de Booking: enviada, os pedidos dela passam da Seleção de
+    // Booking para o Booking; cancelada ou devolvida, voltam.
+    const ids = (row as { orderIds?: unknown } | null)?.orderIds;
+    if (Array.isArray(ids))
+      for (const x of ids) if (typeof x === "string") pending.orders.add(x);
+    pending.kpi = true;
   } else if (KPI_TABLES.has(table)) pending.kpi = true;
   else return;
   schedule();

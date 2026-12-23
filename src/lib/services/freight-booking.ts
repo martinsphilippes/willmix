@@ -122,6 +122,31 @@ export const followsFreightBooking = (
   !order.purchaseRounds?.length &&
   !order.id.startsWith("snk-");
 
+/**
+ * Pedidos que esperam a solicitação ser enviada: o booking deles está na
+ * Seleção de Booking, e não no Booking (dono, 23/12/2026).
+ */
+export async function bookingHeldIds(
+  orders: readonly Order[],
+): Promise<Set<string>> {
+  const watched = orders.filter(followsFreightBooking);
+  if (!watched.length) return new Set();
+  const released = await bookingReleasedIds(watched);
+  return new Set(watched.map((o) => o.id).filter((id) => !released.has(id)));
+}
+
+/** Onde a Seleção de Booking mostra o pedido: a solicitação dele ou a fila. */
+export async function bookingSelectionHref(
+  order: Pick<Order, "id" | "number">,
+): Promise<string> {
+  const booking = (await liveBookings()).find((b) =>
+    (b.orderIds ?? []).includes(order.id),
+  );
+  return booking
+    ? `${FREIGHT_BOOKING_PATH}/${booking.id}`
+    : `${FREIGHT_BOOKING_PATH}?q=${order.number}`;
+}
+
 /* ------------------------------------------------------------------------ */
 /* Fila e oportunidades                                                      */
 /* ------------------------------------------------------------------------ */
@@ -387,30 +412,6 @@ async function liveOrders(ids: string[]): Promise<Order[]> {
   return orders.filter(
     (o) => !o.held && isOrderOpen(o.status) && followsFreightBooking(o),
   );
-}
-
-/** Quantos pedidos esperam a Wellmix montar a solicitação (o atalho do passo). */
-export async function bookingQueueCount(): Promise<number> {
-  const [rows, live] = await Promise.all([
-    activeMilestoneOrders(["booking"]),
-    liveBookings(),
-  ]);
-  const taken = new Set(live.flatMap((b) => b.orderIds ?? []));
-  const ids = [...new Set(rows.map((r) => r.orderId))].filter(
-    (id) => !taken.has(id),
-  );
-  const orders = (await liveOrders(ids)).filter((o) => !o.sampleUrgent);
-  if (!orders.length) return 0;
-  const answered = new Set(
-    (
-      await safeList(() =>
-        getStore().list("import_steps", {
-          filter: { orderId: orders.map((o) => o.id), key: "booking" },
-        }),
-      )
-    ).map((s) => s.orderId),
-  );
-  return orders.filter((o) => !answered.has(o.id)).length;
 }
 
 /** A fila do Booking: os pedidos prontos, por grupo, com as oportunidades. */

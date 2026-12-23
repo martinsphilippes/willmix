@@ -77,6 +77,13 @@ export default async function FlowOrderStepPage({
       </div>
     );
   }
+  // Seleção de Booking (dono, 23/12/2026): a solicitação do pedido, ou a fila.
+  if (stepId(step) === "production/booking-selection") {
+    if (!target || !canViewOrder(user, target)) notFound();
+    const { bookingSelectionHref } =
+      await import("@/lib/services/freight-booking");
+    redirect(await bookingSelectionHref(target));
+  }
   // Um processo só para a arte (dono, 05/12/2026): a arte por produto.
   if (
     block === "order" &&

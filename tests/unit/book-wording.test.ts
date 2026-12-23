@@ -16,6 +16,10 @@ const SHIP_BOOKING: string[] = [
   "importFlow.ph.booking",
   "board.card.ordBooking",
   // Passo Booking do bloco Produção do menu (R8, reserva com a marítima).
+  "flow.step.production.booking-selection",
+  "flow.help.production.booking-selection",
+  "flow.bookingSelection.title",
+  "flow.bookingSelection.detail",
   "flow.step.production.booking",
   "flow.help.production.booking",
   // Marco 11 "Booking e logística" (R8, reserva com a marítima; docs/MILESTONES.md).

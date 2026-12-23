@@ -122,8 +122,10 @@ import { releaseOf } from "@/lib/milestone-release";
  * dono, 23/12/2026).
  * 28: a Produção anda junto com o Booking depois da inspeção (dono,
  * 23/12/2026).
+ * 29: a Seleção de Booking é um passo à parte, antes do Booking (dono,
+ * 23/12/2026).
  */
-export const SUMMARY_VERSION = 28;
+export const SUMMARY_VERSION = 29;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";
@@ -976,6 +978,9 @@ async function flowsOf(src: Sources) {
   const { baseKeyOf, LANE_KEYS } = await import("@/lib/purchase-lanes");
   // LPCO: lido uma vez com as fontes (loadSources).
   const lpco = src.lpco;
+  const bookingHeld = await (
+    await import("./freight-booking")
+  ).bookingHeldIds(src.orders);
   const out = new Map<string, unknown>();
   for (const order of src.orders) {
     const reqs = src.flowRequirements.get(order.id) ?? [];
@@ -994,6 +999,7 @@ async function flowsOf(src: Sources) {
           null,
         sampleOrder: reqs.find((r) => r.key === "sample_order") ?? null,
         lpco: lpco.has(order.id),
+        bookingHeld: bookingHeld.has(order.id),
         milestones: src.milestoneRows.get(order.id) ?? [],
         sealArt: sealArtApplies(
           order,

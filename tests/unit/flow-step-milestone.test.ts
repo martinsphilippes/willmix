@@ -92,4 +92,29 @@ describe("pedido no passo só com o marco (dono, 18/12/2026)", () => {
     expect(steps).toContain("production/booking");
     expect(steps).not.toContain("delivery/channel");
   });
+
+  // Seleção de Booking é um passo à parte (dono, 23/12/2026).
+  it("sem a solicitação enviada: na Seleção de Booking, fora do Booking", () => {
+    const steps = (i: OrderFlowInput) =>
+      orderFlowEntries(i)
+        .map((e) => e.step)
+        .filter((s) => s.startsWith("production/booking"));
+    const held = { ...input(["booking"]), bookingHeld: true };
+    expect(steps(held)).toEqual(["production/booking-selection"]);
+    expect(steps({ ...held, bookingHeld: false })).toEqual([
+      "production/booking",
+    ]);
+    // Antes do marco, em nenhum dos dois.
+    expect(steps({ ...input(["pre-production"]), bookingHeld: true })).toEqual(
+      [],
+    );
+    // Booking já respondido por fora da solicitação: segue no Booking.
+    const answered = input(
+      ["booking"],
+      [{ id: "i1", orderId: "o1", key: "booking", status: "submitted" }],
+    );
+    expect(steps({ ...answered, bookingHeld: true })).toEqual([
+      "production/booking",
+    ]);
+  });
 });

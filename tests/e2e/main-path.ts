@@ -190,7 +190,9 @@ async function sendFreightBooking(
   value: string,
 ) {
   const number = orderNumber.replace(/\D/g, "");
-  await page.goto("/app/production/booking-requests");
+  // Pelo endereço do passo no menu, a Seleção de Booking (dono, 23/12/2026).
+  await page.goto("/app/flow/production/booking-selection");
+  await page.waitForURL(/\/app\/production\/booking-requests/);
   const builder = page.locator(
     `[data-freight-builder]:has([data-freight-row="${number}"])`,
   );

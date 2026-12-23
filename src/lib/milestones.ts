@@ -212,7 +212,12 @@ export const MILESTONES: MilestoneDef[] = [
   m(
     "booking",
     "production",
-    ["production/booking", "production/logistics"],
+    // O Booking vem primeiro: é o passo do marco (`milestoneHomeStep`).
+    [
+      "production/booking",
+      "production/booking-selection",
+      "production/logistics",
+    ],
     ["inspection"],
     ["R8", "R17?", "R17", "R18", "R19"],
   ),

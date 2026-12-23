@@ -10,6 +10,8 @@
 - **A inspeção é do pedido, N×1** (dono, 23/12/2026, seção 7): a inspeção parcial **não cria outro pedido**. Cada pedido tem uma ou mais inspeções; cada uma guarda as quantidades inspecionadas, com o número do pedido ("#10000024 · Inspeção 1"; na solicitação, "#10000024-1"), entra inteira na solicitação de booking e segue sozinha **da Produção e da Solicitação de Booking (ao mesmo tempo) ao recebimento**, sem se juntar de novo. Os passos **até as Amostras são do pedido**. O que falta fica nele, que **volta para a Pré-produção**, sem data, até o Supplier abrir a próxima. O pedido encerra com todas as inspeções recebidas.
 - Nos testes, o booking direto passa por `releaseForBooking` (`tests/unit/setup.ts`).
 
+- **Seleção de Booking é um passo próprio** (dono, 23/12/2026): item do menu entre Produção e Booking, com esta tela. O pedido fica nela até a solicitação ser enviada e só então entra no Booking (`bookingHeldIds`); devolvida pelo agente ou cancelada, ele volta. O balão conta o que a Wellmix precisa fazer (`freight_booking`): o grupo cheio a que falta dado e a solicitação sem agente ou devolvida. O agente de carga segue respondendo no item Booking dele.
+
 <!-- fim da regra -->
 
 Depois da Inspeção aprovada, o portal junta as inspeções em containers cheios, fecha a solicitação quando a regra é atingida e a envia **sozinho** ao Operador de Carga (o agente de carga), com a ficha "Booking Request". A Wellmix acompanha e ainda pode montar à mão. A **amostra emergencial** vai direto, sozinha, como solicitação do tipo **Aéreo** (`ensureAirBookings`).
@@ -67,7 +69,7 @@ O PDF não escreve chinês: o campo em chinês diz "full text in the portal".
 
 ## 5. As telas
 
-- `/app/production/booking-requests` (Wellmix): **Montar**, um quadro por grupo com **o que o portal vai fazer** (fecha, espera até quando, pergunta a quem, ou o que falta), a sugestão, as caixas de marcar com os containers e o peso na hora, e as oportunidades; **Solicitações**, a lista.
+- `/app/production/booking-requests` (Wellmix; "Seleção de Booking" no menu, passo `production/booking-selection`): **Montar**, um quadro por grupo com **o que o portal vai fazer** (fecha, espera até quando, pergunta a quem, ou o que falta), a sugestão, as caixas de marcar com os containers e o peso na hora, e as oportunidades; **Solicitações**, a lista.
 - **O agente** abre a mesma tela pelo Booking do menu (o endereço `/app/flow/production/booking` leva para ela): uma linha por solicitação, nas abas **A responder**, **Em conferência na Wellmix**, **Confirmadas** e **Todas** (`bookingAnswerState`). Pedido com o booking aberto fora de uma solicitação aparece embaixo, com o link.
 - `/app/production/booking-requests/<id>`: no alto, a rota, a carga pronta, os containers, o peso e o CBM; depois a ficha com o PDF, a carga com a ocupação de cada container e os pedidos. Cancelar devolve os pedidos à fila (não depois de respondido).
 - **A resposta** vale para todos os pedidos: o **número**, o **documento** (obrigatório, vai para o passo Booking de cada um), a data do agendamento, **armador, navio e viagem**, a **saída (ETD)** e a **chegada (ETA)**, obrigatórios na tela, e o limite para entregar a carga, se já souber. As datas do navio são **só informação**: não mudam o ETD nem o ETA do pedido. A Wellmix valida ou recusa todos de uma vez. No pedido, o agente só acompanha: responde na solicitação.
@@ -77,7 +79,7 @@ O PDF não escreve chinês: o campo em chinês diz "full text in the portal".
 
 ## 6. A trava no passo Booking e onde está
 
-No pedido de compra (não o Master control nem os da carga do Sankhya), o passo `booking` só fica pronto com o pedido numa solicitação enviada (`primeBookingGate`, erro `freight_booking_required`). O pedido com o booking respondido antes segue como estava. Nas listas da Wellmix ("Todos no passo"), quem está no marco Booking aparece também antes da solicitação (`listed`, 23/12/2026): a trava é de quem responde.
+No pedido de compra (não o Master control nem os da carga do Sankhya), o passo `booking` só fica pronto com o pedido numa solicitação enviada (`primeBookingGate`, erro `freight_booking_required`). O pedido com o booking respondido antes segue como estava. Antes da solicitação enviada, o pedido conta na Seleção de Booking e não no Booking (dono, 23/12/2026); aberto no passo Booking, a tela da Wellmix leva à Seleção.
 
 O documento do booking (Freight Reference) é obrigatório com o número nos dois lugares, na solicitação e no passo Booking de um pedido só, inclusive na amostra emergencial e quando a Wellmix responde pelo agente (dono, 22/12/2026; `input: "text_file"` do passo `booking`, erro `file_required`).
 

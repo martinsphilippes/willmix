@@ -117,6 +117,8 @@ export default async function FlowStepPage({
       redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
     }
   }
+  // A Seleção de Booking tem a tela própria (dono, 23/12/2026).
+  if (stepId(step) === "production/booking-selection") redirect(step.href!);
   // O Booking do agente de carga são as solicitações que ele recebe (dono,
   // 22/12/2026; docs/FREIGHT_BOOKING.md, seção 5).
   if (stepId(step) === "production/booking" && user.role === "logistics")
@@ -187,35 +189,8 @@ export default async function FlowStepPage({
     stepId(step) === "order/art" && (isWellmix(user) || user.role === "agency")
       ? await (await import("@/lib/services/agency-lock")).agencyPoolCount()
       : null;
-  // Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): no
-  // passo Booking, a Wellmix monta as solicitações.
-  const freightLink =
-    stepId(step) === "production/booking" && isWellmix(user) ? (
-      <div className="mb-3" data-freight-booking-link>
-        <Alert tone="info">
-          <Link
-            href="/app/production/booking-requests"
-            className="font-medium underline"
-          >
-            {t("freightBooking.link", {
-              n: String(
-                await (
-                  await import("@/lib/services/freight-booking")
-                )
-                  .bookingQueueCount()
-                  .catch(() => 0),
-              ),
-            })}
-          </Link>
-          {" · "}
-          {t("freightBooking.linkHint")}
-        </Alert>
-      </div>
-    ) : null;
   const poolLink =
-    poolCount === null ? (
-      freightLink
-    ) : (
+    poolCount === null ? null : (
       <div className="mb-3" data-agency-pool-link>
         <Alert tone={poolCount ? "warning" : "info"}>
           <Link

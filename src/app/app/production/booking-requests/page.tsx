@@ -56,7 +56,7 @@ import { answerLabel, answerTone } from "./_answer";
 import { PeriodField } from "@/components/period-field";
 
 /*
- * Solicitações de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md). Para
+ * Seleção de Booking (dono, 21 e 23/12/2026; docs/FREIGHT_BOOKING.md). Para
  * a Wellmix, duas abas: "Montar" (a fila do Booking por Supplier, porto de
  * origem e família, com os filtros, a sugestão do portal, a ocupação na hora
  * dos marcados e as oportunidades dos próximos 7 dias) e "Solicitações"
@@ -92,7 +92,11 @@ export default async function BookingRequestsPage({
   const error = get("error");
   const header = (
     <PageHeader
-      title={t("freightBooking.title")}
+      title={t(
+        wellmix
+          ? "flow.step.production.booking-selection"
+          : "freightBooking.title",
+      )}
       subtitle={t(
         wellmix ? "freightBooking.subtitle" : "freightBooking.subtitleAgent",
       )}
@@ -526,7 +530,7 @@ export default async function BookingRequestsPage({
             ))}
           </Select>
         </label>
-        <div className="text-xs text-zinc-600">
+        <div className="text-xs text-zinc-600 lg:col-span-2">
           {t("freightBooking.filter.period")}
           <PeriodField t={t} from={filters.from} to={filters.to} />
         </div>

@@ -63,6 +63,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | Condições de pagamento                | `payment_conditions`                          | Formas de pagamento                                      |
 | Master control, Entrega N, Amostra N  | `src/lib/order-kind.ts`                       | Pedido pai e filhos                                      |
 | Solicitação de Booking                | `freight_bookings`                            | não é o Book                                             |
+| Seleção de Booking                    | passo `production/booking-selection`          | Solicitações de Booking (a tela)                         |
 
 ## Mapa dos documentos
 

@@ -258,6 +258,19 @@ export async function FlowOrderInStep({
           .shippingSummaryOf(order)
           .catch(() => null)
       : null;
+  // Antes da solicitação enviada, o pedido está na Seleção de Booking.
+  const bookingSelection =
+    wellmix && id === "production/booking" && isOrderOpen(order.status)
+      ? await (async () => {
+          const { bookingHeldIds, bookingSelectionHref } =
+            await import("@/lib/services/freight-booking");
+          if (!(await bookingHeldIds([order])).has(order.id)) return null;
+          const answered = await store.list("import_steps", {
+            filter: { orderId: order.id, key: "booking" },
+          });
+          return answered.length ? null : await bookingSelectionHref(order);
+        })()
+      : null;
   const sheetItemId = sheetLine?.item.id ?? null;
   const [requirements, supplier, customer] = await Promise.all([
     store.list("requirements", { filter: { orderId: order.id } }),
@@ -1574,6 +1587,14 @@ export async function FlowOrderInStep({
               error={notices.sheetError ?? null}
               done={notices.shippingDone ?? null}
             />
+          ) : null}
+          {bookingSelection ? (
+            <Alert tone="info">
+              <span data-booking-held="">{t("freightBooking.held")}</span>{" "}
+              <TextLink href={bookingSelection}>
+                {t("freightBooking.held.open")}
+              </TextLink>
+            </Alert>
           ) : null}
           {shippingSummary ? (
             <ShippingSummaryCard t={t} summary={shippingSummary} />

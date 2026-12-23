@@ -69,6 +69,9 @@ export type FlowEntityItem =
       products?: string[];
     };
 
+/** O passo em que o pedido espera a Solicitação de Booking ser enviada. */
+export const BOOKING_SELECTION_STEP = "production/booking-selection";
+
 /** Passos de Vendas que contam o pedido pelos produtos em aberto. */
 export const SALES_FLOW_STEPS = ["samples", "offers", "sale"] as const;
 export type SalesFlowStep = (typeof SALES_FLOW_STEPS)[number];
@@ -125,6 +128,11 @@ export interface OrderFlowInput {
    * só entra na Certificação com um passo dela já gravado (como antes).
    */
   certNeeded?: boolean;
+  /**
+   * O booking espera a solicitação ser enviada (`bookingHeldIds`): o pedido
+   * está na Seleção de Booking, e não no Booking (dono, 23/12/2026).
+   */
+  bookingHeld?: boolean;
 }
 
 /**
@@ -478,9 +486,30 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   for (const key of keys) {
     const step = flowStepOfImportKey(key);
     if (
-      step &&
-      importStepReached(order, input.milestones, stepId(step), key, steps)
+      !step ||
+      !importStepReached(order, input.milestones, stepId(step), key, steps)
     )
+      continue;
+    // Antes da solicitação enviada, o pedido está na Seleção de Booking; o
+    // booking já respondido por fora dela segue no Booking.
+    if (
+      key === "booking" &&
+      input.bookingHeld &&
+      !steps.some((s) => s.key === "booking")
+    )
+      out.push({
+        step: BOOKING_SELECTION_STEP,
+        item: {
+          kind: "case",
+          title: {
+            title: "flow.bookingSelection.title",
+            detail: "flow.bookingSelection.detail",
+            values: { n: order.number },
+          },
+        },
+        since: after,
+      });
+    else
       out.push({
         step: stepId(step),
         item: { kind: "import", key },
