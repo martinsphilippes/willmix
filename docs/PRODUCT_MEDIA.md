@@ -9,7 +9,7 @@ Dono, 23/12/2026: "termos todas as fotos dos produtos realmente de forma padroni
 - O tipo de cada arquivo sai do mapa `src/lib/product-media.ts`. **Ponto novo de envio entra no mapa** ou na lista dos que não são do produto: o teste `tests/unit/product-media-rule.test.ts` reprova o que ficar de fora.
 - Todo vídeo fica em **Vídeos**, venha de onde vier.
 - A foto trocada ou recusada continua, no fim do tipo, como **Versão anterior**. A foto de uma caixa com vários produtos aparece em cada um, com **Com outros produtos**.
-- A mesma imagem que passa de uma etapa a outra (a do Book vira foto do cadastro) aparece uma vez, com a etapa de onde veio. "Mesma" é o mesmo arquivo; duas fotos só parecidas ficam as duas.
+- A mesma imagem que passa de uma etapa a outra (a do Book vira foto do cadastro) aparece uma vez, com a etapa de onde veio. "Mesma" é o mesmo arquivo; duas fotos só parecidas ficam as duas, e a mesma foto enviada em dois tipos fica nos dois.
 - **Quem vê**: a Wellmix vê tudo. Quem é de fora e abre a ficha vê só as fotos do cadastro, como antes. A vitrine e o cliente não mudam.
 - A ficha não muda o que segura o pedido: a Ficha mestre e as 5 fotos dela continuam como estavam.
 

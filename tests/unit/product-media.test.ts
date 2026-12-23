@@ -180,6 +180,12 @@ beforeAll(async () => {
   await step(`sample_photo_scale__${redItem}`, ["bal-velha.jpg", "bal.jpg"]);
   await step(`sample_photo_water__${redItem}`, ["agua.jpg"]);
   await step(`sample_photo_package__${redItem}`, ["emb.jpg"]);
+  // A mesma foto enviada também em outro tipo aparece nos dois.
+  await step(`sample_photo_out__${redItem}`, ["emb.jpg"]);
+  for (const d of await store.list("documents", {
+    filter: { name: "emb.jpg" },
+  }))
+    await store.update("documents", d.id, { size: 9 });
   await step(`sample_video__${redItem}`, ["amostra.mp4"]);
   await step(`sample_photo_numbered__${redItem}`, ["numerada.jpg"]);
   await step(`certificate__${redItem}`, ["certificado.jpg"]);
@@ -282,7 +288,11 @@ describe("coleção do produto", () => {
         "i1.jpg inspection",
       ],
       water: ["agua.jpg sample"],
-      product: ["am1-Garrafa vermelha.jpg sampling old", "book-extra.jpg book"],
+      product: [
+        "am1-Garrafa vermelha.jpg sampling old",
+        "book-extra.jpg book",
+        "emb.jpg sample",
+      ],
       colors: ["i3.jpg inspection"],
       packaging: ["emb.jpg sample", "i2.jpg inspection"],
       label: ["i4.jpg inspection"],

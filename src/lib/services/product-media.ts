@@ -478,13 +478,15 @@ export async function productMedia(
   for (const f of all) {
     const document = docOf.get(f.id);
     if (!document || !showsMedia(f.group, document.mime)) continue;
-    // O mesmo arquivo: o mesmo documento, ou a cópia dele com igual nome e
-    // tamanho. A imagem só parecida (com e sem água na balança) não é repetida.
-    const keys = [
-      `d:${f.id}`,
-      `f:${document.name.toLowerCase()}:${document.size}`,
-    ];
-    const known = keys.map((k) => seen.get(k)).find(Boolean);
+    const group = finalGroup(f.group, document.mime);
+    const file = `${document.name.toLowerCase()}:${document.size}`;
+    // Repetida é o mesmo documento, o mesmo arquivo no mesmo tipo ou a cópia
+    // que o cadastro fez dele. A mesma foto enviada em dois tipos fica nos
+    // dois, e a só parecida (com e sem água na balança) também.
+    const known =
+      seen.get(`d:${f.id}`) ??
+      seen.get(`g:${group}:${file}`) ??
+      (f.photo ? seen.get(`f:${file}`) : undefined);
     if (known) {
       known.photo ??= f.photo ?? null;
       // Uma etapa em que ela ainda vale basta para não ser histórico.
@@ -493,14 +495,15 @@ export async function productMedia(
     }
     const item: MediaItem = {
       document,
-      group: finalGroup(f.group, document.mime),
+      group,
       source: f.source,
       order: (f.orderId && during.orders.get(f.orderId)) || null,
       photo: f.photo ?? null,
       old: !!f.old,
       shared: !!f.shared,
     };
-    for (const k of keys) seen.set(k, item);
+    for (const k of [`d:${f.id}`, `g:${group}:${file}`, `f:${file}`])
+      if (!seen.has(k)) seen.set(k, item);
     items.push(item);
   }
   return MEDIA_GROUPS.map((group) => ({
