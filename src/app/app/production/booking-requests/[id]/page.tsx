@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/function-access";
 import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -54,6 +55,7 @@ export default async function BookingRequestPage({
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${FREIGHT_BOOKING_PATH}/${id}`);
   const wellmix = isWellmix(user);
+  const manages = can(user, "freightBooking.manage");
   if (!wellmix && user.role !== "logistics") notFound();
   requireScreen(user, wellmix ? "production" : "orders");
   const detail = await bookingDetail(user, id);
@@ -408,7 +410,7 @@ export default async function BookingRequestPage({
               </div>
             ) : null}
           </Card>
-          {wellmix && booking.status === "draft" ? (
+          {manages && booking.status === "draft" ? (
             <Card title={t("freightBooking.detail.send")}>
               <form action={sendFreightBookingAction} className="space-y-2">
                 <input type="hidden" name="id" value={booking.id} />
@@ -622,7 +624,7 @@ export default async function BookingRequestPage({
               </form>
             </Card>
           ) : null}
-          {wellmix && booking.status !== "cancelled" && !detail.allSubmitted ? (
+          {manages && booking.status !== "cancelled" && !detail.allSubmitted ? (
             <Card title={t("freightBooking.detail.cancel")}>
               <form action={cancelFreightBookingAction} className="space-y-2">
                 <input type="hidden" name="id" value={booking.id} />

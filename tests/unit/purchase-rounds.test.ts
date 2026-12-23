@@ -899,6 +899,15 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     const early = (await ship.orderShippingView(supplierA, brazil.id))!;
     expect(early.units.every((u) => !u.approved)).toBe(true);
     expect(early.missing).toContain("approval");
+    // Quem valida os dados e as caixas é quem tem a ação (dono, 23/12/2026).
+    const { attachAccess } = await import("@/lib/auth/access-cache");
+    for (const actions of [[], ["inspection.validate"]]) {
+      const operator = { ...admin, id: "op-acao", role: "operator" } as User;
+      attachAccess(operator, { screens: ["orders"], actions });
+      expect(
+        (await ship.orderShippingView(operator, brazil.id))?.canReview,
+      ).toBe(actions.length > 0);
+    }
     await expect(
       ship.addShippingBox(supplierA, brazil.id, {
         items: [

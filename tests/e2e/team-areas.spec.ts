@@ -102,7 +102,10 @@ test("Áreas: cadastro em massa só das que faltam, área da pessoa e desativar"
   ).toContainText(`Área criada: ${named("Marketing")} (cadastro em massa)`);
 
   // A área da pessoa em Editar acessos e na coluna "Área" da lista.
-  await page.goto("/app/team");
+  // Pela busca: a lista mostra 15 por página, e os logins criados pelos
+  // outros testes levam o Otávio para a página seguinte.
+  const OTAVIO = "/app/team?q=operador@wellmix.com";
+  await page.goto(OTAVIO);
   const otavioId = (await page
     .locator("[data-team-member]", { hasText: "Otávio Operador" })
     .getAttribute("data-team-member"))!;
@@ -118,7 +121,7 @@ test("Áreas: cadastro em massa só das que faltam, área da pessoa e desativar"
     await expect(page.locator("[data-team-saved]")).toBeVisible();
   };
   await setArea(named("Comex"));
-  await page.goto("/app/team");
+  await page.goto(OTAVIO);
   await expect(
     page.locator(`[data-team-member-area="${otavioId}"]`),
   ).toHaveText(named("Comex"));
@@ -150,7 +153,7 @@ test("Áreas: cadastro em massa só das que faltam, área da pessoa e desativar"
   await page.waitForURL(/saved=area_activated/);
   await expect(row(named("Comex"))).toHaveAttribute("data-area-active", "1");
   await setArea(null);
-  await page.goto("/app/team");
+  await page.goto(OTAVIO);
   await expect(
     page.locator(`[data-team-member-area="${otavioId}"]`),
   ).toHaveText("—");

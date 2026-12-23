@@ -1,5 +1,6 @@
 import "server-only";
 
+import { can } from "@/lib/auth/function-access";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import {
   getStore,
@@ -34,10 +35,15 @@ export async function inquiryRowsOf(
   return rows.length ? rows : [request];
 }
 
-/** Quem pode travar: o Analista ou o Assistente de compras. */
+/**
+ * Quem pode travar: quem tem a ação "Cadastrar produto" (dono, 23/12/2026;
+ * de fábrica, o Analista e o Assistente de compras). O administrador só com
+ * uma das duas funções, como antes: quem trava é o analista do pedido.
+ */
 export const canLockRegistration = (user: User) =>
-  isWellmix(user) &&
-  (user.functions ?? []).some((f) => PURCHASING_FUNCTIONS.includes(f));
+  isAdmin(user)
+    ? (user.functions ?? []).some((f) => PURCHASING_FUNCTIONS.includes(f))
+    : can(user, "product.register");
 
 /**
  * Quem libera a trava de outra pessoa: o administrador e o gestor de quem

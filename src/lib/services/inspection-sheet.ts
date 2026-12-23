@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/function-access";
 import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
@@ -346,7 +347,7 @@ export async function inspectionSheetView(
     awaitingOpen,
     // Conferência cega (dono, 20/12/2026): quem é de fora não vê o portal.
     blind: !isWellmix(user) && !gp,
-    canReview: live && (isWellmix(user) || gp),
+    canReview: live && (gp || can(user, "inspection.validate")),
     gp,
     gated,
     awaitingConformity: false,

@@ -414,7 +414,9 @@ for (const [name, viewport] of SIZES)
   }) => {
     await page.setViewportSize(viewport);
     await login(page, "admin@wellmix.com");
-    await page.goto("/app/team");
+    // Pela busca: a lista mostra 15 por página, e os logins criados pelos
+    // outros testes levam o operador para a página seguinte.
+    await page.goto("/app/team?q=operador@wellmix.com");
     const opId = await page
       .locator('tr[data-team-member]:has-text("operador@wellmix.com")')
       .first()

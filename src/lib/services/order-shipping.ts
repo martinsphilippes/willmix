@@ -1,7 +1,8 @@
 import "server-only";
 
+import { can } from "@/lib/auth/function-access";
 import { isRoundsParent } from "@/lib/purchase-rounds";
-import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
+import { ForbiddenError } from "@/lib/auth/permissions";
 import {
   getStore,
   type InspectionEvidenceReview,
@@ -465,7 +466,7 @@ export async function orderShippingView(
     // inspeção pode ter sido dada como feita fora dele).
     // Só o Supplier do pedido preenche (dono, 23/12/2026).
     canFill: live && !sheet.awaitingOpen && isOrderSupplier(user, order),
-    canReview: live && (isWellmix(user) || sheet.gp),
+    canReview: live && (sheet.gp || can(user, "inspection.validate")),
     gp: sheet.gp,
   };
 }

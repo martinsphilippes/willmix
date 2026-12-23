@@ -189,7 +189,7 @@ export default async function AgencyPoolPage({
                     <Td>
                       {extensionCell(row)}
                       {/* A Wellmix decide; nunca quem pediu (D6b). */}
-                      {view.wellmix && pending && !row.mine ? (
+                      {view.decides && pending && !row.mine ? (
                         <form
                           action={decideAgencyExtensionAction}
                           className="mt-2 flex flex-wrap gap-2"

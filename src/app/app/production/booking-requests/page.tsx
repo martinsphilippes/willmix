@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/function-access";
 import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -605,7 +606,7 @@ export default async function BookingRequestsPage({
                       })
                     : t("freightBooking.suggestion.none")}
                 </div>
-                {container ? (
+                {container && can(user, "freightBooking.manage") ? (
                   <FreightBookingBuilder
                     groupKey={g.key}
                     rows={g.candidates}

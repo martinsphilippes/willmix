@@ -336,3 +336,22 @@ Pedido do dono: em `/app/team?tab=functions`, "não conseguimos ver, marcar ou d
 - **Financeiro**: Fluxo de caixa e Painel do dono pediam as telas Financeiro e Painéis juntas; agora só a do Financeiro, como o menu.
 - **Funções iguais**: a tela avisa quando a função tem as mesmas telas e ações de outra. O Assistente de compras copia o Analista (docs/INQUIRY_ORDER.md, 18.3) até ter acesso próprio; antes, salvar qualquer função congelava essa cópia (`FunctionDef.follows`, `writeDefs`).
 - **Link novo no menu** precisa da caixa em `MENU_LINK_GROUPS`: o teste `tests/unit/menu-links.test.ts` reprova o que faltar.
+
+## 18. Ações que faltavam em Funções e acessos (dono, 23/12/2026)
+
+Quatro atos eram de qualquer pessoa da equipe com a tela (ou de função fixa no código) e ganharam a caixa em "Ações". O dono pediu que nascessem marcadas para quem já podia.
+
+| Ação                                         | Chave                    | Nasce com quem                              |
+| -------------------------------------------- | ------------------------ | ------------------------------------------- |
+| Validar a inspeção e os dados de embarque    | `inspection.validate`    | tem a tela Pedidos (`orders`)               |
+| Autorizar a postergação da agência           | `agencyExtension.decide` | tem a tela Pedidos (`orders`)               |
+| Montar e enviar a Solicitação de Booking     | `freightBooking.manage`  | tem a tela Produção (`production`)          |
+| Cadastrar produto (iniciar a trava e gravar) | `product.register`       | Analista de compras e Assistente de compras |
+
+- **Função gravada antes**: vale a tela que ela tem gravada (`ACTION_FROM_SCREEN`), não o padrão do código, até o administrador salvar a função.
+- **Sem a ação**: os botões somem e o servidor recusa. Na Solicitação de Booking, enviar e cancelar; validar a resposta do agente segue a regra do passo Booking.
+- **Pendências**: a da Solicitação de Booking vai para quem tem a ação. As da inspeção e dos dados de embarque seguem com quem as recebia e agora pedem também a ação (`Task.needs`). A de Cadastrar produto segue a tela.
+- **Cadastrar produto**: quem cadastra fica com a Pre-order, e criar o pedido continua só com Compras (docs/INQUIRY_ORDER.md, 18.3 e 18.4). O administrador só inicia o cadastro com a função de compras, como antes.
+- **O GP** continua validando a inspeção dos books dele, sem depender da função.
+- A aprovação das fotos da amostra (`sample_review`) continua com a regra do item, sem caixa própria.
+- Teste: `tests/unit/screen-actions.test.ts`.

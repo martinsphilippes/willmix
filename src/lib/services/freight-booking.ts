@@ -1,5 +1,6 @@
 import "server-only";
 
+import { assertCan } from "@/lib/auth/function-access";
 import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { ownsParty } from "@/lib/auth/profile-view";
 import {
@@ -867,7 +868,7 @@ export async function saveSeaBooking(
     cargoReadyAt?: string | null;
   },
 ): Promise<FreightBooking> {
-  if (user) assertWellmix(user);
+  if (user) assertCan(user, "freightBooking.manage");
   const store = getStore();
   const current = input.id
     ? await store.get("freight_bookings", input.id)
@@ -1014,7 +1015,7 @@ export async function sendBooking(
   user: User | null,
   id: string,
 ): Promise<FreightBooking> {
-  if (user) assertWellmix(user);
+  if (user) assertCan(user, "freightBooking.manage");
   const store = getStore();
   const booking = await store.get("freight_bookings", id);
   if (!booking || booking.status !== "draft")
@@ -1070,7 +1071,7 @@ export async function cancelBooking(
   user: User,
   id: string,
 ): Promise<FreightBooking> {
-  assertWellmix(user);
+  assertCan(user, "freightBooking.manage");
   const store = getStore();
   const booking = await store.get("freight_bookings", id);
   if (!booking || booking.status === "cancelled")
@@ -1171,7 +1172,7 @@ export async function setBookingAgent(
   logisticsId: string | null,
   cargoReadyAt: string | null = null,
 ): Promise<FreightBooking> {
-  assertWellmix(user);
+  assertCan(user, "freightBooking.manage");
   const store = getStore();
   const booking = await store.get("freight_bookings", id);
   if (!booking || booking.status !== "draft")

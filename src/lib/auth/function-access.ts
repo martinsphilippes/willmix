@@ -63,6 +63,9 @@ export const ACTION_GROUPS = [
       // Books (dono, 23/11/2026; docs/BOOKING.md, "Travar books"): ver todos
       // os books, com quem está cada um, e liberar a trava de qualquer pessoa.
       "booking.supervise",
+      // Cadastrar produto (dono, 23/12/2026; docs/EQUIPE_ACESSOS.md, seção
+      // 18): iniciar o cadastro da Pre-order, gravar e cadastrar.
+      "product.register",
     ],
   },
   {
@@ -73,6 +76,11 @@ export const ACTION_GROUPS = [
       "contract.sign",
       "order.cancel",
       "realMedia.approve",
+      // Atos que toda a equipe com a tela fazia e ganharam a ação própria
+      // (dono, 23/12/2026; docs/EQUIPE_ACESSOS.md, seção 18).
+      "inspection.validate",
+      "agencyExtension.decide",
+      "freightBooking.manage",
       // Aprovações do mapa no fim dos marcos (dono, 14/11/2026;
       // docs/MILESTONES.md).
       "approve.productManager",
@@ -109,6 +117,18 @@ export type ActionKey = (typeof ACTION_GROUPS)[number]["actions"][number];
 export const ACTION_KEYS: readonly ActionKey[] = ACTION_GROUPS.flatMap(
   (g) => g.actions as readonly ActionKey[],
 );
+/**
+ * Ações novas que nascem com quem já abria a tela (dono, 23/12/2026): na
+ * função gravada antes delas, vale a tela que ela tem gravada, e não o
+ * padrão do código. Assim ninguém ganha nem perde nada até o administrador
+ * salvar a função.
+ */
+export const ACTION_FROM_SCREEN: Partial<Record<ActionKey, Screen>> = {
+  "inspection.validate": "orders",
+  "agencyExtension.decide": "orders",
+  "freightBooking.manage": "production",
+};
+
 /** Funções de fábrica que têm a tela (para o padrão das ações = quem já fazia). */
 const withScreen = (...screens: Screen[]): WellmixFunction[] =>
   WELLMIX_FUNCTIONS.filter((f) =>
@@ -183,6 +203,14 @@ function defaultHolders(action: ActionKey): readonly WellmixFunction[] {
     // libera para o cargo de gerente em Funções e acessos.
     case "booking.supervise":
       return ["purchasing_director"];
+    case "inspection.validate":
+    case "agencyExtension.decide":
+      return withScreen("orders");
+    case "freightBooking.manage":
+      return withScreen("production");
+    // Quem já podia iniciar o cadastro da Pre-order (dono, 16/12/2026).
+    case "product.register":
+      return ["buyer"];
     // Assinar o contrato pela Wellmix: só as diretorias (decisão do dono,
     // 13/11/2026; mapa do processo, P11: a Diretoria de compras aprova). O
     // administrador muda em Equipe → Funções e acessos.
@@ -362,15 +390,21 @@ function storedActions(
   key: WellmixFunction,
   actions: unknown,
   known: unknown,
+  screens: readonly Screen[],
 ): ActionKey[] {
   const knownList = Array.isArray(known)
     ? (known as unknown[]).filter((a): a is string => typeof a === "string")
     : LEGACY_ACTIONS;
   const saved = validActions(actions);
-  const fresh = defaultActionsFor(key).filter(
-    (a) => !knownList.includes(a) && !saved.includes(a),
+  const defaults = defaultActionsFor(key);
+  return ACTION_KEYS.filter(
+    (a) =>
+      saved.includes(a) ||
+      (!knownList.includes(a) &&
+        (ACTION_FROM_SCREEN[a]
+          ? screens.includes(ACTION_FROM_SCREEN[a])
+          : defaults.includes(a))),
   );
-  return ACTION_KEYS.filter((a) => saved.includes(a) || fresh.includes(a));
 }
 
 /** Telas gravadas mais as novas (que a função ainda não conhecia) pelo padrão. */
@@ -458,17 +492,18 @@ export function resolveFunctions(stored: unknown): FunctionDef[] {
   const saved = new Map(list.map((f) => [f.key, f]));
   const builtins = WELLMIX_FUNCTIONS.map((key): FunctionDef => {
     const s = saved.get(key);
+    const screens =
+      s?.screens !== undefined
+        ? storedScreens(key, s.screens, s.knownScreens)
+        : [...FUNCTION_SCREENS[key]];
     return {
       key,
       name: typeof s?.name === "string" && s.name.trim() ? s.name.trim() : null,
       builtin: true,
-      screens:
-        s?.screens !== undefined
-          ? storedScreens(key, s.screens, s.knownScreens)
-          : [...FUNCTION_SCREENS[key]],
+      screens,
       actions:
         s?.actions !== undefined
-          ? storedActions(key, s.actions, s.knownActions)
+          ? storedActions(key, s.actions, s.knownActions, screens)
           : defaultActionsFor(key),
       baseOff: validBaseOff(s?.baseOff),
       linksOff: validLinksOff(s?.linksOff),
@@ -491,16 +526,33 @@ export function resolveFunctions(stored: unknown): FunctionDef[] {
   }
   const custom = list
     .filter((f) => isCustomFunctionKey(f.key))
-    .map((f): FunctionDef => ({
-      key: f.key,
-      name: typeof f.name === "string" && f.name.trim() ? f.name.trim() : f.key,
-      builtin: false,
-      screens: inheritUnknown(validScreens(f.screens), knownOf(f.knownScreens)),
-      actions: validActions(f.actions),
-      baseOff: validBaseOff(f.baseOff),
-      linksOff: validLinksOff(f.linksOff),
-      archived: !!f.archived,
-    }));
+    .map((f): FunctionDef => {
+      const screens = inheritUnknown(
+        validScreens(f.screens),
+        knownOf(f.knownScreens),
+      );
+      const known = Array.isArray(f.knownActions)
+        ? (f.knownActions as unknown[])
+        : LEGACY_ACTIONS;
+      const saved = validActions(f.actions);
+      return {
+        key: f.key,
+        name:
+          typeof f.name === "string" && f.name.trim() ? f.name.trim() : f.key,
+        builtin: false,
+        screens,
+        actions: ACTION_KEYS.filter(
+          (a) =>
+            saved.includes(a) ||
+            (!known.includes(a) &&
+              !!ACTION_FROM_SCREEN[a] &&
+              screens.includes(ACTION_FROM_SCREEN[a])),
+        ),
+        baseOff: validBaseOff(f.baseOff),
+        linksOff: validLinksOff(f.linksOff),
+        archived: !!f.archived,
+      };
+    });
   return [...builtins, ...custom];
 }
 

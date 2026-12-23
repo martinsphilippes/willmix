@@ -175,6 +175,18 @@ export const pt = {
   "bookingLots.col.workedCount": "Itens trabalhados",
   "bookingLots.col.workedShare": "% trabalhado",
   "bookingLots.col.actions": "Ações",
+  "action.inspection.validate": "Validar a inspeção e os dados de embarque",
+  "action.desc.inspection.validate":
+    "Diz Sim ou Não a cada evidência e valida, devolve ou reprova o produto no relatório de inspeção; valida ou devolve os dados do pedido para o booking e as caixas das amostras.",
+  "action.agencyExtension.decide": "Autorizar a postergação da agência",
+  "action.desc.agencyExtension.decide":
+    "No Bolsão das agências, autoriza ou não o prazo a mais que a agência pediu.",
+  "action.freightBooking.manage": "Montar e enviar a Solicitação de Booking",
+  "action.desc.freightBooking.manage":
+    "Junta os pedidos inspecionados, escolhe o agente de carga, envia e cancela a solicitação. Sem esta ação, a tela é só para consulta.",
+  "action.product.register": "Cadastrar produto",
+  "action.desc.product.register":
+    "Inicia o cadastro da Pre-order (que fica com quem iniciou), grava e cadastra os produtos. Precisa também da tela Cadastrar produto. Criar o pedido depois continua só com Compras.",
   "action.booking.supervise": "Supervisionar os books",
   "action.desc.booking.supervise":
     "Vê todos os books, também os travados por um analista, com quem está cada um, há quanto tempo e o prazo; libera a trava de qualquer pessoa.",
@@ -348,6 +360,18 @@ export const en: typeof pt = {
   "bookingLots.col.workedCount": "Worked items",
   "bookingLots.col.workedShare": "% worked",
   "bookingLots.col.actions": "Actions",
+  "action.inspection.validate": "Validate the inspection and the shipping data",
+  "action.desc.inspection.validate":
+    "Says Yes or No to each evidence and validates, returns or rejects the product in the inspection report; validates or returns the order data for the booking and the sample cartons.",
+  "action.agencyExtension.decide": "Authorize the agency extension",
+  "action.desc.agencyExtension.decide":
+    "In the agency pool, authorizes or denies the extra time the agency asked for.",
+  "action.freightBooking.manage": "Build and send the Booking Request",
+  "action.desc.freightBooking.manage":
+    "Groups the inspected orders, picks the freight agent, sends and cancels the request. Without this action the screen is read only.",
+  "action.product.register": "Register products",
+  "action.desc.product.register":
+    "Starts the registration of the Pre-order (which stays with whoever started it), saves and registers the products. Also needs the Register product screen. Creating the order afterwards stays with Purchasing only.",
   "action.booking.supervise": "Supervise the books",
   "action.desc.booking.supervise":
     "Sees every book, including those locked by an analyst, who has each one, for how long and the deadline; releases anyone's lock.",
@@ -512,6 +536,18 @@ export const zh: typeof pt = {
   "bookingLots.col.workedCount": "已处理条目",
   "bookingLots.col.workedShare": "已处理比例",
   "bookingLots.col.actions": "操作",
+  "action.inspection.validate": "审核验货和装运数据",
+  "action.desc.inspection.validate":
+    "对每项证据选择是或否，并在验货报告中批准、退回或否决产品；审核或退回订舱所需的订单数据和样品纸箱。",
+  "action.agencyExtension.decide": "批准设计公司延期",
+  "action.desc.agencyExtension.decide":
+    "在设计公司池中批准或拒绝其申请的延期。",
+  "action.freightBooking.manage": "制作并发送订舱申请",
+  "action.desc.freightBooking.manage":
+    "合并已验货的订单，选择货代，发送和取消申请。没有此操作时页面仅供查看。",
+  "action.product.register": "登记产品",
+  "action.desc.product.register":
+    "开始登记 Pre-order（由开始者负责），保存并登记产品。还需要“登记产品”页面。之后创建订单仍仅限采购部门。",
   "action.booking.supervise": "监管 Book",
   "action.desc.booking.supervise":
     "可查看所有 Book（包括被分析员锁定的）、各自由谁处理、已处理多久及期限；可释放任何人的锁定。",
