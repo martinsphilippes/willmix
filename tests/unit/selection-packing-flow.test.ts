@@ -325,7 +325,6 @@ describe("gravar escolha com embalagens e variações", () => {
     });
     const { approveQuoteSample } = await import("./helpers/sampling");
     await approveQuoteSample(quote.id, response.id);
-    const users = await store.list("users");
     const approved = await closeQuoteWith(admin, quote.id, response.id);
     const created = await store.list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
