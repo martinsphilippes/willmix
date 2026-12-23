@@ -57,7 +57,7 @@ export const pt = {
     "Abre a reposição de um produto ativo (produto, quantidade e data desejada) na tela Reposição.",
   "strategy.title": "Estratégia de compra",
   "strategy.subtitle":
-    "Um produto por linha: cote com o fornecedor da última compra ou com outros parceiros, ou faça o pedido direto. Confira o resumo e confirme o envio; a Pre-order de compra vai na hora e a Diretoria de compras aprova a vencedora (e o pedido direto).",
+    "A reposição aparece em blocos por fornecedor e família, com as datas como programações; Trade Sales, por solicitação. A Pre-order de compra vai na hora e a Diretoria de compras aprova a vencedora.",
   "strategy.waiting": "Esperando a escolha ({n})",
   "strategy.noProduct": "Produto fora do catálogo",
   "strategy.noProductHint":
@@ -359,7 +359,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Opens the replenishment of an active product (product, quantity and desired date) on the Replenishment screen.",
   "strategy.title": "Purchase strategy",
   "strategy.subtitle":
-    "One product per line: quote with the last purchase's supplier or with other partners, or place the direct order. Check the summary and confirm the send; the Purchase Pre-order goes out at once and the Purchasing board approves the winner (and the direct order).",
+    "Replenishment appears in blocks by supplier and family, with the dates as schedules; Trade Sales, by request. The Purchase Pre-order goes out at once and the Purchasing board approves the winner.",
   "strategy.waiting": "Waiting for a choice ({n})",
   "strategy.noProduct": "Product not in the catalog",
   "strategy.noProductHint":
@@ -658,7 +658,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "在“补货”页面为在售产品发起补货（产品、数量和期望日期）。",
   "strategy.title": "采购策略",
   "strategy.subtitle":
-    "每行一个产品：向上次采购的供应商或其他合作伙伴 Pre-order，或直接下单。核对摘要并确认发送；Pre-order 立即发出，由采购总监批准中选方（以及直接下单）。",
+    "补货按供应商和产品族分块显示，日期即交货计划；Trade Sales 按申请显示。Pre-order 立即发出，由采购总监批准中选方。",
   "strategy.waiting": "等待选择（{n}）",
   "strategy.noProduct": "不在目录中的产品",
   "strategy.noProductHint": "选择策略前，请先登记产品（或将订货关联到产品）。",

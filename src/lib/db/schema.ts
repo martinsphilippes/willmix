@@ -4756,6 +4756,13 @@ export interface PurchaseQuoteItem {
    * do book; a vencedora vira a solicitação ligada a ele.
    */
   book?: BookingDemandSource | null;
+  /**
+   * A quantidade e a programação são as do bloco da Estratégia de compra,
+   * ajustadas para os containers fecharem (dono, 23/12/2026;
+   * docs/PURCHASE_DEMAND.md): não se refazem pela soma das demandas e a
+   * programação passa para a Pre-order.
+   */
+  planned?: boolean;
 }
 
 /** Por que a Wellmix precisa definir o inner do item da cotação. */
@@ -5124,7 +5131,28 @@ export interface StrategySendRecipient {
   at: string;
 }
 
+/**
+ * O bloco da Estratégia de compra que foi para a cotação (dono, 23/12/2026;
+ * docs/PURCHASE_DEMAND.md): o fornecedor, a família e a quantidade de cada
+ * produto em cada programação, já ajustadas para os containers. As
+ * reposições de origem ficam como estão.
+ */
+export interface StrategyBlockPlan {
+  supplierId: string | null;
+  supplierName: string | null;
+  familyCode: string | null;
+  familyName: string | null;
+  items: Array<{
+    productId: string;
+    quantity: number;
+    unit: string;
+    schedule: RequestSchedule | null;
+  }>;
+}
+
 export interface StrategySendLine {
+  /** O bloco por fornecedor e família; ausente = a solicitação inteira. */
+  plan?: StrategyBlockPlan;
   /** A demanda (encomenda ou reposição): a 1ª da solicitação. */
   demandId: string;
   /**

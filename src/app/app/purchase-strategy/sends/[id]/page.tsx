@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
+import { planTitle } from "../../_components/strategy-block-view";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { productNameText } from "@/i18n";
 import { errorTextFor } from "@/i18n/error-text";
@@ -149,6 +150,9 @@ export default async function StrategySendPage({
             .map((id) => demands.find((d) => d.id === id)?.productName)
             .filter((n): n is string => !!n)
             .map((n) => productNameText(t, n));
+          // O bloco (dono, 23/12/2026): o fornecedor e a família no título e
+          // os produtos sem repetir embaixo.
+          const unique = [...new Set(names)];
           const quote = line.quoteId
             ? quotes.find((q) => q.id === line.quoteId)
             : null;
@@ -157,9 +161,11 @@ export default async function StrategySendPage({
               <section data-strategy-send-line={line.demandId}>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <h2 className="text-sm font-semibold text-zinc-900">
-                    {names.join(", ") || "—"}
+                    {line.plan
+                      ? planTitle(line.plan, t)
+                      : names.join(", ") || "—"}
                   </h2>
-                  {demand ? (
+                  {demand && !line.plan ? (
                     <Link
                       href={`/app/requests/${demand.id}`}
                       className={`${linkClass} text-xs`}
@@ -175,6 +181,18 @@ export default async function StrategySendPage({
                     {t(`strategy.choice.${line.choice}` as DictionaryKey)}
                   </Badge>
                 </div>
+                {line.plan ? (
+                  <p
+                    className="mt-1 text-xs text-zinc-600"
+                    title={unique.join(", ")}
+                    data-strategy-send-plan={line.plan.items.length}
+                  >
+                    {unique.slice(0, 6).join(", ")}
+                    {unique.length > 6
+                      ? ` ${t("strategy.sent.more", { n: unique.length - 6 })}`
+                      : ""}
+                  </p>
+                ) : null}
                 {quote ? (
                   <p className="mt-1 text-xs text-zinc-700">
                     {t("strategy.send.quote", { n: quote.number })} ·{" "}

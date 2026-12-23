@@ -146,6 +146,7 @@ import * as strategySend from "./strategy-send";
 import * as strategyPacking from "./strategy-packing";
 import * as requestFix from "./request-fix";
 import * as strategyCard from "./strategy-card";
+import * as strategyBlock from "./strategy-block";
 import * as supplierRequestNegotiation from "./supplier-request-negotiation";
 import * as purchaseOrder from "./purchase-order";
 import * as purchaseSequence from "./purchase-sequence";
@@ -364,6 +365,7 @@ export const modulesPt = {
   ...strategyPacking.pt,
   ...requestFix.pt,
   ...strategyCard.pt,
+  ...strategyBlock.pt,
   ...supplierRequestNegotiation.pt,
   ...purchaseOrder.pt,
   ...purchaseSequence.pt,
@@ -588,6 +590,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...strategyPacking.en,
   ...requestFix.en,
   ...strategyCard.en,
+  ...strategyBlock.en,
   ...supplierRequestNegotiation.en,
   ...purchaseOrder.en,
   ...purchaseSequence.en,
@@ -812,6 +815,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...strategyPacking.zh,
   ...requestFix.zh,
   ...strategyCard.zh,
+  ...strategyBlock.zh,
   ...supplierRequestNegotiation.zh,
   ...purchaseOrder.zh,
   ...purchaseSequence.zh,

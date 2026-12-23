@@ -1098,6 +1098,68 @@ export async function openReplenishment(
 }
 
 /**
+ * O bloco da Estratégia de compra (fornecedor e família; dono, 23/12/2026)
+ * com a reposição do produto: abre a tela dele e deixa na cotação só o
+ * produto, numa programação só, com `cartons` caixas ou um container cheio (as reposições de outros
+ * testes no mesmo bloco ficam com zero ou desmarcadas).
+ */
+export async function openStrategyBlock(
+  page: Page,
+  product: string,
+  cartons?: string,
+) {
+  await page.goto("/app/purchase-strategy");
+  const links = page.locator("[data-strategy-block-link] a[data-item-name]");
+  await expect(links.first()).toBeVisible();
+  const hrefs = await links.evaluateAll((list) =>
+    list.map((a) => a.getAttribute("href")!),
+  );
+  const row = page.locator("[data-strategy-block-row]", { hasText: product });
+  for (const href of hrefs) {
+    await page.goto(href);
+    await expect(page.locator("[data-strategy-block]")).toBeVisible();
+    if (await row.count()) break;
+  }
+  await expect(row).toHaveCount(1);
+  // A última programação em que o produto tem quantidade.
+  const cells = row.locator("[data-strategy-block-cell]");
+  let column = -1;
+  for (let i = 0; i < (await cells.count()); i++)
+    if ((await cells.nth(i).inputValue()) !== "0")
+      column = Number(
+        (await cells.nth(i).getAttribute("data-strategy-block-cell"))!.split(
+          ":",
+        )[1],
+      );
+  expect(column).toBeGreaterThanOrEqual(0);
+  const heads = page.locator("[data-strategy-block-column]");
+  for (let i = 0; i < (await heads.count()); i++)
+    if (i !== column)
+      await heads.nth(i).locator('input[type="checkbox"]').uncheck();
+  const others = page.locator(`[data-strategy-block-cell$=":${column}"]`);
+  for (let i = 0; i < (await others.count()); i++)
+    await others.nth(i).fill("0");
+  // Sem o número de caixas: 99% de um container (com caixa e CBM), ou o que
+  // já está (sem eles, o produto fica fora da conta).
+  const share = row.locator("[data-strategy-block-share]");
+  if (cartons) await row.locator("[data-strategy-block-cell]").fill(cartons);
+  else if (await share.count()) await share.fill("99");
+  return row;
+}
+
+/** Abre a cotação do bloco e devolve o id dela. */
+export async function sendStrategyBlock(page: Page): Promise<string> {
+  await clickPastOccupancyGate(
+    page,
+    page.locator("[data-strategy-block-send]"),
+  );
+  await page.waitForURL(/\/app\/purchase-strategy\/sends\/[^/?]+\?done=1/);
+  return (await page
+    .locator("[data-strategy-send-quote]")
+    .getAttribute("data-strategy-send-quote"))!;
+}
+
+/**
  * "Enviar" da Nova solicitação (TS e Venda) com a trava da ocupação dos
  * containers (dono, 07/12/2026): com todos os containers de 98% a 100%, o
  * aviso abre e o teste segue pelo "Enviar assim mesmo". Abaixo de 98% o

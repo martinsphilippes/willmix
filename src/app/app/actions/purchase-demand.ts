@@ -391,6 +391,68 @@ export async function sendStrategyAction(
   redirect(target);
 }
 
+/** AAAA-MM-DD, ou vazia (a reposição sem data). */
+const BLOCK_DATE = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/);
+const BLOCK_PAYLOAD = z.object({
+  key: z.string().min(1).max(160),
+  demandIds: z.array(ID).min(1).max(1000),
+  columns: z
+    .array(z.object({ from: BLOCK_DATE, to: BLOCK_DATE }))
+    .min(1)
+    .max(120),
+  rows: z
+    .array(
+      z.object({
+        productId: ID,
+        pieces: z.array(z.number().int().min(0).max(1e9)).max(120),
+      }),
+    )
+    .min(1)
+    .max(1000),
+  recipientIds: z.array(ID).min(1).max(200),
+  note: z.string().trim().max(2000).nullable(),
+});
+
+/**
+ * Bloco da Estratégia de compra (fornecedor e família; dono, 23/12/2026) →
+ * "Abrir a cotação". Deu certo: o resultado por destinatário.
+ */
+export async function sendStrategyBlockAction(
+  _prev: StrategySendState,
+  form: FormData,
+): Promise<StrategySendState> {
+  const user = await requireUser();
+  let target: string;
+  try {
+    assertScreen(user, "purchaseStrategy");
+    const payload = BLOCK_PAYLOAD.parse(JSON.parse(str(form, "payload")));
+    const { sendStrategyBlock } =
+      await import("@/lib/services/strategy-blocks");
+    const send = await sendStrategyBlock(
+      user,
+      { ...payload, note: payload.note || null },
+      await getT(),
+    );
+    target = `/app/purchase-strategy/sends/${send.id}?done=1`;
+  } catch (error) {
+    const code =
+      error instanceof SyntaxError
+        ? "invalid_input"
+        : errorCode("/app/purchase-strategy", error);
+    return {
+      ok: false,
+      error: code,
+      message: errorTextFor(await getT(), code, [
+        "strategy.error",
+        "reqBatch.error",
+      ]),
+      at: new Date().toISOString(),
+    };
+  }
+  revalidatePath("/app", "layout");
+  redirect(target);
+}
+
 /** Resultado do envio → "Tentar de novo": só quem ficou de fora ou deu erro. */
 export async function retryStrategySendAction(form: FormData) {
   const user = await requireUser();
