@@ -23,6 +23,7 @@ import {
   type User,
 } from "@/lib/db";
 import { normalizeNcm } from "@/lib/fiscal";
+import { capacityMlOf } from "@/lib/product-features";
 import { itemTypeKey } from "@/lib/booking-locks";
 import {
   OFF,
@@ -1559,6 +1560,10 @@ async function applyToProduct(
   if (patch.boxLengthCm !== undefined) sheet.lengthCm = patch.boxLengthCm;
   if (patch.material !== undefined) sheet.material = patch.material;
   if (update.ncm) sheet.ncm = update.ncm;
+  // A capacidade do formulário, que vai ao Sankhya, é também a da ficha
+  // (dono, 23/12/2026); a do book pode vir errada e ser corrigida aqui.
+  const capacityMl = capacityMlOf(values.capacity);
+  if (capacityMl !== null) sheet.capacityMl = capacityMl;
   if (Object.keys(sheet).length) {
     const { saveProductSheet } = await import("./product-sheet");
     await saveProductSheet(user, product.id, sheet);
