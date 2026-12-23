@@ -276,6 +276,19 @@ export async function openPartyTab(page: Page, tab: PartyTab) {
   }).toPass();
 }
 
+/**
+ * Abre a caixa de um botão (`QuickDialog`) e devolve a caixa aberta. O clique
+ * antes da hidratação não abre nada: tenta de novo até ela aparecer.
+ */
+export async function openQuickDialog(page: Page, button: Locator) {
+  const dialog = page.locator("dialog[open]");
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await button.click({ timeout: 2_000 });
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  return dialog;
+}
+
 /** O Salvar único da ficha (barra fixa no pé): volta com ?saved=record. */
 export async function savePartyRecord(page: Page) {
   await page.locator("[data-party-save-bar] button").click();

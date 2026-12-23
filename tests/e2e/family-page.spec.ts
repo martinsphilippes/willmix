@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { login, openPartyTab } from "./helpers";
+import { login, openPartyTab, openQuickDialog } from "./helpers";
 
 /*
  * Famílias (dono, 06/12/2026: "cada família numa página própria com abas e
@@ -9,8 +9,16 @@ import { login, openPartyTab } from "./helpers";
  * que grava todas as abas; o antigo ?edit= da lista leva para lá.
  */
 
-const tab = (page: Page, id: string) =>
-  page.locator(`[data-tab-bar] [data-tab="${id}"]`);
+/** Abre a aba; o clique antes da hidratação não troca: tenta de novo. */
+async function openTab(page: Page, id: string) {
+  const button = page.locator(`[data-tab-bar] [data-tab="${id}"]`);
+  await expect(async () => {
+    await button.click({ timeout: 2_000 });
+    await expect(button).toHaveAttribute("aria-selected", "true", {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 20_000 });
+}
 
 test("Família numa página própria: abas, um Salvar só e o ?edit= antigo", async ({
   page,
@@ -36,11 +44,11 @@ test("Família numa página própria: abas, um Salvar só e o ?edit= antigo", as
   await expect(page.locator("[data-family-save]")).toHaveCount(1);
 
   // Um campo em cada aba; um Salvar grava os dois.
-  await tab(page, "certificacoes").click();
+  await openTab(page, "certificacoes");
   const certs = page.locator('input[name="certifications"]');
   const originalCerts = await certs.inputValue();
   await certs.fill("INMETRO, E2E-FAMILIA");
-  await tab(page, "ia").click();
+  await openTab(page, "ia");
   const rules = page.locator('textarea[name="validationRules"]');
   const originalRules = await rules.inputValue();
   await rules.fill(
@@ -49,19 +57,19 @@ test("Família numa página própria: abas, um Salvar só e o ?edit= antigo", as
   await page.locator("[data-family-save]").click();
   await page.waitForURL(/\?saved=1/);
   await expect(page.locator("[data-family-saved]")).toBeVisible();
-  await tab(page, "certificacoes").click();
+  await openTab(page, "certificacoes");
   await expect(certs).toHaveValue("INMETRO, E2E-FAMILIA");
-  await tab(page, "ia").click();
+  await openTab(page, "ia");
   await expect(rules).toHaveValue(/Regra E2E da família/);
 
   // Volta como estava (as regras valem para os outros testes).
   await rules.fill(originalRules);
-  await tab(page, "certificacoes").click();
+  await openTab(page, "certificacoes");
   await certs.fill(originalCerts);
   await page.locator("[data-family-save]").click();
   await page.waitForLoadState("networkidle");
   await page.goto(`/app/registry/family/${code}`);
-  await tab(page, "certificacoes").click();
+  await openTab(page, "certificacoes");
   await expect(certs).toHaveValue(originalCerts);
 
   // O nome da família fica no mesmo formulário.
@@ -79,9 +87,9 @@ test("Mapeamento: Família nova recebe uma Categoria do grupo e o parceiro passa
   const name = `Família E2E ${Date.now().toString(36)}`;
   await login(page, "admin@wellmix.com");
   await page.goto("/app/registry/family");
-  await page.locator("[data-family-new]").click();
-  await page.locator('dialog[open] input[name="familyName"]').fill(name);
-  await page.locator("dialog[open] [data-family-create]").click();
+  const dialog = await openQuickDialog(page, page.locator("[data-family-new]"));
+  await dialog.locator('input[name="familyName"]').fill(name);
+  await dialog.locator("[data-family-create]").click();
   await page.waitForURL(/\?created=1/);
   await expect(page.locator("[data-family-done]")).toBeVisible();
   const row = page.locator("[data-family-row]", { hasText: name });
@@ -161,8 +169,10 @@ test("Suppliers da Família: na célula da lista, na página dela e na ficha do 
   ]);
   const count = page.locator(`[data-family-supplier-count="${code}"]`);
   const before = Number(await count.innerText());
-  await cell.locator("[data-family-suppliers-edit]").click();
-  const dialog = page.locator("dialog[open]");
+  const dialog = await openQuickDialog(
+    page,
+    cell.locator("[data-family-suppliers-edit]"),
+  );
   await dialog.locator("[data-family-suppliers-search]").fill(name);
   await dialog.locator(`[data-family-supplier="${id}"]`).check();
   await dialog.locator("[data-family-suppliers-save]").click();
@@ -179,7 +189,7 @@ test("Suppliers da Família: na célula da lista, na página dela e na ficha do 
 
   // Na página da família: sai pelo "×" e pelo Salvar único.
   await page.goto(`/app/registry/family/${code}`);
-  await tab(page, "suppliers").click();
+  await openTab(page, "suppliers");
   await page.locator(`[data-family-supplier-chip="${id}"] button`).click();
   await page.locator("[data-family-save]").click();
   await page.waitForURL(/\?saved=1/);
