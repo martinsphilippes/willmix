@@ -1333,11 +1333,23 @@ export async function inspectionSheetTasks(
     const orders = count.size
       ? await store.list("orders", { filter: { id: [...count.keys()] } })
       : [];
+    // Amostra com a Inspeção já encerrada pela da entrega: nada a validar.
+    const released = orders.filter((o) => o.sampleReleasedAt).map((o) => o.id);
+    const closed = new Set(
+      released.length
+        ? (
+            await store.list("order_milestones", {
+              filter: { orderId: released, key: "inspection", status: "done" },
+            })
+          ).map((m) => m.orderId)
+        : [],
+    );
     for (const order of orders)
       if (
         isOrderOpen(order.status) &&
         order.held !== true &&
-        !isRoundsParent(order)
+        !isRoundsParent(order) &&
+        !closed.has(order.id)
       )
         out.push({ order, kind: "review", count: count.get(order.id)! });
     return out;

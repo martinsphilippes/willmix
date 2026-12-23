@@ -851,9 +851,10 @@ describe("a primeira inspeção abre a Amostra (dono, 23/12/2026)", () => {
       expect(now.sampleReleasedAt).toBeTruthy();
       const state = await stateOf(o.id);
       expect(state.samples).toBe("active");
-      // "Também": o que já estava aberto na amostra segue aberto.
-      expect(state.inspection).not.toBe("done");
-      expect(state.booking).toBe("waiting");
+      // A Pré-produção e a Inspeção dela encerram, e o Booking abre.
+      expect(state["pre-production"]).toBe("done");
+      expect(state.inspection).toBe("done");
+      expect(state.booking).toBe("active");
       expect(await samplesApply(now)).toBe(true);
       const china = o.sampleIndex === 5;
       expect(stepApplies(now, "samples_brazil_received")).toBe(!china);

@@ -55,12 +55,16 @@ export const restInPreProduction = (
 
 /**
  * A Pré-produção automática está pronta: o Supplier deu ciência do início e
- * nada do pedido voltou para ela depois de uma inspeção parcial.
+ * nada do pedido voltou para ela depois de uma inspeção parcial. Na amostra
+ * normal, a primeira inspeção da entrega também a encerra (dono, 23/12/2026).
  */
 export const preProductionDone = (
   track:
     Pick<ProductionTrack, "startAckAt" | "restAwaitingAt"> | null | undefined,
-): boolean => !!track?.startAckAt && !restInPreProduction(track);
+  order: Pick<Order, "sampleReleasedAt">,
+): boolean =>
+  (!!track?.startAckAt || !!order.sampleReleasedAt) &&
+  !restInPreProduction(track);
 
 /** Um dia (ISO, meia-noite UTC) mais N dias. */
 export function addDaysIso(iso: string, days: number): string {
