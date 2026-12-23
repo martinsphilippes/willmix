@@ -6,7 +6,7 @@ No pedido de amostras, o passo Amostra tem três blocos (dados e data da retirad
 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
-- **Passo Amostra em três blocos** (dono, 22/12/2026): no passo Amostra do pedido de amostras, "Como este passo anda" com todas as partes; 1. Dados do pedido para o booking com a data da retirada, uma por pedido (`order_shipping.pickupDate`); 2. Produtos com Pedido, Nas caixas e Falta; 3. Montagem de caixas por modal, só com o produto aprovado (`shipping_box_not_approved`); com tudo aprovado, o passo `samples_picked` fecha sozinho com essa data (`closeSamplePickupIfReady`), e só então aparece o quadro "Recebimento das amostras"; nas listas do passo, o pedido só está concluído com os dados e as caixas aprovados, e o desmembrado em inspeções aparece como "Parcialmente concluído" (`src/lib/shipping-progress.ts`). Sem o envio com rastreio (seção de mesmo nome, mesmo dia): no pedido de amostras, `samples_brazil` e `samples_china` não valem (`sampleStepApplies`); depois da retirada vêm os recebimentos, as fotos reais e a devolução, e o envio segue pelo Booking e pelo embarque do pedido (`brazilSendStep`). Fotos da amostra e aprovação (dono, 20/12/2026, seção de mesmo nome): cada produto tem a foto na balança, a balança com água (opcional), o vídeo e, na amostra de sempre, a foto da embalagem, com a aprovação da Wellmix ou do GP do book (`sample_review__<item>`, reprovar com o motivo devolve as fotos ao Supplier; GP em `/app/booking/gp/<book>#amostra-pedido`; `sampleMediaSpecs`).
+- **Passo Amostra em três blocos** (dono, 22/12/2026): no passo Amostra do pedido de amostras, "Como este passo anda" com todas as partes; 1. Dados do pedido para o booking com a data da retirada, uma por pedido (`order_shipping.pickupDate`); 2. Produtos com Pedido, Nas caixas e Falta; 3. Montagem de caixas por modal, só com o produto aprovado (`shipping_box_not_approved`); com tudo aprovado, o passo `samples_picked` fecha sozinho com essa data (`closeSamplePickupIfReady`), e só então aparece o quadro "Recebimento das amostras"; nas listas do passo, o pedido só está concluído com os dados e as caixas aprovados, e o desmembrado em inspeções aparece como "Parcialmente concluído" (`src/lib/shipping-progress.ts`). Sem o envio com rastreio (seção de mesmo nome, mesmo dia): no pedido de amostras, `samples_brazil` e `samples_china` não valem (`sampleStepApplies`); depois da retirada vêm os recebimentos, as fotos reais e a devolução, e o envio segue pelo Booking e pelo embarque do pedido (`brazilSendStep`). O carregamento só espera a devolução no pedido que a tem: a emergencial que vai ao Brasil (1 a 4) não a espera (dono, 23/12/2026). Fotos da amostra e aprovação (dono, 20/12/2026, seção de mesmo nome): cada produto tem a foto na balança, a balança com água (opcional), o vídeo e, na amostra de sempre, a foto da embalagem, com a aprovação da Wellmix ou do GP do book (`sample_review__<item>`, reprovar com o motivo devolve as fotos ao Supplier; GP em `/app/booking/gp/<book>#amostra-pedido`; `sampleMediaSpecs`).
 
 <!-- fim da regra -->
 
@@ -60,7 +60,9 @@ disto.
 
 **Carregamento do container** (cartão Container na origem): no pedido com
 amostras, só depois da devolução validada pela trading
-(`samples_return_required`), porque a amostra segue com o pedido.
+(`samples_return_required`), porque a amostra segue com o pedido. A amostra
+emergencial que vai ao show room no Brasil (1 a 4) não passa pela agência e não
+tem esse passo: carrega sem esperar a devolução (dono, 23/12/2026).
 
 O cartão mostra a divisão por produto (Brasil, China, total).
 
