@@ -470,6 +470,7 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
         ? "done"
         : downPaymentStateOf(input.openRequirements),
       sealArt: input.sealArt,
+      listed: true,
     }),
     ...certKeys,
   ]);

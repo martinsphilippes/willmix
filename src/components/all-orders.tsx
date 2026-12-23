@@ -1,6 +1,10 @@
 import Link from "next/link";
 import type { Translate } from "@/i18n";
-import { childKindLabel, childSortKey } from "@/lib/order-kind";
+import {
+  childKindLabel,
+  childrenCountLabel,
+  childSortKey,
+} from "@/lib/order-kind";
 import type { User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
@@ -250,7 +254,11 @@ export async function AllOrders({
       {!child && (childrenOf.get(n.id)?.length ?? 0) > 0 ? (
         <ChildrenToggle
           id={n.id}
-          label={t("flow.list.children", { n: childrenOf.get(n.id)!.length })}
+          label={childrenCountLabel(
+            t,
+            childrenOf.get(n.id)!,
+            "flow.list.children",
+          )}
           open={
             filtered && (childrenOf.get(n.id) ?? []).some((c) => matches(c))
           }

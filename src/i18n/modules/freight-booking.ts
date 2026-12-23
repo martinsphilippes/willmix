@@ -32,6 +32,8 @@ export const pt = {
   "inspectionSplit.progress.one": "{pieces} de {total} peças em 1 inspeção",
   "inspectionSplit.progress.many": "{pieces} de {total} peças em {n} inspeções",
   "inspectionSplit.label": "Inspeção parcial",
+  "inspectionSplit.count": "{n} inspeção(ões)",
+  "inspectionSplit.partOf": "Inspeção {part} do pedido #{n}: abrir o pedido",
   "inspectionSplit.list.title": "Inspeções deste pedido",
   "inspectionSplit.list.hint":
     "Cada inspeção leva uma parte das peças e segue sozinha do Booking ao recebimento. O pedido encerra com todas recebidas.",
@@ -244,6 +246,8 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.progress.many":
     "{pieces} of {total} pieces in {n} inspections",
   "inspectionSplit.label": "Partial inspection",
+  "inspectionSplit.count": "{n} inspection(s)",
+  "inspectionSplit.partOf": "Inspection {part} of order #{n}: open the order",
   "inspectionSplit.list.title": "Inspections of this order",
   "inspectionSplit.list.hint":
     "Each inspection takes part of the pieces and goes on its own from Booking to receiving. The order closes when all are received.",
@@ -453,6 +457,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.progress.one": "1 次验货，{pieces} / {total} 件",
   "inspectionSplit.progress.many": "{n} 次验货，{pieces} / {total} 件",
   "inspectionSplit.label": "部分验货",
+  "inspectionSplit.count": "{n} 次验货",
+  "inspectionSplit.partOf": "订单 #{n} 的第 {part} 次验货：打开订单",
   "inspectionSplit.list.title": "本订单的验货",
   "inspectionSplit.list.hint":
     "每次验货带走部分件数，从订舱到收货单独推进。全部收货后订单结束。",

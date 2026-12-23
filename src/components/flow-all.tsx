@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Translate } from "@/i18n";
-import { childKindLabel } from "@/lib/order-kind";
+import { childKindLabel, childrenCountLabel } from "@/lib/order-kind";
 import { laneTurnRole } from "@/lib/purchase-lanes";
 import {
   MILESTONE_KEYS,
@@ -331,7 +331,11 @@ export async function FlowAll({
       {g && g.children.length ? (
         <ChildrenToggle
           id={order.id}
-          label={t("flow.all.children", { n: g.children.length })}
+          label={childrenCountLabel(
+            t,
+            g.children.map((c) => c.order),
+            "flow.all.children",
+          )}
         />
       ) : null}
       <SplitProgressNote t={t} split={splits.get(order.id)} />

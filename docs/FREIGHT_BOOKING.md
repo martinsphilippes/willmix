@@ -76,7 +76,7 @@ O PDF não escreve chinês: o campo em chinês diz "full text in the portal".
 
 ## 6. A trava no passo Booking e onde está
 
-No pedido de compra (não o Master control nem os da carga do Sankhya), o passo `booking` só fica pronto com o pedido numa solicitação enviada (`primeBookingGate`, erro `freight_booking_required`). O pedido com o booking respondido antes segue como estava.
+No pedido de compra (não o Master control nem os da carga do Sankhya), o passo `booking` só fica pronto com o pedido numa solicitação enviada (`primeBookingGate`, erro `freight_booking_required`). O pedido com o booking respondido antes segue como estava. Nas listas da Wellmix ("Todos no passo"), quem está no marco Booking aparece também antes da solicitação (`listed`, 23/12/2026): a trava é de quem responde.
 
 O documento do booking (Freight Reference) é obrigatório com o número nos dois lugares, na solicitação e no passo Booking de um pedido só, inclusive na amostra emergencial e quando a Wellmix responde pelo agente (dono, 22/12/2026; `input: "text_file"` do passo `booking`, erro `file_required`).
 

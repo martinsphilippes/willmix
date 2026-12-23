@@ -75,3 +75,18 @@ export function orderKindLabel(
     return t("orderKind.master");
   return null;
 }
+
+/**
+ * Quantos ficam embaixo do pedido na lista: as entregas, sem contar as
+ * inspeções delas; só com inspeções embaixo, quantas são (dono, 23/12/2026).
+ */
+export function childrenCountLabel(
+  t: Translate,
+  children: readonly { inspectionPart?: number | null }[],
+  key: "flow.all.children" | "flow.list.children",
+): string {
+  const own = children.filter((c) => !c.inspectionPart).length;
+  return own
+    ? t(key, { n: own })
+    : t("inspectionSplit.count", { n: children.length });
+}

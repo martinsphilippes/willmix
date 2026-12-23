@@ -1657,6 +1657,64 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       total,
     });
 
+    // Na lista do passo Booking aparecem as inspeções, não o pedido, mesmo
+    // antes da solicitação ao agente.
+    const { flowStepEntities } = await import("@/lib/services/flow");
+    const inBooking = (
+      await flowStepEntities(
+        admin,
+        { block: "production", key: "booking" },
+        { size: 50 },
+      )
+    ).entities.map((e) => e.order.id);
+    expect(inBooking).toEqual(expect.arrayContaining(all.map((o) => o.id)));
+    expect(inBooking).not.toContain(order.id);
+    for (const o of all) await releaseForBooking(o.id);
+    // A 1ª inspeção anda sozinha: o booking dela abre o container dela, e a
+    // 2ª continua no Booking.
+    const importFlow = await import("@/lib/services/import-flow");
+    await importFlow.submitStep(admin, all[0].id, "booking", {
+      value: "BK-INSP-1",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: all[0].id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
+    const checker = await store.create("users", {
+      email: "comex.inspecao@wellmix.com",
+      name: "Comex",
+      role: "operator",
+      partyId: null,
+      locale: "pt",
+      passwordHash: "x",
+      active: true,
+      importerId: null,
+      functions: ["comex_internal"],
+      screens: null,
+      mustChangePassword: false,
+    } as never);
+    await importFlow.validateStep(
+      checker,
+      all[0].id,
+      "booking",
+      "validated",
+      null,
+    );
+    const importKeys = async (user: User, id: string) =>
+      (
+        await importFlow.importTasks(user, [(await store.get("orders", id))!])
+      ).map((x) => x.key);
+    expect(await importKeys(supplierA, all[0].id)).toContain(
+      "container_at_factory",
+    );
+    expect(await importKeys(supplierA, all[1].id)).not.toContain(
+      "container_at_factory",
+    );
+    expect(await importKeys(supplierA, order.id)).toEqual([]);
+
     // O pedido encerra com todas as inspeções recebidas, não antes.
     const { syncMilestones } = await import("@/lib/services/order-milestones");
     const statusOf = async (id: string) =>

@@ -879,11 +879,18 @@ export function downPaymentStateOf(
  * situação antiga, da Inspeção em diante.
  */
 export function shipmentStepsOpen(
-  order: { status: string | null | undefined; flow?: string | null },
+  order: {
+    status: string | null | undefined;
+    flow?: string | null;
+    splitOfOrderId?: string | null;
+  },
   milestones: readonly MilestoneProgressLike[] | null | undefined,
   downPayment: DownPaymentState,
 ): boolean {
   if (order.status === "CLOSED" || order.status === "CANCELLED") return false;
+  // A inspeção começa no Booking: o contrato e o sinal são do pedido dela e
+  // já valeram para a Inspeção (dono, 23/12/2026).
+  if (order.splitOfOrderId) return true;
   if (!milestones?.length)
     return milestoneReached(order, milestones, "pre-production");
   const contract = milestones.find((m) => m.key === "contract");

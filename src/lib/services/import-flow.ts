@@ -2548,6 +2548,11 @@ export function openImportStepKeys(
     downPayment?: DownPaymentState;
     /** A arte com o selo vale (`sealArtApplies`). */
     sealArt?: boolean;
+    /**
+     * As listas da Wellmix ("Todos no passo") mostram quem está no Booking
+     * também antes da Solicitação de Booking; a trava é de quem responde.
+     */
+    listed?: boolean;
   },
 ): ImportStepKey[] {
   if (order.status === "CANCELLED" || order.status === "CLOSED") return [];
@@ -2575,7 +2580,8 @@ export function openImportStepKeys(
       return false;
     if (tpl.key === "bl" && isPurchaseFlow(order)) return false;
     return (
-      ready(tpl.key, steps, order) &&
+      (ready(tpl.key, steps, order) ||
+        (!!options.listed && tpl.key === "booking")) &&
       !isDone(steps.find((s) => s.key === tpl.key))
     );
   }).map((tpl) => tpl.key);
