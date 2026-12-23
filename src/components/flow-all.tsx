@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Translate } from "@/i18n";
-import { childKindLabel } from "@/lib/order-kind";
+import { childKindLabel, childrenCountLabel } from "@/lib/order-kind";
 import { laneTurnRole } from "@/lib/purchase-lanes";
 import {
   MILESTONE_KEYS,
@@ -312,14 +312,14 @@ export async function FlowAll({
       >
         #{order.number}
       </Link>
-      {child && (order.roundIndex || order.sampleOrder) ? (
+      {child &&
+      (order.roundIndex || order.sampleOrder || order.inspectionPart) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
           {childKindLabel(t, order)}
         </span>
       ) : null}
       {closedBadge(order.status)}
-      {/* O pedido todo inspecionado em partes fica parado de propósito. */}
-      {order.held && !order.splitDoneAt ? (
+      {order.held ? (
         <span
           className="ml-2"
           title={t("flow.all.held.hint")}
@@ -331,7 +331,11 @@ export async function FlowAll({
       {g && g.children.length ? (
         <ChildrenToggle
           id={order.id}
-          label={t("flow.all.children", { n: g.children.length })}
+          label={childrenCountLabel(
+            t,
+            g.children.map((c) => c.order),
+            "flow.all.children",
+          )}
         />
       ) : null}
       <SplitProgressNote t={t} split={splits.get(order.id)} />

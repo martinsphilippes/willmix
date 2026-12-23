@@ -29,11 +29,25 @@ export const childKey = (o: Kinded): string =>
 
 /** "Entrega 2", "Amostra 3", "Amostra emergencial 1". */
 export function childKindLabel(t: Translate, o: Kinded): string {
-  const base = baseKindLabel(t, o);
-  return o.inspectionPart
-    ? t("inspectionSplit.kind", { kind: base, part: o.inspectionPart })
-    : base;
+  if (!o.inspectionPart) return baseKindLabel(t, o);
+  // O pedido sem programação não é "Entrega N": só a inspeção.
+  return o.sampleOrder || o.roundIndex
+    ? t("inspectionSplit.kind", {
+        kind: baseKindLabel(t, o),
+        part: o.inspectionPart,
+      })
+    : t("inspectionSplit.kindAlone", { part: o.inspectionPart });
 }
+
+/**
+ * O número para mostrar onde não cabe o tipo (solicitação de booking):
+ * "10000024" e, na inspeção parcial, "10000024-1".
+ */
+export const orderCode = (o: {
+  number: number;
+  inspectionPart?: number | null;
+}): string =>
+  o.inspectionPart ? `${o.number}-${o.inspectionPart}` : String(o.number);
 
 function baseKindLabel(t: Translate, o: Kinded): string {
   if (o.sampleOrder) {
@@ -55,9 +69,24 @@ export function orderKindLabel(
   t: Translate,
   o: Kinded & Pick<Order, "parentOrderId" | "purchaseRounds">,
 ): string | null {
-  if (o.sampleOrder || (o.parentOrderId && o.roundIndex))
+  if (o.sampleOrder || o.inspectionPart || (o.parentOrderId && o.roundIndex))
     return childKindLabel(t, o);
   if (!o.parentOrderId && o.purchaseRounds?.length)
     return t("orderKind.master");
   return null;
+}
+
+/**
+ * Quantos ficam embaixo do pedido na lista: as entregas, sem contar as
+ * inspeções delas; só com inspeções embaixo, quantas são (dono, 23/12/2026).
+ */
+export function childrenCountLabel(
+  t: Translate,
+  children: readonly { inspectionPart?: number | null }[],
+  key: "flow.all.children" | "flow.list.children",
+): string {
+  const own = children.filter((c) => !c.inspectionPart).length;
+  return own
+    ? t(key, { n: own })
+    : t("inspectionSplit.count", { n: children.length });
 }

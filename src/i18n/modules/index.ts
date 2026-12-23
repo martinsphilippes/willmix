@@ -146,6 +146,7 @@ import * as strategySend from "./strategy-send";
 import * as strategyPacking from "./strategy-packing";
 import * as requestFix from "./request-fix";
 import * as strategyCard from "./strategy-card";
+import * as strategyBlock from "./strategy-block";
 import * as supplierRequestNegotiation from "./supplier-request-negotiation";
 import * as purchaseOrder from "./purchase-order";
 import * as purchaseSequence from "./purchase-sequence";
@@ -220,6 +221,7 @@ import * as inquiries from "./inquiries";
 import * as inquiryOrder from "./inquiry-order";
 import * as registrationLock from "./registration-lock";
 import * as agencyPool from "./agency-pool";
+import * as photoRequest from "./photo-request";
 import * as freightBooking from "./freight-booking";
 import * as deliveryDates from "./delivery-dates";
 import * as freightClosing from "./freight-closing";
@@ -364,6 +366,7 @@ export const modulesPt = {
   ...strategyPacking.pt,
   ...requestFix.pt,
   ...strategyCard.pt,
+  ...strategyBlock.pt,
   ...supplierRequestNegotiation.pt,
   ...purchaseOrder.pt,
   ...purchaseSequence.pt,
@@ -440,6 +443,7 @@ export const modulesPt = {
   ...inquiryOrder.pt,
   ...registrationLock.pt,
   ...agencyPool.pt,
+  ...photoRequest.pt,
   ...freightBooking.pt,
   ...deliveryDates.pt,
   ...freightClosing.pt,
@@ -588,6 +592,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...strategyPacking.en,
   ...requestFix.en,
   ...strategyCard.en,
+  ...strategyBlock.en,
   ...supplierRequestNegotiation.en,
   ...purchaseOrder.en,
   ...purchaseSequence.en,
@@ -664,6 +669,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...inquiryOrder.en,
   ...registrationLock.en,
   ...agencyPool.en,
+  ...photoRequest.en,
   ...freightBooking.en,
   ...deliveryDates.en,
   ...freightClosing.en,
@@ -812,6 +818,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...strategyPacking.zh,
   ...requestFix.zh,
   ...strategyCard.zh,
+  ...strategyBlock.zh,
   ...supplierRequestNegotiation.zh,
   ...purchaseOrder.zh,
   ...purchaseSequence.zh,
@@ -888,6 +895,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...inquiryOrder.zh,
   ...registrationLock.zh,
   ...agencyPool.zh,
+  ...photoRequest.zh,
   ...freightBooking.zh,
   ...deliveryDates.zh,
   ...freightClosing.zh,

@@ -259,6 +259,28 @@ describe("Características: as regras", () => {
   });
 });
 
+describe("Material, cor e Pantone do portal (dono, 22/12/2026)", () => {
+  it("acompanham o quadro; vazio desde antes não apaga, esvaziado agora limpa", () => {
+    expect(
+      lib.featureLook(
+        { "requestedColor:name": "AZUL" },
+        {
+          "composition:name": "PLÁSTICO | METAL",
+          "requestedColor:name": "",
+          "pantone:name": "286 C, 185 C",
+        },
+      ),
+    ).toEqual({
+      material: "PLÁSTICO / METAL",
+      color: null,
+      pantone: "286 C / 185 C",
+    });
+    expect(
+      lib.featureLook({}, { "composition:name": "", "pantone:name": "" }),
+    ).toEqual({});
+  });
+});
+
 describe("Características: leitura no Sankhya", () => {
   it("lê a TGFPRO e as sub-abas pelo CODPROD", async () => {
     const view = await svc.readProductFeatures(product);

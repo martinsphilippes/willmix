@@ -43,6 +43,8 @@ export interface BookingLineInput {
 export interface BookingCandidate {
   orderId: string;
   orderNumber: number;
+  /** O número a mostrar: na inspeção parcial, "10000024-1" (`orderCode`). */
+  orderCode?: string;
   supplierId: string | null;
   /** Local de envio do container (o endereço da estufagem). */
   loadingAddress: string | null;

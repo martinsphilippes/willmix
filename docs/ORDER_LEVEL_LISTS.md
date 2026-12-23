@@ -13,7 +13,7 @@ Pedido do dono (18/11/2026), com as respostas às perguntas: vale para Encomenda
 - Uma solicitação com vários produtos é **uma** solicitação: todos os produtos têm o mesmo `groupId` (lote). Ter muitos produtos nunca a divide em várias.
 - Toda lista de solicitações ou pedidos mostra **uma linha por solicitação**. Ao abrir, a página do lote (`/app/requests/batch/<groupId>`) lista os produtos dela. Isso vale para Encomendas, **Reposição** (`/app/replenishment`, desde 22/11/2026), Pedidos, Solicitações ao fornecedor, Ordens de venda, Cotações e as Pendências (uma por lote, `request-turns.ts`).
 - Quem cria solicitações com vários produtos grava o lote junto. A Nova solicitação usa `createRequestBatch`. A carga do Sankhya grava a reposição da 1100 com `groupId` = `snk-r<TRACK_ID>` (`sankhyaReplenishmentGroupId`), a mesma página do lote para todos os itens do track.
-- Exceção, por decisão do dono: a Estratégia de compra é **por produto** (docs/PURCHASE_DEMAND.md, 18/11/2026).
+- Exceção, por decisão do dono: na Estratégia de compra a **reposição** aparece em blocos por fornecedor e família (docs/PURCHASE_DEMAND.md, 23/12/2026); as encomendas, por solicitação.
 
 ### Excluir no Trade Sales (dono, 22/12/2026)
 

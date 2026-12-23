@@ -346,6 +346,9 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   review: "order/review",
   art_fix: "order/art",
   art_review: "order/art",
+  // Foto comercial sem pedido (docs/AGENCY_POOL.md).
+  photo_request: "order/art",
+  photo_request_review: "order/art",
   cert_step: "order/certification",
   cert_validate: "order/certification",
   production_follow: "production/production",

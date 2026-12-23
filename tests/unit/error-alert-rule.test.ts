@@ -22,6 +22,8 @@ const ALLOWED: Record<string, string> = {
     "resultado que fica na tela, sem recarregar",
   "src/app/app/purchase-strategy/_components/strategy-queue.tsx":
     "resultado que fica na tela, sem recarregar",
+  "src/app/app/purchase-strategy/_components/strategy-block.tsx":
+    "resultado que fica na tela, sem recarregar",
   "src/app/app/parties/access/_components/copy-panel.tsx":
     "resultado que fica na tela, sem recarregar",
   "src/components/password-change-form.tsx":

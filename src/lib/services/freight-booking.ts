@@ -1,6 +1,8 @@
 import "server-only";
 
 import { assertCan } from "@/lib/auth/function-access";
+import { destinationPortOf } from "@/lib/order-shipping";
+import { orderCode } from "@/lib/order-kind";
 import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { ownsParty } from "@/lib/auth/profile-view";
 import {
@@ -275,8 +277,7 @@ async function orderFacts(orders: readonly Order[]) {
     const grossTotal = shipping?.totals?.grossKg ?? null;
     out.set(order.id, {
       loadingAddress: shipping?.address?.trim() || null,
-      destinationPort:
-        order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null,
+      destinationPort: destinationPortOf(order, shipping),
       family: registry.familyOf(categoryCode),
       incoterm: order.incoterm ?? terms?.incoterm ?? null,
       datesWith: (trackEtd) =>
@@ -350,6 +351,7 @@ function poolCandidate(
   const c: BookingCandidate = {
     orderId: order.id,
     orderNumber: order.number,
+    orderCode: orderCode(order),
     supplierId: order.supplierId ?? null,
     loadingAddress: f.loadingAddress,
     destinationPort: f.destinationPort,
@@ -484,7 +486,8 @@ export async function buildPool(now: Date): Promise<BookingPool> {
       order,
       facts.get(order.id)!,
       trackOf.get(order.id)?.etd ?? null,
-      inspectedOf.get(order.id) ?? null,
+      inspectedOf.get(order.id) ??
+        (order.splitOfOrderId ? order.createdAt : null),
     ),
   );
   const stageOf = new Map<string, BookingProspect["stage"]>();
@@ -771,6 +774,7 @@ function linesOf(candidates: readonly PoolCandidate[]): FreightBookingLine[] {
     c.lines.map((l) => ({
       orderId: c.orderId,
       orderNumber: c.orderNumber,
+      ...(c.orderCode ? { orderCode: c.orderCode } : {}),
       itemId: l.itemId,
       name: l.name,
       cartons: l.cartons,
@@ -819,7 +823,13 @@ async function sheetOf(booking: FreightBooking): Promise<FreightBookingSheet> {
       : null;
   const names = [...new Set(items.map((i) => i.name.trim()).filter(Boolean))];
   return {
-    orderNumbers: orders.map((o) => o.number).sort((a, b) => a - b),
+    orderNumbers: orders
+      .toSorted(
+        (a, b) =>
+          a.number - b.number ||
+          (a.inspectionPart ?? 0) - (b.inspectionPart ?? 0),
+      )
+      .map((o) => (o.inspectionPart ? orderCode(o) : o.number)),
     supplierName: supplier?.name ?? null,
     loadingAddress: booking.loadingAddress ?? null,
     contactName: contact?.contactName ?? supplier?.contactName ?? null,
@@ -846,8 +856,13 @@ async function sheetOf(booking: FreightBooking): Promise<FreightBookingSheet> {
     totalCbm: booking.totalCbm,
     originPort: booking.originPort,
     destinationPort: booking.destinationPort ?? null,
+    // A inspeção parcial nasce aprovada; o marco é do pedido dela.
     inspected:
-      milestones.length > 0 && milestones.every((m) => m.status === "done"),
+      orders.length > 0 &&
+      milestones.every((m) => m.status === "done") &&
+      orders.every(
+        (o) => o.splitOfOrderId || milestones.some((m) => m.orderId === o.id),
+      ),
     dangerousGoods: danger.includes(true) ? true : danger.length ? false : null,
   };
 }
@@ -1356,6 +1371,7 @@ export interface BookingDetail {
   orders: Array<{
     id: string;
     number: number;
+    code: string;
     step: {
       status: string;
       value: string | null;
@@ -1397,12 +1413,17 @@ export async function bookingDetail(
   ]);
   const rows = orders
     .filter((o) => o.status !== "CANCELLED")
-    .sort((a, b) => a.number - b.number)
+    .sort(
+      (a, b) =>
+        a.number - b.number ||
+        (a.inspectionPart ?? 0) - (b.inspectionPart ?? 0),
+    )
     .map((o) => {
       const s = steps.find((x) => x.orderId === o.id);
       return {
         id: o.id,
         number: o.number,
+        code: orderCode(o),
         step: s
           ? {
               status: s.status,

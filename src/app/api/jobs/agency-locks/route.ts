@@ -17,5 +17,14 @@ export async function GET(request: Request) {
   const ok = (secret && bearer === secret) || (await cronTokenOk(bearer));
   if (!ok) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { sweepAgencyLocks } = await import("@/lib/services/agency-lock");
-  return NextResponse.json(await sweepAgencyLocks());
+  const { sendPendingPhotos, sweepPhotoRequests } =
+    await import("@/lib/services/commercial-photo-request");
+  const locks = await sweepAgencyLocks();
+  // Foto comercial sem pedido (dono, 22/12/2026): o mesmo prazo, e a foto
+  // aprovada que ainda não chegou ao Sankhya tenta de novo.
+  const photos = {
+    expired: await sweepPhotoRequests(),
+    sankhya: await sendPendingPhotos(),
+  };
+  return NextResponse.json({ ...locks, photos });
 }

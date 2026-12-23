@@ -88,6 +88,8 @@ import { sheetSummaryWithoutPrice } from "@/lib/services/purchase-sheet-calc";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
 import { OrderRoundsSection } from "./_components/rounds";
+import { OrderInspectionsCard } from "@/components/order-inspections-card";
+import { orderKindLabel } from "@/lib/order-kind";
 import { orderFromSale } from "@/lib/services/order-origin";
 import { OrderSaleContent } from "./_components/order-sale";
 import { CustomerPaymentGate } from "./_components/customer-payment";
@@ -1252,9 +1254,11 @@ export default async function OrderPage({
       !pendingBefore(r.key, requirements).length &&
       canSubmitRequirement(user, order, r),
   );
+  // As parcelas são do pedido, não da inspeção (docs/FREIGHT_BOOKING.md, 7).
   const showSupplierPayment =
-    financeAccess ||
-    (user.role === "supplier" && ownsParty(user, order.supplierId));
+    !order.splitOfOrderId &&
+    (financeAccess ||
+      (user.role === "supplier" && ownsParty(user, order.supplierId)));
   const showAfterSales =
     customerSide && (!!afterSales || (wellmix && delivered));
   // "Comprar de novo" cria uma solicitação: só com a tela Solicitações no
@@ -1954,7 +1958,11 @@ export default async function OrderPage({
   return (
     <>
       <PageHeader
-        title={t("orders.number", { number: order.number })}
+        title={
+          order.inspectionPart
+            ? `${t("orders.number", { number: order.number })} · ${orderKindLabel(t, order)}`
+            : t("orders.number", { number: order.number })
+        }
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             {/* Sem a lista dos produtos abaixo do título (dono, 27/11/2026):
@@ -2374,6 +2382,11 @@ export default async function OrderPage({
                 ) : null}
               </OrderSection>
             )}
+            {purchaseFlow ? (
+              <div className="mt-6 empty:hidden">
+                <OrderInspectionsCard user={user!} order={order} t={t} />
+              </div>
+            ) : null}
             {/* Programação de compra abaixo do Resumo (dono, 17/12/2026): as
                 rodadas do pedido pai ou a rodada deste filho. */}
             {purchaseFlow ? (

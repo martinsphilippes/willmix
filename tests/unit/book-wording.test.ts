@@ -49,6 +49,9 @@ const SHIP_BOOKING: string[] = [
 const SHIP_BOOKING_PREFIXES = [
   "freightBooking.",
   "inspectionSplit.",
+  // A inspeção começa na reserva no navio (dono, 23/12/2026).
+  "masterStep.inspections.",
+  "masterStep.order.",
   "tasks.group.freight_booking",
   // Adiantar a produção para completar o container do booking.
   "freightAdvance.",

@@ -10,6 +10,7 @@ import {
   type RegistrationField,
   type RegistrationValues,
 } from "@/lib/product-registration";
+import { cutAtSeparator } from "@/lib/pantone/color-text";
 
 /*
  * Características na ficha do produto (dono, 18/12/2026;
@@ -96,6 +97,38 @@ export function shownFeatureValues(
       const v = values[key];
       if (v) out[key] = v;
     }
+  }
+  return out;
+}
+
+/**
+ * Material, cor e Pantone do portal a partir do quadro (dono, 22/12/2026: na
+ * ficha, esses três só existem em Características). Vem o texto dos nomes,
+ * no limite de cada coluna. Campo vazio no quadro só limpa o do portal se a
+ * pessoa o esvaziou agora (a base tinha); vazio desde antes, fica o do portal.
+ */
+export function featureLook(
+  base: RegistrationValues,
+  next: RegistrationValues,
+): Partial<Record<"material" | "color" | "pantone", string | null>> {
+  const names = (values: RegistrationValues, id: string) =>
+    id === "pantone"
+      ? freeTextNames(values[nameKey(id)])
+      : (values[nameKey(id)] ?? "")
+          .split(MULTI_NAME_SEPARATOR)
+          .map((n) => n.trim())
+          .filter(Boolean);
+  const out: Partial<Record<"material" | "color" | "pantone", string | null>> =
+    {};
+  for (const [key, id, max] of [
+    ["material", "composition", 120],
+    ["color", "requestedColor", 60],
+    ["pantone", "pantone", 40],
+  ] as const) {
+    if (!(nameKey(id) in next)) continue;
+    const list = names(next, id);
+    if (list.length) out[key] = cutAtSeparator(list.join(" / "), max);
+    else if (names(base, id).length) out[key] = null;
   }
   return out;
 }

@@ -143,6 +143,13 @@ export const pt = {
   "masterStep.title": "Este passo é das Entregas",
   "masterStep.text":
     "O #{n} é o Master control: só reúne as Entregas e as Amostras, e a quantidade dele é gerencial. Abra abaixo o pedido que passa por este passo.",
+  "masterStep.inspections.title": "Este passo é das inspeções",
+  "masterStep.inspections.text":
+    "O pedido #{n} foi inspecionado em partes: do Booking ao recebimento, cada inspeção passa pelo passo. Abra a inspeção.",
+  "masterStep.order.title": "Este passo é do pedido",
+  "masterStep.order.text":
+    "A inspeção do pedido #{n} começa no Booking. Até a Produção, o passo é do pedido.",
+  "masterStep.kind.order": "Pedido",
   "masterStep.held": "Em espera",
   "masterStep.kind": "Tipo",
   "masterStep.situation": "Marco atual",
@@ -379,6 +386,13 @@ export const en: Record<keyof typeof pt, string> = {
   "masterStep.title": "This step belongs to the Deliveries",
   "masterStep.text":
     "#{n} is the Master control: it only groups the Deliveries and the Samples, and its quantity is for management only. Open below the order that goes through this step.",
+  "masterStep.inspections.title": "This step belongs to the inspections",
+  "masterStep.inspections.text":
+    "Order #{n} was inspected in parts: from Booking to receiving, each inspection goes through the step. Open the inspection.",
+  "masterStep.order.title": "This step belongs to the order",
+  "masterStep.order.text":
+    "The inspection of order #{n} starts at Booking. Up to Production, the step belongs to the order.",
+  "masterStep.kind.order": "Order",
   "masterStep.held": "On hold",
   "masterStep.kind": "Type",
   "masterStep.situation": "Current milestone",
@@ -605,6 +619,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "masterStep.title": "此步骤属于各交货订单",
   "masterStep.text":
     "#{n} 是 Master control：仅汇总各交货和样品订单，其数量仅供管理参考。请在下方打开需要经过此步骤的订单。",
+  "masterStep.inspections.title": "此步骤属于各次验货",
+  "masterStep.inspections.text":
+    "订单 #{n} 已分批验货：从订舱到收货，由每次验货分别推进。请打开对应验货。",
+  "masterStep.order.title": "此步骤属于订单",
+  "masterStep.order.text":
+    "订单 #{n} 的验货从订舱开始。生产之前的步骤属于订单。",
+  "masterStep.kind.order": "订单",
   "masterStep.held": "等待中",
   "masterStep.kind": "类型",
   "masterStep.situation": "当前节点",

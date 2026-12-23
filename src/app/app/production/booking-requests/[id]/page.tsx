@@ -323,7 +323,7 @@ export default async function BookingRequestPage({
               <tbody>
                 {booking.lines.map((l) => (
                   <tr key={`${l.orderId}:${l.itemId}`}>
-                    <Td>#{l.orderNumber}</Td>
+                    <Td>#{l.orderCode ?? l.orderNumber}</Td>
                     <Td>{l.name}</Td>
                     <Td className="text-right tabular-nums">
                       {num(l.cartons, 0)}
@@ -376,7 +376,7 @@ export default async function BookingRequestPage({
                     }
                     className="font-medium hover:underline"
                   >
-                    #{o.number}
+                    #{o.code}
                   </a>
                   <span
                     className="text-zinc-600"

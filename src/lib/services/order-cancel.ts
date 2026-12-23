@@ -190,6 +190,14 @@ export async function cancelOrder(
     if (ps.status !== "cancelled")
       await store.update("purchase_schedules", ps.id, { status: "cancelled" });
 
+  // As inspeções do pedido vão junto (dono, 23/12/2026).
+  const inspections = order.splitOfOrderId
+    ? []
+    : await store.list("orders", { filter: { splitOfOrderId: orderId } });
+  for (const i of inspections)
+    if (i.status !== "CANCELLED" && i.status !== "CLOSED")
+      await cancelOrder(user, i.id, input);
+
   await store.update("orders", orderId, {
     status: "CANCELLED",
     currentStageId: null,

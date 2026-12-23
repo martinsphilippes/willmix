@@ -116,6 +116,9 @@ export type TaskKind =
   | "sampling_validate"
   | "art_fix"
   | "art_review"
+  /** Foto comercial sem pedido: fazer e aprovar (docs/AGENCY_POOL.md). */
+  | "photo_request"
+  | "photo_request_review"
   | "invoice_due"
   | "real_media"
   /** Lote com divergência no recebimento (mapa E21, E24 a E27). */
@@ -412,6 +415,8 @@ const KIND_ORDER: string[] = [
   "product_approve",
   "product_registration_video",
   "product_registration",
+  "photo_request",
+  "photo_request_review",
   "customer_attendance",
   "attendance_confirm",
   "trade_activity",
@@ -453,6 +458,7 @@ export const agencyGroup = (step: AgencyStep) => `agency.${step}`;
 const AGENCY_STEP_OF_KIND: Partial<Record<TaskKind, AgencyStep>> = {
   requirement: "art",
   art_fix: "art",
+  photo_request: "art",
   cert_step: "seal",
 };
 
@@ -1160,6 +1166,16 @@ export async function pendingTasksFor(
         )
           .registrationTaskDrafts(user)
           .catch(() => [])
+      ).map((draft) => finish(draft, now)),
+    );
+  // Foto comercial pedida na ficha do produto, sem pedido (dono, 22/12/2026;
+  // docs/AGENCY_POOL.md): quem pegou faz; a Wellmix aprova.
+  if (wellmix || agency)
+    tasks.push(
+      ...(
+        await (
+          await import("./commercial-photo-request")
+        ).photoRequestTaskDrafts(user)
       ).map((draft) => finish(draft, now)),
     );
   // Carteira e atendimento (docs/TRADE_COMERCIAL.md): atender o cliente

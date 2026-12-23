@@ -111,7 +111,8 @@ export async function closePurchaseOfRequests(
       const items = quote.items
         .filter((i) => liveKeys.has(i.productId))
         .map((i) => {
-          if (!touched.has(i.productId)) return i;
+          // O item do bloco fica: a quantidade dele fechou os containers.
+          if (i.planned || !touched.has(i.productId)) return i;
           const [next] = quoteItemsFor(
             live.filter((d) => quoteItemKey(d) === i.productId),
             [],

@@ -464,6 +464,27 @@ export const AGENCY_EXTENSION_STATUSES = [
   "denied",
 ] as const;
 export type AgencyExtensionStatus = (typeof AGENCY_EXTENSION_STATUSES)[number];
+/** Pedido de nova foto comercial do produto (docs/AGENCY_POOL.md, "Foto comercial sem pedido"). */
+export const COMMERCIAL_PHOTO_REQUEST_STATUSES = [
+  "pool",
+  "in_progress",
+  "submitted",
+  "approved",
+  "cancelled",
+] as const;
+export type CommercialPhotoRequestStatus =
+  (typeof COMMERCIAL_PHOTO_REQUEST_STATUSES)[number];
+/** O envio da foto aprovada ao Sankhya (TGFPRO.IMAGEM). */
+export const PHOTO_SANKHYA_STATUSES = [
+  "pending",
+  "sent",
+  "failed",
+  /** Outra foto aprovada depois desta: só a mais nova vai. */
+  "superseded",
+  /** Produto só do portal: nunca vai ao Sankhya. */
+  "not_applicable",
+] as const;
+export type PhotoSankhyaStatus = (typeof PHOTO_SANKHYA_STATUSES)[number];
 /** Solicitação de Booking (docs/FREIGHT_BOOKING.md). */
 export const FREIGHT_BOOKING_MODES = ["sea", "air"] as const;
 export type FreightBookingMode = (typeof FREIGHT_BOOKING_MODES)[number];
@@ -1636,13 +1657,14 @@ export interface Order extends BaseRow {
   /** ETD da amostra emergencial (AAAA-MM-DD): hoje + `urgentSampleEtdDays`. */
   sampleEtd?: string | null;
   /**
-   * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o pedido
-   * que nasceu da parte inspecionada de outro (só no portal; o Sankhya fica
-   * com o original) e a vez dela (1, 2…).
+   * Inspeção do pedido (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7):
+   * esta linha não é um pedido, é uma inspeção (N×1) do pedido
+   * `splitOfOrderId`, com o número dele e a vez dela (1, 2…). Guarda as
+   * quantidades inspecionadas e anda do Booking ao recebimento.
    */
   splitOfOrderId?: string | null;
   inspectionPart?: number | null;
-  /** O original que foi todo dividido em inspeções (fica parado). */
+  /** O pedido todo inspecionado em partes: do Booking em diante, as inspeções. */
   splitDoneAt?: string | null;
   /**
    * O pedido é do jeito novo das amostras (dono, 17/12/2026): a amostra é um
@@ -4197,6 +4219,8 @@ export interface BookingLotSheetFile {
 export interface FreightBookingLine {
   orderId: string;
   orderNumber: number;
+  /** Na inspeção parcial, "10000024-1" (`orderCode`). */
+  orderCode?: string;
   itemId: string;
   name: string;
   cartons: number | null;
@@ -4209,7 +4233,8 @@ export interface FreightBookingLine {
  * rascunho e guardada no envio. Nunca leva preço nem valor.
  */
 export interface FreightBookingSheet {
-  orderNumbers: number[];
+  /** Os números; na inspeção parcial, "10000024-1" (`orderCode`). */
+  orderNumbers: Array<number | string>;
   supplierName: string | null;
   loadingAddress: string | null;
   contactName: string | null;
@@ -4335,6 +4360,37 @@ export interface AgencyLock extends BaseRow {
   extensionStatus: AgencyExtensionStatus | null;
   extensionDecidedByUserId: string | null;
   extensionDecidedAt: string | null;
+}
+
+/**
+ * Pedido de nova foto comercial de um produto, sem pedido de compra (dono,
+ * 22/12/2026; docs/AGENCY_POOL.md, "Foto comercial sem pedido"): nasce na
+ * ficha do produto, vai ao bolsão das agências e, aprovado pela Wellmix,
+ * vira a foto principal do produto no portal e no Sankhya.
+ */
+export interface CommercialPhotoRequest extends BaseRow {
+  productId: string;
+  status: CommercialPhotoRequestStatus;
+  /** O que mudar na foto. */
+  brief: string;
+  requestedByUserId: string;
+  /** Quem faz: a agência do login ou a Wellmix (`WELLMIX_AGENCY_ID`). */
+  agencyId: string | null;
+  workerUserId: string | null;
+  lockedAt: string | null;
+  dueAt: string | null;
+  /** A foto enviada para aprovar (a última vale). */
+  documentId: string | null;
+  submittedAt: string | null;
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  /** O motivo da devolução. */
+  decisionNote: string | null;
+  /** A foto do produto criada na aprovação (`product_photos`). */
+  photoId: string | null;
+  sankhyaStatus: PhotoSankhyaStatus | null;
+  sankhyaDetail: string | null;
+  sankhyaAt: string | null;
 }
 
 /**
@@ -4756,6 +4812,13 @@ export interface PurchaseQuoteItem {
    * do book; a vencedora vira a solicitação ligada a ele.
    */
   book?: BookingDemandSource | null;
+  /**
+   * A quantidade e a programação são as do bloco da Estratégia de compra,
+   * ajustadas para os containers fecharem (dono, 23/12/2026;
+   * docs/PURCHASE_DEMAND.md): não se refazem pela soma das demandas e a
+   * programação passa para a Pre-order.
+   */
+  planned?: boolean;
 }
 
 /** Por que a Wellmix precisa definir o inner do item da cotação. */
@@ -5141,7 +5204,28 @@ export interface StrategySendRecipient {
   at: string;
 }
 
+/**
+ * O bloco da Estratégia de compra que foi para a cotação (dono, 23/12/2026;
+ * docs/PURCHASE_DEMAND.md): o fornecedor, a família e a quantidade de cada
+ * produto em cada programação, já ajustadas para os containers. As
+ * reposições de origem ficam como estão.
+ */
+export interface StrategyBlockPlan {
+  supplierId: string | null;
+  supplierName: string | null;
+  familyCode: string | null;
+  familyName: string | null;
+  items: Array<{
+    productId: string;
+    quantity: number;
+    unit: string;
+    schedule: RequestSchedule | null;
+  }>;
+}
+
 export interface StrategySendLine {
+  /** O bloco por fornecedor e família; ausente = a solicitação inteira. */
+  plan?: StrategyBlockPlan;
   /** A demanda (encomenda ou reposição): a 1ª da solicitação. */
   demandId: string;
   /**
@@ -6051,6 +6135,7 @@ export interface Tables {
   booking_items: BookingItem;
   booking_locks: BookingLock;
   agency_locks: AgencyLock;
+  commercial_photo_requests: CommercialPhotoRequest;
   freight_bookings: FreightBooking;
   freight_advances: FreightAdvance;
   booking_batches: BookingBatch;
@@ -6504,7 +6589,19 @@ export const TABLES: Record<TableName, TableDef> = {
       importTerms: json(),
     },
     indexes: [
-      { key: "number_unique", type: "unique", columns: ["number"] },
+      // A inspeção leva o número do pedido dela (dono, 23/12/2026).
+      {
+        key: "number_order_unique",
+        type: "unique",
+        columns: ["number"],
+        where: `"splitOfOrderId" is null`,
+      },
+      {
+        key: "inspection_part_unique",
+        type: "unique",
+        columns: ["splitOfOrderId", "inspectionPart"],
+        where: `"splitOfOrderId" is not null`,
+      },
       { key: "by_payment_plan", type: "key", columns: ["paymentPlanStatus"] },
       {
         key: "live_by_status",
@@ -8294,6 +8391,33 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_order", type: "key", columns: ["orderId"] },
       { key: "by_user", type: "key", columns: ["userId"] },
       { key: "by_status", type: "key", columns: ["status"] },
+    ],
+  },
+  commercial_photo_requests: {
+    label: "Pedidos de nova foto comercial do produto (sem pedido)",
+    columns: {
+      productId: id(),
+      status: enumOf(COMMERCIAL_PHOTO_REQUEST_STATUSES),
+      brief: str(1000, true),
+      requestedByUserId: id(),
+      agencyId: id(false),
+      workerUserId: id(false),
+      lockedAt: datetime(),
+      dueAt: datetime(),
+      documentId: id(false),
+      submittedAt: datetime(),
+      decidedByUserId: id(false),
+      decidedAt: datetime(),
+      decisionNote: str(1000),
+      photoId: id(false),
+      sankhyaStatus: enumOf(PHOTO_SANKHYA_STATUSES, false),
+      sankhyaDetail: str(1000),
+      sankhyaAt: datetime(),
+    },
+    indexes: [
+      { key: "by_product", type: "key", columns: ["productId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+      { key: "by_sankhya", type: "key", columns: ["sankhyaStatus"] },
     ],
   },
   booking_batches: {

@@ -120,7 +120,9 @@ async function purchaseOrderIdOf(raw: string): Promise<string | null> {
   if (!text) return null;
   const n = z.coerce.number().int().positive().parse(text);
   const { getStore } = await import("@/lib/db");
-  const [order] = await getStore().list("orders", { filter: { number: n } });
+  const [order] = await getStore().list("orders", {
+    filter: { number: n, splitOfOrderId: null },
+  });
   if (!order) throw new Error("purchase_order_not_found");
   return order.id;
 }

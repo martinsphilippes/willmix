@@ -119,6 +119,12 @@ export function kindGate(
     // de quem pediu (docs/NEW_PRODUCT.md); a aprovação é na tela Produtos.
     case "product_approve":
       return { screen: "products" };
+    // Foto comercial sem pedido (docs/AGENCY_POOL.md): quem pegou faz; quem
+    // valida a arte aprova.
+    case "photo_request":
+      return { action: "art.design" };
+    case "photo_request_review":
+      return { action: "art.validate" };
     // Produto da cotação a cadastrar (docs/PRODUCT_REGISTRATION.md): quem
     // abre a tela Cadastrar produto.
     case "product_registration":

@@ -30,7 +30,7 @@ import {
   SAMPLE_ORDER_KEY,
 } from "@/lib/purchase-lanes";
 import { parseSampleOrder } from "@/lib/sample-order";
-import { orderHasStep } from "@/lib/milestone-release";
+import { isInspection, orderHasStep } from "@/lib/milestone-release";
 import { isRoundsParent } from "@/lib/purchase-rounds";
 import { autoPreProduction, preProductionDone } from "@/lib/pre-production";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
@@ -211,6 +211,12 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
   // isto, o pai ia sozinho para a Inspeção com a quantidade total.
   if (isRoundsParent(order))
     return out.filter((s) => orderHasStep(order, s.step));
+  // Pedido inspecionado em partes (dono, 23/12/2026): até a Produção é do
+  // pedido; do Booking em diante, de cada inspeção.
+  const own = isInspection(order)
+    ? out.filter((s) => orderHasStep(order, s.step))
+    : out;
+  if (own !== out) out.splice(0, out.length, ...own);
   // Fase 5e: a produção e o recebimento pelos marcos, não mais pela etapa
   // da Inspeção nem pela situação do pedido. Uma primeira conta só com os
   // itens e os passos diz onde o pedido está.
@@ -261,6 +267,8 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
       key: "receiving",
       done: !!input.receiving?.closedAt || order.status === "CLOSED",
     });
+  if (isInspection(order) || order.splitDoneAt)
+    return out.filter((s) => orderHasStep(order, s.step));
   return out;
 }
 

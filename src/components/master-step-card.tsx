@@ -8,7 +8,7 @@ import {
   orderMilestoneText,
   type MilestoneKey,
 } from "@/lib/milestones";
-import { childKey, childKindLabel, childSortKey } from "@/lib/order-kind";
+import { childKey, orderKindLabel, childSortKey } from "@/lib/order-kind";
 import { Alert, Badge, Card, Empty, Table, Td, TextLink, Th } from "./ui";
 
 /*
@@ -28,8 +28,22 @@ export async function MasterStepCard({
   step: FlowStep;
   t: Translate;
 }) {
+  // De quem é o passo: das Entregas e Amostras (Master control), das
+  // inspeções (pedido inspecionado em partes) ou do pedido (inspeção).
+  const kind = order.splitOfOrderId
+    ? "order"
+    : order.splitDoneAt
+      ? "inspections"
+      : "master";
   const children = (
-    await getStore().list("orders", { filter: { parentOrderId: order.id } })
+    await getStore().list("orders", {
+      filter:
+        kind === "order"
+          ? { id: order.splitOfOrderId! }
+          : kind === "inspections"
+            ? { splitOfOrderId: order.id }
+            : { parentOrderId: order.id },
+    })
   )
     .filter((o) => o.status !== "CANCELLED" && canViewOrder(user, o))
     .sort((a, b) => childSortKey(a) - childSortKey(b));
@@ -38,9 +52,20 @@ export async function MasterStepCard({
       ? milestoneTitle(t, o.milestoneKey as MilestoneKey)
       : orderMilestoneText(t, o.status);
   return (
-    <Card title={t("masterStep.title")}>
+    <Card
+      title={t(
+        kind === "master" ? "masterStep.title" : `masterStep.${kind}.title`,
+      )}
+    >
       <div className="space-y-3" data-master-step={order.id}>
-        <Alert tone="info">{t("masterStep.text", { n: order.number })}</Alert>
+        <Alert tone="info">
+          {t(
+            kind === "master" ? "masterStep.text" : `masterStep.${kind}.text`,
+            {
+              n: order.number,
+            },
+          )}
+        </Alert>
         {children.length ? (
           <Table dense>
             <thead>
@@ -58,7 +83,7 @@ export async function MasterStepCard({
                       #{o.number}
                     </TextLink>
                   </Td>
-                  <Td>{childKindLabel(t, o)}</Td>
+                  <Td>{orderKindLabel(t, o) ?? t("masterStep.kind.order")}</Td>
                   <Td>
                     {o.held ? (
                       <Badge>{t("masterStep.held")}</Badge>

@@ -177,7 +177,14 @@ export async function OrderOriginLinks({
     listColumns(
       store,
       "orders",
-      ["number", "roundIndex", "sampleOrder", "sampleIndex", "sampleUrgent"],
+      [
+        "number",
+        "roundIndex",
+        "sampleOrder",
+        "sampleIndex",
+        "sampleUrgent",
+        "inspectionPart",
+      ],
       {
         filter: { parentOrderId: rootId },
       },
@@ -268,7 +275,8 @@ export async function OrderOriginLinks({
     );
   // O pedido pai e as entregas (filhos).
   const rootNumber = parent?.number ?? order.number;
-  const rootLabel = children.length
+  // Só com inspeções embaixo, o pedido não é um Master control.
+  const rootLabel = children.some((c) => !c.inspectionPart)
     ? t("entityLinks.parentOrder", { n: rootNumber })
     : t("orders.number", { number: rootNumber });
   steps.push(

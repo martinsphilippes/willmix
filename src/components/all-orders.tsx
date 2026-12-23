@@ -1,6 +1,10 @@
 import Link from "next/link";
 import type { Translate } from "@/i18n";
-import { childKindLabel, childSortKey } from "@/lib/order-kind";
+import {
+  childKindLabel,
+  childrenCountLabel,
+  childSortKey,
+} from "@/lib/order-kind";
 import type { User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
@@ -67,6 +71,7 @@ type Node = {
   sample: boolean;
   sampleIndex: number | null;
   sampleUrgent: boolean;
+  inspectionPart: number | null;
   status: string;
 };
 
@@ -119,6 +124,7 @@ export async function AllOrders({
           "sampleOrder",
           "sampleIndex",
           "sampleUrgent",
+          "inspectionPart",
         ],
         { filter: { id: ids } },
       )
@@ -134,6 +140,7 @@ export async function AllOrders({
       sample: !!f?.sampleOrder,
       sampleIndex: f?.sampleIndex ?? null,
       sampleUrgent: !!f?.sampleUrgent,
+      inspectionPart: f?.inspectionPart ?? null,
       status: f?.status ?? "",
     };
   });
@@ -153,6 +160,7 @@ export async function AllOrders({
       roundIndex: n.roundIndex,
       sampleOrder: n.sample,
       sampleIndex: n.sampleIndex,
+      inspectionPart: n.inspectionPart,
     });
   for (const list of childrenOf.values())
     list.sort(
@@ -225,13 +233,14 @@ export async function AllOrders({
       >
         #{n.row.number ?? "—"}
       </Link>
-      {child && (n.roundIndex || n.sample) ? (
+      {child && (n.roundIndex || n.sample || n.inspectionPart) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
           {childKindLabel(t, {
             roundIndex: n.roundIndex,
             sampleOrder: n.sample,
             sampleIndex: n.sampleIndex,
             sampleUrgent: n.sampleUrgent,
+            inspectionPart: n.inspectionPart,
           })}
         </span>
       ) : null}
@@ -245,7 +254,11 @@ export async function AllOrders({
       {!child && (childrenOf.get(n.id)?.length ?? 0) > 0 ? (
         <ChildrenToggle
           id={n.id}
-          label={t("flow.list.children", { n: childrenOf.get(n.id)!.length })}
+          label={childrenCountLabel(
+            t,
+            childrenOf.get(n.id)!,
+            "flow.list.children",
+          )}
           open={
             filtered && (childrenOf.get(n.id) ?? []).some((c) => matches(c))
           }

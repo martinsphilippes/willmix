@@ -1332,7 +1332,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(view.progress.approvedAll).toBe(true);
   });
 
-  it("inspeção parcial: a parte inspecionada vira um pedido do portal; o resto volta para a inspeção", async () => {
+  it("inspeções N×1 com o pedido: cada uma vai do Booking ao recebimento; o que falta fica no pedido", async () => {
     // Dono, 21/12/2026 (docs/FREIGHT_BOOKING.md, "Inspeção parcial").
     const store = getStore();
     const terms = await import("@/lib/services/supplier-terms");
@@ -1415,7 +1415,30 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       await ship.submitOrderShipping(supplierA, order.id);
       const sent = (await ship.orderShippingView(admin, order.id))!;
       expect(sent.partial).toBe(half);
-      expect(sent.evidence.includes("partial")).toBe(half);
+      // Só as caixas de cada produto se validam (dono, 23/12/2026).
+      const open = sent.cartonLines.filter((l) => l.remaining > 0);
+      expect(sent.evidence).toEqual(open.map((l) => `line.${l.key}`));
+      if (half) {
+        // O Não pede o motivo e devolve só as caixas daquele produto.
+        const no = sent.evidence[0];
+        await expect(
+          ship.reviewOrderShipping(admin, order.id, {
+            [no]: { ok: false, note: null },
+          }),
+        ).rejects.toThrow("inspection_sheet_note_required");
+        await ship.reviewOrderShipping(admin, order.id, {
+          [no]: { ok: false, note: "conte de novo" },
+        });
+        expect(await ship.orderShippingStatus(order.id)).toBe("rejected");
+        await ship.saveOrderShipping(supplierA, order.id, {
+          address: "Outro endereço",
+        });
+        expect(
+          (await ship.orderShippingView(supplierA, order.id))!.shipping!
+            .address,
+        ).toBe("Fábrica de teste, Ningbo");
+        await ship.submitOrderShipping(supplierA, order.id);
+      }
       await ship.reviewOrderShipping(
         admin,
         order.id,
@@ -1423,6 +1446,8 @@ describe("pedido de compra: sequência do mapa do processo", () => {
           sent.pendingReview.map((k) => [k, { ok: true, note: null }]),
         ),
         "SANTOS",
+        // A Wellmix muda o que o Supplier disse, e é o que vale.
+        true,
       );
       const lines = (await sheet.inspectionSheetView(admin, order.id))!.lines;
       const pending = lines.filter((l) => l.row.status === "submitted");
@@ -1472,6 +1497,29 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(first).toBeTruthy();
     expect(first.inspectionPart).toBe(1);
     expect(first.sankhyaCode ?? null).toBe(null);
+    // Não é outro pedido: o número é o do pedido e nada dele se soma.
+    expect(first.number).toBe(order.number);
+    expect(first.fobTotal ?? null).toBe(null);
+    const keysOf = async (orderId: string) =>
+      (await store.list("order_milestones", { filter: { orderId } })).map(
+        (m) => m.key,
+      );
+    const { INSPECTION_MILESTONES, milestoneOfItem } =
+      await import("@/lib/milestone-release");
+    // Só tem os passos dela: nada da Arte nem da Produção fica aberto.
+    expect(
+      (await keysOf(first.id)).filter(
+        (k) => !(INSPECTION_MILESTONES as readonly string[]).includes(k),
+      ),
+    ).toEqual([]);
+    expect(
+      (await requirementsOf(first.id)).filter((q) => {
+        const key = milestoneOfItem(q);
+        return (
+          q.status !== "done" && key && !INSPECTION_MILESTONES.includes(key)
+        );
+      }),
+    ).toEqual([]);
     const firstPieces = await pieces(first.id);
     expect(firstPieces).toBeGreaterThan(0);
     expect(firstPieces).toBeLessThan(total);
@@ -1480,6 +1528,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       (await store.list("order_milestones", { filter: { orderId, key } }))[0];
     expect((await milestone(first.id, "booking"))?.status).toBe("active");
     expect(await pieces(order.id)).toBe(total);
+    const partShipping = (await ship.orderShippingOf(first.id))!;
+    expect(partShipping.destinationPort).toBe("SANTOS");
+    expect(partShipping.dangerousGoods).toBe(true);
     expect(
       (await requirementsOf(order.id)).find(
         (r) => r.key === "inspection_sheet_approved",
@@ -1573,7 +1624,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const resent = (await sheet.inspectionSheetView(admin, order.id))!;
     expect(resent.lines.every((l) => l.row.status === "approved")).toBe(true);
 
-    // 2ª inspeção: o resto inteiro; vira a 2ª parte e o original para.
+    // 2ª inspeção: o resto inteiro. Do Booking em diante, só as inspeções.
     await inspect(false, false);
     const all = await splits();
     expect(all.map((o) => o.inspectionPart)).toEqual([1, 2]);
@@ -1589,15 +1640,109 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         .reduce((a, c) => a + c.quantity, 0);
     expect(byColor("Azul")).toBe(azul);
     expect(byColor("Rosa")).toBe(colored.quantity - azul);
-    const parked = (await store.get("orders", order.id))!;
-    expect(parked.held).toBe(true);
-    expect(parked.splitDoneAt).toBeTruthy();
+    expect(all.map((o) => o.number)).toEqual([order.number, order.number]);
+    const finished = (await store.get("orders", order.id))!;
+    expect(finished.held ?? null).toBe(null);
+    expect(finished.splitDoneAt).toBeTruthy();
+    expect(
+      (await keysOf(order.id)).filter((k) =>
+        (INSPECTION_MILESTONES as readonly string[]).includes(k),
+      ),
+    ).toEqual([]);
+    expect((await milestone(all[1].id, "booking"))?.status).toBe("active");
     expect(await progressNow()).toEqual({
       state: "done",
       parts: 2,
       pieces: total,
       total,
     });
+
+    // Na lista do passo Booking aparecem as inspeções, não o pedido, mesmo
+    // antes da solicitação ao agente.
+    const { flowStepEntities } = await import("@/lib/services/flow");
+    const inBooking = (
+      await flowStepEntities(
+        admin,
+        { block: "production", key: "booking" },
+        { size: 50 },
+      )
+    ).entities.map((e) => e.order.id);
+    expect(inBooking).toEqual(expect.arrayContaining(all.map((o) => o.id)));
+    expect(inBooking).not.toContain(order.id);
+    for (const o of all) await releaseForBooking(o.id);
+    // A 1ª inspeção anda sozinha: o booking dela abre o container dela, e a
+    // 2ª continua no Booking.
+    const importFlow = await import("@/lib/services/import-flow");
+    await importFlow.submitStep(admin, all[0].id, "booking", {
+      value: "BK-INSP-1",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: all[0].id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
+    const checker = await store.create("users", {
+      email: "comex.inspecao@wellmix.com",
+      name: "Comex",
+      role: "operator",
+      partyId: null,
+      locale: "pt",
+      passwordHash: "x",
+      active: true,
+      importerId: null,
+      functions: ["comex_internal"],
+      screens: null,
+      mustChangePassword: false,
+    } as never);
+    await importFlow.validateStep(
+      checker,
+      all[0].id,
+      "booking",
+      "validated",
+      null,
+    );
+    const importKeys = async (user: User, id: string) =>
+      (
+        await importFlow.importTasks(user, [(await store.get("orders", id))!])
+      ).map((x) => x.key);
+    expect(await importKeys(supplierA, all[0].id)).toContain(
+      "container_at_factory",
+    );
+    expect(await importKeys(supplierA, all[1].id)).not.toContain(
+      "container_at_factory",
+    );
+    expect(await importKeys(supplierA, order.id)).toEqual([]);
+
+    // O pedido encerra com todas as inspeções recebidas, não antes.
+    const { syncMilestones } = await import("@/lib/services/order-milestones");
+    const statusOf = async (id: string) =>
+      (await store.get("orders", id))!.status;
+    const receive = async (id: string) => {
+      for (const q of await requirementsOf(id))
+        if (q.status !== "done")
+          await store.update("requirements", q.id, {
+            status: "done",
+            submittedAt: new Date().toISOString(),
+          });
+      await syncMilestones(id);
+    };
+    await syncMilestones(order.id);
+    expect(await statusOf(order.id)).not.toBe("CLOSED");
+    await receive(all[0].id);
+    expect(await statusOf(all[0].id)).toBe("CLOSED");
+    expect(await statusOf(order.id)).not.toBe("CLOSED");
+    // As parcelas do Supplier esperam a última inspeção entregue.
+    const { orderPayable } = await import("@/lib/services/supplier-terms");
+    const balance = async (id: string) =>
+      (await orderPayable((await store.get("orders", id))!)).schedule
+        .installments;
+    expect((await balance(order.id)).at(-1)?.dueDate ?? null).toBe(null);
+    expect(await balance(all[0].id)).toEqual([]);
+    await receive(all[1].id);
+    expect((await balance(order.id)).at(-1)?.dueDate).toBeTruthy();
+    expect(await statusOf(order.id)).toBe("CLOSED");
   });
 
   it("container na origem e o rastreio diário do Comex interno (R19 a R26)", async () => {

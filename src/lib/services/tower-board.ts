@@ -262,6 +262,7 @@ export type BoardOrder = Pick<
   | "cancelStageKey"
   | "erpSyncStatus"
   | "cancelRequestStatus"
+  | "splitOfOrderId"
 >;
 
 /** Pedido de compra (tem o fluxo do portal); o importado do Sankhya não tem. */

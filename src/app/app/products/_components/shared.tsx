@@ -15,7 +15,11 @@ export function catalogError(
   if (typeof code !== "string" || !code) return null;
   const key = `catalog.error.${code}` as DictionaryKey;
   const text = t(key);
-  return text === key ? fallbackError(t, code) : text;
+  if (text !== key) return text;
+  // Pedido de nova foto comercial (aba Fotos e medições).
+  const photoKey = `photoRequest.error.${code}` as DictionaryKey;
+  const photoText = t(photoKey);
+  return photoText === photoKey ? fallbackError(t, code) : photoText;
 }
 
 /** Nome do usuário por id (listas de "validado por", "registrado por"). */

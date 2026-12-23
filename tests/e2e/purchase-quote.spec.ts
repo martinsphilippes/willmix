@@ -5,6 +5,8 @@ import {
   grantTeamScreen,
   login,
   openReplenishment,
+  openStrategyBlock,
+  sendStrategyBlock,
   openSettingsTab,
   servePartyFamily,
   setManualFx,
@@ -285,37 +287,18 @@ test("cotação de compra: dois respondem, um não; Comprador escolhe, Diretoria
   for (const id of ["fornecedor-a", "fornecedor-b", "fornecedor-c"])
     await serveUtilities(page, id);
 
-  // Reposição da jarra pelo Planner; o Comprador escolhe cotar com os
-  // fornecedores vinculados à família (já vêm marcados) e confirma: a cotação
-  // vai na hora, sem aprovação antes (dono, 18/11/2026).
+  // Reposição da jarra pelo Planner; o Comprador abre o bloco do fornecedor
+  // e da família, marca os outros da família e abre a cotação: ela vai na
+  // hora, sem aprovação antes (dono, 18/11/2026).
   await login(page, "operador@wellmix.com");
   const demandId = await openReplenishment(page, "UTL-001", "4000");
-  await page.goto("/app/purchase-strategy");
-  const line = page.locator(`[data-strategy-line="${demandId}"]`);
-  await line.locator('[data-strategy-choice="quote"]').check();
+  await openStrategyBlock(page, "UTL-001");
+  // O fornecedor do bloco vem marcado; os outros da família, à escolha
+  // (dono, 23/12/2026).
+  await page.locator("[data-strategy-block-others] summary").click();
   for (const id of ["fornecedor-a", "fornecedor-b", "fornecedor-c"])
-    await expect(
-      line.locator(`[data-strategy-recipient-box="${id}"]`),
-    ).toBeChecked();
-  // A lista do País × Família vem marcada; o Comprador pode desmarcar e
-  // marcar de novo (dono, 18/11/2026).
-  const boxC = line.locator('[data-strategy-recipient-box="fornecedor-c"]');
-  await boxC.uncheck();
-  await expect(boxC).not.toBeChecked();
-  await boxC.check();
-  // O resumo do envio fica logo abaixo do card da solicitação, na mesma
-  // largura (dono, 22/11/2026).
-  const summary = page.locator(`[data-strategy-summary-line="${demandId}"]`);
-  await expect(summary).toContainText("(3)");
-  const [cardBox, summaryBox] = [
-    (await line.boundingBox())!,
-    (await summary.boundingBox())!,
-  ];
-  expect(Math.abs(cardBox.x - summaryBox.x)).toBeLessThan(2);
-  expect(Math.abs(cardBox.width - summaryBox.width)).toBeLessThan(2);
-  expect(summaryBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 1);
-  await page.locator(`[data-strategy-confirm="${demandId}"]`).click();
-  await page.waitForURL(/\/app\/purchase-strategy\/sends\/[^/?]+\?done=1/);
+    await page.locator(`[data-strategy-recipient-box="${id}"]`).check();
+  await sendStrategyBlock(page);
   // Resultado por destinatário: os três receberam.
   await expect(
     page.locator('[data-strategy-send-recipient-status="sent"]'),
@@ -324,8 +307,8 @@ test("cotação de compra: dois respondem, um não; Comprador escolhe, Diretoria
     .locator("[data-strategy-send-quote]")
     .getAttribute("data-strategy-send-quote");
   expect(quoteId).toBeTruthy();
-  // Uma aba por estágio (dono, 22/11/2026): o resumo do envio fica abaixo do
-  // card (já saiu da fila) e, em "Enviadas", a linha abre a cotação de fato.
+  // Uma aba por estágio (dono, 22/11/2026): em "Enviadas", a linha abre a
+  // cotação de fato.
   await page.goto("/app/purchase-strategy?tab=sent");
   await expect(page.locator('[data-strategy-tabs="sent"]')).toBeVisible();
   await expect(page.locator("[data-strategy-queue]")).toHaveCount(0);
@@ -607,15 +590,12 @@ test("cotação unificada: quadro comparativo do produto, contraproposta em mass
     sidebar.locator('[data-nav-link="/app/supplier-requests/invites"]'),
   ).toHaveCount(0);
 
-  const demandId = await openReplenishment(page, "UTL-001", "4000");
-  await page.goto("/app/purchase-strategy");
-  const line = page.locator(`[data-strategy-line="${demandId}"]`);
-  await line.locator('[data-strategy-choice="quote"]').check();
-  await page.locator(`[data-strategy-confirm="${demandId}"]`).click();
-  await page.waitForURL(/\/app\/purchase-strategy\/sends\/[^/?]+\?done=1/);
-  const quoteId = await page
-    .locator("[data-strategy-send-quote]")
-    .getAttribute("data-strategy-send-quote");
+  await openReplenishment(page, "UTL-001", "4000");
+  await openStrategyBlock(page, "UTL-001");
+  await page.locator("[data-strategy-block-others] summary").click();
+  for (const id of ["fornecedor-a", "fornecedor-b"])
+    await page.locator(`[data-strategy-recipient-box="${id}"]`).check();
+  const quoteId = await sendStrategyBlock(page);
   expect(quoteId).toBeTruthy();
 
   // A e B respondem (em RMB; a ficha técnica só quando a tela pede).

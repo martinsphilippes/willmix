@@ -20,7 +20,8 @@ import {
  */
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
-const KEY = /^(?:[a-zA-Z]{1,24}|box\.[A-Za-z0-9-]{1,24})$/;
+const KEY =
+  /^(?:[a-zA-Z]{1,24}|box\.[A-Za-z0-9-]{1,24}|line\.[A-Za-z0-9][A-Za-z0-9_.-]{0,63})$/;
 
 /** Volta à tela do passo (Inspeção ou Amostra), no quadro do pedido. */
 const backOf = (form: FormData, orderId: string) => {

@@ -18,7 +18,8 @@ import type { User } from "@/lib/db";
 import { requirementLabel } from "@/i18n";
 import {
   milestoneOfItem,
-  PARENT_OWN_MILESTONES,
+  isInspection,
+  orderHasMilestone,
   releaseOf,
   requirementReleased,
   ROUNDS_PARENT_MILESTONES,
@@ -205,7 +206,7 @@ export function blockedMilestonesFromStages(
 
 export interface MilestonePlanInput {
   order: Pick<Order, "id" | "status" | "held" | "closedAt"> &
-    Partial<Pick<Order, "purchaseRounds">>;
+    Partial<Pick<Order, "purchaseRounds" | "splitOfOrderId" | "splitDoneAt">>;
   views: readonly Pick<MilestoneView, "key" | "state">[];
   existing: readonly OrderMilestone[];
   blocked: ReadonlyMap<MilestoneKey, string | null>;
@@ -273,11 +274,9 @@ export function planMilestoneRows(input: MilestonePlanInput): {
     } else if (
       !cancelled &&
       (view.state === "waiting" ||
-        // O marco que não é do Master control (a Inspeção que ele abria,
-        // dono, 23/12/2026): a linha aberta sai.
-        (view.state === "na" &&
-          isRoundsParent(order) &&
-          !PARENT_OWN_MILESTONES.includes(view.key))) &&
+        // O marco que não é do Master control, da inspeção ou do pedido
+        // inspecionado em partes (dono, 23/12/2026): a linha aberta sai.
+        (view.state === "na" && !orderHasMilestone(order, view.key))) &&
       row &&
       row.status !== "done"
     ) {
@@ -657,13 +656,36 @@ export async function syncMilestones(
   const roundsParent = isRoundsParent(loaded);
   let input = inputOf(loaded, src);
   // Fase 5g: o pedido encerra pelo último marco (antes, pela última etapa).
-  if (closesOrder(loaded, input.requirements, { roundsParent })) {
+  // A inspeção encerra pelos itens dela; o pedido inspecionado em partes,
+  // com todas as inspeções recebidas (dono, 23/12/2026).
+  const closes = loaded.splitDoneAt
+    ? (await import("./inspection-split")).allInspectionsClosed(loaded)
+    : closesOrder(
+        loaded,
+        isInspection(loaded)
+          ? input.requirements.filter((r) => {
+              const key = milestoneOfItem(r);
+              return !key || orderHasMilestone(loaded, key);
+            })
+          : input.requirements,
+        { roundsParent },
+      );
+  if (await closes) {
     await getStore().update("orders", loaded.id, {
       status: "CLOSED",
       closedAt: now,
       currentStageId: null,
     });
     input = { ...input, order: { ...loaded, status: "CLOSED", closedAt: now } };
+  }
+  // O embarque e a entrega das inspeções contam no pedido delas; recebida a
+  // última, ele encerra também.
+  if (loaded.splitOfOrderId) {
+    await (
+      await import("./inspection-split")
+    ).mirrorInspectionDates(loaded.splitOfOrderId);
+    if (input.order.status === "CLOSED")
+      await syncMilestones(loaded.splitOfOrderId, options);
   }
   const order = input.order;
   const existing = src.milestones.get(order.id) ?? [];
@@ -837,7 +859,8 @@ async function afterTransitions(
     });
   // Pós-venda: com a Entrega e recebimento concluída (inclusive pelo
   // encerramento do pedido, como na conclusão da etapa Entregue).
-  if (moved.closed.includes("delivery"))
+  // De cada inspeção não: uma vez só, com o pedido encerrado.
+  if (moved.closed.includes("delivery") && !isInspection(order))
     await guard("pós-venda", async () => {
       const { openAfterSales } = await import("./after-sales");
       await openAfterSales(user, order);
@@ -1441,10 +1464,12 @@ const RULES_KEY = "milestones.rulesVersion";
  * 1: o contrato antes da Embalagem e sem a validação da arte (dono,
  * 17/12/2026). 2: o contrato já assinado pela Wellmix (dono, 18/12/2026). 3: a
  * Pré-produção automática, com a ciência do Supplier (dono, 18/12/2026). 4: o
- * Master control para nos marcos dele (dono, 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * Master control para nos marcos dele (dono, 23/12/2026). 5: a inspeção anda
+ * do Booking ao recebimento e o pedido dela, até a Produção (dono,
+ * 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 4;
+export const MILESTONE_RULES_VERSION = 5;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os
