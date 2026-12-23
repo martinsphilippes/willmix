@@ -13,7 +13,7 @@ import { currentPageSize } from "@/lib/page-size";
 import { FlowAll } from "@/components/flow-all";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canSeeMoney } from "@/lib/auth/function-access";
-import { partnerStepsOf, stepId } from "@/lib/flow";
+import { hasOrdersTab, partnerStepsOf, stepId } from "@/lib/flow";
 import { StepOrdersTable } from "@/components/step-orders-table";
 import { partyOfRole } from "@/lib/turn";
 import {
@@ -145,7 +145,10 @@ export default async function FlowStepPage({
   // colunas (marco, com quem está, produto, cliente, prazo…), também dos
   // concluídos e cancelados e, para a Wellmix, das solicitações que ainda
   // não viraram pedido; era a tela antiga /app/orders, que leva para cá.
-  const showList = allFirst && tab === "list";
+  // Os parceiros sem o passo Pedidos (dono, 23/12/2026) têm a lista em cada
+  // passo, com os concluídos: o "Pedidos" saiu do menu deles.
+  const listTab = allFirst || (!wellmix && hasOrdersTab(user.role));
+  const showList = listTab && tab === "list";
   // Pré-produção (dono, 18/12/2026): nada a fazer do lado da Wellmix, que
   // abre direto em "Todos no passo"; as Pendências ficam a um clique.
   // Produção (dono, 23/12/2026): o que foi inspecionado e ainda não está no
@@ -226,7 +229,7 @@ export default async function FlowStepPage({
         [
           ["pending", allDefault ? `${base}?tab=pending` : base, pendingCount],
           ["all", `${base}?tab=all`, allCount],
-          ...(allFirst ? [["list", `${base}?tab=list`, null] as const] : []),
+          ...(listTab ? [["list", `${base}?tab=list`, null] as const] : []),
         ] as const
       ).map(([id, href, count]) => ({
         id,

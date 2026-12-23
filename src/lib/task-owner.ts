@@ -122,6 +122,7 @@ export function kindGate(
     // Foto comercial sem pedido (docs/AGENCY_POOL.md): quem pegou faz; quem
     // valida a arte aprova.
     case "photo_request":
+    case "order_photo":
       return { action: "art.design" };
     case "photo_request_review":
       return { action: "art.validate" };

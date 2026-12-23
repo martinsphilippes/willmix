@@ -27,6 +27,8 @@ type User = import("@/lib/db").User;
 let admin: User;
 let agency: User;
 let other: User;
+/** Outro login da mesma agência: um trabalho por login por vez. */
+let mate: User;
 let orderId: string;
 let photoId: string;
 
@@ -55,6 +57,11 @@ beforeAll(async () => {
     id: undefined,
     email: "outra@agencia.com",
     partyId: party.id,
+  } as never);
+  mate = await store.create("users", {
+    ...agency,
+    id: undefined,
+    email: "colega@design.com",
   } as never);
   const order = await store.create("orders", {
     number: await store.nextNumber("order_number"),
@@ -110,7 +117,7 @@ describe("trabalhos da agência no passo Artwork", () => {
 
   it("iniciado: fica com ela, abre a tela do trabalho e some para a outra", async () => {
     await locks.startAgencyWork(agency, orderId);
-    await photos.startPhotoRequest(agency, photoId);
+    await photos.startPhotoRequest(mate, photoId);
     const { work } = await load(agency);
     const order = work.rows.find((r) => r.id === orderId)!;
     expect(order).toMatchObject({
@@ -119,7 +126,10 @@ describe("trabalhos da agência no passo Artwork", () => {
       actionable: true,
     });
     expect(order.dueAt).toBeTruthy();
-    expect(work.rows.find((r) => r.id === photoId)!.state).toBe("mine");
+    expect(work.rows.find((r) => r.id === photoId)!.state).toBe("other");
+    expect(
+      (await load(mate)).work.rows.find((r) => r.id === photoId)!.state,
+    ).toBe("mine");
     const ids = (await load(other)).work.rows.map((r) => r.id);
     expect(ids).not.toContain(orderId);
     expect(ids).not.toContain(photoId);
@@ -155,11 +165,11 @@ describe("fotos do produto no trabalho", () => {
       { productId: "prod-jarra", type: "photo", visibility: "internal" },
     );
     for (const work of [
-      { kind: "order", id: orderId },
-      { kind: "photo", id: photoId },
+      { kind: "order", id: orderId, user: agency },
+      { kind: "photo", id: photoId, user: mate },
     ] as const) {
       const token = tokenOf(workFileHref(work, doc.id));
-      expect(await opensWorkFile(agency, doc.id, token)).toBe(true);
+      expect(await opensWorkFile(work.user, doc.id, token)).toBe(true);
       expect(await opensWorkFile(other, doc.id, token)).toBe(false);
       expect(await opensWorkFile(agency, "outro-arquivo", token)).toBe(false);
       expect(await opensWorkFile(agency, doc.id, `${token}x`)).toBe(false);
@@ -179,6 +189,102 @@ describe("fotos do produto no trabalho", () => {
     await locks.sweepAgencyLocks();
     await photos.sweepPhotoRequests(new Date(Date.now() + 90 * 86_400_000));
     expect(await opensWorkFile(agency, "d", order)).toBe(false);
-    expect(await opensWorkFile(agency, "d", photo)).toBe(false);
+    expect(await opensWorkFile(mate, "d", photo)).toBe(false);
+  });
+});
+
+describe("a foto comercial segura o login (dono, 23/12/2026)", () => {
+  const artOrder = async () => {
+    const store = getStore();
+    const order = await store.create("orders", {
+      number: await store.nextNumber("order_number"),
+      requestId: "req-x",
+      customerId: "cliente-joao",
+      supplierId: "fornecedor-a",
+      status: "PACKAGING",
+      agencyId: null,
+      flow: "supplier_request",
+    } as never);
+    const item = await store.create("order_items", {
+      orderId: order.id,
+      productId: "prod-panela",
+      name: "Panela",
+      quantity: 10,
+    } as never);
+    const req = await store.create("requirements", {
+      orderId: order.id,
+      stageId: null,
+      key: `art__${item.id}`,
+      label: "Arte",
+      type: "document",
+      required: true,
+      role: "operator",
+      status: "pending",
+    } as never);
+    return { order, item, req };
+  };
+
+  it("com a arte pronta e sem a foto, o pedido fica com ela sem prazo e ela não inicia outro", async () => {
+    const store = getStore();
+    const first = await artOrder();
+    const second = await artOrder();
+    await locks.startAgencyWork(agency, first.order.id);
+    await store.update("requirements", first.req.id, { status: "done" });
+    // Muito depois do prazo: a arte foi feita, o pedido não volta ao bolsão.
+    await locks.sweepAgencyLocks(new Date(Date.now() + 60 * 86_400_000));
+    expect((await store.get("orders", first.order.id))!.agencyId).toBe(
+      agency.partyId,
+    );
+    await expect(
+      locks.startAgencyWork(agency, second.order.id),
+    ).rejects.toThrow("photo_pending");
+    await expect(photos.startPhotoRequest(agency, photoId)).rejects.toThrow(
+      "photo_pending",
+    );
+    const { work, rest } = await load(agency);
+    expect(work.view.busy).toBe(true);
+    expect(work.rows.find((r) => r.id === first.order.id)).toMatchObject({
+      state: "mine",
+      photo: { done: 0, total: 1 },
+      dueAt: null,
+      actionable: true,
+    });
+    expect(work.rows.find((r) => r.id === second.order.id)!.canStart).toBe(
+      false,
+    );
+    expect(rest.some((c) => c.kind === "order_photo")).toBe(false);
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const task = (await pendingTasksFor({ ...agency })).find(
+      (t) => t.kind === "order_photo",
+    );
+    expect(task?.link).toBe(
+      `/app/flow/order/art/${first.order.id}?item=${first.item.id}`,
+    );
+    // A Wellmix vê com quem está.
+    expect(
+      (await load(admin)).work.rows.find((r) => r.id === first.order.id),
+    ).toMatchObject({ state: "other", actionable: false });
+
+    // Enviada a foto, o login fica livre.
+    await store.update("order_items", first.item.id, {
+      commercialPhotoIds: ["foto"],
+    });
+    await locks.startAgencyWork(agency, second.order.id);
+    // E o pedido em andamento também segura a foto sem pedido.
+    await expect(photos.startPhotoRequest(agency, photoId)).rejects.toThrow(
+      "user_busy",
+    );
+  });
+
+  it("a foto sem pedido segura o login diante de um pedido; enviada, solta", async () => {
+    const { order } = await artOrder();
+    await photos.startPhotoRequest(other, photoId);
+    await expect(locks.startAgencyWork(other, order.id)).rejects.toThrow(
+      "photo_request_pending",
+    );
+    await getStore().update("commercial_photo_requests", photoId, {
+      status: "submitted",
+    });
+    await locks.startAgencyWork(other, order.id);
   });
 });

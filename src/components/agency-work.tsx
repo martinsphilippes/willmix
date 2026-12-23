@@ -274,7 +274,9 @@ export function AgencyWorkTable({
           { days: view.slaDays },
         )}
       </p>
-      {view.worker && view.busy && rows.some((r) => r.state === "pool") ? (
+      {view.worker &&
+      (view.busy || work.photoBusy) &&
+      rows.some((r) => r.state === "pool") ? (
         <div className="mb-3">
           <Alert tone="info">{t("agencyPool.busy")}</Alert>
         </div>

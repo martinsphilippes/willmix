@@ -603,7 +603,6 @@ export function navFor(
   // do papel (bookings, fretes, multas). A conta corrente fica fora dos
   // grupos, abaixo das Pendências (dono, 27/11/2026).
   const steps = partnerStepsOf(user.role);
-  const hasOrderStep = steps.some((x) => stepId(x) === "order/orders");
   const own = pick(
     has,
     [
@@ -639,9 +638,9 @@ export function navFor(
       // Pedidos (/app/orders) saiu do menu de quem tem o passo Pedidos no
       // bloco Pedido (dono, 27/11/2026: dois "Pedidos" no menu, e o de fora
       // do bloco antes dele). A tela segue abrindo pelo endereço.
-      // A agência também não tem (dono, 23/12/2026): os pedidos dela são os
-      // trabalhos do passo Artwork.
-      ...(hasOrderStep || user.role === "agency"
+      // Nenhum parceiro com passos tem (dono, 23/12/2026): a lista é a aba
+      // "Todos os pedidos" do passo; a agência tem os trabalhos do Artwork.
+      ...(steps.length
         ? []
         : ([
             ["orders", { href: "/app/orders", key: "nav.orders" }],
@@ -733,8 +732,8 @@ export function navFor(
         ])
       : []),
     // "Meus books" logo abaixo das Pendências, acima de "Pedido" (dono,
-    // 21/11/2026): o fornecedor começa pelo book. Os outros parceiros
-    // continuam com "Pedidos" no fim.
+    // 21/11/2026): o fornecedor começa pelo book. Nos outros parceiros, o
+    // que é próprio do papel fica no fim.
     ...(bookings ? ownGroup : []),
     ...flow,
     ...(bookings ? [] : ownGroup),

@@ -19,7 +19,7 @@ type T = Awaited<ReturnType<typeof getT>>;
  * Foto comercial do produto no passo Artwork (dono, 20/12/2026;
  * docs/INSPECTION_SHEET.md, seção 10.8): a agência envia, além do artwork, a
  * foto comercial padrão do produto. Ela vira a foto 7 da inspeção (o
- * Supplier e a Wellmix conferem se é o mesmo produto). Não segura o passo.
+ * Supplier e a Wellmix conferem se é o mesmo produto). Não segura o passo; segura o login de quem fez a arte (docs/AGENCY_POOL.md).
  */
 export function CommercialPhotoCard({
   t,
