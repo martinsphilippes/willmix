@@ -147,6 +147,8 @@ test("Suppliers da Família: na célula da lista, na página dela e na ficha do 
   await page.goto("/app/registry/family");
   const cell = page.locator(`[data-family-suppliers="${code}"]`);
   await expect(cell).not.toContainText(name);
+  const count = page.locator(`[data-family-supplier-count="${code}"]`);
+  const before = Number(await count.innerText());
   await cell.locator("[data-family-suppliers-edit]").click();
   const dialog = page.locator("dialog[open]");
   await dialog.locator("[data-family-suppliers-search]").fill(name);
@@ -154,7 +156,9 @@ test("Suppliers da Família: na célula da lista, na página dela e na ficha do 
   await dialog.locator("[data-family-suppliers-save]").click();
   await page.waitForURL(/\?suppliers=160000000/);
   await expect(page.locator("[data-family-suppliers-saved]")).toBeVisible();
+  // Sem código do Sankhya (cadastro do teste), aparece o nome.
   await expect(cell).toContainText(name);
+  await expect(count).toHaveText(String(before + 1));
 
   // O mesmo vínculo na ficha do parceiro.
   await page.goto(party);

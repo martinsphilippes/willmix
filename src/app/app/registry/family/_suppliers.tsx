@@ -2,7 +2,7 @@ import type { Translate } from "@/i18n";
 import type { FamilySupplier } from "@/lib/services/product-families";
 import { CheckPicker, type CheckOption } from "@/components/check-picker";
 
-/** Os Suppliers como opções da escolha (cidade, país e o inativo, embaixo). */
+/** Os Suppliers como opções da escolha (código, cidade, país e o inativo, embaixo). */
 export const supplierOptions = (
   t: Translate,
   suppliers: readonly FamilySupplier[],
@@ -11,6 +11,7 @@ export const supplierOptions = (
     value: s.id,
     name: s.name,
     detail: [
+      s.code ? t("partyPicker.code", { code: s.code }) : null,
       s.city,
       s.country,
       s.active ? null : t("familyRules.suppliers.inactive"),
