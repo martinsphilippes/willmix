@@ -71,8 +71,6 @@ import { FamilySuppliersPicker, supplierOptions } from "./_suppliers";
  */
 
 const PAGE = "/app/registry/family";
-/** Suppliers à vista na célula; os outros contam no "+n". */
-const SHOWN_SUPPLIERS = 6;
 
 export default async function FamilyRulesPage({
   searchParams,
@@ -185,6 +183,7 @@ export default async function FamilyRulesPage({
             <Th className={pin.cell(0, true)} style={pin.style(0)}>
               {t("familyRules.col.family")}
             </Th>
+            <Th className="text-right">{t("familyRules.col.supplierCount")}</Th>
             <Th>{t("familyRules.col.categories")}</Th>
             <Th>{t("familyRules.col.suppliers")}</Th>
             <Th className="text-right">{t("familyRules.col.groups")}</Th>
@@ -220,6 +219,12 @@ export default async function FamilyRulesPage({
                     <ItemName name={f.name} href={href} />
                   </div>
                 </Td>
+                <Td
+                  className="text-right tabular-nums"
+                  data-family-supplier-count={f.code}
+                >
+                  {linked.length}
+                </Td>
                 <Td className="text-sm" data-family-categories={f.code}>
                   {mine.length ? (
                     <span data-no-translate>
@@ -234,18 +239,17 @@ export default async function FamilyRulesPage({
                 <Td className="text-sm" data-family-suppliers={f.code}>
                   <div className="flex min-w-48 items-start justify-between gap-2 whitespace-normal">
                     {linked.length ? (
-                      <span
+                      <ul
+                        className="flex max-w-80 flex-wrap gap-x-2 tabular-nums"
                         data-no-translate
-                        title={linked.map((s) => s.name).join(", ")}
                       >
-                        {linked
-                          .slice(0, SHOWN_SUPPLIERS)
-                          .map((s) => s.name)
-                          .join(", ")}
-                        {linked.length > SHOWN_SUPPLIERS
-                          ? ` +${linked.length - SHOWN_SUPPLIERS}`
-                          : ""}
-                      </span>
+                        {linked.map((s) => (
+                          // Só o código (dono, 23/12/2026); o nome, na dica.
+                          <li key={s.id} title={s.name}>
+                            {s.code ?? s.name}
+                          </li>
+                        ))}
+                      </ul>
                     ) : (
                       <span className="text-zinc-500">
                         {t("familyRules.suppliers.none")}

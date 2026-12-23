@@ -261,6 +261,12 @@ describe("Suppliers da Família, pelo lado dela (dono, 23/12/2026)", () => {
       "70000000",
     ]);
     expect(await save(admin, [party.trading])).toBe(true);
+    // O código do Sankhya é o que a lista mostra.
+    await getStore().update("parties", party.trading, { sankhyaCode: "4455" });
+    expect((await fam.familySuppliers()).ofFamily("70000000")[0].code).toBe(
+      "4455",
+    );
+    await getStore().update("parties", party.trading, { sankhyaCode: null });
     expect(await save(admin, [party.trading])).toBe(false);
     expect(await ofFamily()).toEqual([party.trading]);
     expect(await fam.partyFamilyCodes(party.trading)).toEqual(

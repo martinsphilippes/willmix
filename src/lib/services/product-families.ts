@@ -319,6 +319,8 @@ export async function setPartyFamilies(
 /* ------------------------------------------------------------------------ */
 
 export type FamilySupplier = Pick<Party, "id" | "name" | "active"> & {
+  /** Código do parceiro no Sankhya. */
+  code: string | null;
   city: string | null;
   country: string | null;
 };
@@ -337,9 +339,14 @@ export async function familySuppliers(): Promise<{
 }> {
   const store = getStore();
   const [parties, links] = await Promise.all([
-    listColumns(store, "parties", ["name", "active", "city", "country"], {
-      filter: { type: [...BOOK_SUPPLIER_TYPES] },
-    }),
+    listColumns(
+      store,
+      "parties",
+      ["name", "active", "sankhyaCode", "city", "country"],
+      {
+        filter: { type: [...BOOK_SUPPLIER_TYPES] },
+      },
+    ),
     store.list("party_families"),
   ]);
   const linked = new Set(links.map((l) => l.partyId));
@@ -351,6 +358,7 @@ export async function familySuppliers(): Promise<{
       active: p.active,
       city: p.city ?? null,
       country: p.country ?? null,
+      code: p.sankhyaCode || null,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt"));
   return {
