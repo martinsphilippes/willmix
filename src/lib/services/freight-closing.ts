@@ -366,10 +366,9 @@ export async function advancesFor(
 }
 
 /**
- * O Supplier diz se adianta. No Sim, a mudança do ETD vai à Diretoria de
- * compras (dono, 23/12/2026) e a inspeção fica marcada para a data que ele
- * informou: quando ela for
- * aprovada, o pedido entra na solicitação e o booking fecha.
+ * O Supplier diz se adianta. No Sim, o ETD do pedido passa a ser o novo, sem
+ * a Diretoria de compras (dono, 23/12/2026), e a inspeção fica marcada para a
+ * data que ele informou: quando ela for aprovada, o pedido entra na solicitação e o booking fecha.
  */
 export async function answerAdvance(
   user: User,
@@ -404,16 +403,8 @@ export async function answerAdvance(
     // O ETD que já era antes do novo fica como está.
     if (!track?.etd) await savePlan(user, ask.orderId, { etd });
     else if (track.etd.slice(0, 10) > ask.requestedEtd) {
-      const { requestEtdChange } = await import("./etd-change");
-      await requestEtdChange(
-        user,
-        ask.orderId,
-        {
-          etd,
-          reason: "Produção adiantada para completar o container do booking",
-        },
-        { replace: true },
-      );
+      const { advanceEtd } = await import("./etd-change");
+      await advanceEtd(user, ask.orderId, etd);
     }
     const current = await getTrack(ask.orderId);
     if (current)

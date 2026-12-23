@@ -100,7 +100,9 @@ describe("Produção: próximo acompanhamento", () => {
   it("a linha diz 'Próximo acompanhamento em DD/MM'; a pendência só no dia", () => {
     const milestones = [
       { key: "pre-production", status: "done", startedAt: AT, dueAt: null },
-      { key: "inspection", status: "active", startedAt: AT, dueAt: null },
+      { key: "inspection", status: "done", startedAt: AT, dueAt: null },
+      { key: "production", status: "active", startedAt: AT, dueAt: null },
+      { key: "booking", status: "active", startedAt: AT, dueAt: null },
     ];
     const [entry] = productionFlowEntries({
       order: order("INSPECTION"),

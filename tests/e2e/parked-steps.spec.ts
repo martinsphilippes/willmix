@@ -49,7 +49,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
   // caminho principal (gravada no pedido no passo; dono, 08/12/2026).
   let offersBefore = 0;
   await walkMainPath(page, {
-    // Produção → Produção (mapa R1): ETD definido, antes do booking.
+    // Produção → Produção (mapa R1): depois da inspeção, junto com o booking.
     production: async ({ orderId }) => {
       const step = `/app/flow/production/production/${orderId}`;
       await login(page, "admin@wellmix.com");
@@ -63,7 +63,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       await expect(row.locator("[data-flow-all-open]")).toContainText(
         /Próximo acompanhamento em \d{2}\/\d{2}/,
       );
-      await page.goto("/app/flow/production/production");
+      await page.goto("/app/flow/production/production?tab=pending");
       await expect(page.locator(`[data-step-order="${orderId}"]`)).toHaveCount(
         0,
       );

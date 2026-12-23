@@ -422,7 +422,7 @@ describe("a passada do portal", () => {
     expect(task?.title).toContain("Escolher o agente de carga");
   });
 
-  it("pergunta ao Supplier; o Sim pede a mudança do ETD e a inspeção fecha com 2", async () => {
+  it("pergunta ao Supplier; o Sim muda o ETD na hora e a inspeção fecha com 2", async () => {
     const now = new Date();
     const day = (n: number) =>
       new Date(now.getTime() + n * 86_400_000).toISOString().slice(0, 10);
@@ -462,15 +462,9 @@ describe("a passada do portal", () => {
     const [track] = await getStore().list("production_tracks", {
       filter: { orderId: next.id },
     });
-    // O ETD espera a Diretoria de compras (dono, 23/12/2026).
-    expect(track.etd?.slice(0, 10)).toBe(day(16));
-    expect(track.etdRequestStatus).toBe("pending");
-    await (
-      await import("@/lib/services/etd-change")
-    ).decideEtdChange(admin, next.id, { approve: true, note: null });
-    expect(
-      (await getStore().get("production_tracks", track.id))?.etd?.slice(0, 10),
-    ).toBe(day(10));
+    // O adiantamento não passa pela Diretoria de compras (dono, 23/12/2026).
+    expect(track.etd?.slice(0, 10)).toBe(day(10));
+    expect(track.etdRequestStatus ?? null).toBe(null);
     expect(track.inspectionScheduledAt?.slice(0, 10)).toBe(day(5));
     // Espera a inspeção.
     expect((await closing.sweepFreightClosing({ now })).sent).toBe(0);

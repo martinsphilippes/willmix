@@ -88,6 +88,17 @@ describe("produção do pedido", () => {
     ).rejects.toThrow("etd_needs_approval");
     const etd = await import("@/lib/services/etd-change");
     const next = daysAgo(-40).slice(0, 10);
+    // Só se pede no passo Produção, depois da inspeção (dono, 23/12/2026).
+    await expect(
+      etd.requestEtdChange(supplierA, order.id, { etd: next, reason: "x" }),
+    ).rejects.toThrow("etd_locked");
+    const store = getStore();
+    const [row] = await store.list("order_milestones", {
+      filter: { orderId: order.id, key: "production" },
+    });
+    const active = { orderId: order.id, key: "production", status: "active" };
+    if (row) await store.update("order_milestones", row.id, active as never);
+    else await store.create("order_milestones", active as never);
     await expect(
       etd.requestEtdChange(supplierA, order.id, { etd: next, reason: " " }),
     ).rejects.toThrow("etd_reason_required");

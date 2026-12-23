@@ -62,10 +62,12 @@ export const PARENT_OWN_MILESTONES: readonly MilestoneKey[] = [
 
 /**
  * Marcos da inspeção (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7):
- * cada inspeção de um pedido inspecionado em partes anda sozinha do Booking
- * ao recebimento; o que vem antes é do pedido.
+ * cada inspeção de um pedido inspecionado em partes vai à Produção e ao
+ * Booking ao mesmo tempo e anda sozinha até o recebimento; o que vem antes é
+ * do pedido.
  */
 export const INSPECTION_MILESTONES: readonly MilestoneKey[] = [
+  "production",
   "booking",
   "loading",
   "shipment",
@@ -84,8 +86,8 @@ export const isInspection = (order: StepOwner): boolean =>
   !!order.splitOfOrderId;
 
 /**
- * O marco é do pedido? O Master control tem só os dele; a inspeção, do
- * Booking em diante; o pedido todo inspecionado em partes, até a Produção.
+ * O marco é do pedido? O Master control tem só os dele; a inspeção, da
+ * Produção em diante; o pedido todo inspecionado em partes, até as Amostras.
  */
 export function orderHasMilestone(
   order: StepOwner,

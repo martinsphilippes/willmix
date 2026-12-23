@@ -211,8 +211,8 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
   // isto, o pai ia sozinho para a Inspeção com a quantidade total.
   if (isRoundsParent(order))
     return out.filter((s) => orderHasStep(order, s.step));
-  // Pedido inspecionado em partes (dono, 23/12/2026): até a Produção é do
-  // pedido; do Booking em diante, de cada inspeção.
+  // Pedido inspecionado em partes (dono, 23/12/2026): até as Amostras é
+  // do pedido; da Produção em diante, de cada inspeção.
   const own = isInspection(order)
     ? out.filter((s) => orderHasStep(order, s.step))
     : out;
@@ -224,7 +224,7 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
   const finished = finishedMilestones(firstViews, first);
   // Produção: dados e ETD depois do sinal; a inspeção começa (como a etapa
   // começava) quando os marcos do bloco Pedido estão prontos; a produção
-  // conclui (liberada para carregar) quando a Inspeção conclui.
+  // anda junto com o Booking depois da Inspeção (dono, 23/12/2026).
   const paid = input.requirements.some(
     (r) => r.key === "down_payment" && r.status === "done",
   );
@@ -249,11 +249,22 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
       key: "production_ack",
       done: preProductionDone(input.track),
     });
-  if (inspection && inspection.state !== "na")
+  // A inspeção já nasce inspecionada: a Produção dela começa na hora.
+  const inspected = isInspection(order);
+  if (inspected || (inspection && inspection.state !== "na"))
     out.push({
       step: "production/production",
       key: "production",
-      done: inspecting && cleared(inspection),
+      // Fecha com a mercadoria no container; sem esse passo no pedido, com o
+      // Carregamento.
+      // A amostra emergencial não passa pela Produção.
+      done:
+        !!order.sampleUrgent ||
+        ((inspected || (inspecting && cleared(inspection!))) &&
+          (startedStep(saved.get("container_loaded")) ||
+            finished.has("loading"))),
+      // O prazo da Produção é o ETD.
+      dueAt: input.track?.etd ?? null,
     });
   // Recebimento no CD (descarga, contagem, RIC e fechamento): com a nota
   // fiscal e o transporte prontos (antes, a situação "Entregue").
@@ -325,6 +336,8 @@ export function withStoredDue<
   const due = new Map(rows.map((r) => [r.key, r.dueAt ?? null]));
   return views.map((v) => {
     if (v.state !== "active") return v;
+    // A Produção vence no ETD, que pode mudar.
+    if (v.key === "production" && v.dueAt) return v;
     const stored = due.get(v.key);
     return stored ? { ...v, dueAt: stored } : v;
   });

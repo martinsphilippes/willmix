@@ -96,7 +96,7 @@ export const pt = {
   "freightAdvance.no": "Não consigo",
   "freightAdvance.inspectionAt": "Nova data de inspeção",
   "freightAdvance.yesHint":
-    "A mudança do ETD para {date} vai à aprovação da Diretoria de compras e a inspeção fica marcada para a data que você informar. O container espera a inspeção aprovada até o dia seguinte a essa data.",
+    "O ETD do pedido passa para {date} e a inspeção fica marcada para a data que você informar. O container espera a inspeção aprovada até o dia seguinte a essa data.",
   "freightAdvance.note": "Observação",
   "freightAdvance.status.pending": "Esperando a resposta",
   "freightAdvance.status.accepted": "Vai adiantar",
@@ -114,7 +114,7 @@ export const pt = {
     "Para completar um container, precisamos do pedido pronto até {date}. Responda até {due}.",
   "freightAdvance.notify.yes.subject": "O Supplier adianta o pedido #{n}",
   "freightAdvance.notify.yes.body":
-    "Inspeção em {date}. A mudança do ETD para {etd} espera a Diretoria de compras. O booking espera essa inspeção.",
+    "Inspeção em {date}, ETD até {etd}. O booking espera essa inspeção.",
   "freightAdvance.notify.no.subject": "O Supplier não adianta o pedido #{n}",
   "freightAdvance.notify.no.body": "Observação: {note}",
   "tasks.group.freight_advance": "Adiantar a produção",
@@ -249,7 +249,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightAdvance.no": "No, I cannot",
   "freightAdvance.inspectionAt": "New inspection date",
   "freightAdvance.yesHint":
-    "The ETD change to {date} goes to the Purchasing director for approval and the inspection is set for the date you enter. The container waits for the approved inspection until the day after that date.",
+    "The order ETD moves to {date} and the inspection is set for the date you enter. The container waits for the approved inspection until the day after that date.",
   "freightAdvance.note": "Note",
   "freightAdvance.status.pending": "Waiting for the answer",
   "freightAdvance.status.accepted": "Will advance",
@@ -267,7 +267,7 @@ export const en: Record<keyof typeof pt, string> = {
     "To fill a container, we need the order ready by {date}. Please answer by {due}.",
   "freightAdvance.notify.yes.subject": "The Supplier will advance order #{n}",
   "freightAdvance.notify.yes.body":
-    "Inspection on {date}. The ETD change to {etd} waits for the Purchasing director. The booking waits for that inspection.",
+    "Inspection on {date}, ETD by {etd}. The booking waits for that inspection.",
   "freightAdvance.notify.no.subject":
     "The Supplier will not advance order #{n}",
   "freightAdvance.notify.no.body": "Note: {note}",
@@ -394,7 +394,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightAdvance.no": "无法提前",
   "freightAdvance.inspectionAt": "新的验货日期",
   "freightAdvance.yesHint":
-    "ETD 改为 {date} 须经采购总监批准，验货定于您填写的日期。集装箱最多等到该日期的次日，须在此之前验货通过。",
+    "订单 ETD 改为 {date}，验货定于您填写的日期。集装箱最多等到该日期的次日，须在此之前验货通过。",
   "freightAdvance.note": "备注",
   "freightAdvance.status.pending": "等待回复",
   "freightAdvance.status.accepted": "将提前",
@@ -411,7 +411,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "为装满集装箱，需要订单在 {date} 前完成。请在 {due} 前回复。",
   "freightAdvance.notify.yes.subject": "供应商将提前订单 #{n}",
   "freightAdvance.notify.yes.body":
-    "验货 {date}。ETD 改为 {etd} 等待采购总监批准。订舱等待该验货。",
+    "验货 {date}，ETD 不晚于 {etd}。订舱等待该验货。",
   "freightAdvance.notify.no.subject": "供应商无法提前订单 #{n}",
   "freightAdvance.notify.no.body": "备注：{note}",
   "tasks.group.freight_advance": "提前生产",

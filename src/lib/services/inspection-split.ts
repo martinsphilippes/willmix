@@ -21,9 +21,9 @@ import { notify, notifyWellmix } from "./notifications";
 /*
  * As inspeções do pedido, N×1 (dono, 23/12/2026; docs/FREIGHT_BOOKING.md,
  * seção 7). Aprovada a parcial, a parte inspecionada vira uma inspeção do
- * pedido, com o número dele e as quantidades dela, e segue sozinha do Booking
- * ao recebimento. O que falta fica no pedido, que volta para a Pré-produção
- * até o Supplier abrir a próxima. Inspecionado tudo, do Booking em diante só
+ * pedido, com o número dele e as quantidades dela, e segue sozinha da Produção
+ * e do Booking (ao mesmo tempo) ao recebimento. O que falta fica no pedido, que volta para a Pré-produção
+ * até o Supplier abrir a próxima. Inspecionado tudo, da Produção em diante só
  * andam as inspeções, e o pedido encerra com todas recebidas.
  *
  * A inspeção é gravada em `orders` com `splitOfOrderId` (os passos, documentos
@@ -196,7 +196,7 @@ export async function applyInspectionSplit(
     "order.inspection_split",
     "order",
     original.id,
-    `Pedido #${original.number}: ${pieces} pcs inspecionadas são a Inspeção ${part} dele, que segue para o Booking${last ? "; nada mais falta inspecionar" : "; o que falta fica no pedido até o Supplier abrir a nova inspeção"}`,
+    `Pedido #${original.number}: ${pieces} pcs inspecionadas são a Inspeção ${part} dele, que segue para a Produção e o Booking${last ? "; nada mais falta inspecionar" : "; o que falta fica no pedido até o Supplier abrir a nova inspeção"}`,
   );
   const link = `/app/orders/${split.id}`;
   const text = {
@@ -356,7 +356,7 @@ async function createSplitOrder(
         note: req.note,
       });
     }
-    // O que vem antes do Booking é do pedido: o item ainda aberto (o modelo
+    // O que vem antes da Produção é do pedido: o item ainda aberto (o modelo
     // de hoje pode ter um que o pedido não tinha) não nasce na inspeção.
     const { milestoneOfItem, orderHasMilestone } =
       await import("@/lib/milestone-release");
@@ -533,7 +533,7 @@ async function reopenOriginal(original: Order, done: ReadonlySet<string>) {
     });
 }
 
-/** Nada mais falta inspecionar: do Booking em diante, quem anda são as inspeções. */
+/** Nada mais falta inspecionar: da Produção em diante, quem anda são as inspeções. */
 async function finishOriginal(
   user: User | null,
   original: Order,
@@ -547,7 +547,7 @@ async function finishOriginal(
     "order.inspection_split_done",
     "order",
     original.id,
-    `Pedido #${original.number}: tudo inspecionado em ${part} inspeção(ões); cada uma segue do Booking ao recebimento`,
+    `Pedido #${original.number}: tudo inspecionado em ${part} inspeção(ões); cada uma segue da Produção e do Booking ao recebimento`,
   );
 }
 
