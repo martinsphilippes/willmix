@@ -15,6 +15,7 @@ import {
   type StoredFunctions,
 } from "@/lib/auth/function-access";
 import { WELLMIX_FUNCTIONS } from "@/lib/db/schema";
+import { validLinksOff } from "@/lib/auth/menu-links";
 import { isRetiredAction } from "@/lib/auth/permission-modules";
 import { audit } from "./audit";
 
@@ -45,22 +46,31 @@ export const loadFunctionDefs = cache(async (): Promise<FunctionDef[]> => {
   }
 });
 
-/** Grava a lista inteira (só o que difere do padrão é útil, mas guardamos tudo para ficar explícito). */
+/**
+ * Grava a lista inteira (só o que difere do padrão é útil, mas guardamos tudo
+ * para ficar explícito), menos a função que ainda copia outra (`follows`: o
+ * Assistente de compras copia o Analista): gravá-la aqui congelava a cópia, e
+ * a próxima mudança no Analista não chegava ao Assistente (23/12/2026). Quem
+ * muda a própria função que copia tira o `follows` antes.
+ */
 async function writeDefs(defs: FunctionDef[]) {
   const store = getStore();
   const value: StoredFunctions = {
-    functions: defs.map((d) => ({
-      key: d.key,
-      name: d.name,
-      screens: d.screens,
-      actions: d.actions,
-      // As ações que existiam agora: a próxima ação nova vale pelo padrão.
-      knownActions: [...ACTION_KEYS],
-      // As telas que existiam agora: a próxima tela nova vale pelo padrão.
-      knownScreens: [...SCREENS],
-      baseOff: d.baseOff,
-      archived: d.archived,
-    })),
+    functions: defs
+      .filter((d) => !d.follows)
+      .map((d) => ({
+        key: d.key,
+        name: d.name,
+        screens: d.screens,
+        actions: d.actions,
+        // As ações que existiam agora: a próxima ação nova vale pelo padrão.
+        knownActions: [...ACTION_KEYS],
+        // As telas que existiam agora: a próxima tela nova vale pelo padrão.
+        knownScreens: [...SCREENS],
+        baseOff: d.baseOff,
+        linksOff: d.linksOff ?? [],
+        archived: d.archived,
+      })),
   };
   const [existing] = await store.list("settings", {
     filter: { key: TEAM_FUNCTIONS_KEY },
@@ -121,6 +131,7 @@ export async function renameFunction(user: User, key: string, name: string) {
   const clean = name.trim();
   if (!def.builtin && clean.length < 2) throw new TeamFunctionError("name");
   def.name = clean || null;
+  delete def.follows;
   await writeDefs(defs);
   await audit(
     user,
@@ -148,6 +159,7 @@ export async function setFunctionScreens(
     (s) => screens.includes(s) && !WELLMIX_BASE.includes(s),
   );
   def.baseOff = WELLMIX_BASE.filter((s) => !screens.includes(s));
+  delete def.follows;
   await writeDefs(defs);
   await audit(
     user,
@@ -171,6 +183,7 @@ export async function setFunctionActions(
   const def = defs.find((d) => d.key === key);
   if (!def) throw new TeamFunctionError("not_found");
   def.actions = ACTION_KEYS.filter((a) => actions.includes(a));
+  delete def.follows;
   await writeDefs(defs);
   await audit(
     user,
@@ -194,6 +207,8 @@ export async function setFunctionPermissions(
   key: string,
   screens: Screen[],
   actions: ActionKey[],
+  /** Links do menu desmarcados dentro das telas (menu-links.ts). */
+  linksOff: string[] = [],
 ) {
   assertAdmin(user);
   const defs = await current();
@@ -202,6 +217,7 @@ export async function setFunctionPermissions(
   const before = {
     screens: def.screens,
     baseOff: def.baseOff,
+    linksOff: def.linksOff ?? [],
     actions: def.actions,
   };
   // Quem ganha ou perde com a mudança (a mesma prévia mostrada antes de
@@ -210,11 +226,17 @@ export async function setFunctionPermissions(
     filter: { role: ["admin", "operator"], active: true },
   });
   const { functionImpact } = await import("@/lib/access-impact");
-  const impact = functionImpact(team, defs, key, { screens, actions });
+  const impact = functionImpact(team, defs, key, {
+    screens,
+    linksOff,
+    actions,
+  });
+  def.linksOff = validLinksOff(linksOff);
   def.screens = SCREENS.filter(
     (s) => screens.includes(s) && !WELLMIX_BASE.includes(s),
   );
   def.baseOff = WELLMIX_BASE.filter((s) => !screens.includes(s));
+  delete def.follows;
   def.actions = ACTION_KEYS.filter((a) =>
     isRetiredAction(a) ? before.actions.includes(a) : actions.includes(a),
   );
@@ -226,6 +248,8 @@ export async function setFunctionPermissions(
     user.id,
     `Função ${key}: telas ${def.screens.join(", ") || "(só o Início)"}${
       def.baseOff.length ? ` · Início sem: ${def.baseOff.join(", ")}` : ""
+    }${
+      def.linksOff.length ? ` · links fechados: ${def.linksOff.join(", ")}` : ""
     } · ações ${def.actions.filter((a) => !isRetiredAction(a)).join(", ") || "(nenhuma)"}${
       impact.rows.length
         ? ` · afetados: ${impact.rows.map((r) => r.name).join(", ")}`
@@ -236,6 +260,7 @@ export async function setFunctionPermissions(
       key,
       screens: def.screens,
       baseOff: def.baseOff,
+      linksOff: def.linksOff,
       actions: def.actions,
       holders: impact.holders,
       impact: impact.rows,

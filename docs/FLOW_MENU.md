@@ -243,10 +243,12 @@ Os parceiros (fornecedor, agência, certificadora, despachante, comex, agente de
 
 Pedido do dono: "na tela do supplier, quando ele tem atividades em aberto não estão aparecendo os balões no menu do sidebar indicando quantos itens ele tem para resolver (ex.: em Consultas). Em Consultas também não aparecem as pendências do lado da Wellmix. Vale a pena varrer o sistema todo."
 
-Regra: todo item do menu que leva a uma tela onde o login tem algo a fazer mostra o balão com quantos itens esperam por ele, pela regra das Pendências (de quem é a vez, docs/TURNS.md). O balão sai de duas fontes (layout, `src/app/app/layout.tsx`):
+Regra: todo item do menu que leva a uma tela onde o login tem algo a fazer mostra o balão com quantos itens esperam por ele, pela regra das Pendências (de quem é a vez, docs/TURNS.md). O balão sai de duas fontes (`menuBadgesFor`, `src/lib/services/menu-badges.ts`):
 
 1. **Item com passo do fluxo** (`step` em `src/lib/nav.ts`): os casos do passo (`countByStep`), como antes.
 2. **Item sem passo** (as telas próprias dos parceiros e do cliente): o caso que não caiu em nenhum passo à vista no menu do login conta no item que acende na tela onde ele se resolve (o atalho do caso, `isActiveLink`), o primeiro na ordem do menu (`looseCounts`, `src/lib/nav-badges.ts`). Nenhum caso fica sem balão por falta de passo no menu, e nenhum conta duas vezes. Mensagens e Notificações seguem com as não lidas; "/app" (Pendências) segue com o total.
+
+**Sempre em dia** (dono, 23/12/2026: "as atividades migram e os balões não aparecem"): o layout traz os números da hora em que foi desenhado, e o Next não o desenha de novo numa navegação comum. Por isso o menu confere em `/api/menu/badges` a cada navegação, ao voltar para a aba e a cada minuto com a aba visível, com 10 s no mínimo entre duas conferências (`MenuBadgesProvider`, `src/components/menu-badges.tsx`). A ação da própria pessoa redesenha o layout, e valem os números dele.
 
 Casos novos do menu, fora das Pendências (como o recebimento no CD; `src/lib/services/flow.ts`): `partner_book_preparing` e `book_draft` (`flowBookCasesFor`) e `inquiry_order` (`flowInquiryOrderCasesFor`). Leem as tabelas uma vez por página (cache do React), com os filtros da Visão por perfil (`partyFilter`, `ownsParty`, `ownsUser`). Área fora da fase do go-live: o item não aparece, então não há balão.
 
@@ -271,7 +273,7 @@ Casos novos do menu, fora das Pendências (como o recebimento no CD; `src/lib/se
 | Encomendas                                                                                    | cliente                                                                                                       | confirmar o pedido (venda aguardando o cliente)                                                                                                                                                                                                                                                        | sem balão → com                       |
 | Painéis, Explorar, Multas, Tarifário do parceiro                                              | —                                                                                                             | nada espera ação ali                                                                                                                                                                                                                                                                                   | sem balão                             |
 
-Testes: `tests/unit/menu-badges.test.ts` (passos, `looseCounts` por papel e os casos novos lidos do banco) e `tests/e2e/menu-badges.spec.ts` (a Wellmix manda a consulta e o Supplier vê o balão em Consultas; ele responde e a Wellmix vê o balão em Consulta).
+Testes: `tests/unit/menu-badges.test.ts` (passos, `looseCounts` por papel e os casos novos lidos do banco) e `tests/e2e/menu-badges.spec.ts` (a Wellmix manda a consulta e o Supplier vê o balão em Consultas; ele responde e a Wellmix vê o balão em Consulta; com a tela do Supplier aberta, o balão aparece sem recarregar).
 
 ## Próximas etapas (divisão das telas que juntam muitas atividades)
 

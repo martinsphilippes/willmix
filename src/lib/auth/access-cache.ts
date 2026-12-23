@@ -14,6 +14,11 @@ export interface ResolvedAccess {
    * função). Ausente = todas, como antes.
    */
   base?: string[];
+  /**
+   * Links do menu que as funções do login desmarcaram dentro das telas que
+   * abrem (src/lib/auth/menu-links.ts). Ausente = nenhum.
+   */
+  linksOff?: string[];
   /** Ações que as funções do login liberam. */
   actions: string[];
   /**
@@ -33,6 +38,17 @@ export function attachAccess(user: object, access: ResolvedAccess) {
 
 export function accessOf(user: object): ResolvedAccess | null {
   return byUser.get(user) ?? null;
+}
+
+/** Endereço pedido nesta requisição (o proxy informa), para a guarda dos links. */
+const pathByUser = new WeakMap<object, string | null>();
+
+export function attachRequestPath(user: object, path: string | null) {
+  pathByUser.set(user, path);
+}
+
+export function requestPathOf(user: object): string | null {
+  return pathByUser.get(user) ?? null;
 }
 
 /*

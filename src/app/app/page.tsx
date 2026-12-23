@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/screens";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isWellmix } from "@/lib/auth/permissions";
+import { linksOffOf } from "@/lib/auth/menu-links";
 import { rolloutOf } from "@/lib/auth/access-cache";
 import { isPathReleased } from "@/lib/rollout";
 import { phaseStartPath } from "@/lib/nav";
@@ -45,7 +46,10 @@ export default async function AppHome({ searchParams }: PageProps<"/app">) {
   // "Início"): vai à primeira tela do menu que ele abre. Sem nenhuma, fica
   // aqui com a saudação (abaixo), sem entrar em ciclo.
   if (isWellmix(user) && !canOpen(user, "home")) {
-    const start = startPathFor(user);
+    // Com links desmarcados nas funções, o primeiro que o menu mostra.
+    const start = linksOffOf(user).length
+      ? phaseStartPath(user)
+      : startPathFor(user);
     if (start && start !== "/app") redirect(`${start}${deniedQs}`);
   } else if (isWellmix(user)) {
     return (

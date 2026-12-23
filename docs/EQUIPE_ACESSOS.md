@@ -324,3 +324,15 @@ Pedido do dono: "no portal seja possível o admin trocar a senha e já escrevê-
 - Vale para qualquer login ativo da equipe interna (administrador ou operador), também o suspenso (a senha muda, o login segue suspenso). O próprio login fica de fora: a senha de quem vê é em "Trocar senha", no menu da conta.
 - Fica na Auditoria (`user.password_reset`, sem a senha).
 - Código: `src/lib/services/team-password.ts` (`setTeamMemberPassword`), ação `teamPasswordAction` (`src/app/app/actions/access-state.ts`), quadro `src/app/app/team/_components/team-password.tsx`; teste `tests/unit/team-password.test.ts`.
+
+## 17. Telas e links: uma caixa por link do menu (dono, 23/12/2026)
+
+Pedido do dono: em `/app/team?tab=functions`, "não conseguimos ver, marcar ou desmarcar todas as Telas e links efetivamente do portal". O menu da Wellmix tinha 66 links e a tela, 35 caixas: "Pedidos" abria sete links, "Produção" dez, "Produtos" nove.
+
+- **Uma caixa por link**, na ordem, no bloco e com o nome do menu (`MENU_LINK_GROUPS`, `src/lib/auth/menu-links.ts`). O que não está no menu hoje (Sourcing, Revisão, Pós-venda, Histórico, Marketing) diz "fora do menu hoje"; TS e Venda, "abre pelo botão + Adicionar"; Condições de pagamento e Integração Sankhya aparecem travadas (só o administrador abre).
+- **O que se grava**: as telas (`screens`, como antes) e os links desmarcados dentro delas (`linksOff`, em `settings.teamFunctions`). Nada muda para ninguém até o administrador desmarcar; link novo nasce aberto para quem tem a tela dele. Sem nenhum link marcado, a tela sai da função.
+- **O link desmarcado** some do menu, das Pendências e dos atalhos (`linkInPhase`), e o endereço dele recusa (`requireScreen`, pelo `x-wm-path`). Com mais de uma função, basta uma abrir. As Server Actions seguem conferindo a tela e a ação, não o link. A página de um pedido (`/app/orders/<id>`) é de todos os links de "Pedidos".
+- **Por pessoa** (Editar acessos) e em Gestão de telas continua por tela; a nota de cada tela diz quais links ela abre.
+- **Financeiro**: Fluxo de caixa e Painel do dono pediam as telas Financeiro e Painéis juntas; agora só a do Financeiro, como o menu.
+- **Funções iguais**: a tela avisa quando a função tem as mesmas telas e ações de outra. O Assistente de compras copia o Analista (docs/INQUIRY_ORDER.md, 18.3) até ter acesso próprio; antes, salvar qualquer função congelava essa cópia (`FunctionDef.follows`, `writeDefs`).
+- **Link novo no menu** precisa da caixa em `MENU_LINK_GROUPS`: o teste `tests/unit/menu-links.test.ts` reprova o que faltar.

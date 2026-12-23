@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { User } from "@/lib/db/schema";
 import { isPathReleased } from "@/lib/rollout";
 import { trainingLockFor } from "@/lib/training-gate";
+import { isRequestLinkOff } from "./menu-links";
 import { rolloutOf, trainingGateOf } from "./access-cache";
 import { canOpen, type Screen } from "./screens";
 
@@ -16,6 +17,9 @@ export function requireScreen(
   screen: Screen,
 ): void {
   if (!canOpen(user, screen)) redirect(`/app?denied=${screen}`);
+  // Link do menu desmarcado na função (docs/EQUIPE_ACESSOS.md, seção 17): a
+  // tela é do login, mas este endereço dela não.
+  if (isRequestLinkOff(user)) redirect(`/app?denied=${screen}`);
   // Go-live gradual (docs/GO_LIVE.md): a tela existe para o login, mas a
   // área dela ainda não foi liberada nesta fase. O início explica.
   const lens = rolloutOf(user);

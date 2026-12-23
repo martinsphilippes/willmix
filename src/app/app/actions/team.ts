@@ -824,6 +824,8 @@ export async function removePendingAction(form: FormData) {
 /* ---- Funções e acessos (Equipe → Funções e acessos; só o administrador) ---- */
 
 const FN_KEY = z.string().regex(/^[a-z0-9_]{1,48}$/);
+/** Links do menu desmarcados (o serviço fica só com os que existem). */
+const LINKS_OFF = z.array(z.string().max(60)).max(200);
 const fnBack = (key: string, view = "screens") =>
   `/app/team?tab=functions&fn=${encodeURIComponent(key)}&view=${view}`;
 
@@ -865,6 +867,7 @@ export async function renameFunctionAction(form: FormData) {
 export async function previewFunctionImpactAction(input: {
   key: string;
   screens: string[];
+  linksOff?: string[];
   actions: string[];
 }): Promise<
   | { ok: true; impact: import("@/lib/access-impact").FunctionImpact }
@@ -891,7 +894,11 @@ export async function previewFunctionImpactAction(input: {
     const [team, defs] = await Promise.all([wellmixTeam(), loadFunctionDefs()]);
     return {
       ok: true,
-      impact: functionImpact(team, defs, key, { screens, actions }),
+      impact: functionImpact(team, defs, key, {
+        screens,
+        linksOff: LINKS_OFF.parse(input.linksOff ?? []),
+        actions,
+      }),
     };
   } catch {
     return { ok: false };
@@ -922,6 +929,11 @@ export async function saveFunctionPermissionsAction(
       key,
       screenList(form, "screens"),
       actions as (typeof ACTION_KEYS)[number][],
+      LINKS_OFF.parse(
+        form
+          .getAll("linksOff")
+          .filter((v): v is string => typeof v === "string"),
+      ),
     );
   } catch (error) {
     return refused(fnBack(key), error);

@@ -6,6 +6,7 @@ import {
   WELLMIX_BASE,
   type Screen,
 } from "@/lib/auth/screens";
+import { combineLinksOff, validLinksOff } from "@/lib/auth/menu-links";
 import { accessOf, type ResolvedAccess } from "@/lib/auth/access-cache";
 import { combineFunctionScreens } from "@/lib/auth/screen-picker";
 import { WELLMIX_FUNCTIONS, type WellmixFunction } from "@/lib/db/schema";
@@ -248,6 +249,13 @@ export interface FunctionDef {
    * função. Vazio (o padrão) = a função abre todas, como antes.
    */
   baseOff: Screen[];
+  /**
+   * Links do menu desmarcados dentro das telas da função (dono, 23/12/2026;
+   * src/lib/auth/menu-links.ts). Vazio = a tela abre todos os links dela.
+   */
+  linksOff?: string[];
+  /** De fábrica sem acesso próprio gravado: copia o desta função. */
+  follows?: WellmixFunction;
   /** Desativada: some das listas e não libera nada (só as criadas). */
   archived: boolean;
 }
@@ -273,6 +281,7 @@ export interface StoredFunctions {
      */
     knownScreens?: unknown;
     baseOff?: unknown;
+    linksOff?: unknown;
     archived?: boolean;
   }>;
 }
@@ -462,6 +471,7 @@ export function resolveFunctions(stored: unknown): FunctionDef[] {
           ? storedActions(key, s.actions, s.knownActions)
           : defaultActionsFor(key),
       baseOff: validBaseOff(s?.baseOff),
+      linksOff: validLinksOff(s?.linksOff),
       archived: false,
     };
   });
@@ -475,6 +485,8 @@ export function resolveFunctions(stored: unknown): FunctionDef[] {
         screens: [...analyst.screens],
         actions: [...analyst.actions],
         baseOff: [...analyst.baseOff],
+        linksOff: [...(analyst.linksOff ?? [])],
+        follows: "buyer",
       });
   }
   const custom = list
@@ -486,6 +498,7 @@ export function resolveFunctions(stored: unknown): FunctionDef[] {
       screens: inheritUnknown(validScreens(f.screens), knownOf(f.knownScreens)),
       actions: validActions(f.actions),
       baseOff: validBaseOff(f.baseOff),
+      linksOff: validLinksOff(f.linksOff),
       archived: !!f.archived,
     }));
   return [...builtins, ...custom];
@@ -510,7 +523,13 @@ export function accessFromFunctions(
   const actions = new Set<string>();
   for (const key of functions ?? [])
     active.find((d) => d.key === key)?.actions.forEach((a) => actions.add(a));
-  return { screens, actions: [...actions], base };
+  const linksOff = combineLinksOff(functions, active);
+  return {
+    screens,
+    actions: [...actions],
+    base,
+    ...(linksOff.length ? { linksOff } : {}),
+  };
 }
 
 type Who = {

@@ -17,6 +17,8 @@ import {
   saveFunctionPermissionsAction,
   type TeamSaveState,
 } from "@/app/app/actions/team";
+import { isSplitScreen, splitMarks } from "@/lib/auth/menu-links";
+import type { Screen } from "@/lib/auth/screens";
 import type { FunctionImpact } from "@/lib/access-impact";
 import { tabClass, tabLine } from "@/components/link-tabs";
 import { Alert, Badge, Button, Input } from "@/components/ui";
@@ -47,6 +49,8 @@ export interface FunctionView {
   /** Nome dado pelo administrador (nulo = o nome padrão). */
   customName: string | null;
   description: string | null;
+  /** Aviso de acesso igual ao de outra função (ou que copia outra). */
+  sameNote: string | null;
   members: string;
   kind: string;
 }
@@ -115,7 +119,7 @@ export function FunctionPermissions({
   fn: FunctionView;
   screenGroups: PermissionGroup[];
   actionGroups: PermissionGroup[];
-  /** Telas marcadas (as do Início que a função deixa e as outras). */
+  /** Caixas marcadas: telas de um link só e links do menu (menu-links.ts). */
   initialScreens: string[];
   initialActions: string[];
   initialView: "screens" | "actions";
@@ -180,7 +184,7 @@ export function FunctionPermissions({
     startChecking(async () => {
       const result = await previewFunctionImpactAction({
         key: fn.key,
-        screens: [...screens],
+        ...splitMarks(screens),
         actions: [...actions],
       }).catch(() => ({ ok: false as const }));
       if (!result.ok) {
@@ -200,7 +204,22 @@ export function FunctionPermissions({
     );
     return (keys: string[]) => keys.map((k) => map.get(k) ?? k).join(", ");
   };
-  const screenNames = labelOf(screenGroups);
+  // O nome do link com o bloco do menu ("Pedido: Overview"), porque Overview
+  // e Logística se repetem entre os blocos.
+  const linkNames = new Map(
+    screenGroups.flatMap((g) =>
+      g.items.map((i) => [i.key, `${g.label}: ${i.label}`] as const),
+    ),
+  );
+  const names = (screenKeys: string[], links: string[]) =>
+    [...screenKeys.filter((s) => !isSplitScreen(s as Screen)), ...links]
+      .map((k) => linkNames.get(k) ?? k)
+      .join(", ");
+  const gained = (row: FunctionImpact["rows"][number]) =>
+    names(row.gainedScreens, row.gainedLinks);
+  const lost = (row: FunctionImpact["rows"][number]) =>
+    names(row.lostScreens, row.lostLinks);
+  const saving = splitMarks(screens);
   const actionNames = labelOf(actionGroups);
 
   // Menu ⋯: fecha ao tocar fora ou com Esc.
@@ -416,6 +435,14 @@ export function FunctionPermissions({
       {fn.description ? (
         <p className="mt-2 text-sm text-zinc-600">{fn.description}</p>
       ) : null}
+      {fn.sameNote ? (
+        <p
+          className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-sm text-amber-900"
+          data-fn-same
+        >
+          {fn.sameNote}
+        </p>
+      ) : null}
 
       <div
         role="tablist"
@@ -438,8 +465,11 @@ export function FunctionPermissions({
         data-fn-form={fn.key}
       >
         <input type="hidden" name="key" value={fn.key} />
-        {[...screens].map((s) => (
+        {saving.screens.map((s) => (
           <input key={`s-${s}`} type="hidden" name="screens" value={s} />
+        ))}
+        {saving.linksOff.map((l) => (
+          <input key={`l-${l}`} type="hidden" name="linksOff" value={l} />
         ))}
         {[...actions].map((a) => (
           <input key={`a-${a}`} type="hidden" name="actions" value={a} />
@@ -543,26 +573,20 @@ export function FunctionPermissions({
                           {row.name}
                         </span>
                         <span className="mt-0.5 block space-y-0.5 text-xs">
-                          {row.gainedScreens.length ? (
+                          {gained(row) ? (
                             <span
                               className="block text-emerald-800"
                               data-fn-impact-gain-screens
                             >
-                              {texts.gainScreens.replace(
-                                "{list}",
-                                screenNames(row.gainedScreens),
-                              )}
+                              {texts.gainScreens.replace("{list}", gained(row))}
                             </span>
                           ) : null}
-                          {row.lostScreens.length ? (
+                          {lost(row) ? (
                             <span
                               className="block text-red-700"
                               data-fn-impact-lose-screens
                             >
-                              {texts.loseScreens.replace(
-                                "{list}",
-                                screenNames(row.lostScreens),
-                              )}
+                              {texts.loseScreens.replace("{list}", lost(row))}
                             </span>
                           ) : null}
                           {row.gainedActions.length ? (

@@ -19,7 +19,6 @@ import config from "../../appwrite.config.json";
 /** Extensões de cada tipo aceito (o .zip do Windows, o MOV do iPhone...). */
 const EXTENSIONS: Record<string, string[]> = {
   "application/pdf": ["pdf"],
-  "video/x-m4v": ["m4v"],
   "image/png": ["png"],
   "image/jpeg": ["jpg", "jpeg", "jfif"],
   "image/webp": ["webp"],
@@ -54,6 +53,7 @@ const EXTENSIONS: Record<string, string[]> = {
   ],
   "text/plain": ["txt"],
   "image/gif": ["gif"],
+  "video/x-m4v": ["m4v"],
   "video/mp4": ["mp4", "m4v"],
   "video/quicktime": ["mov", "qt"],
   "video/webm": ["webm"],

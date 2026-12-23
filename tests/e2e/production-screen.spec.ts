@@ -85,16 +85,16 @@ test("Produção: menu, Overview, Telas e links e acesso pelo endereço", async 
   expect(sections[sections.indexOf("order") + 1]).toBe("production");
   await buyerPanel.locator('[data-perm-section="production"]').click();
   await expect(
-    buyerPanel.locator('[data-fn-screen="production"]'),
+    buyerPanel.locator('[data-fn-screen="production/overview"]'),
   ).toBeChecked();
   await expect(
-    buyerPanel.locator('[data-perm-row="production"]'),
-  ).toContainText("Produção");
+    buyerPanel.locator('[data-perm-row="production/inspection"]'),
+  ).toContainText("Inspeção");
   await page.goto("/app/team?tab=functions&fn=designer&view=screens");
   const designerPanel = page.locator('[data-fn-screens="designer"]');
   await designerPanel.locator('[data-perm-section="production"]').click();
   await expect(
-    designerPanel.locator('[data-fn-screen="production"]'),
+    designerPanel.locator('[data-fn-screen="production/overview"]'),
   ).not.toBeChecked();
 
   // Login sem a tela (o fornecedor): pelo endereço, volta ao início com o aviso.
