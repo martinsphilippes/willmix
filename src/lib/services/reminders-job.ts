@@ -46,6 +46,13 @@ export const REMINDER_JOB_STEPS: readonly JobStep[] = [
     name: "portalTracks",
     run: async () => (await import("./inquiry-order")).refreshPortalTracks(),
   },
+  // Pre-orders 1100 redirecionadas para um pedido do portal que ainda não
+  // foram canceladas no Sankhya (docs/INQUIRY_ORDER.md, seção 19).
+  {
+    name: "preOrderRedirects",
+    run: async () =>
+      (await import("./pre-order-redirect")).cancelRedirectedPreOrders(),
+  },
   // Fotos do Sankhya: recomeça a passada (só baixa o NUVERSAOIMG que mudou).
   {
     name: "sankhyaImages",

@@ -203,6 +203,14 @@ export const pt = {
   "inquiryOrder.form.eta": "Chegada (ETA)",
   "inquiryOrder.form.wellmixAt": "Previsão na Wellmix",
   "inquiryOrder.orders.roundPending": "ainda não incluída no Sankhya",
+  "inquiryOrder.redirect.cancelled":
+    "Pre-order original {nunota}: cancelada no Sankhya",
+  "inquiryOrder.redirect.waiting":
+    "Pre-order original {nunota}: segue aberta no Sankhya até os outros {n} produto(s) dela irem para um pedido",
+  "inquiryOrder.redirect.ready":
+    "Pre-order original {nunota}: falta cancelar no Sankhya",
+  "inquiryOrder.redirect.error":
+    "Pre-order original {nunota} não cancelada no Sankhya: {detail}",
   "inquiryOrder.error.inquiry_order_terms":
     "Faltam dados do pedido para o Sankhya: comprador, tipo de negociação, incoterm (EXW, FOB ou FCA), as taxas e as datas de cada entrega (chegada depois do embarque, previsão depois da chegada).",
   "inquiryOrder.list.create": "Criar pedido",
@@ -428,6 +436,14 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.eta": "Arrival (ETA)",
   "inquiryOrder.form.wellmixAt": "Expected at Wellmix",
   "inquiryOrder.orders.roundPending": "not in Sankhya yet",
+  "inquiryOrder.redirect.cancelled":
+    "Original Pre-order {nunota}: cancelled in Sankhya",
+  "inquiryOrder.redirect.waiting":
+    "Original Pre-order {nunota}: stays open in Sankhya until its other {n} product(s) go into an order",
+  "inquiryOrder.redirect.ready":
+    "Original Pre-order {nunota}: still to be cancelled in Sankhya",
+  "inquiryOrder.redirect.error":
+    "Original Pre-order {nunota} not cancelled in Sankhya: {detail}",
   "inquiryOrder.error.inquiry_order_terms":
     "Order data for Sankhya is missing: buyer, negotiation type, broker, port, incoterm, the rates and the dates of each delivery (arrival after shipment, expected date after arrival).",
   "inquiryOrder.list.create": "Create order",
@@ -645,6 +661,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.eta": "到港（ETA）",
   "inquiryOrder.form.wellmixAt": "预计到达 Wellmix",
   "inquiryOrder.orders.roundPending": "尚未写入 Sankhya",
+  "inquiryOrder.redirect.cancelled": "原 Pre-order {nunota}：已在 Sankhya 取消",
+  "inquiryOrder.redirect.waiting":
+    "原 Pre-order {nunota}：在其余 {n} 个产品进入订单之前，仍在 Sankhya 保持打开",
+  "inquiryOrder.redirect.ready": "原 Pre-order {nunota}：尚待在 Sankhya 取消",
+  "inquiryOrder.redirect.error":
+    "原 Pre-order {nunota} 未能在 Sankhya 取消：{detail}",
   "inquiryOrder.error.inquiry_order_terms":
     "缺少发送到 Sankhya 的订单信息：采购员、交易类型、报关行、港口、贸易术语、汇率以及每批的日期（到港晚于装运，预计到达晚于到港）。",
   "inquiryOrder.list.create": "创建订单",
