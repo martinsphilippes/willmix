@@ -1,7 +1,7 @@
 import { ownsUser } from "@/lib/auth/profile-view";
 import { NextResponse, after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getStore } from "@/lib/db";
+import { getStore, type User } from "@/lib/db";
 import { canAccessDocument } from "@/lib/services/documents";
 import { recordAck } from "@/lib/services/acknowledgements";
 import { opensInline } from "@/lib/file-kinds";
@@ -22,6 +22,15 @@ export const dynamic = "force-dynamic";
  */
 const PHOTO_CACHE = "private, max-age=2592000, immutable";
 const FILE_CACHE = "private, max-age=3600";
+
+/** Foto do produto no trabalho da agência (dono, 23/12/2026). */
+async function opensByWork(user: User, id: string, request: Request) {
+  const token = new URL(request.url).searchParams.get("work");
+  if (!token) return false;
+  const { opensWorkFile } =
+    await import("@/lib/services/product-work-material");
+  return opensWorkFile(user, id, token);
+}
 
 /**
  * Download controlado: exige sessão e permissão sobre o documento. Aceita
@@ -54,7 +63,11 @@ export async function GET(
   }
   const store = getStore();
   const doc = await store.get("documents", id);
-  if (!doc || !(await canAccessDocument(user, doc))) {
+  if (
+    !doc ||
+    (!(await canAccessDocument(user, doc)) &&
+      !(await opensByWork(user, doc.id, request)))
+  ) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
   // Miniatura (?thumb=1): as listas pedem a pequena; sem miniatura, o original.

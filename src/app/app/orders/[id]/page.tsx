@@ -81,7 +81,11 @@ import {
   routeLabel,
   seesLaneTask,
 } from "@/lib/services/cert-art-routing";
-import { ASSIGN_HREF, type MissingAssignment } from "@/lib/assign-href";
+import {
+  AGENCY_POOL_HREF,
+  ASSIGN_HREF,
+  type MissingAssignment,
+} from "@/lib/assign-href";
 import { DistributeLink } from "@/components/distribute-link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -2089,7 +2093,7 @@ export default async function OrderPage({
                               >
                                 {t("agencyPool.partnersNote")}{" "}
                                 <Link
-                                  href="/app/orders/agency-pool"
+                                  href={AGENCY_POOL_HREF}
                                   className="text-brand-700 underline"
                                 >
                                   {t("agencyPool.title")}

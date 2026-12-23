@@ -33,6 +33,7 @@ export const ASSIGN_HREF: Record<
 /**
  * Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): o pedido sem
  * agência espera ali a agência que vai iniciar o trabalho. Antes (17/12/2026)
- * a Wellmix designava a agência em Parceiros do pedido.
+ * a Wellmix designava a agência em Parceiros do pedido. Desde 23/12/2026 o
+ * bolsão é a aba Pendências do passo Artwork; a tela à parte saiu.
  */
-export const AGENCY_POOL_HREF = "/app/orders/agency-pool";
+export const AGENCY_POOL_HREF = "/app/flow/order/art";

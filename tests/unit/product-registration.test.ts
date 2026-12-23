@@ -959,6 +959,7 @@ describe("tela Cadastrar produto", () => {
         ...ctx!.values,
         group: line.id,
         height: "0,25",
+        capacity: "350ML",
         // As medidas da master (dono, 11/12/2026) e as da embalagem (dono,
         // 15/12/2026) saíram do formulário: só o Relatório de inspeção as
         // informa; digitadas, não ficam.
@@ -989,6 +990,9 @@ describe("tela Cadastrar produto", () => {
       boxHeightCm: null,
       pantone: "Pantone 286 C",
     });
+    // A capacidade corrigida no formulário é a da ficha mestre (23/12/2026).
+    const { getProductSheet } = await import("@/lib/services/product-sheet");
+    expect((await getProductSheet(product!.id))?.capacityMl).toBe(350);
     const saved = await getStore().get("supplier_requests", request.id);
     expect(saved?.productId).toBe(product!.id);
     expect(saved?.registration).toMatchObject({

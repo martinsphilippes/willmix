@@ -180,7 +180,7 @@ export const pt = {
     "Diz Sim ou Não a cada evidência e valida, devolve ou reprova o produto no relatório de inspeção; valida ou devolve os dados do pedido para o booking e as caixas das amostras.",
   "action.agencyExtension.decide": "Autorizar a postergação da agência",
   "action.desc.agencyExtension.decide":
-    "No Bolsão das agências, autoriza ou não o prazo a mais que a agência pediu.",
+    "No passo Artwork, autoriza ou não o prazo a mais que a agência pediu.",
   "action.freightBooking.manage": "Montar e enviar a Solicitação de Booking",
   "action.desc.freightBooking.manage":
     "Junta os pedidos inspecionados, escolhe o agente de carga, envia e cancela a solicitação. Sem esta ação, a tela é só para consulta.",
@@ -365,7 +365,7 @@ export const en: typeof pt = {
     "Says Yes or No to each evidence and validates, returns or rejects the product in the inspection report; validates or returns the order data for the booking and the sample cartons.",
   "action.agencyExtension.decide": "Authorize the agency extension",
   "action.desc.agencyExtension.decide":
-    "In the agency pool, authorizes or denies the extra time the agency asked for.",
+    "In the Artwork step, authorizes or denies the extra time the agency asked for.",
   "action.freightBooking.manage": "Build and send the Booking Request",
   "action.desc.freightBooking.manage":
     "Groups the inspected orders, picks the freight agent, sends and cancels the request. Without this action the screen is read only.",

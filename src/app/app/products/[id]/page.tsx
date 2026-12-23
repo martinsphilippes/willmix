@@ -198,8 +198,8 @@ export default async function ProductSheetPage({
     }),
     store.list("users"),
   ]);
-  // Produto com o código do Sankhya: material, cor e Pantone só em
-  // Características (dono, 22/12/2026). Sem o código, o quadro não tem o que
+  // Produto com o código do Sankhya: material, cor, Pantone e capacidade só
+  // em Características (dono, 22 e 23/12/2026). Sem o código, o quadro não tem o que
   // ler, e os campos continuam no quadro Produto.
   const looksInFeatures =
     isWellmix(user) && !product.portalOnly && hasFeatureCode(product);
@@ -548,7 +548,7 @@ export default async function ProductSheetPage({
                   className="scroll-mt-24"
                   data-field-anchor={
                     looksInFeatures
-                      ? "material colorAssortment colorPantones"
+                      ? "material colorAssortment colorPantones capacityMl"
                       : undefined
                   }
                 >
@@ -719,6 +719,7 @@ export default async function ProductSheetPage({
                 photosHref="#photos"
                 // Caixas repetidas ficam só no cadastro, acima.
                 omitRegistration
+                omitCapacity={looksInFeatures}
                 registrationSupplierName={
                   suppliers.find((s) => s.id === product.supplierId)?.name ??
                   null

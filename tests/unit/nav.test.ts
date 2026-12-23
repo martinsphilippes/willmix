@@ -412,7 +412,6 @@ describe("menu lateral", () => {
         group: "nav.group.order",
         items: ["/app/flow/order/certification", "/app/flow/order/art"],
       },
-      { link: "/app/orders" },
     ]);
     expect(view({ role: "ocp" })).toEqual([
       ...top,
@@ -457,10 +456,16 @@ describe("menu lateral", () => {
       expect(new Set(hrefs).size).toBe(hrefs.length);
       expect(hrefs[0]).toBe("/app");
       // O fornecedor chega aos pedidos pelo passo Pedidos do bloco Pedido
-      // (dono, 27/11/2026); os outros, pela lista.
+      // (dono, 27/11/2026); a agência, pelos trabalhos do passo Artwork
+      // (dono, 23/12/2026); os outros, pela lista.
       expect(hrefs).toContain(
-        role === "supplier" ? "/app/flow/order/orders" : "/app/orders",
+        role === "supplier"
+          ? "/app/flow/order/orders"
+          : role === "agency"
+            ? "/app/flow/order/art"
+            : "/app/orders",
       );
+      if (role === "agency") expect(hrefs).not.toContain("/app/orders");
       expect(navFooterFor({ role })).toEqual([]);
       // Nenhum Overview (só a Wellmix) nem passo da Wellmix.
       expect(hrefs.some((h) => /^\/app\/flow\/[^/]+$/.test(h))).toBe(false);

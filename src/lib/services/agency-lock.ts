@@ -1,6 +1,7 @@
 import "server-only";
 
 import { can } from "@/lib/auth/function-access";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import {
   activeLockOfOrder,
   activeLockOfUser,
@@ -59,7 +60,8 @@ export class AgencyLockError extends Error {
   }
 }
 
-export const AGENCY_POOL_PATH = "/app/orders/agency-pool";
+/** Os trabalhos ficam no passo Artwork (dono, 23/12/2026). */
+export const AGENCY_POOL_PATH = AGENCY_POOL_HREF;
 
 const isAgency = (user: Pick<User, "role" | "partyId">) =>
   user.role === "agency" && !!user.partyId;
@@ -326,6 +328,8 @@ export interface PoolOrderRow {
   /** Produtos com arte por fazer e, deles, os que já podem ser feitos. */
   products: number;
   ready: number;
+  /** Artes feitas e o total do pedido. */
+  art: { done: number; total: number };
   /** A agência de quem vê não pode travar até esta hora (venceu há < 24 h). */
   blockedUntil: string | null;
 }
@@ -404,6 +408,13 @@ async function poolOrders(): Promise<
   return orders
     .map((order) => ({ order, requirements: byOrder.get(order.id) ?? [] }))
     .filter((row) => agencyWorkReady(row.requirements).length > 0);
+}
+
+function artProgress(requirements: Requirement[]) {
+  const total = requirements.filter(
+    (r) => isAgencyWorkKey(r.key) && !isRetiredInspectionItem(r),
+  ).length;
+  return { done: total - agencyWorkOpen(requirements).length, total };
 }
 
 async function lockRows(
@@ -493,6 +504,7 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
         ).size,
         ready: new Set(agencyWorkReady(requirements).map((r) => itemOf(r.key)))
           .size,
+        art: artProgress(requirements),
         blockedUntil: lockAgency
           ? relockBlockedUntil(locks, lockAgency, order.id, now)
           : null,

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -17,6 +16,11 @@ import { canSeeMoney } from "@/lib/auth/function-access";
 import { partnerStepsOf, stepId } from "@/lib/flow";
 import { StepOrdersTable } from "@/components/step-orders-table";
 import { partyOfRole } from "@/lib/turn";
+import {
+  AgencyWorkHistory,
+  AgencyWorkNotice,
+  AgencyWorkTable,
+} from "@/components/agency-work";
 import { FlowSalesWork } from "@/components/flow-step-forms";
 import { Alert, Button, Input } from "@/components/ui";
 import { LinkTabs } from "@/components/link-tabs";
@@ -70,6 +74,7 @@ export default async function FlowStepPage({
     saved,
     error,
     signed,
+    done,
   } = await searchParams;
   const t = await getT();
   // Um processo só para a arte (dono, 05/12/2026): o pedido que ainda tem a
@@ -127,7 +132,6 @@ export default async function FlowStepPage({
   const filter = (DUES as readonly string[]).includes(String(due))
     ? String(due)
     : null;
-  const tasks = filter ? all.filter((x) => x.due === filter) : all;
   const base = `/app/flow/${block}/${key}`;
   // Aba "Todos no passo": a Wellmix vê todos; o parceiro, os pedidos dele,
   // só com o que é dele.
@@ -183,34 +187,44 @@ export default async function FlowStepPage({
     stepId(step) === "order/orders" ? (
       <OrdersViewToggle view="list" t={t} listHref={base} />
     ) : null;
-  // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): no passo
-  // Artwork, a agência e a Wellmix têm o atalho dos pedidos sem agência.
-  const poolCount =
-    stepId(step) === "order/art" && (isWellmix(user) || user.role === "agency")
-      ? await (await import("@/lib/services/agency-lock")).agencyPoolCount()
+  // Os trabalhos da agência (dono, 23/12/2026; docs/AGENCY_POOL.md): no
+  // passo Artwork, o que está com ela e o bolsão são a aba Pendências.
+  const work =
+    stepId(step) === "order/art" && (wellmix || user.role === "agency")
+      ? await (await import("@/lib/services/agency-work")).agencyWork(user, all)
       : null;
-  const poolLink =
-    poolCount === null ? null : (
-      <div className="mb-3" data-agency-pool-link>
-        <Alert tone={poolCount ? "warning" : "info"}>
-          <Link
-            href="/app/orders/agency-pool"
-            className="font-medium underline"
-          >
-            {t("agencyPool.link", { n: poolCount })}
-          </Link>
-          {" · "}
-          {t("agencyPool.linkHint")}
-        </Alert>
-      </div>
-    );
+  const pending = work
+    ? (await import("@/lib/services/agency-work")).casesOutsideWork(work, all)
+    : all;
+  const pendingCount = work
+    ? (await import("@/lib/services/agency-work")).agencyWorkCount(
+        work,
+        pending,
+      )
+    : all.length;
+  const tasks = filter ? pending.filter((x) => x.due === filter) : pending;
+  const workTouches =
+    work && current === "pending"
+      ? await (
+          await import("@/lib/services/step-touch")
+        )
+          .stepTouchCells({
+            user,
+            subject: "order",
+            subjectIds: work.rows
+              .filter((r) => r.origin === "order")
+              .map((r) => r.id),
+            stepIds: [stepId(step)],
+          })
+          .catch(() => null)
+      : null;
   const tabs = (
     <LinkTabs
       label={t("flow.tabs")}
       data-flow-tabs=""
       tabs={(
         [
-          ["pending", allDefault ? `${base}?tab=pending` : base, all.length],
+          ["pending", allDefault ? `${base}?tab=pending` : base, pendingCount],
           ["all", `${base}?tab=all`, allCount],
           ...(allFirst ? [["list", `${base}?tab=list`, null] as const] : []),
         ] as const
@@ -299,7 +313,6 @@ export default async function FlowStepPage({
           }
         />
         {tabs}
-        {poolLink}
         <AllOrders user={user} params={await searchParams} t={t} base={base} />
       </div>
     );
@@ -312,7 +325,6 @@ export default async function FlowStepPage({
           actions={headerActions}
         />
         {tabs}
-        {poolLink}
         {/* Contrato assinado pela tabela (dono, 17/12/2026). */}
         {typeof signed === "string" && signed ? (
           <div className="mb-3">
@@ -403,6 +415,7 @@ export default async function FlowStepPage({
             t={t}
           />
         ) : null}
+        {work ? <AgencyWorkHistory t={t} view={work.view} /> : null}
       </div>
     );
   return (
@@ -413,48 +426,64 @@ export default async function FlowStepPage({
         actions={headerActions}
       />
       {tabs}
-      {poolLink}
-      <nav
-        aria-label={t("flow.cases.filter")}
-        className="mb-3 flex flex-wrap gap-2 text-sm"
-      >
-        {[null, ...DUES].map((d) => {
-          const n = d ? all.filter((x) => x.due === d).length : all.length;
-          const active = d === filter;
-          return (
-            <a
-              key={d ?? "all"}
-              href={d ? `${base}?due=${d}` : base}
-              aria-current={active ? "page" : undefined}
-              data-flow-filter={d ?? "all"}
-              className={`rounded-full border px-3 py-1 ${
-                active
-                  ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
-                  : "border-zinc-200 text-zinc-700 hover:bg-zinc-50"
-              }`}
-            >
-              {t(`flow.due.${d ?? "all"}` as const)} ({n})
-            </a>
-          );
-        })}
-      </nav>
-      {saved === "1" ? (
-        <div className="mb-3">
-          <Alert tone="success">{t("flow.work.saved")}</Alert>
+      {work ? (
+        <div className="mb-4">
+          <AgencyWorkNotice
+            t={t}
+            done={typeof done === "string" ? done : null}
+            error={typeof error === "string" ? error : null}
+          />
+          <AgencyWorkTable t={t} work={work} touches={workTouches} />
         </div>
       ) : null}
-      {/* Pedido, depois produto ou item (dono, 05/12/2026; docs/FLOW_MENU.md):
+      {/* Com os trabalhos na tabela, só o que sobrar fica embaixo. */}
+      {work && !pending.length ? null : (
+        <>
+          <nav
+            aria-label={t("flow.cases.filter")}
+            className="mb-3 flex flex-wrap gap-2 text-sm"
+          >
+            {[null, ...DUES].map((d) => {
+              const n = d
+                ? pending.filter((x) => x.due === d).length
+                : pending.length;
+              const active = d === filter;
+              return (
+                <a
+                  key={d ?? "all"}
+                  href={d ? `${base}?due=${d}` : base}
+                  aria-current={active ? "page" : undefined}
+                  data-flow-filter={d ?? "all"}
+                  className={`rounded-full border px-3 py-1 ${
+                    active
+                      ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
+                      : "border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                  }`}
+                >
+                  {t(`flow.due.${d ?? "all"}` as const)} ({n})
+                </a>
+              );
+            })}
+          </nav>
+          {saved === "1" ? (
+            <div className="mb-3">
+              <Alert tone="success">{t("flow.work.saved")}</Alert>
+            </div>
+          ) : null}
+          {/* Pedido, depois produto ou item (dono, 05/12/2026; docs/FLOW_MENU.md):
           em todo passo, uma linha por pedido, como a Consulta; o pedido abre
           os produtos ou os itens dele no passo. */}
-      <StepOrdersTable
-        user={user}
-        step={step}
-        tasks={tasks}
-        t={t}
-        wellmix={wellmix}
-        viewer={wellmix ? "wellmix" : partyOfRole(user.role)}
-        seeValue={wellmix && canSeeMoney(user)}
-      />
+          <StepOrdersTable
+            user={user}
+            step={step}
+            tasks={tasks}
+            t={t}
+            wellmix={wellmix}
+            viewer={wellmix ? "wellmix" : partyOfRole(user.role)}
+            seeValue={wellmix && canSeeMoney(user)}
+          />
+        </>
+      )}
       {/* Vendas → Amostras e Ofertas (Wellmix): o registro de a quem foi
           oferecido e o histórico só existem aqui (não repetem a lista), então
           seguem também no "só a lista". */}

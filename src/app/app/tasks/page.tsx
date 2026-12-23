@@ -5,6 +5,7 @@ import { TaskList } from "@/components/task-list";
 import { LinkButton } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { desksFor } from "@/lib/services/desks";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { isWellmix } from "@/lib/auth/permissions";
 
 export default async function TasksPage({
@@ -38,7 +39,7 @@ export default async function TasksPage({
       {poolCount !== null ? (
         <div className="mb-3 flex justify-end">
           <LinkButton
-            href="/app/orders/agency-pool"
+            href={AGENCY_POOL_HREF}
             variant={poolCount ? "primary" : "secondary"}
             data-agency-pool-link
           >
@@ -48,10 +49,7 @@ export default async function TasksPage({
       ) : null}
       {extensions.length ? (
         <div className="mb-3 flex justify-end">
-          <LinkButton
-            href="/app/orders/agency-pool"
-            data-agency-extension-pending
-          >
+          <LinkButton href={AGENCY_POOL_HREF} data-agency-extension-pending>
             {t("agencyPool.task.extension")} ({extensions.length})
           </LinkButton>
         </div>
