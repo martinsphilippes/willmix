@@ -13320,7 +13320,7 @@
           "default": null,
           "type": "varchar",
           "format": "enum",
-          "elements": ["open", "chosen", "approved", "cancelled"]
+          "elements": ["open", "approved", "cancelled"]
         },
         {
           "key": "hours",
@@ -13411,6 +13411,13 @@
           "type": "varchar",
           "format": "enum",
           "elements": ["yes", "no"]
+        },
+        {
+          "key": "round",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
         }
       ],
       "indexes": [
@@ -13576,6 +13583,13 @@
           "array": false,
           "default": null,
           "type": "longtext"
+        },
+        {
+          "key": "proposal",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
         }
       ],
       "indexes": [

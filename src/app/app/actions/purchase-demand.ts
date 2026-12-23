@@ -262,8 +262,8 @@ export async function setQuoteInnerAction(form: FormData) {
   });
 }
 
-/** O Comprador escolhe a vencedora. */
-export async function chooseQuoteWinnerAction(form: FormData) {
+/** O Comprador segue com um fornecedor para a Pre-order inteira. */
+export async function chooseQuoteSupplierAction(form: FormData) {
   const user = await requireUser();
   const id = str(form, "quoteId");
   await run(quoteHome(form, id), async () => {
@@ -271,27 +271,67 @@ export async function chooseQuoteWinnerAction(form: FormData) {
     const quoteId = ID.parse(id);
     const responseId = ID.parse(str(form, "responseId"));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
-    const { chooseWinner } = await import("@/lib/services/purchase-quote");
-    await chooseWinner(user, quoteId, responseId, note);
-    return `${quoteHome(form, quoteId)}?chosen=1`;
+    const { chooseQuoteSupplier, placeAfterResponse } =
+      await import("@/lib/services/quote-round");
+    await chooseQuoteSupplier(user, quoteId, responseId, {
+      shortConfirmed: form.get("shortConfirmed") === "on",
+      note,
+    });
+    await placeAfterResponse(quoteId);
+    return `${quoteHome(form, quoteId)}?placing=1`;
   });
 }
 
-/** A Diretoria de compras aprova ou recusa a vencedora. */
-export async function decideQuoteWinnerAction(form: FormData) {
+/** O Comprador confirma o pedido (ou o desmembramento) que o portal montou. */
+export async function confirmQuoteAwardsAction(form: FormData) {
   const user = await requireUser();
   const id = str(form, "quoteId");
   await run(quoteHome(form, id), async () => {
     assertScreen(user, "quotes");
     const quoteId = ID.parse(id);
-    const approve = field(form, "decision", z.enum(["approve", "reject"]));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
-    const { decideWinner } = await import("@/lib/services/purchase-quote");
-    await decideWinner(user, quoteId, {
-      approve: approve === "approve",
+    const { confirmQuoteAwards, placeAfterResponse } =
+      await import("@/lib/services/quote-round");
+    await confirmQuoteAwards(user, quoteId, {
+      shortConfirmed: form.get("shortConfirmed") === "on",
       note,
     });
-    return `${quoteHome(form, quoteId)}?decided=${approve}`;
+    await placeAfterResponse(quoteId);
+    return `${quoteHome(form, quoteId)}?placing=1`;
+  });
+}
+
+/** O fornecedor responde a contraproposta, produto a produto. */
+export async function answerQuoteProposalAction(form: FormData) {
+  const user = await requireUser();
+  const id = str(form, "quoteId");
+  await run(quoteBack(id), async () => {
+    assertScreen(user, "quotes");
+    const quoteId = ID.parse(id);
+    const productIds = z
+      .array(ID)
+      .min(1)
+      .max(200)
+      .parse(form.getAll("productIds").map(String));
+    const answers = productIds.map((productId) => {
+      const decision = z
+        .enum(["accept", "reject", "counter"])
+        .safeParse(str(form, `decision.${productId}`));
+      if (!decision.success) throw new Error("quote_proposal_incomplete");
+      return {
+        productId,
+        decision: decision.data,
+        price:
+          decision.data === "counter"
+            ? parseNumberInput(str(form, `price.${productId}`))
+            : null,
+      };
+    });
+    const { answerQuoteProposal, placeAfterResponse } =
+      await import("@/lib/services/quote-round");
+    await answerQuoteProposal(user, quoteId, answers);
+    await placeAfterResponse(quoteId);
+    return `${quoteBack(quoteId)}?proposal=1`;
   });
 }
 

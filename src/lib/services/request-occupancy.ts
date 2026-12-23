@@ -4,6 +4,7 @@ import { getStore, type Product, type User } from "@/lib/db";
 import { isPieceUnit } from "@/lib/moq";
 import {
   containerComposition,
+  containersPerRound,
   occupancyCheck,
   type CompositionItem,
   type OccupancyCheck,
@@ -117,7 +118,7 @@ export async function occupancyItems(
 export async function itemsOccupancy(
   items: readonly CompositionItem[],
   chosen: readonly Pick<OccupancyRow, "containerCode">[] = [],
-): Promise<OccupancyCheck | null> {
+): Promise<(OccupancyCheck & { containers: number[] }) | null> {
   const settings = await getSettings();
   const container = referenceContainer(chosen, settings.containerTypes);
   if (!container) return null;
@@ -128,7 +129,12 @@ export async function itemsOccupancy(
     rounds,
     container.capacityCbm,
   );
-  return composition.rows.length ? occupancyCheck(composition, items) : null;
+  return composition.rows.length
+    ? {
+        ...occupancyCheck(composition, items),
+        containers: containersPerRound(composition),
+      }
+    : null;
 }
 
 /**

@@ -11,6 +11,8 @@ import { sheetFor } from "./quote-sheet-fixture";
 withTempStore();
 
 const { approveQuoteSample } = await import("./helpers/sampling");
+const { closeQuoteWith } = await import("./helpers/quote-close");
+const round = await import("@/lib/services/quote-round");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -133,7 +135,7 @@ describe("prazo de 24 h", () => {
 });
 
 describe("correção da resposta (dono, 21/11/2026, opção 1)", () => {
-  it("corrige até o prazo dele, com a cotação aberta; a escolha da vencedora trava antes", () => {
+  it("corrige até o prazo dele, com a cotação aberta; a rodada do preço campeão trava antes", () => {
     const r = { dueAt: "2026-11-17T12:00:00.000Z" };
     const at = (iso: string) => new Date(iso);
     expect(
@@ -143,7 +145,11 @@ describe("correção da resposta (dono, 21/11/2026, opção 1)", () => {
       quotes.quoteEditable({ status: "open" }, r, at("2026-11-17T12:00:00Z")),
     ).toBe(false);
     expect(
-      quotes.quoteEditable({ status: "chosen" }, r, at("2026-11-17T10:00:00Z")),
+      quotes.quoteEditable(
+        { status: "open", round: { stage: "proposal" } as never },
+        r,
+        at("2026-11-17T10:00:00Z"),
+      ),
     ).toBe(false);
     expect(
       quotes.quoteEditable(
@@ -192,8 +198,8 @@ describe("isolamento entre fornecedores (servidor)", () => {
   });
 });
 
-describe("escolha, aprovação e a solicitação ao fornecedor", () => {
-  it("dois respondem, um não; depois do prazo o Comprador escolhe, a Diretoria aprova e nasce a B7 com os valores", async () => {
+describe("a decisão e a Pre-order do fornecedor", () => {
+  it("dois respondem: a contraproposta aceita por inteiro vira a Pre-order aprovada com os valores", async () => {
     const { quote, demand } = await openQuote();
     // C responde e A responde; nenhum terceiro (só os dois foram convidados aqui).
     await quotes.answerQuote(supplierA, quote.id, answer(2.3), plus(2));
@@ -202,30 +208,29 @@ describe("escolha, aprovação e a solicitação ao fornecedor", () => {
       filter: { quoteId: quote.id, supplierId: supplierA.partyId! },
     });
     await expect(
-      quotes.chooseWinner(buyer, quote.id, rA.id, null, plus(3)),
+      round.chooseQuoteSupplier(buyer, quote.id, rA.id, {}, plus(3)),
     ).rejects.toThrow("quote_still_open");
     await quotes.answerQuote(supplierC, quote.id, answer(1.95), plus(5));
     const [rC] = await getStore().list("purchase_quote_responses", {
       filter: { quoteId: quote.id, supplierId: supplierC.partyId! },
     });
-    // Todos responderam: a escolha abre antes do prazo.
+    // Todos responderam: a rodada do preço campeão abre antes do prazo.
+    expect(
+      (await getStore().get("purchase_quotes", quote.id))!.round,
+    ).toMatchObject({
+      stage: "proposal",
+      base: "USD",
+      champions: [{ productId: "prod-jarra", responseId: rC.id, price: 1.95 }],
+    });
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quote.id, rC.id);
-    await quotes.chooseWinner(buyer, quote.id, rC.id, "Melhor preço", plus(6));
-    // O Comprador não aprova (sem a ação).
-    await expect(
-      quotes.decideWinner(buyer, quote.id, { approve: true, note: null }),
-    ).rejects.toThrow();
-    const approved = await quotes.decideWinner(director, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quote.id, rC.id, plus(6));
     expect(approved.status).toBe("approved");
     const [sr] = await getStore().list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });
     expect(sr).toMatchObject({
-      status: "answered",
+      status: "approved",
       supplierId: supplierC.partyId,
       productId: "prod-jarra",
       supplierPrice: 1.95,
@@ -240,13 +245,13 @@ describe("escolha, aprovação e a solicitação ao fornecedor", () => {
     expect((await getStore().get("requests", demand.id))!.status).toBe(
       "SUPPLIER_SELECTED",
     );
-    // Encomendas (dono, 24/11/2026): o Próximo passo "Decidir a resposta do
-    // fornecedor" leva à solicitação ao fornecedor com a vez (o link).
+    // Encomendas (dono, 24/11/2026): o Próximo passo leva à Pre-order do
+    // fornecedor com a vez (o link): aprovada, falta o pedido.
     const { requestStepsFor } = await import("@/lib/services/request-turns");
     const selected = (await getStore().get("requests", demand.id))!;
     const steps = await requestStepsFor(director, [selected], []);
     expect(steps.get(demand.id)).toMatchObject({
-      key: "supplier_decide",
+      key: "purchase_order",
       who: "wellmix",
       supplierRequestId: sr.id,
     });
@@ -259,18 +264,13 @@ describe("escolha, aprovação e a solicitação ao fornecedor", () => {
       filter: { quoteId: quote.id, supplierId: supplierA.partyId! },
     });
     await expect(
-      quotes.chooseWinner(buyer, quote.id, rA.id, null, plus(10)),
+      round.chooseQuoteSupplier(buyer, quote.id, rA.id, {}, plus(10)),
     ).rejects.toThrow("quote_still_open");
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quote.id, rA.id);
-    const chosen = await quotes.chooseWinner(
-      buyer,
-      quote.id,
-      rA.id,
-      null,
-      plus(24.5),
-    );
-    expect(chosen.status).toBe("chosen");
+    const closed = await closeQuoteWith(buyer, quote.id, rA.id, plus(24.5));
+    expect(closed.status).toBe("approved");
+    expect(closed.winnerResponseId).toBe(rA.id);
   });
 });
 
@@ -347,11 +347,7 @@ describe("encomenda excluída encerra a compra (dono, 22/12/2026)", () => {
       filter: { quoteId: quote.id, supplierId: supplierA.partyId! },
     });
     await approveQuoteSample(quote.id, rA.id);
-    await quotes.chooseWinner(buyer, quote.id, rA.id, null, plus(30));
-    const approved = await quotes.decideWinner(director, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quote.id, rA.id, plus(30));
     await requests.deleteRequests(buyer, [demand.id]);
     const preOrder = await store.get(
       "supplier_requests",

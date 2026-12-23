@@ -6,6 +6,7 @@ Na tela, o passo se chama **Pre-order**, no bloco **Backlog**, e a cotação de 
 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
+- **Preço campeão** (dono, 23/12/2026; docs/PURCHASE_DEMAND.md, "Preço campeão e contraproposta automática"): com duas ofertas ou mais, a contraproposta sai sozinha. A contraproposta à mão da seção 5 vale só enquanto essa rodada não abriu. A escolha da vencedora com aprovação da Diretoria saiu.
 - **Backlog e Consulta** (seção 9; dono, 27/11/2026): o bloco e o grupo do menu "Cotação" viraram **Backlog** e o item de `/app/supplier-requests`, **Consulta**; o fornecedor ganhou **Consultas** (convites de book, solicitações e cotações de compra numa tabela só, sem as colunas internas nem "Fornecedor", com Nº, Tipo e Produto fixos e a coluna **Completude**, `src/lib/inquiry-completion.ts`, também na lista da Wellmix, que tem Nº, Fornecedor e Origem fixos e sem "Tipo de venda"; `_components/supplier-inquiries.tsx`, `src/components/pinned-columns.ts`), sem o `/app/orders` no menu dele e com a Conta corrente fora dos grupos, oculta até as Configurações ligarem (`partnerAccountInMenu`); na tela do item do fornecedor, moeda antes do preço, sem o quadro "Variação e embalagem", arte no alto, programação na seção 3, a resposta detalhada num modal pelo Histórico e o quadro Responder fixo à direita, acima da Conversa. "Necessita amostragem" (docs/SUPPLIER_SAMPLING.md, seção de mesmo nome): só com a marca da Wellmix o fornecedor vê a amostragem e algo espera a amostra (`supplier_requests.samplingNeed`, `purchase_quotes.samplingNeed`, padrão desmarcado; as antigas seguem só se a amostra já andou).
 - Cotação unificada (dono, 22/11/2026): "Cotação de compra", "Negociação" e "Convites de book" são o mesmo passo. Seção do menu "Cotação" (antes "Produto novo") com Overview, Entrada (Book, Reposição e Encomendas, `NavLink.children`), Seleção de itens, Estratégia de compra e Cotação; `/app/supplier-requests` lista todas as cotações (solicitações, cotações de compra e a aba dos convites) e `/app/supplier-requests/[id]` abre os dois tipos; no produto (`?view=item`), o quadro comparativo com a conversa e o histórico de cada fornecedor num modal (`_components/quotation-board.tsx`) e a contraproposta em massa à direita; negociação dentro da cotação de compra em `purchase_quote_responses.negotiation` (`src/lib/quote-negotiation.ts`). Fluxo e telas do fornecedor não mudaram. Amostragem desde a cotação (22/11/2026, docs/SUPPLIER_SAMPLING.md, seção de mesmo nome): começa junto com a cotação do item, todos os que responderam enviam, o fornecedor conhecido do produto pula (`soldBeforeProducts`), só vence quem tem a amostra aprovada (`quote_winner_sampling`) e o fornecedor vê as fotos do cadastro do produto na cotação; `purchase_quote_responses.sampling`, `src/lib/quote-sampling.ts`.
 
@@ -40,7 +41,7 @@ A seção "Produto novo" passou a se chamar **Cotação** (a chave do grupo cont
 Para a Wellmix, o título é **Cotação** e a tabela mostra todas as cotações:
 
 - as **solicitações ao fornecedor** (uma linha por solicitação, como antes);
-- as **cotações de compra** ainda com os fornecedores (aberta, com vencedora escolhida ou sem resposta): número, quantos fornecedores, produtos, peças, quantos responderam, o prazo e de quem é a vez. A cotação de compra **aprovada** não aparece em dobro: ela segue na linha da solicitação que nasceu dela. A cancelada vai para Encerradas.
+- as **cotações de compra** ainda com os fornecedores (aberta, com a contraproposta ou sem resposta): número, quantos fornecedores, produtos, peças, quantos responderam, o prazo e de quem é a vez. A cotação de compra **aprovada** não aparece em dobro: ela segue na linha da solicitação que nasceu dela. A cancelada vai para Encerradas.
 
 A coluna **Origem** diz de onde a cotação veio. São três origens, e todas passam pela Estratégia de compra e pela Cotação: **Book**, **Encomenda** ou **Reposição** (dono, 22/11/2026). Sem book, vale a demanda de onde a cotação nasceu (`requests.origin`: `replenishment` é Reposição; as outras, Encomenda); cotação que junta as duas mostra as duas.
 
@@ -53,7 +54,7 @@ Para o fornecedor, a lista é a de sempre (só as solicitações dele, com os te
 O mesmo endereço abre os dois tipos (a página procura a solicitação e, não achando, a cotação de compra, só para a Wellmix):
 
 - **Solicitação ao fornecedor**: a tabela dos produtos, como estava. Para a Wellmix o título é "Cotação nº N".
-- **Cotação de compra**: o quadro de sempre (produtos, quadro comparativo de todas as respostas, ficha técnica, escolha da vencedora, aprovação e o que fazer sem resposta), no componente `purchase-quotes/_components/quote-board.tsx`, que também serve `/app/purchase-quotes/[id]`. Na tabela de produtos, o ícone "Abrir o produto na cotação" leva ao item. As ações feitas daqui voltam para cá (campo `home`).
+- **Cotação de compra**: o quadro de sempre (produtos, quadro comparativo de todas as respostas, ficha técnica, preço campeão, a decisão do Comprador e o que fazer sem resposta), no componente `purchase-quotes/_components/quote-board.tsx`, que também serve `/app/purchase-quotes/[id]`. Na tabela de produtos, o ícone "Abrir o produto na cotação" leva ao item. As ações feitas daqui voltam para cá (campo `home`).
 
 ## 4. O produto da cotação: `?view=item`
 
@@ -90,10 +91,10 @@ Para o quadro valer também antes da escolha da vencedora, a resposta de cada fo
 
 Regras (`src/lib/quote-negotiation.ts` e `src/lib/services/quote-negotiation.ts`):
 
-- **Contraproposta**: só a Wellmix com a ação "Escolher a vencedora" (`purchaseQuote.choose`), com a cotação aberta, e só para quem **já respondeu**. Comentário obrigatório e ao menos um valor. Sem "Ver preço de compra", o preço não vai. Se um dos marcados não pode receber, nada é enviado a ninguém.
+- **Contraproposta**: só a Wellmix com a ação "Escolher a vencedora" (`purchaseQuote.choose`), com a cotação aberta e sem a rodada do preço campeão, e só para quem **já respondeu**. Comentário obrigatório e ao menos um valor. Sem "Ver preço de compra", o preço não vai. Se um dos marcados não pode receber, nada é enviado a ninguém.
 - **Prazo**: quem recebe ganha um prazo novo (as horas da cotação, a contar do envio) para corrigir a resposta. Quem já respondeu continua "respondido", então a escolha da vencedora não fica travada por causa da contraproposta.
 - **Fornecedor**: recebe o aviso e a pendência, vê a contraproposta no alto da cotação dele (`/app/purchase-quotes/[id]`, card "Negociação com a Wellmix"), corrige a resposta no formulário de sempre e reenvia. Ele continua vendo só a própria linha: nunca os outros convidados nem as respostas deles.
-- **Conversa**: a Wellmix escreve para uma resposta; o fornecedor, só na dele. Vale enquanto a cotação está aberta ou com a vencedora escolhida.
+- **Conversa**: a Wellmix escreve para uma resposta; o fornecedor, só na dele. Vale enquanto a cotação está aberta.
 - **Histórico**: resposta de antes desta mudança aparece uma vez, com os valores de hoje.
 
 Nas solicitações ao fornecedor, a contraproposta, a conversa e o histórico são os que já existiam (`supplier_requests.negotiation`); o quadro só os reúne.
@@ -102,7 +103,7 @@ Nas solicitações ao fornecedor, a contraproposta, a conversa e o histórico s�
 
 - Os endereços `/app/purchase-quotes`, `/app/purchase-quotes/[id]` e `/app/supplier-requests/invites` continuam abrindo. Os avisos e as pendências antigas continuam levando a eles.
 - A cotação de compra aprovada continua virando a solicitação ao fornecedor da vencedora, e é nela que seguem a decisão, a amostragem, o produto e o pedido de compra.
-- Permissões: tela `quotes` para tudo; escolher e aprovar a vencedora, decidir a solicitação e ver preço de compra como antes.
+- Permissões: tela `quotes` para tudo; decidir a Pre-order de compra, decidir a solicitação e ver preço de compra como antes.
 
 ## 7. Conferência: o que a etapa Negociação fazia e onde ficou
 

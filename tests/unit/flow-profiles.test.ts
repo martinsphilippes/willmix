@@ -114,7 +114,7 @@ describe("ações paradas por perfil", () => {
     ).toBe("buyer");
     // Aprovação só da diretoria: segue a regra da mais baixa.
     expect(
-      owner("purchase_quote_approve", "/app/supplier-requests/s1", [
+      owner("purchase_strategy_approve", "/app/purchase-strategy", [
         "purchasing_director",
       ]),
     ).toBeNull();

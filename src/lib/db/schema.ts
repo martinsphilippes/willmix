@@ -4790,12 +4790,12 @@ export interface PurchaseDecision extends BaseRow {
  * aberta pelo sistema quando a estratégia "cotar entre fornecedores" é
  * aprovada, para os fornecedores ativos que atendem as linhas dos produtos.
  * Cada fornecedor tem o próprio prazo (24 h por padrão) e responde preço por
- * item e condição de envio, ou recusa. O Comprador escolhe a vencedora e a
- * Diretoria de compras aprova; a vencedora vira a Solicitação ao fornecedor.
+ * item e condição de envio, ou recusa. Com as respostas, o portal acha o
+ * preço campeão de cada produto e o devolve a todos (`round`; dono,
+ * 23/12/2026); o resultado vira pedido, um por fornecedor.
  */
 export const PURCHASE_QUOTE_STATUSES = [
   "open",
-  "chosen",
   "approved",
   "cancelled",
 ] as const;
@@ -4863,6 +4863,69 @@ export interface QuoteItemInner {
   setAt?: string | null;
 }
 
+/*
+ * Rodada do preço campeão (dono, 23/12/2026; docs/PURCHASE_DEMAND.md,
+ * "Preço campeão e contraproposta automática").
+ * - proposal: a contraproposta está com os fornecedores;
+ * - choose: mais de um aceitou tudo; o Comprador escolhe;
+ * - confirm: o Comprador confere antes de criar (ou desmembrar) os pedidos;
+ * - placing: os pedidos estão sendo criados;
+ * - done: terminou (cada fornecedor com o pedido ou o motivo de não ter).
+ */
+export const QUOTE_ROUND_STAGES = [
+  "proposal",
+  "choose",
+  "confirm",
+  "placing",
+  "done",
+] as const;
+export type QuoteRoundStage = (typeof QUOTE_ROUND_STAGES)[number];
+
+/** Por que o pedido espera a confirmação do Comprador. */
+export const QUOTE_HOLD_REASONS = ["containers", "sampling", "actor"] as const;
+export type QuoteHoldReason = (typeof QUOTE_HOLD_REASONS)[number];
+
+/** O preço campeão de um produto, na moeda base da rodada. */
+export interface QuoteChampion {
+  productId: string;
+  responseId: string;
+  price: number;
+}
+
+/** O que um fornecedor leva: um pedido por fornecedor. */
+export interface QuoteAward {
+  responseId: string;
+  supplierId: string;
+  /** Produtos e o preço fechado, na moeda e no Incoterm do fornecedor. */
+  items: Array<{ productId: string; unitPrice: number }>;
+  /** Containers abaixo dos 98% neste pedido (0 = completos). */
+  shortContainers?: number;
+  orderId?: string | null;
+  /** Por que o pedido não nasceu sozinho (código do erro). */
+  error?: string | null;
+}
+
+export interface QuoteRound {
+  stage: QuoteRoundStage;
+  openedAt: string;
+  /** Moeda dos preços comparáveis e o câmbio (R$) congelado na abertura. */
+  base: string;
+  rates: Record<string, number | null>;
+  containerCbm: number;
+  champions: QuoteChampion[];
+  /** Respostas com aceite integral. */
+  accepted?: string[] | null;
+  awards?: QuoteAward[] | null;
+  /** Por que espera a confirmação (vazio: nada a conferir). */
+  hold?: QuoteHoldReason[] | null;
+  closedAt?: string | null;
+  confirmedByUserId?: string | null;
+  confirmedAt?: string | null;
+  /** O Comprador confirmou o pedido mesmo com container incompleto. */
+  shortConfirmed?: boolean;
+  placingAt?: string | null;
+}
+
 export interface PurchaseQuote extends BaseRow {
   number: number;
   decisionId: string;
@@ -4891,6 +4954,29 @@ export interface PurchaseQuote extends BaseRow {
    * "yes"/"no" e não booleano: o banco lê o booleano nulo como falso.
    */
   samplingNeed?: YesNo | null;
+  /** A rodada do preço campeão (dono, 23/12/2026); nula antes de começar. */
+  round?: QuoteRound | null;
+}
+
+/** Um produto da contraproposta com o preço campeão. */
+export interface QuoteProposalItem {
+  productId: string;
+  /** O que ele tinha oferecido (moeda e Incoterm dele). */
+  offered: number;
+  /** O preço proposto na condição dele; nulo = sem proposta neste produto. */
+  unitPrice: number | null;
+  /** O preço proposto é o dele mesmo: já entra aceito. */
+  own?: boolean;
+  decision: "accept" | "reject" | "counter" | null;
+  counterPrice: number | null;
+}
+
+/** A contraproposta automática a um fornecedor (dono, 23/12/2026). */
+export interface QuoteProposal {
+  sentAt: string;
+  items: QuoteProposalItem[];
+  answeredAt: string | null;
+  answeredByUserId: string | null;
 }
 
 export interface QuoteResponsePrice {
@@ -5029,9 +5115,10 @@ export interface PurchaseQuoteResponse extends BaseRow {
   currency: string | null;
   incoterm: string | null;
   /**
-   * Valor do Incoterm quando ele é EXW (dono, 23/11/2026): o que o
-   * fornecedor informa para levar a mercadoria da fábrica ao porto, na
-   * moeda da resposta. Nulo nos outros incoterms e nas respostas antigas.
+   * Plus charge do EXW, por container (dono, 23/12/2026; nasceu em
+   * 23/11/2026 como "Valor do Incoterm"): o que se paga para levar cada
+   * container da fábrica ao porto, na moeda da resposta. Nulo nos outros
+   * incoterms e nas respostas antigas.
    */
   incotermValue?: number | null;
   leadTimeDays: number | null;
@@ -5063,6 +5150,8 @@ export interface PurchaseQuoteResponse extends BaseRow {
    * produto e a amostragem é dispensada).
    */
   sampling?: Record<string, SupplierRequestSampling> | null;
+  /** A contraproposta com os preços campeões; `dueAt` é o prazo dela. */
+  proposal?: QuoteProposal | null;
 }
 
 /** Um passo da negociação de um fornecedor numa cotação de compra. */
@@ -8581,6 +8670,8 @@ export const TABLES: Record<TableName, TableDef> = {
       supplierRequestIds: json(),
       emptyNotifiedAt: datetime(),
       samplingNeed: enumOf(YES_NO, false),
+      // Rodada do preço campeão (dono, 23/12/2026).
+      round: json(),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
@@ -8612,6 +8703,8 @@ export const TABLES: Record<TableName, TableDef> = {
       negotiation: json(),
       // Amostragem por produto dentro da cotação (dono, 22/11/2026).
       sampling: jsonLarge(),
+      // Contraproposta com os preços campeões (dono, 23/12/2026).
+      proposal: json(),
     },
     indexes: [
       { key: "by_quote", type: "key", columns: ["quoteId"] },

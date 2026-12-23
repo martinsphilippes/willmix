@@ -19,6 +19,7 @@ import {
 withTempStore();
 
 const { approveQuoteSample } = await import("./helpers/sampling");
+const { closeQuoteWith } = await import("./helpers/quote-close");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -273,11 +274,7 @@ describe("na cotação de compra", () => {
     expect(pair.data.innerBoxQty).toBeNull();
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quote.id, rA.id);
-    await quotes.chooseWinner(buyer, quote.id, rA.id, null, plus(25));
-    const approved = await quotes.decideWinner(director, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quote.id, rA.id, plus(25));
     const [sr] = await getStore().list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });
