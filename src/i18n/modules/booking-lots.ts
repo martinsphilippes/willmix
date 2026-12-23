@@ -35,7 +35,6 @@ export const pt = {
   "bookingLots.partner.launch": "Lançar book",
   "bookingLots.partner.launch.subtitle":
     "Envie a planilha do seu book. Depois você confere os campos na tela e envia para a Wellmix conferir.",
-  "bookingLots.partner.launch.submit": "Carregar planilha",
   "bookingLots.partner.launch.after":
     'Depois de carregar, todos os campos aparecem na tela, já preenchidos, para você conferir e corrigir. A Wellmix só recebe o book quando você apertar "Enviar para Wellmix Conferir".',
   "bookingLots.partner.unsent": "Novo book (não enviado)",
@@ -389,7 +388,6 @@ export const en: typeof pt = {
   "bookingLots.partner.launch": "Submit book",
   "bookingLots.partner.launch.subtitle":
     "Send your book spreadsheet. Then you check the fields on screen and send it to Wellmix for review.",
-  "bookingLots.partner.launch.submit": "Load spreadsheet",
   "bookingLots.partner.launch.after":
     'After loading, every field shows on screen, already filled in, for you to check and fix. Wellmix only receives the book when you press "Send to Wellmix for review".',
   "bookingLots.partner.unsent": "New book (not sent)",
@@ -740,7 +738,6 @@ export const zh: typeof pt = {
   "bookingLots.partner.launch": "提交 Book",
   "bookingLots.partner.launch.subtitle":
     "上传贵公司的 Book 表格。之后您在页面上核对各字段，再提交给 Wellmix 核对。",
-  "bookingLots.partner.launch.submit": "上传表格",
   "bookingLots.partner.launch.after":
     "上传后，所有字段会显示在页面上并已填好，供您核对和修改。只有在您点击“提交给 Wellmix 核对”后，Wellmix 才会收到该 Book。",
   "bookingLots.partner.unsent": "新 Book（未提交）",

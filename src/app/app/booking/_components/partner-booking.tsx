@@ -470,7 +470,7 @@ export async function PartnerBookingLaunch({
               pendingText={t("bookingLots.import.submitting")}
               data-partner-booking-launch-submit
             >
-              {t("bookingLots.partner.launch.submit")}
+              {t("bookingLots.import.submit")}
             </SubmitButton>
           </form>
         </Card>
