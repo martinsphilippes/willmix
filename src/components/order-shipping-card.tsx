@@ -692,8 +692,9 @@ export function OrderShippingCard({
                             ) : null}
                             {/* Inspeção parcial (docs/FREIGHT_BOOKING.md):
                                 quanto falta e quanto as caixas cobrem. */}
-                            {l.items.some((i) => i.taken > 0) ||
-                            l.inspected < l.remaining ? (
+                            {open &&
+                            (l.items.some((i) => i.taken > 0) ||
+                              l.inspected < l.remaining) ? (
                               <span
                                 className="block text-[11px] text-zinc-600"
                                 data-shipping-pieces={l.key}
