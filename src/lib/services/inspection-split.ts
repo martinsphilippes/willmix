@@ -16,7 +16,10 @@ import {
   splitQuantities,
   type SplitLine,
 } from "@/lib/inspection-split";
+import { sharePieces } from "@/lib/freight-split";
 import { sheetStatusOf } from "@/lib/inspection-sheet";
+import { inspectionNumber, inspectionTag } from "@/lib/order-kind";
+import { cartonTotals } from "@/lib/order-shipping";
 import { audit } from "./audit";
 import { notify, notifyWellmix } from "./notifications";
 
@@ -56,6 +59,8 @@ export async function takenBySplits(
 export interface PartTake {
   orderId: string;
   part: number;
+  /** O nome dela na tela: "1", "2" ou, dividida, "1A" (`inspectionTag`). */
+  label: string;
   pieces: Map<string, number>;
   /** Caixas, na chave do item do pedido em que a linha dela ficou. */
   cartons: Map<string, number>;
@@ -91,6 +96,7 @@ export async function splitTakes(orderId: string): Promise<{
     return {
       orderId: o.id,
       part: o.inspectionPart ?? index + 1,
+      label: inspectionTag(o) || String(index + 1),
       pieces: new Map(own.map((i) => [i.sourceItemId!, i.quantity])),
       cartons: new Map(
         own
@@ -159,6 +165,8 @@ export async function applyInspectionSplit(
   const allItems = lines.flatMap((l) => l.items);
   const last = exhausts(allItems, inspected);
   const part = (previous.at(-1)?.inspectionPart ?? previous.length) + 1;
+  // Com uma inspeção já dividida (1A e 1B), a seguinte é a 2, e não a 3.
+  const nth = Math.max(0, ...previous.map(inspectionNumber)) + 1;
 
   const originalItems = await store.list("order_items", {
     filter: { orderId: original.id },
@@ -188,27 +196,19 @@ export async function applyInspectionSplit(
           { color: item.colors[0].color, quantity: pieces },
         ]);
     }
-  const split = await createSplitOrder(
+  const { split, itemMap } = await createSplitOrder(
     user,
     original,
-    part,
+    { root: original, part, label: nth === part ? null : String(nth) },
     originalItems,
     inspected,
     colorsOf,
-  );
-  const splitItems = await store.list("order_items", {
-    filter: { orderId: split.id },
-  });
-  const itemMap = new Map(
-    splitItems
-      .filter((i) => i.sourceItemId)
-      .map((i) => [i.sourceItemId!, i.id]),
   );
   await copyState(original, split, itemMap, view);
   const { syncMilestones } = await import("./order-milestones");
   await syncMilestones(split.id);
 
-  if (last) await finishOriginal(actor, original, part);
+  if (last) await finishOriginal(actor, original, nth);
   else await reopenOriginal(original);
   await syncMilestones(original.id);
 
@@ -218,7 +218,7 @@ export async function applyInspectionSplit(
     "order.inspection_split",
     "order",
     original.id,
-    `Pedido #${original.number}: ${pieces} pcs inspecionadas são a Inspeção ${part} dele, que segue para a Produção e o Booking${last ? "; nada mais falta inspecionar" : "; o que falta fica no pedido até o Supplier abrir a nova inspeção"}`,
+    `Pedido #${original.number}: ${pieces} pcs inspecionadas são a Inspeção ${nth} dele, que segue para a Produção e o Booking${last ? "; nada mais falta inspecionar" : "; o que falta fica no pedido até o Supplier abrir a nova inspeção"}`,
   );
   const link = `/app/orders/${split.id}`;
   const text = {
@@ -227,13 +227,13 @@ export async function applyInspectionSplit(
     text: (t: Translate) => ({
       subject: t("inspectionSplit.notify.subject", {
         n: String(original.number),
-        part: String(part),
+        part: String(nth),
       }),
       body: t(
         last
           ? "inspectionSplit.notify.bodyLast"
           : "inspectionSplit.notify.body",
-        { part: String(part), pieces: String(pieces) },
+        { part: String(nth), pieces: String(pieces) },
       ),
     }),
   };
@@ -246,16 +246,29 @@ export async function applyInspectionSplit(
   return split;
 }
 
-/** O pedido da parte inspecionada: o mesmo do original, só com o inspecionado. */
+/** De que pedido a inspeção é, a vez dela e, dividida, o nome ("1B"). */
+interface PartOf {
+  root: Order;
+  part: number;
+  label: string | null;
+}
+
+/**
+ * O pedido da parte inspecionada: o mesmo do original, só com o inspecionado.
+ * `original` é de onde o estado se copia: o pedido ou, na divisão entre
+ * solicitações de booking, a inspeção dividida. Volta também o item novo de
+ * cada item dele.
+ */
 async function createSplitOrder(
   user: User,
   original: Order,
-  part: number,
+  { root, part, label }: PartOf,
   originalItems: readonly OrderItem[],
   inspected: ReadonlyMap<string, number>,
   colorsOf: ReadonlyMap<string, Array<{ color: string; quantity: number }>>,
-): Promise<Order> {
+): Promise<{ split: Order; itemMap: Map<string, string> }> {
   const store = getStore();
+  const itemMap = new Map<string, string>();
   const lines = originalItems
     .filter((i) => (inspected.get(i.id) ?? 0) > 0)
     .map((i) => ({ item: i, quantity: inspected.get(i.id)! }));
@@ -267,7 +280,7 @@ async function createSplitOrder(
       user.id === "system" ? (original.ownerUserId ?? "system") : user.id,
     productId: lines[0]?.item.productId ?? null,
     productName: lines[0]?.item.name ?? "",
-    description: `Inspeção ${part} do pedido #${original.number}`,
+    description: `Inspeção ${label ?? part} do pedido #${original.number}`,
     specification: null,
     quantity: pieces,
     unit: "pcs",
@@ -318,32 +331,34 @@ async function createSplitOrder(
     incoterm: original.incoterm ?? null,
     paymentConditionId: original.paymentConditionId ?? null,
     arrivalPort: original.arrivalPort ?? null,
-    parentOrderId: original.parentOrderId ?? original.id,
+    parentOrderId: root.parentOrderId ?? root.id,
     roundIndex: original.roundIndex ?? null,
     ...(original.sampleOrder
       ? { sampleOrder: true, sampleIndex: original.sampleIndex ?? null }
       : {}),
     ...(original.samplesApart ? { samplesApart: true } : {}),
-    splitOfOrderId: original.id,
+    splitOfOrderId: root.id,
     inspectionPart: part,
+    ...(label ? { inspectionLabel: label } : {}),
   } as never);
   await store.update("requests", backing.id, { orderId: split.id });
   for (const l of lines) {
     const colors = colorsOf.get(l.item.id) ?? null;
-    await store.create("order_items", {
+    const created = await store.create("order_items", {
       orderId: split.id,
       productId: l.item.productId,
       name: l.item.name,
       quantity: l.quantity,
       unit: l.item.unit,
       unitPrice: l.item.unitPrice,
-      sourceItemId: l.item.id,
+      sourceItemId: l.item.sourceItemId ?? l.item.id,
       ...(l.item.variantId
         ? { variantId: l.item.variantId, variant: l.item.variant ?? null }
         : {}),
       // As peças de cada cor desta inspeção (informadas na parcial).
       ...(colors?.length ? { colors } : {}),
     } as never);
+    itemMap.set(l.item.id, created.id);
   }
   const { createOrderRequirements } = await import("@/lib/workflow/engine");
   const fresh = (await store.get("orders", split.id)) ?? split;
@@ -354,11 +369,6 @@ async function createSplitOrder(
       store.list("requirements", { filter: { orderId: original.id } }),
       store.list("requirements", { filter: { orderId: split.id } }),
     ]);
-    const itemMap = new Map(
-      (await store.list("order_items", { filter: { orderId: split.id } }))
-        .filter((i) => i.sourceItemId)
-        .map((i) => [i.sourceItemId!, i.id]),
-    );
     for (const req of from) {
       if (req.status !== "done") continue;
       const key = mapKey(req.key, itemMap);
@@ -390,7 +400,7 @@ async function createSplitOrder(
         await store.remove("requirements", req.id);
     }
   });
-  return (await store.get("orders", split.id)) ?? split;
+  return { split: (await store.get("orders", split.id)) ?? split, itemMap };
 }
 
 /** Passos, relatório, dados do booking e produção do original na parte. */
@@ -404,6 +414,11 @@ async function copyState(
     >["shipping"];
     cartonLines: Array<{ key: string; items: Array<{ id: string }> }>;
     totals: unknown;
+  },
+  /** Na divisão: as caixas (pela linha do original) e os totais da parte. */
+  load?: {
+    cartons: Record<string, number>;
+    totals: OrderShipping["totals"];
   },
 ) {
   const store = getStore();
@@ -424,7 +439,14 @@ async function copyState(
     .list("inspection_sheets", { filter: { orderId: original.id } })
     .catch(() => []);
   for (const sheet of sheets) {
-    const to = itemMap.get(sheet.orderItemId);
+    // O relatório é do produto: sem a variação em que ele estava, fica na
+    // primeira das que foram.
+    const to =
+      itemMap.get(sheet.orderItemId) ??
+      view.cartonLines
+        .find((l) => l.items.some((i) => i.id === sheet.orderItemId))
+        ?.items.map((i) => itemMap.get(i.id))
+        .find((x) => !!x);
     if (!to) continue;
     const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = sheet;
     void _id;
@@ -442,7 +464,7 @@ async function copyState(
   const shipping = view.shipping!;
   const cartons: Record<string, number> = {};
   for (const line of view.cartonLines) {
-    const n = shipping.cartons?.[line.key];
+    const n = (load?.cartons ?? shipping.cartons)?.[line.key];
     if (!n) continue;
     const to =
       itemMap.get(line.key) ??
@@ -457,6 +479,7 @@ async function copyState(
     ...ship,
     orderId: split.id,
     cartons,
+    ...(load ? { totals: load.totals } : {}),
     awaitingOpenAt: null,
   } as never);
   // A produção (fábrica, início, ETD).
@@ -476,6 +499,215 @@ async function copyState(
       etdRequest: null,
       etdRequestStatus: null,
     } as never);
+  }
+}
+
+/** As caixas de cada produto (chave da linha) que vão em cada parte. */
+export type DivisionLoad = Readonly<Record<string, number>>;
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/**
+ * Divide uma inspeção já aprovada entre solicitações de booking (dono,
+ * 23/12/2026; docs/FREIGHT_BOOKING.md, seção 8): cada carga vira uma parte
+ * dela, com as caixas, as peças, as cores e os totais da carga. A Inspeção 1
+ * fica 1A e 1B. Não cria pedido, não muda o pedido nem vai ao Sankhya.
+ *
+ * O pedido inspecionado inteiro, sem inspeção à parte, ganha as dele aqui. Na
+ * inspeção que já existe, a maior carga fica nela mesma e as outras nascem
+ * ao lado. Volta o id de cada carga, na ordem recebida.
+ */
+export async function divideInspection(
+  user: User,
+  orderId: string,
+  loads: readonly DivisionLoad[],
+): Promise<string[]> {
+  const store = getStore();
+  const { orderShippingView } = await import("./order-shipping");
+  const view = await orderShippingView(user, orderId);
+  const count = (l: DivisionLoad) =>
+    Object.values(l).reduce((a, n) => a + n, 0);
+  const lines = view?.cartonLines ?? [];
+  if (
+    !view?.shipping ||
+    view.shipping.status !== "approved" ||
+    loads.length < 2 ||
+    loads.some((l) => count(l) <= 0) ||
+    // Todas as caixas de cada produto, nem uma a mais nem a menos.
+    lines.some(
+      (line) =>
+        loads.reduce((a, l) => a + (l[line.key] ?? 0), 0) !==
+        (line.cartons ?? 0),
+    )
+  )
+    throw new Error("inspection_division_invalid");
+  const source = view.order;
+  const own = !!source.splitOfOrderId;
+  const root = own ? await store.get("orders", source.splitOfOrderId!) : source;
+  if (!root) throw new Error("not_found");
+  const siblings = await splitsOf(root.id);
+
+  // As peças e as cores de cada item em cada carga.
+  const shares = loads.map(() => ({
+    pieces: new Map<string, number>(),
+    colors: new Map<string, Array<{ color: string; quantity: number }>>(),
+  }));
+  for (const line of lines)
+    sharePieces(
+      line.items,
+      loads.map((l) => l[line.key] ?? 0),
+      line.masterQty,
+    ).forEach((part, i) => {
+      for (const p of part) {
+        shares[i].pieces.set(p.id, p.quantity);
+        if (p.colors.length) shares[i].colors.set(p.id, p.colors);
+      }
+    });
+  const totalsOf = (l: DivisionLoad) =>
+    cartonTotals(lines.map((x) => ({ ...x, cartons: l[x.key] ?? 0 })));
+
+  // Os nomes: o número da inspeção e a primeira letra livre.
+  const nth = own ? inspectionNumber(source) : 1;
+  const used = new Set(
+    siblings
+      .filter((o) => o.id !== source.id || o.inspectionLabel)
+      .map(inspectionTag),
+  );
+  const nextLabel = () => {
+    const letter =
+      [...LETTERS].find((c) => !used.has(`${nth}${c}`)) ??
+      String(used.size + 1);
+    used.add(`${nth}${letter}`);
+    return `${nth}${letter}`;
+  };
+  const items = (
+    await store.list("order_items", { filter: { orderId: source.id } })
+  ).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const keep = own
+    ? loads.reduce(
+        (best, l, i) => (count(l) > count(loads[best]) ? i : best),
+        0,
+      )
+    : -1;
+  const keepLabel = own
+    ? source.inspectionLabel?.match(/[A-Z]$/)
+      ? source.inspectionLabel
+      : nextLabel()
+    : null;
+  let part = Math.max(0, ...siblings.map((o) => o.inspectionPart ?? 0));
+  const { syncMilestones } = await import("./order-milestones");
+  const out: string[] = [];
+  const created: string[] = [];
+  try {
+    for (const [i, load] of loads.entries()) {
+      if (i === keep) {
+        out.push(source.id);
+        continue;
+      }
+      const { split, itemMap } = await createSplitOrder(
+        user,
+        source,
+        { root, part: ++part, label: nextLabel() },
+        items,
+        shares[i].pieces,
+        shares[i].colors,
+      );
+      created.push(split.id);
+      out.push(split.id);
+      await copyState(source, split, itemMap, view, {
+        cartons: { ...load },
+        totals: totalsOf(load),
+      });
+    }
+  } catch (error) {
+    // Pela metade não vale: a inspeção segue inteira, como estava.
+    for (const id of created)
+      await store.update("orders", id, { status: "CANCELLED" });
+    throw error;
+  }
+  if (own) {
+    await reduceInspection(view, items, shares[keep], {
+      cartons: loads[keep],
+      totals: totalsOf(loads[keep]),
+    });
+    await store.update("orders", source.id, { inspectionLabel: keepLabel });
+  } else await finishOriginal(user, root, 1);
+  for (const id of created) await syncMilestones(id);
+  await syncMilestones(source.id);
+  await audit(
+    user,
+    "order.inspection_divided",
+    "order",
+    root.id,
+    `Pedido #${root.number}: a Inspeção ${own ? inspectionTag(source) : nth} foi dividida entre solicitações de booking em ${loads.length} partes (${loads.map((l) => `${count(l)} caixas`).join(", ")})`,
+  );
+  return out;
+}
+
+/** A inspeção dividida fica só com a carga dela. */
+async function reduceInspection(
+  view: NonNullable<
+    Awaited<ReturnType<typeof import("./order-shipping").orderShippingView>>
+  >,
+  items: readonly OrderItem[],
+  share: {
+    pieces: ReadonlyMap<string, number>;
+    colors: ReadonlyMap<string, Array<{ color: string; quantity: number }>>;
+  },
+  load: { cartons: DivisionLoad; totals: OrderShipping["totals"] },
+) {
+  const store = getStore();
+  const id = view.order.id;
+  // O relatório e as caixas ficam na primeira variação que continua aqui.
+  const cartons: Record<string, number> = {};
+  const sheets = await store
+    .list("inspection_sheets", { filter: { orderId: id } })
+    .catch(() => []);
+  for (const line of view.cartonLines) {
+    const first = line.items.find((i) => share.pieces.has(i.id));
+    if (!first) continue;
+    if (load.cartons[line.key]) cartons[first.id] = load.cartons[line.key];
+    const sheet = sheets.find((s) => s.orderItemId === line.key);
+    if (sheet && first.id !== line.key)
+      await store.update("inspection_sheets", sheet.id, {
+        orderItemId: first.id,
+      });
+  }
+  await store.update("order_shipping", view.shipping!.id, {
+    cartons,
+    totals: load.totals,
+  });
+  const gone = new Set<string>();
+  for (const item of items) {
+    const quantity = share.pieces.get(item.id) ?? 0;
+    if (!quantity) {
+      gone.add(item.id);
+      continue;
+    }
+    if (quantity !== item.quantity)
+      await store.update("order_items", item.id, {
+        quantity,
+        ...(item.colors?.length
+          ? { colors: share.colors.get(item.id) ?? [] }
+          : {}),
+      });
+  }
+  // O item que foi inteiro para outra parte já está nela, com o relatório e
+  // o que estava feito.
+  if (gone.size) {
+    for (const r of await store.list("requirements", {
+      filter: { orderId: id },
+    })) {
+      const at = r.key.lastIndexOf("__");
+      if (at >= 0 && gone.has(r.key.slice(at + 2)))
+        await store.remove("requirements", r.id);
+    }
+    for (const s of await store.list("inspection_sheets", {
+      filter: { orderId: id },
+    }))
+      if (gone.has(s.orderItemId))
+        await store.remove("inspection_sheets", s.id);
+    for (const item of gone) await store.remove("order_items", item);
   }
 }
 

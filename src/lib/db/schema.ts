@@ -1670,6 +1670,11 @@ export interface Order extends BaseRow {
    */
   splitOfOrderId?: string | null;
   inspectionPart?: number | null;
+  /**
+   * "1A", "1B": a inspeção dividida entre duas solicitações de booking
+   * (docs/FREIGHT_BOOKING.md, seção 8). Vazio = o nome é a vez dela.
+   */
+  inspectionLabel?: string | null;
   /** O pedido todo inspecionado em partes: do Booking em diante, as inspeções. */
   splitDoneAt?: string | null;
   /**
@@ -6692,6 +6697,7 @@ export const TABLES: Record<TableName, TableDef> = {
       sampleReleasedAt: datetime(),
       splitOfOrderId: id(false),
       inspectionPart: int(),
+      inspectionLabel: str(10),
       splitDoneAt: datetime(),
       samplesApart: bool(),
       held: bool(),

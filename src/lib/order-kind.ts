@@ -13,12 +13,32 @@ type Kinded = Pick<Order, "roundIndex"> & {
   sampleUrgent?: boolean | null;
   /** Inspeção parcial (docs/FREIGHT_BOOKING.md): a vez da parte. */
   inspectionPart?: number | null;
+  /** "1A", "1B": a inspeção dividida entre solicitações de booking. */
+  inspectionLabel?: string | null;
 };
+
+type Inspected = Pick<Kinded, "inspectionPart" | "inspectionLabel">;
+
+/**
+ * O nome da inspeção: "1", "2"… e, dividida entre duas solicitações de
+ * booking (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 8), "1A" e "1B".
+ */
+export const inspectionTag = (o: Inspected): string =>
+  o.inspectionLabel || String(o.inspectionPart ?? "");
+
+/** O número da inspeção, sem a letra: as partes 1A e 1B são a inspeção 1. */
+export const inspectionNumber = (o: Inspected): number =>
+  Number.parseInt(inspectionTag(o), 10) || 0;
+
+/** Quantas inspeções são, com as divididas contadas uma vez. */
+export const countInspections = (list: readonly Inspected[]): number =>
+  new Set(list.map(inspectionNumber)).size;
 
 /** Ordem dos filhos: as entregas, depois as amostras pelo nº. */
 export const childSortKey = (o: Kinded): number =>
   (o.sampleOrder ? 1e6 + (o.sampleIndex ?? 1) : (o.roundIndex ?? 0)) +
-  (o.inspectionPart ?? 0) / 1000;
+  inspectionNumber(o) / 1000 +
+  (o.inspectionPart ?? 0) / 1e6;
 
 /** Chave do filho para listas (única entre os filhos do pai). */
 export const childKey = (o: Kinded): string =>
@@ -34,20 +54,17 @@ export function childKindLabel(t: Translate, o: Kinded): string {
   return o.sampleOrder || o.roundIndex
     ? t("inspectionSplit.kind", {
         kind: baseKindLabel(t, o),
-        part: o.inspectionPart,
+        part: inspectionTag(o),
       })
-    : t("inspectionSplit.kindAlone", { part: o.inspectionPart });
+    : t("inspectionSplit.kindAlone", { part: inspectionTag(o) });
 }
 
 /**
  * O número para mostrar onde não cabe o tipo (solicitação de booking):
  * "10000024" e, na inspeção parcial, "10000024-1".
  */
-export const orderCode = (o: {
-  number: number;
-  inspectionPart?: number | null;
-}): string =>
-  o.inspectionPart ? `${o.number}-${o.inspectionPart}` : String(o.number);
+export const orderCode = (o: { number: number } & Inspected): string =>
+  o.inspectionPart ? `${o.number}-${inspectionTag(o)}` : String(o.number);
 
 function baseKindLabel(t: Translate, o: Kinded): string {
   if (o.sampleOrder) {
@@ -82,11 +99,11 @@ export function orderKindLabel(
  */
 export function childrenCountLabel(
   t: Translate,
-  children: readonly { inspectionPart?: number | null }[],
+  children: readonly Inspected[],
   key: "flow.all.children" | "flow.list.children",
 ): string {
   const own = children.filter((c) => !c.inspectionPart).length;
   return own
     ? t(key, { n: own })
-    : t("inspectionSplit.count", { n: children.length });
+    : t("inspectionSplit.count", { n: countInspections(children) });
 }

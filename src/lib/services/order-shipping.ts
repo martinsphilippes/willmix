@@ -152,7 +152,12 @@ export interface ShippingView {
       /** Peças que ainda faltam inspecionar do produto. */
       remaining: number;
       /** O que saiu do produto em cada inspeção já feita deste pedido. */
-      history: Array<{ part: number; cartons: number | null; pieces: number }>;
+      history: Array<{
+        part: number;
+        label: string;
+        cartons: number | null;
+        pieces: number;
+      }>;
       /** Peças que as caixas informadas cobrem. */
       inspected: number;
       /** Os itens (variações) do produto, com o que já saiu em inspeções. */
@@ -342,6 +347,7 @@ export async function orderShippingView(
             history: takes.parts
               .map((p) => ({
                 part: p.part,
+                label: p.label,
                 cartons: sumOf(p.cartons) || null,
                 pieces: sumOf(p.pieces),
               }))
