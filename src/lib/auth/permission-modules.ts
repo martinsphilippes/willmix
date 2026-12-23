@@ -47,7 +47,6 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
       "purchaseStrategy.choose",
       "purchaseStrategy.approve",
       "purchaseQuote.choose",
-      "purchaseQuote.approve",
       "booking.supervise",
       "product.register",
     ],

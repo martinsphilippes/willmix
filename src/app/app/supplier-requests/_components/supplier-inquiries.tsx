@@ -169,11 +169,12 @@ export async function SupplierInquiries({
   // Cotações de compra (mapa B13): a resposta dele a cada convite.
   for (const { quote, response, state } of quotes) {
     const href = `/app/purchase-quotes/${quote.id}`;
-    const running = quote.status === "open" || quote.status === "chosen";
+    const running = quote.status === "open";
     const closed = !(running && (state === "open" || state === "answered"));
     const proposal =
       state === "answered" &&
       quote.status === "open" &&
+      !quote.round &&
       pendingQuoteProposals(response).length > 0;
     const total = (response.prices ?? []).reduce((sum, p) => {
       const item = quote.items.find((i) => i.productId === p.productId);

@@ -31,11 +31,22 @@ import { brasiliaDay } from "@/lib/dates";
  * ler das outras tabelas, em lote, para a lista, o CSV, o detalhe e as
  * Pendências usarem a mesma resposta:
  * - a compra da encomenda: a estratégia, a cotação (com a fase pelas
- *   respostas, as mesmas regras das Pendências da cotação) e as
+ *   respostas, a mesma `quoteState` das Pendências da cotação) e as
  *   solicitações ao fornecedor da vencedora;
  * - na venda aguardando o cliente, se há login do cliente que pode
  *   confirmar (a mesma regra de `canConfirm`).
  */
+
+/** A situação da Pre-order de compra → a fase do próximo passo. */
+const QUOTE_PHASE = {
+  open: "answering",
+  proposal: "answering",
+  closed: "choose",
+  empty: "empty",
+  placing: "placing",
+  approved: "choose",
+  cancelled: "choose",
+} as const;
 
 const unique = <T>(list: readonly (T | null | undefined)[]): T[] => [
   ...new Set(list.filter((x): x is T => x !== null && x !== undefined)),
@@ -127,8 +138,7 @@ export async function requestTurnContext(
       ? store.list("supplier_requests", { filter: { id: supplierRequestIds } })
       : Promise.resolve([]),
   ]);
-  const { quoteClosed, quoteEmpty, responseState } =
-    await import("./purchase-quote");
+  const { quoteState, responseState } = await import("./purchase-quote");
   /* Prazos das pendências do fornecedor e da Wellmix (dono, 19/11/2026):
      o SLA da negociação e o da amostragem, os mesmos das Pendências. */
   const [slaMinutes, samplingDays] = supplierRequests.length
@@ -166,11 +176,7 @@ export async function requestTurnContext(
         ? {
             id: q.id,
             status: q.status,
-            phase: quoteEmpty(mine, now)
-              ? "empty"
-              : quoteClosed(mine, now)
-                ? "choose"
-                : "answering",
+            phase: QUOTE_PHASE[quoteState(q, mine, now)],
             invites: mine
               .filter((r) => responseState(r, now) === "open")
               .map((r) => ({ supplierId: r.supplierId, dueAt: r.dueAt })),

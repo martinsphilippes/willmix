@@ -72,7 +72,6 @@ export function stepPurchaseStage(key: NextStep["key"]): PurchaseStage | null {
     case "quote_answer":
     case "quote_choose":
     case "quote_empty":
-    case "quote_approve":
       return "quotation";
     case "supplier_answer":
     case "supplier_decide":

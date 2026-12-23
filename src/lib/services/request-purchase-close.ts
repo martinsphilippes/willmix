@@ -65,13 +65,19 @@ export async function closePurchaseOfRequests(
       const key = keyOf.get(p.id);
       if (live.length && key && liveKeys.has(key)) {
         // As encomendas da Pre-order viram "pedido" com ela: a excluída não.
-        await store.update("supplier_requests", p.id, { demandIds: liveIds });
+        // Só as demandas do produto dela (dono, 23/12/2026): cada pedido fecha
+        // as suas.
+        await store.update("supplier_requests", p.id, {
+          demandIds: live
+            .filter((d) => quoteItemKey(d) === key)
+            .map((d) => d.id),
+        });
       } else if (p.status !== "cancelled" && p.status !== "declined") {
         await writeDecision(user, p, "cancelled", "Encomenda excluída");
       }
     }
 
-    const quoteRunning = quote.status === "open" || quote.status === "chosen";
+    const quoteRunning = quote.status === "open";
     if (quoteRunning && !live.length) {
       await store.update("purchase_quotes", quote.id, { status: "cancelled" });
       await audit(

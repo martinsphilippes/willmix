@@ -50,10 +50,9 @@ export const ACTION_GROUPS = [
       // de compras aprova.
       "purchaseStrategy.choose",
       "purchaseStrategy.approve",
-      // Cotação de compra (mapa B13): o Comprador escolhe a vencedora, a
-      // Diretoria de compras aprova.
+      // Pre-order de compra (mapa B13): o Comprador decide com quem seguir e
+      // confirma os pedidos (sem aprovação; dono, 23/12/2026).
       "purchaseQuote.choose",
-      "purchaseQuote.approve",
       // Ficha técnica do fornecedor (dono, 20/11/2026): o Cadastro confere a
       // correção que ele mandou na cotação.
       "supplierSheet.review",
@@ -189,8 +188,6 @@ function defaultHolders(action: ActionKey): readonly WellmixFunction[] {
       return ["purchasing_director"];
     case "purchaseQuote.choose":
       return ["buyer"];
-    case "purchaseQuote.approve":
-      return ["purchasing_director"];
     // Ficha técnica do fornecedor (dono, 20/11/2026): o Cadastro, a mesma
     // função que completa a ficha mestre e valida o NCM.
     case "supplierSheet.review":

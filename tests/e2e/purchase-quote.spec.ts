@@ -14,9 +14,9 @@ import {
 
 /*
  * Cotação de compra (mapa B13; dono, 15/11/2026; docs/PURCHASE_DEMAND.md):
- * (b) reposição → cotar → dois fornecedores respondem, um não, o Comprador
- * escolhe, a Diretoria aprova → solicitação ao fornecedor com os valores
- * cotados; e o isolamento: o fornecedor A não abre a resposta do B nem vê o
+ * (b) reposição → cotar → dois fornecedores respondem, um não → a
+ * contraproposta com o preço campeão → o Comprador confirma → o pedido com os
+ * valores fechados; e o isolamento: o fornecedor A não abre a resposta do B nem vê o
  * cliente; o cliente não abre a demanda de outra empresa nem vê fornecedor
  * ou custo. O prazo é curto (0,02 h) para vencer durante o teste; volta a 24.
  */
@@ -275,7 +275,7 @@ async function answer(
   ).toBeVisible();
 }
 
-test("cotação de compra: dois respondem, um não; Comprador escolhe, Diretoria aprova, nasce a solicitação ao fornecedor", async ({
+test("Pre-order de compra: dois respondem, um não; contraproposta com o preço campeão, o Comprador confirma e nasce o pedido", async ({
   page,
 }) => {
   test.slow();
@@ -439,25 +439,49 @@ test("cotação de compra: dois respondem, um não; Comprador escolhe, Diretoria
   expect(text).not.toContain("Loja do João");
   expect(text).not.toContain("Estoque Wellmix");
 
-  // O prazo vence; o Comprador vê o quadro e escolhe o B.
+  // O prazo vence: o portal compara os preços e devolve a contraproposta com
+  // o campeão (dono, 23/12/2026). O A tem o menor preço; o B recebe o dele
+  // de volta, em dólar, e recusa.
   await login(page, "operador@wellmix.com");
-  const board = page.locator("[data-quote-choose-form]");
+  const champion = page.locator('[data-quote-champion-row="prod-jarra"]');
   await expect(async () => {
     await page.goto(`/app/purchase-quotes/${quoteId}`);
-    await expect(board).toBeVisible({ timeout: 2000 });
+    await expect(page.locator('[data-quote-waiting="proposal"]')).toBeVisible({
+      timeout: 2000,
+    });
   }).toPass({ timeout: 120_000, intervals: [5000] });
-  // Passado o prazo, A vê só a resposta que enviou, sem o formulário (dono,
-  // 21/11/2026, opção 1).
+  await expect(
+    champion.locator("[data-quote-champion-supplier]"),
+  ).toHaveAttribute("data-quote-champion-supplier", "fornecedor-a");
+  await login(page, "supplier.b@china.com");
+  await page.goto(`/app/purchase-quotes/${quoteId}`);
+  const proposal = page.locator("[data-quote-proposal-form]");
+  await expect(proposal.locator("[data-quote-proposal-price]")).toContainText(
+    "FOB USD 0.",
+  );
+  // Nada diz de quem é o preço.
+  expect(await page.locator("main").innerText()).not.toContain("Shenzhen");
+  await proposal
+    .locator('[data-quote-proposal-option="prod-jarra:reject"]')
+    .check();
+  await proposal.locator("[data-quote-proposal-submit]").click();
+  await page.waitForURL(/[?&]proposal=1/);
+  await expect(page.locator("[data-quote-proposal-sent]")).toBeVisible();
+  // Recolhidas as ofertas, A vê só a resposta que enviou, sem o formulário.
   await login(page, "supplier.a@china.com");
   await page.goto(`/app/purchase-quotes/${quoteId}`);
-  await expect(page.locator('[data-quote-locked="deadline"]')).toBeVisible();
+  await expect(page.locator('[data-quote-locked="closed"]')).toBeVisible();
   await expect(page.locator("[data-quote-answer-form]")).toHaveCount(0);
   await expect(
     page.locator('[data-quote-sent-item="prod-jarra"] [data-quote-sent-price]'),
   ).toContainText(/RMB 2[.,]1/);
+  // Falta a amostra do A e o container está incompleto: o Comprador confere.
   await login(page, "operador@wellmix.com");
   await page.goto(`/app/purchase-quotes/${quoteId}`);
-  await expect(board).toBeVisible();
+  const confirm = page.locator("[data-quote-confirm-form]");
+  await expect(
+    confirm.locator('[data-quote-award="fornecedor-a"]'),
+  ).toBeVisible();
   await expect(
     page.locator('[data-quote-response-state="expired"]'),
   ).toHaveCount(1);
@@ -476,8 +500,10 @@ test("cotação de compra: dois respondem, um não; Comprador escolhe, Diretoria
     await expect(row.locator("[data-quote-sheet-boxes]")).toHaveText("167");
     await expect(row.locator("[data-quote-sheet-cbm]")).toHaveText(/14[,.]028/);
   }
-  // Só vence quem tem a amostra aprovada (ou é conhecido do produto): o A,
-  // que não enviou a amostra, não pode ser escolhido.
+  // Só leva quem tem a amostra aprovada (ou é conhecido do produto): o A,
+  // que não enviou a amostra, não pode ser escolhido; segue com o B só.
+  const board = page.locator("[data-quote-choose-form]");
+  await page.locator("details", { has: board }).locator("summary").click();
   await expect(
     board.locator('[data-quote-winner-option="fornecedor-b"]'),
   ).toHaveAttribute("data-quote-winner-ready", "1");
@@ -485,14 +511,25 @@ test("cotação de compra: dois respondem, um não; Comprador escolhe, Diretoria
     board.locator('[data-quote-winner-option="fornecedor-a"]'),
   ).toBeDisabled();
   await board.locator('[data-quote-winner-option="fornecedor-b"]').check();
+  // Sem confirmar o container incompleto, não segue.
   await board.locator("[data-quote-choose]").click();
-  await page.waitForURL(/[?&]chosen=1/);
+  await expect(
+    page.locator("[data-quote-short-confirm]").first(),
+  ).toBeAttached();
+  await expect(page).toHaveURL(/[?&]error=/);
+  await page.locator("details", { has: board }).locator("summary").click();
+  await board.locator('[data-quote-winner-option="fornecedor-b"]').check();
+  await board.locator("[data-quote-short-confirm]").check();
+  await board.locator("[data-quote-choose]").click();
+  await page.waitForURL(/[?&]placing=1/);
 
-  // A Diretoria aprova a vencedora: nasce a solicitação ao fornecedor.
-  await login(page, "diretoria@wellmix.com");
-  await page.goto(`/app/purchase-quotes/${quoteId}`);
-  await page.locator("[data-quote-approve]").click();
-  await page.waitForURL(/[?&]decided=approve/);
+  // O portal cria a Pre-order e o pedido sozinho, sem aprovação.
+  await expect(async () => {
+    await page.goto(`/app/purchase-quotes/${quoteId}`);
+    await expect(
+      page.locator('[data-quote-result="fornecedor-b"] [data-quote-order]'),
+    ).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 60_000, intervals: [2000] });
   await page.locator("[data-quote-supplier-request]").first().click();
   await page.waitForURL(/\/app\/supplier-requests\/[^/?]+/);
   await expect(page.locator("main")).toContainText(/1[,.]85/);
@@ -559,7 +596,9 @@ test("cotação unificada: quadro comparativo do produto, contraproposta em mass
   test.slow();
   await login(page, "admin@wellmix.com");
   await setManualFx(page);
-  for (const id of ["fornecedor-a", "fornecedor-b"])
+  // O C fica no prazo sem responder: a rodada do preço campeão não abre e a
+  // contraproposta à mão continua valendo (dono, 23/12/2026).
+  for (const id of ["fornecedor-a", "fornecedor-b", "fornecedor-c"])
     await serveUtilities(page, id);
 
   await login(page, "operador@wellmix.com");
@@ -593,7 +632,7 @@ test("cotação unificada: quadro comparativo do produto, contraproposta em mass
   await openReplenishment(page, "UTL-001", "4000");
   await openStrategyBlock(page, "UTL-001");
   await page.locator("[data-strategy-block-others] summary").click();
-  for (const id of ["fornecedor-a", "fornecedor-b"])
+  for (const id of ["fornecedor-a", "fornecedor-b", "fornecedor-c"])
     await page.locator(`[data-strategy-recipient-box="${id}"]`).check();
   const quoteId = await sendStrategyBlock(page);
   expect(quoteId).toBeTruthy();

@@ -61,8 +61,8 @@ import {
 } from "@/components/order-standard-cells";
 import { getStore, type PurchaseQuote } from "@/lib/db";
 import {
-  quoteClosed,
-  quoteEmpty,
+  quoteRunningDue,
+  quoteState,
   sweepQuotes,
 } from "@/lib/services/purchase-quote";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
@@ -594,22 +594,9 @@ export default async function SupplierRequestsPage({
                 // Cotação de compra ainda com os fornecedores: uma linha,
                 // com quantos responderam e de quem é a vez.
                 const mine = quoteResponses.filter((r) => r.quoteId === q.id);
-                const state =
-                  q.status !== "open"
-                    ? q.status
-                    : quoteEmpty(mine, now)
-                      ? "empty"
-                      : quoteClosed(mine, now)
-                        ? "closed"
-                        : "open";
-                const due =
-                  state === "open"
-                    ? (mine
-                        .filter((r) => r.status === "invited")
-                        .map((r) => r.dueAt)
-                        .sort()
-                        .at(-1) ?? null)
-                    : null;
+                const state = quoteState(q, mine, now);
+                const withSupplier = state === "open" || state === "proposal";
+                const due = withSupplier ? quoteRunningDue(mine, now) : null;
                 const names = mine.map(
                   (r) =>
                     quoteSuppliers.find((p) => p.id === r.supplierId)?.name ??
@@ -646,12 +633,11 @@ export default async function SupplierRequestsPage({
                     {closedTab && showPurchase ? <Td>—</Td> : null}
                   </>
                 );
-                const turn =
-                  state === "open"
-                    ? "supplier"
-                    : state === "cancelled"
-                      ? null
-                      : "wellmix";
+                const turn = withSupplier
+                  ? "supplier"
+                  : state === "cancelled" || state === "placing"
+                    ? null
+                    : "wellmix";
                 return (
                   <tr
                     key={q.id}
@@ -706,7 +692,7 @@ export default async function SupplierRequestsPage({
                         tone={
                           state === "empty"
                             ? "danger"
-                            : state === "open"
+                            : withSupplier
                               ? "warning"
                               : "neutral"
                         }

@@ -252,7 +252,11 @@ export async function createPurchaseOrder(
       productId: o.product.id,
       schedule: o.schedule,
       colorPlan: o.request.colorPlan ?? null,
+      quantity: o.quantity,
     })),
+    // Da Pre-order de compra (dono, 23/12/2026): as datas de cada produto se
+    // juntam num pedido só.
+    { mergeDates: ordered.every((o) => !!o.request.quoteResponseId) },
   );
   if ("error" in planned) throw new PurchaseOrderError(planned.error);
   // Sem programação, o pedido da consulta é o pai de uma entrega só, que

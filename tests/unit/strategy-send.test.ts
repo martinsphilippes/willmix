@@ -21,6 +21,7 @@ import { orderFromRequest } from "./helpers/order";
 withTempStore();
 
 const { approveQuoteSample } = await import("./helpers/sampling");
+const { closeQuoteWith } = await import("./helpers/quote-close");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -544,15 +545,14 @@ describe("envio da Estratégia de Compra", () => {
     expect(byParty("fornecedor-a").status).toBe("answered");
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quote.id, byParty(traderParty).id);
-    const chosen = await quotes.chooseWinner(
+    const chosen = await closeQuoteWith(
       buyer,
       quote.id,
       byParty(traderParty).id,
-      null,
       late,
     );
     expect(chosen).toMatchObject({
-      status: "chosen",
+      status: "approved",
       winnerResponseId: byParty(traderParty).id,
     });
   });
@@ -575,9 +575,9 @@ describe("envio da Estratégia de Compra", () => {
       t,
     );
     expect(strategy.pendingRecipients(send)).toBe(1);
-    // A cotação anda (a vencedora foi escolhida) antes de alguém regularizar.
+    // A cotação anda (o fornecedor foi definido) antes de alguém regularizar.
     await getStore().update("purchase_quotes", send.lines[0].quoteId!, {
-      status: "chosen",
+      status: "approved",
     });
     const pending = async () =>
       (await strategy.strategyTaskDrafts([])).some(

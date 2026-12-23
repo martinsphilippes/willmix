@@ -11,6 +11,9 @@ import { sheetFor } from "./quote-sheet-fixture";
  */
 withTempStore();
 
+const { closeQuoteWith } = await import("./helpers/quote-close");
+const round = await import("@/lib/services/quote-round");
+
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const requests = await import("@/lib/services/requests");
@@ -128,9 +131,29 @@ describe("amostragem na cotação de compra", () => {
       }),
     ).rejects.toThrow("not_found");
 
-    // Sem a amostra aprovada, nenhum dos dois pode ser a vencedora.
+    // Sem a amostra aprovada, nenhum dos dois leva: a rodada fecha esperando
+    // a conferência do Comprador, e a escolha recusa.
+    await round.advanceQuote(
+      (await getStore().get("purchase_quotes", quote.id))!,
+      await getStore().list("purchase_quote_responses", {
+        filter: { quoteId: quote.id },
+      }),
+      plus(60),
+    );
+    expect(
+      (await getStore().get("purchase_quotes", quote.id))!.round,
+    ).toMatchObject({
+      stage: "confirm",
+      hold: expect.arrayContaining(["sampling"]),
+    });
     await expect(
-      quotes.chooseWinner(buyer, quote.id, c.id, null, plus(25)),
+      round.chooseQuoteSupplier(
+        buyer,
+        quote.id,
+        c.id,
+        { shortConfirmed: true },
+        plus(60),
+      ),
     ).rejects.toThrow("quote_winner_sampling");
 
     await sampling.submitQuoteSampling(supplierC, quote.id, PRODUCT, "Foto 1");
@@ -158,7 +181,13 @@ describe("amostragem na cotação de compra", () => {
       round: 2,
     });
     await expect(
-      quotes.chooseWinner(buyer, quote.id, c.id, null, plus(25)),
+      round.chooseQuoteSupplier(
+        buyer,
+        quote.id,
+        c.id,
+        { shortConfirmed: true },
+        plus(60),
+      ),
     ).rejects.toThrow("quote_winner_sampling");
     await sampling.addQuoteSamplingFile(supplierC, quote.id, PRODUCT, {
       file: photo(),
@@ -186,25 +215,14 @@ describe("amostragem na cotação de compra", () => {
 
     // Com a amostra aprovada, vence; a solicitação nasce com a amostra
     // aprovada (não pede de novo) e o produto e o pedido ficam liberados.
-    await quotes.chooseWinner(buyer, quote.id, c.id, null, plus(25));
-    const approved = await quotes.decideWinner(director, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quote.id, c.id, plus(60));
     const [born] = await getStore().list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });
     expect(born.sampling).toMatchObject({ status: "approved" });
     expect(born.sampling!.files.length).toBeGreaterThan(0);
-    const { decideSupplierRequest } =
-      await import("@/lib/services/supplier-requests");
-    const decided = await decideSupplierRequest(
-      admin,
-      born.id,
-      "approved",
-      null,
-    );
-    expect(samplingApproved(decided)).toBe(true);
+    expect(born.status).toBe("approved");
+    expect(samplingApproved(born)).toBe(true);
   });
 
   it("fornecedor conhecido do produto pula a amostragem e pode vencer", async () => {
@@ -235,11 +253,7 @@ describe("amostragem na cotação de compra", () => {
         uploadedFileId: null,
       }),
     ).rejects.toThrow("sampling_not_open");
-    await quotes.chooseWinner(buyer, quote.id, a.id, null, plus(25));
-    const approved = await quotes.decideWinner(director, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quote.id, a.id, plus(60));
     const [born] = await store.list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });
@@ -266,11 +280,7 @@ describe("Necessita amostragem na cotação (dono, 27/11/2026)", () => {
     await quotes.answerQuote(supplierC, quote.id, answer(2.1));
     const c = await responseOf(quote.id, supplierC);
     expect(rules.quoteNeedsSampling(quote, c)).toBe(false);
-    await quotes.chooseWinner(buyer, quote.id, c.id, null, plus(25));
-    const approved = await quotes.decideWinner(director, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quote.id, c.id, plus(60));
     const [born] = await getStore().list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });

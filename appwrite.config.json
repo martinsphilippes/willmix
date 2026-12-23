@@ -14516,7 +14516,6 @@
           "format": "enum",
           "elements": [
             "open",
-            "chosen",
             "approved",
             "cancelled"
           ]
@@ -14613,6 +14612,13 @@
             "yes",
             "no"
           ]
+        },
+        {
+          "key": "round",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
         }
       ],
       "indexes": [
@@ -14790,6 +14796,13 @@
           "array": false,
           "default": null,
           "type": "longtext"
+        },
+        {
+          "key": "proposal",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
         }
       ],
       "indexes": [

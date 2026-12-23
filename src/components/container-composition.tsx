@@ -357,9 +357,15 @@ export interface OccupancyGateLabels {
 export function ContainerOccupancyGate({
   formId,
   labels,
+  confirmShort = null,
 }: {
   formId: string;
   labels: OccupancyGateLabels;
+  /**
+   * Reposição (dono, 23/12/2026): abaixo do mínimo, o modal avisa e deixa
+   * seguir; a confirmação vai no formulário como `shortConfirmed`.
+   */
+  confirmShort?: { text: string; send: string } | null;
 }) {
   const { loads, composition } = useRequestComposition();
   const [open, setOpen] = useState(false);
@@ -425,10 +431,10 @@ export function ContainerOccupancyGate({
     >
       <div className="space-y-3 text-sm">
         <p className={blocked ? "text-red-800" : "text-amber-900"}>
-          {(blocked ? labels.blockedText : labels.partialText).replace(
-            "{min}",
-            min,
-          )}
+          {(blocked
+            ? (confirmShort?.text ?? labels.blockedText)
+            : labels.partialText
+          ).replace("{min}", min)}
         </p>
         <ul className="space-y-2">
           {list.map((c) => (
@@ -467,19 +473,28 @@ export function ContainerOccupancyGate({
           >
             {labels.back}
           </Button>
-          {blocked ? null : (
+          {blocked && !confirmShort ? null : (
             <Button
               type="button"
               onClick={() => {
                 close();
                 const button = submitter.current;
+                if (blocked && button?.form) {
+                  const form = button.form;
+                  form.querySelector('input[name="shortConfirmed"]')?.remove();
+                  const mark = document.createElement("input");
+                  mark.type = "hidden";
+                  mark.name = "shortConfirmed";
+                  mark.value = "on";
+                  form.append(mark);
+                }
                 // Envia pelo mesmo botão (o nome e o valor dele vão junto);
                 // sem clique, a trava não roda de novo.
                 button?.form?.requestSubmit(button);
               }}
               data-occupancy-send-anyway
             >
-              {labels.sendAnyway}
+              {blocked ? confirmShort!.send : labels.sendAnyway}
             </Button>
           )}
         </div>

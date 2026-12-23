@@ -9,8 +9,8 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
 import { getStore, type PurchaseQuote } from "@/lib/db";
 import {
-  quoteClosed,
-  quoteEmpty,
+  quoteRunningDue,
+  quoteState,
   supplierInvitations,
   sweepQuotes,
 } from "@/lib/services/purchase-quote";
@@ -234,9 +234,7 @@ export default async function PurchaseQuotesPage() {
   }).catch(() => null);
   const stateOf = (q: PurchaseQuote) => {
     const mine = responses.filter((r) => r.quoteId === q.id);
-    if (q.status !== "open") return q.status;
-    if (quoteEmpty(mine, now)) return "empty";
-    return quoteClosed(mine, now) ? "closed" : "open";
+    return quoteState(q, mine, now);
   };
   return (
     <div data-quote-list="wellmix">
@@ -260,14 +258,8 @@ export default async function PurchaseQuotesPage() {
                 const mine = responses.filter((r) => r.quoteId === q.id);
                 const state = stateOf(q);
                 // Prazo: o último dos fornecedores que ainda podem responder.
-                const due =
-                  state === "open"
-                    ? (mine
-                        .filter((r) => r.status === "invited")
-                        .map((r) => r.dueAt)
-                        .sort()
-                        .at(-1) ?? null)
-                    : null;
+                const withSupplier = state === "open" || state === "proposal";
+                const due = withSupplier ? quoteRunningDue(mine, now) : null;
                 return (
                   <tr key={q.id} className={rowClass} data-quote-row={q.id}>
                     <Td>
@@ -297,7 +289,7 @@ export default async function PurchaseQuotesPage() {
                         tone={
                           state === "empty"
                             ? "danger"
-                            : state === "open"
+                            : withSupplier
                               ? "warning"
                               : "neutral"
                         }
@@ -305,29 +297,27 @@ export default async function PurchaseQuotesPage() {
                         {t(`quote.status.${state}` as DictionaryKey)}
                       </Badge>
                       {/* De quem é a vez (docs/TURNS.md): no prazo, os
-                          fornecedores respondem; depois, a Wellmix escolhe,
-                          decide ou aprova. */}
-                      {state === "open" ||
+                          fornecedores respondem; depois, a Wellmix decide. */}
+                      {withSupplier ||
                       state === "closed" ||
-                      state === "empty" ||
-                      state === "chosen" ? (
+                      state === "empty" ? (
                         <span
                           className="ml-1 inline-block"
                           data-quote-turn={
-                            state === "open" ? "supplier" : "wellmix"
+                            withSupplier ? "supplier" : "wellmix"
                           }
                         >
                           {/* O status leva ao quadro da cotação (dono,
                               24/11/2026), o mesmo lugar da pendência. */}
                           <StatusLink
                             tone={turnTone(
-                              state === "open" ? "supplier" : "wellmix",
+                              withSupplier ? "supplier" : "wellmix",
                             )}
                             href={`/app/purchase-quotes/${encodeURIComponent(q.id)}`}
                           >
                             {t(
                               turnWaitingKey(
-                                state === "open" ? "supplier" : "wellmix",
+                                withSupplier ? "supplier" : "wellmix",
                               ),
                             )}
                           </StatusLink>

@@ -141,8 +141,6 @@ export type NextStepKey =
   | "quote_choose"
   /** Cotação sem resposta: o Comprador decide o que fazer. */
   | "quote_empty"
-  /** Vencedora escolhida: a Diretoria aprova. */
-  | "quote_approve"
   /** Solicitação ao fornecedor aberta (ou contraproposta): ele responde. */
   | "supplier_answer"
   /** Fornecedor respondeu: a Wellmix decide. */
@@ -195,13 +193,13 @@ export interface PurchaseProgress {
   } | null;
   /**
    * Cotação de compra da estratégia: a situação e, aberta, a fase pelas
-   * respostas (`quoteClosed`/`quoteEmpty` de services/purchase-quote.ts).
+   * respostas (`quoteState` de services/purchase-quote.ts).
    */
   quote: {
     /** A cotação (o link do status para o quadro dela; dono, 24/11/2026). */
     id?: string;
     status: PurchaseQuoteStatus;
-    phase: "answering" | "choose" | "empty";
+    phase: "answering" | "choose" | "empty" | "placing";
     /**
      * Convites ainda no prazo (quem responde a cotação): o parceiro e o
      * prazo dele, o mesmo da pendência de cada um (dono, 19/11/2026).
@@ -245,16 +243,17 @@ function purchaseStep(p: PurchaseProgress | null | undefined): NextStep | null {
   const q = p.quote;
   if (!q || q.status === "cancelled") return null;
   const quote = q.id ? { quoteId: q.id } : {};
-  if (q.status === "chosen")
-    return { key: "quote_approve", who: "wellmix", ...quote };
   if (q.status === "open")
-    return q.phase === "answering"
-      ? { key: "quote_answer", who: "supplier", ...quote }
-      : {
-          key: q.phase === "empty" ? "quote_empty" : "quote_choose",
-          who: "wellmix",
-          ...quote,
-        };
+    // Decidida: o portal está criando os pedidos.
+    return q.phase === "placing"
+      ? { key: "purchase_order", who: "wellmix", ...quote }
+      : q.phase === "answering"
+        ? { key: "quote_answer", who: "supplier", ...quote }
+        : {
+            key: q.phase === "empty" ? "quote_empty" : "quote_choose",
+            who: "wellmix",
+            ...quote,
+          };
   // Vencedora aprovada: segue a Solicitação ao fornecedor (a negociação, a
   // amostragem e o pedido de compra), a primeira que ainda espera alguém.
   // Com a solicitação ao fornecedor que tem a vez (o link da Próxima ação).

@@ -90,7 +90,7 @@ describe("completude das consultas", () => {
       ]),
     ).toMatchObject({ done: 1, total: 3 });
     expect(
-      quoteCompletion({ status: "chosen" }, [{ status: "answered" }]).percent,
+      quoteCompletion({ status: "approved" }, [{ status: "answered" }]).percent,
     ).toBe(100);
   });
 });

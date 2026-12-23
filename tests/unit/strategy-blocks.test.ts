@@ -11,6 +11,8 @@ import { sheetFor } from "./quote-sheet-fixture";
  */
 withTempStore();
 
+const { closeQuoteWith } = await import("./helpers/quote-close");
+
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const { translator } = await import("@/i18n");
@@ -263,11 +265,7 @@ describe("do bloco à Pre-order", () => {
     const [response] = await store.list("purchase_quote_responses", {
       filter: { quoteId: quote.id },
     });
-    await quotes.chooseWinner(buyer, quote.id, response.id, null);
-    const done = await quotes.decideWinner(admin, quote.id, {
-      approve: true,
-      note: null,
-    });
+    const done = await closeQuoteWith(buyer, quote.id, response.id);
     const pre = (await store.get(
       "supplier_requests",
       done.supplierRequestIds![0],
