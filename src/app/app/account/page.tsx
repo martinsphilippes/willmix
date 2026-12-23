@@ -64,7 +64,7 @@ export default async function AccountPage({
   const wellmix = isWellmix(user);
   const [orders, payments, party, payables] = await Promise.all([
     store.list("orders", {
-      filter: { supplierId },
+      filter: { supplierId, splitOfOrderId: null },
       orderBy: "number",
       direction: "desc",
     }),

@@ -6,7 +6,7 @@ import { errorTextFor, errorTextsFor } from "@/i18n/error-text";
 import {
   boxCbm,
   canEditShipping,
-  PARTIAL_KEY,
+  lineKey,
   SAMPLE_SUPPLIER_FIELDS,
   shippingEditable,
 } from "@/lib/order-shipping";
@@ -33,6 +33,7 @@ import { QuickDialog } from "@/components/quick-dialog";
 import { FormDoneSignal, SubmitButton } from "@/components/submit-button";
 import type { ExtraStage } from "@/components/step-flow-bar";
 import { ShippingContactFields } from "@/components/shipping-contact-fields";
+import { YesNoReview } from "@/components/yes-no-review";
 import { SuggestInput } from "@/components/suggest-input";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { CartonBalance } from "@/components/carton-balance";
@@ -60,7 +61,8 @@ const statusTone = {
  * seção 11): o quadro no passo Inspeção (pedido de compra) e no passo Amostra
  * (pedido de amostras). O Supplier informa o local de envio do container, o
  * porto de origem e as caixas; o portal põe o porto de destino e calcula os
- * totais; a Wellmix (ou o GP) diz Sim ou Não a cada dado.
+ * totais; a Wellmix (ou o GP) diz Sim ou Não às caixas de cada produto e põe o
+ * porto de destino e a carga perigosa que valem (dono, 23/12/2026).
  *
  * No pedido de amostras (dono, 22/12/2026) são dois blocos da tela: os dados
  * do pedido, com a data da retirada (`part` "data"), e a Montagem de caixas,
@@ -188,9 +190,47 @@ export function OrderShippingCard({
     >
       <p className="text-xs font-medium text-zinc-600">{label}</p>
       <div className="mt-1">{body}</div>
-      {decision(key, label)}
+      {/* No pedido de compra só as linhas das caixas se validam (dono,
+          23/12/2026). */}
+      {kind === "sample" ? decision(key, label) : null}
     </div>
   );
+
+  /** Pedido de compra: o Sim ou Não das caixas do produto, na linha dele. */
+  const reviewColumn =
+    kind === "purchase" &&
+    (reviewing || view.evidence.some((e) => !!review[e]));
+  const lineDecision = (key: string, label: string): ReactNode => {
+    const given = review[key];
+    return (
+      <div className="space-y-1" data-shipping-evidence={key}>
+        {given?.ok === true ? (
+          <Badge tone="success">{t("inspectionV2.review.yes")}</Badge>
+        ) : given?.ok === false ? (
+          <p className="text-xs font-medium text-red-700">
+            {t("inspectionV2.review.refused", { note: given.note ?? "" })}
+          </p>
+        ) : null}
+        {given?.prevNote ? (
+          <p className="text-xs text-zinc-500">
+            {t("inspectionV2.review.prev", { note: given.prevNote })}
+          </p>
+        ) : null}
+        {reviewing && view.pendingReview.includes(key) ? (
+          <YesNoReview
+            form={reviewId}
+            name={key}
+            label={label}
+            texts={{
+              yes: t("inspectionV2.review.yes"),
+              no: t("inspectionV2.review.no"),
+              note: t("inspectionV2.review.note"),
+            }}
+          />
+        ) : null}
+      </div>
+    );
+  };
 
   const missingText = view.missing.length ? (
     <p className="text-xs text-amber-700" data-shipping-missing>
@@ -210,7 +250,7 @@ export function OrderShippingCard({
       data-shipping-review-form
     >
       {hidden}
-      {!view.destinationPort ? (
+      {kind === "sample" && !view.destinationPort ? (
         <label className="block max-w-sm text-xs text-zinc-600">
           {t("orderShipping.destinationInput")}
           <Input
@@ -219,27 +259,6 @@ export function OrderShippingCard({
             className="mt-0.5"
             data-shipping-destination-input
           />
-        </label>
-      ) : null}
-      {/* A Wellmix informa quando o Supplier não disse (dono, 22/12/2026). */}
-      {kind === "purchase" && typeof danger !== "boolean" ? (
-        <label className="block max-w-sm text-xs text-zinc-600">
-          {t("orderShipping.dangerousInput")}
-          <Select
-            name="dangerousGoods"
-            defaultValue=""
-            className="mt-0.5"
-            data-shipping-dangerous-review
-          >
-            <option value="">—</option>
-            <option value="yes">{t("freightBooking.yes")}</option>
-            <option value="no">{t("freightBooking.no")}</option>
-          </Select>
-          {view.battery ? (
-            <span className="mt-1 block text-amber-700">
-              {t("orderShipping.dangerous.battery")}
-            </span>
-          ) : null}
         </label>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -456,13 +475,29 @@ export function OrderShippingCard({
               {field(
                 "destinationPort",
                 t("orderShipping.field.destinationPort"),
-                <p className="text-sm text-zinc-900" data-shipping-destination>
-                  {view.destinationPort ?? (
-                    <span className="text-amber-700">
-                      {t("orderShipping.destinationMissing")}
-                    </span>
-                  )}
-                </p>,
+                // Da Wellmix na validação, e vale o que ela puser (dono,
+                // 23/12/2026).
+                kind === "purchase" && reviewing ? (
+                  <Input
+                    form={reviewId}
+                    name="destinationPort"
+                    defaultValue={view.destinationPort ?? ""}
+                    maxLength={120}
+                    aria-label={t("orderShipping.field.destinationPort")}
+                    data-shipping-destination-input
+                  />
+                ) : (
+                  <p
+                    className="text-sm text-zinc-900"
+                    data-shipping-destination
+                  >
+                    {view.destinationPort ?? (
+                      <span className="text-amber-700">
+                        {t("orderShipping.destinationMissing")}
+                      </span>
+                    )}
+                  </p>
+                ),
               )}
               {/* Uma data por pedido (dono, 22/12/2026). */}
               {kind === "sample"
@@ -520,8 +555,9 @@ export function OrderShippingCard({
                     "dangerousGoods",
                     t("orderShipping.field.dangerousGoods"),
                     <>
-                      {can("dangerousGoods") ? (
+                      {can("dangerousGoods") || reviewing ? (
                         <Select
+                          form={reviewing ? reviewId : undefined}
                           name="dangerousGoods"
                           defaultValue={
                             typeof danger === "boolean"
@@ -531,7 +567,9 @@ export function OrderShippingCard({
                               : ""
                           }
                           aria-label={t("orderShipping.field.dangerousGoods")}
-                          data-shipping-dangerous
+                          {...(reviewing
+                            ? { "data-shipping-dangerous-review": "" }
+                            : { "data-shipping-dangerous": "" })}
                         >
                           <option value="">—</option>
                           <option value="yes">{t("freightBooking.yes")}</option>
@@ -572,6 +610,9 @@ export function OrderShippingCard({
                       <Th>{t("orderShipping.col.net")}</Th>
                       <Th>{t("orderShipping.col.gross")}</Th>
                       <Th>{t("orderShipping.col.cbm")}</Th>
+                      {reviewColumn ? (
+                        <Th>{t("orderShipping.col.review")}</Th>
+                      ) : null}
                       <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
@@ -591,7 +632,7 @@ export function OrderShippingCard({
                             {number(l.ordered, 0)}
                           </Td>
                           <Td>
-                            {can("cartons") ? (
+                            {can(lineKey(l.key)) ? (
                               <Input
                                 dense
                                 name={`cartons_${l.key}`}
@@ -652,7 +693,7 @@ export function OrderShippingCard({
                                       <span className="w-24 truncate">
                                         {c.color}
                                       </span>
-                                      {can("colors") ? (
+                                      {can(lineKey(l.key)) ? (
                                         <>
                                           <input
                                             type="hidden"
@@ -701,7 +742,7 @@ export function OrderShippingCard({
                               left={l.suggested}
                               cartons={
                                 l.cartons ??
-                                (can("cartons") ? l.suggested : null)
+                                (can(lineKey(l.key)) ? l.suggested : null)
                               }
                             />
                           </Td>
@@ -723,6 +764,14 @@ export function OrderShippingCard({
                               ? number(c * l.cbmPerCarton, 4)
                               : "—"}
                           </Td>
+                          {reviewColumn ? (
+                            <Td>
+                              {lineDecision(
+                                lineKey(l.key),
+                                productNameText(t, l.name),
+                              )}
+                            </Td>
+                          ) : null}
                           {/* P7: a conversa de cada produto na linha (o
                               primeiro item do produto, a chave da linha). */}
                           <ActionsTd>
@@ -774,27 +823,15 @@ export function OrderShippingCard({
                 </div>
                 {/* Inspeção parcial: as caixas cobrem menos do que falta. O
                     resto fica no pedido, sem data, e o Supplier abre a nova
-                    inspeção depois (dono, 23/12/2026); a Wellmix autoriza a
-                    parcial junto com a validação. */}
+                    inspeção depois (dono, 23/12/2026). */}
                 {view.partial ? (
-                  <div className="space-y-2" data-shipping-partial>
-                    <div data-shipping-partial-alert>
-                      <Alert tone="warning">
-                        {t("inspectionSplit.partial", {
-                          inspected: number(inspected, 0),
-                          remaining: number(remaining, 0),
-                        })}
-                      </Alert>
-                    </div>
-                    {field(
-                      PARTIAL_KEY,
-                      t("inspectionSplit.rest"),
-                      <p className="text-sm font-semibold tabular-nums">
-                        {t("inspectionSplit.rest.pieces", {
-                          n: number(remaining - inspected, 0),
-                        })}
-                      </p>,
-                    )}
+                  <div data-shipping-partial-alert>
+                    <Alert tone="warning">
+                      {t("inspectionSplit.partial", {
+                        inspected: number(inspected, 0),
+                        remaining: number(remaining, 0),
+                      })}
+                    </Alert>
                   </div>
                 ) : null}
               </div>

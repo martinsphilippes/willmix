@@ -30,6 +30,8 @@ import {
   cartonTotals,
   contactComplete,
   contactKey,
+  destinationPortOf,
+  lineKey,
   parseShippingDay,
   sampleRemaining,
   shippingEditable,
@@ -295,8 +297,7 @@ export async function orderShippingView(
     links
       .flatMap((l) => l.sankhyaPorts ?? [])
       .find((p) => p.preferential && p.port)?.port ?? null;
-  const destinationPort =
-    order.arrivalPort?.trim() || shipping?.destinationPort?.trim() || null;
+  const destinationPort = destinationPortOf(order, shipping);
   // O que as inspeções anteriores já levaram de cada item (inspeção parcial).
   const { splitTakes } = await import("./inspection-split");
   const takes =
@@ -430,7 +431,11 @@ export async function orderShippingView(
     pickupDate: shipping?.pickupDate ?? null,
     unapproved: units.some((u) => !u.approved),
   });
-  const evidence = shippingEvidence(kind, boxes, partial);
+  const evidence = shippingEvidence(
+    kind,
+    boxes,
+    cartonLines.filter((l) => l.remaining > 0).map((l) => l.key),
+  );
   const review = shipping?.review ?? {};
   const live = isOrderOpen(order.status);
   return {
@@ -590,11 +595,11 @@ export async function saveOrderShipping(
     can("dangerousGoods")
   )
     patch.dangerousGoods = input.dangerousGoods;
-  if (input.cartons && view.kind === "purchase" && can("cartons")) {
+  if (input.cartons && view.kind === "purchase") {
     const next: Record<string, number> = { ...(row.cartons ?? {}) };
     for (const line of view.cartonLines) {
       const raw = input.cartons[line.key];
-      if (raw === undefined) continue;
+      if (raw === undefined || !can(lineKey(line.key))) continue;
       const n = Number(raw.replace(/\s/g, ""));
       if (!raw.trim()) delete next[line.key];
       else if (Number.isInteger(n) && n > 0 && n < 1e7) next[line.key] = n;
@@ -602,11 +607,11 @@ export async function saveOrderShipping(
     }
     patch.cartons = next;
   }
-  if (input.colorPieces && view.kind === "purchase" && can("colors")) {
+  if (input.colorPieces && view.kind === "purchase") {
     const next: Record<string, Record<string, number>> = {
       ...(row.colorPieces ?? {}),
     };
-    for (const line of view.cartonLines)
+    for (const line of view.cartonLines.filter((l) => can(lineKey(l.key))))
       for (const item of line.items) {
         const raw = input.colorPieces[item.id];
         if (!raw) continue;
@@ -866,15 +871,17 @@ export async function submitOrderShipping(user: User, orderId: string) {
 }
 
 /**
- * Wellmix (ou o GP) diz Sim ou Não a cada dado; o Não exige o motivo. O
- * porto de destino que falta no pedido, a Wellmix põe aqui (resposta 4).
+ * Wellmix (ou o GP) diz Sim ou Não: às caixas de cada produto no pedido de
+ * compra, a cada dado no de amostras; o Não exige o motivo. No pedido de
+ * compra, o porto de destino e a carga perigosa que ela puser aqui valem
+ * (dono, 23/12/2026); no de amostras, só o porto que falta no pedido.
  */
 export async function reviewOrderShipping(
   user: User,
   orderId: string,
   decisions: Record<string, { ok: boolean; note: string | null }>,
   destinationPort: string | null = null,
-  /** Carga perigosa que o Supplier não disse: a Wellmix diz aqui. */
+  /** Carga perigosa; nulo = fica a que está. */
   dangerousGoods: boolean | null = null,
 ): Promise<"approved" | "rejected" | "submitted"> {
   const view = await orderShippingView(user, orderId);
@@ -899,24 +906,25 @@ export async function reviewOrderShipping(
     given++;
   }
   const port = destinationPort?.trim().slice(0, 120) || null;
-  const danger =
-    typeof view.shipping.dangerousGoods === "boolean" ? null : dangerousGoods;
+  const purchase = view.kind === "purchase";
+  const danger = purchase ? dangerousGoods : null;
   if (!given && !port && danger === null)
     throw new OrderShippingError("inspection_sheet_no_decision");
+  const outcome = reviewOutcome(view.evidence, review);
+  // Aprovar exige os dois que são da Wellmix.
   if (
-    review.destinationPort?.ok === true &&
-    !view.order.arrivalPort?.trim() &&
+    (purchase ? outcome === "approved" : review.destinationPort?.ok === true) &&
     !port &&
-    !view.shipping.destinationPort
+    !view.destinationPort
   )
     throw new OrderShippingError("shipping_destination_required");
   if (
-    review.dangerousGoods?.ok === true &&
+    purchase &&
+    outcome === "approved" &&
     danger === null &&
     typeof view.shipping.dangerousGoods !== "boolean"
   )
     throw new OrderShippingError("shipping_dangerous_required");
-  const outcome = reviewOutcome(view.evidence, review);
   await getStore().update("order_shipping", view.shipping.id, {
     review,
     ...(port ? { destinationPort: port } : {}),
@@ -927,9 +935,11 @@ export async function reviewOrderShipping(
   });
   if (outcome === "rejected") {
     const note = view.evidence
-      .map((k) => review[k])
-      .filter((r) => r?.ok === false)
-      .map((r) => r!.note)
+      .filter((k) => review[k]?.ok === false)
+      .map((k) => {
+        const line = view.cartonLines.find((l) => lineKey(l.key) === k);
+        return `${line ? `${line.name}: ` : ""}${review[k].note ?? ""}`;
+      })
       .join(" · ");
     await notify(
       { role: "supplier", partyId: view.order.supplierId },
@@ -1013,7 +1023,7 @@ export async function shippingSummaryOf(order: Order) {
       .filter(Boolean)
       .join(" · "),
     dangerousGoods: shipping.dangerousGoods ?? null,
-    destinationPort: order.arrivalPort?.trim() || shipping.destinationPort,
+    destinationPort: destinationPortOf(order, shipping),
     pickupDate: shipping.pickupDate ?? null,
     totals: shipping.totals ?? null,
     boxes: boxes.length,

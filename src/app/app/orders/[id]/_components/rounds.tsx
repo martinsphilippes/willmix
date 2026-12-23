@@ -41,6 +41,24 @@ export async function OrderRoundsSection({
   t: Translate;
 }) {
   const store = getStore();
+  // A inspeção leva ao pedido dela, não ao Master control.
+  if (order.splitOfOrderId) {
+    return (
+      <div className="mb-3" data-order-inspection-of={order.splitOfOrderId}>
+        <Alert tone="info">
+          <Link
+            href={`/app/orders/${order.splitOfOrderId}`}
+            className="font-medium underline underline-offset-2"
+          >
+            {t("inspectionSplit.partOf", {
+              part: order.inspectionPart ?? 1,
+              n: order.number,
+            })}
+          </Link>
+        </Alert>
+      </div>
+    );
+  }
   if (order.parentOrderId) {
     const parent = await store.get("orders", order.parentOrderId);
     if (!parent) return null;

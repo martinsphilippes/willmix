@@ -111,8 +111,10 @@ import { releaseOf } from "@/lib/milestone-release";
  * para Entrega → Armazenagem e Retorno até o RIC e a devolução do container
  * (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do dono sobre os passos
  * parados"); antes, o encerrado não contribuía.
+ * 26: a inspeção é do pedido (N×1; dono, 23/12/2026): não conta como outro
+ * pedido em andamento, não entra nos totais e não tem parcela a pagar.
  */
-export const SUMMARY_VERSION = 25;
+export const SUMMARY_VERSION = 26;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";
@@ -442,6 +444,7 @@ export function factMilestones(
 }
 
 const pickOrder = (o: Order): BoardOrder => ({
+  ...(o.splitOfOrderId ? { splitOfOrderId: o.splitOfOrderId } : {}),
   id: o.id,
   number: o.number,
   status: o.status,

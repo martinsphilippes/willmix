@@ -247,7 +247,11 @@ export function payableFor(
   items: OrderItem[],
   today: string,
 ): OrderPayable {
-  const { terms, source } = termsForOrder(order, supplier);
+  // A inspeção não tem parcela: o valor e a condição são do pedido dela
+  // (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7).
+  const { terms, source } = order.splitOfOrderId
+    ? { terms: null, source: null }
+    : termsForOrder(order, supplier);
   const schedule = buildSupplierSchedule({
     total: order.fobTotal,
     currency: order.fobCurrency ?? "USD",
@@ -344,6 +348,8 @@ export async function listPayables(
           ? { supplierId: filter.supplierId ?? "" }
           : {}),
         ...(filter.live ? { held: null } : {}),
+        // As inspeções não têm parcela: são do pedido delas.
+        splitOfOrderId: null,
       },
       orderBy: "number",
       direction: "desc",

@@ -283,11 +283,13 @@ export default async function BookingRequestsPage({
                   </Td>
                   <Td className="text-right tabular-nums">{num(b.totalCbm)}</Td>
                   <Td>
-                    {[...new Set(b.lines.map((l) => l.orderNumber))].map(
-                      (n) => (
-                        <div key={n}>#{n}</div>
+                    {[
+                      ...new Set(
+                        b.lines.map((l) => l.orderCode ?? l.orderNumber),
                       ),
-                    )}
+                    ].map((n) => (
+                      <div key={n}>#{n}</div>
+                    ))}
                   </Td>
                   {wellmix ? <Td>{nameOf(b.logisticsId)}</Td> : null}
                   <ActionsTd>
@@ -546,7 +548,7 @@ export default async function BookingRequestsPage({
             const suggestionNumbers = g.suggestion
               ? g.candidates
                   .filter((c) => g.suggestion!.orderIds.includes(c.orderId))
-                  .map((c) => `#${c.orderNumber}`)
+                  .map((c) => `#${c.orderCode ?? c.orderNumber}`)
               : [];
             return (
               <Card

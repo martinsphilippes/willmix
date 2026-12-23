@@ -1,4 +1,5 @@
 import "server-only";
+import { orderCode } from "@/lib/order-kind";
 
 import { isRoundsParent } from "@/lib/purchase-rounds";
 import { isOrderOpen } from "@/lib/order-status";
@@ -285,7 +286,7 @@ export interface ContainerView {
   /** Valor de venda dos pedidos presentes (moeda do primeiro), para a visão comercial. */
   soldValue: number;
   soldCurrency: string;
-  orderNumbers: Record<string, number>;
+  orderNumbers: Record<string, string>;
 }
 
 export async function loadContainer(id: string): Promise<ContainerView | null> {
@@ -316,7 +317,7 @@ export async function loadContainer(id: string): Promise<ContainerView | null> {
     customerName: customer?.name ?? null,
     soldValue,
     soldCurrency,
-    orderNumbers: Object.fromEntries(orders.map((o) => [o.id, o.number])),
+    orderNumbers: Object.fromEntries(orders.map((o) => [o.id, orderCode(o)])),
   };
 }
 

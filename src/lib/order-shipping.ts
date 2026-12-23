@@ -16,24 +16,19 @@ import type {
  *   montadas com os produtos aprovados do pedido (foto, medidas, cubagem e
  *   etiqueta de cada uma).
  *
- * A Wellmix (ou o GP do book) diz Sim ou Não a cada dado, como na inspeção
- * dos produtos.
+ * A Wellmix (ou o GP do book) diz Sim ou Não: no pedido de compra, às caixas
+ * de cada produto (dono, 23/12/2026); no de amostras, a cada dado.
  */
 
 export type ShippingKind = "purchase" | "sample";
 
-/** O que a Wellmix confere no pedido de compra, na ordem do mapa. */
-export const PURCHASE_SHIPPING_KEYS = [
-  "address",
-  "contact",
-  "originPort",
-  "destinationPort",
-  "cartons",
-  "netTotal",
-  "grossTotal",
-  "cbmTotal",
-  "dangerousGoods",
-] as const;
+/**
+ * O que a Wellmix valida no pedido de compra (dono, 23/12/2026): só a linha
+ * das caixas de cada produto. Os totais são conta do portal; o local, o porto
+ * de origem e o contato são do Supplier; o porto de destino e a carga
+ * perigosa, a Wellmix muda na própria tela, e vale o que ela puser.
+ */
+export const lineKey = (itemId: string) => `line.${itemId}`;
 
 /** No pedido de amostras: local, portos, data da retirada e cada caixa. */
 export const SAMPLE_SHIPPING_BASE_KEYS = [
@@ -62,20 +57,28 @@ export function parseShippingDay(raw: string): string | null {
 
 export const boxKey = (id: string) => `box.${id}`;
 
-/**
- * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a Wellmix
- * autoriza a parcial junto com a validação dos dados.
- */
-export const PARTIAL_KEY = "partial";
-
 export function shippingEvidence(
   kind: ShippingKind,
   boxes: readonly Pick<ShippingBox, "id">[] | null,
-  partial = false,
+  /** Pedido de compra: as linhas (produtos) que ainda têm o que inspecionar. */
+  lines: readonly string[] = [],
 ): string[] {
   return kind === "purchase"
-    ? [...PURCHASE_SHIPPING_KEYS, ...(partial ? [PARTIAL_KEY] : [])]
+    ? lines.map(lineKey)
     : [...SAMPLE_SHIPPING_BASE_KEYS, ...(boxes ?? []).map((b) => boxKey(b.id))];
+}
+
+/**
+ * O porto de destino que vale: no pedido de compra, o que a Wellmix pôs na
+ * validação da Inspeção (dono, 23/12/2026); sem ele, o do pedido.
+ */
+export function destinationPortOf(
+  order: { arrivalPort?: string | null; sampleOrder?: boolean | null },
+  shipping: { destinationPort?: string | null } | null | undefined,
+): string | null {
+  const own = order.arrivalPort?.trim() || null;
+  const set = shipping?.destinationPort?.trim() || null;
+  return order.sampleOrder ? (own ?? set) : (set ?? own);
 }
 
 const round = (n: number, places: number) => {
@@ -240,16 +243,6 @@ export function canEditShipping(
   // As caixas: recusar uma caixa reabre a montagem das caixas.
   if (key.startsWith("box") || key === "boxes")
     return refused.some(([k]) => k.startsWith("box."));
-  // Caixas do pedido de compra: os totais e a parcial saem delas.
-  if (key === "cartons")
-    return refused.some(([k]) =>
-      ["cartons", "netTotal", "grossTotal", "cbmTotal", PARTIAL_KEY].includes(
-        k,
-      ),
-    );
-  // As cores vão com a parcial.
-  if (key === "colors")
-    return refused.some(([k]) => k === PARTIAL_KEY || k === "cartons");
   return refused.some(([k]) => k === key);
 }
 

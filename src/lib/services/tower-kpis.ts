@@ -1,4 +1,6 @@
 import "server-only";
+
+import { isInspection } from "@/lib/milestone-release";
 import { after } from "next/server";
 
 import {
@@ -126,6 +128,8 @@ export interface OrderKpi {
   b: string[];
   /** Exceções do pedido. */
   x: number;
+  /** É uma inspeção (N×1 com o pedido): não conta como outro pedido. */
+  insp?: true;
   /** Marco atual do pedido em andamento (fase 4d); fora dele, nulo. */
   ms?: MilestoneKey | null;
   /** Valores do financeiro (totais e valor dos quadrados). */
@@ -325,8 +329,15 @@ export function buildOrderKpi(
     id: o.id,
     n: o.number,
     st: o.status,
+    ...(isInspection(o) ? { insp: true as const } : {}),
     c,
-    b: BUCKET_KEYS.filter((k) => data.buckets[k].some((r) => r.id === o.id)),
+    // A inspeção aparece nos passos dela, mas quem conta como pedido em
+    // andamento é o pedido (dono, 23/12/2026).
+    b: BUCKET_KEYS.filter(
+      (k) =>
+        !(k === "active" && isInspection(o)) &&
+        data.buckets[k].some((r) => r.id === o.id),
+    ),
     x: data.exceptions.length,
     ms: data.buckets.active.find((r) => r.id === o.id)?.milestone ?? null,
     m: f.money,
@@ -545,10 +556,12 @@ export async function rebuildTowerKpis(
   if (pending > 0) until(at + CONTINUE_MS);
 
   // Totais (faixa do financeiro e visão comercial).
-  const moneyRows = kpis.map((k) => ({
-    ...k.m,
-    order: { id: k.id, status: k.st as Order["status"] },
-  }));
+  const moneyRows = kpis
+    .filter((k) => !k.insp)
+    .map((k) => ({
+      ...k.m,
+      order: { id: k.id, status: k.st as Order["status"] },
+    }));
   const summary = summarizeFinance(moneyRows);
   const totals = buildTowerTotals(
     moneyRows,

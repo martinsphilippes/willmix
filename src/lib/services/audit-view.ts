@@ -67,7 +67,7 @@ export async function searchAudit(
   let entityIds: string[] | null = null;
   if (q.orderNumber) {
     const [order] = await store.list("orders", {
-      filter: { number: q.orderNumber },
+      filter: { number: q.orderNumber, splitOfOrderId: null },
       limit: 1,
     });
     entityIds = order

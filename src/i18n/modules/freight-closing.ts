@@ -150,7 +150,6 @@ export const pt = {
     "Há produto com pilha ou bateria neste pedido.",
   "orderShipping.dangerous.unknown":
     "Não informado: a Wellmix informa na validação.",
-  "orderShipping.dangerousInput": "Carga perigosa (o Supplier não informou)",
   "orderShipping.missing.contact": "o contato (nome, e-mail e telefone)",
   "orderShipping.error.shipping_missing_contact":
     "Falta o contato: nome, e-mail e telefone.",
@@ -310,8 +309,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.dangerous.battery": "This order has a product with a battery.",
   "orderShipping.dangerous.unknown":
     "Not informed: Wellmix fills it in on validation.",
-  "orderShipping.dangerousInput":
-    "Dangerous goods (not informed by the Supplier)",
   "orderShipping.missing.contact": "the contact (name, e-mail and phone)",
   "orderShipping.error.shipping_missing_contact":
     "The contact is missing: name, e-mail and phone.",
@@ -456,7 +453,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.field.dangerousGoods": "危险品",
   "orderShipping.dangerous.battery": "此订单含有带电池的产品。",
   "orderShipping.dangerous.unknown": "未填写：由 Wellmix 在审核时填写。",
-  "orderShipping.dangerousInput": "危险品（供应商未填写）",
   "orderShipping.missing.contact": "联系人（姓名、邮箱和电话）",
   "orderShipping.error.shipping_missing_contact":
     "缺少联系人：姓名、邮箱和电话。",

@@ -1656,13 +1656,14 @@ export interface Order extends BaseRow {
   /** ETD da amostra emergencial (AAAA-MM-DD): hoje + `urgentSampleEtdDays`. */
   sampleEtd?: string | null;
   /**
-   * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o pedido
-   * que nasceu da parte inspecionada de outro (só no portal; o Sankhya fica
-   * com o original) e a vez dela (1, 2…).
+   * Inspeção do pedido (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7):
+   * esta linha não é um pedido, é uma inspeção (N×1) do pedido
+   * `splitOfOrderId`, com o número dele e a vez dela (1, 2…). Guarda as
+   * quantidades inspecionadas e anda do Booking ao recebimento.
    */
   splitOfOrderId?: string | null;
   inspectionPart?: number | null;
-  /** O original que foi todo dividido em inspeções (fica parado). */
+  /** O pedido todo inspecionado em partes: do Booking em diante, as inspeções. */
   splitDoneAt?: string | null;
   /**
    * O pedido é do jeito novo das amostras (dono, 17/12/2026): a amostra é um
@@ -4218,6 +4219,8 @@ export interface BookingLotSheetFile {
 export interface FreightBookingLine {
   orderId: string;
   orderNumber: number;
+  /** Na inspeção parcial, "10000024-1" (`orderCode`). */
+  orderCode?: string;
   itemId: string;
   name: string;
   cartons: number | null;
@@ -4230,7 +4233,8 @@ export interface FreightBookingLine {
  * rascunho e guardada no envio. Nunca leva preço nem valor.
  */
 export interface FreightBookingSheet {
-  orderNumbers: number[];
+  /** Os números; na inspeção parcial, "10000024-1" (`orderCode`). */
+  orderNumbers: Array<number | string>;
   supplierName: string | null;
   loadingAddress: string | null;
   contactName: string | null;
@@ -6539,7 +6543,19 @@ export const TABLES: Record<TableName, TableDef> = {
       importTerms: json(),
     },
     indexes: [
-      { key: "number_unique", type: "unique", columns: ["number"] },
+      // A inspeção leva o número do pedido dela (dono, 23/12/2026).
+      {
+        key: "number_order_unique",
+        type: "unique",
+        columns: ["number"],
+        where: `"splitOfOrderId" is null`,
+      },
+      {
+        key: "inspection_part_unique",
+        type: "unique",
+        columns: ["splitOfOrderId", "inspectionPart"],
+        where: `"splitOfOrderId" is not null`,
+      },
       { key: "by_payment_plan", type: "key", columns: ["paymentPlanStatus"] },
       {
         key: "live_by_status",

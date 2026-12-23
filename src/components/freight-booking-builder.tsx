@@ -130,7 +130,7 @@ export function FreightBookingBuilder({
                     checked={on}
                     disabled={!r.complete}
                     onChange={() => toggle(r.orderId)}
-                    aria-label={`#${r.orderNumber}`}
+                    aria-label={`#${r.orderCode ?? r.orderNumber}`}
                   />
                 </Td>
                 <Td className="font-medium">
@@ -139,7 +139,7 @@ export function FreightBookingBuilder({
                     className="underline-offset-2 hover:underline"
                     rel="noopener"
                   >
-                    #{r.orderNumber}
+                    #{r.orderCode ?? r.orderNumber}
                   </a>
                 </Td>
                 <Td>{r.sampleOrder ? texts.kindSample : texts.kindDelivery}</Td>
