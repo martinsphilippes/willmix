@@ -15,6 +15,8 @@ export interface PermissionItem {
   key: string;
   label: string;
   note?: string | null;
+  /** Só para consulta: não se marca nem entra na contagem (só o administrador abre). */
+  locked?: boolean;
 }
 
 export interface PermissionGroup {
@@ -111,7 +113,9 @@ export function PermissionList({
   return (
     <div className="space-y-2">
       {shown.map((group) => {
-        const all = groups.find((g) => g.key === group.key)?.items ?? [];
+        const all = (
+          groups.find((g) => g.key === group.key)?.items ?? []
+        ).filter((i) => !i.locked);
         const selected = all.filter((i) => checked(i.key)).length;
         const isOpen = searching || open.has(group.key);
         const panelId = `perm-${attr}-${group.key}`;
@@ -141,7 +145,7 @@ export function PermissionList({
             {isOpen ? (
               <ul id={panelId} className="divide-y divide-zinc-100">
                 {group.items.map((item) => {
-                  const off = disabled?.(item.key) ?? false;
+                  const off = item.locked || (disabled?.(item.key) ?? false);
                   return (
                     <li key={item.key}>
                       <label

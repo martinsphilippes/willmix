@@ -1,5 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import {
+  MENU_LINKS,
+  isSplitScreen,
+  linksOfScreen,
+} from "@/lib/auth/menu-links";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -638,10 +643,20 @@ export default async function SlaPage({ searchParams }: PageProps<"/app/sla">) {
             <ul className="divide-y divide-zinc-100 text-sm">
               {board.accessChanges.map((c) => {
                 const screens = (keys: string[]) =>
-                  keys
-                    .filter(isScreen)
-                    .map((k) => t(SCREEN_LABEL[k]))
-                    .join(", ");
+                  [
+                    ...new Set(
+                      keys.flatMap((k) => {
+                        // Tela dividida em links: valem os nomes dos links.
+                        if (isScreen(k))
+                          return isSplitScreen(k) &&
+                            linksOfScreen(k).some((l) => keys.includes(l.key))
+                            ? []
+                            : [t(SCREEN_LABEL[k])];
+                        const link = MENU_LINKS.find((l) => l.key === k);
+                        return link ? [t(link.label)] : [];
+                      }),
+                    ),
+                  ].join(", ");
                 const actions = (keys: string[]) =>
                   keys.map((k) => t(`action.${k}` as DictionaryKey)).join(", ");
                 return (

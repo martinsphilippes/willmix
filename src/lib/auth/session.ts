@@ -218,6 +218,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     });
     if (view) {
       await attachPhase(view);
+      if (view.role === "operator") await attachPath(view);
       return view;
     }
   }
@@ -234,6 +235,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
       accessFromFunctions(user.functions, await loadFunctionDefs()),
     );
   }
+  if (user?.role === "operator") await attachPath(user);
   // Externo: as telas do perfil dele na Gestão de telas (o do tipo do
   // parceiro, ou o do papel). Lido a cada requisição: revogar vale na
   // próxima operação.
@@ -299,6 +301,17 @@ async function attachPhase(user: User) {
       // Fora de uma página (job, teste): sem endereço.
     }
     attachRollout(user, { areas: new Set(state.areas), path });
+  }
+}
+
+/** O endereço pedido, para a guarda dos links do menu (menu-links.ts). */
+async function attachPath(user: User) {
+  const { attachRequestPath } = await import("@/lib/auth/access-cache");
+  try {
+    const { headers } = await import("next/headers");
+    attachRequestPath(user, (await headers()).get(REQUEST_PATH_HEADER));
+  } catch {
+    // Fora de uma página (job, teste): sem endereço.
   }
 }
 

@@ -2,6 +2,7 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { REQUEST_SCREEN } from "@/lib/request-screens";
 import { SALES_TS_PATH } from "@/lib/request-stage";
 
+import { isLinkOff, linksOffOf } from "@/lib/auth/menu-links";
 import { rolloutOf } from "@/lib/auth/access-cache";
 import { isWellmix } from "@/lib/auth/permissions";
 import { isPathReleased } from "@/lib/rollout";
@@ -338,8 +339,16 @@ const releasedOf = new WeakMap<Set<Screen>, (href: string) => boolean>();
 function menuScreensInPhase(user: Pick<User, "role">): Set<Screen> {
   const has = menuScreensFor(user);
   const lens = rolloutOf(user);
-  if (lens)
-    releasedOf.set(has, (href) => isPathReleased(lens.areas, user, href));
+  // Links desmarcados nas funções do login (src/lib/auth/menu-links.ts): a
+  // tela é dele, o link não.
+  const off = linksOffOf(user).length > 0;
+  if (lens || off)
+    releasedOf.set(
+      has,
+      (href) =>
+        (!lens || isPathReleased(lens.areas, user, href)) &&
+        !isLinkOff(user, href),
+    );
   return has;
 }
 

@@ -7,6 +7,11 @@ import {
   type ActionKey,
   type FunctionDef,
 } from "@/lib/auth/function-access";
+import {
+  MENU_LINKS,
+  isSplitScreen,
+  validLinksOff,
+} from "@/lib/auth/menu-links";
 import { isRetiredAction } from "@/lib/auth/permission-modules";
 import { screenAccessOf } from "@/lib/auth/screen-origin";
 
@@ -24,6 +29,8 @@ import { screenAccessOf } from "@/lib/auth/screen-origin";
 /** O que o editor manda: as telas marcadas (inclusive as do Início) e as ações. */
 export interface FunctionDraft {
   screens: readonly string[];
+  /** Links do menu desmarcados dentro das telas (menu-links.ts). */
+  linksOff?: readonly string[];
   actions: readonly string[];
 }
 
@@ -32,6 +39,9 @@ export interface ImpactRow {
   name: string;
   gainedScreens: Screen[];
   lostScreens: Screen[];
+  /** Links do menu das telas com mais de um (menu-links.ts). */
+  gainedLinks: string[];
+  lostLinks: string[];
   gainedActions: ActionKey[];
   lostActions: ActionKey[];
 }
@@ -62,6 +72,7 @@ export function applyFunctionDraft(
             (s) => draft.screens.includes(s) && !WELLMIX_BASE.includes(s),
           ),
           baseOff: WELLMIX_BASE.filter((s) => !draft.screens.includes(s)),
+          linksOff: validLinksOff(draft.linksOff ?? []),
           actions: ACTION_KEYS.filter((a) =>
             isRetiredAction(a)
               ? d.actions.includes(a)
@@ -80,6 +91,24 @@ const opened = (person: Person, defs: FunctionDef[]) =>
       .filter((s) => s.opens)
       .map((s) => s.screen),
   );
+
+/** Links do menu que a pessoa abre, nas telas com mais de um. */
+const openedLinks = (
+  person: Person,
+  defs: FunctionDef[],
+  screens: ReadonlySet<Screen>,
+) => {
+  const off = accessFromFunctions(person.functions, defs).linksOff ?? [];
+  return new Set(
+    MENU_LINKS.filter(
+      (l) =>
+        !l.locked &&
+        isSplitScreen(l.screen) &&
+        screens.has(l.screen) &&
+        !off.includes(l.key),
+    ).map((l) => l.key),
+  );
+};
 
 const allowed = (person: Person, defs: FunctionDef[]) =>
   new Set(
@@ -104,6 +133,8 @@ export function functionImpact(
   for (const person of holders) {
     const before = opened(person, now);
     const after = opened(person, next);
+    const linksBefore = openedLinks(person, now, before);
+    const linksAfter = openedLinks(person, next, after);
     const actionsBefore = allowed(person, now);
     const actionsAfter = allowed(person, next);
     const row: ImpactRow = {
@@ -111,6 +142,8 @@ export function functionImpact(
       name: person.name,
       gainedScreens: SCREENS.filter((s) => after.has(s) && !before.has(s)),
       lostScreens: SCREENS.filter((s) => before.has(s) && !after.has(s)),
+      gainedLinks: [...linksAfter].filter((l) => !linksBefore.has(l)),
+      lostLinks: [...linksBefore].filter((l) => !linksAfter.has(l)),
       gainedActions: ACTION_KEYS.filter(
         (a) => actionsAfter.has(a) && !actionsBefore.has(a),
       ),
@@ -121,6 +154,8 @@ export function functionImpact(
     if (
       row.gainedScreens.length ||
       row.lostScreens.length ||
+      row.gainedLinks.length ||
+      row.lostLinks.length ||
       row.gainedActions.length ||
       row.lostActions.length
     )

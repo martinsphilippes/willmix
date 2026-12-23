@@ -101,7 +101,9 @@ import {
   editorTexts,
   inviteTexts,
   passwordTexts,
+  functionLinkGroups,
   functionScreenMarks,
+  sameAccessAs,
   permissionGroups,
 } from "./_components/access-payload";
 import { SidePanel } from "@/components/side-panel";
@@ -850,6 +852,7 @@ function FunctionsTab({
         ? t("fn.builtin")
         : t("fn.custom");
   const groups = permissionGroups(t);
+  const same = current ? sameAccessAs(current, defs) : [];
   return (
     <div className="grid items-start gap-4 lg:grid-cols-12">
       <div className="lg:col-span-3">
@@ -890,13 +893,18 @@ function FunctionsTab({
               description: current.builtin
                 ? functionDescription(current.key, (k) => t(k as DictionaryKey))
                 : null,
+              sameNote: current.follows
+                ? t("fn.same.follows", { name: label(current.follows) })
+                : same.length
+                  ? t("fn.same.equal", { list: same.map(label).join(", ") })
+                  : null,
               members:
                 members(current.key) === 1
                   ? t("fn.membersIn.one")
                   : t("fn.membersIn.many", { n: members(current.key) }),
               kind: kindOf(current),
             }}
-            screenGroups={groups.screens}
+            screenGroups={functionLinkGroups(t)}
             actionGroups={groups.actions}
             initialScreens={functionScreenMarks(current)}
             initialActions={current.actions.filter((a) => !isRetiredAction(a))}

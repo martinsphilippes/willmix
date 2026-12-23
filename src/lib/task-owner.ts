@@ -1,6 +1,7 @@
 import { ownsUser } from "@/lib/auth/profile-view";
 import { can, type ActionKey } from "@/lib/auth/function-access";
 import { canOpen, type Screen } from "@/lib/auth/screens";
+import { isLinkOff } from "@/lib/auth/menu-links";
 import { rolloutOf } from "@/lib/auth/access-cache";
 import { isPathReleased } from "@/lib/rollout";
 import type { Role, StageKey, User } from "@/lib/db/schema";
@@ -201,7 +202,10 @@ interface Filterable {
  * Go-live gradual (docs/GO_LIVE.md): com a fase ligada, a pendência que leva
  * a uma área ainda não liberada não aparece para quem não é administrador.
  */
-function tasksInPhase<T extends Filterable>(user: Who, tasks: T[]): T[] {
+function tasksInPhase<T extends Filterable>(user: Who, all: T[]): T[] {
+  // Também a que leva a um link desmarcado nas funções do login (dono,
+  // 23/12/2026; src/lib/auth/menu-links.ts).
+  const tasks = all.filter((task) => !task.link || !isLinkOff(user, task.link));
   const lens = rolloutOf(user);
   if (!lens) return tasks;
   return tasks.filter(

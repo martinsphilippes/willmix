@@ -17,7 +17,14 @@ export const pt = {
   "fn.view.screens": "Telas e links",
   "fn.view.actions": "Ações",
   "fn.screens.hint":
-    "Marque as telas que esta função abre. O que não estiver marcado não aparece no menu e não abre (o portal recusa, inclusive pelo endereço). As telas do Início também são configuráveis por função: vêm marcadas e quem tem mais de uma função abre a tela se qualquer uma delas a liberar.",
+    "Marque os links do menu que esta função abre, na mesma ordem e com o mesmo nome do menu. O que não estiver marcado some do menu, das Pendências e dos atalhos, e o portal recusa o endereço. Quem tem mais de uma função abre o link se qualquer uma delas o liberar.",
+  "fn.link.offMenu": "fora do menu hoje; abre pelo endereço e pelos atalhos",
+  "fn.link.byButton": 'abre pelo botão "+ Adicionar" (Trade Sales e Reposição)',
+  "fn.link.adminLocked": "só o administrador abre",
+  "fn.link.opens": "abre no menu: {list}",
+  "fn.same.follows":
+    "Copia as telas e ações de {name}: o que mudar lá vale aqui. Ao salvar uma mudança aqui, esta função passa a ter o acesso próprio.",
+  "fn.same.equal": "Mesmas telas e ações de: {list}.",
   "fn.screens.adminOnly": "normalmente só do administrador",
   "fn.actions.hint":
     "Marque o que esta função pode fazer dentro das telas. Abrir uma tela não dá as ações dela: sem a permissão, o botão some e o portal recusa a ação.",
@@ -170,7 +177,15 @@ export const en: Record<keyof typeof pt, string> = {
   "fn.view.screens": "Screens and links",
   "fn.view.actions": "Actions",
   "fn.screens.hint":
-    "Tick the screens this function opens. Anything unticked does not show in the menu and does not open (the portal refuses it, even by address). The Home screens are also configurable per function: they come ticked, and someone with more than one function opens the screen if any of them allows it.",
+    "Check the menu links this function opens, in the same order and with the same name as the menu. Anything unchecked leaves the menu, the pending items and the shortcuts, and the portal refuses the address. Someone with more than one function opens the link if any of them allows it.",
+  "fn.link.offMenu": "not in the menu today; opens by address and shortcuts",
+  "fn.link.byButton":
+    'opens from the "+ Add" button (Trade Sales and Replenishment)',
+  "fn.link.adminLocked": "only the administrator opens it",
+  "fn.link.opens": "opens in the menu: {list}",
+  "fn.same.follows":
+    "Copies the screens and actions of {name}: what changes there applies here. Once you save a change here, this function has its own access.",
+  "fn.same.equal": "Same screens and actions as: {list}.",
   "fn.screens.adminOnly": "usually admin only",
   "fn.actions.hint":
     "Tick what this function can do inside the screens. Opening a screen does not grant its actions: without the permission, the button disappears and the portal refuses the action.",
@@ -323,7 +338,14 @@ export const zh: Record<keyof typeof pt, string> = {
   "fn.view.screens": "页面与链接",
   "fn.view.actions": "操作",
   "fn.screens.hint":
-    "勾选此职能可打开的页面。未勾选的页面不会出现在菜单中，也无法打开（即使通过网址，门户也会拒绝）。首页的页面也可按职能设置：默认勾选；拥有多个职能的人，只要其中任一职能允许即可打开。",
+    "勾选该职能可打开的菜单链接，顺序和名称与菜单一致。未勾选的链接会从菜单、待办和快捷方式中消失，门户也会拒绝其地址。拥有多个职能的人，只要其中一个允许即可打开。",
+  "fn.link.offMenu": "目前不在菜单中；可通过地址和快捷方式打开",
+  "fn.link.byButton": "通过“+ 添加”按钮打开（Trade Sales 和补货）",
+  "fn.link.adminLocked": "仅管理员可打开",
+  "fn.link.opens": "在菜单中打开：{list}",
+  "fn.same.follows":
+    "复制 {name} 的页面和操作：那边的更改在此同样生效。在此保存更改后，该职能将拥有自己的权限。",
+  "fn.same.equal": "页面和操作与以下职能相同：{list}。",
   "fn.screens.adminOnly": "通常仅限管理员",
   "fn.actions.hint":
     "勾选此职能在页面内可以执行的操作。能打开页面并不代表拥有该页面的操作：没有权限时按钮会隐藏，门户也会拒绝该操作。",

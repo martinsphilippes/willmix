@@ -34,8 +34,11 @@ export default async function CashflowPage({
 }: PageProps<"/app/dashboards/cashflow">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  requireScreen(user, "dashboards");
-  if (!canOpen(user, "finance")) redirect("/app/dashboards");
+  // É do Financeiro (o menu já o mostrava com essa tela); antes pedia também
+  // a de Painéis, e o link do menu não abria para quem não a tinha.
+  if (!canOpen(user, "finance") && canOpen(user, "dashboards"))
+    redirect("/app/dashboards");
+  requireScreen(user, "finance");
   const t = await getT();
   const d = await loadCashflow();
   // Detalhe de cada período em páginas de 50 (auditoria de performance,
