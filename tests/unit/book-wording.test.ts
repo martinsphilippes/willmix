@@ -39,6 +39,10 @@ const SHIP_BOOKING: string[] = [
   "action.freightBooking.manage",
   "action.desc.freightBooking.manage",
   "action.desc.inspection.validate",
+  // As Famílias separam a Solicitação de Booking (dono, 23/12/2026).
+  "registry.page.family.subtitle",
+  "familyRules.nameEnHint",
+  "familyRules.map.hint",
 ];
 
 /** Módulos inteiros da reserva no navio. */

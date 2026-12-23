@@ -50,24 +50,24 @@ ser posta numa área (o teste confere as pastas de `src/app/app`).
 Configurações → **Fases do go-live** (`/app/settings/phase`, só o
 administrador): a caixa "Ligar o go-live gradual" e uma caixa por área.
 
-| Área                                   | Telas                                                                                        |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Books** (fase 1)                     | Books e Seleção de itens; para o fornecedor, Meus books e Importar book                      |
-| **Pre-order** (fase 1; antes Consulta) | Pre-orders (negociação, amostragem, convites de book) e a criação do pedido                  |
-| **Cadastrar produto** (fase 1)         | O cadastro do produto do book, enviado ao Sankhya                                            |
-| **NCM dos itens** (fase 1)             | A classificação fiscal dos itens novos do book                                               |
-| Control Tower                          | O início da equipe                                                                           |
-| Overview do Backlog                    | A linha do tempo do bloco                                                                    |
-| Encomendas e Reposição                 | Encomendas, Reposição e a Nova solicitação (TS e Venda)                                      |
-| Estratégia e cotação de compra         | Estratégia de compra, cotações de compra e fichas técnicas                                   |
-| Pedido                                 | Pedidos e os passos do bloco Pedido; liga também os lembretes de prazo                       |
-| Produção                               | Da pré-produção ao embarque                                                                  |
-| Entrega                                | Da LPCO à armazenagem, Containers e Fretes                                                   |
-| Vendas                                 | Estoque, ofertas, ordens de venda, carteira, vitrine, pós-venda e marketing                  |
-| Financeiro                             | Financeiro, Contas a pagar, comissões, multas e conta corrente                               |
-| Painéis                                | Painéis por área e Painel de SLA                                                             |
-| Cadastros                              | Produtos, Clientes, Condições de pagamento, Famílias (Categoria), Materiais, tabelas Sankhya |
-| Gestão                                 | Equipe, Parceiros, Configurações e Auditoria para quem não é administrador                   |
+| Área                                   | Telas                                                                            |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| **Books** (fase 1)                     | Books e Seleção de itens; para o fornecedor, Meus books e Importar book          |
+| **Pre-order** (fase 1; antes Consulta) | Pre-orders (negociação, amostragem, convites de book) e a criação do pedido      |
+| **Cadastrar produto** (fase 1)         | O cadastro do produto do book, enviado ao Sankhya                                |
+| **NCM dos itens** (fase 1)             | A classificação fiscal dos itens novos do book                                   |
+| Control Tower                          | O início da equipe                                                               |
+| Overview do Backlog                    | A linha do tempo do bloco                                                        |
+| Encomendas e Reposição                 | Encomendas, Reposição e a Nova solicitação (TS e Venda)                          |
+| Estratégia e cotação de compra         | Estratégia de compra, cotações de compra e fichas técnicas                       |
+| Pedido                                 | Pedidos e os passos do bloco Pedido; liga também os lembretes de prazo           |
+| Produção                               | Da pré-produção ao embarque                                                      |
+| Entrega                                | Da LPCO à armazenagem, Containers e Fretes                                       |
+| Vendas                                 | Estoque, ofertas, ordens de venda, carteira, vitrine, pós-venda e marketing      |
+| Financeiro                             | Financeiro, Contas a pagar, comissões, multas e conta corrente                   |
+| Painéis                                | Painéis por área e Painel de SLA                                                 |
+| Cadastros                              | Produtos, Clientes, Condições de pagamento, Famílias, Materiais, tabelas Sankhya |
+| Gestão                                 | Equipe, Parceiros, Configurações e Auditoria para quem não é administrador       |
 
 Salvar muda o menu das sessões abertas sozinho, em até um minuto (o carimbo
 do acesso leva a fase). Cada gravação vai para a Auditoria

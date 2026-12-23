@@ -52,11 +52,11 @@ describe("fotos e arquivos do checklist", () => {
     // O checklist vem da família do grupo do produto (dono, 03/12/2026).
     const line = (await store.get("product_lines", product.lineId))!;
     const family = (
-      await store.list("product_families", {
+      await store.list("families", {
         filter: { code: line.familyCode! },
       })
     )[0];
-    await store.update("product_families", family.id, {
+    await store.update("families", family.id, {
       requirements: [
         ...(family.requirements ?? []),
         {

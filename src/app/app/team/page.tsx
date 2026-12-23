@@ -22,7 +22,7 @@ import {
   type FunctionDef,
 } from "@/lib/auth/function-access";
 import {
-  type ProductFamilyRow,
+  type Family,
   type TeamArea,
   type TeamPending,
   type TeamPosition,
@@ -55,7 +55,7 @@ import { listTeamPositions } from "@/lib/services/team-positions";
 import { listTeamPending } from "@/lib/services/team-pending";
 import { SubmitButton } from "@/components/submit-button";
 import { wellmixTeam } from "@/lib/services/team";
-import { listProductFamilies } from "@/lib/services/product-families";
+import { listFamilies } from "@/lib/services/families";
 import { loadFunctionDefs } from "@/lib/services/team-functions";
 import { isRetiredAction } from "@/lib/auth/permission-modules";
 import {
@@ -154,9 +154,7 @@ export default async function TeamPage({
     await Promise.all([
       wellmixTeam(),
       // Divisão pela família (Regras pela Família, dono, 03/12/2026).
-      tab === "lines"
-        ? listProductFamilies()
-        : Promise.resolve([] as ProductFamilyRow[]),
+      tab === "lines" ? listFamilies() : Promise.resolve([] as Family[]),
       loadFunctionDefs(),
       listTeamAreas(),
       listTeamPositions(),
@@ -957,7 +955,7 @@ function FunctionsTab({
   );
 }
 
-/* ---------------- Família (Categoria) e divisão ---------------- */
+/* ---------------- Família e divisão ---------------- */
 
 function DivisionOptions({ t }: { t: Translate }) {
   return (
@@ -972,13 +970,7 @@ function DivisionOptions({ t }: { t: Translate }) {
   );
 }
 
-function LinesTab({
-  t,
-  families,
-}: {
-  t: Translate;
-  families: ProductFamilyRow[];
-}) {
+function LinesTab({ t, families }: { t: Translate; families: Family[] }) {
   return (
     <Card title={t("team.lines")}>
       <div id="lines" className="scroll-mt-4" />
@@ -1001,9 +993,7 @@ function LinesTab({
                 className={rowClass}
                 data-team-family={family.code}
               >
-                <Td className="font-medium text-zinc-900">
-                  {family.code} - {family.name}
-                </Td>
+                <Td className="font-medium text-zinc-900">{family.name}</Td>
                 <Td>
                   <div className="w-32">
                     <Select

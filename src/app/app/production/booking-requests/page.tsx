@@ -10,6 +10,8 @@ import {
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
+import { familyLabel } from "@/lib/families";
+import { familyIndex } from "@/lib/services/families";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   Alert,
@@ -36,7 +38,6 @@ import {
 } from "@/components/freight-booking-builder";
 import {
   BOOKING_ANSWER_STATES,
-  BOOKING_CATEGORIES,
   type BookingAnswerState,
   inWindow,
   MAX_BOOKING_CONTAINERS,
@@ -76,6 +77,11 @@ export default async function BookingRequestsPage({
   const sp = await searchParams;
   const get = (k: string) => (typeof sp[k] === "string" ? String(sp[k]) : "");
   const t = await getT();
+  const { families, byCode } = await familyIndex();
+  const familyName = (code: string) => {
+    const family = byCode.get(code);
+    return family ? familyLabel(family, t.locale) : code;
+  };
   const tk = (k: string, vars?: Record<string, string>) =>
     t(k as DictionaryKey, vars);
   // A amostra emergencial vira a solicitação aérea, sozinha (só gravação da
@@ -260,7 +266,7 @@ export default async function BookingRequestsPage({
                     {nameOf(b.supplierId)}
                     {b.category ? (
                       <div className="text-xs text-zinc-500">
-                        {tk(`freightBooking.category.${b.category}`)}
+                        {familyName(b.category)}
                       </div>
                     ) : null}
                   </Td>
@@ -352,7 +358,7 @@ export default async function BookingRequestsPage({
   const filters = {
     supplier: get("supplier"),
     port: get("port"),
-    category: get("category"),
+    family: get("family"),
     from: DAY.test(get("from")) ? get("from") : "",
     to: DAY.test(get("to")) ? get("to") : "",
     q: get("q").replace(/\D/g, "").slice(0, 12),
@@ -362,7 +368,7 @@ export default async function BookingRequestsPage({
       (g) =>
         (!filters.supplier || g.supplierId === filters.supplier) &&
         (!filters.port || g.destinationPort === filters.port) &&
-        (!filters.category || g.category === filters.category),
+        (!filters.family || g.family === filters.family),
     )
     .map((g) => ({
       ...g,
@@ -510,12 +516,12 @@ export default async function BookingRequestsPage({
           </Select>
         </label>
         <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.category")}
-          <Select name="category" defaultValue={filters.category}>
+          {t("freightBooking.filter.family")}
+          <Select search name="family" defaultValue={filters.family}>
             <option value="">{t("freightBooking.filter.all")}</option>
-            {BOOKING_CATEGORIES.map((code) => (
-              <option key={code} value={code}>
-                {tk(`freightBooking.category.${code}`)}
+            {families.map((f) => (
+              <option key={f.code} value={f.code}>
+                {familyLabel(f, t.locale)}
               </option>
             ))}
           </Select>
@@ -560,8 +566,8 @@ export default async function BookingRequestsPage({
                     {g.destinationPort ??
                       t("freightBooking.group.noDestination")}
                     {" · "}
-                    {g.category
-                      ? tk(`freightBooking.category.${g.category}`)
+                    {g.family
+                      ? familyName(g.family)
                       : t("freightBooking.group.noFamily")}
                   </span>
                 }

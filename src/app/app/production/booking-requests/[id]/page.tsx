@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
+import { familyNameOf } from "@/lib/services/families";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   Alert,
@@ -91,12 +92,7 @@ export default async function BookingRequestPage({
     ],
     [
       t("freightBooking.sheet.commodity"),
-      [
-        booking.category
-          ? tk(`freightBooking.category.${booking.category}`)
-          : null,
-        s.commodity,
-      ]
+      [await familyNameOf(booking.category, t.locale), s.commodity]
         .filter(Boolean)
         .join(": ") || "—",
     ],

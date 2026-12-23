@@ -1,68 +1,39 @@
 import type { Translate } from "@/i18n";
-import { uniqueByCode } from "@/lib/party-families";
-import {
-  ensureFamilyRegistry,
-  listProductFamilies,
-  partyFamilyCodes,
-} from "@/lib/services/product-families";
-import { refreshPartyFamiliesAction } from "@/app/app/actions/party-families";
-import { Card, formatDate } from "./ui";
-import { SubmitButton } from "./submit-button";
+import { pickableFamilies } from "@/lib/families";
+import { familyIndex } from "@/lib/services/families";
+import { partyFamilyCodes } from "@/lib/services/product-families";
+import { Card } from "./ui";
 import { PartyFamiliesPicker } from "./party-families-picker";
 
 /** Erros desta seção (?error=) com texto próprio. */
-const FAMILY_ERRORS = [
-  "family_unknown",
-  "family_party_type",
-  "families_sankhya_unavailable",
-] as const;
+const FAMILY_ERRORS = ["family_unknown", "family_party_type"] as const;
 
 /*
- * Seção "Grupo de produto (família)" do cadastro do parceiro (dono,
- * 18/11/2026; docs/PARTNER_FAMILIES.md), no lugar das "Linhas atendidas":
- * Fornecedor, Trading, Supplier e Factory, na ficha de Parceiros
- * (/app/parties/<id>, aba Grupo de produto). As famílias são o cadastro do
- * portal (1º nível dos grupos do Sankhya); o parceiro marcado entra na
- * cotação de compra das linhas delas.
+ * Seção "Famílias de produto" do cadastro do parceiro (dono, 18/11/2026;
+ * docs/PARTNER_FAMILIES.md), no lugar das "Linhas atendidas": Fornecedor,
+ * Trading, Supplier e Factory, na ficha de Parceiros (/app/parties/<id>,
+ * aba Famílias). São as Famílias do portal (/app/registry/family), cada uma
+ * com as Categorias do grupo que agrega; o parceiro marcado entra na cotação
+ * de compra dos produtos delas.
  *
  * Fica dentro do formulário da ficha em abas (dono, 06/12/2026): o Salvar
- * da barra fixa grava as famílias (`familiesForm`) e o "Atualizar do
- * Sankhya" vai pelo `formAction`. A seção com formulário próprio, da ficha
- * do Fornecedor (/app/suppliers/<id>), saiu com ela em 21/12/2026 (D7a).
+ * da barra fixa grava as famílias (`familiesForm`).
  */
 export async function PartyFamiliesCard({
   partyId,
   t,
-  admin,
-  notice,
   error,
-  synced,
 }: {
   partyId: string;
   t: Translate;
-  /** O administrador vê o "Atualizar do Sankhya". */
-  admin: boolean;
-  /** ?families=synced */
-  notice: string | null;
   error: string | null;
-  /** Quantas famílias vieram na atualização (?n=). */
-  synced: string | null;
 }) {
-  // Cadastro vazio: carrega do Sankhya uma vez (como os resumos dos pedidos).
-  await ensureFamilyRegistry();
-  const [all, mine] = await Promise.all([
-    listProductFamilies({ includeInactive: true }),
+  const [index, mine] = await Promise.all([
+    familyIndex(),
     partyFamilyCodes(partyId),
   ]);
-  // Inativa (sumiu do Sankhya) só aparece se o parceiro ainda a tem.
-  const families = uniqueByCode(all).filter(
-    (f) => f.active || mine.includes(f.code),
-  );
-  const lastSync = all
-    .map((f) => f.syncedAt)
-    .filter((d): d is string => !!d)
-    .sort()
-    .pop();
+  // Família sem categoria só aparece se o parceiro ainda a tem.
+  const families = pickableFamilies(index, mine);
   const errorText =
     error && (FAMILY_ERRORS as readonly string[]).includes(error)
       ? t(`partyFamilies.error.${error}` as Parameters<Translate>[0])
@@ -72,7 +43,11 @@ export async function PartyFamiliesCard({
       families={families.map((f) => ({
         code: f.code,
         name: f.name,
-        active: f.active,
+        categories: index
+          .categoriesOf(f.code)
+          .filter((c) => c.active)
+          .map((c) => c.name)
+          .join(", "),
       }))}
       selected={mine}
       labels={{
@@ -80,8 +55,6 @@ export async function PartyFamiliesCard({
         selected: t("partyFamilies.selected", { n: "{n}" }),
         none: t("partyFamilies.none"),
         noMatch: t("partyFamilies.noMatch"),
-        code: t("partyFamilies.code", { code: "{code}" }),
-        inactive: t("partyFamilies.inactive"),
         remove: t("partyFamilies.remove", { name: "{name}" }),
       }}
     />
@@ -91,11 +64,6 @@ export async function PartyFamiliesCard({
       <Card title={t("partyFamilies.title")}>
         <div className="space-y-3" data-party-families={mine.length}>
           <p className="text-xs text-zinc-600">{t("partyFamilies.hint")}</p>
-          {notice === "synced" ? (
-            <p className="text-xs font-medium text-emerald-700" role="status">
-              {t("partyFamilies.synced", { n: synced ?? "0" })}
-            </p>
-          ) : null}
           {errorText ? (
             <p
               className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900"
@@ -104,36 +72,10 @@ export async function PartyFamiliesCard({
               {errorText}
             </p>
           ) : null}
-          {families.length ? (
-            <div className="space-y-3">
-              <input type="hidden" name="familiesForm" value="1" />
-              {picker}
-            </div>
-          ) : (
-            <p className="text-sm text-zinc-600" data-party-families-empty>
-              {t("partyFamilies.empty")}
-            </p>
-          )}
-          {admin ? (
-            <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
-              <input type="hidden" name="partyId" value={partyId} />
-              <SubmitButton
-                variant="secondary"
-                formAction={refreshPartyFamiliesAction}
-                formNoValidate
-                data-party-families-sync
-              >
-                {t("partyFamilies.sync")}
-              </SubmitButton>
-              {lastSync ? (
-                <span>
-                  {t("partyFamilies.syncedAt", {
-                    date: formatDate(lastSync, t),
-                  })}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="space-y-3">
+            <input type="hidden" name="familiesForm" value="1" />
+            {picker}
+          </div>
         </div>
       </Card>
     </section>

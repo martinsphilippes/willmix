@@ -45,7 +45,7 @@ Os campos são a união da tela do Sankhya (aba Compras) com as 72 colunas da pl
 ### Grupo e linha (dono, 27/11/2026)
 
 - Só se preenchem o **Grupo** e o **Cód. Linha**. O Grupo vem da árvore de grupos do Sankhya (TGFGRU, os do último nível); escolhido, a tela mostra, só para ler, o Grupo, o **Sub grupo**, a **Coleção do grupo** e a **Categoria do grupo** com código e nome (ex.: 10902001 BONECAS FASHION → 10902000 FASHION → 10900000 BONECAS → 10000000 BRINQUEDO; `groupPath`). O Sankhya preenche esses três sozinho a partir do Grupo; o portal não os envia.
-- A **Categoria do grupo é a família** do portal, a mesma escolhida no book (e na encomenda). Os grupos da família do book vêm primeiro na lista; escolher um de outra família mostra o aviso de divergência.
+- A **Categoria do grupo** vem do Sankhya e pertence a uma **Família** do portal, a escolhida no book (docs/PARTNER_FAMILIES.md). Os grupos da família do book vêm primeiro na lista; escolher um de outra família mostra o aviso de divergência.
 - O produto do portal fica na linha desse grupo (`product_lines.sankhyaCode`); grupo sem linha no portal ganha a linha, como na carga do Sankhya (`lineForGroup`).
 - Sem a árvore do Sankhya (fora do ar, ou no modo de testes), o campo mostra as linhas do portal, como antes.
 
@@ -329,7 +329,7 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 
 - A busca de Grupo, Cód. da Linha e Layout da embalagem tem, no fim da lista, a opção **"Criar novo grupo"** (ou linha, ou layout), que vai mostrando o texto digitado ("Criar novo grupo “BONECAS DE PANO”"). Enter sem nenhuma opção achada abre o cadastro.
 - A opção abre um modal com o nome já preenchido. O que foi digitado no formulário do produto não se perde: nada recarrega, e o recém-criado fica escolhido no campo.
-- **Grupo**: Categoria (só escolhe; vem a família do book), Coleção e Sub grupo (escolhe um que existe ou cria, pelo mesmo "criar novo"). Com a Coleção nova, o Sub grupo também é novo. O modal mostra o caminho que será criado.
+- **Grupo**: Categoria (só escolhe, entre as da família do book; com uma só, ela já vem), Coleção e Sub grupo (escolhe um que existe ou cria, pelo mesmo "criar novo"). Com a Coleção nova, o Sub grupo também é novo. O modal mostra o caminho que será criado.
 - **Cód. da Linha**: só o nome.
 - **Layout da embalagem**: nome, Marca Wellmix e o PDF do layout (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
 - Só aparece para quem cadastra (administrador ou a tela Cadastrar produto) e com o Sankhya aceitando inclusões (credencial e "execução no Sankhya" ligada). Sem isso, os campos seguem como antes.

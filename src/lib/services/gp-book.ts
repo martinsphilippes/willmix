@@ -808,8 +808,8 @@ export interface GpBookView {
 async function familyNameOf(code: string | null | undefined) {
   if (!code) return null;
   try {
-    const { listProductFamilies } = await import("./product-families");
-    const families = await listProductFamilies({ includeInactive: true });
+    const { listFamilies } = await import("./families");
+    const families = await listFamilies();
     return families.find((f) => f.code === code)?.name ?? code;
   } catch {
     return code;

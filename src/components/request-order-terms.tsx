@@ -785,7 +785,7 @@ export function RequestOrderTerms({
             ) : null}
           </div>
 
-          {/* País de origem > Grupo de produto (família) */}
+          {/* País de origem > Família (docs/PARTNER_FAMILIES.md) */}
           <div className="space-y-1" data-order-terms-origin>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={labels.country}>

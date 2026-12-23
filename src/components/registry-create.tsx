@@ -39,8 +39,8 @@ export interface RegistryCreateData {
   parents?: readonly GroupParentTuple[];
   /** Marcas Wellmix (Layout). */
   brands?: readonly { code: string; name: string }[];
-  /** Categoria de partida (a família do book). */
-  categoryCode?: string | null;
+  /** As Categorias do grupo que valem (as da família do book); nulo = todas. */
+  categoryCodes?: readonly string[] | null;
 }
 
 export type RegistryCreated = Extract<RegistryResult, { ok: true }>;
@@ -156,9 +156,11 @@ export function RegistryCreateDialog({
   onClose: () => void;
 }) {
   const parents = data.parents ?? [];
-  const categories = parents.filter((p) => !p[2]);
-  const startCategory =
-    categories.find((c) => c[0] === data.categoryCode) ?? null;
+  const roots = parents.filter((p) => !p[2]);
+  const valid = roots.filter((p) => data.categoryCodes?.includes(p[0]));
+  // Família sem categoria na árvore: todas, para não travar o cadastro.
+  const categories = valid.length ? valid : roots;
+  const startCategory = categories.length === 1 ? categories[0] : null;
   const [name, setName] = useState(text.toUpperCase());
   const [category, setCategory] = useState<{
     code: string;

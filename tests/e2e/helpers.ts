@@ -283,8 +283,8 @@ export async function savePartyRecord(page: Page) {
 }
 
 /**
- * O parceiro passa a atender a família (Grupo de produto, docs/PARTNER_FAMILIES.md):
- * na aba Grupo de produto da ficha de Parceiros, gravado pelo Salvar da
+ * O parceiro passa a atender a família (docs/PARTNER_FAMILIES.md):
+ * na aba Famílias da ficha de Parceiros, gravado pelo Salvar da
  * ficha. (A ficha do Fornecedor em /app/suppliers saiu em 21/12/2026, D7a.)
  */
 export async function servePartyFamily(
@@ -878,13 +878,13 @@ export async function approveMilestoneRows(
 }
 
 /**
- * País de origem e grupo de produto da Nova solicitação (Wellmix vendendo ao
+ * País de origem e Família da Nova solicitação (Wellmix vendendo ao
  * cliente; docs/ORDER_TERMS.md): a busca de produto só abre depois deles.
  */
 export async function chooseOrderOrigin(
   page: Page,
   country = "CHINA",
-  family = "fm:BRINQUEDOS",
+  family = "10000000",
 ) {
   const terms = page.locator("[data-order-terms]");
   const countrySelect = terms.locator("[data-order-terms-country]");

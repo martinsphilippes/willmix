@@ -72,10 +72,10 @@ export const pt = {
   "division.wellmix": "Wellmix",
   "division.wellkids": "WellKids",
   "team.col.division": "Divisão",
-  "team.col.line": "Família (Categoria)",
+  "team.col.line": "Família",
   "team.lines": "Famílias de produto e divisão",
   "team.linesIntro":
-    "A divisão da família (Categoria do Sankhya) decide o analista da solicitação, para todos os grupos da família. Wellmix: Limpeza, Organização, Cutelaria, Cerâmica, Vidros, Mesa posta, Decoração, Eletro e Presentes. WellKids: Brinquedos, Primeira idade e Funs (infláveis, casa e lazer).",
+    "A divisão da família decide o analista da solicitação, para todos os grupos da família. Wellmix: Limpeza, Organização, Cutelaria, Cerâmica, Vidros, Mesa posta, Decoração, Eletro e Presentes. WellKids: Brinquedos, Primeira idade e Funs (infláveis, casa e lazer).",
   "team.saved.line": "Divisão da família atualizada.",
   "team.distribute": "Distribuir agora",
   "team.distributeHint":
@@ -181,7 +181,7 @@ export const en: Record<keyof typeof pt, string> = {
   "division.wellmix": "Wellmix",
   "division.wellkids": "WellKids",
   "team.col.division": "Division",
-  "team.col.line": "Family (Category)",
+  "team.col.line": "Family",
   "team.lines": "Product families and division",
   "team.linesIntro":
     "The family's division (Sankhya Category) decides the request's analyst, for every group of the family. Wellmix: Cleaning, Organization, Cutlery, Ceramics, Glass, Tableware, Decor, Electronics and Gifts. WellKids: Toys, Early childhood and Funs (inflatables, home and leisure).",
@@ -287,7 +287,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "division.wellmix": "Wellmix",
   "division.wellkids": "WellKids",
   "team.col.division": "事业部",
-  "team.col.line": "品类（类别）",
+  "team.col.line": "品类",
   "team.lines": "产品品类与事业部",
   "team.linesIntro":
     "品类（Sankhya 类别）的事业部决定需求的分析员，适用于该品类下的所有分组。Wellmix：清洁、收纳、刀具、陶瓷、玻璃、餐桌、装饰、电器和礼品。WellKids：玩具、婴幼儿和 Funs（充气、家居与休闲）。",

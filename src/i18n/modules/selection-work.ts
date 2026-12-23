@@ -28,7 +28,7 @@ export const pt = {
     "Você tem outra seleção em andamento: conclua ou cancele aquela antes.",
   "bookFamily.label": "Família do produto",
   "bookFamily.hint":
-    "Grupo de produto (família) dos itens do book. Obrigatória para fechar; na Pre-order, sugere os fornecedores da família.",
+    "Família dos itens do book. Obrigatória para fechar; na Pre-order, sugere os fornecedores da família.",
   "bookFamily.choose": "Escolha a família",
   "bookFamily.save": "Gravar família e linha",
   "bookFamily.option": "{name} · código {code}",
@@ -92,7 +92,7 @@ export const en: Record<keyof typeof pt, string> = {
     "You have another selection in progress: finish or cancel it first.",
   "bookFamily.label": "Product family",
   "bookFamily.hint":
-    "Product group (family) of the book items. Required to close; in the Pre-order, it suggests the family's suppliers.",
+    "Family of the book items. Required to close; in the Pre-order, it suggests the family's suppliers.",
   "bookFamily.choose": "Choose the family",
   "bookFamily.save": "Save family and line",
   "bookFamily.option": "{name} · code {code}",
@@ -153,7 +153,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "您有另一个进行中的选择：请先完成或取消它。",
   "bookFamily.label": "品类",
   "bookFamily.hint":
-    "Book 中产品的产品组（品类）。关闭前必须填写；Pre-order 时会推荐该品类的供应商。",
+    "Book 中产品的品类。关闭前必须填写；Pre-order 时会推荐该品类的供应商。",
   "bookFamily.choose": "选择品类",
   "bookFamily.save": "保存品类和产品线",
   "bookFamily.option": "{name} · 代码 {code}",

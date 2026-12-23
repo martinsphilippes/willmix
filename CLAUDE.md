@@ -51,17 +51,18 @@ Todos em `docs/ARQUITETURA.md`, um por seção, com a peça a usar. O teste ao l
 
 O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`, "Um nome só para cada coisa". Os documentos mais antigos ainda usam os nomes da direita.
 
-| Na tela                              | No código                                          | Já se chamou                                             |
-| ------------------------------------ | -------------------------------------------------- | -------------------------------------------------------- |
-| Book                                 | `booking_lots`, `/app/booking`                     | Booking                                                  |
-| Pre-order                            | `supplier_requests`, `/app/supplier-requests`      | Consulta, Solicitação ao fornecedor, Negociação, Cotação |
-| Pre-order de compra                  | `purchase_quotes`                                  | Cotação de compra                                        |
-| Trade Sales                          | `requests`, `/app/requests`                        | Encomendas (o cliente segue com esse nome)               |
-| Embalagem; Artwork pronto            | passos `art-material` e `art`                      | Material de arte, Die Cut; Arte                          |
-| Família; Grupo; Linha de produto     | `product_families`; `product_lines`; `AD_CODLINHA` | Linhas                                                   |
-| Condições de pagamento               | `payment_conditions`                               | Formas de pagamento                                      |
-| Master control, Entrega N, Amostra N | `src/lib/order-kind.ts`                            | Pedido pai e filhos                                      |
-| Solicitação de Booking               | `freight_bookings`                                 | não é o Book                                             |
+| Na tela                               | No código                                     | Já se chamou                                             |
+| ------------------------------------- | --------------------------------------------- | -------------------------------------------------------- |
+| Book                                  | `booking_lots`, `/app/booking`                | Booking                                                  |
+| Pre-order                             | `supplier_requests`, `/app/supplier-requests` | Consulta, Solicitação ao fornecedor, Negociação, Cotação |
+| Pre-order de compra                   | `purchase_quotes`                             | Cotação de compra                                        |
+| Trade Sales                           | `requests`, `/app/requests`                   | Encomendas (o cliente segue com esse nome)               |
+| Embalagem; Artwork pronto             | passos `art-material` e `art`                 | Material de arte, Die Cut; Arte                          |
+| Família (agrega a Categoria do grupo) | `families`; `product_families`                | Grupo de produto (família)                               |
+| Grupo; Linha de produto               | `product_lines`; `AD_CODLINHA`                | Linhas                                                   |
+| Condições de pagamento                | `payment_conditions`                          | Formas de pagamento                                      |
+| Master control, Entrega N, Amostra N  | `src/lib/order-kind.ts`                       | Pedido pai e filhos                                      |
+| Solicitação de Booking                | `freight_bookings`                            | não é o Book                                             |
 
 ## Mapa dos documentos
 
@@ -128,7 +129,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | Assunto                                                | Documento                                                                     |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | Telas por papel e função; equipe interna e externa     | `docs/ACCESS.md`, `docs/EQUIPE_ACESSOS.md`                                    |
-| Parceiros: acessos, tipos, famílias                    | `docs/PARTNER_ACCESS.md`, `docs/PARTNER_TYPES.md`, `docs/PARTNER_FAMILIES.md` |
+| Parceiros: acessos, tipos; Famílias e o mapeamento     | `docs/PARTNER_ACCESS.md`, `docs/PARTNER_TYPES.md`, `docs/PARTNER_FAMILIES.md` |
 | Visão por perfil do administrador                      | `docs/PROFILE_VIEW.md`                                                        |
 | Conversas; tradução automática                         | `docs/CHAT_IDENTITY.md`, `docs/TRANSLATION.md`                                |
 | Treinamento; Guia Wellmix; Gestão do projeto           | `docs/TRAINING.md`, `docs/GUIDE.md`, `docs/PROJECT_MANAGEMENT.md`             |

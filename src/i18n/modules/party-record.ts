@@ -12,12 +12,12 @@ export const pt = {
   "partyTabs.tab.sourcing": "Sourcing",
   "partyTabs.tab.sourcingBank": "Sourcing e banco",
   "partyTabs.tab.payment": "Prazos e pagamento",
-  "partyTabs.tab.families": "Grupo de produto",
+  "partyTabs.tab.families": "Famílias",
   "partyTabs.tab.visits": "Visitas",
   "partyTabs.tab.products": "Produtos",
   "partyTabs.tab.certifications": "Certificações",
   "partyTabs.saveHint":
-    "Salvar grava as abas Cadastro, Modalidade, Sourcing, Prazos e pagamento e Grupo de produto. Os logins têm botões próprios, ao lado do cadastro.",
+    "Salvar grava as abas Cadastro, Modalidade, Sourcing, Prazos e pagamento e Famílias. Os logins têm botões próprios, ao lado do cadastro.",
   "partyTabs.saved": "Cadastro salvo.",
   "partyTabs.manageLogins": "Gerenciar logins no Editar",
   "partyTabs.loginsHint":
@@ -32,12 +32,12 @@ export const en: typeof pt = {
   "partyTabs.tab.sourcing": "Sourcing",
   "partyTabs.tab.sourcingBank": "Sourcing and bank",
   "partyTabs.tab.payment": "Terms and payment",
-  "partyTabs.tab.families": "Product group",
+  "partyTabs.tab.families": "Families",
   "partyTabs.tab.visits": "Visits",
   "partyTabs.tab.products": "Products",
   "partyTabs.tab.certifications": "Certifications",
   "partyTabs.saveHint":
-    "Save stores the Record, Operation mode, Sourcing, Terms and payment and Product group tabs. Logins have their own buttons, next to the record.",
+    "Save stores the Record, Operation mode, Sourcing, Terms and payment and Families tabs. Logins have their own buttons, next to the record.",
   "partyTabs.saved": "Record saved.",
   "partyTabs.manageLogins": "Manage logins in Edit",
   "partyTabs.loginsHint":
@@ -52,7 +52,7 @@ export const zh: typeof pt = {
   "partyTabs.tab.sourcing": "采购信息",
   "partyTabs.tab.sourcingBank": "采购与银行",
   "partyTabs.tab.payment": "期限与付款",
-  "partyTabs.tab.families": "产品组",
+  "partyTabs.tab.families": "品类",
   "partyTabs.tab.visits": "拜访",
   "partyTabs.tab.products": "产品",
   "partyTabs.tab.certifications": "认证",

@@ -658,7 +658,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "在“补货”页面为在售产品发起补货（产品、数量和期望日期）。",
   "strategy.title": "采购策略",
   "strategy.subtitle":
-    "补货按供应商和产品族分块显示，日期即交货计划；Trade Sales 按申请显示。Pre-order 立即发出，由采购总监批准中选方。",
+    "补货按供应商和品类分块显示，日期即交货计划；Trade Sales 按申请显示。Pre-order 立即发出，由采购总监批准中选方。",
   "strategy.waiting": "等待选择（{n}）",
   "strategy.noProduct": "不在目录中的产品",
   "strategy.noProductHint": "选择策略前，请先登记产品（或将订货关联到产品）。",

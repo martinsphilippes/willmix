@@ -27,7 +27,7 @@ const cand = (
   originPort: "CNNGB",
   loadingAddress: "Rua 1, Ningbo",
   destinationPort: "SANTOS",
-  category: "other",
+  family: "20000000",
   readyAt: "2026-12-20",
   inspectedAt: "2026-12-18",
   // Caixas de 0,1 m³.
@@ -70,7 +70,7 @@ describe("bookingPlan", () => {
       ).problems,
     ).toContain("mixed_group");
     expect(groupKeyOf(cand("o1", 1))).not.toBe(
-      groupKeyOf(cand("o1", 1, { category: "toys" })),
+      groupKeyOf(cand("o1", 1, { family: "10000000" })),
     );
   });
 
@@ -126,7 +126,7 @@ describe("oportunidades e janela", () => {
       supplierId: g.supplierId,
       loadingAddress: null,
       destinationPort: null,
-      category: g.category,
+      family: g.family,
     };
     const out = prospectsFor(
       g,

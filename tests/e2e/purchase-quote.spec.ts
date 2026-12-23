@@ -31,8 +31,8 @@ async function setQuoteHours(page: Page, hours: string) {
 }
 
 /**
- * O fornecedor passa a atender a família de utilidades (Grupo de produto
- * (família) no cadastro; docs/PARTNER_FAMILIES.md): entra na cotação das
+ * O fornecedor passa a atender a família de utilidades (aba Famílias
+ * do cadastro; docs/PARTNER_FAMILIES.md): entra na cotação das
  * linhas dela e aparece vinculado na Estratégia de Compra.
  */
 async function serveUtilities(page: Page, supplierId: string) {
@@ -282,7 +282,7 @@ test("cotação de compra: dois respondem, um não; Comprador escolhe, Diretoria
   await setQuoteHours(page, "0.02");
   // Câmbio garantido para a conversão da moeda (o do dia, quando há, vale).
   await setManualFx(page);
-  // A, B e C marcam a família das utilidades (Grupo de produto (família)):
+  // A, B e C marcam a família das utilidades (aba Famílias do cadastro):
   // aparecem vinculados na Estratégia de Compra e entram na cotação.
   for (const id of ["fornecedor-a", "fornecedor-b", "fornecedor-c"])
     await serveUtilities(page, id);

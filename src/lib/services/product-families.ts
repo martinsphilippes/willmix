@@ -24,17 +24,18 @@ import {
 } from "./sankhya-product-families";
 
 /*
- * Grupo de produto (família) (dono, 18/11/2026; docs/PARTNER_FAMILIES.md).
+ * Categorias do grupo do Sankhya e as Famílias do parceiro
+ * (docs/PARTNER_FAMILIES.md).
  *
- * - O cadastro (`product_families`) é o 1º nível da árvore de grupos do
- *   Sankhya (TGFGRU), a mesma família da Nova solicitação, gravada com o
- *   código do Sankhya. Vem do Sankhya: sozinho quando está vazio (como os
- *   resumos dos pedidos) e pelo "Atualizar do Sankhya" do administrador.
- *   Família que sumiu de lá fica inativa; nada é apagado.
- * - A família de cada linha (`product_lines.familyCode`) é calculada da
+ * - A Categoria do grupo (`product_families`) é o 1º nível da árvore de
+ *   grupos (TGFGRU), gravada com o código. Vem do Sankhya: sozinha quando o
+ *   cadastro está vazio e pelo "Atualizar do Sankhya" do administrador. A
+ *   que sumiu de lá fica inativa; nada é apagado.
+ * - A categoria de cada linha (`product_lines.familyCode`) é calculada da
  *   mesma árvore (sobe até o topo).
- * - O parceiro (Fornecedor, Trading, Supplier, Factory) marca as famílias
- *   que atende (`party_families`): entra na cotação de compra das linhas
+ * - A Família (dono, 23/12/2026; src/lib/services/families.ts) agrega as
+ *   categorias. O parceiro (Fornecedor, Trading, Supplier, Factory) marca as
+ *   Famílias que atende (`party_families`) e entra na cotação de compra
  *   delas (src/lib/services/purchase-quote.ts).
  */
 
@@ -51,8 +52,8 @@ export class PartyFamilyError extends Error {
   }
 }
 
-/** Famílias do cadastro, por nome e código (com `includeInactive`, todas). */
-export async function listProductFamilies(
+/** Categorias do grupo, por nome e código (com `includeInactive`, todas). */
+export async function listGroupCategories(
   options: { includeInactive?: boolean } = {},
 ): Promise<ProductFamilyRow[]> {
   const rows = await getStore()
@@ -165,7 +166,7 @@ export async function applyFamilyTree(
     "product_families.sync",
     "product_family",
     "sankhya",
-    `Famílias do Sankhya: ${tree.length} (${created} novas, ${updated} alteradas, ${inactivated} inativadas); ${changedLines} linha(s) com a família`,
+    `Categorias do grupo do Sankhya: ${tree.length} (${created} novas, ${updated} alteradas, ${inactivated} inativadas); ${changedLines} linha(s) com a categoria`,
   );
   return {
     families: tree.length,
@@ -204,8 +205,9 @@ export async function ensureFamilyRegistry(): Promise<void> {
 }
 
 /**
- * Famílias das linhas (para a cotação de compra). Linha ainda sem a família
- * gravada: calculada pela árvore do Sankhya e gravada (autocorreção).
+ * Famílias das linhas (para a cotação de compra), pela Categoria do grupo de
+ * cada uma. Linha ainda sem a categoria gravada: calculada pela árvore do
+ * Sankhya e gravada (autocorreção).
  */
 export async function familyCodesForLines(
   lineIds: readonly string[],
@@ -234,7 +236,9 @@ export async function familyCodesForLines(
         .catch(() => undefined);
     }
   }
-  return [...codes].sort();
+  const { familyIndex } = await import("./families");
+  const index = await familyIndex();
+  return [...new Set([...codes].map((c) => index.familyOf(c)!))].sort();
 }
 
 /** As famílias que o parceiro atende (códigos). */
@@ -262,9 +266,8 @@ export async function setPartyFamilies(
   if (!servesFamilies(party.type))
     throw new PartyFamilyError("family_party_type");
   const wanted = new Set(familyCodes.map((c) => c.trim()).filter(Boolean));
-  const known = new Set(
-    (await listProductFamilies({ includeInactive: true })).map((f) => f.code),
-  );
+  const { listFamilies } = await import("./families");
+  const known = new Set((await listFamilies()).map((f) => f.code));
   for (const code of wanted)
     if (!known.has(code)) throw new PartyFamilyError("family_unknown");
   const current = await store.list("party_families", { filter: { partyId } });

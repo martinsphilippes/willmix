@@ -87,7 +87,7 @@ Configurações → Sankhya → Carga do Sankhya → Carga completa. Cada carga 
 | `sankhya.VW_AD_VENDEDOR_WELL`; TGFVEN se a view falhar                          | Lista de RCAs (`settings.sankhyaSellers`) e `users.sellerCode`, ligado pelo e-mail                          | CODVEND                 | Escolher RCA para cliente sem RCA                                           |
 | `sankhya.VW_AD_PRODUTO_WELL`; TGFPRO se a view falhar                           | `products` e `product_lines` (grupos)                                                                       | CODPROD                 | Nomes da TGFPRO em `sankhyaRefs`                                            |
 | `sankhya.VW_AD_PRODUTO_FORNECEDOR_WELL`                                         | `product_suppliers` com `source = "sankhya"` e os portos em `sankhyaPorts`                                  | produto × fornecedor    | Vários fornecedores por produto                                             |
-| TGFGRU (`GRAU = 1`)                                                             | `product_families` (família)                                                                                | CODGRUPOPROD            | docs/PARTNER_FAMILIES.md                                                    |
+| TGFGRU (`GRAU = 1`)                                                             | `product_families` (Categoria do grupo)                                                                     | CODGRUPOPROD            | docs/PARTNER_FAMILIES.md                                                    |
 | TGFTPV                                                                          | `payment_conditions`                                                                                        | CODTIPVENDA             |                                                                             |
 | TGFLOC                                                                          | `stock_locations`                                                                                           | CODLOCAL                |                                                                             |
 | TGFEST (empresa da Integração)                                                  | `stock_movements` do tipo `sankhya_balance`, a diferença por local                                          | CODPROD × CODLOCAL      | O estoque do portal vem daqui                                               |
@@ -356,7 +356,7 @@ A leitura incremental a cada 15 minutos (item 1) ainda não existe. O que existe
 | Pedido da consulta, entregas e pedido de amostras  | Na confirmação do pedido e quando cada filho nasce (docs/INQUIRY_ORDER.md)             |
 | Produto do Cadastrar produto                       | No "Cadastrar produto" (docs/PRODUCT_REGISTRATION.md)                                  |
 
-**Só à mão:** as famílias (`product_families`, "Atualizar do Sankhya"), as cópias de venda para análise e o "Rodar agora" da rodada (Configurações → Sankhya → Carga do Sankhya).
+**Só à mão:** as Categorias do grupo (`product_families`, "Atualizar do Sankhya"), as cópias de venda para análise e o "Rodar agora" da rodada (Configurações → Sankhya → Carga do Sankhya).
 
 O agendador de 30 segundos do Supabase (pg_cron `wellmix-sankhya-load`) é quem anda com a fila e com a rodada: chama `/api/jobs/sankhya-load` enquanto a fila está ativa ou a rodada está em `registry`, `copy`, `projection` ou `load` (docs/SANKHYA.md, "Carga no servidor").
 

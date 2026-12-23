@@ -1134,9 +1134,10 @@ export interface ProductLine extends BaseRow {
   /** Agência de arte da linha: os pedidos da linha a herdam (src/lib/services/line-agency.ts). */
   agencyId?: string | null;
   /**
-   * Família da linha (docs/PARTNER_FAMILIES.md): o código do grupo do 1º
-   * nível da árvore do Sankhya (TGFGRU) acima do grupo da linha, a mesma
-   * família da Nova solicitação. Nulo enquanto não foi calculada.
+   * Categoria do grupo da linha (docs/PARTNER_FAMILIES.md): o código do
+   * grupo do 1º nível da árvore do Sankhya (TGFGRU) acima do grupo da linha
+   * (`product_families.code`). A Família sai dela pelo mapeamento
+   * (`familyIndex`). Nulo enquanto não foi calculada.
    */
   familyCode?: string | null;
 }
@@ -4112,8 +4113,7 @@ export interface BookingLot extends BaseRow {
   itemType?: string | null;
   /**
    * Família do produto dos itens do book (dono, 26/11/2026): o código do
-   * cadastro de famílias (`product_families`, o 1º nível da árvore de grupos
-   * do Sankhya). A Wellmix escolhe na capa do book e só fecha com ela; na
+   * cadastro de Famílias do portal (`families`). A Wellmix escolhe na capa do book e só fecha com ela; na
    * cotação do item de book, sugere os parceiros da família. Antigos: nulo.
    */
   familyCode?: string | null;
@@ -4295,7 +4295,7 @@ export interface FreightBooking extends BaseRow {
   /** Local de envio do container. */
   loadingAddress?: string | null;
   destinationPort?: string | null;
-  /** Categoria da família (`BOOKING_CATEGORIES`). */
+  /** A Família da carga (`families.code`). */
   category?: string | null;
   /** Dia em que a carga toda fica pronta (dia ISO). */
   cargoReadyAt?: string | null;
@@ -5106,12 +5106,6 @@ export interface SupplierLine extends BaseRow {
 }
 
 /**
- * Grupo de produto (família) do cadastro do portal (dono, 18/11/2026;
- * docs/PARTNER_FAMILIES.md): o 1º nível da árvore de grupos do Sankhya
- * (TGFGRU), a mesma família da Nova solicitação, gravada com o código.
- * Família que sumiu do Sankhya fica inativa (não se apaga).
- */
-/**
  * Catálogo de materiais (dono, 21/11/2026; Cadastros → Materiais). O
  * fornecedor escolhe daqui o material da ficha técnica na cotação, sem texto
  * livre. Nasce da "Composição" dos produtos do Sankhya (carga sozinha quando
@@ -5140,20 +5134,43 @@ export interface Material extends BaseRow {
   syncedAt?: string | null;
 }
 
+/**
+ * Categoria do grupo (nome do Sankhya; dono, 23/12/2026,
+ * docs/PARTNER_FAMILIES.md): o 1º nível da árvore de grupos (TGFGRU), gravada
+ * com o código. A tabela se chama `product_families` porque até 23/12/2026
+ * ela era a própria Família. A que sumiu do Sankhya fica inativa.
+ */
 export interface ProductFamilyRow extends BaseRow {
   /** CODGRUPOPROD do grupo do 1º nível no Sankhya (identificador). */
   code: string;
   name: string;
-  /** Chave pelo nome, a mesma da Nova solicitação ("fm:<NOME>"). */
+  /** Chave pelo nome ("fm:<NOME>"). */
   nameKey: string | null;
   active: boolean;
   /** Última vez que veio do Sankhya. */
   syncedAt: string | null;
-  /*
-   * Regras da família (dono, 03/12/2026, "Regras pela Família"; antes por
-   * linha em /app/lines): valem para todos os produtos dos grupos da família
-   * (src/lib/family-rules.ts). Nulo = o padrão (checklist padrão, nada mais).
+  /**
+   * A Família do portal (`families.code`) que agrega esta Categoria do grupo
+   * (dono, 23/12/2026), escolhida em /app/registry/family. Nulo = o
+   * agrupamento de partida (`familyOfCategoryDefault`, src/lib/families.ts).
    */
+  familyCode?: string | null;
+}
+
+/**
+ * Família do portal (dono, 23/12/2026; docs/PARTNER_FAMILIES.md): agrega uma
+ * ou mais Categorias do grupo do Sankhya (`product_families`) e é o que a
+ * TS, o book, a Pre-order, o cadastro do parceiro e a Solicitação de Booking
+ * usam. As regras (checklist, certificações, IA, agência e divisão) ficam
+ * nela e valem para os produtos dos grupos das categorias dela.
+ */
+export interface Family extends BaseRow {
+  /** Identificador do portal; não muda quando o nome muda. */
+  code: string;
+  name: string;
+  /** Nome em inglês e em chinês (a ficha "Booking Request" vai em inglês). */
+  nameEn?: string | null;
+  nameZh?: string | null;
   /** JSON: RequirementTemplate[] da Preparação. Nulo = DEFAULT_PREPARATION_REQUIREMENTS. */
   requirements?: RequirementTemplate[] | null;
   /** Certificações obrigatórias (ex.: ["Inmetro"]). */
@@ -5172,7 +5189,7 @@ export interface ProductFamilyRow extends BaseRow {
  */
 export interface PartyFamily extends BaseRow {
   partyId: string;
-  /** Código da família (`product_families.code`). */
+  /** Código da Família (`families.code`). */
   familyCode: string;
   createdByUserId: string | null;
 }
@@ -6155,6 +6172,7 @@ export interface Tables {
   supplier_lines: SupplierLine;
   materials: Material;
   product_families: ProductFamilyRow;
+  families: Family;
   party_families: PartyFamily;
   selection_groups: SelectionGroup;
   payment_conditions: PaymentCondition;
@@ -8672,13 +8690,24 @@ export const TABLES: Record<TableName, TableDef> = {
     ],
   },
   product_families: {
-    label: "Grupos de produto (famílias)",
+    label: "Categorias do grupo (Sankhya)",
     columns: {
       code: str(40, true),
       name: str(160, true),
       nameKey: str(80),
       active: bool(),
       syncedAt: datetime(),
+      familyCode: str(40),
+    },
+    indexes: [{ key: "by_code", type: "unique", columns: ["code"] }],
+  },
+  families: {
+    label: "Famílias (agregam as Categorias do grupo)",
+    columns: {
+      code: str(40, true),
+      name: str(160, true),
+      nameEn: str(160),
+      nameZh: str(160),
       requirements: json(),
       requiredCertifications: json(),
       prompts: json(),

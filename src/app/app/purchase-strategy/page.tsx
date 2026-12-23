@@ -364,7 +364,7 @@ export default async function PurchaseStrategyPage({
       family: l.family
         ? {
             key: l.family.key,
-            name: `${l.family.name} · ${t("partyFamilies.code", { code: l.family.key })}`,
+            name: l.family.name,
           }
         : null,
       last: l.last

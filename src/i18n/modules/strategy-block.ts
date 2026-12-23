@@ -134,7 +134,7 @@ export const en = {
 
 export const zh = {
   "strategyBlock.supplier": "供应商",
-  "strategyBlock.family": "产品族",
+  "strategyBlock.family": "品类",
   "strategyBlock.products": "产品",
   "strategyBlock.rounds": "交货计划",
   "strategyBlock.first": "首个日期",
@@ -143,7 +143,7 @@ export const zh = {
   "strategyBlock.boxes": "外箱",
   "strategyBlock.containers": "集装箱",
   "strategyBlock.noSupplier": "无供应商",
-  "strategyBlock.noFamily": "无产品族",
+  "strategyBlock.noFamily": "无品类",
   "strategyBlock.empty": "没有等待 Pre-order 的补货。",
   "strategyBlock.requestsTitle": "Trade Sales ({n})",
   "strategyBlock.subtitle":
@@ -169,7 +169,7 @@ export const zh = {
   "strategyBlock.supplierBadge": "本块供应商",
   "strategyBlock.noSupplierHint":
     "本块的补货没有登记的供应商：请通过搜索选择接收方。",
-  "strategyBlock.others": "该产品族的其他合作伙伴（{n}）",
+  "strategyBlock.others": "该品类的其他合作伙伴（{n}）",
   "strategyBlock.noOk":
     "已勾选的合作伙伴都无法接收：请创建登录账号或选择其他合作伙伴。",
   "strategyBlock.missing": "请勾选 Pre-order 接收方。",
