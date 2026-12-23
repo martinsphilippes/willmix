@@ -32,15 +32,7 @@ export const pt = {
   "photoRequest.sankhya.noCode":
     "O produto ainda não tem o código do Sankhya; a foto vai quando ele tiver.",
   "photoRequest.sankhya.send": "Enviar ao Sankhya agora",
-  "photoRequest.pool.title": "Fotos comerciais sem pedido ({n})",
-  "photoRequest.pool.hint":
-    "Trabalhos só de cadastro: nova foto comercial de um produto, sem pedido de compra. O prazo é o mesmo do bolsão ({days} dia(s)) e cada login faz uma foto por vez, à parte do pedido que já tem.",
-  "photoRequest.pool.empty": "Nenhuma foto comercial pedida.",
-  "photoRequest.pool.product": "Produto",
   "photoRequest.pool.brief": "O que mudar",
-  "photoRequest.pool.status": "Situação",
-  "photoRequest.pool.who": "Com quem",
-  "photoRequest.pool.deadline": "Prazo",
   "photoRequest.start": "Iniciar trabalho",
   "photoRequest.page.title": "Foto comercial: {product}",
   "photoRequest.page.current": "Foto de hoje",
@@ -130,15 +122,7 @@ export const en = {
   "photoRequest.sankhya.noCode":
     "The product has no Sankhya code yet; the photo will be sent once it has one.",
   "photoRequest.sankhya.send": "Send to Sankhya now",
-  "photoRequest.pool.title": "Commercial photos without an order ({n})",
-  "photoRequest.pool.hint":
-    "Registration-only work: a new commercial photo for a product, with no purchase order. Same deadline as the pool ({days} day(s)); each login makes one photo at a time, apart from the order it already has.",
-  "photoRequest.pool.empty": "No commercial photo requested.",
-  "photoRequest.pool.product": "Product",
   "photoRequest.pool.brief": "What to change",
-  "photoRequest.pool.status": "Status",
-  "photoRequest.pool.who": "With",
-  "photoRequest.pool.deadline": "Deadline",
   "photoRequest.start": "Start work",
   "photoRequest.page.title": "Commercial photo: {product}",
   "photoRequest.page.current": "Current photo",
@@ -228,15 +212,7 @@ export const zh = {
   "photoRequest.sankhya.noCode":
     "产品尚无 Sankhya 编码；获得编码后将发送照片。",
   "photoRequest.sankhya.send": "立即发送至 Sankhya",
-  "photoRequest.pool.title": "无订单的商业图（{n}）",
-  "photoRequest.pool.hint":
-    "仅用于产品档案的任务：为产品制作新的商业图，无采购订单。期限与订单池相同（{days} 天），每个账号一次只能制作一张照片，与已有订单分开计算。",
-  "photoRequest.pool.empty": "没有商业图申请。",
-  "photoRequest.pool.product": "产品",
   "photoRequest.pool.brief": "更改内容",
-  "photoRequest.pool.status": "状态",
-  "photoRequest.pool.who": "负责人",
-  "photoRequest.pool.deadline": "期限",
   "photoRequest.start": "开始工作",
   "photoRequest.page.title": "商业图：{product}",
   "photoRequest.page.current": "当前照片",

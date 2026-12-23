@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { assertScreen } from "@/lib/auth/screens";
 import {
   field,
@@ -29,7 +30,7 @@ const backOf = (form: FormData) => {
   if (ID.safeParse(productId).success)
     return `/app/products/${productId}?from=photos#photos`;
   const id = str(form, "id");
-  return ID.safeParse(id).success ? pathOf(id) : "/app/orders/agency-pool";
+  return ID.safeParse(id).success ? pathOf(id) : AGENCY_POOL_HREF;
 };
 
 export async function requestCommercialPhotoAction(form: FormData) {

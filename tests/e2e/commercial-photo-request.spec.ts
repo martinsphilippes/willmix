@@ -27,10 +27,23 @@ test("nova foto comercial: ficha do produto, bolsão, aprovação", async ({
 
   await page.context().clearCookies();
   await login(page, "agencia@design.com");
+  // O endereço antigo do bolsão leva ao passo Artwork (dono, 23/12/2026).
   await page.goto("/app/orders/agency-pool");
-  await page.locator("[data-photo-request-start]").first().click();
+  await expect(page).toHaveURL(/\/app\/flow\/order\/art/);
+  const row = page.locator('[data-agency-work-origin="product"]').first();
+  await expect(row).toHaveAttribute("data-agency-work", "pool");
+  await expect(row).toContainText("Trocar o fundo por branco liso");
+  await expect(page.locator("[data-product-work-material]")).toHaveCount(0);
+  await row.locator("[data-photo-request-start]").click();
   const screen = page.locator("[data-photo-request]");
   await expect(screen).toHaveAttribute("data-photo-request", "in_progress");
+  // Com o trabalho iniciado, os dados e as fotos do produto, que abrem.
+  const material = page.locator("[data-product-work-material]");
+  await expect(material).toBeVisible();
+  for (const img of await material.locator("img").all()) {
+    const src = (await img.getAttribute("src"))!;
+    expect((await page.request.get(src)).status()).toBe(200);
+  }
   const url = page.url();
   await screen
     .locator('input[type="file"]')

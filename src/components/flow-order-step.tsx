@@ -39,6 +39,8 @@ import {
   sampleStages,
 } from "./order-shipping-card";
 import { ShippingSummaryCard } from "./shipping-summary-card";
+import { ProductWorkMaterial } from "./product-work-material";
+import { productWorkMedia } from "@/lib/services/product-work-material";
 import { CommercialPhotoCard } from "./commercial-photo-card";
 import { StepFlowBar } from "./step-flow-bar";
 import { AGENCY_POOL_HREF } from "@/lib/assign-href";
@@ -822,6 +824,14 @@ export async function FlowOrderInStep({
     focusRow && artBrief
       ? (artBrief.products.find((p) => p.itemId === focusRow.itemId) ?? null)
       : null;
+
+  const focusProduct =
+    focusFacts && commercialItem?.productId
+      ? await store.get("products", commercialItem.productId).catch(() => null)
+      : null;
+  const focusMedia = focusProduct
+    ? await productWorkMedia(focusProduct, { kind: "order", id: order.id })
+    : [];
 
   /**
    * As ações do passo no pedido inteiro (dono, 05/12/2026: "o nível de todas
@@ -1711,6 +1721,12 @@ export async function FlowOrderInStep({
                   const doc = r?.documentId
                     ? materialDocs.get(r.documentId)
                     : null;
+                  // Os outros arquivos do mesmo item (o "+" da Embalagem).
+                  const more = (
+                    base === LANE_KEYS.dieCut
+                      ? focusFacts?.dieCut
+                      : focusFacts?.hdPhotos
+                  )?.filter((f) => f.id !== doc?.id);
                   return (
                     <div key={base} data-step-product-material-item={base}>
                       <div className="mb-1 text-xs font-medium text-zinc-600">
@@ -1741,60 +1757,46 @@ export async function FlowOrderInStep({
                           {t("stepProducts.material.empty")}
                         </span>
                       )}
+                      {more?.length ? (
+                        <ul className="mt-2 flex flex-wrap gap-2">
+                          {more.map((f) => (
+                            <li key={f.id} data-step-product-material-more>
+                              <a
+                                href={`/api/files/${f.id}`}
+                                target="_blank"
+                                rel="noopener"
+                                title={f.name}
+                              >
+                                {f.mime?.startsWith("image/") ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={`/api/files/${f.id}`}
+                                    alt={f.name}
+                                    className="h-20 w-20 rounded-lg border border-zinc-200 object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-sm text-brand-700 underline">
+                                    {f.name}
+                                  </span>
+                                )}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </div>
                   );
                 })}
               </div>
-              {focusFacts ? (
-                <dl
-                  className="mt-4 grid gap-x-6 gap-y-1 border-t border-zinc-100 pt-3 text-sm sm:grid-cols-2"
-                  data-step-product-facts
-                >
-                  {(
-                    [
-                      [
-                        "artBrief.col.sizes",
-                        [
-                          `${t("artBrief.piece")}: ${sizeText(focusFacts.pieceCm)}`,
-                          `${t("artBrief.box")}: ${sizeText(focusFacts.boxCm)}`,
-                        ].join(" · "),
-                      ],
-                      [
-                        "artBrief.col.colors",
-                        [focusFacts.color, ...focusFacts.pantones]
-                          .filter(Boolean)
-                          .join(" · ") || "—",
-                      ],
-                      [
-                        "artBrief.col.product",
-                        [
-                          focusFacts.code,
-                          focusFacts.ean
-                            ? t("artBrief.ean", { ean: focusFacts.ean })
-                            : null,
-                          focusFacts.material,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "—",
-                      ],
-                      [
-                        "artBrief.col.seal",
-                        t(
-                          focusFacts.seal
-                            ? "artBrief.seal.yes"
-                            : "artBrief.seal.no",
-                        ),
-                      ],
-                    ] as const
-                  ).map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-xs text-zinc-500">{t(label)}</dt>
-                      <dd className="text-zinc-900">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
             </Card>
+          ) : null}
+          {focusProduct && focusFacts ? (
+            <ProductWorkMaterial
+              t={t}
+              product={focusProduct}
+              media={focusMedia}
+              seal={focusFacts.seal}
+            />
           ) : null}
           {certMemorial &&
           (!focusRow ||
@@ -1993,9 +1995,4 @@ export async function FlowOrderInStep({
       </div>
     </div>
   );
-}
-
-/** "10 × 20 × 5" (cm), com "—" no que falta. */
-function sizeText(v: [number | null, number | null, number | null]): string {
-  return v.every((n) => n === null) ? "—" : v.map((n) => n ?? "—").join(" × ");
 }
