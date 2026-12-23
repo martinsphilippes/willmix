@@ -113,9 +113,13 @@ let namesCache: { at: number; index: NameIndex } | null = null;
  * que chegam juntas esperam a mesma) e, vencido o prazo, a tela segue com os
  * nomes guardados enquanto a leitura nova corre por trás.
  */
-let namesLoading: Promise<NameIndex> | null = null;
+let namesLoading: Promise<NameIndex | null> | null = null;
 
-function nameIndex(): Promise<NameIndex> {
+/**
+ * O índice dos nomes; null quando a leitura falhou e não há nomes guardados
+ * nesta instância (a tradução espera, para não traduzir um nome).
+ */
+function nameIndex(): Promise<NameIndex | null> {
   if (namesCache && Date.now() - namesCache.at < NAMES_TTL_MS)
     return Promise.resolve(namesCache.index);
   if (!namesLoading)
@@ -180,22 +184,35 @@ async function partyNames(): Promise<string[]> {
   return names;
 }
 
-async function loadNameIndex(): Promise<NameIndex> {
-  try {
-    const [users, parties] = await Promise.all([
-      listColumns(getStore(), "users", ["name", "email"]),
-      partyNames(),
-    ]);
-    const index = buildNameIndex([
-      ...users.flatMap((u) => [u.name, u.email]),
-      ...parties,
-    ]);
-    namesCache = { at: Date.now(), index };
-    return index;
-  } catch (error) {
-    console.error("[text-translation] nomes", error);
-    return namesCache?.index ?? buildNameIndex([]);
+/*
+ * Queda de conexão no meio da leitura (21/12/2026: "terminated", "other side
+ * closed"): até 3 tentativas. Sem nenhuma e sem nomes guardados, null.
+ */
+const NAMES_ATTEMPTS = 3;
+
+async function loadNameIndex(): Promise<NameIndex | null> {
+  for (let attempt = 1; attempt <= NAMES_ATTEMPTS; attempt++) {
+    try {
+      const [users, parties] = await Promise.all([
+        listColumns(getStore(), "users", ["name", "email"]),
+        partyNames(),
+      ]);
+      const index = buildNameIndex([
+        ...users.flatMap((u) => [u.name, u.email]),
+        ...parties,
+      ]);
+      namesCache = { at: Date.now(), index };
+      return index;
+    } catch (error) {
+      console.error(
+        `[text-translation] nomes (tentativa ${attempt}/${NAMES_ATTEMPTS})`,
+        error,
+      );
+      if (attempt < NAMES_ATTEMPTS)
+        await new Promise((r) => setTimeout(r, 300 * attempt));
+    }
   }
+  return namesCache?.index ?? null;
 }
 
 /** Só nos testes: lê os nomes de novo na próxima tradução. */
@@ -251,6 +268,13 @@ export async function translateScreenTexts(
       return new Set<string>();
     }),
   ]);
+  // Sem os nomes, nada é traduzido agora: a tela pede de novo depois.
+  if (!names) {
+    for (const text of candidates) out.pending.push(text);
+    for (const text of new Set(texts))
+      if (!candidates.includes(text)) out.results[text] = null;
+    return out;
+  }
   const byKey = new Map<
     string,
     {

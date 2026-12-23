@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
@@ -53,6 +53,25 @@ describe("regras puras", () => {
         qty: 12,
       }),
     ).toEqual(["Storage box", "Dark blue"]);
+  });
+
+  it("palavra solta de situação interna não ganha a marca (21/12/2026)", () => {
+    for (const t of [
+      "CANCELLED",
+      "approved",
+      "in_progress",
+      "AWAITING_CUSTOMER",
+    ])
+      expect(own.isInternalWord(t), t).toBe(true);
+    for (const t of ["Vermelho", "Dark blue", "Caixa organizadora", "Red"])
+      expect(own.isInternalWord(t), t).toBe(false);
+    expect(
+      own.writtenTexts({
+        status: "CANCELLED",
+        decision: "approved",
+        name: "Vermelho",
+      }),
+    ).toEqual(["Vermelho"]);
   });
 
   it("quem escreve em português ou inglês não marca o ideograma copiado", () => {
@@ -119,5 +138,29 @@ describe("tradução da tela", () => {
       filter: { id: own.ownTextKey("pt", "Bamboo tray") },
     });
     expect(rows).toEqual([]);
+  });
+
+  it("sem os nomes (queda de conexão), nada é traduzido agora: a tela pede de novo", async () => {
+    await setSetting("autoTranslateScreens", true);
+    resetNameIndex();
+    const store = getStore();
+    const spy = vi
+      .spyOn(store, "count")
+      .mockRejectedValue(new TypeError("terminated"));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { adapter, calls } = fakeAi();
+      const out = await translateScreenTexts("pt", ["Blue glass bottle"], {
+        adapter,
+      });
+      expect(out.pending).toEqual(["Blue glass bottle"]);
+      expect(out.results["Blue glass bottle"]).toBeUndefined();
+      expect(calls).toEqual([]);
+      expect(spy).toHaveBeenCalledTimes(3);
+    } finally {
+      spy.mockRestore();
+      quiet.mockRestore();
+      resetNameIndex();
+    }
   });
 });

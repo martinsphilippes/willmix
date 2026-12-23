@@ -64,6 +64,15 @@ const SKIP_TABLES = new Set<string>([
   "step_touches",
 ]);
 
+/*
+ * Palavra solta no formato de situação ou chave interna ("CANCELLED",
+ * "approved", "in_progress"): é o sistema que grava, não uma pessoa
+ * (21/12/2026). A palavra com a primeira maiúscula ("Vermelho") fica.
+ */
+export const isInternalWord = (text: string) =>
+  /^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/.test(text) ||
+  /^[A-Z][A-Z0-9]*(?:[_-][A-Z0-9]+)*$/.test(text);
+
 /** Os textos de uma gravação (também dentro dos campos JSON). */
 export function writtenTexts(value: unknown): string[] {
   const out = new Set<string>();
@@ -71,7 +80,8 @@ export function writtenTexts(value: unknown): string[] {
     if (out.size >= MAX_TEXTS_PER_WRITE || depth > 6 || v == null) return;
     if (typeof v === "string") {
       const t = ownTextNormal(v);
-      if (t.length <= MAX_TEXT_CHARS && isTranslatable(t)) out.add(t);
+      if (t.length <= MAX_TEXT_CHARS && isTranslatable(t) && !isInternalWord(t))
+        out.add(t);
       return;
     }
     if (Array.isArray(v)) {
