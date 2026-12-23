@@ -123,7 +123,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "registry.page.family.title": "品类",
   "registry.page.family.subtitle":
-    "每个品类汇总一个或多个 Sankhya 分组类别，全系统均使用品类：Trade Sales、Book、Pre-order、合作伙伴和订舱申请。每个品类的规则适用于其所有产品。",
+    "每个品类汇总一个或多个 Sankhya 组类别，全系统均使用品类：Trade Sales、Book、Pre-order、合作伙伴和订舱申请。每个品类的规则适用于其所有产品。",
   "familyRules.col.family": "品类",
   "familyRules.col.groups": "分组",
   "familyRules.col.attributes": "必填属性",
@@ -136,8 +136,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "familyRules.division.hint":
     "事业部（负责分析员）在 内部团队 → 品类与事业部 中设置。",
   "familyRules.refresh": "从 Sankhya 更新",
-  "familyRules.synced": "已从 Sankhya 重新读取分组类别：{n}。",
-  "familyRules.empty": "暂无分组类别。请通过“从 Sankhya 更新”读取。",
+  "familyRules.synced": "已从 Sankhya 重新读取组类别：{n}。",
+  "familyRules.empty": "暂无组类别。请通过“从 Sankhya 更新”读取。",
   "familyRules.active": "启用",
   "familyRules.inactive": "停用",
   "familyRules.error.family_not_found": "未找到品类。",
@@ -147,7 +147,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "familyRules.tab.ai": "AI",
   "familyRules.save": "保存规则",
   "familyRules.saveHint": "一次保存即可保存所有标签页。",
-  "familyRules.col.categories": "分组类别",
+  "familyRules.col.categories": "组类别",
   "familyRules.noCategories": "无：不会出现在品类选项中。",
   "familyRules.new": "新品类",
   "familyRules.create": "创建品类",
@@ -156,17 +156,17 @@ export const zh: Record<keyof typeof pt, string> = {
   "familyRules.nameEnHint":
     "用于英文的 Booking Request 单。留空则使用葡萄牙语名称。",
   "familyRules.nameZh": "中文名称",
-  "familyRules.newHint": "创建后，请在下方表格中选择其分组类别。",
+  "familyRules.newHint": "创建后，请在下方表格中选择其组类别。",
   "familyRules.names": "品类名称",
-  "familyRules.created": "品类已创建。请在下方表格中选择其分组类别。",
+  "familyRules.created": "品类已创建。请在下方表格中选择其组类别。",
   "familyRules.error.family_name_required": "请填写品类名称。",
   "familyRules.error.family_name_taken": "已存在同名品类。",
   "familyRules.error.category_not_found":
     "其中一个类别已不在登记中。请刷新页面。",
-  "familyRules.map.title": "分组类别（Sankhya）",
+  "familyRules.map.title": "组类别（Sankhya）",
   "familyRules.map.hint":
-    "分组类别来自 Sankhya（分组之上的第一级）。请为每个类别选择品类：更改立即适用于新的选择以及尚未进入订舱申请的订单。",
-  "familyRules.map.category": "分组类别",
+    "组类别来自 Sankhya（分组之上的第一级）。请为每个类别选择品类：更改立即适用于新的选择以及尚未进入订舱申请的订单。",
+  "familyRules.map.category": "组类别",
   "familyRules.map.review": "新类别：请核对品类",
   "familyRules.map.save": "保存类别",
   "familyRules.map.saveHint": "保存所有类别的品类。",

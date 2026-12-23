@@ -36,8 +36,8 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "partyFamilies.title": "产品品类",
   "partyFamilies.hint":
-    "选择该合作伙伴供应的品类。每个品类下方是其包含的分组类别（登记 → 品类）。",
-  "partyFamilies.search": "按品类或分组类别搜索",
+    "选择该合作伙伴供应的品类。每个品类下方是其包含的组类别（登记 → 品类）。",
+  "partyFamilies.search": "按品类或组类别搜索",
   "partyFamilies.selected": "已选择（{n}）",
   "partyFamilies.none": "未选择任何品类。",
   "partyFamilies.noMatch": "没有该名称的品类或类别。",
