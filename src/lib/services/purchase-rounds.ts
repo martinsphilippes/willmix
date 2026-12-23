@@ -756,7 +756,11 @@ async function recordSamplesOnFirstRound(
   const store = getStore();
   const first = (
     await store.list("orders", {
-      filter: { parentOrderId: parent.id, roundIndex: 1 },
+      filter: {
+        parentOrderId: parent.id,
+        roundIndex: 1,
+        splitOfOrderId: null,
+      },
     })
   )[0];
   if (!first) return;

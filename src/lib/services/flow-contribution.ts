@@ -499,9 +499,9 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   // Vendas: amostras, ofertas e ordens de venda em aberto.
   out.push(...salesFlowEntries(input.sales));
   // Master control (dono, 18/12/2026): só nos passos dos marcos dele.
-  if (isRoundsParent(order) && isPurchaseFlow(order))
-    return out.filter((e) => orderHasStep(order, e.step));
-  return out;
+  // O pedido inspecionado em partes e cada inspeção, o mesmo (23/12/2026).
+  if (isRoundsParent(order) && !isPurchaseFlow(order)) return out;
+  return out.filter((e) => orderHasStep(order, e.step));
 }
 
 /**

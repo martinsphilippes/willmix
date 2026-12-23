@@ -2,7 +2,7 @@
 
 ## A regra que vale hoje
 
-A inspeção é de cada Entrega (e o que ela desmembra), nunca do Master control (dono, 23/12/2026). Uma linha por produto do pedido. O Supplier manda as fotos 1 a 6, o vídeo e os 8 dados; o portal traz a foto do book e a foto comercial da agência. Só o Supplier do pedido preenche; a Wellmix ou o GP diz Sim ou Não a cada evidência, e um Não devolve o produto na hora ao Supplier, que troca só o recusado (seção 10). O dado que confere com o portal já chega com Sim. Com os Dados do pedido para o booking aprovados (seção 11), a Inspeção conclui. O vídeo da produção, a declaração de conformidade e a validação por linha das seções 1 a 9 saíram.
+A inspeção é de cada Entrega, nunca do Master control, e uma Entrega pode ter várias, cada uma com as quantidades dela (N×1; docs/FREIGHT_BOOKING.md, seção 7; dono, 23/12/2026). Uma linha por produto do pedido. O Supplier manda as fotos 1 a 6, o vídeo e os 8 dados; o portal traz a foto do book e a foto comercial da agência. Só o Supplier do pedido preenche; a Wellmix ou o GP diz Sim ou Não a cada evidência, e um Não devolve o produto na hora ao Supplier, que troca só o recusado (seção 10). O dado que confere com o portal já chega com Sim. Com os Dados do pedido para o booking aprovados (seção 11), a Inspeção conclui. O vídeo da produção, a declaração de conformidade e a validação por linha das seções 1 a 9 saíram.
 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 

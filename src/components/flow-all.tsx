@@ -312,14 +312,14 @@ export async function FlowAll({
       >
         #{order.number}
       </Link>
-      {child && (order.roundIndex || order.sampleOrder) ? (
+      {child &&
+      (order.roundIndex || order.sampleOrder || order.inspectionPart) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
           {childKindLabel(t, order)}
         </span>
       ) : null}
       {closedBadge(order.status)}
-      {/* O pedido todo inspecionado em partes fica parado de propósito. */}
-      {order.held && !order.splitDoneAt ? (
+      {order.held ? (
         <span
           className="ml-2"
           title={t("flow.all.held.hint")}

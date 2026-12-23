@@ -569,7 +569,7 @@ export async function buildOperation(order: Order): Promise<Operation> {
 
 export async function orderByNumber(number: number): Promise<Order | null> {
   const [order] = await getStore().list("orders", {
-    filter: { number },
+    filter: { number, splitOfOrderId: null },
     limit: 1,
   });
   return order ?? null;

@@ -144,10 +144,14 @@ export class MemoryStore implements Store {
       throw new Error(`Id duplicado em ${table}: ${data.id}`);
     for (const idx of TABLES[table].indexes ?? []) {
       if (idx.type !== "unique") continue;
+      const applies = partialIndex(idx.where);
       const candidate = row as unknown as Record<string, unknown>;
+      if (!applies(candidate)) continue;
       const clash = (
         this.db[table] as unknown as Record<string, unknown>[]
-      ).find((r) => idx.columns.every((c) => r[c] === candidate[c]));
+      ).find(
+        (r) => applies(r) && idx.columns.every((c) => r[c] === candidate[c]),
+      );
       if (clash)
         throw new Error(`Valor duplicado em ${table}.${idx.columns.join("+")}`);
     }
@@ -293,6 +297,14 @@ export class MemoryStore implements Store {
     await this.create("counters", { key, value: 1 });
     return 1;
   }
+}
+
+/** A condição de um índice parcial: só `"coluna" is [not] null`. */
+function partialIndex(where: string | undefined) {
+  const m = where?.match(/^"(\w+)" is (not )?null$/);
+  if (where && !m) throw new Error(`Índice parcial desconhecido: ${where}`);
+  return (row: Record<string, unknown>) =>
+    !m || ((row[m[1]] ?? null) !== null) === !!m[2];
 }
 
 function clone<T>(value: T): T {

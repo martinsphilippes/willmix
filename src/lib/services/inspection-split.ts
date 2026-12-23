@@ -19,13 +19,16 @@ import { audit } from "./audit";
 import { notify, notifyWellmix } from "./notifications";
 
 /*
- * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md, "Inspeção
- * parcial"). Aprovados os dados do pedido para o booking com a parcial
- * autorizada, a parte inspecionada vira um pedido só do portal (o Sankhya fica
- * com o original, que não muda), que segue para o Booking com tudo o que o
- * original já fez; o que falta fica no original, que volta para a Pré-produção
- * até o Supplier abrir a nova inspeção (dono, 23/12/2026). Quando a última parte é inspecionada, ela também vira
- * um pedido, e o original fica parado ("todo dividido em inspeções").
+ * As inspeções do pedido, N×1 (dono, 23/12/2026; docs/FREIGHT_BOOKING.md,
+ * seção 7). Aprovada a parcial, a parte inspecionada vira uma inspeção do
+ * pedido, com o número dele e as quantidades dela, e segue sozinha do Booking
+ * ao recebimento. O que falta fica no pedido, que volta para a Pré-produção
+ * até o Supplier abrir a próxima. Inspecionado tudo, do Booking em diante só
+ * andam as inspeções, e o pedido encerra com todas recebidas.
+ *
+ * A inspeção é gravada em `orders` com `splitOfOrderId` (os passos, documentos
+ * e recebimento a acham como acham um pedido), mas não é um pedido: não tem
+ * número, valor nem envio ao Sankhya (`isInspection`, milestone-release.ts).
  */
 
 /** Quem age quando a Inspeção conclui sem um login (passada do sistema). */
@@ -175,7 +178,7 @@ export async function applyInspectionSplit(
   const { syncMilestones } = await import("./order-milestones");
   await syncMilestones(split.id);
 
-  if (last) await parkOriginal(actor, original, part);
+  if (last) await finishOriginal(actor, original, part);
   else
     await reopenOriginal(
       original,
@@ -193,7 +196,7 @@ export async function applyInspectionSplit(
     "order.inspection_split",
     "order",
     original.id,
-    `Inspeção ${part} do pedido #${original.number}: ${pieces} pcs inspecionadas viraram o pedido #${split.number} (só no portal), que segue para o Booking${last ? "; nada mais falta inspecionar" : "; o que falta fica no pedido até o Supplier abrir a nova inspeção"}`,
+    `Pedido #${original.number}: ${pieces} pcs inspecionadas são a Inspeção ${part} dele, que segue para o Booking${last ? "; nada mais falta inspecionar" : "; o que falta fica no pedido até o Supplier abrir a nova inspeção"}`,
   );
   const link = `/app/orders/${split.id}`;
   const text = {
@@ -208,7 +211,7 @@ export async function applyInspectionSplit(
         last
           ? "inspectionSplit.notify.bodyLast"
           : "inspectionSplit.notify.body",
-        { split: String(split.number), pieces: String(pieces) },
+        { part: String(part), pieces: String(pieces) },
       ),
     }),
   };
@@ -235,9 +238,6 @@ async function createSplitOrder(
     .filter((i) => (inspected.get(i.id) ?? 0) > 0)
     .map((i) => ({ item: i, quantity: inspected.get(i.id)! }));
   const pieces = lines.reduce((a, l) => a + l.quantity, 0);
-  const fobTotal = lines.every((l) => l.item.unitPrice !== null)
-    ? lines.reduce((a, l) => a + l.item.unitPrice! * l.quantity, 0)
-    : null;
   const backing = await store.create("requests", {
     ...REQUEST_EXTRA_DEFAULTS,
     customerId: original.customerId,
@@ -264,14 +264,16 @@ async function createSplitOrder(
   const split = await store.create("orders", {
     ...ORDER_EXTRA_DEFAULTS,
     ...(original.portalOnly ? { portalOnly: true } : {}),
-    number: await store.nextNumber("order_number"),
+    // O número é o do pedido: a inspeção não é outro pedido (dono, 23/12/2026).
+    number: original.number,
     requestId: backing.id,
     customerId: original.customerId,
     supplierId: original.supplierId,
     lineId: original.lineId,
     status: original.status,
     currentStageId: null,
-    fobTotal,
+    // O valor é do pedido (os itens guardam o preço): não soma em dobro.
+    fobTotal: null,
     fobCurrency: original.fobCurrency,
     sellPrice: null,
     sellCurrency: null,
@@ -353,6 +355,17 @@ async function createSplitOrder(
         submittedAt: req.submittedAt,
         note: req.note,
       });
+    }
+    // O que vem antes do Booking é do pedido: o item ainda aberto (o modelo
+    // de hoje pode ter um que o pedido não tinha) não nasce na inspeção.
+    const { milestoneOfItem, orderHasMilestone } =
+      await import("@/lib/milestone-release");
+    for (const req of await store.list("requirements", {
+      filter: { orderId: split.id },
+    })) {
+      const key = milestoneOfItem(req);
+      if (key && req.status !== "done" && !orderHasMilestone(fresh, key))
+        await store.remove("requirements", req.id);
     }
   });
   return (await store.get("orders", split.id)) ?? split;
@@ -517,10 +530,13 @@ async function reopenOriginal(original: Order, done: ReadonlySet<string>) {
     });
 }
 
-/** Nada mais falta: o original fica parado, todo dividido em inspeções. */
-async function parkOriginal(user: User | null, original: Order, part: number) {
+/** Nada mais falta inspecionar: do Booking em diante, quem anda são as inspeções. */
+async function finishOriginal(
+  user: User | null,
+  original: Order,
+  part: number,
+) {
   await getStore().update("orders", original.id, {
-    held: true,
     splitDoneAt: new Date().toISOString(),
   });
   await audit(
@@ -528,8 +544,64 @@ async function parkOriginal(user: User | null, original: Order, part: number) {
     "order.inspection_split_done",
     "order",
     original.id,
-    `Pedido #${original.number}: tudo inspecionado em ${part} parte(s); o pedido fica parado e as partes seguem`,
+    `Pedido #${original.number}: tudo inspecionado em ${part} inspeção(ões); cada uma segue do Booking ao recebimento`,
   );
+}
+
+/**
+ * As datas do embarque e da entrega acontecem nas inspeções, mas as parcelas
+ * do Supplier são do pedido: quando todas as inspeções passam pelo item, ele
+ * fica feito no pedido também, com a data da última.
+ */
+export async function mirrorInspectionDates(orderId: string): Promise<void> {
+  const store = getStore();
+  const original = await store.get("orders", orderId);
+  if (!original?.splitDoneAt || original.status === "CANCELLED") return;
+  const live = (await splitsOf(orderId)).filter(
+    (o) => o.status !== "CANCELLED",
+  );
+  if (!live.length) return;
+  const { SCHEDULE_REQUIREMENT_KEYS, LEGACY_PAYMENT_KEYS } =
+    await import("./supplier-terms");
+  const keys = SCHEDULE_REQUIREMENT_KEYS.filter(
+    (k) => !LEGACY_PAYMENT_KEYS.includes(k),
+  );
+  const [own, theirs] = await Promise.all([
+    store.list("requirements", { filter: { orderId, key: keys } }),
+    store.list("requirements", {
+      filter: { orderId: live.map((o) => o.id), key: keys },
+    }),
+  ]);
+  const last = (values: Array<string | null | undefined>) =>
+    values
+      .filter((v): v is string => !!v)
+      .sort()
+      .at(-1) ?? null;
+  for (const req of own) {
+    if (req.status === "done") continue;
+    const rows = theirs.filter((r) => r.key === req.key);
+    if (
+      rows.some((r) => r.status !== "done") ||
+      live.some((o) => !rows.some((r) => r.orderId === o.id))
+    )
+      continue;
+    await store.update("requirements", req.id, {
+      status: "done",
+      value: last(rows.map((r) => r.value)),
+      submittedAt: last(rows.map((r) => r.submittedAt ?? r.updatedAt)),
+    });
+  }
+}
+
+/** Todas as inspeções do pedido foram recebidas: ele pode encerrar. */
+export async function allInspectionsClosed(
+  order: Pick<Order, "id" | "status">,
+): Promise<boolean> {
+  if (order.status === "CLOSED" || order.status === "CANCELLED") return false;
+  const live = (await splitsOf(order.id)).filter(
+    (o) => o.status !== "CANCELLED",
+  );
+  return live.length > 0 && live.every((o) => o.status === "CLOSED");
 }
 
 /** Quanto do item ainda falta inspecionar (para a tela). */

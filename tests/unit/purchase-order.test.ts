@@ -1332,7 +1332,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(view.progress.approvedAll).toBe(true);
   });
 
-  it("inspeção parcial: a parte inspecionada vira um pedido do portal; o resto volta para a inspeção", async () => {
+  it("inspeções N×1 com o pedido: cada uma vai do Booking ao recebimento; o que falta fica no pedido", async () => {
     // Dono, 21/12/2026 (docs/FREIGHT_BOOKING.md, "Inspeção parcial").
     const store = getStore();
     const terms = await import("@/lib/services/supplier-terms");
@@ -1497,6 +1497,29 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(first).toBeTruthy();
     expect(first.inspectionPart).toBe(1);
     expect(first.sankhyaCode ?? null).toBe(null);
+    // Não é outro pedido: o número é o do pedido e nada dele se soma.
+    expect(first.number).toBe(order.number);
+    expect(first.fobTotal ?? null).toBe(null);
+    const keysOf = async (orderId: string) =>
+      (await store.list("order_milestones", { filter: { orderId } })).map(
+        (m) => m.key,
+      );
+    const { INSPECTION_MILESTONES, milestoneOfItem } =
+      await import("@/lib/milestone-release");
+    // Só tem os passos dela: nada da Arte nem da Produção fica aberto.
+    expect(
+      (await keysOf(first.id)).filter(
+        (k) => !(INSPECTION_MILESTONES as readonly string[]).includes(k),
+      ),
+    ).toEqual([]);
+    expect(
+      (await requirementsOf(first.id)).filter((q) => {
+        const key = milestoneOfItem(q);
+        return (
+          q.status !== "done" && key && !INSPECTION_MILESTONES.includes(key)
+        );
+      }),
+    ).toEqual([]);
     const firstPieces = await pieces(first.id);
     expect(firstPieces).toBeGreaterThan(0);
     expect(firstPieces).toBeLessThan(total);
@@ -1601,7 +1624,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const resent = (await sheet.inspectionSheetView(admin, order.id))!;
     expect(resent.lines.every((l) => l.row.status === "approved")).toBe(true);
 
-    // 2ª inspeção: o resto inteiro; vira a 2ª parte e o original para.
+    // 2ª inspeção: o resto inteiro. Do Booking em diante, só as inspeções.
     await inspect(false, false);
     const all = await splits();
     expect(all.map((o) => o.inspectionPart)).toEqual([1, 2]);
@@ -1617,15 +1640,51 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         .reduce((a, c) => a + c.quantity, 0);
     expect(byColor("Azul")).toBe(azul);
     expect(byColor("Rosa")).toBe(colored.quantity - azul);
-    const parked = (await store.get("orders", order.id))!;
-    expect(parked.held).toBe(true);
-    expect(parked.splitDoneAt).toBeTruthy();
+    expect(all.map((o) => o.number)).toEqual([order.number, order.number]);
+    const finished = (await store.get("orders", order.id))!;
+    expect(finished.held ?? null).toBe(null);
+    expect(finished.splitDoneAt).toBeTruthy();
+    expect(
+      (await keysOf(order.id)).filter((k) =>
+        (INSPECTION_MILESTONES as readonly string[]).includes(k),
+      ),
+    ).toEqual([]);
+    expect((await milestone(all[1].id, "booking"))?.status).toBe("active");
     expect(await progressNow()).toEqual({
       state: "done",
       parts: 2,
       pieces: total,
       total,
     });
+
+    // O pedido encerra com todas as inspeções recebidas, não antes.
+    const { syncMilestones } = await import("@/lib/services/order-milestones");
+    const statusOf = async (id: string) =>
+      (await store.get("orders", id))!.status;
+    const receive = async (id: string) => {
+      for (const q of await requirementsOf(id))
+        if (q.status !== "done")
+          await store.update("requirements", q.id, {
+            status: "done",
+            submittedAt: new Date().toISOString(),
+          });
+      await syncMilestones(id);
+    };
+    await syncMilestones(order.id);
+    expect(await statusOf(order.id)).not.toBe("CLOSED");
+    await receive(all[0].id);
+    expect(await statusOf(all[0].id)).toBe("CLOSED");
+    expect(await statusOf(order.id)).not.toBe("CLOSED");
+    // As parcelas do Supplier esperam a última inspeção entregue.
+    const { orderPayable } = await import("@/lib/services/supplier-terms");
+    const balance = async (id: string) =>
+      (await orderPayable((await store.get("orders", id))!)).schedule
+        .installments;
+    expect((await balance(order.id)).at(-1)?.dueDate ?? null).toBe(null);
+    expect(await balance(all[0].id)).toEqual([]);
+    await receive(all[1].id);
+    expect((await balance(order.id)).at(-1)?.dueDate).toBeTruthy();
+    expect(await statusOf(order.id)).toBe("CLOSED");
   });
 
   it("container na origem e o rastreio diário do Comex interno (R19 a R26)", async () => {

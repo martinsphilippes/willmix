@@ -2293,10 +2293,16 @@
       ],
       "indexes": [
         {
-          "key": "number_unique",
+          "key": "number_order_unique",
           "type": "unique",
           "columns": ["number"],
           "orders": ["ASC"]
+        },
+        {
+          "key": "inspection_part_unique",
+          "type": "unique",
+          "columns": ["splitOfOrderId", "inspectionPart"],
+          "orders": ["ASC", "ASC"]
         },
         {
           "key": "by_payment_plan",
