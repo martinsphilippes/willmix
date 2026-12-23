@@ -314,6 +314,7 @@ alter table public."orders" add column if not exists "sampleOrder" boolean;
 alter table public."orders" add column if not exists "sampleIndex" bigint;
 alter table public."orders" add column if not exists "sampleUrgent" boolean;
 alter table public."orders" add column if not exists "sampleEtd" text;
+alter table public."orders" add column if not exists "sampleReleasedAt" timestamptz;
 alter table public."orders" add column if not exists "splitOfOrderId" text;
 alter table public."orders" add column if not exists "inspectionPart" bigint;
 alter table public."orders" add column if not exists "splitDoneAt" timestamptz;
