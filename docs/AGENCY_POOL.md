@@ -84,4 +84,4 @@ A foto comercial de um pedido, enviada no passo Artwork (docs/INSPECTION_SHEET.m
 
 Pendências: `photo_request` (quem está com a foto) e `photo_request_review` (quem aprova). Código: `src/lib/services/commercial-photo-request.ts`, `src/app/app/actions/commercial-photo-request.ts`, `src/app/app/products/_components/commercial-photo-request-card.tsx`; tabela `commercial_photo_requests`; textos `src/i18n/modules/photo-request.ts`; o job `/api/jobs/agency-locks` vence o prazo e reenvia ao Sankhya. Testes: `tests/unit/commercial-photo-request.test.ts`, `tests/e2e/commercial-photo-request.spec.ts`.
 
-Na mesma aba, cada foto diz de onde veio ("Sankhya" ou "Portal") e se é de um tipo que conta para as 5 da Ficha mestre.
+Na mesma aba, cada foto e vídeo do produto diz a etapa de onde veio (docs/PRODUCT_MEDIA.md) e se é de um tipo que conta para as 5 da Ficha mestre.

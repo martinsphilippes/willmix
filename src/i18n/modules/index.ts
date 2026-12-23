@@ -222,6 +222,7 @@ import * as inquiryOrder from "./inquiry-order";
 import * as registrationLock from "./registration-lock";
 import * as agencyPool from "./agency-pool";
 import * as photoRequest from "./photo-request";
+import * as productMedia from "./product-media";
 import * as freightBooking from "./freight-booking";
 import * as deliveryDates from "./delivery-dates";
 import * as freightClosing from "./freight-closing";
@@ -444,6 +445,7 @@ export const modulesPt = {
   ...registrationLock.pt,
   ...agencyPool.pt,
   ...photoRequest.pt,
+  ...productMedia.pt,
   ...freightBooking.pt,
   ...deliveryDates.pt,
   ...freightClosing.pt,
@@ -670,6 +672,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...registrationLock.en,
   ...agencyPool.en,
   ...photoRequest.en,
+  ...productMedia.en,
   ...freightBooking.en,
   ...deliveryDates.en,
   ...freightClosing.en,
@@ -896,6 +899,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...registrationLock.zh,
   ...agencyPool.zh,
   ...photoRequest.zh,
+  ...productMedia.zh,
   ...freightBooking.zh,
   ...deliveryDates.zh,
   ...freightClosing.zh,

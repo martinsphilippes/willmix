@@ -32,10 +32,6 @@ export const pt = {
   "photoRequest.sankhya.noCode":
     "O produto ainda não tem o código do Sankhya; a foto vai quando ele tiver.",
   "photoRequest.sankhya.send": "Enviar ao Sankhya agora",
-  "photoRequest.origin.sankhya": "Sankhya",
-  "photoRequest.origin.portal": "Portal",
-  "photoRequest.origin.legend":
-    'Cada foto diz de onde veio: "Sankhya" é a cópia do cadastro do Sankhya, atualizada todo dia; "Portal" foi enviada aqui. "Ficha mestre" marca as que contam para as 5 fotos da Ficha mestre.',
   "photoRequest.origin.sheet": "Ficha mestre",
   "photoRequest.pool.title": "Fotos comerciais sem pedido ({n})",
   "photoRequest.pool.hint":
@@ -135,10 +131,6 @@ export const en = {
   "photoRequest.sankhya.noCode":
     "The product has no Sankhya code yet; the photo will be sent once it has one.",
   "photoRequest.sankhya.send": "Send to Sankhya now",
-  "photoRequest.origin.sankhya": "Sankhya",
-  "photoRequest.origin.portal": "Portal",
-  "photoRequest.origin.legend":
-    'Each photo says where it came from: "Sankhya" is a copy from the Sankhya record, updated daily; "Portal" was uploaded here. "Master sheet" marks those that count towards the 5 Master sheet photos.',
   "photoRequest.origin.sheet": "Master sheet",
   "photoRequest.pool.title": "Commercial photos without an order ({n})",
   "photoRequest.pool.hint":
@@ -238,10 +230,6 @@ export const zh = {
   "photoRequest.sankhya.noCode":
     "产品尚无 Sankhya 编码；获得编码后将发送照片。",
   "photoRequest.sankhya.send": "立即发送至 Sankhya",
-  "photoRequest.origin.sankhya": "Sankhya",
-  "photoRequest.origin.portal": "门户",
-  "photoRequest.origin.legend":
-    "每张照片都标明来源：“Sankhya”为 Sankhya 档案的副本，每日更新；“门户”为在此上传。“主资料”标记计入主资料 5 张必需照片的图片。",
   "photoRequest.origin.sheet": "主资料",
   "photoRequest.pool.title": "无订单的商业图（{n}）",
   "photoRequest.pool.hint":
