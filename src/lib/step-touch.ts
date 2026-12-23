@@ -415,6 +415,8 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
     "Uma Solicitação de Booking: os pedidos abrem no passo Booking, onde conta o 1º acesso",
   "orders/agency-pool/page.tsx":
     "Bolsão das agências: a lista dos pedidos sem agência e as travas (o 1º acesso conta na tela do pedido no passo Artwork)",
+  "orders/agency-pool/photo/[id]/page.tsx":
+    "Foto comercial pedida na ficha do produto: sem pedido, não há 1º acesso para contar",
   "orders/[id]/page.tsx":
     "Página do pedido: só acompanha (as ações ficam nas telas dos passos; dono, 06/12/2026)",
   "orders/[id]/die-cut/page.tsx": "Endereço antigo: só leva ao passo Embalagem",

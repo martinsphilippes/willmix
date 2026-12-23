@@ -80,6 +80,7 @@ export function ProductFormCards({
   status,
   sourcing,
   features = null,
+  showsLook = true,
 }: {
   t: Translate;
   /** O produto (no "Novo produto", um em branco). */
@@ -109,6 +110,11 @@ export function ProductFormCards({
    * Fornecedor e negociação, no espaço ao lado do quadro Produto.
    */
   features?: ReactNode;
+  /**
+   * Material, Pantone e Cor no quadro Produto. Na ficha do produto com o
+   * código do Sankhya eles ficam só em Características (dono, 22/12/2026).
+   */
+  showsLook?: boolean;
 }) {
   return (
     <div className="grid items-start gap-2 lg:grid-cols-2">
@@ -199,18 +205,20 @@ export function ProductFormCards({
               }}
             />
           </FieldRow>
-          <FieldRow
-            label={t("catalog.material")}
-            size="md"
-            {...sheetRequired("material")}
-          >
-            <Input
-              name="material"
-              maxLength={120}
-              defaultValue={product.material ?? ""}
-              dense
-            />
-          </FieldRow>
+          {showsLook ? (
+            <FieldRow
+              label={t("catalog.material")}
+              size="md"
+              {...sheetRequired("material")}
+            >
+              <Input
+                name="material"
+                maxLength={120}
+                defaultValue={product.material ?? ""}
+                dense
+              />
+            </FieldRow>
+          ) : null}
           <FieldRow label={t("catalog.brand")} size="md">
             <Input
               name="brand"
@@ -219,49 +227,53 @@ export function ProductFormCards({
               dense
             />
           </FieldRow>
-          <FieldRow
-            label={t("catalog.pantone")}
-            size="full"
-            hint={t("pantone.productHint")}
-          >
-            <PantonePicker
-              name="colorPantones"
-              initial={pantones}
-              max={MAX_PANTONE_PER_SHEET}
-              syncName="color"
-              syncMax={60}
-              labels={{
-                search: t("pantone.search"),
-                scaleAll: t("pantone.scale.all"),
-                scales: {
-                  C: t("pantone.scale.C"),
-                  U: t("pantone.scale.U"),
-                  M: t("pantone.scale.M"),
-                  P: t("pantone.scale.P"),
-                  TCX: t("pantone.scale.TCX"),
-                },
-                loading: t("pantone.loading"),
-                none: t("pantone.none"),
-                more: t("pantone.more"),
-                remove: t("pantone.remove"),
-                max: t("pantone.max"),
-                empty: t("pantone.empty"),
-              }}
-            />
-          </FieldRow>
-          {/* Cor depois do Pantone: as cores escolhidas já entram no texto. */}
-          <FieldRow
-            label={t("catalog.color")}
-            size="md"
-            {...sheetRequired("colorAssortment")}
-          >
-            <Input
-              name="color"
-              maxLength={60}
-              defaultValue={product.color ?? ""}
-              dense
-            />
-          </FieldRow>
+          {showsLook ? (
+            <>
+              <FieldRow
+                label={t("catalog.pantone")}
+                size="full"
+                hint={t("pantone.productHint")}
+              >
+                <PantonePicker
+                  name="colorPantones"
+                  initial={pantones}
+                  max={MAX_PANTONE_PER_SHEET}
+                  syncName="color"
+                  syncMax={60}
+                  labels={{
+                    search: t("pantone.search"),
+                    scaleAll: t("pantone.scale.all"),
+                    scales: {
+                      C: t("pantone.scale.C"),
+                      U: t("pantone.scale.U"),
+                      M: t("pantone.scale.M"),
+                      P: t("pantone.scale.P"),
+                      TCX: t("pantone.scale.TCX"),
+                    },
+                    loading: t("pantone.loading"),
+                    none: t("pantone.none"),
+                    more: t("pantone.more"),
+                    remove: t("pantone.remove"),
+                    max: t("pantone.max"),
+                    empty: t("pantone.empty"),
+                  }}
+                />
+              </FieldRow>
+              {/* Cor depois do Pantone: as cores escolhidas já entram no texto. */}
+              <FieldRow
+                label={t("catalog.color")}
+                size="md"
+                {...sheetRequired("colorAssortment")}
+              >
+                <Input
+                  name="color"
+                  maxLength={60}
+                  defaultValue={product.color ?? ""}
+                  dense
+                />
+              </FieldRow>
+            </>
+          ) : null}
           <FieldRow label={t("catalog.dimensions")} size="full">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
               <span>{t("catalog.length")}</span>

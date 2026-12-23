@@ -7,7 +7,12 @@ import { cutAtSeparator } from "@/lib/pantone/color-text";
 import { assertWellmix, ForbiddenError } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { assertScreen } from "@/lib/auth/screens";
-import { getStore, MEASUREMENT_KINDS, PHOTO_KINDS } from "@/lib/db";
+import {
+  getStore,
+  MEASUREMENT_KINDS,
+  PHOTO_KINDS,
+  type Product,
+} from "@/lib/db";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { audit } from "@/lib/services/audit";
 import { parsePriceTiers } from "@/lib/services/opportunities";
@@ -86,8 +91,16 @@ type SheetInput = z.infer<typeof sheetSchema>;
  */
 function readSheetForm(
   form: FormData,
-  before: { brand?: string | null; notesToEcommerce?: boolean | null } | null,
+  before: Partial<
+    Pick<
+      Product,
+      "brand" | "notesToEcommerce" | "material" | "color" | "pantone"
+    >
+  > | null,
 ): SheetInput {
+  // Campo que o formulário não manda fica como estava.
+  const kept = (key: "material" | "brand" | "color" | "pantone") =>
+    form.has(key) ? str(form, key) || null : (before?.[key] ?? null);
   return sheetSchema.parse({
     name: str(form, "name"),
     lineId: str(form, "lineId"),
@@ -104,13 +117,12 @@ function readSheetForm(
       : null,
     moq: num(form, "moq"),
     negotiatedAt: dateField(form, "negotiatedAt"),
-    material: str(form, "material") || null,
+    // Material e cor: na ficha com Características, saem de lá (abaixo).
+    material: kept("material"),
     // Marca (TGFPRO.MARCA): sem o campo no envio, fica como estava.
-    brand: form.has("brand")
-      ? str(form, "brand") || null
-      : (before?.brand ?? null),
-    color: str(form, "color") || null,
-    pantone: str(form, "pantone") || null,
+    brand: kept("brand"),
+    color: kept("color"),
+    pantone: kept("pantone"),
     lengthCm: num(form, "lengthCm"),
     widthCm: num(form, "widthCm"),
     heightCm: num(form, "heightCm"),
@@ -307,6 +319,17 @@ export async function updateProductSheetAction(form: FormData) {
         throw new Error("supplier_not_found");
     }
     const next = sheetValues(form, parsed);
+    // Material, cor e Pantone só em Características (dono, 22/12/2026): o que
+    // o quadro manda ao Sankhya também fica nas colunas do portal, que a
+    // especificação, a folha do pedido e o briefing da arte leem.
+    if (typed && !form.has("material")) {
+      const { featureLook } = await import("@/lib/product-features");
+      const look = featureLook(typed.base, typed.next);
+      Object.assign(next, look);
+      // As cores do seletor antigo não contradizem o Pantone de agora.
+      if ("pantone" in look && product.colorPantones?.length)
+        next.colorPantones = null;
+    }
     const cbm = next.cbm;
     // Formulário sem a caixa e produto que nunca a teve: a coluna não é gravada.
     if (next.notesToEcommerce === null)
