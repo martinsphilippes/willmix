@@ -133,7 +133,7 @@ export const pt = {
     "{count} produto(s) enviado(s) para validar; {alerts} com valores fora da tolerância (enviados assim mesmo).",
   "commercialPhoto.title": "Foto comercial (agência)",
   "commercialPhoto.hint":
-    "Além do artwork, a agência envia a foto comercial padrão do produto (feita depois de 7 dias de produção). Ela vira a foto 7 da inspeção, para conferir se é o mesmo produto. Não segura este passo.",
+    "Além do artwork, a agência envia a foto comercial padrão do produto (feita depois de 7 dias de produção). Ela vira a foto 7 da inspeção, para conferir se é o mesmo produto. Não segura o pedido, mas quem fez a arte só inicia outro trabalho depois de enviá-la.",
   "commercialPhoto.empty": "A agência ainda não enviou a foto comercial.",
   "commercialPhoto.sent": "Enviada",
   "commercialPhoto.waiting": "Aguardando a agência",
@@ -284,7 +284,7 @@ export const en: Record<keyof typeof pt, string> = {
     "{count} product(s) sent for validation; {alerts} with values outside the tolerance (sent anyway).",
   "commercialPhoto.title": "Commercial photo (agency)",
   "commercialPhoto.hint":
-    "Besides the artwork, the agency sends the product's standard commercial photo (made after 7 days of production). It becomes photo 7 of the inspection, to check it is the same product. It does not hold this step.",
+    "Besides the artwork, the agency sends the standard commercial photo of the product (taken after 7 days of production). It becomes photo 7 of the inspection, to check it is the same product. It does not hold the order, but whoever made the artwork can only start another job after sending it.",
   "commercialPhoto.empty": "The agency has not sent the commercial photo yet.",
   "commercialPhoto.sent": "Sent",
   "commercialPhoto.waiting": "Waiting for the agency",
@@ -420,7 +420,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "{count} 个产品已提交审核；其中 {alerts} 个数值超出容差（已强制提交）。",
   "commercialPhoto.title": "商业照片（设计公司）",
   "commercialPhoto.hint":
-    "除了 artwork，设计公司还需上传产品的标准商业照片（生产 7 天后拍摄）。它将作为验货的照片 7，用于确认是同一产品。不影响本步骤进度。",
+    "除设计稿外，设计公司还需提交产品的标准商业照片（生产 7 天后拍摄）。它将作为验货的第 7 张照片，用于核对是否为同一产品。它不影响订单进度，但完成设计稿的人员须提交后才能开始其他任务。",
   "commercialPhoto.empty": "设计公司尚未上传商业照片。",
   "commercialPhoto.sent": "已上传",
   "commercialPhoto.waiting": "等待设计公司",

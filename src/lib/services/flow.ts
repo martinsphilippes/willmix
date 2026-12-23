@@ -1619,6 +1619,27 @@ export const flowPartnerAllFor = cache(
           );
       }
     }
+    // Documentos do embarque (dono, 23/12/2026): o check list, o packing list,
+    // a invoice e o BL também contam no passo de quem os faz.
+    if (mine.has("production/cargo-docs")) {
+      const { shippingDocTasks } = await import("./shipping-docs");
+      for (const task of await shippingDocTasks(user))
+        add(
+          "production/cargo-docs",
+          task.order.id,
+          {
+            kind: "case",
+            title: {
+              title: `shippingDocs.task.${task.kind}.title`,
+              detail: task.redo
+                ? "shippingDocs.task.redo.detail"
+                : `shippingDocs.task.${task.kind}.detail`,
+              values: { n: String(task.order.number) },
+            },
+          },
+          task.order.updatedAt ?? null,
+        );
+    }
     // Pedido → Pedidos é a lista dos pedidos do parceiro (dono, 17/12/2026:
     // a tela do fornecedor ficava vazia sem nada aberto dele no passo, e a
     // lista antiga de /app/orders saiu): todos os pedidos em andamento que

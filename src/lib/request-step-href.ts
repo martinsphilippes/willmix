@@ -50,19 +50,20 @@ export function requestStepHref(
       return can.strategy
         ? `/app/purchase-strategy?tab=open${step.decisionId ? `#decision-${enc(step.decisionId)}` : ""}`
         : null;
-    // Cotação de compra: o quadro dela (responder, escolher, aprovar).
+    // Cotação de compra: o quadro dela (responder, decidir).
     case "quote_answer":
     case "quote_choose":
     case "quote_empty":
-    case "quote_approve":
       return can.quotes && step.quoteId
         ? `/app/purchase-quotes/${enc(step.quoteId)}`
         : null;
     // Gerar o pedido de compra: a tela de criação do pedido da consulta.
     case "purchase_order":
-      return can.quotes && step.supplierRequestId
-        ? `/app/supplier-requests/${enc(step.supplierRequestId)}/order`
-        : null;
+      if (!can.quotes) return null;
+      if (step.supplierRequestId)
+        return `/app/supplier-requests/${enc(step.supplierRequestId)}/order`;
+      // Os pedidos ainda sendo criados pelo portal: o quadro deles.
+      return step.quoteId ? `/app/purchase-quotes/${enc(step.quoteId)}` : null;
     // Pedido gerado: o pedido, com a etapa atual e os itens dela.
     case "order":
       return can.orders && request.orderId

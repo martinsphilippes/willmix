@@ -79,6 +79,9 @@ export async function proposeQuoteCounter(
   const quote = await store.get("purchase_quotes", quoteId);
   if (!quote) throw new PurchaseQuoteError("not_found");
   if (quote.status !== "open") throw new PurchaseQuoteError("quote_closed");
+  // Com os preços campeões enviados, a contraproposta é a do portal (dono,
+  // 23/12/2026).
+  if (quote.round) throw new PurchaseQuoteError("quote_round_started");
   const item = quote.items.find((i) => i.productId === input.productId);
   if (!item) throw new PurchaseQuoteError("not_found");
   // Sem "Ver preço de compra", a Wellmix propõe MOQ, prazo e FOB/EXW.

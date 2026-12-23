@@ -151,7 +151,7 @@ describe("encomenda: a ação e quem está com a vez", () => {
     ).toEqual({ key: "strategy", who: "wellmix" });
   });
 
-  it("cotação: no prazo é do fornecedor; depois a Wellmix escolhe, decide ou aprova", () => {
+  it("cotação: no prazo é do fornecedor; depois a Wellmix decide; decidida, é o pedido", () => {
     expect(
       step({ purchase: quote({ status: "open", phase: "answering" }) }),
     ).toEqual({ key: "quote_answer", who: "supplier" });
@@ -162,8 +162,8 @@ describe("encomenda: a ação e quem está com a vez", () => {
       step({ purchase: quote({ status: "open", phase: "empty" }) }),
     ).toEqual({ key: "quote_empty", who: "wellmix" });
     expect(
-      step({ purchase: quote({ status: "chosen", phase: "choose" }) }),
-    ).toEqual({ key: "quote_approve", who: "wellmix" });
+      step({ purchase: quote({ status: "open", phase: "placing" }) }),
+    ).toEqual({ key: "purchase_order", who: "wellmix" });
   });
 
   it("vencedora aprovada: negociação (com a contraproposta), amostragem e pedido", () => {
@@ -262,7 +262,6 @@ describe("encomenda: a ação e quem está com a vez", () => {
       "quote_answer",
       "quote_choose",
       "quote_empty",
-      "quote_approve",
       "supplier_answer",
       "supplier_decide",
       "sampling_send",

@@ -82,6 +82,10 @@ export type PurchaseRoundsError =
  * Rodadas do pedido pai a partir dos produtos do pedido. Sem programação em
  * nenhum: nulo (pedido de sempre). Com programação, todos precisam ter a
  * mesma (datas iguais); cada rodada leva as peças de cada produto.
+ *
+ * `mergeDates` (dono, 23/12/2026; a Pre-order que nasceu da Pre-order de
+ * compra): as datas diferentes se juntam num pedido só, uma entrega por data,
+ * com os produtos daquela data. Produto sem data vai na 1ª entrega.
  */
 export function buildPurchaseRounds(
   lines: Array<{
@@ -89,10 +93,14 @@ export function buildPurchaseRounds(
     schedule: RequestSchedule | null;
     /** Variações de cor da solicitação: as peças de cada cor por rodada. */
     colorPlan?: ColorPlan | null;
+    /** Peças do produto sem programação (`mergeDates`). */
+    quantity?: number;
   }>,
+  options: { mergeDates?: boolean } = {},
 ): { rounds: PurchaseRound[] | null } | { error: PurchaseRoundsError } {
   const scheduled = lines.filter((l) => l.schedule?.items.length);
   if (!scheduled.length) return { rounds: null };
+  if (options.mergeDates) return mergedRounds(lines);
   if (scheduled.length !== lines.length)
     return { error: "purchase_order_schedule_mixed" };
   const base = scheduled[0].schedule!;
@@ -119,6 +127,53 @@ export function buildPurchaseRounds(
   )
     return { error: "purchase_order_schedule_qty" };
   return { rounds };
+}
+
+/** Uma entrega por data, com os produtos que têm peças naquela data. */
+function mergedRounds(
+  lines: Parameters<typeof buildPurchaseRounds>[0],
+): { rounds: PurchaseRound[] } | { error: PurchaseRoundsError } {
+  const byDate = new Map<string, PurchaseRound["items"]>();
+  const put = (date: string, item: PurchaseRound["items"][number]) => {
+    const items = byDate.get(date) ?? [];
+    const same = items.find((i) => i.productId === item.productId);
+    if (same && !same.colors && !item.colors) same.quantity += item.quantity;
+    else items.push(item);
+    byDate.set(date, items);
+  };
+  for (const l of lines) {
+    const count = l.schedule?.items.length ?? 0;
+    for (let i = 0; i < count; i++) {
+      const quantity = Math.round(l.schedule!.items[i].quantity);
+      if (!Number.isFinite(quantity) || quantity < 0)
+        return { error: "purchase_order_schedule_qty" };
+      if (!quantity) continue;
+      const colors = colorsOfRound(l.colorPlan, i);
+      put(roundDate(l.schedule!, i), {
+        productId: l.productId,
+        quantity,
+        ...(colors ? { colors } : {}),
+      });
+    }
+  }
+  const dates = [...byDate.keys()].sort();
+  if (!dates.length) return { error: "purchase_order_schedule_qty" };
+  for (const l of lines) {
+    if (l.schedule?.items.length) continue;
+    const quantity = Math.round(l.quantity ?? 0);
+    if (!Number.isFinite(quantity) || quantity <= 0)
+      return { error: "purchase_order_schedule_qty" };
+    put(dates[0], { productId: l.productId, quantity });
+  }
+  return {
+    rounds: dates.map((date, i) => ({
+      index: i + 1,
+      expectedAt: date,
+      items: byDate.get(date)!,
+      orderId: null,
+      createdAt: null,
+    })),
+  };
 }
 
 /** O pedido é pai de uma programação de compra. */

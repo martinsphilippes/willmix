@@ -357,6 +357,7 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   art_review: "order/art",
   // Foto comercial sem pedido (docs/AGENCY_POOL.md).
   photo_request: "order/art",
+  order_photo: "order/art",
   photo_request_review: "order/art",
   cert_step: "order/certification",
   cert_validate: "order/certification",
@@ -405,7 +406,6 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   purchase_quote_choose: "new-product/negotiations",
   purchase_quote_inner: "new-product/negotiations",
   purchase_quote_empty: "new-product/negotiations",
-  purchase_quote_approve: "new-product/negotiations",
   product_registration: "new-product/registration",
   product_registration_video: "new-product/registration",
   // Ficha técnica corrigida pelo fornecedor: o Cadastro, em Cadastros → Produtos.
@@ -741,8 +741,9 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
     "delivery/channel",
     "delivery/invoice",
   ],
-  // Etapa de embarque (data, ETA, navio, BL).
-  shipping_line: ["production/shipment"],
+  // O BL, conferido com a invoice (docs/SHIPPING_DOCS.md), e a etapa de
+  // embarque (data, ETA, navio).
+  shipping_line: ["production/cargo-docs", "production/shipment"],
   // Transporte e entrega.
   carrier: ["delivery/logistics", "delivery/delivery"],
   // Recebe as amostras e devolve (R14/R15).
@@ -759,9 +760,30 @@ export function partnerStepsOf(role: string): FlowStep[] {
  * A lista de pedidos de cada login (dono, 17/12/2026): quem tem o passo
  * Pedidos no menu (a Wellmix e o fornecedor) vê os pedidos em Pedido →
  * Pedidos (`/app/flow/order/orders`); a lista antiga (`/app/orders`) segue
- * só para quem não tem o passo (o cliente e os outros parceiros).
+ * só para o cliente e o jurídico, que não têm passos.
  */
 export const FLOW_ORDERS_HREF = "/app/flow/order/orders";
+
+/**
+ * Parceiros com passos e sem o passo Pedidos (dono, 23/12/2026): o "Pedidos"
+ * saiu do menu deles e a lista, com os concluídos, é a aba "Todos os
+ * pedidos" de cada passo. A agência tem só os trabalhos do Artwork.
+ */
+export const hasOrdersTab = (role: string): boolean => {
+  const steps = partnerStepsOf(role);
+  return (
+    role !== "agency" &&
+    steps.length > 0 &&
+    !steps.some((s) => stepId(s) === "order/orders")
+  );
+};
+
+/** Onde fica essa aba (o Booking do agente de carga tem a tela própria). */
+export const ordersTabStep = (role: string): FlowStep | null =>
+  hasOrdersTab(role)
+    ? (partnerStepsOf(role).find((s) => stepId(s) !== "production/booking") ??
+      null)
+    : null;
 
 export function usesFlowOrders(
   user: Pick<User, "role">,

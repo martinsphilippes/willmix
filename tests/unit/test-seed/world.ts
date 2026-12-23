@@ -8,6 +8,7 @@ import {
   TEST_PARTIES,
   testCatalogRows,
   testLoginId,
+  TEST_AGENCY_MATES,
   testLoginRows,
   testPartyId,
   testPartyRows,
@@ -109,6 +110,8 @@ export async function buildWorld(): Promise<World> {
   };
   const ext: Record<string, User> = {};
   for (const p of TEST_PARTIES) ext[p.key] = await user(p.view);
+  for (const [i, view] of TEST_AGENCY_MATES.entries())
+    ext[`agency_mate_${i + 1}`] = await user(view);
   const team: Record<string, User> = {};
   for (const f of WELLMIX_FUNCTIONS) team[f] = await user(`fn:${f}`);
   const [admin] = await db.list("users", { filter: { role: "admin" } });

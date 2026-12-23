@@ -128,3 +128,51 @@ test("quem não está na lista não vê o Guia", async ({ page }) => {
   await page.goto("/app/training");
   await expect(page.locator("[data-guide-training]")).toHaveCount(0);
 });
+
+test("o balão arrasta, fica na tela e guarda a posição", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1366, height: 820 });
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app");
+  const button = page.locator("[data-guide-button]");
+  await expect(button).toBeVisible();
+  const b0 = (await button.boundingBox())!;
+  // Arrastar o botão não abre o painel.
+  await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b0.x - 300, b0.y - 200, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('[data-guide-panel="open"]')).toHaveCount(0);
+  const b1 = (await button.boundingBox())!;
+  expect(b0.x - b1.x).toBeGreaterThan(250);
+  expect(b0.y - b1.y).toBeGreaterThan(150);
+  // Um toque abre; o painel acompanha e arrasta pelo cabeçalho.
+  await button.click();
+  const panel = page.locator('[data-guide-panel="open"]');
+  await expect(panel).toBeVisible();
+  const header = panel.locator("[data-guide-drag]");
+  const h0 = (await header.boundingBox())!;
+  await page.mouse.move(h0.x + 40, h0.y + h0.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h0.x - 4000, h0.y - 4000, { steps: 8 });
+  await page.mouse.up();
+  const p = (await panel.boundingBox())!;
+  // Preso à tela: não sai pela esquerda nem pelo alto.
+  expect(p.x).toBeGreaterThanOrEqual(0);
+  expect(p.y).toBeGreaterThanOrEqual(0);
+  // A posição fica guardada ao recarregar.
+  const before = (await button.boundingBox())!;
+  await page.reload();
+  await expect(button).toBeVisible();
+  await expect
+    .poll(async () => Math.round((await button.boundingBox())!.x))
+    .toBe(Math.round(before.x));
+  // Dois cliques no cabeçalho voltam ao canto.
+  await button.click();
+  await panel
+    .locator("[data-guide-drag]")
+    .dblclick({ position: { x: 60, y: 20 } });
+  await expect
+    .poll(async () => Math.round((await button.boundingBox())!.x))
+    .toBe(Math.round(b0.x));
+});

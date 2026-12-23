@@ -76,8 +76,6 @@ export function stepOwner(key: NextStepKey): StepOwner | null {
       return team("purchase_quote_choose");
     case "quote_empty":
       return team("purchase_quote_empty");
-    case "quote_approve":
-      return team("purchase_quote_approve");
     case "supplier_decide":
       return team("supplier_request");
     case "sampling_validate":

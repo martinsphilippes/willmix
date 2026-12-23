@@ -17,6 +17,7 @@ import {
 } from "./step-samples-work";
 import { productPhotoList } from "@/lib/services/product-list";
 import { PhotoGallery } from "./photo-gallery";
+import { StepMaterialCard } from "./step-material-card";
 import { galleryProps } from "./photo-gallery-props";
 import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
 import { StepDoneActions } from "./step-done-actions";
@@ -800,6 +801,26 @@ export async function FlowOrderInStep({
     !artwork &&
     !freight &&
     !creation;
+
+  // Passo do pedido inteiro, sem tabela de produtos: os produtos, a carga e
+  // os arquivos do embarque, para quem trabalha (dono, 23/12/2026).
+  const material =
+    ["order", "production", "delivery"].includes(step.block) &&
+    order.status !== "CANCELLED" &&
+    !productRows.length &&
+    !focusOn &&
+    !sheet &&
+    !creation &&
+    !receiving
+      ? await (
+          await import("@/lib/services/step-material")
+        )
+          .stepMaterial(user, order)
+          .catch((error: unknown) => {
+            console.error("stepMaterial", order.id, error);
+            return null;
+          })
+      : null;
 
   // O designer pode ser da agência ou da Wellmix (dono, 05/12/2026): o da
   // Wellmix não está na conversa do portal, que é com quem é de fora.
@@ -1989,7 +2010,19 @@ export async function FlowOrderInStep({
 
           {samplesWork}
 
-          {nothing ? <Empty>{t("flow.order.empty")}</Empty> : null}
+          {/* Nos documentos de carga, o trabalho é na tela deles. */}
+          {nothing &&
+          !(id === "production/cargo-docs" && material?.shippingDocsHref) ? (
+            <Empty>{t("flow.order.empty")}</Empty>
+          ) : null}
+          {material ? (
+            <StepMaterialCard
+              t={t}
+              orderId={order.id}
+              material={material}
+              work={id === "production/cargo-docs"}
+            />
+          ) : null}
         </div>
         {aside}
       </div>

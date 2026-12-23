@@ -158,6 +158,9 @@ const login = (viewKey: string, name: string, extra: Partial<User>) =>
     ...extra,
   }) as unknown as Row<User> & User;
 
+/** Os colegas do login de teste da agência. */
+export const TEST_AGENCY_MATES = ["role:agency:2", "role:agency:3"] as const;
+
 /** Um login por função da equipe e um por perfil de fora. */
 export function testLoginRows(
   functions: ReadonlyArray<{ key: string; name: string }>,
@@ -167,6 +170,14 @@ export function testLoginRows(
       login(`fn:${f.key}`, f.name, {
         role: "operator",
         functions: [f.key],
+      }),
+    ),
+    // Um trabalho por login (docs/AGENCY_POOL.md): os que já nascem iniciados
+    // ficam com os colegas, e o login da agência segue livre para começar.
+    ...TEST_AGENCY_MATES.map((view, i) =>
+      login(view, `Agência, colega ${i + 1}`, {
+        role: "agency",
+        partyId: testPartyId("agency"),
       }),
     ),
     ...TEST_PARTIES.map((p) =>

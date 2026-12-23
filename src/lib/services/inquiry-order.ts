@@ -34,8 +34,10 @@ import {
   portalNoteDocOf,
   portalNoteKey,
   portalNoteKeyPrefix,
+  deliveryFromDue,
   deliveryFromEtd,
   sampleNoteDoc,
+  termsForContainers,
   type InquiryOrderDraft,
   type InquiryOrderTerms,
   type PortalNoteDoc,
@@ -52,6 +54,7 @@ import {
   type ExwCharges,
   parseBrokerTerms,
   portFromAnswer,
+  withQuotedPlus,
   type BuyerCheck,
 } from "@/lib/inquiry-order-fixed";
 import { audit } from "./audit";
@@ -193,6 +196,7 @@ export interface InquiryOrderFixed {
     lastPortCode: string | null;
     supplierRow: Record<string, unknown> | null;
     incoterm: string;
+    quotedPlus: { value: number; currency: string } | null;
   };
 }
 
@@ -346,16 +350,30 @@ async function supplierRecord(codParc: string): Promise<{
   }
 }
 
-/** Os portos que o fornecedor respondeu nas cotações dos itens. */
-async function answeredPorts(requests: readonly SupplierRequest[]) {
+/** O que o fornecedor respondeu nas cotações dos itens: portos e plus charge. */
+async function quotedAnswers(requests: readonly SupplierRequest[]): Promise<{
+  ports: string[];
+  plus: { value: number; currency: string } | null;
+}> {
   const ids = [
     ...new Set(requests.map((r) => r.quoteResponseId).filter(Boolean)),
   ] as string[];
-  if (!ids.length) return [];
+  if (!ids.length) return { ports: [], plus: null };
   const responses = await getStore()
     .list("purchase_quote_responses", { filter: { id: ids } })
     .catch(() => []);
-  return responses.map((r) => r.port?.trim() ?? "").filter(Boolean);
+  // O pedido sai de uma resposta só; com mais de uma, vale o cadastro.
+  const [only] = responses;
+  return {
+    ports: responses.map((r) => r.port?.trim() ?? "").filter(Boolean),
+    plus:
+      responses.length === 1 &&
+      only.incoterm === "EXW" &&
+      only.currency &&
+      typeof only.incotermValue === "number"
+        ? { value: only.incotermValue, currency: only.currency }
+        : null,
+  };
 }
 
 /**
@@ -372,6 +390,8 @@ async function fixedTerms(input: {
   supplierRow: Record<string, unknown> | null;
   /** Incoterm do pedido (o da Pre-order). */
   incoterm: string;
+  /** Plus charge por container respondido na Pre-order de compra. */
+  quotedPlus?: { value: number; currency: string } | null;
 }): Promise<InquiryOrderFixed> {
   const settings = await getSettings();
   const rule = {
@@ -420,7 +440,10 @@ async function fixedTerms(input: {
     portSource,
     broker: named(input.options.brokers, broker.code),
     brokerMatch: broker.matched,
-    exw: exwCharges(input.supplierRow, input.incoterm),
+    exw: withQuotedPlus(
+      exwCharges(input.supplierRow, input.incoterm),
+      input.quotedPlus,
+    ),
     importer: trading
       ? { kind: "trading", code: tradeCode, name: tradingParty?.name ?? "" }
       : // O nome curto da empresa, não a razão social (seção 18.10).
@@ -430,6 +453,7 @@ async function fixedTerms(input: {
       lastPortCode: input.lastPortCode,
       supplierRow: input.supplierRow,
       incoterm: input.incoterm,
+      quotedPlus: input.quotedPlus ?? null,
     },
   };
 }
@@ -453,8 +477,25 @@ const withFixed = (
     fixed.exw?.plusChargeCurrency != null
       ? String(fixed.exw.plusChargeCurrency)
       : "",
+  ...(fixed.exw?.perContainer && fixed.exw.plusCharge != null
+    ? { plusChargePerContainer: String(fixed.exw.plusCharge) }
+    : {}),
   tradeChinaCode: fixed.importer.kind === "trading" ? fixed.importer.code : "",
 });
+
+/**
+ * As datas das entregas do pedido: as do primeiro item (todos têm as mesmas);
+ * nas Pre-orders que nasceram da Pre-order de compra, as de todos, juntas.
+ */
+const orderRoundDates = (requests: readonly SupplierRequest[]): string[] => {
+  const merged = requests.every((r) => !!r.quoteResponseId);
+  const dates = (merged ? requests : requests.slice(0, 1)).flatMap((r) =>
+    (r.schedule?.items ?? [])
+      .filter((i) => !merged || i.quantity > 0)
+      .map((i) => i.expectedAt),
+  );
+  return merged ? [...new Set(dates)].sort() : dates;
+};
 
 /**
  * A consulta pronta para a conferência: cada item com a situação para o
@@ -521,7 +562,11 @@ export async function inquiryOrderView(
       moq: deal.moq,
       leadTimeDays: deal.leadTimeDays,
       incoterm: deal.incoterm,
-      scheduleKey: scheduleKey(request.schedule),
+      // Da Pre-order de compra, as datas diferentes vão no mesmo pedido
+      // (dono, 23/12/2026).
+      scheduleKey: request.quoteResponseId
+        ? "merged"
+        : scheduleKey(request.schedule),
     };
   });
   // Dados do pedido: o que a consulta já diz, os códigos do último pedido
@@ -532,7 +577,7 @@ export async function inquiryOrderView(
   const originCurrency = sample?.currency ?? null;
   const demandIds = [...new Set(rows.flatMap((r) => r.demandIds ?? []))];
   const codParc = sankhya.on ? (detail.supplier?.sankhyaCode ?? null) : null;
-  const [fx, last, demands, options, record, ports] = await Promise.all([
+  const [fx, last, demands, options, record, answers] = await Promise.all([
     import("./fx").then((m) => m.getFxRates()).catch(() => null),
     codParc ? lastSupplierTerms(codParc) : null,
     demandIds.length
@@ -540,7 +585,7 @@ export async function inquiryOrderView(
       : [],
     codeOptions(),
     codParc ? supplierRecord(codParc) : null,
-    answeredPorts(rows),
+    quotedAnswers(rows),
   ]);
   // Moeda do pedido = a negociada com o fornecedor, com a taxa do dia em R$
   // (dono, 16/12/2026; seção 18): a de origem é a mesma, com taxa 1.
@@ -562,8 +607,8 @@ export async function inquiryOrderView(
     // 22/12/2026; docs/PRODUCTION.md).
     preOrderAt: brasiliaDay(rows.map((r) => r.createdAt).sort()[0]),
     rules: deliveryRulesOf(await getSettings()),
-    roundDates: (sample?.request.schedule?.items ?? []).map(
-      (i) => i.expectedAt,
+    roundDates: orderRoundDates(
+      (ready.length ? ready : items.slice(0, 1)).map((i) => i.request),
     ),
     originCurrency: orderCurrency,
     orderCurrency,
@@ -588,7 +633,8 @@ export async function inquiryOrderView(
     items: ready.length ? ready : items,
     options,
     payment: record?.payment ?? null,
-    answeredPorts: ports,
+    answeredPorts: answers.ports,
+    quotedPlus: answers.plus,
     supplierRow: record?.row ?? null,
     incoterm: base.incoterm,
     lastPortCode: last?.portCode || null,
@@ -1193,6 +1239,7 @@ async function sendNote(
         sent = await send(round.index, () =>
           buildImportNote({
             ...common,
+            terms: termsForContainers(terms, delivery.containers),
             delivery,
             items: round.items
               .filter((it) => it.quantity > 0 && lineOf.has(it.productId))
@@ -1265,6 +1312,7 @@ async function sendNote(
           sent = await send(sampleDoc, () =>
             buildImportNote({
               ...common,
+              terms: termsForContainers(terms, 1),
               // A emergencial sai com o ETD dela (hoje + X dias).
               delivery: sampleChild.sampleEtd
                 ? deliveryFromEtd(sampleChild.sampleEtd, dateRules)
@@ -1661,18 +1709,53 @@ export async function inquiryOrderOrigin(
   return book === requests.length ? "book" : book ? "mixed" : "other";
 }
 
+/** As datas de cada entrega dos itens; sem programação, a única da tela. */
+async function deliveriesFor(
+  requests: readonly SupplierRequest[],
+  terms: InquiryOrderTerms,
+) {
+  const dates = orderRoundDates(requests);
+  if (!dates.length) return terms.deliveries.slice(0, 1);
+  const rules = deliveryRulesOf(await getSettings());
+  return dates.map((d) => deliveryFromDue(d, rules));
+}
+
+/**
+ * Plus charge por container (dono, 23/12/2026): o pedido leva o valor vezes
+ * os containers dele, e cada entrega guarda quantos são os seus.
+ */
+function withContainers(
+  terms: InquiryOrderTerms,
+  containers: readonly number[],
+): InquiryOrderTerms {
+  if (!terms.plusChargePerContainer) return terms;
+  const deliveries = terms.deliveries.map((d, i) => ({
+    ...d,
+    containers: Math.max(1, containers[i] ?? 1),
+  }));
+  return termsForContainers(
+    { ...terms, deliveries },
+    deliveries.reduce((sum, d) => sum + d.containers, 0),
+  );
+}
+
 export async function confirmInquiryOrder(
   user: User,
   id: string,
   lines: PurchaseOrderLine[],
-  terms: InquiryOrderTerms,
+  terms: InquiryOrderTerms | null,
   /**
    * "Pedido de amostras" da tela (dono, 17/12/2026): ligado, a amostra nasce
    * já agora como pedido filho do pai. Ausente: ligado.
+   * `shortConfirmed`: o Comprador viu o aviso e confirmou os containers
+   * incompletos; só vale na reposição (dono, 23/12/2026).
    */
-  options: { samples?: boolean } = {},
+  options: {
+    samples?: boolean;
+    shortConfirmed?: boolean;
+    deadline?: number;
+  } = {},
 ): Promise<{ order: Order; sankhya: InquirySendResult }> {
-  void options;
   assertWellmix(user);
   assertScreen(user, "orders");
   assertCan(user, "purchaseOrder.generate");
@@ -1697,7 +1780,10 @@ export async function confirmInquiryOrder(
   // "Ocupação mínima para criar o pedido"): cada container de cada entrega
   // com pelo menos 98% (de 98% a 100% a tela já avisou).
   const check = await inquiryOccupancy(view.items, lines);
-  if (check?.blocked.length)
+  if (
+    check?.blocked.length &&
+    !(options.shortConfirmed && view.terms.replenishment)
+  )
     throw new PurchaseOrderError("container_occupancy");
   // Condição, porto e despachante fixos (seção 17); o despachante pelos
   // produtos que vão neste pedido.
@@ -1710,6 +1796,7 @@ export async function confirmInquiryOrder(
     lastPortCode: view.fixed.inputs.lastPortCode,
     supplierRow: view.fixed.inputs.supplierRow,
     incoterm: view.fixed.inputs.incoterm,
+    quotedPlus: view.fixed.inputs.quotedPlus,
   });
   // A moeda de origem é a do preço negociado, nunca a digitada.
   // Nada se digita (seção 18): os dados do pedido são os da tela, com o
@@ -1726,7 +1813,20 @@ export async function confirmInquiryOrder(
   if (origin === "mixed")
     throw new PurchaseOrderError("inquiry_order_mixed_origin");
   const withSamples = origin === "book";
-  const merged = { ...withFixed(view.terms, fixed), samples: withSamples };
+  const dated = view.items
+    .filter((i) => picked.has(i.request.id))
+    .map((i) => i.request);
+  const merged = withContainers(
+    {
+      ...withFixed(view.terms, fixed),
+      // As entregas são as dos itens que vão neste pedido.
+      ...(dated.every((r) => !!r.quoteResponseId)
+        ? { deliveries: await deliveriesFor(dated, view.terms) }
+        : {}),
+      samples: withSamples,
+    },
+    check?.containers ?? [],
+  );
   if (view.sankhya.on) {
     if (!fixed.payment)
       throw new PurchaseOrderError("inquiry_order_supplier_payment");
@@ -1738,7 +1838,10 @@ export async function confirmInquiryOrder(
   const store = getStore();
   // O tempo do envio conta desde aqui: a tela inteira cabe nos 300 s da
   // página, e o que não couber fica para o "Enviar ao Sankhya de novo".
-  const deadline = Date.now() + SEND_BUDGET_MS;
+  const deadline = Math.min(
+    options.deadline ?? Infinity,
+    Date.now() + SEND_BUDGET_MS,
+  );
   // O pedido já nasce com os dados do pedido de importação: é a marca que o
   // mantém fora da nota genérica, mesmo que a tela seja cortada no meio.
   const order = await createPurchaseOrder(user, lines, {

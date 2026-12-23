@@ -314,6 +314,7 @@ alter table public."orders" add column if not exists "sampleOrder" boolean;
 alter table public."orders" add column if not exists "sampleIndex" bigint;
 alter table public."orders" add column if not exists "sampleUrgent" boolean;
 alter table public."orders" add column if not exists "sampleEtd" text;
+alter table public."orders" add column if not exists "sampleReleasedAt" timestamptz;
 alter table public."orders" add column if not exists "splitOfOrderId" text;
 alter table public."orders" add column if not exists "inspectionPart" bigint;
 alter table public."orders" add column if not exists "splitDoneAt" timestamptz;
@@ -2448,6 +2449,7 @@ alter table public."purchase_quotes" add column if not exists "approvalNote" tex
 alter table public."purchase_quotes" add column if not exists "supplierRequestIds" jsonb;
 alter table public."purchase_quotes" add column if not exists "emptyNotifiedAt" timestamptz;
 alter table public."purchase_quotes" add column if not exists "samplingNeed" text;
+alter table public."purchase_quotes" add column if not exists "round" jsonb;
 create index if not exists "purchase_quotes_by_status" on public."purchase_quotes" ("status");
 create index if not exists "purchase_quotes_by_decision" on public."purchase_quotes" ("decisionId");
 create index if not exists "purchase_quotes_created" on public."purchase_quotes" ("createdAt");
@@ -2478,6 +2480,7 @@ alter table public."purchase_quote_responses" add column if not exists "reminder
 alter table public."purchase_quote_responses" add column if not exists "items" jsonb;
 alter table public."purchase_quote_responses" add column if not exists "negotiation" jsonb;
 alter table public."purchase_quote_responses" add column if not exists "sampling" jsonb;
+alter table public."purchase_quote_responses" add column if not exists "proposal" jsonb;
 create index if not exists "purchase_quote_responses_by_quote" on public."purchase_quote_responses" ("quoteId");
 create index if not exists "purchase_quote_responses_by_supplier" on public."purchase_quote_responses" ("supplierId");
 create unique index if not exists "purchase_quote_responses_quote_supplier_unique" on public."purchase_quote_responses" ("quoteId", "supplierId");

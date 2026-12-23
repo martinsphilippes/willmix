@@ -109,8 +109,6 @@ export function kindGate(
     // Inner do cliente a definir na cotação (dono, 21/11/2026): o Comprador.
     case "purchase_quote_inner":
       return { action: "purchaseQuote.choose" };
-    case "purchase_quote_approve":
-      return { action: "purchaseQuote.approve" };
     case "supplier_sheet_review":
       return { action: "supplierSheet.review" };
     case "review":
@@ -122,6 +120,7 @@ export function kindGate(
     // Foto comercial sem pedido (docs/AGENCY_POOL.md): quem pegou faz; quem
     // valida a arte aprova.
     case "photo_request":
+    case "order_photo":
       return { action: "art.design" };
     case "photo_request_review":
       return { action: "art.validate" };

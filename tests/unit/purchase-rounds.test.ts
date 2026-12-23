@@ -788,6 +788,94 @@ describe("dividir o pedido de amostras antigo em cinco (dono, 17/12/2026)", () =
   }, 60_000);
 });
 
+describe("a primeira inspeção abre a Amostra (dono, 23/12/2026)", () => {
+  it("entram as amostras normais do Master control, cada uma com o destino dela; a entrega, nunca", async () => {
+    const store = getStore();
+    const { milestonesOf } = await import("@/lib/services/milestones");
+    const { syncMilestones } = await import("@/lib/services/order-milestones");
+    const { milestoneOfItem } = await import("@/lib/milestone-release");
+    const { samplesApply } = await import("@/lib/services/sample-flow");
+    const { stepApplies } = await import("@/lib/services/import-flow");
+    const { requests } = await approvedWith(["REL-1"], [null]);
+    const parent = await po.createPurchaseOrder(
+      admin,
+      [{ requestId: requests[0].id, quantity: 3000 }],
+      { samplesApart: true },
+    );
+    await rounds.spawnWaitingRounds(admin, parent.id);
+    await rounds.spawnSampleOrders(admin, parent.id);
+    const children = await store.list("orders", {
+      filter: { parentOrderId: parent.id },
+    });
+    const delivery = children.find((o) => o.roundIndex === 1)!;
+    const samples = await rounds.sampleOrdersOf(parent.id);
+    const stateOf = async (id: string) =>
+      Object.fromEntries(
+        (await milestonesOf((await store.get("orders", id))!)).map((v) => [
+          v.key,
+          v.state,
+        ]),
+      );
+    const close = async (id: string, keys: string[]) => {
+      for (const r of await store.list("requirements", {
+        filter: { orderId: id },
+      })) {
+        const key = milestoneOfItem(r);
+        if (key && keys.includes(key) && r.status === "pending")
+          await store.update("requirements", r.id, { status: "done" });
+      }
+    };
+    // Fora da espera, com o contrato e o sinal de cada um.
+    for (const o of [delivery, ...samples]) {
+      await store.update("orders", o.id, { held: null });
+      await close(o.id, ["contract", "down-payment"]);
+      await syncMilestones(o.id);
+    }
+    // Antes da inspeção da entrega: ninguém na Amostra.
+    expect((await stateOf(delivery.id)).samples).toBe("na");
+    for (const o of samples) {
+      expect((await stateOf(o.id)).samples).not.toBe("active");
+      expect(await samplesApply((await store.get("orders", o.id))!)).toBe(
+        false,
+      );
+    }
+    // Aprovada a inspeção da entrega: as cinco entram, a entrega não.
+    await close(delivery.id, ["inspection"]);
+    await syncMilestones(delivery.id);
+    expect((await stateOf(delivery.id)).samples).toBe("na");
+    expect(await samplesApply((await store.get("orders", delivery.id))!)).toBe(
+      false,
+    );
+    for (const o of samples) {
+      const now = (await store.get("orders", o.id))!;
+      expect(now.sampleReleasedAt).toBeTruthy();
+      const state = await stateOf(o.id);
+      expect(state.samples).toBe("active");
+      // "Também": o que já estava aberto na amostra segue aberto.
+      expect(state.inspection).not.toBe("done");
+      expect(state.booking).toBe("waiting");
+      expect(await samplesApply(now)).toBe(true);
+      const china = o.sampleIndex === 5;
+      expect(stepApplies(now, "samples_brazil_received")).toBe(!china);
+      expect(stepApplies(now, "samples_china_received")).toBe(china);
+      const docs = (await requirementsOf(o.id)).filter(
+        (r) => r.key === "sample_order",
+      );
+      expect(docs).toHaveLength(1);
+      expect(JSON.parse(docs[0].value!).lines[0]).toMatchObject({
+        quantity: 3,
+        destination: china ? "china" : "brazil",
+      });
+    }
+    // Uma vez só.
+    const at = (await store.get("orders", samples[0].id))!.sampleReleasedAt;
+    await syncMilestones(delivery.id);
+    expect((await store.get("orders", samples[0].id))!.sampleReleasedAt).toBe(
+      at,
+    );
+  }, 60_000);
+});
+
 describe("amostras emergenciais (dono, 17/12/2026)", () => {
   it("mais cinco amostras com o ETD de hoje + X dias, uma vez só", async () => {
     const store = getStore();

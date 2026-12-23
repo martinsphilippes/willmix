@@ -2,7 +2,7 @@
 
 ## A regra que vale hoje
 
-- Visão por perfil do administrador (dono, 03/12/2026): a chave "Visão" na barra vermelha, à esquerda do idioma, mostra o portal como uma função da equipe ou um perfil de fora (mesmo menu, telas e interações), com os dados de todos do perfil, também das empresas sem login; o login "lente" (`buildViewUser`, cookie `wm_view`, `VIEW_ID`) e os helpers `ownsParty`/`partyFilter`/`ownsUser`/`userFilter`/`ownsRequester`/`requesterScope` (`src/lib/auth/profile-view.ts`, filtro `NOT_NULL` no store); só consulta (nenhuma gravação numa ação com a visão, `CachedStore`). Código novo que compara o parceiro ou o login dono usa esses helpers, nunca `=== user.partyId`.
+- Visão por perfil do administrador (dono, 03/12/2026): a chave "Visão" na barra vermelha, à esquerda do idioma, mostra o portal como uma função da equipe ou um perfil de fora (mesmo menu, telas e interações), com os dados de todos do perfil, também das empresas sem login; o login "lente" (`buildViewUser`, cookie `wm_view`, `VIEW_ID`) e os helpers `ownsParty`/`partyFilter`/`ownsUser`/`userFilter`/`ownsRequester`/`requesterScope` (`src/lib/auth/profile-view.ts`, filtro `NOT_NULL` no store); só consulta (nenhuma gravação numa ação com a visão, `CachedStore`), menos nos itens **[TESTE]**: com a carga de teste ligada (dono, 23/12/2026; docs/CARGA_TESTE.md), a visão usa o login de teste do perfil, a ação nesses itens grava como ele e abrem também as telas que a fase do go-live não liberou. Código novo que compara o parceiro ou o login dono usa esses helpers, nunca `=== user.partyId`.
 
 <!-- fim da regra -->
 

@@ -5,6 +5,10 @@ Mapa do processo, etapa Embarque (R7, R21 a R23). Decisão do dono em
 Tela: pedido → cartão **Documentos do embarque** →
 `/app/orders/<id>/shipping-docs`.
 
+Cada documento aberto conta no passo **Documentos de carga** de quem o faz,
+também no da companhia marítima, que faz o BL (dono, 23/12/2026). No pedido no
+passo, o botão "Documentos do embarque" leva à tela.
+
 ## Sequência
 
 | #   | Documento           | Quem faz                                                         | Abre quando                                                           | Conferência                                                                                                               |

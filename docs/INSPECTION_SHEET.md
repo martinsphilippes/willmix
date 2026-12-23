@@ -468,7 +468,7 @@ O dono viu um produto com uma foto 7 errada: a agência ainda não tinha enviado
 
 - **Onde**: na tela do produto no passo Artwork (`/app/flow/order/art/<pedido>?item=<item>`), o quadro "Foto comercial (agência)" (`CommercialPhotoCard`). Envia a agência do pedido (ou a Wellmix); a última enviada vale; tirar não apaga o arquivo.
 - **Onde fica**: no item do pedido (`order_items.commercialPhotoIds`), fora das fotos do cadastro e do catálogo (o cliente não a vê). O arquivo é do pedido, visível ao Supplier e à agência.
-- **Não segura nada**: nem o Artwork nem a Pré-produção (o mapa diz que a agência faz a foto depois de 7 dias de produção).
+- **Não segura o pedido**: nem o Artwork nem a Pré-produção. Segura o login que fez a arte, que só inicia outro trabalho depois de enviá-la (dono, 23/12/2026; docs/AGENCY_POOL.md) (o mapa diz que a agência faz a foto depois de 7 dias de produção).
 - **Na inspeção**: a foto 7 é a última foto comercial de um dos itens do produto no pedido; sem ela, a de um item do mesmo produto no pedido pai ou numa entrega irmã (`commercialPhotoOf`). **Sem nenhuma, a foto 7 fica fora da validação**, com o aviso "a agência ainda não enviou", e entra quando a foto chegar. A foto `commercial` do cadastro e a arte da Seleção não valem mais como foto 7.
 - Código: `src/lib/services/commercial-photo.ts`, `src/app/app/actions/commercial-photo.ts`, `src/components/commercial-photo-card.tsx`.
 

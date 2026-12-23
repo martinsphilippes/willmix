@@ -2,7 +2,9 @@ import "server-only";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { getStore, type Order, type OrderItem, type User } from "@/lib/db";
+import { isAgencyWorkKey } from "@/lib/agency-lock";
 import { isOrderOpen } from "@/lib/order-status";
+import { itemIdOf } from "@/lib/purchase-lanes";
 import { audit } from "./audit";
 
 /*
@@ -11,7 +13,9 @@ import { audit } from "./audit";
  * item do pedido (`order_items.commercialPhotoIds`, a última vale), fora das
  * fotos do cadastro e do catálogo, e é a foto 7 da inspeção: a inspeção lê só
  * ela. Não segura o Artwork nem a Pré-produção (o mapa diz que a agência a
- * faz depois de 7 dias de produção).
+ * faz depois de 7 dias de produção), mas segura o login que fez a arte: ele
+ * só inicia outro trabalho com as fotos do pedido enviadas (dono,
+ * 23/12/2026; docs/AGENCY_POOL.md).
  */
 
 export class CommercialPhotoError extends Error {}
@@ -72,6 +76,65 @@ export async function addCommercialPhotos(
     order.id,
     `Foto comercial da agência enviada no Artwork: ${item.name}`,
   );
+}
+
+export interface CommercialPhotoWork {
+  total: number;
+  done: number;
+  /** O item de cada produto que ainda está sem a foto. */
+  missing: OrderItem[];
+}
+
+/**
+ * As fotos comerciais do pedido, uma por produto com arte: as variações do
+ * mesmo item do book contam juntas e a foto do pedido pai ou da entrega irmã
+ * serve (`commercialPhotoOf`, a mesma conta da foto 7 da inspeção).
+ */
+export async function commercialPhotoWork(
+  orders: Order[],
+): Promise<Map<string, CommercialPhotoWork>> {
+  const result = new Map<string, CommercialPhotoWork>();
+  if (!orders.length) return result;
+  const store = getStore();
+  const orderIds = orders.map((o) => o.id);
+  const [items, requirements] = await Promise.all([
+    store.list("order_items", { filter: { orderId: orderIds } }),
+    store.list("requirements", { filter: { orderId: orderIds } }),
+  ]);
+  const productIds = [
+    ...new Set(items.map((i) => i.productId).filter(Boolean)),
+  ] as string[];
+  const requests = productIds.length
+    ? await store.list("supplier_requests", {
+        filter: { productId: productIds },
+      })
+    : [];
+  const { groupsOf } = await import("./inspection-sheet");
+  await Promise.all(
+    orders.map(async (order) => {
+      const withArt = new Set(
+        requirements
+          .filter((r) => r.orderId === order.id && isAgencyWorkKey(r.key))
+          .map((r) => itemIdOf(r.key)),
+      );
+      // A arte antiga é do pedido inteiro (sem o item na chave).
+      const mine = items.filter(
+        (i) =>
+          i.orderId === order.id && (withArt.has(null) || withArt.has(i.id)),
+      );
+      const groups = groupsOf(mine, requests);
+      const photos = await Promise.all(
+        groups.map((g) => commercialPhotoOf(order, g)),
+      );
+      const missing = groups.filter((_, i) => !photos[i]).map((g) => g[0]);
+      result.set(order.id, {
+        total: groups.length,
+        done: groups.length - missing.length,
+        missing,
+      });
+    }),
+  );
+  return result;
 }
 
 /** Tira a foto da lista (o arquivo fica no pedido). */

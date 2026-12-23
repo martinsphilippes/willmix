@@ -82,9 +82,9 @@ describe("de quem é cada passo", () => {
       kind: "team",
       gate: { action: "purchaseStrategy.choose" },
     });
-    expect(stepOwner("quote_approve")).toEqual({
+    expect(stepOwner("quote_choose")).toEqual({
       kind: "team",
-      gate: { action: "purchaseQuote.approve" },
+      gate: { action: "purchaseQuote.choose" },
     });
     expect(stepOwner("supplier_decide")).toEqual({
       kind: "team",
@@ -227,7 +227,7 @@ describe("quem age (2ª linha da Próxima ação)", () => {
     );
     expect(line(team)).toBe("Comprador (3) · Wellmix");
     const nobody = responsibleOf(
-      { key: "quote_approve", who: "wellmix" },
+      { key: "strategy_approve", who: "wellmix" },
       request,
       null,
       dir,
@@ -404,7 +404,7 @@ describe("o botão que resolve a falta no balão (dono, 20/11/2026)", () => {
   });
 
   it("ninguém com a função: Funções e acessos (administrador); etapa sem responsável no fluxo e sem falta: sem botão", () => {
-    const step = { key: "quote_approve", who: "wellmix" } as const;
+    const step = { key: "strategy_approve", who: "wellmix" } as const;
     expect(fixOf(step, fixes())).toEqual({
       kind: "function",
       href: FUNCTIONS_HREF,

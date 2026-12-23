@@ -2,9 +2,9 @@ import "server-only";
 
 import { can } from "@/lib/auth/function-access";
 import { AGENCY_POOL_HREF } from "@/lib/assign-href";
+import type { CommercialPhotoWork } from "./commercial-photo";
 import {
   activeLockOfOrder,
-  activeLockOfUser,
   agencyWorkDone,
   agencyWorkOpen,
   agencyWorkReady,
@@ -317,6 +317,88 @@ async function sweepQuietly() {
 }
 
 /* ------------------------------------------------------------------------ */
+/* A foto comercial segura o login (dono, 23/12/2026)                         */
+/* ------------------------------------------------------------------------ */
+
+export interface PhotoHold {
+  lock: AgencyLock;
+  order: Order;
+  photo: CommercialPhotoWork;
+}
+
+/**
+ * Os pedidos com a arte pronta e a foto comercial por enviar: o login que os
+ * fez continua com eles, sem prazo (a foto depende da produção), e não
+ * inicia outro trabalho. O pedido encerrado ou suspenso solta o login.
+ */
+export async function photoHolds(
+  filter: { userId?: string } = {},
+): Promise<PhotoHold[]> {
+  const done = await allLocks({ status: "done", ...filter });
+  if (!done.length) return [];
+  const orders = (
+    await getStore().list("orders", {
+      filter: { id: [...new Set(done.map((l) => l.orderId))] },
+    })
+  ).filter((o) => isOrderOpen(o.status) && !o.held);
+  const { commercialPhotoWork } = await import("./commercial-photo");
+  const photos = await commercialPhotoWork(orders);
+  return orders.flatMap((order) => {
+    const photo = photos.get(order.id);
+    // Só quem segue com o pedido: a última trava fechada de quem o tem.
+    const lock = done
+      .filter(
+        (l) =>
+          l.orderId === order.id &&
+          (isWellmixLock(l)
+            ? order.designerUserId === l.userId
+            : order.agencyId === l.agencyId),
+      )
+      .sort((a, b) => (b.endedAt ?? "").localeCompare(a.endedAt ?? ""))[0];
+    return lock && photo?.missing.length ? [{ lock, order, photo }] : [];
+  });
+}
+
+/** O trabalho que já está com o login: um por vez, venha de onde vier. */
+export async function assertFreeForWork(userId: string): Promise<void> {
+  if ((await allLocks({ userId, status: "active" })).length)
+    throw new AgencyLockError("user_busy");
+  if ((await photoHolds({ userId })).length)
+    throw new AgencyLockError("photo_pending");
+  const { photoInProgressOf } = await import("./commercial-photo-request");
+  if (await photoInProgressOf(userId))
+    throw new AgencyLockError("photo_request_pending");
+}
+
+/** Pendências: a foto comercial do pedido com a arte pronta. */
+export async function orderPhotoTaskDrafts(user: User) {
+  if (user.role !== "agency" && !isWellmix(user)) return [];
+  const holds = (await photoHolds()).filter((h) => ownsLock(user, h.lock));
+  if (!holds.length) return [];
+  const { translator } = await import("@/i18n");
+  const pt = translator("pt");
+  return holds.map(({ lock, order, photo }) => {
+    const values = {
+      n: String(order.number),
+      products: photo.missing.map((i) => i.name).join(", "),
+    };
+    const title = "agencyPool.task.photo.title" as const;
+    const detail = "agencyPool.task.photo.detail" as const;
+    return {
+      kind: "order_photo" as const,
+      title: pt(title, values),
+      detail: pt(detail, values),
+      text: { title, detail, values },
+      link: `${AGENCY_POOL_PATH}/${order.id}?item=${photo.missing[0].id}`,
+      orderId: order.id,
+      dueAt: null,
+      sinceAt: lock.endedAt,
+      ownerUserId: lock.userId,
+    };
+  });
+}
+
+/* ------------------------------------------------------------------------ */
 /* Leituras                                                                  */
 /* ------------------------------------------------------------------------ */
 
@@ -351,6 +433,8 @@ export interface LockRow {
 }
 
 export interface AgencyPoolView {
+  /** Arte pronta e foto comercial por enviar: o login segue com o pedido. */
+  waitingPhoto: LockRow[];
   wellmix: boolean;
   /** Quem vê autoriza ou nega a postergação (ação da função). */
   decides: boolean;
@@ -477,8 +561,10 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
   ]);
   const mine = (l: AgencyLock) => wellmix || ownsParty(user, l.agencyId);
   const active = locks.filter((l) => l.status === "active" && mine(l));
+  const holds = (await photoHolds()).filter((h) => mine(h.lock));
+  const held = new Set(holds.map((h) => h.lock.id));
   const closed = locks
-    .filter((l) => l.status !== "active" && mine(l))
+    .filter((l) => l.status !== "active" && mine(l) && !held.has(l.id))
     .sort((a, b) => (b.endedAt ?? "").localeCompare(a.endedAt ?? ""))
     .slice(0, 20);
   const store = getStore();
@@ -493,7 +579,16 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
     now,
     slaDays: settings.agencyLockSlaDays,
     locks: await lockRows(active, now, user),
-    busy: !!lockAgency && active.some((l) => ownsUser(user, l.userId)),
+    waitingPhoto: await lockRows(
+      holds.map((h) => h.lock),
+      now,
+      user,
+    ),
+    busy:
+      !!lockAgency &&
+      [...active, ...holds.map((h) => h.lock)].some((l) =>
+        ownsUser(user, l.userId),
+      ),
     pool: pool
       .map(({ order, requirements }) => ({
         orderId: order.id,
@@ -556,8 +651,8 @@ export async function startAgencyWork(
   ]);
   if (!order || !isOrderOpen(order.status) || order.held)
     throw new AgencyLockError("not_in_pool");
-  // Um pedido por login por vez.
-  if (activeLockOfUser(locks, user.id)) throw new AgencyLockError("user_busy");
+  // Um trabalho por login por vez, com a foto comercial.
+  await assertFreeForWork(user.id);
   if (order.agencyId || activeLockOfOrder(locks, orderId))
     throw new AgencyLockError("taken");
   // O pedido já tem o Designer da Wellmix que travou (ou fechou) a arte.

@@ -12,6 +12,7 @@ import {
 } from "@/lib/nav";
 import { parentFor } from "@/components/back-button";
 import { canOpen } from "@/lib/auth/screens";
+import { ordersTabStep, stepHref } from "@/lib/flow";
 import { teamAreaSections } from "@/components/team-area-nav";
 import { ROLES, WELLMIX_FUNCTIONS } from "@/lib/db/schema";
 import { attachAccess } from "@/lib/auth/access-cache";
@@ -395,10 +396,16 @@ describe("menu lateral", () => {
     expect(hrefsOf({ role: "supplier" })).not.toContain("/app/orders");
     expect(view({ role: "shipping_line" })).toEqual([
       ...top,
-      { link: "/app/flow/production/shipment" },
+      {
+        group: "nav.production",
+        items: [
+          "/app/flow/production/cargo-docs",
+          "/app/flow/production/shipment",
+        ],
+      },
       {
         group: "nav.group.orders",
-        items: ["/app/orders", "/app/freight", "/app/freight/tariff"],
+        items: ["/app/freight", "/app/freight/tariff"],
       },
     ]);
     // Sem passos no mapa: como antes.
@@ -416,7 +423,6 @@ describe("menu lateral", () => {
     expect(view({ role: "ocp" })).toEqual([
       ...top,
       { link: "/app/flow/order/certification" },
-      { link: "/app/orders" },
     ]);
     expect(view({ role: "carrier" })).toEqual([
       ...top,
@@ -424,19 +430,17 @@ describe("menu lateral", () => {
         group: "nav.group.arrival",
         items: ["/app/flow/delivery/logistics", "/app/flow/delivery/delivery"],
       },
-      { link: "/app/orders" },
     ]);
     expect(view({ role: "marketing_agency" })).toEqual([
       ...top,
       { link: "/app/flow/production/sample" },
-      { link: "/app/orders" },
     ]);
     // O despachante tem também o NCM dos itens de booking (docs/BOOKING.md).
     expect(view({ role: "broker" })).toEqual([
       ...top,
       { link: "/app/flow/production/cargo-docs" },
       { link: "/app/flow/delivery/cargo-presence" },
-      { group: "nav.group.orders", items: ["/app/orders", "/app/ncm-items"] },
+      { link: "/app/ncm-items" },
     ]);
     for (const role of ["comex", "logistics"] as const) {
       const hrefs = hrefsOf({ role });
@@ -457,15 +461,16 @@ describe("menu lateral", () => {
       expect(hrefs[0]).toBe("/app");
       // O fornecedor chega aos pedidos pelo passo Pedidos do bloco Pedido
       // (dono, 27/11/2026); a agência, pelos trabalhos do passo Artwork
-      // (dono, 23/12/2026); os outros, pela lista.
-      expect(hrefs).toContain(
-        role === "supplier"
-          ? "/app/flow/order/orders"
-          : role === "agency"
-            ? "/app/flow/order/art"
-            : "/app/orders",
-      );
-      if (role === "agency") expect(hrefs).not.toContain("/app/orders");
+      // (dono, 23/12/2026); os outros, pela aba "Todos os pedidos" do passo.
+      // Só o jurídico, sem passos, tem a lista no menu.
+      if (role === "legal") expect(hrefs).toContain("/app/orders");
+      else expect(hrefs).not.toContain("/app/orders");
+      const tab = ordersTabStep(role);
+      if (role === "supplier")
+        expect(hrefs).toContain("/app/flow/order/orders");
+      else if (role === "agency")
+        expect(hrefs).toContain("/app/flow/order/art");
+      else if (role !== "legal") expect(hrefs).toContain(stepHref(tab!));
       expect(navFooterFor({ role })).toEqual([]);
       // Nenhum Overview (só a Wellmix) nem passo da Wellmix.
       expect(hrefs.some((h) => /^\/app\/flow\/[^/]+$/.test(h))).toBe(false);

@@ -138,24 +138,67 @@ const quoteAnswer = (productId: string, unitPrice: number) => ({
   ],
 });
 
-async function quoteAnswered(w: World, name: string) {
+/** Os três convidados respondem: abre a rodada do preço campeão. */
+async function quoteProposal(w: World, name: string) {
   const q = await quote(w, name);
   const quotes = await import("@/lib/services/purchase-quote");
+  const rounds = await import("@/lib/services/quote-round");
   const db = await store();
-  await quotes.answerQuote(
-    w.ext.trading,
-    q.quoteId,
-    quoteAnswer(q.product.id, 2.1),
-  );
-  await quotes.answerQuote(
-    w.ext.supplier,
-    q.quoteId,
-    quoteAnswer(q.product.id, 1.95),
-  );
-  const responses = await db.list("purchase_quote_responses", {
+  const invited = await db.list("purchase_quote_responses", {
     filter: { quoteId: q.quoteId },
   });
-  return { ...q, responses };
+  const who = [w.ext.trading, w.ext.supplier, w.ext.factory].filter((u) =>
+    invited.some((r) => r.supplierId === u.partyId),
+  );
+  const price = [2.1, 1.95, 2.2];
+  for (const [i, user] of who.entries())
+    await quotes.answerQuote(
+      user,
+      q.quoteId,
+      quoteAnswer(q.product.id, price[i]),
+    );
+  const load = async () => ({
+    quote: (await db.get("purchase_quotes", q.quoteId))!,
+    responses: await db.list("purchase_quote_responses", {
+      filter: { quoteId: q.quoteId },
+    }),
+  });
+  let now = await load();
+  if (!now.quote.round) {
+    await rounds.advanceQuote(now.quote, now.responses);
+    now = await load();
+  }
+  if (now.quote.round?.stage !== "proposal")
+    throw new Error(`rodada: ${now.quote.round?.stage}`);
+  return { ...q, who };
+}
+
+/** A rodada respondida: `accept` diz quem aceita o preço campeão. */
+async function quoteSettled(
+  w: World,
+  name: string,
+  accept: boolean,
+  stage: string,
+) {
+  const q = await quoteProposal(w, name);
+  const rounds = await import("@/lib/services/quote-round");
+  const db = await store();
+  for (const user of q.who) {
+    const [r] = await db.list("purchase_quote_responses", {
+      filter: { quoteId: q.quoteId, supplierId: user.partyId! },
+    });
+    if (r.proposal?.items.every((i) => i.own)) continue;
+    await rounds.answerQuoteProposal(user, q.quoteId, [
+      {
+        productId: q.product.id,
+        decision: accept ? "accept" : "reject",
+        price: null,
+      },
+    ]);
+  }
+  const after = (await db.get("purchase_quotes", q.quoteId))!;
+  if (after.round?.stage !== stage)
+    throw new Error(`rodada: ${after.round?.stage}, esperado ${stage}`);
 }
 
 /** Venda pela Wellmix para o cliente de teste. */
@@ -406,17 +449,13 @@ export const SCENARIOS: Record<string, Scenario> = {
     });
   },
   "Cotação a responder": (w) => quote(w, "Cotação a responder"),
-  "Cotação a escolher": (w) => quoteAnswered(w, "Escolher vencedora"),
-  "Cotação a aprovar": async (w) => {
-    const quotes = await import("@/lib/services/purchase-quote");
-    const q = await quoteAnswered(w, "Aprovar vencedora");
-    await quotes.chooseWinner(
-      w.admin,
-      q.quoteId,
-      q.responses.find((r) => r.supplierId === w.ext.trading.partyId)!.id,
-      "Melhor prazo",
-    );
+  "Contraproposta da cotação": async (w) => {
+    await quoteProposal(w, "Preço campeão");
   },
+  "Cotação a escolher": (w) =>
+    quoteSettled(w, "Escolher fornecedor", true, "choose"),
+  "Cotação a confirmar": (w) =>
+    quoteSettled(w, "Confirmar pedido", false, "confirm"),
 
   // -- Book do GP e produto novo por foto -----------------------------------
   "Book do GP em preenchimento": (w) => gpBook(w, "GP preparando", false),
@@ -539,14 +578,14 @@ export const SCENARIOS: Record<string, Scenario> = {
         p.id,
         "Refazer a foto com luz natural e fundo claro",
       );
-      await photo.startPhotoRequest(w.ext.agency, r.id);
+      await photo.startPhotoRequest(w.ext.agency_mate_1, r.id);
       if (!send) continue;
-      const d = await uploadDocument(w.ext.agency, png("nova.png"), {
+      const d = await uploadDocument(w.ext.agency_mate_1, png("nova.png"), {
         productId: p.id,
         type: "photo",
         visibility: "internal",
       });
-      await photo.submitPhotoRequest(w.ext.agency, r.id, d.id);
+      await photo.submitPhotoRequest(w.ext.agency_mate_1, r.id, d.id);
     }
   },
 
@@ -570,7 +609,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   "Artwork em trabalho": async (w) => {
     const lock = await import("@/lib/services/agency-lock");
     const o = await orderAt(w, "Artwork em trabalho", "packaging-approved");
-    const l = await lock.startAgencyWork(w.ext.agency, o.id);
+    const l = await lock.startAgencyWork(w.ext.agency_mate_2, o.id);
     // Perto do fim do prazo, quando dá para pedir mais dias.
     await (
       await store()
@@ -578,7 +617,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       dueAt: new Date(Date.now() + 6 * 3_600_000).toISOString(),
     });
     await lock.requestAgencyExtension(
-      w.ext.agency,
+      w.ext.agency_mate_2,
       l.id,
       2,
       "Falta a tradução do rótulo",

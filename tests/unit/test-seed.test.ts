@@ -202,6 +202,12 @@ describe("pendências em cada perfil", () => {
       if (!tasks.some((x) => JSON.stringify(x).includes("tst-")))
         empty.push(p.key);
     }
+    // A agência continua livre para iniciar outro trabalho, e vê o iniciado.
+    const agency = (await buildViewUser(admin, "role:agency"))!;
+    const { assertFreeForWork } = await import("@/lib/services/agency-lock");
+    await assertFreeForWork(agency.id);
+    const work = JSON.stringify(await pendingTasksFor(agency));
+    expect(work).toContain("Foto a fazer");
     // Só acompanham: a transportadora e o jurídico não têm passo no portal.
     expect(empty.sort()).toEqual(["role:carrier", "role:legal"]);
   });

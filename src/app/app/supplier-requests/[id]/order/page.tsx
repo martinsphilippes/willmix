@@ -679,7 +679,7 @@ export default async function InquiryOrderPage({
                       terms.incoterm.toUpperCase() !== "EXW"
                         ? t("inquiryOrder.form.commissionNotExw")
                         : fixed.exw?.plusCharge != null
-                          ? `${PLUS_CHARGE_CURRENCIES[fixed.exw.plusChargeCurrency ?? 3] ?? ""} ${fixed.exw.plusCharge.toLocaleString(intl)}`.trim()
+                          ? `${PLUS_CHARGE_CURRENCIES[fixed.exw.plusChargeCurrency ?? 3] ?? ""} ${fixed.exw.plusCharge.toLocaleString(intl)}${fixed.exw.perContainer ? ` ${t("inquiryOrder.form.perContainer")}` : ""}`.trim()
                           : t("inquiryOrder.form.commissionPending"),
                     ],
                   ] as const
@@ -756,6 +756,14 @@ export default async function InquiryOrderPage({
                       }),
                       sendAnyway: t("inquiryOrder.gate.sendAnyway"),
                     },
+                    confirmShort: terms.replenishment
+                      ? {
+                          text: t("inquiryOrder.gate.shortText", {
+                            min: "{min}",
+                          }),
+                          send: t("inquiryOrder.gate.shortSend"),
+                        }
+                      : null,
                   }}
                   labels={{
                     include: t("purchaseOrder.col.include"),
