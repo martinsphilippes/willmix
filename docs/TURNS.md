@@ -56,7 +56,8 @@ A vez é o papel do próximo item obrigatório do marco atual. Cada item é uma 
 - **Arte**: a agência (ou a Wellmix); a aprovação é do Marketing da Wellmix, que aprova ou comenta até aprovar. O fornecedor não aprova a arte (dono, 04/12/2026; mapa P5?).
 - **Contrato**: a Wellmix assina, depois o fornecedor (e o aceite do pedido de amostras).
 - **Sinal**: o financeiro da Wellmix paga; o fornecedor confirma o recebimento.
-- **Pré-produção e Inspeção**: o fornecedor envia; a Wellmix aprova; o SKU reprovado volta ao fornecedor.
+- **Pré-produção**: o Supplier dá ciência do início da produção e, na inspeção parcial, abre a nova inspeção com o que falta; as duas estão nas Pendências dele (dono, 23/12/2026).
+- **Inspeção**: o fornecedor envia; a Wellmix aprova; o SKU reprovado volta ao fornecedor.
 - **Amostras**: a Trading retira e envia; a agência de marketing recebe e devolve.
 - **Booking, transportadora e carregamento**: o agente de carga e a Trading; os documentos são do fornecedor, da Trading e da companhia marítima.
 - **Embarque**: a companhia marítima.

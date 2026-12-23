@@ -67,7 +67,6 @@ export type FlowCase = Omit<Task, "kind"> & {
     | Task["kind"]
     | "receiving_storage"
     | "receiving_return"
-    | "preproduction_plan"
     | "sales_sample"
     | "sales_product"
     | "sales_sale"
@@ -720,10 +719,13 @@ export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> => [
     console.error("flowReceivingCasesFor failed", error);
     return [];
   })),
-  ...(await flowPreProductionCasesFor(user).catch((error: unknown) => {
-    console.error("flowPreProductionCasesFor failed", error);
-    return [];
-  })),
+  // A do fornecedor já vem nas Pendências (dono, 23/12/2026).
+  ...(isWellmix(user)
+    ? await flowPreProductionCasesFor(user).catch((error: unknown) => {
+        console.error("flowPreProductionCasesFor failed", error);
+        return [];
+      })
+    : []),
   ...(await flowSalesCasesFor(user).catch((error: unknown) => {
     console.error("flowSalesCasesFor failed", error);
     return [];

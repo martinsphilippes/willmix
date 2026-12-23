@@ -399,7 +399,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   after_sales: "sales/sale",
   // Recebimento no CD (casos do menu, fora das Pendências; docs/FLOW_MENU.md).
   receiving_storage: "delivery/storage",
-  // Pré-produção: sinal pago e a produção sem ETD (casos do menu).
+  // Pré-produção: do Supplier, nas Pendências (dono, 23/12/2026); da Wellmix,
+  // no pedido antigo sem ETD, só no menu.
   preproduction_plan: "production/pre-production",
   // Vendas: amostra no Brasil e produto com a venda ativada, a oferecer.
   sales_sample: "sales/samples",
