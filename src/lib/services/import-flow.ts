@@ -9,7 +9,7 @@ import {
   type DownPaymentState,
   type MilestoneProgressLike,
 } from "@/lib/milestones";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { can, holdersOf, type ActionKey } from "@/lib/auth/function-access";
 import { loadFunctionDefs } from "./team-functions";
 

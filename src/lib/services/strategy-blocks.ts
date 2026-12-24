@@ -29,7 +29,7 @@ import {
 import { isBoxUnit } from "./purchase-history";
 import {
   executeSend,
-  familiesForLines,
+  familyOfLines,
   lastPurchases,
   MAX_RECIPIENTS,
   PurchaseStrategyError,
@@ -89,7 +89,7 @@ export async function blocksOf(
       !d.preOrder?.supplierName,
   );
   const [families, last] = await Promise.all([
-    familiesForLines([...products.values()].map((p) => p.lineId)),
+    familyOfLines([...products.values()].map((p) => p.lineId)),
     lastPurchases(unknown.map((d) => d.productId!)),
   ]);
   const supplierOf = (d: Request) => {
@@ -121,9 +121,7 @@ export async function blocksOf(
   const out = new Map<string, StrategyBlock>();
   for (const { d, supplier } of resolved) {
     const product = products.get(d.productId!);
-    const family = product
-      ? (families.ofLine.get(product.lineId) ?? null)
-      : null;
+    const family = product ? (families.get(product.lineId) ?? null) : null;
     const key = blockKey(
       supplier.id ?? ("key" in supplier ? (supplier.key ?? null) : null),
       family?.key ?? null,

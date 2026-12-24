@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { getStore, type Party, type User } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
 import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";

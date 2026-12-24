@@ -1,5 +1,5 @@
 import { isRoundsParent } from "@/lib/purchase-rounds";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { isOrderOpen } from "@/lib/order-status";
 import type { User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";

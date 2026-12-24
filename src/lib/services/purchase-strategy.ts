@@ -1064,6 +1064,36 @@ export const MAX_RECIPIENTS = 200;
 /** Quantos sugeridos do histórico da família cada linha mostra (o resto, pela busca). */
 const FAMILY_SUGGESTIONS = 8;
 
+/** A família de cada linha e o cadastro das famílias de onde ela saiu. */
+async function lineFamilies(ids: string[]) {
+  const store = getStore();
+  const { familyCodesForLines } = await import("./product-families");
+  // Linha ainda sem a família gravada: calculada e gravada (autocorreção).
+  await familyCodesForLines(ids).catch(() => [] as string[]);
+  const [lines, registry] = await Promise.all([
+    listByIds(store, "product_lines", ids),
+    familyIndex(),
+  ]);
+  const ofLine = new Map<string, { key: string; name: string }>();
+  for (const l of lines) {
+    const key = registry.familyOf(l.familyCode);
+    if (key) ofLine.set(l.id, { key, name: registry.nameOf(key) });
+  }
+  return { ofLine, registry };
+}
+
+/**
+ * Só a família de cada linha, sem os parceiros dela. É o que o bloco de
+ * reposição usa: o balão do menu e as Pendências montam os blocos a cada
+ * conferência, e os parceiros da família leem todos os produtos dela.
+ */
+export async function familyOfLines(
+  lineIds: readonly string[],
+): Promise<Map<string, { key: string; name: string }>> {
+  const ids = unique(lineIds);
+  return ids.length ? (await lineFamilies(ids)).ofLine : new Map();
+}
+
 /**
  * A família de cada linha (a do cadastro,
  * docs/PARTNER_FAMILIES.md): a que agrega a Categoria do grupo da linha
@@ -1083,17 +1113,8 @@ export async function familiesForLines(lineIds: readonly string[]): Promise<{
     history: new Map<string, string[]>(),
   };
   if (!ids.length) return out;
-  const { familyCodesForLines } = await import("./product-families");
-  // Linha ainda sem a família gravada: calculada e gravada (autocorreção).
-  await familyCodesForLines(ids).catch(() => [] as string[]);
-  const [lines, registry] = await Promise.all([
-    listByIds(store, "product_lines", ids),
-    familyIndex(),
-  ]);
-  for (const l of lines) {
-    const key = registry.familyOf(l.familyCode);
-    if (key) out.ofLine.set(l.id, { key, name: registry.nameOf(key) });
-  }
+  const { ofLine, registry } = await lineFamilies(ids);
+  out.ofLine = ofLine;
   const codes = unique([...out.ofLine.values()].map((f) => f.key));
   if (!codes.length) return out;
   const [links, familyLines] = await Promise.all([
