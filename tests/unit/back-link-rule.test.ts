@@ -62,6 +62,16 @@ describe("um Voltar só por tela (P4)", () => {
     );
   });
 
+  it("o Voltar chega junto com a tela, sem empurrá-la depois", () => {
+    // Num <Suspense> à parte, em página grande o React o entregava depois do
+    // resto: a tela inteira descia 48 px e o clique dado nessa hora se perdia.
+    const layout = readFileSync("src/app/app/layout.tsx", "utf8");
+    const before = layout.slice(0, layout.indexOf("<BackButton"));
+    expect(before.match(/<Suspense[\s>]/g)?.length ?? 0).toBe(
+      before.match(/<\/Suspense>/g)?.length ?? 0,
+    );
+  });
+
   it("ALLOWED só lista o que ainda existe", () => {
     for (const key of Object.keys(ALLOWED)) {
       const [file, text] = key.split("|");

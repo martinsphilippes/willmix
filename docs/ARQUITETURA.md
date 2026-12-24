@@ -138,7 +138,7 @@ Padrão P3 de docs/LIMPEZA_GO_LIVE.md (seção 0): a lista tem uma busca só à 
 
 Padrão P4 de docs/LIMPEZA_GO_LIVE.md (seção 0): "só tem que ter um voltar, que é o do portal", também num bloco no meio da tela.
 
-- O Voltar do portal é o `BackButton` (`src/components/back-button.tsx`), no alto de toda tela (`src/app/app/layout.tsx`): volta à tela anterior como ela estava (com os filtros do endereço) ou, sem histórico, à tela mãe do menu.
+- O Voltar do portal é o `BackButton` (`src/components/back-button.tsx`), no alto de toda tela (`src/app/app/layout.tsx`): volta à tela anterior como ela estava (com os filtros do endereço) ou, sem histórico, à tela mãe do menu. Vem junto com a tela, sem `<Suspense>` próprio: à parte, ele chegava depois e empurrava tudo 48 px para baixo (24/12/2026).
 - Nenhuma tela tem um link ou botão próprio de voltar ("Voltar à lista", "← Voltar ao pedido", `common.back`, `ListReturnLink`).
 - O botão que não é navegação (passo de um formulário, ação que devolve um item, restaurar o padrão) diz o que faz, sem começar com "Voltar" ("Devolver para a seleção", "Restaurar o padrão"). O link para um lugar certo (uma decisão, um registro) diz o que abre.
 - As telas de entrada (`src/app/login`) ficam fora: ali não existe o Voltar do portal.

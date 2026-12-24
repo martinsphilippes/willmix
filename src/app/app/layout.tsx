@@ -649,10 +649,10 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                 </div>
               ) : null}
               <main className="mx-auto w-full portal-wide flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-                {/* "Voltar" em todas as telas: para a tela anterior desta aba. */}
-                <Suspense fallback={null}>
-                  <BackButton label={t("common.back")} menu={menuHrefs} />
-                </Suspense>
+                {/* "Voltar" em todas as telas: para a tela anterior desta aba.
+                    Sem Suspense à parte: em página grande o React o entregaria
+                    depois do resto, empurrando a tela inteira para baixo. */}
+                <BackButton label={t("common.back")} menu={menuHrefs} />
                 {/* Senha provisória: antes da troca, nenhuma tela abre. */}
                 {user.mustChangePassword ? (
                   <PasswordChangeCard t={t} firstAccess />
