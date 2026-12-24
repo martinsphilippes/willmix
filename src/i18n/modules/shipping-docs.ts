@@ -52,6 +52,8 @@ export const pt = {
   "shippingDocs.bl.submit": "Enviar o BL",
   "shippingDocs.file": "Arquivo do documento",
   "shippingDocs.fileOptional": "Arquivo (opcional)",
+  "shippingDocs.fileReplace": "Trocar o arquivo (opcional)",
+  "shippingDocs.agentFile": "Arquivo carregado pelo agente de carga:",
   "shippingDocs.waitPrevious": "Aguardando o documento anterior.",
   "shippingDocs.mismatch.title": "Diferenças encontradas",
   "shippingDocs.mismatch.row":
@@ -166,6 +168,8 @@ export const en: Record<keyof typeof pt, string> = {
   "shippingDocs.bl.submit": "Send the BL",
   "shippingDocs.file": "Document file",
   "shippingDocs.fileOptional": "File (optional)",
+  "shippingDocs.fileReplace": "Replace the file (optional)",
+  "shippingDocs.agentFile": "File uploaded by the freight agent:",
   "shippingDocs.waitPrevious": "Waiting for the previous document.",
   "shippingDocs.mismatch.title": "Differences found",
   "shippingDocs.mismatch.row":
@@ -272,6 +276,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "shippingDocs.bl.submit": "提交提单",
   "shippingDocs.file": "单据文件",
   "shippingDocs.fileOptional": "文件（可选）",
+  "shippingDocs.fileReplace": "更换文件（可选）",
+  "shippingDocs.agentFile": "货代已上传的文件：",
   "shippingDocs.waitPrevious": "等待上一份单据。",
   "shippingDocs.mismatch.title": "发现的差异",
   "shippingDocs.mismatch.row":

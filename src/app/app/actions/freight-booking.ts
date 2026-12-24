@@ -152,7 +152,7 @@ export async function answerFreightBookingAction(form: FormData) {
     for (const kind of BOOKING_DOCUMENTS) {
       const file = await oneFile(form, kind);
       if (file) chosen.set(kind, file);
-      else if (!stored.some((d) => d.kind === kind))
+      else if (!stored.some((d) => d.kind === kind && d.documentId))
         throw new FreightBookingError("freight_booking_document_required");
     }
     const { uploadDocument } = await import("@/lib/services/documents");

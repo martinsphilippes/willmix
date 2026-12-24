@@ -2050,7 +2050,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Invoice da trading (login do fornecedor do pedido): bate com o packing list.
   const invoice = page.locator("form[data-shipping-form=invoice]");
   await invoice.locator("input[name=number]").fill("INV-E2E");
-  await invoice.locator("input[type=file]").setInputFiles(pdf);
+  // O arquivo é o do agente de carga (dono, 24/12/2026): nada a carregar.
+  await expect(invoice.locator("[data-shipping-agent-file]")).toBeVisible();
   await Promise.all([
     page.waitForURL(/done=invoice/),
     invoice.locator("button[type=submit]").click(),
@@ -2183,7 +2184,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   const bl = page.locator("form[data-shipping-form=bl]");
   await bl.locator("input[name=number]").fill("BL-E2E");
   await bl.locator("input[name=containerNumber]").fill("MSCU1234567");
-  await bl.locator("input[type=file]").setInputFiles(pdf);
+  await expect(bl.locator("[data-shipping-agent-file]")).toBeVisible();
   await Promise.all([
     page.waitForURL(/done=bl/),
     bl.locator("button[type=submit]").click(),

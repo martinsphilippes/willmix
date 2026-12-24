@@ -54,14 +54,13 @@ async function fileOf(
   const file = await oneFile(form, "file");
   if (!file) return null;
   const { uploadDocument } = await import("@/lib/services/documents");
+  const { shippingFileInput } = await import("@/lib/services/shipping-docs");
   return (
-    await uploadDocument(await requireUser(), file, {
-      orderId,
-      type: kind === "bl" ? "bl" : "attachment",
-      // A invoice traz o preço de compra: a que vale abre pela regra dela
-      // (canAccessDocument); a substituída fica só com a Wellmix e quem enviou.
-      visibility: kind === "invoice" ? "internal" : "supplier",
-    })
+    await uploadDocument(
+      await requireUser(),
+      file,
+      shippingFileInput(orderId, kind),
+    )
   ).id;
 }
 

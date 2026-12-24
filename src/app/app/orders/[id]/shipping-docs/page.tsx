@@ -7,7 +7,7 @@ import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore, type ShippingDoc, type ShippingDocLine } from "@/lib/db";
 import { linesTotals } from "@/lib/shipping-docs";
-import { shippingDocsView } from "@/lib/services/shipping-docs";
+import { agentFileOf, shippingDocsView } from "@/lib/services/shipping-docs";
 import {
   Alert,
   Badge,
@@ -53,6 +53,15 @@ export default async function ShippingDocsPage({
   const t = await getT();
   const codes = await orderItemCodes([id]);
   const { order, docs, load, open, can } = view;
+  // O arquivo do agente de carga, só no documento que o login faz agora e que
+  // ainda não tem o seu.
+  const agentFile = async (kind: DocKind) =>
+    can[kind] && !docs[kind]?.documentId ? agentFileOf(order.id, kind) : null;
+  const [agentPacking, agentInvoice, agentBl] = await Promise.all([
+    agentFile("packing_list"),
+    agentFile("invoice"),
+    agentFile("bl"),
+  ]);
   const errorCode = typeof error === "string" ? error : "";
   const errorKey = `shippingDocs.error.${errorCode}` as DictionaryKey;
   const errorText = errorCode && t(errorKey) !== errorKey ? t(errorKey) : null;
@@ -201,6 +210,7 @@ export default async function ShippingDocsPage({
         can={can.packing_list}
         suggestion={view.suggestion}
         badge={badge("packing_list")}
+        agentFile={agentPacking}
         sentBy={sentBy(docs.packing_list)}
       />
       <DocCard
@@ -213,6 +223,7 @@ export default async function ShippingDocsPage({
         can={can.invoice}
         suggestion={view.suggestion}
         badge={badge("invoice")}
+        agentFile={agentInvoice}
         sentBy={sentBy(docs.invoice)}
         currency={order.fobCurrency ?? null}
       />
@@ -226,6 +237,7 @@ export default async function ShippingDocsPage({
         can={can.bl}
         suggestion={view.suggestion}
         badge={badge("bl")}
+        agentFile={agentBl}
         sentBy={sentBy(docs.bl)}
       />
     </>
@@ -264,6 +276,7 @@ function DocCard({
   suggestion,
   badge,
   sentBy,
+  agentFile,
   currency,
 }: {
   t: T;
@@ -277,6 +290,8 @@ function DocCard({
   suggestion: ShippingDocLine[];
   badge: React.ReactNode;
   sentBy: React.ReactNode;
+  /** Carregado pelo agente com o booking: vale sem enviar de novo. */
+  agentFile: { id: string; name: string } | null;
   currency?: string | null;
 }) {
   // Refazendo (ou ainda por fazer): o formulário vem com o último envio ou com o documento anterior.
@@ -425,6 +440,21 @@ function DocCard({
             </Table>
             {can ? (
               <>
+                {agentFile ? (
+                  <p className="text-sm text-zinc-700">
+                    {t("shippingDocs.agentFile")}{" "}
+                    <a
+                      href={`/api/files/${agentFile.id}`}
+                      target="_blank"
+                      rel="noopener"
+                      className="font-medium text-brand-700 underline"
+                      data-shipping-agent-file={kind}
+                      data-no-translate
+                    >
+                      {agentFile.name}
+                    </a>
+                  </p>
+                ) : null}
                 <div className="grid gap-3 sm:grid-cols-3">
                   {kind !== "packing_list" ? (
                     <Field
@@ -457,15 +487,21 @@ function DocCard({
                   ) : null}
                   <Field
                     label={t(
-                      kind === "packing_list" || doc?.documentId
-                        ? "shippingDocs.fileOptional"
-                        : "shippingDocs.file",
+                      agentFile
+                        ? "shippingDocs.fileReplace"
+                        : kind === "packing_list" || doc?.documentId
+                          ? "shippingDocs.fileOptional"
+                          : "shippingDocs.file",
                     )}
                   >
                     <Input
                       type="file"
                       name="file"
-                      required={kind !== "packing_list" && !doc?.documentId}
+                      required={
+                        kind !== "packing_list" &&
+                        !doc?.documentId &&
+                        !agentFile
+                      }
                     />
                   </Field>
                 </div>

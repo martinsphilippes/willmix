@@ -9,6 +9,7 @@ import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { ownsParty } from "@/lib/auth/profile-view";
 import {
   getStore,
+  type Document,
   type FreightBooking,
   type FreightBookingLine,
   type FreightBookingSheet,
@@ -1327,11 +1328,26 @@ export async function bookingSeesFile(
   user: User,
   documentId: string,
 ): Promise<boolean> {
+  if (user.role === "shipping_line")
+    return shippingLineSeesBl(user, documentId);
   return (await bookingsFor(user)).some(
     (b) =>
       bookingDocuments(b).some((d) => d.documentId === documentId) ||
       !!b.packing?.some((r) => r.photoId === documentId),
   );
+}
+
+/**
+ * A companhia marítima não vê a solicitação, só o BL do agente, que ela
+ * confere nos Documentos do embarque dos pedidos dela (docs/SHIPPING_DOCS.md).
+ */
+async function shippingLineSeesBl(user: User, documentId: string) {
+  const orderIds = (await liveBookings())
+    .filter((b) => b.status === "sent" && b.blDocumentId === documentId)
+    .flatMap((b) => b.orderIds ?? []);
+  if (!orderIds.length) return false;
+  const orders = await getStore().list("orders", { filter: { id: orderIds } });
+  return orders.some((o) => ownsParty(user, o.shippingLineId));
 }
 
 /** Os três documentos que o agente carrega com o booking. */
@@ -1363,6 +1379,27 @@ export async function bookingLacksDocuments(orderId: string) {
     (b) => b.status === "sent" && (b.orderIds ?? []).includes(orderId),
   );
   return !!booking && bookingDocuments(booking).some((d) => !d.documentId);
+}
+
+/**
+ * O arquivo que o agente carregou com o booking do pedido, já validado pela
+ * Wellmix (dono, 24/12/2026): os Documentos do embarque o aproveitam.
+ */
+export async function agentBookingDocument(
+  orderId: string,
+  kind: BookingDocumentKind,
+): Promise<Document | null> {
+  const booking = (await liveBookings()).find(
+    (b) => b.status === "sent" && (b.orderIds ?? []).includes(orderId),
+  );
+  const documentId = booking?.[DOCUMENT_FIELD[kind]];
+  if (!documentId) return null;
+  const store = getStore();
+  const [step] = await safeList(() =>
+    store.list("import_steps", { filter: { orderId, key: "booking" } }),
+  );
+  if (step?.status !== "validated") return null;
+  return store.get("documents", documentId);
 }
 
 /** As solicitações que o login vê (os parceiros, só as enviadas). */
