@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { getSessionUser } from "@/lib/auth/session";
 import { LOCALES, type Locale, type User } from "@/lib/db/schema";
 import { allowedLocales, pickLocale } from "@/lib/locale-policy";

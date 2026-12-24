@@ -1,5 +1,5 @@
 import "server-only";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { getStore } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
 import { isRoundsParent } from "@/lib/purchase-rounds";

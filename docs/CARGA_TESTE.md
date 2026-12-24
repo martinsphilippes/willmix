@@ -51,4 +51,4 @@ O retrato precisa ser refeito quando uma tela ganha um passo novo ou o formato d
 
 - **Numeração:** os itens do retrato usam números a partir de 990001. O que for criado durante um teste (ex.: um pedido novo) pega o próximo número de verdade e o devolve vazio na restauração: a sequência real pode ter buracos.
 - **Auditoria:** o que foi feito nos testes sai com eles. Ligar, desligar e restaurar ficam registrados.
-- **Pedidos de homologação 10000023 a 10000038** não fazem parte desta carga e não são apagados por ela.
+- **É o único modo de teste** (dono, 24/12/2026): o pedido de homologação #10000023 a #10000038 foi apagado, com cópia, e o botão "Criar a cópia de teste" do Cadastrar produto saiu (docs/LIMPEZA_GO_LIVE.md, seção 0).

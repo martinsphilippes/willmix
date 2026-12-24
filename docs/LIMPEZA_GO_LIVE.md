@@ -77,6 +77,11 @@ Pela página de decisões. Onde a primeira mensagem do dono, interrompida, dizia
 
 Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execução vai em ondas, cada uma num PR (seção 8).
 
+**Mudou em 24/12/2026** (dono, antes de ligar a Carga de teste: "para só usar o modo que criamos agora de testes"; vale sobre D3 e D4):
+
+- **D4: o pedido de homologação #10000023 a #10000038 foi apagado**, com a contagem confirmada pelo dono: 22 pedidos (com as 6 divisões de inspeção do #10000024), 18 produtos "[TESTE]", 22 solicitações, 18 Pre-orders, 331 itens, 3.854 requisitos, 139 marcos, 22 resumos, 79 documentos, 72 registros de inspeção, produção, embarque e importação, as 7 Solicitações de Booking, 36 ligações de foto, 87 registros de 1º acesso e 1.216 avisos. Cópia no esquema `backup_homologacao_20261224` do Supabase, fora do alcance do portal; Auditoria `order.test_cleanup`. As fotos dos produtos verdadeiros ficaram, e os arquivos dos 79 documentos seguem no armazenamento.
+- **D3: a cópia de teste do Cadastrar produto saiu** (botão, ação e serviço). Teste é só pela Carga de teste (docs/CARGA_TESTE.md).
+
 ## 0.1 O que já foi feito com as respostas (21/12/2026)
 
 **Código (ondas B e D):**

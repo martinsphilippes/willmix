@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { getStore, type User } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import { attachAccess } from "@/lib/auth/access-cache";
