@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpenLink } from "@/lib/auth/phase";
-import { ForbiddenError, isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
@@ -49,10 +49,7 @@ import { SimilarColumn, SimilarModal } from "../_components/similar";
 import { ManagerBox, RegistrationChat } from "../_components/manager-chat";
 import { RegistrationVideo } from "../_components/registration-video";
 import { releaseRequestProductAction } from "../../actions/supplier-requests";
-import {
-  portalTestCopyAction,
-  registrationLockAction,
-} from "../../actions/product-registration";
+import { registrationLockAction } from "../../actions/product-registration";
 import { formatDateTime } from "@/lib/dates";
 import { stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
@@ -778,24 +775,6 @@ export default async function ProductRegistrationDetailPage({
               t={t}
             />
           )}
-          {/* Cópia de teste só no portal (dono, 15/12/2026): só o administrador. */}
-          {isAdmin(user) && !r.portalOnly ? (
-            <Card
-              className="mt-4"
-              dense
-              title={t("productRegistration.testCopy.title")}
-            >
-              <p className="mb-3 text-xs text-zinc-600">
-                {t("productRegistration.testCopy.body")}
-              </p>
-              <form action={portalTestCopyAction}>
-                <input type="hidden" name="id" value={r.id} />
-                <SubmitButton variant="secondary">
-                  {t("productRegistration.testCopy.button")}
-                </SubmitButton>
-              </form>
-            </Card>
-          ) : null}
         </aside>
       </div>
     </div>

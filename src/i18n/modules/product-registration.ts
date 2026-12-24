@@ -481,12 +481,6 @@ export const pt = {
     "O tempo do vídeo do item precisa ser um número inteiro de 5 a 600 segundos.",
   "productRegistration.erp.reason.portal_only":
     "é uma cópia de teste só do portal, que nunca vai ao Sankhya",
-  "productRegistration.error.portal_test_of_test":
-    "Este item já é uma cópia de teste: faça a cópia a partir do item original.",
-  "productRegistration.testCopy.title": "Cópia de teste só no portal",
-  "productRegistration.testCopy.body":
-    "Cria um produto igual a este e, dele, o pedido de compra com as entregas, só no portal (nada vai ao Sankhya), para testar as etapas seguintes. Este item continua como está, pelo caminho normal. A cópia será apagada depois dos testes.",
-  "productRegistration.testCopy.button": "Criar a cópia de teste",
   "productRegistration.testCopy.badge": "Cópia de teste: só no portal",
 };
 
@@ -964,12 +958,6 @@ export const en = {
     "The item video time must be a whole number from 5 to 600 seconds.",
   "productRegistration.erp.reason.portal_only":
     "it is a portal-only test copy, which never goes to Sankhya",
-  "productRegistration.error.portal_test_of_test":
-    "This item is already a test copy: make the copy from the original item.",
-  "productRegistration.testCopy.title": "Portal-only test copy",
-  "productRegistration.testCopy.body":
-    "Creates a product just like this one and, from it, the purchase order with its deliveries, only in the portal (nothing goes to Sankhya), to test the next steps. This item stays as it is, on the normal path. The copy will be deleted after the tests.",
-  "productRegistration.testCopy.button": "Create the test copy",
   "productRegistration.testCopy.badge": "Test copy: portal only",
 };
 
@@ -1427,11 +1415,5 @@ export const zh = {
     "商品视频时间须为 5 至 600 的整数秒。",
   "productRegistration.erp.reason.portal_only":
     "这是仅在门户中的测试副本，永远不会发送到 Sankhya",
-  "productRegistration.error.portal_test_of_test":
-    "此项目已是测试副本：请从原始项目创建副本。",
-  "productRegistration.testCopy.title": "仅门户测试副本",
-  "productRegistration.testCopy.body":
-    "仅在门户中创建与此相同的产品，并由此创建带有交付批次的采购订单（不会发送到 Sankhya），用于测试后续步骤。此项目保持不变，按正常流程继续。测试后将删除该副本。",
-  "productRegistration.testCopy.button": "创建测试副本",
   "productRegistration.testCopy.badge": "测试副本：仅门户",
 };
