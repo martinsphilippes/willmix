@@ -12,6 +12,8 @@ import {
   OrderStandardHeads,
   orderHeadText,
 } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import {
   Badge,
   Card,
@@ -176,9 +178,11 @@ export default async function SalesOrdersPage({
                     <Td className={num}>{party?.sankhyaCode ?? "—"}</Td>
                     <Td>{o.customerName}</Td>
                     {/* Status: de quem é a vez (rascunho: a Wellmix confirma). */}
-                    <Td className="whitespace-nowrap">
-                      {o.status === "draft" ? t("turn.waiting.wellmix") : "—"}
-                    </Td>
+                    <TurnTd
+                      t={t}
+                      party={o.status === "draft" ? "wellmix" : null}
+                      href={`/app/sales-orders/${o.id}`}
+                    />
                     {/* Situação: o momento da ordem. */}
                     <Td>
                       <Badge
@@ -193,7 +197,20 @@ export default async function SalesOrdersPage({
                         {t(`salesOrder.status.${o.status}` as DictionaryKey)}
                       </Badge>
                     </Td>
-                    <Td>—</Td>
+                    <SlaTd t={t} dueAt={null} pending={o.status === "draft"} />
+                    {/* Completude: o que a confirmação pede (produtos com
+                        preço e data de entrega) e a confirmação. */}
+                    <CompletionTd
+                      t={t}
+                      c={
+                        o.status === "draft"
+                          ? completion(
+                              priced.length + (o.deliveryDate ? 1 : 0),
+                              o.lines.length + 2,
+                            )
+                          : completion(1, 1)
+                      }
+                    />
                     <Td className={num} data-sales-order-products={o.id}>
                       {new Set(o.lines.map((l) => l.productId)).size}
                     </Td>

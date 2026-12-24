@@ -183,7 +183,7 @@ export function SheetSchedule({
   quantity = null,
   target = null,
 }: {
-  /** Programação 1 obrigatória e vazia: a linha fica em vermelho (o aviso leva até ela). */
+  /** Programação 1 obrigatória e vazia: a linha fica em amarelo (o aviso leva até ela). */
   lot1Missing?: boolean;
   initialLots: PurchaseLot[];
   initial: FormValues;
@@ -365,7 +365,7 @@ export function SheetSchedule({
     form.cbmPerCarton,
     form.masterCartonQty,
   );
-  // Programação 1 marcada como faltando pelo servidor: o vermelho sai assim
+  // Programação 1 marcada como faltando pelo servidor: o amarelo sai assim
   // que a linha ganha caixas e intervalo (digitados ou gerados).
   // Prazo de produção da cotação acompanha a programação 1 (digitada ou
   // gerada), sem esperar salvar.
@@ -647,7 +647,7 @@ export function SheetSchedule({
                   "scroll-mt-24",
                   lot.index === 1 &&
                     lot1Open &&
-                    "[&>td]:border-y [&>td]:border-red-400 [&>td]:bg-red-50",
+                    "[&>td]:border-y [&>td]:border-amber-400 [&>td]:bg-amber-50",
                 )}
                 data-field-anchor={lot.index === 1 ? "lot1" : undefined}
                 data-missing={lot.index === 1 && lot1Open ? "true" : undefined}

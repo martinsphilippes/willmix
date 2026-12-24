@@ -159,6 +159,8 @@ describe("tela Booking do Trading", () => {
     expect(Object.keys(lots[0]).sort()).toEqual(
       [
         "bookingDate",
+        // Quanto das atividades da linha já foi feito (dono, 24/12/2026).
+        "completion",
         "createdAt",
         "exwValue",
         // Nomes do Supplier e da Factory pelo cadastro (dono, 07/12/2026).

@@ -21,6 +21,9 @@ import {
   Th,
   rowClass,
 } from "@/components/ui";
+import { orderHeadText } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import {
   STANDINGS,
   loadPortfolio,
@@ -189,6 +192,8 @@ export default async function PortfolioPage({
                 {t("portfolio.col.daysWithoutPurchase")}
               </Th>
               <Th>{t("portfolio.col.status")}</Th>
+              <Th>{orderHeadText(t, "sla")}</Th>
+              <Th>{orderHeadText(t, "completion")}</Th>
               <Th>{t("portfolio.col.pending")}</Th>
               <StepTouchHeads t={t} />
             </tr>
@@ -242,6 +247,21 @@ export default async function PortfolioPage({
                     </Badge>
                   </span>
                 </Td>
+                {/* Prazo do próximo atendimento (Configurações). */}
+                <SlaTd t={t} dueAt={r.dueDay} />
+                {/* Completude: atendimento registrado e confirmado pelo
+                    cliente dentro do prazo. */}
+                <CompletionTd
+                  t={t}
+                  c={completion(
+                    r.status === "ok" || r.status === "due_soon"
+                      ? 2
+                      : r.pending
+                        ? 1
+                        : 0,
+                    2,
+                  )}
+                />
                 <Td>
                   {r.pending ? t("portfolio.pending", { n: r.pending }) : "—"}
                 </Td>

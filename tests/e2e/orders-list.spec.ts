@@ -49,6 +49,7 @@ test("Todos os pedidos: tabela padrão, só pedidos e busca", async ({
     "status",
     "step",
     "sla",
+    "completion",
     "items",
     "deliveries",
     "cbm",

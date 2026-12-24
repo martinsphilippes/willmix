@@ -186,10 +186,10 @@ test("Pedidos: a coluna e o filtro Com quem está seguem a mesma regra", async (
   // Escolher uma parte mostra só as linhas com ela.
   const value = await filter.locator("option").nth(1).getAttribute("value");
   await page.goto(`/app/flow/order/orders?tab=list&w=${value}`);
-  const cells = page.locator("[data-all-orders-turn]");
+  const cells = page.locator("[data-row-turn]");
   await expect(cells.first()).toBeVisible();
   const turns = await cells.evaluateAll((els) =>
-    els.map((el) => el.getAttribute("data-all-orders-turn")),
+    els.map((el) => el.getAttribute("data-row-turn")),
   );
   // O pai entra pelo filho que bate (os filhos ficam embaixo dele).
   expect(turns).toContain(value);

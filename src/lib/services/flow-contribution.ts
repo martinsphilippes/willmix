@@ -86,6 +86,8 @@ export interface SalesPending {
    * agendar. Sem valor, os produtos.
    */
   count?: number;
+  /** Quantos o pedido tem ao todo no passo (a completude da linha). */
+  total?: number;
 }
 
 /** O que a regra lê de um pedido. */

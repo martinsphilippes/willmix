@@ -458,6 +458,9 @@ async function loadSlice(
         "step",
         "milestoneKey",
         "required",
+        // Com quem está e o prazo de cada atividade (step-situation.ts).
+        "role",
+        "submittedAt",
       ],
       { filter },
     ),
@@ -801,20 +804,31 @@ export async function orderRelease(orderId: string): Promise<{
   return { views, release: releaseOf(views) };
 }
 
+/** Os marcos de um pedido e tudo o que foi lido para a conta deles. */
+export interface OrderReleaseInfo {
+  views: MilestoneView[];
+  release: MilestoneRelease;
+  input: MilestoneInput;
+  /** Linhas gravadas dos marcos (prazo e início). */
+  rows: OrderMilestone[];
+}
+
 /** `orderRelease` de vários pedidos numa leitura só (uma consulta por tabela). */
 export async function ordersRelease(
   orderIds: readonly string[],
-): Promise<Map<string, { views: MilestoneView[]; release: MilestoneRelease }>> {
-  const out = new Map<
-    string,
-    { views: MilestoneView[]; release: MilestoneRelease }
-  >();
+): Promise<Map<string, OrderReleaseInfo>> {
+  const out = new Map<string, OrderReleaseInfo>();
   if (!orderIds.length) return out;
   const src = await loadSlice([...orderIds]);
   for (const order of src.orders) {
     const input = inputOf(order, src);
     const views = viewsNow(input);
-    out.set(order.id, { views, release: releaseOf(views) });
+    out.set(order.id, {
+      views,
+      release: releaseOf(views),
+      input,
+      rows: src.milestones.get(order.id) ?? [],
+    });
   }
   return out;
 }

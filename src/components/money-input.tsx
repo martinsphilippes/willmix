@@ -68,7 +68,7 @@ export function MoneyInput({
   id,
   autoDecimal = false,
   form,
-  error = false,
+  missing = false,
   ariaLabel,
   inputData,
 }: {
@@ -76,8 +76,8 @@ export function MoneyInput({
   autoDecimal?: boolean;
   /** O formulário do campo, quando ele fica fora do <form> (atributo `form`). */
   form?: string;
-  /** Campo apontado (falta preencher): borda e fundo vermelhos. */
-  error?: boolean;
+  /** Obrigatório vazio que o navegador não sabe que é: em amarelo. */
+  missing?: boolean;
   /** Nome do campo visível para leitores de tela. */
   ariaLabel?: string;
   /** Atributos data-* a mais no campo visível (testes da tela). */
@@ -314,11 +314,13 @@ export function MoneyInput({
         </select>
       ) : null}
       <span
+        data-field-box=""
         className={cx(
           "inline-flex min-w-0 flex-1 items-center border shadow-sm focus-within:ring-2 focus-within:ring-brand-200",
           size === "sm" ? "min-h-8 rounded-md" : "rounded-lg",
-          invalid || error ? "border-red-400" : "border-zinc-300",
-          disabled ? "bg-zinc-50 opacity-70" : error ? "bg-red-50" : "bg-white",
+          invalid ? "border-red-400" : "border-zinc-300",
+          disabled ? "bg-zinc-50 opacity-70" : "bg-white",
+          missing && !invalid && !disabled && "field-missing",
         )}
       >
         {symbol ? (
@@ -337,6 +339,7 @@ export function MoneyInput({
         <input
           ref={inputRef}
           id={id}
+          data-field-inner=""
           data-money={name}
           {...inputData}
           type="text"

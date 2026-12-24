@@ -82,6 +82,8 @@ const earliest = (dates: (string | null | undefined)[]) =>
  *   vale para o produto em todos).
  * - Venda: a ordem de venda em rascunho ligada ao pedido (entrega a agendar
  *   com o cliente; mapa V7/V8).
+ * Cada um com o total do pedido no passo (o que já foi oferecido ou
+ * agendado e o que falta), para a completude da linha.
  */
 export const salesPendingByOrder = cache(
   async (): Promise<
@@ -128,11 +130,22 @@ export const salesPendingByOrder = cache(
     ];
     const out = new Map<string, Partial<Record<SalesFlowStep, SalesPending>>>();
     if (!orderIds.length) return out;
-    const [orders, items] = await Promise.all([
+    const [orders, items, allSales] = await Promise.all([
       listByIds(store, "orders", orderIds),
       store
         .list("order_items", { filter: { orderId: orderIds } })
         .catch(() => []),
+      sales.length
+        ? store
+            .list("sales_orders", {
+              filter: {
+                purchaseOrderId: [
+                  ...new Set(sales.map((d) => d.purchaseOrderId!)),
+                ],
+              },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
     ]);
     const live = new Set(
       orders
@@ -144,12 +157,18 @@ export const salesPendingByOrder = cache(
       key: SalesFlowStep,
       products: string[],
       since: string | null,
-      count?: number,
+      options: { count?: number; total?: number } = {},
     ) => {
       if (!live.has(orderId) || !products.length) return;
       const row = out.get(orderId) ?? {};
       const unique = [...new Set(products)];
-      row[key] = { products: unique, since, count: count ?? unique.length };
+      const count = options.count ?? unique.length;
+      row[key] = {
+        products: unique,
+        since,
+        count,
+        total: Math.max(count, options.total ?? count),
+      };
       out.set(orderId, row);
     };
     for (const orderId of new Set(sampleSteps.map((x) => x.orderId))) {
@@ -171,6 +190,13 @@ export const salesPendingByOrder = cache(
         "offers",
         mine.map((m) => names.get(m.orderItemId) ?? m.productId!),
         earliest(mine.map((m) => m.decidedAt)),
+        {
+          total: new Set(
+            approved
+              .filter((m) => m.orderId === orderId && !!m.productId)
+              .map((m) => m.productId),
+          ).size,
+        },
       );
     }
     for (const orderId of new Set(sales.map((d) => d.purchaseOrderId!))) {
@@ -181,7 +207,12 @@ export const salesPendingByOrder = cache(
         mine.flatMap((d) => d.lines.map((l) => l.name)),
         earliest(mine.map((d) => d.createdAt)),
         // Venda: quantas ordens de venda a agendar (dono, 08/12/2026).
-        mine.length,
+        {
+          count: mine.length,
+          total: allSales.filter(
+            (s) => s.purchaseOrderId === orderId && s.status !== "cancelled",
+          ).length,
+        },
       );
     }
     return out;

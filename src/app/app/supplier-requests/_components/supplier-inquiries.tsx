@@ -26,10 +26,10 @@ import {
   supplierRequestTurn,
 } from "@/lib/supplier-request-sampling";
 import { requestItemSpecs } from "@/lib/supplier-request-specs";
+import type { Completion } from "@/lib/completion";
 import {
   quoteResponseCompletion,
   requestCompletion,
-  type Completion,
 } from "@/lib/inquiry-completion";
 import {
   Alert,
@@ -52,7 +52,7 @@ import { QuoteDeadline } from "../../purchase-quotes/_time";
 import { STATUS_TONE } from "./status";
 import { SlaBadge } from "./negotiation";
 import { requestRounds } from "./request-load";
-import { CompletionTd } from "./completion";
+import { CompletionTd, SlaText } from "@/components/situation-cells";
 import { pinnedColumns } from "@/components/pinned-columns";
 import { productNameText } from "@/i18n";
 import { stepTouchCells } from "@/lib/services/step-touch";
@@ -299,7 +299,13 @@ export async function SupplierInquiries({
           ))}
         </span>
       ),
-      deadline: sla ? <SlaBadge sla={sla} t={t} /> : "—",
+      deadline: sla ? (
+        <SlaBadge sla={sla} t={t} />
+      ) : turn ? (
+        <SlaText t={t} dueAt={null} />
+      ) : (
+        "—"
+      ),
       items: new Set(products.map((p) => p.bookingItemId ?? p.id)).size,
       itemsMark: { "data-supplier-request-products": r.id },
       rounds: requestRounds(products),
@@ -424,7 +430,7 @@ export async function SupplierInquiries({
                   </Th>
                 ))}
                 <Th className="whitespace-nowrap">
-                  {t("inquiries.col.completion")}
+                  {orderHeadText(t, "completion")}
                 </Th>
                 {(["items", "deliveries", "cbm", "value"] as const).map(
                   (key) => (

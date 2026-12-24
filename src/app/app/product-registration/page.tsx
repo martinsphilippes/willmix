@@ -34,7 +34,7 @@ import {
 import { LinkTabs } from "@/components/link-tabs";
 import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
 import { pinnedColumns } from "@/components/pinned-columns";
-import { CompletionTd } from "../supplier-requests/_components/completion";
+import { CompletionTd } from "@/components/situation-cells";
 import { stepTouchCells, type StepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";

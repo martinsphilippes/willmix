@@ -27,6 +27,7 @@ import {
   PageHeader,
   formatDate,
 } from "@/components/ui";
+import { completion } from "@/lib/completion";
 import { BookingLotsTable } from "./_components/booking-lots-table";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { stepTouchPlain } from "@/components/step-touch-cells";
@@ -98,6 +99,10 @@ export default async function BookingLotsPage({
       itemType: e.lot.itemType ?? "",
       factory: e.supplier?.name ?? "",
       factoryStore: e.lot.storeNumber ?? "",
+      completion:
+        e.lot.status === "cancelled"
+          ? null
+          : completion(e.worked.worked, e.worked.total),
       workedPct: e.worked.pct,
       workedText: t("bookWork.worked.count", {
         worked: e.worked.worked,

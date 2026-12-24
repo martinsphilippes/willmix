@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { completion } from "@/lib/completion";
 import {
-  completion,
   quoteCompletion,
   quoteResponseCompletion,
   requestCompletion,

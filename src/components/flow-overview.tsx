@@ -22,7 +22,9 @@ import { FlowCases } from "./flow-cases";
 import { CreateOrderButton } from "./create-order-button";
 import { FlowEntities, PercentBar, daysSince } from "./flow-entities";
 import { Card, PageHeader, Stat, TextLink, cx } from "./ui";
+import { stepSituations } from "@/lib/services/step-situation";
 import { stepTouchCaseCells } from "@/lib/services/step-touch";
+import { partyOfRole } from "@/lib/turn";
 
 /*
  * Overview do bloco (dono, 14/11/2026; docs/FLOW_MENU.md): à esquerda, a
@@ -77,6 +79,7 @@ export async function FlowOverview({
     summary[0];
   // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
   const touches = current ? await caseTouches(user, current) : null;
+  const situations = current ? await caseSituations(user, current) : null;
   return (
     <div data-flow-overview={block}>
       <PageHeader
@@ -181,6 +184,8 @@ export async function FlowOverview({
               step={current.step}
               tasks={current.tasks}
               t={t}
+              viewer={viewerOf(user)}
+              situations={situations}
               touches={touches}
             />
           </Card>
@@ -216,6 +221,7 @@ async function EntityOverview({
   const mine = kpis.blocks[block];
   const current = summary.find((s) => s.step.key === selected) ?? null;
   const touches = current ? await caseTouches(user, current) : null;
+  const situations = current ? await caseSituations(user, current) : null;
   const shown = current
     ? entities.filter((e) => e.steps.includes(current.step.key))
     : entities;
@@ -513,6 +519,8 @@ async function EntityOverview({
                 step={current.step}
                 tasks={current.tasks}
                 t={t}
+                viewer={viewerOf(user)}
+                situations={situations}
                 touches={touches}
               />
             </Card>
@@ -522,6 +530,20 @@ async function EntityOverview({
     </div>
   );
 }
+
+/** De que lado quem vê está, para o "Aguardando você". */
+const viewerOf = (user: User) => partyOfRole(user.role);
+
+/** Completude e prazo dos pedidos nos casos do passo (dono, 24/12/2026). */
+const caseSituations = (
+  user: User,
+  current: { step: FlowStep; tasks: { orderId?: string | null }[] },
+) =>
+  stepSituations(
+    stepId(current.step),
+    current.tasks.map((x) => x.orderId).filter((x): x is string => !!x),
+    viewerOf(user),
+  ).catch(() => null);
 
 /** As colunas do 1º acesso e do 1º download dos casos do passo escolhido. */
 async function caseTouches(

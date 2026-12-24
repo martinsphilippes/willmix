@@ -299,7 +299,12 @@ export default async function FlowStepPage({
           </div>
         ) : null}
         <p className="mb-2 text-sm text-zinc-600">{t("contractDesk.hint")}</p>
-        <ContractDesk t={t} rows={shown} back={deskBack} />
+        <ContractDesk
+          t={t}
+          rows={shown}
+          back={deskBack}
+          viewer={wellmix && allTab ? null : partyOfRole(user.role)}
+        />
       </div>
     );
   }

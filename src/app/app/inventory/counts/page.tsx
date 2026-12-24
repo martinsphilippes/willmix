@@ -21,6 +21,9 @@ import {
   formatDate,
   rowClass,
 } from "@/components/ui";
+import { SituationHeads } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import { SubmitButton } from "@/components/submit-button";
 import { startStockCountAction } from "../../actions/stock";
 import { stockErrorText } from "../_errors";
@@ -103,7 +106,7 @@ export default async function StockCountsPage({
               <Th>{t("stockCount.col.n")}</Th>
               <Th>{t("stockCount.col.status")}</Th>
               <Th>{t("stockCount.col.started")}</Th>
-              <Th className="text-right">{t("stockCount.col.progress")}</Th>
+              <SituationHeads t={t} omit={["step"]} />
               <Th className="text-right">{t("stockCount.col.review")}</Th>
               {admin ? (
                 <Th className="text-right">{t("stockCount.col.losses")}</Th>
@@ -139,9 +142,13 @@ export default async function StockCountsPage({
                   <Td className="whitespace-nowrap">
                     {formatDate(c.createdAt, t)}
                   </Td>
-                  <Td className="text-right tabular-nums">
-                    {done}/{mine.length}
-                  </Td>
+                  <TurnTd
+                    t={t}
+                    party={c.status === "open" ? "wellmix" : null}
+                    href={`/app/inventory/counts/${c.id}`}
+                  />
+                  <SlaTd t={t} dueAt={null} pending={c.status === "open"} />
+                  <CompletionTd t={t} c={completion(done, mine.length)} />
                   <Td className="text-right tabular-nums">
                     {review > 0 ? (
                       <span className="font-semibold text-amber-700">

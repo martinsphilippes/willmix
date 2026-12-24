@@ -82,6 +82,7 @@ import {
 import { BookMetaFields } from "./book-meta-fields";
 import { ManufacturerAlert, ManufacturerCell } from "./manufacturer";
 import { BookingLotsTable } from "./booking-lots-table";
+import { partyOfRole, turnWaitingKey, type TurnParty } from "@/lib/turn";
 import { bookingLotsTableLabels } from "./booking-lots-labels";
 import { CellText } from "@/components/cell-text";
 import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
@@ -132,8 +133,17 @@ function partnerLotRow(
   t: Translate,
   lot: PartnerBookingLot,
   touch: StepTouchPlain,
+  viewer: TurnParty | null,
 ): BookingLotRow {
   const worked = lot.worked ?? { worked: 0, total: 0, pct: 0 };
+  // Preencher e enviar é dele; conferir e trabalhar os itens, da Wellmix.
+  const mine = bookingLotPreparing(lot.status);
+  const party =
+    lot.status === "done" || lot.status === "cancelled"
+      ? null
+      : mine
+        ? viewer
+        : "wellmix";
   return {
     id: lot.id,
     number: lot.number,
@@ -157,7 +167,16 @@ function partnerLotRow(
     createdText: formatDate(lot.createdAt, t),
     itemType: lot.itemType ?? "",
     incoterm: lot.incoterm ?? "",
-    workedPct: worked.pct,
+    completion: lot.status === "cancelled" ? null : (lot.completion ?? null),
+    turn: party
+      ? {
+          party,
+          you: mine,
+          text: t(mine ? "turn.waiting.you" : turnWaitingKey(party)),
+          sla: t("orderTable.sla.none"),
+        }
+      : null,
+    workedPct: lot.completion?.percent ?? worked.pct,
     workedText: "",
     workedCount: worked.worked,
     holder: "",
@@ -347,7 +366,12 @@ export async function PartnerBookingList({
           <BookingLotsTable
             variant="partner"
             rows={lots.map((lot) =>
-              partnerLotRow(t, lot, stepTouchPlain(t, touches?.get(lot.id))),
+              partnerLotRow(
+                t,
+                lot,
+                stepTouchPlain(t, touches?.get(lot.id)),
+                partyOfRole(user.role),
+              ),
             )}
             showSignals={false}
             statusTone={PARTNER_TONE}

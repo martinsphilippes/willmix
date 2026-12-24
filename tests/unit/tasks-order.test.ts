@@ -8,6 +8,7 @@ const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const { orderFromRequest } = await import("./helpers/order");
 const tasks = await import("@/lib/services/tasks");
+const { daysUntil } = await import("@/lib/due");
 type User = import("@/lib/db").User;
 type Task = import("@/lib/services/tasks").Task;
 
@@ -15,7 +16,7 @@ type Task = import("@/lib/services/tasks").Task;
 const NOW = new Date("2026-10-05T18:00:00Z");
 
 function mk(partial: Partial<Task> & { dueAt: string | null }): Task {
-  const daysLeft = tasks.daysUntil(partial.dueAt, NOW);
+  const daysLeft = daysUntil(partial.dueAt, NOW);
   const due = tasks.dueBucket(daysLeft);
   return {
     kind: "requirement",
@@ -41,16 +42,16 @@ beforeAll(async () => {
 
 describe("prazo em dia civil (Brasília)", () => {
   it("conta dias até o prazo e classifica", () => {
-    expect(tasks.daysUntil("2026-10-05", NOW)).toBe(0);
-    expect(tasks.daysUntil("2026-10-06", NOW)).toBe(1);
-    expect(tasks.daysUntil("2026-10-12", NOW)).toBe(7);
-    expect(tasks.daysUntil("2026-10-13", NOW)).toBe(8);
-    expect(tasks.daysUntil("2026-10-03", NOW)).toBe(-2);
-    expect(tasks.daysUntil(null, NOW)).toBeNull();
-    expect(tasks.daysUntil("não é data", NOW)).toBeNull();
+    expect(daysUntil("2026-10-05", NOW)).toBe(0);
+    expect(daysUntil("2026-10-06", NOW)).toBe(1);
+    expect(daysUntil("2026-10-12", NOW)).toBe(7);
+    expect(daysUntil("2026-10-13", NOW)).toBe(8);
+    expect(daysUntil("2026-10-03", NOW)).toBe(-2);
+    expect(daysUntil(null, NOW)).toBeNull();
+    expect(daysUntil("não é data", NOW)).toBeNull();
     // Com hora: 23h59 de Brasília do dia 5 ainda é dia 5; 00h30 UTC do dia 6 é dia 5 em Brasília (21h30).
-    expect(tasks.daysUntil("2026-10-06T02:59:00Z", NOW)).toBe(0);
-    expect(tasks.daysUntil("2026-10-06T03:00:00Z", NOW)).toBe(1);
+    expect(daysUntil("2026-10-06T02:59:00Z", NOW)).toBe(0);
+    expect(daysUntil("2026-10-06T03:00:00Z", NOW)).toBe(1);
     expect(tasks.dueBucket(-1)).toBe("overdue");
     expect(tasks.dueBucket(0)).toBe("today");
     expect(tasks.dueBucket(7)).toBe("week");

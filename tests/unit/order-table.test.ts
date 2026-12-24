@@ -28,6 +28,7 @@ describe("tabela padrão de pedidos", () => {
       "status",
       "step",
       "sla",
+      "completion",
       "items",
       "deliveries",
       "cbm",

@@ -167,3 +167,33 @@ test("envio recusado: o que a pessoa corrige antes de a tela terminar de voltar 
   await expect(code).toHaveValue("JA-CORRIGI");
   await expect(notes).toHaveValue("Obs P5");
 });
+
+/*
+ * Obrigatório vazio em amarelo (dono, 24/12/2026; docs/ARQUITETURA.md): desde
+ * que a tela abre, também na busca e nas opções; preenchido, volta ao branco.
+ */
+test("campo obrigatório vazio abre em amarelo e volta ao branco ao preencher", async ({
+  page,
+}) => {
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/requests/new");
+  // A cor do portal (amber-50), como o navegador a escreve.
+  const yellow = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.backgroundColor = "var(--field-missing-bg)";
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  expect(yellow).not.toBe("rgba(0, 0, 0, 0)");
+  const customer = page.locator("[data-party-picker-input]").first();
+  await expect(customer).toHaveCSS("background-color", yellow);
+  const format = page.locator('label:has(input[name="saleFormat"])').first();
+  await expect(format).toHaveCSS("background-color", yellow);
+  await format.click();
+  await expect(format).not.toHaveCSS("background-color", yellow);
+  const plan = page.locator("select[name=paymentPlanId]");
+  await expect(plan).toHaveCSS("background-color", yellow);
+  await plan.selectOption({ index: 1 });
+  await expect(plan).not.toHaveCSS("background-color", yellow);
+});

@@ -30,6 +30,9 @@ import {
   Th,
   formatDate,
 } from "@/components/ui";
+import { SituationHeads } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { FreightBookingBuilder } from "@/components/freight-booking-builder";
@@ -50,7 +53,8 @@ import {
 } from "@/lib/services/freight-booking";
 import { withLoadUnits } from "@/lib/services/freight-split";
 import { flowPartnerAllFor } from "@/lib/services/flow";
-import { getStore } from "@/lib/db";
+import { getStore, type FreightBooking } from "@/lib/db";
+import type { TurnParty } from "@/lib/turn";
 import { answerLabel, answerTone } from "./_answer";
 import { PeriodField } from "@/components/period-field";
 
@@ -62,6 +66,20 @@ import { PeriodField } from "@/components/period-field";
  * (rascunhos, enviadas e canceladas). Para o agente de carga, é o Booking do
  * menu: as enviadas a ele, em abas pela resposta.
  */
+
+/**
+ * Com quem está a solicitação: o rascunho (montar e enviar) e a resposta a
+ * validar são da Wellmix; o booking a responder, do agente de carga.
+ */
+const turnOf = (
+  booking: Pick<FreightBooking, "status">,
+  answer: BookingAnswerState | null,
+): TurnParty | null =>
+  booking.status === "draft" || answer === "review"
+    ? "wellmix"
+    : answer === "answer"
+      ? "logistics"
+      : null;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -208,7 +226,7 @@ export default async function BookingRequestsPage({
             <thead>
               <tr>
                 <Th>{t("freightBooking.col.number")}</Th>
-                <Th>{t("freightBooking.col.status")}</Th>
+                <SituationHeads t={t} />
                 <Th>{t("freightBooking.col.supplier")}</Th>
                 <Th>{t("freightAnswer.route")}</Th>
                 <Th>{t("freightBooking.col.ready")}</Th>
@@ -242,29 +260,46 @@ export default async function BookingRequestsPage({
                       {b.sentAt ? ` · ${formatDate(b.sentAt, t)}` : ""}
                     </div>
                   </Td>
+                  <TurnTd
+                    t={t}
+                    party={turnOf(b, answer)}
+                    viewer={wellmix ? null : "logistics"}
+                    href={`${FREIGHT_BOOKING_PATH}/${b.id}`}
+                  />
                   <Td>
                     <Badge tone={answerTone(b, answer, overdue)}>
                       {tk(answerLabel(b, answer, r.rejected))}
                     </Badge>
-                    {dueAt ? (
-                      <div
-                        className={
-                          overdue
-                            ? "text-xs font-medium text-red-700"
-                            : "text-xs text-zinc-500"
-                        }
-                      >
-                        {t(
-                          overdue ? "freightAnswer.late" : "freightAnswer.due",
-                          { date: formatDate(dueAt, t) },
-                        )}
-                      </div>
-                    ) : r.value ? (
+                    {r.value ? (
                       <div className="text-xs text-zinc-500" data-no-translate>
                         {[r.value, b.vessel].filter(Boolean).join(" · ")}
                       </div>
                     ) : null}
                   </Td>
+                  <SlaTd
+                    t={t}
+                    dueAt={dueAt}
+                    pending={!!turnOf(b, answer)}
+                    exact
+                  />
+                  {/* Completude: enviada, respondida e validada. */}
+                  <CompletionTd
+                    t={t}
+                    c={
+                      b.status === "cancelled"
+                        ? null
+                        : completion(
+                            b.status === "draft"
+                              ? 0
+                              : answer === "confirmed"
+                                ? 3
+                                : answer === "review"
+                                  ? 2
+                                  : 1,
+                            3,
+                          )
+                    }
+                  />
                   <Td>
                     {nameOf(b.supplierId)}
                     {b.category ? (
@@ -752,9 +787,8 @@ export default async function BookingRequestsPage({
               <thead>
                 <tr>
                   <Th>{t("freightBooking.col.order")}</Th>
-                  <Th>{t("freightBooking.col.status")}</Th>
+                  <SituationHeads t={t} />
                   <Th>{t("freightAdvance.requested")}</Th>
-                  <Th>{t("freightAdvance.due")}</Th>
                   <Th>{t("freightAdvance.inspectionAt")}</Th>
                   <Th>{t("freightAdvance.note")}</Th>
                 </tr>
@@ -767,9 +801,22 @@ export default async function BookingRequestsPage({
                         #{a.orderNumber}
                       </TextLink>
                     </Td>
+                    <TurnTd
+                      t={t}
+                      party={a.status === "pending" ? "supplier" : null}
+                      href={`/app/orders/${a.orderId}/advance`}
+                    />
                     <Td>{tk(`freightAdvance.status.${a.status}`)}</Td>
+                    <SlaTd
+                      t={t}
+                      dueAt={a.dueAt}
+                      pending={a.status === "pending"}
+                    />
+                    <CompletionTd
+                      t={t}
+                      c={completion(a.status === "pending" ? 0 : 1, 1)}
+                    />
                     <Td>{formatDate(a.requestedEtd, t)}</Td>
-                    <Td>{formatDate(a.dueAt, t)}</Td>
                     <Td>{formatDate(a.inspectionAt, t)}</Td>
                     <Td>{a.note ?? "—"}</Td>
                   </tr>

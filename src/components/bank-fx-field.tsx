@@ -7,7 +7,8 @@ import { Field, Input, cx } from "./ui";
  * hora em que o pagamento sai (é o que tira o "~" do custo no Financeiro).
  * Continua opcional: quem marca como pago nem sempre tem o câmbio do banco na
  * mão, e um número inventado só para passar seria pior que o aviso. A cotação
- * automática do dia aparece só como referência; o campo fica vazio.
+ * automática do dia aparece só como referência; o campo fica vazio. O destaque
+ * é azul: o amarelo é só do obrigatório (dono, 24/12/2026).
  */
 export function BankFxField({
   t,
@@ -25,7 +26,7 @@ export function BankFxField({
   return (
     <div
       className={cx(
-        "min-w-0 rounded-lg bg-amber-50 px-2 pb-1.5 pt-1 ring-1 ring-amber-300",
+        "min-w-0 rounded-lg bg-sky-50 px-2 pb-1.5 pt-1 ring-1 ring-sky-300",
         className,
       )}
       data-bank-fx-field=""

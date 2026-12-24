@@ -16,6 +16,7 @@ import {
 } from "@/lib/turn";
 import type { Translate } from "@/i18n";
 import type { RequestDisplayStatus } from "./order-status";
+import { completion, type Completion } from "@/lib/completion";
 import { orderMilestoneText } from "@/lib/milestones";
 
 /*
@@ -354,6 +355,45 @@ export function requestNextStep(input: {
   if (status === "REQUESTED" && input.strategy === "queue")
     return { key: "strategy", who: "wellmix" };
   return { key: "new", who: "wellmix" };
+}
+
+/** Quantas etapas a solicitação já venceu no passo que falta. */
+const STAGES_DONE: Record<NextStepKey, number> = {
+  new: 0,
+  login: 0,
+  confirm: 0,
+  strategy: 1,
+  strategy_approve: 2,
+  strategy_order: 3,
+  quote_answer: 2,
+  quote_choose: 2,
+  quote_empty: 2,
+  supplier_answer: 2,
+  supplier_decide: 2,
+  sampling_send: 2,
+  sampling_validate: 2,
+  purchase_order: 3,
+  order: 4,
+  none: 0,
+};
+const STAGES = 4;
+
+/**
+ * Completude da solicitação (dono, 24/12/2026; docs/ORDER_TABLES.md): as
+ * quatro etapas até virar pedido (confirmada, com a estratégia de compra
+ * escolhida, com a compra decidida e com o pedido gerado), somadas por
+ * produto. A cancelada fica fora da conta.
+ */
+export function requestStagesCompletion(
+  steps: readonly NextStep[],
+): Completion | null {
+  const live = steps.filter((n) => n.key !== "none");
+  return live.length
+    ? completion(
+        live.reduce((sum, n) => sum + STAGES_DONE[n.key], 0),
+        live.length * STAGES,
+      )
+    : null;
 }
 
 /**

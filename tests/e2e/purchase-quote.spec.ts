@@ -107,11 +107,12 @@ async function answer(
 ) {
   await login(page, email);
   await page.goto("/app/purchase-quotes");
-  // Tabela padrão (dono, 24/11/2026): as 18 colunas, o 1º acesso e o 1º
-  // download (dono, 17/12/2026; docs/STEP_TOUCHES.md) e a de abrir.
+  // Tabela padrão (dono, 24/11/2026): as 18 colunas, a completude (dono,
+  // 24/12/2026), o 1º acesso e o 1º download (dono, 17/12/2026; docs/
+  // STEP_TOUCHES.md) e a de abrir.
   await expect(
     page.locator('[data-order-table="supplier-quotes"] th'),
-  ).toHaveCount(21);
+  ).toHaveCount(22);
   await expect(
     page.locator(
       `[data-quote-invite="${quoteId}"] [data-order-col="customerName"]`,

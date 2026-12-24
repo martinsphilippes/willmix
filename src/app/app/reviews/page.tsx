@@ -17,6 +17,14 @@ import {
   TextLink,
   formatDate,
 } from "@/components/ui";
+import { orderHeadText } from "@/components/order-standard-cells";
+import {
+  CompletionBar,
+  SlaText,
+  TurnBadge,
+} from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
+import { partyOfRole, type TurnParty } from "@/lib/turn";
 import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { decideReviewAction } from "../actions/reviews";
@@ -96,6 +104,10 @@ export default async function ReviewsPage({
       ? t("orders.number", { number: order.number })
       : `${t("reviews.entity.order")} ${r.entityId}`;
   };
+  const turnOf = (r: (typeof all)[number]): TurnParty | null =>
+    r.status !== "open"
+      ? null
+      : ((r.responsibleRole && partyOfRole(r.responsibleRole)) ?? "wellmix");
   const userName = (id: string | null) =>
     users.find((u) => u.id === id)?.name ?? "—";
   const errorText = errorMessage(t, error);
@@ -247,6 +259,52 @@ export default async function ReviewsPage({
                     {t("reviews.action")}
                   </dt>
                   <dd className="mt-0.5 text-zinc-900">{r.action ?? "—"}</dd>
+                </div>
+                {/* Com quem está, prazo e completude, como nas tabelas de
+                    nível 1 (docs/ORDER_TABLES.md): quem corrige. */}
+                <div>
+                  <dt
+                    className="text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                    title={t("orderTable.head.status.hint")}
+                  >
+                    {orderHeadText(t, "status")}
+                  </dt>
+                  <dd
+                    className="mt-0.5 text-zinc-900"
+                    data-row-turn={turnOf(r) ?? "none"}
+                  >
+                    <TurnBadge t={t} party={turnOf(r)} href={r.link} />
+                  </dd>
+                </div>
+                <div>
+                  <dt
+                    className="text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                    title={t("orderTable.head.deadline.hint")}
+                  >
+                    {orderHeadText(t, "sla")}
+                  </dt>
+                  <dd
+                    className="mt-0.5 text-zinc-900"
+                    data-row-sla={r.status === "open" ? "none" : "done"}
+                  >
+                    {r.status === "open" ? <SlaText t={t} dueAt={null} /> : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt
+                    className="text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                    title={t("orderTable.head.completion.hint")}
+                  >
+                    {orderHeadText(t, "completion")}
+                  </dt>
+                  <dd
+                    className="mt-0.5 text-zinc-900"
+                    data-row-completion={r.status === "open" ? 0 : 100}
+                  >
+                    <CompletionBar
+                      c={completion(r.status === "open" ? 0 : 1, 1)}
+                    />
+                  </dd>
                 </div>
                 <div>
                   <dt

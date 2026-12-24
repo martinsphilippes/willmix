@@ -6,7 +6,6 @@ import {
   SUPPLIER_STEPS,
   agencyGroup,
   TASK_DUE_FILTERS,
-  daysUntil,
   filterTasks,
   isRetiredSupplierGroup,
   milestoneOfGroup,
@@ -16,6 +15,7 @@ import {
   taskGroups,
   type Task,
 } from "@/lib/services/tasks";
+import { daysUntil } from "@/lib/due";
 import { tasksForFunctions } from "@/lib/task-owner";
 import { taskTextValues } from "@/lib/task-text";
 import { milestoneTitle } from "@/lib/milestones";

@@ -255,7 +255,7 @@ test("Book: INNER opcional e fotos presas na rolagem (desktop)", async ({
   );
   await expect(inner1).toHaveValue("");
   await expect(inner2).toHaveValue("12");
-  await expect(inner1.locator("xpath=../..")).not.toHaveClass(/ring-amber-300/);
+  await expect(inner1.locator("xpath=../..")).not.toHaveClass(/field-missing/);
   for (const missing of await rows
     .nth(0)
     .locator("[data-booking-item-missing]")

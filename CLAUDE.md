@@ -25,27 +25,29 @@ Antes de codificar, leia `docs/SCOPE.md` (o processo e os papéis), `docs/ARQUIT
 
 Todos em `docs/ARQUITETURA.md`, um por seção, com a peça a usar. O teste ao lado reprova quem fugir.
 
-| Padrão                                                                 | Peça                                                                  | Teste (`tests/unit`) |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------- |
-| Tabela com as peças padrão                                             | `Table` (`dense` nas pequenas), `Th`, `FilterTh`, `Td`                | `table-cells-rule`   |
-| Ações presas à direita, nome que leva ao item, código em cinza embaixo | `ActionsTd`/`ActionsTh`, `ItemName`                                   | `table-parts-rule`   |
-| Conversa do produto na linha dele                                      | `ChatOpenButton` com `orderItemId`                                    |                      |
-| Uma busca só por tela                                                  | `searchable={false}` na tabela                                        | observador do E2E    |
-| Paginação igual, 15, 25 ou 50                                          | `Pager`, `ServerPager`, `currentPageSize`                             | `pager-rule`         |
-| Abas num desenho só                                                    | `LinkTabs` (endereço), `TabBar` (formulário)                          | `link-tabs-rule`     |
-| Cabeçalho da tela                                                      | `PageHeader`                                                          | `page-header-rule`   |
-| Um Voltar só, o do portal                                              | `BackButton` do layout                                                | `back-link-rule`     |
-| Caixa e painel lateral                                                 | `QuickDialog`, `LinkDialog`, `DialogBox`; `SidePanel`                 | `overlay-rule`       |
-| Salvar fixo no pé do formulário comprido                               | `SaveBar`                                                             | `save-bar-rule`      |
-| Erro que leva ao campo e mantém o digitado                             | `ActionError`; `field`/`fieldNumber` na ação                          | `error-alert-rule`   |
-| Envio de arquivo direto                                                | `Input type="file"`, `PhotoInput`, `FileAutoInput`; `files`/`oneFile` | `upload-field-rule`  |
-| Foto com galeria, prévia e câmera                                      | nada a fazer na tela; `CameraButton`                                  |                      |
-| Datas iguais, no horário de Brasília                                   | `src/lib/dates.ts`, `dateField`, `PeriodField`                        | `dates-rule`         |
-| Lista com mais de 5 opções tem busca                                   | `<Select search>`                                                     | `select-search-rule` |
-| Incoterm, moeda e valor, nessa ordem ("FOB USD 1,25")                  | `formatMoney`                                                         | `money-order-rule`   |
-| Setas entre os campos                                                  | nada a fazer na tela                                                  | `arrow-nav-rule`     |
-| Idioma pelo país da empresa                                            | `src/lib/locale-policy.ts`                                            |                      |
-| Um nome só para cada coisa                                             | o glossário abaixo                                                    | `one-name-rule`      |
+| Padrão                                                                 | Peça                                                                  | Teste (`tests/unit`)   |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------- |
+| Tabela com as peças padrão                                             | `Table` (`dense` nas pequenas), `Th`, `FilterTh`, `Td`                | `table-cells-rule`     |
+| Ações presas à direita, nome que leva ao item, código em cinza embaixo | `ActionsTd`/`ActionsTh`, `ItemName`                                   | `table-parts-rule`     |
+| Conversa do produto na linha dele                                      | `ChatOpenButton` com `orderItemId`                                    |                        |
+| Uma busca só por tela                                                  | `searchable={false}` na tabela                                        | observador do E2E      |
+| Paginação igual, 15, 25 ou 50                                          | `Pager`, `ServerPager`, `currentPageSize`                             | `pager-rule`           |
+| Abas num desenho só                                                    | `LinkTabs` (endereço), `TabBar` (formulário)                          | `link-tabs-rule`       |
+| Cabeçalho da tela                                                      | `PageHeader`                                                          | `page-header-rule`     |
+| Um Voltar só, o do portal                                              | `BackButton` do layout                                                | `back-link-rule`       |
+| Caixa e painel lateral                                                 | `QuickDialog`, `LinkDialog`, `DialogBox`; `SidePanel`                 | `overlay-rule`         |
+| Salvar fixo no pé do formulário comprido                               | `SaveBar`                                                             | `save-bar-rule`        |
+| Erro que leva ao campo e mantém o digitado                             | `ActionError`; `field`/`fieldNumber` na ação                          | `error-alert-rule`     |
+| Envio de arquivo direto                                                | `Input type="file"`, `PhotoInput`, `FileAutoInput`; `files`/`oneFile` | `upload-field-rule`    |
+| Foto com galeria, prévia e câmera                                      | nada a fazer na tela; `CameraButton`                                  |                        |
+| Datas iguais, no horário de Brasília                                   | `src/lib/dates.ts`, `dateField`, `PeriodField`                        | `dates-rule`           |
+| Lista com mais de 5 opções tem busca                                   | `<Select search>`                                                     | `select-search-rule`   |
+| Incoterm, moeda e valor, nessa ordem ("FOB USD 1,25")                  | `formatMoney`                                                         | `money-order-rule`     |
+| Obrigatório vazio em amarelo; vermelho só para erro                    | `required`; `field-missing`, `field-missing-frame`                    | `required-yellow-rule` |
+| Lista de nível 1: completude, com quem está e prazo da linha           | `CompletionTd`, `TurnTd`, `SlaTd` (docs/ORDER_TABLES.md)              | `situation-cells-rule` |
+| Setas entre os campos                                                  | nada a fazer na tela                                                  | `arrow-nav-rule`       |
+| Idioma pelo país da empresa                                            | `src/lib/locale-policy.ts`                                            |                        |
+| Um nome só para cada coisa                                             | o glossário abaixo                                                    | `one-name-rule`        |
 
 ## Nomes na tela e no código
 

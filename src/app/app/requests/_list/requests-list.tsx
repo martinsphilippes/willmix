@@ -30,6 +30,8 @@ import { canSeeMoney } from "@/lib/auth/function-access";
 import { REQUEST_SCREEN } from "@/lib/request-screens";
 import { requestStepHref, type StepAccess } from "@/lib/request-step-href";
 import { StatusLink } from "@/components/status-link";
+import { CompletionTd, SlaText } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import { canDeleteRequest } from "@/lib/services/requests";
 import {
   closedRequestCount,
@@ -93,6 +95,7 @@ import {
   requestNextStep,
   type NextStep,
   type RequestSituation,
+  requestStagesCompletion,
 } from "@/lib/services/request-list";
 import { getSettings } from "@/lib/settings";
 import {
@@ -156,8 +159,6 @@ import { ListReturnMemory } from "@/components/list-return";
 import {
   ResponsibleTip,
   draftResponsible,
-  dueDayText,
-  dueHourText,
   dueText,
 } from "@/components/request-responsible-tip";
 import { ClampText } from "@/components/clamp-text";
@@ -817,35 +818,20 @@ export async function RequestsList({
     }
     return respCache.get(r.id) ?? null;
   };
-  /** Prazo para mostrar: o dia; no SLA, também a hora (Brasília). */
-  const dueDay = (due: StepDue) => dueDayText(t, due);
-  const dueHour = (at: string) => dueHourText(t, at);
+  /** Prazo por extenso, na lista das ações paralelas. */
   const dueLabel = (due: StepDue) => dueText(t, due);
-  const dueCell = (due: StepDue | null) => {
-    if (!due) return <span className="text-zinc-400">—</span>;
-    const late = isOverdue(due, now, today);
-    return (
+  /** O prazo da pendência, com "No prazo", "Vence hoje" ou "Atrasada". */
+  const dueCell = (due: StepDue | null, pending: boolean) =>
+    due || pending ? (
       <span
-        className={cx(
-          "block whitespace-nowrap tabular-nums",
-          late && "font-semibold text-red-700",
-        )}
-        data-request-due={late ? "late" : "ok"}
+        className="block whitespace-nowrap"
+        data-request-due={isOverdue(due, now, today) ? "late" : "ok"}
       >
-        {dueDay(due)}
-        {due.day ? null : (
-          <span className="block text-[11px] font-normal text-zinc-500">
-            {dueHour(due.at)}
-          </span>
-        )}
-        {late ? (
-          <span className="block text-[11px] font-medium">
-            {t("reqList.late")}
-          </span>
-        ) : null}
+        <SlaText t={t} dueAt={due?.at} now={now} exact={!!due && !due.day} />
       </span>
+    ) : (
+      <span className="text-zinc-400">—</span>
     );
-  };
   /** Quem age (coluna "Com quem está"), com a informação complementar. */
   const respCell = (r: Responsible | null) => <ResponsibleTip r={r} t={t} />;
   /**
@@ -1503,7 +1489,7 @@ export async function RequestsList({
                   pedido | Data da negociação | Tipo de venda | Prazo de
                   pagamento | Forma de pagamento | Tipo de faturamento | VIP |
                   Grupo econômico | Cliente nº | Cliente | Status | Situação |
-                  Prazo de resposta | Itens | Entregas | Total CBM | Valor
+                  Prazo | Completude | Itens | Entregas | Total CBM | Valor
                   total | Fornecedor. Quem é de fora segue sem as colunas
                   internas. As que saíram continuam na página do pedido e no
                   CSV. */}
@@ -1522,6 +1508,7 @@ export async function RequestsList({
               {header("status", "status")}
               {wellmix ? header("step", "next", "min-w-[13rem]") : null}
               {header("deadline", "deadline")}
+              {header("completion", null)}
               {header("items", null, "text-right")}
               {header("deliveries", "rounds", "text-right")}
               {header("cbm", "cbm", "text-right")}
@@ -1628,7 +1615,8 @@ export async function RequestsList({
                         </span>
                       </Td>
                     ) : null}
-                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    <Td className={cell}>{dueCell(null, true)}</Td>
+                    <CompletionTd t={t} c={completion(0, 1)} />
                     <Td className={cx(cell, "text-right tabular-nums")}>
                       {draft.itemCount}
                     </Td>
@@ -1847,8 +1835,15 @@ export async function RequestsList({
                     </Td>
                   ) : null}
                   <Td className={cell} data-sort={dueSortText(due)}>
-                    {dueCell(due)}
+                    {dueCell(
+                      due,
+                      rows.some((r) => !!nextOf(r).who),
+                    )}
                   </Td>
+                  <CompletionTd
+                    t={t}
+                    c={requestStagesCompletion(rows.map(nextOf))}
+                  />
                   <Td className={cx(cell, "text-right")}>{skusCell(entry)}</Td>
                   <Td className={cx(cell, "text-right")}>
                     {roundsCell(entry)}

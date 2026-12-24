@@ -55,6 +55,7 @@ import {
   type RoutingContext,
 } from "./cert-art-routing";
 import { brasiliaDay } from "@/lib/dates";
+import type { TurnParty } from "@/lib/turn";
 
 /*
  * Embarque e desembaraço (Fase D, docs/IMPORT_FLOW.md): passos do processo de
@@ -899,6 +900,51 @@ function pendingAfterOf(
   if (after && !isDone(steps.find((s) => s.key === after))) return after;
   if (also && !isDone(steps.find((s) => s.key === also))) return also;
   return after;
+}
+
+/**
+ * De quem é a vez num passo aberto (docs/TURNS.md): quem valida o que foi
+ * enviado; senão, quem faz. O passo que espera o anterior está com quem faz
+ * o anterior, e o booking sem a solicitação enviada (`held`), com a Wellmix.
+ * As funções da Wellmix (financeiro, comex interno, qualidade…) e o parceiro
+ * que o pedido não tem são com a Wellmix; a arte sem agência é do bolsão.
+ */
+export function importStepTurn(
+  order: Order,
+  key: ImportStepKey,
+  steps: ImportStep[],
+  options: { trading?: boolean; held?: boolean } = {},
+): { party: TurnParty; waiting: boolean; key: ImportStepKey } {
+  const partyOf = (actor: StepActor): TurnParty => {
+    if (actor === "wellmix" || isFunctionActor(actor)) return "wellmix";
+    if (actor === "agency")
+      return !order.agencyId && order.designerUserId ? "designer" : "agency";
+    if (actor === "supplier" && options.trading) return "trading";
+    if (actor === "ocp") {
+      if (hasOcp(order)) return "ocp";
+      return hasCertifier(order) ? "broker" : "wellmix";
+    }
+    return partnerAssigned(order, actor) ? actor : "wellmix";
+  };
+  const tpl = stepTemplate(key);
+  const step = steps.find((s) => s.key === key);
+  if (tpl.validator && step?.status === "submitted")
+    return { party: partyOf(tpl.validator), waiting: false, key };
+  if (key === "booking" && options.held)
+    return { party: "wellmix", waiting: true, key };
+  if (!ready(key, steps, order)) {
+    const before = pendingAfterOf(key, steps, order);
+    if (
+      before &&
+      before !== key &&
+      !isDone(steps.find((s) => s.key === before))
+    )
+      return {
+        ...importStepTurn(order, before, steps, options),
+        waiting: true,
+      };
+  }
+  return { party: partyOf(tpl.actor), waiting: false, key };
 }
 
 async function loadOrder(orderId: string) {

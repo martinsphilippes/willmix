@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -7,7 +8,24 @@ import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { productNameText } from "@/i18n";
-import { getStore, type LastPurchase, type Request } from "@/lib/db";
+import {
+  getStore,
+  type LastPurchase,
+  type PurchaseDecision,
+  type PurchaseQuote,
+  type Request,
+  type StrategySendLine,
+} from "@/lib/db";
+import { completion, type Completion } from "@/lib/completion";
+import { quoteCompletion } from "@/lib/inquiry-completion";
+import type { TurnParty } from "@/lib/turn";
+import { quoteRunningDue, quoteState } from "@/lib/services/purchase-quote";
+import { orderHeadText } from "@/components/order-standard-cells";
+import {
+  CompletionBar,
+  SlaText,
+  TurnBadge,
+} from "@/components/situation-cells";
 import { listByIds } from "@/lib/db/lookup";
 import {
   canApproveStrategy,
@@ -170,10 +188,17 @@ export default async function PurchaseStrategyPage({
       sentRows.flatMap((r) => (r.line.quoteId ? [r.line.quoteId] : [])),
     ),
   ];
+  const sentDecisionIds = [
+    ...new Set(
+      sentRows.flatMap((r) =>
+        !r.line.quoteId && r.line.decisionId ? [r.line.decisionId] : [],
+      ),
+    ),
+  ];
   const sentDemandIds = [
     ...new Set(sentRows.flatMap((r) => r.line.demandIds ?? [r.line.demandId])),
   ];
-  const [sentQuotes, sentDemands] =
+  const [sentQuotes, sentDemands, sentResponses, sentDecisions] =
     tab === "sent"
       ? await Promise.all([
           sentQuoteIds.length
@@ -182,8 +207,70 @@ export default async function PurchaseStrategyPage({
           sentDemandIds.length
             ? store.list("requests", { filter: { id: sentDemandIds } })
             : [],
+          sentQuoteIds.length
+            ? store.list("purchase_quote_responses", {
+                filter: { quoteId: sentQuoteIds },
+              })
+            : [],
+          sentDecisionIds.length
+            ? store.list("purchase_decisions", {
+                filter: { id: sentDecisionIds },
+              })
+            : [],
         ])
-      : [[], []];
+      : [[], [], [], []];
+  const renderedAt = new Date();
+  /* Com quem está, prazo e completude (dono, 24/12/2026;
+     docs/ORDER_TABLES.md), iguais nas abas da Estratégia. */
+  const situationHeads = [
+    orderHeadText(t, "status"),
+    orderHeadText(t, "sla"),
+    orderHeadText(t, "completion"),
+  ];
+  const situationCells = (
+    party: TurnParty | null,
+    dueAt: string | null,
+    done: Completion | null,
+    exact = false,
+  ): ReactNode[] => [
+    <TurnBadge key="turn" t={t} party={party} />,
+    party ? <SlaText key="sla" t={t} dueAt={dueAt} exact={exact} /> : "—",
+    <CompletionBar key="done" c={done} />,
+  ];
+  /** O pedido direto: escolhido, aprovado pela Diretoria e com o pedido. */
+  const directCells = (
+    d: Pick<PurchaseDecision, "status" | "orderId">,
+  ): ReactNode[] =>
+    d.orderId || d.status === "rejected"
+      ? situationCells(null, null, completion(3, 3))
+      : situationCells(
+          "wellmix",
+          null,
+          completion(d.status === "pending" ? 1 : 2, 3),
+        );
+  /** Na aba Enviadas: a cotação com os fornecedores ou a estratégia direta. */
+  const sentSituation = (
+    line: StrategySendLine,
+    quote: PurchaseQuote | null,
+  ): ReactNode[] => {
+    if (!quote) {
+      const direct = sentDecisions.find((d) => d.id === line.decisionId);
+      // Sem cotação nem pedido direto, a linha não saiu: tentar de novo.
+      return direct
+        ? directCells(direct)
+        : situationCells("wellmix", null, completion(0, 1));
+    }
+    const mine = sentResponses.filter((r) => r.quoteId === quote.id);
+    const state = quoteState(quote, mine, renderedAt);
+    const asking = state === "open" || state === "proposal";
+    const waiting = asking || ["closed", "empty", "placing"].includes(state);
+    return situationCells(
+      asking ? "supplier" : waiting ? "wellmix" : null,
+      asking ? quoteRunningDue(mine, renderedAt) : null,
+      quoteCompletion(quote, mine),
+      true,
+    );
+  };
   const decisionDemandIds = decisions.flatMap((d) => d.demandIds);
   const decisionDemands = decisionDemandIds.length
     ? await store.list("requests", { filter: { id: decisionDemandIds } })
@@ -1196,6 +1283,10 @@ export default async function PurchaseStrategyPage({
             rows={blockRows}
             touchTexts={touchTexts}
             touchOf={(row) => firstTouch(row.subjectIds.map(touchOf))}
+            situation={{
+              heads: situationHeads,
+              cells: situationCells("wellmix", null, completion(0, 1)),
+            }}
           />
           {board.groups.length ? (
             <section className="mt-4">
@@ -1224,6 +1315,11 @@ export default async function PurchaseStrategyPage({
                   close: t("strategyTable.close"),
                   productsN: t("strategyTable.productsN", { n: "{n}" }),
                   showLastPrice: seesPrice,
+                  // A solicitação espera a escolha da Wellmix.
+                  situation: {
+                    heads: situationHeads,
+                    cells: situationCells("wellmix", null, completion(0, 1)),
+                  },
                 }}
                 lines={lines}
                 groups={groups}
@@ -1258,6 +1354,7 @@ export default async function PurchaseStrategyPage({
                   t("strategyTable.boxes"),
                   t("strategyTable.cbm"),
                   t("strategyTable.supplier"),
+                  ...situationHeads,
                   ...touchHeads(touchTexts),
                 ]}
               >
@@ -1266,7 +1363,7 @@ export default async function PurchaseStrategyPage({
                     key={item.d.id}
                     rowKey={item.d.id}
                     anchorId={`decision-${item.d.id}`}
-                    columns={14}
+                    columns={17}
                     labels={{
                       open: t("strategyTable.open"),
                       close: t("strategyTable.close"),
@@ -1307,6 +1404,8 @@ export default async function PurchaseStrategyPage({
                       tableNumber(item.sum.masterBoxes, "boxes"),
                       tableNumber(item.sum.cbm, "cbm", 3),
                       item.supplier ?? "—",
+                      // Escolhida; falta aprovar e gerar o pedido.
+                      ...directCells(item.d),
                       ...touchCells(item.touch),
                     ]}
                   >
@@ -1341,6 +1440,9 @@ export default async function PurchaseStrategyPage({
                 <Th>{t("strategy.sent.col.at")}</Th>
                 <Th>{t("strategy.sent.col.status")}</Th>
                 <Th>{t("strategy.sent.col.send")}</Th>
+                {situationHeads.map((head) => (
+                  <Th key={head}>{head}</Th>
+                ))}
                 {touchHeads(touchTexts).map((head, i) => (
                   <Th key={i}>{head}</Th>
                 ))}
@@ -1454,6 +1556,11 @@ export default async function PurchaseStrategyPage({
                         {t("strategy.sends.one", { n: send.number })}
                       </Link>
                     </Td>
+                    {sentSituation(line, quote ?? null).map((value, i) => (
+                      <Td key={`s${i}`} className="whitespace-nowrap">
+                        {value}
+                      </Td>
+                    ))}
                     {touchCells(touchOf(send.id)).map((value, i) => (
                       <Td key={i} className="whitespace-nowrap">
                         {value}

@@ -37,7 +37,11 @@ import {
   type TouchTexts,
 } from "./strategy-card";
 import type { StepTouchPlain } from "@/components/step-touch-plain";
-import { StrategyTable, StrategyTableRow } from "./strategy-view";
+import {
+  StrategyTable,
+  StrategyTableRow,
+  type StrategySituation,
+} from "./strategy-view";
 import { QuickDialog } from "@/components/quick-dialog";
 import {
   fetchRecipientCheck,
@@ -236,6 +240,8 @@ export function StrategyQueue({
      * 06/12/2026): só para quem vê o preço de compra (`canSeePurchasePrice`).
      */
     showLastPrice: boolean;
+    /** Com quem está, prazo e completude (docs/ORDER_TABLES.md). */
+    situation: StrategySituation;
   } | null;
   lines: StrategyLineData[];
   groups: StrategyGroupData[];
@@ -994,7 +1000,11 @@ export function StrategyQueue({
             // Tabela: uma linha por solicitação; "Abrir" mostra embaixo o
             // mesmo card, com a escolha, os destinatários e o envio.
             <StrategyTable
-              heads={[...tableTexts.heads, ...touchHeads(texts.card.touch)]}
+              heads={[
+                ...tableTexts.heads,
+                ...tableTexts.situation.heads,
+                ...touchHeads(texts.card.touch),
+              ]}
               marker="queue"
             >
               {groups.map((line) => {
@@ -1023,7 +1033,11 @@ export function StrategyQueue({
                     rowKey={line.key}
                     // As colunas, as duas do 1º acesso e do 1º download e
                     // a do botão.
-                    columns={tableTexts.heads.length + 3}
+                    columns={
+                      tableTexts.heads.length +
+                      tableTexts.situation.heads.length +
+                      3
+                    }
                     labels={{ open: tableTexts.open, close: tableTexts.close }}
                     highlight={choice !== "skip"}
                     cells={[
@@ -1068,6 +1082,7 @@ export function StrategyQueue({
                       ) : (
                         texts.choices[choice]
                       ),
+                      ...tableTexts.situation.cells,
                       ...touchCells(line.touch),
                     ]}
                   >

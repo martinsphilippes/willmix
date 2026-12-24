@@ -13,7 +13,7 @@ import { ClampText } from "@/components/clamp-text";
  * Wellmix: quem é de fora não recebe estas colunas.
  */
 
-/** Colunas 2 a 18, na ordem do dono (o número é da própria lista). */
+/** Colunas 2 a 19, na ordem do dono (o número é da própria lista). */
 export const STANDARD_AFTER_NUMBER: readonly OrderColumn[] = [
   "negotiationDate",
   "saleType",
@@ -27,6 +27,7 @@ export const STANDARD_AFTER_NUMBER: readonly OrderColumn[] = [
   "status",
   "step",
   "sla",
+  "completion",
   "items",
   "deliveries",
   "cbm",
@@ -64,6 +65,23 @@ export function OrderStandardHeads({
       ))}
     </>
   );
+}
+
+/** Status, situação, prazo e completude, nas tabelas sem as colunas padrão. */
+export function SituationHeads({
+  t,
+  omit = [],
+}: {
+  t: Translate;
+  omit?: readonly OrderColumn[];
+}) {
+  return (["status", "step", "sla", "completion"] as const)
+    .filter((key) => !omit.includes(key))
+    .map((key) => (
+      <Th key={key} className="whitespace-nowrap" data-order-head={key}>
+        {orderHeadText(t, key)}
+      </Th>
+    ));
 }
 
 const num = "whitespace-nowrap text-right tabular-nums";
@@ -138,7 +156,7 @@ export function OrderTermsTds({
   );
 }
 
-/** Total CBM e Valor total (colunas 16 e 17). */
+/** Total CBM e Valor total (colunas 17 e 18). */
 export function OrderTotalsTds({
   t,
   cells,
