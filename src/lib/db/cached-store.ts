@@ -19,8 +19,9 @@ import {
 
 /**
  * Pedidos do Sankhya fora do portal (dono, 15/12/2026): as linhas da carga
- * saem das listas gerais aqui, para todas as telas, jobs e contagens de uma
- * vez (src/lib/sankhya-origin.ts). A opção não vai ao banco.
+ * saem das leituras aqui (listas, contagens e por id), para todas as telas,
+ * ações e jobs de uma vez (src/lib/sankhya-origin.ts). A opção não vai ao
+ * banco.
  */
 function withoutLoad<K extends TableName, R extends object>(
   table: K,
@@ -35,7 +36,7 @@ function withoutLoad<K extends TableName, R extends object>(
 
 /**
  * Leituras memorizadas por requisição. Uma página chama o mesmo `get`/`list`
- * várias vezes (layout, página, serviços); cada chamada ao Appwrite custa uma
+ * várias vezes (layout, página, serviços); cada chamada ao banco custa uma
  * ida e volta. Aqui a mesma leitura vira uma chamada só por requisição.
  *
  * - Escopo: `cache()` do React vale para uma renderização; fora dela (testes,
@@ -192,6 +193,7 @@ export class CachedStore implements Store {
     return this.read(`get:${table}:${id}`, async () => {
       const row = await this.base.get(table, id);
       if (!row) return null;
+      if (hidesSankhyaLoad(table) && isLoadRow(table, row)) return null;
       return (await visibleTests(this.base, table, [row]))[0] ?? null;
     });
   }
@@ -267,6 +269,9 @@ export class CachedStore implements Store {
   }
 
   count<K extends TableName>(table: K, filter: Filter<Tables[K]>) {
+    // Tabela com linhas da carga: conta só as que a lista mostra.
+    if (hidesSankhyaLoad(table))
+      return this.list(table, { filter }).then((rows) => rows.length);
     return this.read(`count:${table}:${JSON.stringify(filter)}`, async () =>
       this.base.count
         ? this.base.count(table, filter)

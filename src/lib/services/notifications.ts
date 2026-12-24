@@ -192,7 +192,7 @@ async function createNotification(row: NewRow<Notification>) {
     legacyColumnsUntil = Date.now() + LEGACY_COLUMNS_MS;
     if (process.env.NODE_ENV !== "test")
       console.warn(
-        "[notifications] banco sem as colunas kind/actor: publique o esquema (npm run appwrite:push)",
+        "[notifications] banco sem as colunas kind/actor: publique o esquema",
       );
     return createLegacy(store, row);
   }

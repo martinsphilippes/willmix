@@ -1140,7 +1140,7 @@ export async function submitStep(
       ? await store.update("import_steps", current.id, data)
       : await store.create("import_steps", { orderId, key, ...data });
   } catch (error) {
-    // Passo novo cujo valor ainda não foi publicado no Appwrite (enum da
+    // Passo novo cujo valor ainda não foi publicado no banco (enum da
     // coluna "key", gravada só na criação da linha): a tela explica, em vez
     // de "erro inesperado".
     if (!current && isEnumPending(error))
@@ -1325,7 +1325,7 @@ async function validatorTarget(
   return others.length ? { userIds: others.map((u) => u.id) } : target;
 }
 
-/** Valor novo de enum ainda não publicado no Appwrite (esquema desatualizado). */
+/** Valor novo de enum ainda não publicado no banco (esquema desatualizado). */
 function isEnumPending(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return (

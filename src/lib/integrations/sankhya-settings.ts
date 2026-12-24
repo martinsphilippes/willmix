@@ -63,6 +63,8 @@ export function encryptionKey(env: Env = process.env): Buffer | null {
   const secret =
     env.SANKHYA_ENCRYPTION_KEY?.trim() ||
     env.SESSION_SECRET?.trim() ||
+    // Só para decifrar o que foi gravado antes de 11/11/2026 num servidor sem
+    // as duas chaves acima (o Appwrite em si saiu em 24/12/2026).
     env.APPWRITE_API_KEY?.trim() ||
     (env.NODE_ENV === "production" ? "" : "wellmix-dev-only-sankhya");
   if (!secret) return null;

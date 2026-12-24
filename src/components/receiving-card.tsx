@@ -31,7 +31,7 @@ import { SubmitButton } from "./submit-button";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
 import { ChatOpenButton } from "./chat-open-button";
-import { ActionsTd, ActionsTh } from "./table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "./table-parts";
 import {
   StepActionBlock,
   StepActions,
@@ -63,7 +63,10 @@ export function ReceivingCard({
   canQuality = false,
   showCustomerValues = true,
   showSupplierValues = true,
+  codes,
 }: {
+  /** Código do produto de cada item, em cinza embaixo do nome (`orderItemCodes`). */
+  codes: ReadonlyMap<string, string>;
   t: Translate;
   order: Order;
   view: ReceivingView;
@@ -249,6 +252,7 @@ export function ReceivingCard({
                 <Td className="min-w-40 font-medium">
                   <input type="hidden" name="itemId" value={item.id} />
                   {productNameText(t, item.name)}
+                  <ItemCode code={codes.get(item.id)} />
                 </Td>
                 <Td className="whitespace-nowrap text-right tabular-nums">
                   {item.quantity.toLocaleString(t.intl)} {item.unit}
@@ -502,6 +506,7 @@ export function ReceivingCard({
                     <Td className="w-14">{photo(item.id, item.name)}</Td>
                     <Td className="min-w-40 font-medium">
                       {productNameText(t, item.name)}
+                      <ItemCode code={codes.get(item.id)} />
                     </Td>
                     <Td className="whitespace-nowrap text-right tabular-nums">
                       {item.quantity.toLocaleString(t.intl)} {item.unit}

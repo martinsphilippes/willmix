@@ -7,12 +7,12 @@
 | GitHub   | conectado              | `martinsphilippes/willmix`. CI em `.github/workflows/ci.yml`.                                                         |
 | Vercel   | conectado              | Projeto `wellmix`, time `martinsphilippes`, região `gru1` (São Paulo, a mesma do Supabase). Deploy por push.          |
 | Supabase | conectado, em produção | Projeto `rokbtrvkzllowyqzcauq`, São Paulo (`sa-east-1`). Banco, arquivos e login desde 11/11/2026 (docs/SUPABASE.md). |
-| Appwrite | parado                 | Não recebe mais o esquema nem os dados (docs/historico/APPWRITE.md).                                                  |
+| Appwrite | fora do portal         | Parado desde 11/11/2026; o código dele saiu em 24/12/2026 (docs/historico/APPWRITE.md).                               |
 
 ## Modos de dados
 
-- `DATA_MODE=supabase`: produção. Exige `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
-- `DATA_MODE=memory` (padrão sem banco): JSON em `.data/` (ou `/tmp/wellmix-data` na Vercel, efêmero). Seed automático no primeiro `/login`.
+- `supabase`: produção (o padrão na produção da Vercel). Exige `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
+- `memory`: o padrão em todo o resto (desenvolvimento, testes, previews). JSON em `.data/` (ou `/tmp/wellmix-data` na Vercel, efêmero). Seed automático no primeiro `/login`. `DATA_MODE` força um dos dois (`dataMode`, `src/lib/env.ts`).
 - IA: na Vercel usa o AI Gateway com o token OIDC do projeto, sem chave. Opcionais: `AI_GATEWAY_API_KEY` ou `ANTHROPIC_API_KEY` (prioridade). Fora da Vercel e sem chave, modo manual. Configurações → Testar IA confirma.
 - IA de imagem (referências da escolha do grupo, docs/SUPPLIER_REQUESTS.md): `OPENAI_API_KEY` (só servidor). Sem ela, os prompts ficam gravados e nada é gerado.
 
@@ -40,11 +40,8 @@ O nome oficial é **Wellmix** (empresa, portal e equipe). Ocorrências de `willm
 
 | Onde                                   | Motivo                                                                                                                                                                                                      |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_ID = "willmix"` (Appwrite)   | ID do banco já criado com dados; o nome exibido é "Wellmix". Renomear o ID exigiria recriar.                                                                                                                |
 | Repositório `martinsphilippes/willmix` | Nome no GitHub. Renomear é decisão do dono do repositório (GitHub redireciona o antigo).                                                                                                                    |
 | Domínio `willmix.vercel.app`           | Endereço antigo: redireciona (308) para `portal-wellmix.vercel.app`, o endereço principal (`next.config.ts`). `wellmix.vercel.app` pertence a outra conta. Branch de produção na Vercel deve ser `wellmix`. |
-
-Dados de demonstração: `scripts/appwrite-rename-brand.ts` atualiza o nome do banco e as contas `@willmix.com` → `@wellmix.com` (senha `wellmix123`) sem recriar nada.
 
 ## Build na Vercel sem cache (21/11/2026)
 
@@ -59,8 +56,7 @@ Dados de demonstração: `scripts/appwrite-rename-brand.ts` atualiza o nome do b
 
 - O servidor roda em `gru1` (São Paulo), ao lado do banco (Supabase `sa-east-1`) e do Sankhya. Regra: **a região da Vercel (`vercel.json`) acompanha a do banco**. Até 12/11/2026 ficou em `fra1` (era a região do Appwrite) depois da virada para o Supabase: 299 mil de 300 mil consultas num dia entraram pelo Cloudflare de Frankfurt e nenhuma levou menos de ~150 ms (um insert de uma linha, 150 ms; 10 itens de nota do Sankhya, 27 s). Conferir nos logs do Supabase (`edge_logs`, campo `request.cf.colo`): deve aparecer GRU, não FRA.
 - Leituras repetidas na mesma requisição saem uma vez só (`src/lib/db/cached-store.ts`; qualquer escrita limpa). `DB_TRACE=1` registra cada consulta com o tempo; `DB_CACHE=0` desliga a memorização.
-- Sessão conferida fica 60 s em memória por instância (hash do segredo), sem 2 idas ao Appwrite por página e por foto; logout apaga na hora.
 - Fotos e arquivos (`/api/files`) ficam 1 h no navegador (`private`); versão nova é documento novo.
-- Páginas pesadas buscam em lote e em paralelo (pendências, pedido, início do cliente, Control Tower). Filtro com mais de 100 valores vira consultas paralelas (limite do Appwrite).
+- Páginas pesadas buscam em lote e em paralelo (pendências, pedido, início do cliente, Control Tower). Filtro com mais de 100 valores vira consultas paralelas.
 - Barra de progresso no topo na hora do clique em qualquer link (`navigation-progress.tsx`); sem `loading.tsx`, para as páginas manterem o 404 do isolamento.
-- Medição local contra o banco real: build com `set -a && . ./.env.local && set +a` (a sessão cloud tem `NEXT_PUBLIC_APPWRITE_PROJECT_ID` de exemplo no ambiente, que o build gravaria).
+- Medição local contra o banco real: build com `set -a && . ./.env.local && set +a`.

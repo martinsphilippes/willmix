@@ -32,7 +32,8 @@ import { AccountBar } from "@/components/customer-account";
 import { LinkTabs } from "@/components/link-tabs";
 import { ACCOUNT_BASE, accountLabels } from "./labels";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
+import { orderProductCodes } from "@/lib/services/product-codes";
 import { canSeeMoney } from "@/lib/auth/function-access";
 
 /*
@@ -102,6 +103,11 @@ export async function PartyAccountDetail({
   const shown = onlyDelivered
     ? orders.filter((o) => o.delivery === "delivered")
     : orders;
+  // O código em cinza embaixo do nome do produto (P17).
+  const codes =
+    tab === "sales"
+      ? await orderProductCodes(shown.map((r) => r.orderId))
+      : new Map<string, string>();
   // Recebimento: o pedido mais antigo que ainda tem saldo.
   const toReceive = [...orders]
     .filter((o) => o.receivable > 0)
@@ -233,7 +239,9 @@ export async function PartyAccountDetail({
                     <Td className="whitespace-nowrap">
                       {formatDate(r.createdAt, t)}
                     </Td>
-                    <Td className="min-w-40">{r.product}</Td>
+                    <Td className="min-w-40">
+                      <ItemName name={r.product} code={codes.get(r.orderId)} />
+                    </Td>
                     {money ? (
                       <>
                         <Td className="whitespace-nowrap text-right tabular-nums">

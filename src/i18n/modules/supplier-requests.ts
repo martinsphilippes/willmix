@@ -30,7 +30,7 @@ export const pt = {
   "supplierRequests.selection.noItems":
     "Nenhum book fechado ainda. Feche um book para os itens dele aparecerem aqui.",
   "supplierRequests.selection.schemaMissing":
-    "As tabelas novas ainda não foram publicadas no banco (npm run appwrite:push).",
+    "As tabelas novas ainda não foram publicadas no banco.",
   "supplierRequests.selection.best": "Menor custo por peça",
   "supplierRequests.selection.col.costPiece": "Custo/peça (previsão)",
   "supplierRequests.selection.costHint":
@@ -219,7 +219,7 @@ export const pt = {
   "supplierRequests.error.supplier_request_decision_invalid":
     "Essa decisão não vale para a situação atual da Pre-order.",
   "supplierRequests.error.schema_outdated":
-    "As tabelas novas ainda não foram publicadas no banco (npm run appwrite:push).",
+    "As tabelas novas ainda não foram publicadas no banco.",
   "supplierRequests.error.not_found": "Pre-order ou item não encontrado.",
   "supplierRequests.error.invalid_input":
     "Algum valor não dá para ler. Use números maiores que zero.",
@@ -483,7 +483,7 @@ export const en: typeof pt = {
   "supplierRequests.selection.noItems":
     "No closed book yet. Close a book for its items to show up here.",
   "supplierRequests.selection.schemaMissing":
-    "The new tables are not published in the database yet (npm run appwrite:push).",
+    "The new tables are not published in the database yet.",
   "supplierRequests.selection.best": "Lowest cost per piece",
   "supplierRequests.selection.col.costPiece": "Cost/piece (forecast)",
   "supplierRequests.selection.costHint":
@@ -671,7 +671,7 @@ export const en: typeof pt = {
   "supplierRequests.error.supplier_request_decision_invalid":
     "That decision does not apply to the Pre-order's current status.",
   "supplierRequests.error.schema_outdated":
-    "The new tables are not published in the database yet (npm run appwrite:push).",
+    "The new tables are not published in the database yet.",
   "supplierRequests.error.not_found": "Pre-order or item not found.",
   "supplierRequests.error.invalid_input":
     "Some value cannot be read. Use numbers above zero.",
@@ -934,8 +934,7 @@ export const zh: typeof pt = {
   "supplierRequests.selection.empty": "没有已关闭 Book 的条目符合搜索。",
   "supplierRequests.selection.noItems":
     "还没有已关闭的 Book。关闭一个 Book 后其条目会出现在这里。",
-  "supplierRequests.selection.schemaMissing":
-    "新数据表尚未发布到数据库（npm run appwrite:push）。",
+  "supplierRequests.selection.schemaMissing": "新数据表尚未发布到数据库。",
   "supplierRequests.selection.best": "单件成本最低",
   "supplierRequests.selection.col.costPiece": "单件成本（预测）",
   "supplierRequests.selection.costHint":
@@ -1115,8 +1114,7 @@ export const zh: typeof pt = {
     "如能生产，请填写单价。",
   "supplierRequests.error.supplier_request_decision_invalid":
     "该决定不适用于 Pre-order 的当前状态。",
-  "supplierRequests.error.schema_outdated":
-    "新数据表尚未发布到数据库（npm run appwrite:push）。",
+  "supplierRequests.error.schema_outdated": "新数据表尚未发布到数据库。",
   "supplierRequests.error.not_found": "未找到 Pre-order 或条目。",
   "supplierRequests.error.invalid_input":
     "有数值无法读取。请使用大于零的数字。",

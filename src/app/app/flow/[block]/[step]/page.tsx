@@ -66,6 +66,9 @@ export default async function FlowStepPage({
   )
     notFound();
   requireScreen(user, wellmix ? step.screen : "orders");
+  // Passo com tela própria (Books, Pre-order, Estoque, Seleção de Booking…):
+  // uma lista só, a dela (dono, 24/12/2026).
+  if (step.href) redirect(step.href);
   const {
     tab,
     page,
@@ -122,8 +125,6 @@ export default async function FlowStepPage({
       redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
     }
   }
-  // A Seleção de Booking tem a tela própria (dono, 23/12/2026).
-  if (stepId(step) === "production/booking-selection") redirect(step.href!);
   // O Booking do agente de carga são as solicitações que ele recebe (dono,
   // 22/12/2026; docs/FREIGHT_BOOKING.md, seção 5).
   if (stepId(step) === "production/booking" && user.role === "logistics")

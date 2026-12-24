@@ -121,7 +121,6 @@ export async function resetCompanyLoginPassword(
     throw new ForbiddenError();
   if (password.length < PORTAL_MIN_PASSWORD)
     throw new Error("user_password_short");
-  if (store.mode === "appwrite") throw new Error("login_email_unsupported");
   if (store.mode === "supabase") {
     const { supabaseAdminSetPassword, SupabaseAuthError } =
       await import("@/lib/auth/supabase-auth");
@@ -140,8 +139,6 @@ export async function resetCompanyLoginPassword(
       : {}),
     mustChangePassword: true,
   });
-  const { forgetUserSessions } = await import("@/lib/auth/session");
-  forgetUserSessions(target.id);
   await audit(
     user,
     "user.password_reset",

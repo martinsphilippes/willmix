@@ -37,7 +37,7 @@ import { YesNoReview } from "@/components/yes-no-review";
 import { SuggestInput } from "@/components/suggest-input";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { CartonBalance } from "@/components/carton-balance";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import {
   addShippingBoxStateAction,
   openNextInspectionAction,
@@ -628,8 +628,10 @@ export function OrderShippingCard({
                       return (
                         <tr key={l.key} data-shipping-line={l.key}>
                           <Td>
-                            {l.code ? `${l.code} - ` : ""}
-                            {productNameText(t, l.name)}
+                            <ItemName
+                              name={productNameText(t, l.name)}
+                              code={l.code}
+                            />
                           </Td>
                           <Td
                             className="tabular-nums"

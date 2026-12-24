@@ -1,12 +1,7 @@
 import { NextResponse } from "next/server";
-import {
-  dataMode,
-  isAppwriteClientConfigured,
-  isAppwriteServerConfigured,
-} from "@/lib/env";
+import { dataMode } from "@/lib/env";
 import { getSettings } from "@/lib/settings";
 import { aiStatus } from "@/lib/integrations/ai";
-import { serviceErrorCode } from "@/lib/auth/login-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +13,12 @@ export async function GET() {
     env: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
     commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
     dataMode: dataMode(),
-    appwrite: {
-      client: isAppwriteClientConfigured,
-      server: isAppwriteServerConfigured(),
-    },
-    // Banco respondendo? "appwrite_paused" = projeto pausado no console do Appwrite.
+    // Banco respondendo? "ok" ou o nome do erro.
     database: await getSettings()
       .then(() => "ok")
-      .catch((error: unknown) => serviceErrorCode(error)),
+      .catch((error: unknown) =>
+        error instanceof Error ? error.name : "error",
+      ),
     // Só modo, provedor e modelo da IA; nunca a credencial.
     ai: await getSettings()
       .then(aiStatus)

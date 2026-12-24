@@ -13,12 +13,18 @@ export const fromSankhyaLoad = (order: { id: string }) =>
  * docs/SANKHYA_INTEGRACAO.md, seção 9.7): o Sankhya deixou de marcar a etapa
  * do pedido pela TOP (a situação vai para um campo próprio, ainda sem de-para
  * com os marcos do portal). Até o de-para existir, os pedidos que a carga
- * criou ficam ocultos (nada é apagado) e a rodada diária não carrega pedidos
- * (só os cadastros). Voltar: a variável `SANKHYA_LOAD_ORDERS=on` na Vercel
+ * criou ficam ocultos (nada é apagado), também pelo endereço (dono,
+ * 24/12/2026: a tela, o arquivo e as ações do pedido respondem "não
+ * encontrado"), e a rodada diária não carrega pedidos (só os cadastros).
+ * Voltar: a variável `SANKHYA_LOAD_ORDERS=on` na Vercel
  * (os testes da carga ligam assim), ou tirar esta regra.
  */
 export const sankhyaLoadOrdersHidden = () =>
   process.env.SANKHYA_LOAD_ORDERS !== "on";
+
+/** O pedido da carga, enquanto ela está oculta: nenhuma rotina mexe nele. */
+export const isHiddenLoadOrder = (orderId: string) =>
+  sankhyaLoadOrdersHidden() && fromSankhyaLoad({ id: orderId });
 
 /** Prefixo das linhas da carga dos pedidos (pedido, resumo, container). */
 const LOAD_PREFIX = "snk-";
@@ -39,17 +45,16 @@ const LOAD_ORDER_TABLES: ReadonlySet<string> = new Set([
   "container_items",
 ]);
 
-/** A lista desta tabela esconde as linhas da carga? (Ver `isLoadRow`.) */
+/**
+ * A leitura desta tabela (lista, contagem ou por id) esconde as linhas da
+ * carga? (Ver `isLoadRow`.) Só a própria carga vê (`includeSankhyaLoad`).
+ */
 export function hidesSankhyaLoad(
   table: string,
-  options: { filter?: object; includeSankhyaLoad?: boolean } = {},
+  options: { includeSankhyaLoad?: boolean } = {},
 ): boolean {
   if (!sankhyaLoadOrdersHidden() || options.includeSankhyaLoad) return false;
-  if (!LOAD_ID_TABLES.has(table) && !LOAD_ORDER_TABLES.has(table)) return false;
-  // Leitura de linhas já escolhidas (o pedido aberto pelo endereço, os itens
-  // de um pedido): vê tudo, como a leitura por id (`get`).
-  const filter = (options.filter ?? {}) as Record<string, unknown>;
-  return !["id", "orderId", "containerId"].some((k) => k in filter);
+  return LOAD_ID_TABLES.has(table) || LOAD_ORDER_TABLES.has(table);
 }
 
 /** Linha da carga dos pedidos do Sankhya (pedido, resumo, container ou filha). */

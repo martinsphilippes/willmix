@@ -1,3 +1,4 @@
+import { orderItemCodes } from "@/lib/services/product-codes";
 import Link from "next/link";
 import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import { orderRequest } from "@/lib/services/order-request";
@@ -825,6 +826,8 @@ export default async function OrderPage({
       ? (itemProducts.find((p) => p.id === productId)?.sku ?? null)
       : null;
   };
+  /* O mesmo código para os cartões do pedido, para todos que veem o pedido. */
+  const itemCodes = await orderItemCodes([order.id]);
   /* Peças por caixa de cada produto (a coluna e as caixas da tabela de
      itens, para todos que veem o pedido): só a caixa master do cadastro. */
   const itemBoxQty = new Map<string, number | null>(
@@ -3091,6 +3094,7 @@ export default async function OrderPage({
           {/* Produção (Fase C): ETD, follow 5/15/25, inspeção agendada e por SKU. */}
           {productionView ? (
             <ProductionCard
+              codes={itemCodes}
               t={t}
               user={user}
               order={order}
@@ -3728,6 +3732,7 @@ export default async function OrderPage({
           {/* Recebimento (Fase E): lacre, checklist, divergência por SKU, RIC, fechamento. */}
           {receivingView ? (
             <ReceivingCard
+              codes={itemCodes}
               t={t}
               order={order}
               view={receivingView}
@@ -3772,6 +3777,7 @@ export default async function OrderPage({
           {/* Artes (Fase F): designer, não conformidade por SKU, baixar todas. */}
           {artworkView ? (
             <ArtworkCard
+              codes={itemCodes}
               t={t}
               order={order}
               view={artworkView}

@@ -15,7 +15,7 @@ import {
 } from "@/app/app/actions/cert-memorial";
 import { SubmitButton } from "./submit-button";
 import { ChatOpenButton } from "./chat-open-button";
-import { ActionsTd, ActionsTh } from "./table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "./table-parts";
 import {
   Alert,
   Badge,
@@ -213,7 +213,10 @@ export function CertMemorialCard({
   hrefOf,
   done,
   error,
+  codes,
 }: {
+  /** Código do produto de cada item, em cinza embaixo do nome (`orderItemCodes`). */
+  codes: ReadonlyMap<string, string>;
   t: Translate;
   view: MemorialView;
   /** Produto aberto (?item=); nulo: a tabela do pedido. */
@@ -278,7 +281,10 @@ export function CertMemorialCard({
                     className={rowClass}
                     data-cert-memorial-row={l.item.id}
                   >
-                    <Td>{l.item.name}</Td>
+                    <Td>
+                      {l.item.name}
+                      <ItemCode code={codes.get(l.item.id)} />
+                    </Td>
                     <Td>
                       <Badge tone={state.tone}>
                         {t(state.key, { n: String(l.missing.length) })}

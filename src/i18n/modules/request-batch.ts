@@ -55,7 +55,7 @@ export const pt = {
   "reqBatch.error.too_many_products":
     "São no máximo 30 produtos por solicitação. Envie o restante em outra.",
   "reqBatch.error.schema_outdated":
-    "O banco ainda não tem a coluna do lote. Publique o esquema Appwrite (GitHub → Publicar esquema Appwrite) e envie de novo, ou envie um produto por vez.",
+    "O banco ainda não tem a coluna do lote. Publique o esquema no Supabase (docs/SUPABASE.md) e envie de novo, ou envie um produto por vez.",
   "reqBatch.error.mime":
     "Um dos anexos tem um tipo de arquivo não aceito. Use JPG, PNG, WebP, HEIC ou PDF.",
   "reqBatch.error.too_large": "Um dos anexos é grande demais (máx. 50 MB).",
@@ -167,7 +167,7 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.error.too_many_products":
     "At most 30 products per request. Send the rest in another one.",
   "reqBatch.error.schema_outdated":
-    "The database does not have the batch column yet. Publish the Appwrite schema (GitHub → Publicar esquema Appwrite) and send again, or send one product at a time.",
+    "The database does not have the batch column yet. Publish the schema on Supabase (docs/SUPABASE.md) and send again, or send one product at a time.",
   "reqBatch.error.mime":
     "One of the attachments has a file type that is not accepted. Use JPG, PNG, WebP, HEIC or PDF.",
   "reqBatch.error.too_large":
@@ -273,7 +273,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.error.too_many_products":
     "每次需求最多 30 个产品，其余请另行提交。",
   "reqBatch.error.schema_outdated":
-    "数据库尚无批次字段。请先发布 Appwrite 架构（GitHub → Publicar esquema Appwrite）后重新提交，或每次只提交一个产品。",
+    "数据库尚无批次字段。请先在 Supabase 发布架构（docs/SUPABASE.md）后重新提交，或每次只提交一个产品。",
   "reqBatch.error.mime":
     "有附件的文件类型不被接受。请使用 JPG、PNG、WebP、HEIC 或 PDF。",
   "reqBatch.error.too_large": "有附件过大（最大 50 MB）。",

@@ -68,7 +68,7 @@ Telas:
 
 Onde está: regras puras em `src/lib/booking-lots.ts`; serviço em `src/lib/services/booking-lots.ts`; previsão de preço dos itens em `src/lib/services/booking-price-forecast.ts`; ações em `src/app/app/actions/booking-lots.ts`; campos que gravam sozinhos em `src/components/booking-lot-fields.tsx`; textos em `src/i18n/modules/booking-lots.ts`; testes em `tests/unit/booking-lots.test.ts` e, de ponta a ponta com a seleção e a solicitação ao fornecedor, em `tests/e2e/booking-supplier-request.spec.ts`.
 
-Banco: tabelas `booking_lots` e `booking_items` (docs/historico/APPWRITE.md). Antes da publicação (`npm run appwrite:push`), a lista avisa "esquema desatualizado" e não oferece a importação.
+Banco: tabelas `booking_lots` e `booking_items` (docs/SUPABASE.md). Antes da publicação do esquema, a lista avisa "esquema desatualizado" e não oferece a importação.
 
 Permissões: importar, editar, fechar, analisar e selecionar são só da Wellmix com a tela Booking. Cadastrar o fornecedor sugerido também é dessa tela. Cliente, fornecedor e parceiros não veem bookings, itens, fotos nem a planilha guardada (documentos internos). Única exceção: o login externo com a tela Booking no perfil (de fábrica, só a Trading) lança e lê os bookings da própria empresa, sem a análise ("Booking do Trading", abaixo).
 
@@ -240,7 +240,7 @@ Pedidos do dono: os logins de Trading têm de ver a tela Booking, **só com os b
 - **Vínculo feito pela Wellmix**: no campo "Responsável pelo booking" da tela do booking. O booking aparece para o parceiro assim que ele vira o responsável, em qualquer situação.
 - **Travas**: até 20 bookings carregados pela mesma empresa em 24 horas (`booking_launch_limit`); a chave de arquivo enviada por um login externo tem de ser de um arquivo recém-subido, nunca a de um documento já registrado (vale também para a resposta ao convite).
 
-Situação nova no ciclo do booking: `preparing` (antes de `draft`), só para o booking lançado pelo parceiro. Sem mudança no banco (a coluna é texto); `appwrite.config.json` foi gerado de novo.
+Situação nova no ciclo do booking: `preparing` (antes de `draft`), só para o booking lançado pelo parceiro. Sem mudança no banco (a coluna é texto).
 
 Onde está: `src/lib/services/booking-partner.ts` (`launchPartnerBooking`, `setPartnerBookingItemField`, `sendPartnerBooking`, `discardPartnerBooking`, `canLaunchBooking` e as leituras; nunca lê bookings de outra empresa); `releasePreparingLot` e as travas do lado da Wellmix em `src/lib/services/booking-lots.ts` (`wellmixLot`), `booking-ncm.ts` e `booking-invites.ts`; ações em `src/app/app/actions/booking-lots.ts`; tela em `src/app/app/booking/_components/partner-booking.tsx` e campos em `src/components/partner-booking-fields.tsx`; regras puras em `src/lib/booking-lots.ts` (`bookingLotPreparing`, `bookingItemFieldKind`, `BOOKING_PARTNER_TYPES`, `bookingRecipientId`); regra das telas em `src/lib/partner-access.ts` (`ADAPTED`, `PROFILE_EXTRA`); testes em `tests/unit/booking-partner.test.ts` e `tests/e2e/partner-access.spec.ts`.
 

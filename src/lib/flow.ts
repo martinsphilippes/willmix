@@ -606,6 +606,9 @@ export function caseHref(
   // Telas focadas do pedido que já existem (Die Cut, documento do pedido,
   // documentos do embarque, amostras, fotos reais, ficha): o atalho direto.
   if (/\/app\/orders\/[^/]+\/[a-z-]+/.test(task.link)) return task.link;
+  // Passo com tela própria (Revisão…): o atalho da pendência já é dela.
+  const own = findStep(step.block, step.key)?.href;
+  if (own && task.link.startsWith(own)) return task.link;
   // O resto: o pedido na tela do passo (dono, 14/11/2026: a visão é do
   // passo e das necessidades dele, não do pedido inteiro). Nos passos por
   // produto, já no produto da linha; o passo da certificação (memorial,

@@ -29,7 +29,7 @@ import {
 /**
  * Implementação sobre o Supabase (docs/SUPABASE.md): Postgres pela API REST
  * (PostgREST) e arquivos no Supabase Storage, sempre com a chave service_role
- * (servidor). Como no Appwrite, a autorização é feita na camada de aplicação;
+ * (servidor). A autorização é feita na camada de aplicação;
  * as tabelas têm RLS ligado e nenhuma política (o navegador não chega nelas).
  *
  * Tabelas e colunas vêm de supabase/schema.sql (gerado do schema.ts). Datas
@@ -162,7 +162,7 @@ export class SupabaseStore implements Store {
       return options.limit ? merged.slice(0, options.limit) : merged;
     }
     // Listas grandes no "igual a um destes" viram consultas em partes (URL
-    // curta), juntadas e reordenadas aqui, como no Appwrite.
+    // curta), juntadas e reordenadas aqui.
     const big = Object.entries(options.filter ?? {}).find(
       ([, v]) => Array.isArray(v) && v.length > MAX_IN,
     );
@@ -350,7 +350,7 @@ export class SupabaseStore implements Store {
         updatedAt: new Date().toISOString(),
       }),
     });
-    // Como o Appwrite: atualizar o que não existe é erro.
+    // Atualizar o que não existe é erro.
     if (!row) throw new SupabaseError(404, `${table}/${id} não encontrado`);
     return fromRow<Tables[K]>(table, row);
   }
@@ -429,8 +429,8 @@ export class SupabaseStore implements Store {
   }
 
   /**
-   * Linha com id e datas de origem (cópia do Appwrite): grava como veio, ou
-   * atualiza se já existe (rodar a cópia de novo não duplica).
+   * Linha com id e datas de origem (carga de teste): grava como veio, ou
+   * atualiza se já existe (rodar de novo não duplica).
    */
   async upsertRaw<K extends TableName>(table: K, rows: Row[]) {
     if (!rows.length) return;
@@ -461,12 +461,7 @@ export class SupabaseStore implements Store {
     return fileKeysOf(rows);
   }
 
-  /** Apaga todas as linhas da tabela (só a cópia, antes da virada). */
-  async clearTable(table: TableName) {
-    await this.rest(`${table}?id=not.is.null`, { method: "DELETE" });
-  }
-
-  /** Arquivo com a chave de origem (cópia do Appwrite); substitui se existir. */
+  /** Arquivo com a chave de origem (carga de teste); substitui se existir. */
   async putFileAt(key: string, bytes: Uint8Array, mime: string) {
     const res = await fetch(this.object(key), {
       method: "POST",
@@ -501,7 +496,7 @@ export class SupabaseStore implements Store {
   }
 
   /**
-   * Chave no formato dos ids do Appwrite (letras, números, "_" e "-", até 64
+   * Chave no formato dos ids que as ações conferem (letras, números, "_" e "-", até 64
    * caracteres; as ações conferem esse formato): 32 hex únicos + nome + extensão,
    * separados por "_". O nome do arquivo volta da chave (nameFromKey).
    */

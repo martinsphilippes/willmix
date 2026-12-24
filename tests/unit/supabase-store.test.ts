@@ -440,7 +440,7 @@ describe("SupabaseStore", () => {
       "application/pdf",
     );
     expect(put.key).toMatch(/^[0-9a-f]{32}_Arte-Final-C_pdf$/);
-    // Mesmo formato dos ids do Appwrite que as ações conferem.
+    // Mesmo formato dos ids que as ações conferem.
     expect(put.key).toMatch(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);
     expect(await store.statFile(put.key)).toMatchObject({
       size: 10,

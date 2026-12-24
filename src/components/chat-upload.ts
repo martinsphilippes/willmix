@@ -201,7 +201,7 @@ export function useChatUpload({
       await onSent?.();
     } catch (err) {
       console.error("envio do anexo do chat falhou", err);
-      // O motivo técnico ajuda a diagnosticar (ex.: domínio não cadastrado no Appwrite).
+      // O motivo técnico ajuda a diagnosticar (ex.: envio direto bloqueado).
       const detail =
         err instanceof Error && err.message
           ? ` (${err.message.slice(0, 120)})`

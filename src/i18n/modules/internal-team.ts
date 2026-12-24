@@ -38,8 +38,6 @@ export const pt = {
   "team.password.self": 'A sua senha é em "Trocar senha", no menu da conta.',
   "team.error.password_self":
     'A sua própria senha é em "Trocar senha", no menu da conta.',
-  "team.error.password_unavailable":
-    "Gravar a senha não funciona neste banco de dados.",
   "team.error.invite_no_email":
     "O login desta pessoa não é um e-mail; não há para onde enviar o convite.",
   "team.error.invite_suspended":
@@ -286,8 +284,6 @@ export const en: Record<keyof typeof pt, string> = {
     'Your own password is in "Change password", in the account menu.',
   "team.error.password_self":
     'Your own password is in "Change password", in the account menu.',
-  "team.error.password_unavailable":
-    "Saving the password does not work with this database.",
   "team.error.invite_no_email":
     "This person's login is not an e-mail; there is nowhere to send the invitation.",
   "team.error.invite_suspended":
@@ -534,7 +530,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "新密码立即生效。勾选下次登录时更改后，此人用它登录并设置自己的密码。",
   "team.password.self": '您自己的密码请在账户菜单的"修改密码"中更改。',
   "team.error.password_self": '您自己的密码请在账户菜单的"修改密码"中更改。',
-  "team.error.password_unavailable": "此数据库不支持保存密码。",
   "team.error.invite_no_email": "此人的登录不是电子邮件，无法发送邀请。",
   "team.error.invite_suspended": "登录已暂停。请先重新启用再发送邀请。",
   "team.error.invite_unavailable": "邀请仅在已发布的门户（Supabase）中可用。",

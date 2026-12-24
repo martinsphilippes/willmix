@@ -1,18 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
 
-/*
- * Tabela fiscal guardada no Appwrite: o SDK devolve arquivo JSON já "aberto"
- * (objeto). A leitura tem de voltar aos bytes; tabela ilegível não pode
- * derrubar a sugestão de NCM.
- */
+/* Tabela fiscal ilegível não pode derrubar a sugestão de NCM. */
 withTempStore();
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const { setSetting } = await import("@/lib/settings");
-const { downloadBytes } = await import("@/lib/db/download-bytes");
-const { AppwriteStore } = await import("@/lib/db/appwrite-store");
 const fs = await import("@/lib/services/fiscal");
 const rn = await import("@/lib/services/request-ncm");
 const r = await import("@/lib/services/requests");
@@ -33,30 +27,6 @@ beforeAll(async () => {
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
   joao = users.find((u) => u.email === "joao@lojista.com")!;
   await setSetting("aiMode", "MANUAL");
-});
-
-describe("arquivo JSON vindo do Appwrite", () => {
-  it("objeto já aberto pelo SDK volta a ser o mesmo JSON", () => {
-    const table = { version: 1, rows: { "70133700": { ii: 18, ipi: 9.75 } } };
-    const bytes = downloadBytes(JSON.parse(JSON.stringify(table)));
-    expect(JSON.parse(new TextDecoder().decode(bytes))).toEqual(table);
-    const raw = new TextEncoder().encode("abc");
-    expect(downloadBytes(raw.buffer)).toEqual(raw);
-    expect(downloadBytes(raw)).toBe(raw);
-    expect(new TextDecoder().decode(downloadBytes("abc"))).toBe("abc");
-  });
-
-  it("AppwriteStore.getFile entrega os bytes quando o SDK devolve objeto", async () => {
-    const store = new AppwriteStore("https://exemplo.invalid/v1", "p", "k");
-    const table = { version: 1, rows: { "85171300": { ii: 16 } } };
-    (store as unknown as { storage: unknown }).storage = {
-      getFile: async () => ({ name: "t.json", mimeType: "application/json" }),
-      // Igual ao node-appwrite com content-type application/json.
-      getFileDownload: async () => JSON.parse(JSON.stringify(table)),
-    };
-    const file = await store.getFile("x");
-    expect(JSON.parse(new TextDecoder().decode(file!.bytes))).toEqual(table);
-  });
 });
 
 describe("tabela fiscal ilegível", () => {

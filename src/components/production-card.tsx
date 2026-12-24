@@ -29,7 +29,7 @@ import { SubmitButton } from "./submit-button";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
 import { ChatOpenButton } from "./chat-open-button";
-import { ActionsTd, ActionsTh } from "./table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "./table-parts";
 import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
 import type { getT } from "@/i18n/server";
 
@@ -57,7 +57,10 @@ export function ProductionCard({
   names,
   sections = ["plan", "followup", "inspection"],
   returnTo,
+  codes,
 }: {
+  /** Código do produto de cada item, em cinza embaixo do nome (`orderItemCodes`). */
+  codes: ReadonlyMap<string, string>;
   /**
    * Partes do cartão (tela do passo do menu, docs/FLOW_MENU.md): dados e
    * ETD, follow 5/15/25, inspeção (agenda e SKUs). Padrão: todas.
@@ -127,6 +130,7 @@ export function ProductionCard({
   const skuCell = (entry: ProductionView["items"][number]) => (
     <Td className="min-w-40 font-medium text-zinc-900">
       {productNameText(t, entry.item.name)}
+      <ItemCode code={codes.get(entry.item.id)} />
     </Td>
   );
   // P7: a conversa de cada produto na linha (o item do pedido), na última

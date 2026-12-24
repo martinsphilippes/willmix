@@ -89,8 +89,8 @@ export function FileAutoInput({
         input.value = "";
         return;
       }
-      // Appwrite ou Supabase (link assinado), conforme o token.
-      const key = await uploadOne(token, file, (fraction) =>
+      // Direto ao armazenamento, pelo link assinado.
+      const key = await uploadOne(file, (fraction) =>
         setProgress(Math.min(99, Math.round(fraction * 100))),
       );
       // O arquivo não vai no corpo da requisição: só o id do que já subiu.
@@ -104,7 +104,7 @@ export function FileAutoInput({
     } catch (err) {
       console.error("upload direto falhou", err);
       // O motivo real ajuda a diagnosticar (ex.: 401 sem permissão no bucket,
-      // "Failed to fetch" quando o domínio não está cadastrado no Appwrite).
+      // "Failed to fetch" quando o envio direto é bloqueado).
       const detail =
         err instanceof Error && err.message
           ? ` (${err.message.slice(0, 160)})`

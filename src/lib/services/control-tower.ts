@@ -45,6 +45,11 @@ export interface TowerRow {
   number: string;
   customer: string;
   product: string;
+  /**
+   * Produto da linha que não é de pedido (solicitação, certificação), para o
+   * código em cinza embaixo do nome (P17); no pedido, o do primeiro item.
+   */
+  productId?: string | null;
   stageKey: StageKey | null;
   /**
    * Marco atual do pedido (docs/MILESTONES.md, fase 4a), o que a linha
@@ -343,6 +348,7 @@ export function buildControlTower(input: ControlTowerInput): TowerData {
     number: "S",
     customer: partyName(r.customerId),
     product: r.productName,
+    productId: r.productId ?? null,
     stageKey: null,
     requestStatus: r.status,
     responsible:

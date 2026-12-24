@@ -73,7 +73,7 @@ describe("envio direto ao armazenamento", () => {
     expect(await store.statFile(stored.key)).toBeNull();
   });
 
-  it("sem Appwrite, o token diz que só há envio pelo servidor (4 MB)", async () => {
+  it("no modo memória, só há envio pelo servidor (4 MB)", async () => {
     expect(await createUploadToken(admin)).toEqual({
       mode: "server",
       maxBytes: SERVER_UPLOAD_BYTES,

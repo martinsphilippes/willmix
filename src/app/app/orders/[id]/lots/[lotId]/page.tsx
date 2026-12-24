@@ -1,3 +1,4 @@
+import { orderItemCodes } from "@/lib/services/product-codes";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -30,7 +31,7 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "@/components/table-parts";
 import {
   decideLotStepAction,
   submitLotStepAction,
@@ -64,6 +65,7 @@ export default async function DivergenceLotPage({
   if (!view || view.order.id !== id) notFound();
   const { lot, order } = view;
   const t = await getT();
+  const codes = await orderItemCodes([id]);
   const store = getStore();
   const docIds = LOT_STEPS.flatMap((s) => lot[`${s}Step` as const].documentIds);
   const userIds = LOT_STEPS.flatMap((s) => {
@@ -302,7 +304,10 @@ export default async function DivergenceLotPage({
           <tbody>
             {lot.items.map((i) => (
               <tr key={i.orderItemId}>
-                <Td>{i.name}</Td>
+                <Td>
+                  {i.name}
+                  <ItemCode code={codes.get(i.orderItemId)} />
+                </Td>
                 <Td className="text-right">{i.expected}</Td>
                 <Td className="text-right">{i.received}</Td>
                 <Td className="text-right">{i.damaged}</Td>

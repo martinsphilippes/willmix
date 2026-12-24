@@ -25,7 +25,7 @@ import {
   formatDate,
 } from "@/components/ui";
 import { LinkTabs } from "@/components/link-tabs";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 
 /*
  * Mesa de trabalho por papel (docs/DESKS.md): o que espera cada área na
@@ -144,12 +144,11 @@ export default async function DeskPage({
                             {r.kindKey ? t(r.kindKey as DictionaryKey) : "—"}
                           </Td>
                           <Td>
-                            <TextLink
+                            <ItemName
+                              name={r.title || "—"}
                               href={r.link}
-                              className="font-medium text-zinc-900 no-underline hover:underline"
-                            >
-                              {r.title || "—"}
-                            </TextLink>
+                              code={r.code}
+                            />
                           </Td>
                           <Td className="text-xs text-amber-700">
                             {r.note || <span className="text-zinc-400">—</span>}

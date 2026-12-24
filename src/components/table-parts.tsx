@@ -92,6 +92,18 @@ export function ActionsTd({
   );
 }
 
+/** O código do produto em cinza (P17), embaixo do nome; sem código, nada. */
+export function ItemCode({ code }: { code?: string | null }) {
+  return code ? (
+    <span
+      className="block font-mono text-xs font-normal text-zinc-500"
+      data-item-code
+    >
+      {code}
+    </span>
+  ) : null;
+}
+
 /**
  * O item da linha (P16 e P17): o nome leva ao item no passo e o código do
  * produto fica em cinza embaixo. Sem `href`, o nome fica em texto (a tela do
@@ -128,11 +140,7 @@ export function ItemName({
           {name}
         </span>
       )}
-      {code ? (
-        <span className="block font-mono text-xs text-zinc-500" data-item-code>
-          {code}
-        </span>
-      ) : null}
+      <ItemCode code={code} />
       {children}
     </span>
   );

@@ -49,4 +49,4 @@ A mesma execução no Sankhya liga a sincronização de fornecedores, clientes, 
 
 ## Esquema
 
-Tabela `process_events`; colunas `requests.sankhyaCode`, `orders.invoicedAt`, `orders.invoicedByUserId`, `stock_movements.processEventId`; tipos `process_in`/`process_out` em `stock_movements.kind`. Publicar o esquema (Actions → "Publicar esquema Appwrite"). Sem ele, as regras ativas só registram erro no log do servidor e o portal segue.
+Tabela `process_events`; colunas `requests.sankhyaCode`, `orders.invoicedAt`, `orders.invoicedByUserId`, `stock_movements.processEventId`; tipos `process_in`/`process_out` em `stock_movements.kind`. Sem o esquema publicado (docs/SUPABASE.md), as regras ativas só registram erro no log do servidor e o portal segue.

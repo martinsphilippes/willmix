@@ -1,6 +1,6 @@
 # Appwrite
 
-> **Histórico: não descreve o portal de hoje.** O Appwrite está parado desde 11/11/2026. O banco é o Supabase (docs/SUPABASE.md).
+> **Histórico: não descreve o portal de hoje.** O Appwrite está parado desde 11/11/2026, e o código, os scripts e as Actions citados abaixo saíram do portal em 24/12/2026. O banco é o Supabase (docs/SUPABASE.md).
 
 ## Projeto
 

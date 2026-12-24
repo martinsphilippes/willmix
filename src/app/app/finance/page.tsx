@@ -31,7 +31,8 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
+import { orderProductCodes } from "@/lib/services/product-codes";
 import { ServerPager, SortTh } from "@/components/server-table";
 import {
   SERVER_TABLE_FROM,
@@ -179,6 +180,8 @@ export default async function FinancePage({
     decimalComma: t.locale === "pt",
     reveal: rowId ? (r) => r.order.id === rowId : undefined,
   });
+  // O código em cinza embaixo do nome (P17), só das linhas da página.
+  const codes = await orderProductCodes(paged.rows.map((r) => r.order.id));
   const listHref = (patch: { sort?: string | null; page?: number }) => {
     const params = new URLSearchParams();
     const sortValue =
@@ -365,7 +368,12 @@ export default async function FinancePage({
                     )}
                   </Td>
                   <Td>{r.customerName}</Td>
-                  <Td>{realName(r.productName) ?? "—"}</Td>
+                  <Td>
+                    <ItemName
+                      name={realName(r.productName) ?? "—"}
+                      code={codes.get(r.order.id)}
+                    />
+                  </Td>
                   <Td
                     className={cx(
                       "whitespace-nowrap font-semibold",

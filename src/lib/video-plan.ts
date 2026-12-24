@@ -1,6 +1,6 @@
 /*
  * Vídeo do chat reduzido no aparelho antes de enviar (como no WhatsApp): o
- * teto por arquivo é 50 MB (plano do Appwrite) e um minuto de vídeo do
+ * teto por arquivo é 50 MB (o do armazenamento) e um minuto de vídeo do
  * celular passa disso. Aqui só a conta, sem navegador: tamanho final, taxa de
  * bits e quando reduzir. Quem converte é src/components/video-shrink.ts.
  *

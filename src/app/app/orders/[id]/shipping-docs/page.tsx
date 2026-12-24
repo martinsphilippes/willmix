@@ -1,3 +1,4 @@
+import { orderItemCodes } from "@/lib/services/product-codes";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -22,7 +23,7 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "@/components/table-parts";
 import {
   addLoadAction,
   submitBlAction,
@@ -50,6 +51,7 @@ export default async function ShippingDocsPage({
   const view = await shippingDocsView(user, id);
   if (!view) notFound();
   const t = await getT();
+  const codes = await orderItemCodes([id]);
   const { order, docs, load, open, can } = view;
   const errorCode = typeof error === "string" ? error : "";
   const errorKey = `shippingDocs.error.${errorCode}` as DictionaryKey;
@@ -144,6 +146,7 @@ export default async function ShippingDocsPage({
                           ({t("shippingDocs.noBox")})
                         </span>
                       ) : null}
+                      <ItemCode code={codes.get(l.itemId)} />
                     </Td>
                     <Td className="text-right">{l.expected ?? "—"}</Td>
                     <Td className="text-right" data-load-loaded>
@@ -189,6 +192,7 @@ export default async function ShippingDocsPage({
       </div>
 
       <DocCard
+        codes={codes}
         t={t}
         kind="packing_list"
         orderId={order.id}
@@ -200,6 +204,7 @@ export default async function ShippingDocsPage({
         sentBy={sentBy(docs.packing_list)}
       />
       <DocCard
+        codes={codes}
         t={t}
         kind="invoice"
         orderId={order.id}
@@ -212,6 +217,7 @@ export default async function ShippingDocsPage({
         currency={order.fobCurrency ?? null}
       />
       <DocCard
+        codes={codes}
         t={t}
         kind="bl"
         orderId={order.id}
@@ -251,6 +257,7 @@ function DocCard({
   t,
   kind,
   orderId,
+  codes,
   doc,
   open,
   can,
@@ -262,6 +269,8 @@ function DocCard({
   t: T;
   kind: DocKind;
   orderId: string;
+  /** Código de cada produto, em cinza embaixo do nome (P17). */
+  codes: ReadonlyMap<string, string>;
   doc: ShippingDoc | null;
   open: boolean;
   can: boolean;
@@ -374,6 +383,7 @@ function DocCard({
                         <input type="hidden" name="itemId" value={l.itemId} />
                       ) : null}
                       {productNameText(t, name(l.itemId))}
+                      <ItemCode code={codes.get(l.itemId)} />
                     </Td>
                     <Td className="text-right">
                       {/* No packing list as caixas são as do check list. */}

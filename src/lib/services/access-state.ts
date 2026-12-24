@@ -95,11 +95,6 @@ export async function setRequireActiveParty(
   if (row) await store.update("settings", row.id, { value });
   else await store.create("settings", { key: ACCESS_RULES_KEY, value });
   const blockedLogins = affected.reduce((n, a) => n + a.logins.length, 0);
-  if (on) {
-    const { forgetUserSessions } = await import("@/lib/auth/session");
-    for (const a of affected)
-      for (const l of a.logins) forgetUserSessions(l.id);
-  }
   await audit(
     user,
     on ? "access.rule_on" : "access.rule_off",
@@ -157,10 +152,6 @@ export async function setPartnerLoginActive(
     throw new AccessStateError("not_found");
   if (target.active === active) return target;
   const updated = await store.update("users", target.id, { active });
-  if (!active) {
-    const { forgetUserSessions } = await import("@/lib/auth/session");
-    forgetUserSessions(target.id);
-  }
   await audit(
     user,
     active ? "user.activate" : "user.deactivate",
@@ -203,9 +194,6 @@ export async function changeLoginEmail(
   const taken = await store.list("users", { filter: { email }, limit: 1 });
   if (taken.some((u) => u.id !== target.id))
     throw new AccessStateError("user_email_taken");
-  // O Appwrite está parado desde 11/11/2026 (docs/SUPABASE.md).
-  if (store.mode === "appwrite")
-    throw new AccessStateError("login_email_unsupported");
   let authChanged = false;
   if (store.mode === "supabase") {
     const auth = await import("@/lib/auth/supabase-auth");
@@ -269,10 +257,6 @@ export async function setTeamLoginActive(
   const updated = await store.update("users", target.id, {
     loginSuspended: suspended,
   });
-  if (suspended) {
-    const { forgetUserSessions } = await import("@/lib/auth/session");
-    forgetUserSessions(target.id);
-  }
   await audit(
     user,
     active ? "team.login_on" : "team.login_off",

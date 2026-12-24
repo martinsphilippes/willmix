@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AppwriteException } from "node-appwrite";
 
 const signIn = vi.fn();
 vi.mock("@/lib/auth/session", () => {
@@ -24,31 +23,15 @@ function login() {
   );
 }
 
-/* Rota de login: senha errada (401), banco fora (503) e banco pausado (503 + code "paused"). */
+/* Rota de login: senha errada (401) e banco fora (503). */
 describe("rota de login", () => {
   beforeEach(() => {
     signIn.mockReset();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
-  it("banco pausado responde 503 com code paused", async () => {
-    signIn.mockRejectedValue(
-      new AppwriteException(
-        "Project is paused due to inactivity. Please restore it from the console to resume operations.",
-        403,
-        "project_paused",
-        "",
-      ),
-    );
-    const res = await login();
-    expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ code: "paused" });
-  });
-
-  it("outra falha do banco responde 503 com code unavailable", async () => {
-    signIn.mockRejectedValue(
-      new AppwriteException("boom", 500, "general_unknown", ""),
-    );
+  it("banco fora responde 503 com code unavailable", async () => {
+    signIn.mockRejectedValue(new TypeError("fetch failed"));
     const res = await login();
     expect(res.status).toBe(503);
     expect(await res.json()).toMatchObject({ code: "unavailable" });

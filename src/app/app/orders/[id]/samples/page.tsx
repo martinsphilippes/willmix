@@ -1,3 +1,4 @@
+import { orderItemCodes } from "@/lib/services/product-codes";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -22,7 +23,7 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "@/components/table-parts";
 import {
   acceptSampleOrderAction,
   decideSampleOrderAction,
@@ -44,6 +45,7 @@ export default async function SampleOrderPage({
   const view = await getSampleOrderView(user, id);
   if (!view || !view.applies) notFound();
   const t = await getT();
+  const codes = await orderItemCodes([id]);
   const { order, doc, acceptance } = view;
   const wellmix = isWellmix(user);
   const lines = doc ? doc.lines : view.proposal;
@@ -114,7 +116,10 @@ export default async function SampleOrderPage({
             <tbody>
               {lines.map((l) => (
                 <tr key={l.itemId} data-sample-line={l.itemId}>
-                  <Td>{productNameText(t, l.name)}</Td>
+                  <Td>
+                    {productNameText(t, l.name)}
+                    <ItemCode code={codes.get(l.itemId)} />
+                  </Td>
                   <Td className="text-right">{l.variants}</Td>
                   <Td className="text-right font-medium" data-sample-qty>
                     {l.quantity}
