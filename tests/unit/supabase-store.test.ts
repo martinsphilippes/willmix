@@ -6,6 +6,7 @@ import {
   fileKeyFor,
   nameFromKey,
 } from "@/lib/db/supabase-store";
+import { CachedStore } from "@/lib/db/cached-store";
 import { schemaSql } from "@/lib/db/supabase-sql";
 import { TABLES } from "@/lib/db/schema";
 
@@ -71,7 +72,7 @@ function splitTop(s: string): string[] {
 const unquote = (v: string) =>
   v.startsWith('"') ? v.slice(1, -1).replace(/\\(.)/g, "$1") : v;
 
-/** `col.op.valor` (gt, gte, lt, lte, eq, is.null, not.is.null, not.is.true). */
+/** `col.op.valor` (gt, gte, lt, lte, eq, like, is.null e o `not.` de cada). */
 function condition(row: Row, expr: string): boolean {
   const dot = expr.indexOf(".");
   const col = expr.slice(0, dot);
@@ -85,7 +86,10 @@ function condition(row: Row, expr: string): boolean {
   let ok: boolean;
   if (op === "is")
     ok = raw === "null" ? x == null : raw === "true" ? x === true : x === false;
-  else if (x == null) ok = false;
+  else if (x == null) return false;
+  // Nulo: a comparação não é verdadeira nem negada, como no Postgres.
+  else if (op === "like" && raw.endsWith("*"))
+    ok = String(x).startsWith(raw.slice(0, -1));
   else if (op === "eq") ok = pgCompare(x, value, "asc") === 0;
   else if (op === "gt") ok = pgCompare(x, value, "asc") > 0;
   else if (op === "lt") ok = pgCompare(x, value, "asc") < 0;
@@ -725,6 +729,91 @@ describe("SupabaseStore: histórico do Sankhya em espera", () => {
     expect(calls[0]).toContain("held=not.is.true");
     expect(calls[1]).toContain("held=not.is.true");
     for (const call of calls.slice(2)) expect(call).not.toContain("held=");
+  });
+});
+
+describe("SupabaseStore: pedidos da carga do Sankhya ocultos", () => {
+  afterEach(() => {
+    delete process.env.SANKHYA_LOAD_ORDERS;
+  });
+
+  /** Do portal (`p…`) e da carga (`snk-…`), nesta ordem de criação. */
+  const seed = (db: Record<string, Row[]>) => {
+    const at = (n: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, n));
+    const row = (n: number, r: Row) => ({
+      createdAt: at(n).toISOString(),
+      updatedAt: at(n).toISOString(),
+      ...r,
+    });
+    db.orders = Array.from({ length: 2400 }, (_, i) =>
+      row(i, { id: i % 1200 === 1199 ? `p${i}` : `snk-t${i}`, number: i }),
+    );
+    db.requirements = [
+      row(1, { id: "r1", orderId: "snk-t0", key: "a" }),
+      row(2, { id: "r2", orderId: "p1199", key: "a" }),
+      row(3, { id: "r3", orderId: null, key: "a" }),
+    ];
+    db.container_items = [
+      row(1, { id: "c1", orderId: "snk-t0", containerId: "x" }),
+      row(2, { id: "c2", orderId: "p1199", containerId: "snk-35-1" }),
+      row(3, { id: "c3", orderId: "p1199", containerId: null }),
+      row(4, { id: "c4", orderId: null, containerId: "x" }),
+    ];
+  };
+  const open = () => {
+    const fake = fakeSupabase();
+    seed(fake.db);
+    const base = new SupabaseStore("https://x.supabase.co", "service");
+    return { ...fake, store: new CachedStore(base) };
+  };
+  const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
+
+  it("o banco já devolve só as linhas de fora da carga, numa consulta só", async () => {
+    const { calls, store } = open();
+    expect(ids(await store.list("orders"))).toEqual(["p1199", "p2399"]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("id=not.like.snk-*");
+    // Sem coluna a mais: a regra não depende do que a tela pediu.
+    const cols = await store.listColumns("requirements", ["key"]);
+    expect(calls[1]).toContain("select=id,createdAt,updatedAt,key&");
+    // A linha sem pedido não é da carga: continua aparecendo.
+    expect(ids(cols)).toEqual(["r2", "r3"]);
+    expect(ids(await store.list("container_items"))).toEqual(["c3", "c4"]);
+  });
+
+  it("o limite vale para o que aparece, e a contagem é a da lista", async () => {
+    const { store } = open();
+    expect(ids(await store.list("orders", { limit: 1 }))).toEqual(["p1199"]);
+    expect(
+      ids(await store.list("orders", { limit: 1, direction: "desc" })),
+    ).toEqual(["p2399"]);
+    expect(await store.count("orders", {})).toBe(2);
+  });
+
+  it("vale também na lista de ids e no pedido escolhido", async () => {
+    const { store } = open();
+    expect(
+      ids(await store.list("orders", { filter: { id: ["snk-t0", "p1199"] } })),
+    ).toEqual(["p1199"]);
+    expect(
+      await store.list("requirements", { filter: { orderId: "snk-t0" } }),
+    ).toEqual([]);
+  });
+
+  it("a carga e a volta dos pedidos (SANKHYA_LOAD_ORDERS=on) leem tudo", async () => {
+    const { calls, store } = open();
+    const all = await store.list("orders", { includeSankhyaLoad: true });
+    expect(all).toHaveLength(2400);
+    process.env.SANKHYA_LOAD_ORDERS = "on";
+    expect(await store.list("orders")).toHaveLength(2400);
+    expect(await store.list("container_items")).toHaveLength(4);
+    for (const call of calls) expect(call).not.toContain("not.like");
+  });
+
+  it("tabela sem linhas da carga segue sem o filtro", async () => {
+    const { calls, store } = open();
+    await store.list("payments", {});
+    expect(calls[0]).not.toContain("not.like");
   });
 });
 

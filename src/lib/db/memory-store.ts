@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { BaseRow, TableName, Tables } from "./schema";
 import { clampRange, type ByteRange } from "@/lib/http-range";
+import { isLoadRow } from "@/lib/sankhya-origin";
 import { TABLES } from "./schema";
 import {
   hidesHeld,
@@ -94,7 +95,8 @@ export class MemoryStore implements Store {
       (row) =>
         match(row) &&
         matchesSearch(row, options.search) &&
-        !(hide && isHeld(row)),
+        !(hide && isHeld(row)) &&
+        !(options.withoutSankhyaLoad && isLoadRow(table, row)),
     );
     const sorted = sortRows(
       rows,
@@ -116,7 +118,8 @@ export class MemoryStore implements Store {
       (row) =>
         match(row) &&
         matchesSearch(row, options.search) &&
-        !(hide && isHeld(row)),
+        !(hide && isHeld(row)) &&
+        !(options.withoutSankhyaLoad && isLoadRow(table, row)),
     );
     const sorted = sortRows(
       rows,
