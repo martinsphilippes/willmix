@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { getStore, type User } from "@/lib/db";
 import {
   dataMode,

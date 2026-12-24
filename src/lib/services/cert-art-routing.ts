@@ -1,6 +1,6 @@
 import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { can, holdersOf, type FunctionDef } from "@/lib/auth/function-access";
 import { isWellmix, WELLMIX_ROLES } from "@/lib/auth/permissions";
 import {
