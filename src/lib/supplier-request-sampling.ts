@@ -3,6 +3,7 @@ import type {
   SupplierRequest,
   SupplierRequestSampling,
 } from "@/lib/db/schema";
+import { activityDueAt, type ActivityDays } from "./activity-due";
 import { negotiationTurn } from "./supplier-requests";
 
 /*
@@ -294,6 +295,22 @@ export function samplingDueAt(
   const from = Date.parse(lastReject?.at ?? s.openedAt);
   if (Number.isNaN(from)) return null;
   return new Date(from + days * 86_400_000).toISOString();
+}
+
+/**
+ * O prazo da amostragem de quem está com a vez: o fornecedor envia no SLA da
+ * amostragem e a Wellmix valida no prazo da atividade, contado do envio
+ * (dono, 24/12/2026; docs/SLA_PANEL.md, "Toda atividade tem prazo
+ * configurável").
+ */
+export function samplingStepDueAt(
+  s: SupplierRequestSampling | null,
+  samplingDays: number,
+  days: ActivityDays,
+): string | null {
+  return samplingTurn(s) === "wellmix"
+    ? activityDueAt("sampling_validate", s?.submittedAt ?? s?.openedAt, days)
+    : samplingDueAt(s, samplingDays);
 }
 
 /** Passou do prazo sem enviar a amostra. */

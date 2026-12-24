@@ -5,6 +5,7 @@ import type { TableName, Tables } from "@/lib/db/schema";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { IMPORT_STEPS, groupOf, importStepDone } from "./import-flow";
 import { isSchemaMissing } from "@/lib/db/errors";
+import { followupDays } from "./activity-due";
 import { followupsDue } from "./production";
 
 /*
@@ -127,15 +128,18 @@ export async function areaPanel(
       };
     }
     case "production": {
-      const [tracks, skus] = await Promise.all([
+      const [tracks, skus, followDays] = await Promise.all([
         safeList("production_tracks", { orderId: ids }),
         safeList("sku_inspections", { orderId: ids }),
+        followupDays(),
       ]);
+      const followsOf = (track: (typeof tracks)[number]) =>
+        followupsDue(track, new Date(), followDays);
       const shifts = tracks
         .filter((t) => t.etd && t.etdOriginal)
         .map((t) => days(Date.parse(t.etd!) - Date.parse(t.etdOriginal!)));
       const overdue = tracks.filter(
-        (t) => !byId.get(t.orderId)?.sampleOrder && followupsDue(t).length,
+        (t) => !byId.get(t.orderId)?.sampleOrder && followsOf(t).length,
       );
       const delayed = tracks.filter((t) =>
         (t.followups ?? []).some((f) => f.status === "delayed"),
@@ -178,7 +182,7 @@ export async function areaPanel(
             return o
               ? row(
                   o,
-                  `follow ${followupsDue(t)
+                  `follow ${followsOf(t)
                     .map((f) => f.day)
                     .join("/")}`,
                 )

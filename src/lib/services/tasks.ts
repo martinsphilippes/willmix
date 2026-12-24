@@ -58,7 +58,10 @@ import {
   type MilestoneRelease,
 } from "@/lib/milestone-release";
 import { formatDate } from "@/lib/dates";
-import { daysUntil } from "@/lib/due";
+import { daysUntil, dueBucket, type TaskDue } from "@/lib/due";
+import { activityDueAt } from "@/lib/activity-due";
+import { quoteSlaDeadline } from "@/lib/sla";
+import { activityDays, withActivityDue } from "./activity-due";
 
 export type TaskKind =
   // O book do GP (o aceite do Supplier e o book a enviar); o nome ficou do
@@ -158,8 +161,8 @@ export type TaskKind =
    */
   | "supplier_login";
 
-/** Situação da pendência em relação ao prazo (dia civil em Brasília). */
-export type TaskDue = "overdue" | "today" | "week" | "later" | "none";
+/* A faixa do prazo (dia civil em Brasília): regra pura em src/lib/due.ts. */
+export { dueBucket, type TaskDue };
 
 export interface Task {
   kind: TaskKind;
@@ -241,14 +244,6 @@ function supplierPlaceOfImportKey(
   const step = supplierStepOfImportKey(key);
   if (step) return { supplierStep: step };
   return key.startsWith("divergence_") ? { group: "divergence_lot" } : {};
-}
-
-export function dueBucket(daysLeft: number | null): TaskDue {
-  if (daysLeft === null) return "none";
-  if (daysLeft < 0) return "overdue";
-  if (daysLeft === 0) return "today";
-  if (daysLeft <= 7) return "week";
-  return "later";
 }
 
 /** Filtros de prazo, na ordem da tela. */
@@ -1065,9 +1060,16 @@ export async function pendingTasksFor(
           }: ${request.productName}`,
           detail: `${request.quantity.toLocaleString("pt-BR")} ${request.unit}`,
           link: `/app/requests/${request.id}`,
-          dueAt: request.deadline,
+          // Sem o prazo gravado, o SLA da encomenda contado da criação.
+          dueAt:
+            request.deadline ??
+            quoteSlaDeadline(
+              flowSettings.quoteSlaBusinessDays,
+              new Date(request.createdAt),
+            ),
           customerId: request.customerId,
           ownerUserId: request.ownerUserId ?? null,
+          sinceAt: request.createdAt,
         },
         now,
       ),
@@ -1265,6 +1267,7 @@ export async function pendingTasksFor(
           link: `/app/orders/${order.id}#after-sales`,
           orderId: order.id,
           dueAt: null,
+          sinceAt: a.createdAt,
           orderNumber: order.number,
           customerId: order.customerId,
           ownerUserId: order.ownerUserId ?? null,
@@ -1293,6 +1296,7 @@ export async function pendingTasksFor(
           detail: d.notes ?? "Localizar fornecedores e cadastrar opções",
           link: `/app/sourcing/items/${d.id}`,
           dueAt: null,
+          sinceAt: d.createdAt,
           customerId:
             demandRequests.find((r) => r.id === d.requestId)?.customerId ??
             null,
@@ -1323,6 +1327,7 @@ export async function pendingTasksFor(
             .join(" · "),
           link: r.link ?? "/app/reviews",
           dueAt: null,
+          sinceAt: r.createdAt,
           customerId: r.orderId
             ? (orderById.get(r.orderId)?.customerId ?? null)
             : null,
@@ -1357,6 +1362,7 @@ export async function pendingTasksFor(
             chat: { orderId: order.id },
             orderId: order.id,
             dueAt: null,
+            sinceAt: f.createdAt,
           },
           now,
         ),
@@ -1408,6 +1414,7 @@ export async function pendingTasksFor(
             detail: `${p.currency} ${p.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${p.note ? ` · ${p.note}` : ""}`,
             link: "/app/account",
             dueAt: null,
+            sinceAt: p.confirmedAt ?? p.createdAt,
             orderId: order.id,
             orderNumber: order.number,
             // O sinal pago (P12) e as outras parcelas: a etapa Confirmar sinal.
@@ -1732,6 +1739,7 @@ export async function pendingTasksFor(
               link: `/app/orders/${p.order.id}/real-media`,
               orderId: p.order.id,
               dueAt: null,
+              sinceAt: p.sinceAt,
               requestId: p.order.requestId,
               orderNumber: p.order.number,
               customerId: p.order.customerId,
@@ -1753,7 +1761,7 @@ export async function pendingTasksFor(
     try {
       const { showroomTasks } = await import("./sample-flow");
       const ptText = translator("pt");
-      for (const order of await showroomTasks(user)) {
+      for (const { order, sinceAt } of await showroomTasks(user)) {
         const values = { n: order.number };
         tasks.push(
           finish(
@@ -1770,6 +1778,7 @@ export async function pendingTasksFor(
               link: `/app/orders/${order.id}#samples`,
               orderId: order.id,
               dueAt: null,
+              sinceAt,
               requestId: order.requestId,
               orderNumber: order.number,
               customerId: order.customerId,
@@ -1790,7 +1799,7 @@ export async function pendingTasksFor(
     try {
       const { qualityTasks } = await import("./receiving");
       const ptText = translator("pt");
-      for (const order of await qualityTasks(user)) {
+      for (const { order, sinceAt } of await qualityTasks(user)) {
         const values = { n: order.number };
         tasks.push(
           finish(
@@ -1806,6 +1815,7 @@ export async function pendingTasksFor(
               },
               link: `/app/orders/${order.id}#receiving`,
               dueAt: null,
+              sinceAt,
               requestId: order.requestId,
               orderId: order.id,
               orderNumber: order.number,
@@ -1846,6 +1856,7 @@ export async function pendingTasksFor(
               text: { title, detail, values },
               link: `/app/orders/${p.order.id}/lots/${p.lot.id}`,
               dueAt: null,
+              sinceAt: p.sinceAt,
               requestId: p.order.requestId,
               orderId: p.order.id,
               orderNumber: p.order.number,
@@ -2065,9 +2076,9 @@ export async function pendingTasksFor(
       );
     }
   }
-  // Mensagens que a Wellmix deve responder (Controladoria de mensagens):
-  // prazo de 1 dia útil; o analista é a pessoa da Wellmix da conversa
-  // privada (na antiga, quem escreveu por último pela Wellmix).
+  // Mensagens que a Wellmix deve responder (Controladoria de mensagens), no
+  // prazo das Configurações, em dias úteis; o analista é a pessoa da Wellmix
+  // da conversa privada (na antiga, quem escreveu por último pela Wellmix).
   if (wellmix) {
     const { wellmixMessageDebts } = await import("./message-control");
     for (const m of await wellmixMessageDebts(now)) {
@@ -2121,6 +2132,7 @@ export async function pendingTasksFor(
             },
             link: `/app/requests/${request.id}/ncm`,
             dueAt: request.deadline,
+            sinceAt: request.createdAt,
           },
           now,
         ),
@@ -2144,6 +2156,7 @@ export async function pendingTasksFor(
             // Já filtrada pelo grupo de parecidos (dono, 04/12/2026).
             link: `/app/ncm-items?group=${encodeURIComponent(group.key)}`,
             dueAt: null,
+            sinceAt: group.sinceAt,
           },
           now,
         ),
@@ -2151,14 +2164,15 @@ export async function pendingTasksFor(
     }
   }
   if (supplier) await datesForSupplier(tasks);
-  // Pelo prazo: as mais urgentes primeiro; sem prazo por último.
   // Agência: cada pendência entra na etapa dela (filtros da tela).
   if (agency)
     for (const task of tasks) {
       const step = AGENCY_STEP_OF_KIND[task.kind];
       if (step) task.group = agencyGroup(step);
     }
-  return sortTasks(tasks);
+  // Toda pendência tem prazo (dono, 24/12/2026): a que chegou sem ele ganha
+  // o das Configurações. Pelo prazo: as mais urgentes primeiro.
+  return sortTasks(await withActivityDue(tasks, now));
 }
 
 /**
@@ -2369,6 +2383,7 @@ async function demandBookTasks(now: Date): Promise<Task[]> {
  */
 async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
   const { pendingGpOffersFor, gpPendingFor } = await import("./gp-book");
+  const days = await activityDays();
   const out: Task[] = [];
   for (const offer of await pendingGpOffersFor(user))
     out.push(
@@ -2409,7 +2424,7 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
             values: { items: lot.itemCount, file: lot.fileName },
           },
           link: `/app/booking/lots/${lot.id}`,
-          dueAt: null,
+          dueAt: activityDueAt("partner_book_preparing", lot.createdAt, days),
           sinceAt: lot.createdAt,
           supplierStep: "booking",
         },
@@ -2430,6 +2445,7 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
           },
           link: `/app/booking/gp/${s.lotId}#amostragem`,
           dueAt: null,
+          sinceAt: s.submittedAt,
           supplierStep: "sampling",
         },
         now,
@@ -2450,6 +2466,7 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
           },
           link: `/app/booking/gp/${r.lotId}#amostra-pedido`,
           dueAt: null,
+          sinceAt: r.submittedAt,
           supplierStep: "sampling",
         },
         now,
@@ -2470,6 +2487,7 @@ async function gpBookTasks(user: User, now: Date): Promise<Task[]> {
           },
           link: `/app/orders/${i.orderId}/inspection-sheet`,
           dueAt: null,
+          sinceAt: i.submittedAt,
           supplierStep: "inspection",
         },
         now,

@@ -227,7 +227,7 @@ Junto vai o pedido só com o que as pendências e o encaminhamento leem (`TaskOr
 
 **Por que a rota não é gravada pronta.** Quem recebe a certificação e a arte depende da equipe ativa, das funções e das Configurações (arte feita pela agência), que mudam sem gravar no pedido. O resumo guarda o que a rota usa (os campos do pedido, quem enviou, quem apontou e quem corrigiu) e a leitura calcula a rota com o encaminhamento do momento (`loadRoutingContext`: usuários ativos, funções e configurações, tabelas pequenas). Trocar o analista, o designer ou o despachante grava no pedido e marca o resumo.
 
-**Prazos que vencem sem gravação.** O follow guarda a data; o rastreio do container guarda o dia do último registro; a parcela guarda o vencimento e a situação é refeita com o dia da leitura. Nada disso precisa de job.
+**Prazos que vencem sem gravação.** O follow guarda a data (mudar os dias dele nas Configurações refaz o resumo dos pedidos em produção, `refreshFollowups`); o rastreio do container guarda o dia do último registro; a parcela guarda o vencimento e a situação é refeita com o dia da leitura. Nada disso precisa de job.
 
 **Mesma regra nos dois caminhos.** As funções puras (`wellmixProductionCandidates`, `wellmixImportCandidates` e `routeImportCandidates`, `routeArtIssue`) também montam o caminho pelas tabelas, que segue igual sem os resumos prontos.
 

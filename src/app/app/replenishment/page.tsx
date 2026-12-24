@@ -12,6 +12,8 @@ import {
   orderHeadText,
 } from "@/components/order-standard-cells";
 import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDaysOf, activityDueAt } from "@/lib/activity-due";
+import { demandSinceAt } from "@/lib/services/purchase-strategy";
 import { completion } from "@/lib/completion";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
@@ -68,6 +70,8 @@ export default async function ReplenishmentPage({
     getSettings(),
     listDraftsForList(user, "replenishment"),
   ]);
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const days = activityDaysOf(settings);
   // "+ Adicionar": a compra para estoque (ação "Abrir reposição") ou, sem ela,
   // a tela Venda - Encomenda de sempre para quem a abre.
   const addHref = can(user, "replenishment.open")
@@ -172,7 +176,14 @@ export default async function ReplenishmentPage({
                       {draft.title}
                     </span>
                   </Td>
-                  <SlaTd t={t} dueAt={null} />
+                  <SlaTd
+                    t={t}
+                    dueAt={activityDueAt(
+                      "request_draft",
+                      draft.updatedAt,
+                      days,
+                    )}
+                  />
                   <CompletionTd t={t} c={completion(0, 1)} />
                   <Td className="whitespace-nowrap text-right tabular-nums">
                     {draft.itemCount}
@@ -248,7 +259,14 @@ export default async function ReplenishmentPage({
                     </Td>
                     <SlaTd
                       t={t}
-                      dueAt={anyOpen ? r.deadline : null}
+                      dueAt={activityDueAt(
+                        "purchase_strategy",
+                        members
+                          .filter(isOpenDemand)
+                          .map(demandSinceAt)
+                          .sort()[0],
+                        days,
+                      )}
                       pending={anyOpen}
                     />
                     {/* Completude: os produtos que já viraram pedido. */}

@@ -48,3 +48,15 @@ export function dueSla(
   if (left < 0) return { state: "late", days: -left };
   return left === 0 ? { state: "today", days: 0 } : { state: "ok", days: left };
 }
+
+/** Situação da pendência em relação ao prazo (dia civil em Brasília). */
+export type TaskDue = "overdue" | "today" | "week" | "later" | "none";
+
+/** A faixa do prazo nos filtros das Pendências e do Painel de SLA. */
+export function dueBucket(daysLeft: number | null): TaskDue {
+  if (daysLeft === null) return "none";
+  if (daysLeft < 0) return "overdue";
+  if (daysLeft === 0) return "today";
+  if (daysLeft <= 7) return "week";
+  return "later";
+}

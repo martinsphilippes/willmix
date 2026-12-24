@@ -98,6 +98,7 @@ import {
   requestStagesCompletion,
 } from "@/lib/services/request-list";
 import { getSettings } from "@/lib/settings";
+import { activityDays } from "@/lib/services/activity-due";
 import {
   loadRequestPacking,
   packingRounds,
@@ -289,6 +290,8 @@ export async function RequestsList({
     sp.kind === "order" || sp.kind === "replenishment" ? sp.kind : null;
   const today = brasiliaDay();
   const now = new Date();
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const dueDays = await activityDays();
   // Mapas no lugar de buscas na lista inteira a cada linha (auditoria de
   // performance, 14/11/2026: 16 mil solicitações × milhares de parceiros).
   const partyById = indexBy(parties, "id");
@@ -372,7 +375,7 @@ export async function RequestsList({
   };
   /** Prazo da pendência do passo (dono, 19/11/2026, decisão 4). */
   const dueOf = (r: Request) =>
-    stepDue(nextOf(r), r, turnCtx?.purchaseOf(r) ?? null);
+    stepDue(nextOf(r), r, turnCtx?.purchaseOf(r) ?? null, dueDays);
   const nextText = (n: NextStep) => nextStepText(t, n);
   /** As telas de cada lugar de agir (o status e a ação levam lá). */
   const stepAccess: StepAccess = {

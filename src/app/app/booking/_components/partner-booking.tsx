@@ -18,6 +18,7 @@ import type { Translate } from "@/i18n";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import { getSettings } from "@/lib/settings";
+import { bookDue } from "./book-due";
 import {
   bookingCapacityShown,
   bookingItemFieldKind,
@@ -168,12 +169,12 @@ function partnerLotRow(
     itemType: lot.itemType ?? "",
     incoterm: lot.incoterm ?? "",
     completion: lot.status === "cancelled" ? null : (lot.completion ?? null),
+    due: bookDue(t, lot.dueAt),
     turn: party
       ? {
           party,
           you: mine,
           text: t(mine ? "turn.waiting.you" : turnWaitingKey(party)),
-          sla: t("orderTable.sla.none"),
         }
       : null,
     workedPct: lot.completion?.percent ?? worked.pct,

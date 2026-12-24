@@ -7,6 +7,7 @@ import { listByIds, listColumns } from "@/lib/db/lookup";
 import { matchesQuery } from "@/lib/table-tools";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
+import { followupDays, withActivityDue } from "./activity-due";
 import { pendingTasksFor, type Task } from "./tasks";
 import { tasksForFunctions } from "@/lib/task-owner";
 import {
@@ -714,7 +715,12 @@ export const flowInquiryOrderCasesFor = cache(
 );
 
 /** Todos os casos do menu do login: as pendências e os recebimentos abertos. */
-export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> => [
+export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> =>
+  // Todo caso tem prazo, como as Pendências (dono, 24/12/2026).
+  withActivityDue(await looseCasesFor(user)),
+);
+
+const looseCasesFor = async (user: User): Promise<FlowCase[]> => [
   ...(await flowTasksFor(user)),
   ...(await flowReceivingCasesFor(user).catch((error: unknown) => {
     console.error("flowReceivingCasesFor failed", error);
@@ -743,7 +749,7 @@ export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> => [
     console.error("flowContractCasesFor failed", error);
     return [];
   })),
-]);
+];
 
 /** Contadores do menu: `bloco/passo` → quantas esperam e quantas atrasaram. */
 export async function flowCountsFor(
@@ -958,6 +964,7 @@ async function loadFlowAll(
   const { ordersRelease } = await import("./order-milestones");
   const views = await ordersRelease(orders.map((o) => o.id));
   const sales = await closedFlow.salesPendingByOrder();
+  const followDays = await followupDays();
   for (const order of orders) {
     const input: OrderFlowInput = {
       order,
@@ -975,6 +982,7 @@ async function loadFlowAll(
       sales: sales.get(order.id) ?? null,
       certNeeded: certNeeded.has(order.id),
       bookingHeld: bookingHeld.has(order.id),
+      followDays,
     };
     progress.set(order.id, orderProgress(input.views, input.milestones, now));
     for (const e of orderFlowEntries(input))
@@ -1572,6 +1580,7 @@ export const flowPartnerAllFor = cache(
         Promise.resolve(downPayments.filter((r) => r.status === "done")),
       ]);
       const { productionFlowEntries } = await import("./flow-contribution");
+      const followDays = await followupDays();
       for (const order of orders) {
         if (!ownsParty(user, order.supplierId)) continue;
         for (const e of productionFlowEntries({
@@ -1579,6 +1588,7 @@ export const flowPartnerAllFor = cache(
           track: tracks.find((x) => x.orderId === order.id) ?? null,
           downPayment: paid.find((r) => r.orderId === order.id) ?? null,
           milestones: milestoneRows.filter((m) => m.orderId === order.id),
+          followDays,
         }))
           add(e.step, order.id, e.item, e.since);
       }

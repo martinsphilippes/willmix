@@ -362,10 +362,13 @@ describe("Solicitação de Booking", () => {
     await svc.answerBooking(agent, saved.id, "BK-N", doc, null, voyage);
     const row = async () =>
       (await svc.bookingRowsFor(agent)).find((r) => r.booking.id === saved.id)!;
+    // Conferir a resposta é da Wellmix e também tem prazo (dono, 24/12/2026);
+    // não conta como atraso do agente.
     expect(await row()).toMatchObject({
       answer: "review",
       value: "BK-N",
-      dueAt: null,
+      dueAt: expect.any(String),
+      overdue: false,
       booking: { vessel: voyage.vessel, vesselEtd: voyage.etd },
     });
     // Respondida, não devolve.

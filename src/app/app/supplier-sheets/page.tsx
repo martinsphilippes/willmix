@@ -20,6 +20,8 @@ import {
 } from "@/components/ui";
 import { SituationHeads } from "@/components/order-standard-cells";
 import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "@/lib/services/activity-due";
 import { completion } from "@/lib/completion";
 import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
@@ -39,6 +41,7 @@ export default async function SupplierSheetsPage({
   if (!isWellmix(user)) notFound();
   const sp = await searchParams;
   const t = await getT();
+  const days = await activityDays();
   const filter = sp.review === "all" ? "all" : "pending";
   const rows = await listSupplierSheets(user, { review: filter });
   return (
@@ -125,7 +128,15 @@ export default async function SupplierSheetsPage({
                   />
                   <SlaTd
                     t={t}
-                    dueAt={null}
+                    dueAt={
+                      sheet.review === "pending"
+                        ? activityDueAt(
+                            "supplier_sheet_review",
+                            sheet.confirmedAt ?? sheet.updatedAt,
+                            days,
+                          )
+                        : null
+                    }
                     pending={sheet.review === "pending"}
                   />
                   <CompletionTd

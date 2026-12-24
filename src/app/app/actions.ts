@@ -9,6 +9,13 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { MILESTONE_KEYS } from "@/lib/milestones";
 import {
+  ACTIVITY_DUE_MAX,
+  ACTIVITY_DUE_MIN,
+  ACTIVITY_KEYS,
+  activityDaysOf,
+  followupDaysOf,
+} from "@/lib/activity-due";
+import {
   LANE_KEYS,
   PRODUCTION_VIDEO_KEY,
   baseKeyOf,
@@ -1478,6 +1485,27 @@ export async function saveSettingsAction(form: FormData) {
         pairs.push([key, Object.keys(out).length ? out : null]);
         continue;
       }
+      if (key === "activityDueDays") {
+        // Prazo de cada atividade (docs/SLA_PANEL.md): um campo
+        // "activityDueDays.<atividade>" por atividade, em dias inteiros; o
+        // vazio volta ao padrão.
+        if (!form.has("activityDueDays.__form")) continue;
+        const shape = z.coerce
+          .number()
+          .int()
+          .min(ACTIVITY_DUE_MIN)
+          .max(ACTIVITY_DUE_MAX);
+        const out: Record<string, number> = {};
+        for (const k of ACTIVITY_KEYS) {
+          const text = String(form.get(`activityDueDays.${k}`) ?? "").trim();
+          if (text === "") continue;
+          const parsed = shape.safeParse(text);
+          if (!parsed.success) throw new Error("activity_due_invalid");
+          out[k] = parsed.data;
+        }
+        pairs.push([key, Object.keys(out).length ? out : null]);
+        continue;
+      }
       if (
         key === "marginByLine" ||
         key === "marginByCustomer" ||
@@ -1796,7 +1824,22 @@ export async function saveSettingsAction(form: FormData) {
       else if (!video[1] && before.bookVideoRequiredSince)
         pairs.push(["bookVideoRequiredSince", null]);
     }
+    const daysBefore = activityDaysOf(await getSettings());
     for (const [key, value] of pairs) await setSetting(key, value as never);
+    // Os dias dos follows da produção ficam no resumo dos pedidos.
+    const activities = pairs.find(([key]) => key === "activityDueDays");
+    if (
+      activities &&
+      String(followupDaysOf(daysBefore)) !==
+        String(
+          followupDaysOf(
+            activityDaysOf({
+              activityDueDays: activities[1] as Record<string, number> | null,
+            }),
+          ),
+        )
+    )
+      await (await import("@/lib/services/activity-due")).refreshFollowups();
     if (emailNotices && emailPlan)
       await emailNotices.saveEmailSettings(emailPlan, user);
     if (aiKey || aiKeyClear) {

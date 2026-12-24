@@ -26,6 +26,7 @@ import {
 } from "@/lib/purchase-lanes";
 import { stepProductLanes } from "@/lib/step-products";
 import {
+  earliestDue,
   situationOf,
   type StepActivity,
   type StepSituation,
@@ -33,6 +34,9 @@ import {
 import { partyOfRole, type TurnParty } from "@/lib/turn";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import type { SalesFlowStep } from "./flow-contribution";
+import { activityDueAt, plusDays, type ActivityKey } from "@/lib/activity-due";
+import { getSettings, milestoneDueDaysOf } from "@/lib/settings";
+import { activityDays } from "./activity-due";
 import { importStepDone, importStepTurn } from "./import-flow";
 import { withStoredDue } from "./milestones";
 import { ordersRelease, type OrderReleaseInfo } from "./order-milestones";
@@ -49,6 +53,13 @@ import { SHIPPING_DOC_ORDER, shippingDocsDone } from "./shipping-docs";
  * O prazo é o da atividade nas Configurações (SLA); sem um próprio, o do
  * marco dela (`order_milestones.dueAt`). A Produção vence no ETD.
  */
+
+/** A atividade das Configurações de cada passo de Vendas (o prazo dela). */
+const SALES_ACTIVITY = {
+  samples: "sales_sample",
+  offers: "sales_product",
+  sale: "sales_sale",
+} as const satisfies Record<SalesFlowStep, ActivityKey>;
 
 /** Pedidos é o passo em que o pedido inteiro anda: a linha é o marco atual. */
 const WHOLE_ORDER_STEP = "order/orders";
@@ -70,10 +81,12 @@ export async function stepSituations(
   const released = await ordersRelease(ids);
   const orders = [...released.values()].map((r) => r.input.order);
   if (!orders.length) return out;
-  const [ctx, special] = await Promise.all([
+  const [ctx, special, settings] = await Promise.all([
     loadContext(step, orders),
     specialActivities(step, orders, released),
+    getSettings(),
   ]);
+  const dueDays = milestoneDueDaysOf(settings);
   const lanes = stepProductLanes(step) ?? [];
   const contracts = await parentContracts(step, orders, released, viewer);
   for (const [id, info] of released) {
@@ -89,16 +102,43 @@ export async function stepSituations(
     const situation = situationOf(activities, viewer);
     // O Master control espera o contrato de uma entrega dele.
     const child = contracts.get(id);
-    out.set(id, {
-      ...(order.status === "CLOSED" && !special
+    const now =
+      order.status === "CLOSED" && !special
         ? closedSituation(situation)
         : child && situation.party === null && !isComplete(situation)
           ? { ...situation, party: child.party, dueAt: child.dueAt }
-          : situation),
+          : situation;
+    out.set(id, {
+      ...now,
+      // Toda atividade tem prazo (dono, 24/12/2026).
+      dueAt:
+        now.dueAt ?? (now.party ? runningDueAt(info, views, dueDays) : null),
       views,
     });
   }
   return out;
+}
+
+/**
+ * O prazo da atividade cujo marco ainda não começou: o do marco em andamento
+ * do pedido, que é o que a segura; sem prazo gravado, os dias do marco atual
+ * nas Configurações, contados de quando ele começou.
+ */
+function runningDueAt(
+  info: OrderReleaseInfo,
+  views: readonly MilestoneView[],
+  dueDays: ReturnType<typeof milestoneDueDaysOf>,
+): string | null {
+  const { order } = info.input;
+  const running = earliestDue(
+    views.filter((v) => v.state === "active").map((v) => v.dueAt),
+  );
+  if (running) return running;
+  const key = currentMilestone(views, order.status);
+  return plusDays(
+    info.rows.find((r) => r.key === key)?.startedAt ?? order.createdAt,
+    (key && dueDays[key]) || 0,
+  );
 }
 
 const isComplete = (s: StepSituation) => s.completion?.percent === 100;
@@ -404,6 +444,8 @@ async function specialActivities(
     const { salesPendingByOrder } = await import("./flow-closed");
     const pending = await salesPendingByOrder();
     const key = step.split("/")[1] as SalesFlowStep;
+    const days = await activityDays();
+    const activity = SALES_ACTIVITY[key];
     for (const order of orders) {
       const mine = pending.get(order.id)?.[key];
       const open = mine ? (mine.count ?? mine.products.length) : 0;
@@ -414,7 +456,7 @@ async function specialActivities(
           key: `${key}-${i}`,
           done: i >= open,
           party: "wellmix" as const,
-          dueAt: null,
+          dueAt: activityDueAt(activity, mine?.since, days),
         })),
       );
     }

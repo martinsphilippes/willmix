@@ -310,7 +310,7 @@ export function AgencyWorkTable({
                       </span>
                     ) : null}
                   </Td>
-                  {/* No bolsão o prazo só começa ao iniciar o trabalho. */}
+                  {/* No bolsão, o prazo é o de alguém iniciar o trabalho. */}
                   <SlaTd t={t} dueAt={row.dueAt} now={new Date(view.now)} />
                   <CompletionTd
                     t={t}

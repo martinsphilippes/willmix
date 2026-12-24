@@ -12,6 +12,9 @@ import { getStore, type Order, type User } from "@/lib/db";
 import { isOrderOpen } from "@/lib/order-status";
 import { findStep, itemsInStep, orderInStepHref } from "@/lib/flow";
 import { isRetiredInspectionItem } from "@/lib/purchase-lanes";
+import { activityDaysOf, activityDueAt, plusDays } from "@/lib/activity-due";
+import { milestoneOfStep } from "@/lib/milestones";
+import { getSettings, milestoneDueDaysOf } from "@/lib/settings";
 import {
   agencyPoolView,
   type AgencyPoolView,
@@ -124,7 +127,10 @@ export async function agencyWork(
   ];
   const store = getStore();
   const { commercialPhotoWork } = await import("./commercial-photo");
-  const [items, orders, linkedReqs] = await Promise.all([
+  // O prazo de cada trabalho (dono, 24/12/2026; docs/SLA_PANEL.md): com a
+  // agência sem trava, o do marco do Artwork; no bolsão, o de iniciar.
+  const artMilestone = milestoneOfStep("order/art")!;
+  const [items, orders, linkedReqs, milestones, settings] = await Promise.all([
     orderIds.length
       ? store.list("order_items", { filter: { orderId: orderIds } })
       : [],
@@ -134,7 +140,17 @@ export async function agencyWork(
           filter: { orderId: linked.map((o) => o.id) },
         })
       : [],
+    orderIds.length
+      ? store
+          .list("order_milestones", {
+            filter: { orderId: orderIds, key: artMilestone },
+          })
+          .catch(() => [])
+      : [],
+    getSettings(),
   ]);
+  const days = activityDaysOf(settings);
+  const milestoneOf = new Map(milestones.map((m) => [m.orderId, m]));
   const photoWork = await commercialPhotoWork(orders);
   const itemsOf = (orderId: string) => ({
     products: items.filter((i) => i.orderId === orderId).length,
@@ -194,8 +210,13 @@ export async function agencyWork(
       who: null,
       art: { done: total - open, total },
       fixes: toFix,
-      sinceAt: null,
-      dueAt: null,
+      sinceAt: milestoneOf.get(order.id)?.startedAt ?? null,
+      dueAt:
+        milestoneOf.get(order.id)?.dueAt ??
+        plusDays(
+          milestoneOf.get(order.id)?.startedAt ?? order.createdAt,
+          milestoneDueDaysOf(settings)[artMilestone] ?? 0,
+        ),
       // Parado esperando outro (o selo da certificadora) não é a vez dela.
       actionable: toFix > 0 || agencyWorkReady(reqs).length > 0,
     });
@@ -206,7 +227,13 @@ export async function agencyWork(
       p.request.status === "in_progress" &&
       isSameLogin(user, p.request.workerUserId),
   );
-  for (const p of view.pool)
+  for (const p of view.pool) {
+    // Espera quem inicie: de quando voltou ao bolsão ou o Artwork começou.
+    const sinceAt =
+      p.returnedAt ??
+      milestoneOf.get(p.orderId)?.startedAt ??
+      orders.find((o) => o.id === p.orderId)?.createdAt ??
+      null;
     rows.push({
       ...base,
       ...itemsOf(p.orderId),
@@ -222,12 +249,13 @@ export async function agencyWork(
       ready: p.ready,
       products: p.products,
       fixes: 0,
-      sinceAt: null,
-      dueAt: null,
+      sinceAt,
+      dueAt: activityDueAt("agency_pool", sinceAt, days),
       blockedUntil: p.blockedUntil,
       canStart: view.worker && !view.busy && !photoBusy && !p.blockedUntil,
       actionable: view.worker && !p.blockedUntil,
     });
+  }
   for (const p of photos) {
     const { request, product } = p;
     const review = request.status === "submitted";
@@ -249,8 +277,16 @@ export async function agencyWork(
       fixes: 0,
       brief: request.brief,
       returned: request.status === "in_progress" ? request.decisionNote : null,
-      sinceAt: request.lockedAt,
-      dueAt: request.status === "in_progress" ? request.dueAt : null,
+      sinceAt: review
+        ? request.submittedAt
+        : pool
+          ? request.updatedAt
+          : request.lockedAt,
+      dueAt: review
+        ? activityDueAt("photo_request_review", request.submittedAt, days)
+        : pool
+          ? activityDueAt("agency_pool", request.updatedAt, days)
+          : request.dueAt,
       canStart: pool && view.worker && !view.busy && !photoBusy,
       actionable: review
         ? canDecidePhoto(user, request)

@@ -386,22 +386,20 @@ export function BookingLotsTable({
       case "lockScope":
         return row.lockId ? plain(row.lockScope) : muted;
       case "heldMinutes": {
-        if (partner)
-          return row.turn ? (
-            <span
-              className="whitespace-nowrap text-zinc-500"
-              data-row-sla="none"
-            >
-              {row.turn.sla}
-            </span>
-          ) : (
-            muted
-          );
+        const due = row.due ? (
+          <span className="whitespace-nowrap" data-row-sla={row.due.state}>
+            {row.due.node}
+          </span>
+        ) : (
+          muted
+        );
+        if (partner) return due;
         // Quanto falta, quanto está atrasado ou há quanto tempo está feito
         // (dono, 24/11/2026); no balão, o prazo e há quanto tempo está com a
         // pessoa. A data fica na coluna seguinte (dono, 07/12/2026).
         const clock = clockOf(row);
-        if (!clock) return muted;
+        // Sem trava, o prazo da atividade do book (dono, 24/12/2026).
+        if (!clock) return due;
         const text = bookClockText(clock, labels.clock);
         const tone = CLOCK_TONE[clock.stage];
         const title =

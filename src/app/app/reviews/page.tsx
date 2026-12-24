@@ -24,6 +24,9 @@ import {
   TurnBadge,
 } from "@/components/situation-cells";
 import { completion } from "@/lib/completion";
+import { activityDueAt } from "@/lib/activity-due";
+import { dueSla } from "@/lib/due";
+import { activityDays } from "@/lib/services/activity-due";
 import { partyOfRole, type TurnParty } from "@/lib/turn";
 import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
@@ -63,6 +66,7 @@ export default async function ReviewsPage({
       ? (statusParam as ReviewStatus)
       : "open";
   const t = await getT();
+  const days = await activityDays();
   const store = getStore();
   const [all, containers, users] = await Promise.all([
     store.list("review_items", { orderBy: "createdAt", direction: "desc" }),
@@ -108,6 +112,8 @@ export default async function ReviewsPage({
     r.status !== "open"
       ? null
       : ((r.responsibleRole && partyOfRole(r.responsibleRole)) ?? "wellmix");
+  const reviewDue = (r: (typeof all)[number]) =>
+    activityDueAt("review", r.createdAt, days);
   const userName = (id: string | null) =>
     users.find((u) => u.id === id)?.name ?? "—";
   const errorText = errorMessage(t, error);
@@ -285,9 +291,15 @@ export default async function ReviewsPage({
                   </dt>
                   <dd
                     className="mt-0.5 text-zinc-900"
-                    data-row-sla={r.status === "open" ? "none" : "done"}
+                    data-row-sla={
+                      r.status === "open" ? dueSla(reviewDue(r)).state : "done"
+                    }
                   >
-                    {r.status === "open" ? <SlaText t={t} dueAt={null} /> : "—"}
+                    {r.status === "open" ? (
+                      <SlaText t={t} dueAt={reviewDue(r)} />
+                    ) : (
+                      "—"
+                    )}
                   </dd>
                 </div>
                 <div>

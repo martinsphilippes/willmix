@@ -22,9 +22,13 @@ import {
 import { groupRequests } from "@/lib/supplier-requests";
 import { requestClosed } from "@/lib/supplier-request-closing";
 import {
+  samplingOf,
+  samplingStepDueAt,
   supplierRequestStepHref,
   supplierRequestTurn,
 } from "@/lib/supplier-request-sampling";
+import { activityDays } from "@/lib/services/activity-due";
+import { samplingSlaDays } from "@/lib/services/supplier-request-sampling";
 import { requestItemSpecs } from "@/lib/supplier-request-specs";
 import type { Completion } from "@/lib/completion";
 import {
@@ -121,10 +125,12 @@ export async function SupplierInquiries({
   // A cotação de compra some com a área dela fechada na fase do go-live
   // (dono, 21/12/2026, D13b de docs/LIMPEZA_GO_LIVE.md).
   const quotesOpen = purchaseQuotesInPhase(user);
-  const [entries, quotes, slaMinutes] = await Promise.all([
+  const [entries, quotes, slaMinutes, samplingDays, days] = await Promise.all([
     listSupplierRequests(user),
     quotesOpen ? supplierInvitations(user, now) : Promise.resolve([]),
     supplierRequestSlaMinutes(),
+    samplingSlaDays(),
+    activityDays(),
   ]);
   const quoteProductIds = [
     ...new Set(quotes.flatMap((q) => q.quote.items.map((i) => i.productId))),
@@ -302,7 +308,15 @@ export async function SupplierInquiries({
       deadline: sla ? (
         <SlaBadge sla={sla} t={t} />
       ) : turn ? (
-        <SlaText t={t} dueAt={null} />
+        <SlaText
+          t={t}
+          dueAt={
+            turnProduct
+              ? samplingStepDueAt(samplingOf(turnProduct), samplingDays, days)
+              : null
+          }
+          now={now}
+        />
       ) : (
         "—"
       ),

@@ -1,3 +1,4 @@
+import { activityDays } from "@/lib/services/activity-due";
 import { listByIds } from "@/lib/db/lookup";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -107,6 +108,8 @@ export async function GET(request: NextRequest) {
   const cancelled = new Set<string>();
   const today = brasiliaDay();
   const now = new Date();
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const dueDays = await activityDays();
   const partyById = new Map(parties.map((p) => [p.id, p]));
   const name = (id: string) => partyById.get(id)?.name ?? "";
   // De quem é a vez (docs/TURNS.md): a mesma regra e o mesmo filtro da tela.
@@ -148,7 +151,8 @@ export async function GET(request: NextRequest) {
     steps.set(r.id, step);
     return step;
   };
-  const dueOf = (r: Request) => stepDue(stepOf(r), r, turnCtx.purchaseOf(r));
+  const dueOf = (r: Request) =>
+    stepDue(stepOf(r), r, turnCtx.purchaseOf(r), dueDays);
   // Por solicitação, como os cards e os filtros da tela.
   const entries = groupRequestRows(visible);
   const rowsOf = (e: (typeof entries)[number]) =>

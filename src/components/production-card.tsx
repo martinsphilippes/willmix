@@ -312,17 +312,15 @@ export function ProductionCard({
     }
   }
 
-  /* 2. Follow 5, 15 e 25 dias (a Wellmix registra): um de cada vez, o do
-     dia 15 só depois do 5, e só quando o dia chegou. */
+  /* 2. Follow 5, 15 e 25 dias, dias das Configurações (a Wellmix registra):
+     um de cada vez, na ordem, e só quando o dia chegou. */
   let followupNext: ReactNode = null;
   let followupNoStart: ReactNode = null;
   if (show("followup")) {
     const recorded = track?.followups ?? [];
-    const pending = FOLLOWUP_DAYS.filter(
-      (d) => !recorded.some((f) => f.day === d),
-    );
+    const pending = view.followups;
     if (!track?.productionStartAt) {
-      later += pending.length;
+      later += FOLLOWUP_DAYS.length - recorded.length;
       followupNoStart = (
         <p className="text-sm text-zinc-500" data-followup-no-start>
           {t(
@@ -334,17 +332,15 @@ export function ProductionCard({
       );
     } else if (pending.length) {
       const [next, ...rest] = pending;
-      const dueAt = new Date(
-        Date.parse(track.productionStartAt) + next * 86_400_000,
-      ).toISOString();
-      const due = view.due.some((x) => x.day === next);
+      const { dueAt } = next;
+      const due = view.due.some((x) => x.day === next.day);
       later += rest.length;
       if (!due) {
         later += 1;
         followupNext = (
-          <p className="text-xs text-zinc-500" data-followup-next={next}>
+          <p className="text-xs text-zinc-500" data-followup-next={next.day}>
             {t("production.followups.next", {
-              day: String(next),
+              day: String(next.days),
               date: formatDate(dueAt, t),
             })}
           </p>
@@ -352,14 +348,14 @@ export function ProductionCard({
       } else {
         open.push(
           <StepActionBlock
-            key={`followup-${next}`}
+            key={`followup-${next.day}`}
             t={t}
-            title={t("production.act.followup", { day: String(next) })}
+            title={t("production.act.followup", { day: String(next.days) })}
             by={whoAnalyst}
             facts={t("production.followups.dueAt", {
               date: formatDate(dueAt, t),
             })}
-            data={{ "data-followup-day": next }}
+            data={{ "data-followup-day": next.day }}
           >
             {wellmix ? (
               <form
@@ -367,7 +363,7 @@ export function ProductionCard({
                 className="flex flex-wrap items-end gap-2"
               >
                 {hidden}
-                <input type="hidden" name="day" value={next} />
+                <input type="hidden" name="day" value={next.day} />
                 <Field label={t("production.col.status")}>
                   <Select name="status" defaultValue="on_track">
                     <option value="on_track">
@@ -417,7 +413,9 @@ export function ProductionCard({
                     data-followup-status={f.status}
                   >
                     <Td className="whitespace-nowrap font-medium">
-                      {t("production.followups.day", { day: String(f.day) })}
+                      {t("production.followups.day", {
+                        day: String(f.days ?? f.day),
+                      })}
                     </Td>
                     <Td className="whitespace-nowrap">
                       <Badge

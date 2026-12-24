@@ -377,7 +377,7 @@ export const pt = {
     "Retirada e envio das amostras ao Brasil e à agência na China, fotos reais e devolução.",
   "flow.step.production.production": "Produção",
   "flow.help.production.production":
-    "Acompanhamento da produção: follows 5/15/25 e ETD.",
+    "Acompanhamento da produção: follows e ETD.",
   "flow.step.production.booking-selection": "Seleção de Booking",
   "flow.help.production.booking-selection":
     "As inspeções aprovadas esperam aqui até a Solicitação de Booking ser enviada ao agente de carga.",
@@ -852,8 +852,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.help.production.sample":
     "Sample pickup, shipping to Brazil and to the agency in China, real photos and return.",
   "flow.step.production.production": "Production",
-  "flow.help.production.production":
-    "Production follow-up: 5/15/25 follows and ETD.",
+  "flow.help.production.production": "Production follow-up: follows and ETD.",
   "flow.step.production.booking-selection": "Booking selection",
   "flow.help.production.booking-selection":
     "Approved inspections wait here until the booking request is sent to the freight forwarder.",
@@ -1304,7 +1303,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.help.production.sample":
     "样品提取、寄往巴西和中国代理、实拍照片及退回。",
   "flow.step.production.production": "生产",
-  "flow.help.production.production": "生产跟进：5/15/25 跟单和 ETD。",
+  "flow.help.production.production": "生产跟进：跟单和 ETD。",
   "flow.step.production.booking-selection": "订舱选单",
   "flow.help.production.booking-selection":
     "验货通过的货物在此等待，直到订舱申请发送给货代。",

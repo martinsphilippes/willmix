@@ -1,4 +1,5 @@
 import "server-only";
+import { activityDaysOf } from "@/lib/activity-due";
 import { getStore, type Order, type User } from "@/lib/db";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
@@ -63,6 +64,7 @@ export async function preProductionCells(
       })
       .catch(() => []),
   ]);
+  const inspectionDays = activityDaysOf(settings).inspection_due;
   for (const order of orders) {
     const track = tracks.find((x) => x.orderId === order.id) ?? null;
     const payment = paid.find((x) => x.orderId === order.id) ?? null;
@@ -83,7 +85,7 @@ export async function preProductionCells(
       dueAt: dates?.dueAt ?? null,
       etd: track?.etd ?? null,
       eta: dates?.eta ?? null,
-      inspectionDueAt: auto ? inspectionDueOf(startAt) : null,
+      inspectionDueAt: auto ? inspectionDueOf(startAt, inspectionDays) : null,
       ackAt: track?.startAckAt ?? null,
       closedByDelivery: auto && !track?.startAckAt && !!order.sampleReleasedAt,
       rest: auto && restInPreProduction(track),

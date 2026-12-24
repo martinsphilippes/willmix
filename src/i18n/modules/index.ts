@@ -230,6 +230,7 @@ import * as etdChange from "./etd-change";
 import * as freightClosing from "./freight-closing";
 import * as freightAnswer from "./freight-answer";
 import * as settingsTabs from "./settings-tabs";
+import * as activityDue from "./activity-due";
 
 export const modulesPt = {
   ...messages.pt,
@@ -455,6 +456,7 @@ export const modulesPt = {
   ...freightClosing.pt,
   ...freightAnswer.pt,
   ...settingsTabs.pt,
+  ...activityDue.pt,
   ...familyRules.pt,
   ...purchaseCalendar.pt,
   ...partyRecord.pt,
@@ -684,6 +686,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...freightClosing.en,
   ...freightAnswer.en,
   ...settingsTabs.en,
+  ...activityDue.en,
   ...familyRules.en,
   ...purchaseCalendar.en,
   ...partyRecord.en,
@@ -913,6 +916,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...freightClosing.zh,
   ...freightAnswer.zh,
   ...settingsTabs.zh,
+  ...activityDue.zh,
   ...familyRules.zh,
   ...purchaseCalendar.zh,
   ...partyRecord.zh,

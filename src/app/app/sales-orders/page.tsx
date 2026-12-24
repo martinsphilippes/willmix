@@ -13,6 +13,8 @@ import {
   orderHeadText,
 } from "@/components/order-standard-cells";
 import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "@/lib/services/activity-due";
 import { completion } from "@/lib/completion";
 import {
   Badge,
@@ -47,6 +49,7 @@ export default async function SalesOrdersPage({
   requireScreen(user, "products");
   const { error } = await searchParams;
   const t = await getT();
+  const days = await activityDays();
   const orders = await listSalesOrders(user);
   const agenda = salesAgenda(orders);
   /* Tabela padrão de pedidos (dono, 22 e 23/11/2026; docs/ORDER_TABLES.md):
@@ -197,7 +200,15 @@ export default async function SalesOrdersPage({
                         {t(`salesOrder.status.${o.status}` as DictionaryKey)}
                       </Badge>
                     </Td>
-                    <SlaTd t={t} dueAt={null} pending={o.status === "draft"} />
+                    <SlaTd
+                      t={t}
+                      dueAt={
+                        o.status === "draft"
+                          ? activityDueAt("sales_sale", o.createdAt, days)
+                          : null
+                      }
+                      pending={o.status === "draft"}
+                    />
                     {/* Completude: o que a confirmação pede (produtos com
                         preço e data de entrega) e a confirmação. */}
                     <CompletionTd

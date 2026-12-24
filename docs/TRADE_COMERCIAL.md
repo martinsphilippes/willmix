@@ -123,7 +123,7 @@ Indicadores seguem docs/RESUMOS.md: telas de indicador leem tabelas resumidas, n
 ## 10. Automações
 
 - A situação dos clientes e as pendências são calculadas na hora em que a tela abre (sem rotina noturna): a pendência "Atender {cliente}" aparece quando o acompanhado passa do prazo e some quando o atendimento é confirmado.
-- Atendimento aguardando o cliente há 3 dias: pendência "Cobrar a confirmação de {cliente}" para quem atendeu (reenviar o link ou gerar outro).
+- Atendimento aguardando o cliente há 3 dias (padrão; Configurações → "Prazo de cada atividade", docs/SLA_PANEL.md): pendência "Cobrar a confirmação de {cliente}" para quem atendeu (reenviar o link ou gerar outro).
 - "Não aconteceu" no link: aviso no portal para quem atendeu e para o responsável.
 - Atividade de trade vencida: atrasada no Painel de SLA do responsável e da equipe acima.
 - Fase 0: carga noturna das vendas do Sankhya (e "Atualizar agora" para o administrador).

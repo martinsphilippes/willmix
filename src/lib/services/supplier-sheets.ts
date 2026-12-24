@@ -979,6 +979,7 @@ export async function supplierSheetTaskDrafts(user: User) {
     detail: string;
     link: string;
     dueAt: string | null;
+    sinceAt: string | null;
   };
   if (!isWellmix(user) || !can(user, "supplierSheet.review"))
     return [] as Draft[];
@@ -989,6 +990,7 @@ export async function supplierSheetTaskDrafts(user: User) {
     detail: product?.name ?? sheet.productId,
     link: `/app/supplier-sheets/${sheet.id}`,
     dueAt: null,
+    sinceAt: sheet.confirmedAt ?? sheet.updatedAt,
   }));
 }
 

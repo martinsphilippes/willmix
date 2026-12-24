@@ -1,5 +1,7 @@
 import "server-only";
 
+import { activityDaysOf, activityDueAt, plusDays } from "@/lib/activity-due";
+import { activityDays } from "./activity-due";
 import { assertCan } from "@/lib/auth/function-access";
 import { destinationPortOf } from "@/lib/order-shipping";
 import { orderCode } from "@/lib/order-kind";
@@ -45,7 +47,7 @@ import {
   type OrderDates,
 } from "@/lib/delivery-dates";
 import { inspectionDueOf } from "@/lib/pre-production";
-import { getSettings } from "@/lib/settings";
+import { getSettings, milestoneDueDaysOf } from "@/lib/settings";
 import { audit } from "./audit";
 import { familyIndex } from "./families";
 import { notify, notifyWellmix } from "./notifications";
@@ -505,6 +507,7 @@ export async function buildPool(now: Date): Promise<BookingPool> {
     if (r.key === "down-payment") {
       if (!stageOf.has(r.orderId)) stageOf.set(r.orderId, "down_payment");
     } else stageOf.set(r.orderId, "pre_production");
+  const days = await activityDays();
   const prospects: BookingProspect[] = prospectOrders.map((order) => {
     const f = facts.get(order.id)!;
     const track = trackOf.get(order.id);
@@ -521,7 +524,10 @@ export async function buildPool(now: Date): Promise<BookingPool> {
         stage === "down_payment"
           ? null
           : (track?.inspectionScheduledAt ??
-            inspectionDueOf(track?.productionStartAt ?? null)),
+            inspectionDueOf(
+              track?.productionStartAt ?? null,
+              days.inspection_due,
+            )),
       stage,
     };
   });
@@ -1294,7 +1300,7 @@ async function withAnswers(
       bookings.filter((b) => b.status === "sent").flatMap((b) => b.orderIds),
     ),
   ];
-  const [steps, orders, settings] = await Promise.all([
+  const [steps, orders, settings, milestones] = await Promise.all([
     ids.length
       ? safeList(() =>
           store.list("import_steps", {
@@ -1304,7 +1310,28 @@ async function withAnswers(
       : [],
     ids.length ? store.list("orders", { filter: { id: ids } }) : [],
     getSettings(),
+    ids.length
+      ? safeList(() =>
+          store.list("order_milestones", {
+            filter: { orderId: ids, key: "booking" },
+          }),
+        )
+      : [],
   ]);
+  const days = activityDaysOf(settings);
+  // Conferir o booking respondido: o prazo do marco Booking, o das Pendências.
+  const reviewDueOf = (orderIds: readonly string[]) =>
+    milestones
+      .filter((m) => m.dueAt && orderIds.includes(m.orderId))
+      .map((m) => m.dueAt!)
+      .sort()[0] ??
+    plusDays(
+      steps
+        .filter((s) => orderIds.includes(s.orderId))
+        .map((s) => s.submittedAt ?? s.updatedAt)
+        .sort()[0],
+      milestoneDueDaysOf(settings).booking ?? 0,
+    );
   const statusOf = new Map(steps.map((s) => [s.orderId, s.status]));
   const valueOf = new Map(steps.map((s) => [s.orderId, s.value]));
   // O pedido cancelado não espera booking.
@@ -1316,7 +1343,11 @@ async function withAnswers(
       return {
         booking,
         answer: null,
-        dueAt: null,
+        // O rascunho espera o envio (dono, 24/12/2026; docs/SLA_PANEL.md).
+        dueAt:
+          booking.status === "draft"
+            ? activityDueAt("freight_booking", booking.createdAt, days)
+            : null,
         overdue: false,
         rejected: false,
         value: null,
@@ -1328,12 +1359,16 @@ async function withAnswers(
     const dueAt =
       answer === "answer"
         ? bookingAnswerDueOf(booking, settings.freightBookingAnswerDays)
-        : null;
+        : answer === "review"
+          ? reviewDueOf(booking.orderIds)
+          : null;
     return {
       booking,
       answer,
       dueAt,
-      overdue: !!dueAt && Date.parse(dueAt) < now.getTime(),
+      // Só a resposta do agente: é o atraso que se avisa a ele.
+      overdue:
+        answer === "answer" && !!dueAt && Date.parse(dueAt) < now.getTime(),
       rejected: statuses.includes("rejected"),
       value:
         booking.orderIds.map((id) => valueOf.get(id)).find((v) => !!v) ?? null,

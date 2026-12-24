@@ -266,3 +266,48 @@ test("Integração Sankhya: item próprio do menu, abaixo de Configurações e s
     page.locator('[data-nav-link="/app/payment-conditions"]'),
   ).toHaveCount(0);
 });
+
+test("Prazo de cada atividade: um campo por atividade na aba do assunto, vazio volta ao padrão, e nada fica sem prazo", async ({
+  page,
+}) => {
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/settings");
+  const save = page.locator("[data-settings-save-bar] button[type=submit]");
+
+  // O grupo está nas quatro abas de atividade, com o padrão à vista.
+  for (const id of ["book", "vendas", "pedido", "entrega"]) {
+    await tab(page, id).click();
+    const group = page.locator(`[data-activity-due="${id}"]`);
+    await expect(group).toBeVisible();
+    await expect(group.locator("input").first()).toHaveAttribute(
+      "placeholder",
+      /^\d+$/,
+    );
+  }
+  const count = page.locator('input[name="activityDueDays.stock_count"]');
+  await expect(count).toHaveValue("");
+  await count.fill("9");
+  await save.click();
+  await page.waitForURL(/\/app\/settings\?ok=1/);
+  await expect(count).toHaveValue("9");
+  await openSettingsTab(page, "entrega");
+  await count.fill("");
+  await save.click();
+  await expect(count).toHaveValue("");
+  await page.goto("/app/settings");
+  await expect(count).toHaveValue("");
+
+  // As Pendências e as listas de nível 1: nenhuma linha "Sem prazo".
+  for (const path of [
+    "/app/tasks",
+    "/app/requests",
+    "/app/supplier-requests",
+    "/app/booking",
+    "/app/flow/order/orders",
+    "/app/flow/order/art",
+  ]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    await expect(page.locator('[data-row-sla="none"]'), path).toHaveCount(0);
+  }
+});

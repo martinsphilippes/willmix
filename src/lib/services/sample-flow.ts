@@ -129,6 +129,8 @@ export interface RealMediaView {
   canApprove: boolean;
   /** Todos os produtos aprovados. */
   complete: boolean;
+  /** Quando a agência recebeu as amostras. */
+  receivedAt: string | null;
 }
 
 async function rowsOf(orderId: string) {
@@ -150,10 +152,8 @@ export async function realMediaView(
     stepsOf(order.id),
   ]);
   const live = isOrderOpen(order.status);
-  const open =
-    live &&
-    (await samplesLive(order)) &&
-    stepDone(steps.find((s) => s.key === "samples_china_received"));
+  const received = steps.find((s) => s.key === "samples_china_received");
+  const open = live && (await samplesLive(order)) && stepDone(received);
   const lines = split.map((l) => {
     const row = rows.find((r) => r.orderItemId === l.itemId) ?? null;
     return { ...l, row, status: row?.status ?? ("missing" as const) };
@@ -165,6 +165,7 @@ export async function realMediaView(
     canSend: open && canSendRealMedia(user, order),
     canApprove: open && canApproveRealMedia(user),
     complete: lines.length > 0 && lines.every((l) => l.status === "approved"),
+    receivedAt: received?.submittedAt ?? received?.updatedAt ?? null,
   };
 }
 
@@ -386,6 +387,8 @@ export interface RealMediaTask {
   order: Order;
   kind: "do" | "approve";
   count: number;
+  /** Desde quando espera: o envio das fotos ou a chegada da amostra. */
+  sinceAt: string | null;
 }
 
 /** Pendências das fotos reais: a agência (fotografar) e o marketing (aprovar). */
@@ -414,9 +417,19 @@ export async function realMediaTasks(user: User): Promise<RealMediaTask[]> {
     const toApprove = view.lines.filter((l) => l.status === "sent").length;
     // Sem agência designada, quem aprova também cuida do envio.
     if (todo && (agency || (approver && !order.marketingAgencyId)))
-      out.push({ order, kind: "do", count: todo });
+      out.push({ order, kind: "do", count: todo, sinceAt: view.receivedAt });
     if (toApprove && approver)
-      out.push({ order, kind: "approve", count: toApprove });
+      out.push({
+        order,
+        kind: "approve",
+        count: toApprove,
+        sinceAt:
+          view.lines
+            .filter((l) => l.status === "sent")
+            .map((l) => l.row?.sentAt ?? null)
+            .filter((d): d is string => !!d)
+            .sort()[0] ?? view.receivedAt,
+      });
   }
   return out;
 }
@@ -604,7 +617,9 @@ export async function receiveShowroom(
 }
 
 /** Pendência da Wellmix: o envio ao Brasil foi registrado e o show room ainda não conferiu. */
-export async function showroomTasks(user: User): Promise<Order[]> {
+export async function showroomTasks(
+  user: User,
+): Promise<{ order: Order; sinceAt: string | null }[]> {
   if (!isWellmix(user)) return [];
   const store = getStore();
   const sent = await store
@@ -618,8 +633,10 @@ export async function showroomTasks(user: User): Promise<Order[]> {
   if (!ids.length) return [];
   // O passo que vale em cada pedido: o envio ao Brasil ou, no pedido de
   // amostras, a retirada (dono, 18/12/2026).
-  const sentKeys = new Set(
-    sent.filter((s) => stepDone(s)).map((s) => `${s.orderId}:${s.key}`),
+  const sentAt = new Map(
+    sent
+      .filter((s) => stepDone(s))
+      .map((s) => [`${s.orderId}:${s.key}`, s.submittedAt ?? s.updatedAt]),
   );
   const [orders, receipts] = await Promise.all([
     store.list("orders", { filter: { id: ids } }),
@@ -628,11 +645,13 @@ export async function showroomTasks(user: User): Promise<Order[]> {
       .catch(() => [] as ShowroomReceipt[]),
   ]);
   const done = new Set(receipts.map((r) => r.orderId));
-  return orders.filter(
-    (o) =>
-      !done.has(o.id) &&
-      isOrderOpen(o.status) &&
-      !o.held &&
-      sentKeys.has(`${o.id}:${brazilSendStep(o)}`),
-  );
+  return orders.flatMap((order) => {
+    const sinceAt = sentAt.get(`${order.id}:${brazilSendStep(order)}`);
+    return !done.has(order.id) &&
+      isOrderOpen(order.status) &&
+      !order.held &&
+      sinceAt !== undefined
+      ? [{ order, sinceAt }]
+      : [];
+  });
 }

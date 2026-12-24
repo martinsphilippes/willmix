@@ -152,7 +152,8 @@ export function StrategyTableRow({
  */
 export interface StrategySituation {
   heads: string[];
-  cells: ReactNode[];
+  /** Pela chave da linha: o prazo é de cada uma. */
+  cells: Readonly<Record<string, ReactNode[]>>;
 }
 
 export function StrategyTable({
