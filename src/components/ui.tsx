@@ -249,40 +249,20 @@ export function PageHeader({
   title,
   subtitle,
   actions,
-  dense = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
-  /** Cabeçalho baixo (a ficha do Cadastro de produto). */
-  dense?: boolean;
 }) {
   return (
     <>
-      <div
-        className={cx(
-          "flex flex-wrap items-end justify-between gap-3",
-          dense ? "mb-2" : "mb-5",
-        )}
-      >
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="border-l-4 border-brand-600 pl-3">
-          <h1
-            className={cx(
-              "font-bold tracking-tight text-zinc-900",
-              dense ? "text-xl" : "text-2xl",
-            )}
-          >
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
             {title}
           </h1>
           {subtitle ? (
-            <div
-              className={cx(
-                "text-zinc-600",
-                dense ? "mt-0.5 text-xs" : "mt-1 text-sm",
-              )}
-            >
-              {subtitle}
-            </div>
+            <div className="mt-1 text-sm text-zinc-600">{subtitle}</div>
           ) : null}
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
