@@ -21,6 +21,8 @@ test("tocar na foto abre a galeria da linha; na opção de cartão, segue o link
     route.fulfill({ contentType: "image/png", body: PHOTO }),
   );
   await page.goto("/app");
+  // Antes de a tela terminar de carregar, tocar na foto segue o link dela.
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() => {
     const box = document.createElement("section");
     box.id = "fotos";
