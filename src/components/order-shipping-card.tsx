@@ -610,6 +610,7 @@ export function OrderShippingCard({
                       <Th>{t("orderShipping.col.piecesLeft")}</Th>
                       <Th>{t("orderShipping.col.cartonsNow")}</Th>
                       <Th>{t("orderShipping.col.balance")}</Th>
+                      <Th>{t("orderShipping.col.balancePieces")}</Th>
                       <Th>{t("orderShipping.col.perCarton")}</Th>
                       <Th>{t("orderShipping.col.net")}</Th>
                       <Th>{t("orderShipping.col.gross")}</Th>
@@ -777,9 +778,29 @@ export function OrderShippingCard({
                               field={`cartons_${l.key}`}
                               left={open ? l.suggested : 0}
                               cartons={
-                                l.cartons ??
-                                (can(lineKey(l.key)) ? l.suggested : null)
+                                !open
+                                  ? 0
+                                  : (l.cartons ??
+                                    (can(lineKey(l.key)) ? l.suggested : null))
                               }
+                              intl={intlOf(t)}
+                            />
+                          </Td>
+                          <Td data-shipping-balance-pieces={l.key}>
+                            <CartonBalance
+                              field={`cartons_${l.key}`}
+                              left={open ? l.suggested : 0}
+                              cartons={
+                                !open
+                                  ? 0
+                                  : (l.cartons ??
+                                    (can(lineKey(l.key)) ? l.suggested : null))
+                              }
+                              intl={intlOf(t)}
+                              pieces={{
+                                left: l.remaining,
+                                perCarton: l.masterQty,
+                              }}
                             />
                           </Td>
                           <Td className="tabular-nums">
@@ -950,7 +971,7 @@ function CartonHistory({
         {history.map((h) => (
           <li key={h.part}>
             {t("orderShipping.history.line", {
-              part: String(h.part),
+              part: h.label,
               cartons: number(h.cartons),
               pieces: number(h.pieces),
             })}

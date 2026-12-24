@@ -83,6 +83,8 @@ export const pt = {
   "freightBooking.suggestion.use": "Marcar a sugestão",
   "freightBooking.suggestion.none":
     "Com os pedidos de agora não fecha nenhum container a 98%.",
+  "freightBooking.suggestion.divide":
+    "As inspeções inteiras não fecham containers. Marque-as e grave só os containers cheios: o resto fica na fila.",
   "freightBooking.col.pick": "Marcar",
   "freightBooking.col.order": "Pedido",
   "freightBooking.col.kind": "Tipo",
@@ -116,6 +118,33 @@ export const pt = {
   "freightBooking.agent.choose": "Escolha o agente",
   "freightBooking.notes": "Observação ao agente",
   "freightBooking.save": "Gravar o rascunho",
+  "freightBooking.split.title": "Containers de cada solicitação",
+  "freightBooking.split.open": "Dividir este plano",
+  "freightBooking.split.close": "Manter numa solicitação só",
+  "freightBooking.split.hint":
+    "Escolha só quantos containers ficam em cada solicitação. O portal separa a carga, corta o mínimo de produtos e deixa na fila o que não enche um container.",
+  "freightBooking.split.request": "Solicitação {n}",
+  "freightBooking.split.add": "Mais uma solicitação",
+  "freightBooking.split.remove": "Tirar a última",
+  "freightBooking.split.sum":
+    "{n} de {max} container(s) cheio(s) que os marcados dão.",
+  "freightBooking.split.over":
+    "Você pediu {n} container(s), mas os marcados só dão {max} cheio(s).",
+  "freightBooking.split.rest": "Fica na fila para a próxima solicitação",
+  "freightBooking.split.cut": "produto dividido",
+  "freightBooking.split.impossible":
+    "Com esta divisão, alguma solicitação não fecha os containers com 98% ou passa do peso. Mude os containers de cada uma.",
+  "freightBooking.split.inspections":
+    "A inspeção que fica em mais de uma solicitação, ou com parte na fila, é dividida em partes, como 1A e 1B, no mesmo pedido. Cada parte segue sozinha até o recebimento.",
+  "freightBooking.split.save": "Gravar os {n} rascunhos",
+  "freightBooking.done.split":
+    "Plano dividido: os rascunhos estão na lista. Confira e envie cada um ao agente.",
+  "freightBooking.error.freight_booking_split_too_many":
+    "Os marcados não enchem todos os containers pedidos. Diminua os containers.",
+  "freightBooking.error.freight_booking_split_impossible":
+    "Esta divisão não fecha os containers com 98% ou passa do peso. Mude os containers de cada solicitação.",
+  "freightBooking.error.freight_booking_busy":
+    "O portal está fechando solicitações agora. Tente de novo em um minuto.",
   "freightBooking.opportunities": "Oportunidades (até {days} dias)",
   "freightBooking.opportunities.hint":
     "Pedidos do mesmo grupo que logo entram no Booking: esperar por eles pode fechar mais containers.",
@@ -296,6 +325,8 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.suggestion.use": "Tick the suggestion",
   "freightBooking.suggestion.none":
     "With the current orders no container reaches 98%.",
+  "freightBooking.suggestion.divide":
+    "Whole inspections do not close containers. Tick them and save only the full containers: the rest stays in the queue.",
   "freightBooking.col.pick": "Pick",
   "freightBooking.col.order": "Order",
   "freightBooking.col.kind": "Type",
@@ -329,6 +360,33 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.agent.choose": "Choose the forwarder",
   "freightBooking.notes": "Note to the forwarder",
   "freightBooking.save": "Save draft",
+  "freightBooking.split.title": "Containers in each request",
+  "freightBooking.split.open": "Split this plan",
+  "freightBooking.split.close": "Keep a single request",
+  "freightBooking.split.hint":
+    "Just choose how many containers go in each request. The portal separates the cargo, cuts as few products as possible and keeps in the queue what does not fill a container.",
+  "freightBooking.split.request": "Request {n}",
+  "freightBooking.split.add": "One more request",
+  "freightBooking.split.remove": "Remove the last one",
+  "freightBooking.split.sum":
+    "{n} of the {max} full container(s) the ticked orders make.",
+  "freightBooking.split.over":
+    "You asked for {n} container(s), but the ticked orders only make {max} full.",
+  "freightBooking.split.rest": "Stays in the queue for the next request",
+  "freightBooking.split.cut": "split product",
+  "freightBooking.split.impossible":
+    "With this split, a request does not fill its containers to 98% or goes over the weight. Change the containers of each one.",
+  "freightBooking.split.inspections":
+    "An inspection that goes in more than one request, or partly stays in the queue, is divided into parts, such as 1A and 1B, in the same order. Each part goes on its own until receiving.",
+  "freightBooking.split.save": "Save the {n} drafts",
+  "freightBooking.done.split":
+    "Plan split: the drafts are in the list. Check and send each one to the forwarder.",
+  "freightBooking.error.freight_booking_split_too_many":
+    "The ticked orders do not fill all the containers asked for. Reduce the containers.",
+  "freightBooking.error.freight_booking_split_impossible":
+    "This split does not fill the containers to 98% or goes over the weight. Change the containers of each request.",
+  "freightBooking.error.freight_booking_busy":
+    "The portal is closing requests right now. Try again in a minute.",
   "freightBooking.opportunities": "Opportunities (up to {days} days)",
   "freightBooking.opportunities.hint":
     "Orders of the same group soon entering Booking: waiting for them may fill more containers.",
@@ -502,6 +560,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "{containers} 个柜，{orders} 个订单：{numbers}",
   "freightBooking.suggestion.use": "勾选建议",
   "freightBooking.suggestion.none": "以现有订单无法拼成 98% 的整柜。",
+  "freightBooking.suggestion.divide":
+    "整批验货无法正好拼成整柜。请勾选并只保存装满的集装箱，其余留在队列。",
   "freightBooking.col.pick": "勾选",
   "freightBooking.col.order": "订单",
   "freightBooking.col.kind": "类型",
@@ -534,6 +594,32 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.agent.choose": "选择货代",
   "freightBooking.notes": "给货代的备注",
   "freightBooking.save": "保存草稿",
+  "freightBooking.split.title": "每份申请的柜数",
+  "freightBooking.split.open": "拆分此方案",
+  "freightBooking.split.close": "保持一份申请",
+  "freightBooking.split.hint":
+    "只需选择每份申请的柜数，门户会分配货物，尽量不拆分产品，装不满一柜的留在队列。",
+  "freightBooking.split.request": "申请 {n}",
+  "freightBooking.split.add": "再加一份申请",
+  "freightBooking.split.remove": "删除最后一份",
+  "freightBooking.split.sum": "已选 {n} 个柜，勾选的订单可装满 {max} 个。",
+  "freightBooking.split.over":
+    "您要求 {n} 个柜，但勾选的订单只能装满 {max} 个。",
+  "freightBooking.split.rest": "留在队列，等待下一份申请",
+  "freightBooking.split.cut": "该产品已拆分",
+  "freightBooking.split.impossible":
+    "按此拆分，有申请的集装箱未达 98% 或超重。请调整每份的柜数。",
+  "freightBooking.split.inspections":
+    "分到多份申请或部分留在队列的验货会在同一订单内拆成 1A、1B 等部分，各部分单独推进直到收货。",
+  "freightBooking.split.save": "保存 {n} 份草稿",
+  "freightBooking.done.split":
+    "方案已拆分：草稿在列表中。请核对后逐份发给货代。",
+  "freightBooking.error.freight_booking_split_too_many":
+    "勾选的订单装不满所要求的全部集装箱，请减少柜数。",
+  "freightBooking.error.freight_booking_split_impossible":
+    "此拆分无法让集装箱达到 98% 或会超重，请调整每份申请的柜数。",
+  "freightBooking.error.freight_booking_busy":
+    "门户正在关闭申请，请一分钟后重试。",
   "freightBooking.opportunities": "机会（{days} 天内）",
   "freightBooking.opportunities.hint":
     "同组即将进入订舱的订单：等待它们可能拼出更多整柜。",

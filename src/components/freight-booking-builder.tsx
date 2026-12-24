@@ -3,11 +3,15 @@
 import { useMemo, useState } from "react";
 import { saveFreightBookingAction } from "@/app/app/actions/freight-booking";
 import { Button, cx, Select, Table, Td, Textarea, Th } from "@/components/ui";
+import { bookingPlan, MAX_BOOKING_CONTAINERS } from "@/lib/freight-booking";
 import {
-  bookingPlan,
-  MAX_BOOKING_CONTAINERS,
-  type BookingCandidate,
-} from "@/lib/freight-booking";
+  defaultSizes,
+  splitBooking,
+  splittableContainers,
+  type SplittableCandidate,
+} from "@/lib/freight-split";
+import { fillText, type BuilderTexts } from "@/lib/freight-builder-texts";
+import { FreightSplitPanel } from "@/components/freight-split-panel";
 import { roundShare } from "@/lib/container-composition";
 import { formatDate } from "@/lib/dates";
 
@@ -16,10 +20,12 @@ import { formatDate } from "@/lib/dates";
  * docs/FREIGHT_BOOKING.md): os pedidos da fila com a caixa de marcar e, ao
  * marcar, os containers na hora (a mesma conta do servidor, `bookingPlan`):
  * quantos, a ocupação de cada um e o que falta. "Gravar o rascunho" só sai
- * com o plano válido (1 a 5 containers, todos com 98% ou mais).
+ * com o plano válido (1 a 5 containers, todos com 98% ou mais). O plano que
+ * não fecha assim, ou que a Wellmix quer separar, se divide em duas ou mais
+ * solicitações (`FreightSplitPanel`, seção 8).
  */
 
-export interface BuilderRow extends BookingCandidate {
+export interface BuilderRow extends SplittableCandidate {
   cbm: number;
   cartons: number;
   complete: boolean;
@@ -28,13 +34,6 @@ export interface BuilderRow extends BookingCandidate {
   dueAt: string;
   sampleOrder: boolean;
 }
-
-export interface BuilderTexts {
-  [key: string]: string;
-}
-
-const fill = (text: string, vars: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 
 export function FreightBookingBuilder({
   groupKey,
@@ -60,25 +59,52 @@ export function FreightBookingBuilder({
   intl: string;
 }) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const plan = useMemo(
-    () =>
-      bookingPlan(
-        rows.filter((r) => picked.has(r.orderId)),
-        capacityCbm,
-        maxWeightKg,
-      ),
-    [rows, picked, capacityCbm, maxWeightKg],
+  const chosen = useMemo(
+    () => rows.filter((r) => picked.has(r.orderId)),
+    [rows, picked],
   );
+  const plan = useMemo(
+    () => bookingPlan(chosen, capacityCbm, maxWeightKg),
+    [chosen, capacityCbm, maxWeightKg],
+  );
+  // Os containers de cada solicitação: aberta sozinha quando os marcados não
+  // fecham inteiros numa só. O que não enche container fica na fila.
+  const possible = splittableContainers(chosen, capacityCbm);
+  const canSplit =
+    possible >= (plan.ok ? 2 : 1) && chosen.every((r) => r.units.length > 0);
+  const [wantSplit, setWantSplit] = useState<boolean | null>(null);
+  const splitting = canSplit && (wantSplit ?? !plan.ok);
+  const proposed = useMemo(
+    () =>
+      splitting
+        ? defaultSizes(chosen, capacityCbm, maxWeightKg, plan.ok ? 2 : 1)
+        : [],
+    [splitting, chosen, capacityCbm, maxWeightKg, plan.ok],
+  );
+  const [typedSizes, setTypedSizes] = useState<number[] | null>(null);
+  const sizes = typedSizes ?? proposed;
+  const split = useMemo(
+    () =>
+      splitting ? splitBooking(chosen, sizes, capacityCbm, maxWeightKg) : null,
+    [splitting, chosen, sizes, capacityCbm, maxWeightKg],
+  );
+  const splitReady =
+    !!split?.ok && sizes.reduce((a, n) => a + n, 0) <= possible;
   const num = (n: number, digits = 2) =>
     n.toLocaleString(intl, { maximumFractionDigits: digits });
   const date = (iso: string | null) => formatDate(iso, intl);
-  const toggle = (id: string) =>
-    setPicked((s) => {
-      const next = new Set(s);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  // Outros marcados, outro plano: a divisão volta à que o portal propõe.
+  const choose = (next: Set<string>) => {
+    setPicked(next);
+    setTypedSizes(null);
+    setWantSplit(null);
+  };
+  const toggle = (id: string) => {
+    const next = new Set(picked);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    choose(next);
+  };
   const pickedCount = picked.size;
   return (
     <form
@@ -91,7 +117,7 @@ export function FreightBookingBuilder({
           <Button
             type="button"
             variant="secondary"
-            onClick={() => setPicked(new Set(suggestion))}
+            onClick={() => choose(new Set(suggestion))}
             data-freight-use-suggestion=""
           >
             {texts.useSuggestion}
@@ -186,7 +212,7 @@ export function FreightBookingBuilder({
         ) : (
           <>
             <p className={plan.ok ? "text-emerald-800" : "text-zinc-800"}>
-              {fill(plan.ok ? texts.planOk : texts.planContainers, {
+              {fillText(plan.ok ? texts.planOk : texts.planContainers, {
                 n: plan.containers,
               })}{" "}
               · {num(plan.totalCbm, 3)} m³ · {num(plan.cartons, 0)}{" "}
@@ -226,7 +252,7 @@ export function FreightBookingBuilder({
             </div>
             {plan.grossPerContainerKg !== null && maxWeightKg ? (
               <p className="mt-2 text-zinc-600">
-                {fill(texts.weight, {
+                {fillText(texts.weight, {
                   kg: num(plan.grossPerContainerKg, 0),
                   max: num(maxWeightKg, 0),
                 })}
@@ -234,7 +260,7 @@ export function FreightBookingBuilder({
             ) : null}
             {plan.problems.includes("under_min") ? (
               <p className="mt-2 text-amber-800">
-                {fill(texts.planMissing, {
+                {fillText(texts.planMissing, {
                   cbm: num(plan.missingCbm, 2),
                   free: num(
                     capacityCbm * (plan.shares[plan.shares.length - 1] ?? 0),
@@ -247,7 +273,7 @@ export function FreightBookingBuilder({
               .filter((p) => p !== "under_min")
               .map((p) => (
                 <p key={p} className="mt-1 text-red-700">
-                  {fill(texts[`problem_${p}`] ?? p, {
+                  {fillText(texts[`problem_${p}`] ?? p, {
                     max: MAX_BOOKING_CONTAINERS,
                     kg: maxWeightKg ? num(maxWeightKg, 0) : "—",
                   })}
@@ -256,6 +282,38 @@ export function FreightBookingBuilder({
           </>
         )}
       </div>
+      {canSplit ? (
+        <div className="space-y-3 rounded-xl border border-zinc-200 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold">{texts.splitTitle}</span>
+            {plan.ok ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setWantSplit(!splitting)}
+                data-freight-split-toggle=""
+              >
+                {splitting ? texts.splitClose : texts.splitOpen}
+              </Button>
+            ) : null}
+          </div>
+          {splitting ? (
+            <FreightSplitPanel
+              sizes={sizes}
+              onSizes={setTypedSizes}
+              possible={possible}
+              result={split}
+              codeOf={(id) => {
+                const row = rows.find((r) => r.orderId === id);
+                return row?.orderCode ?? String(row?.orderNumber ?? "");
+              }}
+              maxWeightKg={maxWeightKg}
+              texts={texts}
+              num={num}
+            />
+          ) : null}
+        </div>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="mb-1 block font-medium text-zinc-700">
@@ -278,8 +336,14 @@ export function FreightBookingBuilder({
         </label>
       </div>
       <div>
-        <Button type="submit" disabled={!plan.ok} data-freight-save="">
-          {texts.save}
+        <Button
+          type="submit"
+          disabled={splitting ? !splitReady : !plan.ok}
+          data-freight-save=""
+        >
+          {splitting && sizes.length > 1
+            ? fillText(texts.splitSave, { n: sizes.length })
+            : texts.save}
         </Button>
       </div>
     </form>

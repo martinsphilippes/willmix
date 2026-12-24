@@ -595,7 +595,7 @@ export async function buildPool(now: Date): Promise<BookingPool> {
  * gravação dos resumos e na reconstrução de toda noite.
  */
 export const FREIGHT_BOOKING_TASKS_KEY = "freight-booking-tasks";
-const FREIGHT_BOOKING_TASKS_VERSION = 4;
+const FREIGHT_BOOKING_TASKS_VERSION = 5;
 
 export interface FreightBookingTaskDraft {
   /** Rascunho do fechamento automático à espera do agente de carga. */
@@ -623,7 +623,8 @@ interface FreightBookingTasksSnapshot {
 
 /**
  * O que ainda pede a Wellmix (dono, 22/12/2026): o grupo cheio que o portal
- * não fecha sozinho (sem peso ou sem algum dado do grupo) e a
+ * não fecha sozinho (sem peso, sem algum dado do grupo ou que só fecha
+ * dividindo uma inspeção) e a
  * solicitação fechada que ficou sem agente de carga.
  */
 async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
@@ -658,8 +659,9 @@ async function draftsOf(pool: BookingPool): Promise<FreightBookingTaskDraft[]> {
   const manual = pool.groups
     .filter(
       (g) =>
-        g.suggestion &&
+        // Também o grupo em que só dividindo uma inspeção se fecha container.
         g.possible > 0 &&
+        g.candidates.some((c) => !c.sampleOrder) &&
         !suggestBooking(
           g.candidates.filter((c) => closesAlone(c)),
           cap,

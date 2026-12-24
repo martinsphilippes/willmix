@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
+import { MAX_BOOKING_CONTAINERS } from "@/lib/freight-booking";
+import { MAX_SPLIT_BOOKINGS } from "@/lib/freight-split";
 import { field, oneFile, requireUser, run, str } from "./helpers";
 
 /*
@@ -32,6 +34,25 @@ export async function saveFreightBookingAction(form: FormData) {
       ? ID.parse(str(form, "logisticsId"))
       : null;
     const notes = field(form, "notes", z.string().max(2000));
+    // Os containers de cada solicitação; o que não enche fica na fila.
+    const sizes = form.getAll("splitContainers").map(Number);
+    if (sizes.length) {
+      const { saveSplitBookings } =
+        await import("@/lib/services/freight-split");
+      const drafts = await saveSplitBookings(user, {
+        orderIds,
+        sizes: z
+          .array(z.number().int().min(1).max(MAX_BOOKING_CONTAINERS))
+          .min(1)
+          .max(MAX_SPLIT_BOOKINGS)
+          .parse(sizes),
+        logisticsId,
+        notes,
+      });
+      return drafts.length === 1
+        ? `${BASE}/${drafts[0].id}?done=saved`
+        : `${BASE}?tab=list&done=split`;
+    }
     const { saveSeaBooking } = await import("@/lib/services/freight-booking");
     const saved = await saveSeaBooking(user, { orderIds, logisticsId, notes });
     return `${BASE}/${saved.id}?done=saved`;

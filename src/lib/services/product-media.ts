@@ -44,6 +44,7 @@ export interface MediaItem {
     | "parentOrderId"
     | "roundIndex"
     | "inspectionPart"
+    | "inspectionLabel"
     | "purchaseRounds"
   > | null;
   /** A foto do cadastro que é este arquivo (principal, legenda). */

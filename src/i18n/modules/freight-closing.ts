@@ -36,6 +36,8 @@ export const pt = {
     "Um container só: vai perguntar aos Suppliers se adiantam {n} pedido(s) para {date}.",
   "freightBooking.auto.none.no_container":
     "Espera novas inspeções: ainda não fecha um container a 98%.",
+  "freightBooking.auto.none.divide":
+    "O portal não divide inspeção sozinho. Monte à mão com os containers cheios; o resto fica na fila.",
   "freightBooking.auto.none.incomplete":
     "O portal não fecha este grupo sozinho: falta caixa, CBM, peso, local ou porto de algum pedido. Monte à mão.",
   "freightBooking.reason.value":
@@ -191,6 +193,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Only one container: it will ask the Suppliers to advance {n} order(s) to {date}.",
   "freightBooking.auto.none.no_container":
     "Waits for new inspections: no container reaches 98% yet.",
+  "freightBooking.auto.none.divide":
+    "The portal does not divide an inspection by itself. Build it by hand with the full containers; the rest stays in the queue.",
   "freightBooking.auto.none.incomplete":
     "The portal does not close this group by itself: an order lacks carton, CBM, weight, address or port. Build it by hand.",
   "freightBooking.reason.value": "one container above the value in Settings",
@@ -340,6 +344,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "仅一个柜：将询问供应商能否把 {n} 个订单提前到 {date}。",
   "freightBooking.auto.none.no_container":
     "等待新的验货：尚不足一个 98% 的整柜。",
+  "freightBooking.auto.none.divide":
+    "系统不会自动拆分验货。请手动以整柜编制申请，其余留在队列。",
   "freightBooking.auto.none.incomplete":
     "系统不会自动关闭该组：有订单缺少外箱、体积、重量、地址或港口。请手动拼柜。",
   "freightBooking.reason.value": "单柜金额超过设置",
