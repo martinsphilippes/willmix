@@ -19,6 +19,7 @@ import {
   searchWords,
 } from "./store";
 import { storageFileName } from "../file-kinds";
+import { withoutLoadParams } from "@/lib/sankhya-origin";
 import {
   clampRange,
   parseContentRange,
@@ -198,6 +199,8 @@ export class SupabaseStore implements Store {
     const params: string[] = [`select=${select}`, ...where];
     // Histórico do Sankhya em espera (store.ts, hidesHeld).
     if (hidesHeld(table, options)) params.push("held=not.is.true");
+    // Pedidos da carga do Sankhya, ocultos (sankhya-origin.ts).
+    if (options.withoutSankhyaLoad) params.push(...withoutLoadParams(table));
     // Busca por palavras (dono, 19/11/2026): cada palavra em qualquer
     // ordem e lugar; na volta "accent", vogais e "c" com coringa por causa
     // do acento e a conferência exata depois de ler.

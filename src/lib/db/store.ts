@@ -44,6 +44,11 @@ export interface ListOptions<T> {
    */
   includeSankhyaLoad?: boolean;
   /**
+   * Interna: o `CachedStore` liga quando a regra acima vale para a tabela, e o
+   * banco devolve a lista já sem as linhas da carga. Quem lê uma lista não usa.
+   */
+  withoutSankhyaLoad?: boolean;
+  /**
    * Em `users`: traz também os logins da carga de teste, ocultos das listas
    * (docs/CARGA_TESTE.md). Só a visão por perfil e a própria carga usam.
    */

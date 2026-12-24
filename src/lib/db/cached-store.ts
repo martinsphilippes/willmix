@@ -1,5 +1,5 @@
 import { cache } from "@/lib/request-cache";
-import { TABLES, type TableName, type Tables } from "./schema";
+import { TABLES, type BaseRow, type TableName, type Tables } from "./schema";
 import type { Filter, ListOptions, NewRow, Patch, Store } from "./store";
 import { pickColumns, projectJson } from "./store";
 import type { ByteRange } from "@/lib/http-range";
@@ -20,18 +20,18 @@ import {
 /**
  * Pedidos do Sankhya fora do portal (dono, 15/12/2026): as linhas da carga
  * saem das leituras aqui (listas, contagens e por id), para todas as telas,
- * ações e jobs de uma vez (src/lib/sankhya-origin.ts). A opção não vai ao
- * banco.
+ * ações e jobs de uma vez (src/lib/sankhya-origin.ts). Nas listas quem as
+ * tira é o banco, na própria consulta (dono, 24/12/2026).
  */
-function withoutLoad<K extends TableName, R extends object>(
-  table: K,
-  options: ListOptions<Tables[K]>,
-  load: (options: ListOptions<Tables[K]>) => Promise<R[]>,
-): Promise<R[]> {
+function withoutLoad<T extends BaseRow>(
+  table: TableName,
+  options: ListOptions<T>,
+): ListOptions<T> {
   const { includeSankhyaLoad, ...rest } = options;
-  if (!hidesSankhyaLoad(table, options)) return load(rest);
   void includeSankhyaLoad;
-  return load(rest).then((rows) => rows.filter((r) => !isLoadRow(table, r)));
+  return hidesSankhyaLoad(table, options)
+    ? { ...rest, withoutSankhyaLoad: true }
+    : rest;
 }
 
 /**
@@ -140,10 +140,8 @@ export class CachedStore implements Store {
 
   list<K extends TableName>(table: K, options: ListOptions<Tables[K]> = {}) {
     return this.read(`list:${table}:${JSON.stringify(options)}`, () =>
-      withoutLoad(table, options, (o) =>
-        this.withTests(table, options, (rest) => this.base.list(table, rest))(
-          o,
-        ),
+      this.withTests(table, options, (rest) => this.base.list(table, rest))(
+        withoutLoad(table, options),
       ),
     );
   }
@@ -157,27 +155,21 @@ export class CachedStore implements Store {
     return this.read(
       `cols:${table}:${columns.join(",")}:${JSON.stringify(options)}`,
       () => {
-        const hides = hidesSankhyaLoad(table, options);
-        // A regra precisa do id e do pedido de cada linha.
-        const extra = [
-          ...(hides ? ["orderId", "containerId"] : []),
-          ...testScopeColumns(table),
-        ].filter(
+        // A regra dos testes precisa de outras colunas de cada linha.
+        const extra = testScopeColumns(table).filter(
           (c, i, all) =>
             all.indexOf(c) === i &&
             !(columns as readonly string[]).includes(c) &&
             c in (TABLES[table].columns as object),
         ) as C[];
         const wide = [...columns, ...extra];
-        return withoutLoad(table, options, (asked) =>
-          this.withTests(table, options, async (o) =>
-            this.base.listColumns
-              ? this.base.listColumns(table, wide, o)
-              : (await this.base.list(table, o)).map((r) =>
-                  projectJson(pickColumns(r, wide), o.jsonKeys as never),
-                ),
-          )(asked),
-        ).then((rows) =>
+        return this.withTests(table, options, async (o) =>
+          this.base.listColumns
+            ? this.base.listColumns(table, wide, o)
+            : (await this.base.list(table, o)).map((r) =>
+                projectJson(pickColumns(r, wide), o.jsonKeys as never),
+              ),
+        )(withoutLoad(table, options)).then((rows) =>
           extra.length
             ? rows.map((r) => {
                 const out = { ...(r as Record<string, unknown>) };
