@@ -5,10 +5,9 @@ import { xlsxBytes } from "./xlsx-fixture";
 import { brasiliaDay } from "@/lib/dates";
 
 /*
- * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
- * "Cópia de teste só no portal"): do item aprovado da Consulta, um produto e
- * um pedido (pai e entregas) só no portal, sem nenhuma escrita no Sankhya,
- * com o item original intacto e livre para o cadastro de verdade.
+ * Item só do portal (`portalOnly`, como os da Carga de teste,
+ * docs/CARGA_TESTE.md): o produto e o pedido (pai e entregas) andam pelo
+ * fluxo de sempre, sem nenhuma escrita no Sankhya.
  */
 withTempStore();
 
@@ -57,14 +56,12 @@ const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const lots = await import("@/lib/services/booking-lots");
 const svc = await import("@/lib/services/supplier-requests");
-const registration = await import("@/lib/services/product-registration");
 const requestProduct = await import("@/lib/services/supplier-request-product");
 const inquiry = await import("@/lib/services/inquiry-order");
 const { approveSample } = await import("./helpers/sampling");
 type User = import("@/lib/db").User;
 
 let admin: User;
-let operator: User;
 let supplierA: User;
 
 const HEADER = [
@@ -117,12 +114,11 @@ const ROW = [
 beforeAll(async () => {
   const { users } = await seedDemo();
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
-  operator = users.find((u) => u.email === "operador@wellmix.com")!;
   supplierA = users.find((u) => u.email === "supplier.a@china.com")!;
 });
 
-describe("cópia de teste só no portal", () => {
-  it("cria produto e pedido no portal, sem Sankhya, e não mexe no original", async () => {
+describe("item só do portal", () => {
+  it("o pedido e as entregas nascem só do portal e nada vai ao Sankhya", async () => {
     const store = getStore();
     const lot = await lots.createBookingLotFromSheet(
       admin,
@@ -171,44 +167,26 @@ describe("cópia de teste só no portal", () => {
     const { setSetting } = await import("@/lib/settings");
     await setSetting("orderRecheckNcm", true);
     await setSetting("orderRecheckMoqLeadTime", true);
-    // Só o administrador (decisão D3 do dono, 21/12/2026): a equipe da
-    // Wellmix e o fornecedor são recusados, sem gravar nada.
-    const counts = async () =>
-      Promise.all(
-        (["supplier_requests", "products", "orders"] as const).map(
-          async (table) => (await store.list(table)).length,
-        ),
-      );
-    const rowsBefore = await counts();
-    for (const who of [operator, supplierA])
-      await expect(
-        registration.createPortalTestCopy(who, original.id),
-      ).rejects.toThrow("forbidden");
-    expect(await counts()).toEqual(rowsBefore);
-    const copy = await registration.createPortalTestCopy(admin, original.id);
-
-    // O original fica como estava: sem produto, sem pedido, mesma consulta.
-    const after = (await store.get("supplier_requests", original.id))!;
-    expect(after.productId ?? null).toBeNull();
-    expect(after.orderId ?? null).toBeNull();
-    expect(after.batchId).toBe(original.batchId);
-    expect(after.portalOnly ?? null).toBeNull();
-    expect(
-      (await store.get("booking_items", item.id))!.productId ?? null,
-    ).toBeNull();
-
-    // A cópia: consulta, produto e pedido marcados, nada no Sankhya.
-    const clone = (await store.get("supplier_requests", copy.requestId))!;
-    expect(clone.portalOnly).toBe(true);
-    expect(clone.number).not.toBe(original.number);
-    expect(clone.batchId).not.toBe(original.batchId);
-    expect(clone.productId).toBe(copy.productId);
-    expect(clone.orderId).toBe(copy.orderId);
-    const product = (await store.get("products", copy.productId))!;
-    expect(product.portalOnly).toBe(true);
-    expect(product.name.startsWith("[TESTE]")).toBe(true);
-    expect(product.sankhyaCode ?? null).toBeNull();
-    const order = (await store.get("orders", copy.orderId))!;
+    await store.update("supplier_requests", original.id, { portalOnly: true });
+    const lineId = (await store.list("product_lines"))[0].id;
+    const product = await requestProduct.createProductFromRequest(
+      admin,
+      original.id,
+      { name: "[TESTE] Porta condimento", lineId, itemIds: [] },
+    );
+    await store.update("products", product.id, { portalOnly: true });
+    const view = await inquiry.inquiryOrderView(admin, original.id);
+    const { createPurchaseOrder } =
+      await import("@/lib/services/purchase-order");
+    const created = await createPurchaseOrder(
+      admin,
+      [{ requestId: original.id, quantity: null }],
+      { importTerms: view?.terms ?? null, portalOnly: true },
+    );
+    const { spawnWaitingRounds } =
+      await import("@/lib/services/purchase-rounds");
+    await spawnWaitingRounds(admin, created.id);
+    const order = (await store.get("orders", created.id))!;
     expect(order.portalOnly).toBe(true);
     expect(order.importTerms).toBeTruthy();
     expect(order.sankhyaCode ?? null).toBeNull();
@@ -266,26 +244,9 @@ describe("cópia de teste só no portal", () => {
       value: "30",
     });
 
-    // O "Enviar ao Sankhya de novo" não envia a cópia.
+    // O "Enviar ao Sankhya de novo" não envia o pedido só do portal.
     const sent = await inquiry.sendOrderToSankhya(admin, order.id);
     expect(sent.status).toBe("off");
     expect(writes).toEqual([]);
-
-    // Cópia da cópia: recusada.
-    await expect(
-      registration.createPortalTestCopy(admin, clone.id),
-    ).rejects.toThrow("portal_test_of_test");
-
-    // O original segue pelo caminho normal: o item do book está livre.
-    const lineId = (await store.list("product_lines"))[0].id;
-    const real = await requestProduct.createProductFromRequest(
-      admin,
-      original.id,
-      { name: "Produto de verdade", lineId, itemIds: [] },
-    );
-    expect(real.portalOnly ?? null).toBeNull();
-    expect((await store.get("booking_items", item.id))!.productId).toBe(
-      real.id,
-    );
   });
 });
