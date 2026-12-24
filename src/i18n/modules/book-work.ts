@@ -82,6 +82,7 @@ export const pt = {
   "bookWork.selection.noLock":
     "Você não tem nenhum book travado. Aqui só aparecem os itens dos books travados para você: trave um book (ou um tipo de item) na lista de Books.",
   "bookWork.selection.goBooks": "Ir para os Books",
+  "bookWork.selection.noLockEmpty": "Nenhum book travado para você.",
   "bookWork.error.booking_not_locked_to_you":
     "Este item é de um book que não está travado para você. Trave o book na lista de Books para trabalhar nele.",
   "supplierRequests.error.booking_not_locked_to_you":
@@ -270,6 +271,7 @@ export const en: typeof pt = {
   "bookWork.selection.noLock":
     "You have no locked book. Only items of books locked for you show here: lock a book (or an item type) on the Books list.",
   "bookWork.selection.goBooks": "Go to Books",
+  "bookWork.selection.noLockEmpty": "No book locked for you.",
   "bookWork.error.booking_not_locked_to_you":
     "This item belongs to a book that is not locked for you. Lock the book on the Books list to work on it.",
   "supplierRequests.error.booking_not_locked_to_you":
@@ -448,6 +450,7 @@ export const zh: typeof pt = {
   "bookWork.selection.noLock":
     "您没有锁定任何 Book。这里只显示锁定给您的 Book 中的产品：请在 Book 列表中锁定一个 Book（或一个产品类型）。",
   "bookWork.selection.goBooks": "前往 Book 列表",
+  "bookWork.selection.noLockEmpty": "没有锁定给您的 Book。",
   "bookWork.error.booking_not_locked_to_you":
     "该产品所属的 Book 未锁定给您。请在 Book 列表中锁定该 Book 后再处理。",
   "supplierRequests.error.booking_not_locked_to_you":

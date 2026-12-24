@@ -254,7 +254,7 @@ export function PageHeader({
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
-  /** Cabeçalho baixo (telas em grade, como a Estratégia de compra). */
+  /** Cabeçalho baixo (a ficha do Cadastro de produto). */
   dense?: boolean;
 }) {
   return (

@@ -399,6 +399,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // itens dele aparecem.
   await page.goto(`/app/booking/selection?q=${encodeURIComponent(TAG)}`);
   await expect(page.locator("[data-selection-no-lock]")).toBeVisible();
+  await expect(page.getByText("Nenhum book travado para você.")).toBeVisible();
   await expect(page.locator("[data-selection-item]")).toHaveCount(0);
   await page.goto("/app/booking");
   await page
