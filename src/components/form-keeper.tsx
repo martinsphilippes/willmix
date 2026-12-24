@@ -7,6 +7,7 @@ import {
   DRAFT_RESTORE_EVENT,
   applyFormValues,
   collectFormValues,
+  draftLabelKey,
   formFieldKeys,
   type FormValues,
 } from "./form-values";
@@ -20,7 +21,8 @@ import {
  *   valores dele e qual é ele na página;
  * - se a tela volta com `?error=`, devolve os valores ao mesmo formulário (a
  *   ação que dá erro recarrega a tela, e os campos voltavam em branco);
- * - o campo em que a pessoa já mexeu de novo fica como ela deixou;
+ * - o campo em que a pessoa já mexeu de novo fica como ela deixou, também o
+ *   que ela corrigiu enquanto a resposta do envio não chegava;
  * - se a tela volta sem erro, apaga o que guardou.
  *
  * Fora: arquivo e senha (nunca são guardados), filtros (method=get), as
@@ -118,6 +120,31 @@ export function submittedForm(): HTMLFormElement | null {
   return last ? findForm(last) : null;
 }
 
+/**
+ * O que a pessoa mudou no formulário depois de enviar. A volta quase sempre
+ * troca o formulário por um novo, em branco; o antigo, já fora da tela, ainda
+ * tem o que ela digitou. A opção e o escolhido da busca não avisam em todos os
+ * campos que mudam: valem os diferentes do enviado (`sent`; sem ele, só o que
+ * ela mexeu).
+ */
+function retypedIn(
+  form: HTMLFormElement,
+  touched: ReadonlySet<EventTarget>,
+  sent: FormValues | null,
+): FormValues {
+  const now = collectFormValues(form);
+  const out: FormValues = {};
+  for (const [el, key] of formFieldKeys(form)) {
+    const follows = el.type === "hidden" || el.type === "radio";
+    if (!touched.has(el) && !(follows && sent && now[key] !== sent[key]))
+      continue;
+    out[key] = now[key];
+    const label = draftLabelKey(key);
+    if (label in now) out[label] = now[label];
+  }
+  return out;
+}
+
 export function FormKeeper({ userId }: { userId: string }) {
   const pathname = usePathname();
   const query = useSearchParams();
@@ -128,30 +155,31 @@ export function FormKeeper({ userId }: { userId: string }) {
   /** Os campos mexidos desde o último envio. */
   const touched = useRef(new Set<EventTarget>());
   /**
-   * O que a pessoa digitou entre o envio e a limpeza do formulário pelo React
-   * (no aparelho lento, a tela volta antes dela): a limpeza apagaria.
+   * O formulário enviado, até a tela voltar. `values` some depois que o React
+   * o limpa: daí em diante, o diferente do enviado não é mais a pessoa.
    */
-  const retyped = useRef<FormValues>({});
+  const sent = useRef<{
+    form: HTMLFormElement;
+    values: FormValues | null;
+    retyped: FormValues;
+  } | null>(null);
 
   useEffect(() => {
     const onTouch = (event: Event) => {
       if (event.target && !restoring.on) touched.current.add(event.target);
     };
-    const onSubmit = () => {
-      touched.current.clear();
-      retyped.current = {};
-    };
-    // O React limpa o formulário depois do envio: nada mais está mexido, e o
-    // que foi digitado nesse meio-tempo volta com o resto. O evento chega
-    // antes de os campos serem limpos.
+    const onSubmit = () => touched.current.clear();
+    // Quando o formulário fica na tela, o React o limpa depois do envio: nada
+    // mais está mexido, e o que foi digitado nesse meio-tempo volta com o
+    // resto. O evento chega antes de os campos serem limpos.
     const onReset = (event: Event) => {
-      const form = event.target;
-      if (form instanceof HTMLFormElement && touched.current.size) {
-        const now = collectFormValues(form);
-        for (const [el, key] of formFieldKeys(form)) {
-          if (!touched.current.has(el)) continue;
-          retyped.current[key] = now[key];
-        }
+      const was = sent.current;
+      if (was && was.form === event.target) {
+        Object.assign(
+          was.retyped,
+          retypedIn(was.form, touched.current, was.values),
+        );
+        was.values = null;
       }
       touched.current.clear();
     };
@@ -178,6 +206,7 @@ export function FormKeeper({ userId }: { userId: string }) {
       const values = form.hasAttribute(DRAFT_GUARDED_ATTR)
         ? null
         : collectFormValues(form);
+      sent.current = values ? { form, values, retyped: {} } : null;
       const last: LastSubmit = {
         user: userId,
         path: location.pathname,
@@ -198,18 +227,26 @@ export function FormKeeper({ userId }: { userId: string }) {
   useEffect(() => {
     const last = readLast();
     if (!last || last.user !== userId || !last.values) return;
-    const { values: sent } = last;
+    const { values: submitted } = last;
     // O que foi devolvido, ou o envio que deu certo, não volta de novo; qual
     // formulário era continua guardado, para o aviso levar ao campo dele.
     writeLast({ ...last, values: null });
-    if (!error) return;
+    if (!error) {
+      sent.current = null;
+      return;
+    }
     let second = 0;
     // Depois do primeiro efeito dos campos com estado próprio.
     const first = window.setTimeout(() => {
       const form = findForm(last);
       if (!form) return;
-      const values = { ...sent, ...retyped.current };
-      retyped.current = {};
+      const was = sent.current;
+      sent.current = null;
+      const values = {
+        ...submitted,
+        ...was?.retyped,
+        ...(was ? retypedIn(was.form, touched.current, was.values) : null),
+      };
       // O que a própria devolução preenche não é a pessoa mexendo.
       quietly(() =>
         form.dispatchEvent(
