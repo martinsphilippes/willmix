@@ -1126,7 +1126,6 @@ export default async function PurchaseStrategyPage({
       <PageHeader
         title={t("strategy.title")}
         subtitle={t("strategy.subtitle")}
-        dense
       />
       <ActionError t={t}>{errorText}</ActionError>
       {typeof chosen === "string" ? (

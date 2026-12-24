@@ -1560,9 +1560,11 @@ export default async function BookingSelectionPage({
               </>
             ) : (
               <Empty>
-                {filtered
-                  ? t("supplierRequests.selection.empty")
-                  : t("supplierRequests.selection.noItems")}
+                {!booksSupervisor && !myLocks.length
+                  ? t("bookWork.selection.noLockEmpty")
+                  : filtered
+                    ? t("supplierRequests.selection.empty")
+                    : t("supplierRequests.selection.noItems")}
               </Empty>
             )
           ) : tab === "selection" ? (
