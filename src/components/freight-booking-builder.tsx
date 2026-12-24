@@ -67,15 +67,19 @@ export function FreightBookingBuilder({
     () => bookingPlan(chosen, capacityCbm, maxWeightKg),
     [chosen, capacityCbm, maxWeightKg],
   );
-  // Dividir em duas ou mais solicitações: aberta sozinha quando o plano dos
-  // marcados não fecha numa só.
+  // Os containers de cada solicitação: aberta sozinha quando os marcados não
+  // fecham inteiros numa só. O que não enche container fica na fila.
   const possible = splittableContainers(chosen, capacityCbm);
-  const canSplit = possible >= 2 && chosen.every((r) => r.units.length > 0);
+  const canSplit =
+    possible >= (plan.ok ? 2 : 1) && chosen.every((r) => r.units.length > 0);
   const [wantSplit, setWantSplit] = useState<boolean | null>(null);
   const splitting = canSplit && (wantSplit ?? !plan.ok);
   const proposed = useMemo(
-    () => (splitting ? defaultSizes(chosen, capacityCbm, maxWeightKg) : []),
-    [splitting, chosen, capacityCbm, maxWeightKg],
+    () =>
+      splitting
+        ? defaultSizes(chosen, capacityCbm, maxWeightKg, plan.ok ? 2 : 1)
+        : [],
+    [splitting, chosen, capacityCbm, maxWeightKg, plan.ok],
   );
   const [typedSizes, setTypedSizes] = useState<number[] | null>(null);
   const sizes = typedSizes ?? proposed;
@@ -337,7 +341,7 @@ export function FreightBookingBuilder({
           disabled={splitting ? !splitReady : !plan.ok}
           data-freight-save=""
         >
-          {splitting
+          {splitting && sizes.length > 1
             ? fillText(texts.splitSave, { n: sizes.length })
             : texts.save}
         </Button>

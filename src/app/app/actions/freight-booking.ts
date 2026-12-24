@@ -34,22 +34,24 @@ export async function saveFreightBookingAction(form: FormData) {
       ? ID.parse(str(form, "logisticsId"))
       : null;
     const notes = field(form, "notes", z.string().max(2000));
-    // Dividir em duas ou mais solicitações: os containers de cada uma.
+    // Os containers de cada solicitação; o que não enche fica na fila.
     const sizes = form.getAll("splitContainers").map(Number);
     if (sizes.length) {
       const { saveSplitBookings } =
         await import("@/lib/services/freight-split");
-      await saveSplitBookings(user, {
+      const drafts = await saveSplitBookings(user, {
         orderIds,
         sizes: z
           .array(z.number().int().min(1).max(MAX_BOOKING_CONTAINERS))
-          .min(2)
+          .min(1)
           .max(MAX_SPLIT_BOOKINGS)
           .parse(sizes),
         logisticsId,
         notes,
       });
-      return `${BASE}?tab=list&done=split`;
+      return drafts.length === 1
+        ? `${BASE}/${drafts[0].id}?done=saved`
+        : `${BASE}?tab=list&done=split`;
     }
     const { saveSeaBooking } = await import("@/lib/services/freight-booking");
     const saved = await saveSeaBooking(user, { orderIds, logisticsId, notes });
