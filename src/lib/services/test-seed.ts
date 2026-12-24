@@ -22,7 +22,7 @@ import {
   TEST_FILE_MIME,
   type TestFileKind,
 } from "@/lib/test-seed/files";
-import { isLogTable, isTestId } from "@/lib/test-seed/ids";
+import { isLogTable, isSystemTable, isTestId } from "@/lib/test-seed/ids";
 import { audit } from "./audit";
 
 /*
@@ -185,7 +185,13 @@ const markColumns = (table: TableName) => [
 async function wipe(store: Store): Promise<void> {
   if (!store.removeTestRows) throw new TestSeedError("test_seed_store");
   let files: string[] = [];
-  await pool(Object.keys(TABLES) as TableName[], async (table) => {
+  // As tabelas do sistema nunca levam a marca; varrer a cópia do Sankhya
+  // (750 mil linhas) estourava o limite de tempo do banco. Só as
+  // configurações entram: guardam o que cada cadeia já liberou.
+  const marked = (Object.keys(TABLES) as TableName[]).filter(
+    (t) => t === "settings" || !isSystemTable(t),
+  );
+  await pool(marked, async (table) => {
     const keys = await store.removeTestRows!(table, markColumns(table)).catch(
       (error: unknown) => {
         // Tabela do esquema ainda não publicada: nada a apagar.

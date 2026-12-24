@@ -35,7 +35,7 @@ A Agência só pega um trabalho por login (docs/AGENCY_POOL.md). Os que já nasc
 - **O retrato** (`src/lib/test-seed/snapshot.data.ts`, gerado): as situações de `tests/unit/test-seed/scenarios.ts` são montadas pelos próprios serviços do portal, em memória, e guardadas prontas. A restauração só apaga e grava.
 - **A restauração** (`src/lib/services/test-seed.ts`, cron `/api/jobs/test-seed`):
   - uma por vez, com trava;
-  - apaga as linhas com id `tst-…` e os registros (Auditoria, avisos, leituras) que apontam para elas;
+  - apaga as linhas com id `tst-…` e os registros (Auditoria, avisos, leituras) que apontam para elas. As tabelas do sistema (a cópia do Sankhya, as traduções) ficam de fora, menos `settings`, que guarda as liberações: varrer a cópia do Sankhya parou a primeira carga por tempo, em 24/12/2026;
   - apaga os arquivos enviados nos testes, menos os que um documento de verdade também usa;
   - grava o retrato com as datas trazidas para hoje e refaz os resumos.
 

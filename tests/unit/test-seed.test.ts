@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 import { TABLES, type TableName, type User } from "@/lib/db/schema";
 import {
+  isSystemTable,
   isTestId,
   newTestId,
   readTestMarks,
@@ -312,6 +313,17 @@ describe("restaurar e desligar", () => {
         (s) => s.key.startsWith("testSeed.released."),
       ),
     ).toEqual([]);
+  });
+
+  it("a limpeza não varre as tabelas do sistema (a cópia do Sankhya é enorme)", async () => {
+    const swept = vi.spyOn(raw(), "removeTestRows");
+    expect(await seed.restoreTestSeed(admin)).toMatchObject({ ok: true });
+    const names = swept.mock.calls.map(([table]) => table);
+    swept.mockRestore();
+    expect(names).toContain("orders");
+    expect(names).toContain("documents");
+    // Só as configurações: guardam as liberações das cadeias.
+    expect(names.filter(isSystemTable)).toEqual(["settings"]);
   });
 
   it("duas ao mesmo tempo: a segunda é recusada", async () => {
