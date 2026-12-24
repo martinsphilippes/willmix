@@ -27,7 +27,7 @@ const SHIP_BOOKING: string[] = [
   "milestone.booking",
   // Visão geral da Control Tower dos marcos 11 a 13 (fase 4d): a mesma reserva.
   "milestone.bucket.shipping",
-  // Solicitação de Booking ao agente de carga (dono, 21/12/2026;
+  // Solicitação de Container ao agente de carga (dono, 21/12/2026;
   // docs/FREIGHT_BOOKING.md): a mesma reserva no navio.
   "importFlow.error.freight_booking_required",
   // Dados do pedido para o booking (dono, 21/12/2026): a reserva no navio
@@ -39,12 +39,12 @@ const SHIP_BOOKING: string[] = [
   "orderShipping.notify.sent.subject",
   "orderShipping.notify.returned.subject",
   "importFlow.shippingSummary",
-  // Ações da Solicitação de Booking e da validação dos dados para o booking
+  // Ações da Solicitação de Container e da validação dos dados para o booking
   // (dono, 23/12/2026; docs/EQUIPE_ACESSOS.md, seção 18).
   "action.freightBooking.manage",
   "action.desc.freightBooking.manage",
   "action.desc.inspection.validate",
-  // As Famílias separam a Solicitação de Booking (dono, 23/12/2026).
+  // As Famílias separam a Solicitação de Container (dono, 23/12/2026).
   "registry.page.family.subtitle",
   "familyRules.nameEnHint",
   "familyRules.map.hint",
@@ -60,7 +60,7 @@ const SHIP_BOOKING_PREFIXES = [
   "tasks.group.freight_booking",
   // Adiantar a produção para completar o container do booking.
   "freightAdvance.",
-  // O agente de carga responde a Solicitação de Booking.
+  // O agente de carga responde a Solicitação de Container.
   "freightAnswer.",
   "tasks.group.freight_answer",
 ];

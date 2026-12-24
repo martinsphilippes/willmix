@@ -78,6 +78,7 @@ export type NcmDeskLabels = Record<
   | "sourceMatch"
   | "li"
   | "liKeep"
+  | "priceKg"
   | "liNo"
   | "liPre"
   | "liPost"
@@ -223,6 +224,7 @@ export function NcmDesk({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [ncm, setNcm] = useState("");
   const [li, setLi] = useState("");
+  const [price, setPrice] = useState("");
   const [message, setMessage] = useState<{
     tone: "ok" | "error";
     text: string;
@@ -340,7 +342,7 @@ export function NcmDesk({
         text: fill(L.tooMany, { n: MAX_APPLY }),
       });
     startSaving(async () => {
-      const result = await applyNcmDeskAction(ids, ncm, li);
+      const result = await applyNcmDeskAction(ids, ncm, li, price);
       if (!result.ok) {
         setMessage({ tone: "error", text: result.message });
         return;
@@ -349,6 +351,7 @@ export function NcmDesk({
       setPicked(new Set());
       setNcm("");
       setLi("");
+      setPrice("");
       router.refresh();
     });
   };
@@ -446,6 +449,18 @@ export function NcmDesk({
             <option value="pre">{L.liPre}</option>
             <option value="post">{L.liPost}</option>
           </Select>
+        </label>
+        {/* Preço/kg da mercadoria (dono, 24/12/2026): vai para o produto. */}
+        <label className="flex flex-col gap-0.5 text-xs text-zinc-600">
+          {L.priceKg}
+          <Input
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            inputMode="decimal"
+            maxLength={12}
+            className="w-28"
+            data-ncm-price-kg
+          />
         </label>
         <Button type="button" onClick={apply} disabled={saving} data-ncm-apply>
           {saving ? L.pending : L.apply}
@@ -716,6 +731,14 @@ export function NcmDesk({
                               data-ncm-row-li={r.importLicense ?? ""}
                             >
                               {L.li}: {liText(L, r.importLicense)}
+                            </span>
+                          ) : null}
+                          {r.pricePerKg ? (
+                            <span className="block text-[11px] text-zinc-600">
+                              {L.priceKg}:{" "}
+                              {r.pricePerKg.toLocaleString(intl, {
+                                maximumFractionDigits: 4,
+                              })}
                             </span>
                           ) : null}
                         </span>

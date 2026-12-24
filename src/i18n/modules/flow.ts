@@ -269,9 +269,9 @@ export const pt = {
   "flow.inquiryOrder.title": "Criar pedido da Pre-order nº {n}",
   "flow.inquiryOrder.detail":
     "Todos os itens decididos e cadastrados ({items} prontos): confira e crie o pedido",
-  "flow.bookingSelection.title": "Pedido #{n} na Seleção de Booking",
+  "flow.bookingSelection.title": "Pedido #{n} na Solicitação de Container",
   "flow.bookingSelection.detail":
-    "Espera a Solicitação de Booking ser enviada ao agente de carga",
+    "Espera a solicitação ser enviada ao agente de carga",
   "flow.receiving.title": "Recebimento do pedido #{n}",
   "flow.receiving.storage":
     "Descarga no CD: lacre, fotos, checklist e contagem por SKU",
@@ -378,9 +378,9 @@ export const pt = {
   "flow.step.production.production": "Produção",
   "flow.help.production.production":
     "Acompanhamento da produção: follows e ETD.",
-  "flow.step.production.booking-selection": "Seleção de Booking",
+  "flow.step.production.booking-selection": "Solicitação de Container",
   "flow.help.production.booking-selection":
-    "As inspeções aprovadas esperam aqui até a Solicitação de Booking ser enviada ao agente de carga.",
+    "As inspeções aprovadas esperam aqui até a solicitação ser enviada ao agente de carga.",
   "flow.step.production.booking": "Booking",
   "flow.help.production.booking": "Booking com a marítima.",
   "flow.step.production.logistics": "Logística",
@@ -745,9 +745,9 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.inquiryOrder.title": "Create the order for Pre-order no. {n}",
   "flow.inquiryOrder.detail":
     "All items decided and registered ({items} ready): review and create the order",
-  "flow.bookingSelection.title": "Order #{n} in Booking selection",
+  "flow.bookingSelection.title": "Order #{n} in Container Request",
   "flow.bookingSelection.detail":
-    "Waiting for the booking request to be sent to the freight forwarder",
+    "Waiting for the request to be sent to the freight forwarder",
   "flow.receiving.title": "Receiving for order #{n}",
   "flow.receiving.storage":
     "Unloading at the DC: seal, photos, checklist and count per SKU",
@@ -853,9 +853,9 @@ export const en: Record<keyof typeof pt, string> = {
     "Sample pickup, shipping to Brazil and to the agency in China, real photos and return.",
   "flow.step.production.production": "Production",
   "flow.help.production.production": "Production follow-up: follows and ETD.",
-  "flow.step.production.booking-selection": "Booking selection",
+  "flow.step.production.booking-selection": "Container Request",
   "flow.help.production.booking-selection":
-    "Approved inspections wait here until the booking request is sent to the freight forwarder.",
+    "Approved inspections wait here until the container request is sent to the freight forwarder.",
   "flow.step.production.booking": "Booking",
   "flow.help.production.booking": "Booking with the shipping line.",
   "flow.step.production.logistics": "Logistics",
@@ -1203,8 +1203,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.inquiryOrder.title": "创建 Pre-order {n} 号的订单",
   "flow.inquiryOrder.detail":
     "所有商品已决定并登记（{items} 个就绪）：检查并创建订单",
-  "flow.bookingSelection.title": "订单 #{n} 在订舱选单",
-  "flow.bookingSelection.detail": "等待订舱申请发送给货代",
+  "flow.bookingSelection.title": "订单 #{n} 在集装箱申请",
+  "flow.bookingSelection.detail": "等待集装箱申请发送给货代",
   "flow.receiving.title": "订单 #{n} 收货",
   "flow.receiving.storage": "配送中心卸货：铅封、照片、检查表和按 SKU 清点",
   "flow.receiving.return": "设备交接单、还柜和收货结单",
@@ -1304,9 +1304,9 @@ export const zh: Record<keyof typeof pt, string> = {
     "样品提取、寄往巴西和中国代理、实拍照片及退回。",
   "flow.step.production.production": "生产",
   "flow.help.production.production": "生产跟进：跟单和 ETD。",
-  "flow.step.production.booking-selection": "订舱选单",
+  "flow.step.production.booking-selection": "集装箱申请",
   "flow.help.production.booking-selection":
-    "验货通过的货物在此等待，直到订舱申请发送给货代。",
+    "验货通过的货物在此等待，直到集装箱申请发送给货代。",
   "flow.step.production.booking": "订舱",
   "flow.help.production.booking": "向船公司订舱。",
   "flow.step.production.logistics": "物流",

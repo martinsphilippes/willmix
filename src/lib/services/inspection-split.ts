@@ -37,7 +37,7 @@ import { notify, notifyWellmix } from "./notifications";
  */
 
 /** Quem age quando a Inspeção conclui sem um login (passada do sistema). */
-const SYSTEM_USER = {
+export const SYSTEM_USER = {
   id: "system",
   role: "admin",
   partyId: null,
@@ -256,7 +256,7 @@ interface PartOf {
 /**
  * O pedido da parte inspecionada: o mesmo do original, só com o inspecionado.
  * `original` é de onde o estado se copia: o pedido ou, na divisão entre
- * solicitações de booking, a inspeção dividida. Volta também o item novo de
+ * solicitações de container, a inspeção dividida. Volta também o item novo de
  * cada item dele.
  */
 async function createSplitOrder(
@@ -508,7 +508,7 @@ export type DivisionLoad = Readonly<Record<string, number>>;
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /**
- * Divide uma inspeção já aprovada entre solicitações de booking (dono,
+ * Divide uma inspeção já aprovada entre solicitações de container (dono,
  * 23/12/2026; docs/FREIGHT_BOOKING.md, seção 8): cada carga vira uma parte
  * dela, com as caixas, as peças, as cores e os totais da carga. A Inspeção 1
  * fica 1A e 1B. Não cria pedido, não muda o pedido nem vai ao Sankhya.
@@ -639,7 +639,7 @@ export async function divideInspection(
     "order.inspection_divided",
     "order",
     root.id,
-    `Pedido #${root.number}: a Inspeção ${own ? inspectionTag(source) : nth} foi dividida entre solicitações de booking em ${loads.length} partes (${loads.map((l) => `${count(l)} caixas`).join(", ")})`,
+    `Pedido #${root.number}: a Inspeção ${own ? inspectionTag(source) : nth} foi dividida entre solicitações de container em ${loads.length} partes (${loads.map((l) => `${count(l)} caixas`).join(", ")})`,
   );
   return out;
 }
@@ -742,7 +742,7 @@ async function reopenOriginal(original: Order) {
       status: "draft",
       cartons: {},
       totals: null,
-      // O local, os portos, o contato e a carga perigosa ficam como estão; a
+      // O local, os portos e o contato ficam como estão; a
       // validação é das caixas desta inspeção.
       review: {},
       colorPieces: null,

@@ -48,8 +48,8 @@ const KPI_TABLES = new Set<TableName>([
   "containers",
   "container_items",
   "settings",
-  // Solicitação de Booking e os dados do pedido para o booking: a pendência
-  // pronta "Montar a Solicitação de Booking" (docs/FREIGHT_BOOKING.md).
+  // Solicitação de Container e os dados do pedido para o booking: a pendência
+  // pronta "Montar a Solicitação de Container" (docs/FREIGHT_BOOKING.md).
   "freight_bookings",
   "freight_advances",
   "order_shipping",
@@ -149,7 +149,7 @@ export function noteWrite(
     if (typeof orderId !== "string" || !orderId) return;
     pending.orders.add(orderId);
   } else if (table === "freight_bookings") {
-    // Solicitação de Booking: enviada, os pedidos dela passam da Seleção de
+    // Solicitação de Container: enviada, os pedidos dela passam da Seleção de
     // Booking para o Booking; cancelada ou devolvida, voltam.
     const ids = (row as { orderIds?: unknown } | null)?.orderIds;
     if (Array.isArray(ids))

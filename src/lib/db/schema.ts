@@ -484,7 +484,7 @@ export const PHOTO_SANKHYA_STATUSES = [
   "not_applicable",
 ] as const;
 export type PhotoSankhyaStatus = (typeof PHOTO_SANKHYA_STATUSES)[number];
-/** Solicitação de Booking (docs/FREIGHT_BOOKING.md). */
+/** Solicitação de Container (docs/FREIGHT_BOOKING.md). */
 export const FREIGHT_BOOKING_MODES = ["sea", "air"] as const;
 export type FreightBookingMode = (typeof FREIGHT_BOOKING_MODES)[number];
 export const FREIGHT_BOOKING_STATUSES = ["draft", "sent", "cancelled"] as const;
@@ -1240,6 +1240,14 @@ export interface Product extends BaseRow {
   dun14Inner?: string | null;
   /** Licença de importação (LI), do Cadastrar produto (docs/ORDER_SIGNATURE.md, 2e). */
   importLicense?: ImportLicense | null;
+  /**
+   * Preço/kg (USD) da mercadoria, dado pelo despachante (dono, 24/12/2026;
+   * docs/FREIGHT_BOOKING.md): vezes o peso líquido, é o valor da invoice da
+   * Solicitação de Container. Não é o preço de compra.
+   */
+  pricePerKg?: number | null;
+  pricePerKgAt?: string | null;
+  pricePerKgByUserId?: string | null;
   masterGrossWeightKg?: number | null;
   masterNetWeightKg?: number | null;
   /** Última sincronização com o Sankhya (docs/SANKHYA.md, fase 3). Alterado depois = pendente. */
@@ -1670,7 +1678,7 @@ export interface Order extends BaseRow {
   splitOfOrderId?: string | null;
   inspectionPart?: number | null;
   /**
-   * "1A", "1B": a inspeção dividida entre duas solicitações de booking
+   * "1A", "1B": a inspeção dividida entre duas solicitações de container
    * (docs/FREIGHT_BOOKING.md, seção 8). Vazio = o nome é a vez dela.
    */
   inspectionLabel?: string | null;
@@ -3630,8 +3638,8 @@ export interface OrderShipping extends BaseRow {
   contactEmail?: string | null;
   contactPhone?: string | null;
   /**
-   * Carga perigosa (dono, 22/12/2026): o Supplier diz; se não disser, a
-   * Wellmix diz na validação.
+   * Carga perigosa informada até 24/12/2026. Sem uso: vale a pilha ou
+   * bateria do cadastro do produto (docs/FREIGHT_BOOKING.md).
    */
   dangerousGoods?: boolean | null;
   /** Pedido de compra: caixas de cada produto (chave: item que é a linha). */
@@ -4258,7 +4266,7 @@ export interface BookingLotSheetFile {
  * trava vence e o pedido volta ao bolsão. A linha nunca é apagada: é o
  * histórico de quem trabalhou o pedido.
  */
-/** Uma linha (produto de um pedido) da Solicitação de Booking. */
+/** Uma linha (produto de um pedido) da Solicitação de Container. */
 export interface FreightBookingLine {
   orderId: string;
   orderNumber: number;
@@ -4271,9 +4279,36 @@ export interface FreightBookingLine {
 }
 
 /**
+ * Uma linha do espelho do packing list (dono, 24/12/2026;
+ * docs/FREIGHT_BOOKING.md): cada produto da solicitação, sem juntar as
+ * variações. Guardado no envio, como a ficha.
+ */
+export interface FreightPackingRow {
+  orderId: string;
+  /** O número a mostrar ("10000024-1" na inspeção parcial). */
+  orderCode: string;
+  itemId: string;
+  productId: string | null;
+  code: string | null;
+  name: string;
+  /** A cor ou variação, quando o item tem mais de uma. */
+  variation: string | null;
+  photoId: string | null;
+  pieces: number;
+  cartons: number | null;
+  netKg: number | null;
+  grossKg: number | null;
+  cbm: number | null;
+  /** Produto com pilha ou bateria no cadastro. */
+  battery: boolean;
+  /** Preço/kg (USD) do cadastro no envio; sem ele, vale o de agora. */
+  pricePerKg: number | null;
+}
+
+/**
  * A ficha "Booking Request" (dono, 22/12/2026; docs/FREIGHT_BOOKING.md): o
  * que vai ao agente de carga, uma por solicitação. Montada na hora no
- * rascunho e guardada no envio. Nunca leva preço nem valor.
+ * rascunho e guardada no envio. Nunca leva o preço de compra.
  */
 export interface FreightBookingSheet {
   /** Os números; na inspeção parcial, "10000024-1" (`orderCode`). */
@@ -4297,11 +4332,12 @@ export interface FreightBookingSheet {
   destinationPort: string | null;
   /** As inspeções estão aprovadas. */
   inspected: boolean;
+  /** Algum produto tem pilha ou bateria no cadastro (dono, 24/12/2026). */
   dangerousGoods: boolean | null;
 }
 
 /**
- * Solicitação de Booking (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md): as
+ * Solicitação de Container (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md): as
  * inspeções aprovadas de um mesmo Supplier, local de envio, porto de destino
  * e categoria num pedido de reserva ao agente de carga, de 1 a 5 containers
  * inteiros com pelo menos 98% cada (marítimo). O portal fecha e envia
@@ -4326,6 +4362,8 @@ export interface FreightBooking extends BaseRow {
   autoReason?: string | null;
   /** A ficha como foi ao agente (gravada no envio). */
   sheet?: FreightBookingSheet | null;
+  /** O espelho do packing list como foi ao agente (gravado no envio). */
+  packing?: FreightPackingRow[] | null;
   /** Agente de carga (parceiro) que recebe a solicitação. */
   logisticsId: string | null;
   containerCode: string | null;
@@ -4346,8 +4384,18 @@ export interface FreightBooking extends BaseRow {
   answerDueAt?: string | null;
   /** O aviso de atraso da resposta já saiu. */
   overdueNotifiedAt?: string | null;
-  /** O que o agente reservou: armador, navio e viagem (aéreo: companhia e voo). */
+  /**
+   * O que o agente reservou, em campos separados (dono, 24/12/2026): armador,
+   * navio e viagem; no aéreo, a companhia e o voo. As respostas de antes têm
+   * tudo em `vessel`.
+   */
+  carrier?: string | null;
   vessel?: string | null;
+  voyage?: string | null;
+  /** Os documentos que o agente carrega com o booking, os três obrigatórios. */
+  packingListDocumentId?: string | null;
+  invoiceDocumentId?: string | null;
+  blDocumentId?: string | null;
   /** Saída, chegada e limite para entregar a carga (dias ISO), só informação. */
   vesselEtd?: string | null;
   vesselEta?: string | null;
@@ -4610,6 +4658,8 @@ export interface BookingItem extends BaseRow {
    * "no", "pre" (antes do embarque) ou "post" (depois). Nulo = não informada.
    */
   importLicense?: ImportLicense | null;
+  /** Preço/kg (USD) dito com o NCM; vai para o produto no cadastro. */
+  pricePerKg?: number | null;
   /**
    * Item trabalhado na Seleção de itens (dono, 23/11/2026): entrou numa
    * escolha de grupo gravada ou numa solicitação ao fornecedor (como
@@ -5273,7 +5323,7 @@ export interface ProductFamilyRow extends BaseRow {
 /**
  * Família do portal (dono, 23/12/2026; docs/PARTNER_FAMILIES.md): agrega uma
  * ou mais Categorias do grupo do Sankhya (`product_families`) e é o que a
- * TS, o book, a Pre-order, o cadastro do parceiro e a Solicitação de Booking
+ * TS, o book, a Pre-order, o cadastro do parceiro e a Solicitação de Container
  * usam. As regras (checklist, certificações, IA, agência e divisão) ficam
  * nela e valem para os produtos dos grupos das categorias dela.
  */
@@ -6532,6 +6582,9 @@ export const TABLES: Record<TableName, TableDef> = {
       innerBoxHeightCm: float(),
       dun14Master: str(20),
       importLicense: enumOf(IMPORT_LICENSES, false),
+      pricePerKg: float(),
+      pricePerKgAt: datetime(),
+      pricePerKgByUserId: id(false),
       dun14Inner: str(20),
       masterGrossWeightKg: float(),
       masterNetWeightKg: float(),
@@ -8431,7 +8484,7 @@ export const TABLES: Record<TableName, TableDef> = {
     ],
   },
   freight_bookings: {
-    label: "Solicitações de Booking (reserva ao agente de carga)",
+    label: "Solicitações de Container (reserva ao agente de carga)",
     columns: {
       number: int(true),
       mode: enumOf(FREIGHT_BOOKING_MODES),
@@ -8444,6 +8497,7 @@ export const TABLES: Record<TableName, TableDef> = {
       cargoReadyAt: str(10),
       autoReason: str(20),
       sheet: json(),
+      packing: jsonLarge(),
       logisticsId: id(false),
       containerCode: str(20),
       containers: int(),
@@ -8459,7 +8513,12 @@ export const TABLES: Record<TableName, TableDef> = {
       cancelledByUserId: id(false),
       answerDueAt: datetime(),
       overdueNotifiedAt: datetime(),
+      carrier: str(200),
       vessel: str(200),
+      voyage: str(60),
+      packingListDocumentId: id(false),
+      invoiceDocumentId: id(false),
+      blDocumentId: id(false),
       vesselEtd: str(10),
       vesselEta: str(10),
       cargoCutoffAt: str(10),
@@ -8646,6 +8705,7 @@ export const TABLES: Record<TableName, TableDef> = {
       ncmAt: datetime(),
       ncmByUserId: id(false),
       importLicense: enumOf(IMPORT_LICENSES, false),
+      pricePerKg: float(),
       workedAt: datetime(),
       workedByUserId: id(false),
       sheetSupplier: str(160),

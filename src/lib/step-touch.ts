@@ -410,9 +410,9 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
     "Lista antiga de pedidos (cliente e parceiros sem o passo Pedidos; a agência vai ao passo Artwork)",
   "orders/calendar/page.tsx": "Calendário das entregas (só consulta)",
   "production/booking-requests/page.tsx":
-    "Seleção de Booking: a fila para montar e a lista (o 1º acesso conta no pedido no passo Booking)",
+    "Solicitação de Container: a fila para montar e a lista (o 1º acesso conta no pedido no passo Booking)",
   "production/booking-requests/[id]/page.tsx":
-    "Uma Solicitação de Booking: os pedidos abrem no passo Booking, onde conta o 1º acesso",
+    "Uma Solicitação de Container: os pedidos abrem no passo Booking, onde conta o 1º acesso",
   "orders/agency-pool/page.tsx":
     "Endereço antigo do bolsão: só leva ao passo Artwork",
   "orders/agency-pool/photo/[id]/page.tsx":

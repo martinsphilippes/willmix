@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
- * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
+ * Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
  * pedido inspecionado entra no Booking com a ação da Wellmix, que junta os
  * pedidos de um Supplier, porto e família em containers cheios e envia ao
  * agente de carga; só então o agente faz o booking, de todos de uma vez. A
@@ -18,11 +18,12 @@ type User = import("@/lib/db").User;
 type Order = import("@/lib/db").Order;
 
 let admin: User;
+let supplier: User;
 let agent: User;
 let agentPartyId: string;
 let productId: string;
 
-/** O documento do booking (Freight Reference) que o agente anexa. */
+/** Um dos documentos que o agente carrega com o booking. */
 async function bookingDocument(user: User, orderId: string) {
   const { uploadDocument } = await import("@/lib/services/documents");
   const doc = await uploadDocument(
@@ -34,6 +35,22 @@ async function bookingDocument(user: User, orderId: string) {
   );
   return doc.id;
 }
+
+/** Packing List, Invoice e BL, cada um no seu campo. */
+const bookingDocuments = async (user: User, orderId: string) => ({
+  packingList: await bookingDocument(user, orderId),
+  invoice: await bookingDocument(user, orderId),
+  bl: await bookingDocument(user, orderId),
+});
+
+const VOYAGE = {
+  carrier: "Armador",
+  vessel: "Navio",
+  voyage: "001E",
+  etd: "2027-02-01",
+  eta: "2027-03-18",
+  cutoffAt: "2027-01-28",
+};
 
 /** Pedido de compra com o marco `milestone` aberto e `cartons` caixas. */
 async function purchaseOrder(
@@ -70,7 +87,6 @@ async function purchaseOrder(
     contactName: "Li Wei",
     contactEmail: "li@fabrica.test",
     contactPhone: "+86 1",
-    dangerousGoods: false,
     cartons: null,
     boxes: null,
     totals: null,
@@ -88,6 +104,7 @@ beforeAll(async () => {
   const seeded = await seedDemo();
   const store = getStore();
   admin = seeded.users.find((u) => u.role === "admin")!;
+  supplier = seeded.users.find((u) => u.partyId === "fornecedor-a")!;
   const party = await store.create("parties", {
     type: "logistics",
     name: "Agente de Carga Teste",
@@ -118,7 +135,7 @@ beforeAll(async () => {
   productId = product.id;
 });
 
-describe("Solicitação de Booking", () => {
+describe("Solicitação de Container", () => {
   let a: Order;
   let b: Order;
   let bookingId: string;
@@ -149,7 +166,7 @@ describe("Solicitação de Booking", () => {
       (t) => t.kind === "freight_booking",
     );
     expect(task?.link).toContain(svc.FREIGHT_BOOKING_PATH);
-    expect(task?.link).toContain("supplier=fornecedor-a");
+    expect(task?.link).toContain("?group=fornecedor-a");
     expect(task?.text?.values).toMatchObject({ orders: 2, containers: 1 });
     // O agente de carga não recebe.
     expect(
@@ -213,23 +230,49 @@ describe("Solicitação de Booking", () => {
       dangerousGoods: false,
     });
     expect(JSON.stringify(seen.sheet)).not.toMatch(/price|value|usd/i);
-    // Sem o documento do booking, não responde.
+    // Os três documentos são obrigatórios (dono, 24/12/2026).
+    const documents = await bookingDocuments(agent, a.id);
+    const reply = {
+      value: "BK-77",
+      bookingDate: "2026-12-28",
+      voyage: VOYAGE,
+      documents,
+    };
     await expect(
-      svc.answerBooking(agent, bookingId, "BK-77", null),
+      svc.answerBooking(agent, bookingId, {
+        ...reply,
+        documents: { packingList: documents.packingList, bl: documents.bl },
+      }),
     ).rejects.toThrow("freight_booking_document_required");
-    expect(
-      await svc.answerBooking(
-        agent,
-        bookingId,
-        "BK-77",
-        await bookingDocument(agent, a.id),
-      ),
-    ).toBe(2);
-    // O mesmo arquivo nos dois pedidos.
-    const steps = await getStore().list("import_steps", {
-      filter: { orderId: [a.id, b.id], key: "booking" },
+    // O Supplier vê a solicitação, mas não responde o booking.
+    await expect(
+      svc.answerBooking(supplier, bookingId, reply),
+    ).rejects.toThrow();
+    expect(await svc.answerBooking(agent, bookingId, reply)).toBe(2);
+    expect((await svc.bookingDetail(agent, bookingId))?.booking).toMatchObject({
+      carrier: "Armador",
+      vessel: "Navio",
+      voyage: "001E",
+      packingListDocumentId: documents.packingList,
+      invoiceDocumentId: documents.invoice,
+      blDocumentId: documents.bl,
     });
-    expect(steps.every((x) => !!x.documentId)).toBe(true);
+    // O Supplier da carga vê tudo e abre os documentos; outro, não.
+    const own = await svc.bookingDetail(supplier, bookingId);
+    expect(own?.answer).toBe("BK-77");
+    expect(own?.bookingDate).toBe("2026-12-28");
+    const { canAccessDocument } = await import("@/lib/services/documents");
+    const other = {
+      ...supplier,
+      id: "outro",
+      partyId: "fornecedor-b",
+    } as User;
+    expect(await svc.bookingDetail(other, bookingId)).toBeNull();
+    for (const documentId of Object.values(documents)) {
+      const file = (await getStore().get("documents", documentId))!;
+      expect(await canAccessDocument(supplier, file)).toBe(true);
+      expect(await canAccessDocument(other, file)).toBe(false);
+    }
     const detail = await svc.bookingDetail(admin, bookingId);
     expect(detail?.answer).toBe("BK-77");
     expect(detail?.allSubmitted).toBe(true);
@@ -257,13 +300,12 @@ describe("Solicitação de Booking", () => {
       null,
     );
     expect(
-      await svc.answerBooking(
-        admin,
-        saved.id,
-        "BK-W",
-        await bookingDocument(admin, solo.id),
-        "2026-12-22",
-      ),
+      await svc.answerBooking(admin, saved.id, {
+        value: "BK-W",
+        bookingDate: "2026-12-22",
+        voyage: VOYAGE,
+        documents: await bookingDocuments(admin, solo.id),
+      }),
     ).toBe(1);
     const step = (
       await getStore().list("import_steps", {
@@ -274,7 +316,7 @@ describe("Solicitação de Booking", () => {
     expect(step?.containerCount).toBe(1);
   });
 
-  it("o pedido fica na Seleção de Booking até a solicitação ser enviada", async () => {
+  it("o pedido fica na Solicitação de Container até a solicitação ser enviada", async () => {
     const { flowStepEntities } = await import("@/lib/services/flow");
     const order = await purchaseOrder(99);
     for (const key of ["contract", "down-payment", "inspection"])
@@ -296,7 +338,7 @@ describe("Solicitação de Booking", () => {
       return found;
     };
     expect(await where()).toEqual(["booking-selection"]);
-    expect(await svc.bookingSelectionHref(order)).toBe(
+    expect(await svc.bookingSelectionHref(admin, order)).toBe(
       `/app/production/booking-requests?q=${order.number}`,
     );
     const saved = await svc.saveSeaBooking(admin, {
@@ -305,7 +347,7 @@ describe("Solicitação de Booking", () => {
       notes: null,
     });
     expect(await where()).toEqual(["booking-selection"]);
-    expect(await svc.bookingSelectionHref(order)).toBe(
+    expect(await svc.bookingSelectionHref(admin, order)).toBe(
       `/app/production/booking-requests/${saved.id}`,
     );
     await svc.sendBooking(admin, saved.id);
@@ -340,26 +382,21 @@ describe("Solicitação de Booking", () => {
     const later = new Date(Date.now() + 3 * 86_400_000);
     expect(await svc.notifyLateAnswers(later)).toBe(1);
     expect(await svc.notifyLateAnswers(later)).toBe(0);
-    const voyage = {
-      vessel: "Armador / Navio / 001E",
-      etd: "2027-02-01",
-      eta: "2027-03-18",
-      cutoffAt: "2027-01-28",
-    };
-    const doc = await bookingDocument(agent, x.id);
-    await expect(
-      svc.answerBooking(agent, saved.id, "BK-N", doc, null, {
-        ...voyage,
-        eta: "2027-01-30",
-      }),
-    ).rejects.toThrow("freight_booking_voyage_eta");
-    await expect(
-      svc.answerBooking(agent, saved.id, "BK-N", doc, null, {
-        ...voyage,
-        cutoffAt: "2027-02-02",
-      }),
-    ).rejects.toThrow("freight_booking_voyage_cutoff");
-    await svc.answerBooking(agent, saved.id, "BK-N", doc, null, voyage);
+    const documents = await bookingDocuments(agent, x.id);
+    const reply = (voyage: typeof VOYAGE) =>
+      svc.answerBooking(agent, saved.id, {
+        value: "BK-N",
+        bookingDate: null,
+        voyage,
+        documents,
+      });
+    await expect(reply({ ...VOYAGE, eta: "2027-01-30" })).rejects.toThrow(
+      "freight_booking_voyage_eta",
+    );
+    await expect(reply({ ...VOYAGE, cutoffAt: "2027-02-02" })).rejects.toThrow(
+      "freight_booking_voyage_cutoff",
+    );
+    await reply(VOYAGE);
     const row = async () =>
       (await svc.bookingRowsFor(agent)).find((r) => r.booking.id === saved.id)!;
     // Conferir a resposta é da Wellmix e também tem prazo (dono, 24/12/2026);
@@ -369,7 +406,7 @@ describe("Solicitação de Booking", () => {
       value: "BK-N",
       dueAt: expect.any(String),
       overdue: false,
-      booking: { vessel: voyage.vessel, vesselEtd: voyage.etd },
+      booking: { vessel: VOYAGE.vessel, vesselEtd: VOYAGE.etd },
     });
     // Respondida, não devolve.
     await expect(
@@ -437,7 +474,7 @@ describe("Solicitação de Booking", () => {
       value: "2026-12-24",
     } as never);
 
-  it("amostra não validada: fora do Booking e da Seleção de Booking (dono, 24/12/2026)", async () => {
+  it("amostra não validada: fora do Booking e da Solicitação de Container (dono, 24/12/2026)", async () => {
     const store = getStore();
     const urgent = await purchaseOrder(3, "booking", {
       sampleUrgent: true,
@@ -500,13 +537,16 @@ describe("Solicitação de Booking", () => {
     )!;
     expect(air.mode).toBe("air");
     expect(air.status).toBe("sent");
-    // Pelo passo do pedido também: sem o documento, não responde.
+    // Pelo passo do pedido também: sem os documentos, não responde.
     await expect(
       flow.submitStep(agent, urgent.id, "booking", { value: "AWB-1" }),
-    ).rejects.toThrow("file_required");
-    await flow.submitStep(agent, urgent.id, "booking", {
+    ).rejects.toThrow("freight_booking_document_required");
+    // Por aéreo não há navio: a companhia e o voo.
+    await svc.answerBooking(agent, air.id, {
       value: "AWB-1",
-      documentId: await bookingDocument(agent, urgent.id),
+      bookingDate: null,
+      voyage: { ...VOYAGE, vessel: null },
+      documents: await bookingDocuments(agent, urgent.id),
     });
   });
 

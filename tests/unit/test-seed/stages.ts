@@ -408,7 +408,7 @@ async function shipment(
     orderIds: [id],
     lines: [],
     shares: null,
-    notes: `${TEST_LABEL} solicitação de booking`,
+    notes: `${TEST_LABEL} solicitação de container`,
     createdByUserId: null,
     sentAt: past("booking-sent") ? new Date().toISOString() : null,
     sentByUserId: null,
@@ -418,12 +418,23 @@ async function shipment(
   if (!past("booking-sent")) return done();
   await db.update("orders", id, { logisticsId: agent.partyId });
   if (!past("booking-answered")) return done();
-  await booking.answerBooking(
-    agent,
-    request.id,
-    "BK-TESTE",
-    await doc(agent, id),
-  );
+  await booking.answerBooking(agent, request.id, {
+    value: "BK-TESTE",
+    bookingDate: null,
+    voyage: {
+      carrier: "Armador teste",
+      vessel: "Navio teste",
+      voyage: "001E",
+      etd: "2027-02-01",
+      eta: "2027-03-18",
+      cutoffAt: null,
+    },
+    documents: {
+      packingList: await doc(agent, id),
+      invoice: await doc(agent, id),
+      bl: await doc(agent, id),
+    },
+  });
   if (!past("booking-validated")) return done();
   await booking.reviewBooking(w.admin, request.id, "validated", null);
   if (!past("at-factory")) return done();

@@ -16,7 +16,7 @@ import {
 } from "./freight-booking";
 
 /*
- * Dividir o plano em uma ou mais Solicitações de Booking (dono, 23/12/2026;
+ * Dividir o plano em uma ou mais Solicitações de Container (dono, 23/12/2026;
  * docs/FREIGHT_BOOKING.md, seção 8). A conta é de src/lib/freight-split.ts, a
  * mesma da tela; aqui, os produtos de cada inspeção e a gravação.
  */

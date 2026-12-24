@@ -44,12 +44,6 @@ const spotOf = (form: FormData, orderId: string, submitting = false) => {
 const done = (back: string, value: string) =>
   withQuery(back, "shippingDone", value);
 
-/** Sim, não ou não informado. */
-const dangerousOf = (form: FormData): boolean | null => {
-  const raw = str(form, "dangerousGoods");
-  return raw === "yes" ? true : raw === "no" ? false : null;
-};
-
 const num = (raw: string) => {
   const n = Number(raw.replace(/\s/g, "").replace(",", "."));
   return raw.trim() && Number.isFinite(n) && n > 0 && n < 1e6 ? n : null;
@@ -98,9 +92,6 @@ export async function saveOrderShippingAction(form: FormData) {
             email: str(form, "contact_email").slice(0, 254) || null,
             phone: str(form, "contact_phone").slice(0, 60) || null,
           }
-        : undefined,
-      dangerousGoods: form.has("dangerousGoods")
-        ? dangerousOf(form)
         : undefined,
       cartons,
       colorPieces: Object.keys(colorPieces).length ? colorPieces : undefined,
@@ -246,7 +237,6 @@ export async function reviewOrderShippingAction(form: FormData) {
       orderId,
       decisions,
       str(form, "destinationPort").slice(0, 120) || null,
-      dangerousOf(form),
     );
     return done(back, outcome === "submitted" ? "reviewSaved" : outcome);
   });

@@ -265,7 +265,7 @@ export async function designerTakesOrder(orderId: string, userId: string) {
 }
 
 /**
- * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
+ * Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
  * booking do pedido de compra só sai com o pedido numa solicitação enviada
  * pela Wellmix. Nos testes que fazem o booking direto, a solicitação enviada
  * entra pronta.
@@ -295,5 +295,9 @@ export async function releaseForBooking(
     sentByUserId: null,
     cancelledAt: null,
     cancelledByUserId: null,
+    // Os três documentos do agente (dono, 24/12/2026): o passo os exige.
+    packingListDocumentId: "packing-list",
+    invoiceDocumentId: "invoice",
+    blDocumentId: "bl",
   });
 }

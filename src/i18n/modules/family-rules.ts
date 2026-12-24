@@ -7,7 +7,7 @@
 export const pt = {
   "registry.page.family.title": "Famílias",
   "registry.page.family.subtitle":
-    "Cada família agrega uma ou mais Categorias do grupo do Sankhya e é o que o portal usa: Trade Sales, book, Pre-order, parceiros e Solicitação de Booking. As regras de cada família valem para todos os produtos dela.",
+    "Cada família agrega uma ou mais Categorias do grupo do Sankhya e é o que o portal usa: Trade Sales, book, Pre-order, parceiros e Solicitação de Container. As regras de cada família valem para todos os produtos dela.",
   "familyRules.col.family": "Família",
   "familyRules.col.groups": "Grupos",
   "familyRules.col.attributes": "Atributos obrigatórios",
@@ -54,7 +54,7 @@ export const pt = {
     "Uma das categorias não está mais no cadastro. Recarregue a página.",
   "familyRules.map.title": "Categorias do grupo (Sankhya)",
   "familyRules.map.hint":
-    'A Categoria do grupo vem do Sankhya (o 1º nível acima dos grupos). Escolha a família de cada uma: a mudança vale na hora para as novas escolhas e para os pedidos que ainda não estão numa Solicitação de Booking. Com "-" (não usamos), a categoria fica sem família e sai das escolhas do portal, como se estivesse inativa.',
+    'A Categoria do grupo vem do Sankhya (o 1º nível acima dos grupos). Escolha a família de cada uma: a mudança vale na hora para as novas escolhas e para os pedidos que ainda não estão numa Solicitação de Container. Com "-" (não usamos), a categoria fica sem família e sai das escolhas do portal, como se estivesse inativa.',
   "familyRules.map.category": "Categoria do grupo",
   "familyRules.map.review": "Nova: conferir a família",
   "familyRules.map.unused": "Não usamos",
@@ -82,7 +82,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "registry.page.family.title": "Families",
   "registry.page.family.subtitle":
-    "Each family brings together one or more Sankhya Group categories and is what the portal uses: Trade Sales, book, Pre-order, partners and Booking Request. Each family's rules apply to all its products.",
+    "Each family brings together one or more Sankhya Group categories and is what the portal uses: Trade Sales, book, Pre-order, partners and Container Request. Each family's rules apply to all its products.",
   "familyRules.col.family": "Family",
   "familyRules.col.groups": "Groups",
   "familyRules.col.attributes": "Required attributes",
@@ -129,7 +129,7 @@ export const en: Record<keyof typeof pt, string> = {
     "One of the categories is no longer in the registry. Reload the page.",
   "familyRules.map.title": "Group categories (Sankhya)",
   "familyRules.map.hint":
-    'The Group category comes from Sankhya (the 1st level above the groups). Choose the family of each one: the change applies right away to new choices and to orders not yet in a Booking Request. With "-" (not used), the category has no family and leaves the choices in the portal, as if inactive.',
+    'The Group category comes from Sankhya (the 1st level above the groups). Choose the family of each one: the change applies right away to new choices and to orders not yet in a Container Request. With "-" (not used), the category has no family and leaves the choices in the portal, as if inactive.',
   "familyRules.map.category": "Group category",
   "familyRules.map.review": "New: check the family",
   "familyRules.map.unused": "Not used",
@@ -157,7 +157,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "registry.page.family.title": "品类",
   "registry.page.family.subtitle":
-    "每个品类汇总一个或多个 Sankhya 组类别，全系统均使用品类：Trade Sales、Book、Pre-order、合作伙伴和订舱申请。每个品类的规则适用于其所有产品。",
+    "每个品类汇总一个或多个 Sankhya 组类别，全系统均使用品类：Trade Sales、Book、Pre-order、合作伙伴和集装箱申请。每个品类的规则适用于其所有产品。",
   "familyRules.col.family": "品类",
   "familyRules.col.groups": "分组",
   "familyRules.col.attributes": "必填属性",
@@ -199,7 +199,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "其中一个类别已不在登记中。请刷新页面。",
   "familyRules.map.title": "组类别（Sankhya）",
   "familyRules.map.hint":
-    "组类别来自 Sankhya（分组之上的第一级）。请为每个类别选择品类：更改立即适用于新的选择以及尚未进入订舱申请的订单。选择“-”（不使用）时，该类别没有品类，并从系统的可选项中移除，如同停用。",
+    "组类别来自 Sankhya（分组之上的第一级）。请为每个类别选择品类：更改立即适用于新的选择以及尚未进入集装箱申请的订单。选择“-”（不使用）时，该类别没有品类，并从系统的可选项中移除，如同停用。",
   "familyRules.map.category": "组类别",
   "familyRules.map.review": "新类别：请核对品类",
   "familyRules.map.unused": "不使用",

@@ -1443,8 +1443,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
           sent.pendingReview.map((k) => [k, { ok: true, note: null }]),
         ),
         "SANTOS",
-        // A Wellmix muda o que o Supplier disse, e é o que vale.
-        true,
       );
       const lines = (await sheet.inspectionSheetView(admin, order.id))!.lines;
       const pending = lines.filter((l) => l.row.status === "submitted");
@@ -1484,7 +1482,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         email: "contato@fabrica.test",
         phone: "+86 1",
       },
-      dangerousGoods: false,
       cartons: Object.fromEntries(draft.cartonLines.map((l) => [l.key, "1"])),
     });
 
@@ -1529,7 +1526,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(await pieces(order.id)).toBe(total);
     const partShipping = (await ship.orderShippingOf(first.id))!;
     expect(partShipping.destinationPort).toBe("SANTOS");
-    expect(partShipping.dangerousGoods).toBe(true);
     expect(
       (await requirementsOf(order.id)).find(
         (r) => r.key === "inspection_sheet_approved",
@@ -1742,7 +1738,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     });
 
     // Antes da solicitação enviada, as inspeções (não o pedido) estão na
-    // Seleção de Booking, fora do Booking (dono, 23/12/2026).
+    // Solicitação de Container, fora do Booking (dono, 23/12/2026).
     const { flowStepEntities } = await import("@/lib/services/flow");
     const inStep = async (key: string) =>
       (

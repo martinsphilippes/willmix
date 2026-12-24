@@ -853,7 +853,7 @@ export default async function SettingsPage({
               )}
             </div>
           </Group>
-          {/* Fechamento automático da Solicitação de Booking (dono,
+          {/* Fechamento automático da Solicitação de Container (dono,
               22/12/2026; docs/FREIGHT_BOOKING.md). */}
           <Group title={t("freightBooking.settings.title")}>
             <div className={grid}>

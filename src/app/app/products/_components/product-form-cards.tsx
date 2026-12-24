@@ -321,6 +321,13 @@ export function ProductFormCards({
               defaultValue={product.grossWeightKg ?? ""}
             />
           </FieldRow>
+          {/* Preço/kg da invoice (dono, 24/12/2026): o despachante informa. */}
+          <FieldRow label={t("bookingNcm.desk.priceKg")} size="xs">
+            <NumberInput
+              name="pricePerKg"
+              defaultValue={product.pricePerKg ?? ""}
+            />
+          </FieldRow>
         </div>
       </FoldCard>
 

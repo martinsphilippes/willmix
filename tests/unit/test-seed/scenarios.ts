@@ -748,7 +748,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       reason: "Atraso na matéria-prima",
     });
   },
-  "Seleção de Booking": async (w) => {
+  "Solicitação de Container": async (w) => {
     await orderAt(w, "Seleção de booking", "inspected");
     await orderAt(w, "Seleção de booking 2", "inspected");
   },

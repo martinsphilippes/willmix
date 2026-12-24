@@ -1,11 +1,11 @@
 /**
- * Dicionário do fechamento automático da Solicitação de Booking, da ficha
+ * Dicionário do fechamento automático da Solicitação de Container, da ficha
  * "Booking Request" e do adiantamento da produção (dono, 22/12/2026;
  * docs/FREIGHT_BOOKING.md). Mesmas chaves em pt, en e zh.
  */
 export const pt = {
   "freightBooking.col.address": "Local de envio",
-  "freightBooking.col.ready": "Carga pronta",
+  "freightBooking.col.ready": "Data estimada de prontidão",
   "freightBooking.group.noAddress": "sem local de envio",
   "freightBooking.group.noDestination": "sem porto de destino",
   "freightBooking.problem.missing_shipping":
@@ -17,7 +17,7 @@ export const pt = {
   "freightBooking.error.freight_booking_over_weight":
     "O peso passa do limite do container: a solicitação não pode ser enviada.",
   "freightBooking.error.freight_booking_document_required":
-    "Anexe o documento do booking (Freight Reference).",
+    "Carregue o Packing List, a Invoice e o BL, cada um no seu campo.",
   "freightBooking.error.freight_advance_closed":
     "Esta pergunta já foi respondida ou o prazo passou.",
   "freightBooking.error.freight_advance_date":
@@ -49,24 +49,26 @@ export const pt = {
     "nenhum outro pedido completa mais um container",
   "freightBooking.detail.auto": "Fechada pelo portal: {reason}.",
   "freightBooking.notify.auto.subject":
-    "Solicitação de Booking #{n} fechada e enviada",
+    "Solicitação de Container #{n} fechada e enviada",
   "freightBooking.notify.auto.body":
     "O portal enviou ao agente de carga {containers} container(s) com {orders} pedido(s).",
   "freightBooking.notify.noAgent.subject":
-    "Solicitação de Booking #{n} sem agente de carga",
+    "Solicitação de Container #{n} sem agente de carga",
   "freightBooking.notify.noAgent.body":
     "O portal fechou {containers} container(s) com {orders} pedido(s). Escolha o agente de carga e envie.",
   "freightBooking.task.agent.title":
-    "Escolher o agente de carga da Solicitação de Booking #{n}",
+    "Escolher o agente de carga da Solicitação de Container #{n}",
   "freightBooking.sheet.title": "Ficha do booking",
   "freightBooking.sheet.pdf": "Baixar o PDF",
   "freightBooking.sheet.orders": "Pedidos de compra",
   "freightBooking.sheet.supplier": "Supplier",
   "freightBooking.sheet.address": "Local de estufagem",
   "freightBooking.sheet.contact": "Contato",
-  "freightBooking.sheet.reach": "E-mail / telefone",
-  "freightBooking.sheet.incoterm": "Incoterm / local",
-  "freightBooking.sheet.ready": "Data da carga pronta",
+  "freightBooking.sheet.email": "E-mail",
+  "freightBooking.sheet.phone": "Telefone",
+  "freightBooking.sheet.incoterm": "Incoterm",
+  "freightBooking.sheet.place": "Local do Incoterm",
+  "freightBooking.sheet.ready": "Data estimada de prontidão",
   "freightBooking.sheet.quantity": "Quantidade de containers",
   "freightBooking.sheet.type": "Tipo de container",
   "freightBooking.sheet.commodity": "Mercadoria",
@@ -79,14 +81,31 @@ export const pt = {
   "freightBooking.sheet.inspection.ok": "Aprovada",
   "freightBooking.sheet.inspection.no": "Pendente",
   "freightBooking.sheet.dangerous": "Carga perigosa",
-  "freightBooking.sheet.reference": "Freight Reference",
-  "freightBooking.sheet.reference.none":
-    "O agente de carga envia com o booking",
+  "freightBooking.sheet.reference": "Freight Reference (modalidade)",
+  "freightBooking.sheet.waitingAgent": "O agente de carga informa",
   "freightBooking.sheet.instructions": "Instruções especiais",
   "freightBooking.yes": "Sim",
   "freightBooking.no": "Não",
-  "freightBooking.detail.document": "Documento do booking (Freight Reference)",
-  "freightBooking.detail.documentOpen": "Abrir o documento do booking",
+  "freightBooking.detail.documentOpen": "Documento do booking (anterior)",
+  "freightBooking.documents": "Documentos do booking",
+  "freightBooking.document.packingList": "Packing List",
+  "freightBooking.document.invoice": "Invoice",
+  "freightBooking.document.bl": "BL",
+  "freightBooking.document.awb": "AWB",
+  "freightBooking.document.keep": "Já enviado: escolha outro só para trocar.",
+  "freightBooking.packing.export": "Exportar o packing list (Excel)",
+  "freightBooking.packing.photo": "Foto",
+  "freightBooking.packing.product": "Código e produto",
+  "freightBooking.packing.variation": "Variação",
+  "freightBooking.packing.pieces": "Peças",
+  "freightBooking.packing.net": "Peso líquido (kg)",
+  "freightBooking.packing.gross": "Peso bruto (kg)",
+  "freightBooking.packing.value": "Valor (USD)",
+  "freightBooking.invoice": "Valor da invoice",
+  "freightBooking.invoice.missing":
+    "falta o Preço/kg, que o despachante informa, em {products}.",
+  "freightBooking.invoice.noWeight": "falta o peso líquido de algum produto.",
+  "freightBooking.invoice.fill": "Informar o Preço/kg",
   "freightAdvance.title": "Adiantar a produção do pedido #{n}",
   "freightAdvance.intro":
     "Um container com outros pedidos seus está quase pronto para embarcar, e este pedido ajudaria a completar mais um. Você consegue adiantar a produção para {date}?",
@@ -122,7 +141,7 @@ export const pt = {
   "tasks.group.freight_advance": "Adiantar a produção",
   "stepTouch.screen.freightAdvance": "a tela de adiantar a produção",
   "freightBooking.settings.title":
-    "Fechamento automático da Solicitação de Booking",
+    "Fechamento automático da Solicitação de Container",
   "freightBooking.settings.transit": "Tempo de trânsito (dias)",
   "freightBooking.settings.slack": "Folga X antes do embarque limite (dias)",
   "freightBooking.settings.value": "1 container libera acima de (USD)",
@@ -141,18 +160,11 @@ export const pt = {
   "orderShipping.contact.phone": "Telefone",
   "orderShipping.contact.saved":
     "O contato novo fica salvo para os próximos pedidos.",
-  "orderShipping.field.dangerousGoods": "Carga perigosa",
-  "orderShipping.dangerous.battery":
-    "Há produto com pilha ou bateria neste pedido.",
-  "orderShipping.dangerous.unknown":
-    "Não informado: a Wellmix informa na validação.",
   "orderShipping.missing.contact": "o contato (nome, e-mail e telefone)",
   "orderShipping.error.shipping_missing_contact":
     "Falta o contato: nome, e-mail e telefone.",
   "orderShipping.error.shipping_invalid_contact":
     "O e-mail do contato não é válido.",
-  "orderShipping.error.shipping_dangerous_required":
-    "Informe se é carga perigosa antes de aprovar.",
   "inspectionV2.slot.battery_closure": "Foto 8 · Fechamento da bateria",
   "inspectionV2.hint.battery_closure":
     "O compartimento da pilha ou bateria fechado, com o parafuso ou a trava à vista.",
@@ -162,7 +174,7 @@ export const pt = {
 
 export const en: Record<keyof typeof pt, string> = {
   "freightBooking.col.address": "Loading address",
-  "freightBooking.col.ready": "Cargo ready",
+  "freightBooking.col.ready": "Estimated ready date",
   "freightBooking.group.noAddress": "no loading address",
   "freightBooking.group.noDestination": "no destination port",
   "freightBooking.problem.missing_shipping":
@@ -174,7 +186,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.error.freight_booking_over_weight":
     "The weight is above the container limit: the request cannot be sent.",
   "freightBooking.error.freight_booking_document_required":
-    "Attach the booking document (Freight Reference).",
+    "Upload the Packing List, the Invoice and the BL, each in its own field.",
   "freightBooking.error.freight_advance_closed":
     "This question was already answered or the deadline has passed.",
   "freightBooking.error.freight_advance_date":
@@ -204,24 +216,27 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.reason.advance": "the advanced production came in",
   "freightBooking.reason.single": "no other order fills another container",
   "freightBooking.detail.auto": "Closed by the portal: {reason}.",
-  "freightBooking.notify.auto.subject": "Booking Request #{n} closed and sent",
+  "freightBooking.notify.auto.subject":
+    "Container Request #{n} closed and sent",
   "freightBooking.notify.auto.body":
     "The portal sent the freight forwarder {containers} container(s) with {orders} order(s).",
   "freightBooking.notify.noAgent.subject":
-    "Booking Request #{n} has no freight forwarder",
+    "Container Request #{n} has no freight forwarder",
   "freightBooking.notify.noAgent.body":
     "The portal closed {containers} container(s) with {orders} order(s). Choose the freight forwarder and send.",
   "freightBooking.task.agent.title":
-    "Choose the freight forwarder for Booking Request #{n}",
+    "Choose the freight forwarder for Container Request #{n}",
   "freightBooking.sheet.title": "Booking sheet",
   "freightBooking.sheet.pdf": "Download PDF",
   "freightBooking.sheet.orders": "Purchase Order",
   "freightBooking.sheet.supplier": "Supplier Name",
   "freightBooking.sheet.address": "Loading Address",
   "freightBooking.sheet.contact": "Contact Person",
-  "freightBooking.sheet.reach": "E-mail / Phone",
-  "freightBooking.sheet.incoterm": "Incoterm / Named Place",
-  "freightBooking.sheet.ready": "Cargo Ready Date",
+  "freightBooking.sheet.email": "E-mail",
+  "freightBooking.sheet.phone": "Phone",
+  "freightBooking.sheet.incoterm": "Incoterm",
+  "freightBooking.sheet.place": "Named Place",
+  "freightBooking.sheet.ready": "Estimated ready date",
   "freightBooking.sheet.quantity": "Container Quantity",
   "freightBooking.sheet.type": "Container Type",
   "freightBooking.sheet.commodity": "Commodity",
@@ -234,14 +249,32 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.sheet.inspection.ok": "Approved",
   "freightBooking.sheet.inspection.no": "Pending",
   "freightBooking.sheet.dangerous": "Dangerous Goods",
-  "freightBooking.sheet.reference": "Freight Reference",
-  "freightBooking.sheet.reference.none":
-    "Sent by the freight forwarder with the booking",
+  "freightBooking.sheet.reference": "Freight Reference (mode)",
+  "freightBooking.sheet.waitingAgent": "The freight forwarder provides it",
   "freightBooking.sheet.instructions": "Special Instructions",
   "freightBooking.yes": "Yes",
   "freightBooking.no": "No",
-  "freightBooking.detail.document": "Booking document (Freight Reference)",
-  "freightBooking.detail.documentOpen": "Open the booking document",
+  "freightBooking.detail.documentOpen": "Booking document (previous)",
+  "freightBooking.documents": "Booking documents",
+  "freightBooking.document.packingList": "Packing List",
+  "freightBooking.document.invoice": "Invoice",
+  "freightBooking.document.bl": "BL",
+  "freightBooking.document.awb": "AWB",
+  "freightBooking.document.keep":
+    "Already sent: choose another only to replace it.",
+  "freightBooking.packing.export": "Export the packing list (Excel)",
+  "freightBooking.packing.photo": "Photo",
+  "freightBooking.packing.product": "Code and product",
+  "freightBooking.packing.variation": "Variation",
+  "freightBooking.packing.pieces": "Pieces",
+  "freightBooking.packing.net": "Net weight (kg)",
+  "freightBooking.packing.gross": "Gross weight (kg)",
+  "freightBooking.packing.value": "Value (USD)",
+  "freightBooking.invoice": "Invoice value",
+  "freightBooking.invoice.missing":
+    "the Price/kg, given by the customs broker, is missing for {products}.",
+  "freightBooking.invoice.noWeight": "the net weight of a product is missing.",
+  "freightBooking.invoice.fill": "Enter the Price/kg",
   "freightAdvance.title": "Advance the production of order #{n}",
   "freightAdvance.intro":
     "A container with other orders of yours is about to ship, and this order would help fill one more. Can you advance its production to {date}?",
@@ -277,7 +310,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightAdvance.notify.no.body": "Note: {note}",
   "tasks.group.freight_advance": "Advance production",
   "stepTouch.screen.freightAdvance": "the advance production screen",
-  "freightBooking.settings.title": "Automatic closing of the Booking Request",
+  "freightBooking.settings.title": "Automatic closing of the Container Request",
   "freightBooking.settings.transit": "Transit time (days)",
   "freightBooking.settings.slack": "Slack X before the latest departure (days)",
   "freightBooking.settings.value": "One container is released above (USD)",
@@ -297,17 +330,11 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.contact.email": "E-mail",
   "orderShipping.contact.phone": "Phone",
   "orderShipping.contact.saved": "A new contact is saved for the next orders.",
-  "orderShipping.field.dangerousGoods": "Dangerous goods",
-  "orderShipping.dangerous.battery": "This order has a product with a battery.",
-  "orderShipping.dangerous.unknown":
-    "Not informed: Wellmix fills it in on validation.",
   "orderShipping.missing.contact": "the contact (name, e-mail and phone)",
   "orderShipping.error.shipping_missing_contact":
     "The contact is missing: name, e-mail and phone.",
   "orderShipping.error.shipping_invalid_contact":
     "The contact e-mail is not valid.",
-  "orderShipping.error.shipping_dangerous_required":
-    "Say whether it is dangerous goods before approving.",
   "inspectionV2.slot.battery_closure": "Photo 8 · Battery closure",
   "inspectionV2.hint.battery_closure":
     "The battery compartment closed, with the screw or lock visible.",
@@ -317,7 +344,7 @@ export const en: Record<keyof typeof pt, string> = {
 
 export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.col.address": "装柜地址",
-  "freightBooking.col.ready": "货物就绪",
+  "freightBooking.col.ready": "预计备妥日期",
   "freightBooking.group.noAddress": "无装柜地址",
   "freightBooking.group.noDestination": "无目的港",
   "freightBooking.problem.missing_shipping":
@@ -328,7 +355,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.error.freight_booking_over_weight":
     "重量超过集装箱上限：申请不能发送。",
   "freightBooking.error.freight_booking_document_required":
-    "请上传订舱文件（Freight Reference）。",
+    "请分别上传装箱单、发票和提单。",
   "freightBooking.error.freight_advance_closed": "该询问已回复或已过期。",
   "freightBooking.error.freight_advance_date":
     "请填写新的验货日期（今天至新 ETD 之间）。",
@@ -354,22 +381,24 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.reason.advance": "提前生产的货物已到",
   "freightBooking.reason.single": "没有其他订单可再装满一柜",
   "freightBooking.detail.auto": "由系统关闭：{reason}。",
-  "freightBooking.notify.auto.subject": "订舱申请 #{n} 已关闭并发送",
+  "freightBooking.notify.auto.subject": "集装箱申请 #{n} 已关闭并发送",
   "freightBooking.notify.auto.body":
     "系统已向货代发送 {containers} 个柜，共 {orders} 个订单。",
-  "freightBooking.notify.noAgent.subject": "订舱申请 #{n} 没有货代",
+  "freightBooking.notify.noAgent.subject": "集装箱申请 #{n} 没有货代",
   "freightBooking.notify.noAgent.body":
     "系统已关闭 {containers} 个柜，共 {orders} 个订单。请选择货代并发送。",
-  "freightBooking.task.agent.title": "为订舱申请 #{n} 选择货代",
+  "freightBooking.task.agent.title": "为集装箱申请 #{n} 选择货代",
   "freightBooking.sheet.title": "订舱单",
   "freightBooking.sheet.pdf": "下载 PDF",
   "freightBooking.sheet.orders": "采购订单",
   "freightBooking.sheet.supplier": "供应商",
   "freightBooking.sheet.address": "装柜地址",
   "freightBooking.sheet.contact": "联系人",
-  "freightBooking.sheet.reach": "邮箱 / 电话",
-  "freightBooking.sheet.incoterm": "贸易术语 / 地点",
-  "freightBooking.sheet.ready": "货物就绪日期",
+  "freightBooking.sheet.email": "邮箱",
+  "freightBooking.sheet.phone": "电话",
+  "freightBooking.sheet.incoterm": "贸易术语",
+  "freightBooking.sheet.place": "指定地点",
+  "freightBooking.sheet.ready": "预计备妥日期",
   "freightBooking.sheet.quantity": "集装箱数量",
   "freightBooking.sheet.type": "集装箱类型",
   "freightBooking.sheet.commodity": "货物描述",
@@ -382,13 +411,31 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.sheet.inspection.ok": "已批准",
   "freightBooking.sheet.inspection.no": "待定",
   "freightBooking.sheet.dangerous": "危险品",
-  "freightBooking.sheet.reference": "Freight Reference",
-  "freightBooking.sheet.reference.none": "由货代随订舱提供",
+  "freightBooking.sheet.reference": "Freight Reference（运输方式）",
+  "freightBooking.sheet.waitingAgent": "由货代提供",
   "freightBooking.sheet.instructions": "特别说明",
   "freightBooking.yes": "是",
   "freightBooking.no": "否",
-  "freightBooking.detail.document": "订舱文件（Freight Reference）",
-  "freightBooking.detail.documentOpen": "打开订舱文件",
+  "freightBooking.detail.documentOpen": "订舱文件（旧）",
+  "freightBooking.documents": "订舱文件",
+  "freightBooking.document.packingList": "装箱单 (Packing List)",
+  "freightBooking.document.invoice": "发票 (Invoice)",
+  "freightBooking.document.bl": "提单 (BL)",
+  "freightBooking.document.awb": "AWB",
+  "freightBooking.document.keep": "已上传：仅在需要更换时重新选择。",
+  "freightBooking.packing.export": "导出装箱单 (Excel)",
+  "freightBooking.packing.photo": "图片",
+  "freightBooking.packing.product": "编码和产品",
+  "freightBooking.packing.variation": "规格",
+  "freightBooking.packing.pieces": "件数",
+  "freightBooking.packing.net": "净重 (kg)",
+  "freightBooking.packing.gross": "毛重 (kg)",
+  "freightBooking.packing.value": "金额 (USD)",
+  "freightBooking.invoice": "发票金额",
+  "freightBooking.invoice.missing":
+    "以下产品缺少每公斤价格（由报关行填写）：{products}。",
+  "freightBooking.invoice.noWeight": "有产品缺少净重。",
+  "freightBooking.invoice.fill": "填写每公斤价格",
   "freightAdvance.title": "提前生产订单 #{n}",
   "freightAdvance.intro":
     "您其他订单的集装箱即将出运，此订单可帮助再装满一柜。您能否把生产提前到 {date}？",
@@ -422,7 +469,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightAdvance.notify.no.body": "备注：{note}",
   "tasks.group.freight_advance": "提前生产",
   "stepTouch.screen.freightAdvance": "提前生产页面",
-  "freightBooking.settings.title": "订舱申请自动关闭",
+  "freightBooking.settings.title": "集装箱申请自动关闭",
   "freightBooking.settings.transit": "运输时间（天）",
   "freightBooking.settings.slack": "最晚出运前余量 X（天）",
   "freightBooking.settings.value": "单柜放行金额（USD）",
@@ -438,15 +485,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.contact.email": "邮箱",
   "orderShipping.contact.phone": "电话",
   "orderShipping.contact.saved": "新的联系人会保存供以后订单使用。",
-  "orderShipping.field.dangerousGoods": "危险品",
-  "orderShipping.dangerous.battery": "此订单含有带电池的产品。",
-  "orderShipping.dangerous.unknown": "未填写：由 Wellmix 在审核时填写。",
   "orderShipping.missing.contact": "联系人（姓名、邮箱和电话）",
   "orderShipping.error.shipping_missing_contact":
     "缺少联系人：姓名、邮箱和电话。",
   "orderShipping.error.shipping_invalid_contact": "联系人邮箱无效。",
-  "orderShipping.error.shipping_dangerous_required":
-    "批准前请注明是否为危险品。",
   "inspectionV2.slot.battery_closure": "照片 8 · 电池盖闭合",
   "inspectionV2.hint.battery_closure": "电池仓已关闭，螺丝或锁扣清晰可见。",
   "inspectionSheet.error.inspection_sheet_missing_packing":

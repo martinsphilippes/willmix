@@ -69,7 +69,7 @@ export type FlowEntityItem =
       products?: string[];
     };
 
-/** O passo em que o pedido espera a Solicitação de Booking ser enviada. */
+/** O passo em que o pedido espera a Solicitação de Container ser enviada. */
 export const BOOKING_SELECTION_STEP = "production/booking-selection";
 
 /** Passos de Vendas que contam o pedido pelos produtos em aberto. */
@@ -132,7 +132,7 @@ export interface OrderFlowInput {
   certNeeded?: boolean;
   /**
    * O booking espera a solicitação ser enviada (`bookingHeldIds`): o pedido
-   * está na Seleção de Booking, e não no Booking (dono, 23/12/2026).
+   * está na Solicitação de Container, e não no Booking (dono, 23/12/2026).
    */
   bookingHeld?: boolean;
   /** Os dias dos acompanhamentos da produção (`followupDays`). */
@@ -506,7 +506,7 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
       !importStepReached(order, input.milestones, stepId(step), key, steps)
     )
       continue;
-    // Antes da solicitação enviada, o pedido está na Seleção de Booking; o
+    // Antes da solicitação enviada, o pedido está na Solicitação de Container; o
     // booking já respondido por fora dela segue no Booking.
     if (
       key === "booking" &&

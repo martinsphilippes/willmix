@@ -421,6 +421,12 @@ export async function canAccessDocument(
     const kit = await store.get("marketing_kits", doc.kitId);
     return !!kit && canViewKitDocument(user, kit, doc.id);
   }
+  // Solicitação de Container (dono, 24/12/2026): o Packing List, a Invoice e o
+  // BL do agente e as fotos dos produtos, para o agente e o Supplier dela.
+  if (user.role === "logistics" || user.role === "supplier") {
+    const { bookingSeesFile } = await import("./freight-booking");
+    if (await bookingSeesFile(user, doc.id)) return true;
+  }
   if (doc.type === "import_step") {
     // Embarque e desembaraço: só quem vê o passo (numerário e DI ficam com a
     // Wellmix e o comex; o fornecedor vê só a invoice e o BL, por exemplo).

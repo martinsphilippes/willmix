@@ -124,14 +124,9 @@ describe("embarque e desembaraço", () => {
     await expect(
       f.submitStep(comex, order.id, "booking", { value: "BK1" }),
     ).rejects.toThrow();
-    // O número vai com o documento do booking (dono, 22/12/2026).
-    await expect(
-      f.submitStep(logistics, order.id, "booking", { value: "BK123" }),
-    ).rejects.toThrow("file_required");
-    await f.submitStep(logistics, order.id, "booking", {
-      value: "BK123",
-      documentId: (await doc(logistics, "booking.pdf")).id,
-    });
+    // Fora de uma solicitação, só o número (dono, 24/12/2026): os três
+    // documentos são da Solicitação de Container.
+    await f.submitStep(logistics, order.id, "booking", { value: "BK123" });
     // Agente não valida o próprio passo (é da Wellmix).
     await expect(
       f.validateStep(logistics, order.id, "booking", "validated", null),

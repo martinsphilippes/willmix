@@ -71,6 +71,7 @@ const sheetSchema = z.object({
   heightCm: optionalNumber,
   netWeightKg: optionalNumber,
   grossWeightKg: optionalNumber,
+  pricePerKg: optionalNumber,
   masterBoxQty: optionalInt,
   innerBoxQty: optionalInt,
   boxLengthCm: optionalNumber,
@@ -94,7 +95,12 @@ function readSheetForm(
   before: Partial<
     Pick<
       Product,
-      "brand" | "notesToEcommerce" | "material" | "color" | "pantone"
+      | "brand"
+      | "notesToEcommerce"
+      | "material"
+      | "color"
+      | "pantone"
+      | "pricePerKg"
     >
   > | null,
 ): SheetInput {
@@ -128,6 +134,10 @@ function readSheetForm(
     heightCm: num(form, "heightCm"),
     netWeightKg: num(form, "netWeightKg"),
     grossWeightKg: num(form, "grossWeightKg"),
+    // Sem o campo no envio, fica como estava.
+    pricePerKg: form.has("pricePerKg")
+      ? num(form, "pricePerKg")
+      : (before?.pricePerKg ?? null),
     masterBoxQty: num(form, "masterBoxQty"),
     innerBoxQty: num(form, "innerBoxQty"),
     boxLengthCm: num(form, "boxLengthCm"),

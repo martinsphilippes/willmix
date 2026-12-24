@@ -856,7 +856,7 @@ describe("a primeira inspeção abre a Amostra (dono, 23/12/2026)", () => {
       expect(state["pre-production"]).toBe("done");
       expect(state.inspection).toBe("done");
       expect(state.booking).toBe("waiting");
-      // Não passa pela Produção: da Amostra, direto à Solicitação de Booking.
+      // Não passa pela Produção: da Amostra, direto à Solicitação de Container.
       expect(state.production).toBe("done");
       const { productionFlowEntries } =
         await import("@/lib/services/flow-contribution");

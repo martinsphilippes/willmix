@@ -10,7 +10,7 @@ import {
 } from "@/lib/freight-booking";
 
 /*
- * Solicitação de Booking (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md): de
+ * Solicitação de Container (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md): de
  * 1 a 5 containers inteiros, cada um com 98% ou mais, de um Supplier, um local
  * de envio, um porto de destino e uma categoria só; a sugestão leva o maior número de containers cheios.
  */

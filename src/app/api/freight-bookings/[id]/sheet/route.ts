@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { canOpen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
 import { renderFreightSheet } from "@/lib/freight-sheet-pdf";
+import { invoiceValue } from "@/lib/freight-packing";
 import { familyNameOf } from "@/lib/services/families";
 import { bookingDetail } from "@/lib/services/freight-booking";
 import { recordStepDownloadLater } from "@/lib/services/step-touch";
@@ -10,8 +11,8 @@ import { recordStepDownloadLater } from "@/lib/services/step-touch";
 export const dynamic = "force-dynamic";
 
 /**
- * PDF da ficha "Booking Request" (docs/FREIGHT_BOOKING.md): a Wellmix e o
- * agente de carga da solicitação enviada (`canSeeBooking`).
+ * PDF da ficha "Booking Request" (docs/FREIGHT_BOOKING.md): a Wellmix, o
+ * agente de carga e o Supplier da solicitação enviada (`canSeeBooking`).
  */
 export async function GET(
   request: Request,
@@ -35,6 +36,8 @@ export async function GET(
     sheet: detail.sheet,
     family: await familyNameOf(booking.category, "en"),
     reference: detail.answer,
+    bookingDate: detail.bookingDate,
+    invoiceValue: invoiceValue(detail.packing),
     notes: booking.notes,
   });
   const name = `booking-request-${booking.number}.pdf`;

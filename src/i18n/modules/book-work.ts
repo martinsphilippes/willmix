@@ -181,7 +181,7 @@ export const pt = {
   "action.agencyExtension.decide": "Autorizar a postergação da agência",
   "action.desc.agencyExtension.decide":
     "No passo Artwork, autoriza ou não o prazo a mais que a agência pediu.",
-  "action.freightBooking.manage": "Montar e enviar a Solicitação de Booking",
+  "action.freightBooking.manage": "Montar e enviar a Solicitação de Container",
   "action.desc.freightBooking.manage":
     "Junta os pedidos inspecionados, escolhe o agente de carga, envia e cancela a solicitação. Sem esta ação, a tela é só para consulta.",
   "action.product.register": "Cadastrar produto",
@@ -366,7 +366,7 @@ export const en: typeof pt = {
   "action.agencyExtension.decide": "Authorize the agency extension",
   "action.desc.agencyExtension.decide":
     "In the Artwork step, authorizes or denies the extra time the agency asked for.",
-  "action.freightBooking.manage": "Build and send the Booking Request",
+  "action.freightBooking.manage": "Build and send the Container Request",
   "action.desc.freightBooking.manage":
     "Groups the inspected orders, picks the freight agent, sends and cancels the request. Without this action the screen is read only.",
   "action.product.register": "Register products",
@@ -542,7 +542,7 @@ export const zh: typeof pt = {
   "action.agencyExtension.decide": "批准设计公司延期",
   "action.desc.agencyExtension.decide":
     "在设计公司池中批准或拒绝其申请的延期。",
-  "action.freightBooking.manage": "制作并发送订舱申请",
+  "action.freightBooking.manage": "制作并发送集装箱申请",
   "action.desc.freightBooking.manage":
     "合并已验货的订单，选择货代，发送和取消申请。没有此操作时页面仅供查看。",
   "action.product.register": "登记产品",

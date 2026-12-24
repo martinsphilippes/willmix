@@ -15,7 +15,7 @@ import {
 import { withTempStore } from "./setup";
 
 /*
- * Fechamento automático da Solicitação de Booking (dono, 22/12/2026;
+ * Fechamento automático da Solicitação de Container (dono, 22/12/2026;
  * docs/FREIGHT_BOOKING.md): a regra pura, a passada que envia ao agente de
  * carga, o pedido de adiantamento ao Supplier e a ficha.
  */
@@ -304,7 +304,6 @@ describe("a passada do portal", () => {
       contactName: "Li Wei",
       contactEmail: "li@fabrica.test",
       contactPhone: "+86 1",
-      dangerousGoods: true,
       cartons: null,
       boxes: null,
       totals: null,
@@ -383,7 +382,8 @@ describe("a passada do portal", () => {
       cargoReadyAt: "2026-12-30",
     });
     expect(b.sheet).toMatchObject({
-      dangerousGoods: true,
+      // Sem pilha ou bateria no cadastro do produto (dono, 24/12/2026).
+      dangerousGoods: false,
       containers: 1,
       grossKg: 990,
       contactName: "Li Wei",
@@ -513,6 +513,8 @@ describe("a ficha em PDF", () => {
     mode: "sea",
     family: "Toys",
     reference: null,
+    bookingDate: null,
+    invoiceValue: 1234.5,
     notes: null,
     sheet: {
       orderNumbers: [101, 102],
@@ -541,12 +543,14 @@ describe("a ficha em PDF", () => {
     const rows = freightSheetRows(input);
     expect(rows.map(([label]) => label)).toEqual([
       "Purchase Order",
+      "Booking Number",
+      "Booking Date",
       "Supplier Name",
       "Loading Address",
       "Contact Person",
       "E-mail / Phone",
       "Incoterm / Named Place",
-      "Cargo Ready Date",
+      "Estimated Ready Date",
       "Container Quantity",
       "Container Type",
       "Commodity",
@@ -557,11 +561,15 @@ describe("a ficha em PDF", () => {
       "Inspection Status",
       "Dangerous Goods",
       "Freight Reference",
+      "Invoice Value",
       "Special Instructions",
     ]);
     const of = Object.fromEntries(rows);
     expect(of["Purchase Order"]).toBe("#101, #102");
     expect(of["Container Type"]).toBe("40'HC - Standard");
+    // A modalidade do frete, não um documento (dono, 24/12/2026).
+    expect(of["Freight Reference"]).toBe("Sea");
+    expect(of["Invoice Value"]).toBe("USD 1,234.50");
     expect(of["Inspection Status"]).toBe("Approved");
     // O PDF não escreve chinês: diz onde está o texto inteiro.
     expect(of["Loading Address"]).toContain("full text in the portal");

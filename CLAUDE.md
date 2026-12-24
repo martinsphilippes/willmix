@@ -64,8 +64,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | Grupo; Linha de produto               | `product_lines`; `AD_CODLINHA`                | Linhas                                                   |
 | Condições de pagamento                | `payment_conditions`                          | Formas de pagamento                                      |
 | Master control, Entrega N, Amostra N  | `src/lib/order-kind.ts`                       | Pedido pai e filhos                                      |
-| Solicitação de Booking                | `freight_bookings`                            | não é o Book                                             |
-| Seleção de Booking                    | passo `production/booking-selection`          | Solicitações de Booking (a tela)                         |
+| Solicitação de Container              | `freight_bookings`; `booking-selection`       | Solicitação de Booking; Seleção de Booking               |
 
 ## Mapa dos documentos
 
@@ -112,7 +111,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | Pré-produção e produção                            | `docs/PRODUCTION.md`                                                       |
 | Inspeção por produto e dados para o booking        | `docs/INSPECTION_SHEET.md`                                                 |
 | Pedidos de amostras; passo Amostra                 | `docs/SAMPLE_ORDER.md`, `docs/SAMPLE_FLOW.md`                              |
-| Solicitação de Booking e inspeção parcial          | `docs/FREIGHT_BOOKING.md`                                                  |
+| Solicitação de Container e inspeção parcial        | `docs/FREIGHT_BOOKING.md`                                                  |
 | Container na origem; documentos de carga; embarque | `docs/ORIGIN_CONTAINER.md`, `docs/SHIPPING_DOCS.md`, `docs/IMPORT_FLOW.md` |
 | Entrega; recebimento; estoque                      | `docs/DELIVERY.md`, `docs/RECEIVING.md`, `docs/INVENTORY.md`               |
 

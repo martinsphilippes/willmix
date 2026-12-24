@@ -30,7 +30,7 @@ import {
 import { notify, notifyWellmix } from "./notifications";
 
 /*
- * Fechamento automático da Solicitação de Booking (dono, 22/12/2026;
+ * Fechamento automático da Solicitação de Container (dono, 22/12/2026;
  * docs/FREIGHT_BOOKING.md). A decisão é a regra pura `decideClosing`; aqui, o
  * que ela manda fazer: gravar e enviar a solicitação ao agente de carga, ou
  * perguntar aos Suppliers se adiantam a produção de outro pedido.

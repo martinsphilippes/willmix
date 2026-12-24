@@ -93,8 +93,8 @@ describe("pedido no passo só com o marco (dono, 18/12/2026)", () => {
     expect(steps).not.toContain("delivery/channel");
   });
 
-  // Seleção de Booking é um passo à parte (dono, 23/12/2026).
-  it("sem a solicitação enviada: na Seleção de Booking, fora do Booking", () => {
+  // Solicitação de Container é um passo à parte (dono, 23/12/2026).
+  it("sem a solicitação enviada: na Solicitação de Container, fora do Booking", () => {
     const steps = (i: OrderFlowInput) =>
       orderFlowEntries(i)
         .map((e) => e.step)

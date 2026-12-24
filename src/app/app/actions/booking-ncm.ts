@@ -17,6 +17,17 @@ import { errorCode, requireUser, run, str } from "./helpers";
 const ID = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const NCM_PAGE = "/app/ncm-items";
 
+/** "2,35" ou "2.35" → 2.35; fora disso, o erro do Preço/kg. */
+async function priceKg(raw: string): Promise<number> {
+  const { BookingNcmError } = await import("@/lib/services/booking-ncm");
+  const { MAX_PRICE_PER_KG } = await import("@/lib/services/product-price-kg");
+  const text = raw.trim().replace(",", ".");
+  const n = /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
+  if (!(n > 0 && n <= MAX_PRICE_PER_KG))
+    throw new BookingNcmError("price_kg_invalid");
+  return n;
+}
+
 export type InlineResult = { ok: true } | { ok: false; message: string };
 
 /** Campo NCM de um item na tabela do booking (grava ao sair do campo). */
@@ -60,6 +71,8 @@ export async function applyNcmDeskAction(
   ncm: string,
   /** LI do NCM ("" = não mexe na que está gravada). */
   importLicense = "",
+  /** Preço/kg em USD ("" = não mexe no que está gravado). */
+  pricePerKg = "",
 ): Promise<{ ok: true; updated: number } | { ok: false; message: string }> {
   try {
     const user = await requireUser();
@@ -68,14 +81,19 @@ export async function applyNcmDeskAction(
         itemIds: z.array(ID).min(1).max(200),
         ncm: z.string().min(1).max(20),
         importLicense: z.enum(["", ...IMPORT_LICENSES]),
+        pricePerKg: z.string().max(20),
       })
-      .parse({ itemIds, ncm, importLicense });
+      .parse({ itemIds, ncm, importLicense, pricePerKg });
+    const price = input.pricePerKg.trim()
+      ? await priceKg(input.pricePerKg)
+      : undefined;
     const { setBookingItemsNcm } = await import("@/lib/services/booking-ncm");
     const { updated } = await setBookingItemsNcm(
       user,
       input.itemIds,
       input.ncm,
       input.importLicense || undefined,
+      price,
     );
     revalidatePath(NCM_PAGE);
     revalidatePath("/app/booking");
@@ -127,5 +145,20 @@ export async function releaseNcmLotAction(form: FormData) {
     const lotId = ID.parse(str(form, "lotId"));
     const { releaseNcmLot } = await import("@/lib/services/booking-ncm");
     await releaseNcmLot(user, lotId);
+  });
+}
+
+/** Preço/kg dos produtos que já estão num pedido (dono, 24/12/2026). */
+export async function savePricesPerKgAction(form: FormData) {
+  const user = await requireUser();
+  await run(NCM_PAGE, async () => {
+    const prices = new Map<string, number>();
+    for (const [key, value] of form.entries())
+      if (key.startsWith("price:") && String(value).trim())
+        prices.set(ID.parse(key.slice(6)), await priceKg(String(value)));
+    const { setProductPricesPerKg } =
+      await import("@/lib/services/product-price-kg");
+    const n = await setProductPricesPerKg(user, prices);
+    return `${NCM_PAGE}?priced=${n}#price`;
   });
 }

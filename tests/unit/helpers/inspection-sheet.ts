@@ -170,7 +170,6 @@ export async function sendOrderShipping(
               email: "contato@fabrica.test",
               phone: "+86 1",
             },
-            dangerousGoods: false,
           }),
       cartons: Object.fromEntries(
         view.cartonLines.map((l) => [l.key, String(l.suggested ?? 1)]),

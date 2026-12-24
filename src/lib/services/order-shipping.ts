@@ -132,8 +132,6 @@ export interface ShippingView {
   contacts: ShippingContact[];
   /** O contato gravado; sem ele, o último usado ou o do cadastro. */
   contact: ShippingContact;
-  /** Produto com pilha ou bateria no pedido (lembrete da carga perigosa). */
-  battery: boolean;
   ports: string[];
   /** O porto prioritário do Supplier (o preferencial do Sankhya). */
   defaultPort: string | null;
@@ -467,7 +465,6 @@ export async function orderShippingView(
     suggestedAddress,
     contacts,
     contact,
-    battery: sheet.lines.some((l) => l.row.battery),
     ports,
     defaultPort,
     destinationPort,
@@ -558,8 +555,6 @@ export async function saveOrderShipping(
     pickupDate?: string | null;
     /** O contato do Supplier: o novo entra na lista dele para as próximas. */
     contact?: ShippingContact;
-    /** Carga perigosa; nulo = o Supplier não disse. */
-    dangerousGoods?: boolean | null;
     cartons?: Record<string, string>;
     /** Inspeção parcial: peças de cada cor por item (`item → cor → peças`). */
     colorPieces?: Record<string, Record<string, string>>;
@@ -607,12 +602,6 @@ export async function saveOrderShipping(
     if (view.supplier && contactComplete(contact))
       await saveContact(user, view.supplier, contact);
   }
-  if (
-    input.dangerousGoods !== undefined &&
-    view.kind === "purchase" &&
-    can("dangerousGoods")
-  )
-    patch.dangerousGoods = input.dangerousGoods;
   if (input.cartons && view.kind === "purchase") {
     const next: Record<string, number> = { ...(row.cartons ?? {}) };
     for (const line of view.cartonLines) {
@@ -655,7 +644,6 @@ export async function saveOrderShipping(
     contactName: "contact",
     contactEmail: "contact",
     contactPhone: "contact",
-    dangerousGoods: "dangerousGoods",
   } as const;
   const changedKeys = (
     Object.keys(evidenceOf) as Array<keyof typeof evidenceOf>
@@ -891,16 +879,14 @@ export async function submitOrderShipping(user: User, orderId: string) {
 /**
  * Wellmix (ou o GP) diz Sim ou Não: às caixas de cada produto no pedido de
  * compra, a cada dado no de amostras; o Não exige o motivo. No pedido de
- * compra, o porto de destino e a carga perigosa que ela puser aqui valem
- * (dono, 23/12/2026); no de amostras, só o porto que falta no pedido.
+ * compra, o porto de destino que ela puser aqui vale (dono, 23/12/2026); no
+ * de amostras, só o que falta no pedido.
  */
 export async function reviewOrderShipping(
   user: User,
   orderId: string,
   decisions: Record<string, { ok: boolean; note: string | null }>,
   destinationPort: string | null = null,
-  /** Carga perigosa; nulo = fica a que está. */
-  dangerousGoods: boolean | null = null,
 ): Promise<"approved" | "rejected" | "submitted"> {
   const view = await orderShippingView(user, orderId);
   if (!view || !view.canReview) throw new ForbiddenError();
@@ -925,28 +911,19 @@ export async function reviewOrderShipping(
   }
   const port = destinationPort?.trim().slice(0, 120) || null;
   const purchase = view.kind === "purchase";
-  const danger = purchase ? dangerousGoods : null;
-  if (!given && !port && danger === null)
+  if (!given && !port)
     throw new OrderShippingError("inspection_sheet_no_decision");
   const outcome = reviewOutcome(view.evidence, review);
-  // Aprovar exige os dois que são da Wellmix.
+  // Aprovar exige o que é da Wellmix.
   if (
     (purchase ? outcome === "approved" : review.destinationPort?.ok === true) &&
     !port &&
     !view.destinationPort
   )
     throw new OrderShippingError("shipping_destination_required");
-  if (
-    purchase &&
-    outcome === "approved" &&
-    danger === null &&
-    typeof view.shipping.dangerousGoods !== "boolean"
-  )
-    throw new OrderShippingError("shipping_dangerous_required");
   await getStore().update("order_shipping", view.shipping.id, {
     review,
     ...(port ? { destinationPort: port } : {}),
-    ...(danger !== null ? { dangerousGoods: danger } : {}),
     ...(outcome === "submitted"
       ? {}
       : { status: outcome, reviewedByUserId: user.id, reviewedAt: now }),
@@ -1013,7 +990,7 @@ async function afterShippingChange(
     const { refreshPurchaseGates } = await import("./purchase-gates");
     await refreshPurchaseGates(order.id, user);
     await refreshPurchaseGates(order.id, user);
-    // A inspeção aprovada pode fechar uma Solicitação de Booking.
+    // A inspeção aprovada pode fechar uma Solicitação de Container.
     (await import("./freight-closing")).sweepFreightClosingLater();
   } else {
     const { closeSamplePickupIfReady } = await import("./sample-pickup");
@@ -1040,7 +1017,6 @@ export async function shippingSummaryOf(order: Order) {
     ]
       .filter(Boolean)
       .join(" · "),
-    dangerousGoods: shipping.dangerousGoods ?? null,
     destinationPort: destinationPortOf(order, shipping),
     pickupDate: shipping.pickupDate ?? null,
     totals: shipping.totals ?? null,

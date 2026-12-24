@@ -140,6 +140,22 @@ export function groupsOf(
   });
 }
 
+/** Os produtos que usam pilha ou bateria no Cadastrar produto. */
+export async function productsWithBattery(
+  productIds: readonly string[],
+): Promise<Set<string | null>> {
+  const registered = productIds.length
+    ? await getStore()
+        .list("supplier_requests", { filter: { productId: [...productIds] } })
+        .catch(() => [] as SupplierRequest[])
+    : [];
+  return new Set(
+    registered
+      .filter((r) => usesBattery(r.registration as never))
+      .map((r) => r.productId ?? null),
+  );
+}
+
 export interface InspectionSheetLine {
   /** O primeiro item do produto: a linha (o relatório fica nele). */
   item: OrderItem;
@@ -259,16 +275,7 @@ export async function inspectionSheetView(
   const { commercialPhotoOf } = await import("./commercial-photo");
   // Pilha ou bateria (dono, 22/12/2026): pelo Cadastrar produto, também o de
   // uma compra anterior do mesmo produto.
-  const registered = productIds.length
-    ? await store
-        .list("supplier_requests", { filter: { productId: productIds } })
-        .catch(() => [] as SupplierRequest[])
-    : [];
-  const withBattery = new Set(
-    registered
-      .filter((r) => usesBattery(r.registration as never))
-      .map((r) => r.productId),
-  );
+  const withBattery = await productsWithBattery(productIds);
   const groups = groupsOf(items, requests);
   const commercials = await Promise.all(
     groups.map((g) => commercialPhotoOf(order, g).catch(() => null)),
@@ -997,7 +1004,7 @@ async function applyOutcome(
         !!options.useInformed,
         line.products.length <= 1,
       );
-  // A última validação da inspeção pode fechar uma Solicitação de Booking.
+  // A última validação da inspeção pode fechar uma Solicitação de Container.
   if (outcome === "approved")
     (await import("./freight-closing")).sweepFreightClosingLater();
   if (outcome === "submitted") return;

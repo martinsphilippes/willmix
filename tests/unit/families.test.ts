@@ -24,7 +24,7 @@ beforeAll(async () => {
   supplier = users.find((u) => u.email === "supplier.a@china.com")!;
 });
 
-describe("agrupamento de partida (o da Solicitação de Booking)", () => {
+describe("agrupamento de partida (o da Solicitação de Container)", () => {
   it("vidro e cerâmica sozinhos; FUNS e WELLBABY em Brinquedos; o resto em UD Diversos", () => {
     expect(pure.familyOfCategoryDefault("70000000")).toBe("70000000");
     expect(pure.familyOfCategoryDefault("160000000")).toBe("160000000");

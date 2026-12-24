@@ -102,7 +102,7 @@ describe("quem já podia continua podendo", () => {
 });
 
 describe("sem a ação, o servidor recusa", () => {
-  it("Solicitação de Booking e postergação da agência", async () => {
+  it("Solicitação de Container e postergação da agência", async () => {
     const user = login(["planner"], only([]));
     const forbidden = /forbidden/i;
     await expect(
