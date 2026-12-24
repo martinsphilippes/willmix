@@ -30,6 +30,7 @@ const SHIP_BOOKING: string[] = [
   // Solicitação de Container ao agente de carga (dono, 21/12/2026;
   // docs/FREIGHT_BOOKING.md): a mesma reserva no navio.
   "importFlow.error.freight_booking_required",
+  "importFlow.error.freight_booking_document_required",
   // Dados do pedido para o booking (dono, 21/12/2026): a reserva no navio
   // que o agente de carga faz com eles.
   "orderShipping.title",
