@@ -361,7 +361,6 @@ export default async function ProductRegistrationDetailPage({
       <PageHeader
         title={t("productRegistration.detail.title", { n: r.number })}
         subtitle={productNameText(t, name)}
-        dense
       />
       {r.portalOnly ? (
         <div className="mb-3">
