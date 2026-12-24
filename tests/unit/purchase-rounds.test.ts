@@ -851,10 +851,11 @@ describe("a primeira inspeção abre a Amostra (dono, 23/12/2026)", () => {
       expect(now.sampleReleasedAt).toBeTruthy();
       const state = await stateOf(o.id);
       expect(state.samples).toBe("active");
-      // A Pré-produção e a Inspeção dela encerram, e o Booking abre.
+      // A Pré-produção e a Inspeção dela encerram; o Booking espera a
+      // amostra validada (dono, 24/12/2026).
       expect(state["pre-production"]).toBe("done");
       expect(state.inspection).toBe("done");
-      expect(state.booking).toBe("active");
+      expect(state.booking).toBe("waiting");
       expect(await samplesApply(now)).toBe(true);
       const china = o.sampleIndex === 5;
       expect(stepApplies(now, "samples_brazil_received")).toBe(!china);
@@ -946,7 +947,8 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     expect(stepApplies(brazil, "samples_china_received")).toBe(false);
     expect(stepApplies(china, "samples_china_received")).toBe(true);
     expect(stepApplies(china, "samples_brazil_received")).toBe(false);
-    // Contrato assinado e sinal pago: Amostras e Booking abrem juntas.
+    // Contrato assinado e sinal pago: abre a Amostra; o Booking espera a
+    // amostra validada (dono, 24/12/2026).
     for (const r of await store.list("requirements", {
       filter: { orderId: brazil.id },
     })) {
@@ -962,7 +964,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     expect(after.contract).toBe("done");
     expect(after["down-payment"]).toBe("done");
     expect(after.samples).toBe("active");
-    expect(after.booking).toBe("active");
+    expect(after.booking).toBe("waiting");
     // A data da retirada é uma por pedido, nos dados do pedido para o
     // booking (dono, 22/12/2026): nenhum produto nasce com a dele.
     const brazilItems = await store.list("order_items", {
@@ -1172,6 +1174,14 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     await sendOrderShipping(supplierA, brazil.id, admin, day);
     expect(await now()).toEqual([]);
     expect(await pickedNow()).toBe(day);
+    // Validada, o Booking dela abre e a solicitação aérea nasce sozinha.
+    expect((await stateOf(brazil.id)).booking).toBe("active");
+    const airOf = async (id: string) =>
+      (await store.list("freight_bookings")).filter((b) =>
+        b.orderIds.includes(id),
+      );
+    expect((await airOf(brazil.id)).map((b) => b.mode)).toEqual(["air"]);
+    expect(await airOf(created[1].id)).toEqual([]);
     // Com a retirada, a conferência no show room do Brasil já abre.
     const { showroomView } = await import("@/lib/services/sample-flow");
     expect((await showroomView(admin, brazil))?.open).toBe(true);

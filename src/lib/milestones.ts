@@ -301,8 +301,9 @@ const CONTRACT_FIRST_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
 
 /**
  * Amostra emergencial (dono, 18/12/2026): contrato com as duas assinaturas,
- * depois o sinal; com o sinal pago, abrem juntas a etapa Amostras (o envio
- * ao show room ou à agência) e o Booking do agente de carga. Embalagem,
+ * depois o sinal; com o sinal pago, abre a etapa Amostras (o envio ao show
+ * room ou à agência); o Booking, com a amostra validada
+ * (`sampleHoldsBooking`; dono, 24/12/2026). Embalagem,
  * arte, certificação, pré-produção e inspeção nascem concluídas
  * (`startUrgentSample`); a produção conclui com o sinal.
  */
@@ -318,7 +319,8 @@ const URGENT_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
  * Amostra normal liberada (dono, 23/12/2026): a primeira inspeção aprovada de
  * uma entrega do mesmo Master control abre o passo Amostra
  * (`orders.sampleReleasedAt`) e encerra a Pré-produção e a Inspeção da
- * amostra (`closeReleasedSample`), como na emergencial; o Booking abre junto.
+ * amostra (`closeReleasedSample`), como na emergencial; o Booking espera a
+ * amostra validada (`sampleHoldsBooking`).
  */
 const RELEASED_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
   "pre-production": ["down-payment"],
@@ -362,6 +364,21 @@ export function depsOf(
     def.deps
   );
 }
+
+/**
+ * O Booking do pedido de amostras espera a amostra validada (dono,
+ * 24/12/2026): o item `samples_picked` do marco Amostras, que fecha com todos
+ * os produtos, os dados e as caixas aprovados. O resto do marco (os
+ * recebimentos, as fotos reais) vem depois do embarque e não segura.
+ */
+const sampleHoldsBooking = (
+  key: MilestoneKey,
+  first: DepsMode,
+  samples: readonly Subtask[] | undefined,
+): boolean =>
+  key === "booking" &&
+  (first === "urgent" || first === "sample") &&
+  !!samples?.some((s) => s.key === "samples_picked" && !s.done);
 
 const BY_STEP = new Map<string, MilestoneKey>();
 for (const def of MILESTONES)
@@ -508,7 +525,11 @@ export function orderMilestones(
       .filter((s) => !s.done && s.dueAt)
       .map((s) => s.dueAt!)
       .sort();
-    const waitingFor = blocker(def.key);
+    const waitingFor =
+      blocker(def.key) ??
+      (sampleHoldsBooking(def.key, first, groups.get("samples"))
+        ? "samples"
+        : null);
     const state: MilestoneState =
       !list.length || status === "CANCELLED"
         ? "na"
