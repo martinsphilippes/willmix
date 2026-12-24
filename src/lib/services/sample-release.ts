@@ -180,3 +180,23 @@ export async function releaseSampleOrders(
   );
   return samples.length;
 }
+
+/**
+ * As amostras liberadas que ainda estão no passo Produção, aberto pela regra
+ * até 24/12/2026, saem dele (rodada de hora em hora; docs/SAMPLE_FLOW.md).
+ */
+export async function leaveSampleProduction(): Promise<number> {
+  const store = getStore();
+  const rows = await store.list("order_milestones", {
+    filter: { key: "production", status: "active" },
+  });
+  if (!rows.length) return 0;
+  const orders = (
+    await store.list("orders", {
+      filter: { id: [...new Set(rows.map((r) => r.orderId))] },
+    })
+  ).filter((o) => o.sampleOrder && o.sampleReleasedAt);
+  const { syncMilestones } = await import("./order-milestones");
+  for (const o of orders) await syncMilestones(o.id, { shadow: true });
+  return orders.length;
+}

@@ -128,7 +128,7 @@ import { releaseOf } from "@/lib/milestone-release";
  * passo nos pedidos de amostras (dono, 23/12/2026).
  * 31: e encerra a Pré-produção e a Inspeção deles (dono, 23/12/2026).
  */
-export const SUMMARY_VERSION = 31;
+export const SUMMARY_VERSION = 32;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";
@@ -465,6 +465,7 @@ export function factMilestones(
 
 const pickOrder = (o: Order): BoardOrder => ({
   ...(o.splitOfOrderId ? { splitOfOrderId: o.splitOfOrderId } : {}),
+  ...(o.sampleOrder ? { sampleOrder: true } : {}),
   id: o.id,
   number: o.number,
   status: o.status,

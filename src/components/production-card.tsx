@@ -83,7 +83,7 @@ export function ProductionCard({
     </>
   );
   const show = (part: "plan" | "followup" | "inspection") =>
-    sections.includes(part);
+    sections.includes(part) && !(part === "followup" && view.noFollowups);
   const name = (id: string | null | undefined) =>
     id ? (names.get(id) ?? "—") : "—";
   const day = (iso: string | null | undefined) =>

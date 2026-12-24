@@ -20,6 +20,12 @@ export async function GET(request: Request) {
     await import("@/lib/services/freight-closing");
   const { ensureAirBookings, notifyLateAnswers } =
     await import("@/lib/services/freight-booking");
+  const { leaveSampleProduction } =
+    await import("@/lib/services/sample-release");
+  const samples = await leaveSampleProduction().catch((error) => {
+    console.error("[freight-bookings] amostras na Produção", error);
+    return 0;
+  });
   // As amostras emergenciais validadas vão ao agente; as que entraram antes
   // da validação voltam a esperar.
   const air = await ensureAirBookings().catch((error) => {
@@ -30,6 +36,7 @@ export async function GET(request: Request) {
   // O agente que passou do prazo da resposta: um aviso, a ele e à Wellmix.
   return NextResponse.json({
     ...closing,
+    samples,
     air,
     late: await notifyLateAnswers(),
   });
