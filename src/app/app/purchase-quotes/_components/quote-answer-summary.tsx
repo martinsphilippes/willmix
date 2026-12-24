@@ -1,3 +1,4 @@
+import { ItemCode } from "@/components/table-parts";
 import { quoteProductTerms } from "@/lib/quote-negotiation";
 import type { Translate } from "@/i18n";
 import { productNameText } from "@/i18n";
@@ -19,6 +20,7 @@ import { quoteInnerState } from "@/lib/quote-inner";
 export function QuoteAnswerSummary({
   t,
   items,
+  codeOf,
   response,
   reason,
   times,
@@ -26,6 +28,8 @@ export function QuoteAnswerSummary({
 }: {
   t: Translate;
   items: readonly PurchaseQuoteItem[];
+  /** O código do produto, em cinza embaixo do nome. */
+  codeOf: (productId: string) => string | null;
   response: PurchaseQuoteResponse;
   /** "deadline": o prazo dele acabou; "closed": as ofertas já foram recolhidas ou a cotação encerrou. */
   reason: "deadline" | "closed";
@@ -124,6 +128,7 @@ export function QuoteAnswerSummary({
                   >
                     <Td>
                       {productNameText(t, item.name)}
+                      <ItemCode code={codeOf(item.productId)} />
                       <span className="block text-xs text-zinc-500">
                         {item.quantity.toLocaleString(t.intl)} {item.unit}
                       </span>

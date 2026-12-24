@@ -50,7 +50,7 @@ Pela página de decisões. Onde a primeira mensagem do dono, interrompida, dizia
 | D16b | Ligar a trava                                                    | RLS nas três tabelas de cópia.                                                                                                                        |
 | D17  | A equipe preenche na tela                                        | E procurar no Sankhya se a família do parceiro já existe lá.                                                                                          |
 
-**Padrões aprovados para o portal inteiro** (P1 e P3 a P10 e P14 também nas telas do Backlog)
+**Padrões aprovados para o portal inteiro.** Valem em todas as telas, as do Backlog também: elas foram a primeira referência e deixaram de ser (dono, 24/12/2026). O padrão é o geral, o desta tabela e de docs/ARQUITETURA.md.
 
 | Item | Padrão                                                 | Observação do dono                                                                                                                                      |
 | ---- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -136,7 +136,14 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - **A volta para o Appwrite** (onda B, que tinha ficado para trás): saiu. Sem `DATA_MODE`, a produção usa o Supabase; antes, voltava sozinha para o banco parado. Saíram o código do Appwrite, as três bibliotecas, 10 scripts, `appwrite.config.json` e as Actions "Publicar esquema Appwrite" e "Criar login de administrador" (docs/SUPABASE.md).
 - **As listas repetidas dos passos:** o passo com tela própria não abre mais a segunda lista em `/app/flow/<bloco>/<passo>`; o endereço leva à tela dele, e a pendência do passo também (docs/FLOW_MENU.md). Teste `tests/unit/flow-step-own-screen.test.ts`.
 - **Os pedidos ocultos do Sankhya** (`snk-…`) não abrem mais pelo endereço, nem os arquivos deles. Nada foi apagado (docs/SANKHYA_INTEGRACAO.md, 9.8).
-- **O código em cinza (P17)** nas oito telas que faltavam (Financeiro, Contas a pagar, Histórico, Controle de mensagens, Torre de controle, mesas das Pendências, contas do cliente e Consultas do fornecedor) e nas tabelas depois do pedido que a varredura achou: produtos do passo, Embarque da inspeção, produção, artes, memorial, amostras, documentos de carga, recebimento, lote e Solicitação de booking. O teste `table-parts-rule` reprova tabela nova sem ele. Faltam só as telas da cotação de compra, que são do Backlog e esperam o sim do dono.
+- **O código em cinza (P17)** nas oito telas que faltavam (Financeiro, Contas a pagar, Histórico, Controle de mensagens, Torre de controle, mesas das Pendências, contas do cliente e Consultas do fornecedor) e nas tabelas depois do pedido que a varredura achou: produtos do passo, Embarque da inspeção, produção, artes, memorial, amostras, documentos de carga, recebimento, lote e Solicitação de booking. O teste `table-parts-rule` reprova tabela nova sem ele. As telas da cotação de compra entraram em seguida, com o sim do dono no mesmo dia.
+
+**Respostas do dono em 24/12/2026:**
+
+- **O Backlog deixa de ser a referência.** O padrão é o geral, e o que muda nele vale também no Backlog, sem pedir o sim tela a tela.
+- **D17, as famílias dos Suppliers:** preenchidas pela equipe em 23/12/2026 (23 vínculos em 16 Suppliers, `party_families`).
+- **Cadastros de teste "Despachante" e "Gp"** (de 12/11/2026, sem login e sem pedido): removidos, com a cópia em `backup.backup_parties_teste_20261224` e o registro na Auditoria (`party.delete`). O "Gp" era o beneficiário do acordo de comissão nº 1 ("3%"), um rascunho que nunca gerou lançamento; o acordo ficou, sem o nome do beneficiário.
+- **PRs antigos em rascunho** (535, 566, 922 e 1149): ficam abertos.
 
 **Ficou para depois, com o motivo:**
 
@@ -271,8 +278,8 @@ aplicado. As diferenças estão em abas, paginação, conversas, fotos, no
     Inspeção.
 
 As telas do Backlog (Book, Seleção, Encomendas, Reposição, Estratégia,
-Pre-order, Cadastrar produto) são a referência do padrão: o que muda nelas
-só com o sim do dono (seção 7, D9).
+Pre-order, Cadastrar produto) eram a referência do padrão até 24/12/2026.
+Agora seguem o padrão geral, como as outras.
 
 ## 3. Telas: o inventário
 
@@ -444,10 +451,10 @@ rotas que existem.
   - o acordo de comissão nº 1, "3%", rascunho de 12/11;
   - os parceiros genéricos "Despachante" e "Gp", sem código.
 
-**Uma falta que não é limpeza: as famílias dos parceiros estão vazias**
+**Uma falta que não é limpeza: as famílias dos parceiros estavam vazias**
 (`party_families`, 0 linhas). O Book do GP convida os Suppliers da família
 do book por ela, e a cotação e a Estratégia também. Com ela vazia, ninguém
-é convidado (D17).
+é convidado (D17). **Preenchidas em 23/12/2026.**
 
 **Segurança: três cópias sem a trava de leitura** (RLS). A ferramenta do
 Supabase marca como erro as tabelas de cópia `backup_carriers_20261207`
@@ -625,7 +632,8 @@ As perguntas estão em termos de negócio, com a recomendação.
   - o erro sem levar ao campo;
   - as conversas sem o cabeçalho de quem envia e quem recebe.
 
-  Uma por uma, com o exemplo, antes de mexer.
+  Uma por uma, com o exemplo, antes de mexer. **Desde 24/12/2026 não precisa
+  mais:** o Backlog segue o padrão geral.
 
 - **D10. Chaves das Configurações que não fazem nada** ("Gate de
   compliance", "Gate do RADAR" e outras três): saem da tela?

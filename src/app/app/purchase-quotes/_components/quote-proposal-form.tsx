@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MoneyInput } from "@/components/money-input";
 import { SubmitButton } from "@/components/submit-button";
+import { ItemCode } from "@/components/table-parts";
 import { Button, Table, Td, Th, rowClass } from "@/components/ui";
 
 /*
@@ -15,6 +16,8 @@ import { Button, Table, Td, Th, rowClass } from "@/components/ui";
 export interface ProposalLine {
   productId: string;
   name: string;
+  /** O código do produto, em cinza embaixo do nome. */
+  code: string | null;
   quantityText: string;
   /** "FOB USD 1,25": o que ele tinha oferecido. */
   offeredText: string;
@@ -117,7 +120,10 @@ export function QuoteProposalForm({
                 className={rowClass}
                 data-quote-proposal-line={l.productId}
               >
-                <Td className="font-medium">{l.name}</Td>
+                <Td className="font-medium">
+                  {l.name}
+                  <ItemCode code={l.code} />
+                </Td>
                 <Td className="whitespace-nowrap tabular-nums">
                   {l.quantityText}
                 </Td>

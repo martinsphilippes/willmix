@@ -86,7 +86,7 @@ import { bookPhotoList } from "@/lib/purchase-demand";
 import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "@/components/table-parts";
 
 /*
  * Uma cotação de compra (mapa B13; docs/PURCHASE_DEMAND.md).
@@ -143,6 +143,9 @@ export default async function PurchaseQuotePage({
         .list("product_photos", { filter: { productId: quoteProductIds } })
         .catch(() => []),
     ]);
+    // O código em cinza embaixo do nome do produto (P17).
+    const codeOf = (productId: string) =>
+      sampleProducts.find((p) => p.id === productId)?.sku ?? null;
     const samplingOpen = quote.status === "open";
     // Só com "Necessita amostragem" marcada pela Wellmix (dono, 27/11/2026);
     // sem ela, ficam só as fotos do produto.
@@ -543,6 +546,7 @@ export default async function PurchaseQuotePage({
       <QuoteAnswerSummary
         t={t}
         items={quote.items}
+        codeOf={codeOf}
         response={response}
         reason={quote.status === "open" && !quote.round ? "deadline" : "closed"}
         times={times}
@@ -566,6 +570,7 @@ export default async function PurchaseQuotePage({
               {
                 productId: p.productId,
                 name: productNameText(t, item.name),
+                code: codeOf(p.productId),
                 quantityText: `${item.quantity.toLocaleString(t.intl)} ${item.unit}`,
                 offeredText: offerText(p.offered),
                 proposedText:
@@ -637,7 +642,10 @@ export default async function PurchaseQuotePage({
                   <tbody>
                     {proposalLines.map((l) => (
                       <tr key={l.productId} className={rowClass}>
-                        <Td>{l.name}</Td>
+                        <Td>
+                          {l.name}
+                          <ItemCode code={l.code} />
+                        </Td>
                         <Td className="tabular-nums">{l.offeredText}</Td>
                         <Td className="tabular-nums">
                           {l.own ? "—" : (l.proposedText ?? "—")}

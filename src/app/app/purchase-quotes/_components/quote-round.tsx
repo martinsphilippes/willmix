@@ -1,3 +1,4 @@
+import { ItemCode } from "@/components/table-parts";
 import Link from "next/link";
 import type { Translate } from "@/i18n";
 import { productNameText } from "@/i18n";
@@ -52,6 +53,7 @@ export async function QuoteRoundPanel({
   requests,
   state,
   supplierName,
+  codeOf,
   sampleReady,
   homeField,
   t,
@@ -64,6 +66,8 @@ export async function QuoteRoundPanel({
   requests: SupplierRequest[];
   state: QuoteState;
   supplierName: (supplierId: string) => string;
+  /** O código do produto, em cinza embaixo do nome. */
+  codeOf: (productId: string) => string | null;
   sampleReady: Map<string, boolean>;
   homeField: React.ReactNode;
   t: Translate;
@@ -234,7 +238,10 @@ export async function QuoteRoundPanel({
                     className={rowClass}
                     data-quote-champion-row={item.productId}
                   >
-                    <Td className="font-medium">{itemName(item.productId)}</Td>
+                    <Td className="font-medium">
+                      {itemName(item.productId)}
+                      <ItemCode code={codeOf(item.productId)} />
+                    </Td>
                     {answered.map((r) => {
                       const key = `${r.id}:${item.productId}`;
                       const value = comparison.prices.get(key) ?? null;

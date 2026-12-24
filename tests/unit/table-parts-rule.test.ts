@@ -89,11 +89,6 @@ const WITHOUT_CODE: Record<string, string> = {
   "src/app/app/commissions/_components/memory.tsx":
     "o cálculo gravado traz só o nome",
   "src/app/app/company-users/page.tsx": "nome de pessoa",
-  // Cotação de compra (Backlog): mudança a combinar com o dono antes.
-  "src/app/app/purchase-quotes/[id]/page.tsx": "Backlog",
-  "src/app/app/purchase-quotes/_components/quote-answer-summary.tsx": "Backlog",
-  "src/app/app/purchase-quotes/_components/quote-proposal-form.tsx": "Backlog",
-  "src/app/app/purchase-quotes/_components/quote-round.tsx": "Backlog",
 };
 
 /** O nome de um produto escrito na célula (`{r.productName}` e parecidos). */
