@@ -141,3 +141,29 @@ test("envio recusado: o campo em que a pessoa já mexeu de novo fica como ela de
   await expect(form).toHaveAttribute("data-form-kept", "");
   await expect(code).toHaveValue("JA-CORRIGI");
 });
+
+test("envio recusado: o que a pessoa corrige antes de a tela terminar de voltar também fica", async ({
+  page,
+}) => {
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/containers");
+  const form = page.locator("form:has(input[name=code])");
+  const code = form.locator("input[name=code]");
+  const notes = form.locator("textarea[name=notes], input[name=notes]");
+  await form.locator("select[name=type]").selectOption({ index: 1 });
+  await notes.fill("Obs P5");
+  await code.evaluate((el: HTMLInputElement) => (el.maxLength = 500));
+  await code.fill("x".repeat(80));
+  // Aparelho ou rede lenta: a resposta do envio demora, e a pessoa já corrige.
+  await page.route("**/app/containers**", async (route) => {
+    if (route.request().method() === "POST")
+      await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await form.locator("button[type=submit]").click();
+  await code.fill("JA-CORRIGI");
+  await page.waitForURL(/error=invalid_input&fields=code&at=/);
+  await expect(form).toHaveAttribute("data-form-kept", "");
+  await expect(code).toHaveValue("JA-CORRIGI");
+  await expect(notes).toHaveValue("Obs P5");
+});

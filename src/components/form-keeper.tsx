@@ -7,6 +7,7 @@ import {
   DRAFT_RESTORE_EVENT,
   applyFormValues,
   collectFormValues,
+  formFieldKeys,
   type FormValues,
 } from "./form-values";
 
@@ -126,21 +127,42 @@ export function FormKeeper({ userId }: { userId: string }) {
   const at = query.get("at");
   /** Os campos mexidos desde o último envio. */
   const touched = useRef(new Set<EventTarget>());
+  /**
+   * O que a pessoa digitou entre o envio e a limpeza do formulário pelo React
+   * (no aparelho lento, a tela volta antes dela): a limpeza apagaria.
+   */
+  const retyped = useRef<FormValues>({});
 
   useEffect(() => {
     const onTouch = (event: Event) => {
       if (event.target && !restoring.on) touched.current.add(event.target);
     };
-    // O React limpa o formulário depois do envio: nada mais está mexido.
-    const forget = () => touched.current.clear();
+    const onSubmit = () => {
+      touched.current.clear();
+      retyped.current = {};
+    };
+    // O React limpa o formulário depois do envio: nada mais está mexido, e o
+    // que foi digitado nesse meio-tempo volta com o resto. O evento chega
+    // antes de os campos serem limpos.
+    const onReset = (event: Event) => {
+      const form = event.target;
+      if (form instanceof HTMLFormElement && touched.current.size) {
+        const now = collectFormValues(form);
+        for (const [el, key] of formFieldKeys(form)) {
+          if (!touched.current.has(el)) continue;
+          retyped.current[key] = now[key];
+        }
+      }
+      touched.current.clear();
+    };
     const events = ["input", "change"] as const;
     for (const e of events) document.addEventListener(e, onTouch, true);
-    document.addEventListener("submit", forget, true);
-    document.addEventListener("reset", forget, true);
+    document.addEventListener("submit", onSubmit, true);
+    document.addEventListener("reset", onReset, true);
     return () => {
       for (const e of events) document.removeEventListener(e, onTouch, true);
-      document.removeEventListener("submit", forget, true);
-      document.removeEventListener("reset", forget, true);
+      document.removeEventListener("submit", onSubmit, true);
+      document.removeEventListener("reset", onReset, true);
     };
   }, []);
 
@@ -176,7 +198,7 @@ export function FormKeeper({ userId }: { userId: string }) {
   useEffect(() => {
     const last = readLast();
     if (!last || last.user !== userId || !last.values) return;
-    const { values } = last;
+    const { values: sent } = last;
     // O que foi devolvido, ou o envio que deu certo, não volta de novo; qual
     // formulário era continua guardado, para o aviso levar ao campo dele.
     writeLast({ ...last, values: null });
@@ -186,6 +208,8 @@ export function FormKeeper({ userId }: { userId: string }) {
     const first = window.setTimeout(() => {
       const form = findForm(last);
       if (!form) return;
+      const values = { ...sent, ...retyped.current };
+      retyped.current = {};
       // O que a própria devolução preenche não é a pessoa mexendo.
       quietly(() =>
         form.dispatchEvent(

@@ -988,6 +988,7 @@ export async function QuoteBoard({
         requests={requests}
         state={stdState}
         supplierName={supplierName}
+        codeOf={(id) => productOf(id)?.sku ?? null}
         sampleReady={sampleReady}
         homeField={homeField}
         t={t}
