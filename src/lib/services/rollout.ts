@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { getStore, type User } from "@/lib/db";
 import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";
 import {

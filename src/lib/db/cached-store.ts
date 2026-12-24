@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { TABLES, type TableName, type Tables } from "./schema";
 import type { Filter, ListOptions, NewRow, Patch, Store } from "./store";
 import { pickColumns, projectJson } from "./store";
@@ -39,8 +39,9 @@ function withoutLoad<K extends TableName, R extends object>(
  * várias vezes (layout, página, serviços); cada chamada ao banco custa uma
  * ida e volta. Aqui a mesma leitura vira uma chamada só por requisição.
  *
- * - Escopo: `cache()` do React vale para uma renderização; fora dela (testes,
- *   scripts) não memoriza e tudo passa direto.
+ * - Escopo: uma página, ou um endereço dentro de `withRequestCache`
+ *   (src/lib/request-cache.ts); fora deles (ações, rotinas, testes, scripts)
+ *   não memoriza e tudo passa direto.
  * - Qualquer escrita limpa o que foi memorizado, para a página não ler dado velho.
  * - Cada chamada recebe uma cópia, para ninguém alterar o resultado de outra.
  * - DB_TRACE=1 registra cada ida ao banco com o tempo (diagnóstico).

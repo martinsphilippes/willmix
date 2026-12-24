@@ -3,7 +3,7 @@ import type { User } from "@/lib/db/schema";
 import type { FlowBlock } from "@/lib/flow";
 import { ADMIN_PROFILE, readFlowProfiles } from "@/lib/services/flow-profiles";
 import { listViewProfiles } from "@/lib/services/profile-view";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { formatTime } from "@/lib/dates";
 
 // Os quatro quadros da linha do tempo leem a mesma linha uma vez por página.
