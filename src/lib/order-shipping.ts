@@ -9,7 +9,7 @@ import type {
  * seção 11). Só a regra, sem banco:
  *
  * - Pedido de compra (no passo Inspeção): local de envio do container, o
- *   contato do Supplier, carga perigosa (Sim ou Não), porto de origem, porto de destino (do pedido), caixas de cada produto e os
+ *   contato do Supplier, porto de origem, porto de destino (do pedido), caixas de cada produto e os
  *   totais que o portal calcula (peso líquido, peso bruto e CBM).
  * - Pedido de amostras (no passo Amostra; dono, 22/12/2026): os mesmos local
  *   e portos, a data da retirada das amostras (uma por pedido) e as caixas
@@ -25,8 +25,8 @@ export type ShippingKind = "purchase" | "sample";
 /**
  * O que a Wellmix valida no pedido de compra (dono, 23/12/2026): só a linha
  * das caixas de cada produto. Os totais são conta do portal; o local, o porto
- * de origem e o contato são do Supplier; o porto de destino e a carga
- * perigosa, a Wellmix muda na própria tela, e vale o que ela puser.
+ * de origem e o contato são do Supplier; o porto de destino, a
+ * Wellmix muda na própria tela, e vale o que ela puser.
  */
 export const lineKey = (itemId: string) => `line.${itemId}`;
 

@@ -1,4 +1,4 @@
-/** Textos da montagem da Solicitação de Booking, já no idioma da tela. */
+/** Textos da montagem da Solicitação de Container, já no idioma da tela. */
 export interface BuilderTexts {
   [key: string]: string;
 }

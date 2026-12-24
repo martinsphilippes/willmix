@@ -150,7 +150,7 @@ export function kindGate(
     // Criar o pedido da consulta: quem gera o pedido de compra.
     case "inquiry_order":
       return { action: "purchaseOrder.generate" };
-    // Montar a Solicitação de Booking (dono, 23/12/2026).
+    // Montar a Solicitação de Container (dono, 23/12/2026).
     case "freight_booking":
       return { action: "freightBooking.manage" };
     // Mudança do ETD (dono, 23/12/2026): a Diretoria de compras aprova.

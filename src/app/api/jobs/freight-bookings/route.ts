@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /*
- * Fechamento automático da Solicitação de Booking (dono, 22/12/2026;
+ * Fechamento automático da Solicitação de Container (dono, 22/12/2026;
  * docs/FREIGHT_BOOKING.md): de hora em hora, vence as perguntas sem resposta
  * aos Suppliers, fecha e envia o que a regra manda. A mesma passada corre
  * logo depois de uma inspeção aprovada ou de uma resposta do Supplier.

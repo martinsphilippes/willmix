@@ -53,7 +53,7 @@ export default async function FlowOrderStepPage({
     notFound();
   requireScreen(user, wellmix ? step.screen : "orders");
   // Passo com tela própria: o pedido não abre numa segunda tela do passo
-  // (dono, 24/12/2026). A Seleção de Booking acha a solicitação do pedido
+  // (dono, 24/12/2026). A Solicitação de Container acha a solicitação do pedido
   // (abaixo).
   const bookingSelection = stepId(step) === "production/booking-selection";
   if (step.href && !bookingSelection) redirect(step.href);
@@ -82,12 +82,12 @@ export default async function FlowOrderStepPage({
       </div>
     );
   }
-  // Seleção de Booking (dono, 23/12/2026): a solicitação do pedido, ou a fila.
+  // Solicitação de Container (dono, 23/12/2026): a solicitação do pedido, ou a fila.
   if (bookingSelection) {
     if (!target || !canViewOrder(user, target)) notFound();
     const { bookingSelectionHref } =
       await import("@/lib/services/freight-booking");
-    redirect(await bookingSelectionHref(target));
+    redirect(await bookingSelectionHref(user, target));
   }
   // Um processo só para a arte (dono, 05/12/2026): a arte por produto.
   if (

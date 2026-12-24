@@ -185,20 +185,28 @@ async function sendStep(
   ]);
 }
 
-/** Monta a Solicitação de Booking com o pedido, envia e responde o booking. */
+/** Monta a Solicitação de Container com o pedido, envia e responde o booking. */
 async function sendFreightBooking(
   page: Page,
   orderNumber: string,
   value: string,
 ) {
   const number = orderNumber.replace(/\D/g, "");
-  // Pelo endereço do passo no menu, a Seleção de Booking (dono, 23/12/2026).
+  // Pelo endereço do passo no menu, a Solicitação de Container (dono, 23/12/2026).
   await page.goto("/app/flow/production/booking-selection");
   await page.waitForURL(/\/app\/production\/booking-requests/);
-  const builder = page.locator(
-    `[data-freight-builder]:has([data-freight-row="${number}"])`,
-  );
-  if (await builder.count()) {
+  // A tabela das combinações (dono, 24/12/2026): a linha do pedido abre o
+  // trabalho de uma só.
+  const group = page.locator("tr[data-freight-group]", {
+    hasText: `#${number}`,
+  });
+  if (await group.count()) {
+    await expect(page.locator("[data-freight-builder]")).toHaveCount(0);
+    await group.first().locator("a").first().click();
+    await page.waitForURL(/[?&]group=/);
+    const builder = page.locator(
+      `[data-freight-builder]:has([data-freight-row="${number}"])`,
+    );
     await builder
       .locator(`[data-freight-row="${number}"] input[type=checkbox]`)
       .check();
@@ -232,12 +240,16 @@ async function sendFreightBooking(
     `#${number}`,
   );
   await page.locator("input[name=value]").fill(value);
-  await page.locator("input[type=file]").setInputFiles(pdf);
+  // Um arquivo em cada campo: Packing List, Invoice e BL.
+  for (const kind of ["packingList", "invoice", "bl"])
+    await page.locator(`input[type=file][name=${kind}]`).setInputFiles(pdf);
   await page
     .locator("input[name=bookingDate]")
     .fill(new Date().toISOString().slice(0, 10));
   // O navio e as datas (dono, 22/12/2026).
-  await page.locator("input[name=vessel]").fill("Armador E2E / Navio / 001E");
+  await page.locator("input[name=carrier]").fill("Armador E2E");
+  await page.locator("input[name=vessel]").fill("Navio E2E");
+  await page.locator("input[name=voyage]").fill("001E");
   await page.locator("input[name=vesselEtd]").fill("2027-02-01");
   await page.locator("input[name=vesselEta]").fill("2027-03-18");
   await Promise.all([
@@ -1995,7 +2007,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     0,
   );
   await login(page, "admin@wellmix.com");
-  // Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
+  // Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
   // booking só sai com o pedido numa solicitação de containers cheios (98%);
   // a entrega do E2E fecha 2 containers 40HC cheios; o agente de carga
   // responde o booking na solicitação.

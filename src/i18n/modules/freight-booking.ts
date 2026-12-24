@@ -1,6 +1,6 @@
 /**
  * Dicionário do módulo "freight-booking" (dono, 21/12/2026;
- * docs/FREIGHT_BOOKING.md): a Solicitação de Booking que a Wellmix monta com
+ * docs/FREIGHT_BOOKING.md): a Solicitação de Container que a Wellmix monta com
  * os pedidos inspecionados e envia ao agente de carga. Mesmas chaves em pt,
  * en e zh.
  */
@@ -11,7 +11,7 @@ export const pt = {
   "inspectionSplit.line":
     "as caixas cobrem {inspected} de {remaining} pcs que faltam",
   "inspectionSplit.partial":
-    "Inspeção parcial: as caixas cobrem {inspected} de {remaining} peças que faltam. Aprovada pela Wellmix, a parte inspecionada segue para a Produção e para a Solicitação de Booking como uma inspeção deste pedido. O que falta fica na Pré-produção, e o Supplier abre outra inspeção com ele.",
+    "Inspeção parcial: as caixas cobrem {inspected} de {remaining} peças que faltam. Aprovada pela Wellmix, a parte inspecionada segue para a Produção e para a Solicitação de Container como uma inspeção deste pedido. O que falta fica na Pré-produção, e o Supplier abre outra inspeção com ele.",
   "inspectionSplit.rest": "O que falta inspecionar",
   "inspectionSplit.rest.waiting": "Aguardando nova inspeção",
   "inspectionSplit.rest.col": "Peças que faltam",
@@ -22,9 +22,9 @@ export const pt = {
     "Estas peças ficaram fora da inspeção anterior. Aguardando o Supplier abrir a nova inspeção.",
   "inspectionSplit.notify.subject": "Pedido #{n}: inspeção {part} aprovada",
   "inspectionSplit.notify.body":
-    "As {pieces} peças da Inspeção {part} seguem para a Produção e para a Solicitação de Booking. O que falta fica no pedido, na Pré-produção, de onde o Supplier abre a próxima inspeção.",
+    "As {pieces} peças da Inspeção {part} seguem para a Produção e para a Solicitação de Container. O que falta fica no pedido, na Pré-produção, de onde o Supplier abre a próxima inspeção.",
   "inspectionSplit.notify.bodyLast":
-    "As {pieces} peças da Inspeção {part} seguem para a Produção e para a Solicitação de Booking. Nada mais falta inspecionar neste pedido.",
+    "As {pieces} peças da Inspeção {part} seguem para a Produção e para a Solicitação de Container. Nada mais falta inspecionar neste pedido.",
   "inspectionSplit.kind": "{kind} · inspeção {part}",
   "inspectionSplit.kindAlone": "Inspeção {part}",
   "inspectionSplit.progress.partial": "Parcialmente concluído",
@@ -36,22 +36,24 @@ export const pt = {
   "inspectionSplit.partOf": "Inspeção {part} do pedido #{n}: abrir o pedido",
   "inspectionSplit.list.title": "Inspeções deste pedido",
   "inspectionSplit.list.hint":
-    "Cada inspeção leva uma parte das peças e segue sozinha da Produção e da Solicitação de Booking ao recebimento. O pedido encerra com todas recebidas.",
+    "Cada inspeção leva uma parte das peças e segue sozinha da Produção e da Solicitação de Container ao recebimento. O pedido encerra com todas recebidas.",
   "inspectionSplit.list.col": "Inspeção",
   "inspectionSplit.list.pieces": "Peças",
   "inspectionSplit.list.inOrder": "Neste pedido",
-  "freightBooking.task.title": "Montar a Solicitação de Booking",
+  "freightBooking.task.title": "Montar a Solicitação de Container",
   "freightBooking.task.detail":
     "{supplier} · {port} · {family}: {orders} pedidos inspecionados fecham {containers} container(s) cheio(s)",
-  "tasks.group.freight_booking": "Montar a Solicitação de Booking",
-  "freightBooking.title": "Solicitações de Booking",
+  "tasks.group.freight_booking": "Montar a Solicitação de Container",
+  "freightBooking.title": "Solicitações de Container",
   "freightBooking.subtitle":
     "O portal junta as inspeções aprovadas de um mesmo Supplier, local de envio, porto de destino e Família em containers cheios e envia sozinho ao agente de carga.",
   "freightBooking.subtitleAgent":
     "Os pedidos que a Wellmix juntou para você reservar. Informe o booking de cada solicitação.",
+  "freightBooking.subtitleSupplier":
+    "As solicitações enviadas ao agente de carga com os seus pedidos: acompanhe o booking, a carga e os documentos.",
   "freightBooking.held":
-    "Este pedido está na Seleção de Booking: entra no Booking quando a Solicitação de Booking for enviada ao agente de carga.",
-  "freightBooking.held.open": "Abrir na Seleção de Booking",
+    "Este pedido está na Solicitação de Container: entra no Booking quando ela for enviada ao agente de carga.",
+  "freightBooking.held.open": "Abrir na Solicitação de Container",
   "freightBooking.tab.build": "Montar",
   "freightBooking.tab.list": "Solicitações",
   "freightBooking.rules":
@@ -66,7 +68,7 @@ export const pt = {
   "freightBooking.filter.apply": "Filtrar",
   "freightBooking.filter.clear": "Limpar",
   "freightBooking.empty":
-    "Nenhum pedido esperando a solicitação de booking com estes filtros.",
+    "Nenhum pedido esperando a solicitação de container com estes filtros.",
   "freightBooking.noContainer":
     "Sem tipo de container nas Configurações: não há como contar os containers.",
   "freightBooking.incomplete":
@@ -171,7 +173,7 @@ export const pt = {
   "freightBooking.status.draft": "Rascunho",
   "freightBooking.status.sent": "Enviada ao agente",
   "freightBooking.status.cancelled": "Cancelada",
-  "freightBooking.detail.title": "Solicitação de Booking #{n}",
+  "freightBooking.detail.title": "Solicitação de Container #{n}",
   "freightBooking.detail.ordersTitle": "Pedidos e o booking de cada um",
   "freightBooking.detail.noAgent":
     "Sem agente de carga escolhido, a Wellmix faz o booking nesta solicitação.",
@@ -234,15 +236,23 @@ export const pt = {
     "Sem tipo de container nas Configurações.",
   "freightBooking.error.freight_booking_not_found":
     "Solicitação não encontrada.",
-  "freightBooking.notify.sent.subject": "Solicitação de Booking #{n}",
+  "freightBooking.notify.sent.subject": "Solicitação de Container #{n}",
   "freightBooking.notify.sent.body":
-    "A Wellmix enviou uma solicitação de booking: {containers} container(s), {orders} pedido(s). Informe o booking.",
+    "A Wellmix enviou uma solicitação de container: {containers} container(s), {orders} pedido(s). Informe o booking.",
   "freightBooking.notify.sent.bodyAir":
     "Amostra emergencial, por aéreo: {orders} pedido. Informe o booking.",
   "freightBooking.notify.answered.subject":
     "Booking respondido na solicitação #{n}",
   "freightBooking.notify.answered.body":
     "O agente de carga informou o booking {value}. Confira e valide.",
+  "freightBooking.notify.supplier.sent.subject":
+    "Seus pedidos foram para a Solicitação de Container #{n}",
+  "freightBooking.notify.supplier.sent.body":
+    "{orders} pedido(s) seu(s). Veja a carga, as datas e o packing list na solicitação.",
+  "freightBooking.notify.supplier.answered.subject":
+    "Booking {value} na Solicitação de Container #{n}",
+  "freightBooking.notify.supplier.answered.body":
+    "O agente de carga respondeu o booking de {orders} pedido(s) seu(s). Os documentos estão na solicitação.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -252,7 +262,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.line":
     "the cartons cover {inspected} of the {remaining} pcs left",
   "inspectionSplit.partial":
-    "Partial inspection: the cartons cover {inspected} of the {remaining} pieces left. Once Wellmix approves, the inspected part goes to Production and to the Booking Request as an inspection of this order. The rest stays in Pre-production, and the Supplier opens another inspection for it.",
+    "Partial inspection: the cartons cover {inspected} of the {remaining} pieces left. Once Wellmix approves, the inspected part goes to Production and to the Container Request as an inspection of this order. The rest stays in Pre-production, and the Supplier opens another inspection for it.",
   "inspectionSplit.rest": "Still to inspect",
   "inspectionSplit.rest.waiting": "Waiting for a new inspection",
   "inspectionSplit.rest.col": "Pieces left",
@@ -263,9 +273,9 @@ export const en: Record<keyof typeof pt, string> = {
     "These pieces were left out of the previous inspection. Waiting for the Supplier to open the new inspection.",
   "inspectionSplit.notify.subject": "Order #{n}: inspection {part} approved",
   "inspectionSplit.notify.body":
-    "The {pieces} pieces of Inspection {part} go to Production and to the Booking Request. The rest stays in the order, in Pre-production, where the Supplier opens the next inspection.",
+    "The {pieces} pieces of Inspection {part} go to Production and to the Container Request. The rest stays in the order, in Pre-production, where the Supplier opens the next inspection.",
   "inspectionSplit.notify.bodyLast":
-    "The {pieces} pieces of Inspection {part} go to Production and to the Booking Request. Nothing else is left to inspect in this order.",
+    "The {pieces} pieces of Inspection {part} go to Production and to the Container Request. Nothing else is left to inspect in this order.",
   "inspectionSplit.kind": "{kind} · inspection {part}",
   "inspectionSplit.kindAlone": "Inspection {part}",
   "inspectionSplit.progress.partial": "Partially completed",
@@ -278,22 +288,24 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSplit.partOf": "Inspection {part} of order #{n}: open the order",
   "inspectionSplit.list.title": "Inspections of this order",
   "inspectionSplit.list.hint":
-    "Each inspection takes part of the pieces and goes on its own from Production and the Booking Request to receiving. The order closes when all are received.",
+    "Each inspection takes part of the pieces and goes on its own from Production and the Container Request to receiving. The order closes when all are received.",
   "inspectionSplit.list.col": "Inspection",
   "inspectionSplit.list.pieces": "Pieces",
   "inspectionSplit.list.inOrder": "In this order",
-  "freightBooking.task.title": "Build the Booking Request",
+  "freightBooking.task.title": "Build the Container Request",
   "freightBooking.task.detail":
     "{supplier} · {port} · {family}: {orders} inspected orders fill {containers} full container(s)",
-  "tasks.group.freight_booking": "Build the Booking Request",
-  "freightBooking.title": "Booking Requests",
+  "tasks.group.freight_booking": "Build the Container Request",
+  "freightBooking.title": "Container Requests",
   "freightBooking.subtitle":
     "The portal groups approved inspections of the same Supplier, loading address, destination port and family into full containers and sends them to the freight forwarder by itself.",
   "freightBooking.subtitleAgent":
     "The orders Wellmix grouped for you to reserve. Enter the booking for each request.",
+  "freightBooking.subtitleSupplier":
+    "The requests sent to the freight forwarder with your orders: follow the booking, the cargo and the documents.",
   "freightBooking.held":
-    "This order is in Booking selection: it moves to Booking once the booking request is sent to the freight forwarder.",
-  "freightBooking.held.open": "Open in Booking selection",
+    "This order is in the Container Request step: it moves to Booking once the request is sent to the freight forwarder.",
+  "freightBooking.held.open": "Open in Container Request",
   "freightBooking.tab.build": "Build",
   "freightBooking.tab.list": "Requests",
   "freightBooking.rules":
@@ -308,7 +320,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.filter.apply": "Filter",
   "freightBooking.filter.clear": "Clear",
   "freightBooking.empty":
-    "No order waiting for a booking request with these filters.",
+    "No order waiting for a container request with these filters.",
   "freightBooking.noContainer":
     "No container type in Settings: containers cannot be counted.",
   "freightBooking.incomplete":
@@ -413,7 +425,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.status.draft": "Draft",
   "freightBooking.status.sent": "Sent to forwarder",
   "freightBooking.status.cancelled": "Cancelled",
-  "freightBooking.detail.title": "Booking Request #{n}",
+  "freightBooking.detail.title": "Container Request #{n}",
   "freightBooking.detail.ordersTitle": "Orders and their booking",
   "freightBooking.detail.noAgent":
     "With no freight forwarder chosen, Wellmix makes the booking in this request.",
@@ -476,14 +488,22 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.error.freight_booking_no_container":
     "No container type in Settings.",
   "freightBooking.error.freight_booking_not_found": "Request not found.",
-  "freightBooking.notify.sent.subject": "Booking Request #{n}",
+  "freightBooking.notify.sent.subject": "Container Request #{n}",
   "freightBooking.notify.sent.body":
-    "Wellmix sent a booking request: {containers} container(s), {orders} order(s). Enter the booking.",
+    "Wellmix sent a container request: {containers} container(s), {orders} order(s). Enter the booking.",
   "freightBooking.notify.sent.bodyAir":
     "Urgent sample, by air: {orders} order. Enter the booking.",
   "freightBooking.notify.answered.subject": "Booking answered on request #{n}",
   "freightBooking.notify.answered.body":
     "The freight forwarder entered booking {value}. Check and validate.",
+  "freightBooking.notify.supplier.sent.subject":
+    "Your orders are in Container Request #{n}",
+  "freightBooking.notify.supplier.sent.body":
+    "{orders} of your orders. See the cargo, the dates and the packing list in the request.",
+  "freightBooking.notify.supplier.answered.subject":
+    "Booking {value} on Container Request #{n}",
+  "freightBooking.notify.supplier.answered.body":
+    "The freight forwarder answered the booking of {orders} of your orders. The documents are in the request.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -492,7 +512,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.colorLeft": "剩余 {n}",
   "inspectionSplit.line": "箱数覆盖剩余 {remaining} 件中的 {inspected} 件",
   "inspectionSplit.partial":
-    "部分验货：箱数覆盖剩余 {remaining} 件中的 {inspected} 件。Wellmix 批准后，已验部分作为本订单的一次验货同时进入生产和订舱申请。剩余部分留在预生产，由供应商再开启一次验货。",
+    "部分验货：箱数覆盖剩余 {remaining} 件中的 {inspected} 件。Wellmix 批准后，已验部分作为本订单的一次验货同时进入生产和集装箱申请。剩余部分留在预生产，由供应商再开启一次验货。",
   "inspectionSplit.rest": "剩余待验货",
   "inspectionSplit.rest.waiting": "等待新的验货",
   "inspectionSplit.rest.col": "剩余件数",
@@ -503,9 +523,9 @@ export const zh: Record<keyof typeof pt, string> = {
     "这些件数未包含在上次验货中。等待供应商开启新的验货。",
   "inspectionSplit.notify.subject": "订单 #{n}：第 {part} 次验货已批准",
   "inspectionSplit.notify.body":
-    "第 {part} 次验货的 {pieces} 件同时进入生产和订舱申请。剩余部分留在订单的预生产，由供应商开启下一次验货。",
+    "第 {part} 次验货的 {pieces} 件同时进入生产和集装箱申请。剩余部分留在订单的预生产，由供应商开启下一次验货。",
   "inspectionSplit.notify.bodyLast":
-    "第 {part} 次验货的 {pieces} 件同时进入生产和订舱申请。本订单已无剩余待验。",
+    "第 {part} 次验货的 {pieces} 件同时进入生产和集装箱申请。本订单已无剩余待验。",
   "inspectionSplit.kind": "{kind} · 第 {part} 次验货",
   "inspectionSplit.kindAlone": "第 {part} 次验货",
   "inspectionSplit.progress.partial": "部分完成",
@@ -517,21 +537,23 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSplit.partOf": "订单 #{n} 的第 {part} 次验货：打开订单",
   "inspectionSplit.list.title": "本订单的验货",
   "inspectionSplit.list.hint":
-    "每次验货带走部分件数，从生产和订舱申请到收货单独推进。全部收货后订单结束。",
+    "每次验货带走部分件数，从生产和集装箱申请到收货单独推进。全部收货后订单结束。",
   "inspectionSplit.list.col": "验货",
   "inspectionSplit.list.pieces": "件数",
   "inspectionSplit.list.inOrder": "在本订单中",
-  "freightBooking.task.title": "编制订舱申请",
+  "freightBooking.task.title": "编制集装箱申请",
   "freightBooking.task.detail":
     "{supplier} · {port} · {family}：{orders} 个已验货订单可装满 {containers} 个整柜",
-  "tasks.group.freight_booking": "编制订舱申请",
-  "freightBooking.title": "订舱申请",
+  "tasks.group.freight_booking": "编制集装箱申请",
+  "freightBooking.title": "集装箱申请",
   "freightBooking.subtitle":
     "系统将同一供应商、同一装柜地址、同一目的港、同一品类的已批准验货拼成整柜，并自动发送给货代。",
   "freightBooking.subtitleAgent":
     "Wellmix 为您拼好的待订舱订单。请填写每个申请的订舱号。",
-  "freightBooking.held": "此订单在订舱选单中：订舱申请发送给货代后进入订舱。",
-  "freightBooking.held.open": "在订舱选单中打开",
+  "freightBooking.subtitleSupplier":
+    "已发送给货代的含有您订单的申请：在此跟进订舱、货物和文件。",
+  "freightBooking.held": "此订单在集装箱申请中：发送给货代后进入订舱。",
+  "freightBooking.held.open": "在集装箱申请中打开",
   "freightBooking.tab.build": "拼柜",
   "freightBooking.tab.list": "申请",
   "freightBooking.rules":
@@ -545,7 +567,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.filter.all": "全部",
   "freightBooking.filter.apply": "筛选",
   "freightBooking.filter.clear": "清除",
-  "freightBooking.empty": "按此筛选没有等待订舱申请的订单。",
+  "freightBooking.empty": "按此筛选没有等待集装箱申请的订单。",
   "freightBooking.noContainer": "设置中没有集装箱类型：无法计算柜数。",
   "freightBooking.incomplete":
     "{n} 个订单有产品缺少外箱或体积：在资料补齐前不计入。",
@@ -644,7 +666,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.status.draft": "草稿",
   "freightBooking.status.sent": "已发货代",
   "freightBooking.status.cancelled": "已取消",
-  "freightBooking.detail.title": "订舱申请 #{n}",
+  "freightBooking.detail.title": "集装箱申请 #{n}",
   "freightBooking.detail.ordersTitle": "订单及各自的订舱",
   "freightBooking.detail.noAgent": "未选择货代时，由 Wellmix 在此申请中订舱。",
   "freightBooking.detail.send": "发送给货代",
@@ -696,12 +718,20 @@ export const zh: Record<keyof typeof pt, string> = {
     "没有待确认的订舱。",
   "freightBooking.error.freight_booking_no_container": "设置中没有集装箱类型。",
   "freightBooking.error.freight_booking_not_found": "未找到该申请。",
-  "freightBooking.notify.sent.subject": "订舱申请 #{n}",
+  "freightBooking.notify.sent.subject": "集装箱申请 #{n}",
   "freightBooking.notify.sent.body":
-    "Wellmix 发出了订舱申请：{containers} 个柜，{orders} 个订单。请填写订舱号。",
+    "Wellmix 发出了集装箱申请：{containers} 个柜，{orders} 个订单。请填写订舱号。",
   "freightBooking.notify.sent.bodyAir":
     "紧急样品，空运：{orders} 个订单。请填写订舱号。",
   "freightBooking.notify.answered.subject": "申请 #{n} 的订舱已回复",
   "freightBooking.notify.answered.body":
     "货代填写了订舱号 {value}。请核对并确认。",
+  "freightBooking.notify.supplier.sent.subject":
+    "您的订单已加入集装箱申请 #{n}",
+  "freightBooking.notify.supplier.sent.body":
+    "您的 {orders} 个订单。请在申请中查看货物、日期和装箱单。",
+  "freightBooking.notify.supplier.answered.subject":
+    "集装箱申请 #{n} 的订舱号 {value}",
+  "freightBooking.notify.supplier.answered.body":
+    "货代已回复您 {orders} 个订单的订舱。文件在申请中。",
 };

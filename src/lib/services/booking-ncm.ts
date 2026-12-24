@@ -43,7 +43,7 @@ export class BookingNcmError extends Error {}
  * Quem preenche o NCM do item: a Wellmix (tela Booking) ou o despachante com
  * empresa e com as Pendências no perfil (é onde está a fila, /app/ncm-items).
  */
-function assertNcmFiller(user: User) {
+export function assertNcmFiller(user: User) {
   if (isWellmix(user)) {
     assertScreen(user, "booking");
     return;
@@ -378,6 +378,8 @@ export async function setBookingItemsNcm(
    * docs/ORDER_SIGNATURE.md, 2e). Ausente: a LI gravada não muda.
    */
   importLicense?: ImportLicense | null,
+  /** Preço/kg (USD) dos itens (dono, 24/12/2026). Ausente: não muda. */
+  pricePerKg?: number,
 ): Promise<{ updated: number; reanalyzed: number }> {
   assertNcmFiller(user);
   const ids = [...new Set(itemIds)].slice(0, 200);
@@ -431,6 +433,7 @@ export async function setBookingItemsNcm(
       ncmAt: ncm ? now : null,
       ncmByUserId: ncm ? user.id : null,
       ...(importLicense !== undefined ? { importLicense } : {}),
+      ...(pricePerKg !== undefined ? { pricePerKg } : {}),
       updatedByUserId: user.id,
     });
   if (ncm) await releaseFinishedNcmLots(lotIds);
@@ -596,6 +599,8 @@ export interface NcmDeskRow {
   ncmAt: string | null;
   /** Licença de importação dita com o NCM. */
   importLicense: ImportLicense | null;
+  /** Preço/kg (USD) dito com o NCM. */
+  pricePerKg: number | null;
   requestedAt: string | null;
   /** Com quem está o NCM do book (só com mais de um despachante). */
   holder: string | null;
@@ -702,6 +707,7 @@ export async function ncmDeskRows(user: User): Promise<NcmDeskRow[]> {
       ncmSource: i.ncmSource ?? null,
       ncmAt: i.ncmAt ?? null,
       importLicense: i.importLicense ?? null,
+      pricePerKg: i.pricePerKg ?? null,
       requestedAt: i.ncmRequestedAt ?? null,
       suggestions: ncm
         ? []

@@ -29,7 +29,7 @@ export const autoPreProduction = (
 /**
  * O passo Produção (depois da Inspeção) e os acompanhamentos de 5, 15 e 25
  * dias são da Entrega: a amostra, normal ou emergencial, vai do passo Amostra
- * direto à Solicitação de Booking (dono, 24/12/2026; docs/SAMPLE_FLOW.md).
+ * direto à Solicitação de Container (dono, 24/12/2026; docs/SAMPLE_FLOW.md).
  */
 export const passesProduction = (order: Pick<Order, "sampleOrder">): boolean =>
   !order.sampleOrder;

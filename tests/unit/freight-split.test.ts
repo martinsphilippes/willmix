@@ -9,7 +9,7 @@ import {
 import { withTempStore } from "./setup";
 
 /*
- * Dividir o plano em duas ou mais Solicitações de Booking (dono, 23/12/2026;
+ * Dividir o plano em duas ou mais Solicitações de Container (dono, 23/12/2026;
  * docs/FREIGHT_BOOKING.md, seção 8).
  */
 withTempStore();
@@ -287,7 +287,6 @@ describe("saveSplitBookings", () => {
       address: "Rua 1, Ningbo",
       originPort: "NINGBO",
       destinationPort: "SANTOS",
-      dangerousGoods: false,
       cartons: { [keys[0]]: cartons[0], [keys[1]]: cartons[1] },
       totals: {
         cartons: sum,

@@ -162,9 +162,9 @@ export const IMPORT_STEPS: StepTemplate[] = [
     key: "booking",
     actor: "logistics",
     validator: "wellmix",
-    // O número com o documento do booking (Freight Reference), sempre: pela
-    // solicitação ou pelo passo do pedido (dono, 22/12/2026).
-    input: "text_file",
+    // Só o número (dono, 24/12/2026): o Packing List, a Invoice e o BL vão na
+    // Solicitação de Container.
+    input: "text",
     visibleTo: ["logistics", "comex", "supplier"],
   },
   {
@@ -854,7 +854,7 @@ function afterOf(key: ImportStepKey, order?: Order): ImportStepKey | undefined {
 
 /** O passo já pode ser feito (o anterior, ou os dois anteriores, concluídos)? */
 /*
- * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): no
+ * Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): no
  * pedido de compra, o agente de carga só faz o booking com o pedido numa
  * solicitação enviada pela Wellmix (a amostra emergencial vai direto, por
  * aéreo). `primeBookingGate` lê isso antes das contas de cada entrada
@@ -871,11 +871,11 @@ async function primeBookingGate(orders: readonly Order[]) {
     const released = await bookingReleasedIds(watched);
     for (const o of watched) bookingGate.set(o.id, released.has(o.id));
   } catch (error) {
-    console.error("[import-flow] solicitação de booking", error);
+    console.error("[import-flow] solicitação de container", error);
   }
 }
 
-/** O booking do pedido espera a Solicitação de Booking da Wellmix. */
+/** O booking do pedido espera a Solicitação de Container da Wellmix. */
 const bookingHeld = (key: ImportStepKey, order?: Order) =>
   key === "booking" && !!order && bookingGate.get(order.id) === false;
 
@@ -1102,6 +1102,9 @@ export async function submitStep(
     await primeBookingGate([order]);
     if (bookingHeld(key, order))
       throw new ImportFlowError("freight_booking_required");
+    const { bookingLacksDocuments } = await import("./freight-booking");
+    if (await bookingLacksDocuments(order.id))
+      throw new ImportFlowError("freight_booking_document_required");
   }
   if (!ready(key, steps, order)) throw new ImportFlowError("previous_step");
   await assertSampleGates(order, key, steps);
@@ -2596,7 +2599,7 @@ export function openImportStepKeys(
     sealArt?: boolean;
     /**
      * As listas da Wellmix contam o booking aberto também antes da
-     * solicitação enviada (o pedido fica na Seleção de Booking); a trava é
+     * solicitação enviada (o pedido fica na Solicitação de Container); a trava é
      * de quem responde.
      */
     listed?: boolean;

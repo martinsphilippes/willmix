@@ -1542,6 +1542,13 @@ async function applyToProduct(
     : null;
   if (bookingItem?.importLicense)
     update.importLicense = bookingItem.importLicense;
+  // O Preço/kg que o despachante disse com o NCM (dono, 24/12/2026); o que
+  // já está no produto fica.
+  if (bookingItem?.pricePerKg && !product.pricePerKg) {
+    update.pricePerKg = bookingItem.pricePerKg;
+    update.pricePerKgAt = bookingItem.ncmAt ?? new Date().toISOString();
+    update.pricePerKgByUserId = bookingItem.ncmByUserId ?? null;
+  }
   if (ncm) update.ncm = normalizeNcm(ncm) ?? product.ncm;
   const saved = Object.keys(update).length
     ? await store.update("products", product.id, update)

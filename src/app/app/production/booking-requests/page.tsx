@@ -46,11 +46,15 @@ import {
 } from "@/lib/freight-booking";
 import {
   FREIGHT_BOOKING_PATH,
+  bookingGroupHref,
   bookingPool,
   bookingRowsFor,
   ensureAirBookings,
   logisticsAgents,
+  usesBookingScreen,
 } from "@/lib/services/freight-booking";
+import { activityDays } from "@/lib/services/activity-due";
+import { activityDueAt } from "@/lib/activity-due";
 import { withLoadUnits } from "@/lib/services/freight-split";
 import { flowPartnerAllFor } from "@/lib/services/flow";
 import { getStore, type FreightBooking } from "@/lib/db";
@@ -59,12 +63,16 @@ import { answerLabel, answerTone } from "./_answer";
 import { PeriodField } from "@/components/period-field";
 
 /*
- * Seleção de Booking (dono, 21 e 23/12/2026; docs/FREIGHT_BOOKING.md). Para
+ * Solicitação de Container (dono, 21 e 23/12/2026; docs/FREIGHT_BOOKING.md). Para
  * a Wellmix, duas abas: "Montar" (a fila do Booking por Supplier, porto de
  * origem e família, com os filtros, a sugestão do portal, a ocupação na hora
  * dos marcados e as oportunidades dos próximos 7 dias) e "Solicitações"
  * (rascunhos, enviadas e canceladas). Para o agente de carga, é o Booking do
- * menu: as enviadas a ele, em abas pela resposta.
+ * menu: as enviadas a ele, em abas pela resposta. O Supplier acompanha as da
+ * carga dele, sem nada a fazer (dono, 24/12/2026).
+ *
+ * "Montar" abre na tabela das combinações, uma linha cada uma (nível 1); o
+ * clique abre o trabalho de uma só (`?group=`).
  */
 
 /**
@@ -89,7 +97,8 @@ export default async function BookingRequestsPage({
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${FREIGHT_BOOKING_PATH}`);
   const wellmix = isWellmix(user);
-  if (!wellmix && user.role !== "logistics") redirect("/app");
+  if (!usesBookingScreen(user)) redirect("/app");
+  const supplier = user.role === "supplier";
   requireScreen(user, wellmix ? "production" : "orders");
   const sp = await searchParams;
   const get = (k: string) => (typeof sp[k] === "string" ? String(sp[k]) : "");
@@ -115,7 +124,11 @@ export default async function BookingRequestsPage({
           : "freightBooking.title",
       )}
       subtitle={t(
-        wellmix ? "freightBooking.subtitle" : "freightBooking.subtitleAgent",
+        wellmix
+          ? "freightBooking.subtitle"
+          : supplier
+            ? "freightBooking.subtitleSupplier"
+            : "freightBooking.subtitleAgent",
       )}
     />
   );
@@ -166,10 +179,12 @@ export default async function BookingRequestsPage({
     const all = await bookingRowsFor(user);
     // O agente (dono, 22/12/2026): as abas pela resposta dele.
     const wanted = get("answer");
+    // O Supplier abre em Todas: nenhuma espera por ele.
+    const first = supplier ? "all" : "answer";
     const state: BookingAnswerState | "all" =
       wanted === "all"
         ? "all"
-        : (BOOKING_ANSWER_STATES.find((s) => s === wanted) ?? "answer");
+        : (BOOKING_ANSWER_STATES.find((s) => s === wanted) ?? first);
     const rows =
       wellmix || state === "all" ? all : all.filter((r) => r.answer === state);
     const store = getStore();
@@ -189,10 +204,13 @@ export default async function BookingRequestsPage({
       <LinkTabs
         label={t("freightBooking.title")}
         data-flow-tabs=""
-        tabs={([...BOOKING_ANSWER_STATES, "all"] as const).map((id) => ({
+        tabs={(supplier
+          ? (["all", ...BOOKING_ANSWER_STATES] as const)
+          : ([...BOOKING_ANSWER_STATES, "all"] as const)
+        ).map((id) => ({
           id,
           href:
-            id === "answer"
+            id === first
               ? FREIGHT_BOOKING_PATH
               : `${FREIGHT_BOOKING_PATH}?answer=${id}`,
           count:
@@ -208,11 +226,12 @@ export default async function BookingRequestsPage({
     // Pedidos com o booking aberto fora de uma solicitação (os antigos): o
     // agente continua a fazê-los no pedido.
     const inRequest = new Set(all.flatMap((r) => r.booking.orderIds));
-    const loose = wellmix
-      ? []
-      : (
-          (await flowPartnerAllFor(user)).get("production/booking") ?? []
-        ).filter((e) => !inRequest.has(e.order.id));
+    const loose =
+      user.role !== "logistics"
+        ? []
+        : (
+            (await flowPartnerAllFor(user)).get("production/booking") ?? []
+          ).filter((e) => !inRequest.has(e.order.id));
     const num = (n: number | null | undefined, d = 2) =>
       n?.toLocaleString(t.intl, { maximumFractionDigits: d }) ?? "—";
     return (
@@ -263,16 +282,21 @@ export default async function BookingRequestsPage({
                   <TurnTd
                     t={t}
                     party={turnOf(b, answer)}
-                    viewer={wellmix ? null : "logistics"}
+                    viewer={user.role === "logistics" ? "logistics" : null}
                     href={`${FREIGHT_BOOKING_PATH}/${b.id}`}
                   />
-                  <Td>
+                  <Td className="whitespace-nowrap">
                     <Badge tone={answerTone(b, answer, overdue)}>
                       {tk(answerLabel(b, answer, r.rejected))}
                     </Badge>
                     {r.value ? (
-                      <div className="text-xs text-zinc-500" data-no-translate>
-                        {[r.value, b.vessel].filter(Boolean).join(" · ")}
+                      <div
+                        className="max-w-56 truncate text-xs text-zinc-500"
+                        data-no-translate
+                      >
+                        {[r.value, b.carrier, b.vessel, b.voyage]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </div>
                     ) : null}
                   </Td>
@@ -337,7 +361,7 @@ export default async function BookingRequestsPage({
                   </Td>
                   {wellmix ? <Td>{nameOf(b.logisticsId)}</Td> : null}
                   <ActionsTd>
-                    {!wellmix && answer === "answer" ? (
+                    {user.role === "logistics" && answer === "answer" ? (
                       <LinkButton
                         variant="primary"
                         href={`${FREIGHT_BOOKING_PATH}/${b.id}`}
@@ -430,21 +454,15 @@ export default async function BookingRequestsPage({
     ],
   };
   const container = pool.container;
-  // Os produtos de cada inspeção, para dividir o plano (seção 8): só nos
-  // grupos que dão ao menos um container cheio.
-  const rowsOf = new Map(
-    await Promise.all(
-      groups.map(
-        async (g) =>
-          [
-            g.key,
-            container && g.possible > 0
-              ? await withLoadUnits(user, g.candidates)
-              : g.candidates.map((c) => ({ ...c, units: [] })),
-          ] as const,
-      ),
-    ),
-  );
+  // Uma combinação só (dono, 24/12/2026): inteira, sem os filtros da tabela.
+  const opened = pool.groups.find((g) => g.key === get("group")) ?? null;
+  // Os produtos de cada inspeção, para dividir o plano (seção 8): só na
+  // combinação que dá ao menos um container cheio.
+  const rows = !opened
+    ? []
+    : container && opened.possible > 0
+      ? await withLoadUnits(user, opened.candidates)
+      : opened.candidates.map((c) => ({ ...c, units: [] }));
   const texts: BuilderTexts = {
     useSuggestion: t("freightBooking.suggestion.use"),
     colPick: t("freightBooking.col.pick"),
@@ -532,7 +550,181 @@ export default async function BookingRequestsPage({
           : tk(`freightBooking.auto.none.${d.reason}`);
     }
   };
+  const days = await activityDays();
+  // Com quem está: o Supplier, com um adiantamento a responder; senão, a
+  // Wellmix, que monta ou completa a carga.
+  const askedOf = (key: string): boolean => {
+    const d = auto.get(key);
+    return d?.action === "wait" && d.reason === "answer";
+  };
+  // O prazo: o dia em que o portal fecha ou o da pendência de montar, contado
+  // da inspeção mais antiga. Sem container cheio, nada tem prazo.
+  const dueOf = (g: (typeof groups)[number]): string | null => {
+    const d = auto.get(g.key);
+    if (d?.action === "wait") return d.until;
+    if (!g.possible) return null;
+    const since = g.candidates
+      .map((c) => c.inspectedAt ?? c.readyAt)
+      .filter((x): x is string => !!x)
+      .sort()[0];
+    return activityDueAt("freight_booking", since, days);
+  };
   const recent = advances.filter((a) => a.status !== "cancelled").slice(0, 20);
+  const workOf = (g: (typeof pool.groups)[number]) => {
+    const suggestionNumbers = g.suggestion
+      ? g.candidates
+          .filter((c) => g.suggestion!.orderIds.includes(c.orderId))
+          .map((c) => `#${c.orderCode ?? c.orderNumber}`)
+      : [];
+    return (
+      <Card
+        title={
+          <span data-freight-group-open={g.key}>
+            {g.supplierName ?? t("freightBooking.group.noSupplier")}
+            {" · "}
+            {g.loadingAddress ?? t("freightBooking.group.noAddress")}
+            {" · "}
+            {g.destinationPort ?? t("freightBooking.group.noDestination")}
+            {" · "}
+            {g.family
+              ? familyName(g.family)
+              : t("freightBooking.group.noFamily")}
+          </span>
+        }
+        actions={
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Badge tone="neutral">
+              {t("freightBooking.group.orders", {
+                n: String(g.candidates.length),
+              })}
+            </Badge>
+            <Badge tone="neutral">
+              {t("freightBooking.group.cbm", { cbm: num(g.totalCbm) })}
+            </Badge>
+            <Badge tone={g.possible ? "success" : "warning"}>
+              {g.possible
+                ? t("freightBooking.group.possible", {
+                    n: String(g.possible),
+                  })
+                : t("freightBooking.group.none")}
+            </Badge>
+          </div>
+        }
+      >
+        <div
+          className="mb-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm"
+          data-freight-auto={auto.get(g.key)?.action ?? "none"}
+        >
+          <span className="font-semibold">
+            {t("freightBooking.auto.title")}:{" "}
+          </span>
+          {autoText(g.key, g.possible)}
+        </div>
+        <div className="mb-3 text-sm" data-freight-suggestion="">
+          <span className="font-semibold">
+            {t("freightBooking.suggestion")}:{" "}
+          </span>
+          {g.suggestion
+            ? t("freightBooking.suggestion.text", {
+                containers: String(g.suggestion.plan.containers),
+                orders: String(g.suggestion.orderIds.length),
+                numbers: suggestionNumbers.join(", "),
+              })
+            : g.possible
+              ? t("freightBooking.suggestion.divide")
+              : t("freightBooking.suggestion.none")}
+        </div>
+        {container && can(user, "freightBooking.manage") ? (
+          <FreightBookingBuilder
+            groupKey={g.key}
+            rows={rows}
+            capacityCbm={container.capacityCbm}
+            maxWeightKg={container.maxWeightKg ?? null}
+            containerCode={container.code}
+            suggestion={(g.suggestion?.orderIds ?? []).filter((id) =>
+              g.candidates.some((c) => c.orderId === id),
+            )}
+            agents={agents.map((a) => ({ id: a.id, name: a.name }))}
+            defaultAgentId={agents.length === 1 ? agents[0].id : null}
+            texts={texts}
+            intl={t.intl}
+          />
+        ) : null}
+        <div className="mt-4" data-freight-opportunities="">
+          <h3 className="mb-1 text-sm font-semibold">
+            {t("freightBooking.opportunities", {
+              days: String(OPPORTUNITY_DAYS),
+            })}
+          </h3>
+          {g.prospects.length ? (
+            <>
+              <p className="mb-2 text-xs text-zinc-600">
+                {t("freightBooking.opportunities.hint")}
+              </p>
+              {g.possibleWithProspects > g.possible ? (
+                <div className="mb-2">
+                  <Alert tone="warning">
+                    {t("freightBooking.opportunities.better", {
+                      n: String(g.possibleWithProspects),
+                      now: String(g.possible),
+                    })}
+                  </Alert>
+                </div>
+              ) : null}
+              <Table tools={false}>
+                <thead>
+                  <tr>
+                    <Th>{t("freightBooking.col.order")}</Th>
+                    <Th>{t("freightBooking.col.stage")}</Th>
+                    <Th>{t("freightBooking.col.expected")}</Th>
+                    <Th className="text-right">
+                      {t("freightBooking.col.cbm")}
+                    </Th>
+                    <Th>{t("freightBooking.col.with")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {g.prospects.map((p) => (
+                    <tr key={p.orderId} data-freight-prospect={p.orderNumber}>
+                      <Td>
+                        <a
+                          href={`/app/orders/${p.orderId}`}
+                          className="hover:underline"
+                        >
+                          #{p.orderNumber}
+                        </a>
+                      </Td>
+                      <Td>{tk(`freightBooking.stage.${p.stage}`)}</Td>
+                      <Td>
+                        {p.stage === "down_payment"
+                          ? t("freightBooking.stage.down_payment.hint")
+                          : formatDate(p.expectedAt, t)}
+                      </Td>
+                      <Td className="text-right tabular-nums">
+                        {p.cbm ? num(p.cbm, 3) : "—"}
+                      </Td>
+                      <Td>
+                        {t("freightBooking.with", {
+                          cbm: num(p.cbmWith),
+                          n: String(p.containersWith),
+                        })}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </>
+          ) : (
+            <p className="text-xs text-zinc-600">
+              {t("freightBooking.opportunities.none", {
+                days: String(OPPORTUNITY_DAYS),
+              })}
+            </p>
+          )}
+        </div>
+      </Card>
+    );
+  };
   return (
     <div data-freight-bookings="build">
       {header}
@@ -558,229 +750,177 @@ export default async function BookingRequestsPage({
           </Alert>
         </div>
       ) : null}
-      <form
-        method="get"
-        className="mb-4 grid gap-2 rounded-xl border border-zinc-200 bg-white p-3 sm:grid-cols-3 lg:grid-cols-7"
-        data-freight-filters=""
-      >
-        <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.supplier")}
-          <Select search name="supplier" defaultValue={filters.supplier}>
-            <option value="">{t("freightBooking.filter.all")}</option>
-            {options.suppliers.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.port")}
-          <Select search name="port" defaultValue={filters.port}>
-            <option value="">{t("freightBooking.filter.all")}</option>
-            {options.ports.map((p) => (
-              <option key={p!} value={p!}>
-                {p}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.family")}
-          <Select search name="family" defaultValue={filters.family}>
-            <option value="">{t("freightBooking.filter.all")}</option>
-            {families.map((f) => (
-              <option key={f.code} value={f.code}>
-                {familyLabel(f, t.locale)}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <div className="text-xs text-zinc-600 lg:col-span-2">
-          {t("freightBooking.filter.period")}
-          <PeriodField t={t} from={filters.from} to={filters.to} />
-        </div>
-        <label className="text-xs text-zinc-600">
-          {t("freightBooking.filter.q")}
-          <Input name="q" inputMode="numeric" defaultValue={filters.q} />
-        </label>
-        <div className="flex items-end gap-2">
-          <Button type="submit">{t("freightBooking.filter.apply")}</Button>
-          <a
-            href={FREIGHT_BOOKING_PATH}
-            className="px-2 py-1.5 text-sm text-zinc-600 underline"
-          >
-            {t("freightBooking.filter.clear")}
-          </a>
-        </div>
-      </form>
-      {!groups.length ? (
-        <Empty>{t("freightBooking.empty")}</Empty>
+      {opened ? (
+        workOf(opened)
       ) : (
-        <div className="space-y-4">
-          {groups.map((g) => {
-            const suggestionNumbers = g.suggestion
-              ? g.candidates
-                  .filter((c) => g.suggestion!.orderIds.includes(c.orderId))
-                  .map((c) => `#${c.orderCode ?? c.orderNumber}`)
-              : [];
-            return (
-              <Card
-                key={g.key}
-                title={
-                  <span data-freight-group={g.key}>
-                    {g.supplierName ?? t("freightBooking.group.noSupplier")}
-                    {" · "}
-                    {g.loadingAddress ?? t("freightBooking.group.noAddress")}
-                    {" · "}
-                    {g.destinationPort ??
-                      t("freightBooking.group.noDestination")}
-                    {" · "}
-                    {g.family
-                      ? familyName(g.family)
-                      : t("freightBooking.group.noFamily")}
-                  </span>
-                }
-                actions={
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <Badge tone="neutral">
-                      {t("freightBooking.group.orders", {
-                        n: String(g.candidates.length),
-                      })}
-                    </Badge>
-                    <Badge tone="neutral">
-                      {t("freightBooking.group.cbm", { cbm: num(g.totalCbm) })}
-                    </Badge>
-                    <Badge tone={g.possible ? "success" : "warning"}>
-                      {g.possible
-                        ? t("freightBooking.group.possible", {
-                            n: String(g.possible),
-                          })
-                        : t("freightBooking.group.none")}
-                    </Badge>
-                  </div>
-                }
+        <>
+          <form
+            method="get"
+            className="mb-4 grid gap-2 rounded-xl border border-zinc-200 bg-white p-3 sm:grid-cols-3 lg:grid-cols-7"
+            data-freight-filters=""
+          >
+            <label className="text-xs text-zinc-600">
+              {t("freightBooking.filter.supplier")}
+              <Select search name="supplier" defaultValue={filters.supplier}>
+                <option value="">{t("freightBooking.filter.all")}</option>
+                {options.suppliers.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="text-xs text-zinc-600">
+              {t("freightBooking.filter.port")}
+              <Select search name="port" defaultValue={filters.port}>
+                <option value="">{t("freightBooking.filter.all")}</option>
+                {options.ports.map((p) => (
+                  <option key={p!} value={p!}>
+                    {p}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="text-xs text-zinc-600">
+              {t("freightBooking.filter.family")}
+              <Select search name="family" defaultValue={filters.family}>
+                <option value="">{t("freightBooking.filter.all")}</option>
+                {families.map((f) => (
+                  <option key={f.code} value={f.code}>
+                    {familyLabel(f, t.locale)}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <div className="text-xs text-zinc-600 lg:col-span-2">
+              {t("freightBooking.filter.period")}
+              <PeriodField t={t} from={filters.from} to={filters.to} />
+            </div>
+            <label className="text-xs text-zinc-600">
+              {t("freightBooking.filter.q")}
+              <Input name="q" inputMode="numeric" defaultValue={filters.q} />
+            </label>
+            <div className="flex items-end gap-2">
+              <Button type="submit">{t("freightBooking.filter.apply")}</Button>
+              <a
+                href={FREIGHT_BOOKING_PATH}
+                className="px-2 py-1.5 text-sm text-zinc-600 underline"
               >
-                <div
-                  className="mb-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm"
-                  data-freight-auto={auto.get(g.key)?.action ?? "none"}
-                >
-                  <span className="font-semibold">
-                    {t("freightBooking.auto.title")}:{" "}
-                  </span>
-                  {autoText(g.key, g.possible)}
-                </div>
-                <div className="mb-3 text-sm" data-freight-suggestion="">
-                  <span className="font-semibold">
-                    {t("freightBooking.suggestion")}:{" "}
-                  </span>
-                  {g.suggestion
-                    ? t("freightBooking.suggestion.text", {
-                        containers: String(g.suggestion.plan.containers),
-                        orders: String(g.suggestion.orderIds.length),
-                        numbers: suggestionNumbers.join(", "),
-                      })
-                    : g.possible
-                      ? t("freightBooking.suggestion.divide")
-                      : t("freightBooking.suggestion.none")}
-                </div>
-                {container && can(user, "freightBooking.manage") ? (
-                  <FreightBookingBuilder
-                    groupKey={g.key}
-                    rows={rowsOf.get(g.key) ?? []}
-                    capacityCbm={container.capacityCbm}
-                    maxWeightKg={container.maxWeightKg ?? null}
-                    containerCode={container.code}
-                    suggestion={(g.suggestion?.orderIds ?? []).filter((id) =>
-                      g.candidates.some((c) => c.orderId === id),
-                    )}
-                    agents={agents.map((a) => ({ id: a.id, name: a.name }))}
-                    defaultAgentId={agents.length === 1 ? agents[0].id : null}
-                    texts={texts}
-                    intl={t.intl}
-                  />
-                ) : null}
-                <div className="mt-4" data-freight-opportunities="">
-                  <h3 className="mb-1 text-sm font-semibold">
-                    {t("freightBooking.opportunities", {
-                      days: String(OPPORTUNITY_DAYS),
-                    })}
-                  </h3>
-                  {g.prospects.length ? (
-                    <>
-                      <p className="mb-2 text-xs text-zinc-600">
-                        {t("freightBooking.opportunities.hint")}
-                      </p>
-                      {g.possibleWithProspects > g.possible ? (
-                        <div className="mb-2">
-                          <Alert tone="warning">
-                            {t("freightBooking.opportunities.better", {
-                              n: String(g.possibleWithProspects),
-                              now: String(g.possible),
-                            })}
-                          </Alert>
+                {t("freightBooking.filter.clear")}
+              </a>
+            </div>
+          </form>
+          {!groups.length ? (
+            <Empty>{t("freightBooking.empty")}</Empty>
+          ) : (
+            <Table data-freight-groups="">
+              <thead>
+                <tr>
+                  <Th>{t("freightBooking.col.supplier")}</Th>
+                  <SituationHeads t={t} />
+                  <Th>{t("freightBooking.col.address")}</Th>
+                  <Th>{t("freightBooking.filter.port")}</Th>
+                  <Th>{t("freightBooking.filter.family")}</Th>
+                  <Th className="text-right">{t("freightBooking.col.cbm")}</Th>
+                  <Th className="text-right">
+                    {t("freightBooking.col.containers")}
+                  </Th>
+                  <Th>{t("freightBooking.col.ready")}</Th>
+                  <Th>{t("freightBooking.col.orders")}</Th>
+                  <ActionsTh label={t("tableParts.actions")} />
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => {
+                  const href = bookingGroupHref(g.key);
+                  const ready = g.candidates
+                    .map((c) => c.readyAt?.slice(0, 10))
+                    .filter((d): d is string => !!d)
+                    .sort()
+                    .at(-1);
+                  return (
+                    <tr
+                      key={g.key}
+                      data-freight-group={g.key}
+                      data-freight-auto={auto.get(g.key)?.action ?? "none"}
+                    >
+                      <Td>
+                        <TextLink
+                          href={href}
+                          className="text-zinc-900 no-underline hover:underline"
+                        >
+                          {g.supplierName ??
+                            t("freightBooking.group.noSupplier")}
+                        </TextLink>
+                      </Td>
+                      <TurnTd
+                        t={t}
+                        party={askedOf(g.key) ? "supplier" : "wellmix"}
+                        href={href}
+                      />
+                      <Td>
+                        <Badge tone={g.possible ? "success" : "warning"}>
+                          {g.possible
+                            ? t("freightBooking.group.possible", {
+                                n: String(g.possible),
+                              })
+                            : t("freightBooking.group.none")}
+                        </Badge>
+                        <div className="max-w-72 truncate text-xs text-zinc-500">
+                          {autoText(g.key, g.possible)}
                         </div>
-                      ) : null}
-                      <Table tools={false}>
-                        <thead>
-                          <tr>
-                            <Th>{t("freightBooking.col.order")}</Th>
-                            <Th>{t("freightBooking.col.stage")}</Th>
-                            <Th>{t("freightBooking.col.expected")}</Th>
-                            <Th className="text-right">
-                              {t("freightBooking.col.cbm")}
-                            </Th>
-                            <Th>{t("freightBooking.col.with")}</Th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {g.prospects.map((p) => (
-                            <tr
-                              key={p.orderId}
-                              data-freight-prospect={p.orderNumber}
-                            >
-                              <Td>
-                                <a
-                                  href={`/app/orders/${p.orderId}`}
-                                  className="hover:underline"
-                                >
-                                  #{p.orderNumber}
-                                </a>
-                              </Td>
-                              <Td>{tk(`freightBooking.stage.${p.stage}`)}</Td>
-                              <Td>
-                                {p.stage === "down_payment"
-                                  ? t("freightBooking.stage.down_payment.hint")
-                                  : formatDate(p.expectedAt, t)}
-                              </Td>
-                              <Td className="text-right tabular-nums">
-                                {p.cbm ? num(p.cbm, 3) : "—"}
-                              </Td>
-                              <Td>
-                                {t("freightBooking.with", {
-                                  cbm: num(p.cbmWith),
-                                  n: String(p.containersWith),
-                                })}
-                              </Td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    </>
-                  ) : (
-                    <p className="text-xs text-zinc-600">
-                      {t("freightBooking.opportunities.none", {
-                        days: String(OPPORTUNITY_DAYS),
-                      })}
-                    </p>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                      </Td>
+                      <SlaTd t={t} dueAt={dueOf(g)} pending={!!dueOf(g)} />
+                      {/* Completude: a carga cheia, enviada, respondida e validada. */}
+                      <CompletionTd
+                        t={t}
+                        c={completion(g.possible ? 1 : 0, 4)}
+                      />
+                      <Td>
+                        <span
+                          className="block max-w-56 truncate"
+                          title={g.loadingAddress ?? undefined}
+                        >
+                          {g.loadingAddress ??
+                            t("freightBooking.group.noAddress")}
+                        </span>
+                      </Td>
+                      <Td>
+                        {g.destinationPort ??
+                          t("freightBooking.group.noDestination")}
+                      </Td>
+                      <Td>
+                        {g.family
+                          ? familyName(g.family)
+                          : t("freightBooking.group.noFamily")}
+                      </Td>
+                      <Td className="text-right tabular-nums">
+                        {num(g.totalCbm)}
+                      </Td>
+                      <Td className="text-right tabular-nums">{g.possible}</Td>
+                      <Td>{formatDate(ready, t)}</Td>
+                      <Td>
+                        {g.candidates.map((c) => (
+                          <div key={c.orderId}>
+                            #{c.orderCode ?? c.orderNumber}
+                          </div>
+                        ))}
+                      </Td>
+                      <ActionsTd>
+                        <OpenLink
+                          href={href}
+                          label={t("freightBooking.col.open")}
+                        />
+                      </ActionsTd>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          )}
+        </>
       )}
-      {recent.length ? (
+      {recent.length && !opened ? (
         <div className="mt-4" data-freight-advances="">
           <Card title={t("freightAdvance.list")}>
             <Table tools={false}>

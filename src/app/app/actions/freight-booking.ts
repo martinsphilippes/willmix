@@ -5,10 +5,11 @@ import { assertScreen } from "@/lib/auth/screens";
 import { isWellmix } from "@/lib/auth/permissions";
 import { MAX_BOOKING_CONTAINERS } from "@/lib/freight-booking";
 import { MAX_SPLIT_BOOKINGS } from "@/lib/freight-split";
+import type { BookingDocumentKind } from "@/lib/services/freight-booking";
 import { field, oneFile, requireUser, run, str } from "./helpers";
 
 /*
- * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
+ * Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
  * Wellmix monta, envia ou cancela; o agente de carga responde o booking; a
  * Wellmix valida. As regras ficam no serviço
  * (src/lib/services/freight-booking.ts).
@@ -99,8 +100,24 @@ export async function answerFreightBookingAction(form: FormData) {
     const value = field(form, "value", z.string().trim().min(1).max(120));
     const raw = str(form, "bookingDate");
     const bookingDate = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+    const {
+      answerBooking,
+      bookingDetail,
+      bookingDocuments,
+      BOOKING_DOCUMENTS,
+      FreightBookingError,
+    } = await import("@/lib/services/freight-booking");
+    const detail = await bookingDetail(user, id);
+    if (detail?.booking.status !== "sent")
+      throw new FreightBookingError("freight_booking_nothing_to_answer");
     const voyage = {
-      vessel: field(form, "vessel", z.string().trim().min(1).max(200)),
+      carrier: field(form, "carrier", z.string().trim().min(1).max(200)),
+      // Por aéreo não há navio: a companhia e o voo.
+      vessel:
+        detail.booking.mode === "air"
+          ? null
+          : field(form, "vessel", z.string().trim().min(1).max(200)),
+      voyage: field(form, "voyage", z.string().trim().min(1).max(60)),
       etd: field(form, "vesselEtd", z.iso.date()),
       eta: field(form, "vesselEta", z.iso.date()),
       cutoffAt: str(form, "cargoCutoffAt")
@@ -108,19 +125,17 @@ export async function answerFreightBookingAction(form: FormData) {
         : null,
     };
     const { voyageProblem } = await import("@/lib/freight-booking");
-    const { answerBooking, bookingDetail, FreightBookingError } =
-      await import("@/lib/services/freight-booking");
-    // Antes de subir o arquivo.
+    // Antes de subir os arquivos.
     const problem = voyageProblem(voyage);
     if (problem)
       throw new FreightBookingError(`freight_booking_voyage_${problem}`);
-    // O documento do booking (Freight Reference) entra no 1º pedido que
-    // ainda espera a resposta; o serviço o leva aos outros.
-    const detail = await bookingDetail(user, id);
-    const open = detail?.orders.find(
+    // Packing List, Invoice e BL, cada um no seu campo (dono, 24/12/2026):
+    // ficam no 1º pedido que ainda espera a resposta e valem para a
+    // solicitação inteira.
+    const open = detail.orders.find(
       (o) => o.step?.status !== "validated" && o.step?.status !== "submitted",
     );
-    if (!open || detail?.booking.status !== "sent")
+    if (!open)
       throw new FreightBookingError("freight_booking_nothing_to_answer");
     const { getStore } = await import("@/lib/db");
     const { canSubmitStep } = await import("@/lib/services/import-flow");
@@ -132,21 +147,19 @@ export async function answerFreightBookingAction(form: FormData) {
       type: "import_step",
       visibility: "internal",
     } as const;
-    const file = await oneFile(form, "file");
-    const uploaded = str(form, "uploadedFileId");
-    const documents = await import("@/lib/services/documents");
-    const documentId = file
-      ? (await documents.uploadDocument(user, file, target)).id
-      : uploaded
-        ? (
-            await documents.registerUploadedDocument(
-              user,
-              ID.parse(uploaded),
-              target,
-            )
-          ).id
-        : null;
-    await answerBooking(user, id, value, documentId, bookingDate, voyage);
+    const stored = bookingDocuments(detail.booking);
+    const chosen = new Map<BookingDocumentKind, File>();
+    for (const kind of BOOKING_DOCUMENTS) {
+      const file = await oneFile(form, kind);
+      if (file) chosen.set(kind, file);
+      else if (!stored.some((d) => d.kind === kind))
+        throw new FreightBookingError("freight_booking_document_required");
+    }
+    const { uploadDocument } = await import("@/lib/services/documents");
+    const documents: Partial<Record<BookingDocumentKind, string>> = {};
+    for (const [kind, file] of chosen)
+      documents[kind] = (await uploadDocument(user, file, target)).id;
+    await answerBooking(user, id, { value, bookingDate, voyage, documents });
     return `${BASE}/${id}?done=answered`;
   });
 }

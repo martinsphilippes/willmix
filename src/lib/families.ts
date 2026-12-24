@@ -10,7 +10,7 @@ import type { Family, ProductFamilyRow } from "@/lib/db/schema";
  *   O mapeamento (`product_families.familyCode`) se ajusta em
  *   /app/registry/family.
  *
- * As quatro de partida são as antigas categorias da Solicitação de Booking.
+ * As quatro de partida são as antigas categorias da Solicitação de Container.
  * O código de cada uma é o da categoria principal dela: os books gravados
  * antes, com o código da categoria, já apontam para a Família certa.
  */

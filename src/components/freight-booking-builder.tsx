@@ -16,7 +16,7 @@ import { roundShare } from "@/lib/container-composition";
 import { formatDate } from "@/lib/dates";
 
 /*
- * Montagem da Solicitação de Booking de um grupo (dono, 21/12/2026;
+ * Montagem da Solicitação de Container de um grupo (dono, 21/12/2026;
  * docs/FREIGHT_BOOKING.md): os pedidos da fila com a caixa de marcar e, ao
  * marcar, os containers na hora (a mesma conta do servidor, `bookingPlan`):
  * quantos, a ocupação de cada um e o que falta. "Gravar o rascunho" só sai

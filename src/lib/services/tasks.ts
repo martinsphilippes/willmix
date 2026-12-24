@@ -103,7 +103,7 @@ export type TaskKind =
   | "inquiry_order"
   /**
    * Pedidos inspecionados que já fecham containers cheios: montar a
-   * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md).
+   * Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md).
    */
   | "freight_booking"
   /** Supplier: dizer se adianta a produção (docs/FREIGHT_BOOKING.md). */
@@ -115,7 +115,7 @@ export type TaskKind =
    * o que falta (dono, 23/12/2026; docs/PRODUCTION.md).
    */
   | "preproduction_plan"
-  // Agente de carga: responder a Solicitação de Booking recebida.
+  // Agente de carga: responder a Solicitação de Container recebida.
   | "freight_answer"
   | "sampling"
   | "sampling_validate"
@@ -1215,7 +1215,7 @@ export async function pendingTasksFor(
   // "Criar pedido nas Pendências"): a quem cria o pedido da consulta.
   if (wellmix)
     tasks.push(...(await inquiryOrderTasks(user, now).catch(() => [])));
-  // Solicitação de Booking a montar (dono, 21/12/2026; docs/FREIGHT_BOOKING.md):
+  // Solicitação de Container a montar (dono, 21/12/2026; docs/FREIGHT_BOOKING.md):
   // um grupo da fila que já fecha containers cheios.
   if (wellmix)
     tasks.push(...(await freightBookingTasks(user, now).catch(() => [])));
@@ -2163,6 +2163,34 @@ export async function pendingTasksFor(
       );
     }
   }
+  // Preço/kg que falta no cadastro dos produtos já pedidos (dono,
+  // 24/12/2026): uma pendência só, com a tabela para preencher.
+  if (user.role === "broker" && user.partyId) {
+    const { productsWithoutPriceKg } = await import("./product-price-kg");
+    const missing = await productsWithoutPriceKg(user);
+    if (missing.length) {
+      const values = { n: missing.length };
+      const ptText = translator("pt");
+      tasks.push(
+        finish(
+          {
+            kind: "ncm_classify",
+            title: ptText("priceKg.task.title", values),
+            detail: ptText("priceKg.task.detail", values),
+            text: {
+              title: "priceKg.task.title",
+              detail: "priceKg.task.detail",
+              values,
+            },
+            link: "/app/ncm-items#price",
+            dueAt: null,
+            sinceAt: missing[0].sinceAt,
+          },
+          now,
+        ),
+      );
+    }
+  }
   if (supplier) await datesForSupplier(tasks);
   // Agência: cada pendência entra na etapa dela (filtros da tela).
   if (agency)
@@ -2691,7 +2719,7 @@ async function inquiryOrderTasks(user: User, now: Date): Promise<Task[]> {
 }
 
 /**
- * "Montar a Solicitação de Booking" (dono, 21/12/2026; docs/FREIGHT_BOOKING.md,
+ * "Montar a Solicitação de Container" (dono, 21/12/2026; docs/FREIGHT_BOOKING.md,
  * "Pendência"): um grupo da fila do Booking (Supplier, porto de origem e
  * família) com a sugestão do portal, isto é, pedidos inspecionados que já
  * fecham ao menos um container cheio (98%). Leva à tela de montar, filtrada

@@ -79,7 +79,7 @@ const PRODUCTION = [
   "/app/flow/production/inspection",
   "/app/flow/production/sample",
   "/app/flow/production/production",
-  // Seleção de Booking, antes do Booking (dono, 23/12/2026).
+  // Solicitação de Container, antes do Booking (dono, 23/12/2026).
   "/app/production/booking-requests",
   "/app/flow/production/booking",
   "/app/flow/production/logistics",
@@ -374,6 +374,8 @@ describe("menu lateral", () => {
           "/app/flow/production/inspection",
           "/app/flow/production/sample",
           "/app/flow/production/production",
+          // As solicitações da carga dele, só para ver (dono, 24/12/2026).
+          "/app/production/booking-requests",
           "/app/flow/production/logistics",
           "/app/flow/production/loading",
           "/app/flow/production/cargo-docs",
@@ -944,7 +946,7 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
    o grupo do menu acima do Trade Sales, o bloco do processo (Control Tower,
    marcos, "Voltar para") e a área do go-live têm o mesmo nome, nas três
    línguas; a função "Vendas" da equipe não muda. */
-describe("Seleção de Booking no menu (dono, 23/12/2026)", () => {
+describe("Solicitação de Container no menu (dono, 23/12/2026)", () => {
   it("acende sozinha, sem o Overview nem o Booking", () => {
     const path = "/app/production/booking-requests/b1";
     const active = flattenNav(navFor(ADMIN)).filter((l) =>

@@ -79,7 +79,7 @@ export const pt = {
   "orderShipping.missing.unboxed": "pôr todas as peças nas caixas",
   "orderShipping.destinationInput": "Porto de destino (o pedido não tem)",
   "orderShipping.reviewHint":
-    "Marque Sim ou Não nas caixas de cada produto; o Não pede o motivo. Todos Sim: aprovado. Algum Não: volta ao Supplier. O porto de destino e a carga perigosa que estiverem acima são os que valem.",
+    "Marque Sim ou Não nas caixas de cada produto; o Não pede o motivo. Todos Sim: aprovado. Algum Não: volta ao Supplier. O porto de destino que estiver acima é o que vale.",
   "orderShipping.boxPhoto": "Foto da caixa fechada",
   "orderShipping.boxVideo.open": "Ver o vídeo da caixa",
   "orderShipping.boxVideo": "Vídeo da caixa",
@@ -254,7 +254,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.missing.unboxed": "putting every piece in a carton",
   "orderShipping.destinationInput": "Destination port (the order has none)",
   "orderShipping.reviewHint":
-    "Mark Yes or No on the cartons of each product; a No asks for the reason. All Yes: approved. Any No: back to the Supplier. The destination port and dangerous goods shown above are the ones that count.",
+    "Mark Yes or No on the cartons of each product; a No asks for the reason. All Yes: approved. Any No: back to the Supplier. The destination port shown above is the one that counts.",
   "orderShipping.boxPhoto": "Photo of the closed carton",
   "orderShipping.boxVideo.open": "Watch the carton video",
   "orderShipping.boxVideo": "Video of the carton",
@@ -426,7 +426,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.missing.unboxed": "所有件数装箱",
   "orderShipping.destinationInput": "目的港（订单没有）",
   "orderShipping.reviewHint":
-    "请对每个产品的箱数选择是或否；选否需填写原因。全部为是：批准。有任一为否：退回供应商。以上方填写的目的港和危险品为准。",
+    "请对每个产品的箱数选择是或否；选否需填写原因。全部为是：批准。有任一为否：退回供应商。以上方填写的目的港为准。",
   "orderShipping.boxPhoto": "封箱后的照片",
   "orderShipping.boxVideo.open": "查看箱子视频",
   "orderShipping.boxVideo": "箱子的视频",

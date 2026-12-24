@@ -96,7 +96,6 @@ export function OrderShippingCard({
   const reviewId = `order-shipping-review-${order.id}`;
   const formId = `order-shipping-form-${order.id}`;
   const pickupDate = shipping?.pickupDate ?? "";
-  const danger = shipping?.dangerousGoods;
   const number = (n: number | null, places = 3) =>
     n === null
       ? "—"
@@ -551,48 +550,6 @@ export function OrderShippingCard({
                           .join("\n") || "—"}
                       </p>
                     ),
-                  )}
-                  {field(
-                    "dangerousGoods",
-                    t("orderShipping.field.dangerousGoods"),
-                    <>
-                      {can("dangerousGoods") || reviewing ? (
-                        <Select
-                          form={reviewing ? reviewId : undefined}
-                          name="dangerousGoods"
-                          defaultValue={
-                            typeof danger === "boolean"
-                              ? danger
-                                ? "yes"
-                                : "no"
-                              : ""
-                          }
-                          aria-label={t("orderShipping.field.dangerousGoods")}
-                          {...(reviewing
-                            ? { "data-shipping-dangerous-review": "" }
-                            : { "data-shipping-dangerous": "" })}
-                        >
-                          <option value="">—</option>
-                          <option value="yes">{t("freightBooking.yes")}</option>
-                          <option value="no">{t("freightBooking.no")}</option>
-                        </Select>
-                      ) : (
-                        <p className="text-sm text-zinc-900">
-                          {typeof danger === "boolean"
-                            ? t(
-                                danger
-                                  ? "freightBooking.yes"
-                                  : "freightBooking.no",
-                              )
-                            : t("orderShipping.dangerous.unknown")}
-                        </p>
-                      )}
-                      {view.battery ? (
-                        <p className="mt-1 text-[11px] text-amber-700">
-                          {t("orderShipping.dangerous.battery")}
-                        </p>
-                      ) : null}
-                    </>,
                   )}
                 </>
               ) : null}

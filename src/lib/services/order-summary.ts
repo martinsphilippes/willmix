@@ -124,7 +124,7 @@ import { releaseOf } from "@/lib/milestone-release";
  * dono, 23/12/2026).
  * 28: a Produção anda junto com o Booking depois da inspeção (dono,
  * 23/12/2026).
- * 29: a Seleção de Booking é um passo à parte, antes do Booking (dono,
+ * 29: a Solicitação de Container é um passo à parte, antes do Booking (dono,
  * 23/12/2026).
  * 30: a entrega não passa pela Amostra; a primeira inspeção aprovada abre o
  * passo nos pedidos de amostras (dono, 23/12/2026).
@@ -1131,7 +1131,7 @@ export async function applySummaryChanges(changes: {
     // Overview dos blocos (flow-kpis.ts): o mesmo evento muda os números.
     const { rebuildFlowKpis } = await import("./flow-kpis");
     await rebuildFlowKpis();
-    // Pendência pronta da Solicitação de Booking (docs/FREIGHT_BOOKING.md).
+    // Pendência pronta da Solicitação de Container (docs/FREIGHT_BOOKING.md).
     const { rebuildFreightBookingTasks } = await import("./freight-booking");
     await rebuildFreightBookingTasks().catch(() => []);
   }

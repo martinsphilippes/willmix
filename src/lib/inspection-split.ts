@@ -2,7 +2,7 @@
  * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md, "Inspeção
  * parcial"). Regras puras, sem banco:
  *
- * - o que entra na Solicitação de Booking é a quantidade inspecionada, que
+ * - o que entra na Solicitação de Container é a quantidade inspecionada, que
  *   pode ser menor que a do pedido;
  * - o Supplier informa as caixas de cada produto na inspeção; caixas que
  *   cobrem menos do que falta fazem a inspeção parcial, com a nova data de

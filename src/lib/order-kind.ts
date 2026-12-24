@@ -13,7 +13,7 @@ type Kinded = Pick<Order, "roundIndex"> & {
   sampleUrgent?: boolean | null;
   /** Inspeção parcial (docs/FREIGHT_BOOKING.md): a vez da parte. */
   inspectionPart?: number | null;
-  /** "1A", "1B": a inspeção dividida entre solicitações de booking. */
+  /** "1A", "1B": a inspeção dividida entre solicitações de container. */
   inspectionLabel?: string | null;
 };
 
@@ -60,7 +60,7 @@ export function childKindLabel(t: Translate, o: Kinded): string {
 }
 
 /**
- * O número para mostrar onde não cabe o tipo (solicitação de booking):
+ * O número para mostrar onde não cabe o tipo (solicitação de container):
  * "10000024" e, na inspeção parcial, "10000024-1".
  */
 export const orderCode = (o: { number: number } & Inspected): string =>

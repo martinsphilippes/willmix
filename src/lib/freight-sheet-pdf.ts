@@ -5,7 +5,8 @@ import { pdfWrap, SimplePdf } from "@/lib/simple-pdf";
 /*
  * PDF da ficha "WELLMIX – BOOKING REQUEST" (dono, 22/12/2026;
  * docs/FREIGHT_BOOKING.md): sempre em inglês, para o agente de carga. Nunca
- * leva preço nem valor. O PDF não escreve chinês: o campo diz que o texto
+ * leva o preço de compra; o valor da invoice é o Preço/kg vezes o peso
+ * líquido (dono, 24/12/2026). O PDF não escreve chinês: o campo diz que o texto
  * está no portal.
  */
 
@@ -43,6 +44,10 @@ export interface FreightSheetInput {
   family: string | null;
   /** Número do booking que o agente informou. */
   reference: string | null;
+  /** Data do agendamento do booking (dia ISO). */
+  bookingDate: string | null;
+  /** Valor da invoice (USD); nulo enquanto faltar o Preço/kg de um produto. */
+  invoiceValue: number | null;
   notes: string | null;
 }
 
@@ -57,6 +62,8 @@ export function freightSheetRows(input: FreightSheetInput): [string, string][] {
   const reach = [s.contactEmail, s.contactPhone].filter(Boolean).join(" / ");
   return [
     ["Purchase Order", s.orderNumbers.map((n) => `#${n}`).join(", ") || DASH],
+    ["Booking Number", printable(input.reference)],
+    ["Booking Date", day(input.bookingDate)],
     ["Supplier Name", printable(s.supplierName)],
     ["Loading Address", printable(s.loadingAddress)],
     ["Contact Person", printable(s.contactName)],
@@ -65,7 +72,7 @@ export function freightSheetRows(input: FreightSheetInput): [string, string][] {
       "Incoterm / Named Place",
       printable([s.incoterm, s.namedPlace].filter(Boolean).join(" ")),
     ],
-    ["Cargo Ready Date", day(s.cargoReadyAt)],
+    ["Estimated Ready Date", day(s.cargoReadyAt)],
     ...(sea
       ? ([
           ["Container Quantity", num(s.containers, 0)],
@@ -92,7 +99,13 @@ export function freightSheetRows(input: FreightSheetInput): [string, string][] {
       "Dangerous Goods",
       s.dangerousGoods === null ? DASH : s.dangerousGoods ? "Yes" : "No",
     ],
-    ["Freight Reference", printable(input.reference)],
+    ["Freight Reference", sea ? "Sea" : "Air"],
+    [
+      "Invoice Value",
+      input.invoiceValue === null
+        ? DASH
+        : `USD ${input.invoiceValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    ],
     ["Special Instructions", printable(input.notes)],
   ];
 }

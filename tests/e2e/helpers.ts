@@ -1359,7 +1359,7 @@ async function fillProductData(page: Page) {
     innerQty: "6",
     grossUnitKg: "1.2",
     netUnitKg: "1",
-    // Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
+    // Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
     // caixa medida na inspeção faz a entrega do caminho principal (2.227
     // caixas) fechar 2 containers 40HC cheios (98% ou mais cada).
     cbmPerCarton: "0.061",
@@ -1669,7 +1669,7 @@ export async function approveInspectionSheet(page: Page, orderUrl: string) {
     await page.waitForURL(/sheetDone=approved/);
   }
   // Os dados do pedido para o booking: Sim nas caixas de cada produto; o
-  // porto de destino e a carga perigosa são da Wellmix (dono, 23/12/2026).
+  // porto de destino é da Wellmix (dono, 23/12/2026).
   await page.goto(`${step}#order-shipping`);
   const yes = page.locator("[data-shipping-yes]");
   if (await yes.count()) {
@@ -1685,8 +1685,6 @@ export async function approveInspectionSheet(page: Page, orderUrl: string) {
     await expect(note).toHaveCount(0);
     const destination = page.locator("[data-shipping-destination-input]");
     if (await destination.count()) await destination.fill("SANTOS");
-    const danger = page.locator("[data-shipping-dangerous-review]");
-    if (await danger.count()) await danger.selectOption("no");
     await page.locator("[data-shipping-review-save]").click();
     await page.waitForURL(/shippingDone=approved/);
   }

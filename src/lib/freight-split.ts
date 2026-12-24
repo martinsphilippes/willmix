@@ -8,7 +8,7 @@ import {
 } from "@/lib/freight-booking";
 
 /*
- * Dividir o plano em uma ou mais Solicitações de Booking (dono, 23/12/2026;
+ * Dividir o plano em uma ou mais Solicitações de Container (dono, 23/12/2026;
  * docs/FREIGHT_BOOKING.md, seção 8). A Wellmix diz só quantos containers
  * ficam em cada uma; o portal reparte a carga das inspeções marcadas por
  * produto, juntando o mesmo produto de inspeções diferentes e cortando o

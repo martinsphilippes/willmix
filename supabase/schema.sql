@@ -169,6 +169,9 @@ alter table public."products" add column if not exists "innerBoxWidthCm" double 
 alter table public."products" add column if not exists "innerBoxHeightCm" double precision;
 alter table public."products" add column if not exists "dun14Master" text;
 alter table public."products" add column if not exists "importLicense" text;
+alter table public."products" add column if not exists "pricePerKg" double precision;
+alter table public."products" add column if not exists "pricePerKgAt" timestamptz;
+alter table public."products" add column if not exists "pricePerKgByUserId" text;
 alter table public."products" add column if not exists "dun14Inner" text;
 alter table public."products" add column if not exists "masterGrossWeightKg" double precision;
 alter table public."products" add column if not exists "masterNetWeightKg" double precision;
@@ -2192,6 +2195,7 @@ alter table public."freight_bookings" add column if not exists "category" text;
 alter table public."freight_bookings" add column if not exists "cargoReadyAt" text;
 alter table public."freight_bookings" add column if not exists "autoReason" text;
 alter table public."freight_bookings" add column if not exists "sheet" jsonb;
+alter table public."freight_bookings" add column if not exists "packing" jsonb;
 alter table public."freight_bookings" add column if not exists "logisticsId" text;
 alter table public."freight_bookings" add column if not exists "containerCode" text;
 alter table public."freight_bookings" add column if not exists "containers" bigint;
@@ -2207,7 +2211,12 @@ alter table public."freight_bookings" add column if not exists "cancelledAt" tim
 alter table public."freight_bookings" add column if not exists "cancelledByUserId" text;
 alter table public."freight_bookings" add column if not exists "answerDueAt" timestamptz;
 alter table public."freight_bookings" add column if not exists "overdueNotifiedAt" timestamptz;
+alter table public."freight_bookings" add column if not exists "carrier" text;
 alter table public."freight_bookings" add column if not exists "vessel" text;
+alter table public."freight_bookings" add column if not exists "voyage" text;
+alter table public."freight_bookings" add column if not exists "packingListDocumentId" text;
+alter table public."freight_bookings" add column if not exists "invoiceDocumentId" text;
+alter table public."freight_bookings" add column if not exists "blDocumentId" text;
 alter table public."freight_bookings" add column if not exists "vesselEtd" text;
 alter table public."freight_bookings" add column if not exists "vesselEta" text;
 alter table public."freight_bookings" add column if not exists "cargoCutoffAt" text;
@@ -2410,6 +2419,7 @@ alter table public."booking_items" add column if not exists "ncmRequestedAt" tim
 alter table public."booking_items" add column if not exists "ncmAt" timestamptz;
 alter table public."booking_items" add column if not exists "ncmByUserId" text;
 alter table public."booking_items" add column if not exists "importLicense" text;
+alter table public."booking_items" add column if not exists "pricePerKg" double precision;
 alter table public."booking_items" add column if not exists "workedAt" timestamptz;
 alter table public."booking_items" add column if not exists "workedByUserId" text;
 alter table public."booking_items" add column if not exists "sheetSupplier" text;

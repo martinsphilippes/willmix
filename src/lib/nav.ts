@@ -842,7 +842,7 @@ export function flattenNav(entries: NavEntry[]): NavLink[] {
 
 /** Subpáginas que têm link próprio no menu (o link "pai" não acende nelas). */
 const OWN_LINK_SUBPAGES = [
-  // Seleção de Booking (dono, 23/12/2026): o Overview da Produção não acende.
+  // Solicitação de Container (dono, 23/12/2026): o Overview da Produção não acende.
   "/app/production/booking-requests",
   "/app/booking/selection",
   "/app/freight/tariff",

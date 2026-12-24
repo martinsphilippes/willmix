@@ -301,7 +301,7 @@ export const DEFAULT_SETTINGS = {
    */
   urgentSampleEtdDays: 3,
   /**
-   * Fechamento automático da Solicitação de Booking (dono, 22/12/2026;
+   * Fechamento automático da Solicitação de Container (dono, 22/12/2026;
    * docs/FREIGHT_BOOKING.md): tempo de trânsito (ETD → ETA) e a folga X;
    * com 1 container, o valor (USD) que já libera, até quantos dias depois do
    * ETD vale pedir o adiantamento, o quanto o novo ETD anda e os dias para o
@@ -325,7 +325,7 @@ export const DEFAULT_SETTINGS = {
   freightAdvanceEtdDays: 7,
   freightAdvanceAnswerDays: 2,
   freightDefaultAgentId: "",
-  /** Dias para o agente de carga responder a Solicitação de Booking. */
+  /** Dias para o agente de carga responder a Solicitação de Container. */
   freightBookingAnswerDays: 2,
   /**
    * Despachante do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,

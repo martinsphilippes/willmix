@@ -7,7 +7,7 @@ import { addressKey } from "@/lib/order-shipping";
 import { addDaysIso } from "@/lib/pre-production";
 
 /*
- * Solicitação de Booking (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md).
+ * Solicitação de Container (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md).
  * Regras puras, sem banco:
  *
  * - o que entra é a inspeção aprovada (o pedido inteiro ou a parte dele que
@@ -645,9 +645,14 @@ export function bookingAnswerDueOf(
     : null;
 }
 
-/** O que o agente reservou, além do número e do documento. */
+/**
+ * O que o agente reservou, além do número e dos documentos: cada dado no seu
+ * campo (dono, 24/12/2026). No aéreo, a companhia e o voo; sem navio.
+ */
 export interface BookingVoyage {
-  vessel: string;
+  carrier: string;
+  vessel: string | null;
+  voyage: string;
   etd: string;
   eta: string;
   cutoffAt: string | null;

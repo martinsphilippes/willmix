@@ -25,11 +25,13 @@ const OLD_NAMES: Record<Locale, [RegExp, string][]> = {
     [/material de arte/i, "Embalagem"],
     [/^die.?cut$/i, "Embalagem (o passo); o arquivo é a faca (die cut)"],
     [/pedidos? pais?\b/i, "Master control"],
+    [/(solicita(ção|ções)|seleção) de booking/i, "Solicitação de Container"],
     [/\bbookings\b/i, "Book (Booking é o do embarque)"],
     [/^produto novo$/i, "Backlog"],
     [/grupos? de produtos? \(fam[ií]lias?\)/i, "Família"],
   ],
   en: [
+    [/\bbooking (requests?|selection)\b/i, "Container Request"],
     [/supplier requests?\b/i, "Pre-order"],
     [/purchase quot(e|ation)s?\b/i, "Purchase Pre-order"],
     [/\binquir(y|ies)\b/i, "Pre-order"],
@@ -53,6 +55,7 @@ const ALLOWED: Record<string, string> = {
   "nav.demands": "o cliente segue com Encomendas (dono, 16/12/2026)",
   "demand.kind.order": "o cliente segue com Encomendas (dono, 16/12/2026)",
   "demand.cart.orderCount": "texto do carrinho do cliente",
+  "familyRules.nameEnHint": "a ficha em PDF se chama Booking Request",
   "stepProducts.lane.die_cut": "a coluna do arquivo (a faca), não o passo",
 };
 

@@ -1,5 +1,4 @@
-import { orderItemCodes } from "@/lib/services/product-codes";
-import { ItemCode } from "@/components/table-parts";
+import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
 import { can } from "@/lib/auth/function-access";
 import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
@@ -20,12 +19,13 @@ import {
   Select,
   Table,
   Td,
+  TextLink,
   Textarea,
   Th,
   formatDate,
+  formatMoney,
 } from "@/components/ui";
 import { QuickDialog } from "@/components/quick-dialog";
-import { DirectFileInput } from "@/components/sheet-file-input";
 import {
   answerFreightBookingAction,
   cancelFreightBookingAction,
@@ -34,20 +34,29 @@ import {
   sendFreightBookingAction,
 } from "@/app/app/actions/freight-booking";
 import {
+  BOOKING_DOCUMENTS,
   FREIGHT_BOOKING_PATH,
   bookingDetail,
+  bookingDocuments,
   logisticsAgents,
+  usesBookingScreen,
 } from "@/lib/services/freight-booking";
 import { bookingAnswerState } from "@/lib/freight-booking";
+import {
+  invoiceValue,
+  packingTotals,
+  packingValue,
+  packingWithoutPrice,
+} from "@/lib/freight-packing";
 import { answerLabel, answerTone } from "../_answer";
 
 /*
- * Uma Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
- * essencial no alto, a ficha, a carga com a ocupação de cada container e os
- * pedidos com o booking de cada um. A Wellmix escolhe o agente e envia, ou
+ * Uma Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): o
+ * essencial no alto, a ficha, a carga (o espelho do packing list, uma linha
+ * por produto e variação) e os pedidos com o booking de cada um. A Wellmix escolhe o agente e envia, ou
  * cancela; o agente responde o booking de todos os pedidos de uma vez, com o
- * navio e as datas, ou diz que não consegue reservar; a Wellmix valida ou
- * recusa.
+ * navio, as datas e os três documentos, ou diz que não consegue reservar; a
+ * Wellmix valida ou recusa. O Supplier vê tudo, sem agir (dono, 24/12/2026).
  */
 
 export default async function BookingRequestPage({
@@ -59,7 +68,7 @@ export default async function BookingRequestPage({
   if (!user) redirect(`/login?next=${FREIGHT_BOOKING_PATH}/${id}`);
   const wellmix = isWellmix(user);
   const manages = can(user, "freightBooking.manage");
-  if (!wellmix && user.role !== "logistics") notFound();
+  if (!usesBookingScreen(user)) notFound();
   requireScreen(user, wellmix ? "production" : "orders");
   const detail = await bookingDetail(user, id);
   if (!detail) notFound();
@@ -69,8 +78,6 @@ export default async function BookingRequestPage({
   const tk = (k: string, vars?: Record<string, string>) =>
     t(k as DictionaryKey, vars);
   const { booking } = detail;
-  // O código em cinza embaixo do nome dos produtos (P17).
-  const codes = await orderItemCodes(booking.lines.map((l) => l.orderId));
   const agents =
     wellmix && booking.status === "draft" ? await logisticsAgents() : [];
   const num = (n: number | null | undefined, d = 2) =>
@@ -83,17 +90,23 @@ export default async function BookingRequestPage({
       t("freightBooking.sheet.orders"),
       s.orderNumbers.map((n) => `#${n}`).join(", ") || "—",
     ],
+    [
+      t("freightBooking.detail.answerField"),
+      detail.answer ?? t("freightBooking.sheet.waitingAgent"),
+    ],
+    [
+      t("freightBooking.detail.answerDate"),
+      detail.bookingDate
+        ? formatDate(detail.bookingDate, t)
+        : t("freightBooking.sheet.waitingAgent"),
+    ],
     [t("freightBooking.sheet.supplier"), s.supplierName ?? "—"],
     [t("freightBooking.sheet.address"), s.loadingAddress ?? "—"],
     [t("freightBooking.sheet.contact"), s.contactName ?? "—"],
-    [
-      t("freightBooking.sheet.reach"),
-      [s.contactEmail, s.contactPhone].filter(Boolean).join(" / ") || "—",
-    ],
-    [
-      t("freightBooking.sheet.incoterm"),
-      [s.incoterm, s.namedPlace].filter(Boolean).join(" ") || "—",
-    ],
+    [t("freightBooking.sheet.email"), s.contactEmail ?? "—"],
+    [t("freightBooking.sheet.phone"), s.contactPhone ?? "—"],
+    [t("freightBooking.sheet.incoterm"), s.incoterm ?? "—"],
+    [t("freightBooking.sheet.place"), s.namedPlace ?? "—"],
     [
       t("freightBooking.sheet.commodity"),
       [await familyNameOf(booking.category, t.locale), s.commodity]
@@ -114,9 +127,10 @@ export default async function BookingRequestPage({
         ? "—"
         : t(s.dangerousGoods ? "freightBooking.yes" : "freightBooking.no"),
     ],
+    // A modalidade do frete, não um documento (dono, 24/12/2026).
     [
       t("freightBooking.sheet.reference"),
-      detail.answer ?? t("freightBooking.sheet.reference.none"),
+      tk(`freightBooking.mode.${booking.mode}`),
     ],
   ];
   // O essencial para reservar, no alto (dono, 22/12/2026).
@@ -137,21 +151,46 @@ export default async function BookingRequestPage({
     [t("freightBooking.sheet.gross"), num(s.grossKg, 0)],
     [t("freightBooking.sheet.cbm"), num(s.totalCbm)],
   ];
+  const { packing } = detail;
+  const totals = packingTotals(packing);
+  const invoice = invoiceValue(packing);
+  const unpriced = packingWithoutPrice(packing);
+  const usd = (n: number | null) =>
+    n === null ? "—" : formatMoney(n, "USD", t);
+  const documents = bookingDocuments(booking);
+  const documentOf = (kind: string) =>
+    documents.find((d) => d.kind === kind)?.documentId ?? null;
+  // Por aéreo, o conhecimento é o AWB.
+  const documentName = (kind: string) =>
+    tk(
+      `freightBooking.document.${kind === "bl" && booking.mode === "air" ? "awb" : kind}`,
+    );
   const answer =
     booking.status === "sent"
       ? bookingAnswerState(detail.orders.map((o) => o.step?.status))
       : null;
   const rejected = detail.orders.find((o) => o.step?.status === "rejected");
-  const voyage: Array<[string, string]> = booking.vessel
+  const air = booking.mode === "air";
+  const voyage: Array<[string, string]> = booking.vesselEtd
     ? [
-        [
-          t(
-            booking.mode === "air"
-              ? "freightAnswer.flight"
-              : "freightAnswer.vessel",
-          ),
-          booking.vessel,
-        ],
+        ...(booking.carrier
+          ? ([
+              [
+                t(air ? "freightAnswer.airline" : "freightAnswer.carrier"),
+                booking.carrier,
+              ],
+              ...(air
+                ? []
+                : [[t("freightAnswer.vessel"), booking.vessel ?? "—"]]),
+              [
+                t(air ? "freightAnswer.flight" : "freightAnswer.voyage"),
+                booking.voyage ?? "—",
+              ],
+            ] as Array<[string, string]>)
+          : // As respostas de antes de 24/12/2026: tudo num campo só.
+            ([[t("freightAnswer.transport"), booking.vessel ?? "—"]] as Array<
+              [string, string]
+            >)),
         [t("freightAnswer.etd"), formatDate(booking.vesselEtd, t)],
         [t("freightAnswer.eta"), formatDate(booking.vesselEta, t)],
         [t("freightAnswer.cutoff"), formatDate(booking.cargoCutoffAt, t)],
@@ -162,7 +201,7 @@ export default async function BookingRequestPage({
   const submitted = detail.orders.some((o) => o.step?.status === "submitted");
   // O agente responde; sem agente na solicitação, a Wellmix responde.
   const canAnswer =
-    (wellmix ? !booking.logisticsId : true) &&
+    (wellmix ? !booking.logisticsId : user.role === "logistics") &&
     booking.status === "sent" &&
     detail.orders.some(
       (o) =>
@@ -275,89 +314,50 @@ export default async function BookingRequestPage({
                 </div>
               ) : null}
             </div>
-            {detail.answerDocumentId ? (
-              <p className="mt-3 text-sm">
-                <a
-                  href={`/api/files/${detail.answerDocumentId}`}
-                  target="_blank"
-                  rel="noopener"
-                  className="font-medium text-brand-700 underline"
-                  data-freight-document=""
-                >
-                  {t("freightBooking.detail.documentOpen")}
-                </a>
-              </p>
-            ) : null}
-          </Card>
-          <Card title={t("freightAnswer.cargo")}>
-            {booking.shares?.length ? (
-              <div className="mb-3 flex flex-wrap gap-2" data-freight-shares="">
-                {booking.shares.map((s, i) => (
-                  <div
-                    key={i}
-                    className="w-24 rounded-md border border-zinc-200 bg-white p-1.5"
-                  >
-                    <div className="text-xs text-zinc-500">#{i + 1}</div>
-                    <div className="h-2 overflow-hidden rounded bg-zinc-100">
-                      <div
-                        className="h-full bg-emerald-500"
-                        style={{
-                          width: `${Math.min(100, Math.round(s * 100))}%`,
-                        }}
-                      />
-                    </div>
-                    <div className="text-xs font-semibold tabular-nums text-emerald-700">
-                      {Math.round(s * 100)}%
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t("freightBooking.col.order")}</Th>
-                  <Th>{t("freightBooking.col.products")}</Th>
-                  <Th className="text-right">
-                    {t("freightBooking.col.cartons")}
-                  </Th>
-                  <Th className="text-right">{t("freightBooking.col.cbm")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {booking.lines.map((l) => (
-                  <tr key={`${l.orderId}:${l.itemId}`}>
-                    <Td>#{l.orderCode ?? l.orderNumber}</Td>
-                    <Td>
-                      {l.name}
-                      <ItemCode code={codes.get(l.itemId)} />
-                    </Td>
-                    <Td className="text-right tabular-nums">
-                      {num(l.cartons, 0)}
-                    </Td>
-                    <Td className="text-right tabular-nums">{num(l.cbm, 3)}</Td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="font-semibold" data-freight-total="">
-                  <Td>{t("freightAnswer.total")}</Td>
-                  <Td />
-                  <Td className="text-right tabular-nums">
-                    {num(
-                      booking.lines.reduce((a, l) => a + (l.cartons ?? 0), 0),
-                      0,
+            {/* Os documentos do agente, um a um (dono, 24/12/2026). */}
+            <div
+              className="mt-3 border-t border-zinc-100 pt-3"
+              data-freight-documents=""
+            >
+              <h3 className="mb-1 text-sm font-semibold">
+                {t("freightBooking.documents")}
+              </h3>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {documents.map(({ kind, documentId }) => (
+                  <li key={kind}>
+                    {documentId ? (
+                      <a
+                        href={`/api/files/${documentId}`}
+                        target="_blank"
+                        rel="noopener"
+                        className="font-medium text-brand-700 underline"
+                        data-freight-document={kind}
+                      >
+                        {documentName(kind)}
+                      </a>
+                    ) : (
+                      <span className="text-zinc-500">
+                        {documentName(kind)}:{" "}
+                        {t("freightBooking.sheet.waitingAgent")}
+                      </span>
                     )}
-                  </Td>
-                  <Td className="text-right tabular-nums">
-                    {num(
-                      booking.lines.reduce((a, l) => a + (l.cbm ?? 0), 0),
-                      3,
-                    )}
-                  </Td>
-                </tr>
-              </tfoot>
-            </Table>
+                  </li>
+                ))}
+                {detail.oldDocumentId ? (
+                  <li>
+                    <a
+                      href={`/api/files/${detail.oldDocumentId}`}
+                      target="_blank"
+                      rel="noopener"
+                      className="font-medium text-brand-700 underline"
+                      data-freight-document="old"
+                    >
+                      {t("freightBooking.detail.documentOpen")}
+                    </a>
+                  </li>
+                ) : null}
+              </ul>
+            </div>
           </Card>
         </div>
         <div className="space-y-4">
@@ -488,35 +488,45 @@ export default async function BookingRequestPage({
                   </span>
                   <Input type="date" name="bookingDate" />
                 </label>
-                <label className="block text-sm">
-                  <span className="mb-1 block font-medium text-zinc-700">
-                    {t("freightBooking.detail.document")}
-                  </span>
-                  <DirectFileInput
-                    name="file"
-                    className="block w-full text-xs"
-                    label={t("importFlow.file")}
-                    uploadingLabel={t("requirement.file.uploading")}
-                    failedLabel={t("requirement.file.failed")}
-                    tooBigLabel={t("requirement.file.tooBig")}
-                    chosenLabel={t("importFlow.fileReady")}
-                  />
-                </label>
-                <label className="block text-sm">
-                  <span className="mb-1 block font-medium text-zinc-700">
-                    {t(
-                      booking.mode === "air"
-                        ? "freightAnswer.flight"
-                        : "freightAnswer.vessel",
-                    )}
-                  </span>
-                  <Input
-                    name="vessel"
-                    required
-                    maxLength={200}
-                    defaultValue={booking.vessel ?? ""}
-                  />
-                </label>
+                {(
+                  [
+                    [
+                      "carrier",
+                      air ? "freightAnswer.airline" : "freightAnswer.carrier",
+                      booking.carrier,
+                      200,
+                    ],
+                    ...(air
+                      ? []
+                      : ([
+                          [
+                            "vessel",
+                            "freightAnswer.vessel",
+                            // Na resposta antiga, o campo juntava os três.
+                            booking.carrier ? booking.vessel : null,
+                            200,
+                          ],
+                        ] as const)),
+                    [
+                      "voyage",
+                      air ? "freightAnswer.flight" : "freightAnswer.voyage",
+                      booking.voyage,
+                      60,
+                    ],
+                  ] as const
+                ).map(([name, label, value, max]) => (
+                  <label key={name} className="block text-sm">
+                    <span className="mb-1 block font-medium text-zinc-700">
+                      {t(label)}
+                    </span>
+                    <Input
+                      name={name}
+                      required
+                      maxLength={max}
+                      defaultValue={value ?? ""}
+                    />
+                  </label>
+                ))}
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
@@ -547,6 +557,23 @@ export default async function BookingRequestPage({
                     defaultValue={booking.cargoCutoffAt ?? ""}
                   />
                 </label>
+                {/* Os três documentos, cada um no seu campo e obrigatório. */}
+                {BOOKING_DOCUMENTS.map((kind) => {
+                  const stored = documentOf(kind);
+                  return (
+                    <label key={kind} className="block text-sm">
+                      <span className="mb-1 block font-medium text-zinc-700">
+                        {documentName(kind)}
+                      </span>
+                      <Input type="file" name={kind} required={!stored} />
+                      {stored ? (
+                        <span className="block text-xs text-zinc-500">
+                          {t("freightBooking.document.keep")}
+                        </span>
+                      ) : null}
+                    </label>
+                  );
+                })}
                 <p className="text-xs text-zinc-600">
                   {t("freightBooking.detail.answerHint")}
                 </p>
@@ -641,6 +668,159 @@ export default async function BookingRequestPage({
             </Card>
           ) : null}
         </div>
+      </div>
+      {/* A carga na largura toda: é o packing list, com muitas colunas. */}
+      <div className="mt-4">
+        <Card
+          title={t("freightAnswer.cargo")}
+          actions={
+            <a
+              href={`/api/freight-bookings/${booking.id}/packing-list`}
+              className="text-sm font-medium text-brand-700 underline"
+              data-freight-packing-export=""
+            >
+              {t("freightBooking.packing.export")}
+            </a>
+          }
+        >
+          {booking.shares?.length ? (
+            <div className="mb-3 flex flex-wrap gap-2" data-freight-shares="">
+              {booking.shares.map((s, i) => (
+                <div
+                  key={i}
+                  className="w-24 rounded-md border border-zinc-200 bg-white p-1.5"
+                >
+                  <div className="text-xs text-zinc-500">#{i + 1}</div>
+                  <div className="h-2 overflow-hidden rounded bg-zinc-100">
+                    <div
+                      className="h-full bg-emerald-500"
+                      style={{
+                        width: `${Math.min(100, Math.round(s * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="text-xs font-semibold tabular-nums text-emerald-700">
+                    {Math.round(s * 100)}%
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <Table dense data-freight-packing="">
+            <thead>
+              <tr>
+                <Th>{t("freightBooking.packing.photo")}</Th>
+                <Th>{t("freightBooking.packing.product")}</Th>
+                <Th>{t("freightBooking.packing.variation")}</Th>
+                <Th>{t("freightBooking.col.order")}</Th>
+                <Th className="text-right">
+                  {t("freightBooking.packing.pieces")}
+                </Th>
+                <Th className="text-right">
+                  {t("freightBooking.col.cartons")}
+                </Th>
+                <Th className="text-right">
+                  {t("freightBooking.packing.net")}
+                </Th>
+                <Th className="text-right">
+                  {t("freightBooking.packing.gross")}
+                </Th>
+                <Th className="text-right">{t("freightBooking.col.cbm")}</Th>
+                <Th className="text-right">{t("bookingNcm.desk.priceKg")}</Th>
+                <Th className="text-right">
+                  {t("freightBooking.packing.value")}
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {packing.map((r, i) => (
+                <tr
+                  key={`${r.itemId}:${r.variation ?? ""}:${i}`}
+                  data-freight-packing-row={r.code ?? r.itemId}
+                >
+                  <Td>
+                    <span className="flex w-10">
+                      <HoverZoomPhoto photoId={r.photoId} />
+                    </span>
+                  </Td>
+                  {/* O código vale mais que o nome (dono, 24/12/2026). */}
+                  <Td>
+                    <span
+                      className="block font-semibold text-zinc-900"
+                      data-no-translate
+                    >
+                      {r.code ?? "—"}
+                    </span>
+                    <span
+                      className="block max-w-56 truncate text-xs text-zinc-500"
+                      title={r.name}
+                    >
+                      {r.name}
+                    </span>
+                  </Td>
+                  <Td>{r.variation ?? "—"}</Td>
+                  <Td>#{r.orderCode}</Td>
+                  <Td className="text-right tabular-nums">
+                    {num(r.pieces, 0)}
+                  </Td>
+                  <Td className="text-right tabular-nums">
+                    {num(r.cartons, 0)}
+                  </Td>
+                  <Td className="text-right tabular-nums">{num(r.netKg)}</Td>
+                  <Td className="text-right tabular-nums">{num(r.grossKg)}</Td>
+                  <Td className="text-right tabular-nums">{num(r.cbm, 3)}</Td>
+                  <Td className="text-right tabular-nums">
+                    {usd(r.pricePerKg)}
+                  </Td>
+                  <Td className="text-right tabular-nums">
+                    {usd(packingValue(r))}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="font-semibold" data-freight-total="">
+                <Td>{t("freightAnswer.total")}</Td>
+                <Td />
+                <Td />
+                <Td />
+                <Td className="text-right tabular-nums">
+                  {num(totals.pieces, 0)}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {num(totals.cartons, 0)}
+                </Td>
+                <Td className="text-right tabular-nums">{num(totals.netKg)}</Td>
+                <Td className="text-right tabular-nums">
+                  {num(totals.grossKg)}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {num(totals.cbm, 3)}
+                </Td>
+                <Td />
+                <Td className="text-right tabular-nums">{usd(invoice)}</Td>
+              </tr>
+            </tfoot>
+          </Table>
+          {/* O valor da invoice nunca é inventado: falta, diz o quê. */}
+          <p className="mt-3 text-sm" data-freight-invoice="">
+            <span className="font-semibold">
+              {t("freightBooking.invoice")}:{" "}
+            </span>
+            {invoice !== null
+              ? usd(invoice)
+              : unpriced.length
+                ? t("freightBooking.invoice.missing", {
+                    products: unpriced.join(", "),
+                  })
+                : t("freightBooking.invoice.noWeight")}{" "}
+            {wellmix && unpriced.length ? (
+              <TextLink href="/app/ncm-items#price">
+                {t("freightBooking.invoice.fill")}
+              </TextLink>
+            ) : null}
+          </p>
+        </Card>
       </div>
     </div>
   );

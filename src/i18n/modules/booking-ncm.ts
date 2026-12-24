@@ -99,6 +99,22 @@ export const pt = {
   "bookingNcm.desk.ncm": "NCM a aplicar (8 dígitos)",
   "bookingNcm.desk.apply": "Aplicar aos marcados",
   "bookingNcm.desk.li": "LI (licença de importação)",
+  "bookingNcm.desk.priceKg": "Preço/kg (USD)",
+  "priceKg.title": "Produtos sem Preço/kg ({n})",
+  "priceKg.hint":
+    "Estes produtos já estão num pedido de compra aberto. O Preço/kg, em USD, vezes o peso líquido é o valor da invoice da Solicitação de Container. Preencha os que souber e salve.",
+  "priceKg.col.product": "Produto",
+  "priceKg.col.netUnit": "Peso líquido da peça (kg)",
+  "priceKg.col.since": "Desde",
+  "priceKg.col.price": "Preço/kg (USD)",
+  "priceKg.done": "Preço/kg gravado (produtos: {n}).",
+  "priceKg.task.title": "Informar o Preço/kg dos produtos ({n})",
+  "priceKg.task.detail":
+    "O valor da invoice das solicitações de container depende dele.",
+  "bookingNcm.error.price_kg_invalid":
+    "O Preço/kg é um número maior que zero (ex.: 2,35).",
+  "bookingNcm.error.price_kg_none":
+    "Preencha o Preço/kg de ao menos um produto.",
   "bookingNcm.desk.liKeep": "Não mudar",
   "bookingNcm.desk.liNo": "Não exige",
   "bookingNcm.desk.liPre": "Sim, antes do embarque",
@@ -230,6 +246,22 @@ export const en: typeof pt = {
   "bookingNcm.desk.ncm": "NCM to apply (8 digits)",
   "bookingNcm.desk.apply": "Apply to checked",
   "bookingNcm.desk.li": "Import license (LI)",
+  "bookingNcm.desk.priceKg": "Price/kg (USD)",
+  "priceKg.title": "Products without Price/kg ({n})",
+  "priceKg.hint":
+    "These products are already in an open purchase order. The Price/kg, in USD, times the net weight is the invoice value of the Container Request. Fill in the ones you know and save.",
+  "priceKg.col.product": "Product",
+  "priceKg.col.netUnit": "Net weight per piece (kg)",
+  "priceKg.col.since": "Since",
+  "priceKg.col.price": "Price/kg (USD)",
+  "priceKg.done": "Price/kg saved (products: {n}).",
+  "priceKg.task.title": "Enter the Price/kg of the products ({n})",
+  "priceKg.task.detail":
+    "The invoice value of the container requests depends on it.",
+  "bookingNcm.error.price_kg_invalid":
+    "The Price/kg is a number greater than zero (e.g. 2.35).",
+  "bookingNcm.error.price_kg_none":
+    "Fill in the Price/kg of at least one product.",
   "bookingNcm.desk.liKeep": "Don't change",
   "bookingNcm.desk.liNo": "Not required",
   "bookingNcm.desk.liPre": "Yes, before shipment",
@@ -355,6 +387,20 @@ export const zh: typeof pt = {
   "bookingNcm.desk.ncm": "要应用的 NCM（8 位）",
   "bookingNcm.desk.apply": "应用到已勾选",
   "bookingNcm.desk.li": "进口许可证 (LI)",
+  "bookingNcm.desk.priceKg": "每公斤价格 (USD)",
+  "priceKg.title": "缺少每公斤价格的产品 ({n})",
+  "priceKg.hint":
+    "这些产品已在未完成的采购订单中。每公斤价格（USD）乘以净重即为集装箱申请的发票金额。请填写已知的并保存。",
+  "priceKg.col.product": "产品",
+  "priceKg.col.netUnit": "单件净重 (kg)",
+  "priceKg.col.since": "自",
+  "priceKg.col.price": "每公斤价格 (USD)",
+  "priceKg.done": "已保存每公斤价格（产品：{n}）。",
+  "priceKg.task.title": "填写产品的每公斤价格 ({n})",
+  "priceKg.task.detail": "集装箱申请的发票金额取决于此。",
+  "bookingNcm.error.price_kg_invalid":
+    "每公斤价格须为大于零的数字（例如 2.35）。",
+  "bookingNcm.error.price_kg_none": "请至少填写一个产品的每公斤价格。",
   "bookingNcm.desk.liKeep": "不更改",
   "bookingNcm.desk.liNo": "不需要",
   "bookingNcm.desk.liPre": "需要，装运前",
