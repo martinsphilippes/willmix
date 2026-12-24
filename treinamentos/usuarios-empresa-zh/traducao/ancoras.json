@@ -1,0 +1,29 @@
+{
+ "m1-c2-criar/p1": {
+  "destaque_em": "姓名"
+ },
+ "m1-c2-criar/p4": {
+  "destaque_em": "主用户"
+ },
+ "m1-c2-criar/p5": {
+  "acao_em": "输入"
+ },
+ "m1-c2-criar/p6": {
+  "acao_em": "用户名"
+ },
+ "m1-c2-criar/p7": {
+  "destaque_em": "临时密码"
+ },
+ "m1-c2-criar/p10": {
+  "destaque_em": "复制"
+ },
+ "m1-c3-gerenciar/p2": {
+  "destaque_em": "管理"
+ },
+ "m1-c3-gerenciar/p3": {
+  "acao_em": "确认"
+ },
+ "m1-c3-gerenciar/p6": {
+  "acao_em": "更改登录名"
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "corte": 0.6,
+ "perguntas": [
+  {
+   "id": "f1",
+   "tipo": "ordenar",
+   "tema": "Criar um usuário, do começo ao fim",
+   "rever": {
+    "cena": "m1-c2-criar",
+    "passo": "p1"
+   },
+   "enunciado": "Ponha em ordem como você cria o acesso de uma pessoa do time.",
+   "itens": [
+    "Clicar no seu nome, no pé do menu",
+    "Abrir \"Usuários da empresa\"",
+    "Digitar o nome e o login da pessoa",
+    "Clicar em \"Criar usuário\"",
+    "Passar o login e a senha provisória à pessoa"
+   ],
+   "feedback": "Do menu da conta à tela, do quadro \"Novo usuário\" ao login e à senha que você passa à pessoa."
+  },
+  {
+   "id": "f2",
+   "tipo": "cenario",
+   "tema": "Quem cria usuários",
+   "rever": {
+    "cena": "m1-c1-master",
+    "passo": "f4"
+   },
+   "enunciado": "Quem pode criar e gerenciar os usuários da sua empresa no portal?",
+   "alternativas": [
+    "Só o usuário mais novo",
+    "Só o usuário master (e a Wellmix)",
+    "Ninguém",
+    "Todos os usuários da empresa"
+   ],
+   "correta": 1,
+   "feedback": "Criar e gerenciar usuários é só do master. Os outros usuários não veem essa tela."
+  },
+  {
+   "id": "f3",
+   "tipo": "clique",
+   "tema": "Trocar o login",
+   "rever": {
+    "cena": "m1-c3-gerenciar",
+    "passo": "p6"
+   },
+   "enunciado": "O e-mail de um colega mudou. Clique na ação que muda o login com que ele entra.",
+   "imagem": {
+    "cena": "m1-c3-gerenciar",
+    "passo": "p6"
+   },
+   "feedback": "\"Trocar login\" muda o login; a senha continua a mesma."
+  },
+  {
+   "id": "f4",
+   "tipo": "cenario",
+   "tema": "Desativar apaga?",
+   "rever": {
+    "cena": "m1-c3-gerenciar",
+    "passo": "p4"
+   },
+   "enunciado": "Você desativou o login de quem saiu da empresa. O que acontece com o que a pessoa fez no portal?",
+   "alternativas": [
+    "É apagado",
+    "Continua no histórico; só o acesso dela é tirado",
+    "Vai para a Wellmix",
+    "Passa para o master"
+   ],
+   "correta": 1,
+   "feedback": "Desativar só tira o acesso. Nada é apagado, e \"Reativar\" devolve o acesso."
+  },
+  {
+   "id": "f5",
+   "tipo": "cenario",
+   "tema": "Uma pessoa, um login",
+   "rever": {
+    "cena": "m1-c1-master",
+    "passo": "f2"
+   },
+   "enunciado": "Três pessoas da sua empresa vão usar o portal. Como fazer?",
+   "alternativas": [
+    "As três usam o seu login",
+    "Criar um login para cada uma",
+    "Só uma pode usar",
+    "Pedir três logins master"
+   ],
+   "correta": 1,
+   "feedback": "Uma pessoa, um login: assim o histórico mostra quem fez o quê."
+  }
+ ]
+}

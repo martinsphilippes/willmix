@@ -1,0 +1,15 @@
+{
+ "_como_funciona": "Textos que o próprio aluno (o fornecedor) digita e que ficam gravados nos pontos de partida das cenas. pontos_traduzidos.py troca cada um pela tradução nas variantes <língua>-<ponto>, para a tela gravada mostrar o texto do aluno na língua dele.",
+ "textos": {
+  "Olá! Recebi o convite. Envio o book hoje.": "您好！我收到邀请了，今天就发送 Book。",
+  "Utilidades de vidro": "玻璃日用品",
+  "Tampa preta e caixa com a marca: USD 2,25 por peça.": "黑色盖子加带品牌的外箱：每件 2.25 美元。",
+  "Bom dia! A tampa preta é a deste modelo? Segue a foto de referência.": "早上好！黑色盖子是这个款式吗？附上参考照片。",
+  "Amostra em impressora 3D, com a tampa preta.": "3D 打印样品，带黑色盖子。",
+  "Atraso na entrega do vidro.": "玻璃交货延迟。",
+  "Trocamos o molde da tampa.": "我们更换了盖子的模具。",
+  "975 caixas, sem avarias.": "975 箱，无破损。",
+  "Sistema de gestão da qualidade": "质量管理体系",
+  "Tampa preta e caixa com a marca: USD 2,18 por peça, FOB Shenzhen.": "黑色盖子加带品牌的外箱：每件 2.18 美元，FOB 深圳。"
+ }
+}

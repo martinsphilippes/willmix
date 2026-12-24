@@ -1,0 +1,59 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.6,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "谁能看到什么",
+    "rever": {
+     "cena": "m1-c1-oque",
+     "passo": "f3"
+    },
+    "enunciado": "供应商和报关行使用同一个门户。他们各自能看到什么？",
+    "alternativas": [
+     "只看到自己的部分",
+     "所有人的全部内容",
+     "什么都看不到，直到 Wellmix 开放每个页面",
+     "只能看到消息"
+    ],
+    "correta": 0,
+    "feedback": "每个账号只看到流程中属于自己的部分。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "从哪里开始",
+    "rever": {
+     "cena": "m1-c4-entrar",
+     "passo": "p5"
+    },
+    "enunciado": "您刚登录门户。等您处理的事项在哪里？",
+    "alternativas": [
+     "在表格里",
+     "在培训页面",
+     "在邮件里",
+     "在“我的待办”里"
+    ],
+    "correta": 3,
+    "feedback": "“我的待办”汇总了需要您处理的事项，并显示期限。"
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "通知",
+    "rever": {
+     "cena": "m1-c4-avisos",
+     "passo": "p3"
+    },
+    "enunciado": "点击通知所在的位置。",
+    "imagem": {
+     "cena": "m1-c4-avisos",
+     "passo": "p3"
+    },
+    "feedback": "通知在页面顶部的铃铛里。"
+   }
+  ]
+ }
+]
