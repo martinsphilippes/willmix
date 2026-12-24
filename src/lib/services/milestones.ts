@@ -32,7 +32,11 @@ import {
 import { carriesSamples, parseSampleOrder } from "@/lib/sample-order";
 import { isInspection, orderHasStep } from "@/lib/milestone-release";
 import { isRoundsParent } from "@/lib/purchase-rounds";
-import { autoPreProduction, preProductionDone } from "@/lib/pre-production";
+import {
+  autoPreProduction,
+  preProductionDone,
+  passesProduction,
+} from "@/lib/pre-production";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import {
   IMPORT_STEPS,
@@ -258,11 +262,14 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
       key: "production",
       // Fecha com a mercadoria no container; sem esse passo no pedido, com o
       // Carregamento.
-      // A amostra emergencial não passa pela Produção.
+      // A amostra não passa pela Produção: a emergencial, desde o sinal; a
+      // normal, desde a primeira inspeção (dono, 24/12/2026).
       done:
         !!order.sampleUrgent ||
+        !!order.sampleReleasedAt ||
         ((inspected || (inspecting && cleared(inspection!))) &&
-          (startedStep(saved.get("container_loaded")) ||
+          (!passesProduction(order) ||
+            startedStep(saved.get("container_loaded")) ||
             finished.has("loading"))),
       // O prazo da Produção é o ETD.
       dueAt: input.track?.etd ?? null,

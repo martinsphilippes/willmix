@@ -134,7 +134,9 @@ export async function areaPanel(
       const shifts = tracks
         .filter((t) => t.etd && t.etdOriginal)
         .map((t) => days(Date.parse(t.etd!) - Date.parse(t.etdOriginal!)));
-      const overdue = tracks.filter((t) => followupsDue(t).length);
+      const overdue = tracks.filter(
+        (t) => !byId.get(t.orderId)?.sampleOrder && followupsDue(t).length,
+      );
       const delayed = tracks.filter((t) =>
         (t.followups ?? []).some((f) => f.status === "delayed"),
       );

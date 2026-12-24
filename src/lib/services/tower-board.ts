@@ -263,6 +263,7 @@ export type BoardOrder = Pick<
   | "erpSyncStatus"
   | "cancelRequestStatus"
   | "splitOfOrderId"
+  | "sampleOrder"
 >;
 
 /** Pedido de compra (tem o fluxo do portal); o importado do Sankhya não tem. */
@@ -610,7 +611,8 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
       const etd = brazilDay(track.etd);
       if (last?.status === "delayed" || (!!etd && etd < today))
         addOrder("parProductionLate", o);
-      if (followupsDue(track, input.now).length) addOrder("parFollowupDue", o);
+      if (!o.sampleOrder && followupsDue(track, input.now).length)
+        addOrder("parFollowupDue", o);
     }
     const skus = [...latestByItem(skusBy.get(o.id) ?? []).values()];
     if (skus.some((s) => s.result === "rejected"))

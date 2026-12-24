@@ -856,6 +856,20 @@ describe("a primeira inspeção abre a Amostra (dono, 23/12/2026)", () => {
       expect(state["pre-production"]).toBe("done");
       expect(state.inspection).toBe("done");
       expect(state.booking).toBe("waiting");
+      // Não passa pela Produção: da Amostra, direto à Solicitação de Booking.
+      expect(state.production).toBe("done");
+      const { productionFlowEntries } =
+        await import("@/lib/services/flow-contribution");
+      expect(
+        productionFlowEntries({
+          order: now,
+          track: null,
+          downPayment: null,
+          milestones: await store.list("order_milestones", {
+            filter: { orderId: o.id },
+          }),
+        }),
+      ).toEqual([]);
       expect(await samplesApply(now)).toBe(true);
       const china = o.sampleIndex === 5;
       expect(stepApplies(now, "samples_brazil_received")).toBe(!china);
@@ -869,6 +883,18 @@ describe("a primeira inspeção abre a Amostra (dono, 23/12/2026)", () => {
         destination: china ? "china" : "brazil",
       });
     }
+    // Aberta na Produção pela regra de antes: a rodada de hora em hora tira.
+    const [open] = await store.list("order_milestones", {
+      filter: { orderId: samples[0].id, key: "production" },
+    });
+    await store.update("order_milestones", open.id, {
+      status: "active",
+      completedAt: null,
+    } as never);
+    const { leaveSampleProduction } =
+      await import("@/lib/services/sample-release");
+    expect(await leaveSampleProduction()).toBe(1);
+    expect(await leaveSampleProduction()).toBe(0);
     // Uma vez só.
     const at = (await store.get("orders", samples[0].id))!.sampleReleasedAt;
     await syncMilestones(delivery.id);

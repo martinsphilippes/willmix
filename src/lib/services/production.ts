@@ -1,5 +1,6 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
+import { passesProduction } from "@/lib/pre-production";
 
 import { isRoundsParent } from "@/lib/purchase-rounds";
 import { isOrderOpen } from "@/lib/order-status";
@@ -412,6 +413,7 @@ export async function recordFollowup(
   const order = await loadOrder(orderId);
   if (!(FOLLOWUP_DAYS as readonly number[]).includes(input.day))
     throw new ProductionError("invalid_day");
+  if (!passesProduction(order)) throw new ProductionError("invalid_day");
   const track = await getTrack(orderId);
   if (!track?.productionStartAt) throw new ProductionError("no_start");
   if ((track.followups ?? []).some((f) => f.day === input.day))
@@ -756,6 +758,8 @@ export interface ProductionView {
     partnerPhotoId?: string | null;
   }[];
   due: { day: number; dueAt: string }[];
+  /** A amostra não tem os acompanhamentos de 5, 15 e 25 dias. */
+  noFollowups?: boolean;
   allApproved: boolean;
   /** Início da produção automático (contrato assinado + Configurações): não se digita. */
   startAuto: { days: number; signed: boolean } | null;
@@ -829,7 +833,8 @@ export async function productionView(order: Order): Promise<ProductionView> {
     startAuto: start.auto ? { days: start.days, signed: !!start.at } : null,
     supplierFactory: await supplierFactory(order),
     items: view,
-    due: followupsDue(shown),
+    due: passesProduction(order) ? followupsDue(shown) : [],
+    noFollowups: !passesProduction(order),
     allApproved:
       view.length > 0 && view.every((v) => v.latest?.result === "approved"),
   };
@@ -939,7 +944,7 @@ export type ProductionCandidate = Omit<ProductionTaskDraft, "order">;
  * a última inspeção de cada SKU do pedido (`latestByItem`).
  */
 export function wellmixProductionCandidates(
-  order: Pick<Order, "number" | "splitOfOrderId">,
+  order: Pick<Order, "number" | "splitOfOrderId" | "sampleOrder">,
   track: Pick<
     ProductionTrack,
     "productionStartAt" | "followups" | "etd" | "inspectionScheduledAt"
@@ -952,8 +957,10 @@ export function wellmixProductionCandidates(
   sheetGated = false,
 ): ProductionCandidate[] {
   const out: ProductionCandidate[] = [];
-  // O acompanhamento é do pedido, não de cada inspeção dele.
-  for (const f of order.splitOfOrderId ? [] : followupsOpen(track))
+  // O acompanhamento é do pedido, não de cada inspeção dele nem da amostra.
+  for (const f of order.splitOfOrderId || !passesProduction(order)
+    ? []
+    : followupsOpen(track))
     out.push({
       kind: "production_follow",
       title: `Follow de ${f.day} dias: pedido #${order.number}`,
