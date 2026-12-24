@@ -1,7 +1,7 @@
 import "server-only";
 
 import { assertWellmix } from "@/lib/auth/permissions";
-import { isProfileView } from "@/lib/auth/profile-view";
+import { isProfileView, viewActsOn } from "@/lib/auth/profile-view";
 import { assertScreen } from "@/lib/auth/screens";
 import { getStore, type Product, type User } from "@/lib/db";
 import { ProfileViewReadonlyError } from "@/lib/db/cached-store";
@@ -196,7 +196,8 @@ export async function saveProductFeatures(
   assertScreen(user, "products");
   // Visão por perfil (docs/PROFILE_VIEW.md): só consulta. O Sankhya não
   // passa pelo banco do portal, então a recusa é aqui.
-  if (isProfileView(user)) throw new ProfileViewReadonlyError();
+  if (isProfileView(user) && !viewActsOn(user, product.id))
+    throw new ProfileViewReadonlyError();
   const changed = featureChanges(
     pickFeatureValues(base),
     pickFeatureValues(next),
@@ -304,7 +305,7 @@ export async function rememberTypedFeatures(
   base: RegistrationValues,
   next: RegistrationValues,
 ): Promise<boolean> {
-  if (isProfileView(user)) return false;
+  if (isProfileView(user) && !viewActsOn(user, productId)) return false;
   const typed = typedFeatureValues(base, next);
   const store = getStore();
   const row = await typedRow(user, productId);
@@ -327,7 +328,7 @@ export async function forgetTypedFeatures(
   user: User,
   productId: string,
 ): Promise<void> {
-  if (isProfileView(user)) return;
+  if (isProfileView(user) && !viewActsOn(user, productId)) return;
   const row = await typedRow(user, productId);
   if (row) await getStore().remove("form_drafts", row.id);
 }
@@ -338,7 +339,7 @@ export async function typedFeaturesDraft(
   productId: string,
   now = Date.now(),
 ): Promise<RegistrationValues | null> {
-  if (isProfileView(user)) return null;
+  if (isProfileView(user) && !viewActsOn(user, productId)) return null;
   const row = await typedRow(user, productId);
   if (!row) return null;
   const at = Date.parse(row.updatedAt);

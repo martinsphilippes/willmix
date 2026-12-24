@@ -48,6 +48,10 @@
       "schedule": "52 * * * *"
     },
     {
+      "path": "/api/jobs/test-seed",
+      "schedule": "13 */2 * * *"
+    },
+    {
       "path": "/api/jobs/purchase-quotes",
       "schedule": "11,26,41,56 * * * *"
     }

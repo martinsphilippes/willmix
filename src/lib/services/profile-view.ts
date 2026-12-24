@@ -5,6 +5,7 @@ import { getStore, type User } from "@/lib/db";
 import type { Translate } from "@/i18n";
 import { attachAccess } from "@/lib/auth/access-cache";
 import { accessFromFunctions, functionLabel } from "@/lib/auth/function-access";
+import { testLoginId } from "@/lib/test-seed/base";
 import { attachViewLens, VIEW_ID } from "@/lib/auth/profile-view";
 import { baseRoleOf, resolveProfile } from "@/lib/partner-access";
 import { partnerTypeCatalog, partnerTypeName } from "@/lib/partner-types";
@@ -118,10 +119,14 @@ async function knownKey(key: string): Promise<boolean> {
 export const buildViewUser = cache(
   async (admin: User, key: string): Promise<User | null> => {
     if (!(await knownKey(key))) return null;
-    const users = await getStore().list("users");
+    // Com os logins de teste, ocultos das listas (docs/CARGA_TESTE.md).
+    const users = await getStore().list("users", { includeTestLogins: true });
+    // Carga de teste ligada: a lente age com o login e a empresa de teste do
+    // perfil (só nos artefatos de teste; no real, o banco recusa).
+    const actor = users.find((u) => u.id === testLoginId(key) && u.active);
     const base = {
       ...admin,
-      id: VIEW_ID,
+      id: actor?.id ?? VIEW_ID,
       email: `visao@${key.replace(/[^a-z0-9_-]/gi, "-")}`,
       name: admin.name,
       passwordHash: null,
@@ -153,11 +158,14 @@ export const buildViewUser = cache(
       return user;
     }
     const role = baseRoleOf(key);
-    const partyIds = await profileParties(key);
+    const known = await profileParties(key);
+    // A empresa de teste entra mesmo com a lista guardada antes da carga.
+    const partyIds =
+      known && actor?.partyId ? new Set([...known, actor.partyId]) : known;
     const user: User = {
       ...base,
       role,
-      partyId: VIEW_ID,
+      partyId: actor?.partyId ?? VIEW_ID,
       functions: [],
     };
     const access = resolveProfile(await loadPartnerAccess(), key);

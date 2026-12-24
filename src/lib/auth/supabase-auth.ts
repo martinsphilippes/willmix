@@ -1,6 +1,7 @@
 import "server-only";
 
 import { supabaseEnv } from "@/lib/env";
+import { assertNotInView } from "@/lib/db/test-scope";
 
 /*
  * Supabase Auth (docs/SUPABASE.md, etapa 3). O Supabase guarda e confere a
@@ -35,6 +36,7 @@ async function call(
   path: string,
   init: RequestInit & { key: string; bearer?: string },
 ) {
+  if (/^(admin|invite)\b/.test(path)) await assertNotInView();
   const { url } = env();
   const res = await fetch(`${url}/auth/v1/${path}`, {
     ...init,

@@ -1,5 +1,6 @@
 import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
+import { sameWorld } from "@/lib/test-seed/ids";
 import { realName } from "@/lib/placeholder-name";
 
 import type { Translate } from "@/i18n";
@@ -196,12 +197,14 @@ export async function inviteFreightForOrder(
   const order = await store.get("orders", orderId);
   if (!order || order.status === "CANCELLED")
     throw new FreightError("not_found");
-  const [cargo, carriers, existing, label] = await Promise.all([
+  const [cargo, allCarriers, existing, label] = await Promise.all([
     orderCargo(order),
     store.list("parties", { filter: { type: "shipping_line", active: true } }),
     store.list("freight_quotes", { filter: { orderId } }),
     orderLabel(order),
   ]);
+  // Pedido de teste só à marítima de teste, e o real só às de verdade.
+  const carriers = sameWorld(allCarriers, orderId);
   if (!carriers.length) throw new FreightError("no_carriers");
   if (cargo.totalCbm === null && cargo.cartons === null)
     throw new FreightError("no_cargo");

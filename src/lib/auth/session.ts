@@ -12,7 +12,8 @@ import {
 import { loginToEmail } from "./login-id";
 import { verifyPassword } from "./password";
 import { signToken, verifyToken } from "./token";
-import { VIEW_COOKIE } from "./profile-view";
+import { isTestId } from "@/lib/test-seed/ids";
+import { isProfileView, VIEW_COOKIE } from "./profile-view";
 
 export const MEMORY_COOKIE = "wm_session";
 /** Endereço da página pedida, que o proxy repassa (src/proxy.ts). */
@@ -264,7 +265,11 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   // Telas liberadas pelo treinamento (docs/TRAINING.md, seção 8): com a
   // chave ligada, quem não é administrador leva os cursos concluídos. As
   // duas leituras são independentes e correm juntas (desempenho, 21/12/2026).
-  if (user && user.role !== "admin")
+  // Visão com a carga de teste ligada (docs/CARGA_TESTE.md): todas as telas
+  // do perfil abrem, também as que a fase ainda não liberou, para exercitar
+  // o fluxo inteiro.
+  const rehearsal = !!user && isProfileView(user) && isTestId(user.id);
+  if (user && user.role !== "admin" && !rehearsal)
     await Promise.all([attachPhase(user), attachTraining(user)]);
   return user;
 });

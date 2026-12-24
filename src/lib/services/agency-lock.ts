@@ -19,7 +19,7 @@ import {
   WELLMIX_AGENCY_ID,
 } from "@/lib/agency-lock";
 import { isWellmix, WELLMIX_ROLES } from "@/lib/auth/permissions";
-import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
+import { isSameLogin, ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import {
   getStore,
   type AgencyLock,
@@ -604,7 +604,7 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
     now,
     slaDays: settings.agencyLockSlaDays,
     locks: await lockRows(active, now, user),
-    busy: !!lockAgency && active.some((l) => ownsUser(user, l.userId)),
+    busy: !!lockAgency && active.some((l) => isSameLogin(user, l.userId)),
     pool: pool
       .map(({ order, requirements, missingPhotos }) => ({
         orderId: order.id,

@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestId, withoutTests } from "@/lib/test-seed/ids";
 import { indexBy, listByIds } from "@/lib/db/lookup";
 
 import { getStore } from "@/lib/db";
@@ -136,11 +137,16 @@ export function buildCashflow(input: {
 export async function loadCashflow(weeks = 12, now = new Date()) {
   const store = getStore();
   const today = brazilDay(now.toISOString()) as string;
+  // Dinheiro: só o de verdade, sem a carga de teste (docs/CARGA_TESTE.md).
   const [{ rows }, payables, requests, payments] = await Promise.all([
-    loadFinance({ estimate: false }),
-    listPayables(),
-    store.list("requests", { filter: { status: "WAITING_DOWN_PAYMENT" } }),
-    store.list("payments", { filter: { direction: "customer_in" } }),
+    loadFinance({ estimate: false, realOnly: true }),
+    listPayables().then((l) => l.filter((p) => !isTestId(p.order.id))),
+    store
+      .list("requests", { filter: { status: "WAITING_DOWN_PAYMENT" } })
+      .then(withoutTests),
+    store
+      .list("payments", { filter: { direction: "customer_in" } })
+      .then(withoutTests),
   ]);
   // Marco Entrega e recebimento de cada pedido (fase 5g): do resumo por
   // pedido (docs/RESUMOS.md) ou, sem ele, das linhas gravadas dos marcos.
@@ -258,7 +264,11 @@ export async function freightOutflows(): Promise<CashItem[]> {
       .list("sales_orders", { filter: { status: ["shipped", "delivered"] } })
       .catch(() => [])
   ).filter(
-    (o) => (o.freightValue ?? 0) > 0 && !!o.carrierId && !o.freightPaidAt,
+    (o) =>
+      (o.freightValue ?? 0) > 0 &&
+      !!o.carrierId &&
+      !o.freightPaidAt &&
+      !isTestId(o.id),
   );
   if (!orders.length) return [];
   const carriers = indexBy(

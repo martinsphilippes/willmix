@@ -448,6 +448,19 @@ export class SupabaseStore implements Store {
     });
   }
 
+  async removeTestRows(table: TableName, columns: string[]) {
+    const where = columns.map((c) => `${enc(c)}.like.tst-*`).join(",");
+    const files = table === "documents";
+    const rows = await this.rest(
+      `${table}?or=(${where})${files ? "&select=storageKey,thumbKey" : ""}`,
+      {
+        method: "DELETE",
+        headers: { Prefer: files ? "return=representation" : "return=minimal" },
+      },
+    );
+    return fileKeysOf(rows);
+  }
+
   /** Apaga todas as linhas da tabela (só a cópia, antes da virada). */
   async clearTable(table: TableName) {
     await this.rest(`${table}?id=not.is.null`, { method: "DELETE" });
@@ -608,6 +621,11 @@ export class SupabaseStore implements Store {
 }
 
 const enc = encodeURIComponent;
+
+const fileKeysOf = (rows: Row[]) =>
+  rows
+    .flatMap((r) => [r.storageKey, r.thumbKey])
+    .filter((k): k is string => typeof k === "string" && !!k);
 
 const ascii = (v: string) =>
   v

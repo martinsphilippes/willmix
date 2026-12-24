@@ -131,7 +131,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | Telas por papel e função; equipe interna e externa     | `docs/ACCESS.md`, `docs/EQUIPE_ACESSOS.md`                                    |
 | Parceiros: acessos, tipos; Famílias e o mapeamento     | `docs/PARTNER_ACCESS.md`, `docs/PARTNER_TYPES.md`, `docs/PARTNER_FAMILIES.md` |
-| Visão por perfil do administrador                      | `docs/PROFILE_VIEW.md`                                                        |
+| Visão por perfil do administrador; carga de teste      | `docs/PROFILE_VIEW.md`, `docs/CARGA_TESTE.md`                                 |
 | Conversas; tradução automática                         | `docs/CHAT_IDENTITY.md`, `docs/TRANSLATION.md`                                |
 | Treinamento; Guia Wellmix; Gestão do projeto           | `docs/TRAINING.md`, `docs/GUIDE.md`, `docs/PROJECT_MANAGEMENT.md`             |
 | Roteiros entre usuários; aplicativo instalável; vídeos | `docs/INTERACOES.md`, `docs/PWA.md`, `docs/videos/README.md`                  |

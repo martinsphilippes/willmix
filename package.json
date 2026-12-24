@@ -17,6 +17,7 @@
     "appwrite:config": "node scripts/appwrite-config.ts",
     "supabase:sql": "node scripts/supabase-sql.ts",
     "test": "vitest run",
+    "test-seed:build": "vitest run --config vitest.seed.config.mts",
     "test:e2e": "playwright test",
     "appwrite:reset": "node scripts/appwrite-reset.ts",
     "appwrite:rename-brand": "node scripts/appwrite-rename-brand.ts",
