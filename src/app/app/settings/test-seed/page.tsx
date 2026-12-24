@@ -17,7 +17,7 @@ export const maxDuration = 300;
 
 /**
  * Configurações → Carga de teste (docs/CARGA_TESTE.md): liga os itens
- * [TESTE], diz se os perfis de fora veem todos e restaura na hora. Só o
+ * [TESTE], diz se os usuários externos os veem e restaura na hora. Só o
  * administrador.
  */
 export default async function TestSeedPage({

@@ -3,9 +3,9 @@
 ## A regra que vale hoje
 
 - **O que é** (dono, 23/12/2026): itens de mentira parados em cada passo do portal (books, Pre-orders, cotações, pedidos, embarques, entregas, vendas), para haver pendência em todas as telas e perfis e dar para executar a ação e ver o item andar. Tudo leva **[TESTE]** no nome e é apagado e recolocado **a cada 2 horas**.
-- **Só empresas de teste** (dono): os itens ficam em empresas e logins "[TESTE] …". Nenhum parceiro de verdade vê um teste, com ou sem a chave.
+- **Só empresas de teste** (dono): os itens ficam em empresas e logins "[TESTE] …".
 - **Agir como outro perfil** (dono): pela **Visão** do administrador. Nos itens de teste a ação grava como aquele perfil; nos de verdade a Visão continua só consulta. Os logins de teste não têm senha e ninguém entra com eles.
-- **Os perfis de fora** veem o teste só se a chave "Mostrar todos os testes aos perfis de fora" estiver ligada, ou depois que alguém agiu nele pelo lado da Wellmix. Daí em diante aquela cadeia segue visível até a próxima restauração.
+- **Quem vê** (dono, 24/12/2026): a equipe Wellmix vê todos os testes, e o administrador vê e age neles em qualquer Visão. O login de um parceiro de verdade só vê com a chave "Mostrar os testes aos usuários externos" ligada, e mesmo assim só o que as telas dele mostram (ex.: o bolsão das agências): o que é de uma empresa [TESTE] continua só com ela. A chave nasce desligada.
 - **Onde**: Configurações → **Carga de teste** (`/app/settings/test-seed`), só o administrador. Ligar grava na hora; desligar apaga tudo o que é de teste; "Restaurar agora" refaz sem esperar. Nasce desligada.
 - **Mesmo comportamento do real**: nenhuma regra de fluxo pula o teste. O que não acontece é sair do portal: nada vai ao Sankhya, não sai e-mail nem lembrete diário.
 - **Fora das contas**: painel do dono, fluxo de caixa, dinheiro da Control Tower e o "no prazo" do Painel de SLA não contam testes.
@@ -29,13 +29,13 @@ A Agência só pega um trabalho por login (docs/AGENCY_POOL.md). Os que já nasc
 - **Quem cuida da marca é o banco** (`src/lib/db/test-scope.ts`, dentro do `CachedStore`), e não cada tela:
   - linha nova que cita um teste nasce de teste, na mesma cadeia, e `portalOnly` nos pedidos e produtos;
   - juntar um teste com um item de verdade é recusado (`test_item_mixed`);
-  - login de fora de verdade nunca lê uma linha de teste;
+  - login de fora só lê uma linha de teste com a chave ligada;
   - a Visão grava só em linha de teste (`profile_view_readonly` no resto).
 - **Escolha automática de parceiro** (única agência, agente padrão, transportadora): `sameWorld(lista, id)`, para o teste ficar com o de teste e o real com o real. Código novo que escolhe um parceiro sozinho usa a mesma função.
 - **O retrato** (`src/lib/test-seed/snapshot.data.ts`, gerado): as situações de `tests/unit/test-seed/scenarios.ts` são montadas pelos próprios serviços do portal, em memória, e guardadas prontas. A restauração só apaga e grava.
 - **A restauração** (`src/lib/services/test-seed.ts`, cron `/api/jobs/test-seed`):
   - uma por vez, com trava;
-  - apaga as linhas com id `tst-…` e os registros (Auditoria, avisos, leituras) que apontam para elas. As tabelas do sistema (a cópia do Sankhya, as traduções) ficam de fora, menos `settings`, que guarda as liberações: varrer a cópia do Sankhya parou a primeira carga por tempo, em 24/12/2026;
+  - apaga as linhas com id `tst-…` e os registros (Auditoria, avisos, leituras) que apontam para elas. As tabelas do sistema (a cópia do Sankhya, as traduções) ficam de fora, menos `settings` (guardou liberações até 24/12/2026): varrer a cópia do Sankhya parou a primeira carga por tempo, em 24/12/2026;
   - apaga os arquivos enviados nos testes, menos os que um documento de verdade também usa;
   - grava o retrato com as datas trazidas para hoje e refaz os resumos.
 

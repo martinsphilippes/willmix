@@ -13,9 +13,9 @@ export const pt = {
   "testSeed.enabled": "Ligar a carga de teste",
   "testSeed.enabled.hint":
     "Ligar grava os itens na hora. Desligar apaga tudo o que é de teste, inclusive o que foi feito em cima deles.",
-  "testSeed.external": "Mostrar todos os testes aos perfis de fora",
+  "testSeed.external": "Mostrar os testes aos usuários externos",
   "testSeed.external.hint":
-    "Vale para a Visão (Fornecedor, Cliente, Agência...). Desmarcado, um perfil de fora só vê o teste depois que alguém agiu nele pelo lado da Wellmix. Os parceiros de verdade nunca veem os testes, com ou sem esta chave.",
+    "Vale para o login dos parceiros de verdade. Desmarcado, só a equipe Wellmix vê os testes, e o administrador também vê e age neles em qualquer Visão. Marcado, o parceiro vê os testes que as telas dele mostram, como os do bolsão das agências; os que são de uma empresa [TESTE] continuam só com ela.",
   "testSeed.save": "Salvar",
   "testSeed.saved": "Carga de teste salva.",
   "testSeed.restore": "Restaurar agora",
@@ -49,9 +49,9 @@ export const en: Record<keyof typeof pt, string> = {
   "testSeed.enabled": "Turn on the test load",
   "testSeed.enabled.hint":
     "Turning it on saves the items right away. Turning it off deletes everything that is a test, including what was done on top of it.",
-  "testSeed.external": "Show all tests to outside profiles",
+  "testSeed.external": "Show the tests to external users",
   "testSeed.external.hint":
-    "Applies to the View (Supplier, Customer, Agency...). Unchecked, an outside profile only sees a test after someone acted on it from the Wellmix side. Real partners never see the tests, with or without this switch.",
+    "Applies to the logins of real partners. Unchecked, only the Wellmix team sees the tests, and the administrator also sees and acts on them in any View. Checked, partners see the tests their screens show, such as those in the agency pool; the ones that belong to a [TESTE] company stay with that company.",
   "testSeed.save": "Save",
   "testSeed.saved": "Test load saved.",
   "testSeed.restore": "Restore now",
@@ -84,9 +84,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "testSeed.enabled": "开启测试数据",
   "testSeed.enabled.hint":
     "开启后立即写入项目。关闭会删除所有测试内容，包括在其上进行的操作。",
-  "testSeed.external": "向外部角色显示所有测试",
+  "testSeed.external": "向外部用户显示测试",
   "testSeed.external.hint":
-    "适用于视图（供应商、客户、代理机构等）。未勾选时，外部角色只有在 Wellmix 一方对测试进行操作后才能看到。无论是否开启，真实合作伙伴都看不到测试。",
+    "适用于真实合作伙伴的账号。未勾选时，只有 Wellmix 团队能看到测试，管理员在任何视图中也能查看并操作。勾选后，合作伙伴可看到其页面显示的测试，例如代理机构公共池中的测试；属于 [TESTE] 公司的测试仍仅归该公司所有。",
   "testSeed.save": "保存",
   "testSeed.saved": "测试数据设置已保存。",
   "testSeed.restore": "立即恢复",

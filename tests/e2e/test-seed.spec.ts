@@ -30,7 +30,8 @@ test("carga de teste: liga, a Visão age no item de teste, desliga", async ({
   page,
 }) => {
   try {
-    await setSeed(page, true, true);
+    // A chave dos usuários externos fica desligada: a Visão não depende dela.
+    await setSeed(page, true);
 
     // A Agência começa um trabalho do bolsão.
     await page
@@ -55,7 +56,7 @@ test("carga de teste: liga, a Visão age no item de teste, desliga", async ({
       })
       .toBeLessThan(before);
 
-    // O parceiro de verdade não vê teste nem com a chave ligada.
+    // O parceiro de verdade não vê teste com a chave desligada.
     await login(page, "supplier.a@china.com");
     await page.goto("/app/tasks");
     await expect(page.locator("main")).not.toContainText("[TESTE]");

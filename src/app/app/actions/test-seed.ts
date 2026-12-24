@@ -10,7 +10,7 @@ const schema = z.object({ enabled: z.boolean(), showExternal: z.boolean() });
 
 /**
  * Carga de teste (docs/CARGA_TESTE.md): liga, desliga e escolhe se os
- * perfis de fora veem tudo. Só o administrador; o serviço confere de novo.
+ * usuários externos os veem. Só o administrador; o serviço confere de novo.
  */
 export async function saveTestSeedAction(form: FormData) {
   const user = await requireUser();
