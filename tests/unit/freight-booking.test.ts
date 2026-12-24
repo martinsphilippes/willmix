@@ -425,12 +425,70 @@ describe("Solicitação de Booking", () => {
     expect(again.sheet?.cargoReadyAt).toBe("2027-02-10");
   });
 
+  /** A amostra validada: a retirada fechada no passo Amostra. */
+  const validateSample = (orderId: string) =>
+    getStore().create("import_steps", {
+      orderId,
+      key: "samples_picked",
+      status: "submitted",
+      value: "2026-12-24",
+    } as never);
+
+  it("amostra não validada: fora do Booking e da Seleção de Booking (dono, 24/12/2026)", async () => {
+    const store = getStore();
+    const urgent = await purchaseOrder(3, "booking", {
+      sampleUrgent: true,
+      sampleOrder: true,
+      logisticsId: agentPartyId,
+    } as Partial<Order>);
+    const normal = await purchaseOrder(3, "booking", {
+      sampleOrder: true,
+    } as Partial<Order>);
+    const queued = async () =>
+      (await svc.bookingPool(admin)).groups
+        .flatMap((g) => g.candidates)
+        .map((c) => c.orderId);
+    expect(await queued()).not.toContain(normal.id);
+    expect((await svc.bookingReleasedIds([urgent])).size).toBe(0);
+    // A solicitação enviada pela regra de antes volta: sai do agente.
+    const early = await store.create("freight_bookings", {
+      number: 9_001,
+      mode: "air",
+      status: "sent",
+      logisticsId: agentPartyId,
+      orderIds: [urgent.id],
+      lines: [],
+    } as never);
+    expect(await svc.ensureAirBookings()).toBe(0);
+    expect((await store.get("freight_bookings", early.id))?.status).toBe(
+      "cancelled",
+    );
+    // Validadas: a normal entra na fila; a emergencial é liberada.
+    await validateSample(urgent.id);
+    await validateSample(normal.id);
+    for (const o of [urgent, normal]) {
+      const [row] = await store.list("order_milestones", {
+        filter: { orderId: o.id, key: "booking" },
+      });
+      if (!row)
+        await store.create("order_milestones", {
+          orderId: o.id,
+          key: "booking",
+          status: "active",
+        } as never);
+    }
+    expect(await queued()).toContain(normal.id);
+    expect(await svc.ensureAirBookings()).toBe(1);
+    expect((await svc.bookingReleasedIds([urgent])).has(urgent.id)).toBe(true);
+  });
+
   it("amostra emergencial: solicitação aérea direto ao agente", async () => {
     const urgent = await purchaseOrder(1, "booking", {
       sampleUrgent: true,
       sampleOrder: true,
       logisticsId: agentPartyId,
     } as Partial<Order>);
+    await validateSample(urgent.id);
     expect(await svc.ensureAirBookings()).toBe(1);
     // Uma vez só.
     expect(await svc.ensureAirBookings()).toBe(0);
@@ -456,6 +514,7 @@ describe("Solicitação de Booking", () => {
       portalOnly: true,
       logisticsId: agentPartyId,
     } as Partial<Order>);
+    await validateSample(test.id);
     expect(await svc.ensureAirBookings()).toBe(1);
     expect(
       (await svc.bookingsFor(agent)).some((x) => x.orderIds.includes(test.id)),

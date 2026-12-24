@@ -190,6 +190,38 @@ export async function adoptAllSamplePickupLanes(): Promise<number> {
 }
 
 /**
+ * Os pedidos de amostras (e as inspeções deles) cuja amostra ainda não foi
+ * validada: sem a retirada (`samples_picked`), que só fecha com os produtos,
+ * os dados e as caixas aprovados. Não entram no Booking nem na Seleção de
+ * Booking (dono, 24/12/2026; docs/SAMPLE_FLOW.md).
+ */
+export async function samplesToValidate(
+  orders: readonly Pick<
+    Order,
+    "id" | "sampleOrder" | "flow" | "splitOfOrderId"
+  >[],
+): Promise<Set<string>> {
+  const samples = orders.filter(hasSamplePickup);
+  if (!samples.length) return new Set();
+  const rootOf = (o: (typeof samples)[number]) => o.splitOfOrderId ?? o.id;
+  const [{ importStepDone }, steps] = await Promise.all([
+    import("./import-flow"),
+    getStore().list("import_steps", {
+      filter: {
+        orderId: [...new Set(samples.map(rootOf))],
+        key: "samples_picked",
+      },
+    }),
+  ]);
+  const validated = new Set(
+    steps.filter((s) => importStepDone(s)).map((s) => s.orderId),
+  );
+  return new Set(
+    samples.filter((o) => !validated.has(rootOf(o))).map((o) => o.id),
+  );
+}
+
+/**
  * Fecha a retirada das amostras (`samples_picked`) com a data informada nos
  * dados do pedido para o booking, quando a amostra de todo produto está
  * aprovada e os dados e as caixas do pedido também (docs/INSPECTION_SHEET.md,
@@ -219,6 +251,13 @@ export async function closeSamplePickupIfReady(
     await submitStep(user, order.id, "samples_picked", {
       value: shipping.pickupDate,
     });
+    // Validada, entra no Booking: a emergencial vai direto ao agente.
+    const { syncMilestones } = await import("./order-milestones");
+    await syncMilestones(order.id, { user });
+    if (order.sampleUrgent) {
+      const { ensureAirBookings } = await import("./freight-booking");
+      await ensureAirBookings();
+    }
   } catch (error) {
     console.error("closeSamplePickupIfReady", order.id, error);
   }

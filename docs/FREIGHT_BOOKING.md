@@ -6,6 +6,7 @@
 - **Quando sai**: 5 containers, na hora; de 2 a 4, quando `Prazo de entrega − trânsito ≤ ETD + X`; 1 acima de USD 50.000, na hora; 1 até esse valor, depois de perguntar aos Suppliers se adiantam a produção (seção 3). Os números ficam nas Configurações, aba Pedido e produção.
 - **O agente de carga** (dono, 22/12/2026) tem no Booking do menu as solicitações que recebeu, uma pendência por solicitação e **2 dias** para responder (Configurações). Responde uma vez por todos os pedidos, com o número, o documento, o navio e as datas, ou diz **"Não consigo reservar"**, com o motivo, e a solicitação volta à Wellmix (seção 5). O passo `booking` só fica pronto com a solicitação enviada (`primeBookingGate`, erro `freight_booking_required`).
 - **Vão à parte**: a amostra emergencial, sozinha, por aéreo (`ensureAirBookings`).
+- **Amostra só depois de validada** (dono, 24/12/2026): a normal e a emergencial entram na Seleção de Booking e no Booking com todos os produtos, os dados e as caixas aprovados no passo Amostra (docs/SAMPLE_FLOW.md).
 - **O pedido de teste segue o mesmo fluxo do real** (dono, 23/12/2026: "não podemos ter fluxos distintos"): o `portalOnly` só impede o envio ao Sankhya; o booking fecha, é enviado e pergunta ao Supplier como no pedido real.
 - **A inspeção é do pedido, N×1** (dono, 23/12/2026, seção 7): a inspeção parcial **não cria outro pedido**. Cada pedido tem uma ou mais inspeções; cada uma guarda as quantidades inspecionadas, com o número do pedido ("#10000024 · Inspeção 1"; na solicitação, "#10000024-1"), entra inteira na solicitação de booking e segue sozinha **da Produção e da Solicitação de Booking (ao mesmo tempo) ao recebimento**, sem se juntar de novo. Os passos **até as Amostras são do pedido**. O que falta fica nele, que **volta para a Pré-produção**, sem data, até o Supplier abrir a próxima. O pedido encerra com todas as inspeções recebidas.
 - Nos testes, o booking direto passa por `releaseForBooking` (`tests/unit/setup.ts`).
@@ -16,7 +17,7 @@
 
 <!-- fim da regra -->
 
-Depois da Inspeção aprovada, o portal junta as inspeções em containers cheios, fecha a solicitação quando a regra é atingida e a envia **sozinho** ao Operador de Carga (o agente de carga), com a ficha "Booking Request". A Wellmix acompanha e ainda pode montar à mão. A **amostra emergencial** vai direto, sozinha, como solicitação do tipo **Aéreo** (`ensureAirBookings`).
+Depois da Inspeção aprovada, o portal junta as inspeções em containers cheios, fecha a solicitação quando a regra é atingida e a envia **sozinho** ao Operador de Carga (o agente de carga), com a ficha "Booking Request". A Wellmix acompanha e ainda pode montar à mão. A **amostra emergencial**, depois de validada, vai direto, sozinha, como solicitação do tipo **Aéreo** (`ensureAirBookings`).
 
 ## 1. O grupo
 

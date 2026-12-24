@@ -50,6 +50,7 @@ import { audit } from "./audit";
 import { familyIndex } from "./families";
 import { notify, notifyWellmix } from "./notifications";
 import { referenceContainer } from "./request-occupancy";
+import { samplesToValidate } from "./sample-pickup";
 
 /*
  * Solicitação de Booking (dono, 21/12/2026; docs/FREIGHT_BOOKING.md). As
@@ -98,17 +99,25 @@ export async function liveBookings(): Promise<FreightBooking[]> {
 
 /**
  * Pedidos já liberados para o agente de carga no passo Booking: numa
- * solicitação enviada. A amostra emergencial vai direto (aéreo).
+ * solicitação enviada. A amostra emergencial vai direto (aéreo), depois de
+ * validada no passo Amostra (dono, 24/12/2026).
  */
 export async function bookingReleasedIds(
-  orders: readonly Pick<Order, "id" | "sampleUrgent">[],
+  orders: readonly Pick<
+    Order,
+    "id" | "sampleUrgent" | "sampleOrder" | "flow" | "splitOfOrderId"
+  >[],
 ): Promise<Set<string>> {
-  const out = new Set(orders.filter((o) => o.sampleUrgent).map((o) => o.id));
+  const urgent = orders.filter((o) => o.sampleUrgent);
+  const early = await samplesToValidate(urgent);
+  const out = new Set(urgent.map((o) => o.id).filter((id) => !early.has(id)));
   if (orders.length === out.size) return out;
   const sent = await safeList(() =>
     getStore().list("freight_bookings", { filter: { status: "sent" } }),
   );
-  const wanted = new Set(orders.map((o) => o.id));
+  const wanted = new Set(
+    orders.map((o) => o.id).filter((id) => !early.has(id)),
+  );
   for (const b of sent)
     for (const id of b.orderIds ?? []) if (wanted.has(id)) out.add(id);
   return out;
@@ -436,7 +445,10 @@ export async function buildPool(now: Date): Promise<BookingPool> {
   const readyIds = [...new Set(bookingRows.map((r) => r.orderId))].filter(
     (id) => !taken.has(id),
   );
-  const ready = (await liveOrders(readyIds)).filter((o) => !o.sampleUrgent);
+  const open = (await liveOrders(readyIds)).filter((o) => !o.sampleUrgent);
+  // A amostra só entra depois de validada (dono, 24/12/2026).
+  const early = await samplesToValidate(open);
+  const ready = open.filter((o) => !early.has(o.id));
   // O booking já respondido (antes da solicitação) fica de fora.
   const answered = new Set(
     (ready.length
@@ -1111,18 +1123,58 @@ export async function cancelBooking(
 }
 
 /**
+ * A amostra que entrou no Booking antes de validada (a regra até 24/12/2026)
+ * volta a esperar: a solicitação aérea dela, ainda sem resposta do agente, é
+ * cancelada, e o marco Booking sai até a validação. Depois, a emergencial
+ * ganha uma solicitação nova.
+ */
+async function returnEarlySamples(early: ReadonlySet<string>): Promise<void> {
+  const store = getStore();
+  const answered = new Set(
+    (
+      await store.list("import_steps", {
+        filter: { orderId: [...early], key: "booking" },
+      })
+    )
+      .filter((s) => s.status === "submitted" || s.status === "validated")
+      .map((s) => s.orderId),
+  );
+  for (const b of await liveBookings()) {
+    const ids = b.orderIds ?? [];
+    if (b.mode !== "air" || !ids.length) continue;
+    if (!ids.every((id) => early.has(id) && !answered.has(id))) continue;
+    await store.update("freight_bookings", b.id, {
+      status: "cancelled",
+      cancelledAt: new Date().toISOString(),
+      cancelledByUserId: null,
+    });
+    await audit(
+      null,
+      "freight_booking.cancelled",
+      "freight_booking",
+      b.id,
+      `Solicitação de Booking #${b.number} cancelada: a amostra ainda não foi validada no passo Amostra`,
+    );
+  }
+  const { syncMilestones } = await import("./order-milestones");
+  for (const id of early) await syncMilestones(id, { shadow: true });
+}
+
+/**
  * Amostra emergencial (dono, 21/12/2026): vai direto ao agente de carga como
- * uma solicitação aérea, sozinha, assim que o Booking dela abre. Sem agente
- * no pedido, a solicitação nasce em rascunho e a Wellmix escolhe o agente.
+ * uma solicitação aérea, sozinha, assim que o Booking dela abre, com a
+ * amostra validada (dono, 24/12/2026). Sem agente no pedido, a solicitação
+ * nasce em rascunho e a Wellmix escolhe o agente.
  */
 export async function ensureAirBookings(): Promise<number> {
   const store = getStore();
   const rows = await activeMilestoneOrders(["booking"]);
   if (!rows.length) return 0;
   // O pedido de teste também: um fluxo só (dono, 23/12/2026).
-  const orders = (
-    await liveOrders([...new Set(rows.map((r) => r.orderId))])
-  ).filter((o) => o.sampleUrgent);
+  const open = await liveOrders([...new Set(rows.map((r) => r.orderId))]);
+  const early = await samplesToValidate(open);
+  if (early.size) await returnEarlySamples(early);
+  const orders = open.filter((o) => o.sampleUrgent && !early.has(o.id));
   if (!orders.length) return 0;
   const live = await liveBookings();
   const taken = new Set(live.flatMap((b) => b.orderIds ?? []));

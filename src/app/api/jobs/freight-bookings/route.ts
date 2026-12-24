@@ -18,8 +18,19 @@ export async function GET(request: Request) {
   if (!ok) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { sweepFreightClosing } =
     await import("@/lib/services/freight-closing");
-  const { notifyLateAnswers } = await import("@/lib/services/freight-booking");
+  const { ensureAirBookings, notifyLateAnswers } =
+    await import("@/lib/services/freight-booking");
+  // As amostras emergenciais validadas vão ao agente; as que entraram antes
+  // da validação voltam a esperar.
+  const air = await ensureAirBookings().catch((error) => {
+    console.error("[freight-bookings] amostras emergenciais", error);
+    return 0;
+  });
   const closing = await sweepFreightClosing({ settleMs: 1_500 });
   // O agente que passou do prazo da resposta: um aviso, a ele e à Wellmix.
-  return NextResponse.json({ ...closing, late: await notifyLateAnswers() });
+  return NextResponse.json({
+    ...closing,
+    air,
+    late: await notifyLateAnswers(),
+  });
 }
