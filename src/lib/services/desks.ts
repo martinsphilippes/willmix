@@ -19,6 +19,7 @@ import {
 } from "@/lib/purchase-lanes";
 import { milestoneOfItem, requirementReleased } from "@/lib/milestone-release";
 import { orderSupplierNames } from "./order-supplier-names";
+import { productCodes } from "./product-codes";
 
 /*
  * Mesas de trabalho por papel (mapa do processo, "Mesas de trabalho";
@@ -54,6 +55,10 @@ export interface DeskRow {
   kindKey?: string;
   /** Devolvida para refazer (item recusado na raia). */
   returned?: boolean;
+  /** Produto da linha, para o código em cinza embaixo do nome (P17). */
+  productId?: string | null;
+  /** Código Wellmix do produto (`products.sku`). */
+  code?: string | null;
   /** Situação curta (ex.: "Devolvida: Logo maior"). */
   note: string | null;
   dueAt: string | null;
@@ -199,6 +204,7 @@ function openLane(
         title: productOf(r),
         orderNumber: order.number,
         orderId: order.id,
+        productId,
         note: r.status === "rejected" ? r.note : null,
         returned: r.status === "rejected",
         dueAt: laneDueAt(
@@ -227,16 +233,19 @@ export async function loadDesk(
 ): Promise<DeskQueue[]> {
   const now = Date.now();
   const queues = await queuesOf(user, desk);
-  const suppliers = isWellmix(user)
-    ? await orderSupplierNames(
-        queues.flatMap((q) => q.rows.map((r) => r.orderId)),
-      )
-    : new Map<string, string>();
+  const all = queues.flatMap((q) => q.rows);
+  const [suppliers, codes] = await Promise.all([
+    isWellmix(user)
+      ? orderSupplierNames(all.map((r) => r.orderId))
+      : new Map<string, string>(),
+    productCodes(all.map((r) => r.productId)),
+  ]);
   return queues.map((q) => ({
     ...q,
     rows: q.rows.map((r) => ({
       ...r,
       supplier: (r.orderId && suppliers.get(r.orderId)) || null,
+      code: (r.productId && codes.get(r.productId)) || null,
       late: !!r.dueAt && Date.parse(r.dueAt) < now,
     })),
   }));
@@ -263,6 +272,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
             r.item.factoryItemCode ??
             `#${r.number}`,
           orderNumber: null,
+          productId: r.productId ?? null,
           note: null,
           dueAt: null,
           link: `/app/supplier-requests/${r.id}?view=item`,
@@ -354,6 +364,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
               id: p.id,
               title: realName(p.name) ?? "—",
               orderNumber: null,
+              productId: p.id,
               note: null,
               dueAt: null,
               link: `/app/products/${p.id}`,

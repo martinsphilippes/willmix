@@ -37,8 +37,6 @@ export async function setTeamMemberPassword(
   if (target.id === user.id) throw new TeamPasswordError("password_self");
   if (password.length < PORTAL_MIN_PASSWORD)
     throw new TeamPasswordError("user_password_short");
-  if (store.mode === "appwrite")
-    throw new TeamPasswordError("password_unavailable");
   if (store.mode === "supabase") {
     const { supabaseAdminSetPassword, SupabaseAuthError } =
       await import("@/lib/auth/supabase-auth");
@@ -57,8 +55,6 @@ export async function setTeamMemberPassword(
       : {}),
     mustChangePassword: mustChange,
   });
-  const { forgetUserSessions } = await import("@/lib/auth/session");
-  forgetUserSessions(target.id);
   await audit(
     user,
     "user.password_reset",

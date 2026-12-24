@@ -28,7 +28,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import { formatDateTime } from "@/lib/dates";
 
 /*
@@ -302,6 +302,14 @@ export default async function MessageControlPage({
                         {r.productNames.join(", ")}
                       </span>
                     ) : null}
+                    {r.productCodes.some(Boolean) ? (
+                      <span
+                        className="block font-mono text-xs text-zinc-500"
+                        data-item-code
+                      >
+                        {r.productCodes.filter(Boolean).join(", ")}
+                      </span>
+                    ) : null}
                   </Td>
                   <Td className="whitespace-nowrap">
                     <Badge tone={r.ball === "wellmix" ? "warning" : "info"}>
@@ -405,9 +413,11 @@ export default async function MessageControlPage({
                   data-msgctl-product={p.productId}
                 >
                   <Td>
-                    <TextLink href={href({ product: p.productId })}>
-                      {p.name}
-                    </TextLink>
+                    <ItemName
+                      name={p.name}
+                      href={href({ product: p.productId })}
+                      code={p.code}
+                    />
                   </Td>
                   <Td className="text-right tabular-nums">{p.topics}</Td>
                   <Td className="text-right tabular-nums">{p.withWellmix}</Td>

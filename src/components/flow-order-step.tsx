@@ -1,3 +1,4 @@
+import { orderItemCodes } from "@/lib/services/product-codes";
 import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
 import {
   childKey,
@@ -33,7 +34,7 @@ import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
 import { ChatOpenButton } from "./chat-open-button";
-import { ActionsTd, ActionsTh } from "./table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "./table-parts";
 import {
   InspectionRemainderCard,
   OrderShippingCard,
@@ -753,6 +754,8 @@ export async function FlowOrderInStep({
   const items = creation
     ? await store.list("order_items", { filter: { orderId: order.id } })
     : [];
+  // O código em cinza embaixo do nome dos produtos (P17).
+  const codes = await orderItemCodes([order.id]);
   // Foto na primeira coluna da tabela dos produtos (regra 4 do padrão,
   // docs/FLOW_MENU.md): a primeira do catálogo, como a tabela dos produtos
   // do passo.
@@ -1122,6 +1125,7 @@ export async function FlowOrderInStep({
         ) : null}
         {artwork ? (
           <ArtworkCard
+            codes={codes}
             t={t}
             order={order}
             view={artwork}
@@ -1509,7 +1513,10 @@ export async function FlowOrderInStep({
                             )}
                           />
                         </Td>
-                        <Td>{productNameText(t, i.name)}</Td>
+                        <Td>
+                          {productNameText(t, i.name)}
+                          <ItemCode code={codes.get(i.id)} />
+                        </Td>
                         <Td className="text-right tabular-nums">
                           {i.quantity.toLocaleString(t.intl)} {i.unit}
                         </Td>
@@ -1835,6 +1842,7 @@ export async function FlowOrderInStep({
           (!focusRow ||
             certMemorial.lines.some((l) => l.item.id === focusRow.itemId)) ? (
             <CertMemorialCard
+              codes={codes}
               t={t}
               view={certMemorial}
               focusItemId={focusRow?.itemId ?? null}
@@ -1889,6 +1897,7 @@ export async function FlowOrderInStep({
           registrada, não aparece: quem devolve a arte é o Reprovar. */}
           {artwork && focusRow && (artApproved || focusIssues) ? (
             <ArtworkCard
+              codes={codes}
               t={t}
               order={order}
               view={artwork}
@@ -1943,6 +1952,7 @@ export async function FlowOrderInStep({
             />
           ) : production ? (
             <ProductionCard
+              codes={codes}
               t={t}
               user={user}
               order={productionOrder}
@@ -1970,6 +1980,7 @@ export async function FlowOrderInStep({
           ) : null}
           {receiving ? (
             <ReceivingCard
+              codes={codes}
               t={t}
               order={order}
               view={receiving}
@@ -1998,6 +2009,7 @@ export async function FlowOrderInStep({
               ) : null}
               {artwork ? (
                 <ArtworkCard
+                  codes={codes}
                   t={t}
                   order={order}
                   view={artwork}

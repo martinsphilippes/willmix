@@ -111,7 +111,7 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 **Padrões (onda E), 21/12/2026:**
 
 - P15 a P17 nas 46 tabelas que tinham o ícone de abrir ou de chat numa célula comum: os ícones numa última coluna presa à direita, o primeiro campo com o nome ou o número levando ao mesmo lugar do ícone de abrir e o código Wellmix (`sku`) em cinza embaixo do nome do produto, onde a tela já tinha o produto. Peças em `src/components/table-parts.tsx`, regra em docs/ARQUITETURA.md ("Tabelas: ações à direita…") e o teste `tests/unit/table-parts-rule.test.ts`.
-- Ficaram sem o código em cinza as tabelas cujas linhas não trazem o produto (Financeiro, Histórico, Controle de mensagens, Contas a pagar, Torre de controle, mesas das Pendências, contas do cliente e Consultas do fornecedor): pôr o `sku` ali pede uma leitura nova em cada serviço, que fica para quando a tela for revista. Onde a tabela já tem a coluna Código, o código da coluna virou o link do item e não se repete embaixo do nome. Em Produtos e nos produtos da ficha do parceiro, a coluna SKU saiu e o código fica só embaixo do nome (dono, 22/12/2026).
+- O código em cinza (P17) nas tabelas cujas linhas não traziam o produto ficou para 24/12/2026 (abaixo). Onde a tabela já tem a coluna Código, o código da coluna virou o link do item e não se repete embaixo do nome. Em Produtos e nos produtos da ficha do parceiro, a coluna SKU saiu e o código fica só embaixo do nome (dono, 22/12/2026).
 - No pedido do cliente (ficha do cliente), o "#nº" segue abrindo a folha do pedido dentro da ficha, porque é a única entrada dela.
 - P3 (uma busca só por tela): Equipe, Parceiros e Clientes perderam os filtros de texto das colunas (a busca geral acha por todos, e os endereços antigos `?name=`, `?email=`… viram a busca); na Seleção de itens, Auditoria, Carteira, Plano de ação Trade, Tabela de preço, Avaliação de fornecedores, ficha do parceiro (Produtos), Estoque e Encomendas, a busca da tela ficou e a da tabela saiu. O observador dos testes de ponta a ponta (`tests/e2e/fixtures.ts`) aponta a tela com mais de uma busca à vista.
 
@@ -130,6 +130,13 @@ Cada padrão aprovado ganha um teste que reprova a tela nova fora dele. A execu�
 - P13 (tabelas): 45 arquivos desenhavam a tabela à mão, cada um com a sua letra, altura e cor de título, e agora usam as peças padrão, com uma versão baixa para as tabelas dentro de quadros e janelas. Regra em docs/ARQUITETURA.md ("Tabelas com as peças padrão").
 - P14 (nomes): a mesma coisa aparecia com até quatro nomes (Consulta, Solicitação ao fornecedor, Negociação e Cotação para a Pre-order, por exemplo). Cerca de 270 textos trocados nas três línguas e nos avisos, com o glossário em docs/ARQUITETURA.md, "Um nome só para cada coisa". Saíram também cerca de 1.110 textos por língua que nenhuma tela usava. O que já está gravado no banco (avisos e Auditoria antigos) não mudou.
 - Documentos (22/12/2026): o `CLAUDE.md` caiu de 115 KB para 21 KB (regras fixas, padrões de tela, nomes e o mapa dos documentos). O resumo de cada assunto foi para o alto do documento dele, em "A regra que vale hoje". `SCOPE.md` e `README.md` foram reescritos com o processo de hoje; `WORKFLOW.md`, `OPEN_DECISIONS.md`, `AMBIENTE.md` e `SUPABASE.md` ficaram só com o que vale. O resto foi para `docs/historico/` (RFQ, Appwrite, passagem do projeto, diário das ondas), com o aviso no alto e o índice antigo inteiro. A base do Guia Wellmix foi refeita com esses documentos, sem o histórico. O teste `docs-map-rule` confere o tamanho, os links e se todo documento está no mapa.
+
+**Os quatro pontos que faltavam (dono, 24/12/2026: "Siga com os 4 pontos"):**
+
+- **A volta para o Appwrite** (onda B, que tinha ficado para trás): saiu. Sem `DATA_MODE`, a produção usa o Supabase; antes, voltava sozinha para o banco parado. Saíram o código do Appwrite, as três bibliotecas, 10 scripts, `appwrite.config.json` e as Actions "Publicar esquema Appwrite" e "Criar login de administrador" (docs/SUPABASE.md).
+- **As listas repetidas dos passos:** o passo com tela própria não abre mais a segunda lista em `/app/flow/<bloco>/<passo>`; o endereço leva à tela dele, e a pendência do passo também (docs/FLOW_MENU.md). Teste `tests/unit/flow-step-own-screen.test.ts`.
+- **Os pedidos ocultos do Sankhya** (`snk-…`) não abrem mais pelo endereço, nem os arquivos deles. Nada foi apagado (docs/SANKHYA_INTEGRACAO.md, 9.8).
+- **O código em cinza (P17)** nas oito telas que faltavam (Financeiro, Contas a pagar, Histórico, Controle de mensagens, Torre de controle, mesas das Pendências, contas do cliente e Consultas do fornecedor) e nas tabelas depois do pedido que a varredura achou: produtos do passo, Embarque da inspeção, produção, artes, memorial, amostras, documentos de carga, recebimento, lote e Solicitação de booking. O teste `table-parts-rule` reprova tabela nova sem ele. Faltam só as telas da cotação de compra, que são do Backlog e esperam o sim do dono.
 
 **Ficou para depois, com o motivo:**
 
@@ -313,7 +320,7 @@ Telas que não estão ativas, com a recomendação:
     Pendências. Manter.
 - **Endereços duplicados.** A rota do passo desenha uma segunda lista para
   12 passos que têm tela própria, como `/app/flow/new-product/books`. Nada
-  leva até eles. Levar cada um para a tela própria.
+  leva até eles. Levar cada um para a tela própria. **Feito em 24/12/2026.**
 
 **Telas que se sobrepõem no processo** (pergunta D7):
 
@@ -351,7 +358,8 @@ Detalhe em `legacy.md`, com o caso concreto e a evidência de cada um.
 4. **O pedido falso de homologação, 10000023 a 10000038** (criado em 18/12/2026 para testar os passos depois da Pré-produção): continua aberto e gera pendência real para o fornecedor dele
    (D4).
 5. **Sem a variável `DATA_MODE`, o portal volta sozinho para o Appwrite
-   parado.** A confirmar na Vercel. Tirar essa volta é a onda 2.
+   parado.** A confirmar na Vercel. Tirar essa volta é a onda 2. **Feito em
+   24/12/2026.**
 
 ### Risco médio
 

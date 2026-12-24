@@ -371,7 +371,7 @@ function productPatchFromSheet(
   if (has("heightCm")) patch.boxHeightCm = sheet.heightCm ?? null;
   if (has("widthCm")) patch.boxWidthCm = sheet.widthCm ?? null;
   if (has("lengthCm")) patch.boxLengthCm = sheet.lengthCm ?? null;
-  // Colunas de texto do produto têm tamanho fixo no Appwrite: corta no limite.
+  // Colunas de texto do produto têm tamanho fixo no esquema: corta no limite.
   const cut = (v: string | null | undefined, max: number) =>
     v ? v.slice(0, max) : null;
   // Cor da ficha (até 200) no produto (até 60): corta entre trechos, sem partir

@@ -24,7 +24,7 @@ import { SubmitButton } from "./submit-button";
 import type { getT } from "@/i18n/server";
 import { DistributeLink } from "@/components/distribute-link";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemCode } from "@/components/table-parts";
 
 /*
  * Artes do pedido (Fase F): quem faz a arte, não conformidade por SKU com a
@@ -52,7 +52,10 @@ export function ArtworkCard({
   part = "all",
   itemId = null,
   approved = true,
+  codes,
 }: {
+  /** Código do produto de cada item, em cinza embaixo do nome (`orderItemCodes`). */
+  codes: ReadonlyMap<string, string>;
   /**
    * Na tela do produto: a arte dele já foi aprovada? A não conformidade é o
    * problema achado depois da aprovação (antes dela, quem devolve a arte é o
@@ -194,6 +197,7 @@ export function ArtworkCard({
                       >
                         <Td className="min-w-40 font-medium">
                           {productNameText(t, item.name)}
+                          <ItemCode code={codes.get(item.id)} />
                         </Td>
                         <Td className="whitespace-nowrap">
                           <Badge tone="neutral">{t("artwork.noIssues")}</Badge>
@@ -214,6 +218,7 @@ export function ArtworkCard({
                       >
                         <Td className="min-w-40 font-medium">
                           {productNameText(t, item.name)}
+                          <ItemCode code={codes.get(item.id)} />
                         </Td>
                         <Td className="whitespace-nowrap">
                           <Badge tone={tone(issue.status)}>

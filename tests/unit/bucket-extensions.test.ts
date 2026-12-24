@@ -6,14 +6,11 @@ import {
   MAX_DOCUMENT_BYTES,
 } from "@/lib/services/documents";
 import { storageFileName } from "@/lib/file-kinds";
-import config from "../../appwrite.config.json";
 
 /*
- * O armazenamento (Appwrite) só aceita as extensões da lista do bucket e
- * recusa as outras com "File extension not allowed". O portal aceitava vídeo,
+ * O armazenamento só aceita as extensões da lista do bucket. O portal aceitava vídeo,
  * Word, PowerPoint, texto, GIF e XML que o bucket recusava: aqui todo tipo
- * aceito nos documentos e no chat precisa ter a sua extensão na lista (e na
- * configuração gerada para o Appwrite).
+ * aceito nos documentos e no chat precisa ter a sua extensão na lista.
  */
 
 /** Extensões de cada tipo aceito (o .zip do Windows, o MOV do iPhone...). */
@@ -89,10 +86,7 @@ describe("extensões do armazenamento", () => {
       expect(BUCKET_EXTENSIONS).toContain(ext);
   });
 
-  it("a configuração gerada para o Appwrite é a mesma lista e o mesmo teto", () => {
-    const [bucket] = config.buckets;
-    expect(bucket.allowedFileExtensions).toEqual([...BUCKET_EXTENSIONS]);
-    expect(bucket.maximumFileSize).toBe(BUCKET_MAX_BYTES);
+  it("o teto por arquivo cabe no armazenamento e o nome guardado leva a extensão em minúsculas", () => {
     expect(MAX_DOCUMENT_BYTES).toBeLessThanOrEqual(BUCKET_MAX_BYTES);
     // A lista é em minúsculas: o nome guardado leva a extensão em minúsculas.
     for (const ext of BUCKET_EXTENSIONS) expect(ext).toBe(ext.toLowerCase());

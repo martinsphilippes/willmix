@@ -341,8 +341,6 @@ export async function removeTeamMember(
       .catch((undo) => console.error("[team] desfazer exclusão", undo));
     throw error;
   }
-  const { forgetUserSessions } = await import("@/lib/auth/session");
-  forgetUserSessions(target.id);
   const result: RemovalResult = {
     removed: target,
     moved: 0,

@@ -34,7 +34,8 @@ import {
 } from "@/components/ui";
 import { LinkTabs } from "@/components/link-tabs";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
+import { orderProductCodes } from "@/lib/services/product-codes";
 import { SalesFreight } from "./_components/sales-freight";
 import { ServerPager, SortTh } from "@/components/server-table";
 import {
@@ -185,6 +186,8 @@ export default async function PayablesPage({
     decimalComma: t.locale === "pt",
   });
   const shown = paged.rows;
+  // O código em cinza embaixo do nome (P17), só das linhas da página.
+  const codes = await orderProductCodes(shown.map((r) => r.payable.order.id));
   const listHref = (patch: { sort?: string | null; page?: number }) => {
     const q = new URLSearchParams();
     if (tab !== "open") q.set("status", tab);
@@ -399,7 +402,12 @@ export default async function PayablesPage({
                         #{payable.order.number}
                       </TextLink>
                     </Td>
-                    <Td className="min-w-40">{payable.productName ?? "—"}</Td>
+                    <Td className="min-w-40">
+                      <ItemName
+                        name={payable.productName ?? "—"}
+                        code={codes.get(payable.order.id)}
+                      />
+                    </Td>
                     <Td className="whitespace-nowrap tabular-nums">
                       {i.index}/{i.count}
                     </Td>

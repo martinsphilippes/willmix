@@ -37,13 +37,10 @@ function sessionSecret() {
     : envSessionSecret();
 }
 
-/** Tamanho mínimo de senha no Appwrite (contas sempre criadas com 8+). */
-const APPWRITE_MIN_PASSWORD = 8;
-
 /**
- * Login por e-mail ou nome de usuário. Modo memória: valida senha localmente e assina um cookie.
- * Modo Appwrite: cria sessão com a API key e guarda o segredo em cookie.
- * Em ambos, o usuário precisa existir na tabela `users` (papel e parceiro).
+ * Login por e-mail ou nome de usuário. O Supabase Auth confere a senha (no
+ * modo memória, o portal) e a sessão é o cookie assinado do portal. O usuário
+ * precisa existir na tabela `users` (papel e parceiro).
  */
 export async function signIn(email: string, password: string): Promise<User> {
   const store = getStore();
@@ -61,62 +58,26 @@ export async function signIn(email: string, password: string): Promise<User> {
   // Outro login neste navegador: a visão por perfil do anterior não segue.
   jar.delete(VIEW_COOKIE);
 
-  // Supabase: o Supabase Auth confere a senha; a sessão é o cookie assinado
-  // do portal (o mesmo do modo memória).
-  const own = dataMode() === "memory" || dataMode() === "supabase";
-  if (own) {
-    if (dataMode() === "supabase") {
-      const { supabasePasswordOk } = await import("./supabase-auth");
-      if (!(await supabasePasswordOk(normalized, password)))
-        throw new AuthError("invalid");
-    } else if (!verifyPassword(password, user.passwordHash))
+  if (dataMode() === "supabase") {
+    const { supabasePasswordOk } = await import("./supabase-auth");
+    if (!(await supabasePasswordOk(normalized, password)))
       throw new AuthError("invalid");
-    // Senha certa: só agora o motivo do bloqueio aparece (login desativado
-    // ou cadastro inativo; docs/EQUIPE_ACESSOS.md, R7). Com a senha errada,
-    // a resposta é a mesma de sempre, sem revelar que a conta existe.
-    const { accessBlockFor } = await import("@/lib/services/access-state");
-    const block = await accessBlockFor(user);
-    if (block) throw new AuthError(block);
-    await alignLocale(user);
-    const exp = Date.now() + SESSION_DAYS * 86_400_000;
-    jar.set(
-      MEMORY_COOKIE,
-      signToken({ userId: user.id, exp }, sessionSecret()),
-      {
-        httpOnly: true,
-        secure,
-        sameSite: "lax",
-        path: "/",
-        expires: new Date(exp),
-      },
-    );
-    return user;
-  }
-
-  // Appwrite (fora de uso desde 11/11/2026): login desativado não entra,
-  // como antes (sem conferir a senha).
-  if (!user.active) throw new AuthError("invalid");
-  // O Appwrite só aceita senha com 8+ caracteres: abaixo disso responde
-  // "argumento inválido", que viraria "banco fora" na tela. É senha errada.
-  if (password.length < APPWRITE_MIN_PASSWORD) throw new AuthError("invalid");
-
-  const { createAdminClient, sessionCookieName } =
-    await import("@/lib/appwrite/server");
-  const { account } = createAdminClient();
-  const session = await account.createEmailPasswordSession({
-    email: normalized,
-    password,
-  });
-  // Já havia sessão neste navegador (troca de conta): a antiga só é
-  // encerrada depois que a nova entrou; se a nova falhasse, nada mudaria.
-  if (jar.get(sessionCookieName())?.value)
-    await signOut().catch(() => undefined);
-  jar.set(sessionCookieName(), session.secret, {
+  } else if (!verifyPassword(password, user.passwordHash))
+    throw new AuthError("invalid");
+  // Senha certa: só agora o motivo do bloqueio aparece (login desativado
+  // ou cadastro inativo; docs/EQUIPE_ACESSOS.md, R7). Com a senha errada,
+  // a resposta é a mesma de sempre, sem revelar que a conta existe.
+  const { accessBlockFor } = await import("@/lib/services/access-state");
+  const block = await accessBlockFor(user);
+  if (block) throw new AuthError(block);
+  await alignLocale(user);
+  const exp = Date.now() + SESSION_DAYS * 86_400_000;
+  jar.set(MEMORY_COOKIE, signToken({ userId: user.id, exp }, sessionSecret()), {
     httpOnly: true,
     secure,
     sameSite: "lax",
     path: "/",
-    expires: new Date(session.expire),
+    expires: new Date(exp),
   });
   return user;
 }
@@ -124,60 +85,7 @@ export async function signIn(email: string, password: string): Promise<User> {
 export async function signOut() {
   const jar = await cookies();
   jar.delete(VIEW_COOKIE);
-  if (dataMode() === "memory" || dataMode() === "supabase") {
-    jar.delete(MEMORY_COOKIE);
-    return;
-  }
-  const { createSessionClient, sessionCookieName } =
-    await import("@/lib/appwrite/server");
-  const secret = jar.get(sessionCookieName())?.value;
-  if (secret) recentSessions.delete(sessionKey(secret));
-  const session = await createSessionClient();
-  if (session) {
-    await session.account
-      .deleteSession({ sessionId: "current" })
-      .catch(() => undefined);
-  }
-  jar.delete(sessionCookieName());
-}
-
-/*
- * Cache curto de sessões conferidas (por instância do servidor). Guarda só o
- * hash do segredo. Validade curta: usuário desativado ou com papel trocado
- * perde o acesso antigo em no máximo SESSION_RECHECK_MS; logout apaga na hora.
- */
-const SESSION_RECHECK_MS = 60_000;
-const recentSessions = new Map<string, { user: User; expires: number }>();
-
-function sessionKey(secret: string) {
-  return createHash("sha256").update(secret).digest("base64url");
-}
-
-function rememberSession(key: string, user: User) {
-  if (recentSessions.size > 5_000) recentSessions.clear();
-  recentSessions.set(key, { user, expires: Date.now() + SESSION_RECHECK_MS });
-}
-
-/**
- * Esquece a sessão conferida deste navegador: a próxima página relê o usuário
- * no banco (depois da troca de senha, o aviso de primeiro acesso some na hora).
- */
-export async function forgetCurrentSession() {
-  // Só o Appwrite guarda a sessão conferida; os outros leem o banco a cada página.
-  if (dataMode() !== "appwrite") return;
-  const { sessionCookieName } = await import("@/lib/appwrite/server");
-  const secret = (await cookies()).get(sessionCookieName())?.value;
-  if (secret) recentSessions.delete(sessionKey(secret));
-}
-
-/**
- * Acesso excluído (Equipe e acessos): esquece as sessões conferidas daquele
- * login nesta instância, para elas caírem já na próxima página. No Supabase e
- * no modo memória a sessão relê o login a cada página; só o Appwrite guarda.
- */
-export function forgetUserSessions(userId: string) {
-  for (const [key, hit] of recentSessions)
-    if (hit.user.id === userId) recentSessions.delete(key);
+  jar.delete(MEMORY_COOKIE);
 }
 
 /**
@@ -359,7 +267,6 @@ async function canEnter(user: User): Promise<boolean> {
 export async function sessionBlock(): Promise<
   import("@/lib/access-state").AccessBlock | null
 > {
-  if (dataMode() !== "memory" && dataMode() !== "supabase") return null;
   try {
     const payload = verifyToken(
       (await cookies()).get(MEMORY_COOKIE)?.value,
@@ -377,36 +284,14 @@ export async function sessionBlock(): Promise<
 
 async function loadCurrentUser(): Promise<User | null> {
   try {
-    const store = getStore();
-    const jar = await cookies();
-    if (dataMode() === "memory" || dataMode() === "supabase") {
-      const payload = verifyToken(
-        jar.get(MEMORY_COOKIE)?.value,
-        sessionSecret(),
-      );
-      if (!payload) return null;
-      const user = await store.get("users", payload.userId);
-      return user && (await canEnter(user)) ? user : null;
-    }
-    const { createSessionClient, sessionCookieName } =
-      await import("@/lib/appwrite/server");
-    const secret = jar.get(sessionCookieName())?.value;
-    if (!secret) return null;
-    // Sessão já conferida há pouco nesta instância: evita 2 idas ao Appwrite
-    // (conta + usuário) em toda página e em toda foto.
-    const key = sessionKey(secret);
-    const hit = recentSessions.get(key);
-    if (hit && hit.expires > Date.now()) return hit.user;
-    const session = await createSessionClient();
-    if (!session) return null;
-    const account = await session.account.get();
-    const [user] = await store.list("users", {
-      filter: { email: account.email.toLowerCase() },
-      limit: 1,
-    });
-    const valid = user && (await canEnter(user)) ? user : null;
-    if (valid) rememberSession(key, valid);
-    return valid;
+    const payload = verifyToken(
+      (await cookies()).get(MEMORY_COOKIE)?.value,
+      sessionSecret(),
+    );
+    if (!payload) return null;
+    // O login é relido a cada requisição: desativar vale na próxima página.
+    const user = await getStore().get("users", payload.userId);
+    return user && (await canEnter(user)) ? user : null;
   } catch {
     return null;
   }

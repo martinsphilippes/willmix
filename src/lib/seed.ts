@@ -26,7 +26,7 @@ import {
   type DemoUser,
 } from "./demo-data";
 
-/** Marca onde a falha nasceu (tabela ou Appwrite Auth) para o motivo na tela. */
+/** Marca onde a falha nasceu (tabela) para o motivo na tela. */
 async function at<T>(where: string, work: () => Promise<T>): Promise<T> {
   try {
     return await work();
@@ -47,27 +47,9 @@ async function createDemoParty(party: DemoParty) {
   );
 }
 
-/** Conta de demonstração: login no Appwrite Auth (produção) e linha em `users`. */
+/** Conta de demonstração: a linha em `users`, com a senha no modo memória. */
 async function createDemoUser(u: DemoUser): Promise<User> {
   const store = getStore();
-  if (store.mode === "appwrite") {
-    // Autenticação fica no Appwrite Auth; a tabela users guarda papel e parceiro.
-    const { createAdminClient } = await import("@/lib/appwrite/server");
-    const { ID, Query } = await import("node-appwrite");
-    const { users: authUsers } = createAdminClient();
-    await at("auth", async () => {
-      const found = await authUsers.list({
-        queries: [Query.equal("email", u.email)],
-      });
-      if (found.total === 0)
-        await authUsers.create({
-          userId: ID.unique(),
-          email: u.email,
-          password: DEMO_PASSWORD,
-          name: u.name,
-        });
-    });
-  }
   return at("users", () =>
     store.create("users", {
       ...USER_EXTRA_DEFAULTS,
@@ -153,7 +135,7 @@ export async function ensureDemoAccounts(): Promise<DemoAccountsResult> {
 /**
  * Código do motivo (a tela traduz; a mensagem inteira vai para o registro do
  * servidor): esquema ainda não publicado (coluna, tabela ou valor novo de
- * papel/tipo recusado pelo Appwrite) ou erro inesperado.
+ * papel/tipo recusado pelo banco) ou erro inesperado.
  */
 export function demoFailureReason(
   error: unknown,
@@ -182,7 +164,7 @@ export function demoFailureReason(
 
 /**
  * Detalhe técnico, só códigos (vai na URL e aparece na tela): onde falhou
- * (parties.type, users.role, auth) e o tipo de erro do Appwrite
+ * (parties.type, users.role, auth) e o tipo do erro
  * (document_invalid_structure…). Sem isso o administrador só via "esquema
  * desatualizado" sem saber qual coluna, e o registro do servidor não está
  * à mão de quem opera o portal.
@@ -313,7 +295,7 @@ export async function seedDemo(): Promise<{
       } as never),
     );
 
-  // Uma conta que falhe (ex.: login já existia no Appwrite Auth) não
+  // Uma conta que falhe (ex.: login que já existia) não
   // interrompe a carga: linhas, produtos e o resto ainda são criados, e a
   // conta pode ser completada depois em Configurações.
   const users: User[] = [];

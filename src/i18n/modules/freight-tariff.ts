@@ -112,7 +112,7 @@ export const pt = {
   "tariff.error.forbidden":
     "Sem permissão. Mudar o frete por m³ das Configurações é só do admin.",
   "tariff.error.schema_outdated":
-    "A tabela do tarifário ainda não foi publicada no banco. Publique o esquema do Appwrite e tente de novo.",
+    "A tabela do tarifário ainda não foi publicada no banco. Publique o esquema no Supabase e tente de novo.",
   "tariff.error.invalid_input": "Dados inválidos.",
   "tariff.order.title": "Frete pelo tarifário",
   "tariff.order.import": "Importar planilha da companhia marítima",
@@ -377,7 +377,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.error.forbidden":
     "Not allowed. Only the admin can change the freight per m³ in Settings.",
   "tariff.error.schema_outdated":
-    "The tariff table is not published in the database yet. Publish the Appwrite schema and try again.",
+    "The tariff table is not published in the database yet. Publish the schema on Supabase and try again.",
   "tariff.error.invalid_input": "Invalid data.",
   "tariff.order.title": "Freight from the tariff",
   "tariff.order.import": "Import the shipping line spreadsheet",
@@ -640,7 +640,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "该目的港没有可用于计算每立方米运费的运价。",
   "tariff.error.forbidden": "无权限。只有管理员可以修改设置中的每立方米运费。",
   "tariff.error.schema_outdated":
-    "运价表数据表尚未发布到数据库。请发布 Appwrite 架构后重试。",
+    "运价表数据表尚未发布到数据库。请在 Supabase 发布架构后重试。",
   "tariff.error.invalid_input": "数据无效。",
   "tariff.order.title": "运价表运费",
   "tariff.order.import": "导入船公司表格",

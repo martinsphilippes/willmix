@@ -2,12 +2,11 @@
  * Fonte única do esquema de dados do Portal Wellmix.
  *
  * Usado por:
- * - MemoryStore (desenvolvimento e testes sem Appwrite);
- * - AppwriteStore (produção, TablesDB);
- * - scripts/appwrite-config.ts (gera appwrite.config.json a partir daqui).
+ * - MemoryStore (desenvolvimento e testes);
+ * - SupabaseStore (produção);
+ * - scripts/supabase-sql.ts (gera supabase/schema.sql a partir daqui).
  *
- * Campos `id`, `createdAt` e `updatedAt` existem em todas as tabelas e são
- * mapeados para `$id`, `$createdAt` e `$updatedAt` no Appwrite.
+ * Campos `id`, `createdAt` e `updatedAt` existem em todas as tabelas.
  */
 
 import type {
@@ -6300,7 +6299,7 @@ export interface Tables {
 export type TableName = keyof Tables;
 
 /* ------------------------------------------------------------------------ */
-/* Definição de colunas (para Appwrite e validação básica)                   */
+/* Definição de colunas (para o banco e validação básica)                   */
 /* ------------------------------------------------------------------------ */
 
 /** json = JSON em coluna de texto (64 KB); json_large = JSON em longtext (planilhas importadas). */
@@ -6325,17 +6324,8 @@ export interface IndexDef {
   key: string;
   type: "key" | "unique";
   columns: string[];
-  /**
-   * Índice parcial (só Supabase/Postgres): a condição SQL. O Appwrite cria o
-   * índice inteiro.
-   */
+  /** Índice parcial (Postgres): a condição SQL. */
   where?: string;
-  /**
-   * Chaves de índices antigos que este substitui: o publicador
-   * (scripts/appwrite-push.ts) apaga só estes antes de criar o novo; nunca
-   * outros. Ex.: `user_product_unique` → `user_product_variant_unique`.
-   */
-  drops?: string[];
 }
 
 export interface TableDef {
@@ -6367,9 +6357,8 @@ const datetime = (required = false): ColumnDef => ({
 /**
  * Enum obrigatório por padrão (status, tipo, papel). ATENÇÃO: coluna acrescentada
  * a uma tabela que já existe em produção tem de ser opcional (`enumOf(X, false)`):
- * obrigatória, o Appwrite recusa toda linha nova sem ela ("Missing required
- * attribute") e as linhas antigas, vazias, ficam inválidas. A conferência do
- * publicador (scripts/appwrite-push.ts) aponta coluna obrigatória com linhas vazias.
+ * as linhas antigas
+ * não têm o valor dela (o teste schema-optional-columns confere).
  */
 const enumOf = (values: readonly string[], required = true): ColumnDef => ({
   type: "string",
@@ -7773,7 +7762,6 @@ export const TABLES: Record<TableName, TableDef> = {
         key: "user_product_variant_unique",
         type: "unique",
         columns: ["userId", "productId", "variantId"],
-        drops: ["user_product_unique"],
       },
     ],
   },
@@ -9411,18 +9399,12 @@ export const DOCUMENT_EXTRA_DEFAULTS = {
   imageHash: null,
 } satisfies Partial<Document>;
 
-/**
- * ID do banco no Appwrite. Permanece "willmix" porque já está provisionado com
- * dados; o nome exibido é "Wellmix". Renomear o ID exigiria recriar o banco.
- */
-export const DATABASE_ID = "willmix";
 export const BUCKET_ID = "arquivos";
 
 /**
- * Extensões que o armazenamento (bucket `arquivos`) aceita. O Appwrite recusa
- * qualquer outra ("File extension not allowed"), então todo tipo aceito nos
- * documentos e no chat (`src/lib/services/documents.ts`) precisa estar aqui
- * (o teste bucket-extensions confere). Publicar o esquema só acrescenta.
+ * Extensões que o armazenamento (bucket `arquivos`) aceita: todo
+ * tipo aceito nos documentos e no chat (`src/lib/services/documents.ts`)
+ * precisa estar aqui (o teste bucket-extensions confere).
  */
 export const BUCKET_EXTENSIONS = [
   "pdf",
@@ -9464,5 +9446,5 @@ export const BUCKET_EXTENSIONS = [
   "3gp",
 ] as const;
 
-/** 50 MB por arquivo (teto do plano do Appwrite Cloud); vídeo maior é reduzido no aparelho. */
+/** 50 MB por arquivo; vídeo maior é reduzido no aparelho. */
 export const BUCKET_MAX_BYTES = 50_000_000;

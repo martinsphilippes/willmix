@@ -15,7 +15,7 @@ export const pt = {
   "settings.demo.none": "Nenhuma conta nova para criar.",
   "settings.demo.failed": "Não foi possível criar: {list}",
   "settings.demo.reason.schema_outdated":
-    "esquema desatualizado (publique o esquema Appwrite e tente de novo)",
+    "esquema desatualizado (publique o esquema no Supabase e tente de novo)",
   "settings.demo.reason.party_missing": "a empresa dela não foi criada",
   "settings.demo.reason.unexpected":
     "erro inesperado (o motivo está no registro do servidor)",
@@ -38,7 +38,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.demo.none": "No new account to create.",
   "settings.demo.failed": "Could not create: {list}",
   "settings.demo.reason.schema_outdated":
-    "schema outdated (publish the Appwrite schema and try again)",
+    "schema outdated (publish the schema on Supabase and try again)",
   "settings.demo.reason.party_missing": "its company was not created",
   "settings.demo.reason.unexpected":
     "unexpected error (the reason is in the server log)",
@@ -60,7 +60,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.demo.none": "没有需要创建的新账号。",
   "settings.demo.failed": "无法创建：{list}",
   "settings.demo.reason.schema_outdated":
-    "架构未更新（请先发布 Appwrite 架构后重试）",
+    "架构未更新（请先在 Supabase 发布架构后重试）",
   "settings.demo.reason.party_missing": "其公司未创建",
   "settings.demo.reason.unexpected": "意外错误（原因见服务器日志）",
   "settings.demo.detail": "[技术细节：{detail}]",

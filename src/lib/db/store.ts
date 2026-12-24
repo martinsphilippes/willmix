@@ -4,7 +4,7 @@ import type { BaseRow, TableName, Tables } from "./schema";
 /**
  * Camada de dados mínima. Duas implementações:
  * - MemoryStore: JSON em disco (.data/), para desenvolvimento e testes;
- * - AppwriteStore: TablesDB + Storage, para produção.
+ * - SupabaseStore: PostgREST + Storage, para produção (docs/SUPABASE.md).
  *
  * Filtros são igualdade simples (ou lista de valores). Consultas mais ricas
  * (atrasos, agregações) são feitas em memória sobre listas pequenas.
@@ -113,7 +113,7 @@ export function matchesWords(value: unknown, words: readonly string[]) {
  */
 export const likeWord = (word: string) => word.replace(/[aeiouc]/g, "_");
 
-/** Busca do modo memória e do Appwrite: todas as palavras, sem caixa nem acento. */
+/** Busca do modo memória: todas as palavras, sem caixa nem acento. */
 export function matchesSearch<T extends object>(
   row: T,
   search?: { column: keyof T & string; text: string },
@@ -169,7 +169,7 @@ export interface StoredFile {
 }
 
 export interface Store {
-  readonly mode: "memory" | "appwrite" | "supabase";
+  readonly mode: "memory" | "supabase";
   list<K extends TableName>(
     table: K,
     options?: ListOptions<Tables[K]>,

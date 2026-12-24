@@ -54,6 +54,8 @@ export interface MessageControlRow {
   /** Produtos do assunto (item: um; pedido: os itens; solicitação: o dela). */
   productIds: string[];
   productNames: string[];
+  /** Código Wellmix de cada um, na mesma ordem (P17). */
+  productCodes: Array<string | null>;
   messages: number;
   lastAt: string;
   lastSide: MessageSide;
@@ -92,6 +94,8 @@ export interface MessageControlStats {
 export interface MessageControlProduct {
   productId: string;
   name: string;
+  /** Código Wellmix, em cinza embaixo do nome (P17). */
+  code: string | null;
   topics: number;
   withWellmix: number;
   overdue: number;
@@ -256,8 +260,8 @@ async function loadAll(now: Date): Promise<Loaded> {
     const products = allProductIds.length
       ? await store.list("products", { filter: { id: allProductIds } })
       : [];
-    const productName = (id: string) =>
-      products.find((p) => p.id === id)?.name ?? "—";
+    const productById = new Map(products.map((p) => [p.id, p]));
+    const productName = (id: string) => productById.get(id)?.name ?? "—";
     const userName = (id: string | null) =>
       id ? (users.find((u) => u.id === id)?.name ?? "—") : null;
 
@@ -302,6 +306,7 @@ async function loadAll(now: Date): Promise<Loaded> {
         orderItemId: topic.orderItemId ?? null,
         productIds,
         productNames: productIds.map(productName),
+        productCodes: productIds.map((id) => productById.get(id)?.sku ?? null),
         messages: thread.length,
         lastAt: last.createdAt,
         lastSide: last.authorSide,
@@ -387,6 +392,7 @@ export async function messageControlFor(
       const p = byProduct.get(id) ?? {
         productId: id,
         name: r.productNames[i] ?? "—",
+        code: r.productCodes[i] ?? null,
         topics: 0,
         withWellmix: 0,
         overdue: 0,

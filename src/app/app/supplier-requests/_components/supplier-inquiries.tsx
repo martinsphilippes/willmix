@@ -56,9 +56,10 @@ import { CompletionTd } from "./completion";
 import { pinnedColumns } from "@/components/pinned-columns";
 import { productNameText } from "@/i18n";
 import { stepTouchCells } from "@/lib/services/step-touch";
+import { productCodes } from "@/lib/services/product-codes";
 import type { StepTouchSubject } from "@/lib/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 
 /*
  * Consultas do fornecedor (dono, 27/11/2026): o mesmo passo do fluxo que a
@@ -95,6 +96,8 @@ interface Row {
   kind: DictionaryKey;
   /** O produto (ou o primeiro e "+N"), para ele achar a consulta. */
   product: string;
+  /** O produto do nome mostrado, para o código em cinza embaixo (P17). */
+  productId: string | null;
   completion: Completion;
   openMarks?: Record<string, string>;
   /**
@@ -212,6 +215,7 @@ export async function SupplierInquiries({
           : null,
       kind: "inquiries.kind.quote",
       product: productsText(quote.items.map((i) => productNameText(t, i.name))),
+      productId: quote.items[0]?.productId ?? null,
       completion: quoteResponseCompletion(quote, response, known),
       touch: { subject: "purchase_quote", id: quote.id },
     });
@@ -316,6 +320,7 @@ export async function SupplierInquiries({
             "—",
         ),
       ),
+      productId: r.productId ?? null,
       completion: requestCompletion(products),
       openMarks: { "data-supplier-request-open": r.id },
       touch: { subject: "supplier_request", id: r.batchId || r.id },
@@ -327,6 +332,7 @@ export async function SupplierInquiries({
   const tabRows = (closedTab ? closedRows : openRows).sort((a, b) =>
     b.at.localeCompare(a.at),
   );
+  const codes = await productCodes(tabRows.map((x) => x.productId));
   // A 1ª vez da empresa dele em cada linha (a regra de quem vê, no servidor).
   const touchSubjects: StepTouchSubject[] = [
     "purchase_quote",
@@ -458,12 +464,15 @@ export async function SupplierInquiries({
                     style={pin.style(2)}
                     data-inquiry-product
                   >
-                    <div
-                      style={pin.box(2)}
-                      className="line-clamp-2 whitespace-normal"
-                      title={x.product}
-                    >
-                      {x.product}
+                    <div style={pin.box(2)}>
+                      <ItemName
+                        name={
+                          <span className="line-clamp-2" title={x.product}>
+                            {x.product}
+                          </span>
+                        }
+                        code={x.productId ? codes.get(x.productId) : null}
+                      />
                     </div>
                   </Td>
                   <Td className="whitespace-nowrap" data-order-col="status">

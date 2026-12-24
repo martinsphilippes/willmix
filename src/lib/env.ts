@@ -1,47 +1,19 @@
-import { z } from "zod";
+export type DataMode = "memory" | "supabase";
 
 /**
- * Variáveis públicas (expostas ao browser). Precisam ser referenciadas
- * literalmente como process.env.NEXT_PUBLIC_* para o Next.js fazer o inline.
- */
-const publicSchema = z.object({
-  NEXT_PUBLIC_APPWRITE_ENDPOINT: z.string().url(),
-  NEXT_PUBLIC_APPWRITE_PROJECT_ID: z.string().min(1),
-});
-
-const publicResult = publicSchema.safeParse({
-  NEXT_PUBLIC_APPWRITE_ENDPOINT: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT,
-  NEXT_PUBLIC_APPWRITE_PROJECT_ID: process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID,
-});
-
-export const publicEnv = publicResult.success ? publicResult.data : null;
-export const isAppwriteClientConfigured = publicResult.success;
-
-/** Somente servidor. Lido de forma preguiçosa para não vazar em bundles do browser. */
-export function serverEnv() {
-  const schema = z.object({
-    APPWRITE_API_KEY: z.string().min(20),
-  });
-  return schema.safeParse({ APPWRITE_API_KEY: process.env.APPWRITE_API_KEY });
-}
-
-export const isAppwriteServerConfigured = () =>
-  isAppwriteClientConfigured && serverEnv().success;
-
-export type DataMode = "memory" | "appwrite" | "supabase";
-
-/**
- * Modo de dados. `DATA_MODE=memory|appwrite` força; sem a variável, usa
- * Appwrite quando configurado e memória caso contrário (desenvolvimento).
+ * Modo de dados (docs/AMBIENTE.md, "Modos de dados"). `DATA_MODE` com
+ * `memory` ou `supabase` manda. Sem ela (ou com um valor que não existe
+ * mais), a produção na Vercel fica no Supabase, que é o banco, e o resto
+ * (desenvolvimento, testes, prévias) no modo memória. A volta sozinha para o
+ * Appwrite, parado desde 11/11/2026, saiu em 24/12/2026.
  */
 export function dataMode(): DataMode {
   const forced = process.env.DATA_MODE;
-  if (forced === "memory" || forced === "appwrite" || forced === "supabase")
-    return forced;
-  return isAppwriteServerConfigured() ? "appwrite" : "memory";
+  if (forced === "memory" || forced === "supabase") return forced;
+  return process.env.VERCEL_ENV === "production" ? "supabase" : "memory";
 }
 
-/** Supabase (DATA_MODE=supabase; docs/SUPABASE.md): URL e chave service_role. */
+/** Supabase (docs/SUPABASE.md): URL e chave service_role. */
 export function supabaseEnv() {
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

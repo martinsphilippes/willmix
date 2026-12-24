@@ -6,6 +6,7 @@ O banco, os arquivos e o login do portal desde 11/11/2026. Projeto **wellmix** (
 
 - Todo PR que muda `src/lib/db/schema.ts` publica o esquema junto com a mescla ("Publicar o esquema", abaixo), só acrescentando.
 - Coluna nova nasce sempre opcional: as linhas que já existem não têm o valor.
+- Só há dois modos de dados: o Supabase (produção) e a memória (desenvolver e testar). A volta para o Appwrite saiu do portal em 24/12/2026.
 - Apagar tabela, coluna ou dado de produção pede cópia antes (`backup_<assunto>_<data>`, fora do alcance do portal), o sim do dono e o registro na Auditoria (CLAUDE.md, "Um caminho só, dados preservados").
 
 ## Como o banco fica
@@ -31,15 +32,11 @@ O banco, os arquivos e o login do portal desde 11/11/2026. Projeto **wellmix** (
 
 Fase 5b dos marcos (docs/MILESTONES.md, "Fase 5"): depois de publicar o esquema, os dados vão para os marcos pela tela Configurações → Resumos dos pedidos → "Migrar para os marcos" (em fatias, sem avisos). Para os itens, `node scripts/milestone-backfill-sql.ts` imprime um UPDATE revisado (não roda nada) para aplicar pela ferramenta do Supabase, se for mais rápido.
 
-Virada (11/11/2026): o banco de produção é o Supabase. O Appwrite ficou parado (cota de leituras do plano esgotada) e não recebe mais o esquema; o workflow "Publicar esquema Appwrite" só roda pelo botão manual.
+## Variáveis (Vercel)
 
-## Variáveis (Vercel, só na virada)
-
-- `DATA_MODE=supabase`
 - `SUPABASE_URL` (https://rokbtrvkzllowyqzcauq.supabase.co)
 - `SUPABASE_SERVICE_ROLE_KEY` (Project Settings → API; secreta, só servidor)
-
-Sem `DATA_MODE=supabase` o portal continua no Appwrite.
+- `DATA_MODE=supabase`: opcional na produção. Sem ela, a produção da Vercel usa o Supabase do mesmo jeito, e os previews e a máquina de quem desenvolve usam a memória (`dataMode`, `src/lib/env.ts`). Faltando a URL ou a chave, o portal para com o erro; não há outro banco para onde voltar.
 
 ## Login (Supabase Auth)
 
@@ -48,38 +45,15 @@ Sem `DATA_MODE=supabase` o portal continua no Appwrite.
 - Acesso novo (Equipe/Parceiros): cria a conta no Supabase Auth com a senha que o admin definiu; se o cadastro do portal falhar, a conta é apagada.
 - "Esqueci minha senha": `/login/forgot` manda o link; o link abre `/login/reset`, que lê o token (depois do "#", só no navegador) e grava a nova senha.
 
-**Configurar no painel do Supabase antes da virada** (Authentication):
+**Configuração no painel do Supabase** (Authentication):
 
 1. URL Configuration → Site URL = endereço de produção do portal; Redirect URLs = `https://<endereço>/login/reset` (e o dos previews da Vercel, se quiser testar lá).
 2. E-mails: o envio padrão do Supabase só entrega para membros da equipe do projeto e com limite baixo por hora. Para mandar o link a todos os usuários, configure um SMTP próprio (Authentication → Emails → SMTP Settings, ex.: Resend, SendGrid ou o e-mail da empresa).
 3. Templates (opcional): o texto do e-mail de "Reset password" em português.
 
-As contas dos usuários de hoje são criadas na etapa 4 (cópia), e cada um recebe o link para definir a senha.
-
-## Cópia e virada
-
-A tela da cópia saiu do portal em 21/12/2026 (limpeza do go-live, docs/LIMPEZA_GO_LIVE.md, onda B): a virada foi em 11/11/2026, e `/app/settings/supabase` leva às Configurações. O texto abaixo é o histórico.
-
-Tela **Configurações → Supabase** (só admin; desligada quando o portal já está no Supabase). Usa as chaves do Appwrite e do Supabase que já estão na Vercel.
-
-1. **Tabelas**: todas as do `schema.ts`, 500 linhas por lote, na ordem interna do Appwrite (cursor pelo id), gravadas com o mesmo id, `createdAt` e `updatedAt` (`upsertRaw`: rodar de novo atualiza, não duplica). A marcação da própria cópia (`settings.supabase.copy`) não vai.
-2. **Arquivos**: o arquivo de cada documento vai para o Supabase Storage com a mesma chave (o que já está lá é pulado).
-3. **Contas**: cada usuário ativo ganha a conta no Supabase Auth, sem senha.
-
-O andamento fica em `settings.supabase.copy` (no Appwrite). "Recomeçar do zero" (palavra COPIAR) esvazia as tabelas do Supabase e zera o andamento; o Appwrite não é tocado.
-
-**Roteiro da virada**
-
-1. Antes: configurar no Supabase as URLs de retorno e o SMTP (seção Login) e fazer uma cópia de ensaio (dá para conferir os números por tabela).
-2. Janela sem uso do portal (avisar a equipe).
-3. "Recomeçar do zero" e "Rodar até o fim" até Concluída (cópia final, sem nada de ensaio sobrando).
-4. Na Vercel: `DATA_MODE=supabase` e publicar de novo (Redeploy).
-5. Conferir login, pedidos, estoque e um download de arquivo. Cada pessoa usa "Esqueci minha senha" no primeiro acesso para definir a senha (ou o admin pede o link por ela).
-6. Se algo der errado: tirar `DATA_MODE` na Vercel e publicar de novo; o portal volta ao Appwrite intacto.
-
 ## Troca de senha e primeiro acesso
 
-- **Trocar senha** (`/app/password`, `docs/ACCESS.md`): no Supabase, `supabaseChangePassword` confere a senha atual pelo próprio login (`/auth/v1/token`) e grava a nova com o token dessa conferência (`PUT /auth/v1/user`). `users.mustChangePassword` (senha provisória) vale igual nos três modos.
+- **Trocar senha** (`/app/password`, `docs/ACCESS.md`): no Supabase, `supabaseChangePassword` confere a senha atual pelo próprio login (`/auth/v1/token`) e grava a nova com o token dessa conferência (`PUT /auth/v1/user`). `users.mustChangePassword` (senha provisória) vale igual nos dois modos.
 - **Login master** (`well_wellmix@wellmix.com`, administrador): na virada cada usuário define a senha pelo link recebido por e-mail, então esse endereço precisa ser uma caixa de e-mail que alguém lê, ou a conta precisa ser criada à mão no Supabase.
 
 ## Histórico: a troca do Appwrite (11/11/2026)
@@ -91,3 +65,5 @@ O andamento fica em `settings.supabase.copy` (no Appwrite). "Recomeçar do zero"
 | 3   | Login pelo Supabase Auth: o Supabase confere a senha, a sessão é o cookie assinado do portal; acesso novo cria a conta no Auth; "Esqueci minha senha" (/login/forgot) e "Definir nova senha" (/login/reset)                                                                         | feito    |
 | 4   | Cópia Appwrite → Supabase na tela Configurações → Supabase (`src/lib/services/supabase-copy.ts`): tabelas com o mesmo id e datas, arquivos com a mesma chave e as contas no Supabase Auth; lotes de ~40 s com "Rodar até o fim"; "Recomeçar do zero" esvazia as tabelas do Supabase | feito    |
 | 5   | Virada: `DATA_MODE=supabase` na Vercel (11/11/2026). A cópia do Appwrite não rodou (cota de leituras do Appwrite esgotada): o Supabase começou sem os dados antigos                                                                                                                 | feito    |
+
+A tela da cópia (`/app/settings/supabase`, passo 4) saiu em 21/12/2026, e o endereço leva às Configurações. A volta para o Appwrite, o código dele, os scripts e as duas Actions ("Publicar esquema Appwrite" e "Criar login de administrador") saíram em 24/12/2026 (docs/LIMPEZA_GO_LIVE.md, seção 0.1). O que o Appwrite guardava continua lá, sem uso.

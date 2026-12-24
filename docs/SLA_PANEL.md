@@ -64,7 +64,7 @@ Até aqui, todos os logins da Wellmix viam a mesma lista de Pendências. Nada er
 
 ## 8. Publicação
 
-Rodar a Action "Publicar esquema Appwrite" (colunas e índices novos). Até lá, ninguém tem cargo, chefe ou divisão: o administrador vê tudo em "Sem responsável" e salvar em Equipe e divisões mostra "esquema desatualizado". Depois: definir a divisão de cada linha e de cada analista e tocar em "Distribuir agora" para o que já está em aberto.
+O esquema (colunas e índices novos) se publica como em docs/SUPABASE.md. Até lá, ninguém tem cargo, chefe ou divisão: o administrador vê tudo em "Sem responsável" e salvar em Equipe e divisões mostra "esquema desatualizado". Depois: definir a divisão de cada linha e de cada analista e tocar em "Distribuir agora" para o que já está em aberto.
 
 ## 9. Melhorias futuras
 

@@ -99,8 +99,7 @@ export const pt = {
   "settings.option.AUTO": "Automático",
   "settings.fixedModes":
     "Pagamento: {payment} (fixo até haver integração). O e-mail dos avisos tem quadro próprio, logo abaixo.",
-  "app.demoBanner":
-    "Modo demonstração: dados em memória, não persistentes. Configure o Appwrite para produção.",
+  "app.demoBanner": "Modo demonstração: dados em memória, não persistentes.",
   "app.description":
     "Portal Wellmix: importação do pedido à entrega, com cliente, fornecedor e parceiros no mesmo fluxo.",
   "error.page.title": "Não foi possível abrir esta página",
@@ -137,8 +136,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.option.AUTO": "Auto",
   "settings.fixedModes":
     "Payment: {payment} (fixed until there is an integration). The notification e-mails have their own box, just below.",
-  "app.demoBanner":
-    "Demo mode: in-memory data, not persisted. Configure Appwrite for production.",
+  "app.demoBanner": "Demo mode: in-memory data, not persisted.",
   "app.description":
     "Wellmix Portal: imports from order to delivery, with customer, supplier and partners in one flow.",
   "error.page.title": "This page could not be opened",
@@ -175,8 +173,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.option.AUTO": "自动",
   "settings.fixedModes":
     "付款：{payment}（接入集成前固定）。通知邮件有单独的设置，见下方。",
-  "app.demoBanner":
-    "演示模式：数据仅保存在内存中，不会持久化。生产环境请配置 Appwrite。",
+  "app.demoBanner": "演示模式：数据仅保存在内存中，不会持久化。",
   "app.description":
     "Wellmix 门户：从下单到交付的进口管理，客户、供应商与合作伙伴在同一流程中。",
   "error.page.title": "无法打开此页面",

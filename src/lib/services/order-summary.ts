@@ -3,6 +3,7 @@ import type { TurnRole } from "@/lib/turn";
 import { isOrderOpen } from "@/lib/order-status";
 
 import { realName } from "@/lib/placeholder-name";
+import { isHiddenLoadOrder } from "@/lib/sankhya-origin";
 import {
   getStore,
   type ArtIssue,
@@ -1029,7 +1030,7 @@ async function writeSummaries(rows: ReturnType<typeof summaryRow>[]) {
     await store.upsertMany("order_summaries", rows);
     return;
   }
-  // Sem gravação em lote (Appwrite): uma a uma.
+  // Sem gravação em lote (modo memória): uma a uma.
   for (const row of rows) {
     const { id, ...rest } = row;
     const existing = await store.get("order_summaries", id);
@@ -1062,7 +1063,11 @@ export async function recomputeOrderSummaries(
   ids: string[],
   now: Date = new Date(),
 ): Promise<number> {
-  const unique = [...new Set(ids.filter(Boolean))];
+  // O pedido oculto da carga do Sankhya existe, só não é lido: o resumo dele
+  // fica como está (não é "pedido que não existe mais").
+  const unique = [...new Set(ids.filter(Boolean))].filter(
+    (id) => !isHiddenLoadOrder(id),
+  );
   if (!unique.length) return 0;
   const src = await loadSources(unique);
   const today = brazilDay(now.toISOString()) as string;

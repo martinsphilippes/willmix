@@ -139,7 +139,7 @@ export class MemoryStore implements Store {
       createdAt: now,
       updatedAt: now,
     } as Tables[K];
-    // Como o Appwrite: id escolhido que já existe é recusado.
+    // Como no banco: id escolhido que já existe é recusado.
     if (data.id && this.db[table].some((r) => r.id === data.id))
       throw new Error(`Id duplicado em ${table}: ${data.id}`);
     for (const idx of TABLES[table].indexes ?? []) {

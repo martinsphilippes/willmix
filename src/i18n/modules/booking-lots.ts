@@ -81,7 +81,7 @@ export const pt = {
     "Nenhum book carregado ainda. Clique em Importar book para subir a primeira planilha.",
   "bookingLots.noMatch": "Nenhum book com esse texto.",
   "bookingLots.schemaMissing":
-    "As tabelas do book ainda não foram publicadas no banco (npm run appwrite:push). Até lá não dá para subir planilhas.",
+    "As tabelas do book ainda não foram publicadas no banco. Até lá não dá para subir planilhas.",
   "bookingLots.sortBy": "Ordenar por {col}",
   "bookingLots.col.number": "Nº",
   "bookingLots.col.status": "Status",
@@ -330,7 +330,7 @@ export const pt = {
   "bookingLots.error.booking_lot_not_closed":
     "Só um book fechado tem análise para refazer.",
   "bookingLots.error.schema_outdated":
-    "As tabelas do book ainda não foram publicadas no banco (npm run appwrite:push).",
+    "As tabelas do book ainda não foram publicadas no banco.",
   // Preenchimento em massa (dono, 16/11/2026): as caixas das linhas, os
   // campos acima das colunas e o "Carregar".
   "bookingLots.bulk.hint":
@@ -434,7 +434,7 @@ export const en: typeof pt = {
     "No books uploaded yet. Click Import book to upload the first spreadsheet.",
   "bookingLots.noMatch": "No book matches this text.",
   "bookingLots.schemaMissing":
-    "The book tables are not published in the database yet (npm run appwrite:push). Until then spreadsheets cannot be uploaded.",
+    "The book tables are not published in the database yet. Until then spreadsheets cannot be uploaded.",
   "bookingLots.sortBy": "Sort by {col}",
   "bookingLots.col.number": "No.",
   "bookingLots.col.status": "Status",
@@ -682,7 +682,7 @@ export const en: typeof pt = {
   "bookingLots.error.booking_lot_not_closed":
     "Only a closed book has an analysis to redo.",
   "bookingLots.error.schema_outdated":
-    "The book tables are not published in the database yet (npm run appwrite:push).",
+    "The book tables are not published in the database yet.",
   "bookingLots.bulk.hint":
     "For several rows at once: fill in the field above the column and press Load (or Enter). With no row ticked the value goes to every row; with ticked rows, only to them. Arrow down and up move between rows.",
   "bookingLots.bulk.selectAll": "Tick or untick all rows",
@@ -780,7 +780,7 @@ export const zh: typeof pt = {
   "bookingLots.empty": "还没有上传 Book。点击“导入 Book”上传第一张表格。",
   "bookingLots.noMatch": "没有符合此文字的 Book。",
   "bookingLots.schemaMissing":
-    "Book 数据表尚未发布到数据库（npm run appwrite:push）。在此之前无法上传表格。",
+    "Book 数据表尚未发布到数据库。在此之前无法上传表格。",
   "bookingLots.sortBy": "按{col}排序",
   "bookingLots.col.number": "编号",
   "bookingLots.col.status": "状态",
@@ -1016,8 +1016,7 @@ export const zh: typeof pt = {
   "bookingLots.error.booking_lot_move_invalid": "该状态不能接在当前状态之后。",
   "bookingLots.error.booking_lot_not_closed":
     "只有已关闭的 Book 才能重新分析。",
-  "bookingLots.error.schema_outdated":
-    "Book 数据表尚未发布到数据库（npm run appwrite:push）。",
+  "bookingLots.error.schema_outdated": "Book 数据表尚未发布到数据库。",
   "bookingLots.bulk.hint":
     "一次填写多行：在列上方的字段中填写，然后点击“载入”（或按回车）。未勾选任何行时，数值填入所有行；勾选了行时，只填入勾选的行。上下方向键可切换行。",
   "bookingLots.bulk.selectAll": "勾选或取消全部行",

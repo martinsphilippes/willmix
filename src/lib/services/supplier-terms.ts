@@ -121,7 +121,7 @@ export async function saveSupplierPaymentTerms(
 /**
  * Copia a condição atual do fornecedor no pedido que acaba de nascer. Nunca
  * impede o pedido: sem condição, ou com a coluna ainda não publicada no
- * Appwrite, o pedido segue (e usa a condição atual do fornecedor).
+ * banco, o pedido segue (e usa a condição atual do fornecedor).
  */
 export async function snapshotOrderPaymentTerms(order: Order): Promise<void> {
   try {

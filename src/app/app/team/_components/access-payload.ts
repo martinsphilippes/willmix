@@ -321,12 +321,7 @@ export function inviteTexts(t: Translate): TeamInviteTexts {
 
 /** Textos da senha definida pelo administrador (docs/EQUIPE_ACESSOS.md, seção 16). */
 export function passwordTexts(t: Translate): TeamPasswordTexts {
-  const codes = [
-    "user_password_short",
-    "password_self",
-    "password_unavailable",
-    "not_found",
-  ] as const;
+  const codes = ["user_password_short", "password_self", "not_found"] as const;
   return {
     title: t("team.password.title"),
     label: t("team.password.label"),

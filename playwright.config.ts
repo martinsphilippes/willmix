@@ -46,7 +46,7 @@ export default defineConfig({
   webServer: {
     command: SERVER,
     url: `http://localhost:${port}/api/health`,
-    // E2E_REUSE=1: usa um servidor já em execução (ex.: em modo Appwrite) em vez de subir o próprio.
+    // E2E_REUSE=1: usa um servidor já em execução em vez de subir o próprio.
     reuseExistingServer: !!process.env.E2E_REUSE,
     // A compilação (`next build`, ~1 min) vem antes do servidor subir.
     timeout: 300_000,

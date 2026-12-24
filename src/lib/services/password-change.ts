@@ -2,7 +2,6 @@ import "server-only";
 
 import { getStore, type User } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { forgetCurrentSession } from "@/lib/auth/session";
 import { newPasswordError, type PasswordError } from "@/lib/password-rules";
 import { audit } from "./audit";
 
@@ -36,29 +35,6 @@ export async function changeOwnPassword(
       passwordHash: hashPassword(input.next),
       ...(user.mustChangePassword ? { mustChangePassword: false } : {}),
     });
-  } else if (store.mode === "appwrite") {
-    // Na identidade de quem está logado: o Appwrite confere a senha atual.
-    const { createSessionClient } = await import("@/lib/appwrite/server");
-    const session = await createSessionClient();
-    if (!session) throw new Error("forbidden");
-    try {
-      await session.account.updatePassword({
-        password: input.next,
-        oldPassword: input.current,
-      });
-    } catch (error) {
-      const failure = error as { code?: unknown; type?: unknown };
-      const type = String(failure.type ?? "");
-      if (failure.code === 401 || type.includes("invalid_credentials"))
-        throw new PasswordChangeError("password_wrong");
-      // Senha recusada pelo Appwrite (curta, comum demais, igual a recente).
-      if (failure.code === 400 || type.includes("password"))
-        throw new PasswordChangeError("password_short");
-      throw error;
-    }
-    if (user.mustChangePassword)
-      await store.update("users", user.id, { mustChangePassword: false });
-    await forgetCurrentSession();
   } else {
     // Supabase Auth: o login confere a senha atual e autoriza a nova.
     const { supabaseChangePassword } = await import("@/lib/auth/supabase-auth");
@@ -84,7 +60,6 @@ export async function changeOwnPassword(
 export async function skipPasswordChange(user: User): Promise<void> {
   if (!user.mustChangePassword) return;
   await getStore().update("users", user.id, { mustChangePassword: false });
-  await forgetCurrentSession();
   await audit(
     user,
     "user.password_change_skipped",

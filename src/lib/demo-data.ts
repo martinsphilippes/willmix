@@ -7,9 +7,8 @@ import type {
 } from "./db/schema";
 
 /*
- * Contas de demonstração (logins e empresas), separadas da carga inicial para
- * que o mesmo cadastro sirva ao portal (src/lib/seed.ts) e ao script que cria
- * as contas direto no Appwrite pelo GitHub (scripts/appwrite-demo-accounts.ts).
+ * Contas de demonstração (logins e empresas) da carga inicial do modo
+ * memória (src/lib/seed.ts).
  * Só dados: nada aqui lê banco nem depende do Next.
  */
 
@@ -300,7 +299,7 @@ export function demoPartyFields(party: DemoParty) {
   };
 }
 
-/** Campos do login de demonstração (a senha fica no Appwrite Auth ou, no modo memória, em passwordHash). */
+/** Campos do login de demonstração (no modo memória, a senha fica em passwordHash). */
 export function demoUserFields(u: DemoUser) {
   return {
     email: u.email,

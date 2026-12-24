@@ -91,7 +91,7 @@ O que **não** vai para a certificadora: preço (o bloco Preço da ficha não ap
 
 ### 7. Dados
 
-Sem tabela e sem coluna nova: dois valores novos no enum `import_steps.key` (`cert_seal`, `cert_seal_art`). O arquivo é um documento `import_step` do pedido (visibilidade interna; abre só para quem vê o passo). **O esquema precisa ser publicado no Appwrite antes do primeiro envio** (GitHub Actions → "Publicar esquema Appwrite"); sem isso o envio avisa que o passo ainda não está liberado no sistema.
+Sem tabela e sem coluna nova: dois valores novos no enum `import_steps.key` (`cert_seal`, `cert_seal_art`). O arquivo é um documento `import_step` do pedido (visibilidade interna; abre só para quem vê o passo). No Supabase a coluna é texto e não pede publicação.
 
 ### 8. Avisos e pendências
 

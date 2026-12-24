@@ -1632,7 +1632,7 @@ export async function pendingTasksFor(
                 },
         });
       } catch (error) {
-        // Coluna nova ainda não publicada no Appwrite: sem pendências.
+        // Coluna nova ainda não publicada no banco: sem pendências.
         if (!isSchemaMissing(error)) throw error;
       }
     const ptText = translator("pt");

@@ -93,7 +93,7 @@ export { MESSAGE_MAX_LENGTH };
 export const sideOf = (user: Pick<User, "role">): MessageSide =>
   isWellmix(user) ? "wellmix" : "external";
 
-/** Instante de uma data gravada (o Appwrite devolve "+00:00", a memória "Z"). */
+/** Instante de uma data gravada (o banco devolve "+00:00", a memória "Z"). */
 const time = (value: string | null | undefined) => {
   const n = value ? Date.parse(value) : NaN;
   return Number.isNaN(n) ? 0 : n;
@@ -2175,7 +2175,7 @@ export async function postMessage(
   } catch (error) {
     // Esquema ainda sem a coluna: a mensagem vai sem a citação (nada se perde).
     if (!replyTo || !isSchemaMissing(error)) throw error;
-    console.error("messages.replyToMessageId: publique o esquema do Appwrite");
+    console.error("messages.replyToMessageId: publique o esquema no Supabase");
     message = await store.create("messages", row);
   }
   await Promise.all([

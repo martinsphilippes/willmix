@@ -39,7 +39,7 @@ import {
  * zod e checagem de papel; o serviço audita (e, onde não audita, auditamos aqui).
  */
 
-/** Texto opcional com o limite da coluna no esquema (Appwrite rejeita acima disso). */
+/** Texto opcional com o limite da coluna no esquema. */
 const optional = (max = 10000) => z.string().max(max).nullable();
 const optionalNumber = () => z.number().nonnegative().nullable();
 import { CURRENCIES } from "@/lib/currencies";

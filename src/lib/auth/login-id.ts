@@ -2,7 +2,7 @@
  * Login por nome de usuário (sem e-mail). O administrador cria o acesso do
  * fornecedor com um nome de usuário e uma senha e passa os dois a ele.
  *
- * O armazenamento e o Appwrite continuam identificando a conta por e-mail
+ * O banco e o Supabase Auth continuam identificando a conta por e-mail
  * (coluna `users.email`, única): o nome de usuário vira um endereço interno
  * num domínio reservado (.invalid, RFC 2606), que nunca recebe mensagem. Quem
  * já entra por e-mail continua entrando igual. Função pura: serve na tela de

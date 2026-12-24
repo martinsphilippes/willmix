@@ -120,7 +120,7 @@ export const pt = {
   "sheetImport.result.variantErrors":
     "{n} variação(ões) com erro: veja o motivo na lista e importe de novo depois de corrigir.",
   "sheetImport.error.schema_outdated":
-    'A tabela de variações ainda não foi publicada no Appwrite (Action "Publicar esquema Appwrite"). O produto ficou cadastrado sem variações; publique o esquema e importe de novo, ou use "Um produto por linha".',
+    'A tabela de variações ainda não foi publicada no banco (docs/SUPABASE.md). O produto ficou cadastrado sem variações; publique o esquema e importe de novo, ou use "Um produto por linha".',
   "sheetImport.error.file_gone":
     "A planilha desta importação não está mais guardada. Importe a planilha de novo.",
   "sheetImport.error.batch_not_found": "Importação não encontrada.",
@@ -247,7 +247,7 @@ export const en = {
   "sheetImport.result.variantErrors":
     "{n} variation(s) with errors: see the reason in the list and import again after fixing.",
   "sheetImport.error.schema_outdated":
-    'The variations table has not been published to Appwrite yet ("Publish Appwrite schema" Action). The product was registered without variations; publish the schema and import again, or use "One product per row".',
+    'The variations table has not been published to the database yet (docs/SUPABASE.md). The product was registered without variations; publish the schema and import again, or use "One product per row".',
   "sheetImport.error.file_gone":
     "The spreadsheet of this import is no longer stored. Import the spreadsheet again.",
   "sheetImport.error.batch_not_found": "Import not found.",
@@ -364,7 +364,7 @@ export const zh = {
   "sheetImport.result.variantErrors":
     "{n} 个款式出错：查看列表中的原因，修正后重新导入。",
   "sheetImport.error.schema_outdated":
-    "款式表尚未发布到 Appwrite（“发布 Appwrite 架构”Action）。产品已建档但没有款式；请发布架构后重新导入，或使用“每行一个产品”。",
+    "款式表尚未发布到数据库（docs/SUPABASE.md）。产品已建档但没有款式；请发布架构后重新导入，或使用“每行一个产品”。",
   "sheetImport.error.file_gone": "本次导入的表格已不再保存。请重新导入表格。",
   "sheetImport.error.batch_not_found": "未找到该导入记录。",
   "sheetImport.error.line_gone":

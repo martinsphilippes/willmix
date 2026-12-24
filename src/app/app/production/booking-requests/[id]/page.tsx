@@ -1,3 +1,5 @@
+import { orderItemCodes } from "@/lib/services/product-codes";
+import { ItemCode } from "@/components/table-parts";
 import { can } from "@/lib/auth/function-access";
 import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
@@ -67,6 +69,8 @@ export default async function BookingRequestPage({
   const tk = (k: string, vars?: Record<string, string>) =>
     t(k as DictionaryKey, vars);
   const { booking } = detail;
+  // O código em cinza embaixo do nome dos produtos (P17).
+  const codes = await orderItemCodes(booking.lines.map((l) => l.orderId));
   const agents =
     wellmix && booking.status === "draft" ? await logisticsAgents() : [];
   const num = (n: number | null | undefined, d = 2) =>
@@ -324,7 +328,10 @@ export default async function BookingRequestPage({
                 {booking.lines.map((l) => (
                   <tr key={`${l.orderId}:${l.itemId}`}>
                     <Td>#{l.orderCode ?? l.orderNumber}</Td>
-                    <Td>{l.name}</Td>
+                    <Td>
+                      {l.name}
+                      <ItemCode code={codes.get(l.itemId)} />
+                    </Td>
                     <Td className="text-right tabular-nums">
                       {num(l.cartons, 0)}
                     </Td>

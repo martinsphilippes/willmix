@@ -11,7 +11,7 @@ Antes de codificar, leia `docs/SCOPE.md` (o processo e os papéis), `docs/ARQUIT
 1. **O preço de compra** (o original, negociado com o fornecedor) NUNCA aparece para o cliente (dono, 23/11/2026). Sempre por `canSeeOrderPurchasePrice`/`canSeePurchasePrice` (docs/ORDER_TABLES.md, seção 4).
 2. **Escrita** só por Server Action em `src/app/app/actions.ts` ou `src/app/app/actions/*.ts` (helpers em `actions/helpers.ts`), com zod e checagem de papel. **Leitura** só no servidor.
 3. **Textos** em `src/i18n/modules/*.ts`, pt/en/zh com as mesmas chaves. O que não deve ser traduzido na tela leva `data-no-translate` (docs/TRANSLATION.md).
-4. **Esquema** em `src/lib/db/schema.ts`; `npm run supabase:sql` e `npm run appwrite:config` geram os arquivos que saem dele. Coluna nova é sempre opcional e a publicação no Supabase só acrescenta (docs/SUPABASE.md).
+4. **Esquema** em `src/lib/db/schema.ts`; `npm run supabase:sql` gera o SQL que sai dele. Coluna nova é sempre opcional e a publicação no Supabase só acrescenta (docs/SUPABASE.md).
 5. **Um caminho só, dados preservados**: a seção de mesmo nome, abaixo.
 6. **Visão por perfil**: quem compara o parceiro ou o login dono usa `ownsParty`, `partyFilter`, `ownsUser`, `userFilter`, `ownsRequester` ou `requesterScope`, nunca `=== user.partyId` (docs/PROFILE_VIEW.md).
 7. **Supplier dono do processo**: do lado do fornecedor age o Supplier do book; a Factory, só com autorização (docs/SUPPLIER_PRIMACY.md).
@@ -169,7 +169,6 @@ Ao terminar uma tarefa, sem pedir confirmação. Desde 24/11/2026 o dono quer **
    - O Supabase é o banco de produção desde 11/11/2026, projeto `rokbtrvkzllowyqzcauq`.
    - A migração é só aditiva, com o que falta do `supabase/schema.sql` (`scripts/supabase-missing.ts`, docs/SUPABASE.md "Publicar o esquema"), aplicada pela ferramenta do Supabase.
    - Depois, conferir as colunas por tabela. Se falhar, avisar o dono com o erro.
-   - O Appwrite não recebe mais o esquema.
 3. A Vercel publica sozinha depois da mescla. Não esperar nem confirmar a publicação com o dono (pedido dele, 24/11/2026): seguir direto para a verificação.
 4. A verificação, logo depois da mescla:
    - se a publicação na Vercel ficou pronta;

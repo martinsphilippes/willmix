@@ -49,9 +49,9 @@ export const pt = {
   "catalog.error.not_supplier":
     "Condição de pagamento existe só para fornecedor.",
   "catalog.error.terms_schema_outdated":
-    "O banco ainda não tem os campos da condição de pagamento. Publique o esquema Appwrite (GitHub → Publicar esquema Appwrite) e salve de novo.",
+    "O banco ainda não tem os campos da condição de pagamento. Publique o esquema no Supabase (docs/SUPABASE.md) e salve de novo.",
   "catalog.error.schema_outdated":
-    "O banco ainda não tem a coluna ou tabela nova. Publique o esquema Appwrite (GitHub → Publicar esquema Appwrite) e salve de novo.",
+    "O banco ainda não tem a coluna ou tabela nova. Publique o esquema no Supabase (docs/SUPABASE.md) e salve de novo.",
   "orders.error.installment_changed":
     "Esta parcela já foi registrada (por outra pessoa ou por um clique duplo). Confira o cronograma.",
   "orders.error.terms_missing":
@@ -189,9 +189,9 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.error.terms_too_many": "At most 6 installments.",
   "catalog.error.not_supplier": "Payment terms only apply to suppliers.",
   "catalog.error.terms_schema_outdated":
-    "The database does not have the payment terms fields yet. Publish the Appwrite schema (GitHub → Publicar esquema Appwrite) and save again.",
+    "The database does not have the payment terms fields yet. Publish the schema on Supabase (docs/SUPABASE.md) and save again.",
   "catalog.error.schema_outdated":
-    "The database does not have the new column or table yet. Publish the Appwrite schema (GitHub → Publicar esquema Appwrite) and save again.",
+    "The database does not have the new column or table yet. Publish the schema on Supabase (docs/SUPABASE.md) and save again.",
   "orders.error.installment_changed":
     "This installment was already registered (by someone else or a double click). Check the schedule.",
   "orders.error.terms_missing":
@@ -324,9 +324,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.error.terms_too_many": "最多 6 期。",
   "catalog.error.not_supplier": "付款条件仅适用于供应商。",
   "catalog.error.terms_schema_outdated":
-    "数据库尚无付款条件字段。请先发布 Appwrite 架构（GitHub → Publicar esquema Appwrite）后重新保存。",
+    "数据库尚无付款条件字段。请先在 Supabase 发布架构（docs/SUPABASE.md）后重新保存。",
   "catalog.error.schema_outdated":
-    "数据库尚无新的字段或数据表。请先发布 Appwrite 架构（GitHub → Publicar esquema Appwrite）后重新保存。",
+    "数据库尚无新的字段或数据表。请先在 Supabase 发布架构（docs/SUPABASE.md）后重新保存。",
   "orders.error.installment_changed":
     "该期款项已被登记（他人操作或重复点击）。请查看付款计划。",
   "orders.error.terms_missing": "供应商资料中没有付款条件。",
