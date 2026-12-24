@@ -220,26 +220,32 @@ describe("quem vê", () => {
       (await store.list("orders")).filter((o) => isTestId(o.id)),
     );
 
-  it("a equipe vê; parceiro de verdade nunca, com ou sem a chave", async () => {
-    expect((await see({ user: admin })).length).toBeGreaterThan(50);
-    expect(await see({ user: supplier })).toEqual([]);
+  const setKey = async (on: boolean) => {
     const { setRawSetting } = await import("@/lib/settings");
-    await setRawSetting(seed.TEST_SEED_KEYS.external, true);
-    expect(await see({ user: supplier })).toEqual([]);
-    expect(
-      (await see({ user: admin, view: "type:trading" })).length,
-    ).toBeGreaterThan(50);
-    await setRawSetting(seed.TEST_SEED_KEYS.external, false);
+    await setRawSetting(seed.TEST_SEED_KEYS.external, on);
+  };
+
+  it("o administrador vê todos em qualquer Visão, com ou sem a chave", async () => {
+    const all = (await see({ user: admin })).length;
+    expect(all).toBeGreaterThan(50);
+    for (const on of [false, true]) {
+      await setKey(on);
+      for (const view of ["type:trading", "role:agency", "role:customer"])
+        expect((await see({ user: admin, view })).length).toBe(all);
+    }
+    await setKey(false);
   });
 
-  it("sem a chave, o perfil de fora só vê depois que a Wellmix age", async () => {
-    const view = { user: admin, view: "type:trading" };
-    expect(await see(view)).toEqual([]);
+  it("o login de fora só vê com a chave, mesmo depois de a Wellmix agir", async () => {
     const [order] = await see({ user: admin });
     await asRequest({ user: admin }, () =>
       store.update("orders", order.id, { notes: "Andou" } as never),
     );
-    expect((await see(view)).map((o) => o.id)).toEqual([order.id]);
+    expect(await see({ user: supplier })).toEqual([]);
+    await setKey(true);
+    expect((await see({ user: supplier })).length).toBeGreaterThan(50);
+    await setKey(false);
+    expect(await see({ user: supplier })).toEqual([]);
   });
 });
 
@@ -308,11 +314,6 @@ describe("restaurar e desligar", () => {
     expect((await testRows("orders")).length).toBe(count);
     expect(await testRows("payments")).toHaveLength(2);
     expect(await store.getFile(file.key)).toBeNull();
-    expect(
-      ((await raw().list("settings", {})) as Array<{ key: string }>).filter(
-        (s) => s.key.startsWith("testSeed.released."),
-      ),
-    ).toEqual([]);
   });
 
   it("a limpeza não varre as tabelas do sistema (a cópia do Sankhya é enorme)", async () => {
@@ -322,7 +323,7 @@ describe("restaurar e desligar", () => {
     swept.mockRestore();
     expect(names).toContain("orders");
     expect(names).toContain("documents");
-    // Só as configurações: guardam as liberações das cadeias.
+    // Só as configurações: guardavam as liberações das cadeias.
     expect(names.filter(isSystemTable)).toEqual(["settings"]);
   });
 

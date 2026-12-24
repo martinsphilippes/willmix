@@ -187,7 +187,7 @@ async function wipe(store: Store): Promise<void> {
   let files: string[] = [];
   // As tabelas do sistema nunca levam a marca; varrer a cópia do Sankhya
   // (750 mil linhas) estourava o limite de tempo do banco. Só as
-  // configurações entram: guardam o que cada cadeia já liberou.
+  // configurações entram: até 24/12/2026 guardavam a liberação de cada cadeia.
   const marked = (Object.keys(TABLES) as TableName[]).filter(
     (t) => t === "settings" || !isSystemTable(t),
   );
@@ -389,7 +389,7 @@ function assertAdmin(user: User) {
   if (!isAdmin(user)) throw new ForbiddenError();
 }
 
-/** Liga (e carrega) ou desliga (e apaga); e a chave dos perfis de fora. */
+/** Liga (e carrega) ou desliga (e apaga); e a chave dos logins de fora. */
 export async function saveTestSeed(
   user: User,
   next: { enabled: boolean; showExternal: boolean },
@@ -403,7 +403,7 @@ export async function saveTestSeed(
     "test_seed.settings",
     "settings",
     TEST_SEED_KEYS.enabled,
-    `Carga de teste ${next.enabled ? "ligada" : "desligada"}; perfis de fora ${next.showExternal ? "veem tudo" : "veem só o que já andou"}`,
+    `Carga de teste ${next.enabled ? "ligada" : "desligada"}; logins de fora ${next.showExternal ? "veem" : "não veem"} os testes`,
     { enabled: before.enabled, showExternal: before.showExternal },
     next,
   );

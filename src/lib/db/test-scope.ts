@@ -19,9 +19,8 @@ import type { ListOptions, Store } from "./store";
  * Carga de teste no acesso ao banco (docs/CARGA_TESTE.md). Um lugar só, para
  * todas as telas, ações e jobs:
  *
- * - quem enxerga: a equipe vê os testes; um login de fora de verdade nunca;
- *   a visão por perfil de fora vê com a chave ligada ou o que a Wellmix (ou
- *   a própria visão) já movimentou;
+ * - quem enxerga: a equipe vê os testes, e o administrador também em
+ *   qualquer Visão; um login de fora, só com a chave ligada;
  * - o que nasce de um teste é de teste: a linha nova ganha o id da cadeia;
  * - teste e real não se misturam na mesma linha;
  * - na visão por perfil só se grava em teste.
@@ -29,7 +28,7 @@ import type { ListOptions, Store } from "./store";
 
 const VIEW_COOKIE = "wm_view";
 const SESSION_COOKIE = "wm_session";
-/** Chave das Configurações: os testes aparecem aos perfis de fora. */
+/** Chave das Configurações: os testes aparecem aos logins de fora. */
 export const TEST_EXTERNAL_KEY = "testSeed.showExternal";
 
 export class ProfileViewReadonlyError extends Error {
@@ -70,7 +69,7 @@ const requestScope = cache(async (): Promise<RequestScope | null> => {
   }
 });
 
-type Sight = "all" | "none" | "released";
+type Sight = "all" | "none";
 
 /*
  * Numa ação o `cache` do React não guarda nada: a resposta fica por alguns
@@ -83,45 +82,30 @@ const recentSight = new Map<string, { at: number; sight: Promise<Sight> }>();
 async function testSight(base: Store): Promise<Sight> {
   const scope = await requestScope();
   if (!scope) return "all";
-  if (!scope.session) return loadSight(base, scope);
-  const key = `${scope.session}|${scope.view ?? ""}`;
+  if (!scope.session) return loadSight(base);
+  const key = scope.session;
   const hit = recentSight.get(key);
   if (hit && Date.now() - hit.at < SIGHT_TTL_MS) return hit.sight;
   if (recentSight.size > 500) recentSight.clear();
-  const sight = loadSight(base, scope);
+  const sight = loadSight(base);
   sight.catch(() => recentSight.delete(key));
   recentSight.set(key, { at: Date.now(), sight });
   return sight;
 }
 
-async function loadSight(base: Store, scope: RequestScope): Promise<Sight> {
+async function loadSight(base: Store): Promise<Sight> {
   const { getSessionUser } = await import("@/lib/auth/session");
   const user = await getSessionUser();
   // Sem login na requisição (cron, página pública): o cron precisa ver; a
   // página pública lê por chave própria, que nenhum teste tem.
   if (!user) return "all";
-  if (user.role !== "admin") return user.role === "operator" ? "all" : "none";
-  if (!scope.view || scope.view.startsWith("fn:")) return "all";
+  // Na Visão, o login continua sendo o do administrador.
+  if (user.role === "admin" || user.role === "operator") return "all";
   const [row] = await base.list("settings", {
     filter: { key: TEST_EXTERNAL_KEY },
     limit: 1,
   });
-  return row?.value === true ? "all" : "released";
-}
-
-const releaseKey = (chain: string) => `testSeed.released.${chain}`;
-const releaseId = (chain: string) => `tst-${chain}-released`;
-
-/** Cadeias já liberadas aos perfis de fora (some na restauração). */
-async function releasedChains(
-  base: Store,
-  chains: string[],
-): Promise<Set<string>> {
-  const rows = await base.list("settings", {
-    filter: { key: chains.map(releaseKey) },
-  });
-  const keys = new Set(rows.map((r) => r.key));
-  return new Set(chains.filter((c) => keys.has(releaseKey(c))));
+  return row?.value === true ? "all" : "none";
 }
 
 /** As linhas que a requisição pode ver (só consulta algo quando há testes). */
@@ -133,18 +117,7 @@ export async function visibleTests<R extends object>(
   if (table === "settings" || !rows.some(isTestRow)) return rows;
   const sight = await testSight(base);
   if (sight === "all") return rows;
-  if (sight === "none") return rows.filter((r) => !isTestRow(r));
-  const chains = [
-    ...new Set(rows.map(testRowChain).filter((c): c is string => !!c)),
-  ].filter((c) => c !== TEST_BASE);
-  const open = chains.length
-    ? await releasedChains(base, chains)
-    : new Set<string>();
-  open.add(TEST_BASE);
-  return rows.filter((r) => {
-    const chain = testRowChain(r);
-    return !chain || open.has(chain);
-  });
+  return rows.filter((r) => !isTestRow(r));
 }
 
 /** Colunas que a regra precisa ler além das pedidas (`listColumns`). */
@@ -186,25 +159,6 @@ const DERIVED_MANY: ReadonlySet<string> = new Set([
   "order_milestones",
 ]);
 
-/** Liberações gravadas há pouco: não regrava a cada linha da mesma ação. */
-const RELEASE_TTL_MS = 15_000;
-const recentRelease = new Map<string, number>();
-
-/** Marca a cadeia como movimentada: os perfis de fora passam a ver. */
-async function release(base: Store, table: TableName, chain: string | null) {
-  if (!chain || chain === TEST_BASE || isLogTable(table)) return;
-  if (!(await requestScope())?.action || !base.upsertMany) return;
-  const last = recentRelease.get(chain) ?? 0;
-  if (Date.now() - last < RELEASE_TTL_MS) return;
-  if (recentRelease.size > 500) recentRelease.clear();
-  recentRelease.set(chain, Date.now());
-  await base
-    .upsertMany("settings", [
-      { id: releaseId(chain), key: releaseKey(chain), value: true } as never,
-    ])
-    .catch((error: unknown) => console.error("[teste] liberar", error));
-}
-
 /** Tabelas cujos registros de teste nunca vão ao Sankhya. */
 const PORTAL_ONLY: ReadonlySet<string> = new Set([
   "orders",
@@ -240,7 +194,6 @@ export async function markNew<T extends object>(
     return data;
   }
   const own = chain === TEST_BASE ? newTestChain() : chain;
-  await release(base, table, own);
   return {
     ...data,
     id: given ? markedId(given, table, own) : newTestId(own),
@@ -277,7 +230,6 @@ export async function checkChange(
     return;
   }
   if (patch && citesReal(patch) && !isLogTable(table)) throw new TestMixError();
-  await release(base, table, chain);
 }
 
 /** A mudança aponta para um artefato ou uma empresa de teste? */
@@ -327,6 +279,5 @@ export async function checkMany(
     if (!chain && inView) throw new ProfileViewReadonlyError();
     if (!isLogTable(table) && !isSystemTable(table) && readTestMarks(row).mixed)
       throw new TestMixError();
-    await release(base, table, chain);
   }
 }

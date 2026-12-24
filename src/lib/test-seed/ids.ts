@@ -54,8 +54,7 @@ export const isSystemTable = (table: string) => SYSTEM_TABLES.has(table);
 
 /**
  * Registros do que aconteceu: citam qualquer coisa sem mexer nela, então a
- * trava da mistura não vale. Também não contam como "ação" que libera a
- * cadeia aos perfis de fora (abrir uma tela não é agir).
+ * trava da mistura não vale.
  */
 const LOG_TABLES: ReadonlySet<string> = new Set([
   "audit_log",
