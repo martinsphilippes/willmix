@@ -38,6 +38,9 @@ import { notify, notifyWellmix } from "./notifications";
  * 4. Companhia marítima: BL, conferido com a invoice do mesmo jeito; não
  *    bateu, volta para a marítima refazer.
  *
+ * O arquivo de cada um é o que o agente de carga carregou com o booking (dono,
+ * 24/12/2026); quem faz o documento só envia outro se quiser trocar.
+ *
  * O despachante não participa destes documentos. BL aceito conclui o passo
  * "BL" do desembaraço; o embarque só é confirmado com ele e com o container
  * no porto.
@@ -229,6 +232,55 @@ async function save(
       } as never);
 }
 
+/** Os documentos com arquivo; o check list não tem. */
+export type ShippingFileKind = Exclude<ShippingDocKind, "load">;
+
+const AGENT_KIND = {
+  packing_list: "packingList",
+  invoice: "invoice",
+  bl: "bl",
+} as const satisfies Record<ShippingFileKind, string>;
+
+/** O arquivo do agente de carga para este documento do pedido, se houver. */
+export async function agentFileOf(orderId: string, kind: ShippingFileKind) {
+  const { agentBookingDocument } = await import("./freight-booking");
+  return agentBookingDocument(orderId, AGENT_KIND[kind]);
+}
+
+/** Como o arquivo de cada documento é gravado no pedido. */
+export const shippingFileInput = (orderId: string, kind: ShippingFileKind) => ({
+  orderId,
+  type: kind === "bl" ? ("bl" as const) : ("attachment" as const),
+  // A invoice traz o preço de compra: a que vale abre pela regra dela
+  // (canAccessDocument); a substituída fica só com a Wellmix e quem enviou.
+  visibility:
+    kind === "invoice" ? ("internal" as const) : ("supplier" as const),
+});
+
+/**
+ * O arquivo do documento: o enviado agora, o do último envio ou o do agente.
+ * O do agente é da solicitação, que pode ter vários pedidos: cada pedido
+ * ganha o seu documento, com o mesmo arquivo e o acesso deste passo.
+ */
+async function fileFor(
+  user: User,
+  view: ShippingDocsView,
+  kind: ShippingFileKind,
+  sent: string | null,
+): Promise<string | null> {
+  const own = sent ?? view.docs[kind]?.documentId;
+  if (own) return own;
+  const source = await agentFileOf(view.order.id, kind);
+  if (!source) return null;
+  const { shareDocumentFile } = await import("./documents");
+  const doc = await shareDocumentFile(
+    user,
+    source,
+    shippingFileInput(view.order.id, kind),
+  );
+  return doc.id;
+}
+
 /** Check list: as caixas de cada item que subiram agora (somam ao que já subiu). */
 export async function addLoad(
   user: User,
@@ -344,8 +396,7 @@ export async function submitPackingList(
     view.docs.packing_list,
     {
       lines,
-      documentId:
-        input.documentId ?? view.docs.packing_list?.documentId ?? null,
+      documentId: await fileFor(user, view, "packing_list", input.documentId),
       status: "accepted",
       mismatches: null,
     },
@@ -390,7 +441,7 @@ export async function submitInvoice(
   if (!view.can.invoice) throw new ShippingDocError("shipping_doc_closed");
   const number = input.number.trim();
   if (!number) throw new ShippingDocError("shipping_number_required");
-  const documentId = input.documentId ?? view.docs.invoice?.documentId ?? null;
+  const documentId = await fileFor(user, view, "invoice", input.documentId);
   if (!documentId) throw new ShippingDocError("file_required");
   const lines = cleanLines(view, input.lines);
   const mismatches = compareLines(view.docs.packing_list!.lines, lines);
@@ -466,7 +517,7 @@ export async function submitBl(
   if (!number) throw new ShippingDocError("shipping_number_required");
   if (!containerNumber)
     throw new ShippingDocError("shipping_container_required");
-  const documentId = input.documentId ?? view.docs.bl?.documentId ?? null;
+  const documentId = await fileFor(user, view, "bl", input.documentId);
   if (!documentId) throw new ShippingDocError("file_required");
   // O BL não tem preço: só caixas, peças e pesos.
   const lines = cleanLines(

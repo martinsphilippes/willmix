@@ -422,8 +422,13 @@ export async function canAccessDocument(
     return !!kit && canViewKitDocument(user, kit, doc.id);
   }
   // Solicitação de Container (dono, 24/12/2026): o Packing List, a Invoice e o
-  // BL do agente e as fotos dos produtos, para o agente e o Supplier dela.
-  if (user.role === "logistics" || user.role === "supplier") {
+  // BL do agente e as fotos dos produtos, para o agente e o Supplier dela; só
+  // o BL, para a companhia marítima dos pedidos.
+  if (
+    user.role === "logistics" ||
+    user.role === "supplier" ||
+    user.role === "shipping_line"
+  ) {
     const { bookingSeesFile } = await import("./freight-booking");
     if (await bookingSeesFile(user, doc.id)) return true;
   }

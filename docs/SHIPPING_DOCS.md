@@ -17,6 +17,15 @@ endereço (dono, 23/12/2026); a página gerada `/app/orders/<id>/invoice` segue 
 mesma regra no pedido de compra. A invoice substituída fica com a Wellmix e com
 quem a enviou.
 
+**O arquivo é o que o agente de carga já carregou** (dono, 24/12/2026). O
+Packing List, a Invoice e o BL da Solicitação de Container (docs/FREIGHT_BOOKING.md)
+entram sozinhos no documento de mesmo nome, com o booking validado pela Wellmix.
+Quem faz o documento abre o arquivo pela tela, confere as linhas e envia; só
+carrega outro se quiser trocar. A conferência linha a linha, o número da
+invoice e do BL e o número do container não mudam. Cada pedido da solicitação
+ganha o seu documento, com o mesmo arquivo. Pedido sem arquivo do agente segue
+pedindo o da Invoice e o do BL.
+
 ## Sequência
 
 | #   | Documento           | Quem faz                                                         | Abre quando                                                           | Conferência                                                                                                               |
