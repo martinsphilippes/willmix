@@ -1082,7 +1082,7 @@ export function StrategyQueue({
                       ) : (
                         texts.choices[choice]
                       ),
-                      ...tableTexts.situation.cells,
+                      ...(tableTexts.situation.cells[line.key] ?? []),
                       ...touchCells(line.touch),
                     ]}
                   >

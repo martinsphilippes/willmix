@@ -18,6 +18,7 @@ import { assertCan, can, holdersOf } from "@/lib/auth/function-access";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { listColumns } from "@/lib/db/lookup";
 import { getSettings } from "@/lib/settings";
+import { activityDueAt, type ActivityDays } from "@/lib/activity-due";
 import { audit } from "./audit";
 import { servesFamilies } from "@/lib/party-families";
 import { notify } from "./notifications";
@@ -550,6 +551,41 @@ export const quoteRunningDue = (
     .map((r) => r.dueAt)
     .sort()
     .at(-1) ?? null;
+
+/**
+ * Desde quando a Pre-order de compra espera o Comprador (escolher ou decidir
+ * a sem resposta): a última resposta ou o fim do último prazo.
+ */
+export const quoteClosedAt = (
+  responses: readonly PurchaseQuoteResponse[],
+): string | null =>
+  responses
+    .map((r) => (r.status === "invited" ? r.dueAt : (r.answeredAt ?? r.dueAt)))
+    .sort()
+    .at(-1) ?? null;
+
+/**
+ * O prazo de quem está com a vez na Pre-order de compra: os fornecedores, o
+ * da resposta; o Comprador, o da atividade nas Configurações, contado do fim
+ * das respostas (dono, 24/12/2026; docs/SLA_PANEL.md).
+ */
+export function quoteTurnDueAt(
+  quote: PurchaseQuote,
+  responses: readonly PurchaseQuoteResponse[],
+  now: Date,
+  days: ActivityDays,
+): string | null {
+  const state = quoteState(quote, responses, now);
+  if (state === "open" || state === "proposal")
+    return quoteRunningDue(responses, now);
+  // Cancelada, fechada ou com o portal criando os pedidos: ninguém espera.
+  if (state !== "empty" && state !== "closed") return null;
+  return activityDueAt(
+    state === "empty" ? "purchase_quote_empty" : "purchase_quote_choose",
+    quoteClosedAt(responses) ?? quote.createdAt,
+    days,
+  );
+}
 
 async function notifyEmpty(quote: PurchaseQuote, now: Date) {
   const buyers = await wellmixHolders("purchaseQuote.choose");
@@ -1230,6 +1266,7 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
       detail: q.items.map((i) => i.name).join(", "),
       link: `/app/purchase-quotes/${q.id}`,
       dueAt: null,
+      sinceAt: quoteClosedAt(mine) ?? q.createdAt,
     };
     // Inner do cliente a definir (dono, 21/11/2026): uma pendência por
     // produto, enquanto a cotação está aberta.
@@ -1238,6 +1275,7 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
         drafts.push({
           ...base,
           kind: "purchase_quote_inner",
+          sinceAt: q.createdAt,
           detail: item.name,
         });
     // Com os fornecedores ou com o portal (criando os pedidos), a vez não é do

@@ -7,7 +7,7 @@ import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore, type PurchaseQuote } from "@/lib/db";
 import {
-  quoteRunningDue,
+  quoteTurnDueAt,
   quoteState,
   supplierInvitations,
   sweepQuotes,
@@ -32,6 +32,7 @@ import {
   orderHeadText,
 } from "@/components/order-standard-cells";
 import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDays } from "@/lib/services/activity-due";
 import {
   quoteCompletion,
   quoteResponseCompletion,
@@ -239,6 +240,7 @@ export default async function PurchaseQuotesPage() {
     subjectIds: quotes.map((q) => q.id),
     stepIds: ["new-product/negotiations"],
   }).catch(() => null);
+  const days = await activityDays();
   const stateOf = (q: PurchaseQuote) => {
     const mine = responses.filter((r) => r.quoteId === q.id);
     return quoteState(q, mine, now);
@@ -265,7 +267,7 @@ export default async function PurchaseQuotesPage() {
                 const state = stateOf(q);
                 // Prazo: o último dos fornecedores que ainda podem responder.
                 const withSupplier = state === "open" || state === "proposal";
-                const due = withSupplier ? quoteRunningDue(mine, now) : null;
+                const due = quoteTurnDueAt(q, mine, now, days);
                 return (
                   <tr key={q.id} className={rowClass} data-quote-row={q.id}>
                     <Td>
@@ -315,7 +317,7 @@ export default async function PurchaseQuotesPage() {
                       t={t}
                       dueAt={due}
                       now={now}
-                      exact
+                      exact={withSupplier}
                       pending={
                         withSupplier || state === "closed" || state === "empty"
                       }

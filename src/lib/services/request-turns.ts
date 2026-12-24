@@ -17,7 +17,12 @@ import {
   negotiationTurn,
   supplierRequestSlaDue,
 } from "@/lib/supplier-requests";
-import { samplingDueAt, samplingTurn } from "@/lib/supplier-request-sampling";
+import {
+  samplingStepDueAt,
+  samplingTurn,
+} from "@/lib/supplier-request-sampling";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "./activity-due";
 import {
   requestNextStep,
   type NextStep,
@@ -138,7 +143,10 @@ export async function requestTurnContext(
       ? store.list("supplier_requests", { filter: { id: supplierRequestIds } })
       : Promise.resolve([]),
   ]);
-  const { quoteState, responseState } = await import("./purchase-quote");
+  const { quoteState, quoteTurnDueAt, responseState } =
+    await import("./purchase-quote");
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const days = await activityDays();
   /* Prazos das pendências do fornecedor e da Wellmix (dono, 19/11/2026):
      o SLA da negociação e o da amostragem, os mesmos das Pendências. */
   const [slaMinutes, samplingDays] = supplierRequests.length
@@ -171,6 +179,13 @@ export async function requestTurnContext(
         status: d.status,
         choice: d.choice,
         orderId: d.orderId,
+        dueAt: activityDueAt(
+          d.status === "pending"
+            ? "purchase_strategy_approve"
+            : "purchase_strategy_order",
+          d.status === "pending" ? d.chosenAt : (d.approvedAt ?? d.chosenAt),
+          days,
+        ),
       },
       quote: q
         ? {
@@ -180,6 +195,7 @@ export async function requestTurnContext(
             invites: mine
               .filter((r) => responseState(r, now) === "open")
               .map((r) => ({ supplierId: r.supplierId, dueAt: r.dueAt })),
+            dueAt: quoteTurnDueAt(q, mine, now, days),
           }
         : null,
       supplierRequests: q?.supplierRequestIds?.length
@@ -197,8 +213,13 @@ export async function requestTurnContext(
               negotiationDueAt: supplierRequestSlaDue(s, slaMinutes),
               samplingDueAt:
                 s.status === "approved"
-                  ? samplingDueAt(s.sampling ?? null, samplingDays)
+                  ? samplingStepDueAt(s.sampling ?? null, samplingDays, days)
                   : null,
+              orderDueAt: activityDueAt(
+                "inquiry_order",
+                s.decidedAt ?? s.createdAt,
+                days,
+              ),
             }))
         : [],
     };

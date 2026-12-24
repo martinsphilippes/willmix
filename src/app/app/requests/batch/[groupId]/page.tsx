@@ -36,6 +36,7 @@ import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { productPhotoList } from "@/lib/services/product-list";
 import { getSettings } from "@/lib/settings";
+import { activityDays } from "@/lib/services/activity-due";
 import { canSeeMoney, canSeePurchasePrice } from "@/lib/auth/function-access";
 import { purchaseNumber } from "@/lib/order-table";
 import {
@@ -299,6 +300,7 @@ export default async function RequestBatchPage({
   // reabre a tela de onde ela saiu, com os dados como foram enviados. E o
   // histórico do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª vez
   // de cada login na solicitação, nos produtos dela e nos arquivos.
+  const dueDays = await activityDays();
   const [editable, touchEntries] = await Promise.all([
     canEditSentRequest(user, rows[0]),
     stepTouchHistory({
@@ -508,7 +510,7 @@ export default async function RequestBatchPage({
         const status = requestDisplayStatus(r, cancelled);
         const itemStep = steps.get(r.id) ?? null;
         const itemDue = itemStep
-          ? stepDue(itemStep, r, ctx?.purchaseOf(r) ?? null)
+          ? stepDue(itemStep, r, ctx?.purchaseOf(r) ?? null, dueDays)
           : null;
         const order = r.orderId ? orders.find((o) => o.id === r.orderId) : null;
         const product = productOf(r);

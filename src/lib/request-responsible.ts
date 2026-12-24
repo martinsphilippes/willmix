@@ -1,4 +1,7 @@
+import { activityDueAt, type ActivityDays } from "@/lib/activity-due";
 import type { ActionKey } from "@/lib/auth/function-access";
+import type { Request } from "@/lib/db/schema";
+import { brasiliaDay } from "@/lib/dates";
 import type {
   NextStep,
   NextStepKey,
@@ -148,18 +151,68 @@ const earliest = (list: readonly (string | null | undefined)[]) =>
     .filter((v): v is string => !!v)
     .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
 
+/** O que da solicitação conta o prazo de cada passo. */
+export type StepDueRequest = Pick<Request, "createdAt"> &
+  Partial<Pick<Request, "deadline" | "strategySentAt">>;
+
+/** O prazo da atividade, em dias inteiros (vence no dia seguinte). */
+function activityStepDue(
+  key: NextStepKey,
+  request: StepDueRequest,
+  purchase: PurchaseProgress | null | undefined,
+  days: ActivityDays,
+): string | null {
+  const requests = purchase?.supplierRequests ?? [];
+  switch (key) {
+    case "confirm":
+      return activityDueAt("customer_confirm", request.createdAt, days);
+    case "login":
+      return activityDueAt("customer_login", request.createdAt, days);
+    case "strategy":
+      return activityDueAt(
+        "purchase_strategy",
+        request.strategySentAt ?? request.createdAt,
+        days,
+      );
+    case "strategy_approve":
+    case "strategy_order":
+      return purchase?.decision?.dueAt ?? null;
+    case "quote_choose":
+    case "quote_empty":
+      return purchase?.quote?.dueAt ?? null;
+    case "sampling_validate":
+      return earliest(
+        requests
+          .filter((r) => r.sampling === "wellmix")
+          .map((r) => r.samplingDueAt),
+      );
+    case "purchase_order":
+      return earliest(
+        requests
+          .filter((r) => r.status === "approved")
+          .map((r) => r.orderDueAt),
+      );
+    default:
+      return null;
+  }
+}
+
 /**
- * Prazo da pendência do passo (dono, 19/11/2026, decisão 4): o mesmo das
- * Pendências. Cotação: o convite de cada parceiro; resposta e decisão na
- * solicitação ao fornecedor: o SLA da negociação; amostragem: o SLA dela;
- * pedido: o prazo do marco. As outras pendências não têm prazo próprio:
- * vale o prazo de resposta da solicitação.
+ * Prazo da pendência do passo (dono, 19/11/2026, decisão 4, e 24/12/2026: toda
+ * atividade tem prazo configurável; docs/SLA_PANEL.md): o mesmo das
+ * Pendências. Cotação: o convite de cada parceiro ou o do Comprador; resposta
+ * e decisão na Pre-order: o SLA da negociação; amostragem: enviar ou validar;
+ * confirmar, estratégia e login: o da atividade; pedido: o prazo do marco. A
+ * nova (`new`) segue o prazo de resposta da solicitação.
  */
 export function stepDue(
   step: NextStep,
-  request: { deadline?: string | null },
+  request: StepDueRequest,
   purchase: PurchaseProgress | null | undefined,
+  days: ActivityDays,
 ): StepDue | null {
+  const activity = activityStepDue(step.key, request, purchase, days);
+  if (activity) return { at: brasiliaDay(activity), day: true };
   const own =
     step.key === "quote_answer" ||
     step.key === "supplier_answer" ||

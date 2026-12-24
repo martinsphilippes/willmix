@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { bookingLotLockable, type BookingLotRow } from "@/lib/booking-lots";
+import { activityDaysOf, bookDueAt } from "@/lib/activity-due";
+import { bookDue } from "./_components/book-due";
 import {
   canSuperviseBooks,
   listBookingLots,
@@ -63,6 +65,7 @@ export default async function BookingLotsPage({
     getSettings(),
   ]);
   const slaHours = settings.bookingLockSlaHours;
+  const days = activityDaysOf(settings);
   // A hora da leitura (uma por pedido da página): a primeira pintura do
   // prazo ("Faltam…") sai igual no servidor e no navegador; depois o
   // relógio anda na tela.
@@ -145,6 +148,7 @@ export default async function BookingLotsPage({
       owner: e.owner?.name ?? "",
       createdAt: e.lot.createdAt,
       createdText: formatDate(e.lot.createdAt, t),
+      due: bookDue(t, bookDueAt(e.lot, days)),
       firstAccess: touch.access?.at ?? null,
       firstDownload: touch.download?.at ?? null,
       touch,

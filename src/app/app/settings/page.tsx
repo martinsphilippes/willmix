@@ -16,7 +16,15 @@ import {
   BOOKING_MAX_ITEMS_MIN,
   DEFAULT_SETTINGS,
   milestoneDueDaysOf,
+  type Settings,
 } from "@/lib/settings";
+import {
+  ACTIVITY_DUE_MAX,
+  ACTIVITY_DUE_MIN,
+  ACTIVITY_KEYS,
+  activityDue,
+  type ActivityTab,
+} from "@/lib/activity-due";
 import { MILESTONE_KEYS, milestoneTitle } from "@/lib/milestones";
 import { getStore } from "@/lib/db";
 import { getFxRates } from "@/lib/services/fx";
@@ -28,6 +36,7 @@ import { fiscalStatus } from "@/lib/services/fiscal";
 import { formatContainerTypes } from "@/lib/services/containers";
 import { aiStatus } from "@/lib/integrations/ai";
 import { getT } from "@/i18n/server";
+import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   Alert,
@@ -116,6 +125,56 @@ function Group({
         {children}
       </div>
     </Card>
+  );
+}
+
+/** Grade dos campos curtos de um grupo. */
+const grid = "field-grid @sm:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
+
+/**
+ * Prazo de cada atividade do assunto da aba (dono, 24/12/2026;
+ * docs/SLA_PANEL.md). Vazio volta ao padrão mostrado no campo.
+ */
+function ActivityDueGroup({
+  t,
+  tab,
+  s,
+}: {
+  t: Translate;
+  tab: ActivityTab;
+  s: Settings;
+}) {
+  return (
+    <Group
+      title={t("settings.activityDue.title")}
+      hint={t("settings.activityDue.hint")}
+    >
+      <div className={grid} data-activity-due={tab}>
+        {ACTIVITY_KEYS.filter((k) => activityDue(k).tab === tab).map((k) => {
+          const { label, business, days } = activityDue(k);
+          return (
+            <Field
+              key={k}
+              label={
+                business
+                  ? t("settings.activityDue.business", { label: t(label) })
+                  : t(label)
+              }
+            >
+              <Input
+                name={`activityDueDays.${k}`}
+                type="number"
+                min={ACTIVITY_DUE_MIN}
+                max={ACTIVITY_DUE_MAX}
+                step={1}
+                placeholder={String(days)}
+                defaultValue={s.activityDueDays?.[k] ?? ""}
+              />
+            </Field>
+          );
+        })}
+      </div>
+    </Group>
   );
 }
 
@@ -304,7 +363,6 @@ export default async function SettingsPage({
   /* Grades de campos curtos, pela largura do quadro (@container do Group). */
   /* `field-grid` (globals.css): as caixas de uma linha começam na mesma
      altura, com rótulo de uma ou duas linhas e com ou sem dica. */
-  const grid = "field-grid @sm:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
   const grid2 = "field-grid @2xl:grid-cols-2";
   const checks = "grid gap-2 @2xl:grid-cols-2";
   const yesNo = (
@@ -381,6 +439,8 @@ export default async function SettingsPage({
         className="mt-4"
         data-settings-form
       >
+        {/* Prazo de cada atividade: um grupo no fim de cada aba do assunto. */}
+        <input type="hidden" name="activityDueDays.__form" value="1" />
         {/* ---- Book e consulta ---- */}
         <div data-tab-panel="book" className="space-y-4">
           <Group title={t("settingsTabs.group.book")}>
@@ -580,6 +640,7 @@ export default async function SettingsPage({
               </Field>
             </div>
           </Group>
+          <ActivityDueGroup t={t} tab="book" s={s} />
         </div>
 
         {/* ---- Encomendas e vendas ---- */}
@@ -721,6 +782,7 @@ export default async function SettingsPage({
               />
             </div>
           </Group>
+          <ActivityDueGroup t={t} tab="vendas" s={s} />
         </div>
 
         {/* ---- Pedido e produção ---- */}
@@ -1129,6 +1191,7 @@ export default async function SettingsPage({
               </Field>
             </div>
           </Group>
+          <ActivityDueGroup t={t} tab="pedido" s={s} />
         </div>
 
         {/* ---- Entrega e containers ---- */}
@@ -1241,6 +1304,7 @@ export default async function SettingsPage({
               />
             </Field>
           </Group>
+          <ActivityDueGroup t={t} tab="entrega" s={s} />
         </div>
 
         {/* ---- Preços e fiscal ---- */}

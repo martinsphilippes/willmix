@@ -231,7 +231,7 @@ export function StrategyBlocksTable({
             <Td className="text-right tabular-nums">{num(r.cartons)}</Td>
             <Td className="text-right tabular-nums">{num(r.cbm, 2)}</Td>
             <Td className="text-right tabular-nums">{num(r.containers, 2)}</Td>
-            {situation.cells.map((value, i) => (
+            {(situation.cells[r.key] ?? []).map((value, i) => (
               <Td key={`s${i}`} className="whitespace-nowrap">
                 {value}
               </Td>

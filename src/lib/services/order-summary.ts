@@ -1,4 +1,5 @@
 import "server-only";
+import { followupDays } from "./activity-due";
 import type { TurnRole } from "@/lib/turn";
 import { isOrderOpen } from "@/lib/order-status";
 
@@ -250,6 +251,8 @@ interface Sources {
   tracks: Map<string, ProductionTrack[]>;
   /** Dias do ETD ao ETA (vencimento das parcelas do Supplier). */
   travelDays: number;
+  /** Os dias dos acompanhamentos da produção, das Configurações. */
+  followDays?: readonly [number, number, number];
   skus: Map<string, SkuInspection[]>;
   art: Map<string, ArtIssue[]>;
   receivings: Map<string, Receiving[]>;
@@ -416,6 +419,7 @@ async function loadSources(ids: string[] | null): Promise<Sources> {
     salesFreights,
     tracks: groupBy(tracks, (r) => r.orderId),
     travelDays: await etaTravelDays(),
+    followDays: await followupDays(),
     skus: groupBy(skus, (r) => r.orderId),
     art: groupBy(art, (r) => r.orderId),
     receivings: groupBy(receivings, (r) => r.orderId),
@@ -808,6 +812,7 @@ async function tasksOf(
         (src.milestoneRequirements.get(order.id) ?? []).some(
           (r) => r.key === "inspection_sheet_sent",
         ),
+        src.followDays,
       );
       if (p.length) stored.p = p;
     }
@@ -1005,6 +1010,7 @@ async function flowsOf(src: Sources) {
         sampleOrder: reqs.find((r) => r.key === "sample_order") ?? null,
         lpco: lpco.has(order.id),
         bookingHeld: bookingHeld.has(order.id),
+        followDays: src.followDays,
         milestones: src.milestoneRows.get(order.id) ?? [],
         sealArt: sealArtApplies(
           order,

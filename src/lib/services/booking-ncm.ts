@@ -489,6 +489,8 @@ export interface NcmWorkItem {
 export interface NcmWorkGroup {
   key: string;
   items: NcmWorkItem[];
+  /** Desde quando o grupo espera: o envio do item mais antigo. */
+  sinceAt: string | null;
 }
 
 /**
@@ -549,6 +551,11 @@ export async function pendingNcmGroups(user: User): Promise<NcmWorkGroup[]> {
       items: list.sort((a, b) =>
         (a.description ?? "").localeCompare(b.description ?? ""),
       ),
+      sinceAt:
+        list
+          .map((i) => i.requestedAt)
+          .filter((d): d is string => !!d)
+          .sort()[0] ?? null,
     }))
     .sort(
       (a, b) => b.items.length - a.items.length || a.key.localeCompare(b.key),

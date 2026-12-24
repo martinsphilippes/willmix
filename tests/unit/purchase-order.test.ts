@@ -2364,7 +2364,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     let room = (await sf.showroomView(admin, fresh))!;
     expect(room.canReceive).toBe(true);
     expect(room.lines.map((l) => l.expected)).toEqual([12, 12]);
-    expect((await sf.showroomTasks(admin)).map((o) => o.id)).toContain(
+    expect((await sf.showroomTasks(admin)).map((x) => x.order.id)).toContain(
       order.id,
     );
     // Menu: a pendência do show room conta em Vendas → Amostras.
@@ -2405,9 +2405,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     room = (await sf.showroomView(admin, fresh))!;
     expect(room.receipt).toMatchObject({ divergent: true });
     expect(room.canReceive).toBe(false);
-    expect((await sf.showroomTasks(admin)).map((o) => o.id)).not.toContain(
-      order.id,
-    );
+    expect(
+      (await sf.showroomTasks(admin)).map((x) => x.order.id),
+    ).not.toContain(order.id);
     const [receivedStep] = await store.list("import_steps", {
       filter: { orderId: order.id, key: "samples_brazil_received" },
     });

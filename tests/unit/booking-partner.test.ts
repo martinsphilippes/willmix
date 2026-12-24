@@ -162,6 +162,8 @@ describe("tela Booking do Trading", () => {
         // Quanto das atividades da linha já foi feito (dono, 24/12/2026).
         "completion",
         "createdAt",
+        // O prazo da atividade do book (dono, 24/12/2026).
+        "dueAt",
         "exwValue",
         // Nomes do Supplier e da Factory pelo cadastro (dono, 07/12/2026).
         "factoryName",

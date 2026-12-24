@@ -6,6 +6,7 @@ import {
   type BookingLotStatus,
   type Party,
 } from "@/lib/db/schema";
+import type { ReactNode } from "react";
 import { parseNumberInput } from "@/lib/number-input";
 import type { StepTouchPlain } from "@/components/step-touch-plain";
 import type { Completion } from "@/lib/completion";
@@ -722,8 +723,13 @@ export interface BookingLotRow {
   workedText: string;
   /** Com quem está o book (trava); vazio = livre. */
   holder: string;
-  /** Na lista do fornecedor: de quem é a vez e o prazo, já no idioma dele. */
-  turn?: { party: TurnParty; you: boolean; text: string; sla: string } | null;
+  /** Na lista do fornecedor: de quem é a vez, já no idioma dele. */
+  turn?: { party: TurnParty; you: boolean; text: string } | null;
+  /**
+   * O prazo da atividade do book sem trava (`bookDueAt`; dono, 24/12/2026),
+   * já desenhado no servidor; travado, vale o relógio da trava.
+   */
+  due?: { state: string; node: ReactNode } | null;
   /** A trava: id, se é de quem vê, se é do tipo de item, há quanto tempo e o prazo. */
   lockId: string | null;
   lockMine: boolean;

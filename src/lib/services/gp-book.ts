@@ -735,6 +735,8 @@ export interface GpSamplingView {
   files: { documentId: string; fileName: string; kind: "photo" | "video" }[];
   note: string | null;
   canReview: boolean;
+  /** Quando o fornecedor enviou (o prazo de quem valida). */
+  submittedAt: string | null;
 }
 
 /** Inspeção de um pedido nascido do book, para o GP validar. */
@@ -744,6 +746,8 @@ export interface GpInspectionView {
   submitted: number;
   approved: number;
   total: number;
+  /** Quando o relatório mais antigo por validar foi enviado. */
+  submittedAt: string | null;
 }
 
 /**
@@ -761,6 +765,8 @@ export interface GpSampleReviewView {
   files: { documentId: string; label: string; kind: "photo" | "file" }[];
   note: string | null;
   canReview: boolean;
+  /** Quando a última foto foi enviada (o prazo de quem aprova). */
+  submittedAt: string | null;
 }
 
 export interface GpBookView {
@@ -868,6 +874,7 @@ async function samplingViews(
           })),
         note: last?.text ?? null,
         canReview: samplingCanReview(s),
+        submittedAt: s.submittedAt ?? null,
       },
     ];
   });
@@ -888,13 +895,19 @@ async function inspectionViews(
   return orders.flatMap((order) => {
     const own = sheets.filter((s) => s.orderId === order.id);
     if (!own.length) return [];
+    const waiting = own.filter((s) => sheetStatusOf(s) === "submitted");
     return [
       {
         orderId: order.id,
         orderNumber: order.number,
-        submitted: own.filter((s) => sheetStatusOf(s) === "submitted").length,
+        submitted: waiting.length,
         approved: own.filter((s) => s.status === "approved").length,
         total: items.filter((i) => i.orderId === order.id).length,
+        submittedAt:
+          waiting
+            .map((s) => s.submittedAt)
+            .filter((d): d is string => !!d)
+            .sort()[0] ?? null,
       },
     ];
   });
@@ -956,6 +969,12 @@ async function sampleReviewViews(
               })),
             note: review.status === "rejected" ? review.note : null,
             canReview: ready && review.status !== "done" && !review.held,
+            submittedAt:
+              sent
+                .map((r) => r.submittedAt)
+                .filter((d): d is string => !!d)
+                .sort()
+                .at(-1) ?? null,
           },
         ];
       });

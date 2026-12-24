@@ -4,6 +4,7 @@
 
 - Configurações (dono, 02/12/2026): a tela `/app/settings` em abas por assunto (Book e consulta, Encomendas e vendas, Pedido e produção, Entrega e containers, Preços e fiscal, IA e marketing, Acesso e manutenção) com o `TabBar` da ficha do produto, um formulário só e um Salvar numa barra fixa (`saveSettingsAction` não mudou; `TabInvalidOpener` abre a aba do campo inválido); Formas de pagamento virou item de Cadastros (desde 03/12/2026, **Condições de pagamento**, `/app/payment-conditions`: as condições do Sankhya com parcelas, alçada, juros e "Venda TS", a única fonte da forma de pagamento do cliente; docs/CUSTOMER_PAYMENT.md, seção 9) e a Integração Sankhya, item próprio do rodapé do menu, abaixo de Configurações (`navFor`, `navFooterFor`, `OWN_LINK_SUBPAGES`), nos endereços de sempre. Campo novo das Configurações entra na aba do assunto dele; no E2E, `openSettingsTab` abre a aba antes de mexer no campo.
 
+- **Prazo de cada atividade** (dono, 24/12/2026): grupo no fim das abas Book e Pre-order, Trade Sales e vendas, Pedido e produção e Entrega e containers, com um campo por atividade (`activityDueDays`, `ActivityDueGroup`); vazio volta ao padrão. A regra está em docs/SLA_PANEL.md. Atividade nova entra em `ACTIVITY_DUES` (`src/lib/activity-due.ts`) e o campo aparece sozinho na aba dela.
 - **Carga de teste** (dono, 23/12/2026): botão no alto das Configurações, `/app/settings/test-seed`, só o administrador (docs/CARGA_TESTE.md).
 
 <!-- fim da regra -->

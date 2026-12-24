@@ -9,6 +9,7 @@
 - **Os trabalhos ficam no passo Artwork** (dono, 23/12/2026): a tela à parte do bolsão saiu. A aba **Pendências** de `/app/flow/order/art` tem uma tabela só com o que está com a agência e o que espera no bolsão: a origem (**Pedido** ou **Atualização de produto**), com quem está, o que fazer, artes feitas, fotos comerciais, prazo e postergação, com "Iniciar trabalho" e "Abrir o trabalho" na linha. O histórico fica em "Todos no passo". O número da aba é o mesmo do balão do menu. A agência não tem mais "Pedidos" no menu.
 - **Com o trabalho iniciado, a agência vê o que já temos do produto** (dono, 23/12/2026): dados (códigos, medidas da peça, da embalagem e da caixa, material, cores, selo) e as fotos e vídeos de todas as etapas, por tipo, na tela em que ela envia o Artwork e a foto comercial. Nunca o preço, o fornecedor, as conversas nem as ocorrências. Detalhe na seção "Telas".
 - **A foto comercial é do Artwork e conta no mesmo prazo** (dono, 23/12/2026): ela é feita nesta etapa, muito antes da produção, ou fora do fluxo, na atualização de um produto. O trabalho só termina com as artes **e** a foto comercial de cada produto; até lá, o login não inicia outro. Vencido o prazo sem a foto, o pedido volta ao bolsão. Detalhe na seção "Artwork e foto comercial, um trabalho só".
+- **No bolsão também há prazo: o de iniciar** (dono, 24/12/2026): 2 dias por padrão desde que o trabalho entrou ou voltou ao bolsão, em Configurações → "Prazo de cada atividade" (docs/SLA_PANEL.md). Vencido, a linha aparece atrasada; nada muda de dono.
 
 <!-- fim da regra -->
 

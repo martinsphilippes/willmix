@@ -191,6 +191,8 @@ export interface PurchaseProgress {
     status: PurchaseDecisionStatus;
     choice: PurchaseDecisionChoice;
     orderId: string | null;
+    /** Prazo de aprovar ou de gerar o pedido (a atividade nas Configurações). */
+    dueAt?: string | null;
   } | null;
   /**
    * Cotação de compra da estratégia: a situação e, aberta, a fase pelas
@@ -206,6 +208,8 @@ export interface PurchaseProgress {
      * prazo dele, o mesmo da pendência de cada um (dono, 19/11/2026).
      */
     invites?: { supplierId: string; dueAt: string }[];
+    /** Encerrada: o prazo de o Comprador escolher ou decidir a sem resposta. */
+    dueAt?: string | null;
   } | null;
   /**
    * Solicitações ao fornecedor nascidas da vencedora: a situação, de quem é
@@ -223,8 +227,10 @@ export interface PurchaseProgress {
     supplierId?: string | null;
     /** Prazo da negociação (o SLA das pendências de responder e de decidir). */
     negotiationDueAt?: string | null;
-    /** Prazo da amostragem com o fornecedor (o da pendência dele). */
+    /** Prazo da amostragem de quem está com a vez: enviar ou validar. */
     samplingDueAt?: string | null;
+    /** Aprovada, sem nada a esperar: o prazo de criar o pedido. */
+    orderDueAt?: string | null;
   }[];
 }
 

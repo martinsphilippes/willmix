@@ -223,6 +223,12 @@ export const DEFAULT_SETTINGS = {
    */
   milestoneDueDays: null as Record<string, number> | null,
   /**
+   * Prazo de cada atividade e pendência sem prazo próprio, em dias (dono,
+   * 24/12/2026; docs/SLA_PANEL.md): por chave de `ACTIVITY_DUES`
+   * (src/lib/activity-due.ts), na aba do assunto; vazio volta ao padrão.
+   */
+  activityDueDays: null as Record<string, number> | null,
+  /**
    * Início da produção: dias depois do contrato assinado (documento do pedido
    * com as duas assinaturas). A data entra sozinha na programação de compra
    * e no acompanhamento da produção; ninguém digita.

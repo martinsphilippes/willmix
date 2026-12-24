@@ -3175,8 +3175,10 @@ export interface EtdRequest {
 }
 
 export interface ProductionFollowup {
-  /** Dia do follow (5, 15 ou 25 dias do início da produção). */
+  /** Qual dos três follows: 5, 15 ou 25 (`FOLLOWUP_DAYS`), o identificador. */
   day: number;
+  /** Dias do início da produção em que ele valia (Configurações) ao registrar. */
+  days?: number;
   status: FollowupStatus;
   note: string | null;
   at: string;

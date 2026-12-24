@@ -19,9 +19,12 @@ import {
 } from "@/lib/services/supplier-request-negotiation";
 import { finishedLate, groupRequests } from "@/lib/supplier-requests";
 import {
+  samplingOf,
+  samplingStepDueAt,
   supplierRequestStepHref,
   supplierRequestTurn,
 } from "@/lib/supplier-request-sampling";
+import { activityDays } from "@/lib/services/activity-due";
 import { dictionaries } from "@/i18n/dictionaries";
 import { StatusLink } from "@/components/status-link";
 import { SUPPLIER_REQUEST_STATUSES } from "@/lib/db/schema";
@@ -62,6 +65,7 @@ import {
 import { getStore, type PurchaseQuote } from "@/lib/db";
 import {
   quoteRunningDue,
+  quoteTurnDueAt,
   quoteState,
   sweepQuotes,
 } from "@/lib/services/purchase-quote";
@@ -233,6 +237,11 @@ export default async function SupplierRequestsPage({
   const closedRequests = allRequests.filter((list) => requestClosed(list));
   const openRequests = allRequests.filter((list) => !requestClosed(list));
   const requests = closedTab ? closedRequests : openRequests;
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const [samplingDays, days] = await Promise.all([
+    samplingSlaDays(),
+    activityDays(),
+  ]);
   // Vez (dono, 24/11/2026): quem age em cada linha, a mesma peça da tabela
   // da cotação, e o login de quem envia à vista para o administrador. Só a
   // Wellmix; cada fornecedor com o seu tipo (Trading aparece como Trading).
@@ -242,7 +251,7 @@ export default async function SupplierRequestsPage({
   const responsible = wellmix
     ? await supplierRequestResponsibles(user, requests.flat(), {
         slaMinutes,
-        samplingDays: await samplingSlaDays(),
+        samplingDays,
         tradingOf: (id) => supplierType.get(id) === "trading",
         translate: (key) => t(key as DictionaryKey),
       })
@@ -597,6 +606,9 @@ export default async function SupplierRequestsPage({
                 const state = quoteState(q, mine, now);
                 const withSupplier = state === "open" || state === "proposal";
                 const due = withSupplier ? quoteRunningDue(mine, now) : null;
+                const wellmixDue = withSupplier
+                  ? null
+                  : quoteTurnDueAt(q, mine, now, days);
                 const names = mine.map(
                   (r) =>
                     quoteSuppliers.find((p) => p.id === r.supplierId)?.name ??
@@ -704,7 +716,7 @@ export default async function SupplierRequestsPage({
                       {due ? (
                         <QuoteDeadline t={t} dueAt={due} now={now} />
                       ) : turn ? (
-                        <SlaText t={t} dueAt={null} />
+                        <SlaText t={t} dueAt={wellmixDue} now={now} />
                       ) : (
                         "—"
                       )}
@@ -761,6 +773,14 @@ export default async function SupplierRequestsPage({
                 // (dono, 24/11/2026): "Validar a amostragem" abre o quadro
                 // da amostragem dele, como a pendência.
                 const turnProduct = turn ? products[steps.indexOf(turn)] : null;
+                // Depois da negociação, o prazo da amostragem.
+                const turnDueAt = turnProduct
+                  ? samplingStepDueAt(
+                      samplingOf(turnProduct),
+                      samplingDays,
+                      days,
+                    )
+                  : null;
                 const turnAction =
                   turn && turnProduct ? (
                     <Link
@@ -1075,7 +1095,7 @@ export default async function SupplierRequestsPage({
                       {sla ? (
                         <SlaBadge sla={sla} t={t} />
                       ) : turn ? (
-                        <SlaText t={t} dueAt={null} />
+                        <SlaText t={t} dueAt={turnDueAt} now={now} />
                       ) : (
                         "—"
                       )}

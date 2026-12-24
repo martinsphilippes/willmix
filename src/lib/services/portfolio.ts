@@ -1,5 +1,6 @@
 import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
+import { activityDaysOf } from "@/lib/activity-due";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   ATTENDANCE_CHANNELS,
@@ -43,8 +44,6 @@ export class PortfolioError extends Error {}
 export const LINK_DAYS = 14;
 /** Janela de "vence em breve" antes do prazo. */
 export const DUE_SOON_DAYS = 7;
-/** Dias sem resposta do cliente até a pendência de cobrar a confirmação. */
-export const CONFIRM_REMINDER_DAYS = 3;
 /** Atendimento registrado com data até quantos dias atrás. */
 export const MAX_BACKDATE_DAYS = 60;
 /** Fotos ou arquivos por atendimento. */
@@ -235,6 +234,8 @@ interface Context {
   activeIds: Set<string>;
   sellerUsers: Map<string, string>;
   slaDays: number;
+  /** Dias sem resposta do cliente até a pendência de cobrar a confirmação. */
+  confirmDays: number;
 }
 
 async function context(): Promise<Context> {
@@ -255,6 +256,7 @@ async function context(): Promise<Context> {
     activeIds: new Set(active.map((u) => u.id)),
     sellerUsers,
     slaDays: settings.attendanceSlaDays,
+    confirmDays: activityDaysOf(settings).attendance_confirm,
   };
 }
 
@@ -1216,7 +1218,7 @@ export async function portfolioTaskDrafts(
   for (const a of attendances) {
     if (a.status !== "pending_customer") continue;
     const since = brasiliaDay(a.createdAt);
-    const dueAt = addDays(since, CONFIRM_REMINDER_DAYS);
+    const dueAt = addDays(since, ctx.confirmDays);
     if (dueAt > today) continue;
     const customer = names.get(a.customerId) ?? "—";
     drafts.push({

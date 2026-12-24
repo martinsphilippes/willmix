@@ -15,6 +15,7 @@ import {
   type Person,
   type Responsible,
 } from "@/lib/request-responsible";
+import { activityDaysOf } from "@/lib/activity-due";
 import { kindGate } from "@/lib/task-owner";
 import type { PurchaseProgress } from "@/lib/services/request-list";
 
@@ -131,7 +132,12 @@ describe("prazo da ação (o mesmo da pendência)", () => {
       },
     ],
   };
-  const request = { deadline: "2026-11-24" };
+  const request = {
+    deadline: "2026-11-24",
+    createdAt: "2026-11-18T12:00:00Z",
+    strategySentAt: "2026-11-19T12:00:00Z",
+  };
+  const days = activityDaysOf({ activityDueDays: { customer_confirm: 5 } });
 
   it("cotação: o convite que vence antes; cada parceiro com o prazo dele", () => {
     expect(stepPartners("quote_answer", purchase)).toEqual([
@@ -139,37 +145,83 @@ describe("prazo da ação (o mesmo da pendência)", () => {
       { supplierId: "s2", dueAt: "2026-11-19T18:00:00Z" },
     ]);
     expect(
-      stepDue({ key: "quote_answer", who: "supplier" }, request, purchase),
+      stepDue(
+        { key: "quote_answer", who: "supplier" },
+        request,
+        purchase,
+        days,
+      ),
     ).toEqual({ at: "2026-11-19T18:00:00Z", day: false });
   });
 
-  it("negociação e amostragem: os SLA das pendências; o resto, o prazo da solicitação", () => {
+  it("negociação e amostragem: os SLA das pendências; pedido: o marco", () => {
+    const due = (
+      step: Parameters<typeof stepDue>[0],
+      progress: PurchaseProgress | null = purchase,
+    ) => stepDue(step, request, progress, days);
+    expect(due({ key: "supplier_decide", who: "wellmix" })).toEqual({
+      at: "2026-11-21T12:00:00Z",
+      day: false,
+    });
+    expect(due({ key: "sampling_send", who: "supplier" })).toEqual({
+      at: "2026-11-30T12:00:00Z",
+      day: false,
+    });
     expect(
-      stepDue({ key: "supplier_decide", who: "wellmix" }, request, purchase),
-    ).toEqual({ at: "2026-11-21T12:00:00Z", day: false });
-    expect(
-      stepDue({ key: "sampling_send", who: "supplier" }, request, purchase),
-    ).toEqual({ at: "2026-11-30T12:00:00Z", day: false });
-    expect(stepDue({ key: "confirm", who: "customer" }, request, null)).toEqual(
-      {
-        at: "2026-11-24",
-        day: true,
-      },
-    );
-    expect(stepDue({ key: "strategy", who: "wellmix" }, request, null)).toEqual(
-      {
-        at: "2026-11-24",
-        day: true,
-      },
-    );
-    expect(
-      stepDue(
+      due(
         { key: "order", who: "supplier", dueAt: "2026-12-01T00:00:00Z" },
-        request,
         null,
       ),
     ).toEqual({ at: "2026-12-01", day: true });
-    expect(stepDue({ key: "none", who: null }, request, null)).toBeNull();
+    // A nova segue o prazo de resposta da solicitação.
+    expect(due({ key: "new", who: "wellmix" }, null)).toEqual({
+      at: "2026-11-24",
+      day: true,
+    });
+    expect(due({ key: "none", who: null }, null)).toBeNull();
+  });
+
+  it("toda atividade tem prazo configurável (dono, 24/12/2026)", () => {
+    const due = (
+      key: Parameters<typeof stepDue>[0]["key"],
+      progress: PurchaseProgress | null = null,
+    ) => stepDue({ key, who: "wellmix" }, request, progress, days);
+    // Confirmar: 5 dias nas Configurações, desde a criação.
+    expect(due("confirm")).toEqual({ at: "2026-11-23", day: true });
+    // Sem nada nas Configurações, o padrão: 1 dia e 2 dias.
+    expect(due("login")).toEqual({ at: "2026-11-19", day: true });
+    expect(due("strategy")).toEqual({ at: "2026-11-21", day: true });
+    const progress: PurchaseProgress = {
+      decision: {
+        status: "pending",
+        choice: "last_supplier",
+        orderId: null,
+        dueAt: "2026-11-22T12:00:00Z",
+      },
+      quote: {
+        status: "open",
+        phase: "choose",
+        dueAt: "2026-11-25T12:00:00Z",
+      },
+      supplierRequests: [
+        {
+          status: "approved",
+          negotiation: null,
+          sampling: "wellmix",
+          samplingDueAt: "2026-11-26T12:00:00Z",
+          orderDueAt: "2026-11-27T12:00:00Z",
+        },
+      ],
+    };
+    for (const [key, at] of [
+      ["strategy_approve", "2026-11-22"],
+      ["strategy_order", "2026-11-22"],
+      ["quote_choose", "2026-11-25"],
+      ["quote_empty", "2026-11-25"],
+      ["sampling_validate", "2026-11-26"],
+      ["purchase_order", "2026-11-27"],
+    ] as const)
+      expect(due(key, progress), key).toEqual({ at, day: true });
   });
 
   it("vencido: por dia, só no dia seguinte; por instante, na hora", () => {

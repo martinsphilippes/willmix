@@ -1,4 +1,5 @@
 import { quoteProductTerms } from "@/lib/quote-negotiation";
+import { activityDays } from "@/lib/services/activity-due";
 import Link from "next/link";
 import {
   can,
@@ -12,7 +13,7 @@ import { productNameText } from "@/i18n";
 import { getStore } from "@/lib/db";
 import { lastPurchases } from "@/lib/services/purchase-strategy";
 import {
-  quoteRunningDue,
+  quoteTurnDueAt,
   quoteState,
   responseState,
 } from "@/lib/services/purchase-quote";
@@ -241,8 +242,7 @@ export async function QuoteBoard({
       : stdState === "closed" || stdState === "empty"
         ? ("wellmix" as const)
         : null;
-  const stdDue =
-    stdTurn === "supplier" ? quoteRunningDue(responses, now) : null;
+  const stdDue = quoteTurnDueAt(quote, responses, now, await activityDays());
   const salePrice = (
     demand: (typeof demands)[number] | undefined,
     key: "ipi" | "ipiFreight",

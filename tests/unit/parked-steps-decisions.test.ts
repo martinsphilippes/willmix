@@ -75,7 +75,14 @@ describe("Produção: próximo acompanhamento", () => {
     expect(nextFollowupOf(track({ productionStartAt: null }))).toBeNull();
     expect(nextFollowupOf(track())).toEqual({
       day: 5,
+      days: 5,
       dueAt: "2026-12-06T00:00:00.000Z",
+    });
+    // Os dias mudam nas Configurações (dono, 24/12/2026); o follow é o mesmo.
+    expect(nextFollowupOf(track(), [8, 15, 25])).toEqual({
+      day: 5,
+      days: 8,
+      dueAt: "2026-12-09T00:00:00.000Z",
     });
     expect(
       nextFollowupOf(

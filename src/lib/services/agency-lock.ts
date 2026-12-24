@@ -418,6 +418,8 @@ export interface PoolOrderRow {
   ready: number;
   /** Artes feitas e o total do pedido. */
   art: { done: number; total: number };
+  /** Quando a última trava dele terminou; nulo: nunca saiu do bolsão. */
+  returnedAt: string | null;
   /** A agência de quem vê não pode travar até esta hora (venceu há < 24 h). */
   blockedUntil: string | null;
 }
@@ -618,6 +620,12 @@ export async function agencyPoolView(user: User): Promise<AgencyPoolView> {
           missingPhotos ||
           new Set(agencyWorkReady(requirements).map((r) => itemOf(r.key))).size,
         art: artProgress(requirements),
+        returnedAt:
+          locks
+            .filter((l) => l.orderId === order.id)
+            .map((l) => l.endedAt ?? "")
+            .sort()
+            .at(-1) || null,
         blockedUntil: lockAgency
           ? relockBlockedUntil(locks, lockAgency, order.id, now)
           : null,

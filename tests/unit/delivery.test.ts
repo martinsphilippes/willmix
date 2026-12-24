@@ -158,7 +158,7 @@ describe("entrega", () => {
       sealIntact: "yes",
       checklist: ["seal_matches", "container_ok"],
     });
-    expect((await rec.qualityTasks(quality)).map((o) => o.id)).toContain(
+    expect((await rec.qualityTasks(quality)).map((x) => x.order.id)).toContain(
       order.id,
     );
     // Menu: a pendência da qualidade conta na Entrega → Armazenagem.
@@ -194,9 +194,9 @@ describe("entrega", () => {
     const row = (await rec.getReceiving(order.id))!;
     expect(row).toMatchObject({ qualityResult: "ok" });
     expect(row.storedAt).toBeTruthy();
-    expect((await rec.qualityTasks(quality)).map((o) => o.id)).not.toContain(
-      order.id,
-    );
+    expect(
+      (await rec.qualityTasks(quality)).map((x) => x.order.id),
+    ).not.toContain(order.id);
   });
 
   it("contagem por unidade ou por caixas (caixas × caixa master do cadastro)", async () => {

@@ -14,12 +14,13 @@ import {
   type PurchaseDecision,
   type PurchaseQuote,
   type Request,
+  type PurchaseStrategySend,
   type StrategySendLine,
 } from "@/lib/db";
 import { completion, type Completion } from "@/lib/completion";
 import { quoteCompletion } from "@/lib/inquiry-completion";
 import type { TurnParty } from "@/lib/turn";
-import { quoteRunningDue, quoteState } from "@/lib/services/purchase-quote";
+import { quoteState, quoteTurnDueAt } from "@/lib/services/purchase-quote";
 import { orderHeadText } from "@/components/order-standard-cells";
 import {
   CompletionBar,
@@ -27,10 +28,13 @@ import {
   TurnBadge,
 } from "@/components/situation-cells";
 import { listByIds } from "@/lib/db/lookup";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "@/lib/services/activity-due";
 import {
   canApproveStrategy,
   canChooseStrategy,
   canCloseStrategy,
+  demandSinceAt,
   openDecisions,
   recentStrategySends,
   strategyBoard,
@@ -220,6 +224,8 @@ export default async function PurchaseStrategyPage({
         ])
       : [[], [], [], []];
   const renderedAt = new Date();
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const days = await activityDays();
   /* Com quem está, prazo e completude (dono, 24/12/2026;
      docs/ORDER_TABLES.md), iguais nas abas da Estratégia. */
   const situationHeads = [
@@ -237,19 +243,43 @@ export default async function PurchaseStrategyPage({
     party ? <SlaText key="sla" t={t} dueAt={dueAt} exact={exact} /> : "—",
     <CompletionBar key="done" c={done} />,
   ];
+  /** Esperando a escolha da Wellmix, desde a demanda mais antiga da linha. */
+  const waitingCells = (
+    demands: readonly Parameters<typeof demandSinceAt>[0][],
+  ): ReactNode[] =>
+    situationCells(
+      "wellmix",
+      activityDueAt(
+        "purchase_strategy",
+        demands.map(demandSinceAt).sort()[0] ?? null,
+        days,
+      ),
+      completion(0, 1),
+    );
   /** O pedido direto: escolhido, aprovado pela Diretoria e com o pedido. */
   const directCells = (
-    d: Pick<PurchaseDecision, "status" | "orderId">,
+    d: Pick<PurchaseDecision, "status" | "orderId" | "chosenAt" | "approvedAt">,
   ): ReactNode[] =>
     d.orderId || d.status === "rejected"
       ? situationCells(null, null, completion(3, 3))
-      : situationCells(
-          "wellmix",
-          null,
-          completion(d.status === "pending" ? 1 : 2, 3),
-        );
+      : d.status === "pending"
+        ? situationCells(
+            "wellmix",
+            activityDueAt("purchase_strategy_approve", d.chosenAt, days),
+            completion(1, 3),
+          )
+        : situationCells(
+            "wellmix",
+            activityDueAt(
+              "purchase_strategy_order",
+              d.approvedAt ?? d.chosenAt,
+              days,
+            ),
+            completion(2, 3),
+          );
   /** Na aba Enviadas: a cotação com os fornecedores ou a estratégia direta. */
   const sentSituation = (
+    send: Pick<PurchaseStrategySend, "lastRunAt">,
     line: StrategySendLine,
     quote: PurchaseQuote | null,
   ): ReactNode[] => {
@@ -258,17 +288,21 @@ export default async function PurchaseStrategyPage({
       // Sem cotação nem pedido direto, a linha não saiu: tentar de novo.
       return direct
         ? directCells(direct)
-        : situationCells("wellmix", null, completion(0, 1));
+        : situationCells(
+            "wellmix",
+            activityDueAt("purchase_strategy_send", send.lastRunAt, days),
+            completion(0, 1),
+          );
     }
     const mine = sentResponses.filter((r) => r.quoteId === quote.id);
     const state = quoteState(quote, mine, renderedAt);
     const asking = state === "open" || state === "proposal";
-    const waiting = asking || ["closed", "empty", "placing"].includes(state);
+    const waiting = asking || state === "closed" || state === "empty";
     return situationCells(
       asking ? "supplier" : waiting ? "wellmix" : null,
-      asking ? quoteRunningDue(mine, renderedAt) : null,
+      quoteTurnDueAt(quote, mine, renderedAt, days),
       quoteCompletion(quote, mine),
-      true,
+      asking,
     );
   };
   const decisionDemandIds = decisions.flatMap((d) => d.demandIds);
@@ -1285,7 +1319,9 @@ export default async function PurchaseStrategyPage({
             touchOf={(row) => firstTouch(row.subjectIds.map(touchOf))}
             situation={{
               heads: situationHeads,
-              cells: situationCells("wellmix", null, completion(0, 1)),
+              cells: Object.fromEntries(
+                blocks.map((b) => [b.key, waitingCells(b.demands)]),
+              ),
             }}
           />
           {board.groups.length ? (
@@ -1318,7 +1354,16 @@ export default async function PurchaseStrategyPage({
                   // A solicitação espera a escolha da Wellmix.
                   situation: {
                     heads: situationHeads,
-                    cells: situationCells("wellmix", null, completion(0, 1)),
+                    cells: Object.fromEntries(
+                      board.groups.map((g) => [
+                        g.key,
+                        waitingCells(
+                          board.lines
+                            .filter((l) => g.demandIds.includes(l.demand.id))
+                            .map((l) => l.demand),
+                        ),
+                      ]),
+                    ),
                   },
                 }}
                 lines={lines}
@@ -1556,11 +1601,13 @@ export default async function PurchaseStrategyPage({
                         {t("strategy.sends.one", { n: send.number })}
                       </Link>
                     </Td>
-                    {sentSituation(line, quote ?? null).map((value, i) => (
-                      <Td key={`s${i}`} className="whitespace-nowrap">
-                        {value}
-                      </Td>
-                    ))}
+                    {sentSituation(send, line, quote ?? null).map(
+                      (value, i) => (
+                        <Td key={`s${i}`} className="whitespace-nowrap">
+                          {value}
+                        </Td>
+                      ),
+                    )}
                     {touchCells(touchOf(send.id)).map((value, i) => (
                       <Td key={i} className="whitespace-nowrap">
                         {value}

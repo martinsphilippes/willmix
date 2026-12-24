@@ -745,6 +745,11 @@ export const canChooseStrategy = (user: User) =>
 export const canApproveStrategy = (user: User) =>
   isWellmix(user) && can(user, "purchaseStrategy.approve");
 
+/** Desde quando a demanda espera a estratégia: a entrada na fila. */
+export const demandSinceAt = (
+  r: Pick<Request, "strategySentAt" | "createdAt">,
+): string => r.strategySentAt ?? r.createdAt;
+
 /**
  * Pendências da estratégia de compra (passo Estratégia de compra do menu):
  * cada demanda esperando a escolha (Comprador), cada estratégia esperando a
@@ -768,6 +773,8 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
     text: TaskText;
     link: string;
     dueAt: string | null;
+    /** Desde quando espera: de onde conta o prazo das Configurações. */
+    sinceAt: string | null;
     customerId?: string | null;
     ownerUserId?: string | null;
   };
@@ -801,6 +808,8 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
       },
       link: blockHref(b.key),
       dueAt: null,
+      // O bloco espera desde a demanda mais antiga dele.
+      sinceAt: b.demands.map(demandSinceAt).sort()[0] ?? null,
     }),
   );
   for (const r of waiting.filter((d) => !isBlockDemand(d)))
@@ -818,6 +827,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
         },
         link: "/app/purchase-strategy",
         dueAt: null,
+        sinceAt: demandSinceAt(r),
         customerId: r.customerId,
         ownerUserId: r.ownerUserId ?? null,
       }),
@@ -855,6 +865,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
           },
           link: `/app/purchase-strategy?tab=open#decision-${d.id}`,
           dueAt: null,
+          sinceAt: d.chosenAt,
         }),
       );
     else if (d.choice === "last_supplier" && !d.orderId)
@@ -868,6 +879,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
           },
           link: `/app/purchase-strategy?tab=open#decision-${d.id}`,
           dueAt: null,
+          sinceAt: d.approvedAt ?? d.chosenAt,
         }),
       );
   }
@@ -884,6 +896,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
         },
         link: `/app/purchase-strategy/sends/${send.id}`,
         dueAt: null,
+        sinceAt: send.lastRunAt,
         // Envio automático (cliente confirmou): de quem escolhe a estratégia.
         ownerUserId:
           send.createdByUserId === AUTO_ACTOR_ID ? null : send.createdByUserId,

@@ -1,4 +1,5 @@
 import type { Order, ProductionTrack, Requirement } from "@/lib/db/schema";
+import { ACTIVITY_DUES } from "@/lib/activity-due";
 import { isLeadTimeKey } from "@/lib/purchase-lanes";
 
 /*
@@ -7,12 +8,9 @@ import { isLeadTimeKey } from "@/lib/purchase-lanes";
  * - início da produção = dia do pagamento do sinal + 1;
  * - ETD = início + prazo de produção declarado pelo fornecedor na Embalagem
  *   (o maior entre os produtos do pedido);
- * - prazo da inspeção = início + 7 dias.
+ * - prazo da inspeção = início + os dias das Configurações (padrão, 7).
  * O Supplier só dá ciência de que a produção começou. Regras puras.
  */
-
-/** Dias do início da produção até o prazo da inspeção. */
-export const INSPECTION_DUE_DAYS = 7;
 
 /** Dias do pagamento do sinal até o início da produção. */
 export const PRODUCTION_START_AFTER_PAYMENT_DAYS = 1;
@@ -88,7 +86,8 @@ export const autoEtdOf = (
 ): string | null =>
   startAt && leadDays !== null ? addDaysIso(startAt, leadDays) : null;
 
-/** Prazo da inspeção: início da produção + 7 dias. */
+/** Prazo da inspeção: início da produção + os dias das Configurações. */
 export const inspectionDueOf = (
   startAt: string | null | undefined,
-): string | null => (startAt ? addDaysIso(startAt, INSPECTION_DUE_DAYS) : null);
+  days: number = ACTIVITY_DUES.inspection_due.days,
+): string | null => (startAt ? addDaysIso(startAt, days) : null);

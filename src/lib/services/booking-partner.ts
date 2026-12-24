@@ -23,8 +23,10 @@ import {
   itemsWithoutVideo,
   type BookingItemField,
 } from "@/lib/booking-lots";
+import { bookDueAt } from "@/lib/activity-due";
 import { completion, type Completion } from "@/lib/completion";
 import { listByIds } from "@/lib/db/lookup";
+import { activityDays } from "./activity-due";
 import { audit } from "./audit";
 import type { BookingBulkResult } from "./booking-lots";
 import type { SheetSource } from "./product-sheet-import";
@@ -119,6 +121,8 @@ export type PartnerBookingLot = Pick<
   | "itemCount"
   | "createdAt"
 > & {
+  /** O prazo da atividade do book (dono, 24/12/2026); só na lista. */
+  dueAt?: string | null;
   /** Loja/Fábrica e Tipo de item informados na importação (dono, 23/11/2026). */
   storeNumber: string | null;
   supplierName: string | null;
@@ -304,11 +308,13 @@ export async function listPartnerBookingLots(
     : [];
   const nameOf = (id: string | null | undefined) =>
     (id && parties.find((p) => p.id === id)?.name) || null;
+  const days = await activityDays();
   const withShare = (lot: BookingLot): PartnerBookingLot => {
     const s = share.get(lot.id) ?? { worked: 0, total: 0 };
     return gpMasked(
       {
         ...lotView(lot),
+        dueAt: bookDueAt(lot, days),
         partnerName: nameOf(lot.partnerId),
         factoryName: nameOf(lot.supplierId),
         worked: {

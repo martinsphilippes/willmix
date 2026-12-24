@@ -662,7 +662,9 @@ export async function concludeQuality(
  * conferência da qualidade por concluir (lê os recebimentos e os pedidos
  * deles por id).
  */
-export async function qualityTasks(user: User): Promise<Order[]> {
+export async function qualityTasks(
+  user: User,
+): Promise<{ order: Order; sinceAt: string }[]> {
   if (!(await canDoQuality(user))) return [];
   const rows = await getStore()
     .list("receivings")
@@ -674,5 +676,11 @@ export async function qualityTasks(user: User): Promise<Order[]> {
   const orders = await getStore().list("orders", {
     filter: { id: open.map((r) => r.orderId) },
   });
-  return orders.filter((o) => o.status !== "CANCELLED" && !o.held);
+  // Desde a última gravação da descarga (o checklist).
+  return orders
+    .filter((o) => o.status !== "CANCELLED" && !o.held)
+    .map((order) => ({
+      order,
+      sinceAt: open.find((r) => r.orderId === order.id)!.updatedAt,
+    }));
 }

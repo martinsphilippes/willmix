@@ -21,6 +21,7 @@ import {
   type SkuInspectionResult,
 } from "@/lib/db/schema";
 import { ForbiddenError, isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { followupDays } from "./activity-due";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 import { isSchemaMissing } from "@/lib/db/errors";
@@ -35,8 +36,8 @@ import {
  * - fornecedor fábrica ou trade (trade: informar a fábrica, onde se inspeciona);
  * - início da produção e o primeiro ETD; a mudança do ETD é pedida e a
  *   Diretoria de compras aprova (src/lib/services/etd-change.ts);
- * - follow aos 5, 15 e 25 dias do início (pendência da Wellmix); atraso avisa
- *   o analista e o planner;
+ * - follow aos 5, 15 e 25 dias do início, dias das Configurações (pendência
+ *   da Wellmix); atraso avisa o analista e o planner;
  * - inspeção agendada (o fornecedor é avisado) e resultado por SKU: reprovado
  *   volta ao fornecedor, que diz o que corrigiu; a Wellmix inspeciona de novo.
  */
@@ -379,31 +380,45 @@ export async function acknowledgeProductionStart(user: User, orderId: string) {
   return updated;
 }
 
+/** Os dias dos três acompanhamentos, das Configurações (`followupDaysOf`). */
+export type FollowupDays = readonly [number, number, number];
+
+export interface FollowupOpen {
+  /** Qual dos três: o número gravado no registro (5, 15 ou 25). */
+  day: number;
+  /** Dias do início da produção até ele, pelas Configurações. */
+  days: number;
+  dueAt: string;
+}
+
 /** Follows ainda não registrados, vencidos ou não (com a data de cada um). */
 export function followupsOpen(
   track: Pick<ProductionTrack, "productionStartAt" | "followups"> | null,
-): { day: number; dueAt: string }[] {
+  days: FollowupDays = FOLLOWUP_DAYS,
+): FollowupOpen[] {
   if (!track?.productionStartAt) return [];
   const start = Date.parse(track.productionStartAt);
   if (Number.isNaN(start)) return [];
   const done = new Set((track.followups ?? []).map((f) => f.day));
-  return FOLLOWUP_DAYS.filter((d) => !done.has(d)).map((d) => ({
-    day: d,
-    dueAt: new Date(start + d * DAY).toISOString(),
-  }));
+  return FOLLOWUP_DAYS.map((day, i) => ({
+    day,
+    days: days[i],
+    dueAt: new Date(start + days[i] * DAY).toISOString(),
+  })).filter((f) => !done.has(f.day));
 }
 
 /** Follows que já venceram e ainda não foram registrados. */
 export function followupsDue(
   track: Pick<ProductionTrack, "productionStartAt" | "followups"> | null,
   now = new Date(),
-): { day: number; dueAt: string }[] {
-  return followupsOpen(track).filter(
+  days: FollowupDays = FOLLOWUP_DAYS,
+): FollowupOpen[] {
+  return followupsOpen(track, days).filter(
     (f) => Date.parse(f.dueAt) <= now.getTime(),
   );
 }
 
-/** Wellmix registra o follow do dia (5, 15 ou 25). Atraso avisa o planner. */
+/** Wellmix registra o follow da vez (5, 15 ou 25). Atraso avisa o planner. */
 export async function recordFollowup(
   user: User,
   orderId: string,
@@ -425,6 +440,9 @@ export async function recordFollowup(
       ...(track.followups ?? []),
       {
         day: input.day,
+        days: (await followupDays())[
+          (FOLLOWUP_DAYS as readonly number[]).indexOf(input.day)
+        ],
         status: input.status,
         note: input.note?.trim() || null,
         at: new Date().toISOString(),
@@ -757,7 +775,9 @@ export interface ProductionView {
     photoId?: string | null;
     partnerPhotoId?: string | null;
   }[];
-  due: { day: number; dueAt: string }[];
+  /** Os acompanhamentos por registrar, com a data de cada um. */
+  followups: FollowupOpen[];
+  due: FollowupOpen[];
   /** A amostra não tem os acompanhamentos de 5, 15 e 25 dias. */
   noFollowups?: boolean;
   allApproved: boolean;
@@ -827,13 +847,15 @@ export async function productionView(order: Order): Promise<ProductionView> {
       ? { ...track, productionStartAt: start.at }
       : track;
   const { inspectionSheetGated } = await import("./inspection-sheet");
+  const days = await followupDays();
   return {
     sheetGated: await inspectionSheetGated(order.id).catch(() => false),
     track: shown,
     startAuto: start.auto ? { days: start.days, signed: !!start.at } : null,
     supplierFactory: await supplierFactory(order),
     items: view,
-    due: passesProduction(order) ? followupsDue(shown) : [],
+    followups: passesProduction(order) ? followupsOpen(shown, days) : [],
+    due: passesProduction(order) ? followupsDue(shown, new Date(), days) : [],
     noFollowups: !passesProduction(order),
     allApproved:
       view.length > 0 && view.every((v) => v.latest?.result === "approved"),
@@ -846,7 +868,7 @@ export interface ProductionTaskDraft {
   title: string;
   detail: string;
   dueAt: string | null;
-  /** Correção do fornecedor: desde quando o SKU está reprovado. */
+  /** Correção: a reprovação do SKU; nova inspeção: a correção dele. */
   sinceAt?: string | null;
 }
 
@@ -888,6 +910,7 @@ export async function productionTasks(
   const latest = [...latestByItem(rows).values()];
   const wellmix = isWellmix(user);
   const now = new Date();
+  const days = await followupDays();
   for (const order of live) {
     if (wellmix) {
       const track = tracks.find((t) => t.orderId === order.id) ?? null;
@@ -898,6 +921,7 @@ export async function productionTasks(
           track,
           mine,
           sheetOrders.has(order.id),
+          days,
         ),
         now,
       ))
@@ -955,15 +979,16 @@ export function wellmixProductionCandidates(
    * validação são pendências do relatório (linha devolvida e reenviada).
    */
   sheetGated = false,
+  days: FollowupDays = FOLLOWUP_DAYS,
 ): ProductionCandidate[] {
   const out: ProductionCandidate[] = [];
   // O acompanhamento é do pedido, não de cada inspeção dele nem da amostra.
   for (const f of order.splitOfOrderId || !passesProduction(order)
     ? []
-    : followupsOpen(track))
+    : followupsOpen(track, days))
     out.push({
       kind: "production_follow",
-      title: `Follow de ${f.day} dias: pedido #${order.number}`,
+      title: `Follow de ${f.days} dias: pedido #${order.number}`,
       detail: `ETD ${day(track?.etd ?? null)}`,
       dueAt: f.dueAt,
     });
@@ -976,6 +1001,11 @@ export function wellmixProductionCandidates(
       title: `Inspecionar de novo: pedido #${order.number}`,
       detail: `${fixed.length} SKU(s) corrigido(s) pelo fornecedor`,
       dueAt: track?.inspectionScheduledAt ?? null,
+      sinceAt:
+        fixed
+          .map((r) => r.supplierRespondedAt!)
+          .sort()
+          .at(0) ?? null,
     });
   return out;
 }

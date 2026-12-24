@@ -135,6 +135,8 @@ export interface OrderFlowInput {
    * está na Seleção de Booking, e não no Booking (dono, 23/12/2026).
    */
   bookingHeld?: boolean;
+  /** Os dias dos acompanhamentos da produção (`followupDays`). */
+  followDays?: readonly [number, number, number];
 }
 
 /**
@@ -207,22 +209,28 @@ const STORAGE_PARTS = ["seal", "photos", "checklist", "counts"] as const;
 const DAY_MS = 86_400_000;
 
 /**
- * Próximo acompanhamento da produção (follow de 5, 15 e 25 dias, contados do
- * início da produção) ainda não registrado; nulo sem início ou com todos
- * feitos. Só informação (dono, 08/12/2026): não vira pendência nem acende o
- * menu antes do dia (`dueProductionCandidates`).
+ * Próximo acompanhamento da produção (três, nos dias das Configurações,
+ * contados do início da produção; o padrão é 5, 15 e 25) ainda não
+ * registrado; nulo sem início ou com todos feitos. Só informação (dono,
+ * 08/12/2026): não vira pendência nem acende o menu antes do dia
+ * (`dueProductionCandidates`).
  */
 export function nextFollowupOf(
   track: Pick<ProductionTrack, "productionStartAt" | "followups"> | null,
-): { day: number; dueAt: string } | null {
+  days: readonly [number, number, number] = FOLLOWUP_DAYS,
+): { day: number; days: number; dueAt: string } | null {
   if (!track?.productionStartAt) return null;
   const start = Date.parse(track.productionStartAt);
   if (!Number.isFinite(start)) return null;
   const done = new Set((track.followups ?? []).map((f) => f.day));
-  const day = FOLLOWUP_DAYS.find((d) => !done.has(d));
-  return day === undefined
+  const i = FOLLOWUP_DAYS.findIndex((d) => !done.has(d));
+  return i < 0
     ? null
-    : { day, dueAt: new Date(start + day * DAY_MS).toISOString() };
+    : {
+        day: FOLLOWUP_DAYS[i],
+        days: days[i],
+        dueAt: new Date(start + days[i] * DAY_MS).toISOString(),
+      };
 }
 
 /**
@@ -256,6 +264,8 @@ export function productionFlowEntries(input: {
   track: ProductionTrack | null;
   downPayment: Pick<Requirement, "submittedAt" | "updatedAt"> | null;
   milestones?: OrderFlowInput["milestones"];
+  /** Os dias dos acompanhamentos (`followupDaysOf`); sem isto, o padrão. */
+  followDays?: readonly [number, number, number];
 }): FlowEntry[] {
   const { order, track } = input;
   const out: FlowEntry[] = [];
@@ -266,7 +276,9 @@ export function productionFlowEntries(input: {
   const producing = input.milestones?.find((m) => m.key === "production");
   if (producing && (producing.state ?? producing.status) === "active") {
     // O acompanhamento é do pedido, não de cada inspeção dele.
-    const next = order.splitOfOrderId ? null : nextFollowupOf(track);
+    const next = order.splitOfOrderId
+      ? null
+      : nextFollowupOf(track, input.followDays);
     out.push({
       step: "production/production",
       item: {
@@ -278,7 +290,7 @@ export function productionFlowEntries(input: {
               values: {
                 n: order.number,
                 date: formatDate(next.dueAt.slice(0, 10), undefined, DAY_MONTH),
-                day: next.day,
+                day: next.days,
               },
             }
           : {
@@ -527,6 +539,7 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
       track: input.track,
       downPayment: input.downPayment,
       milestones: input.milestones,
+      followDays: input.followDays,
     }),
   );
   // Recebimento no CD: entregue (ou com a descarga começada) e aberto.

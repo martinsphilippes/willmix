@@ -18,6 +18,8 @@ import {
   laneDueAt,
 } from "@/lib/purchase-lanes";
 import { milestoneOfItem, requirementReleased } from "@/lib/milestone-release";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "./activity-due";
 import { orderSupplierNames } from "./order-supplier-names";
 import { productCodes } from "./product-codes";
 
@@ -256,6 +258,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
   const store = getStore();
   const wellmix = isWellmix(user);
   const visible = await laneVisibility(user);
+  const days = await activityDays();
   switch (desk) {
     case "gp": {
       const data = await laneData();
@@ -274,7 +277,11 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
           orderNumber: null,
           productId: r.productId ?? null,
           note: null,
-          dueAt: null,
+          dueAt: activityDueAt(
+            "sampling_validate",
+            r.sampling?.submittedAt ?? r.sampling?.openedAt,
+            days,
+          ),
           link: `/app/supplier-requests/${r.id}?view=item`,
         }));
       return [
@@ -338,7 +345,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
               title: e.event,
               orderNumber: null,
               note: e.detail,
-              dueAt: null,
+              dueAt: activityDueAt("sankhya_error", e.createdAt, days),
               link: "/app/settings/sankhya?tab=process",
             })),
         },
@@ -366,7 +373,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
               orderNumber: null,
               productId: p.id,
               note: null,
-              dueAt: null,
+              dueAt: activityDueAt("showcase", p.createdAt, days),
               link: `/app/products/${p.id}`,
             })),
         },

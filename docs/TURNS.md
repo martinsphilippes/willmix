@@ -26,6 +26,8 @@ Cada papel vira uma parte (`partyOfRole`):
 
 A situação diz quem está com a vez ("Aguardando cliente"); o Próximo passo diz a ação ("Confirmar pedido") e com quem ("com o cliente"). Para o cliente, a contraparte é sempre a Wellmix (a compra e o pedido são internos); quem está com a vez lê "Aguardando você".
 
+**O prazo vem junto com a vez** (dono, 24/12/2026): toda pendência e toda linha de nível 1 com alguém na vez têm prazo, configurável no portal. A regra de cada tipo está em `DUE_RULES` (docs/SLA_PANEL.md, "A regra que vale hoje").
+
 ## 2. Mapa dos fluxos
 
 ### Encomenda até o pedido de compra

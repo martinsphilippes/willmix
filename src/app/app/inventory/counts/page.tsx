@@ -23,6 +23,8 @@ import {
 } from "@/components/ui";
 import { SituationHeads } from "@/components/order-standard-cells";
 import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "@/lib/services/activity-due";
 import { completion } from "@/lib/completion";
 import { SubmitButton } from "@/components/submit-button";
 import { startStockCountAction } from "../../actions/stock";
@@ -43,6 +45,7 @@ export default async function StockCountsPage({
   requireScreen(user, "products");
   if (!isWellmix(user)) redirect("/app");
   const t = await getT();
+  const days = await activityDays();
   const sp = await searchParams;
   const admin = isAdmin(user);
   const counts = (await safeList("stock_counts")).sort(
@@ -147,7 +150,15 @@ export default async function StockCountsPage({
                     party={c.status === "open" ? "wellmix" : null}
                     href={`/app/inventory/counts/${c.id}`}
                   />
-                  <SlaTd t={t} dueAt={null} pending={c.status === "open"} />
+                  <SlaTd
+                    t={t}
+                    dueAt={
+                      c.status === "open"
+                        ? activityDueAt("stock_count", c.createdAt, days)
+                        : null
+                    }
+                    pending={c.status === "open"}
+                  />
                   <CompletionTd t={t} c={completion(done, mine.length)} />
                   <Td className="text-right tabular-nums">
                     {review > 0 ? (

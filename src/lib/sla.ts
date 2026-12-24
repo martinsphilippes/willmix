@@ -27,13 +27,6 @@ export function quoteSlaDeadline(days: number, now = new Date()): string {
   return addBusinessDays(brasiliaDay(now), days);
 }
 
-/**
- * Prazo de resposta de uma mensagem (Controladoria de mensagens): dias
- * úteis contados do instante da última mensagem, pulando sábado e domingo
- * (Brasília). Sexta 15h + 1 dia útil = segunda 15h.
- */
-export const MESSAGE_SLA_BUSINESS_DAYS = 1;
-
 function isWeekendInBrazil(ms: number): boolean {
   const weekday = new Date(
     `${brasiliaDay(new Date(ms))}T12:00:00Z`,
@@ -41,7 +34,11 @@ function isWeekendInBrazil(ms: number): boolean {
   return weekday === 0 || weekday === 6;
 }
 
-/** Instante (ISO) `days` dias úteis depois de `fromIso`; nulo se a data é inválida. */
+/**
+ * Instante (ISO) `days` dias úteis depois de `fromIso`, pulando sábado e
+ * domingo (Brasília): sexta 15h + 1 dia útil = segunda 15h. É o prazo de
+ * resposta de uma mensagem. Nulo se a data é inválida.
+ */
 export function businessDeadline(fromIso: string, days: number): string | null {
   let ms = Date.parse(fromIso);
   if (Number.isNaN(ms)) return null;
