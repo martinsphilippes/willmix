@@ -57,7 +57,8 @@ import {
   requirementReleased,
   type MilestoneRelease,
 } from "@/lib/milestone-release";
-import { brasiliaDay, formatDate } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
+import { daysUntil } from "@/lib/due";
 
 export type TaskKind =
   // O book do GP (o aceite do Supplier e o book a enviar); o nome ficou do
@@ -240,38 +241,6 @@ function supplierPlaceOfImportKey(
   const step = supplierStepOfImportKey(key);
   if (step) return { supplierStep: step };
   return key.startsWith("divergence_") ? { group: "divergence_lot" } : {};
-}
-
-/* ---------------------------------------------------------------------------
- * Prazo: dia civil em Brasília. Uma pendência que vence hoje "vence hoje";
- * só fica atrasada no dia seguinte. Prazos sem hora (AAAA-MM-DD) e com hora
- * (ISO) são comparados pelo dia.
- * ------------------------------------------------------------------------ */
-
-/** Dia civil (AAAA-MM-DD, Brasília) de um prazo; nulo se inválido. */
-function dueDay(dueAt: string | null): string | null {
-  return (dueAt && brasiliaDay(dueAt)) || null;
-}
-
-/** Dias (civis) até o prazo: 0 = hoje, negativo = atrasada, nulo = sem prazo. */
-export function daysUntil(
-  dueAt: string | null,
-  now = new Date(),
-): number | null {
-  const day = dueDay(dueAt);
-  if (!day) return null;
-  const a = Date.UTC(
-    Number(day.slice(0, 4)),
-    Number(day.slice(5, 7)) - 1,
-    Number(day.slice(8, 10)),
-  );
-  const today = brasiliaDay(now);
-  const b = Date.UTC(
-    Number(today.slice(0, 4)),
-    Number(today.slice(5, 7)) - 1,
-    Number(today.slice(8, 10)),
-  );
-  return Math.round((a - b) / 86_400_000);
 }
 
 export function dueBucket(daysLeft: number | null): TaskDue {

@@ -79,9 +79,7 @@ export function RegistrationVideo({
         onClick={() => setOpen(true)}
         className={cx(
           "flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-lg border bg-zinc-900 text-white hover:bg-zinc-800",
-          required && !watched
-            ? "border-amber-400 ring-2 ring-amber-300"
-            : "border-zinc-300",
+          required && !watched ? "field-missing" : "border-zinc-300",
         )}
         aria-label={labels.open}
         data-registration-video-open

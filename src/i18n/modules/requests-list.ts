@@ -134,7 +134,6 @@ export const pt = {
   "reqList.next.order": "Pedido em {stage}",
   "reqList.next.closed": "Pedido encerrado",
   "reqList.next.none": "—",
-  "reqList.late": "Etapa atrasada",
   // Totais de cada encomenda (dono, 18/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 5).
   "reqList.col.price": "Preço total",
   "reqList.col.moq": "MOQ total (UN)",
@@ -288,7 +287,6 @@ export const en: Record<keyof typeof pt, string> = {
   "reqList.next.order": "Order in {stage}",
   "reqList.next.closed": "Order closed",
   "reqList.next.none": "—",
-  "reqList.late": "Stage overdue",
   "reqList.col.price": "Total price",
   "reqList.col.moq": "Total MOQ (PCS)",
   "reqList.col.pieces": "Total pieces (PCS)",
@@ -431,7 +429,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqList.next.order": "订单处于 {stage}",
   "reqList.next.closed": "订单已结束",
   "reqList.next.none": "—",
-  "reqList.late": "阶段已逾期",
   "reqList.col.price": "总价",
   "reqList.col.moq": "总起订量（件）",
   "reqList.col.pieces": "总件数（件）",

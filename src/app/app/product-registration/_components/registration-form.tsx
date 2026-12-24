@@ -638,9 +638,9 @@ function FieldCell({
       className={cx(
         "group/field min-w-0",
         className,
-        // Obrigatório vazio: rótulo e campo em vermelho.
+        // Obrigatório vazio: rótulo e campo em amarelo.
         (field.required || REQUIRED_IF[field.id]) &&
-          "data-[missing]:[&_[data-field-label]]:text-red-700 data-[missing]:[&_input:not([type=hidden])]:border-red-500 data-[missing]:[&_select]:border-red-500 data-[missing]:[&_textarea]:border-red-500",
+          "data-[missing]:[&_[data-field-label]]:text-amber-800",
       )}
       data-registration-field={field.id}
       {...requiredAttrs(field, values)}
@@ -925,7 +925,7 @@ export function RegistrationForm({
         className={cx(
           "min-w-0 space-y-3",
           // Só leitura (dono, 01/12/2026): os campos acinzentados, sem o
-          // vermelho do obrigatório (o GP não preenche).
+          // amarelo do obrigatório (o GP não preenche).
           "[&_input:not([type=hidden])]:!border-zinc-200 [&_input:not([type=hidden])]:!bg-zinc-100 [&_input:not([type=hidden])]:!text-zinc-600",
           "[&_select]:!border-zinc-200 [&_select]:!bg-zinc-100 [&_select]:!text-zinc-600",
           "[&_textarea]:!border-zinc-200 [&_textarea]:!bg-zinc-100 [&_textarea]:!text-zinc-600",

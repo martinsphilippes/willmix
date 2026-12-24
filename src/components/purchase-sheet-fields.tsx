@@ -113,12 +113,12 @@ export function PurchaseSheetFields({
   supplierOptions?: SupplierOption[] | null;
   /** Fornecedor principal do produto (seleção inicial do seletor). */
   supplierId?: string | null;
-  /** Campos obrigatórios ainda vazios: ficam em vermelho e o aviso leva até eles. */
+  /** Campos obrigatórios ainda vazios: ficam em amarelo e o aviso leva até eles. */
   missing?: readonly string[];
   /**
    * O que falta na tabela de blocos (uma linha por bloco, no alto da ficha).
    * Por padrão é `missing`; quem só lê a ficha vê o estado real dos blocos
-   * sem os campos em vermelho.
+   * sem os campos em amarelo.
    */
   sectionsMissing?: readonly string[];
   /** Fotos fora da ficha (cadastro do produto): a linha "Fotos" leva até lá. */
@@ -1139,7 +1139,7 @@ function SheetField({
   children,
 }: {
   t: Translate;
-  /** Campos que faltam (o deste fica em vermelho). */
+  /** Campos que faltam (o deste fica em amarelo). */
   m?: readonly string[];
   k: string;
   size?: keyof typeof fieldRowWidth;

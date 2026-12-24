@@ -145,6 +145,72 @@ html[data-wm-tab] [data-pwa-install] {
   display: none !important;
 }
 
+/*
+ * Campo obrigatório vazio em amarelo (dono, 24/12/2026; docs/ARQUITETURA.md,
+ * "Obrigatório vazio em amarelo"), em todas as telas e sem nada a fazer
+ * nelas: o campo com `required` fica amarelo enquanto o navegador o considera
+ * vazio e volta ao branco ao ser preenchido. O vermelho fica só para erro
+ * (`aria-invalid`).
+ * - Dinheiro, foto e campo com unidade: o campo de verdade
+ *   (`data-field-inner`) está dentro de uma moldura (`data-field-box`), e é a
+ *   moldura que fica amarela. Na lista com busca, o campo que a pessoa vê.
+ * - Campo que o navegador não sabe que é obrigatório (salva sozinho, ou só é
+ *   exigido em alguns casos): a tela põe `field-missing` no próprio campo ou
+ *   quadro, ou `field-missing-frame` em volta do campo. Preenchido na tela,
+ *   `MissingLive` tira o amarelo sem esperar salvar (`data-filled`).
+ * - De fora: busca e filtro (`method="get"`).
+ */
+:root {
+  --field-missing-bg: var(--color-amber-50);
+  --field-missing-line: var(--color-amber-400);
+}
+.field-missing:not([data-filled]),
+.field-missing-frame:not([data-filled], [data-resolved] *)
+  :is(input, select, textarea, [data-field-box]):not(
+    [type="checkbox"],
+    [type="radio"],
+    [aria-invalid="true"],
+    [data-field-inner],
+    :disabled
+  ),
+.field-missing-frame:not([data-filled], [data-resolved] *):not(
+    :has(input:not([type="hidden"]), select, textarea)
+  ),
+[data-registration-required][data-missing]
+  :is(input, select, textarea):not(
+    [type="checkbox"],
+    [type="radio"],
+    [aria-invalid="true"],
+    :disabled
+  ),
+[data-search-select]:has(> select:required:invalid)
+  > [data-search-select-input]:not([aria-invalid="true"]),
+[data-field-box]:has(> :required:invalid:not([aria-invalid="true"])),
+:is(input, select, textarea):required:invalid:not(
+    [type="checkbox"],
+    [type="radio"],
+    [aria-invalid="true"],
+    [data-field-inner],
+    form[method="get" i] *
+  ) {
+  background-color: var(--field-missing-bg);
+  &:not(:focus, :focus-within) {
+    border-color: var(--field-missing-line);
+    box-shadow: 0 0 0 1px var(--field-missing-line);
+  }
+}
+/* Marcar (sim ou não, aceite): a opção inteira e o contorno na bolinha. */
+label:has(> :is([type="checkbox"], [type="radio"]):required:invalid) {
+  background-color: var(--field-missing-bg);
+  border-color: var(--field-missing-line);
+}
+:is([type="checkbox"], [type="radio"]):required:invalid,
+.field-missing-frame:not([data-filled], [data-resolved] *)
+  :is([type="checkbox"], [type="radio"]) {
+  outline: 2px solid var(--field-missing-line);
+  outline-offset: 2px;
+}
+
 /* Seleção de texto e foco de teclado na cor da marca. */
 ::selection {
   background: var(--color-brand-100);

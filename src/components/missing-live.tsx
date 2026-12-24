@@ -5,13 +5,17 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { DRAFT_RESTORE_EVENT } from "./form-values";
 
 /*
- * Campo obrigatório em vermelho ("Preencha este campo") deixa de aparecer
- * pendente assim que recebe valor, sem esperar salvar, e volta ao vermelho se
+ * Campo obrigatório em amarelo ("Preencha este campo") deixa de aparecer
+ * pendente assim que recebe valor, sem esperar salvar, e volta ao amarelo se
  * ficar vazio de novo; no aviso "Faltam: …" o item fica riscado. Vale para
  * qualquer linha de campo (FieldRow) marcada como faltando, pelos nomes da
  * âncora (o valor pode estar num campo oculto, como o preço). Linha com regra
  * própria (`data-resolve-self`, ex.: cor com Pantone) decide sozinha; aqui só
  * se desfaz o que foi marcado aqui (`data-resolved-live`).
+ *
+ * O mesmo para as marcas `field-missing` e `field-missing-frame` (dono,
+ * 24/12/2026; src/app/globals.css): com todos os campos do quadro
+ * preenchidos, `data-filled` tira o amarelo.
  */
 
 /** Todos os campos da âncora têm valor? Nulo quando algum não está na tela. */
@@ -40,9 +44,36 @@ function rowFilled(row: Element): boolean | null {
   return true;
 }
 
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+const CONTROLS =
+  'input:not([type="hidden"], [type="submit"], [type="button"]), select, textarea';
+
+function controlFilled(el: Control): boolean {
+  if (!(el instanceof HTMLInputElement)) return !!el.value.trim();
+  if (el.type === "checkbox") return el.checked;
+  if (el.type !== "radio") return !!el.value.trim();
+  const group = el.form?.elements.namedItem(el.name);
+  return group instanceof RadioNodeList ? !!group.value : el.checked;
+}
+
+/** O campo (ou todos os do quadro) já tem valor? */
+export function boxFilled(box: Element): boolean {
+  const list = box.matches(CONTROLS)
+    ? [box as Control]
+    : [...box.querySelectorAll<Control>(CONTROLS)];
+  return list.length > 0 && list.every(controlFilled);
+}
+
 export function refreshMissingRows(root: ParentNode = document) {
+  for (const box of root.querySelectorAll(
+    ".field-missing, .field-missing-frame, [data-filled]",
+  ))
+    box.toggleAttribute(
+      "data-filled",
+      box.matches(".field-missing, .field-missing-frame") && boxFilled(box),
+    );
   // Linha que deixou de faltar (salvou) não guarda a marca daqui: se faltar
-  // de novo, volta ao vermelho.
+  // de novo, volta ao amarelo.
   for (const row of root.querySelectorAll(
     '[data-resolved-live]:not([data-missing="true"])',
   )) {

@@ -38,6 +38,7 @@ import { blockDates, blockPieces } from "@/lib/strategy-blocks";
 import type { PartnerLoginSetup, RecipientTexts } from "./recipient-row";
 import { StrategyBlockEditor, type StrategyBlockTexts } from "./strategy-block";
 import { touchCells, touchHeads, type TouchTexts } from "./strategy-card";
+import type { StrategySituation } from "./strategy-view";
 
 /*
  * A Estratégia de compra em blocos (dono, 23/12/2026;
@@ -171,11 +172,13 @@ export function StrategyBlocksTable({
   rows,
   touchTexts,
   touchOf,
+  situation,
 }: {
   t: Translate;
   rows: StrategyBlockListRow[];
   touchTexts: TouchTexts;
   touchOf: (row: StrategyBlockListRow) => StepTouchPlain;
+  situation: StrategySituation;
 }) {
   if (!rows.length) return <Empty>{t("strategyBlock.empty")}</Empty>;
   const num = (n: number | null, digits = 0) =>
@@ -197,6 +200,9 @@ export function StrategyBlocksTable({
           <Th className="text-right">{t("strategyBlock.boxes")}</Th>
           <Th className="text-right">{t("strategyTable.cbm")}</Th>
           <Th className="text-right">{t("strategyBlock.containers")}</Th>
+          {situation.heads.map((head) => (
+            <Th key={head}>{head}</Th>
+          ))}
           {touchHeads(touchTexts).map((head, i) => (
             <Th key={i}>{head}</Th>
           ))}
@@ -225,6 +231,11 @@ export function StrategyBlocksTable({
             <Td className="text-right tabular-nums">{num(r.cartons)}</Td>
             <Td className="text-right tabular-nums">{num(r.cbm, 2)}</Td>
             <Td className="text-right tabular-nums">{num(r.containers, 2)}</Td>
+            {situation.cells.map((value, i) => (
+              <Td key={`s${i}`} className="whitespace-nowrap">
+                {value}
+              </Td>
+            ))}
             {touchCells(touchOf(r)).map((value, i) => (
               <Td key={i} className="whitespace-nowrap">
                 {value}

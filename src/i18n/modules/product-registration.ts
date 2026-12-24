@@ -196,7 +196,7 @@ export const pt = {
   "productRegistration.error.registration_required":
     "Preencha os campos obrigatórios para cadastrar: a descrição e o grupo.",
   "productRegistration.error.registration_sankhya_required":
-    "Faltam campos obrigatórios (em vermelho): marca, unidade, peso bruto, NCM e a caixa master com as três medidas. Nada foi enviado ao Sankhya.",
+    "Faltam campos obrigatórios (em amarelo): marca, unidade, peso bruto, NCM e a caixa master com as três medidas. Nada foi enviado ao Sankhya.",
   "productRegistration.error.registration_invalid":
     "Algum número ou data não dá para ler: confira os campos marcados.",
   "productRegistration.error.registration_admin_only":
@@ -421,7 +421,7 @@ export const pt = {
   "productRegistration.autosave.failed":
     "Não foi possível salvar sozinho; use Gravar rascunho.",
   "productRegistration.requiredLegend":
-    "obrigatório; em vermelho, o que falta preencher ou escolher",
+    "obrigatório; em amarelo, o que falta preencher ou escolher",
   "productRegistration.field.sankhyaCode": "Código Sankhya (CODPROD)",
   "productRegistration.header.otherPhotos": "Outras fotos do item",
   "productRegistration.header.art": "Arte da Wellmix",
@@ -682,7 +682,7 @@ export const en = {
   "productRegistration.error.registration_required":
     "Fill in the required fields to register: the description and the group.",
   "productRegistration.error.registration_sankhya_required":
-    "Required fields are missing (in red): brand, unit, gross weight, NCM and the master carton with its three measures. Nothing was sent to Sankhya.",
+    "Required fields are missing (in yellow): brand, unit, gross weight, NCM and the master carton with its three measures. Nothing was sent to Sankhya.",
   "productRegistration.error.registration_invalid":
     "A number or date cannot be read: check the highlighted fields.",
   "productRegistration.error.registration_admin_only":
@@ -905,7 +905,7 @@ export const en = {
   "productRegistration.autosave.failed":
     "Could not save automatically; use Save draft.",
   "productRegistration.requiredLegend":
-    "required; in red, what is still missing",
+    "required; in yellow, what is still missing",
   "productRegistration.field.sankhyaCode": "Sankhya code (CODPROD)",
   "productRegistration.header.otherPhotos": "Other photos of the item",
   "productRegistration.header.art": "Wellmix artwork",
@@ -1162,7 +1162,7 @@ export const zh = {
   "productRegistration.error.registration_required":
     "请填写登记必填项：描述和组。",
   "productRegistration.error.registration_sankhya_required":
-    "缺少必填字段（红色）：品牌、单位、毛重、NCM 以及含三项尺寸的外箱。未向 Sankhya 发送任何内容。",
+    "缺少必填字段（黄色）：品牌、单位、毛重、NCM 以及含三项尺寸的外箱。未向 Sankhya 发送任何内容。",
   "productRegistration.error.registration_invalid":
     "有数字或日期无法识别：请检查标出的字段。",
   "productRegistration.error.registration_admin_only":
@@ -1375,7 +1375,7 @@ export const zh = {
   "productRegistration.autosave.saving": "正在保存…",
   "productRegistration.autosave.saved": "已于 {time} 自动保存",
   "productRegistration.autosave.failed": "无法自动保存，请使用“保存草稿”。",
-  "productRegistration.requiredLegend": "必填；红色为尚未填写或选择的字段",
+  "productRegistration.requiredLegend": "必填；黄色为尚未填写或选择的字段",
   "productRegistration.field.sankhyaCode": "Sankhya 编码（CODPROD）",
   "productRegistration.header.otherPhotos": "该商品的其他照片",
   "productRegistration.header.art": "Wellmix 设计稿",

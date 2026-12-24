@@ -283,6 +283,10 @@ const SIGNAL_ITEM_KEYS: ReadonlySet<string> = new Set([
   "approval_down_payment",
 ]);
 
+/** Item do sinal: gravado no Financeiro, é do passo Sinal do bloco Pedido. */
+export const isSignalItem = (key: string) =>
+  SIGNAL_ITEM_KEYS.has(baseKeyOf(key));
+
 /** Etapa do pedido → passo, quando o item não diz (ex.: medidas da ficha). */
 const STAGE_STEP: Partial<Record<string, Ref>> = {
   ORDER_CREATED: "order/orders",
@@ -459,7 +463,7 @@ export function flowStepsOf(task: FlowTaskLike): FlowStep[] {
         toStep(REQUIREMENT_STEP[baseKeyOf(item.key)]) ??
         toStep(STAGE_STEP[task.stageKey ?? ""]);
       if (step) steps.set(`${step.block}/${step.key}`, step);
-      if (SIGNAL_ITEM_KEYS.has(baseKeyOf(item.key))) {
+      if (isSignalItem(item.key)) {
         const signal = toStep("order/down-payment");
         if (signal) steps.set(stepId(signal), signal);
       }

@@ -21,6 +21,9 @@ import {
   Th,
   rowClass,
 } from "@/components/ui";
+import { SituationHeads } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import { SubmitButton } from "@/components/submit-button";
 import {
   TRADE_ACTIVITY_STATUSES,
@@ -36,7 +39,6 @@ import { createTradeActivityAction } from "../../actions/trade-plan";
 import {
   brasiliaLocal,
   currentTime,
-  dateBr,
   portfolioError,
 } from "../_components/shared";
 import { TradeStatus } from "./_components/activity-list";
@@ -231,8 +233,8 @@ export default async function TradePlanPage({
               <Th>{t("tradePlan.col.title")}</Th>
               <Th>{t("tradePlan.col.scope")}</Th>
               <Th>{t("tradePlan.col.responsible")}</Th>
-              <Th>{t("tradePlan.col.due")}</Th>
               <Th>{t("tradePlan.col.status")}</Th>
+              <SituationHeads t={t} omit={["status", "step"]} />
               <StepTouchHeads t={t} />
             </tr>
           </thead>
@@ -253,10 +255,22 @@ export default async function TradePlanPage({
                 </Td>
                 <Td>{r.scopeName}</Td>
                 <Td>{r.responsibleName ?? "—"}</Td>
-                <Td>{dateBr(t, r.dueDate)}</Td>
                 <Td>
                   <TradeStatus t={t} row={r} />
                 </Td>
+                <SlaTd
+                  t={t}
+                  dueAt={r.dueDate}
+                  pending={r.status !== "done" && r.status !== "cancelled"}
+                />
+                <CompletionTd
+                  t={t}
+                  c={
+                    r.status === "cancelled"
+                      ? null
+                      : completion(r.status === "done" ? 1 : 0, 1)
+                  }
+                />
                 <StepTouchTds t={t} cells={touches?.get(r.id)} />
               </tr>
             ))}

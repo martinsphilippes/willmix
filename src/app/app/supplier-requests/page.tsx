@@ -77,7 +77,7 @@ import {
 } from "@/components/request-responsible-tip";
 import { QuoteDeadline } from "../purchase-quotes/_time";
 import { SupplierInquiries } from "./_components/supplier-inquiries";
-import { CompletionTd } from "./_components/completion";
+import { CompletionTd, SlaText } from "@/components/situation-cells";
 import { pinnedColumns } from "@/components/pinned-columns";
 import type { ReactNode } from "react";
 import { quoteCompletion, requestCompletion } from "@/lib/inquiry-completion";
@@ -462,7 +462,7 @@ export default async function SupplierRequestsPage({
         {t("supplierRequests.col.finishedOnTime")}
       </Th>
       {/* Completude (dono, 27/11/2026). */}
-      <Th className="whitespace-nowrap">{t("inquiries.col.completion")}</Th>
+      <Th className="whitespace-nowrap">{orderHeadText(t, "completion")}</Th>
       {closedTab && showPurchase ? (
         <Th className="whitespace-nowrap">{t("supplierRequests.col.order")}</Th>
       ) : null}
@@ -703,6 +703,8 @@ export default async function SupplierRequestsPage({
                     <Td className="whitespace-nowrap">
                       {due ? (
                         <QuoteDeadline t={t} dueAt={due} now={now} />
+                      ) : turn ? (
+                        <SlaText t={t} dueAt={null} />
                       ) : (
                         "—"
                       )}
@@ -1070,7 +1072,13 @@ export default async function SupplierRequestsPage({
                       </span>
                     </Td>
                     <Td className="whitespace-nowrap">
-                      {sla ? <SlaBadge sla={sla} t={t} /> : "—"}
+                      {sla ? (
+                        <SlaBadge sla={sla} t={t} />
+                      ) : turn ? (
+                        <SlaText t={t} dueAt={null} />
+                      ) : (
+                        "—"
+                      )}
                     </Td>
                     {consultaCells(summary)}
                     <Td className="whitespace-nowrap">{turnAction ?? "—"}</Td>

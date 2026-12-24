@@ -411,7 +411,7 @@ export function FieldRow({
   requiredTitle?: string;
   /** Chave(s) do campo, separadas por espaço: o aviso "faltam" leva até aqui. */
   anchor?: string;
-  /** Campo obrigatório ainda vazio: rótulo e caixa em vermelho. */
+  /** Campo obrigatório ainda vazio: caixa em amarelo. */
   missing?: boolean;
   /** Texto ao lado do campo vazio (ex.: "Preencha este campo"). */
   missingText?: string;
@@ -447,11 +447,11 @@ export function FieldRow({
     </>
   );
   // `data-resolved` (posto no navegador quando o campo é preenchido sozinho,
-  // ex.: cor pelo Pantone) tira o vermelho sem esperar salvar.
+  // ex.: cor pelo Pantone) tira o amarelo sem esperar salvar.
   const labelClass = cx(
     "block text-xs font-medium leading-5 sm:pt-1.5",
     missing
-      ? "text-red-700 group-data-[resolved]/field:text-zinc-700"
+      ? "text-amber-800 group-data-[resolved]/field:text-zinc-700"
       : "text-zinc-700",
   );
   return (
@@ -475,8 +475,7 @@ export function FieldRow({
           className={cx(
             "w-full min-w-0",
             fieldRowWidth[size],
-            missing &&
-              "rounded-md ring-2 ring-red-400 ring-offset-1 group-data-[resolved]/field:ring-0 group-data-[resolved]/field:ring-offset-0",
+            missing && "rounded-md field-missing-frame",
           )}
           role={single ? undefined : "group"}
           aria-labelledby={single ? undefined : groupLabelId}
@@ -486,7 +485,7 @@ export function FieldRow({
             : children}
         </div>
         {missing && missingText ? (
-          <span className="text-xs font-medium leading-5 text-red-700 group-data-[resolved]/field:hidden">
+          <span className="text-xs font-medium leading-5 text-amber-800 group-data-[resolved]/field:hidden">
             {missingText}
           </span>
         ) : null}

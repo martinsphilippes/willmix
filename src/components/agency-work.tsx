@@ -8,13 +8,16 @@ import {
 } from "@/app/app/actions/agency-lock";
 import { startPhotoRequestAction } from "@/app/app/actions/commercial-photo-request";
 import { EXTENSION_MAX_DAYS } from "@/lib/agency-lock";
-import { bookClock, bookClockText, lockDueText } from "@/lib/booking-locks";
+import { lockDueText } from "@/lib/booking-locks";
 import type { AgencyPoolView, LockRow } from "@/lib/services/agency-lock";
 import type { AgencyWork, AgencyWorkRow } from "@/lib/services/agency-work";
 import type { StepTouchCells } from "@/lib/services/step-touch";
 import { ActionError } from "./action-error";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import { SubmitButton } from "./submit-button";
+import { completion } from "@/lib/completion";
+import { SituationHeads } from "./order-standard-cells";
+import { CompletionTd, SlaTd } from "./situation-cells";
 import { ActionsTd, ActionsTh, ItemName } from "./table-parts";
 import {
   Alert,
@@ -38,7 +41,6 @@ import {
  * quanto falta e o prazo. O Iniciar trabalho e a postergação ficam na linha.
  */
 
-const HOUR = 3_600_000;
 const STATE_TONE = {
   mine: "success",
   review: "info",
@@ -87,44 +89,6 @@ function Progress({
     <Badge tone={value.done >= value.total ? "success" : "neutral"}>
       {value.done}/{value.total}
     </Badge>
-  );
-}
-
-function Deadline({
-  t,
-  row,
-  now,
-}: {
-  t: Translate;
-  row: AgencyWorkRow;
-  now: number;
-}) {
-  if (!row.sinceAt || !row.dueAt)
-    return <span className="text-zinc-400">—</span>;
-  const hours = (Date.parse(row.dueAt) - Date.parse(row.sinceAt)) / HOUR;
-  const clock = bookClock({ since: row.sinceAt }, hours, now);
-  if (!clock) return <>{lockDueText(row.dueAt, 0)}</>;
-  const text = bookClockText(clock, {
-    left: t("bookWork.clock.left"),
-    late: t("bookWork.clock.late"),
-    done: t("bookWork.clock.done"),
-    doneNow: t("bookWork.clock.doneNow"),
-    until: t("bookWork.clock.until"),
-    due: t("bookWork.clock.due"),
-    doneAt: t("bookWork.clock.doneAt"),
-  });
-  return (
-    <span
-      className={
-        clock.stage === "late"
-          ? "text-red-700"
-          : clock.stage === "soon"
-            ? "text-amber-700"
-            : "text-emerald-700"
-      }
-    >
-      {text.main} · {text.at}
-    </span>
   );
 }
 
@@ -288,7 +252,7 @@ export function AgencyWorkTable({
               <Th>{t("agencyWork.col.work")}</Th>
               <Th className={nowrap}>{t("agencyWork.col.origin")}</Th>
               <Th className={nowrap}>{t("agencyWork.col.who")}</Th>
-              <Th className={nowrap}>{t("agencyWork.col.deadline")}</Th>
+              <SituationHeads t={t} omit={["status", "step"]} />
               <Th>{t("agencyWork.col.todo")}</Th>
               <Th className={nowrap}>{t("agencyWork.col.art")}</Th>
               <Th className={nowrap}>{t("agencyWork.col.photo")}</Th>
@@ -346,9 +310,15 @@ export function AgencyWorkTable({
                       </span>
                     ) : null}
                   </Td>
-                  <Td className={nowrap} data-sort={row.dueAt ?? ""}>
-                    <Deadline t={t} row={row} now={view.now} />
-                  </Td>
+                  {/* No bolsão o prazo só começa ao iniciar o trabalho. */}
+                  <SlaTd t={t} dueAt={row.dueAt} now={new Date(view.now)} />
+                  <CompletionTd
+                    t={t}
+                    c={completion(
+                      (row.art?.done ?? 0) + row.photo.done,
+                      (row.art?.total ?? 0) + row.photo.total,
+                    )}
+                  />
                   <Td className="min-w-[14rem]">
                     <Todo t={t} row={row} />
                   </Td>

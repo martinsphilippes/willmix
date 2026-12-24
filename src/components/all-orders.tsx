@@ -15,13 +15,8 @@ import { loadOrderCells } from "@/lib/services/order-cells";
 import { MILESTONES, milestoneTitle } from "@/lib/milestones";
 import { blockLabelKey } from "@/lib/flow";
 import { ordersPhaseFilter } from "@/lib/orders-filter";
-import {
-  turnCounts,
-  turnNameKey,
-  turnTone,
-  turnWaitingKey,
-  type TurnParty,
-} from "@/lib/turn";
+import { stepSituations } from "@/lib/services/step-situation";
+import { partyOfRole, turnCounts, turnNameKey } from "@/lib/turn";
 import {
   Badge,
   Button,
@@ -33,7 +28,6 @@ import {
   TextLink,
   Th,
   OpenLink,
-  formatDate,
   rowClass,
 } from "./ui";
 import { ChildrenToggle } from "./children-toggle";
@@ -42,9 +36,10 @@ import {
   OrderStandardHeads,
   OrderTermsTds,
   OrderTotalsTds,
+  SituationHeads,
   orderHeadText,
 } from "./order-standard-cells";
-import { StatusLink } from "./status-link";
+import { CompletionTd, SlaTd, TurnTd } from "./situation-cells";
 import { ServerPager } from "./server-table";
 import { currentPageSize } from "@/lib/page-size";
 import { ClampText } from "./clamp-text";
@@ -207,12 +202,28 @@ export async function AllOrders({
       ).catch(() => null)
     : null;
 
-  const turnText = (turn: TurnParty | null) =>
-    turn
-      ? user.role === "supplier" && (turn === "supplier" || turn === "trading")
-        ? t("turn.waiting.you")
-        : t(turnWaitingKey(turn))
-      : null;
+  // Completude e prazo do marco atual (dono, 24/12/2026).
+  const situations = await stepSituations(
+    "order/orders",
+    shownNodes.map((n) => n.id),
+    partyOfRole(user.role),
+  );
+  // O fornecedor trading vê a vez dele também como "Aguardando você".
+  const viewerOf = (n: Node) =>
+    user.role === "supplier" && n.row.turn === "trading"
+      ? "trading"
+      : wellmix
+        ? null
+        : partyOfRole(user.role);
+  const situationTds = (n: Node) => {
+    const now = situations.get(n.id);
+    return (
+      <>
+        <SlaTd t={t} dueAt={n.row.dueAt ?? now?.dueAt} pending={!!n.row.turn} />
+        <CompletionTd t={t} c={now?.completion} />
+      </>
+    );
+  };
   const milestoneText = (n: Node) =>
     n.row.milestone ? milestoneTitle(t, n.row.milestone) : "—";
   const stateText = (n: Node) => t(`orders.panel.state.${n.row.state}`);
@@ -271,20 +282,14 @@ export async function AllOrders({
       ) : null}
     </Td>
   );
-  const statusCell = (n: Node) => {
-    const label = turnText(n.row.turn);
-    return (
-      <Td className="whitespace-nowrap" data-all-orders-turn={n.row.turn ?? ""}>
-        {label && n.row.turn ? (
-          <StatusLink tone={turnTone(n.row.turn)} href={n.row.href}>
-            {label}
-          </StatusLink>
-        ) : (
-          stateText(n)
-        )}
+  const statusCell = (n: Node) =>
+    n.row.turn ? (
+      <TurnTd t={t} party={n.row.turn} viewer={viewerOf(n)} href={n.row.href} />
+    ) : (
+      <Td className="whitespace-nowrap" data-row-turn="none">
+        {stateText(n)}
       </Td>
     );
-  };
   const viewCell = (n: Node, child: boolean) => (
     <ActionsTd className={child ? "bg-zinc-50" : undefined}>
       <OpenLink
@@ -306,11 +311,9 @@ export async function AllOrders({
       return (
         <tr {...attrs}>
           {numberCell(n, child)}
-          <Td className="whitespace-nowrap">{milestoneText(n)}</Td>
           {statusCell(n)}
-          <Td className="whitespace-nowrap tabular-nums">
-            {formatDate(n.row.dueAt, t)}
-          </Td>
+          <Td className="whitespace-nowrap">{milestoneText(n)}</Td>
+          {situationTds(n)}
           {viewCell(n, child)}
         </tr>
       );
@@ -326,9 +329,7 @@ export async function AllOrders({
         />
         {statusCell(n)}
         <Td className="whitespace-nowrap">{milestoneText(n)}</Td>
-        <Td className="whitespace-nowrap tabular-nums">
-          {formatDate(n.row.dueAt, t)}
-        </Td>
+        {situationTds(n)}
         <Td className={num}>{cell?.items ?? (n.row.itemCount || "—")}</Td>
         <Td className={num}>{cell?.deliveries ?? "—"}</Td>
         <OrderTotalsTds t={t} cells={cell} seeValue={seeValue} />
@@ -457,9 +458,7 @@ export async function AllOrders({
             ) : (
               <tr>
                 <Th>{t("flow.all.order")}</Th>
-                <Th>{t("milestone.current")}</Th>
-                <Th>{t("common.status")}</Th>
-                <Th>{t("common.due")}</Th>
+                <SituationHeads t={t} />
                 <ActionsTh label={t("tableParts.actions")} />
               </tr>
             )}

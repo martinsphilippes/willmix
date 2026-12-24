@@ -941,10 +941,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "href",
     `/app/orders/${orderId}`,
   );
-  // Visão gerencial (dono, 17/12/2026): sem o marco atual; a completude do
-  // marco atual, os marcos concluídos e há quantos dias o pedido existe.
+  // Visão gerencial (dono, 17/12/2026): sem o marco atual; a completude
+  // dele, com quem está e o prazo (dono, 24/12/2026), os marcos concluídos e há quantos dias o pedido existe.
   await expect(page.locator('[data-order-head="step"]')).toHaveCount(0);
-  await expect(stepRow.locator("[data-flow-all-completion]")).toBeVisible();
+  await expect(stepRow.locator("[data-row-completion]")).toBeVisible();
   await expect(stepRow.locator("[data-flow-all-milestones]")).not.toHaveText(
     "—",
   );

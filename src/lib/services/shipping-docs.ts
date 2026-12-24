@@ -21,6 +21,7 @@ import {
   type LoadLine,
 } from "@/lib/shipping-docs";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
+import { listByIds } from "@/lib/db/lookup";
 import { audit } from "./audit";
 import { notify, notifyWellmix } from "./notifications";
 
@@ -44,7 +45,13 @@ import { notify, notifyWellmix } from "./notifications";
 
 export class ShippingDocError extends Error {}
 
-const ORDER = ["load", "packing_list", "invoice", "bl"] as const;
+/** Os documentos do embarque, na ordem em que são feitos. */
+export const SHIPPING_DOC_ORDER = [
+  "load",
+  "packing_list",
+  "invoice",
+  "bl",
+] as const;
 
 const isOrderSupplier = (user: User, order: Order) =>
   user.role === "supplier" &&
@@ -166,7 +173,7 @@ export async function shippingDocsView(
     bl: live && accepted(docs.invoice) && !accepted(docs.bl),
   };
   const can = Object.fromEntries(
-    ORDER.map((k) => [k, open[k] && canDo(user, order, k)]),
+    SHIPPING_DOC_ORDER.map((k) => [k, open[k] && canDo(user, order, k)]),
   ) as Record<ShippingDocKind, boolean>;
   // O próximo documento vem preenchido com o anterior (o PL, com o check list).
   const suggestion = accepted(docs.invoice)
@@ -556,6 +563,63 @@ async function bridgeBlStep(
     });
 }
 
+/** Quais documentos do embarque de cada pedido de compra já estão prontos. */
+export async function shippingDocsDone(
+  orders: readonly Order[],
+): Promise<Map<string, Record<ShippingDocKind, boolean>>> {
+  const out = new Map<string, Record<ShippingDocKind, boolean>>();
+  const mine = orders.filter((o) => isPurchaseFlow(o));
+  if (!mine.length) return out;
+  const store = getStore();
+  const filter = { orderId: mine.map((o) => o.id) };
+  const [items, docs] = await Promise.all([
+    store.list("order_items", { filter }),
+    store.list("shipping_docs", { filter }).catch(() => [] as ShippingDoc[]),
+  ]);
+  const products = await listByIds(
+    store,
+    "products",
+    // Só o check list aberto precisa das caixas de cada produto.
+    items
+      .filter((i) =>
+        docs.some((d) => d.orderId === i.orderId && d.kind === "load"),
+      )
+      .map((i) => i.productId),
+  );
+  const boxOf = new Map(products.map((p) => [p.id, p.masterBoxQty ?? null]));
+  for (const order of mine) {
+    const doc = (kind: ShippingDocKind) =>
+      docs.find((d) => d.orderId === order.id && d.kind === kind) ?? null;
+    const load = doc("load");
+    out.set(order.id, {
+      load:
+        !!doc("packing_list") ||
+        (!!load &&
+          loadComplete(
+            loadLines(
+              items
+                .filter((i) => i.orderId === order.id)
+                .map((i) => ({
+                  id: i.id,
+                  name: i.name,
+                  expected: expectedCartons(
+                    i.quantity,
+                    i.variant?.masterBoxQty ??
+                      boxOf.get(i.productId ?? "") ??
+                      null,
+                  ),
+                })),
+              load.entries,
+            ),
+          )),
+      packing_list: accepted(doc("packing_list")),
+      invoice: accepted(doc("invoice")),
+      bl: accepted(doc("bl")),
+    });
+  }
+  return out;
+}
+
 /** Embarque do pedido de compra: o BL conferido e o container lacrado no porto. */
 export async function shipmentBlockers(
   orderId: string,
@@ -603,7 +667,7 @@ export async function shippingDocTasks(user: User): Promise<ShippingDocTask[]> {
   for (const order of orders) {
     const view = await shippingDocsView(user, order.id);
     if (!view) continue;
-    for (const kind of ORDER) {
+    for (const kind of SHIPPING_DOC_ORDER) {
       if (!view.can[kind]) continue;
       // A Wellmix só tem a pendência do BL sem marítima designada.
       if (wellmix && (kind !== "bl" || order.shippingLineId)) continue;

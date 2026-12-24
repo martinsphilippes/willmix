@@ -174,7 +174,6 @@ export const pt = {
   "bookingLots.col.factoryStore": "Loja",
   "bookingLots.col.incoterm": "Incoterm",
   "bookingLots.col.workedCount": "Itens trabalhados",
-  "bookingLots.col.workedShare": "% trabalhado",
   "bookingLots.col.actions": "Ações",
   "action.inspection.validate": "Validar a inspeção e os dados de embarque",
   "action.desc.inspection.validate":
@@ -360,7 +359,6 @@ export const en: typeof pt = {
   "bookingLots.col.factoryStore": "Store",
   "bookingLots.col.incoterm": "Incoterm",
   "bookingLots.col.workedCount": "Worked items",
-  "bookingLots.col.workedShare": "% worked",
   "bookingLots.col.actions": "Actions",
   "action.inspection.validate": "Validate the inspection and the shipping data",
   "action.desc.inspection.validate":
@@ -537,7 +535,6 @@ export const zh: typeof pt = {
   "bookingLots.col.factoryStore": "店铺编号",
   "bookingLots.col.incoterm": "贸易条款",
   "bookingLots.col.workedCount": "已处理条目",
-  "bookingLots.col.workedShare": "已处理比例",
   "bookingLots.col.actions": "操作",
   "action.inspection.validate": "审核验货和装运数据",
   "action.desc.inspection.validate":

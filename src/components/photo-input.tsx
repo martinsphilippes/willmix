@@ -228,6 +228,7 @@ export function PhotoInput({
       ref={inputRef}
       name={name}
       type="file"
+      data-field-inner=""
       accept="image/*"
       capture={capture === false ? undefined : capture}
       multiple={multiple}
@@ -261,6 +262,7 @@ export function PhotoInput({
         aria-disabled={disabled || working || undefined}
         aria-busy={working || undefined}
         data-photo-button=""
+        data-field-box=""
         onClick={openFromButton}
         className={`relative inline-flex shrink-0 items-center overflow-hidden justify-center gap-1.5 rounded-md border font-semibold shadow-sm transition focus-within:ring-2 focus-within:ring-brand-200 ${
           plus
@@ -314,6 +316,7 @@ export function PhotoInput({
       <div
         aria-disabled={disabled || undefined}
         data-photo-button=""
+        data-field-box=""
         onClick={openFromButton}
         className={
           disabled

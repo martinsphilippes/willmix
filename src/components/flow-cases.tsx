@@ -1,7 +1,10 @@
 import type { FlowCase as Task } from "@/lib/services/flow";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
+import { completion } from "@/lib/completion";
 import { milestoneTitle } from "@/lib/milestones";
+import type { StepSituation } from "@/lib/step-situation";
+import type { TurnParty } from "@/lib/turn";
 import { taskTextValues } from "@/lib/task-text";
 import {
   caseHref,
@@ -9,17 +12,9 @@ import {
   productOfCase,
   type FlowStep,
 } from "@/lib/flow";
-import {
-  Badge,
-  Empty,
-  Table,
-  Td,
-  TextLink,
-  Th,
-  cx,
-  formatDate,
-  rowClass,
-} from "./ui";
+import { Empty, Table, Td, TextLink, Th, cx, rowClass } from "./ui";
+import { SituationHeads } from "./order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "./situation-cells";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
@@ -72,11 +67,20 @@ export function FlowCases({
   suppliers,
   photos,
   touches,
+  viewer,
+  situations,
 }: {
   step: FlowStep;
   tasks: Task[];
   t: Translate;
   now?: Date;
+  /** Quem vê: o caso espera por ele ("Aguardando você"). */
+  viewer: TurnParty | null;
+  /**
+   * Completude e prazo de cada pedido no passo (dono, 24/12/2026;
+   * `stepSituations`). O caso sem pedido é uma atividade só, a fazer.
+   */
+  situations?: ReadonlyMap<string, StepSituation> | null;
   /**
    * 1º acesso e 1º download do passo (dono, 17/12/2026;
    * docs/STEP_TOUCHES.md): pelo pedido (`<pedido>`) e pelo produto do caso
@@ -104,7 +108,7 @@ export function FlowCases({
           <Th>{t("flow.cases.detail")}</Th>
           <Th>{t("flow.cases.order")}</Th>
           {suppliers ? <Th>{t("flow.cases.supplier")}</Th> : null}
-          <Th>{t("flow.cases.due")}</Th>
+          <SituationHeads t={t} omit={["step"]} />
           {touches ? <StepTouchHeads t={t} /> : null}
           <Th>{t("flow.cases.since")}</Th>
           <Th className={cx(PIN, "bg-zinc-50")}>
@@ -118,6 +122,7 @@ export function FlowCases({
           const days = Number.isFinite(since)
             ? Math.max(0, Math.floor((now.getTime() - since) / DAY))
             : null;
+          const situation = task.orderId ? situations?.get(task.orderId) : null;
           return (
             <tr
               key={i}
@@ -159,15 +164,17 @@ export function FlowCases({
               {suppliers ? (
                 <Td>{(task.orderId && suppliers.get(task.orderId)) || "—"}</Td>
               ) : null}
-              <Td className="whitespace-nowrap">
-                {task.overdue ? (
-                  <Badge tone="danger">{t("common.overdue")}</Badge>
-                ) : task.dueAt ? (
-                  formatDate(task.dueAt, t)
-                ) : (
-                  <span className="text-zinc-400">—</span>
-                )}
-              </Td>
+              <TurnTd
+                t={t}
+                party={viewer ?? "wellmix"}
+                viewer={viewer ?? "wellmix"}
+                href={caseHref(step, task)}
+              />
+              <SlaTd t={t} dueAt={task.dueAt ?? situation?.dueAt} now={now} />
+              <CompletionTd
+                t={t}
+                c={situation?.completion ?? completion(0, 1)}
+              />
               {touches ? (
                 <StepTouchTds
                   t={t}

@@ -92,13 +92,13 @@ async function firstPurchase(page: Page): Promise<string> {
     `[data-registration-inquiry-requests~="${requestId}"]`,
   );
   await expect(inquiryRow).toBeVisible();
-  await expect(inquiryRow.locator("[data-inquiry-completion]")).toBeVisible();
+  await expect(inquiryRow.locator("[data-row-completion]")).toBeVisible();
   await inquiryRow.locator("[data-registration-inquiry-open]").click();
   await page.waitForURL(/[?&]consulta=/);
   await expect(page.locator("[data-registration-inquiry-head]")).toBeVisible();
   const row = page.locator(`[data-registration-row="${requestId}"]`);
   await expect(row).toBeVisible();
-  await expect(row.locator("[data-inquiry-completion]")).toBeVisible();
+  await expect(row.locator("[data-row-completion]")).toBeVisible();
   await expect(row).toHaveAttribute("data-registration-row", requestId);
   await expect(row.locator("[data-registration-sla]")).toHaveAttribute(
     "data-registration-sla",

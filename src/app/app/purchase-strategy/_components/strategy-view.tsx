@@ -146,6 +146,15 @@ export function StrategyTableRow({
 }
 
 /** A moldura da tabela das duas abas (rola de lado em tela estreita). */
+/**
+ * Com quem está, prazo e completude da linha que espera a estratégia
+ * (docs/ORDER_TABLES.md), já prontos no servidor.
+ */
+export interface StrategySituation {
+  heads: string[];
+  cells: ReactNode[];
+}
+
 export function StrategyTable({
   heads,
   children,

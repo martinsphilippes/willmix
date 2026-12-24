@@ -2,6 +2,7 @@
 
 ## A regra que vale hoje
 
+- **Completude, com quem está e prazo em toda lista de nível 1** (dono, 24/12/2026): a tabela que o passo do menu abre, em qualquer visão (Wellmix, Supplier, agência, despachante, cliente…), mostra em cada linha quanto das atividades dela naquele passo já foi feito, com quem está a pendência e o prazo (SLA) dela, com "Atrasada há N dias" em vermelho. Detalhe na seção "Completude, com quem está e prazo".
 - Tabelas padrão (dono, 22/11/2026): as mesmas colunas, na mesma ordem, em toda lista de pedidos (Nº do pedido, Data negociação, Tipo de venda, Prazo e Forma de pagamento, Faturamento, VIP, Grupo econômico, Cliente nº e nome, Status = o que espera, Situação = o momento do passo, Prazo resposta, Itens, Entregas, Total CBM, Valor total e Fornecedor interno) e em toda tabela de itens do pedido; `src/lib/order-table.ts` (`ORDER_COLUMNS`, `ORDER_ITEM_COLUMNS`, `orderTermsCells`). Aplicada em Encomendas e em Pedidos (lista e painel de itens; condições pela solicitação ligada, `src/lib/services/order-cells.ts`); em Cotação, Reposição e Ordens de venda (23/11/2026, só Wellmix) as colunas padrão vêm primeiro e as próprias da tela no fim (`src/components/order-standard-cells.tsx`; uma cotação = uma solicitação = um cliente); a tabela de itens também na página do pedido, nos produtos da cotação e na ordem de venda (padrão primeiro, colunas próprias no fim) e a lista "Todos no passo" das telas do fluxo (`flow-all.tsx`); a seção 3 lista o que o portal não tem (IPI, prazo do cadastro, boleto).
 
 <!-- fim da regra -->
@@ -52,7 +53,26 @@ Saíram da lista (seguem na página do pedido e no CSV): Peças, Master, Inner, 
   - **Reposição**: no fim, Fonte e Data desejada. Saíram Produto e Quantidade (o produto fica na dica da coluna Itens e na página da solicitação). Tipo de venda = Wellmix STK.
   - **Ordens de venda**: no fim, Sankhya e Entrega. A ordem sai do estoque e não tem solicitação ligada: Tipo de venda = Venda, Forma de pagamento = a condição da ordem, Valor = soma das linhas; Prazo, Faturamento, VIP, Entregas, m³ e Fornecedor ficam "—".
 
-- **Passos do fluxo** (aba "Todos no passo" de cada tela de passo, `src/components/flow-all.tsx`), só para a Wellmix (23/11/2026): colunas padrão primeiro e, no fim, "Em aberto no passo" e "Há quantos dias". Status = o papel do primeiro item aberto no passo; Situação = o marco do pedido; Prazo resposta fica "—" (o item do passo não guarda prazo próprio). O parceiro segue com a lista dele. A aba Pendências do passo é uma lista de tarefas, não de pedidos, e não muda.
+- **Passos do fluxo** (aba "Todos no passo" de cada tela de passo, `src/components/flow-all.tsx`), só para a Wellmix (23/11/2026): colunas padrão primeiro e, no fim, "Em aberto no passo" e "Há quantos dias". Desde 24/12/2026, também Completude, Com quem está e Prazo, na lista da Wellmix e na do parceiro (seção "Completude, com quem está e prazo"). A aba Pendências do passo é uma lista de tarefas, não de pedidos, e não muda.
+
+## Completude, com quem está e prazo
+
+Pedido do dono (24/12/2026): "em todas as tabelas de nível 1 (ex.: /app/flow/order/art, /app/flow/production/sample), em qualquer visão, temos que ter os campos de completude das atividades de cada linha, naquele passo, como acontece em /app/supplier-requests" e "sempre temos que ter visibilidade de com quem está a atividade (ou pendência) e o SLA desta atividade pendente e se está atrasada ou não".
+
+As três colunas vêm de `src/components/situation-cells.tsx`, iguais em toda lista:
+
+| Coluna        | Peça           | O que mostra                                                                                                           |
+| ------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Completude    | `CompletionTd` | O percentual e a barra; "3 de 5 atividades" ao passar o mouse. Só conta as atividades daquele passo                    |
+| Com quem está | `TurnTd`       | "Aguardando Supplier", "Aguardando Wellmix"; quem está com a vez lê "Aguardando você"                                  |
+| Prazo         | `SlaTd`        | A data do prazo e "Faltam N dias", "Vence hoje" ou, em vermelho, "Atrasada há N dias"; sem prazo definido, "Sem prazo" |
+
+- **Nas listas dos passos** (`/app/flow/<bloco>/<passo>`, abas Pendências e Todos), a conta é uma só: `stepSituations` (`src/lib/services/step-situation.ts`) junta as atividades do passo na linha, e `situationOf` (`src/lib/step-situation.ts`) tira a completude, a vez (a pendência de prazo mais curto) e o prazo. Pedido com vários produtos é uma linha só: a completude soma os produtos.
+- **Nas listas com tela própria**, a mesma leitura com a regra do assunto: Books (o preparo e, depois do envio, os itens trabalhados), Trade Sales e Reposição (confirmar, escolher a estratégia, decidir a compra e gerar o pedido), Pre-order, Estratégia de compra, Pre-order de compra, Solicitação de Booking, Cadastrar produto, Ordens de venda, Carteira, contagens do estoque, fichas do Supplier e Revisões.
+- **Prazo**: `dueSla` (`src/lib/due.ts`). O dia do prazo ainda não é atraso; o prazo por hora (bolsão das agências, trava do book) atrasa na hora.
+- **Sem parceiro definido**, a atividade está com a Wellmix, que é quem designa. As atividades da importação usam o prazo do marco do pedido.
+- **De fora, com o motivo no teste**: Seleção de itens (a linha sai quando é escolhida ou recusada), saldo do Estoque, painel do cliente, Financeiro (os títulos têm vencimento) e Produtos (catálogo).
+- O teste `tests/unit/situation-cells-rule.test.ts` reprova a lista de nível 1 sem as três colunas; passo novo com tela própria entra em `LISTS`.
 
 ## 2. Tabela de itens do pedido
 

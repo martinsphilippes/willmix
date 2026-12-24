@@ -442,6 +442,7 @@ describe("regras puras", () => {
         factory: "",
         factoryStore: "",
         workedPct: 0,
+        completion: null,
         workedText: "",
         holder: "",
         lockId: null,

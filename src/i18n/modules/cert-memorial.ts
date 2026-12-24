@@ -40,7 +40,7 @@ export const pt = {
   "certMemorial.done.sent": "Memorial enviado à certificadora.",
   "certMemorial.done.certSaved": "Certificação salva.",
   "certMemorial.error.cert_memorial_incomplete":
-    "Faltam dados obrigatórios do memorial (em vermelho). O que foi digitado ficou salvo.",
+    "Faltam dados obrigatórios do memorial (em amarelo). O que foi digitado ficou salvo.",
   "certMemorial.error.cert_memorial_number":
     "Com registro, informe o número do registro.",
   "certMemorial.error.cert_memorial_item":
@@ -135,7 +135,7 @@ export const en: Record<keyof typeof pt, string> = {
   "certMemorial.done.sent": "Memorial sent to the certifier.",
   "certMemorial.done.certSaved": "Certification saved.",
   "certMemorial.error.cert_memorial_incomplete":
-    "Required memorial data is missing (in red). What you typed was saved.",
+    "Required memorial data is missing (in yellow). What you typed was saved.",
   "certMemorial.error.cert_memorial_number":
     "With registration, enter the registration number.",
   "certMemorial.error.cert_memorial_item":
@@ -229,7 +229,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "certMemorial.done.sent": "说明表已发送给认证机构。",
   "certMemorial.done.certSaved": "认证已保存。",
   "certMemorial.error.cert_memorial_incomplete":
-    "说明表缺少必填数据（红色）。已输入的内容已保存。",
+    "说明表缺少必填数据（黄色）。已输入的内容已保存。",
   "certMemorial.error.cert_memorial_number": "需要注册时，请填写注册号。",
   "certMemorial.error.cert_memorial_item": "此产品在本订单中没有认证说明表。",
   "certMemorial.error.cert_memorial_closed":

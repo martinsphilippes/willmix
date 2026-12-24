@@ -23,7 +23,6 @@ import {
 } from "./milestone-due";
 import { storedMilestone } from "./order-milestones";
 import {
-  daysUntil,
   dueBucket,
   pendingTasksFor,
   taskMilestone,
@@ -33,6 +32,7 @@ import {
 import { visibleTeamIds, wellmixTeam } from "./team";
 import { hierarchyIssues, type HierarchyIssue } from "@/lib/team-hierarchy";
 import { brasiliaDay } from "@/lib/dates";
+import { daysUntil } from "@/lib/due";
 
 /*
  * Painel de SLA (docs/SLA_PANEL.md). Cada pendência da Wellmix cai no painel

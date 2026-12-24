@@ -728,8 +728,9 @@ function FieldCell({
         {...toleranceProps(view.blind, view.order.id, line, field)}
         className={cx(
           "w-28",
-          missing && "border-amber-300 bg-amber-50",
-          cell.outOfRange && "border-red-500 bg-red-50",
+          cell.outOfRange
+            ? "border-red-500 bg-red-50"
+            : missing && "field-missing",
         )}
       />
       <p

@@ -39,6 +39,9 @@ import {
   linkClass,
   type Tone,
 } from "@/components/ui";
+import { SituationHeads } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import { SubmitButton } from "@/components/submit-button";
 import { PhaseLink } from "@/components/phase-link";
 import {
@@ -140,7 +143,7 @@ export async function GpOffersCard({ user, t }: { user: User; t: Translate }) {
             <tr>
               <Th>{t("gpBook.col.book")}</Th>
               <Th>{t("gpBook.col.items")}</Th>
-              <Th>{t("gpBook.col.due")}</Th>
+              <SituationHeads t={t} omit={["step"]} />
               <Th>{t("gpBook.col.status")}</Th>
               <Th />
             </tr>
@@ -155,7 +158,19 @@ export async function GpOffersCard({ user, t }: { user: User; t: Translate }) {
                   )}
                 </Td>
                 <Td>{o.itemCount}</Td>
-                <Td>{formatDateTime(o.dueAt, t)}</Td>
+                {/* Aberta, ele responde até o prazo; respondida ou vencida,
+                    não há o que fazer. */}
+                <TurnTd
+                  t={t}
+                  party={o.open ? "supplier" : null}
+                  viewer="supplier"
+                  href={`/app/booking/gp/${o.lotId}`}
+                />
+                <SlaTd t={t} dueAt={o.dueAt} pending={o.open} exact />
+                <CompletionTd
+                  t={t}
+                  c={completion(o.status === "invited" ? 0 : 1, 1)}
+                />
                 <Td>
                   <Badge tone={STATUS_TONE[o.status]}>
                     {statusLabel(t, o.status)}

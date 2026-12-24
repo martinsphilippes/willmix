@@ -1,6 +1,6 @@
 /**
  * Dicionário do módulo "sheet-missing" (o aviso "faltam" leva até cada campo
- * vazio; campo vazio fica em vermelho): mesmas chaves em pt, en e zh.
+ * vazio; campo vazio fica em amarelo): mesmas chaves em pt, en e zh.
  */
 export const pt = {
   "sheet.sections.title": "Blocos da ficha",
@@ -12,7 +12,7 @@ export const pt = {
   "sheet.sections.showAll": "Mostrar tudo",
   "sheet.sections.showOne": "Um bloco por vez",
   "sheet.sections.hint":
-    "Toque em um bloco para preencher ou conferir embaixo. Em vermelho, o que falta.",
+    "Toque em um bloco para preencher ou conferir embaixo. Em amarelo, o que falta.",
   "sheet.fillThis": "Preencha este campo",
   "sheet.missingHint": "Toque em um item para ir até ele.",
 };
@@ -27,7 +27,7 @@ export const en = {
   "sheet.sections.showAll": "Show all",
   "sheet.sections.showOne": "One block at a time",
   "sheet.sections.hint":
-    "Tap a block to fill it in or check it below. Red marks what is missing.",
+    "Tap a block to fill it in or check it below. Yellow marks what is missing.",
   "sheet.fillThis": "Fill in this field",
   "sheet.missingHint": "Tap an item to go to it.",
 };
@@ -41,7 +41,7 @@ export const zh = {
   "sheet.sections.optional": "选填",
   "sheet.sections.showAll": "显示全部",
   "sheet.sections.showOne": "一次一个区块",
-  "sheet.sections.hint": "点击区块在下方填写或核对。红色为缺少的内容。",
+  "sheet.sections.hint": "点击区块在下方填写或核对。黄色为缺少的内容。",
   "sheet.fillThis": "请填写此项",
   "sheet.missingHint": "点击条目即可跳转到该处。",
 };

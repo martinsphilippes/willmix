@@ -709,7 +709,8 @@ export function QuoteAnswerForm({
     missing.push(L.incotermValue);
     missingKeys.add("incotermValue");
   }
-  const lacks = (key: string) => tried && missingKeys.has(key);
+  // O que falta fica em amarelo desde que a tela abre (dono, 24/12/2026).
+  const lacks = (key: string) => missingKeys.has(key);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
@@ -780,7 +781,7 @@ export function QuoteAnswerForm({
               autoDecimal
               value={terms.incotermValue}
               onValueChange={(v) => setTerms({ ...terms, incotermValue: v })}
-              error={lacks("incotermValue")}
+              missing={lacks("incotermValue")}
               inputData={{ "data-quote-incoterm-value": "" }}
               className="min-w-0"
             />
@@ -795,7 +796,7 @@ export function QuoteAnswerForm({
             className={cx(
               "flex h-9 items-center rounded-md border shadow-sm transition focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-100",
               lacks(`${pid}.leadTimeDays`)
-                ? "border-red-400 bg-red-50"
+                ? "field-missing"
                 : "border-zinc-300 bg-white",
             )}
           >
@@ -822,7 +823,7 @@ export function QuoteAnswerForm({
             className={cx(
               "flex h-9 items-center rounded-md border shadow-sm transition focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-100",
               lacks(`${pid}.moq`)
-                ? "border-red-400 bg-red-50"
+                ? "field-missing"
                 : "border-zinc-300 bg-white",
             )}
           >
@@ -894,7 +895,7 @@ export function QuoteAnswerForm({
                     className={cx(
                       textBox,
                       index === 0 && lacks("port")
-                        ? "border-red-400 bg-red-50"
+                        ? "field-missing"
                         : "border-zinc-300 bg-white",
                     )}
                   />
@@ -1022,8 +1023,8 @@ export function QuoteAnswerForm({
           (restored[`sheet.${p.productId}.material`] || p.legacyMaterial)
             ? restored[`sheet.${p.productId}.material`] || p.legacyMaterial
             : null;
-        // Campo de número com a unidade dentro, 36 px. Amarelo = mudou do
-        // nosso cadastro; vermelho = falta.
+        // Campo de número com a unidade dentro, 36 px. Amarelo = falta;
+        // azul = mudou do nosso cadastro.
         const numberBox = (
           key: NumberKey,
           opts: {
@@ -1045,11 +1046,11 @@ export function QuoteAnswerForm({
                 className={cx(
                   "flex h-9 items-center rounded-md border shadow-sm transition focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-100",
                   opts.lacking
-                    ? "border-red-400 bg-red-50"
+                    ? "field-missing"
                     : opts.disabled
                       ? "border-zinc-200 bg-zinc-100"
                       : changed.has(key)
-                        ? "border-amber-400 bg-amber-50"
+                        ? "border-sky-400 bg-sky-50"
                         : "border-zinc-300 bg-white",
                 )}
               >
@@ -1219,7 +1220,7 @@ export function QuoteAnswerForm({
                         setFxNote(null);
                         setPrices((all) => ({ ...all, [p.productId]: v }));
                       }}
-                      error={lacks(`${p.productId}.price`)}
+                      missing={lacks(`${p.productId}.price`)}
                       inputData={{ "data-quote-price": p.productId }}
                       className="min-w-0"
                     />
@@ -1258,7 +1259,7 @@ export function QuoteAnswerForm({
                         {L.sheetTitle}
                       </p>
                       {changed.size ? (
-                        <Badge tone="warning">{L.changed}</Badge>
+                        <Badge tone="info">{L.changed}</Badge>
                       ) : null}
                       <p className="text-xs text-zinc-500">
                         {p.own
@@ -1306,9 +1307,9 @@ export function QuoteAnswerForm({
                             className={cx(
                               textBox,
                               lacks(`${p.productId}.factoryItemCode`)
-                                ? "border-red-400 bg-red-50"
+                                ? "field-missing"
                                 : changed.has("factoryItemCode")
-                                  ? "border-amber-400 bg-amber-50"
+                                  ? "border-sky-400 bg-sky-50"
                                   : "border-zinc-300 bg-white",
                             )}
                           />
@@ -1563,7 +1564,7 @@ export function QuoteAnswerForm({
                         className={cx(
                           "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm",
                           lacks(`${p.productId}.confirm`)
-                            ? "border-red-400 bg-red-50"
+                            ? "field-missing"
                             : "border-zinc-200 bg-zinc-50",
                         )}
                         data-missing={
@@ -1741,7 +1742,7 @@ export function QuoteAnswerForm({
               className={cx(
                 "rounded-lg border px-3 py-2 text-xs",
                 tried
-                  ? "border-red-300 bg-red-50 text-red-900"
+                  ? "border-amber-400 bg-amber-50 text-amber-900"
                   : "border-zinc-200 bg-zinc-50 text-zinc-700",
               )}
               data-sheet-missing

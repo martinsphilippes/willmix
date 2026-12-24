@@ -424,7 +424,7 @@ export function InspectionProductCard({
                 className={cx(
                   "min-w-0 rounded-lg border px-3 py-2",
                   open && cell.value === null
-                    ? "border-amber-300 bg-amber-50"
+                    ? "field-missing"
                     : "border-zinc-200 bg-white",
                 )}
                 data-inspection-field={field}
@@ -501,7 +501,7 @@ export function InspectionProductCard({
                   <Textarea
                     name={`fix_${line.item.id}`}
                     maxLength={1000}
-                    className="min-h-20 border-amber-400 bg-amber-50"
+                    className="field-missing min-h-20"
                     data-inspection-sheet-fix
                   />
                 </label>
@@ -783,7 +783,7 @@ function EvidenceBox({
         refused
           ? "border-red-300 bg-red-50/60"
           : missing && editing
-            ? "border-amber-300 bg-amber-50"
+            ? "field-missing"
             : "border-zinc-200 bg-white",
       )}
     >
@@ -836,10 +836,7 @@ function EvidenceBox({
             form={ctx.formId}
             name={`reply_${line.item.id}_${evidenceKey}`}
             maxLength={1000}
-            className={cx(
-              "w-full",
-              needsReply && "border-amber-400 bg-amber-50",
-            )}
+            className={cx("w-full", needsReply && "field-missing")}
             data-evidence-reply={evidenceKey}
           />
         </label>

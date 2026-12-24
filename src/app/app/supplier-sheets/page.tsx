@@ -18,6 +18,9 @@ import {
   linkClass,
   rowClass,
 } from "@/components/ui";
+import { SituationHeads } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import { LinkTabs } from "@/components/link-tabs";
 import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 
@@ -63,6 +66,7 @@ export default async function SupplierSheetsPage({
                 <Th>{t("quote.supplier")}</Th>
                 <Th>{t("supplierSheet.board.col.kind")}</Th>
                 <Th>{t("supplierSheet.list.col.review")}</Th>
+                <SituationHeads t={t} omit={["step"]} />
                 <Th>{t("supplierSheet.list.col.date")}</Th>
                 <ActionsTh label={t("tableParts.actions")} />
               </tr>
@@ -112,6 +116,22 @@ export default async function SupplierSheetsPage({
                       "—"
                     )}
                   </Td>
+                  {/* A ficha que diverge do cadastro espera a Wellmix
+                      conferir; as outras já estão prontas. */}
+                  <TurnTd
+                    t={t}
+                    party={sheet.review === "pending" ? "wellmix" : null}
+                    href={`/app/supplier-sheets/${sheet.id}`}
+                  />
+                  <SlaTd
+                    t={t}
+                    dueAt={null}
+                    pending={sheet.review === "pending"}
+                  />
+                  <CompletionTd
+                    t={t}
+                    c={completion(sheet.review === "pending" ? 0 : 1, 1)}
+                  />
                   <Td className="tabular-nums">
                     {formatDate(sheet.confirmedAt, t)}
                   </Td>

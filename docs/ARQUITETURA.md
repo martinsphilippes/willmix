@@ -51,7 +51,7 @@ Nada disso é feito agora; a regra é só não tomar decisões que tornem isso i
 
 - Rotas públicas na raiz; área autenticada em `/app/*`. Proxy faz checagem otimista do cookie; páginas e ações validam a sessão.
 - Toda escrita passa por Server Action em `src/app/app/actions.ts` com zod e `assert*` de papel. Erros voltam por `?error=` na mesma página. Valor recusado volta com o nome do campo (`?error=invalid_input&fields=a,b`): validar um objeto com zod já leva os nomes; um campo só, use `field(form, "nome", schema)` de `actions/helpers.ts`. A tela mostra com `ActionError` (`src/components/action-error.tsx`), que acha o campo pelo nome, mostra o rótulo, destaca e leva até ele. A ficha de compra usa `?error=invalid_fields` (leitura campo a campo em `actions/sheet-form.ts`).
-- Campo obrigatório vazio: `FieldRow` com `missing` (rótulo e caixa em vermelho, "Preencha este campo") e `anchor` com os nomes dos campos da linha. O `MissingLive` do layout tira o vermelho assim que esses campos têm valor (e risca o item no aviso "Faltam: …"); linha com regra própria marca `data-resolve-self` e decide sozinha (`data-resolved`).
+- Campo obrigatório vazio: `FieldRow` com `missing` (caixa em amarelo, "Preencha este campo"; a seção "Obrigatório vazio em amarelo") e `anchor` com os nomes dos campos da linha. O `MissingLive` do layout tira o amarelo assim que esses campos têm valor (e risca o item no aviso "Faltam: …"); linha com regra própria marca `data-resolve-self` e decide sozinha (`data-resolved`).
 - Valor derivado na ficha (CBM pelas medidas, total de caixas pela quantidade) usa a mesma função pura no navegador e no servidor (`purchase-sheet-calc.ts`, `lib/logistics/cbm.ts`); o servidor recalcula ao gravar, nunca confia no valor enviado.
 - Nunca ler dados no browser: Server Components recebem dados já filtrados por papel.
 - Esquema em `src/lib/db/schema.ts`; `supabase/schema.sql` é gerado (`npm run supabase:sql`), nunca editado à mão.
@@ -180,6 +180,18 @@ Padrão P5 de docs/LIMPEZA_GO_LIVE.md (seção 0), em todo formulário do portal
 - **O aviso leva ao campo.** O erro aparece pelo `ActionError` (`<ActionError t={t}>{texto}</ActionError>`), que lê do endereço os campos recusados (`?fields=`), lista cada um, marca de vermelho, abre o bloco recolhido, a aba ou a caixa em que ele está e leva até o primeiro. Vale também no `ActionForm`.
 - **A ação diz qual campo.** Campo lido com `field(form, "nome", esquema)` ou `fieldNumber(...)`, ou objeto validado com zod: a recusa leva o nome dele (`src/app/app/actions/helpers.ts`). Nunca `esquema.parse(str(form, "nome"))`, que recusa sem dizer onde.
 - O teste `tests/unit/error-alert-rule.test.ts` reprova o erro de envio num `Alert` comum, e `tests/e2e/form-keeper.spec.ts` confere na tela.
+
+## Obrigatório vazio em amarelo (dono, 24/12/2026)
+
+Pedido do dono: "em todas as telas onde o usuário tem alguma ação a fazer, vamos deixar os campos obrigatórios de preenchimento em amarelo, como acontece na tela da inspeção de um produto ou no import do book". Uma regra só, em `src/app/globals.css`, desde que a tela abre:
+
+- **Campo com `required`: nada a fazer na tela.** Fundo e borda amarelos enquanto está vazio (ou com um valor que o navegador não aceita) e branco ao preencher. Vale para texto, número, data, arquivo, lista, lista com busca (`SearchSelect`), busca (`SearchPicker`), dinheiro (`MoneyInput`) e foto (`PhotoInput`). Caixa de marcar e opção levam o contorno amarelo. Por isso o campo que a ação exige leva `required` na tela.
+- **Peça nova com moldura** (o campo de verdade dentro de uma caixa): `data-field-box` na moldura e `data-field-inner` no campo; a moldura é que fica amarela.
+- **Campo que o navegador não sabe que é obrigatório** (salva sozinho, ou só é exigido em alguns casos, como na inspeção, no book, no cadastro do produto e na resposta da Pre-order): `field-missing` no próprio campo ou quadro, ou `field-missing-frame` em volta do campo. O `MissingLive` tira o amarelo assim que o campo tem valor (`data-filled`), sem esperar salvar.
+- **Vermelho é só erro**: valor recusado (`aria-invalid`, seção anterior), medida fora da tolerância, valor abaixo do mínimo. O que falta não fica mais em vermelho em tela nenhuma.
+- **Azul é destaque sem obrigação**: "mudou do nosso cadastro" na resposta da Pre-order e o câmbio do banco no pagamento ao fornecedor, que antes eram amarelos.
+- **De fora**: busca e filtro (formulário `method="get"`).
+- O teste `tests/unit/required-yellow-rule.test.ts` reprova a marca de "falta preencher" feita à mão, em vermelho ou com um amarelo próprio.
 
 ## Barra de Salvar fixa no pé (dono, 21/12/2026)
 

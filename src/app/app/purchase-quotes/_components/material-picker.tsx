@@ -118,9 +118,9 @@ export function MaterialPicker({
         className={cx(
           "flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border px-1.5 py-1 shadow-sm transition focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-100",
           lacking
-            ? "border-red-400 bg-red-50"
+            ? "field-missing"
             : changed
-              ? "border-amber-400 bg-amber-50"
+              ? "border-sky-400 bg-sky-50"
               : "border-zinc-300 bg-white",
         )}
         onClick={() => inputRef.current?.focus()}

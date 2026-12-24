@@ -15,12 +15,15 @@ import { accessFromFunctions } from "@/lib/auth/function-access";
 import { assertScreen, canOpen, screensFor } from "@/lib/auth/screens";
 import {
   BOOKING_ITEM_FIELDS,
+  bookingLotPending,
+  bookVideoRequiredFor,
   bookingLotPreparing,
   isBookingPartner,
   bookingItemPatch,
   itemsWithoutVideo,
   type BookingItemField,
 } from "@/lib/booking-lots";
+import { completion, type Completion } from "@/lib/completion";
 import { listByIds } from "@/lib/db/lookup";
 import { audit } from "./audit";
 import type { BookingBulkResult } from "./booking-lots";
@@ -128,6 +131,8 @@ export type PartnerBookingLot = Pick<
    * quantos e o percentual. Só nas leituras que carregam os itens.
    */
   worked?: { worked: number; total: number; pct: number };
+  /** Completude da linha na lista (docs/ORDER_TABLES.md). */
+  completion?: Completion;
   /**
    * Nomes do Supplier (responsável, `partnerId`) e da Factory (`supplierId`)
    * pelo cadastro, para as colunas Supplier e Fábrica da lista (dono,
@@ -266,6 +271,26 @@ export async function listPartnerBookingLots(
       if (!isSchemaMissing(error)) throw error;
     }
   }
+  // Completude (dono, 24/12/2026): enquanto ele preenche, os itens com tudo
+  // o que o book pede e o envio; depois, os itens trabalhados pela Wellmix.
+  const filling = [...own.values()].filter(preparing);
+  const ready = new Map<string, number>();
+  if (filling.length) {
+    const { getSettings } = await import("@/lib/settings");
+    const [items, settings] = await Promise.all([
+      store.list("booking_items", {
+        filter: { lotId: filling.map((lot) => lot.id) },
+      }),
+      getSettings(),
+    ]);
+    for (const lot of filling) {
+      const mine = items.filter((i) => i.lotId === lot.id);
+      const pending = bookingLotPending(lot, mine, {
+        video: bookVideoRequiredFor(lot, settings),
+      });
+      ready.set(lot.id, mine.length - pending.items.size);
+    }
+  }
   // Nomes do Supplier e da Factory do cadastro (colunas da lista).
   const partyIds = [
     ...new Set(
@@ -290,6 +315,9 @@ export async function listPartnerBookingLots(
           ...s,
           pct: s.total ? Math.round((s.worked / s.total) * 100) : 0,
         },
+        completion: preparing(lot)
+          ? completion(ready.get(lot.id) ?? 0, s.total + 1)
+          : completion(s.worked, s.total),
       },
       lot,
       user,

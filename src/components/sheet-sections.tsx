@@ -21,7 +21,7 @@ import type {
 
 /*
  * Tabela de blocos da ficha de compra: uma linha por bloco com o que falta em
- * vermelho. Tocar numa linha abre só aquele bloco embaixo (os outros somem);
+ * amarelo. Tocar numa linha abre só aquele bloco embaixo (os outros somem);
  * "Mostrar tudo" volta a ficha inteira. O bloco de um campo que a página
  * precisa mostrar (aviso "faltam", campo inválido ao enviar) abre sozinho.
  *
@@ -210,7 +210,7 @@ export function SheetSectionsNav({
                 <Td className="whitespace-nowrap">{label}</Td>
                 <Td>
                   {s.missing.length ? (
-                    <span className="text-red-700">
+                    <span className="text-amber-800">
                       {labels.missingBefore}
                       {s.missing.map((m, i) => (
                         <span key={m.key}>

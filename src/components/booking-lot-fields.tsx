@@ -128,11 +128,7 @@ export function BookingItemInput({
 }) {
   return (
     <span
-      className={
-        required && !saved
-          ? "block rounded-md ring-2 ring-amber-300 ring-offset-1"
-          : "block"
-      }
+      className={required && !saved ? "block field-missing-frame" : "block"}
     >
       <SaveInput
         send={(value) => setBookingItemFieldAction(lotId, itemId, field, value)}
@@ -168,11 +164,7 @@ export function BookingItemSelect({
 }) {
   return (
     <span
-      className={
-        required && !current
-          ? "block rounded-md ring-2 ring-amber-300 ring-offset-1"
-          : "block"
-      }
+      className={required && !current ? "block field-missing-frame" : "block"}
     >
       <SaveSelect
         send={(value) => setBookingItemFieldAction(lotId, itemId, field, value)}
@@ -215,13 +207,7 @@ export function BookingItemNcmInput({
 }) {
   return (
     <span className="block">
-      <span
-        className={
-          saved
-            ? "block"
-            : "block rounded-md ring-2 ring-amber-300 ring-offset-1"
-        }
-      >
+      <span className={saved ? "block" : "block field-missing-frame"}>
         <SaveInput
           send={(value) => setBookingItemNcmAction(lotId, itemId, value)}
           saved={saved}

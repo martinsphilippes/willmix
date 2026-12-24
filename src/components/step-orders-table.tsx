@@ -45,11 +45,12 @@ import {
   OrderStandardHeads,
   OrderTermsTds,
   OrderTotalsTds,
+  SituationHeads,
   orderHeadText,
 } from "./order-standard-cells";
 import { pinnedColumns } from "./pinned-columns";
 import { ActionsTd, ActionsTh } from "./table-parts";
-import { StatusLink } from "./status-link";
+import { CompletionTd, SlaTd, TurnTd } from "./situation-cells";
 import {
   ShippingPendingItem,
   SplitProgressNote,
@@ -61,6 +62,7 @@ import {
 } from "@/lib/services/shipping-progress";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import { stepTouchCells } from "@/lib/services/step-touch";
+import { stepSituations } from "@/lib/services/step-situation";
 import {
   Badge,
   Card,
@@ -70,7 +72,6 @@ import {
   Td,
   Th,
   cx,
-  formatDate,
   rowClass,
 } from "./ui";
 
@@ -239,13 +240,19 @@ export async function StepOrdersTable({
   // contam na lista; com os produtos aprovados e isto por fazer, o pedido
   // não está concluído. E o pedido desmembrado em inspeções.
   const sampleStep = stepId(step) === "production/sample";
-  const [pre, purchase, shipping, splits] = await Promise.all([
+  const [pre, purchase, shipping, splits, situations] = await Promise.all([
     preProduction
       ? preProductionCells(user, listOrders).catch(() => null)
       : Promise.resolve(null),
     purchaseOrderCells(user, listOrders).catch(() => null),
     sampleStep ? shippingProgressOf(listOrders) : Promise.resolve(null),
     splitProgressOf(listOrders),
+    // Completude, com quem está e prazo (dono, 24/12/2026).
+    stepSituations(
+      stepId(step),
+      listOrders.map((o) => o.id),
+      viewer,
+    ),
   ]);
   // Situação: o marco atual do pedido (o gravado; sem ele, pela situação).
   const situation = (order: Order) =>
@@ -374,12 +381,28 @@ export async function StepOrdersTable({
       !byProduct ||
       head?.state === "todo" ||
       (!!extraHead && extraHead.party === viewer);
-    const due = row.overdue ? (
-      <Badge tone="danger">{t("common.overdue")}</Badge>
-    ) : row.dueAt ? (
-      formatDate(row.dueAt, t)
-    ) : (
-      "—"
+    // Completude do passo e o prazo da atividade: o da pendência de quem vê
+    // ou, sem um, o da atividade do pedido no passo.
+    const situationCells = (
+      <>
+        <TurnTd
+          t={t}
+          party={turn}
+          viewer={turnIsMine ? turn : null}
+          href={href}
+        />
+        <Td className={nowrap} data-step-order-situation>
+          {situation(order)}
+          <SplitProgressNote t={t} split={splits.get(order.id)} />
+        </Td>
+        <SlaTd
+          t={t}
+          dueAt={row.dueAt ?? situations.get(order.id)?.dueAt}
+          pending={!!turn}
+          now={now}
+        />
+        <CompletionTd t={t} c={situations.get(order.id)?.completion} />
+      </>
     );
     const cell = cells?.byKey.get(order.id);
     const kind = parent
@@ -463,22 +486,7 @@ export async function StepOrdersTable({
                 createdAt={order.createdAt}
                 compact
               />
-              <Td className={nowrap}>
-                {turn ? (
-                  <StatusLink tone={turnTone(turn)} href={href}>
-                    {turnIsMine
-                      ? t("turn.waiting.you")
-                      : t(turnWaitingKey(turn))}
-                  </StatusLink>
-                ) : (
-                  "—"
-                )}
-              </Td>
-              <Td className={nowrap} data-step-order-situation>
-                {situation(order)}
-                <SplitProgressNote t={t} split={splits.get(order.id)} />
-              </Td>
-              <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
+              {situationCells}
               <Td className={num} data-step-order-items>
                 {purchase?.get(order.id)?.items ?? cell?.items ?? "—"}
               </Td>
@@ -491,13 +499,7 @@ export async function StepOrdersTable({
               />
             </>
           ) : (
-            <>
-              <Td className={nowrap} data-step-order-situation>
-                {situation(order)}
-                <SplitProgressNote t={t} split={splits.get(order.id)} />
-              </Td>
-              <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
-            </>
+            situationCells
           )}
           {byProduct ? (
             <>
@@ -674,10 +676,7 @@ export async function StepOrdersTable({
                       />
                     </>
                   ) : (
-                    <>
-                      <Th className={nowrap}>{orderHeadText(t, "step")}</Th>
-                      <Th className={nowrap}>{orderHeadText(t, "sla")}</Th>
-                    </>
+                    <SituationHeads t={t} />
                   )}
                   {byProduct ? (
                     <>
@@ -732,6 +731,7 @@ export async function StepOrdersTable({
             tasks={others}
             t={t}
             now={now}
+            viewer={viewer}
             photos={await casePhotos(others)}
           />
         </Card>
