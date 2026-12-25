@@ -38,6 +38,7 @@ import { dataMode } from "@/lib/env";
 import { Suspense } from "react";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AccessWatcher } from "@/components/access-watcher";
+import { SuggestionMode } from "@/components/suggestion-mode";
 import { StepTouchBeacon } from "@/components/step-touch-beacon";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { AutoTranslate } from "@/components/auto-translate";
@@ -547,7 +548,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                 aria-label={t("app.name")}
               >
                 <WellmixLogo variant="white" className="h-7" />
-                <span className="hidden border-l border-white/25 pl-2.5 text-sm font-medium text-white/85 sm:block">
+                <span className="hidden border-l border-white/25 pl-2.5 text-sm font-medium text-white/85 sm:block md:max-lg:hidden">
                   Portal
                 </span>
               </Link>
@@ -561,6 +562,40 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                 }}
               />
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                {/* Modo Sugestão (docs/SUGESTOES.md): a equipe, pelo login de
+                    verdade, também na visão por perfil. */}
+                {isWellmix(sessionUser) && !user.mustChangePassword ? (
+                  <div className="hidden md:block">
+                    <SuggestionMode
+                      locale={locale}
+                      labels={{
+                        button: t("suggestions.button"),
+                        tip: t("suggestions.button.tip"),
+                        on: t("suggestions.on"),
+                        onButton: t("suggestions.on.button"),
+                        onHold: t("suggestions.on.hold"),
+                        shooting: t("suggestions.shooting"),
+                        sent: t("suggestions.sent"),
+                        title: t("suggestions.dialog.title"),
+                        photo: t("suggestions.photo"),
+                        noPhoto: t("suggestions.photo.none"),
+                        body: t("suggestions.body"),
+                        save: t("suggestions.save"),
+                        saving: t("suggestions.saving"),
+                        error: t("suggestions.error"),
+                        voice: {
+                          start: t("suggestions.voice.start"),
+                          stop: t("suggestions.voice.stop"),
+                          remove: t("suggestions.voice.remove"),
+                          recording: t("suggestions.voice.recording"),
+                          hint: t("suggestions.voice.hint"),
+                          denied: t("suggestions.voice.denied"),
+                          unsupported: t("suggestions.voice.unsupported"),
+                        },
+                      }}
+                    />
+                  </div>
+                ) : null}
                 {/* Visão por perfil: só o administrador, à esquerda do idioma. */}
                 <div className="hidden md:block">{viewSwitcher("header")}</div>
                 <div className="hidden md:block">

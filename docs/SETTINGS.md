@@ -6,6 +6,7 @@
 
 - **Prazo de cada atividade** (dono, 24/12/2026): grupo no fim das abas Book e Pre-order, Trade Sales e vendas, Pedido e produção e Entrega e containers, com um campo por atividade (`activityDueDays`, `ActivityDueGroup`); vazio volta ao padrão. A regra está em docs/SLA_PANEL.md. Atividade nova entra em `ACTIVITY_DUES` (`src/lib/activity-due.ts`) e o campo aparece sozinho na aba dela.
 - **Carga de teste** (dono, 23/12/2026): botão no alto das Configurações, `/app/settings/test-seed`, só o administrador (docs/CARGA_TESTE.md).
+- **Sugestões** (dono, 25/12/2026): botão no alto das Configurações, `/app/settings/suggestions`, só o administrador (docs/SUGESTOES.md).
 
 <!-- fim da regra -->
 

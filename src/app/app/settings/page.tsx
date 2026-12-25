@@ -398,6 +398,13 @@ export default async function SettingsPage({
           user.role === "admin" ? (
             <>
               <LinkButton
+                href="/app/settings/suggestions"
+                variant="secondary"
+                data-settings-suggestions
+              >
+                {t("suggestions.title")}
+              </LinkButton>
+              <LinkButton
                 href="/app/settings/test-seed"
                 variant="secondary"
                 data-settings-test-seed

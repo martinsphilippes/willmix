@@ -13,6 +13,8 @@ const OWN_OVERLAY: Record<string, string> = {
   "src/components/dialog-box.tsx": "a própria caixa",
   "src/components/side-panel.tsx": "o próprio painel",
   "src/components/app-nav.tsx": "o menu do celular, embaixo da barra vermelha",
+  "src/components/suggestion-mode.tsx":
+    "a cobertura transparente do Modo Sugestão; a caixa dela é o DialogBox",
 };
 
 function walk(dir: string): string[] {

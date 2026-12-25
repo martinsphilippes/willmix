@@ -151,6 +151,11 @@ export async function assertNotInView(): Promise<void> {
 
 /** Tabelas que o próprio sistema refaz depois de uma ação. */
 const DERIVED: ReadonlySet<string> = new Set(["kpi_snapshots", "counters"]);
+/**
+ * Gravadas também com a visão ligada, no login de verdade: a sugestão do
+ * administrador sobre a tela do perfil (docs/SUGESTOES.md). Só a linha nova.
+ */
+const VIEW_CREATES: ReadonlySet<string> = new Set([...DERIVED, "suggestions"]);
 /** Refeitas em lote (`upsertMany`), também as de outros pedidos na fila. */
 const DERIVED_MANY: ReadonlySet<string> = new Set([
   ...DERIVED,
@@ -189,7 +194,7 @@ export async function markNew<T extends object>(
   if (marks.mixed && !isLogTable(table)) throw new TestMixError();
   const chain = marks.mixed ? null : marks.chain;
   if (!chain) {
-    if (!DERIVED.has(table) && (await viewAction()))
+    if (!VIEW_CREATES.has(table) && (await viewAction()))
       throw new ProfileViewReadonlyError();
     return data;
   }

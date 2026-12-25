@@ -48,6 +48,8 @@ const SYSTEM_TABLES: ReadonlySet<string> = new Set([
   "customer_sales_loads",
   "customer_sales_monthly",
   "project_docs",
+  // Sugestão da equipe: fala da tela, não do item (docs/SUGESTOES.md).
+  "suggestions",
 ]);
 
 export const isSystemTable = (table: string) => SYSTEM_TABLES.has(table);

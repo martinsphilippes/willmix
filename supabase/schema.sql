@@ -1247,6 +1247,36 @@ create unique index if not exists "form_drafts_by_user_form" on public."form_dra
 create index if not exists "form_drafts_created" on public."form_drafts" ("createdAt");
 create index if not exists "form_drafts_created_id" on public."form_drafts" ("createdAt", "id");
 
+create table if not exists public."suggestions" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."suggestions" enable row level security;
+alter table public."suggestions" add column if not exists "userId" text;
+alter table public."suggestions" add column if not exists "userName" text;
+alter table public."suggestions" add column if not exists "viewProfile" text;
+alter table public."suggestions" add column if not exists "body" text;
+alter table public."suggestions" add column if not exists "audioKey" text;
+alter table public."suggestions" add column if not exists "audioMime" text;
+alter table public."suggestions" add column if not exists "path" text;
+alter table public."suggestions" add column if not exists "pageTitle" text;
+alter table public."suggestions" add column if not exists "selector" text;
+alter table public."suggestions" add column if not exists "elementTag" text;
+alter table public."suggestions" add column if not exists "elementText" text;
+alter table public."suggestions" add column if not exists "elementPhotoKey" text;
+alter table public."suggestions" add column if not exists "pagePhotoKey" text;
+alter table public."suggestions" add column if not exists "viewport" text;
+alter table public."suggestions" add column if not exists "triage" text;
+alter table public."suggestions" add column if not exists "triagedAt" timestamptz;
+alter table public."suggestions" add column if not exists "triagedByUserId" text;
+alter table public."suggestions" add column if not exists "resolved" boolean;
+alter table public."suggestions" add column if not exists "resolution" text;
+alter table public."suggestions" add column if not exists "resolutionNote" text;
+alter table public."suggestions" add column if not exists "resolvedAt" timestamptz;
+create index if not exists "suggestions_created" on public."suggestions" ("createdAt");
+create index if not exists "suggestions_created_id" on public."suggestions" ("createdAt", "id");
+
 create table if not exists public."project_docs" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),
