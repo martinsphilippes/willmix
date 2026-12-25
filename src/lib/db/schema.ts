@@ -2708,6 +2708,44 @@ export interface FormDraft extends BaseRow {
   payload: Record<string, string>;
 }
 
+/** O que o administrador marcou na sugestão (sem marca: nova). */
+export const SUGGESTION_TRIAGES = ["analyzing", "discarded"] as const;
+export type SuggestionTriage = (typeof SUGGESTION_TRIAGES)[number];
+/** O resultado que volta da avaliação: integral, parcial ou desconsiderado. */
+export const SUGGESTION_RESOLUTIONS = ["full", "partial", "dismissed"] as const;
+export type SuggestionResolution = (typeof SUGGESTION_RESOLUTIONS)[number];
+
+/** Sugestão da equipe sobre uma parte da tela (dono, 25/12/2026; docs/SUGESTOES.md). */
+export interface Suggestion extends BaseRow {
+  /** O login de verdade, também quando o administrador está numa Visão. */
+  userId: string;
+  userName: string;
+  /** O perfil da Visão em que o administrador estava. */
+  viewProfile?: string | null;
+  body?: string | null;
+  audioKey?: string | null;
+  audioMime?: string | null;
+  /** Endereço da tela, com a busca. */
+  path: string;
+  pageTitle?: string | null;
+  /** O identificador da div: seletor CSS que a acha na tela. */
+  selector: string;
+  /** A abertura da tag, com as classes e os `data-*`. */
+  elementTag?: string | null;
+  elementText?: string | null;
+  elementPhotoKey?: string | null;
+  pagePhotoKey?: string | null;
+  /** Tamanho da janela ("1440x900"). */
+  viewport?: string | null;
+  triage?: SuggestionTriage | null;
+  triagedAt?: string | null;
+  triagedByUserId?: string | null;
+  resolved?: boolean | null;
+  resolution?: SuggestionResolution | null;
+  resolutionNote?: string | null;
+  resolvedAt?: string | null;
+}
+
 /**
  * Gestão do projeto (dono, 25/11/2026; docs/PROJECT_MANAGEMENT.md): os
  * documentos do quadro da Plataforma Wellmix v2 (atividades, pessoas e
@@ -6275,6 +6313,7 @@ export interface Tables {
   cart_items: CartItem;
   request_drafts: RequestDraft;
   form_drafts: FormDraft;
+  suggestions: Suggestion;
   text_translations: TextTranslation;
   project_docs: ProjectDoc;
   customer_groups: CustomerGroup;
@@ -7622,6 +7661,32 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_user_form", type: "unique", columns: ["userId", "form"] },
     ],
+  },
+  suggestions: {
+    label: "Sugestões da equipe",
+    columns: {
+      userId: id(),
+      userName: str(160, true),
+      viewProfile: str(80),
+      body: text(),
+      audioKey: str(80),
+      audioMime: str(80),
+      path: text(true),
+      pageTitle: str(255),
+      selector: text(true),
+      elementTag: text(),
+      elementText: text(),
+      elementPhotoKey: str(80),
+      pagePhotoKey: str(80),
+      viewport: str(20),
+      triage: enumOf(SUGGESTION_TRIAGES, false),
+      triagedAt: datetime(),
+      triagedByUserId: id(false),
+      resolved: bool(),
+      resolution: enumOf(SUGGESTION_RESOLUTIONS, false),
+      resolutionNote: text(),
+      resolvedAt: datetime(),
+    },
   },
   project_docs: {
     label: "Gestão do projeto (quadro da Plataforma Wellmix)",

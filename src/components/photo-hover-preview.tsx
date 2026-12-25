@@ -78,6 +78,8 @@ export function PhotoHoverPreview() {
       hide();
       if (!(target instanceof HTMLImageElement) || layer.contains(target))
         return;
+      // Foto que já é o assunto da caixa (Modo Sugestão): sem prévia por cima.
+      if (target.closest("[data-photo-no-preview]")) return;
       let pathname: string;
       try {
         pathname = new URL(target.currentSrc || target.src, location.href)
